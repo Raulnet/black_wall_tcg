@@ -96,6 +96,29 @@
         </div>
 
         {#
+            LA COLONNE D'OUTILS — les commandes qui agissent sur la PARTIE, pas sur le jeu.
+
+            Elle est DANS le cadre et en miroir du rail : troisième piste de la grille, hauteur
+            de la piste de score, moitié de sa largeur (`rb-bd-tools.css`, qui dit ce que ça
+            coûte à l'aire de jeu). Composant neuf, à remonter au design — le thème n'a rien
+            pour ces commandes-là.
+
+            Elle est vide de contenu servi : les points de reprise viennent de
+            `GET /api/sessions/{id}/rollback`, comme tout le reste de cet écran. Les deux URL
+            sont ici parce qu'une route se construit avec `path()`, jamais en concaténant une
+            chaîne côté navigateur.
+        #}
+        <aside class="rb-bd__tools" data-tools
+               data-targets-url="{{ path('api_session_rollback_targets', { id: session.id }) }}"
+               data-rollback-url="{{ path('api_session_rollback', { id: session.id }) }}"
+               aria-label="Outils de la partie">
+            {# Désactivé tant que le JS n'a pas vu de point de reprise : une commande éteinte dit
+               « pas encore », une commande absente dirait « jamais ». #}
+            <button class="rb-bd__tool" type="button" data-rollback-open disabled
+                    title="Reprendre la partie au début d'un tour">↺</button>
+        </aside>
+
+        {#
             La Chain en surimpression (§12.13, section 30 du thème ; UX §37-38).
 
             Elle vit DANS le cadre et non à côté : 108.1 la met hors du plateau, mais son voile ne
@@ -211,6 +234,43 @@
         <div class="offcanvas-body" data-trash></div>
     </div>
 
+    {#
+        La confirmation du retour arrière (§12.13 : une modale pour ce qui est irréversible ou
+        coûteux, jamais pour un geste de jeu — celui-ci n'est ni l'un ni l'autre du point de vue
+        du moteur, mais il déplace la partie de plusieurs tours et personne ne doit le faire d'un
+        clic distrait).
+
+        Elle dit CE QUI VA SE PASSER en toutes lettres, y compris la moitié qui rassure : rien
+        n'est supprimé. Un joueur qui croirait effacer douze tours n'oserait pas s'en servir, et
+        c'est l'inverse de ce qu'un outil de mise au point doit inspirer.
+
+        Le corps est vide : les points de reprise viennent de l'API, comme tout le reste.
+    #}
+    <div class="modal fade" id="rollback-modal" tabindex="-1" aria-labelledby="rollback-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="rollback-title">Reprendre la partie plus tôt</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="rb-label text-body-secondary">
+                        La partie reprendra à l'état choisi. <strong>Rien n'est supprimé</strong> :
+                        l'historique complet reste lisible, et la reprise s'y ajoute comme un état
+                        de plus.
+                    </p>
+                    <div class="rb-rollback__list" data-rollback-list role="radiogroup"
+                         aria-labelledby="rollback-title"></div>
+                    <p class="rb-label text-body-secondary mb-0 mt-3" data-rollback-summary></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary" data-rollback-confirm disabled>Reprendre ici</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
        l'ouvre par `window.rbCardPreview.open()`, et le bouton « Détails » de la zone
        d'action principale par le même chemin (UX §14 — consulter n'envoie aucune Command). #}
@@ -230,6 +290,9 @@
     {# La Chain, la fenêtre de Reactions et l'animation des pas (task-12). Le vocabulaire de la
        chaîne vient du THÈME (section 30) ; ce fichier ne porte que ce qu'il ne couvre pas. #}
     <link href="/css/rb-bd-chain.css" rel="stylesheet">
+    {# La colonne d'outils, en miroir de la piste de score. Composant ENTIÈREMENT neuf : le thème
+       n'a rien pour les commandes qui agissent sur la partie. À remonter au design. #}
+    <link href="/css/rb-bd-tools.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

@@ -63,6 +63,7 @@ import {
 } from './session-highlight.js';
 import { bindTrash, renderTrash } from './session-trash.js';
 import { renderChain, summariseChain } from './session-chain.js';
+import { bindRollback } from './session-tools.js';
 import { UxMachine, UxState } from './session-ux.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
@@ -170,6 +171,16 @@ bindRuneSort();
 bindBoardGestures();
 bindHandGestures();
 bindTrash(board, openTrash);
+
+/*
+ * La colonne d'outils. Elle rend la fonction qui rallume son bouton, appelée après chaque
+ * projection : sans elle, une page ouverte au premier tour garderait un retour arrière éteint pour
+ * toute la partie, alors que le premier tour joué lui donne une cible.
+ */
+const refreshTools = bindRollback(document.querySelector('[data-tools]'), {
+    sequence: () => latest?.projection?.seq ?? null,
+    rollback: (target) => rollbackTo(target),
+});
 
 /*
  * Espace range TOUT ce qui recouvre le plateau : les deux mains et le bandeau du tour.
@@ -337,6 +348,9 @@ async function load(board) {
         // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
         awaiting(body.data, body.meta);
         journal();
+        // La colonne d'outils : un tour joué lui donne une cible, donc son bouton s'allume. Ici et
+        // pas au montage, sinon il resterait éteint toute la partie sur une page ouverte au tour 1.
+        refreshTools?.();
 
         return body.data;
     } catch (error) {
@@ -450,6 +464,49 @@ async function run() {
  */
 function advance(seq) {
     return channel.send(turnHost().dataset.advanceUrl, { seq });
+}
+
+/*
+ * LE RETOUR ARRIÈRE — une Command comme les autres, et c'est ce qui compte.
+ *
+ * Elle passe par le canal, donc par le garde du double envoi et par le `seq` : un retour décidé
+ * depuis un écran en retard viserait un tour que le joueur n'a plus sous les yeux, et le `409` le
+ * refuse comme il refuse le reste.
+ *
+ * **Elle enchaîne sur `drive()` et sur rien d'autre.** L'état repris est souvent un début de tour,
+ * donc six tâches attendent le moteur ; les reprendre par la boucle normale est ce qui fait que
+ * l'écran montre le retour comme il montre n'importe quel pas. Un chemin de rendu parallèle aurait
+ * donné deux façons d'afficher un plateau, dont une seule serait éprouvée.
+ */
+async function rollbackTo(target) {
+    const host = document.querySelector('[data-tools]');
+    if (!host || latest === null) {
+        return;
+    }
+
+    ux.to(UxState.WaitingServer);
+    const result = await channel.send(host.dataset.rollbackUrl, {
+        seq: latest.projection.seq,
+        target,
+    });
+
+    if (result.outcome === Outcome.Accepted) {
+        await drive();
+
+        return;
+    }
+
+    if (result.outcome === Outcome.Stale) {
+        await resync();
+
+        return;
+    }
+
+    // Un refus de reprise n'a rien écrit — la cible n'existait pas, ou c'était déjà l'état courant.
+    // On le dit et on rend l'écran tel qu'il était, comme pour un refus de règle.
+    notice(result.message);
+    ux.restore();
+    represent();
 }
 
 /*

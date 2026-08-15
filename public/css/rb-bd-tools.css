@@ -1,0 +1,160 @@
+/*
+ * LA COLONNE D'OUTILS DU PLATEAU — composant NEUF, à remonter au design.
+ *
+ * ============================================================================
+ * À REMONTER À `docs/getdesign.md` (§12.9 / section 27 du thème)
+ * ============================================================================
+ *
+ * Le thème ne connaît qu'UNE colonne de chrome dans le cadre 16/9 : la piste de score
+ * (`.rb-bd__rail`), à gauche. Il n'a aucun composant pour les commandes qui agissent sur la
+ * PARTIE plutôt que sur le jeu — revenir en arrière, et ce qui viendra s'ajouter à côté. Ces
+ * règles sont donc du CSS custom en attendant que la spécification en porte un, exactement
+ * comme la marque positive `[data-playable]` de `rb-bd-play.css` et l'ancre de la Chain.
+ *
+ * Ce fichier n'est chargé que par la vue de partie. C'est délibéré et ce n'est pas qu'une
+ * économie : la seule règle qui touche au thème est le gabarit de grille de `.rb-bd`, et le
+ * poser globalement dans `app.css` donnerait une troisième piste à tout plateau rendu
+ * ailleurs — y compris ceux qui n'ont pas de colonne d'outils à y mettre. La surcharge suit
+ * donc le composant qui la rend nécessaire.
+ *
+ * GÉOMÉTRIE — l'énoncé, et l'écart assumé.
+ *
+ * Demandé : « la taille de la barre de scoring, avec seulement 50 % de sa largeur ». Les deux
+ * moitiés sont tenues exactement — la hauteur parce qu'une piste de grille s'étire sur toute
+ * la hauteur du cadre comme le fait le rail, la largeur parce qu'elle est écrite
+ * `calc(var(--bd-rail) / 2)` et donc dérivée du rail lui-même plutôt que d'un nombre recopié.
+ *
+ * Ce que ça coûte, et qui ne se devine pas : le cadre 16/9 garde ses dimensions (tout dérive
+ * de `--bd-h`, y compris `--bd-w`), donc la place de la colonne est prise à l'AIRE DE JEU, qui
+ * perd `--bd-rail / 2` de largeur — 28 px à `--bd-h: 900`, soit ~3 %. L'alternative aurait été
+ * de poser la colonne hors du cadre, ce qui aurait décentré le plateau et cassé le seul
+ * invariant du composant : `.rb-bd` est un 16/9 centré dont tout dérive.
+ */
+
+/* Une troisième piste, à droite, en miroir du rail — la SEULE propriété reprise au thème.
+   Redéfinir le gabarit entier et non la seule valeur ajoutée est inévitable ici : une piste
+   de grille ne s'ajoute pas par surcharge partielle. Les deux premières valeurs sont donc
+   recopiées telles quelles, et c'est précisément pourquoi cette règle doit disparaître au
+   profit du thème le jour où il porte le composant. */
+.rb-bd {
+    grid-template-columns: var(--bd-rail) 1fr calc(var(--bd-rail) / 2);
+}
+
+/*
+ * La colonne elle-même. Elle s'étire sur toute la hauteur du cadre par la grille, sans
+ * `height` : c'est ce qui la garde à la taille du rail quand `--bd-h` change.
+ */
+.rb-bd__tools {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    /* Au-dessus du voile de chaîne (z-index 29) et de la surimpression (30). Le voile couvre tout
+       le cadre — c'est sa règle, `inset: 0` — donc sans ça la colonne s'assombrirait pendant une
+       fenêtre de Reactions et se lirait comme indisponible. Or elle ne l'est pas : reprendre la
+       partie plus tôt n'est pas un geste de jeu, et aucune règle ne le suspend. */
+    position: relative;
+    z-index: 31;
+}
+
+/*
+ * La surimpression de chaîne est ancrée sur le cadre (`app.css`), donc son bord droit tombait
+ * jusqu'ici sur le bord du plateau — et tombe désormais SUR la colonne d'outils, qu'elle
+ * couvrirait pendant toute une fenêtre de Reactions. On la décale de la largeur de la colonne.
+ *
+ * Une seule propriété reprise, et légitimement de ce côté-ci : §12.13 range explicitement les
+ * positions du côté du CSS de page, et c'est déjà pour cette raison que l'ancre de `.rb-chain` vit
+ * dans `app.css` plutôt que dans le thème.
+ */
+.rb-chain {
+    right: calc(var(--rb-sp-4) + var(--bd-rail) / 2);
+}
+
+/*
+ * Un outil — carré, pour que la colonne reste lisible à sa demi-largeur.
+ *
+ * Aucune couleur littérale, et tout ce qui est en `calc(var(--bd-h) * n / 900)` suit la même
+ * discipline que le reste du plateau : aucune dimension en px absolus, sinon un plateau réduit
+ * porterait des boutons à taille fixe.
+ */
+.rb-bd__tool {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 0;
+    background: var(--rb-surface-1);
+    border: 1px solid var(--rb-line);
+    color: var(--rb-text-muted);
+    font-family: var(--rb-font-mono);
+    font-size: calc(var(--bd-h) * 16 / 900);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.rb-bd__tool:hover:not(:disabled),
+.rb-bd__tool:focus-visible {
+    background: var(--rb-surface-3);
+    border-color: var(--rb-line-strong);
+    color: var(--rb-text);
+}
+
+/* Un outil sans cible n'est pas caché mais éteint : une commande qui disparaîtrait laisserait
+   croire qu'elle n'existe pas, là où elle attend seulement qu'un tour ait été joué. */
+.rb-bd__tool:disabled {
+    color: var(--rb-text-dim);
+    cursor: default;
+}
+
+/*
+ * La liste des points de reprise, dans la modale.
+ *
+ * Un `<label>` par point plutôt qu'une liste de boutons : choisir n'est pas encore agir, et la
+ * confirmation est le bouton de la modale. C'est le même découpage SELECT / COMMIT que la
+ * sélection d'une carte de la main (UX §95).
+ */
+.rb-rollback__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rb-sp-1);
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.rb-rollback__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--rb-sp-3);
+    padding: var(--rb-sp-2) var(--rb-sp-3);
+    background: var(--rb-surface-1);
+    border: 1px solid var(--rb-line);
+    cursor: pointer;
+}
+
+.rb-rollback__item:hover {
+    border-color: var(--rb-line-strong);
+}
+
+.rb-rollback__item:has(input:checked) {
+    border-color: var(--rb-primary);
+}
+
+/* Le rang du snapshot : une DONNÉE, donc la police mono (§4 du thème), jamais Orbitron. */
+.rb-rollback__seq {
+    font-family: var(--rb-font-mono);
+    color: var(--rb-text-dim);
+}
+
+.rb-rollback__label {
+    color: var(--rb-text);
+}
+
+/* Ce qu'un point de reprise est en plus d'un tour — « avant le mulligan », « tour courant ».
+   Une note et pas une couleur seule : §17 interdit que la couleur porte l'information. */
+.rb-rollback__note {
+    margin-left: auto;
+    font-family: var(--rb-font-chrome);
+    font-size: .8em;
+    letter-spacing: var(--rb-track-label);
+    text-transform: uppercase;
+    color: var(--rb-text-muted);
+}

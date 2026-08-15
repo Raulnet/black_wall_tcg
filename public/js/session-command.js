@@ -107,6 +107,11 @@ const TRANSPORT = {
     // savoir lequel des trois chemins a échoué, sinon la table ne vaut pas mieux qu'un code brut.
     NO_STATE: 'Cette partie n’a pas d’état sur lequel avancer.',
     NO_SNAPSHOT: 'Cette partie n’a aucun état enregistré.',
+    // Les deux du retour arrière (`POST /rollback`), quatrième route de cet écran. Ajoutées ici et
+    // pas ailleurs pour la raison écrite au-dessus : cette table porte exactement les codes que les
+    // routes de cet écran peuvent rendre, et une entrée sans producteur serait invérifiable.
+    ALREADY_AT_TARGET: 'C’est déjà l’état courant : il n’y a rien à reprendre.',
+    LIFECYCLE_REFUSED: 'L’état a bien été repris, mais le statut de la partie n’a pas pu suivre.',
 };
 
 /**
