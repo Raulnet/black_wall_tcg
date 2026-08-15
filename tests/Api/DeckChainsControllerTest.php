@@ -101,10 +101,33 @@ final class DeckChainsControllerTest extends WebTestCase
             self::assertNotNull($card['name'], sprintf('La carte %s n\'a pas été nommée.', $card['id']));
             self::assertNotSame($card['id'], $card['name']);
             self::assertGreaterThan(0, $card['quantity']);
+            self::assertArrayHasKey('image', $card);
         }
 
         self::assertSame(self::PROVIDERS, array_column($data['plan']['providers'], 'id'));
         self::assertSame(self::CONSUMERS, array_column($data['plan']['consumers'], 'id'));
+    }
+
+    /**
+     * **L'illustration voyage avec le nom**, et pour la raison qui a fait résoudre le nom ici :
+     * une chaîne ne connaît qu'un identifiant de corpus, et `cards.img_url` est en base.
+     *
+     * Le test demande qu'au moins une carte du plan en porte une plutôt que toutes : une carte
+     * sans illustration est un état réel du corpus, que l'écran rend en carte-texte. Exiger
+     * `notNull` partout ferait de ce test le gardien d'une donnée d'import, pas du contrat.
+     */
+    public function test_the_planned_cards_carry_their_artwork_for_the_screen_to_show(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $images = array_column([...$data['plan']['providers'], ...$data['plan']['consumers']], 'image');
+        self::assertNotEmpty(array_filter($images), 'Aucune carte du plan ne porte son illustration.');
+
+        foreach ($images as $image) {
+            self::assertTrue($image === null || \is_string($image));
+        }
     }
 
     /**

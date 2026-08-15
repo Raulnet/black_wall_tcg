@@ -206,8 +206,12 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   chaînes ne sont stockées nulle part et se dérivent de l'index d'interactions plus un KPI 6 par
   appariement. Les calculer pendant le rendu ferait payer à cette page le coût que tout le reste
   de l'écran évite — c'est le découpage que `DeckAnalysisController` documente déjà pour les KPI ;
-- **les noms de cartes sont résolus ici.** Un appariement ne connaît que des identifiants de
-  corpus ; seule la liste en base les traduit, et le navigateur n'a aucun moyen de le faire ;
+- **les noms ET les illustrations de cartes sont résolus ici.** Un appariement ne connaît que des
+  identifiants de corpus ; seule la liste en base les traduit — `cards.name` comme
+  `cards.img_url` — et le navigateur n'a aucun moyen de le faire. Une extrémité rend donc
+  `{id, name, quantity, image}`, `name` et `image` pouvant être `null` (une carte que la liste ne
+  porte pas, une carte que le corpus n'illustre pas) : deux aveux, jamais un identifiant recopié
+  en guise de nom ni une image cassée ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
   ne demande pas — il n'affiche pas la section du tout.

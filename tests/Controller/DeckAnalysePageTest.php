@@ -121,10 +121,10 @@ final class DeckAnalysePageTest extends WebTestCase
         $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#chaines[data-chains-url]'));
+        self::assertCount(1, $crawler->filter('#chaines [data-chains-url]'));
         self::assertStringContainsString(
             sprintf('/api/decks/%d/chains', $this->deckId),
-            (string) $crawler->filter('#chaines')->attr('data-chains-url'),
+            (string) $crawler->filter('#chaines [data-chains-url]')->attr('data-chains-url'),
         );
 
         // Le nom juste, et pas l'autre : les combos n'ont aucun producteur, et donner à une
@@ -136,6 +136,98 @@ final class DeckAnalysePageTest extends WebTestCase
         // La coque est vide par construction : sans son module, la section resterait au message
         // de chargement. Les deux vont ensemble ou aucune des deux ne sert.
         self::assertCount(1, $crawler->filter('script[type="module"][src="/js/deck-chains.js"]'));
+    }
+
+    /**
+     * **Les chaînes sont un ONGLET, plus un bloc en bas de page** (demande de Raulnet,
+     * 2026-08-15 : « celui-ci est en bas et il faut scroller à chaque fois »).
+     *
+     * Deux onglets et pas neuf : §12.7 fait des sept familles un seul parcours, rail compris, et
+     * les couper en onglets séparerait le rail de ce qu'il désigne. La frontière est celle que le
+     * modèle trace déjà — les KPI viennent de l'analyse stockée, les chaînes de la liste.
+     */
+    public function test_the_page_offers_two_tabs_and_the_chains_live_in_theirs(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('[data-analyse-tabs] [data-bs-toggle="tab"]'));
+
+        // L'analyse ouvre la page : c'est la vue par défaut, et un onglet Chaînes actif d'entrée
+        // ferait de la section demandée la page entière.
+        self::assertCount(1, $crawler->filter('#analyse.tab-pane.active'));
+        self::assertCount(1, $crawler->filter('#chaines.tab-pane:not(.active)'));
+
+        // La section est DANS son panneau : c'est tout l'objet du changement. La trouver ailleurs
+        // voudrait dire qu'elle est restée en bas de page sous un onglet décoratif.
+        self::assertCount(1, $crawler->filter('#chaines [data-chains-url]'));
+        self::assertCount(0, $crawler->filter('#analyse [data-chains-url]'));
+    }
+
+    /**
+     * **L'onglet actif est adressable** — §9.4 : « un onglet non adressable ne peut pas être
+     * partagé ni rechargé ».
+     *
+     * Le test tient les deux bouts du contrat que le HTML peut tenir : chaque bouton déclare la
+     * cible qui SERA le fragment, et le module qui fait les deux sens est chargé. L'activation
+     * elle-même est du JS, qu'un client HTTP n'exécute pas — mais un bouton dont la cible ne
+     * correspond à aucun panneau produirait une adresse qui n'ouvre rien, et ça se vérifie ici.
+     */
+    public function test_each_tab_names_a_panel_that_the_url_can_address(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        $targets = $crawler->filter('[data-analyse-tabs] [data-bs-toggle="tab"]')
+            ->each(static fn ($node) => (string) $node->attr('data-bs-target'));
+
+        self::assertSame(['#analyse', '#chaines'], $targets);
+        foreach ($targets as $target) {
+            self::assertCount(1, $crawler->filter($target.'.tab-pane'), $target.' ne désigne aucun panneau.');
+        }
+
+        self::assertCount(1, $crawler->filter('script[type="module"][src="/js/deck-analyse-tabs.js"]'));
+    }
+
+    /**
+     * **Un jeu sans chaînes n'obtient pas une barre d'onglets à un onglet.**
+     *
+     * Un onglet unique est un cadre autour de rien : il annonce une seconde vue qu'on cherchera
+     * sans la trouver. La page retombe alors exactement sur sa mise en page d'avant — le panneau
+     * d'analyse existe toujours, mais plus rien ne prétend qu'il y a un choix.
+     */
+    public function test_a_game_without_chains_gets_no_tab_bar_at_all(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        $game = new Game();
+        $game->setName('Magic (analyse tabs test)');
+        $game->setSlug('magic-analyse-tabs-test');
+        $entityManager->persist($game);
+
+        $deck = new Deck();
+        $deck->setName('Analyse tabs foreign '.uniqid());
+        $deck->setGame($game);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+        $this->deckId = (int) $deck->getId();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-analyse-tabs]'));
+        self::assertCount(1, $crawler->filter('#analyse.tab-pane.active'));
+
+        $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :deck')
+            ->setParameter('deck', $this->deckId)->execute();
+        $entityManager->createQuery('DELETE FROM App\Core\Game\Entity\Game g WHERE g.id = :game')
+            ->setParameter('game', $game->getId())->execute();
+        $this->deckId = null;
     }
 
     /**

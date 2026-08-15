@@ -22,6 +22,28 @@
     3. **Aucune valeur n'est colorée.** Les seules couleurs sont l'orange de l'horizon (une
        borne, pas une appréciation) et le cyan des séries. Colorer sans seuil reviendrait à
        inventer le seuil.
+
+    <a id="onglets"></a>
+    **Deux onglets, et pas neuf** (demande de Raulnet, 2026-08-15 : « il faudrait une sorte de
+    nav/tabs pour afficher ce panel, celui-ci est en bas et il faut scroller à chaque fois »).
+
+    Le découpage est celui que §9.4 autorise — des **vues différentes d'un même objet**, jamais
+    une navigation entre objets — et il s'arrête là où §12.7 commande :
+
+    - **une famille n'est pas une vue.** Les sept familles et leur rail SONT le parcours que
+      §12.7 décrit ; en faire sept onglets couperait le rail de ce qu'il désigne et effacerait la
+      couture entre deux populations, c'est-à-dire exactement ce que le découpage sert à voir.
+      Elles restent donc dans un seul onglet, rail compris, telles quelles ;
+    - **les chaînes, elles, sont une autre vue** : elles ne se dérivent pas de l'analyse stockée
+      mais de la liste et de l'index d'interactions, et un deck jamais analysé en a déjà. Le
+      panneau était en bas de page et se payait un défilement à chaque consultation — c'est la
+      demande, et c'est aussi la seule frontière que le modèle trace ici.
+
+    **L'onglet actif est dans l'URL**, comme §9.4 l'impose : `#chaines` ouvre les chaînes,
+    `#analyse` l'analyse, et `/js/deck-analyse-tabs.js` fait les deux sens. Un onglet non
+    adressable ne peut être ni partagé ni rechargé — et les ancres `famille-*` du rail continuent
+    de fonctionner sans rien savoir des onglets, puisqu'elles vivent dans l'onglet actif par
+    défaut.
 #}
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
@@ -65,80 +87,131 @@
             </div>
         </div>
 
-        {% if not page %}
-            {#
-                Jamais analysé n'est pas une erreur : c'est l'état d'un deck qu'on vient de
-                créer. §14.3 impose de nommer la commande plutôt que d'afficher une page vide.
-            #}
-            <div class="rb-diag rb-diag--warning">
-                Ce deck n'a jamais été analysé. Lancer
-                <code>php bin/console app:deck:analyse {{ deck.id }}</code>, ou recalculer depuis
-                le tiroir d'état du <a href="{{ path('app_deck_build', { id: deck.id }) }}">constructeur</a>.
-            </div>
-        {% else %}
-            {{ include('deck/_kpi_horizon.html.twig', { horizon: page.horizon }) }}
-            {{ include('deck/_kpi_params.html.twig', { parameters: page.parameters }) }}
-
-            <div class="row g-4">
-                <div class="col-lg-3 col-xl-2">
-                    {{ include('deck/_kpi_rail.html.twig', { families: page.families }) }}
-                </div>
-
-                <div class="col-lg-9 col-xl-10">
-                    {% for family in page.families %}
-                        {% if family.key != 'bound' %}
-                            <section id="{{ family.anchor }}" class="mb-5">
-                                <div class="rb-hud-title">
-                                    {{ family.name }}
-                                    <span class="rb-num rb-kpi__pop">
-                                        {{ family.population }} · {{ family.cards|length }} KPI
-                                    </span>
-                                </div>
-
-                                {% if family.key == 'supply' %}
-                                    {#
-                                        « Mesuré, non injecté ». Sans cette marque, un lecteur qui
-                                        voit « le deck peut piocher 6 cartes tout seul » croira que
-                                        les autres KPI en tiennent compte. Ils n'en tiennent pas
-                                        compte, et le dire est la seule façon de ne pas mentir.
-                                    #}
-                                    <div class="rb-notinjected mb-3">
-                                        <strong class="rb-kpi__warn">Mesuré, non injecté.</strong>
-                                        <span>Ces deux KPI n'alimentent pas <code>extraDrawsByTurn</code> /
-                                            <code>extraRunesByTurn</code> : étaler un potentiel sur les tours
-                                            supposerait qu'on joue la carte dès qu'elle est payable — une
-                                            décision, pas un calcul.</span>
-                                    </div>
-                                {% endif %}
-
-                                <div class="rb-kpi-grid">
-                                    {% for card in family.cards %}
-                                        {{ include('deck/_kpi_card.html.twig', { card: card }) }}
-                                    {% endfor %}
-                                </div>
-                            </section>
-                        {% endif %}
-                    {% endfor %}
-
-                    {{ include('deck/_kpi_tensions.html.twig', { tensions: page.tensions }) }}
-                    {{ include('deck/_kpi_bound.html.twig', { rows: page.bound, families: page.families }) }}
-                </div>
-            </div>
-        {% endif %}
-
         {#
-            Hors du `if page`, et hors de la colonne : une chaîne se dérive de la LISTE et de
-            l'index d'interactions, jamais de l'analyse stockée — un deck qu'on vient de créer
-            a donc déjà ses chaînes. Pleine largeur parce que la table des candidates porte huit
-            colonnes, que la colonne de 9/12 couperait.
+            La barre d'onglets n'est rendue QUE s'il y a un second onglet à offrir. Un jeu
+            « règlement seul » n'a pas de chaînes (`.agent/plugin.md`), donc un seul onglet — et
+            un onglet unique est un cadre autour de rien, qui suggère une vue qu'on ne trouvera
+            jamais. La page retombe alors exactement sur son ancienne mise en page.
         #}
         {% if hasChains %}
-            {{ include('deck/_chains.html.twig', { deck: deck }) }}
+            <ul class="nav nav-tabs mb-4" role="tablist" data-analyse-tabs>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="onglet-analyse" type="button" role="tab"
+                            data-bs-toggle="tab" data-bs-target="#analyse"
+                            aria-controls="analyse" aria-selected="true">
+                        Analyse complète
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="onglet-chaines" type="button" role="tab"
+                            data-bs-toggle="tab" data-bs-target="#chaines"
+                            aria-controls="chaines" aria-selected="false">
+                        Chaînes
+                    </button>
+                </li>
+            </ul>
         {% endif %}
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="analyse" role="tabpanel"
+                 aria-labelledby="onglet-analyse" tabindex="0">
+                {% if not page %}
+                    {#
+                        Jamais analysé n'est pas une erreur : c'est l'état d'un deck qu'on vient de
+                        créer. §14.3 impose de nommer la commande plutôt que d'afficher une page vide.
+                    #}
+                    <div class="rb-diag rb-diag--warning">
+                        Ce deck n'a jamais été analysé. Lancer
+                        <code>php bin/console app:deck:analyse {{ deck.id }}</code>, ou recalculer depuis
+                        le tiroir d'état du <a href="{{ path('app_deck_build', { id: deck.id }) }}">constructeur</a>.
+                    </div>
+                {% else %}
+                    {{ include('deck/_kpi_horizon.html.twig', { horizon: page.horizon }) }}
+                    {{ include('deck/_kpi_params.html.twig', { parameters: page.parameters }) }}
+
+                    <div class="row g-4">
+                        <div class="col-lg-3 col-xl-2">
+                            {{ include('deck/_kpi_rail.html.twig', { families: page.families }) }}
+                        </div>
+
+                        <div class="col-lg-9 col-xl-10">
+                            {% for family in page.families %}
+                                {% if family.key != 'bound' %}
+                                    <section id="{{ family.anchor }}" class="mb-5">
+                                        <div class="rb-hud-title">
+                                            {{ family.name }}
+                                            <span class="rb-num rb-kpi__pop">
+                                                {{ family.population }} · {{ family.cards|length }} KPI
+                                            </span>
+                                        </div>
+
+                                        {% if family.key == 'supply' %}
+                                            {#
+                                                « Mesuré, non injecté ». Sans cette marque, un lecteur qui
+                                                voit « le deck peut piocher 6 cartes tout seul » croira que
+                                                les autres KPI en tiennent compte. Ils n'en tiennent pas
+                                                compte, et le dire est la seule façon de ne pas mentir.
+                                            #}
+                                            <div class="rb-notinjected mb-3">
+                                                <strong class="rb-kpi__warn">Mesuré, non injecté.</strong>
+                                                <span>Ces deux KPI n'alimentent pas <code>extraDrawsByTurn</code> /
+                                                    <code>extraRunesByTurn</code> : étaler un potentiel sur les tours
+                                                    supposerait qu'on joue la carte dès qu'elle est payable — une
+                                                    décision, pas un calcul.</span>
+                                            </div>
+                                        {% endif %}
+
+                                        <div class="rb-kpi-grid">
+                                            {% for card in family.cards %}
+                                                {{ include('deck/_kpi_card.html.twig', { card: card }) }}
+                                            {% endfor %}
+                                        </div>
+                                    </section>
+                                {% endif %}
+                            {% endfor %}
+
+                            {{ include('deck/_kpi_tensions.html.twig', { tensions: page.tensions }) }}
+                            {{ include('deck/_kpi_bound.html.twig', { rows: page.bound, families: page.families }) }}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            {#
+                Hors du `if page`, et hors de la colonne : une chaîne se dérive de la LISTE et de
+                l'index d'interactions, jamais de l'analyse stockée — un deck qu'on vient de créer
+                a donc déjà ses chaînes. Pleine largeur parce que la table des candidates porte huit
+                colonnes, que la colonne de 9/12 couperait.
+
+                **L'identifiant `chaines` est porté par le PANNEAU et non par la section**, parce
+                que c'est la *vue* que §9.4 demande d'adresser, pas un bloc à l'intérieur d'elle.
+                Le partiel reste ignorant des onglets : il rend une section, pas un `tab-pane`.
+            #}
+            {% if hasChains %}
+                <div class="tab-pane fade" id="chaines" role="tabpanel"
+                     aria-labelledby="onglet-chaines" tabindex="0">
+                    {{ include('deck/_chains.html.twig', { deck: deck }) }}
+                </div>
+            {% endif %}
+        </div>
     </main>
 {% endblock %}
 
 {% block javascripts %}
-    {# Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`). #}
+    {#
+        Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`).
+
+        **L'ORDRE COMPTE, et il est l'inverse de celui qu'on écrirait spontanément.** Un module
+        est différé, donc les deux s'exécutent avant `DOMContentLoaded` et leurs écouteurs partent
+        dans l'ordre où ils ont été posés. `deck-chains.js` doit donc s'inscrire à
+        `shown.bs.tab` AVANT que `deck-analyse-tabs.js` n'ouvre l'onglet d'une adresse
+        `#chaines` — sinon l'ouverture précède l'écoute et le panneau reste sur « Chargement… »
+        pour le seul cas qui compte : un lien partagé vers les chaînes.
+
+        Le mettre en premier rend l'issue indépendante du moment où Bootstrap pose `active`
+        (l'animation `fade` le fait après une transition), ce qui serait autrement une course
+        arbitrée par un détail d'implémentation de la librairie.
+    #}
     <script type="module" src="/js/deck-chains.js"></script>
+    <script type="module" src="/js/deck-analyse-tabs.js"></script>
 {% endblock %}

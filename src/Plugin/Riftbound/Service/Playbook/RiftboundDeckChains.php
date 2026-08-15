@@ -175,7 +175,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * que comme un caractère : c'est l'aveu qu'une extrémité garantie rend le chiffre juste pour
      * la question du KPI et muet pour celle du mulligan.
      *
-     * @param array<string, array{name: string|null, quantity: int}> $names
+     * @param array<string, array{name: string|null, quantity: int, image: string|null}> $names
      *
      * @return array<string, mixed>
      */
@@ -197,10 +197,20 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
     }
 
     /**
-     * @param list<string>                                           $ids
-     * @param array<string, array{name: string|null, quantity: int}> $names
+     * <a id="illustration"></a>
+     * **L'illustration voyage avec le nom, et pour la même raison.** `cards.img_url` est en base
+     * comme le nom : un appariement ne connaît qu'un identifiant de corpus, et le navigateur n'a
+     * pas plus de moyen de fabriquer une URL d'image que de traduire `ogn-173-298`. La servir ici
+     * est le prolongement exact de [la résolution des noms](#noms-cote-serveur) — pas un champ de
+     * confort, la seule couche qui puisse la donner.
      *
-     * @return list<array{id: string, name: string|null, quantity: int}>
+     * `null` quand la carte n'a pas d'illustration, ce qui est un état réel du corpus et non un
+     * défaut : l'écran rend alors le nom, jamais une image cassée.
+     *
+     * @param list<string>                                                             $ids
+     * @param array<string, array{name: string|null, quantity: int, image: string|null}> $names
+     *
+     * @return list<array{id: string, name: string|null, quantity: int, image: string|null}>
      */
     private function cards(array $ids, array $names): array
     {
@@ -212,6 +222,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
                 // porte pas serait un défaut de l'index, et le déguiser en nom l'effacerait.
                 'name' => $names[$id]['name'] ?? null,
                 'quantity' => $names[$id]['quantity'] ?? 0,
+                'image' => $names[$id]['image'] ?? null,
             ];
         }
 
@@ -225,7 +236,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * Les quantités s'additionnent par carte : une même carte peut apparaître dans deux sections
      * (main deck et side, `DeckCard::$section`), et la chaîne parle de la carte.
      *
-     * @return array<string, array{name: string|null, quantity: int}>
+     * @return array<string, array{name: string|null, quantity: int, image: string|null}>
      */
     private function listing(Deck $deck): array
     {
@@ -240,6 +251,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             $names[$originId] = [
                 'name' => $card->getName(),
                 'quantity' => ($names[$originId]['quantity'] ?? 0) + $line->getQuantity(),
+                'image' => $card->getImgUrl(),
             ];
         }
 
