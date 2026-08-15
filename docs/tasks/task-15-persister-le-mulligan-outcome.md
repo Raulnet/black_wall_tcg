@@ -1,0 +1,165 @@
+# Task 15 — Persister le `MulliganOutcome` : instruction de la décision de format
+
+**Cadrée le 2026-08-15, sans code.** La roadmap nomme cet item successeur de la task-14 et pose la
+contrainte : « Le fermer demande un `Boardgame` 1.3 ou un journal à côté du snapshot — **une
+décision de format, pas un ajout de champ en passant**. » Ce document instruit ce choix sur pièces
+et s'arrête là : Raulnet tranche.
+
+## Découverte préalable — la prémisse de l'item est fausse aux trois quarts
+
+**L'outcome est DÉJÀ persisté, sur les deux chemins HTTP, et depuis longtemps.** La roadmap et deux
+docblocks affirment le contraire ; la vérification en base dit l'inverse.
+
+Mesuré (partie CPU vs CPU réelle, graine 42, `Endless Jinx` / `Zed Champion Deck`, deux decks
+porteurs d'un playbook dérivé ; session supprimée après lecture) :
+
+```
+sequence | seat | controller | kind     | rule | action_id     | decided_by                                       | detail
+       1 |    0 | cpu        | mulligan | 117  | declared:0,1  | keeps_for:chain_distance:event:card_played:d0    | {"setAside":["ogn-185-298","ogn-185-298"],"drawn":["unl-128-219","ogn-012-298"]}
+       2 |    1 | cpu        | mulligan | 117  | declared:none | keeps_for:chain_distance:event:move_completed:d0 | {"setAside":[],"drawn":[]}
+```
+
+Confrontation avec ce que l'item demande :
+
+| Ce que l'item réclame | État réel | Où |
+|---|---|---|
+| les cartes **écartées** | **écrit** | `session_decisions.detail.setAside` |
+| les cartes **repiochées** | **écrit** | `session_decisions.detail.drawn` |
+| la **politique qui a réellement décidé** | **écrit** | `session_decisions.decided_by` |
+| le **lien au plan** (critère) | **écrit**, encodé dans la chaîne `decided_by` | `keeps_for:chain_distance:{chaîne}:d{N}` |
+| le **lien au plan** (quel playbook, quelle version) | **MANQUANT** | nulle part |
+
+Les deux chemins sont couverts et l'un l'était avant l'autre :
+
+- **humain** — `RiftboundApplySessionAction::mulligan()` écrit `detail: {setAside, drawn}` depuis
+  `2dfd3d3` (« Consigne les décisions et les sert dans un tiroir de journal ») ; `decided_by` y
+  reste `null`, ce qui est le **contrat** et non un trou — personne n'a répondu à la place du siège ;
+- **CPU** — `RiftboundAdvanceSession::mulligan()` écrit les mêmes champs **plus** `decided_by`,
+  depuis `6190ce5`.
+
+**L'item a donc été fermé par la task-14 sans que personne l'écrive**, et pour une raison qui se
+lit dans son propre énoncé : il disait « tant que `deck_plan` se replie sur tout le corpus, c'est
+précisément l'information qui manque pour distinguer un plan suivi d'un plan absent ». Le repli
+ayant cessé d'être universel (25 playbooks sur 34), `decided_by` **distingue réellement** les deux
+cas — `keeps_for:…` contre `unplayable_first_turn` — ce que `.agent/database.md` affirme déjà dans
+sa section `deck_plan` alors que sa section `session_decisions` continue de dire le contraire.
+
+### Trois textes à corriger, tous faux au même endroit
+
+| Fichier | Ce qu'il affirme | Réalité |
+|---|---|---|
+| `RiftboundSeatPolicyResolver` docblock `#repli`, l. 36-45 | « les deux chemins HTTP **jettent ce retour** » ; cite `::decideFor()`, méthode qui n'existe pas | les deux l'écrivent |
+| `.agent/database.md`, fin de section `deck_plan` | « le snapshot ne porte que `mulliganedSeats`, donc *quelles cartes* et *sous quel plan* restent hors de portée » | hors de portée du **snapshot**, oui — mais pas de la partie : c'est `session_decisions` qui les porte |
+| `.agent/roadmap.md`, item « Persister le `MulliganOutcome` » | idem, plus « `Boardgame` **1.3** » | `Boardgame` est en **1.11** ; la référence date de l'écriture de l'item |
+
+Le défaut de fond est le même dans les trois : ils cherchent l'information dans le **snapshot** et
+concluent de son absence là qu'elle n'existe nulle part. C'est exactement la répartition que
+`.agent/database.md` prescrit par ailleurs — l'état dans le snapshot, le choix dans le journal.
+
+## Ce qui manque réellement — la version du plan
+
+Le seul manque est celui que « Le cycle du plan » nomme explicitement :
+
+> **la provenance devient plus importante, pas moins** : un plan dérivé bouge quand l'étude bouge,
+> donc le snapshot doit dire quel plan — **et quelle version de l'étude** — a réellement joué.
+
+`decided_by` nomme le **critère** (`chain_distance:event:card_played:d0`), jamais le **fichier** qui
+l'a produit. Répondre au temps 3 (« la partie a-t-elle suivi le plan dérivé ? ») suppose aujourd'hui
+de comparer cette chaîne au playbook **courant**, ce qui est juste tant que le playbook n'a pas
+bougé — et la task-14 prouve qu'il bouge : le bornage du ⚖️ n°1 a fait **perdre leur chaîne à quatre
+decks** dont les listes n'avaient pas changé.
+
+Trois faits à connaître avant de choisir comment identifier une version :
+
+1. **`DeckPlaybookLoader` jette `derivedFrom` en entier.** `DeckPlaybook` porte `deckName`, `plan`,
+   `entries` — ni `derivedAt`, ni `fingerprint`. La provenance n'est donc pas seulement non
+   persistée : elle n'est même pas **en mémoire** au moment où la décision se prend ;
+2. **`list.fingerprint` identifie l'ENTRÉE, pas la dérivation.** Son propre docblock le dit — « *ce
+   qui a été analysé, pas ce qui a été mesuré* ». Il est nécessaire et **insuffisant** : le ⚖️ n°1 a
+   déplacé quatre plans à empreintes rigoureusement identiques ;
+3. **`derivedAt` date le CONTENU et non le passage** (task-14, pour que deux dérivations ne
+   produisent pas de diff). Il bouge donc quand la dérivation bouge — la propriété recherchée — mais
+   à la granularité du jour.
+
+## Les candidates
+
+L'énoncé de la roadmap en nomme trois. La découverte ci-dessus les déplace toutes : la question
+n'est plus « où mettre l'outcome » (il est déjà quelque part) mais **« où mettre la version du
+plan »**. Les trois sont instruites sur cette question-là.
+
+### 1. `Boardgame` 1.12 — l'outcome (ou le plan) entre dans l'état sérialisé
+
+| | |
+|---|---|
+| **Rend observable** | tout, y compris pour le simulateur, qui manipule des `Boardgame` sans base |
+| **Ce que ça casse** | rien de mécanique — la lecture arrière est tolérante et un champ additif se lit par défaut |
+| **Ce que ça coûte** | un champ dans **chaque** snapshot de **chaque** pas, pour un fait qui ne se produit qu'une fois par partie et par siège ; et le coût est payé par le dry-run à ~7 000 parties/s, seul chemin où la sérialisation est chaude |
+| **Doctrine** | **contre.** `.agent/database.md` : un snapshot doit « reconstituer une partie depuis ce point sans aucune autre donnée ». L'effet de la 117 est **déjà** dans l'état (la main, le deck, `mulliganedSeats`) : *quelles* cartes ont été écartées n'est nécessaire à aucune reprise. C'est de l'**historique**, et l'historique n'est pas de l'état. La 117 elle-même ne demande d'enregistrer quoi que ce soit — elle décrit trois gestes |
+
+**Verdict : à écarter.** Ce serait mettre dans l'état ce que la partie a *choisi*, c'est-à-dire la
+confusion précise que `.agent/database.md` interdit entre `game_snapshots` et `session_decisions`.
+Le fait que la roadmap l'ait proposée s'explique par sa prémisse fausse : elle cherchait un endroit
+parce qu'elle croyait qu'il n'y en avait aucun.
+
+### 2. `session_decisions` — la version du plan rejoint le détail de la décision 117
+
+| | |
+|---|---|
+| **Rend observable** | « ce siège a suivi le plan *X* version *V*, et voici ce qu'il a écarté » — la question du temps 3, en une ligne, sans jointure |
+| **Ce que ça casse** | rien : `detail` est un JSON opaque au Core, et y ajouter une clef ne touche aucun schéma. Aucune migration |
+| **Ce que ça coûte** | une clef sur **une** ligne par siège et par partie ; le loader doit cesser de jeter `derivedFrom` (une propriété de plus sur `DeckPlaybook`, remontée par `RiftboundSeatPolicyResolver`) |
+| **Doctrine** | **pour, et sans réserve.** C'est déjà l'endroit où vivent les trois autres quarts. « Une décision est ce qu'un siège a *choisi* » — sous quel plan il l'a choisi est une propriété de ce choix. Le contrat « le repli se lit dans la partie et non dans la colonne » est **littéralement** cette table, et l'étendre à la version du plan est ce que « Le cycle du plan » demande mot pour mot |
+
+**Deux points à trancher à l'intérieur de cette candidate** (ils n'appartiennent pas à l'agent) :
+
+- **⚖️ A — ce qui identifie une version.** `list.fingerprint` seul ne suffit pas (démontré
+  ci-dessus). Trois formes possibles : `derivedAt` seul (coarse, bouge avec la dérivation) ;
+  `fingerprint` + `derivedAt` (l'entrée et le moment) ; ou une **empreinte du fichier playbook**,
+  qui n'existe pas aujourd'hui et qu'il faudrait faire produire par le dériveur — la seule qui
+  réponde exactement à « quelle version du plan », au prix d'un champ de plus dans le fichier ;
+- **⚖️ B — la forme dans `detail`.** Un sous-objet `plan: {slug, criterion, …}` se lit seul ; le
+  `criterion` y serait redondant avec `decided_by`, qui l'encode déjà dans une chaîne. Garder les
+  deux rend le journal lisible sans parser une chaîne ; n'en garder qu'un évite deux vérités.
+
+**Une limite à écrire plutôt qu'à subir** : cette table ne couvre **que les parties réelles**. Le
+dry-run n'écrit rien — par conception, et c'est ce qui tient les ~7 000 parties/s. Ce n'est pas un
+défaut de la candidate : le temps 3 du cycle **est** la lecture des parties réelles, le temps 2
+étant déjà outillé par `measure` et `oracle`, qui nomment leur politique dans leur propre sortie.
+
+### 3. Un journal à côté du snapshot (table ou fichier)
+
+À instruire seulement si les deux premières échouent — et elles n'échouent pas. §12.12 interdit les
+structures parallèles, `.agent/database.md` prévient qu'un journal d'événements à côté de
+`session_decisions` produirait « exactement les deux structures que le contrat d'état interdit », et
+la table visée existe déjà avec le champ voulu.
+
+**Verdict : à écarter, sans travail supplémentaire.**
+
+## Recommandation
+
+**Candidate 2**, réduite à ce qui manque vraiment — la **version du plan** dans
+`session_decisions.detail`, plus la correction des trois textes faux.
+
+L'ordre proposé, si Raulnet retient cette voie :
+
+1. **corriger les trois textes** (docblock du résolveur, `.agent/database.md`,
+   `.agent/roadmap.md`) : c'est la moitié de la valeur de la task, puisque l'information existait
+   et que trois documents affirmaient le contraire — c'est ce qui a fait rouvrir l'item ;
+2. **faire remonter `derivedFrom`** jusqu'à la décision : `DeckPlaybookLoader` cesse de le jeter,
+   `DeckPlaybook` le porte, `RiftboundSeatPolicyResolver` le rend disponible au moment où il
+   résout la politique ;
+3. **l'écrire dans `detail`** sur le chemin CPU (le seul où un plan décide), sous la forme du ⚖️ B ;
+4. **tests** : chemin CPU avec plan, chemin CPU sans plan (le repli reste lisible), chemin humain
+   inchangé, lecture arrière d'un playbook sans `derivedFrom`, et dry-run intact — ni écriture, ni
+   ralentissement.
+
+**Ce qui n'appartient pas à l'agent et attend l'arbitrage** : les deux ⚖️ ci-dessus, et le
+périmètre — cette task peut légitimement se réduire à l'étape 1 seule (« l'item était fait, on
+corrige les textes ») si la version du plan est jugée prématurée tant que rien ne la lit encore.
+
+## Un écran nommé, pas rendu
+
+Le front est en pause ; l'information persistée en mérite un et il est **nommé sans être écrit** :
+le tiroir de journal de la vue de partie (`GET /api/sessions/{id}/journal`) sert déjà `detail`, donc
+une ligne de mulligan pourrait afficher « a gardé / a écarté 2, sous le plan *X* ». Rien à faire
+aujourd'hui : la route et le champ existent, seul l'affichage manque.
