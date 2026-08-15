@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\Playbook;
 
+use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 
 /**
@@ -58,10 +59,14 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  * chaîne dont la mesure **démontre** qu'aucune de ses cartes n'en déclenche une autre. Le champ est
  * recopié de l'inventaire comme `selfPaired`, jamais recalculé.
  *
- * Il **n'écarte rien et ne classe rien** : une chaîne nominale reste une candidate à part entière,
- * avec toutes ses colonnes, parce que du vocabulaire partagé est un signal de construction — et
- * parce que faire dépendre la sélection d'un plan de ce niveau serait un changement de critère,
- * c'est-à-dire une décision qui ne se prend pas dans un constructeur.
+ * Il **ne classe rien**, et il n'écarte qu'un seul niveau : depuis l'amendement du ⚖️ n°1
+ * (Raulnet, 2026-08-16), une chaîne dont TOUS les couples sont `nominal` est écartée de la
+ * sélection de plan sous le motif `practically_inert` ({@see unplannableReason()}). Elle reste une
+ * candidate **affichée** avec toutes ses colonnes — du vocabulaire partagé est un signal de
+ * construction —, elle cesse seulement de pouvoir fonder un mulligan. `indeterminate` et
+ * `practical` restent éligibles, et la différence est doctrinale : `nominal` est une
+ * **démonstration**, `indeterminate` un trou de grammaire, et un trou de grammaire ne décide pas
+ * d'un plan.
  *
  * **Une clef d'auto-appariement peut n'avoir aucun candidat**, et elle est alors absente d'ici :
  * quand les deux extrémités d'une clef sont exactement la même carte, `derive()` ne publie aucun
@@ -248,21 +253,66 @@ final readonly class ChainCandidate
     }
 
     /**
+     * <a id="inerte"></a>
+     * Le lien de cette chaîne est-il **démontré inerte** — c'est-à-dire aucun de ses couples
+     * (fournisseur, écouteur) ne peut se déclencher ?
+     *
+     * **C'est le fait mesuré que 14.1 a rendu lisible**, et le nom le dit : la chaîne existe
+     * nominalement (ses deux bouts prononcent le même événement) et ne fonctionne pratiquement
+     * jamais. `Kai Sa Daughter Of The Void By Prohell` / `event:permanent_killed` en est le cas du
+     * corpus — ses deux fournisseurs tuent du **gear**, ses deux écouteurs sont des **unités** dont
+     * le Deathknell part quand *elles* meurent, et tuer du gear ne fait jamais mourir une unité.
+     *
+     * **Seul `nominal` compte, et c'est toute la doctrine de cette couche** ({@see ChainLink}
+     * `#trois-issues`) : `nominal` est une **démonstration** — une restriction écrite des deux
+     * côtés prouve que le déclenchement n'a pas lieu — là où `indeterminate` dit qu'une restriction
+     * existe sans que la grammaire l'ait enregistrée. Écarter sur `indeterminate` ferait dépendre
+     * un plan de ce que le corpus n'a pas encore su lire, ce que ce dossier refuse ailleurs ;
+     * `practical` et `indeterminate` restent donc éligibles tous les deux.
+     *
+     * **Une ligne `nominal` sans aucun couple n'est PAS une démonstration**, et le compte le
+     * garde : le résumé part de `nominal` et ne monte que si un couple le fait monter, donc une
+     * clef dont aucun artefact n'a pu être lu rendrait `nominal` avec zéro couple confronté.
+     * Ce serait une absence de mesure présentée comme une preuve — exactement l'inverse de ce que
+     * le motif affirme.
+     */
+    public function linkIsDemonstratedInert(): bool
+    {
+        if ($this->link === null) {
+            return false;
+        }
+
+        return $this->link['level'] === ChainLink::NOMINAL
+            && array_sum($this->link['pairs']) > 0;
+    }
+
+    /**
      * Pourquoi cette chaîne ne peut pas fonder un plan de mulligan, ou `null` quand elle le peut.
      *
-     * Trois motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
-     * `not_a_trigger_chain` est un appariement d'une autre nature, `out_of_hand` une chaîne dont un
-     * bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même carte.
-     * Les fondre sous « écartée » ferait disparaître la différence entre une chaîne réelle que la
-     * main ne peut pas atteindre et quelque chose qui n'est pas une chaîne du tout.
+     * Quatre motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
+     * `not_a_trigger_chain` est un appariement d'une autre nature, `practically_inert` une chaîne
+     * dont la mesure démontre qu'aucune carte n'en déclenche une autre, `out_of_hand` une chaîne
+     * dont un bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même
+     * carte. Les fondre sous « écartée » ferait disparaître la différence entre une chaîne réelle
+     * que la main ne peut pas atteindre et quelque chose qui n'est pas une chaîne du tout.
      *
-     * L'ordre va du plus englobant au plus fin : la nature borne l'ensemble des candidates, les
-     * deux autres écartent des chaînes de la bonne nature.
+     * L'ordre va du plus englobant au plus fin : la **nature** borne l'ensemble des candidates, le
+     * **lien** demande ensuite si cette chaîne fonctionne du tout, et les deux derniers demandent
+     * si une **main** peut l'atteindre. Une chaîne inerte n'a pas à être interrogée sur sa
+     * population : elle ne se joue par aucune main, tirable ou non.
      */
     public function unplannableReason(): ?string
     {
         if (!$this->isATriggerChain()) {
             return 'not_a_trigger_chain';
+        }
+
+        // ⚖️ n°1 amendé par Raulnet le 2026-08-16, sur la colonne que 14.1 a rendue visible : une
+        // chaîne dont la mesure démontre qu'elle ne se déclenche jamais ne peut pas être le plan
+        // d'un deck. Le motif est mesuré comme les trois autres — il lit un verdict de `ChainLink`,
+        // il n'en fabrique aucun.
+        if ($this->linkIsDemonstratedInert()) {
+            return 'practically_inert';
         }
 
         if (!$this->isReachableByDrawing()) {

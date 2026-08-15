@@ -268,7 +268,7 @@ final class DeckChainsControllerTest extends WebTestCase
 
             self::assertContains(
                 $candidate['unplannableReason'],
-                [null, 'not_a_trigger_chain', 'out_of_hand', 'degenerate'],
+                [null, 'not_a_trigger_chain', 'practically_inert', 'out_of_hand', 'degenerate'],
             );
         }
 

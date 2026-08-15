@@ -24,11 +24,12 @@
  * (« plan »), jamais une note : les colonnes ne se somment ni ne se classent, et un score de
  * synergie est interdit. C'est aussi pourquoi rien ici n'est vert ni rouge.
  *
- * **La légende est rendue, pas mise en infobulle.** Les trois marques sont ce qui empêche de mal
+ * **La légende est rendue, pas mise en infobulle.** Les marques sont ce qui empêche de mal
  * lire un chiffre ; derrière un survol, elles deviendraient facultatives.
  */
 
 const REASONS = {
+    practically_inert: 'lien inerte',
     out_of_hand: 'hors main',
     degenerate: 'un seul bout',
     not_a_trigger_chain: 'pas un déclenchement',
@@ -795,6 +796,10 @@ function legend() {
         ['*', 'une extrémité est garantie (Chosen Champion, Legend) : le KPI la tient pour toujours '
             + 'disponible, le critère de mulligan la cherche en main. Le nombre reste juste, il ne '
             + 'répond simplement pas à la question du mulligan.'],
+        ['lien inerte', 'TOUS les couples de cette chaîne sont nominaux : la mesure démontre '
+            + 'qu\'aucune de ses cartes n\'en déclenche une autre, donc elle ne peut pas être un '
+            + 'plan (⚖️ tranché le 2026-08-16). Une chaîne « indéterminée » reste éligible — son '
+            + 'niveau tient à un trou de grammaire, pas à un fait de jeu.'],
         ['hors main', 'une extrémité n\'a aucun exemplaire tirable : aucune main ne peut s\'en '
             + 'approcher, donc cette chaîne ne peut pas être un plan.'],
         ['un seul bout', 'les deux extrémités sont la même carte — le KPI ne sait rien en chiffrer, '

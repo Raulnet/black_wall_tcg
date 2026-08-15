@@ -173,16 +173,21 @@ final readonly class RiftboundPlaybookDeriver
      * Les chaînes de ce deck qu'une **main** peut approcher — les seules dont un plan de mulligan
      * puisse parler.
      *
-     * Deux exclusions, et **aucune n'est un seuil** — toutes deux sont des impossibilités :
+     * Trois exclusions, et **aucune n'est un seuil** — toutes trois sont des impossibilités :
      *
+     * - `practically_inert` — la mesure de lien de 14.1 **démontre** qu'aucun couple (fournisseur,
+     *   écouteur) de cette chaîne ne se déclenche. Un plan bâti dessus creuserait vers deux cartes
+     *   qui ne se parlent pas (⚖️ n°1 amendé, Raulnet 2026-08-16) ;
      * - `out_of_hand` — une extrémité sans aucun exemplaire tirable. Le critère la chercherait en
      *   main à chaque fois sans jamais l'y trouver, donc `KeepsForPlanPolicy` mulliganerait
      *   **toutes** les mains jusqu'à la limite, après une carte qu'aucune pioche ne peut donner ;
      * - `degenerate` — les deux bouts sont la même carte, ce que le silence du KPI 6 diagnostique.
      *   Le critère mesurerait alors la présence d'une carte sous un nom qui promet une chaîne.
      *
-     * Les deux sont écrites sur {@see ChainCandidate::unplannableReason()}, avec la mesure qui les
-     * a révélées.
+     * Les trois sont écrites sur {@see ChainCandidate::unplannableReason()}, avec la mesure qui les
+     * a révélées. **Les chaînes `indeterminate` restent éligibles** : leur niveau tient à une
+     * restriction que la grammaire n'a pas enregistrée, et un trou de grammaire ne décide pas d'un
+     * plan.
      *
      * @return list<ChainCandidate>
      */
@@ -277,11 +282,21 @@ final readonly class RiftboundPlaybookDeriver
                         . 'son événement peut survenir au plus avec les fournisseurs de ce deck — '
                         . 'départagé par la probabilité d\'assemblage du KPI 6 en cas d\'égalité. '
                         . 'Candidates bornées à la nature trigger_enabling, qui est ce que les '
-                        . 'étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).',
+                        . 'étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET '
+                        . 'au lien non démontré inerte : une chaîne dont TOUS les couples sont '
+                        . 'nominaux ne se déclenche jamais, donc elle ne peut pas être un plan '
+                        . '(⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes '
+                        . 'indeterminate restent éligibles — un trou de grammaire ne décide pas '
+                        . 'd\'un plan.',
                     'nature' => $chain->nature,
                     'providers' => $chain->providers,
                     'consumers' => $chain->consumers,
                     'ceiling' => $chain->ceiling,
+                    // Le niveau de lien de la chaîne RETENUE, recopié de la mesure : le fichier dit
+                    // désormais non seulement quelle chaîne il joue, mais à quel niveau elle lie
+                    // ses deux bouts — sans quoi un lecteur ne pourrait pas distinguer un plan
+                    // pratique d'un plan seulement indéterminé.
+                    'link' => $chain->link,
                     'contestedBy' => $selection['contested'],
                     'tieBrokenByAssembly' => $selection['tieBroken'],
                 ],

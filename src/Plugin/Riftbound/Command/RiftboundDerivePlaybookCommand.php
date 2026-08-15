@@ -198,6 +198,7 @@ final class RiftboundDerivePlaybookCommand extends Command
                     (string) $candidate->bottleneckCopies(),
                     $candidate->ceiling === null ? '—' : '≤' . $candidate->ceiling,
                     match ($candidate->unplannableReason()) {
+                        'practically_inert' => '<comment>lien inerte</comment>',
                         'out_of_hand' => '<comment>hors main</comment>',
                         'degenerate' => '<comment>un seul bout</comment>',
                         default => '',

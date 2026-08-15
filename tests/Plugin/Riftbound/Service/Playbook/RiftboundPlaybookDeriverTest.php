@@ -330,9 +330,64 @@ final class RiftboundPlaybookDeriverTest extends TestCase
     }
 
     /**
-     * @param array<string, array{provides: list<string>, requires: list<string>}> $chains
+     * **Une chaîne démontrée inerte ne fonde aucun plan, même seule** (⚖️ n°1 amendé, Raulnet
+     * 2026-08-16) — et ce test aurait rougi la veille : le dériveur écrivait alors un playbook
+     * nommant cette chaîne-là.
+     *
+     * Les deux cartes sont **réelles** et leur lien est celui que `ChainLinkTest` démontre :
+     * `Fizz, Trickster` rejoue un **sort** depuis la corbeille, `Tideturner` est une **unité** qui
+     * n'écoute que sa propre entrée (383.4.a). Aucun rejeu de sort ne joue une unité, donc les
+     * deux cartes partagent un événement sans jamais se déclencher. Un montage synthétique
+     * prouverait seulement que le code fait ce qu'il fait ; le grief est un fait du corpus.
      */
-    private function deriver(array $chains): RiftboundPlaybookDeriver
+    public function test_a_chain_demonstrated_inert_yields_no_playbook(): void
+    {
+        $deriver = $this->deriver(
+            ['event:card_played' => ['provides' => ['sfd-140-221'], 'requires' => ['ogn-199-298']]],
+            self::KNOWLEDGE . '/CardAst',
+        );
+
+        self::assertNull(
+            $deriver->derive($this->realDeck()),
+            'une chaîne dont la mesure démontre qu\'elle ne se déclenche jamais ne peut pas être un plan',
+        );
+    }
+
+    /**
+     * Et elle perd **malgré un plafond supérieur** — c'est la moitié qui dit que le motif écarte
+     * avant que la sélection ne classe.
+     *
+     * La rivale ici est délibérément muette : ses deux cartes n'ont aucun artefact, donc son
+     * plafond vaut 0 et **aucun couple n'a pu être confronté**. Elle reste éligible pour cette
+     * raison précise — un résumé `nominal` sans couple est une absence de mesure et non une
+     * démonstration ({@see ChainCandidate::linkIsDemonstratedInert()}) —, là où la chaîne réelle,
+     * elle, est démontrée inerte sur son unique couple.
+     */
+    public function test_an_inert_chain_loses_to_a_rival_it_dominated_on_the_ceiling(): void
+    {
+        $payload = $this->deriver([
+            // Plafond 1 (Fizz rejoue une carte, 419.4) — la plus haute des deux, et inerte.
+            'event:card_played' => ['provides' => ['sfd-140-221'], 'requires' => ['ogn-199-298']],
+            // Plafond 0, aucun artefact, donc rien de confronté.
+            'event:move_completed' => ['provides' => ['p1'], 'requires' => ['c1']],
+        ], self::KNOWLEDGE . '/CardAst')->derive($this->realDeck());
+
+        self::assertIsArray($payload);
+        self::assertSame(['event:move_completed'], $payload['entries'][0]['chains']);
+        self::assertSame(
+            1,
+            $payload['derivedFrom']['values']['entries[0].chains[0]']['contestedBy'],
+            'la chaîne inerte n\'est plus une candidate du tout — elle ne dispute plus la sélection',
+        );
+    }
+
+    /**
+     * @param array<string, array{provides: list<string>, requires: list<string>}> $chains
+     * @param string|null                                                          $cardAstDir les
+     *        artefacts à confronter, ou `null` pour n'en avoir aucun — le cas de la plupart des
+     *        tests ci-dessus, où le plafond vaut 0 et où rien n'entre dans les valeurs éprouvées
+     */
+    private function deriver(array $chains, ?string $cardAstDir = null): RiftboundPlaybookDeriver
     {
         $provides = $requires = [];
         foreach ($chains as $key => $ends) {
@@ -352,9 +407,9 @@ final class RiftboundPlaybookDeriverTest extends TestCase
                     new InteractionIndex($this->dir . '/index.json'),
                     new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()),
                     new ChainYield(),
-                    // Aucun artefact : le plafond vaut alors 0 et le rendement est vide, ce qui
-                    // n'entre dans aucune des valeurs éprouvées ici.
-                    new RiftboundCardAstReader($this->dir),
+                    // Sans dossier d'artefacts : le plafond vaut 0 et le rendement est vide, ce
+                    // qui n'entre dans aucune des valeurs éprouvées par la plupart des tests.
+                    new RiftboundCardAstReader($cardAstDir ?? $this->dir),
                     new ChainLink(new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json')),
                 ),
                 new RiftboundComboKpi(
@@ -372,13 +427,34 @@ final class RiftboundPlaybookDeriverTest extends TestCase
     }
 
     /**
+     * Le deck des deux tests à artefacts : les **vraies** cartes du grief de 14.1, plus une paire
+     * muette qui sert de rivale.
+     *
+     * Les artefacts sont générés et gitignorés, donc leur absence est un état légitime d'un clone
+     * frais : le test se saute plutôt que d'échouer, comme les deux autres lecteurs d'artefacts du
+     * dépôt.
+     */
+    private function realDeck(): Deck
+    {
+        if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
+            self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
+        }
+
+        return $this->deckOf([
+            ['sfd-140-221', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+            ['ogn-199-298', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+            ['p1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+            ['c1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+        ]);
+    }
+
+    /**
      * Un deck à trois cartes tirables et un Chosen Champion — de quoi porter une chaîne dont les
      * deux bouts se piochent, et une dont un bout ne se pioche jamais.
      */
     private function deck(): Deck
     {
-        $deck = (new Deck())->setName('A Deck');
-        foreach ([
+        return $this->deckOf([
             ['p1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
             ['p2', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
             ['c1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
@@ -387,7 +463,16 @@ final class RiftboundPlaybookDeriverTest extends TestCase
             // rendre la chaîne inatteignable, qui est un autre cas.
             ['rare', RiftboundDeckListParser::SECTIONS['maindeck'], 1],
             ['champ', RiftboundDeckListParser::SECTIONS['champion'], 1],
-        ] as [$originId, $section, $quantity]) {
+        ]);
+    }
+
+    /**
+     * @param list<array{0: string, 1: string, 2: int}> $lines identifiant corpus, section, copies
+     */
+    private function deckOf(array $lines): Deck
+    {
+        $deck = (new Deck())->setName('A Deck');
+        foreach ($lines as [$originId, $section, $quantity]) {
             $card = new CardRiftbound();
             $card->setOriginId($originId)->setName($originId);
             $deck->addDeckCard(
