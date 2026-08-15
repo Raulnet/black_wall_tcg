@@ -807,14 +807,34 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       ce qui écarte le biais du lecteur que le premier ne pouvait pas écarter.
 
       **Trois pertes ont été tarifées plutôt qu'écrasées**, chacune d'une cause différente : l'index
-      d'interactions ne lit jamais `fromZone` (**68 cartes**, dont **41** sur `zone:self:trash`
-      contre 5 demandeurs actuels) ; le lien `predict → card_seen_while_looking` est
+      d'interactions ne lisait jamais `fromZone` (**68 cartes**, dont **41** sur `zone:self:trash`
+      contre 5 demandeurs) — **corrigé le 2026-08-16**, voir ci-dessous ; le lien
+      `predict → card_seen_while_looking` est
       **délibérément** absent faute d'une règle qui nomme le moment, et son refus cesse d'être
       gratuit maintenant qu'un deck réel en fait un moteur ; et un coût réduit par la **taille**
       d'une zone n'a aucun rôle dans un index qui n'en connaît que deux, produire et consommer.
       Aucun KPI n'a bougé, aucun dictionnaire n'a été complété, `predict` n'a pas été câblé.
       L'instruction complète, avec ce qui débloque chacune :
       `document/deck-analyse/limits.md#derivation-contre-guide`.
+
+      **La première des trois est fermée (2026-08-16), et la prédiction qui l'accompagnait est
+      VÉRIFIÉE.** `InteractionIndexBuilder` lit `fromZone` à côté de `target.zone` :
+      `zone:self:trash` passe de **5 demandeurs à 47**, **65 cartes** changent d'entrée, et les
+      appariements de coût du corpus montent de 77 à 91. La perte annonçait qu'un index qui gagne
+      des cartes « déplace des plafonds, donc des plans, donc les `.playbook.json` suivis » et
+      pariait dans le même souffle que non, parce que `zone:` est une clef `cost_enabling` hors des
+      candidates par le ⚖️ n°1. **C'est le second qui est vrai, et il est mesuré** : les
+      appariements `trigger` du corpus sont **inchangés** (58 → 58), la re-dérivation rend
+      *0 écrit, 26 inchangés, 9 sans chaîne*, et aucun playbook ne bouge. Aucun KPI ne bouge non
+      plus (384 valeurs, 0 écart) — les KPI lisent les artefacts et le profileur, jamais cet index.
+
+      **Deux décisions ont été prises en écrivant**, toutes deux instruites sur des cartes réelles
+      et vérifiées par un test qui rougit sans le correctif : la zone écrite **remplace** celle que
+      la table donne au verbe et ne s'y ajoute pas (`play` vide la *main* d'après `EffectZoneMap`,
+      ce qui est faux d'un sort joué depuis la défausse — `Fizz, Trickster` passe de
+      `zone:self:hand` à `zone:self:trash` au lieu de demander les deux) ; et un `fromZone` **sans
+      propriétaire** retombe sur le côté du verbe plutôt que sur `either`, sans quoi `Here to Help`
+      (« *play a unit from hand* », 353) aurait perdu une précision que l'index tenait déjà.
 - [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
       existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
       plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer

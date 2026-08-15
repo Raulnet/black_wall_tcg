@@ -2352,6 +2352,15 @@ donc étroite : `matchOwnZoneTrailer()` n'accepte `from` que si l'appelant l'ouv
 raison même de la perte. Diff final : **les 5 cartes visées, aucune autre**. `zone:self:trash`
 compte désormais 5 demandeurs face à 102 fournisseurs.
 
+> **Ces 5 demandeurs sont devenus 47 le 2026-08-16**, et c'est la suite directe de ce passage : la
+> réparation ci-dessus a sauvé la zone d'origine d'un **coût** en la laissant dans `fromZone`, mais
+> `InteractionIndexBuilder` ne lisait toujours que `target.zone` — donc les cartes dont la zone
+> d'origine avait été *correctement* rangée restaient invisibles. Le champ est lu depuis, et la
+> mesure complète (65 cartes déplacées, aucun playbook touché) est dans
+> [`limits.md#derivation-contre-guide-fromzone-corrige`](limits.md#derivation-contre-guide-fromzone-corrige).
+> La leçon de ce passage tient donc aux deux bouts : ranger la zone au bon endroit ne sert à rien
+> tant que personne ne l'y lit.
+
 <a id="etape-12-mesure"></a>
 ### La mesure, et ce qu'elle tempère
 
@@ -2361,6 +2370,14 @@ compte désormais 5 demandeurs face à 102 fournisseurs.
 > auto-appariements (35) sont **inchangés**, et aucune valeur de KPI n'a bougé (`make
 > deck-remeasure` : 384 valeurs, 0 écart). Les chiffres ci-dessous sont à jour ; le passage garde la
 > trace du déplacement plutôt que de le lisser.
+
+> **Déplacés une seconde fois le 2026-08-16, par la lecture de `fromZone`** — et sur 35 decks, la
+> 35e liste étant entrée entre-temps. Mesuré aux mêmes bornes : `cost` **77 → 91**, `trigger`
+> **58 → 58**, target/condition/keyword toujours 0. La même propriété qu'en 14.2 tient donc, et
+> c'est celle qui compte : **l'axe des déclenchements ne bouge pas d'un appariement**, donc aucune
+> candidate de plan n'est touchée et aucun `.playbook.json` ne bouge (re-dérivation : 0 écrit,
+> 26 inchangés). Aucune valeur de KPI n'a bougé non plus (384 valeurs, 0 écart).
+> [Le détail](limits.md#derivation-contre-guide-fromzone-corrige).
 
 **128 appariements sur 34 decks** — trigger 55, cost 73, target 0, condition 0, keyword 0 — plus 35
 auto-appariements comptés à part. Mais **plus de la moitié du compte tient à deux clefs quasi
@@ -3153,9 +3170,11 @@ guide fait son ouverture idéale — `Ride the Wind` / `Tideturner` / `Flash` d'
 écarte le biais du lecteur que le premier ne pouvait pas écarter.
 
 **Trois pertes ont été nommées et mesurées au passage**, chacune d'une cause différente — l'index qui
-ne lit jamais `fromZone` (68 cartes, dont 41 sur `zone:self:trash` contre 5 demandeurs actuels), le
+ne lisait jamais `fromZone` (68 cartes, dont 41 sur `zone:self:trash` contre 5 demandeurs),
+**corrigé le 2026-08-16** ([`zone:self:trash` passe de 5 à 47 demandeurs, 65 cartes changent d'entrée,
+et aucun playbook ne bouge](limits.md#derivation-contre-guide-fromzone-corrige)) ; le
 lien `predict → card_seen_while_looking` **délibérément** absent faute d'une règle qui nomme le
-moment, et l'absence d'un rôle « s'échelonne sur » pour un coût réduit par la taille d'une zone. Le
+moment ; et l'absence d'un rôle « s'échelonne sur » pour un coût réduit par la taille d'une zone. Le
 détail, les chiffres et ce qui débloque chacune :
 [`limits.md#derivation-contre-guide`](limits.md#derivation-contre-guide). La moitié mesurable (table
 croisée, 20 000 parties par case) y est publiée aussi — le plan dérivé domine sa colonne sur les deux

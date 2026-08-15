@@ -1069,17 +1069,22 @@ manquent pour trois raisons différentes, et aucune n'est le vocabulaire : `flow
 avec leur règle. Ce qui manque est ailleurs, et à chaque fois plus bas.
 
 <a id="derivation-contre-guide-fromzone"></a>
-#### 1. L'index ne lit jamais `fromZone` — 68 cartes, dont 41 sur `zone:self:trash`
+#### 1. L'index ne lisait jamais `fromZone` — 68 cartes, dont 41 sur `zone:self:trash` — CORRIGÉ le 2026-08-16
 
 Le guide fait du rejeu depuis la défausse l'un des deux moteurs : Fizz *« quand vous le jouez, vous
 pouvez jouer un sort depuis votre défausse qui coûte trois ou moins »*, le Flow de Kennen, et Last
 Rites *« pour jouer une unité depuis votre défausse »*.
 
+> **Le diagnostic ci-dessous décrit l'état d'AVANT le correctif**, et il est gardé tel quel : ce
+> qu'il montre est le piège que `docs/CARDAST.md` décrit — des artefacts parfaits et une lecture qui
+> en perd la moitié, sans qu'aucun rapport ne bronche. Ce qui est entré est
+> [juste en dessous](#derivation-contre-guide-fromzone-corrige).
+
 **Les artefacts sont justes** — vérifié carte par carte. `Fizz, Trickster` porte bien
-`fromZone: {zoneId: "trash", owner: controller}` sur son nœud `play`, sans diagnostic. C'est
-`InteractionIndexBuilder::declaredZone()` qui ne le lit pas : il ne consulte que
-`target.zone`, jamais `fromZone`. Fizz sort donc de l'index avec
-`requires: ['event:card_played', 'zone:self:hand']` — sa défausse a disparu.
+`fromZone: {zoneId: "trash", owner: controller}` sur son nœud `play`, sans diagnostic. C'était
+`InteractionIndexBuilder::declaredZone()` qui ne le lisait pas : il ne consultait que
+`target.zone`, jamais `fromZone`. Fizz sortait donc de l'index avec
+`requires: ['event:card_played', 'zone:self:hand']` — sa défausse avait disparu.
 
 Mesuré sur tout le corpus :
 
@@ -1088,29 +1093,91 @@ Mesuré sur tout le corpus :
 | portent un `fromZone` quelque part | 71 |
 | dont ce `fromZone` **n'est pas** repris en `requires` | **68** |
 | sur la seule clef `zone:self:trash` | **41** |
-| `zone:self:trash` — demandeurs actuellement dans l'index | 5 |
+| `zone:self:trash` — demandeurs dans l'index avant correctif | 5 |
 
 Répartition des 68 par (clef, effet) : `zone:self:trash` `play` 15, coût 15, `return` 9, `banish` 2,
 `recycle` 1 ; `zone:either:hand` `reveal` 7, `play` 3, `discard` 1 ; `zone:either:battlefield`
 `move` 7 ; `zone:self:champion_zone` `place_in_zone` 3 ; `zone:either:base` `move` 3 ; le reste à
 l'unité.
 
-**L'axe de récursion par le trash de tout le corpus est donc mesuré à environ un dixième de sa
+**L'axe de récursion par le trash de tout le corpus était donc mesuré à environ un dixième de sa
 taille réelle** — 5 demandeurs contre 64 fournisseurs sur `zone:self:trash`, là où 41 cartes de plus
-y puisent sans que rien ne le compte. Sur ce deck précis, la clef `zone:self:trash` **existe**
+y puisaient sans que rien ne le compte. Sur ce deck précis, la clef `zone:self:trash` **existait**
 (4 fournisseurs → 1 écouteur, `Last Rites`) : les deux autres sorties que le guide nomme, Fizz et le
-Flow de Kennen, n'y sont pas.
+Flow de Kennen, n'y étaient pas.
 
-**Ce qui le débloque** : lire `fromZone` à côté de `target.zone` dans `declaredZone()`. La donnée est
-dans l'artefact, la clef existe, le côté se dérive du même `owner.role`. C'est un seul endroit — et
-c'est précisément pour ça qu'il faut le nommer avant de l'écrire : un index qui gagne 68 cartes
-déplace des plafonds, donc des plans, donc les `.playbook.json` suivis. À faire dans un chantier qui
-publie son diff, jamais en passant.
+<a id="derivation-contre-guide-fromzone-corrige"></a>
+##### Ce qui est entré — corrigé le 2026-08-16, dans un chantier qui publie son diff
 
-> **Ce que ça ne changerait PAS ici** : `zone:` reste une clef `cost_enabling`, donc hors des
-> candidates de plan par le [⚖️ n°1](roadmap.md#etape-13-selection). Corriger `fromZone` rendrait la
-> récursion **visible** et **mesurable**, pas éligible comme plan. Les deux questions sont distinctes
-> et il ne faut pas régler la seconde en croyant régler la première.
+`InteractionIndexBuilder` lit `fromZone` à côté de `target.zone`, et la mesure est **exactement**
+celle que cette section annonçait sur son axe principal : `zone:self:trash` passe de **5 demandeurs
+à 47**, contre 64 fournisseurs. L'axe de récursion par la défausse n'est plus mesuré à un dixième de
+sa taille.
+
+| Clef `requires` | Avant | Après |
+|---|---|---|
+| `zone:self:trash` | 5 | **47** |
+| `zone:either:battlefield` | 98 | 105 |
+| `zone:either:hand` | 1 | 9 |
+| `zone:either:base` | 5 | 8 |
+| `zone:self:champion_zone` | 0 | 3 |
+| `zone:either:trash` | 0 | 1 |
+| `zone:self:hand` | 98 | **84** |
+
+**65 cartes changent d'entrée**, et non 68 — l'écart est instruit plutôt qu'arrondi. Les 71 cartes à
+`fromZone` se répartissent en 65 qui bougent et **6 qui déclarent `hand`**, c'est-à-dire la zone que
+la table donnait déjà au verbe `play` : leur `fromZone` était donc *déjà* repris, et rien n'avait à
+bouger. Le 68 de la mesure initiale dérivait le côté du seul `owner.role`, donc comptait comme
+perdues les 3 cartes qui écrivent `hand` **sans propriétaire** (`Here to Help`, `Jayce` ×2) ;
+65 + 3 = 68.
+
+Deux décisions ont été prises en écrivant, toutes deux vérifiées sur des cartes réelles :
+
+- **la zone écrite REMPLACE celle du verbe, elle ne s'y ajoute pas.** `EffectZoneMap` fait vider la
+  **main** à un `play`, ce qui est vrai du geste ordinaire et faux de celui-ci : `Fizz, Trickster`
+  passe de `zone:self:hand` à `zone:self:trash` au lieu de demander les deux, et `Immortal Phoenix`
+  de même. C'est pourquoi `zone:self:hand` **descend** de 98 à 84 — 15 cartes en sortent (14 qui
+  jouent depuis la défausse, plus `Invert Timelines` qui défausse de la main de *chaque* joueur et
+  devient donc `zone:either:hand`). Sans ce remplacement, le correctif aurait ajouté une demande
+  fausse au lieu d'en corriger une ;
+- **un `fromZone` sans propriétaire retombe sur le côté du verbe, jamais sur `either`.**
+  `Here to Help` écrit « *play a unit from hand* » avec `owner: null`, et la 353 ne laisse jouer que
+  depuis la sienne — ce que la table dit déjà (`play`, `side: actor`). L'ordre est donc
+  **propriétaire du nœud, puis côté du verbe, puis `either`**. La règle naïve aurait fait perdre à
+  ces 3 cartes une précision que l'index tenait avant le correctif.
+
+Deux faits de corpus, mesurés et non supposés, qui portent la forme du correctif :
+
+- **les deux champs sont DISJOINTS** — 73 nœuds portent un `fromZone`, aucun ne porte aussi un
+  `target.zone`. La précédence écrite n'est donc pas exercée aujourd'hui ; elle existe pour que le
+  premier nœud qui porterait les deux ne tranche pas au hasard ;
+- **`fromZone` n'apparaît que sur des nœuds qui SORTENT un objet** (des `action` à `effectId`, et les
+  15 `alternate_play_cost` du mot-clef `[Flow]`), jamais sur les `existence`, `choose` et `modifier`
+  qui portent un `target.zone` en se contentant de **lire** la zone. C'est ce qui autorise à lire
+  `fromZone` sans la permission de la table des effets, là où `target.zone` en a besoin — et ça
+  ferme du même coup l'entrée `[Flow]`, dont les 15 nœuds étaient écartés faute d'être un verbe du
+  vocabulaire. Les nœuds qui ne font que lire une zone restent dehors, ce qui est le [§3](#derivation-contre-guide-cout-echelonne)
+  et non celui-ci.
+
+**Un point de cohérence gagné au passage** : `RiftboundRecursionProfiler::isTrashPlay()` lisait déjà
+`fromZone` comme « *playing a card takes it out of the trash by definition* », seul dans son coin
+pour la borne d'usage. L'index le rejoint au lieu d'inventer une seconde lecture.
+
+> **Ce que ça n'a PAS changé, et la prédiction est vérifiée** : `zone:` reste une clef
+> `cost_enabling`, donc hors des candidates de plan par le [⚖️ n°1](roadmap.md#etape-13-selection).
+> Re-dérivation du corpus après correctif : **0 écrit, 26 inchangés, 9 sans chaîne** — aucun
+> `.playbook.json` ne bouge. Le mécanisme est visible sur les deux decks de contrôle : les
+> appariements `trigger` sont **inchangés** (`Kennen Miracle Yt` 3, `Zed Lex 1` 4) et seuls les
+> `cost` montent (4 → 6 et 4 → 5). La récursion est devenue **visible** et **mesurable**, pas
+> éligible comme plan — les deux questions restent distinctes.
+>
+> Aucun KPI ne bouge non plus (`riftbound:deck-analyse:remeasure` : 384 valeurs, 0 écart), et la
+> ligne de base de corpus est inchangée à l'horodatage près : les KPI lisent les artefacts et le
+> profileur, jamais cet index.
+
+**Sur le deck du guide, les deux sorties manquantes sont entrées** : `zone:self:trash` y compte
+désormais `Fizz, Trickster` parmi ses demandeurs, à côté de `Last Rites` — et le `[Flow]` est compté
+partout où il est imprimé. La troisième perte du guide reste ouverte, et c'est le [§2](#derivation-contre-guide-predict).
 
 <a id="derivation-contre-guide-predict"></a>
 #### 2. `predict` ne produit aucun événement — un écart **délibéré** dont le coût se voit enfin

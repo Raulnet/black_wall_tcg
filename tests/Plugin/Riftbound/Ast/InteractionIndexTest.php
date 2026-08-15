@@ -138,6 +138,54 @@ final class InteractionIndexTest extends TestCase
     }
 
     /**
+     * **La zone d'ORIGINE d'un effet est une demande, au même titre que celle d'un coût.**
+     *
+     * Le pendant exact du test ci-dessus, et le correctif du 2026-08-16
+     * (`limits.md#derivation-contre-guide-fromzone`) : l'index ne lisait que `target.zone` et
+     * ignorait `fromZone`, donc **42 cartes** puisaient dans leur défausse sans que rien ne le
+     * compte — l'axe de récursion était mesuré à un dixième de sa taille.
+     *
+     * Les trois cartes citées couvrent les trois FORMES que prend « depuis la défausse », et
+     * aucune n'était sur cette clef avant :
+     *
+     * - `Fizz, Trickster` rejoue un **autre** sort (419.1) ;
+     * - `Immortal Phoenix` se rejoue **lui-même**, et la règle 383.2.c.1 le cite ;
+     * - `Brittle Steel` porte `[Flow]` (829), un `alternate_play_cost` — un genre de nœud que
+     *   le filtre d'effet écartait entièrement, faute d'être un verbe du vocabulaire.
+     */
+    public function test_a_from_zone_puts_its_origin_on_the_requires_side(): void
+    {
+        $demand = self::$index['requires']['zone:self:trash'] ?? [];
+
+        self::assertContains('sfd-140-221', $demand, 'Fizz joue un sort DEPUIS sa défausse.');
+        self::assertContains('ogn-037-298', $demand, 'Immortal Phoenix s\'y rejoue lui-même.');
+        self::assertContains('ven-003-166', $demand, 'Brittle Steel : [Flow] se paie depuis la défausse.');
+    }
+
+    /**
+     * **Et la table se tait là où le nœud parle** — sans quoi le correctif ci-dessus aurait
+     * AJOUTÉ une demande fausse au lieu d'en corriger une.
+     *
+     * `EffectZoneMap` fait vider la **main** à un `play`, ce qui est vrai du geste ordinaire et
+     * faux de celui-ci : Fizz ne puise pas dans une main, et Phoenix est déjà au Trash. La zone
+     * écrite sur le nœud REMPLACE celle du verbe, elle ne s'y ajoute pas.
+     *
+     * L'inverse est vérifié dans le même geste : `Here to Help` écrit « *play a unit from hand* »
+     * **sans propriétaire**, et la 353 ne laisse jouer que depuis la sienne — le côté retombe
+     * alors sur ce que la table dit du verbe (`side: actor`), jamais sur `either`. C'est un fait
+     * de règle que le correctif devait garder et non perdre.
+     */
+    public function test_a_declared_origin_replaces_what_the_table_says_of_the_verb(): void
+    {
+        $hand = self::$index['requires']['zone:self:hand'] ?? [];
+
+        self::assertNotContains('sfd-140-221', $hand, 'Fizz ne puise dans aucune main.');
+        self::assertNotContains('ogn-037-298', $hand, 'Immortal Phoenix se joue depuis le Trash.');
+
+        self::assertContains('sfd-111-221', $hand, 'Here to Help joue bien depuis SA main (353).');
+    }
+
+    /**
      * **Les deux dérivations doivent rester d'accord.** L'index dit qu'une carte fournit un
      * événement ; le plafond dit combien de fois. Si l'un compte une occurrence que l'autre
      * ignore, un appariement s'affiche « ≤0 » — un appariement que la mesure elle-même déclare

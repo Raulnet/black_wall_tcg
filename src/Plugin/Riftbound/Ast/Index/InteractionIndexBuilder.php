@@ -29,6 +29,24 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * future. L'index garde donc la clef d'effet à côté de la clef de zone (`fills:kill:opponent`
  * autant que `zone:opponent:trash`), pour qu'un lecteur puisse compter la pile sans perdre ce
  * qu'elle a coûté.
+ *
+ * <a id="fromzone"></a>
+ * **Une zone d'ORIGINE se lit comme une zone de cible — corrigé le 2026-08-16.** L'index ne
+ * consultait que `target.zone` et ignorait `fromZone`, ce qui a été tarifé par l'intégration de
+ * `kennen_miracle_yt` (`document/deck-analyse/limits.md#derivation-contre-guide-fromzone`) : **68
+ * cartes** perdaient la zone dans laquelle elles puisent, dont **41 sur `zone:self:trash`** — donc
+ * l'axe de récursion par la défausse était mesuré à environ un dixième de sa taille réelle.
+ *
+ * Deux choses à ne pas reperdre, toutes deux mesurées plutôt que supposées :
+ *
+ * - **les deux champs sont DISJOINTS** sur tout le corpus (73 nœuds portent un `fromZone`, aucun
+ *   ne porte aussi un `target.zone`). La précédence écrite plus bas n'est donc pas exercée
+ *   aujourd'hui ; elle est écrite pour que le premier nœud qui porterait les deux ne choisisse
+ *   pas au hasard ;
+ * - **la table des zones se tait là où le nœud parle**, et c'est une CORRECTION et pas un
+ *   raffinement : `EffectZoneMap` fait vider la MAIN à un `play`, ce qui est faux d'un sort joué
+ *   depuis la défausse. Sans ce silence, `Fizz, Trickster` demanderait une main dans laquelle il
+ *   ne puise pas.
  */
 final readonly class InteractionIndexBuilder
 {
@@ -92,7 +110,23 @@ final readonly class InteractionIndexBuilder
                 $requires['event:' . $eventId][$cardId] = true;
             }
 
+            // Lu ici et pas plus bas : l'effet ne SERT qu'à nommer le côté d'une zone dont le
+            // propriétaire n'est pas écrit, il ne conditionne pas la lecture.
             $effectId = $this->effectOf($node);
+
+            // `fromZone` se lit AVANT le filtre d'effet, et sur sa propre évidence : le champ
+            // n'existe que sur des nœuds qui SORTENT un objet d'une zone. Mesuré sur le corpus —
+            // il n'apparaît que sur des `action` porteuses d'un `effectId` et sur les 15
+            // `alternate_play_cost` du mot-clef `[Flow]` (829, « you may play this from your
+            // trash »), jamais sur les `existence`, `choose` et `modifier` qui portent un
+            // `target.zone` en ne faisant que LIRE la zone. C'est toute la raison pour laquelle
+            // les deux champs ne se gardent pas pareil : `target.zone` a besoin de la table pour
+            // distinguer « consomme » de « regarde », `fromZone` porte son verbe dans son nom.
+            $declaredFrom = $this->fromZone($node, $effectId);
+            if ($declaredFrom !== null) {
+                $requires['zone:' . $declaredFrom['side'] . ':' . $declaredFrom['zoneId']][$cardId] = true;
+            }
+
             if ($effectId === null) {
                 continue;
             }
@@ -127,8 +161,15 @@ final readonly class InteractionIndexBuilder
                 $provides['fills:' . $effectId . ':' . $side][$cardId] = true;
             }
 
+            // Un `fromZone` écrit sur le nœud REMPLACE ce que la table dit du verbe, il ne s'y
+            // ajoute pas — c'est la doctrine de `declaredZone()` appliquée au second champ, et
+            // ici elle corrige plutôt qu'elle ne précise. La table donne `play` → vide la MAIN,
+            // ce qui est vrai du geste ordinaire et faux de celui-ci : `Fizz, Trickster` joue un
+            // sort depuis la défausse et `Immortal Phoenix` s'y joue lui-même, sans qu'aucune
+            // main soit touchée. Les additionner aurait fait demander à Fizz une zone dans
+            // laquelle il ne puise pas.
             $empties = $this->zones->empties($effectId);
-            if ($empties !== null) {
+            if ($empties !== null && $declaredFrom === null) {
                 $requires['zone:' . $side . ':' . $empties][$cardId] = true;
             }
 
@@ -218,7 +259,63 @@ final readonly class InteractionIndexBuilder
     private function declaredZone(array $node): ?array
     {
         $target = $node['target'] ?? null;
-        $zone = \is_array($target) ? ($target['zone'] ?? null) : null;
+
+        return $this->zoneWithSide(\is_array($target) ? ($target['zone'] ?? null) : null);
+    }
+
+    /**
+     * La zone d'où le nœud SORT l'objet — « play a spell **from your trash** », « [Flow] », un
+     * `move` qui quitte un battlefield.
+     *
+     * C'est un `requires` et jamais un `provides`, dans les neuf familles que le corpus porte :
+     * sortir un objet d'une pile suppose qu'il s'y trouve, donc la carte **puise** dans cette
+     * zone. C'est la lecture que `RiftboundRecursionProfiler::isTrashPlay()` faisait déjà seule
+     * dans son coin — « *playing a card takes it out of the trash by definition* » — et l'index
+     * la rejoint au lieu d'en inventer une seconde.
+     *
+     * **Un `fromZone` nomme sa zone bien plus souvent que son propriétaire**, et c'est là que la
+     * table reprend la parole : `Here to Help` écrit « *play a unit **from hand*** » avec
+     * `owner: null`, or la 353 ne laisse jouer que depuis SA main — ce que `EffectZoneMap` dit
+     * déjà du verbe (`play`, `side: actor`). Retomber sur `either` faute d'un propriétaire écrit
+     * perdrait un fait de règle que l'index tenait avant ce correctif ; l'ordre est donc
+     * **propriétaire du nœud, puis côté du verbe, puis `either`**.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{zoneId: string, side: string}|null
+     */
+    private function fromZone(array $node, ?string $effectId): ?array
+    {
+        $zone = $node['fromZone'] ?? null;
+        if (!\is_array($zone) || !\is_string($zone['zoneId'] ?? null)) {
+            return null;
+        }
+
+        if (\is_array($zone['owner'] ?? null)) {
+            return $this->zoneWithSide($zone);
+        }
+
+        return [
+            'zoneId' => $zone['zoneId'],
+            'side' => $effectId === null ? self::SIDE_EITHER : $this->side($node, $effectId),
+        ];
+    }
+
+    /**
+     * Le côté d'une zone nommée, lu sur son propriétaire — l'unique dérivation, partagée par les
+     * deux champs pour qu'ils ne puissent pas répondre différemment sur un même `owner`.
+     *
+     * `role: controller` est le joueur qui exécute — donc `self`. Tout le reste
+     * (`all_opponents`, `each_player`, un binding non résolu, rien du tout) sort en `either` :
+     * un propriétaire qu'on ne sait pas nommer n'est pas le sien par défaut, c'est la même
+     * discipline que le côté d'un `kill`.
+     *
+     * @param mixed $zone
+     *
+     * @return array{zoneId: string, side: string}|null
+     */
+    private function zoneWithSide(mixed $zone): ?array
+    {
         if (!\is_array($zone) || !\is_string($zone['zoneId'] ?? null)) {
             return null;
         }
