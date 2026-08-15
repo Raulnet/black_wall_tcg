@@ -3062,8 +3062,17 @@ pas deux objets, et un second point d'entrée aurait fini par répondre autre ch
 | nœuds-cartes (illustration + nom + quantité) | `providers` / `consumers` / `selfPaired` du payload |
 | nœuds-clefs (`event:move_completed`, hexagone) | `key`, avec `nature` et le niveau de lien en toutes lettres |
 | arêtes `carte → clef` et `clef → carte` | les deux extrémités, orientées par leur rôle |
-| trait plein / pointillés / tirets / fantôme | `practical` / `indeterminate` / `nominal` / non confronté |
+| trait plein / pointillés / tirets / tiret-point | `practical` / `indeterminate` / `nominal` / non confronté |
 | cadre d'accent + le mot « plan » | la chaîne que le playbook retient |
+
+**Le quatrième trait était un fantôme, et c'était un défaut** (retour d'écran de Raulnet,
+2026-08-16) : `unmeasured` partageait la forme de `practical` et ne s'en distinguait que par une
+opacité de 0,28, si basse que les arêtes `zone:`/`resource:` étaient introuvables — les liens
+`Fizz → zone:self:trash` que l'étape 14 venait justement de rendre visibles dans le payload. **« La
+question du lien ne se pose pas » se lisait comme « négligeable »**, ce qui est le contraire : une
+clef de coût est une mesure de plein droit, c'est son *lien* qui n'a aucun sujet à confronter. Le
+tiret-point lui donne une forme d'une autre **nature** plutôt qu'un trait plus pâle, ce qui ferme le
+vocabulaire par la forme : les quatre se distinguent sans qu'on ait à comparer deux opacités.
 
 **Ce que cette vue ajoute et que la table ne peut pas montrer** : une carte qui tient plusieurs
 chaînes est **un** nœud d'où partent plusieurs arêtes. C'est la seule raison d'avoir un graphe, et

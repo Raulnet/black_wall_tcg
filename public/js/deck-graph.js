@@ -145,14 +145,37 @@ const KEY = 'key';
  *
  * `unmeasured` n'est pas un quatrième niveau : c'est l'absence de la question. Une clef de zone ou
  * de ressource n'a aucun déclenchement dont on puisse confronter le sujet, exactement comme la
- * case « Lien » reste **blanche** dans la table. Il se dessine donc en fantôme et se nomme dans la
- * légende, jamais en « indéterminé » — les deux disent des choses opposées.
+ * case « Lien » reste **blanche** dans la table. Il se nomme donc dans la légende, jamais en
+ * « indéterminé » — les deux disent des choses opposées.
+ *
+ * <a id="non-confronte-lisible"></a>
+ * **Il se dessinait en fantôme, et le fantôme était un défaut** (retour d'écran de Raulnet,
+ * 2026-08-16). À `solid`/0,28 il partageait la forme de `practical` et ne se distinguait que par
+ * une opacité si basse qu'elle le rendait introuvable : Raulnet cherchait les arêtes `zone:` de
+ * `Fizz → zone:self:trash` — servies par le payload, vérifiées — sans les voir. **« La question du
+ * lien ne se pose pas » ne doit pas se lire comme « négligeable »** : une clef de coût est une
+ * mesure de plein droit, c'est le *lien* qui n'a pas de sujet à confronter. Deux corrections dans
+ * le même geste :
+ *
+ * - **une FORME à lui, quatrième et dernière du vocabulaire.** Le tiret-point n'est pas un tiret
+ *   plus faible : c'est le trait d'une autre NATURE, la convention qu'une carte emploie pour une
+ *   limite qui n'est pas du même genre que les autres. C'est ce qui ferme le vocabulaire par la
+ *   forme — les quatre se distinguent désormais sans qu'on ait à comparer deux opacités, ce que le
+ *   dessin ne permet de toute façon que côte à côte ;
+ * - **une opacité qui n'est PAS le bas de la rampe.** Les trois niveaux mesurés en portent une qui
+ *   suit l'ordre de `ChainLink::LEVELS` ; `unmeasured` est hors de cet ordre, donc la sienne ne
+ *   classe rien et ne répond qu'à « se lit-elle d'un coup d'œil ? ». La poser sous `nominal`
+ *   rangerait « non confronté » sous le plus faible des mesurés, ce qui est précisément la lecture
+ *   à tuer. Seule borne conservée : `practical` reste le plus affirmé.
+ *
+ * **La légende ne nomme aucune opacité — elle nomme quatre traits**, et c'est ce qui autorise ce
+ * chiffre à n'être qu'un réglage de lisibilité plutôt qu'un rang de plus à lire.
  */
 const EDGE = {
     practical: { style: 'solid', opacity: 1 },
     indeterminate: { style: 'dotted', opacity: 0.85 },
     nominal: { style: 'dashed', opacity: 0.55 },
-    unmeasured: { style: 'solid', opacity: 0.28 },
+    unmeasured: { style: 'dashed', pattern: [11, 4, 2, 4], opacity: 0.7 },
 };
 
 /** Ce que la légende écrit pour une arête que rien n'a confrontée. */
@@ -161,11 +184,18 @@ const UNMEASURED = 'non confronté';
 /**
  * Les deux marques du focus, et **l'opacité de ce qui reste hors du voisinage**.
  *
- * La valeur est basse exprès. La plus faible opacité qu'une arête porte en temps normal est celle
- * d'`unmeasured` (0,28), et une atténuation qui s'en approcherait rendrait « hors du voisinage » et
- * « non confronté » indistinguables — deux vocabulaires différents qui se liraient comme un seul.
- * À 0,07, le rapport est de quatre pour un contre la plus faible d'entre elles : ce qui reste se lit
- * comme un fond de carte, jamais comme une arête qu'on hésiterait à suivre.
+ * La valeur est basse exprès, et **sa justification a changé le 2026-08-16 en même temps que le
+ * rendu d'`unmeasured`** ([ci-dessus](#non-confronte-lisible)). Elle se bornait à la plus faible
+ * opacité qu'une arête portait en temps normal, qui était celle du fantôme `unmeasured` (0,28) : à
+ * 0,07 le rapport n'était que de quatre pour un, et la borne elle-même était fondée sur un rendu
+ * qu'un lecteur ne trouvait pas.
+ *
+ * La plus faible est désormais `nominal` (0,55), donc **le même 0,07 tient le rapport à huit pour
+ * un** sans qu'on ait à le baisser — la valeur ne bouge pas, seule sa raison est refaite. Ce
+ * qu'elle protège n'a pas changé : « hors du voisinage » et « non confronté » sont deux
+ * vocabulaires différents, et une atténuation qui s'approcherait de l'un des quatre traits les
+ * ferait lire comme un seul. Ce qui s'estompe doit se lire comme un fond de carte, jamais comme
+ * une arête qu'on hésiterait à suivre.
  */
 const FOCUS = 'focus';
 const DIM = 'dim';
@@ -574,6 +604,11 @@ function stylesheet(palette) {
             style: {
                 'line-style': rendering.style,
                 opacity: rendering.opacity,
+                // Le motif n'est posé que là où il fait la différence : `nominal` garde les tirets
+                // par défaut de Cytoscape, et `unmeasured` porte le tiret-point qui le sort de la
+                // famille des tirets. Un motif recopié sur les deux les rendrait à nouveau
+                // confusables au premier coup d'œil, ce qui est le défaut qu'on vient de corriger.
+                ...(rendering.pattern ? { 'line-dash-pattern': rendering.pattern } : {}),
                 // Le seul niveau qui se distingue aussi par la teinte est `practical`, et il le
                 // fait dans le sens que la mesure déclare (`ChainLink::LEVELS`) — jamais du vert
                 // contre du rouge, qui se lirait comme une note.
@@ -840,9 +875,11 @@ function legend() {
         [LINK.indeterminate.label, 'pointillés — la carte imprimée POSE une restriction que la '
             + 'grammaire ne représente pas encore (« unrecorded », tarifé dans report-gaps). Ni '
             + 'oui ni non : la compter comme pratique referait l\'erreur que la 14.1 corrige.'],
-        [UNMEASURED, 'trait fantôme — la clef n\'est pas un événement (zone, ressource), donc il '
-            + 'n\'y a aucun sujet de déclenchement à confronter. La question ne se pose pas, ce '
-            + 'qui n\'est pas la même chose qu\'« indéterminé ».'],
+        [UNMEASURED, 'trait mixte (tiret-point) — la clef n\'est pas un événement (zone, '
+            + 'ressource), donc il n\'y a aucun sujet de déclenchement à confronter. La question ne '
+            + 'se pose pas, ce qui n\'est ni « indéterminé » ni « négligeable » : ces arêtes sont '
+            + 'aussi mesurées que les autres, c\'est leur LIEN qui n\'a rien à confronter. D\'où un '
+            + 'trait d\'une autre nature plutôt qu\'un trait plus pâle.'],
         ['plan', 'la chaîne que le playbook dérivé retient, encadrée. Une identité, jamais une '
             + 'note : ce n\'est pas « la meilleure », c\'est celle que le critère nomme.'],
         [UNCOUNTED, 'les exemplaires de cette carte ne sont comptés par aucune des deux colonnes '
