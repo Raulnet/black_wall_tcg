@@ -167,6 +167,27 @@ enum RefusalCode: string
     case NobodyIsAwaited = 'nobody_is_awaited';
 
     /**
+     * 355.8 — une instruction de cette carte n'a **aucune cible légale**, donc la carte ne peut pas
+     * être posée sur la Chain.
+     *
+     * ```
+     * 355.8. In order to put a spell or ability on the chain, valid choices must be made for all
+     *        targets.
+     * ```
+     *
+     * **Distinct de `EffectNotExecutable`**, et les deux se lisent différemment pour le joueur :
+     * celui-là dit « ce moteur ne comprend pas cette carte » et ne changera pas d'avis dans la
+     * partie, celui-ci dit « il n'y a rien à viser **maintenant** » et s'ouvre dès qu'une unité
+     * arrive sur le plateau. Les confondre ferait croire à une limite du logiciel là où c'est
+     * l'état du plateau qui refuse.
+     *
+     * **Distinct d'`ActionNotOffered` aussi** : l'énumération n'offre déjà pas la carte
+     * (`RiftboundTargetChoice` `#aucune`), donc ce code ne s'écrit que pour qui contourne la liste
+     * — et il doit alors citer la règle qui refuse vraiment, pas l'absence d'un bouton.
+     */
+    case NoLegalTarget = 'no_legal_target';
+
+    /**
      * 338.1.a.2 — une Chain existe, et cette carte n'a pas `[Reaction]` (813).
      *
      * **Distinct de `ChainNotEmpty`**, qui refuse de *terminer une phase* pendant qu'un item est en

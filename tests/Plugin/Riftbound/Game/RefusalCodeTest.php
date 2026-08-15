@@ -106,8 +106,27 @@ final class RefusalCodeTest extends TestCase
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
             'CostNotPayable',         // 358.2
+            // 355.8 — plus aucune cible à choisir, alors qu'on répond à une attente `target`. Un
+            // client en retard d'un pas, pas une règle en tort.
+            'NobodyIsAwaited',
+            // 337.1 — les choix de la 355 sont un DEVOIR du contrôleur de l'item, pas un droit :
+            // le même code que la Main Phase, une quatrième règle derrière lui (`RefusalCode`
+            // `#codes`).
+            'NotYourSeat',
             'NobodyIsAwaited',        // 337.1
             'EffectNotExecutable',    // 340.1
+        ],
+        // 355.8 — l'appartenance à la liste des cibles offertes, quatrième énumération et même code
+        // que les trois autres : la question est toujours « cet identifiant était-il dans la
+        // liste ».
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetActions.php' => [
+            'ActionNotOffered',       // 355.8
+        ],
+        // 355.8 — « *valid choices must be made for all targets* » : une instruction sans cible
+        // légale empêche de poser la carte sur la Chain. L'énumération l'écarte déjà, donc ce refus
+        // ne s'écrit que pour qui contourne la liste — et il doit alors citer la règle qui refuse.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetChoice.php' => [
+            'NoLegalTarget',          // 355.8
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
             'ActionNotOffered',       // 316.5.a — la Main Phase

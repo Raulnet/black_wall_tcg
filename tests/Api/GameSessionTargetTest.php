@@ -1,0 +1,511 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Entity\SessionStatus;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Repository\GameRepository;
+use App\Repository\SessionDecisionRepository;
+use App\User\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * **Choisir une cible, de bout en bout, sur le chemin HTTP** (355.8) — la Decision Request que la
+ * task-16 a ouverte, et la première de ce chantier qui change l'**issue** d'une partie.
+ *
+ * <a id="ou-dans-l-ordre"></a>
+ * ## Quatre pas, et le premier est nouveau
+ *
+ * ```
+ * 354. 1. Move the card from its current zone to the Chain.
+ * 355. 2. Make relevant choices.          ← le pas que ce test ajoute
+ * 356. 3. Determine Total Cost.
+ * 357. 4. Pay the card's costs.
+ * 359. 6. Finish finalizing…
+ * ```
+ *
+ * | Pas | Ce qui se passe | Qui agit |
+ * |---|---|---|
+ * | 1 | la carte quitte la main, l'item est **Pending**, l'état est Closed (354.1) | le joueur |
+ * | 2 | il désigne la cible (355.5), le sort se paie et devient **Finalized** | le joueur |
+ * | 3 | chaque siège passe Priority (338.1.b, 339) | les joueurs |
+ * | 4 | le sort exécute et marque les dégâts sur **la** cible | le moteur (340, 359.3.d) |
+ *
+ * **L'ordre est celui du règlement et pas une commodité** : la 356.2.a.2 fait du surcoût de
+ * `[Deflect]` un coût qui dépend de la cible, donc choisir après avoir payé le rendrait
+ * inexprimable pour toujours (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
+ *
+ * <a id="corpus"></a>
+ * **Les cartes sont celles du corpus, et c'est la moitié du test.** `Final Spark` (ogs-022-024)
+ * coûte 8 Energy, porte `[Action]` et son texte est « Deal 8 to a unit » — une clause **sans
+ * restriction de zone**, donc la 355.9.a.1 en fait « une unité sur le Board », Bases comprises. Les
+ * cibles sont deux `Mountain Drake` (10 Might), qui **survivent** aux 8 dégâts : la 323.5 les
+ * emporterait sinon, et le test mesurerait un Kill au lieu d'un ciblage.
+ */
+final class GameSessionTargetTest extends WebTestCase
+{
+    /** `Final Spark` — 8 Energy, `[Action]`, « Deal 8 to a unit ». Voir `#corpus`. */
+    private const SPELL = 'ogs-022-024';
+
+    /** `Mountain Drake` — 10 Might, aucun texte : elle encaisse 8 sans mourir. */
+    private const TARGET_UNIT = 'ogn-142-298';
+
+    /** `Allay, Eager Admirer` — `[Deflect]` (809), le mot-clef qui taxe le fait d'être choisi. */
+    private const DEFLECT_UNIT = 'unl-041-219';
+
+    /** Une rune Mind : `Final Spark` est un coût en Energy pure, que n'importe quelle rune paie. */
+    private const RUNE = 'ogn-089-298';
+
+    /** @var list<User> */
+    private array $users = [];
+
+    /**
+     * **355.8 / 355.5 — le chemin humain complet.**
+     *
+     * Deux unités sur le plateau, donc un vrai choix ; la cible est désignée, puis la fenêtre de
+     * Reactions s'ouvre comme pour n'importe quel sort, puis la résolution marque les dégâts sur
+     * **celle qui a été choisie et sur aucune autre**. Cette dernière assertion est le cœur du
+     * test : sans elle, un moteur qui viserait toujours la première passerait.
+     */
+    public function test_a_seat_chooses_a_target_then_the_spell_resolves_on_it(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        // Pas 1 — 354 : la carte quitte la main et l'item reste **Pending**.
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Target->value, $projection['awaiting']['kind'], 'rule 355.8');
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
+        self::assertSame('355.8', $projection['awaiting']['rule']);
+        self::assertTrue($projection['state']['closed'], 'rule 354.1 : poser l’item ferme l’état');
+
+        // 355.9 — les deux unités du plateau, et rien d'autre : ni les runes (mauvaise
+        // classification), ni la carte en main (355.10.a, une zone non publique).
+        $actions = $projection['legalActions'];
+        self::assertSame(
+            ['target:0:p1:' . self::TARGET_UNIT . ':0', 'target:0:p1:' . self::TARGET_UNIT . ':1'],
+            array_column($actions, 'id'),
+            'rule 355.9.a.1 : les unités du Board',
+        );
+        self::assertSame([0, 0], array_column($actions, 'stepIndex'), 'la première instruction');
+
+        // Pas 2 — 355.5 : le siège désigne la SECONDE, celle qu'un moteur qui prendrait la tête de
+        // liste ne choisirait pas.
+        $this->act($client, $sessionId, 'target:0:p1:' . self::TARGET_UNIT . ':1');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(
+            AwaitingKind::Reaction->value,
+            $projection['awaiting']['kind'],
+            'rule 359.3.c : le choix fait, le sort est payé et Finalized dans le même pas',
+        );
+        self::assertCount(1, $projection['chain']['items'], 'rule 359.3 : le sort LINGERS');
+
+        // Pas 3 — 338.1.b puis 339.2.
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $client->loginUser($this->users[1]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+
+        // Pas 4 — 340 / 359.3.d : les dégâts sont marqués.
+        $step = $this->advance($client, $sessionId);
+        self::assertSame('359.3.d', $step['rule']);
+        self::assertSame(['deal_damage'], $step['detail']['steps']);
+        self::assertSame(
+            [0 => 'p1:' . self::TARGET_UNIT . ':1'],
+            $step['detail']['targets'],
+            'rule 355.15 : la cible figée à l’étape 2 est celle qui résout',
+        );
+
+        // 417.1.b — et c'est bien CELLE-LÀ qui les porte.
+        self::assertSame(
+            ['p1:' . self::TARGET_UNIT . ':0' => 0, 'p1:' . self::TARGET_UNIT . ':1' => 8],
+            $this->damageOnSeatOneBase($client, $sessionId),
+            'rule 417.1.b : « mark the specified amount of Damage on the Unit », et sur elle seule',
+        );
+    }
+
+    /**
+     * **355.10.d.2 — une seule cible légale n'est pas une décision.**
+     *
+     * ```
+     * 355.10.d.2. This exception does not apply to objects that are the only valid choice at the
+     *             moment a spell or ability is placed on the chain […]
+     * ```
+     *
+     * La cible **reste** une cible — elle est choisie et consignée — mais personne n'est interrogé :
+     * le pas va directement à la fenêtre de Reactions. C'est l'arbitrage que la 444 applique déjà à
+     * un paiement à solution unique (`PlayCard` `#un-pas`), et ne pas le tenir ici ferait payer un
+     * aller-retour au joueur pour une question à une seule réponse.
+     */
+    public function test_a_single_legal_target_is_chosen_without_asking(): void
+    {
+        [$client, $sessionId] = $this->game(targets: 1);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(
+            AwaitingKind::Reaction->value,
+            $projection['awaiting']['kind'],
+            'rule 355.10.d.2 : la cible est posée sans qu’un pas s’insère',
+        );
+
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $client->loginUser($this->users[1]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+
+        $step = $this->advance($client, $sessionId);
+        self::assertSame(
+            [0 => 'p1:' . self::TARGET_UNIT . ':0'],
+            $step['detail']['targets'],
+            'elle a bien été choisie, simplement pas demandée',
+        );
+    }
+
+    /**
+     * **355.8 — sans cible légale, la carte n'est pas offerte du tout.**
+     *
+     * « *In order to put a spell or ability on the chain, valid choices **must** be made for all
+     * targets.* » Le refus est pris **en amont** plutôt qu'à mi-parcours, parce que la 358.5 dit
+     * « défaire » et que ce moteur préfère ne pas faire (`PlayCard` `#avant`).
+     *
+     * **Les deux moitiés sont vérifiées** : la carte ne figure pas dans `legalActions`, et la jouer
+     * quand même est refusé en citant la 355.8 — pas le coût, qui est parfaitement payé.
+     */
+    public function test_a_spell_with_no_legal_target_is_neither_offered_nor_playable(): void
+    {
+        [$client, $sessionId] = $this->game(targets: 0);
+        $client->loginUser($this->users[0]);
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertNotContains(
+            'play:p0:' . self::SPELL . ':0',
+            array_column($projection['legalActions'], 'id'),
+            'rule 355.8 : rien à viser, donc rien à offrir',
+        );
+
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $projection['seq'],
+            'actionId' => 'play:p0:' . self::SPELL . ':0',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(RefusalCode::ActionNotOffered->value, $body['error']['code']);
+    }
+
+    /**
+     * **809 / 356.2.a.2 — une unité adverse à `[Deflect]` n'est pas offerte comme cible.**
+     *
+     * Deflect ne rend pas intargetable : il rend **plus cher** (« *cost an amount of Power equal to
+     * [Deflect Value] more to play as an additional cost* »), et ce surcoût s'applique à l'étape 3,
+     * après le choix de l'étape 2. Ce moteur ne sait pas augmenter un Total Cost, donc il écarte la
+     * cible plutôt que de jouer la carte au mauvais prix — un aveu nommé
+     * (`RiftboundTargetView` `#deflect`), pas un oubli.
+     *
+     * **Le test montre les deux côtés du « an opponent controls »** : la Drake sans Deflect reste
+     * offerte au même moment, donc l'écart vient bien du mot-clef et non d'un balayage qui aurait
+     * raté une zone.
+     */
+    public function test_an_enemy_unit_with_deflect_is_not_offered_as_a_target(): void
+    {
+        [$client, $sessionId] = $this->game(targets: 1, deflect: true);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $step = $this->resolveTheSpell($client, $sessionId);
+
+        self::assertSame(
+            [0 => 'p1:' . self::TARGET_UNIT . ':0'],
+            $step['detail']['targets'],
+            'rule 809.1.c : la Drake était la seule cible, donc la Deflect n’en était pas une',
+        );
+    }
+
+    /**
+     * **Le contrat des deux moitiés — un siège CPU répond, et il se nomme.**
+     *
+     * `first_legal_target` est un **aveu** et pas une stratégie
+     * (`FirstLegalTargetPolicy` `#aveu`) : elle prend la tête d'une liste dont l'ordre est celui du
+     * plateau. Ce que le test vérifie n'est donc pas qu'elle choisit *bien*, mais qu'elle choisit,
+     * qu'elle se nomme, et que le journal porte **ce qu'elle a écarté** — sans quoi rien ne
+     * distinguerait « il avait deux unités devant lui » de « il n'avait pas le choix ».
+     */
+    public function test_a_cpu_seat_answers_the_target_request_and_names_itself(): void
+    {
+        [$client, $sessionId] = $this->game(cpuSeatZero: true);
+        // Faire avancer une partie demande un compte : c'est le siège humain d'en face qui rythme.
+        $client->loginUser($this->users[1]);
+
+        // Le siège 0 est une machine : elle joue le sort, puis choisit sa cible, en deux pas.
+        // Le siège 0 est une machine : `advance()` fait UN pas par appel, et la partie en compte
+        // plusieurs avant celui qui nous intéresse (les tâches du tour, puis le jeu de la carte).
+        // On avance donc jusqu'au choix de cible, et on affirme qu'il ARRIVE — un moteur qui
+        // sauterait l'étape 2 ferait tourner cette boucle jusqu'à sa borne.
+        $chosen = null;
+        for ($step = 0; $step < 12 && $chosen === null; $step++) {
+            $advanced = $this->advance($client, $sessionId);
+            if ($advanced['rule'] === '355.8') {
+                $chosen = $advanced;
+            }
+        }
+
+        self::assertNotNull($chosen, 'rule 355.8 : la machine doit passer par le choix de cible');
+        self::assertSame(FirstLegalTargetPolicy::NAME, $chosen['decidedBy']);
+        self::assertSame(
+            'target:0:p1:' . self::TARGET_UNIT . ':0',
+            $chosen['actionId'],
+            'la PREMIÈRE de la liste, ce que le nom avoue',
+        );
+
+        $decisions = static::getContainer()->get(SessionDecisionRepository::class);
+        \assert($decisions instanceof SessionDecisionRepository);
+
+        $rows = array_values(array_filter(
+            $decisions->findBy(['session' => $sessionId], ['id' => 'ASC']),
+            static fn (object $row): bool => $row->getKind() === AwaitingKind::Target->value,
+        ));
+
+        self::assertCount(1, $rows, 'un choix de cible, une ligne de journal');
+        self::assertSame(FirstLegalTargetPolicy::NAME, $rows[0]->getDecidedBy());
+        self::assertCount(2, $rows[0]->getAlternatives(), 'les deux cibles offertes, dont celle déclinée');
+    }
+
+    /**
+     * Les dégâts marqués sur chaque unité de la Base du siège 1, lus dans l'état **brut**.
+     *
+     * La projection ne décrit pas les dégâts (`RiftboundBaseView`), et c'est le seul endroit de ces
+     * tests où le snapshot est lu directement — pour la raison que `.agent/roadmap.md` autorise :
+     * on lit `state` quand `projection` ne sait pas encore répondre, et on le note.
+     *
+     * @return array<string, int>
+     */
+    private function damageOnSeatOneBase(KernelBrowser $client, int $sessionId): array
+    {
+        $state = $this->projection($client, $sessionId, raw: true);
+
+        $damage = [];
+        foreach ($state['players'][1]['base']['cards'] as $card) {
+            if ($card['cardId'] === self::TARGET_UNIT) {
+                $damage[$card['instanceId']] = $card['damage'];
+            }
+        }
+        ksort($damage);
+
+        return $damage;
+    }
+
+    /**
+     * Les deux passes puis la résolution, quand ce n'est pas ce que le test mesure.
+     *
+     * @return array<string, mixed>
+     */
+    private function resolveTheSpell(KernelBrowser $client, int $sessionId): array
+    {
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $client->loginUser($this->users[1]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+
+        return $this->advance($client, $sessionId);
+    }
+
+    private function act(KernelBrowser $client, int $sessionId, string $actionId): void
+    {
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $this->projection($client, $sessionId)['seq'],
+            'actionId' => $actionId,
+        ]);
+
+        self::assertResponseIsSuccessful($actionId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function advance(KernelBrowser $client, int $sessionId): array
+    {
+        // `seq` comme sur `/action` : le garde de concurrence est du HTTP et vaut pour les deux.
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/advance', $sessionId), [
+            'seq' => $this->projection($client, $sessionId)['seq'],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertNotNull($body['data']['step'], 'un pas était attendu');
+
+        return $body['data']['step'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function projection(KernelBrowser $client, int $sessionId, bool $raw = false): array
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        self::assertResponseIsSuccessful();
+
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $raw
+            ? $body['data']['state']
+            : array_merge($body['data']['projection'], ['seq' => $body['data']['sequence']]);
+    }
+
+    /**
+     * @return array{0: KernelBrowser, 1: int}
+     */
+    /**
+     * @param int  $targets      combien de `Mountain Drake` la Base du siège 1 porte
+     * @param bool $deflect      une unité à `[Deflect]` en plus, que la 809 doit écarter
+     * @param bool $cpuSeatZero  le siège 0 est tenu par une machine, qui jouera et visera seule
+     *
+     * @return array{KernelBrowser, int}
+     */
+    private function game(int $targets = 2, bool $deflect = false, bool $cpuSeatZero = false): array
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $this->skipWithoutCorpus($entityManager);
+
+        $this->users = [];
+        foreach ([0, 1] as $position) {
+            $user = (new User())
+                ->setEmail(sprintf('target-%d-%d@example.test', $position, random_int(1, 999999999)))
+                ->setUsername(sprintf('target-%d-%d', $position, random_int(1, 999999999)))
+                ->setPassword('x')
+            ;
+            $entityManager->persist($user);
+            $entityManager->flush();
+            $this->users[] = $user;
+        }
+
+        $board = $this->board($targets, $deflect);
+
+        $session = (new GameSession())
+            ->setGame($this->riftbound())
+            ->setMode('1v1_duel')
+            ->setRngSeed($board->rngSeed)
+            ->setStatus(SessionStatus::InProgress)
+        ;
+
+        foreach ([0, 1] as $position) {
+            $seat = (new GameSessionSeat())->setPosition($position);
+
+            // Le siège 1 reste humain dans tous les cas, sans quoi la fenêtre de Reactions se
+            // refermerait toute seule et le pas de cible ne serait pas isolable.
+            if ($position === 0 && $cpuSeatZero) {
+                // `.agent/database.md` — un siège CPU nomme toujours la stratégie qui répondra.
+                $seat->setController(SeatController::Cpu)->setBehaviour('deck_plan');
+                $session->addSeat($seat);
+
+                continue;
+            }
+
+            $seat->setController(SeatController::Human)->setUser($this->users[$position]);
+            $session->addSeat($seat);
+        }
+
+        /** @var array<string, mixed> $state */
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+        $session->addSnapshot(
+            (new GameSnapshot())
+                ->setSequence(0)
+                ->setState($state)
+                ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
+                ->setTurnNumber($board->turnNumber())
+                ->setPhase($board->currentPhase()->value),
+        );
+
+        $entityManager->persist($session);
+        foreach ($session->getSeats() as $seat) {
+            $entityManager->persist($seat);
+        }
+        foreach ($session->getSnapshots() as $snapshot) {
+            $entityManager->persist($snapshot);
+        }
+        $entityManager->flush();
+
+        return [$client, (int) $session->getId()];
+    }
+
+    private function board(int $targets, bool $deflect): Boardgame
+    {
+        $board = Boardgame::newDuel('m-target-http', 'Seat zero', 'Seat one', rngSeed: 404);
+
+        $board->player(0)->hand->add($this->instance(0, self::SPELL, ZoneId::Hand));
+
+        // 8 Energy, une rune par point (164.2.a). Une seule couleur, pour la raison que
+        // `GameSessionPlaySpellTest::board()` donne : deux groupes de sources ouvriraient la
+        // Decision Request de la 444, et ces tests-ci mesurent la 355.8.
+        for ($i = 0; $i < 8; $i++) {
+            $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
+        }
+
+        // Les cibles, à la Base du siège 1 : « Deal 8 to a unit » ne porte aucune restriction de
+        // zone, donc la 355.9.a.1 en fait « une unité sur le Board » — les deux Bases comprises.
+        for ($i = 0; $i < $targets; $i++) {
+            $board->player(1)->base->add($this->instance(1, self::TARGET_UNIT, ZoneId::Base, $i));
+        }
+
+        if ($deflect) {
+            $board->player(1)->base->add($this->instance(1, self::DEFLECT_UNIT, ZoneId::Base));
+        }
+
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
+    }
+
+    private function instance(int $seat, string $cardId, ZoneId $zone, int $copy = 0): CardInstance
+    {
+        return new CardInstance(sprintf('p%d:%s:%d', $seat, $cardId, $copy), $cardId, $seat, $seat, $zone);
+    }
+
+    private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
+    {
+        $wanted = [self::SPELL, self::TARGET_UNIT, self::DEFLECT_UNIT, self::RUNE];
+        $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $wanted]);
+
+        if (count($found) !== count($wanted)) {
+            self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
+        }
+    }
+
+    private function riftbound(): \App\Core\Game\Entity\Game
+    {
+        $games = static::getContainer()->get(GameRepository::class);
+        \assert($games instanceof GameRepository);
+
+        $game = $games->findOneBy(['slug' => 'riftbound']);
+        if ($game === null) {
+            self::markTestSkipped('Jeu riftbound absent de la base — `make db-test` d’abord.');
+        }
+
+        return $game;
+    }
+}

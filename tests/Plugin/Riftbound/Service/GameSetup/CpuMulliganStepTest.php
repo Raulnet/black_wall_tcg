@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
 use App\Plugin\Riftbound\Service\GameSetup\CpuMulliganStep;
 use App\Plugin\Riftbound\Service\GameSetup\ResolvedSeatProfile;
 use PHPUnit\Framework\TestCase;
@@ -60,7 +61,7 @@ final class CpuMulliganStepTest extends TestCase
     }
 
     /**
-     * Un profil autour de la politique de repli — les quatre autres genres n'entrent pas dans ce
+     * Un profil autour de la politique de repli — les cinq autres genres n'entrent pas dans ce
      * que la 117 consigne, et le profil les porte quand même (`ResolvedSeatProfile` `#un-profil`).
      */
     private function profile(?string $slug = null, ?string $version = null): ResolvedSeatProfile
@@ -71,6 +72,7 @@ final class CpuMulliganStepTest extends TestCase
             payment: new MostRunesReadyPolicy(),
             reaction: new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),
+            target: new FirstLegalTargetPolicy(),
             planSlug: $slug,
             planVersion: $version,
         );

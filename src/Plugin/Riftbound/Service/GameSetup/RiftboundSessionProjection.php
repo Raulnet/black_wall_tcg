@@ -209,6 +209,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         //   le siège prioritaire peut répondre ou passer ;
         // - pas de Chain (410.1) : Neutral Open, la Main Phase du joueur actif.
         $kind = match (true) {
+            // 355.8 avant 444, parce que la 355 est l'étape 2 du Process of Play et la 357
+            // l'étape 4 — l'ordre du règlement, pas une préférence
+            // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
+            $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
             $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
             !$board->chainIsEmpty() => AwaitingKind::Reaction,
             // 308.1.a / 347 — un Showdown est ouvert : le siège qui a le Focus peut jouer une
@@ -258,6 +262,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         if ($this->engine->awaitedSeat($board) !== $forSeat || $forSeat === null) {
             return [];
+        }
+
+        // 355.8 — l'étape 2 du Process of Play passe AVANT la 444 : tant qu'une instruction attend
+        // sa cible, les seules actions ouvertes sont les cibles légales. Lu avant `of()`, qui coûte
+        // une résolution de main entière pour une liste qu'on n'utiliserait pas.
+        $targets = $this->playCard->pendingTargets($board);
+        if ($targets !== []) {
+            return $targets;
         }
 
         $offer = $this->seatOffer->of($board, $forSeat);

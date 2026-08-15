@@ -271,6 +271,9 @@ final readonly class RiftboundApplySessionAction
 
         try {
             $outcome = match ($kind) {
+                // 355.8 — le siège dit *quoi* il vise, et le Process of Play reprend là où il en
+                // était (`RiftboundPlayCardAction` `#apres-la-cible`).
+                AwaitingKind::Target => $this->targetChoice($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Showdown => $this->showdownAction($board, $bySeat, $actionId, $offer),
@@ -338,6 +341,9 @@ final readonly class RiftboundApplySessionAction
     private function awaitedKind(Boardgame $board): AwaitingKind
     {
         return match (true) {
+            // 355.8 — l'étape 2 du Process of Play, donc AVANT la 444 qui est l'étape 4
+            // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
+            $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
             $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
             !$board->chainIsEmpty() => AwaitingKind::Reaction,
             // 308.1.a / 347 — un Showdown ouvert. Après la Chain, comme dans la projection et pour
@@ -415,6 +421,7 @@ final readonly class RiftboundApplySessionAction
         $base = $offer['base'];
 
         return match ($kind) {
+            AwaitingKind::Target => $this->playCard->pendingTargets($board),
             AwaitingKind::Pay => $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base)),
             AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
             AwaitingKind::Showdown => $this->seatOffer->showdownActions($offer),
@@ -476,6 +483,30 @@ final readonly class RiftboundApplySessionAction
             $play ?? throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.'),
             $base,
         );
+    }
+
+    /**
+     * **Rule 355.8** — le siège dit quelle cible vise l'instruction en cours.
+     *
+     * La deuxième Decision Request du Process of Play, et la première dans l'ordre des étapes : la
+     * 355 est l'étape 2, la 357 l'étape 4. Comme le paiement, ce **n'est pas une fenêtre** —
+     * personne d'autre ne peut agir, l'état est Closed (354.1) et l'adversaire n'a pas Priority
+     * (312.1.b) — c'est un DEVOIR que la 337.1 impose au contrôleur de l'item.
+     *
+     * Le refus inter-sièges est déjà pris plus haut par `awaitedSeat()` ; `chooseTarget()` le
+     * reprend quand même, pour la raison qui fait doubler tous les contrôles de ce chantier — une
+     * liste peut être contournée, une règle non.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function targetChoice(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return $this->playCard->chooseTarget($board, $seat, $actionId, $base);
     }
 
     /**

@@ -164,6 +164,9 @@ final readonly class RiftboundAdvanceSession
         // 444 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 410.1/305 (la Main Phase,
         // qui exige justement que la Chain soit vide).
         return match (true) {
+            // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
+            // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
+            $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
             $board->chain()->oldestPending() !== null => $this->payCard($session, $board, $awaited, $profile),
             !$board->chainIsEmpty() => $this->passReaction($session, $board, $awaited, $profile),
             // 347.2 — la fenêtre du Showdown, lue après la Chain pour la raison que la projection
@@ -418,6 +421,67 @@ final readonly class RiftboundAdvanceSession
             seatIndex: $seat,
             decidedBy: $profile->reaction->name(),
             detail: $detail,
+        );
+    }
+
+    /**
+     * **Rule 355.8, prise par un siège CPU** — la moitié « répondeur » de l'attente `target`, écrite
+     * dans le commit qui ouvre l'attente comme le contrat des deux moitiés l'exige.
+     *
+     * <a id="premiere-decision-d-issue"></a>
+     * **C'est la première décision de ce chantier qui change l'ISSUE d'une partie et pas seulement
+     * sa longueur.** Passer, payer et finir une phase se répondent toutes par un geste dont
+     * l'alternative ne modifie pas qui gagne ; viser telle unité plutôt que telle autre, si. C'est
+     * aussi pourquoi le nom de la politique compte plus ici qu'ailleurs :
+     * `FirstLegalTargetPolicy` `#aveu` avoue un choix arbitraire, ce qui rend l'écart imputable
+     * quand un `CardScorer` viendra le mesurer.
+     *
+     * `alternatives` porte les cibles que la machine a **écartées**, ce qui est ce qui rend la
+     * mesure lisible — « il avait trois unités devant lui et a pris la première » se lit, là où une
+     * liste à un élément aurait confondu un choix avec une réponse imposée (la 355.10.d.2, que
+     * `RiftboundTargetChoice` `#une-reponse` applique sans insérer de pas).
+     */
+    private function chooseTarget(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $offer = $this->seatOffer->of($board, $seat);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $actions = $this->playCard->pendingTargets($board);
+        $view = $this->playCard->targetViewFor($board, $seat)
+            ?? throw new \LogicException('Rule 355.8: a target step was entered with nothing to choose.');
+
+        $outcome = $this->playCard->chooseTarget($board, $seat, $profile->target->choose($view), $base);
+
+        // Le drain habituel : rien n'émet en choisissant une cible aujourd'hui, et un pas qui ne
+        // draine pas la file laisse mourir en silence ce que son travail émettra un jour.
+        $triggered = $this->triggers->detect($board);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Target->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $profile->target->name(),
+            alternatives: $actions,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Target->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $profile->target->name(),
+            detail: $triggered === [] ? $outcome->detail : [...$outcome->detail, 'triggered' => $triggered],
         );
     }
 

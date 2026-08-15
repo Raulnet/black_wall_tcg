@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
@@ -94,6 +96,15 @@ final readonly class RiftboundEffectCompiler
     private const IGNORED_KEYWORDS = [self::ACTION_KEYWORD, self::REACTION_KEYWORD, 'hidden'];
 
     /**
+     * 809 — le mot-clef qui taxe le fait d'être **choisi** par un sort adverse.
+     *
+     * Il n'est **pas** dans `IGNORED_KEYWORDS` : porter Deflect rend une carte injouable ici, parce
+     * que la 356.2.a.2 en fait un coût que ce moteur ne sait pas appliquer. Ce que `carriesDeflect()`
+     * en fait est l'autre moitié — écarter la carte comme **cible** (`#deflect`).
+     */
+    public const DEFLECT_KEYWORD = 'deflect';
+
+    /**
      * 383 — « l'événement est-il arrivé au **contrôleur** de la capacité ? ». Le rôle de la grande
      * majorité des déclenchements exécutables du corpus.
      */
@@ -133,6 +144,12 @@ final readonly class RiftboundEffectCompiler
 
     /** Le rôle qu'un `stat_ref` doit viser pour parler de **ce qui a déclenché** et pas d'autre chose. */
     private const FILTERED_OBJECT_ROLE = 'filtered_object';
+
+    /**
+     * 355.10.b — la seule `zoneId` qu'un nœud de cible puisse porter ici : « at a battlefield » est
+     * une **restriction** sur l'unité visée, jamais un second objet à choisir.
+     */
+    private const BATTLEFIELD_ZONE = 'battlefield';
 
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
@@ -214,7 +231,7 @@ final readonly class RiftboundEffectCompiler
 
         try {
             $this->assertTriggerable($ability, $abilityIndex);
-            $steps = $this->flatten($ability['effect'] ?? null);
+            $steps = $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -266,7 +283,33 @@ final readonly class RiftboundEffectCompiler
             || $this->carriesKeyword($cardId, self::REACTION_KEYWORD);
     }
 
-    /** La lecture commune aux deux permissions de la 813.3 — un mot-clef nu dans l'artefact. */
+    /**
+     * **809** — cette carte impose-t-elle un surcoût pour être **choisie** par un sort adverse ?
+     *
+     * <a id="deflect"></a>
+     * Le troisième lecteur de mots-clefs de cette classe, et le premier qui ne parle pas d'une
+     * permission mais d'un **coût** (356.2.a.2 en fait un Mandatory Additional Cost). Il est ici
+     * plutôt que dans `RiftboundTargetView` pour la raison qui y met déjà `isReaction()` : lire un
+     * artefact est le travail de cette classe, et un second lecteur de mots-clefs finirait par ne
+     * pas répondre comme celui-ci.
+     *
+     * **La réponse sert à ÉCARTER une cible, pas à la taxer** (`RiftboundTargetView` `#deflect`) :
+     * ce moteur ne sait pas augmenter un Total Cost, donc il n'offre pas la cible plutôt que de la
+     * viser au mauvais prix. La `[Deflect]` **accordée** par une passive (« *While I'm Mighty, I
+     * have Deflect* », 476.3) n'est pas lue et ne peut pas l'être : une carte à capacité `static`
+     * n'est pas exécutable (`unsupported_ability: static`), donc rien ne la met en jeu.
+     *
+     * Un artefact absent répond `false`, comme les deux autres — mais l'issue est ici l'inverse et
+     * mérite d'être dite : une carte inconnue devient **ciblable** au lieu de rester dehors. C'est
+     * cohérent avec le reste : rien de ce plateau ne vient d'ailleurs que du corpus, et un artefact
+     * manquant est un dépôt qui n'a pas généré, pas une carte mystérieuse.
+     */
+    public function carriesDeflect(string $cardId): bool
+    {
+        return $this->carriesKeyword($cardId, self::DEFLECT_KEYWORD);
+    }
+
+    /** La lecture commune aux permissions de la 813.3 et au surcoût de la 809 — un mot-clef nu. */
     private function carriesKeyword(string $cardId, string $keywordId): bool
     {
         $artifact = $this->ast->read($cardId);
@@ -337,7 +380,7 @@ final readonly class RiftboundEffectCompiler
 
             try {
                 $listener = $this->assertTriggerable($ability, (int) $index);
-                $this->flatten($ability['effect'] ?? null);
+                $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
                 // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
@@ -348,6 +391,47 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $listeners;
+    }
+
+    /**
+     * **355.5.b / 383.3** — une capacité **déclenchée** qui cible est refusée, et c'est un écart
+     * assumé plutôt qu'un oubli.
+     *
+     * <a id="cible-capacite"></a>
+     * La 355.5.b range explicitement les choix d'une capacité déclenchée hors de l'étape 2 de la
+     * carte qui la fait partir — « *The target will be chosen when the ability triggers* » — donc
+     * ils se font au moment où la 383.3 pose l'item, et par son contrôleur.
+     *
+     * **Ce moment n'a pas de producteur, et lui en donner un demanderait autre chose que du
+     * ciblage.** Un item de capacité est Pending et `awaitsItsController()` répond `false`
+     * (`ChainItem` `#devoir`) : c'est le moteur qui le finalise, sans rien demander à personne. Lui
+     * faire poser une Decision Request supposerait de rouvrir cette réponse-là, donc de rendre à
+     * son contrôleur un devoir que la 383.3 lui avait retiré — un changement de la FEPR, pas une
+     * extension du ciblage.
+     *
+     * Aucune capacité exécutable du corpus n'y tombe aujourd'hui : les cinq écoutantes piochent. Le
+     * refus est écrit **avant** d'en avoir besoin parce que l'inverse serait silencieux — une
+     * capacité qui cible et qu'on finalise sans choisir viserait `null`, donc n'affecterait rien
+     * (359.3.e.6), et la carte aurait l'air de fonctionner.
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @return list<EffectStep>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertNoTarget(array $steps): array
+    {
+        foreach ($steps as $step) {
+            if ($step->requirement !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    'triggered:' . $step->effect->value,
+                );
+            }
+        }
+
+        return $steps;
     }
 
     /**
@@ -381,7 +465,12 @@ final readonly class RiftboundEffectCompiler
                 // `compileAbility()` `#une-capacite` : une capacité déclenchée s'exécute quand sa
                 // condition est remplie, jamais quand sa carte résout.
                 $this->assertTriggerable($ability, (int) $index);
-                $this->flatten($ability['effect'] ?? null);
+                // 355.5.b — et une capacité qui CIBLE refuse la carte entière, pas seulement
+                // l'écoute (`#cible-capacite`). Le contrôle est ici *et* dans `listeners()` parce
+                // qu'ils gardent deux choses différentes : là-bas l'écoute, ici la jouabilité. Ne
+                // le mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui
+                // ne partirait jamais — exactement le silence que `#tout-ou-rien` refuse.
+                $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
 
                 continue;
             }
@@ -768,12 +857,16 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
-        // 355.8 sans producteur : le handler existe, la cible ne peut pas être choisie.
-        if ($effect->needsTarget()) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId);
-        }
+        // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
+        // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
+        // du contrôle de représentabilité ci-dessous — pour un effet qui ne cible pas, il y reste.
+        $requirement = $effect->needsTarget() ? $this->requirement($node, $effectId) : null;
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
+            if ($field === 'target' && $requirement !== null) {
+                continue;
+            }
+
             if (($node[$field] ?? null) !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.' . $field);
             }
@@ -783,7 +876,150 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, $effectId);
         }
 
-        return new EffectStep($effect, $this->amount($node, $effect));
+        return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement);
+    }
+
+    /**
+     * **355.9** — la contrainte que la cible de ce pas devra respecter, ou un refus qui **nomme la
+     * forme** qui a bloqué.
+     *
+     * <a id="cible"></a>
+     * ## Ce qui passe, et pourquoi c'est cette forme-là
+     *
+     * Une seule : un `determiner: a` (donc **une** cible, 355.13 exclue), un filtre qui ne porte que
+     * `cardTypeIds` et éventuellement `controller` (355.9.b), et une zone qui est soit absente —
+     * « unit » veut dire *sur le Board* par la 355.9.a.1 — soit `battlefield` sans propriétaire ni
+     * Location, la restriction de la 355.10.b.
+     *
+     * C'est la forme que **la moitié des nœuds `target` du corpus** prennent, et le refus des autres
+     * est compté sous `EffectCompilationRefusal::TargetingEffect` avec un détail qui dit lequel :
+     *
+     * | Détail | Ce que ça veut dire | Ce qui le débloque |
+     * |---|---|---|
+     * | `determiner:each` / `:all` | 355.10.d — affecte tout, ne cible rien | un pas sans cible qui balaie une zone |
+     * | `determiner:up_to` / `:any` | 355.13 / 355.11 — zéro à N cibles | un choix multiple, donc un `min`/`max` sur l'attente |
+     * | `filter:excludes` etc. | une restriction de plus (355.9.b) | un champ de plus sur `TargetRequirement`, mesuré |
+     * | `reference:…` | 355.15 — une cible **déjà choisie**, rejouée plus loin | une table de liaisons, pas un choix |
+     * | `zone:trash` etc. | 355.9.a — une autre zone publique | une seconde source de candidats |
+     *
+     * **Le refus reste `TargetingEffect` et ne devient pas un motif par forme**, parce que le motif
+     * répond à « quel travail ferme cette ligne » et que la réponse est la même pour toutes :
+     * élargir le ciblage. Le détail, lui, dit dans quel ordre s'y prendre.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function requirement(array $node, string $effectId): TargetRequirement
+    {
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target)) {
+            // 355.8 : un effet qui cible sans nœud de cible est un artefact dont on ne peut rien
+            // faire — offert, il viserait n'importe quoi.
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':no_target');
+        }
+
+        $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+        if ($determiner !== self::SUPPORTED_DETERMINER || ($target['quantity'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':determiner:' . $determiner,
+            );
+        }
+
+        if (($target['reference'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':reference');
+        }
+
+        return new TargetRequirement(
+            $this->targetTypes($target, $effectId),
+            $this->targetController($target, $effectId),
+            $this->targetIsAtABattlefield($target, $effectId),
+        );
+    }
+
+    /**
+     * 355.9.a.1 — les classifications que la clause accepte. Le filtre ne doit rien porter d'autre.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetTypes(array $target, string $effectId): array
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller'], true) && ($value ?? []) !== []) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+
+        if ($types === []) {
+            // Sans type, la clause ne dit pas *quoi* viser — `Frigid Touch` le dirait par un
+            // `reference`, déjà refusé plus haut, donc ce qui reste ici est un trou de grammaire.
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:no_type');
+        }
+
+        return $types;
+    }
+
+    /**
+     * 355.9.b — « enemy unit », « unit you control », ou rien.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetController(array $target, string $effectId): ?TargetController
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $controller = $filter['controller'] ?? null;
+
+        if ($controller === null) {
+            return null;
+        }
+
+        return TargetController::tryFrom(is_string($controller) ? $controller : 'malformed')
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':controller:' . (is_string($controller) ? $controller : 'malformed'),
+            );
+    }
+
+    /**
+     * 355.10.b — « at a battlefield » restreint la cible sans être une cible.
+     *
+     * Une zone absente veut dire « sur le Board » (355.9.a.1) et non « n'importe où » : c'est la
+     * règle qui borne la recherche, pas une tolérance.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetIsAtABattlefield(array $target, string $effectId): bool
+    {
+        $zone = $target['zone'] ?? null;
+
+        if ($zone === null) {
+            return false;
+        }
+
+        $zoneId = is_array($zone) && is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
+
+        if ($zoneId !== self::BATTLEFIELD_ZONE || ($zone['owner'] ?? null) !== null || ($zone['location'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':zone:' . $zoneId);
+        }
+
+        return true;
     }
 
     /**

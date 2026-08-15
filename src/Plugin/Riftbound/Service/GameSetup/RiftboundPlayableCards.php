@@ -90,6 +90,7 @@ final readonly class RiftboundPlayableCards
         private RiftboundBaseView $baseView,
         private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
+        private RiftboundTargetChoice $targets,
     ) {
     }
 
@@ -162,6 +163,15 @@ final readonly class RiftboundPlayableCards
 
             $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
             if ($options === []) {
+                continue;
+            }
+
+            // 355.8 — « *valid choices must be made for all targets* » : une instruction sans cible
+            // légale rend la carte injouable **maintenant**, et ce refus-là s'ouvrira dès qu'une
+            // unité arrivera sur le plateau. Lu ici plutôt qu'après avoir posé l'item, pour la
+            // raison de `PlayCard` `#avant` — la 358.5 dit « défaire », ce moteur préfère ne pas
+            // faire (`RiftboundTargetChoice` `#aucune`).
+            if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'])) {
                 continue;
             }
 

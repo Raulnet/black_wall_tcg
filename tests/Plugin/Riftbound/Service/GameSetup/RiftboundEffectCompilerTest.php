@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -504,14 +506,120 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.8 sans producteur** — et le motif est distinct de « pas de handler » exprès : celui-ci se
-     * ferme d'un coup pour les quatre effets à la fois, l'autre un handler à la fois.
+     * **355.9** — la forme de cible que la task-16 sait compiler : « a unit », éventuellement
+     * restreinte au contrôleur (355.9.b) et à un battlefield (355.10.b).
+     *
+     * C'est le pendant positif de `test_an_unsupported_target_shape_is_refused_by_its_shape()` : ce
+     * qui passe et ce qui ne passe pas se lisent l'un à côté de l'autre, sans quoi élargir la
+     * contrainte plus tard reviendrait à deviner ce qui était déjà couvert.
      */
-    public function test_an_effect_that_targets_is_refused_even_though_its_handler_exists(): void
+    public function test_a_supported_target_shape_compiles_into_a_requirement(): void
+    {
+        $this->artifact('dmg', [$this->spellEffect($this->targeting(
+            $this->action('deal_damage', 3),
+            controller: 'enemy',
+            zoneId: 'battlefield',
+        ))]);
+
+        $compilation = $this->compiler()->compile('dmg');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $requirements = $compilation->effect->targetRequirements();
+
+        self::assertSame([0], array_keys($requirements));
+        self::assertSame(['unit'], $requirements[0]->cardTypeIds);
+        self::assertSame(TargetController::Enemy, $requirements[0]->controller);
+        self::assertTrue($requirements[0]->atBattlefield, '355.10.b');
+    }
+
+    /**
+     * **355.8** — tout ce que la contrainte ne représente pas reste refusé, et le détail **nomme la
+     * forme** plutôt que l'effet.
+     *
+     * C'est ce qui rend le refus actionnable : `determiner:each` (355.10.d) et `filter:excludes`
+     * (355.9.b) ne se ferment pas par le même travail, là où un détail `deal_damage` disait
+     * seulement « une cible », ce que le motif dit déjà.
+     *
+     * @param array<string, mixed> $overrides
+     */
+    #[DataProvider('unsupportedTargetShapes')]
+    public function test_an_unsupported_target_shape_is_refused_by_its_shape(array $overrides, string $detail): void
+    {
+        $target = array_merge($this->targetNode(), $overrides);
+        $this->artifact('dmg', [$this->spellEffect(
+            array_merge($this->action('deal_damage', 3), ['target' => $target]),
+        )]);
+
+        $this->assertRefused('dmg', EffectCompilationRefusal::TargetingEffect, $detail);
+    }
+
+    /**
+     * Les formes mesurées sur le corpus, une par ligne de la table de
+     * `RiftboundEffectCompiler::requirement()` `#cible`.
+     *
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unsupportedTargetShapes(): iterable
+    {
+        // 355.10.d — « Kill all gear » n'est pas un choix : rien n'est jamais à décider.
+        yield 'each' => [['determiner' => 'each'], 'deal_damage:determiner:each'];
+
+        // 355.13 — « up to 2 » veut dire zéro à deux cibles, donc un min/max sur l'attente.
+        yield 'up to' => [
+            ['determiner' => 'up_to', 'quantity' => ['kind' => 'constant', 'amount' => 2]],
+            'deal_damage:determiner:up_to',
+        ];
+
+        // 355.15 — une cible DÉJÀ choisie, rejouée plus loin dans le texte.
+        yield 'reference' => [['reference' => ['role' => 'self']], 'deal_damage:reference'];
+
+        // 355.9.b — une restriction de plus que la contrainte ne porte pas.
+        yield 'excludes' => [
+            ['filter' => ['cardTypeIds' => ['unit'], 'excludes' => ['role' => 'self']]],
+            'deal_damage:filter:excludes',
+        ];
+
+        // Sans type, la clause ne dit pas QUOI viser.
+        yield 'no type' => [['filter' => ['cardTypeIds' => []]], 'deal_damage:filter:no_type'];
+
+        // 355.9.a — une autre zone publique demanderait une seconde source de candidats.
+        yield 'another zone' => [
+            ['zone' => ['zoneId' => 'trash', 'owner' => null, 'location' => null]],
+            'deal_damage:zone:trash',
+        ];
+    }
+
+    /**
+     * **355.8** — un effet qui cible dont l'artefact ne porte aucun nœud de cible.
+     *
+     * Offert, il viserait n'importe quoi : c'est le seul cas de cette famille qui soit un trou de
+     * pipeline et non une limite de moteur.
+     */
+    public function test_a_targeting_effect_without_a_target_node_is_refused(): void
     {
         $this->artifact('dmg', [$this->spellEffect($this->action('deal_damage', 3))]);
 
-        $this->assertRefused('dmg', EffectCompilationRefusal::TargetingEffect, 'deal_damage');
+        $this->assertRefused('dmg', EffectCompilationRefusal::TargetingEffect, 'deal_damage:no_target');
+    }
+
+    /**
+     * **355.5.b** — une capacité DÉCLENCHÉE qui cible refuse la carte entière
+     * (`RiftboundEffectCompiler` `#cible-capacite`).
+     *
+     * Le refus vaut au niveau de la carte et pas seulement de l'écoute, et c'est le point : une
+     * unité jouable dont la capacité ne partirait jamais promettrait un texte qui ne s'exécute pas.
+     */
+    public function test_a_triggered_ability_that_targets_refuses_the_whole_card(): void
+    {
+        $this->artifact('drake', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            $this->targeting($this->action('deal_damage', 1)),
+        )]);
+
+        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'triggered:deal_damage');
     }
 
     /**
@@ -745,6 +853,53 @@ final class RiftboundEffectCompilerTest extends TestCase
                 ],
             ],
             'location' => 'any',
+        ];
+    }
+
+    /**
+     * Le même nœud `action`, muni d'une cible de la forme que la task-16 compile (355.9).
+     *
+     * @param array<string, mixed> $action
+     *
+     * @return array<string, mixed>
+     */
+    private function targeting(array $action, ?string $controller = null, ?string $zoneId = null): array
+    {
+        $target = $this->targetNode();
+        $target['filter']['controller'] = $controller;
+        $target['zone'] = $zoneId === null ? null : ['zoneId' => $zoneId, 'owner' => null, 'location' => null];
+
+        return array_merge($action, ['target' => $target]);
+    }
+
+    /**
+     * Un `TargetNode` complet et **supporté** — « a unit », sans restriction.
+     *
+     * Complet parce que le compilateur contrôle aussi ce qui doit y être nul : un nœud partiel
+     * passerait des contrôles que le corpus, lui, doit franchir.
+     *
+     * @return array<string, mixed>
+     */
+    private function targetNode(): array
+    {
+        return [
+            'bindingId' => 'binding_1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => ['unit'],
+                'tags' => [],
+                'lacksTags' => [],
+                'controller' => null,
+                'namedConditions' => [],
+                'lacksNamedConditions' => [],
+                'hasKeywordIds' => [],
+                'excludes' => null,
+                'statComparisons' => [],
+                'hasNamedTag' => null,
+            ],
+            'zone' => null,
+            'reference' => null,
         ];
     }
 

@@ -36,16 +36,25 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * qui rendrait la main entre deux pas serait beaucoup plus coûteuse à corriger après coup.
  *
  * <a id="cibles"></a>
- * ## Quatre handlers écrits et inatteignables, exprès
+ * ## Les cibles arrivent d'à côté, et c'est la 355 qui l'impose
  *
- * `Exhaust`, `Ready`, `DealDamage` et `Heal` visent une cible (355.8), et la 355.8 n'a **aucun
- * producteur** dans cette tranche : `RiftboundEffectCompiler` refuse tout effet qui cible, donc
- * aucun sort du corpus n'atteint ces quatre branches aujourd'hui. `riftbound:effects:coverage` le
- * dit noir sur blanc plutôt que de le laisser deviner.
+ * `Exhaust`, `Ready`, `DealDamage` et `Heal` visent une cible (355.8). Ils ont été écrits une
+ * tranche avant leur producteur et ne pouvaient alors être atteints que par un appelant interne
+ * (le Combat, le ménage de fin de geste) qui construisait un pas avec une instance déjà connue.
  *
- * Ils sont écrits quand même parce que la task-05 (les morts) et la task-06 (le combat) consomment
- * le suivi des dégâts que `DealDamage` pose, et que leurs appelants construiront des `EffectStep`
- * avec cible directement — c'est aussi ainsi qu'ils se testent aujourd'hui.
+ * **Depuis la task-16, un sort du corpus les atteint**, et il le fait par l'autre chemin : le
+ * compilateur pose une `TargetRequirement` sur le pas, le Process of Play fait choisir à l'étape 2
+ * (355.5), le `ChainItem` fige le choix (355.15), et `execute()` reçoit ici cette table.
+ *
+ * **Elle est clefée par le rang du pas** (`CompiledEffect` `#par-rang`) : `ogn-248-298` porte six
+ * « Deal 1 to a unit » d'affilée, qui sont six cibles distinctes et non une répétée.
+ *
+ * <a id="cible-partie"></a>
+ * **Une cible manquante à la table ne lève pas.** 359.3.e.6 la traite comme une instruction qu'on
+ * ne peut pas suivre, donc elle est ignorée (`#ignorees`) — même réponse qu'une cible qui a quitté
+ * le plateau entre le choix et la résolution (359.3.e.2), ce qui est justement le cas qu'une
+ * Reaction produit. Le contrôle « toutes les cibles ont été choisies » est celui de la 355.8, et il
+ * a lieu **avant** de finaliser, pas ici.
  *
  * <a id="ignorees"></a>
  * ## Une instruction qu'on ne peut pas suivre est **ignorée**, jamais refusée
@@ -74,15 +83,17 @@ final readonly class EffectExecutor
      *
      * @param int $seatIndex le **contrôleur** de l'item qui résout — pas le joueur du tour, qu'un
      *                       sort `[Reaction]` n'est pas (813.1.c.1)
+     * @param array<int, string> $targets 355.15 — les cibles figées à l'étape 2, clefées par le
+     *                                    rang du pas (`#cibles`)
      */
-    public function execute(Boardgame $game, int $seatIndex, CompiledEffect $effect): void
+    public function execute(Boardgame $game, int $seatIndex, CompiledEffect $effect, array $targets = []): void
     {
-        foreach ($effect->steps as $step) {
-            $this->perform($game, $seatIndex, $step);
+        foreach ($effect->steps as $index => $step) {
+            $this->perform($game, $seatIndex, $step, $targets[$index] ?? null);
         }
     }
 
-    private function perform(Boardgame $game, int $seatIndex, EffectStep $step): void
+    private function perform(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
     {
         match ($step->effect) {
             // 413 — 413.4 avec son Burn Out, que `TurnDraw` séquence pour n'importe quel siège.
@@ -93,10 +104,10 @@ final readonly class EffectExecutor
             // stipulation de carte que `EffectStep` ne porte pas, donc que le compilateur refuse.
             ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
 
-            ExecutableEffect::Exhaust => $this->setExhausted($game, $step, true),
-            ExecutableEffect::Ready => $this->setExhausted($game, $step, false),
-            ExecutableEffect::DealDamage => $this->dealDamage($game, $step),
-            ExecutableEffect::Heal => $this->heal($game, $step),
+            ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
+            ExecutableEffect::Ready => $this->setExhausted($game, $step, $chosen, false),
+            ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
+            ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
         };
     }
 
@@ -105,9 +116,9 @@ final readonly class EffectExecutor
      *
      * Déjà dans l'état demandé : rien à faire, et c'est la 359.3.e.6 (`#ignorees`), pas un oubli.
      */
-    private function setExhausted(Boardgame $game, EffectStep $step, bool $exhausted): void
+    private function setExhausted(Boardgame $game, EffectStep $step, ?string $chosen, bool $exhausted): void
     {
-        $this->onBoard($game, $step)?->setExhausted($exhausted);
+        $this->onBoard($game, $step, $chosen)?->setExhausted($exhausted);
     }
 
     /**
@@ -117,13 +128,13 @@ final readonly class EffectExecutor
      * supérieur ou égal à 1. Un `Deal 0` n'est donc pas « infliger zéro » mais « ne rien infliger »,
      * et la nuance comptera dès qu'un trigger écoutera « quand je subis des dégâts ».
      */
-    private function dealDamage(Boardgame $game, EffectStep $step): void
+    private function dealDamage(Boardgame $game, EffectStep $step, ?string $chosen): void
     {
         if ((int) $step->amount < 1) {
             return;
         }
 
-        $this->onBoard($game, $step)?->markDamage((int) $step->amount);
+        $this->onBoard($game, $step, $chosen)?->markDamage((int) $step->amount);
     }
 
     /**
@@ -132,9 +143,9 @@ final readonly class EffectExecutor
      * Sans quantité, tous les dégâts partent : voir `ExecutableEffect::needsAmount()` pour
      * pourquoi l'absence est ici une instruction et non une donnée manquante.
      */
-    private function heal(Boardgame $game, EffectStep $step): void
+    private function heal(Boardgame $game, EffectStep $step, ?string $chosen): void
     {
-        $this->onBoard($game, $step)?->healDamage($step->amount);
+        $this->onBoard($game, $step, $chosen)?->healDamage($step->amount);
     }
 
     /**
@@ -143,10 +154,14 @@ final readonly class EffectExecutor
      * 359.3.e.2 : une cible qui a changé de zone n'est plus légale, et 359.3.e.5 la laisse
      * simplement non affectée. `findCard()` rendant `null` couvre les deux — la carte n'existe
      * plus, ou elle a quitté le plateau — et l'instruction est ignorée (`#ignorees`).
+     *
+     * Les deux origines d'une cible se lisent ici dans l'ordre que `EffectStep` `#deux-cibles`
+     * décrit : l'instance qu'un appelant interne portait sur le pas, sinon le choix de la 355 que
+     * le `ChainItem` a figé. Elles ne coexistent jamais — la construction du pas le refuse.
      */
-    private function onBoard(Boardgame $game, EffectStep $step): ?CardInstance
+    private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance
     {
-        $card = $game->findCard((string) $step->targetInstanceId);
+        $card = $game->findCard((string) ($step->targetInstanceId ?? $chosen));
 
         return $card !== null && $card->zone()->isOnBoard() ? $card : null;
     }

@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
 
@@ -109,7 +110,7 @@ final readonly class RiftboundSeatPolicyResolver
     }
 
     /**
-     * Le profil d'un siège autour de sa politique de mulligan — **les quatre autres genres prennent
+     * Le profil d'un siège autour de sa politique de mulligan — **les cinq autres genres prennent
      * le défaut** (`#profil`).
      *
      * Elles sont construites ici plutôt qu'injectées, et c'est le même choix que
@@ -129,6 +130,7 @@ final readonly class RiftboundSeatPolicyResolver
             payment: new MostRunesReadyPolicy(),
             reaction: new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),
+            target: new FirstLegalTargetPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );

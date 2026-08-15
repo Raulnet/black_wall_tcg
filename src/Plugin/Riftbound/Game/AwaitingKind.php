@@ -13,10 +13,11 @@ namespace App\Plugin\Riftbound\Game;
  * avec. Un `kind` qu'il ne connaît pas est une erreur bruyante, jamais un repli sur « plateau en
  * lecture seule » — un défaut silencieux masquerait un blocage de partie au lieu de le signaler.
  *
- * **Les neuf valeurs sont complètes par conception, et six ont un producteur depuis la task-06.**
- * Les énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les trois autres
- * (`Target`, `OrderTriggers`, `Choice`) supposent le ciblage et les modes — `LayersResolver` et
- * `SearchEngine` ne sont écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
+ * **Les neuf valeurs sont complètes par conception, et sept ont un producteur depuis la task-16.**
+ * Les énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les deux autres
+ * (`OrderTriggers`, `Choice`) supposent l'ordre des déclenchements d'un même siège (383.3.d) et les
+ * modes à puces (355.3), dont aucune carte exécutable du corpus ne porte.
+ * `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
  * pour que la différence soit lisible dans le code plutôt que dans un commentaire : une valeur
  * sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
  *
@@ -101,13 +102,26 @@ enum AwaitingKind: string
      * | `Pay` (444) | un Pending Chain Item dont le coût a plusieurs paiements | task-03 |
      * | `Reaction` (309.1.a) | un sort Finalized sur la Chain — la fenêtre de la 359.3.c | task-04 |
      * | `Showdown` (308.1.a) | un Showdown ou un Combat ouvert — la fenêtre de la 347 | task-06 |
+     * | `Target` (355.8) | un Pending Chain Item dont une instruction a plusieurs cibles légales | task-16 |
      * | `None` | tout le reste | — |
+     *
+     * **`Target` se lit AVANT `Pay` sur le même item**, et c'est le règlement qui l'ordonne : la 355
+     * est l'étape 2 du Process of Play, la 357 l'étape 4. L'inverse rendrait le surcoût de
+     * `[Deflect]` (356.2.a.2, un coût qui dépend de la cible) inexprimable pour toujours.
      *
      * @return list<self>
      */
     public static function producers(): array
     {
-        return [self::Mulligan, self::Discretionary, self::Pay, self::Reaction, self::Showdown, self::None];
+        return [
+            self::Mulligan,
+            self::Discretionary,
+            self::Target,
+            self::Pay,
+            self::Reaction,
+            self::Showdown,
+            self::None,
+        ];
     }
 
     public function hasProducer(): bool

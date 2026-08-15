@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
+use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
 
 /**
  * Ce qui répondra pour un siège **à chaque genre d'attente**, et le plan d'où ça vient quand il y
@@ -30,7 +31,7 @@ use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
  * dès qu'un genre gagnerait un producteur.
  *
  * <a id="ensemble"></a>
- * **Les six champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
+ * **Les sept champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
  * pourrait exposer une méthode par genre, et deux lectures répondant à « qui décide pour ce siège »
  * finiraient un jour par ne pas dire la même chose — un playbook rechargé entre deux appels, un
  * repli pris d'un côté et pas de l'autre. Un objet unique rend la divergence **impossible à
@@ -57,6 +58,7 @@ final readonly class ResolvedSeatProfile
         public PaymentPolicy $payment,
         public ReactionPolicy $reaction,
         public ShowdownPolicy $showdown,
+        public TargetPolicy $target,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {
@@ -83,11 +85,14 @@ final readonly class ResolvedSeatProfile
             AwaitingKind::Pay => $this->payment,
             AwaitingKind::Reaction => $this->reaction,
             AwaitingKind::Showdown => $this->showdown,
-            // 355.8, 382, 355.3 — pas de producteur, donc pas de répondeur : une politique écrite
-            // pour une attente que rien ne pose serait du code sans entrée, ce que la task-04 a
-            // déjà payé une fois en écrivant puis retirant toute une machinerie de déclenchements.
+            // 355.8 — depuis la task-16, l'attente a un producteur ET un répondeur, écrits dans le
+            // même commit comme le contrat des deux moitiés l'exige.
+            AwaitingKind::Target => $this->target,
+            // 382 et 355.3 — pas de producteur, donc pas de répondeur : une politique écrite pour
+            // une attente que rien ne pose serait du code sans entrée, ce que la task-04 a déjà
+            // payé une fois en écrivant puis retirant toute une machinerie de déclenchements.
             // `None` n'attend personne par définition.
-            AwaitingKind::Target, AwaitingKind::OrderTriggers, AwaitingKind::Choice, AwaitingKind::None => null,
+            AwaitingKind::OrderTriggers, AwaitingKind::Choice, AwaitingKind::None => null,
         };
     }
 

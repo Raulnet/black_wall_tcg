@@ -235,18 +235,24 @@ final readonly class PlayCard
      *
      * @param CompiledEffect|null $effect ce que l'item exécute, résolu par le corpus hors de cette
      *                                    couche ; `null` quand il n'a rien à exécuter
+     * @param array<int, string> $targets 355.15 — les cibles figées à l'étape 2, telles que
+     *                                    `ChainItem::$choices` les porte. Elles arrivent d'à côté
+     *                                    plutôt que d'être relues ici pour la raison de
+     *                                    `TargetRequirement` `#pourquoi-pas-l-instance` : le format
+     *                                    des clefs de choix appartient au Process of Play, pas à
+     *                                    l'exécution
      *
      * @return CardInstance|null la carte telle qu'elle est arrivée au Trash, ou `null` quand l'item
      *                           était une capacité et qu'aucune carte n'a changé de zone
      */
-    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect): ?CardInstance
+    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect, array $targets = []): ?CardInstance
     {
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
         if ($effect !== null) {
             // 340.1 — « in their entirety » : `EffectExecutor` ne rend jamais la main en route.
-            $this->effects->execute($game, $item->controllerIndex, $effect);
+            $this->effects->execute($game, $item->controllerIndex, $effect, $targets);
             $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
         }
 

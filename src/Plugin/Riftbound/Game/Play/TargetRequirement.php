@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Play;
+
+/**
+ * **Ce qu'une cible doit être** (355.9) — la contrainte, jamais la cible elle-même.
+ *
+ * <a id="pourquoi-pas-l-instance"></a>
+ * ## Une contrainte compilée, une instance choisie : deux moments, deux objets
+ *
+ * `RiftboundEffectCompiler` produit un `CompiledEffect` **une fois par `cardId`**, comme une
+ * fonction pure du corpus — deux parties qui jouent la même carte compilent le même objet. La cible,
+ * elle, est un choix de la 355 fait *dans une partie*, à l'étape 2 du Process of Play, et la 355.15
+ * l'y fige. Les deux ne peuvent donc pas vivre au même endroit : mettre l'instance dans la
+ * compilation ferait d'un cache de corpus un état de partie.
+ *
+ * Le choix vit là où la règle le met — dans les `choices` du `ChainItem` (`ChainItem` `#choices`) —
+ * et `EffectExecutor` les rapproche au moment de résoudre. `EffectStep::$targetInstanceId` reste
+ * pour les appelants **internes** qui construisent un pas avec une cible déjà connue (le Combat, le
+ * Cleanup) : eux n'ont jamais eu de choix à faire.
+ *
+ * <a id="ce-qu-elle-porte"></a>
+ * ## Trois champs, et ils sont mesurés sur le corpus plutôt que prévus
+ *
+ * Les 31 cartes que `targeting_effect` refusait portent **22 formes distinctes** de nœud `target`,
+ * dont deux en couvrent la moitié : `a unit` et `a unit at a battlefield`. Les trois champs
+ * ci-dessous sont exactement ce que ces formes-là demandent, et tout le reste — `each`, `up_to`,
+ * `all`, un `excludes`, un `namedConditions`, une comparaison de statistique, une référence à une
+ * cible déjà choisie — reste **refusé et compté** (`EffectCompilationRefusal::TargetingEffect`,
+ * dont le détail nomme désormais la forme). Élargir la contrainte est un travail mesurable ; la
+ * deviner d'avance aurait produit des champs qu'aucune carte ne remplit.
+ *
+ * <a id="pas-une-cible"></a>
+ * ## Ce qui n'est PAS une cible, et que la 355.10 range ailleurs
+ *
+ * - **le Battlefield de « Kill a unit at a battlefield »** — 355.10.b : « *targets a unit, but not
+ *   a battlefield, because the units are targets and "at a battlefield" is a restriction* ». D'où
+ *   `atBattlefield`, un booléen de **restriction** et pas une seconde cible à choisir ;
+ * - **« Kill all gear »** — 355.10.d, programmatique : aucun choix n'est jamais possible. Le nœud
+ *   `each`/`all` du CardAst est donc refusé ici et devra être **exécuté sans cible**, pas ciblé ;
+ * - **une main, un deck** — 355.10.a : une zone dont le statut d'information n'est pas Public ne se
+ *   cible pas. Aucune forme de cette classe n'y mène : la 355.9.a.1 fait de « unit » un objet du
+ *   **Board**, et c'est là que `RiftboundTargetView` cherche.
+ */
+final readonly class TargetRequirement
+{
+    /**
+     * @param list<string> $cardTypeIds les classifications acceptées (`unit`, `gear`…), dans le
+     *                                 vocabulaire du corpus ; **non vide**, ce que le constructeur
+     *                                 vérifie plutôt que de le promettre par une annotation
+     * @param TargetController|null  $controller  355.9.b, relatif au contrôleur de l'item —
+     *                                            `null` quand la clause ne restreint rien
+     *                                            (`TargetController` `#absence`)
+     * @param bool $atBattlefield 355.10.b — « at a battlefield » restreint la cible à une Location
+     *                            de Battlefield ; `false` veut dire « n'importe où sur le Board »
+     *                            (355.9.a.1), Base comprise, et jamais « à la Base »
+     */
+    public function __construct(
+        public array $cardTypeIds,
+        public ?TargetController $controller = null,
+        public bool $atBattlefield = false,
+    ) {
+        if ($cardTypeIds === []) {
+            // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
+            // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
+            throw new \LogicException('Rule 355.9.a: a target requirement must name at least one card type.');
+        }
+    }
+
+    /** Cette classification est-elle l'une de celles que la clause accepte ? */
+    public function admitsType(string $cardTypeId): bool
+    {
+        return in_array($cardTypeId, $this->cardTypeIds, true);
+    }
+
+    /**
+     * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
+     *
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool}
+     */
+    public function describe(): array
+    {
+        return [
+            'cardTypeIds' => $this->cardTypeIds,
+            'controller' => $this->controller?->value,
+            'atBattlefield' => $this->atBattlefield,
+        ];
+    }
+}

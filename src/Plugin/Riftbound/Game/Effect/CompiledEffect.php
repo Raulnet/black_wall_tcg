@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+
 /**
  * **Ce qu'un Chain Item exécute quand il résout** (340.1, 359.3.d) — une suite ordonnée
  * d'instructions, et rien d'autre.
@@ -37,5 +39,40 @@ final readonly class CompiledEffect
             // en prétendant avoir suivi la carte.
             throw new \LogicException('Rule 359.3.d: a compiled effect with no instruction is not an effect.');
         }
+    }
+
+    /**
+     * **355.5 / 355.8** — les cibles qu'il faudra choisir avant que cet item puisse être finalisé,
+     * clefées par le **rang du pas** qui les consommera.
+     *
+     * <a id="par-rang"></a>
+     * **Le rang et pas un identifiant de liaison.** Le CardAst nomme ses cibles (`bindingId`), et
+     * s'en servir aurait été tentant ; mais le rang est ce que `EffectExecutor` parcourt déjà, et
+     * c'est la seule clef qu'une carte comme `ogn-248-298` — six « Deal 1 to a unit » d'affilée —
+     * rend non ambiguë sans que rien n'ait à relire l'artefact au moment de résoudre. Le pas 0 et le
+     * pas 3 y demandent la même chose et ne visent pas la même unité.
+     *
+     * **Une liste vide veut dire « rien à choisir »**, ce qui est le cas de la quasi-totalité du
+     * corpus exécutable : la 355.8 ne demande alors aucune décision et le Process of Play enchaîne.
+     *
+     * @return array<int, TargetRequirement>
+     */
+    public function targetRequirements(): array
+    {
+        $required = [];
+
+        foreach ($this->steps as $index => $step) {
+            if ($step->requirement !== null) {
+                $required[$index] = $step->requirement;
+            }
+        }
+
+        return $required;
+    }
+
+    /** 355.8 — cet effet demande-t-il qu'on choisisse au moins une cible ? */
+    public function needsTargets(): bool
+    {
+        return $this->targetRequirements() !== [];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
@@ -98,6 +99,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * Séparée de `VANILLA_UNITS` parce que les deux répondent à des questions différentes : celle-ci
      * borne le corpus (« et rien d'autre »), l'autre vérifie les coûts d'une main précise.
      */
+    /**
+     * <a id="plateau-vide"></a>
+     * **Cette liste est celle d'un plateau SANS unité, et depuis la task-16 c'est une précision qui
+     * compte.** La 355.8 fait dépendre la jouabilité d'un sort ciblé de l'état du plateau : « Deal 3
+     * to a unit » n'a aucune cible légale quand il n'y a pas d'unité, donc la carte n'est pas
+     * offerte — et le lendemain, elle l'est. La liste jouable a cessé d'être une fonction du seul
+     * corpus, ce que {@see self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD} mesure de l'autre côté.
+     */
     private const PLAYABLE = [
         'ogn-049-298',   // Playful Phantom
         'ogn-083-298',   // Consult the Past — Draw 2
@@ -111,6 +120,51 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-087-221',   // Premonition — Draw 3
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
+    ];
+
+    /**
+     * **355.8 — la même liste, sur un plateau qui porte UNE unité** (`#plateau-vide`).
+     *
+     * Trois sorts de plus, tous `deal_damage` : les quatre handlers de cible existaient depuis la
+     * task-04 et étaient inatteignables faute d'un producteur pour la 355.8. Pourquoi trois et non
+     * les sept que le corpus compile : voir {@see self::TARGETED_SPELLS} `#trois-et-pas-sept`.
+     */
+    private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
+        'ogn-049-298',
+        'ogn-083-298',
+        'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
+        'ogn-088-298',
+        'ogn-096-298',
+        'ogn-114-298',
+        'ogn-135-298',
+        'ogn-142-298',
+        'ogn-175-298',
+        'ogn-219-298',
+        'ogs-003-024',   // Incinerate
+        'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
+        'sfd-087-221',
+        'sfd-100-221',
+        'ven-048-166',
+    ];
+
+    /**
+     * L'écart entre les deux listes ci-dessus — ce que le producteur de la 355.8 a ouvert **sur ce
+     * plateau-ci**.
+     *
+     * <a id="trois-et-pas-sept"></a>
+     * **Trois et non les sept que le corpus compile**, et la différence est un fait du montage et
+     * non une limite du ciblage : les quatre autres (`Hextech Ray`, `Void Seeker`, `Falling Star`,
+     * `Icathian Rain`) demandent du Power d'un domaine que les runes **Mind** de ce balayage ne
+     * produisent pas (164.2.b). Leur absence relève du paiement (444), pas de la 355.8, et
+     * `riftbound:effects:coverage` les compte bien parmi les dix cartes compilées avec un effet.
+     *
+     * C'est la limite que `#faux-balayage` décrit sous un autre angle : une main entière et un
+     * plateau donné ne mesurent que ce que ce plateau-là permet.
+     */
+    private const TARGETED_SPELLS = [
+        'ogn-085-298',
+        'ogs-003-024',
+        'ogs-022-024',
     ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
@@ -227,6 +281,98 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         sort($found);
 
         self::assertSame(self::PLAYABLE, $found, 'la liste jouable du corpus a bougé — mesurez-la');
+    }
+
+    /**
+     * **355.8 — le MÊME balayage, avec une unité sur le plateau**, et l'écart entre les deux listes
+     * est exactement ce que la task-16 a ouvert.
+     *
+     * <a id="deux-listes"></a>
+     * ## Pourquoi il en faut deux, et pas une liste plus longue
+     *
+     * Avant cette tranche, « quelles cartes le moteur sait jouer » était une fonction du **corpus
+     * seul** : un balayage suffisait. La 355.8 y a ajouté le plateau — « *valid choices must be made
+     * for all targets* » — donc un sort ciblé est injouable sur un plateau vide et jouable dès
+     * qu'une unité s'y trouve. Une liste unique aurait forcé à choisir laquelle des deux vérités
+     * publier ; deux listes disent la vérité entière, et leur **différence** est la mesure.
+     *
+     * <a id="ou-est-l-unite"></a>
+     * **L'unité est posée à un BATTLEFIELD, et l'écrire à la Base donnerait une autre liste** — six
+     * sorts de moins. La 355.10.b fait de « at a battlefield » une **restriction** sur la cible, et
+     * deux des trois sorts ouverts ici la portent : sur une unité qui n'est qu'à la Base, ils n'ont
+     * toujours aucune cible légale. C'est mesuré par
+     * {@see self::test_a_base_unit_does_not_satisfy_an_at_a_battlefield_clause()}, et c'est aussi
+     * pourquoi cette tranche n'aurait rien ouvert avant la task-06 : rien ne pouvait tenir une
+     * unité à un Battlefield.
+     */
+    public function test_a_unit_on_the_board_unlocks_exactly_these_targeted_spells(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding($this->wholeCorpus(), runes: 12, runeCardId: self::MIND_RUNE);
+        $board->setBattlefields([new Battlefield(
+            new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield),
+        )]);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:target-dummy', self::PLAY_EFFECT_UNIT, 0, 0, ZoneId::Battlefield),
+        );
+
+        $found = array_map(
+            static fn (object $card): string => $card->cardId,
+            $this->playables()->of($board, 0, $this->base($board)),
+        );
+        sort($found);
+
+        self::assertSame(
+            self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD,
+            $found,
+            'la liste jouable avec une cible a bougé — mesurez-la',
+        );
+
+        // La différence EST la mesure : ce que le producteur de la 355.8 a ouvert, et rien d'autre.
+        self::assertSame(
+            self::TARGETED_SPELLS,
+            array_values(array_diff(self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD, self::PLAYABLE)),
+            '355.8 — les sorts que la présence d’une unité rend jouables',
+        );
+    }
+
+    /**
+     * **355.10.b — « at a battlefield » est une RESTRICTION, et une unité à la Base n'y répond pas.**
+     *
+     * ```
+     * 355.10.b. […] "Kill a unit at a battlefield" targets a unit, but not a battlefield, because
+     *           the units are targets and "at a battlefield" is a restriction.
+     * ```
+     *
+     * La moitié qui manque à `#ou-est-l-unite`, et elle vaut son test : sans elle, rien ne dirait
+     * que la liste plus courte vient de la règle plutôt que d'un balayage qui aurait oublié une
+     * zone. `Final Spark` (« Deal 3 to a unit », sans restriction) est le témoin — il s'ouvre dans
+     * les deux cas, donc les six autres se taisent bien pour une raison de règle et pas parce que la
+     * Base ne serait pas fouillée.
+     */
+    public function test_a_base_unit_does_not_satisfy_an_at_a_battlefield_clause(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding($this->wholeCorpus(), runes: 12, runeCardId: self::MIND_RUNE);
+        $board->player(0)->base->add(
+            new CardInstance('p0:target-dummy', self::PLAY_EFFECT_UNIT, 0, 0, ZoneId::Base),
+        );
+
+        $found = array_map(
+            static fn (object $card): string => $card->cardId,
+            $this->playables()->of($board, 0, $this->base($board)),
+        );
+
+        // 355.9.a.1 — « unit » veut dire « sur le Board », donc la Base compte pour une clause sans
+        // restriction de zone.
+        self::assertContains('ogs-022-024', $found, 'Final Spark : « Deal 3 to a unit », sans zone');
+
+        // 355.10.b — et elle ne compte pas pour les six autres, qui exigent un battlefield.
+        foreach (array_diff(self::TARGETED_SPELLS, ['ogs-022-024']) as $atABattlefield) {
+            self::assertNotContains($atABattlefield, $found, $atABattlefield . ' : « at a battlefield »');
+        }
     }
 
     /**

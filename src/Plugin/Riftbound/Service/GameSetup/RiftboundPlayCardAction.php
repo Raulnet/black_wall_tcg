@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -60,6 +62,8 @@ final readonly class RiftboundPlayCardAction
         private PlayCard $playCard,
         private ChainProcess $chain,
         private RiftboundEffectCompiler $effects,
+        private RiftboundTargetChoice $targets,
+        private RiftboundTargetActions $targetActions,
     ) {
     }
 
@@ -88,7 +92,13 @@ final readonly class RiftboundPlayCardAction
             ), '358.2', RefusalCode::CostNotPayable);
         }
 
-        $this->playCard->begin(
+        // 355.8 — posée AVANT la 354 : la carte ne peut pas être mise sur la Chain si une de ses
+        // instructions n'a aucune cible légale (`RiftboundTargetChoice` `#aucune`). Le filtre de
+        // `find()` l'a déjà écartée, donc ce refus n'est atteignable que par qui contourne la
+        // liste — et il doit alors citer la 355.8 et non le coût.
+        $this->targets->assertSatisfiable($board, $seatIndex, $playable->cardId);
+
+        $item = $this->playCard->begin(
             $board,
             $seatIndex,
             $playable->instanceId,
@@ -101,6 +111,16 @@ final readonly class RiftboundPlayCardAction
             $playable->isReaction,
         );
 
+        // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
+        // suite ; le premier vrai choix arrête le pas ici, AVANT le Total Cost (356) et le
+        // paiement (357), ce qui est l'ordre du Process of Play (`RiftboundTargetChoice`
+        // `#ou-dans-l-ordre`).
+        $this->targets->resolveObviousChoices($board, $item);
+
+        if ($this->targets->outstanding($board) !== null) {
+            return $this->outcome($board, $seatIndex, $playable, null, '353');
+        }
+
         if ($playable->needsAPaymentDecision()) {
             // 444 — le joueur choisit. L'item reste Pending, l'état reste Closed (354.1), et
             // `awaitedSeat()` rend ce siège-ci par la 337.1 et non par Priority.
@@ -108,6 +128,137 @@ final readonly class RiftboundPlayCardAction
         }
 
         return $this->finish($board, $seatIndex, $playable, $playable->options[0]);
+    }
+
+    /**
+     * **355.5 / 355.8** — le siège dit **quoi** il vise, et le Process of Play reprend.
+     *
+     * <a id="apres-la-cible"></a>
+     * ## Ce qui suit un choix de cible, et pourquoi ce n'est pas toujours la même chose
+     *
+     * Trois issues, dans l'ordre du Process of Play :
+     *
+     * | Après ce choix | Ce qui se passe | Règle |
+     * |---|---|---|
+     * | une autre instruction cible | le pas s'arrête, l'attente reste `target` | 355.5 |
+     * | plusieurs façons de payer | le pas s'arrête, l'attente devient `pay` | 444 |
+     * | sinon | la carte finit d'être jouée dans ce pas-ci | 357 → 359 |
+     *
+     * La troisième ligne est ce qui garde le découpage honnête : le critère de la task-02 est
+     * qu'**un pas se termine là où une fenêtre d'opportunité s'ouvre**, et choisir une cible n'en
+     * ouvre aucune — personne d'autre ne peut agir, l'état est Closed (354.1) et l'adversaire n'a
+     * pas Priority (312.1.b). C'est une Decision Request, exactement comme la 444.
+     *
+     * <a id="quel-outcome"></a>
+     * ## Les trois issues rendent le MÊME `actionId`, et c'est une correction
+     *
+     * La première écriture rendait celui de `finish()` — `play:{id}` — quand le choix achevait le
+     * jeu de la carte, et le journal devenait incohérent : `session_decisions` aurait porté
+     * `action_id = play:…` en face d'`alternatives = [target:…, target:…]`, c'est-à-dire une
+     * décision prise **hors** de l'ensemble qu'on lui présentait. Une mesure qui compte « laquelle
+     * a-t-il choisie » n'aurait trouvé la réponse dans aucune de ses colonnes.
+     *
+     * Ce qui a été fait ensuite n'est pas perdu pour autant : `detail.played` porte ce que
+     * `finish()` avait à dire. Un pas raconte ce qu'il a fait, une **décision** nomme ce qui a été
+     * choisi, et les deux ne sont pas la même chose — c'est déjà la distinction que
+     * `.agent/database.md` tient entre un snapshot et une ligne de journal.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseTarget(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
+    {
+        $outstanding = $this->targets->outstanding($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 355.8: there is no target left to choose.',
+                '355.8',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $item = $outstanding['item'];
+
+        if ($item->controllerIndex !== $seatIndex) {
+            // Doublon volontaire du contrôle de siège de `RiftboundApplySessionAction` : la 337.1
+            // fait des choix de la 355 un devoir de CE contrôleur, et une liste peut être
+            // contournée là où une règle ne le peut pas.
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 337.1: seat %d is finishing playing a card, not seat %d.',
+                $item->controllerIndex,
+                $seatIndex,
+            ), '337.1', RefusalCode::NotYourSeat);
+        }
+
+        $instanceId = $this->targetActions->instanceFor($actionId, $outstanding['actions']);
+        $this->targets->record($item, $outstanding['stepIndex'], $instanceId);
+
+        // Les instructions suivantes peuvent n'avoir qu'une cible : la 355.10.d.2 en fait un choix
+        // qu'on ne demande pas (`RiftboundTargetChoice` `#une-reponse`).
+        $this->targets->resolveObviousChoices($board, $item);
+
+        $playable = $this->playables->pending($board, $seatIndex, $base)
+            ?? throw new \LogicException('Rule 337.1: the Pending Chain Item stopped being playable mid-choice.');
+
+        $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
+
+        if ($this->targets->outstanding($board) !== null || $playable->needsAPaymentDecision()) {
+            return $outcome;
+        }
+
+        // Rien d'autre à décider : la 356/357 n'ont qu'une réponse, donc le pas va jusqu'au bout —
+        // voir `#apres-la-cible`. Le pas rend quand même l'identifiant du CHOIX (`#quel-outcome`),
+        // et range ce que le jeu de la carte a produit à côté.
+        $played = $this->finish($board, $seatIndex, $playable, $playable->options[0]);
+
+        return new TurnTaskOutcome(
+            actionId: $outcome->actionId,
+            rule: $outcome->rule,
+            seatIndex: $outcome->seatIndex,
+            phase: $played->phase,
+            step: $played->step,
+            detail: [...$outcome->detail, 'played' => $played->detail],
+        );
+    }
+
+    /**
+     * **355.8** — ce que le siège attendu doit trancher, dans la forme que `legalActions` et
+     * `session_decisions.alternatives` portent toutes les deux.
+     *
+     * Rend `[]` quand aucune cible n'est attendue, ce qui est la réponse et non un manque : c'est
+     * elle que la projection lit pour savoir si l'attente est `target` ou `pay`.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>
+     */
+    public function pendingTargets(Boardgame $board): array
+    {
+        return $this->targets->outstanding($board)['actions'] ?? [];
+    }
+
+    /**
+     * Les mêmes cibles, dans la forme masquée qu'une politique CPU consulte (`TargetView`).
+     *
+     * Un relais vers `RiftboundTargetActions`, et il vaut sa méthode pour la raison exacte que
+     * `paymentActionsFor()` donne déjà : cette classe est le seul endroit qui traduise une cible
+     * pour un décideur, et l'exposer ici évite à `RiftboundAdvanceSession` d'injecter
+     * l'énumérateur pour cette seule ligne — il est déjà à dix dépendances, le plafond de
+     * `.agent/conventions.md`.
+     *
+     * Rend `null` quand aucune cible n'est attendue, plutôt qu'une `TargetView` vide que son propre
+     * constructeur refuserait (355.8).
+     */
+    public function targetViewFor(Boardgame $board, int $seatIndex): ?TargetView
+    {
+        $actions = $this->pendingTargets($board);
+
+        if ($actions === []) {
+            return null;
+        }
+
+        return new TargetView(
+            $seatIndex,
+            $actions[0]['stepIndex'],
+            $this->targetActions->offered($actions),
+        );
     }
 
     /**
@@ -274,7 +425,11 @@ final readonly class RiftboundPlayCardAction
             ));
         }
 
-        $this->playCard->resolveTopItem($board, $compilation->effect);
+        // 355.15 — les cibles figées à l'étape 2 arrivent d'ici et de nulle part ailleurs : elles
+        // sont le seul morceau de cette résolution qu'aucun calcul ne retrouve.
+        $chosen = $this->targets->chosenOn($item);
+
+        $this->playCard->resolveTopItem($board, $compilation->effect, $chosen);
 
         return new TurnTaskOutcome(
             // Deux identifiants et deux règles, parce que ce sont deux résolutions différentes :
@@ -296,6 +451,9 @@ final readonly class RiftboundPlayCardAction
                         static fn ($step): string => $step->effect->value,
                         $compilation->effect->steps,
                     ),
+                // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
+                // ciblé, plutôt qu'une table vide qui se lirait comme « les cibles ont disparu ».
+                ...($chosen === [] ? [] : ['targets' => $chosen]),
             ],
         );
     }
@@ -353,6 +511,33 @@ final readonly class RiftboundPlayCardAction
      * 166.3 dit qu'Energy et Power n'ont pas de marqueur physique, donc l'écrire est la seule façon
      * de relire une partie et de savoir ce qui était payable à ce moment-là.
      */
+    /**
+     * Ce que le journal doit pouvoir raconter d'un choix de cible — le rang visé et l'objet, qui
+     * sont les deux moitiés de l'identifiant.
+     */
+    private function targetOutcome(
+        Boardgame $board,
+        int $seatIndex,
+        string $itemInstanceId,
+        int $stepIndex,
+        string $targetInstanceId,
+    ): TurnTaskOutcome {
+        return new TurnTaskOutcome(
+            actionId: RiftboundTargetActions::actionId($stepIndex, $targetInstanceId),
+            rule: '355.8',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                // L'item, parce qu'une cible seule ne dit pas *pour quelle carte* elle a été
+                // choisie — et un journal relu des mois plus tard n'a pas le plateau sous les yeux.
+                'instanceId' => $itemInstanceId,
+                'stepIndex' => $stepIndex,
+                'targetInstanceId' => $targetInstanceId,
+            ],
+        );
+    }
+
     private function outcome(
         Boardgame $board,
         int $seatIndex,
