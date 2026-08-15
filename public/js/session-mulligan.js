@@ -236,6 +236,12 @@ function cardButton(card, data, projection, seat, submit) {
     image.src = `${CARD_IMAGE}${card.cardId}.png`;
     image.alt = card.name;
     image.loading = 'lazy';
+    // Même règle que la fabrique du plateau (`session-play.js` `#draggable-false`) : une `<img>`
+    // est nativement glissable, et rien de cet écran ne l'est. Sans ça, saisir une carte de la
+    // 117 démarre le drag NATIF de l'image — un fantôme qui suit la souris pour un geste que
+    // personne n'écoute. Ici AUCUNE carte n'est saisissable : la 117 se joue au clic (ou au
+    // clavier), et une carte écartée l'est par `aria-pressed`, jamais par un déplacement.
+    image.draggable = false;
 
     button.append(image, span('rb-draw__cap d-block mt-1', card.name));
     button.addEventListener('click', () => {

@@ -435,6 +435,50 @@ final class SessionPlayPageTest extends WebTestCase
         );
     }
 
+    /**
+     * **Une carte NON jouable ne produit AUCUN fantôme** — défaut reproduit en navigateur par
+     * Raulnet le 2026-08-16, sur le D&D de la 355.2 livré la veille.
+     *
+     * Une `<img>` est **nativement glissable** : saisir une carte que le moteur n'offre pas
+     * démarrait le drag natif de l'illustration — fantôme sous la souris, curseur d'interdiction —
+     * sans qu'aucun gestionnaire de `session-drag.js` ne tourne, puisqu'il n'écoute que
+     * `[data-instance-id][draggable="true"]`. Deux gestes se ressemblaient et un seul était le
+     * nôtre.
+     *
+     * Le correctif se tient dans les deux **fabriques** d'images de l'écran, et c'est ce que ce
+     * test garde : la marque doit rester sur la fabrique et pas sur ses appelants, sinon la
+     * prochaine zone dessinée la reperdra en silence. Le drag jouable, lui, ne s'en trouve pas
+     * affecté — le drag source est l'ancêtre glissable le plus proche, donc la face `draggable`
+     * reprend le geste fait sur son illustration.
+     */
+    public function test_card_images_are_never_the_drag_source(): void
+    {
+        $play = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-play.js');
+
+        self::assertStringContainsString(
+            'node.draggable = false;',
+            $play,
+            'la fabrique du plateau désarme le drag natif : main, Battlefields, Trash, Legend et '
+            . 'Chosen Champion en sortent tous, et aucune illustration n’est jamais une source',
+        );
+
+        $mulligan = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-mulligan.js');
+
+        self::assertStringContainsString(
+            'image.draggable = false;',
+            $mulligan,
+            'la 117 se joue au clic : aucune carte n’y est saisissable, donc aucun fantôme',
+        );
+
+        $drag = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-drag.js');
+
+        self::assertStringContainsString(
+            '[data-instance-id][draggable="true"]',
+            $drag,
+            'le geste part de la FACE que `reflectDraggable()` marque, et d’elle seule',
+        );
+    }
+
     private function game(): int
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

@@ -1875,6 +1875,29 @@ function pointsOf(players, index) {
  * `data-card-id` porte l'identifiant de corpus, et c'est LUI que la touche H cherche sous le
  * pointeur. Il est posé sur l'image et non sur la case : une case vide ne désigne aucune
  * carte, et une carte face cachée n'a pas d'image — donc pas d'aperçu, ce qui est la règle.
+ *
+ * <a id="draggable-false"></a>
+ * ## `draggable="false"` — une carte NON jouable ne produit AUCUN fantôme
+ *
+ * **Une `<img>` est nativement glissable**, sans que rien du dépôt ne l'ait demandé : c'est le
+ * défaut du navigateur, hérité du geste « faire glisser une image vers un autre onglet ». Saisir
+ * une carte que le moteur n'offre pas démarrait donc le drag NATIF de l'image — fantôme qui suit
+ * la souris, curseur d'interdiction — alors qu'aucun gestionnaire de `session-drag.js` ne tournait :
+ * le module écoute `dragstart` sur `[data-instance-id][draggable="true"]`, et une carte injouable
+ * ne porte pas cette marque (`session-highlight.js` `#draggable`). Deux gestes se ressemblaient à
+ * l'écran et un seul était le nôtre. Diagnostiqué en navigateur par Raulnet le 2026-08-16 sur le
+ * D&D de la 355.2, livré la veille.
+ *
+ * **Le drag JOUABLE n'en souffre pas, et c'est le comportement HTML5 qui le garantit** : le drag
+ * source est l'ancêtre glissable le plus proche du nœud saisi. Une image `draggable="false"` dans
+ * une face `draggable="true"` n'est donc pas une source, la face l'est, et le geste sur
+ * l'illustration remonte au parent — ce qui est exactement ce qu'on veut, la face étant ce que
+ * `legalActions` désigne.
+ *
+ * **Posé ici et pas sur les seules cartes de main**, parce que cette fabrique est la SEULE de
+ * l'écran : main, garnisons de Battlefield, illustration d'un champ, Trash, Legend et Chosen
+ * Champion en sortent tous. Toutes ces images produisaient le même faux geste, et aucune n'est
+ * jamais la source d'un vrai — le glissé part de la face, jamais de l'illustration.
  */
 function image(cardId) {
     const node = document.createElement('img');
@@ -1882,6 +1905,7 @@ function image(cardId) {
     node.src = `${CARD_IMAGE}${cardId}.png`;
     node.alt = cardId;
     node.loading = 'lazy';
+    node.draggable = false;
     node.dataset.cardId = cardId;
 
     return node;
