@@ -13,30 +13,43 @@ namespace App\Plugin\Riftbound\Game\Play;
  *          controller controls.
  * ```
  *
- * <a id="une-seule"></a>
- * **Aujourd'hui il n'y en a qu'une, et ce n'est pas une simplification.** La 355.2.a fait d'un
+ * <a id="les-deux"></a>
+ * **Il y en a deux, et la seconde a mis trois tranches à devenir vraie.** La 355.2.a fait d'un
  * Battlefield une Location valide *à la condition que le contrôleur le contrôle*, et le contrôle
- * d'un Battlefield ne s'obtient que par un Conquer (469.1) ou un Hold (469.2) — dont le premier
- * suppose le combat et le second suppose le premier. Aucun siège n'en contrôle donc jamais un dans
- * ce moteur, et la Base est la seule réponse. **C'est la raison pour laquelle jouer une unité
- * n'insère aucun pas de décision** : la spec de la tranche dit qu'un choix sans alternative réelle
- * n'est pas une Decision Request, et celui-ci n'en a pas une.
+ * ne s'obtient que par un Conquer (469.1) ou un Hold (469.2). Tant que le combat n'était pas écrit,
+ * aucun siège n'en contrôlait jamais un : la Base était la seule réponse, et le cas Battlefield
+ * n'existait ici que pour porter le **refus** — sans lui, une Location illégale n'aurait pas été
+ * *refusée* mais *inexprimable*.
  *
- * **Le cas Battlefield existe quand même**, et il n'est pas du squelette : c'est lui qui porte le
- * refus. Sans lui, une Location illégale ne serait pas *refusée*, elle serait *inexprimable*, et
- * le jour où le combat arrive la vérification n'aurait jamais été écrite. Il est refusé par
- * `PlayCard` avec le numéro de la règle qui le refuse (355.2.a), pas par un type qui l'ignore.
+ * Les trois obstacles sont tombés dans cet ordre : la task-06 a donné aux Battlefields une zone
+ * d'unités (`Battlefield::$units`) puis un contrôleur (466.5), et celle-ci a posé la **question**
+ * — `RiftboundPlayableCards` énumère les Locations valides d'une unité et
+ * `RiftboundTurnActions` en fait une action par destination.
  *
- * <a id="depuis-la-task-06"></a>
- * **Deux des trois obstacles sont tombés avec la task-06, et le troisième tient toujours.** Une
- * unité peut désormais être rangée *à* un Battlefield (`Battlefield::$units`) et un siège peut en
- * **contrôler** un (466.5, un Conquer) — donc la 355.2.a peut enfin être vraie. Ce qui n'est pas
- * écrit est la **question** : offrir le choix demanderait une Decision Request (`AwaitingKind`) au
- * moment de jouer l'unité, et `RiftboundPlayableCard::location()` rend toujours la Base seule.
+ * <a id="pas-une-attente"></a>
+ * ## Le choix se fait à l'ANNONCE, et n'insère donc aucun pas
  *
- * Ce n'est donc plus « inexprimable » mais « pas encore demandé », ce qui est une autre limite : le
- * moteur offre **moins** que la règle, ce qui est sûr. La 462.2 sera à lire le jour où on l'ouvrira
- * — jouer une unité à un Battlefield où un Combat est en cours a ses propres refus.
+ * La 355.2 est l'étape **2** du Process of Play : la Location se choisit en même temps qu'on
+ * annonce la carte, avant le Total Cost (356) et avant le paiement (357). Elle n'a donc pas
+ * d'attente à elle — pas de `AwaitingKind`, pas d'aller-retour — et c'est l'action elle-même qui la
+ * porte, `play:{instance}:{location}`, exactement comme `move:{instance}:{location}` porte la
+ * sienne pour la 144.4. Deux règles qui offrent plusieurs destinations *par construction*, une
+ * seule orthographe.
+ *
+ * **Seules les unités en ont une.** La 355.2 dit « *For Units* » : un sort n'entre nulle part
+ * (359.3.d l'envoie au Trash) et un Gear se range à la Base (148.1.a.1). Leur action reste donc
+ * `play:{instance}` tout court — leur en donner une nommerait un choix que la règle n'offre pas.
+ *
+ * <a id="ecarte"></a>
+ * ## Écarté nommément
+ *
+ * - **355.2.b — les Locations qu'un Game Effect rend valides.** Aucun effet compilé n'en accorde,
+ *   donc la liste reste celle de la 355.2.a. C'est offrir **moins** que la règle, ce qui est sûr ;
+ * - **462.2 / 462.2.a — un Battlefield en Combat est une Location invalide.** La règle est bornée
+ *   « *In Modes of Play with more than two players* » : en Duel la condition est **vide**, comme
+ *   celle de la 447.2 dans `StandardMove::isValidDestination()`. Ce n'est donc pas un contrôle
+ *   manquant, et le jour où un `GameMode` ouvrira la condition, c'est `RiftboundPlayableCards` qui
+ *   la portera — à côté de l'énumération qu'elle restreint.
  */
 final readonly class PlayLocation
 {

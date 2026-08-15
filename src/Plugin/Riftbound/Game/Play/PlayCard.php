@@ -31,7 +31,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | Étape | Règle | Ici |
  * |---|---|---|
  * | 1. la carte va sur la Chain | 354 | `begin()` |
- * | 2. faire les choix | 355 | `begin()` — la Location d'une unité, seul choix qui ait un producteur |
+ * | 2. faire les choix | 355 | `begin()` pour la Location (355.2), `RiftboundTargetChoice` pour les cibles (355.5) |
  * | 3. déterminer le Total Cost | 356 | **l'appelant** : c'est du corpus (`CardCost` `#source`) |
  * | 4. payer | 357 | `complete()` |
  * | 5. vérifier la légalité | 358 | `begin()` et `complete()` — voir `#avant` |
@@ -290,6 +290,15 @@ final readonly class PlayCard
      *
      * « Épuisé » n'est pas une pénalité de cette tranche, c'est la règle : une unité jouée ne peut
      * rien faire du tour où elle arrive, ce qui est ce qui donne sa valeur à l'Awaken Phase.
+     *
+     * <a id="ou-il-entre"></a>
+     * **Il entre où l'étape 2 l'a dit** (355.2), et pas à la Base par défaut. Le choix a été figé
+     * dans l'item par `begin()` et la 355.15 interdit de le rejouer ; le relire ici plutôt que de le
+     * repasser en argument est ce qui garantit qu'un paiement en deux temps (444) fasse entrer
+     * l'unité là où elle avait été annoncée, et non là où le pas suivant la croirait annoncée.
+     *
+     * Une Location illégale ne peut pas arriver jusqu'ici : `assertLocation()` l'a refusée avant que
+     * la carte ne quitte la main, ce que la 358.5 demande dans l'autre sens (`#avant`).
      */
     private function enterTheBoard(Boardgame $game, int $seatIndex, ChainItem $item): CardInstance
     {
@@ -299,9 +308,33 @@ final readonly class PlayCard
                 $item->instanceId,
             ));
 
-        $card->moveTo(ZoneId::Base);
+        $location = PlayLocation::fromId(is_string($item->choice('location'))
+            ? $item->choice('location')
+            : PlayLocation::BASE);
+
         $card->setExhausted(true);
-        $game->player($seatIndex)->base->add($card);
+
+        if ($location->battlefieldIndex === null) {
+            $card->moveTo(ZoneId::Base);
+            $game->player($seatIndex)->base->add($card);
+
+            return $card;
+        }
+
+        // 141.1.a.1 — l'autre Location d'une unité sur le Board. Même geste que
+        // `StandardMove::relocate()`, et c'est la même zone : deux façons d'y arriver, un seul
+        // endroit où une unité se trouve.
+        $card->moveTo(ZoneId::Battlefield);
+        $battlefield = $game->battlefieldAt($location->battlefieldIndex);
+        $battlefield->units->add($card);
+
+        // 190.3.a.1 — « *Units moving to or **being played to** a battlefield apply Contested
+        // status if … that Unit's controller does not already control that battlefield.* » Écrit
+        // alors que la 355.2.a **rend cette condition fausse par construction** — on ne joue qu'à un
+        // Battlefield qu'on contrôle déjà, donc `applyContested()` sort par sa propre garde. Trois
+        // lignes contre le jour où la 355.2.b accordera une Location qu'on ne contrôle pas, où
+        // l'oubli serait silencieux : la 323.9 ne staggerait aucun Combat.
+        $battlefield->applyContested($seatIndex);
 
         return $card;
     }
@@ -417,12 +450,17 @@ final readonly class PlayCard
     /**
      * 355.2.a — la Base, ou un Battlefield que ce siège **contrôle**.
      *
-     * Le refus cite la règle qui décide, et non l'absence de combat : c'est bien la 355.2.a qui
-     * refuse, aujourd'hui comme après. Un Battlefield réellement contrôlé lèverait une
-     * `LogicException` plutôt qu'un refus, et la distinction est celle que ce dépôt tient partout —
-     * un joueur peut demander une Location illégale, seul du code moteur peut demander une Location
-     * légale que rien ne sait ranger (aucune zone ne porte les unités présentes à un Battlefield,
-     * task-06). Ni l'une ni l'autre n'est atteignable tant que rien ne contrôle de Battlefield.
+     * <a id="deux-gardes"></a>
+     * **Le second garde, et il vérifie autre chose que le premier.** `RiftboundPlayableCards`
+     * n'énumère que des Locations valides, donc ce refus n'est atteignable que par qui contourne la
+     * liste — un client en retard d'un pas, dont le Battlefield vient de changer de mains au
+     * Cleanup (190.4.c). C'est exactement la répartition que
+     * `RiftboundDiscretionaryAction` `#deux-controles` décrit : une liste peut être contournée, une
+     * règle non.
+     *
+     * Il cite la 355.2.a, qui est bien celle qui refuse, et rend `IllegalLocation` — le même code
+     * que `StandardMove` rend pour la 144.4, parce que c'est le même défaut : une destination que
+     * la règle n'offre pas.
      *
      * @throws TurnRuleViolationException
      */
@@ -435,9 +473,7 @@ final readonly class PlayCard
         $battlefield = $game->battlefields()[$location->battlefieldIndex] ?? null;
 
         if ($battlefield !== null && $battlefield->controllerIndex() === $seatIndex) {
-            throw new \LogicException(
-                'Rule 355.2.a allows this Location, and nothing in this engine holds Units at a Battlefield yet.',
-            );
+            return;
         }
 
         throw new TurnRuleViolationException(sprintf(

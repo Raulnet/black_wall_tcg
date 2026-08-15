@@ -10,6 +10,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
@@ -57,6 +58,14 @@ final class GameSessionPlayCardTest extends WebTestCase
     /** La même chose à 9 Energy : jamais payable avec quatre runes. */
     private const EXPENSIVE_UNIT = 'ogn-142-298';
 
+    /**
+     * `Consult the Past` — 4 Energy, « Draw 2 ».
+     *
+     * Il n'est là que pour la 355.2 lue à la lettre : un **sort** n'entre nulle part, donc son
+     * action ne porte aucune Location. C'est la contre-épreuve de l'unité, sur le même plateau.
+     */
+    private const VANILLA_SPELL = 'ogn-083-298';
+
     private const FURY_RUNE = 'ogn-007-298';
 
     private const CALM_RUNE = 'ogn-042-298';
@@ -85,9 +94,117 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         $actions = array_column($this->projection($client, $sessionId)['legalActions'], 'id');
 
-        self::assertContains('play:p0:'.self::VANILLA_UNIT.':0', $actions, '3 Energy, quatre runes prêtes');
-        self::assertNotContains('play:p0:'.self::EXPENSIVE_UNIT.':0', $actions, 'rule 358.2 : 9 Energy');
+        self::assertContains('play:p0:'.self::VANILLA_UNIT.':0:base', $actions, '3 Energy, quatre runes prêtes');
+        self::assertNotContains('play:p0:'.self::EXPENSIVE_UNIT.':0:base', $actions, 'rule 358.2 : 9 Energy');
         self::assertContains('pass', $actions, 'rule 305, toujours en tête');
+    }
+
+    /**
+     * **Rule 355.2.a — une unité est offerte UNE FOIS PAR LOCATION VALIDE.**
+     *
+     * ```
+     * 355.2.a. By default, Valid locations include the controller's Base or a Battlefield the
+     *          controller controls.
+     * ```
+     *
+     * Le choix se fait à l'étape **2** du Process of Play, donc il est porté par l'action qui
+     * annonce la carte et n'insère aucune attente — `play:{instance}:{location}`, la forme exacte
+     * que `move:{instance}:{location}` emploie depuis la task-06 pour la 144.4.
+     *
+     * **Le contrôle est ce qui décide, et il est ici obtenu à la main** : `RiftboundGameSetup` pose
+     * les battlefields « contrôlés par personne » (190.2.b), et le seul chemin réel vers le contrôle
+     * est un Conquer (469.1) ou un Hold (469.2). Le second battlefield reste donc sans contrôleur, ce
+     * qui en fait le témoin du test : il ne doit apparaître dans aucune action.
+     */
+    public function test_a_unit_is_offered_once_per_valid_location(): void
+    {
+        [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], controlsBattlefield: 0);
+        $client->loginUser($this->human());
+
+        $offered = $this->projection($client, $sessionId)['legalActions'];
+        $actions = array_column($offered, 'id');
+
+        self::assertContains(
+            'play:p0:'.self::VANILLA_UNIT.':0:base',
+            $actions,
+            'rule 355.2.a : la Base, toujours valide',
+        );
+        self::assertContains(
+            'play:p0:'.self::VANILLA_UNIT.':0:battlefield:0',
+            $actions,
+            'rule 355.2.a : et le Battlefield que ce siège contrôle',
+        );
+        self::assertNotContains(
+            'play:p0:'.self::VANILLA_UNIT.':0:battlefield:1',
+            $actions,
+            'rule 355.2.a : celui que personne ne contrôle n’est pas une Location valide',
+        );
+
+        // La destination est servie À CÔTÉ de l'identifiant, comme l'instance : l'écran doit
+        // pouvoir relier une action à la case qu'il dessine sans découper une chaîne.
+        $toBattlefield = array_values(array_filter(
+            $offered,
+            static fn (array $action): bool => ($action['destination'] ?? null) === 'battlefield:0',
+        ));
+
+        self::assertCount(1, $toBattlefield, 'une action par couple (carte, Location)');
+        self::assertSame('p0:'.self::VANILLA_UNIT.':0', $toBattlefield[0]['instanceId']);
+        self::assertSame('353', $toBattlefield[0]['rule']);
+    }
+
+    /**
+     * **Rule 355.2 — « *For Units* », et un sort n'entre nulle part.**
+     *
+     * Son action reste `play:{instance}` tout court : lui donner une destination nommerait un choix
+     * que la règle ne lui offre pas, et le journal porterait une Location où il n'est jamais allé
+     * (359.3.d l'envoie au Trash en résolvant).
+     */
+    public function test_a_spell_carries_no_location_because_it_enters_nowhere(): void
+    {
+        [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], controlsBattlefield: 0);
+        $client->loginUser($this->human());
+
+        $spells = array_values(array_filter(
+            $this->projection($client, $sessionId)['legalActions'],
+            static fn (array $action): bool => ($action['cardId'] ?? null) === self::VANILLA_SPELL,
+        ));
+
+        self::assertCount(1, $spells, 'un sort, une action — aucune Location à déplier');
+        self::assertSame('play:p0:'.self::VANILLA_SPELL.':0', $spells[0]['id']);
+        self::assertArrayNotHasKey('destination', $spells[0], 'rule 355.2 : la question ne se pose pas');
+    }
+
+    /**
+     * **Rule 355.2.a, jusqu'au bout : l'unité entre LÀ où l'action l'a dit.**
+     *
+     * Le test au-dessus prouve que la Location est *offerte* ; celui-ci qu'elle est *tenue*. Les
+     * deux sont nécessaires — une liste qui offrirait une case et un moteur qui poserait la carte
+     * ailleurs est précisément le défaut qu'un joueur remarque en premier.
+     */
+    public function test_a_unit_played_to_a_battlefield_enters_there_and_not_at_the_base(): void
+    {
+        [$client, $sessionId] = $this->game(runes: ['fury' => 3], controlsBattlefield: 0);
+        $client->loginUser($this->human());
+
+        $seq = $this->projection($client, $sessionId)['seq'];
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:battlefield:0');
+
+        // 444 — trois runes Fury pour 3 Energy : une seule façon de payer, donc aucune décision et
+        // aucun pas de plus. La carte est déjà entrée, et la Chain est vide.
+        $units = array_column(
+            $this->state($client, $sessionId)['battlefields'][0]['units']['cards'],
+            'instanceId',
+        );
+
+        self::assertContains(
+            'p0:'.self::VANILLA_UNIT.':0',
+            $units,
+            'rule 359.2.c : elle entre LÀ où l’action l’a dit',
+        );
+        self::assertNull(
+            $this->permanentOf($this->projection($client, $sessionId)['seats'][0], self::VANILLA_UNIT),
+            'rule 355.2 : et PAS à la Base — celle-ci n’est plus un défaut',
+        );
     }
 
     /**
@@ -103,7 +220,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         $client->loginUser($this->human());
 
         $seq = $this->projection($client, $sessionId)['seq'];
-        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         $projection = $this->projection($client, $sessionId);
 
@@ -163,7 +280,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         $client->loginUser($this->human());
 
         $seq = $this->projection($client, $sessionId)['seq'];
-        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         $projection = $this->projection($client, $sessionId);
 
@@ -191,7 +308,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         $client->loginUser($this->human());
 
         $seq = $this->projection($client, $sessionId)['seq'];
-        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         self::assertCount(1, $this->projection($client, $sessionId)['chain']['items'], 'rule 330.2');
 
@@ -264,7 +381,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         $client->loginUser($this->human());
 
         $seq = $this->projection($client, $sessionId)['seq'];
-        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         $projection = $this->projection($client, $sessionId);
         self::assertCount(1, $projection['chain']['items']);
@@ -294,7 +411,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], bothHuman: true);
         $client->loginUser($this->human());
 
-        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         $client->loginUser($this->opponent());
         $projection = $this->projection($client, $sessionId);
@@ -315,11 +432,11 @@ final class GameSessionPlayCardTest extends WebTestCase
         [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2]);
         $client->loginUser($this->human());
 
-        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'play:p0:'.self::VANILLA_UNIT.':0');
+        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'play:p0:'.self::VANILLA_UNIT.':0:base');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $this->projection($client, $sessionId)['seq'],
-            'actionId' => 'play:p0:'.self::EXPENSIVE_UNIT.':0',
+            'actionId' => 'play:p0:'.self::EXPENSIVE_UNIT.':0:base',
         ]);
 
         self::assertResponseStatusCodeSame(422);
@@ -389,6 +506,24 @@ final class GameSessionPlayCardTest extends WebTestCase
         return json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data']['projection'];
     }
 
+    /**
+     * Le snapshot brut, servi à côté de la projection.
+     *
+     * Il est lu **ici et pas ailleurs**, pour une raison nommée dans `.agent/roadmap.md` : la
+     * projection ne décrit pas les battlefields, donc « où l'unité a-t-elle atterri » n'a pas
+     * d'autre source aujourd'hui. C'est une lecture de `state` de plus, et elle est assumée dans un
+     * test plutôt que dans un écran.
+     *
+     * @return array<string, mixed>
+     */
+    private function state(KernelBrowser $client, int $sessionId): array
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        self::assertResponseIsSuccessful();
+
+        return json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data']['state'];
+    }
+
     private function human(): User
     {
         \assert($this->seatZero instanceof User);
@@ -411,11 +546,14 @@ final class GameSessionPlayCardTest extends WebTestCase
      * Une partie **à sa Main Phase ouverte** : la 117 est faite, la 316.3 aussi, et le siège 0 a en
      * main les deux unités et sur sa Base les runes demandées.
      *
-     * @param array<string, int> $runes combien de runes de chaque domaine, prêtes
+     * @param array<string, int> $runes                combien de runes de chaque domaine, prêtes
+     * @param int|null           $controlsBattlefield  355.2.a — l'index d'un Battlefield que le
+     *                                                 siège 0 contrôle, avec sa garnison (190.4.c),
+     *                                                 ou `null` pour n'en contrôler aucun
      *
      * @return array{0: KernelBrowser, 1: int}
      */
-    private function game(array $runes, bool $bothHuman = false): array
+    private function game(array $runes, bool $bothHuman = false, ?int $controlsBattlefield = null): array
     {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -437,7 +575,7 @@ final class GameSessionPlayCardTest extends WebTestCase
             }
         }
 
-        $board = $this->board($runes);
+        $board = $this->board($runes, $controlsBattlefield);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -481,12 +619,29 @@ final class GameSessionPlayCardTest extends WebTestCase
     /**
      * @param array<string, int> $runes
      */
-    private function board(array $runes): Boardgame
+    private function board(array $runes, ?int $controlsBattlefield = null): Boardgame
     {
         $board = Boardgame::newDuel('m-play-http', 'Seat zero', 'Seat one', rngSeed: 4242);
 
-        foreach ([self::VANILLA_UNIT, self::EXPENSIVE_UNIT] as $cardId) {
+        foreach ([self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::VANILLA_SPELL] as $cardId) {
             $board->player(0)->hand->add($this->instance(0, $cardId, ZoneId::Hand));
+        }
+
+        if ($controlsBattlefield !== null) {
+            // Deux battlefields et pas un : le second est le TÉMOIN du test. Sans lui, « la
+            // Location contrôlée est offerte » ne se distinguerait pas de « toutes les Locations
+            // sont offertes ».
+            $board->setBattlefields([
+                new Battlefield($this->instance(0, 'a-battlefield', ZoneId::Battlefield)),
+                new Battlefield($this->instance(1, 'a-battlefield', ZoneId::Battlefield)),
+            ]);
+            $board->battlefieldAt($controlsBattlefield)->setController(0);
+            // 190.4.c — un Battlefield qu'aucune Unit n'occupe perd son contrôle au Cleanup
+            // suivant, et `PlayCard::complete()` en fait tourner un. La garnison est donc ce qui
+            // rend le montage possible, pas un détail de décor (task-06).
+            $board->battlefieldAt($controlsBattlefield)->units->add(
+                $this->instance(0, self::VANILLA_UNIT, ZoneId::Battlefield, 9),
+            );
         }
 
         $copies = 0;
@@ -515,9 +670,9 @@ final class GameSessionPlayCardTest extends WebTestCase
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
         $found = $entityManager->getRepository(\App\Plugin\Riftbound\Entity\CardRiftbound::class)
-            ->findBy(['originId' => [self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE, self::CALM_RUNE]]);
+            ->findBy(['originId' => [self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::VANILLA_SPELL, self::FURY_RUNE, self::CALM_RUNE]]);
 
-        if (count($found) !== 4) {
+        if (count($found) !== 5) {
             self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
         }
     }

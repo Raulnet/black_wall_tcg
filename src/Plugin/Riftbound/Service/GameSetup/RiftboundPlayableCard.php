@@ -40,6 +40,8 @@ final readonly class RiftboundPlayableCard
      *                         permission » : la 813.1 les emboîte, mais chacun répond à un état
      *                         différent, et un entier ordonné aurait obligé chaque lecteur à
      *                         connaître l'emboîtement
+     * @param list<PlayLocation> $locations 355.2 — les Locations valides pour CETTE carte sur CE
+     *                                      plateau, dans l'ordre stable de `#locations`
      */
     public function __construct(
         public string $instanceId,
@@ -51,19 +53,45 @@ final readonly class RiftboundPlayableCard
         public ?CompiledEffect $effect = null,
         public bool $isReaction = false,
         public bool $isAction = false,
+        public array $locations = [],
     ) {
     }
 
     /**
-     * 355.2 — la Location où l'unité entrera.
+     * 355.2 — les Locations où cette carte peut entrer, dans l'ordre où elles seront énumérées.
      *
-     * Résolue ici et non demandée, parce qu'il n'y en a qu'une de valide (`PlayLocation`
-     * `#une-seule`) : un choix sans alternative n'est pas une Decision Request, et en poser une
-     * ferait payer un aller-retour au joueur pour une question à une seule réponse.
+     * <a id="locations"></a>
+     * **Portées et jamais recalculées**, pour la raison qui met déjà `cost` et `options` ici : la
+     * liste dépend du **plateau** (quels Battlefields ce siège contrôle) et trois lecteurs la
+     * veulent — l'énumération des actions, le Process of Play qui vérifie la Location retenue, et le
+     * journal qui doit nommer où la carte est entrée. Deux calculs auraient divergé sur la question
+     * qu'un joueur remarque : une case où l'on peut lâcher la carte et qui refuse.
+     *
+     * **La Base est toujours première** (355.2.a la nomme en premier, et elle est la seule
+     * inconditionnelle), ce qui donne son sens à « la première offerte » du côté des politiques CPU
+     * — `FirstPlayThenFirstMovePolicy` `#aveu` joue donc à la Base, et l'avoue par cet ordre plutôt
+     * que par un `if`.
+     *
+     * Vide pour une carte qui n'entre nulle part — un sort (359.3.d l'envoie au Trash) : ce n'est
+     * pas un manque, c'est la 355.2 lue à la lettre, « *For Units* ».
+     *
+     * @return list<PlayLocation>
      */
-    public function location(): PlayLocation
+    public function locations(): array
     {
-        return PlayLocation::base();
+        return $this->locations;
+    }
+
+    /**
+     * La Location par défaut de cette carte — celle qu'un appelant sans destination doit prendre.
+     *
+     * `PlayLocation::base()` pour un sort, qui n'entre nulle part : le Process of Play réclame une
+     * Location pour toute carte (354), et la Base est la valeur qui ne veut rien dire pour lui
+     * plutôt qu'une seconde branche dans `PlayCard`.
+     */
+    public function defaultLocation(): PlayLocation
+    {
+        return $this->locations[0] ?? PlayLocation::base();
     }
 
     /** 444 — le paiement demande-t-il une décision, ou n'y a-t-il qu'une façon de payer ? */

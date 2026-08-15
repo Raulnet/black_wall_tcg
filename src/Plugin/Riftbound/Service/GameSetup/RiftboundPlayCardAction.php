@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
@@ -73,12 +74,24 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand la partie s'arrête sur la 444 : l'item est Pending, le pas est écrit, et
      * c'est `pay()` qui finira. Un `TurnTaskOutcome` sinon, comme toute action discrétionnaire.
      *
+     * <a id="ou"></a>
+     * **`$destination` est la moitié 355.2 de l'étape 2**, lue dans l'identifiant d'action et non
+     * décidée ici (`RiftboundTurnActions` `#deux-formes`). `null` veut dire « l'action n'en nommait
+     * aucune » — un sort, ou un appelant qui n'en a pas — et la carte prend alors la Location par
+     * défaut de son offre, la Base. Une Location que la 355.2.a n'accorde pas est refusée deux fois :
+     * par l'appartenance à `legalActions`, puis par `PlayCard::assertLocation()` `#deux-gardes`.
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws TurnRuleViolationException
      */
-    public function play(Boardgame $board, int $seatIndex, string $instanceId, array $base): TurnTaskOutcome
-    {
+    public function play(
+        Boardgame $board,
+        int $seatIndex,
+        string $instanceId,
+        array $base,
+        ?string $destination = null,
+    ): TurnTaskOutcome {
         $playable = $this->playables->find($board, $seatIndex, $base, $instanceId);
 
         if ($playable === null) {
@@ -98,12 +111,19 @@ final readonly class RiftboundPlayCardAction
         // liste — et il doit alors citer la 355.8 et non le coût.
         $this->targets->assertSatisfiable($board, $seatIndex, $playable->cardId);
 
+        // 355.2 — l'étape 2, faite à l'annonce. La chaîne vient de l'identifiant d'action et son
+        // vocabulaire est fermé : `fromId()` refuse tout ce qui ne nomme pas une Location, ce qui
+        // évite qu'un `battlefield:99` fabriqué à la main entre comme « quelque chose ».
+        $location = $destination === null
+            ? $playable->defaultLocation()
+            : PlayLocation::fromId($destination);
+
         $item = $this->playCard->begin(
             $board,
             $seatIndex,
             $playable->instanceId,
             $playable->kind,
-            $playable->location(),
+            $location,
             // 338.1.a.2 / 813.1.c.1 — la permission de la carte, et jamais l'état du plateau. Lire
             // « une Chain existe » ici rendrait TOUTE carte légalement timée en Closed State, ce
             // qui est exactement le refus que `PlayCard::assertTiming()` doit pouvoir prononcer.
@@ -117,14 +137,20 @@ final readonly class RiftboundPlayCardAction
         // `#ou-dans-l-ordre`).
         $this->targets->resolveObviousChoices($board, $item);
 
+        // Ce que l'identifiant d'action portait, et que le journal doit reproduire mot pour mot :
+        // `null` pour une carte qui n'entre nulle part, sinon la Location retenue. Sans ce filtre,
+        // `action_id` porterait une destination pour un sort et ne figurerait dans aucune des
+        // `alternatives` qu'on lui a présentées.
+        $offered = $playable->locations() === [] ? null : $location->id();
+
         if ($this->targets->outstanding($board) !== null) {
-            return $this->outcome($board, $seatIndex, $playable, null, '353');
+            return $this->outcome($board, $seatIndex, $playable, null, '353', $offered);
         }
 
         if ($playable->needsAPaymentDecision()) {
             // 444 — le joueur choisit. L'item reste Pending, l'état reste Closed (354.1), et
             // `awaitedSeat()` rend ce siège-ci par la 337.1 et non par Priority.
-            return $this->outcome($board, $seatIndex, $playable, null, '353');
+            return $this->outcome($board, $seatIndex, $playable, null, '353', $offered);
         }
 
         return $this->finish($board, $seatIndex, $playable, $playable->options[0]);
@@ -499,9 +525,35 @@ final readonly class RiftboundPlayCardAction
         RiftboundPlayableCard $playable,
         PaymentOption $option,
     ): TurnTaskOutcome {
+        // **Lue AVANT `complete()`**, et l'ordre est la moitié de la ligne : finaliser un permanent
+        // le fait quitter la Chain (359.2), donc l'item — et le choix de la 355.2 qu'il porte —
+        // n'existe plus après. C'est la seule source qui vaille pour les deux autres appelants
+        // (`pay()`, `chooseTarget()`), dont l'action ne nomme aucune Location.
+        $destination = $this->recordedLocation($board, $playable);
+
         $this->playCard->complete($board, $seatIndex, $playable->cost, $option);
 
-        return $this->outcome($board, $seatIndex, $playable, $option, '359.2.c');
+        return $this->outcome($board, $seatIndex, $playable, $option, '359.2.c', $destination);
+    }
+
+    /**
+     * 355.15 — la Location que l'étape 2 a figée sur le Pending Chain Item, telle qu'elle s'écrit
+     * dans un identifiant d'action.
+     *
+     * `null` pour une carte qui n'entre nulle part : `PlayCard::begin()` inscrit un `location` sur
+     * **tout** item, un sort compris (la Base y est la valeur qui ne veut rien dire), donc lire le
+     * choix ne suffit pas — c'est l'offre qui dit si la question se posait (`RiftboundPlayableCards`
+     * `#pour-les-unites`).
+     */
+    private function recordedLocation(Boardgame $board, RiftboundPlayableCard $playable): ?string
+    {
+        if ($playable->locations() === []) {
+            return null;
+        }
+
+        $choice = $board->chain()->oldestPending()?->choice('location');
+
+        return is_string($choice) ? $choice : $playable->defaultLocation()->id();
     }
 
     /**
@@ -544,11 +596,12 @@ final readonly class RiftboundPlayCardAction
         RiftboundPlayableCard $playable,
         ?PaymentOption $option,
         string $rule,
+        ?string $destination,
     ): TurnTaskOutcome {
         $player = $board->player($seatIndex);
 
         return new TurnTaskOutcome(
-            actionId: RiftboundTurnActions::playActionId($playable->instanceId),
+            actionId: RiftboundTurnActions::playActionId($playable->instanceId, $destination),
             rule: $rule,
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
@@ -557,7 +610,9 @@ final readonly class RiftboundPlayCardAction
                 'cardId' => $playable->cardId,
                 'instanceId' => $playable->instanceId,
                 'cost' => ['energy' => $playable->cost->energy, 'power' => $playable->cost->power],
-                'location' => $playable->location()->id(),
+                // 355.2 — où la carte est entrée. `null` pour un sort, qui n'entre nulle part : la
+                // Base qui s'y écrivait avant décrivait un endroit où il n'est jamais allé.
+                'location' => $destination,
                 // `null` dit « le paiement n'est pas fait » et se distingue d'un paiement vide,
                 // qui est celui d'une carte gratuite ou d'un pool qui suffisait déjà.
                 'spent' => $option === null ? null : $this->paymentActions->spent($option),

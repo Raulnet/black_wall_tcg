@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 
 /**
  * Ce que ce siège peut jouer de sa main, et avec quoi le payer — **la frontière entre le corpus et
@@ -191,6 +192,10 @@ final readonly class RiftboundPlayableCards
                 // 308.1.a — la même logique, pour l'autre état : un Showdown ouvre `[Action]` et
                 // `[Reaction]`, un Closed State la seconde seule.
                 isAction: $this->effects->isAction((string) $card['cardId']),
+                // 355.2 — porté par la carte offerte comme le coût, et pour la même raison :
+                // l'énumération, le Process of Play et le journal posent tous les trois la question
+                // (`RiftboundPlayableCard` `#locations`).
+                locations: $this->locationsFor($board, $seatIndex, $card),
             );
         }
 
@@ -215,6 +220,57 @@ final readonly class RiftboundPlayableCards
         }
 
         return null;
+    }
+
+    /**
+     * **355.2** — où cette carte peut entrer, sur CE plateau.
+     *
+     * ```
+     * 355.2.   For Units, choose a valid Location where that Unit will enter upon being Played.
+     * 355.2.a. By default, Valid locations include the controller's Base or a Battlefield the
+     *          controller controls.
+     * ```
+     *
+     * <a id="pour-les-unites"></a>
+     * **« For Units » est lu à la lettre, et c'est ce qui décide de la forme de l'action.** Un sort
+     * n'entre nulle part — la 359.3.d l'envoie au Trash en résolvant — donc il n'a aucune Location à
+     * choisir et son action reste `play:{instance}` tout court. Lui en offrir une nommerait un choix
+     * que la règle ne lui donne pas, et le journal porterait une destination pour une carte qui n'y
+     * est jamais allée.
+     *
+     * **Le Gear est du côté du sort ici, et ce n'est pas la même raison** : la 148.1.a.1 le range à
+     * la Base « *unless an effect specifies otherwise* », donc il n'a pas de choix non plus. Aucun
+     * Gear du corpus n'est jouable aujourd'hui (`riftbound:effects:coverage`), mais le critère est
+     * écrit positivement — `UNIT_TYPE` — plutôt que par exclusion, exactement comme
+     * `RiftboundMoveView` `#unite-seulement` : demander « n'est pas un sort » aurait fait entrer le
+     * Gear le jour où il devient jouable, en silence.
+     *
+     * **L'ordre est stable et la Base est première** : c'est celui que `legalActions` publiera, donc
+     * celui qu'une politique CPU lira comme « la première offerte » (`RiftboundPlayableCard`
+     * `#locations`).
+     *
+     * @param array<string, mixed> $card
+     *
+     * @return list<PlayLocation>
+     */
+    private function locationsFor(Boardgame $board, int $seatIndex, array $card): array
+    {
+        if (!in_array(self::UNIT_TYPE, $card['types'] ?? [], true)) {
+            return [];
+        }
+
+        // 355.2.a — la Base du contrôleur, toujours valide et sans condition.
+        $locations = [PlayLocation::base()];
+
+        foreach ($board->battlefields() as $index => $battlefield) {
+            // 355.2.a — « *a Battlefield the controller **controls*** ». Le contrôle et rien
+            // d'autre : un Battlefield simplement occupé, ou Contested, n'en est pas un (190.4).
+            if ($battlefield->controllerIndex() === $seatIndex) {
+                $locations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $locations;
     }
 
     /**

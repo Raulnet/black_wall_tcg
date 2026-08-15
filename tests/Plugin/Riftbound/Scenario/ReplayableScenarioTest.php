@@ -238,7 +238,7 @@ final class ReplayableScenarioTest extends TestCase
                 'T2 s1 [ending/ending_step] ending:effects',
                 'T2 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(3, 0),
-                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] play:p0:main-0:7:base',
             ],
             expectedFacts: self::facts(
                 turn: 3,
@@ -607,7 +607,7 @@ final class ReplayableScenarioTest extends TestCase
                 'T2 s1 [ending/ending_step] ending:effects',
                 'T2 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(3, 0),
-                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] play:p0:main-0:7:base',
                 'T3 s0 [main] pass',
                 'T3 s0 [ending/ending_step] ending:effects',
                 'T3 s0 [ending/expiration_step] ending:expiration',
@@ -645,6 +645,77 @@ final class ReplayableScenarioTest extends TestCase
                 // 466.5.a — Contested est **retiré** en établissant le contrôle : le Showdown est
                 // allé jusqu'au bout, donc le statut temporaire a fini son office.
                 units: [0 => 1],
+                controlledBy: [0 => 0],
+            ),
+        );
+    }
+
+    /**
+     * **355.2.a — une seconde unité est jouée DIRECTEMENT au Battlefield conquis.**
+     *
+     * <a id="pourquoi-apres-un-conquer"></a>
+     * ## Il faut conquérir avant de pouvoir y jouer, et c'est le sujet
+     *
+     * La 355.2.a n'accorde un Battlefield comme Location que « *the controller **controls*** », et
+     * le contrôle ne s'obtient que par un Conquer (469.1) ou un Hold (469.2). Ce scénario reprend
+     * donc `aUnitWalksOntoABattlefield` mot pour mot jusqu'au tour 5 — la marche, le Showdown, le
+     * point — puis va deux tours plus loin pour faire ce que la marche vient de rendre possible.
+     *
+     * **Ce que ça oppose, et qu'aucun test unitaire ne peut opposer** : au tour 3 la même unité
+     * n'avait qu'une Location, la Base, et son pas s'écrit `play:…:base` ; au tour 7 elle en a deux
+     * et le pas s'écrit `play:…:battlefield:0`. Les deux identifiants sont dans la même liste
+     * attendue, à quatre tours d'écart, ce qui rend le gain de la tranche lisible d'un coup d'œil.
+     *
+     * **`units: [0 => 2]`** est l'assertion qui compte : la seconde unité est arrivée *à* la
+     * Location, pas à la Base, et elle n'y est pas passée en chemin (359.2.c). Le contrôle tient
+     * (190.4.a), et le Battlefield n'est pas Contested — la 190.3.a.1 exempte celui qu'on contrôle
+     * déjà.
+     */
+    private static function aSecondUnitIsPlayedStraightToTheConqueredBattlefield(): GameScenario
+    {
+        $conquest = self::aUnitWalksOntoABattlefield();
+
+        return new GameScenario(
+            seed: $conquest->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ...$conquest->intents,
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // 355.2.a — la Location que le Conquer du tour 5 vient d'ouvrir.
+                ['seat' => 0, 'action' => 'play', 'energy' => 3, 'location' => 'battlefield:0'],
+            ],
+            expectedSteps: [
+                ...$conquest->expectedSteps,
+                'T5 s0 [main] pass',
+                'T5 s0 [ending/ending_step] ending:effects',
+                'T5 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(6, 1),
+                'T6 s1 [main] pass',
+                'T6 s1 [ending/ending_step] ending:effects',
+                'T6 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(7, 0),
+                'T7 s0 [main] play:p0:main-0:8:battlefield:0',
+            ],
+            expectedFacts: self::facts(
+                turn: 7,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // **`points: 2` et non 1** : le Conquer du tour 5 (469.1), puis un **Hold** au
+                    // Beginning Phase du tour 7 (469.2) — le tour 6 étant celui d'en face, il n'y
+                    // en a qu'un seul entre les deux. C'est ce qui rend le Conquer payant plutôt
+                    // que ponctuel, et ce qui donne son sens à jouer une seconde unité ici.
+                    //
+                    // **`base: 8` et `exhausted: 3`** : les deux unités sont *au* Battlefield et
+                    // n'y figurent pas ; ce qui reste à la Base est huit runes, dont les trois qui
+                    // viennent de payer (164.2.a).
+                    0 => self::seat(hand: 6, mainDeck: 31, runeDeck: 4, base: 8, exhausted: 3, points: 2, channelled: true),
+                    1 => self::seat(hand: 7, mainDeck: 32, runeDeck: 5, base: 7, channelled: true),
+                ],
+                units: [0 => 2],
                 controlledBy: [0 => 0],
             ),
         );
@@ -704,7 +775,7 @@ final class ReplayableScenarioTest extends TestCase
                 'T2 s1 [ending/ending_step] ending:effects',
                 'T2 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(3, 0),
-                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] play:p0:main-0:7:base',
                 'T3 s0 [main] pass',
                 'T3 s0 [ending/ending_step] ending:effects',
                 'T3 s0 [ending/expiration_step] ending:expiration',
@@ -785,6 +856,9 @@ final class ReplayableScenarioTest extends TestCase
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
+        yield 'a second unit is played straight to the conquered battlefield' => [
+            self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),
+        ];
         yield 'a defended battlefield is fought over' => [self::aDefendedBattlefieldIsFoughtOver()];
         yield 'a spell kills a unit outright' => [self::aSpellKillsAUnitOutright()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];

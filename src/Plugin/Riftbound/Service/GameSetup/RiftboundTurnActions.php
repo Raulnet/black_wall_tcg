@@ -33,15 +33,30 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `add:recycle:{id}` | 164.2.b — recycler une rune, ajouter 1 Power de son domaine |
  * | `add:ready:{id}` | l'ANNULATION de la première |
  * | `add:takeback:{id}` | l'ANNULATION de la seconde |
- * | `play:{id}` | 353 — jouer une carte de la main, du Process of Play jusqu'à sa résolution |
+ * | `play:{id}` | 353 — jouer une carte qui n'entre nulle part : un sort |
+ * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
  *
- * **`play` ne dit ni le coût ni la Location, et c'est la même raison qu'`exhaust`** : l'action
- * nomme le geste, la carte porte le reste. Le Total Cost vient du corpus (`CardCost` `#source`) et
- * la Location est la seule qui soit valide (`PlayLocation` `#une-seule`) ; les mettre dans
- * l'identifiant obligerait le navigateur à savoir ce que coûte une carte, donc à en tenir une
- * seconde définition. Quand le paiement, lui, demande une décision, c'est une **attente séparée**
+ * <a id="deux-formes"></a>
+ * **`play` a DEUX formes, et c'est la 355.2 qui décide laquelle.** « *For Units, choose a valid
+ * Location* » : une unité choisit où elle entre, un sort n'entre nulle part (359.3.d l'envoie au
+ * Trash). L'identifiant d'une unité porte donc sa destination — une action par couple (unité,
+ * Location), exactement comme `move:` en porte une par couple (unité, destination) — et celui d'un
+ * sort n'en porte aucune, parce qu'il n'y a aucun choix à nommer.
+ *
+ * Le vocabulaire est celui de `PlayLocation` (`base`, `battlefield:2`) et pas un second : c'est la
+ * même question — *où une unité se trouve* — et deux orthographes pour un concept sont deux
+ * occasions de traduire de travers.
+ *
+ * **`play` ne dit toujours pas le COÛT, et c'est la même raison qu'`exhaust`** : l'action nomme le
+ * geste, la carte porte le reste. Le Total Cost vient du corpus (`CardCost` `#source`) ; le mettre
+ * dans l'identifiant obligerait le navigateur à savoir ce que coûte une carte, donc à en tenir une
+ * seconde définition. Quand le paiement demande une décision, c'est une **attente séparée**
  * (`AwaitingKind::Pay`) avec ses propres actions — voir `RiftboundPaymentActions`.
+ *
+ * **La Location, elle, n'est pas une attente**, et la différence est dans le Process of Play : la
+ * 355.2 est l'étape **2**, faite à l'annonce, quand la 444 est l'étape 4. Un choix fait à l'annonce
+ * se porte par l'action qui annonce (`PlayLocation` `#pas-une-attente`).
  *
  * **`exhaust` ne dit pas ce qu'il ajoute, et c'est voulu** : une rune donne 1 Energy par la règle
  * (164.2.a), un `Seal of Discord` donne 1 Power Chaos par son texte, `ogs-014-024` donne 2 Energy.
@@ -98,16 +113,14 @@ final readonly class RiftboundTurnActions
     /**
      * Le préfixe du **Standard Move** (144).
      *
-     * **C'est le seul identifiant de cette classe qui porte une destination**, et c'est la
-     * différence que la 144.4 impose : `play:{id}` peut se taire sur la Location parce qu'il n'y en
-     * a qu'une de valide (`PlayLocation` `#une-seule`), là où un Move en offre plusieurs par
-     * construction — sa Base et chaque Battlefield. Ne pas la porter obligerait à une seconde
-     * attente (« vers où ? ») pour un choix que l'énumération sait déjà déplier, ou pire, à laisser
-     * le navigateur la choisir.
+     * **Il porte une destination pour la même raison que `play:` en porte une** (`#deux-formes`) :
+     * la 144.4 en offre plusieurs par construction — sa Base et chaque Battlefield — comme la
+     * 355.2.a. Ne pas la porter obligerait à une seconde attente (« vers où ? ») pour un choix que
+     * l'énumération sait déjà déplier, ou pire, à laisser le navigateur la choisir.
      *
-     * La Location s'écrit dans le vocabulaire de `PlayLocation` (`base`, `battlefield:2`) et pas
-     * dans un second : c'est la même question — *où une unité se trouve* — et deux orthographes
-     * pour un même concept sont deux occasions de traduire de travers.
+     * Les deux préfixes restent distincts parce que ce sont deux règles : la 144 déplace un objet
+     * **déjà sur le plateau** sans toucher la Chain (446.3.c), la 355.2 dit où une carte de la main
+     * arrivera au bout du Process of Play.
      */
     public const MOVE = 'move';
 
@@ -167,14 +180,8 @@ final readonly class RiftboundTurnActions
 
         // 353 — en dernier, et l'ordre est aussi délibéré que la place de `pass` : les actions
         // portées par le plateau sont stables d'un tour à l'autre, la main ne l'est pas.
-        foreach ($plays as $play) {
-            $actions[] = [
-                'id' => self::playActionId($play->instanceId),
-                'type' => self::TYPE,
-                'rule' => '353',
-                'instanceId' => $play->instanceId,
-                'cardId' => $play->cardId,
-            ];
+        foreach ($this->playActions($plays, self::TYPE, '353') as $action) {
+            $actions[] = $action;
         }
 
         // 144 — **une action par couple (unité, destination)**, et pas une action « bouger » dont
@@ -242,17 +249,11 @@ final readonly class RiftboundTurnActions
             'rule' => '338.1.b',
         ]];
 
-        foreach ($reactions as $play) {
-            $actions[] = [
-                'id' => self::playActionId($play->instanceId),
-                'type' => AwaitingKind::Reaction->value,
-                // 338.1.a et non 353 : c'est le même Process of Play, offert par une autre règle.
-                // L'écran affiche ce numéro dans sa puce `.rb-ruleref`, et « 353 » y dirait que la
-                // Main Phase autorise ce clic, ce qui est faux en Closed State.
-                'rule' => '338.1.a',
-                'instanceId' => $play->instanceId,
-                'cardId' => $play->cardId,
-            ];
+        // 338.1.a et non 353 : c'est le même Process of Play, offert par une autre règle. L'écran
+        // affiche ce numéro dans sa puce `.rb-ruleref`, et « 353 » y dirait que la Main Phase
+        // autorise ce clic, ce qui est faux en Closed State.
+        foreach ($this->playActions($reactions, AwaitingKind::Reaction->value, '338.1.a') as $action) {
+            $actions[] = $action;
         }
 
         return $actions;
@@ -290,15 +291,9 @@ final readonly class RiftboundTurnActions
             'rule' => '347.2',
         ]];
 
-        foreach ($actions as $play) {
-            $offered[] = [
-                'id' => self::playActionId($play->instanceId),
-                'type' => AwaitingKind::Showdown->value,
-                // 347.1 et non 353 : c'est le même geste, offert par la règle du Showdown.
-                'rule' => '347.1',
-                'instanceId' => $play->instanceId,
-                'cardId' => $play->cardId,
-            ];
+        // 347.1 et non 353 : c'est le même geste, offert par la règle du Showdown.
+        foreach ($this->playActions($actions, AwaitingKind::Showdown->value, '347.1') as $offer) {
+            $offered[] = $offer;
         }
 
         return $offered;
@@ -352,9 +347,67 @@ final readonly class RiftboundTurnActions
         );
     }
 
-    public static function playActionId(string $instanceId): string
+    /**
+     * **353 + 355.2** — les actions de jeu d'une liste de cartes, une par Location valide.
+     *
+     * <a id="un-seul-emetteur"></a>
+     * **Un seul émetteur pour les trois fenêtres**, et c'est ce qui rend la 355.2 impossible à
+     * oublier dans l'une d'elles. La Main Phase (353), l'étape Execute (338.1.a) et le Showdown
+     * (347.1) offrent le **même** geste — la 338.1.a.4 dit « *following the steps of playing a
+     * card* » et la 347.1.a « *will start a Chain as normal* » — donc une unité `[Reaction]` doit y
+     * choisir sa Location comme partout ailleurs. Trois boucles auraient fini par n'en déplier que
+     * deux ; la 813.3.a prend d'ailleurs soin de rappeler que « *Playing **Units** with Reaction
+     * still has the inherent restrictions of playing Units without Reaction* ».
+     *
+     * Ce qui change d'une fenêtre à l'autre est le `type` et la **règle citée**, jamais la forme.
+     *
+     * @param list<RiftboundPlayableCard> $plays
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, destination?: string}>
+     */
+    private function playActions(array $plays, string $type, string $rule): array
     {
-        return sprintf('%s:%s', self::PLAY, $instanceId);
+        $actions = [];
+
+        foreach ($plays as $play) {
+            // Une carte qui n'entre nulle part (un sort) n'a aucune Location à nommer : elle rend
+            // UNE action sans destination — voir `#deux-formes`.
+            $locations = $play->locations() ?: [null];
+
+            foreach ($locations as $location) {
+                $action = [
+                    'id' => self::playActionId($play->instanceId, $location?->id()),
+                    'type' => $type,
+                    'rule' => $rule,
+                    // Servis à côté de l'identifiant et jamais découpés dedans : un identifiant
+                    // d'instance contient lui-même des deux-points (`#decoupe`).
+                    'instanceId' => $play->instanceId,
+                    'cardId' => $play->cardId,
+                ];
+
+                if ($location !== null) {
+                    $action['destination'] = $location->id();
+                }
+
+                $actions[] = $action;
+            }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * `play:{instance}`, ou `play:{instance}:{location}` quand la 355.2 donne un choix.
+     *
+     * `null` et non `'base'` par défaut : « cette carte n'entre nulle part » et « elle entre à la
+     * Base » sont deux choses différentes, et un sort dont l'action dirait `:base` porterait une
+     * destination où il n'ira jamais.
+     */
+    public static function playActionId(string $instanceId, ?string $destination = null): string
+    {
+        return $destination === null
+            ? sprintf('%s:%s', self::PLAY, $instanceId)
+            : sprintf('%s:%s:%s', self::PLAY, $instanceId, $destination);
     }
 
     public static function moveActionId(string $instanceId, string $destination): string
@@ -374,8 +427,10 @@ final readonly class RiftboundTurnActions
      * donc c'est par elle qu'on entre — on essaie les deux formes qu'elle peut prendre, et
      * l'instance est tout ce qui reste au milieu.
      *
-     * `parse()` et `parsePlay()` s'en tirent avec un `explode` borné parce que leur identifiant n'a
-     * qu'un champ variable ; celui-ci en a deux, et un séparateur ne suffit plus à les distinguer.
+     * `parse()` s'en tire avec un `explode` borné parce que son identifiant n'a qu'un champ
+     * variable ; celui-ci en a deux, et un séparateur ne suffit plus à les distinguer.
+     * `parsePlay()` emprunte la même découpe depuis que la 355.2 a un producteur, avec une queue
+     * **optionnelle** — voir `#queue-optionnelle` pour ce que ça exige en plus.
      *
      * @return array{instanceId: string, destination: string}|null
      */
@@ -424,16 +479,57 @@ final readonly class RiftboundTurnActions
     }
 
     /**
-     * L'instance que « jouer » désigne, ou `null` si ce n'est pas une action de jeu de carte.
+     * L'instance et la Location que « jouer » désigne, ou `null` si ce n'est pas une action de jeu.
      *
-     * Découpe **bornée à deux** pour la raison que `parse()` donne : un identifiant d'instance
-     * contient lui-même des deux-points (`p0:main-3:0`).
+     * <a id="queue-optionnelle"></a>
+     * **La découpe se fait par la DROITE comme celle de `parseMove()` (`#decoupe`), à une différence
+     * près qui vaut d'être lue : ici la queue est OPTIONNELLE.** Un `move:` porte toujours une
+     * destination, donc n'en trouver aucune est une erreur ; un `play:` n'en porte une que pour une
+     * unité (`#deux-formes`), donc n'en trouver aucune est la réponse « ce sort n'entre nulle part ».
+     *
+     * Ce que ça exige, et qui tient : **aucun identifiant d'instance ne doit pouvoir se terminer par
+     * ce qui ressemble à une Location.** Une instance s'écrit `{siège}:{zone}-{rang}:{copie}` et
+     * finit donc toujours par un nombre, quand une Location finit par `base` ou par
+     * `battlefield:{n}` — dont le premier segment est le mot lui-même. `p0:main-3:0` ne peut pas se
+     * lire comme une Location, et c'est `PlayLocation::fromId()` qui le décide plutôt qu'une
+     * comparaison écrite ici.
+     *
+     * @return array{instanceId: string, destination: ?string}|null
      */
-    public static function parsePlay(string $actionId): ?string
+    public static function parsePlay(string $actionId): ?array
     {
-        $parts = explode(':', $actionId, 2);
+        $prefix = self::PLAY.':';
+        if (!str_starts_with($actionId, $prefix)) {
+            return null;
+        }
 
-        return count($parts) === 2 && $parts[0] === self::PLAY ? $parts[1] : null;
+        $rest = substr($actionId, strlen($prefix));
+        if ($rest === '') {
+            return null;
+        }
+
+        $segments = explode(':', $rest);
+
+        // Une Location fait un segment (`base`) ou deux (`battlefield:2`) — la plus longue d'abord,
+        // ce qui rend la découpe déterministe. `count($segments) > $tail` garantit qu'il reste au
+        // moins un segment d'instance : `play:base` ne désigne aucune carte.
+        foreach ([2, 1] as $tail) {
+            if (count($segments) <= $tail) {
+                continue;
+            }
+
+            $destination = implode(':', array_slice($segments, -$tail));
+            if (!self::namesALocation($destination)) {
+                continue;
+            }
+
+            return [
+                'instanceId' => implode(':', array_slice($segments, 0, -$tail)),
+                'destination' => $destination,
+            ];
+        }
+
+        return ['instanceId' => $rest, 'destination' => null];
     }
 
     /**

@@ -368,7 +368,20 @@ final class GameSessionTriggerTest extends WebTestCase
     private function drive(KernelBrowser $client, int $sessionId, ?string $play = null): array
     {
         if ($play !== null) {
-            $this->act($client, $sessionId, sprintf('play:p0:%s:0', $play));
+            // **L'identifiant est CHERCHÉ et non composé**, depuis que la 355.2 a un producteur :
+            // une unité est offerte une fois par Location valide (`play:{instance}:base`, …) là où
+            // un sort n'en porte aucune. Composer la chaîne obligerait ce test à savoir ce qu'une
+            // carte est, ce qui est exactement la discipline que l'écran suit — on rejoue une
+            // action que le serveur a listée.
+            $instanceId = sprintf('p0:%s:0', $play);
+            $offered = array_values(array_filter(
+                $this->projection($client, $sessionId)['legalActions'],
+                static fn (array $action): bool => ($action['instanceId'] ?? null) === $instanceId
+                    && str_starts_with((string) $action['id'], 'play:'),
+            ));
+
+            self::assertNotSame([], $offered, sprintf('rule 353 : "%s" doit être offerte', $instanceId));
+            $this->act($client, $sessionId, (string) $offered[0]['id']);
         }
 
         $steps = [];

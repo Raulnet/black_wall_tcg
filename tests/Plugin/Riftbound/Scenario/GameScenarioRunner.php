@@ -412,7 +412,14 @@ final class GameScenarioRunner
      * because the card carries `[Reaction]` (338.1.a.2), and a scenario that derived the flag from
      * "a Chain exists" would make `PlayCard::assertTiming()` unable to refuse anything.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string} $intent
+     * <a id="ou-elle-entre"></a>
+     * **355.2 — `location` est optionnel, et son absence veut dire la Base.** L'intent le porte
+     * depuis que la règle a un producteur : une unité choisit sa Location à l'étape 2, donc un
+     * scénario qui veut la voir doit pouvoir la déclarer. Un sort n'en a pas — la 355.2 dit « *For
+     * Units* » — et son identifiant de pas n'en porte donc aucune, exactement comme
+     * `RiftboundTurnActions` `#deux-formes` le décide côté session.
+     *
+     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string} $intent
      */
     private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
@@ -444,12 +451,25 @@ final class GameScenarioRunner
         // peut pas l'être. Elle attend la résolution, jamais la finalisation.
         $this->declaredKill = $intent['kills'] ?? null;
 
+        // 355.2 — voir `#ou-elle-entre`. Un sort n'entre nulle part, donc il garde la Base, qui est
+        // pour lui la valeur qui ne veut rien dire plutôt qu'un choix.
+        $location = $isSpell ? null : PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
+
         $play = $this->playCard();
-        $play->begin($game, $seat, $card->instanceId, $kind, PlayLocation::base(), isReaction: $isSpell);
+        $play->begin(
+            $game,
+            $seat,
+            $card->instanceId,
+            $kind,
+            $location ?? PlayLocation::base(),
+            isReaction: $isSpell,
+        );
         $play->complete($game, $seat, $cost, $options[0]);
 
         return new TurnTaskOutcome(
-            actionId: sprintf('%s:%s', self::PLAY, $card->instanceId),
+            actionId: $location === null
+                ? sprintf('%s:%s', self::PLAY, $card->instanceId)
+                : sprintf('%s:%s:%s', self::PLAY, $card->instanceId, $location->id()),
             // Two rules and not one, because the step did two different things: 359.2.c put a Unit
             // on the Board, while a Spell has arrived NOWHERE — it lingers, Finalized, and 359.3.c
             // opens the window that the next step answers.

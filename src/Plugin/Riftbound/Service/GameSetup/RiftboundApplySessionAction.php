@@ -389,7 +389,7 @@ final readonly class RiftboundApplySessionAction
 
         $play = RiftboundTurnActions::parsePlay($actionId);
         if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play);
+            $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
         }
 
         $this->seatOffer->assertLegalReaction($actionId, $offer);
@@ -400,12 +400,12 @@ final readonly class RiftboundApplySessionAction
         // `assertLegalReaction()` n'a laissé passer que `pass` (traité plus haut) et un `play:`, donc
         // `$play` ne peut plus être nul. Une `LogicException` plutôt qu'un refus : ce serait
         // l'énumération et l'exécution qui auraient cessé d'être d'accord, pas un joueur en tort.
-        return $this->playCard->play(
-            $board,
-            $seat,
-            $play ?? throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.'),
-            $base,
-        );
+        $play ??= throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.');
+
+        // 813.3.a — « *Playing **Units** with Reaction still has the inherent restrictions of
+        // playing Units without Reaction* » : la 355.2 s'y applique telle quelle, donc la Location
+        // traverse ici comme en Main Phase.
+        return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
     }
 
     /**
@@ -464,7 +464,7 @@ final readonly class RiftboundApplySessionAction
 
         $play = RiftboundTurnActions::parsePlay($actionId);
         if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play);
+            $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
         }
 
         $this->seatOffer->assertLegalInShowdown($actionId, $offer);
@@ -472,17 +472,14 @@ final readonly class RiftboundApplySessionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
+        $play ??= throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.');
+
         // 347.1.b — « *When that Chain closes, Focus passes to the next Player* », donc la séquence
         // de passes de la 347.2.a recommence. Posé AVANT de jouer, parce que jouer peut résoudre
         // dans le même geste (337.2) et refermer la fenêtre.
         $board->showdown()?->somethingWasPlayed();
 
-        return $this->playCard->play(
-            $board,
-            $seat,
-            $play ?? throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.'),
-            $base,
-        );
+        return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
     }
 
     /**

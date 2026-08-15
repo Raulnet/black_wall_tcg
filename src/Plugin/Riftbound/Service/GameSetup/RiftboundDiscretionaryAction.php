@@ -94,7 +94,7 @@ final readonly class RiftboundDiscretionaryAction
         $play = RiftboundTurnActions::parsePlay($actionId);
 
         if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play);
+            $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
         }
 
         $this->seatOffer->assertLegal($actionId, $offer);
@@ -103,7 +103,10 @@ final readonly class RiftboundDiscretionaryAction
         $base = $offer['base'];
 
         if ($play !== null) {
-            return $this->playCard->play($board, $seat, $play, $base);
+            // 355.2 — la Location vient de l'identifiant, comme la destination d'un `move:`. Une
+            // Location que la 355.2.a n'accorde pas n'a pas pu arriver ici : `assertLegal()` ne
+            // trouve pas l'identifiant dans la liste, qui n'a déplié que les Locations valides.
+            return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
         }
 
         $move = RiftboundTurnActions::parseMove($actionId);

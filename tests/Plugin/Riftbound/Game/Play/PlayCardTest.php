@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -184,6 +185,55 @@ final class PlayCardTest extends TestCase
         self::assertSame(RefusalCode::IllegalLocation->value, $refusal->refusalCode);
         self::assertSame('355.2.a', $refusal->rule);
         self::assertTrue($game->chainIsEmpty(), 'rule 358.5 : rien n’a bougé sur un refus');
+    }
+
+    /**
+     * **Rule 355.2.a — l'autre moitié : un Battlefield que le siège CONTRÔLE est une Location
+     * valide, et l'unité y entre pour de bon.**
+     *
+     * C'est le pendant positif du test au-dessus, et il n'était pas écrivable avant : le contrôle
+     * d'un Battlefield ne s'obtient que par un Conquer (469.1) ou un Hold (469.2), donc jusqu'à la
+     * task-06 le cas légal de la 355.2.a n'existait que sur le papier.
+     *
+     * **La garnison n'est pas décorative** : la 190.4.c retire le contrôle d'un Battlefield qu'aucune
+     * Unit n'occupe, et `complete()` fait tourner un Cleanup (319.4) *avant* que la carte n'entre.
+     * Sans elle, le siège perdrait le contrôle pendant son propre geste — c'est exactement le piège
+     * que la task-06 avait nommé pour les fixtures.
+     */
+    public function test_a_battlefield_this_seat_controls_is_a_legal_location(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->setController(0);
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', 'a-unit', 0, 0, ZoneId::Battlefield),
+        );
+
+        $play = $this->playCard();
+        $item = $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::battlefield(0));
+
+        self::assertSame('battlefield:0', $item->choice('location'), 'rule 355.2 : figé à l’étape 2');
+
+        $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+
+        self::assertNotNull($card);
+        self::assertSame(ZoneId::Battlefield, $card->zone(), 'rule 141.1.a.1 : l’autre Location');
+        self::assertTrue(
+            $game->battlefieldAt(0)->units->contains('p0:unit:0'),
+            'rule 359.2.c : elle entre LÀ où l’étape 2 l’a dit',
+        );
+        self::assertFalse(
+            $game->player(0)->base->contains('p0:unit:0'),
+            'et nulle part ailleurs — la Base n’est plus un défaut',
+        );
+        self::assertTrue($card->isExhausted(), 'rule 359.2.c : épuisée, comme à la Base');
+        self::assertFalse(
+            $game->battlefieldAt(0)->isContested(),
+            'rule 190.3.a.1 : on ne conteste pas un Battlefield qu’on contrôle déjà',
+        );
+        self::assertSame(0, $game->battlefieldAt(0)->controllerIndex(), 'rule 190.4.a : le contrôle tient');
     }
 
     /**

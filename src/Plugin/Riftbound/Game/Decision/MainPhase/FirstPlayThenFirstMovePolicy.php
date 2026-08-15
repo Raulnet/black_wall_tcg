@@ -14,9 +14,20 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  *
  * | Le nom | Le choix qu'il avoue |
  * |---|---|
- * | `first_play` | **laquelle** jouer : la première que le moteur a énumérée, donc l'ordre de la main |
+ * | `first_play` | **laquelle** jouer et **où la poser** : le premier couple (carte, Location) énuméré |
  * | `then_first_move` | **laquelle** bouger et **vers où** : le premier couple (unité, destination) énuméré |
  * | l'ordre des deux | les cartes avant les unités — voir `#ordre` |
+ *
+ * <a id="ou-elle-pose"></a>
+ * **`first_play` avoue une chose de plus depuis que la 355.2 a un producteur : la Location.** Une
+ * unité est offerte une fois par Location valide — sa Base, et chaque Battlefield que le siège
+ * contrôle — donc « la première offerte » désigne un couple et non une carte. Comme
+ * `RiftboundPlayableCard` `#locations` met la Base en tête, **cette politique pose toujours à la
+ * Base**, y compris quand poser à un Battlefield tenu serait le geste évident : renforcer une
+ * position est un jugement, et un jugement que rien ne mesure est ce que ce chantier refuse
+ * d'écrire en passant. L'aveu est dans l'ordre d'énumération plutôt que dans un `if`, ce qui le
+ * rend vérifiable — le jour où un `CardScorer` choisira, c'est cette classe qui disparaîtra, pas une
+ * ligne qu'il faudrait penser à retirer.
  *
  * Aucun des trois n'est un jugement. « La première » est l'ordre d'énumération de
  * `RiftboundTurnActions::forMainPhase()` : stable, rejouable, et honnêtement arbitraire — le même
