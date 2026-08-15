@@ -75,12 +75,19 @@ Deux écarts déjà connus, fermables tout de suite :
   `discretionary`), un test qui vérifie « chaque kind produit a un chemin humain ET un
   répondeur CPU » — le garde-fou sur lequel les tranches suivantes s'appuieront.
 
-## Décisions ouvertes ⚖️
+## Décisions ouvertes ⚖️ — rendues (Raulnet, 2026-08-15)
 
-- **La granularité des profils** : un `behaviour` = un profil complet (mappé kind par kind
-  côté plugin) ou un `behaviour` par kind ? Recommandation ferme : un profil — un siège
-  mesuré se nomme d'un mot, et c'est le contrat déjà en base. À confirmer au moment où le
-  deuxième kind CPU arrive.
+- **La granularité des profils — tranchée : un `behaviour` = un profil complet.** Un siège
+  mesuré se nomme d'un mot, le contrat en base ne bouge pas ; le résolveur du plugin mappe
+  profil × kind → politique, et les profils d'IA de la phase 3 s'insèreront derrière la
+  même interface.
+- **Le profil par défaut `deck_plan` devient ACTIF — tranché le même jour.** Chaque kind de
+  la Main Phase reçoit sa politique par défaut délibérément simple et nommée pour ce
+  qu'elle fait (un aveu, jamais une prétention de stratégie) : jouer une carte jouable,
+  bouger une unité — ce qui rend enfin les combats et les fins par points atteignables en
+  CPU vs CPU. La durée de partie se REMESURE et remplace le chiffre de la task-06 en
+  roadmap (71 demi-tours, variance zéro — un chiffre daté d'avant les politiques actives).
+  Les mesures du mulligan ne bougent pas : elles nomment leurs politiques explicitement.
 
 ## Critères d'acceptation
 
