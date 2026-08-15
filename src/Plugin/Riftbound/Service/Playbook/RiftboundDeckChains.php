@@ -51,6 +51,18 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * `RiftboundChainCandidates` les lit par la fonction même qui a servi à la probabilité ; la
  * quantité par carte est ce que la liste écrit. Les deux répondent à deux questions et ne
  * s'additionnent pas — les mélanger fabriquerait un troisième nombre que rien n'a mesuré.
+ *
+ * <a id="compte"></a>
+ * **Et `counted` est ce qui rend cette phrase LISIBLE plutôt que seulement vraie (Raulnet,
+ * 2026-08-15).** Les deux populations diffèrent réellement — sur `Zed Lex 1`, la chaîne
+ * `event:card_played` écoute cinq cartes totalisant sept exemplaires pendant que `consumerCopies`
+ * en compte **deux**, parce que les cinq autres sont au sideboard et en Champion Zone. Servir la
+ * liste et le compteur côte à côte sans dire lequel porte sur quoi ne laissait qu'une lecture
+ * possible, et elle était fausse : « le compteur ne colle pas à sa liste ».
+ *
+ * Le champ est donc l'aveu par carte, [servi par la mesure elle-même](ChainCandidate.php) : une
+ * extrémité `counted: false` est une carte que la chaîne apparie **pour de bon** et qu'aucune main
+ * ne peut tirer. Le taire reviendrait à demander au lecteur de deviner une exclusion.
  */
 final readonly class RiftboundDeckChains implements DeckChainsInterface
 {
@@ -213,8 +225,8 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             'bottleneckCopies' => $candidate->bottleneckCopies(),
             'ceiling' => $candidate->ceiling,
             'unplannableReason' => $candidate->unplannableReason(),
-            'providers' => $this->cards($candidate->providers, $names),
-            'consumers' => $this->cards($candidate->consumers, $names),
+            'providers' => $this->cards($candidate->providers, $names, $candidate),
+            'consumers' => $this->cards($candidate->consumers, $names, $candidate),
         ];
     }
 
@@ -248,12 +260,13 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      *     id: string,
      *     name: string|null,
      *     quantity: int,
+     *     counted: bool,
      *     image: string|null,
      *     page: string|null,
      *     preview: string|null,
      * }>
      */
-    private function cards(array $ids, array $names): array
+    private function cards(array $ids, array $names, ChainCandidate $candidate): array
     {
         $cards = [];
         foreach ($ids as $id) {
@@ -263,6 +276,10 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
                 // porte pas serait un défaut de l'index, et le déguiser en nom l'effacerait.
                 'name' => $names[$id]['name'] ?? null,
                 'quantity' => $names[$id]['quantity'] ?? 0,
+                // Le champ qui empêche de lire `quantity` comme la moitié d'une addition avec les
+                // colonnes de copies : `false` dit que cette carte est une extrémité réelle dont
+                // AUCUN exemplaire n'entre dans le compte.
+                'counted' => $candidate->counts($id),
                 'image' => $names[$id]['image'] ?? null,
                 'page' => $names[$id]['page'] ?? null,
                 'preview' => $names[$id]['preview'] ?? null,

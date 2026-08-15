@@ -209,7 +209,20 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
 - **les noms, les illustrations ET les chemins de fiche sont résolus ici.** Un appariement ne
   connaît que des identifiants de corpus ; seule la liste en base les traduit — `cards.name` comme
   `cards.img_url` — et le navigateur n'a aucun moyen de le faire. Une extrémité rend donc
-  `{id, name, quantity, image, page, preview}`, tous nullables sauf `id` et `quantity`.
+  `{id, name, quantity, counted, image, page, preview}`, tous nullables sauf `id`, `quantity` et
+  `counted`.
+
+  **`counted` dit si les colonnes de copies comptent cette carte, et il répare une lecture** (défaut
+  trouvé par Raulnet le 2026-08-15). Les deux nombres du payload ne portent pas sur la même
+  population : `providerCopies`/`consumerCopies` comptent les exemplaires au **main deck** — la
+  seule qu'une pioche interroge, `document/deck-analyse/limits.md#decisions` excluant legend,
+  chosen champion et battlefields depuis le premier jour — quand `quantity` est la ligne de la
+  liste, toutes sections confondues. Sur `Zed Lex 1`, la chaîne `event:card_played` écoute donc cinq
+  cartes totalisant **sept** exemplaires pour un `consumerCopies` à **deux**, les cinq autres étant
+  au sideboard et en Champion Zone. Les deux chiffres étaient justes et rien ne disait qu'ils
+  répondaient à deux questions, ce qui n'en laissait qu'une lecture — fausse. Le booléen vient de
+  la mesure elle-même (`RiftboundAnalysisWindow::group()` rend les cartes qu'il a retenues), jamais
+  d'une relecture des sections : ce serait une seconde dérivation d'un même fait ;
 
   Les deux derniers sont ce qui rend une vignette **cliquable** : `page` est `GET /cards/{id}`,
   `preview` le fragment de la modale (`GET /cards/{id}/preview`). Ils sont ici pour la raison qui

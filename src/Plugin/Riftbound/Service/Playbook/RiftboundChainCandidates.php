@@ -86,6 +86,11 @@ final readonly class RiftboundChainCandidates
                 providerCopies: $provider['copies'],
                 consumerCopies: $consumer['copies'],
                 guaranteedRole: $provider['guaranteed'] || $consumer['guaranteed'],
+                // `cards` est la liste que `group()` a RETENUE pour arriver à `copies` — donc la
+                // population des deux compteurs, rendue par l'appel même qui les a produits. La
+                // redériver des sections du deck donnerait un second lecteur du même fait.
+                countedProviders: $provider['cards'],
+                countedConsumers: $consumer['cards'],
             );
         }
 

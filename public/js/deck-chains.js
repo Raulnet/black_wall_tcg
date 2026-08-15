@@ -35,6 +35,21 @@ const REASONS = {
 };
 
 /**
+ * Ce qu'une extrémité **hors du compte** affiche — et pourquoi ce mot manquait.
+ *
+ * Les colonnes de copies comptent les exemplaires au MAIN DECK ; la quantité sous une vignette est
+ * la ligne de la liste, toutes sections confondues. Les deux sont justes et répondent à deux
+ * questions, mais côte à côte sans un mot elles n'en laissaient qu'une lecture — « le compteur ne
+ * colle pas à sa liste » (Raulnet, 2026-08-15). Sur `Zed Lex 1`, `event:card_played` écoute cinq
+ * cartes totalisant sept exemplaires pour un compteur à deux : les cinq autres sont au sideboard et
+ * en Champion Zone.
+ *
+ * La marque vient du serveur (`counted`) et **jamais d'une section relue ici** : le navigateur ne
+ * sait pas ce que la mesure a retenu, et le deviner en ferait un second lecteur du même fait.
+ */
+const UNCOUNTED = 'hors compte';
+
+/**
  * Pourquoi un deck n'a pas de plan — le vocabulaire fermé du serveur, traduit une seule fois.
  *
  * Un motif inconnu est affiché tel quel plutôt que masqué : un repli silencieux ferait
@@ -280,17 +295,38 @@ function tile(card, role) {
         art.append(blank);
     }
 
-    art.append(el('span', 'rb-qty', `×${card.quantity}`));
+    art.append(quantity(card));
     node.append(art);
 
     // `figcaption` n'a de sens que dans un `figure` : la vignette liée porte donc un `div`, sinon
     // le balisage serait invalide au moment précis où il devient interactif.
     const bar = el(linked ? 'div' : 'figcaption', 'rb-card-tile__bar');
     bar.append(el('div', 'rb-card-tile__name', label));
-    bar.append(el('div', 'rb-label', role));
+    // Le rôle et l'exclusion sur la même ligne : « écoute » dit ce que la carte fait dans la
+    // chaîne, « hors compte » dit que ses exemplaires n'entrent dans aucune des deux colonnes.
+    // Les deux sont vrais en même temps, et c'est précisément ce qui se lisait mal.
+    bar.append(el('div', 'rb-label', card.counted === false ? `${role} · ${UNCOUNTED}` : role));
     node.append(bar);
 
     return node;
+}
+
+/**
+ * Le badge de quantité, **et la marque quand cet exemplaire n'est pas compté**.
+ *
+ * Il est le seul endroit où les deux nombres se touchent : c'est ce badge qu'un lecteur compare à
+ * la colonne « Copies P/C », donc c'est là que l'exclusion doit se dire. `counted` est servi par le
+ * même objet qui a produit la colonne — un `undefined` (payload d'avant le champ) se lit donc comme
+ * « compté », l'état qui était implicitement affirmé jusqu'ici, plutôt que de marquer tout l'écran.
+ */
+function quantity(card) {
+    const badge = el('span', card.counted === false ? 'rb-qty rb-qty--uncounted' : 'rb-qty', `×${card.quantity}`);
+    if (card.counted === false) {
+        badge.title = 'Hors du main deck : ces exemplaires ne sont comptés par aucune des deux '
+            + 'colonnes de copies.';
+    }
+
+    return badge;
 }
 
 /**
@@ -360,6 +396,11 @@ function miniature(card) {
     const linked = typeof card.page === 'string';
     const node = el(linked ? 'a' : 'span', 'rb-card-tile rb-card-tile--mini');
     node.title = label === card.id ? card.id : `${label} — ${card.id}`;
+    if (card.counted === false) {
+        // À cette taille il n'y a pas de barre pour porter un mot : le badge de quantité prend la
+        // marque et le survol la nomme, ce qui garde la ligne comparable d'un coup d'œil.
+        node.title += ` — ${UNCOUNTED} (hors main deck)`;
+    }
 
     if (linked) {
         node.href = card.page;
@@ -376,7 +417,7 @@ function miniature(card) {
     image.loading = 'lazy';
     art.append(image);
 
-    art.append(el('span', 'rb-qty', `×${card.quantity}`));
+    art.append(quantity(card));
     node.append(art);
 
     return node;
@@ -390,6 +431,9 @@ function chip(card) {
     node.textContent = card.name ?? card.id;
     node.title = card.id;
     node.append(el('span', 'rb-cardline__qty ms-1', `×${card.quantity}`));
+    if (card.counted === false) {
+        node.append(el('span', 'rb-label ms-1', UNCOUNTED));
+    }
 
     return node;
 }
@@ -466,13 +510,37 @@ function probability(candidate) {
     return candidate.assemblyAnswersTheMulligan ? value : `${value} *`;
 }
 
-/** La légende de la commande, mot pour mot — trois marques, et l'interdit qui les accompagne. */
+/**
+ * La légende de la commande, mot pour mot — trois marques, et l'interdit qui les accompagne.
+ *
+ * **Deux entrées ont été ajoutées le 2026-08-15, et toutes deux réparent une lecture et non un
+ * chiffre** (défauts trouvés par Raulnet sur `Zed Lex 1`) :
+ *
+ * - « Copies P/C » était la seule colonne sans définition, et la seule dont la population diffère
+ *   de ce que les vignettes montrent. Un lecteur voyait « 2 » sous cinq cartes totalisant sept
+ *   exemplaires : sans un mot, la seule conclusion possible était que le compteur se trompait ;
+ * - « fournit » se lisait comme « joue une carte » sur la clef `event:card_played`, alors que la
+ *   règle 353 fait émettre cet événement par TOUTE carte jouée. Ce que l'index appelle un
+ *   fournisseur est plus étroit et plus intéressant : une carte dont un EFFET fait survenir
+ *   l'événement — ici `Fizz, Trickster`, qui rejoue un sort du trash (419.4). D'où un plafond à 1
+ *   là où « toutes les cartes jouées » n'en aurait aucun.
+ */
 function legend() {
     const host = el('div', 'rb-kpi__note');
 
     [
         ['Assemblage T0', 'le KPI 6 posé sur les deux extrémités : tenir au moins une carte de '
             + 'CHAQUE bout dans la main d\'ouverture (4 cartes), la population que la règle 117 juge.'],
+        ['fournit', 'une carte dont un EFFET fait survenir la clef — pas le geste ordinaire de '
+            + 'jouer une carte. Sur event:card_played, la règle 353 fait émettre l\'événement par '
+            + 'toute carte jouée, mais seule celle qui en REJOUE une (règle 419.4) est comptée '
+            + 'fournisseur : c\'est ce que le plafond mesure.'],
+        ['Copies P/C', 'les exemplaires au MAIN DECK des deux extrémités — la seule population '
+            + 'qu\'une pioche interroge. Les cartes hors main deck (sideboard, Chosen Champion, '
+            + 'Legend, battlefields) sont des extrémités réelles dont aucun exemplaire n\'est '
+            + 'compté : elles portent la marque « hors compte ». La quantité sous une vignette est '
+            + 'la ligne de la liste, toutes sections confondues — les deux nombres répondent à deux '
+            + 'questions et ne s\'additionnent pas.'],
         ['*', 'une extrémité est garantie (Chosen Champion, Legend) : le KPI la tient pour toujours '
             + 'disponible, le critère de mulligan la cherche en main. Le nombre reste juste, il ne '
             + 'répond simplement pas à la question du mulligan.'],

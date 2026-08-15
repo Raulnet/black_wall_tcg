@@ -670,6 +670,36 @@ body.is-chrome-hidden .rb-play-chrome {
 }
 
 /* ----------------------------------------------------------------------------
+ * L'exemplaire QUI N'EST PAS COMPTÉ — défaut trouvé par Raulnet le 2026-08-15.
+ *
+ * Les colonnes « Copies P/C » comptent les exemplaires au MAIN DECK, seule
+ * population qu'une pioche interroge (`limits.md#decisions`) ; le badge `.rb-qty`
+ * d'une vignette porte la ligne de la LISTE, toutes sections confondues. Les deux
+ * nombres sont justes et répondent à deux questions — mais posés côte à côte sans
+ * un mot, ils n'en laissaient qu'une lecture, et elle était fausse : sur
+ * `Zed Lex 1`, la chaîne `event:card_played` affiche cinq cartes totalisant sept
+ * exemplaires en face d'un compteur à deux, les cinq autres étant au sideboard et
+ * en Champion Zone.
+ *
+ * Le thème n'a pas d'état pour ça : `.rb-qty` est un badge unique, et la seule
+ * variante existante (`.rb-qty--chosen`, ci-dessus) AFFIRME au lieu d'atténuer.
+ * Il faut donc l'inverse d'une mise en avant, ce qu'aucune section ne couvre — à
+ * remonter au design avec la marque positive de la task-11.
+ *
+ * Deux propriétés et pas une : la couleur seule serait une information portée par
+ * la seule couleur (§17.2 l'interdit), d'où le `text-decoration` qui barre le
+ * nombre — il dit « ce compte-là ne s'ajoute pas » sans qu'aucune teinte ne soit
+ * nécessaire pour le lire. Le mot reste écrit à côté dans tous les cas (« hors
+ * compte » sous la vignette, dans le survol de la miniature) : ces deux règles
+ * ne font que le renforcer. `--rb-text-dim` est bien employé sur `--rb-void`,
+ * qui est le fond que le thème donne à `.rb-qty`.
+ * -------------------------------------------------------------------------- */
+.rb-qty--uncounted {
+    color: var(--rb-text-dim);
+    text-decoration: line-through;
+}
+
+/* ----------------------------------------------------------------------------
  * Collision de noms À L'INTÉRIEUR du thème — relevée le 2026-08-14, à remonter.
  * -------------------------------------------------------------------------- */
 

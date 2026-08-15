@@ -48,6 +48,10 @@ final readonly class ChainCandidate
      *                                            tire jamais — Chosen Champion ou Champion Legend.
      *                                            Le KPI la tient pour toujours disponible, [ce qui
      *                                            n'est pas la question du mulligan](#garanti)
+     * @param list<string>       $countedProviders les cartes que `providerCopies` a réellement
+     *                                            comptées, [telles que la mesure les a
+     *                                            retenues](#population)
+     * @param list<string>       $countedConsumers idem pour `consumerCopies`
      */
     public function __construct(
         public string $key,
@@ -59,7 +63,37 @@ final readonly class ChainCandidate
         public int $providerCopies,
         public int $consumerCopies,
         public bool $guaranteedRole = false,
+        public array $countedProviders = [],
+        public array $countedConsumers = [],
     ) {
+    }
+
+    /**
+     * <a id="population"></a>
+     * Cette carte est-elle dans la population que les deux colonnes de copies **comptent** ?
+     *
+     * **Les deux extrémités d'une chaîne et les deux compteurs ne parlent pas de la même
+     * population, et c'est la lecture qui s'est révélée fausse (Raulnet, 2026-08-15).** Un
+     * appariement relie des cartes ; les copies comptent des **exemplaires au main deck**, la seule
+     * population qu'une pioche interroge — `limits.md#decisions` l'écrit depuis le premier jour :
+     * « les cartes hors main deck (legend, chosen champion, battlefields) sont exclues ». Un
+     * sideboard, un Chosen Champion ou un battlefield est donc une extrémité **réelle** de la
+     * chaîne dont aucun exemplaire n'entre dans le compte, et sur `Zed Lex 1` la chaîne
+     * `event:card_played` en porte cinq sur sept.
+     *
+     * Le chiffre était juste et la liste aussi ; ce qui manquait était de dire qu'elles répondent à
+     * deux questions. Sans cette marque, un écran affiche « 2 » à côté de cinq cartes totalisant
+     * sept exemplaires, et le seul rapprochement possible est « le compteur est faux ».
+     *
+     * **La réponse vient de la mesure elle-même et n'est jamais recalculée** : les deux listes sont
+     * ce que `RiftboundAnalysisWindow::group()` a retenu dans l'appel **même** qui a produit les
+     * copies. Relire les sections du deck à côté serait une seconde dérivation d'un même fait, et
+     * ce dossier a payé deux fois pour apprendre qu'elles divergent en silence.
+     */
+    public function counts(string $cardId): bool
+    {
+        return in_array($cardId, $this->countedProviders, true)
+            || in_array($cardId, $this->countedConsumers, true);
     }
 
     /**

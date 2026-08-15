@@ -290,6 +290,89 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * **Une extrémité hors du main deck est servie comme telle** — le défaut que Raulnet a vu sur
+     * `Zed Lex 1` le 2026-08-15, et que rien ne pouvait attraper avant.
+     *
+     * Le compteur et la liste ne portent pas sur la même population : « Copies P/C » compte les
+     * exemplaires au MAIN DECK (`limits.md#decisions` : legend, chosen champion et battlefields
+     * sont exclus), la quantité d'une vignette est la ligne de la liste. Les deux étaient justes,
+     * et rien ne le disait — un lecteur voyait `consumerCopies: 2` sous cinq cartes totalisant sept
+     * exemplaires et n'avait qu'une conclusion possible.
+     *
+     * **Pourquoi aucun test ne rougissait** : tous les decks montés ici mettent leurs cartes en
+     * section `main`, donc les deux populations coïncidaient dans chaque fixture. Celui-ci est le
+     * premier à poser une extrémité au **sideboard**, ce qui est la seule façon de faire diverger
+     * les deux nombres — et il vérifie les DEUX sens, sans quoi un `counted` toujours faux
+     * passerait.
+     */
+    public function test_an_endpoint_outside_the_main_deck_is_served_as_uncounted(): void
+    {
+        $client = $this->clientWithDeck('Chains sideboard ' . uniqid(), sections: [
+            // Les deux fournisseurs restent au main deck, un consommateur part au sideboard :
+            // la chaîne reste appariée (l'index apparie des cartes, pas des sections) et le
+            // compteur cesse de voir ce consommateur-là.
+            'ogn-173-298' => 'main',
+            'ogn-199-298' => 'main',
+            'ogn-185-298' => 'main',
+            'sfd-130-221' => 'main',
+            'ven-095-166' => 'sideboard',
+        ]);
+
+        $data = $this->chains($client);
+
+        self::assertResponseIsSuccessful();
+
+        $chain = null;
+        foreach ($data['candidates'] as $candidate) {
+            if ($candidate['key'] === 'event:move_completed') {
+                $chain = $candidate;
+                break;
+            }
+        }
+
+        self::assertNotNull($chain, 'La chaîne du sideboard n\'est plus appariée.');
+
+        $counted = [];
+        foreach ($chain['consumers'] as $card) {
+            $counted[$card['id']] = $card['counted'];
+        }
+
+        // La carte du sideboard EST une extrémité de la chaîne — elle est listée — et n'entre dans
+        // aucun compte. C'est exactement l'écart que l'écran taisait.
+        self::assertArrayHasKey('ven-095-166', $counted, 'La carte du sideboard a disparu de la liste.');
+        self::assertFalse($counted['ven-095-166']);
+        self::assertTrue($counted['ogn-185-298']);
+        self::assertTrue($counted['sfd-130-221']);
+
+        // Et le compteur ne compte QUE les deux autres : la somme des quantités listées vaut 9,
+        // la colonne 6. Le test tient le rapprochement, qui est la question posée.
+        self::assertSame(6, $chain['consumerCopies']);
+        self::assertSame(9, array_sum(array_column($chain['consumers'], 'quantity')));
+    }
+
+    /**
+     * **`counted` accompagne chaque carte, des deux côtés et dans le plan** — sans quoi la marque
+     * manquerait précisément là où l'écran la rend.
+     */
+    public function test_every_served_card_says_whether_the_counters_count_it(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $cards = [...$data['plan']['providers'], ...$data['plan']['consumers']];
+        foreach ($data['candidates'] as $candidate) {
+            $cards = [...$cards, ...$candidate['providers'], ...$candidate['consumers']];
+        }
+
+        self::assertNotEmpty($cards);
+        foreach ($cards as $card) {
+            self::assertArrayHasKey('counted', $card, sprintf('La carte %s ne dit pas si elle compte.', $card['id']));
+            self::assertIsBool($card['counted']);
+        }
+    }
+
+    /**
      * Un deck sans playbook rend ses candidates **et l'aveu**, jamais un plan par défaut.
      *
      * C'est le cas de 9 decks du corpus : aucune chaîne `trigger_enabling` ne fonde de plan, donc
@@ -365,11 +448,18 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
-     * @param list<string>|null $originIds les cartes de la liste ; `null` prend les deux
-     *                                     extrémités de la chaîne du playbook
+     * @param list<string>|null          $originIds les cartes de la liste ; `null` prend les deux
+     *                                              extrémités de la chaîne du playbook
+     * @param array<string, string>|null $sections  la section de chaque carte ; `null` met tout au
+     *                                              main deck, ce que faisait chaque montage de ce
+     *                                              fichier — et c'est ce qui a rendu invisible la
+     *                                              divergence entre la liste et les compteurs
      */
-    private function clientWithDeck(string $name, ?array $originIds = null): KernelBrowser
-    {
+    private function clientWithDeck(
+        string $name,
+        ?array $originIds = null,
+        ?array $sections = null,
+    ): KernelBrowser {
         $client = static::createClient();
         $entityManager = $this->entityManager();
 
@@ -385,14 +475,17 @@ final class DeckChainsControllerTest extends WebTestCase
         $deck->setName($name);
         $deck->setGame($game);
 
-        foreach ($originIds ?? [...self::PROVIDERS, ...self::CONSUMERS] as $originId) {
+        $list = $originIds
+            ?? ($sections === null ? [...self::PROVIDERS, ...self::CONSUMERS] : array_keys($sections));
+
+        foreach ($list as $originId) {
             $card = $entityManager->getRepository(CardRiftbound::class)->findOneBy(['originId' => $originId]);
             if ($card === null) {
                 self::markTestSkipped(sprintf('Card %s absent — run `make db-test` first.', $originId));
             }
 
             $line = new DeckCard();
-            $line->setCard($card)->setSection('main')->setQuantity(3);
+            $line->setCard($card)->setSection($sections[$originId] ?? 'main')->setQuantity(3);
             $deck->addDeckCard($line);
             $entityManager->persist($line);
         }
