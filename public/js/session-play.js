@@ -1072,6 +1072,25 @@ function turnPlayer(data) {
  * Elle en compte **six**, là où l'épreuve de design en montre sept : `Cleanup` (318) n'est pas un
  * `case` de l'enum. On rend ce que le moteur connaît, pas ce que la maquette dessine — inventer
  * la septième donnerait une phase que rien ne peut jamais allumer.
+ *
+ * LES PHASES D'AVANT LA MAIN S'ÉCRIVENT PAR LEUR INITIALE — A, B, C, D (décision Raulnet,
+ * 2026-08-16, à remonter au design). Le thème le demandait déjà sans le faire : sa section 29
+ * porte en commentaire « étiquetage sélectif — sept phases toutes lisibles, c'est sept fois rien
+ * de lisible » (§12.4), et rendait pourtant les six en toutes lettres. Les quatre abrégées sont
+ * exactement les enfants du groupe « Start of Turn » que le docblock de `Phase` décrit — des
+ * tâches imposées qu'on traverse — et leurs initiales se trouvent être distinctes. Main et Ending
+ * gardent leur nom : la première est la seule position du tour qui attende un joueur, la seconde
+ * le ferme.
+ *
+ * La frontière est LUE et jamais recopiée, comme la liste elle-même : c'est le rang de `main`
+ * dans ce que le moteur sert, donc une phase insérée avant elle s'abrège sans qu'une ligne bouge
+ * ici. Une liste qui ne nommerait plus `main` rend `-1`, et tout se réécrit alors en toutes
+ * lettres — l'affichage d'avant cette décision, jamais une lettre fausse.
+ *
+ * **L'abrégé ne retire rien à personne** : `title` donne le nom complet au survol et `aria-label`
+ * le donne au lecteur d'écran, et le résumé textuel du plateau (§15.4) continue par ailleurs
+ * d'annoncer « phase awaken » en entier. L'initiale est un raccourci d'écran, pas une troncature
+ * de l'information.
  */
 function phases(data) {
     const host = document.querySelector('[data-phases]');
@@ -1079,10 +1098,18 @@ function phases(data) {
     if (!host || !list) { return; }
 
     const current = list.indexOf(data.projection.turn.phase);
+    // Le rang à partir duquel une phase garde son nom. `-1` (pas de Main servie) = toutes.
+    const named = list.indexOf('main');
+
     host.replaceChildren(...list.map((phase, index) => {
+        // Le vocabulaire est servi en minuscules ; le thème met en capitales, mais `title` et
+        // `aria-label` sont de la prose et liraient `awaken` comme un identifiant qui a fui.
+        const label = phase.charAt(0).toUpperCase() + phase.slice(1);
         const node = document.createElement('span');
         node.className = `rb-phase${index < current ? ' is-done' : ''}${index === current ? ' is-current' : ''}`;
-        node.textContent = phase;
+        node.textContent = index < named ? label.charAt(0) : label;
+        node.title = label;
+        node.setAttribute('aria-label', label);
 
         return node;
     }));

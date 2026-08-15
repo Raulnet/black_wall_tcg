@@ -960,6 +960,12 @@ Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de prod
 chose et se lirait comme un état.
 
 - [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
+
+      **À remonter au design** : les quatre phases d'avant la Main s'affichent par leur initiale
+      (A, B, C, D) et seules Main et Ending gardent leur nom — décision d'affichage de Raulnet du
+      2026-08-16, que la section 29 du thème appelait déjà (« sept phases toutes lisibles, c'est
+      sept fois rien de lisible ») sans la rendre. Elle vit dans `session-play.js` en attendant,
+      et le nom complet reste porté par `title`/`aria-label` sur chaque segment.
 - [x] **La bande d'état de 310 — allumée par la task-11.** `closed` est dérivable et **vaut enfin
       `true` par moments** : un sort finalisé tient la Chain pendant toute la fenêtre de Reactions
       (task-04), là où la task-03 ne la fermait que le temps d'un paiement. C'est le premier état

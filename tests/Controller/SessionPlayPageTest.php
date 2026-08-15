@@ -129,6 +129,70 @@ final class SessionPlayPageTest extends WebTestCase
         );
     }
 
+    /**
+     * La séquence de phases est servie **vide**, et c'est ce qui garde la décision d'abréviation
+     * du bon côté de la frontière.
+     *
+     * `.agent/routing.md` l'écrit pour tout cet écran — « la vue de jeu ne rend aucun état dans
+     * son HTML » — mais la turnbar est l'endroit où on serait le plus tenté d'y déroger : écrire
+     * « A B C D Main Ending » dans le gabarit rendrait les lettres immédiatement testables, au
+     * prix d'une seconde copie du vocabulaire fermé `Phase` que rien ne resynchroniserait. Le
+     * conteneur vide est donc l'assertion : les segments viennent de `turn.phases` ou de rien.
+     */
+    public function test_the_phase_sequence_is_served_as_an_empty_host(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.rb-turnbar .rb-phases[data-phases]');
+        self::assertSame('', trim($crawler->filter('[data-phases]')->text()));
+    }
+
+    /**
+     * L'abréviation des phases d'avant la Main (Raulnet, 2026-08-16) tient à deux propriétés du
+     * module, et celui-ci les lit dans sa source.
+     *
+     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** : le dépôt n'a aucune chaîne
+     * d'assets et donc aucun exécuteur de JavaScript (`.agent/frontend.md`), et les segments sont
+     * construits par `phases()` dans le navigateur. Aucun test d'ici ne peut donc constater qu'un
+     * « A » s'affiche. Il garde la **discipline** du module, pas son rendu — même idiome que
+     * `MulliganCriterionVocabularyTest` et `CardLegalityResolverTest`, qui lisent une source
+     * plutôt que de laisser une règle d'écriture dériver en silence.
+     *
+     * Les deux propriétés sont celles dont l'oubli produirait une faute plutôt qu'un défaut :
+     * une frontière recopiée au lieu d'être lue afficherait une lettre fausse le jour où l'enum
+     * bouge, et une initiale sans son nom complet retirerait l'information au lieu de l'abréger.
+     */
+    public function test_the_turnbar_abbreviates_from_the_served_list_and_keeps_the_full_name(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/js/session-play.js');
+
+        self::assertStringContainsString(
+            "list.indexOf('main')",
+            $source,
+            'La frontière de l’abréviation doit être LUE dans la liste servie par le moteur : une '
+            . 'liste de phases recopiée dans le navigateur divergerait de l’enum `Phase`.',
+        );
+        self::assertStringNotContainsString(
+            "'awaken'",
+            $source,
+            'Une phase nommée en dur ici est le début de la seconde copie du vocabulaire fermé que '
+            . 'le docblock de `phases()` interdit — seul `main` est nommé, comme frontière.',
+        );
+        self::assertStringContainsString(
+            'node.title = label;',
+            $source,
+            'Le nom complet doit rester disponible au survol : sans lui l’initiale tronque '
+            . 'l’information au lieu de l’abréger.',
+        );
+        self::assertStringContainsString(
+            "node.setAttribute('aria-label', label)",
+            $source,
+            'Et disponible au lecteur d’écran, pour la même raison.',
+        );
+    }
+
     /** Le composant est neuf : sa feuille est chargée par la seule vue qui en a l'usage. */
     public function test_the_view_loads_the_tool_column_stylesheet(): void
     {
