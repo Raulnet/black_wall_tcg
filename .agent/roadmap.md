@@ -682,6 +682,19 @@ ici parce qu'un fichier hors dépôt ne survit à rien — toutes deux dans la c
       de l'étude sur ce point est un stub qui retourne un exemple codé en dur : l'idée est
       retenue, pas son code.
 
+      **Où le stocker — tranché d'avance (Raulnet, 2026-08-15, en regardant la task-14 tourner)** :
+      un combo est une propriété des **cartes**, pas d'un deck — la même série de cartes se
+      retrouve dans plusieurs decks, et le stocker par deck la dupliquerait 34 fois. Il se calcule
+      donc une fois au niveau du jeu et s'écrit dans `card_combos` ; l'étude d'un deck n'en stocke
+      que l'**intersection** (lesquels ses listes contiennent, en combien d'exemplaires, avec
+      quelle probabilité d'assemblage — l'hypergéométrique sur *ses* comptes). L'argument n'est
+      pas la performance (tout se recalcule en secondes, et ce dépôt se méfie des optimisations
+      non mesurées) mais l'**identité** : un combo en base a un nom stable qu'un playbook, un
+      snapshot ou une mesure peuvent citer — indispensable au temps 3 du cycle du plan. La
+      discipline sera celle de `game_rules` : table entièrement dérivée, reconstruite idempotente
+      par une commande, jamais saisie à la main. Producteur visé : le dériveur de playbook v2,
+      quand la couche `CardKnowledge` existera.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et
