@@ -52,9 +52,10 @@ use PHPUnit\Framework\TestCase;
  * de comportement ne peut trouver ce qu'on a oublié d'écrire.
  *
  * <a id="huitieme"></a>
- * **La 319.8 n'a pas de `case`, et c'est le recensement qui le dit.** « *After a Move is
- * completed* » suppose le Standard Move (task-06) : une valeur sans producteur est une promesse
- * que rien ne tient, même discipline que `AwaitingKind::producers()`.
+ * **La 319.8 a gagné son `case` avec la task-06**, et c'est le recensement qui l'a réclamé jusque-là
+ * : « *After a Move is completed* » supposait le Standard Move (144), donc une valeur sans
+ * producteur — une promesse que rien ne tient, même discipline qu'`AwaitingKind::producers()`. Les
+ * huit occasions de la 319 ont désormais chacune leur site.
  */
 final class CleanupTimingTest extends TestCase
 {
@@ -67,6 +68,12 @@ final class CleanupTimingTest extends TestCase
      * @var array<string, list<string>>
      */
     private const SITES = [
+        // 319.8 / 453 — « *When a Move action is complete, perform a Cleanup.* » Un seul site, et
+        // c'est ce que la 446.3 garantit : un Move est instantané et ne passe pas par la Chain, donc
+        // il n'a qu'un moment où il s'achève.
+        'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
+            'MoveCompleted',      // 319.8
+        ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
             'PendingItemAdded',   // 319.3 — la carte arrive sur la Chain (354)
             'StateChanged',       // 319.1 — et l'état se ferme (354.1)

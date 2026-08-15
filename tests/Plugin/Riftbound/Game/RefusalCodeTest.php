@@ -47,6 +47,15 @@ final class RefusalCodeTest extends TestCase
             'AddedResourcesSpent',    // 164.2.b
             'CardNotOnBoard',         // 107.1.c
         ],
+        // 144 — le Standard Move. Trois refus et pas un de plus : le moment (144.1), l'objet
+        // (446.1) et la destination (144.4). Le COÛT n'en est pas un — une unité épuisée n'a
+        // simplement aucune destination (`StandardMove::destinations()`), ce qui la retire de
+        // l'offre plutôt que de la refuser après coup.
+        'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
+            'WrongTurnPosition',      // 144.1
+            'CardNotOnBoard',         // 446.1
+            'IllegalLocation',        // 144.4
+        ],
         'src/Plugin/Riftbound/Game/Chain/ChainProcess.php' => [
             'NoPriority',             // 312.1
         ],
@@ -79,6 +88,11 @@ final class RefusalCodeTest extends TestCase
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
             'SeatCannotDecide',       // 117
+        ],
+        // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la 144.4
+        // ci-dessus, qui refuse une Location parfaitement écrite mais interdite à CETTE unité.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
+            'IllegalLocation',        // 355.2
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1

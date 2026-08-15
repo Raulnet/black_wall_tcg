@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -76,6 +77,16 @@ final class GameScenarioRunner
      * declares is what it is about, and "this one opens a window" is the whole subject here.
      */
     private const PLAY_SPELL = 'spell';
+
+    /**
+     * Rule 144 — le Standard Move, la seule Game Action de ce moteur qui ne touche pas la Chain.
+     *
+     * Un intent à part et pas un `play` avec une Location, parce que ce n'est pas le même geste :
+     * la 353 fait *entrer* une carte, la 144 *déplace* un objet déjà là. Elle porte sa destination
+     * dans `location`, seul intent de cette famille à en avoir une — la 144.4 en offre plusieurs
+     * là où la 355.2 n'en offre qu'une.
+     */
+    private const MOVE = 'move';
 
     /**
      * Le Might que le scénario déclare (142.4.b) — la seule chose que ce chemin lise du corpus et
@@ -185,13 +196,55 @@ final class GameScenarioRunner
             RiftboundTurnEngine::PASS => $engine->pass($game, $intent['seat']),
             self::PLAY => $this->play($game, $intent, ChainItemKind::Permanent),
             self::PLAY_SPELL => $this->play($game, $intent, ChainItemKind::Spell),
+            self::MOVE => $this->standardMove($game, $intent),
             // 338.1.b — the other half of the Reactions window, and the one that closes it.
             ChainProcess::PASS_PRIORITY => $this->passPriority($game, $intent['seat']),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; a turn offers rules 305, 353 and 338.1.',
+                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144 and 338.1.',
                 $intent['action'],
             )),
         };
+    }
+
+    /**
+     * **144 / 453** — le Standard Move de l'unité **nommée** vers la Location déclarée.
+     *
+     * <a id="unite-nommee"></a>
+     * **C'est le seul intent de cette famille qui nomme sa carte, et le seul qui le doive.** Les
+     * autres prennent la première de la main (`play()` `#cout-declare`) parce que ce que le scénario
+     * éprouve est le *processus* ; ici la carte fait partie du geste — la 144 donne le Standard Move
+     * aux **Units** seules, et `StandardMove` ne peut pas vérifier ce type sans lire le corpus
+     * (`StandardMove` `#pas-le-type`). Un chemin sans base de données doit donc dire quelle unité il
+     * bouge, exactement comme il déclare un Might.
+     *
+     * **La première rédaction ne le nommait pas, et le scénario a fait marcher une rune sur un
+     * battlefield** — sans erreur, sans refus, et avec un identifiant de pas qui le disait en toutes
+     * lettres. C'est le genre de faute que seule cette famille attrape : le chemin de session est
+     * protégé par `RiftboundMoveView`, qui lit le type ; celui-ci ne l'est par rien.
+     *
+     * L'identifiant produit est celui de la vraie action (`RiftboundTurnActions::moveActionId()`) et
+     * non une orthographe locale, pour que la suite de pas d'un scénario reste comparable à celle
+     * d'une partie.
+     *
+     * @param array{seat: int, action: string, unit?: string, location?: string} $intent
+     */
+    private function standardMove(Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        $seat = $intent['seat'];
+        $instanceId = $intent['unit'] ?? throw new \RuntimeException(
+            'Rule 144: a move intent must name the Unit it moves (`unit`) — see `#unite-nommee`.',
+        );
+        $destination = PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
+
+        (new StandardMove($this->cleanup()))->perform($game, $seat, $instanceId, $destination);
+
+        return new TurnTaskOutcome(
+            actionId: sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination->id()),
+            rule: '144',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
     }
 
     /**
@@ -373,6 +426,13 @@ final class GameScenarioRunner
                 static fn (Battlefield $battlefield): array => [
                     'card' => $battlefield->card->cardId,
                     'controller' => $battlefield->controllerIndex(),
+                    // 464.2.c.1 / 461 — les trois faits qu'un Move produit et qu'aucun compte de
+                    // zone ne révèle : qui conteste, et ce que la co-présence a mis en Staged. Ils
+                    // sont ici plutôt que dans un scénario particulier parce qu'ils sont l'état du
+                    // plateau, au même titre que le contrôleur.
+                    'contestedBy' => $battlefield->contestedBy(),
+                    'units' => $battlefield->units->count(),
+                    'combatStaged' => $battlefield->combatIsStaged(),
                 ],
                 $game->battlefields(),
             ),

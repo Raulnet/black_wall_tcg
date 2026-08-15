@@ -66,7 +66,29 @@ final class BoardgameSerializationTest extends TestCase
 
         self::assertSame(1, $rebuilt->battlefields()[0]->controllerIndex());
         self::assertTrue($rebuilt->battlefields()[0]->isContested());
+        self::assertSame(0, $rebuilt->battlefields()[0]->contestedBy(), 'rule 464.2.c.1');
         self::assertNull($rebuilt->battlefields()[1]->controllerIndex());
+    }
+
+    /**
+     * **1.12 / 141.1.a.1** — une Unit à un Battlefield survit au round trip, avec ses dégâts.
+     *
+     * C'est la moitié de la 1.12 qu'aucun autre test ne verrait : sans elle, un snapshot pris au
+     * milieu d'un Combat rendrait un plateau où les unités ont disparu de leurs Locations, et le
+     * Cleanup suivant retirerait le contrôle de tous les battlefields (323.6) sans qu'un test
+     * rougisse.
+     */
+    public function testRoundTripKeepsUnitsAtABattlefield(): void
+    {
+        $rebuilt = $this->roundTrip($this->populatedGame());
+
+        $unit = $rebuilt->battlefields()[0]->units->find('i-bf-unit');
+
+        self::assertNotNull($unit, 'rule 141.1.a.1');
+        self::assertSame(2, $unit->damage(), 'rule 124.1 — Board vers Board n’efface rien');
+        self::assertSame([0], $rebuilt->battlefields()[0]->occupyingSeats());
+        // Et elle est bien sur le Board : `allZones()` la trouve, donc le Cleanup l'inventorie.
+        self::assertNotNull($rebuilt->findCard('i-bf-unit'));
     }
 
     public function testRoundTripKeepsTurnStateAndSchemaVersion(): void
@@ -396,9 +418,17 @@ final class BoardgameSerializationTest extends TestCase
         $contested = new Battlefield(
             new CardInstance('i-bf-0', 'ogn-002-001', 0, 0, ZoneId::Battlefield),
             controllerIndex: 1,
-            contested: true,
+            // 1.12 — l'index du siège et non plus un booléen : 464.2.c.1 fait de LUI l'Attacker,
+            // donc un round trip qui perdrait le nom perdrait les désignations du Combat.
+            contestedBy: 0,
         );
         $contested->facedownZone->add(new CardInstance('i-hidden', 'ogn-001-009', 1, 1, ZoneId::FacedownZone));
+        // 141.1.a.1 — une Unit **à** un Battlefield, la zone que la 1.12 ajoute. Blessée, pour que
+        // le round trip prouve qu'une unité d'un Battlefield est un Game Object aussi complet que
+        // celle d'une Base — 124.1 ne l'efface qu'en quittant le Board, ce qu'elle ne fait pas ici.
+        $atBattlefield = new CardInstance('i-bf-unit', 'ogn-001-011', 0, 0, ZoneId::Battlefield);
+        $atBattlefield->markDamage(2);
+        $contested->units->add($atBattlefield);
 
         $open = new Battlefield(new CardInstance('i-bf-1', 'ogn-002-002', 1, 1, ZoneId::Battlefield));
 

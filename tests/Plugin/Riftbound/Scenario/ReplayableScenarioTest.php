@@ -458,6 +458,88 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **144 / 450 / 461 — l'unité jouée marche sur un Battlefield, et le conteste.**
+     *
+     * Le scénario de la task-06, et il commence là où le précédent s'arrête : une unité entre sur le
+     * plateau **épuisée** (359.2.c), or épuiser est le coût du Standard Move (144.2). Elle ne peut
+     * donc pas bouger le tour où on la joue, ni le suivant qui est celui d'en face — il faut
+     * attendre l'Awaken Phase du tour 5 (415.2) pour qu'elle soit prête. Ce délai n'est pas une
+     * longueur du test, c'est la règle : **jouer et bouger sont deux tours**, et rien d'autre ne le
+     * dit.
+     *
+     * Ce qu'il verrouille et qu'aucun test unitaire ne peut voir :
+     *
+     * - **un Move est UN pas**, comme la 446.3 l'exige — aucune fenêtre entre le départ et
+     *   l'arrivée, et le Cleanup de la 453 est dedans plutôt qu'après ;
+     * - **le Cleanup du Move constate**, et les faits finaux le montrent sans qu'un pas le dise :
+     *   le Battlefield 0 porte une unité et il est `contestedBy: 0` (450). Aucun `combatStaged` :
+     *   le siège 1 n'a rien là-bas, donc la 323.9 n'a que la moitié de sa condition — c'est le
+     *   Showdown de la 344.2 qui est en Staged, pas un Combat.
+     */
+    private static function aUnitWalksOntoABattlefield(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'play', 'energy' => 3],
+                // Le tour 3 continue après la carte jouée : la Main Phase n'est pas finie.
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // L'unité est NOMMÉE, et c'est ce chemin qui l'a exigé : sans base de données, rien
+                // ne dit qu'une carte de la Base est une unité, et le premier jet a fait marcher une
+                // rune (`GameScenarioRunner::standardMove()` `#unite-nommee`).
+                ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:0'],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] pass',
+                'T3 s0 [ending/ending_step] ending:effects',
+                'T3 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(4, 1),
+                'T4 s1 [main] pass',
+                'T4 s1 [ending/ending_step] ending:effects',
+                'T4 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(5, 0),
+                'T5 s0 [main] move:p0:main-0:7:battlefield:0',
+            ],
+            expectedFacts: self::facts(
+                turn: 5,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // **`base: 6` et non 7** : l'unité a quitté la Base, elle est *à* un
+                    // Battlefield — c'est la 1.12 rendue visible par un compte, la Location étant
+                    // désormais une vraie zone.
+                    //
+                    // **`exhausted: 0` alors que le Move vient d'épuiser l'unité** (144.2), et ce
+                    // n'est pas une contradiction : ce fait compte les cartes de la BASE, et
+                    // l'unité épuisée n'y est plus. Les trois runes qui avaient payé au tour 3 ont
+                    // été redressées par l'Awaken du tour 5 (415.2).
+                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, channelled: true),
+                    1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
+                ],
+                // 450 — le siège 0 conteste en arrivant, et une unité occupe le Battlefield 0.
+                contestedBy: [0 => 0],
+                units: [0 => 1],
+            ),
+        );
+    }
+
+    /**
      * Une unité blessée à la Base du siège 0, que rien de ce moteur ne sait produire.
      *
      * Son `cardId` n'est d'aucun deck : ce qu'un scénario du Cleanup éprouve est la 323, pas la
@@ -489,6 +571,7 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a sub-lethal wound is healed at the end of the turn' => [
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
+        yield 'a unit walks onto a battlefield and contests it' => [self::aUnitWalksOntoABattlefield()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 
@@ -551,8 +634,11 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * @param list<string>              $battlefields the selected Battlefield of seat 0, then of seat 1
+     * @param list<string>                     $battlefields the selected Battlefield of seat 0, then of seat 1
      * @param array<int, array<string, mixed>> $seats
+     * @param array<int, int|null>             $contestedBy  450 — position du Battlefield => siège qui conteste
+     * @param array<int, int>                  $units        141.1.a.1 — position => combien d'unités y sont
+     * @param array<int, bool>                 $combatStaged 461 — position => deux camps y sont-ils
      *
      * @return array<string, mixed>
      */
@@ -564,6 +650,12 @@ final class ReplayableScenarioTest extends TestCase
         array $seats,
         string $phase = 'main',
         ?string $step = null,
+        // 450 / 461 — l'état de position d'un Battlefield, par position et dans l'ordre du
+        // plateau. `null` partout est ce que la 170.11.b donne à un plateau que personne n'a
+        // encore approché, donc le défaut est aussi l'attente de tous les scénarios d'avant.
+        array $contestedBy = [],
+        array $units = [],
+        array $combatStaged = [],
     ): array {
         return [
             'turn' => $turn,
@@ -576,7 +668,14 @@ final class ReplayableScenarioTest extends TestCase
             // Rule 170.11.b: a Battlefield belongs to nobody until it is Held or Conquered, and
             // 469.2 grants a Hold only over a Battlefield the Turn Player already Controls.
             'battlefields' => array_map(
-                static fn (string $card): array => ['card' => $card, 'controller' => null],
+                static fn (int $position, string $card): array => [
+                    'card' => $card,
+                    'controller' => null,
+                    'contestedBy' => $contestedBy[$position] ?? null,
+                    'units' => $units[$position] ?? 0,
+                    'combatStaged' => $combatStaged[$position] ?? false,
+                ],
+                array_keys($battlefields),
                 $battlefields,
             ),
             'seats' => $seats,

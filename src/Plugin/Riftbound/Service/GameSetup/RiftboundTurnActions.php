@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
@@ -33,6 +34,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `add:ready:{id}` | l'ANNULATION de la première |
  * | `add:takeback:{id}` | l'ANNULATION de la seconde |
  * | `play:{id}` | 353 — jouer une carte de la main, du Process of Play jusqu'à sa résolution |
+ * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
  *
  * **`play` ne dit ni le coût ni la Location, et c'est la même raison qu'`exhaust`** : l'action
  * nomme le geste, la carte porte le reste. Le Total Cost vient du corpus (`CardCost` `#source`) et
@@ -93,6 +95,22 @@ final readonly class RiftboundTurnActions
      */
     public const PLAY = 'play';
 
+    /**
+     * Le préfixe du **Standard Move** (144).
+     *
+     * **C'est le seul identifiant de cette classe qui porte une destination**, et c'est la
+     * différence que la 144.4 impose : `play:{id}` peut se taire sur la Location parce qu'il n'y en
+     * a qu'une de valide (`PlayLocation` `#une-seule`), là où un Move en offre plusieurs par
+     * construction — sa Base et chaque Battlefield. Ne pas la porter obligerait à une seconde
+     * attente (« vers où ? ») pour un choix que l'énumération sait déjà déplier, ou pire, à laisser
+     * le navigateur la choisir.
+     *
+     * La Location s'écrit dans le vocabulaire de `PlayLocation` (`base`, `battlefield:2`) et pas
+     * dans un second : c'est la même question — *où une unité se trouve* — et deux orthographes
+     * pour un même concept sont deux occasions de traduire de travers.
+     */
+    public const MOVE = 'move';
+
     /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
     public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
 
@@ -104,10 +122,11 @@ final readonly class RiftboundTurnActions
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<RiftboundPlayableCard> $plays 353 — les cartes de la main dont un paiement existe
+     * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves 144 — les unités qui peuvent bouger, et vers où
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
      */
-    public function forMainPhase(array $base = self::NOTHING, array $plays = []): array
+    public function forMainPhase(array $base = self::NOTHING, array $plays = [], array $moves = []): array
     {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
@@ -146,6 +165,24 @@ final readonly class RiftboundTurnActions
                 'instanceId' => $play->instanceId,
                 'cardId' => $play->cardId,
             ];
+        }
+
+        // 144 — **une action par couple (unité, destination)**, et pas une action « bouger » dont
+        // la destination serait un paramètre. Le front ne dérive aucune légalité (§12.12) : c'est
+        // ce qui lui permet de dessiner exactement les cases où CETTE unité peut aller, sans savoir
+        // ce qu'est un Battlefield valide. En dernier comme `play`, et pour la même raison — ce que
+        // le plateau offre bouge d'un tour à l'autre, ce qu'il porte non.
+        foreach ($moves as $move) {
+            foreach ($move['destinations'] as $destination) {
+                $actions[] = [
+                    'id' => self::moveActionId($move['instanceId'], $destination),
+                    'type' => self::TYPE,
+                    'rule' => '144',
+                    'instanceId' => $move['instanceId'],
+                    'cardId' => $move['cardId'],
+                    'destination' => $destination,
+                ];
+            }
         }
 
         return $actions;
@@ -244,6 +281,72 @@ final readonly class RiftboundTurnActions
         return sprintf('%s:%s', self::PLAY, $instanceId);
     }
 
+    public static function moveActionId(string $instanceId, string $destination): string
+    {
+        return sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination);
+    }
+
+    /**
+     * L'unité et la destination qu'un `move:` désigne, ou `null` si ce n'en est pas un.
+     *
+     * <a id="decoupe"></a>
+     * **La découpe se fait par la DROITE**, et c'est la seule chose délicate de ce fichier. Un
+     * identifiant d'instance contient lui-même des deux-points (`p0:main-3:0`) et une Location aussi
+     * (`battlefield:2`), donc ni `explode(':', $id, 3)` ni une découpe par la gauche ne peuvent
+     * séparer les deux : `move:p0:main-3:0:battlefield:2` rendrait `p0` et `main-3:0:battlefield:2`.
+     * La Location, elle, est **d'un vocabulaire fermé** (`PlayLocation::fromId()` le refuse sinon),
+     * donc c'est par elle qu'on entre — on essaie les deux formes qu'elle peut prendre, et
+     * l'instance est tout ce qui reste au milieu.
+     *
+     * `parse()` et `parsePlay()` s'en tirent avec un `explode` borné parce que leur identifiant n'a
+     * qu'un champ variable ; celui-ci en a deux, et un séparateur ne suffit plus à les distinguer.
+     *
+     * @return array{instanceId: string, destination: string}|null
+     */
+    public static function parseMove(string $actionId): ?array
+    {
+        $prefix = self::MOVE.':';
+        if (!str_starts_with($actionId, $prefix)) {
+            return null;
+        }
+
+        $rest = substr($actionId, strlen($prefix));
+        $segments = explode(':', $rest);
+
+        // Une Location fait un segment (`base`) ou deux (`battlefield:2`) — jamais plus, la 355.2
+        // n'en connaissant que deux formes. On essaie donc la plus longue d'abord, ce qui rend la
+        // découpe déterministe sans avoir à deviner où finit l'instance.
+        foreach ([2, 1] as $tail) {
+            if (count($segments) <= $tail) {
+                continue;
+            }
+
+            $destination = implode(':', array_slice($segments, -$tail));
+            if (!self::namesALocation($destination)) {
+                continue;
+            }
+
+            return [
+                'instanceId' => implode(':', array_slice($segments, 0, -$tail)),
+                'destination' => $destination,
+            ];
+        }
+
+        return null;
+    }
+
+    /** `PlayLocation::fromId()` sans l'exception : la Location est un vocabulaire fermé (355.2). */
+    private static function namesALocation(string $candidate): bool
+    {
+        try {
+            PlayLocation::fromId($candidate);
+
+            return true;
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+    }
+
     /**
      * L'instance que « jouer » désigne, ou `null` si ce n'est pas une action de jeu de carte.
      *
@@ -311,12 +414,17 @@ final readonly class RiftboundTurnActions
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<RiftboundPlayableCard> $plays
+     * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegal(string $actionId, array $base = self::NOTHING, array $plays = []): void
-    {
-        foreach ($this->forMainPhase($base, $plays) as $action) {
+    public function assertLegal(
+        string $actionId,
+        array $base = self::NOTHING,
+        array $plays = [],
+        array $moves = [],
+    ): void {
+        foreach ($this->forMainPhase($base, $plays, $moves) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

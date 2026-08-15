@@ -40,9 +40,11 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 323.3 | 3. | **écrite** — l'inventaire des Lethal Damage (142.4) que 3a et 3b consomment |
  * | 323.4 | 3a. | **écrite** — les déclenchements de mort partent AVANT le Kill (808.1.d.2) |
  * | 323.5 | 3b. | **écrite** — les Units à Lethal Damage vont au Trash de leur propriétaire |
- * | 323.6 | 4. | vide — perte de contrôle d'un Battlefield inoccupé (task-06) |
+ * | 323.6 | 4. | **écrite (task-06)** — perte de contrôle d'un Battlefield inoccupé (190.4.c) |
  * | 323.7 | 5. | **écrite pour ce qu'elle peut constater** — voir `recallMisplaced()` |
- * | 323.8 → 323.14 | 6. à 10a. | vides — Showdown et Combat, Staged et Contested (task-06) |
+ * | 323.8 / 323.9 / 323.10 | 6. à 7a. | **dérivées (task-06)** — le Staged est un nom, pas une marque (`stageShowdowns()` `#staging-derive`) |
+ * | 323.11 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.11.a |
+ * | 323.12 → 323.14 | 9. à 10a. | vides — faire *commencer* un Showdown ou un Combat (task-06, tranche 2) |
  *
  * <a id="deux-exclusions"></a>
  * ## Les deux exclusions mutuelles sont dans la STRUCTURE, pas en garde-fous épars
@@ -168,7 +170,7 @@ final class Cleanup
     {
         $special = $invokedBy instanceof SpecialCleanup ? $invokedBy : null;
         $concluded = false;
-        $killed = $deaths = $healed = $recalled = $pools = [];
+        $killed = $deaths = $healed = $recalled = $pools = $contested = [];
 
         for ($iteration = 1; ; $iteration++) {
             if ($iteration > self::MAX_ITERATIONS) {
@@ -188,6 +190,7 @@ final class Cleanup
             $healed = [...$healed, ...$pass->healed];
             $recalled = [...$recalled, ...$pass->recalled];
             $pools = [...$pools, ...$pass->poolsEmptied];
+            $contested = [...$contested, ...$pass->contested];
 
             // 196 — « When a player wins the game, the game ends. » Rien ne se constate après.
             if ($pass->concluded || !$pass->changedAnything()) {
@@ -200,6 +203,7 @@ final class Cleanup
                     $healed,
                     $recalled,
                     $pools,
+                    $contested,
                 );
             }
         }
@@ -241,7 +245,7 @@ final class Cleanup
         $this->stageShowdowns($game);                         // 323.8
         $this->stageCombats($game);                           // 323.9
         $this->unstageEmptiedCombats($game);                  // 323.10
-        $this->removeContested($game);                        // 323.11
+        $contested = $this->removeContested($game);           // 323.11
         $this->beginStagedShowdown($game);                    // 323.12
         $this->beginStagedCombat($game);                      // 323.13
         $this->showdownBecomesCombat($game);                  // 323.14
@@ -253,6 +257,7 @@ final class Cleanup
             healed: $healed,
             recalled: $recalled,
             poolsEmptied: $pools,
+            contested: $contested,
         );
     }
 
@@ -525,15 +530,38 @@ final class Cleanup
      * occupying them if the turn is in an Open State and there is no Showdown or Combat ongoing
      * there.* »
      *
-     * Vide, et **pas faute d'un état** : `TurnState` sait dire l'Open State (310) et
-     * `Battlefield::setController()` sait retirer le contrôle. Ce qui manque est « *their Units
-     * occupying them* » — aucune zone de ce moteur ne porte les unités présentes **à** un
-     * Battlefield (task-06), donc la condition serait vraie pour tout le monde et cette étape
-     * retirerait le contrôle de tous les battlefields à chaque Cleanup. Une étape vide est ici
-     * strictement plus juste qu'une étape écrite.
+     * **Écrite par la task-06**, et c'est `Battlefield::$units` qui l'a débloquée : la condition
+     * « *their Units occupying them* » était vraie pour tout le monde tant qu'aucune zone ne portait
+     * les unités présentes, si bien que cette étape aurait retiré le contrôle de **tous** les
+     * battlefields à chaque Cleanup. Une étape vide était alors strictement plus juste qu'une étape
+     * écrite ; elle ne l'est plus.
+     *
+     * **La 190.4.c la redit depuis l'autre bout**, avec la même double garde : « *If a player has no
+     * Units at a Battlefield and the turn is in an Open state, they lose Control of that Battlefield
+     * in the following cleanup **unless there is a Combat or Showdown ongoing there**.* » Les deux
+     * exceptions sont dans la règle et pas des précautions — la 190.4.b interdit tout changement de
+     * contrôle pendant un Combat, et l'Open State est ce qui distingue « le plateau est stabilisé »
+     * de « une résolution est en cours ».
+     *
+     * Le Showdown et le Combat **en cours** n'ont pas encore de producteur (tranche 2), donc la
+     * seconde garde ne refuse rien aujourd'hui — c'est un état faux faute de producteur, pas une
+     * donnée manquante, ce qui est exactement la nuance que `recallMisplaced()` documente.
      */
     private function loseUnoccupiedBattlefields(Boardgame $game): void
     {
+        if ($game->turnState()->isClosed()) {
+            return;
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            $controller = $battlefield->controllerIndex();
+
+            if ($controller === null || $battlefield->unitsOf($controller) !== []) {
+                continue;
+            }
+
+            $battlefield->setController(null);
+        }
     }
 
     /**
@@ -604,8 +632,17 @@ final class Cleanup
      * to.* » (323.8.a : il le reste tant que le Battlefield est Contested et porte des unités du
      * joueur qui a appliqué Contested.)
      *
-     * Vide : il n'y a **ni Showdown ni Staged** dans ce moteur — pas une case, pas un champ
-     * (task-06). `Battlefield::isContested()` existe et rien ne l'applique.
+     * <a id="staging-derive"></a>
+     * **Elle ne marque rien, et c'est écrit plutôt que subi.** La 323.8 dit « marquer » et la
+     * 323.8.a donne aussitôt la condition sous laquelle la marque *survit* — donc la marque n'est
+     * que le nom de cette condition, et `Battlefield::showdownIsStaged()` la porte comme une
+     * **dérivation** (`Battlefield` `#derive`). Même doctrine que `TurnState` : un champ stocké
+     * pourrait contredire les unités présentes, une dérivation ne le peut pas.
+     *
+     * La méthode reste nommée pour la raison de `#les-quatorze` — c'est ici que le règlement met le
+     * constat, et c'est ici qu'on doit venir le lire — et elle reste vide parce qu'un Cleanup qui
+     * recopierait une dérivation dans un champ créerait la seconde source de vérité que tout le
+     * reste de ce fichier évite. Les trois sous-étapes 323.8, 323.9 et 323.10 partagent ce sort.
      */
     private function stageShowdowns(Boardgame $game): void
     {
@@ -615,8 +652,11 @@ final class Cleanup
      * **323.9 (7)** — « *Mark a Combat as Staged at each Battlefield that Contested was applied to
      * that have Units present controlled by opposing players.* » (323.9.a pour sa persistance.)
      *
-     * Vide, même blocage que 323.8, plus celui de la 323.6 : rien ne porte les unités présentes à
-     * un Battlefield.
+     * Dérivée comme 323.8 (`#staging-derive`) : `Battlefield::combatIsStaged()`. La 461 la reformule
+     * sans le mot « marquer » — « *Combat is considered Staged if there are units controlled by two
+     * opposing players at a Battlefield but the Steps of Combat have not been initiated* » — et
+     * c'est cette formulation-là qui a tranché le ⚖️ n°1 de la task-06 : **la co-présence suffit,
+     * aucune déclaration d'attaque n'existe en Duel.**
      */
     private function stageCombats(Boardgame $game): void
     {
@@ -626,7 +666,11 @@ final class Cleanup
      * **323.10 (7a)** — « *If Units of two opposing players are no longer present at a Battlefield
      * that has a Combat Staged before it has opened, the Combat will cease being Staged.* »
      *
-     * Vide : rien ne met un Combat en Staged (323.9), donc rien ne peut l'en retirer.
+     * **Vraie sans une ligne**, et c'est le gain de la dérivation (`#staging-derive`) : un Combat
+     * Staged qui n'est qu'un nom pour « deux camps sont là » cesse de l'être à l'instant où l'un
+     * des deux part. La 461.2 en tire la conséquence — « *If Staged Combats stop being Staged before
+     * the Steps of Combat are initiated, they are not resolved or executed* » — qu'une marque
+     * stockée aurait fallu penser à effacer.
      */
     private function unstageEmptiedCombats(Boardgame $game): void
     {
@@ -638,12 +682,65 @@ final class Cleanup
      * there.* » (323.11.a : et un joueur dont les unités sont à un Battlefield non contesté qu'il
      * ne contrôle pas le conteste à son tour.)
      *
-     * Vide, et de la même famille que 323.6 : `Battlefield::isContested()` sait porter l'état, mais
-     * **qui** l'a appliqué n'est nulle part, et sans les unités présentes la condition serait vraie
-     * partout. Retirer Contested à chaque Cleanup serait pire que ne rien faire.
+     * **Écrite par la task-06**, et c'est le manque nommé de la roadmap qui l'a débloquée : « *qui*
+     * l'a appliqué n'est nulle part ». Il l'est maintenant — `Battlefield::contestedBy()` — et la
+     * 190.3.b.1 dit la même chose une seconde fois, ce qui confirme que le nom était bien la donnée
+     * manquante et pas une commodité : « *If a player who applied Contested status to a Battlefield
+     * controls no Units there and there is no ongoing Showdown or Combat at that Battlefield, then
+     * Contested status is removed in the following Cleanup.* »
+     *
+     * <a id="rebond"></a>
+     * **La 323.11.a est ce qui fait de cette étape autre chose qu'un ménage.** Retirer Contested peut
+     * aussitôt le faire **rappliquer par quelqu'un d'autre** : si l'attaquant est parti mais qu'un
+     * troisième camp — ou l'ancien défenseur sur un battlefield qu'il ne contrôle pas — a des unités
+     * là, c'est à lui de contester. Le rebond est réel et il change de contestataire, donc d'Attacker
+     * au Combat suivant (464.2.c.1).
+     *
+     * Ce rebond est aussi ce qui fait que cette étape **participe au point fixe de la 322** : elle
+     * modifie l'état, donc le Cleanup recommence — et c'est pourquoi elle rend un rapport plutôt que
+     * `void`, à la différence de ses voisines dérivées.
+     *
+     * L'ordre des deux moitiés n'est pas indifférent : la 323.11.a dit « *If **as a result of** the
+     * removal* », donc la réapplication se fait sur l'ensemble des battlefields après les retraits,
+     * jamais entrelacée avec eux.
+     *
+     * @return list<string> les cardId des Battlefields dont le statut a bougé, dans un sens ou dans
+     *                      l'autre — ce que le point fixe lit, et ce qu'un journal peut nommer
      */
-    private function removeContested(Boardgame $game): void
+    private function removeContested(Boardgame $game): array
     {
+        $changed = [];
+
+        foreach ($game->battlefields() as $battlefield) {
+            $contester = $battlefield->contestedBy();
+
+            if ($contester === null || $battlefield->unitsOf($contester) !== []) {
+                continue;
+            }
+
+            $battlefield->clearContested();
+            $changed[] = $battlefield->card->cardId;
+        }
+
+        // 323.11.a — le rebond (`#rebond`), sur tous les battlefields et après tous les retraits.
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->isContested()) {
+                continue;
+            }
+
+            foreach ($battlefield->occupyingSeats() as $seatIndex) {
+                if ($battlefield->controllerIndex() === $seatIndex) {
+                    continue;
+                }
+
+                $battlefield->applyContested($seatIndex);
+                $changed[] = $battlefield->card->cardId;
+
+                break;
+            }
+        }
+
+        return $changed;
     }
 
     /**

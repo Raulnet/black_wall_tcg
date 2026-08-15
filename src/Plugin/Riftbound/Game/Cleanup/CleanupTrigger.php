@@ -20,12 +20,12 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
  * 319.8. After a Move is completed
  * ```
  *
- * <a id="sept-sur-huit"></a>
- * **Sept occasions sur huit, et la huitième est nommée ailleurs.** La 319.8 suppose le Standard
- * Move (task-06), qui n'existe pas : une valeur sans producteur est une promesse que rien ne
- * tient — même discipline que `AwaitingKind::producers()` et `RefusalCode`. La 319.2, elle, a
- * gagné son producteur avec cette tranche : `RiftboundTurnEngine::perform()` change de position
- * de tour, et c'est là que la règle met un Cleanup.
+ * <a id="huit-sur-huit"></a>
+ * **Les huit occasions ont désormais leur producteur.** La 319.8 a été la dernière à l'obtenir :
+ * elle suppose le Standard Move (144), écrit par la task-06, et c'est la 453 qui la formule depuis
+ * l'autre bout — « *When a Move action is complete, perform a Cleanup.* ». Avant elle, une valeur
+ * sans producteur aurait été une promesse que rien ne tient, ce que `CleanupTimingTest` refuse
+ * dans les deux sens, comme `AwaitingKind::producers()` et `RefusalCode`.
  *
  * <a id="ce-qu-il-ne-dit-pas"></a>
  * **Le déclencheur ne change pas ce que le Cleanup fait**, et c'est pour ça qu'il n'y a qu'une
@@ -59,6 +59,17 @@ enum CleanupTrigger: string
     /** 319.7 — le statut d'un Game Object a changé : épuisé, prêt (415). */
     case StatusChanged = 'status_changed';
 
+    /**
+     * 319.8 / 453 — un Move vient de s'achever (144, 446).
+     *
+     * **Le Cleanup qui suit un Move est celui qui fait tout le reste du jeu de position** : c'est
+     * lui qui constate le staging d'un Showdown (323.8) ou d'un Combat (323.9), lui qui retire un
+     * Contested devenu sans objet (323.11), et lui qui fera commencer l'un ou l'autre (323.12,
+     * 323.13). La 446.3.c dit pourquoi il faut un Cleanup et pas la Chain : « *Moving does not use
+     * the Chain, nor is it able to be Reacted to.* »
+     */
+    case MoveCompleted = 'move_completed';
+
     /** Le numéro de la règle qui rend le Cleanup Outstanding — ce que l'écran affiche en `.rb-ruleref`. */
     public function rule(): string
     {
@@ -70,6 +81,7 @@ enum CleanupTrigger: string
             self::ItemRemoved => '319.5',
             self::BoardChanged => '319.6',
             self::StatusChanged => '319.7',
+            self::MoveCompleted => '319.8',
         };
     }
 }

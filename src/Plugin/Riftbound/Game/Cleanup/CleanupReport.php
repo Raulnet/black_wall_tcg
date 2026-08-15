@@ -36,6 +36,11 @@ final readonly class CleanupReport
      *                                    effacés (418.1). Special Cleanup de fin de tour seulement
      * @param list<string> $recalled      323.7 — les `instanceId` rappelés ou retirés
      * @param list<int>    $poolsEmptied  3e/317.2.d — les sièges dont le Rune Pool a été vidé
+     * @param list<string> $contested     323.11 — les `cardId` des Battlefields dont le statut
+     *                                    Contested a bougé, retiré (323.11) comme rappliqué
+     *                                    (323.11.a). Les deux sens dans une seule liste, parce que
+     *                                    la 322 ne pose qu'une question — l'état a-t-il changé —
+     *                                    et qu'un rebond en est un autant qu'un retrait
      */
     public function __construct(
         public CleanupTrigger|SpecialCleanup $invokedBy,
@@ -46,6 +51,7 @@ final readonly class CleanupReport
         public array $healed = [],
         public array $recalled = [],
         public array $poolsEmptied = [],
+        public array $contested = [],
     ) {
     }
 
@@ -63,7 +69,8 @@ final readonly class CleanupReport
             || $this->killed !== []
             || $this->deathTriggers !== []
             || $this->healed !== []
-            || $this->recalled !== [];
+            || $this->recalled !== []
+            || $this->contested !== [];
     }
 
     /**
@@ -90,6 +97,7 @@ final readonly class CleanupReport
             'healed' => $this->healed ?: null,
             'recalled' => $this->recalled ?: null,
             'poolsEmptied' => $this->poolsEmptied ?: null,
+            'contested' => $this->contested ?: null,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

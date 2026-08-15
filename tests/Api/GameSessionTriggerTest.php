@@ -486,10 +486,20 @@ final class GameSessionTriggerTest extends WebTestCase
     private function holdBoard(): Boardgame
     {
         $board = $this->board();
-        $board->setBattlefields([
-            new Battlefield($this->instance(0, self::GROVE, ZoneId::Battlefield), controllerIndex: 0),
-            new Battlefield($this->instance(0, self::TOMB, ZoneId::Battlefield), controllerIndex: 0),
-        ]);
+        $grove = new Battlefield($this->instance(0, self::GROVE, ZoneId::Battlefield), controllerIndex: 0);
+        $tomb = new Battlefield($this->instance(0, self::TOMB, ZoneId::Battlefield), controllerIndex: 0);
+
+        // **190.4.c / 323.6 — le contrôle a désormais besoin d'une occupation, et ce plateau n'en
+        // avait pas.** Tant que la 323.6 était vide, deux battlefields contrôlés par le siège 0 sans
+        // la moindre unité était un état que rien ne contredisait ; depuis la task-06 le premier
+        // Cleanup en retire le contrôle — « *If a player has no Units at a Battlefield and the turn
+        // is in an Open state, they lose Control … in the following cleanup* » — et le Hold ne
+        // scorait plus rien. Le montage était faux, pas le test : une garnison est ce qui fait tenir
+        // un battlefield, et la 1.12 est ce qui permet enfin de l'écrire.
+        $grove->units->add($this->instance(0, self::SENTRY, ZoneId::Battlefield));
+        $tomb->units->add($this->instance(0, self::SENTRY, ZoneId::Battlefield, copy: 1));
+
+        $board->setBattlefields([$grove, $tomb]);
         $board->player(0)->hand->add($this->instance(0, self::SMALL_SPELL, ZoneId::Hand));
         // 315.2.b.2 — la prochaine tâche du tour est le Hold.
         $board->setPhase(Phase::Beginning, Step::Scoring);

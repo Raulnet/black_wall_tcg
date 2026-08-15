@@ -43,8 +43,20 @@ use Doctrine\ORM\EntityManagerInterface;
  * <a id="delegue"></a>
  * **Ce qu'elle ne fait pas elle-même : les règles.** Chaque famille d'action vit dans un service qui
  * résout ce que le corpus dit et appelle le moteur pur — `RiftboundAddAbilityAction` pour la 429.2,
- * `RiftboundPlayCardAction` pour la 353, `PerformMulligan` pour la 117. Ce qui reste ici est le
- * chemin de session : lire l'état, refuser au bon siège, consigner, écrire un snapshot.
+ * `RiftboundPlayCardAction` pour la 353, `RiftboundMoveAction` pour la 144, `PerformMulligan` pour
+ * la 117. Ce qui reste ici est le chemin de session : lire l'état, refuser au bon siège, consigner,
+ * écrire un snapshot.
+ *
+ * <a id="douze"></a>
+ * **Douze dépendances, au-delà des dix de `.agent/conventions.md`, et c'est écrit plutôt que
+ * découpé.** Le seuil est un garde-fou de lisibilité et il signale d'ordinaire une classe qui
+ * *accumule de la logique* ; celle-ci n'en accumule aucune — chaque dépendance est un exécuteur de
+ * règle qu'elle **appelle sans rien décider**, et le compte suit mécaniquement le nombre de familles
+ * d'actions que le moteur sait jouer. Le découpage qui les réduirait est un dispatcher intermédiaire
+ * (« les exécuteurs de la Main Phase »), qui ajouterait une indirection sans retirer une
+ * responsabilité : le `match` d'identifiants doit bien vivre quelque part, et l'avoir ici est ce qui
+ * rend lisible d'un coup d'œil **toutes** les façons de jouer un pas. À rouvrir si une dépendance
+ * arrive un jour pour autre chose qu'une famille d'actions.
  *
  * <a id="refus"></a>
  * **Un refus est consigné avant d'être levé.** C'est le changement de contrat le plus visible ici :
@@ -69,6 +81,7 @@ final readonly class RiftboundApplySessionAction
         private RiftboundPlayCardAction $playCard,
         private RiftboundPaymentActions $paymentActions,
         private RiftboundTriggerDetector $triggers,
+        private RiftboundMoveAction $moveAction,
     ) {
     }
 
@@ -422,6 +435,14 @@ final readonly class RiftboundApplySessionAction
 
         if ($play !== null) {
             return $this->playCard->play($board, $seat, $play, $base);
+        }
+
+        // 144 — lu avant `add:`, comme `play:` : trois préfixes, trois règles, et l'ordre de lecture
+        // dit lesquelles. Un Move déplace un objet DÉJÀ sur le plateau sans toucher la Chain
+        // (446.3.c), là où la 429.2 active une capacité et la 353 fait entrer une carte.
+        $move = RiftboundTurnActions::parseMove($actionId);
+        if ($move !== null) {
+            return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
         }
 
         $add = RiftboundTurnActions::parse($actionId);

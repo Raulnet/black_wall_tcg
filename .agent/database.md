@@ -282,3 +282,23 @@ Format minimal du state :
 ```
 Les champs additionnels sont définis par chaque plugin (pile Magic, chaîne F&B...).
 
+### Le contrat de Riftbound est versionné, et sa version se lit dans le payload
+
+`Boardgame::SCHEMA_VERSION` accompagne chaque snapshot, et **une lecture ancienne reste une lecture
+exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
+se justifie à chaque fois dans le docblock de la constante, pas ici.
+
+La dernière est la **1.12** (task-06, 2026-08-15), et elle a donné au Battlefield les deux choses
+que la règle lui prête depuis toujours :
+
+- **`units`** — les Units présentes *à* ce Battlefield. La 141.1.a.1 en fait l'une des deux
+  Locations d'une unité sur le Board (l'autre étant sa Base) ; aucune zone ne la portait, ce qui
+  bloquait le Standard Move, le Combat et cinq sous-étapes du Cleanup ;
+- **`contestedBy`** — l'index du siège qui a appliqué Contested, là où la 1.11 n'avait qu'un
+  booléen. Deux règles en ont besoin **du nom** et pas de l'état : la 323.11 (de qui l'absence
+  fait tomber le statut) et la 464.2.c.1, qui en fait l'**Attacker** d'un Combat.
+
+Un payload 1.11 se lit « aucune unité, personne ne conteste », et c'est **ce que ce plateau disait**
+plutôt qu'une valeur par défaut : rien n'appliquait Contested avant cette tranche, et aucune zone ne
+pouvait tenir une unité à un Battlefield.
+

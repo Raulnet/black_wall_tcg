@@ -47,34 +47,50 @@ final readonly class RiftboundSeatOffer
         private RiftboundBaseView $baseView,
         private RiftboundPlayableCards $playables,
         private RiftboundTurnActions $actions,
+        private RiftboundMoveView $moves,
     ) {
     }
 
     /**
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>}
+     * Les **trois** moitiés de la 316.5.a, depuis la task-06 : le plateau (429.2, 164.2), la main
+     * (353) et les Locations (144).
+     *
+     * `moves` est la seule des trois qui dépende du **moment** du tour, et c'est
+     * `RiftboundMoveView` qui le porte plutôt que cette classe : la 144.1 restreint le Standard
+     * Move à une Main Phase en Neutral Open, là où « ce qu'un siège tient » n'a jamais dépendu de
+     * la phase (`#hors-phase`). Hors de ce moment, la liste est vide — donc `of()` reste un fait,
+     * et c'est un fait vide.
+     *
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
         $base = $this->baseView->of($board, $seatIndex);
 
-        return ['base' => $base, 'plays' => $this->playables->of($board, $seatIndex, $base)];
+        return [
+            'base' => $base,
+            'plays' => $this->playables->of($board, $seatIndex, $base),
+            'moves' => $this->moves->of($board, $seatIndex),
+        ];
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
      */
     public function legalActions(array $offer): array
     {
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
+        /** @var list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves */
+        $moves = $offer['moves'] ?? [];
 
-        return $this->actions->forMainPhase($base, $offer['plays']);
+        return $this->actions->forMainPhase($base, $offer['plays'], $moves);
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
      *
      * @throws SessionActionRefusedException
      */
@@ -82,8 +98,10 @@ final readonly class RiftboundSeatOffer
     {
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
+        /** @var list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves */
+        $moves = $offer['moves'] ?? [];
 
-        $this->actions->assertLegal($actionId, $base, $offer['plays']);
+        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves);
     }
 
     /**

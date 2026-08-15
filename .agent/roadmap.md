@@ -804,6 +804,12 @@ chose et se lirait comme un état.
       (task-06) — les deux axes donnent donc `neutral`, ce qui est le rendu correct dans les deux
       cas.
 
+      **Et la task-06 (tranche 1) n'a rien eu à y toucher non plus, ce qui était le but.**
+      `reflectTurnState()` dérive `data-state` de `projection.state` — `showdown === true ? 'showdown'
+      : 'neutral'` — donc le jour où `turnState()` produira un Showdown State, la bande et les deux
+      sélecteurs du thème mordront **sans une ligne de JS**. C'est le bénéfice, constaté plutôt
+      qu'espéré, d'avoir servi les quatre valeurs de la 310 avant d'en avoir le producteur.
+
       **Vérifiée et non réécrite par la task-12** (tranche 2), ce qui était la bonne issue : les deux
       lecteurs de `projection.state` — la bande du bandeau et le `data-state` du plateau — étaient
       déjà justes. Ce qui manquait était la preuve aux DEUX bouts, et deux tests neufs la posent :
@@ -842,6 +848,16 @@ chose et se lirait comme un état.
       exactement la modale que §12.13 refuse d'en faire. Celle-là seule n'a **pas** à être corrigée à
       la source — §12.13 écrit que les positions sont légitimement du CSS de page, et l'ancre vit
       dans `app.css`.
+
+      **Le Standard Move s'y est marqué tout seul (task-06, tranche 1)** : une action
+      `move:{id}:{location}` porte son `instanceId` comme les autres, donc l'unité déplaçable
+      s'allume sans un cas particulier. Ce qui **manque** est l'autre moitié du geste — `[data-playable]`
+      dit *quelle carte*, jamais *vers où*, et la 144.4 offre plusieurs destinations. Deux rendus
+      nouveaux sont donc **nommés et non écrits** (front en pause) : une affordance de destination,
+      qui n'a aucun composant dans le thème, et le fait que `session-turn.js` lise
+      `view.selection.action` au **singulier** — une unité à deux destinations produit deux entrées
+      de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
+      avec la marque positive ci-dessus.
 
       **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
       rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
@@ -921,6 +937,14 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
       passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
       ce tour **sur `Boardgame`**, et rien d'autre ne tombera en panne pour le signaler.
+
+      **La task-06 tranche 1 a livré la moitié amont** (le Move, les unités à un Battlefield, le
+      Contested nommé) sans toucher au Scoring : Conquer suppose d'*établir le contrôle*, ce que
+      seule la Resolution d'un Combat fait (466.5), donc il appartient à la tranche 2 avec la garde
+      470. Une conséquence à connaître : **le Hold a cessé d'être gratuit.** La 323.6 étant écrite,
+      un battlefield contrôlé sans unité le perd au Cleanup suivant (190.4.c) — donc tenir un
+      battlefield demande désormais d'y **laisser une garnison**, et trois tests dont le montage
+      supposait le contraire ont dû poser des unités.
 - [x] Priorité et chaîne (309-313, 325-331) — **le modèle d'état, et `awaitedSeat()` avec lui**.
       Le changement annoncé ici est fait et il a bien été un changement de *lecture* :
       `Chain → Priority → tâche du tour`, dans cet ordre, au lieu de « rend le joueur actif parce
@@ -1033,12 +1057,31 @@ répète, donc l'ordre est déjà juste — ce qui manque est ce qu'elles consta
 
 | 323 | Ce qu'elle ferait | Ce qui la débloque |
 |---|---|---|
-| 323.2 | assigner/retirer les désignations Attacker et Defender | le Combat |
-| 323.6 | perdre le contrôle d'un battlefield qu'aucune Unit n'occupe | **les unités À un battlefield** |
-| 323.8 / 323.9 / 323.10 | marquer, tenir et retirer un Showdown ou un Combat **Staged** | idem, plus l'état Staged |
-| 323.11 | retirer Contested | `isContested()` existe ; **qui** l'a appliqué n'est nulle part |
-| 323.12 / 323.13 | le Turn Player **choisit** où un Showdown ou un Combat commence | un producteur pour `AwaitingKind::Showdown` |
-| 323.14 | un Showdown devient un Combat Showdown | l'état `Showdown Open`, que la 313.5 rend inatteignable |
+| 323.2 | assigner/retirer les désignations Attacker et Defender | le Combat (tranche 2) |
+| ~~323.6~~ | **écrite (tranche 1)** — perdre le contrôle d'un battlefield qu'aucune Unit n'occupe (190.4.c) | — |
+| ~~323.8 / 323.9 / 323.10~~ | **dérivées (tranche 1)** — `Battlefield::showdownIsStaged()` / `combatIsStaged()` | — |
+| ~~323.11~~ | **écrite (tranche 1)**, avec le rebond de la 323.11.a | — |
+| 323.12 / 323.13 | le Turn Player **choisit** où un Showdown ou un Combat commence | un producteur pour `AwaitingKind::Showdown` (tranche 2) |
+| 323.14 | un Showdown devient un Combat Showdown | l'état `Showdown Open`, que la 313.5 rend inatteignable (tranche 2) |
+
+**Ce que la tranche 1 de la task-06 a débloqué, et comment** (2026-08-15) : `Battlefield::$units`,
+la Location que la 141.1.a.1 décrit depuis toujours et qu'aucune zone ne portait (snapshot **1.12**),
+plus `Battlefield::$contestedBy` — le manque nommé ci-dessus, « *qui* l'a appliqué n'est nulle
+part ». Ce second champ sert **deux** règles pour le prix d'une : la 323.11 en a besoin pour savoir
+de quel siège l'absence compte, et la **464.2.c.1** en fait l'**Attacker** du Combat.
+
+**Le staging ne se marque pas, il se dérive**, et c'est un arbitrage plutôt qu'un raccourci : la
+323.8 dit « marquer », la 323.8.a donne aussitôt la condition sous laquelle la marque survit — donc
+la marque n'est que le nom de cette condition. Même doctrine que `TurnState` : un champ stocké
+pourrait contredire les unités présentes. Bénéfice mesurable : la 323.10 et la 461.2 (« *stop being
+Staged … not resolved* ») deviennent vraies **sans une ligne**, là où une marque stockée aurait été
+un effacement à ne pas oublier.
+
+**Un piège que la 323.6 a révélé, et qu'il faut ne pas reperdre** : jusqu'à cette tranche, un
+battlefield **contrôlé sans aucune unité** était un état que rien ne contredisait, et trois tests
+d'API le montaient sans le savoir pour faire scorer un Hold. La 190.4.c l'interdit ; le montage
+était faux et aucun test ne pouvait le dire, parce que la donnée qui l'aurait démenti n'existait
+pas. Toute fixture qui fait tenir un battlefield doit désormais y **poser une garnison**.
 
 **Deux d'entre elles sont vides pour des raisons opposées, et la nuance décide de ce qu'on peut
 écrire** : la 323.7 (rappel) est écrite pour ce qu'elle peut constater parce que sa condition est

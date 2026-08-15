@@ -102,8 +102,16 @@ final class Boardgame implements \JsonSerializable
      * state the rune was in when it left the board — see the property. A shape change, hence a
      * bump, and a stored 1.10 list is read as "all of them were readied", which is the exact
      * reading rather than a default: 1.10 only ever recorded runes Recycled while readied.
+     *
+     * 1.12 gave each **Battlefield** the two things rule 141.1.a.1 always said it had and this
+     * engine never carried: the **Units present there** (`units`, a real `Zone` — see
+     * `Battlefield` `#units`) and the **identity of whoever applied Contested** (`contestedBy`
+     * replacing the `contested` boolean — `Battlefield` `#contested`). Both are read tolerantly,
+     * and in both cases the tolerant reading is the EXACT one rather than a default: no 1.11
+     * payload could carry a Unit at a Battlefield (no zone held one) nor a Contested status
+     * (nothing applied it), so "empty" and "nobody" is what a 1.11 board actually said.
      */
-    public const SCHEMA_VERSION = '1.11';
+    public const SCHEMA_VERSION = '1.12';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -406,6 +414,22 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
+     * The Battlefield at that position in the shared Battlefield Zone (172) — the counterpart of
+     * `player()` for the other half of rule 141.1.a.1's two Locations.
+     *
+     * It **throws** on an unknown position for the reason `player()` does: a `PlayLocation`
+     * naming a Battlefield that does not exist is a caller that built an identifier out of thin
+     * air, and answering `null` would let it be silently ignored one frame later. The rule-level
+     * refusal happens earlier and by name — `StandardMove` only ever offers positions it has
+     * enumerated, and refuses anything else with `RefusalCode::IllegalLocation`.
+     */
+    public function battlefieldAt(int $index): Battlefield
+    {
+        return $this->battlefields[$index]
+            ?? throw new \OutOfRangeException("No Battlefield at position {$index}.");
+    }
+
+    /**
      * Every zone in the game, across both players and the shared ones
      * (Battlefield facedown zones + the Chain) - the single place a card
      * lookup by instanceId alone (no known owner) should search, e.g. for
@@ -424,6 +448,10 @@ final class Boardgame implements \JsonSerializable
         }
         foreach ($this->battlefields as $battlefield) {
             $zones[] = $battlefield->facedownZone;
+            // 141.1.a.1 / 107.2 — une Unit à un Battlefield est sur le Board, donc dans la même
+            // recherche que celles de la Base : c'est ce qui la rend inventoriable par le Cleanup
+            // (323.3) et tuable par la 323.5 sans qu'aucun des deux ait à connaître les Battlefields.
+            $zones[] = $battlefield->units;
         }
 
         return $zones;

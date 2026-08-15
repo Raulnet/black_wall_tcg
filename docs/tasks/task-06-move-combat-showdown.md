@@ -102,21 +102,131 @@ Staged constatés par un même Cleanup en Neutral Open → Decision Request au T
 (`choose_staged`) — humain : `advance` s'arrête ; CPU : une politique nommée (task-07),
 première politique : l'ordre de staging.
 
-### 4. Ce que ça débloque côté écran (à faire dans la même tâche, pas « plus tard »)
+### 4. Ce que ça débloque côté écran — **§ périmé, corrigé le 2026-08-15**
 
-La bande d'état de la 310 cesse de se taire (`closed` et `showdown` ont enfin des
-producteurs) et `[data-playable]` peut s'activer — la roadmap exige que les deux aillent
-ensemble : activer `data-state` sans poser `[data-playable]` griserait tout le plateau.
-La projection (task-09) sert les deux.
+**Ce paragraphe date d'avant la task-11 et d'avant la pause front, et les deux l'ont vidé de son
+objet.** Il demandait d'activer `data-state` et `[data-playable]` ensemble ; c'est **fait depuis la
+task-11**, qui les a livrés dans le même module (`session-highlight.js`) avec `data-state` portant
+déjà les **quatre** valeurs de la 310, `showdown` comprise.
+
+Vérifié en **relisant** les modules, jamais en les modifiant (le plateau est en pause) :
+
+- **la bande d'état s'allumera seule.** `reflectTurnState()` — dans `session-highlight.js` et non
+  dans `session-turn.js` — dérive `data-state` de `projection.state` par
+  `state?.showdown === true ? 'showdown' : 'neutral'`. Le jour où `turnState()` rendra un Showdown
+  State, `data-state` deviendra `showdown open` / `showdown closed` et les deux sélecteurs du thème
+  (`[data-state^="showdown"]`, `[data-state$="closed"]`) mordront **sans une ligne de JS**. C'est le
+  bénéfice exact d'avoir servi les quatre valeurs avant d'avoir le producteur ;
+- **`[data-playable]` marque déjà les unités déplaçables.** `playableInstances()` lit
+  `legalActions[].instanceId` et **rien d'autre** ; une action `move:{id}:{location}` porte le sien,
+  donc l'unité se marque sans cas particulier — la preuve, encore une fois, que « ne comparer que
+  des identifiants » était la bonne discipline.
+
+**Ce qui demanderait un rendu NOUVEAU — nommé, non écrit, à remonter au design :**
+
+1. **Une action portée par une carte n'a plus de réponse unique.** `session-turn.js` répartit
+   `legalActions` sur le critère `instanceId` : sans instance → un bouton dans la zone d'action
+   principale (`mainPhasePanel()`), avec instance → « ça se joue **sur** la carte ». Or
+   `selectionPanel()` lit `view.selection.action` au **singulier**, une carte n'ayant jusqu'ici
+   qu'une action. Une unité à deux destinations produit **deux** entrées de même `instanceId`, et
+   l'écran n'en montrerait qu'une — silencieusement. C'est le premier geste du jeu à **deux temps**
+   (quelle unité, puis vers où), et le thème n'a aucun composant pour le second.
+2. **Les unités à un Battlefield ne sont dessinées nulle part.** Le cadre `.rb-bd` ne rend que les
+   Bases ; la 1.12 crée une zone réellement peuplée que rien ne montre.
+3. **Les désignations Attacker/Defender** (464.2.c.3) et l'état « Combat en cours », qui arrivent
+   avec la tranche 2.
 
 ## Décisions ouvertes ⚖️
 
-- **Attackers/defenders en Duel** : la lecture 459-466 dira si une déclaration d'attaque
-  distincte du Move existe ou si la co-présence suffit — lire les règles avant de modéliser,
-  le tableau ci-dessus est une hypothèse à vérifier.
-- **Le découpage en pas** du Combat : trois Steps = trois pas minimum (états légaux), le
-  Showdown en vaut plus (chaque fenêtre de Priority) — valider le rythme avec Raulnet sur
-  une partie réelle avant de figer.
+### ⚖️ n°1 — Attackers/defenders en Duel : **TRANCHÉ par la lecture, la co-présence suffit**
+
+**Il n'existe aucune déclaration d'attaque distincte du Move.** Les règles sont explicites et
+concordent depuis trois endroits :
+
+```
+461.       Combat is considered Staged if there are units controlled by two opposing players at
+           a Battlefield but the Steps of Combat have not been initiated.
+464.2.c.1. The Attacker is the player whose unit(s) applied the Contested status to the
+           Battlefield.
+464.2.c.2. The Defender is the player who did not apply the Contested status.
+450.       The Destination becomes Contested if it is an Uncontested Battlefield not controlled
+           by the controller of the Unit or Units that moved.
+```
+
+La chaîne complète est donc **Move → Contested → Attacker**, sans qu'un joueur déclare quoi que
+ce soit : bouger vers un battlefield qu'on ne contrôle pas *est* l'attaque. La donnée qui manquait
+n'était pas une déclaration mais un **nom** — `Battlefield` portait un booléen `contested` là où
+la 464.2.c.1 demande *qui*. C'est exactement le manque que la roadmap avait nommé pour la 323.11
+(« `isContested()` existe, **qui** l'a appliqué n'est nulle part »), et il se paie une fois pour
+les deux règles.
+
+Le tableau du §2 ci-dessus était donc juste : « par l'état du Board, pas par déclaration séparée ».
+
+**La 464.2.c.3.a est la subtilité à ne pas perdre** : une unité qui arrive *après* l'ouverture du
+Combat gagne sa désignation au **Cleanup suivant** (323.2), pas à l'instant de son arrivée.
+
+### ⚖️ n°2 — Le découpage en pas : le critère task-02 s'applique sans exception
+
+Rappel du critère : *un pas se termine là où une fenêtre d'opportunité s'ouvre, jamais au milieu
+d'une tâche imposée.*
+
+**Le Standard Move est UN pas, et la règle le dit elle-même** — 446.3 : « *Moving is
+instantaneous* », 446.3.a : « *There is no state for Permanents between locations* », 446.3.c :
+« *Moving does not use the Chain, nor is it able to be Reacted to.* » Le Cleanup de la 453 est
+**dans** ce pas et non après lui, parce qu'il ne demande rien à personne.
+
+Le rythme d'un Combat type, à figer après une partie réelle avec Raulnet :
+
+| Pas | Règle | Qui décide |
+|---|---|---|
+| 1 — le Move | 144, 453 | le joueur du tour |
+| 2 — l'ouverture du Combat (désignations, Focus) | 323.13, 464.2 | personne (tâche) |
+| 3..n — la fenêtre du Combat Showdown | 347, 348 | chaque siège à son tour, un pas par passe |
+| n+1 — les dégâts | 465.2 | personne (tâche) |
+| n+2 — la Resolution | 466 | personne (tâche) |
+
+Soit **cinq pas au minimum** pour un Combat sans réponse (deux passes de Focus), là où la spec en
+prévoyait trois. L'écart vient de la fenêtre : la 347/348 fait passer le Focus siège par siège,
+et chaque passe est une décision — même mécanique que la fenêtre de Reactions de la task-04.
+
+## Tranche 1 — LIVRÉE (2026-08-15)
+
+**Périmètre** : les unités **à** un Battlefield, le Standard Move, et les cinq sous-étapes du
+Cleanup que ces deux-là débloquent. Le Combat et le Showdown sont la tranche 2.
+
+| Livré | Où |
+|---|---|
+| `Battlefield::$units` — la Location qui manquait (141.1.a.1) | snapshot **1.12**, lecture tolérante d'un 1.11 |
+| `Battlefield::$contestedBy` — **qui** conteste (190.3.a.1, 464.2.c.1) | remplace le booléen |
+| `showdownIsStaged()` / `combatIsStaged()` — 323.8/323.9 **dérivés** | doctrine `TurnState` |
+| `StandardMove` — 144, 446-453, avec ses trois refus | `Game/Action/` |
+| `CleanupTrigger::MoveCompleted` — la 319.8, **huitième sur huit** | l'enum est complet |
+| 323.6 (perte de contrôle) et 323.11 + 323.11.a (Contested, et son rebond) | `Cleanup` |
+| `move:{id}:{location}` dans `legalActions` | `RiftboundMoveView`, `RiftboundTurnActions` |
+| un scénario rejouable de plus | « a unit walks onto a battlefield and contests it » |
+
+**Trois choses trouvées en écrivant, qui ne se devinaient pas :**
+
+1. **Le staging ne se marque pas, il se dérive.** La 323.8 dit « marquer » et la 323.8.a donne
+   aussitôt la condition sous laquelle la marque survit — donc la marque n'est *que le nom* de
+   cette condition. Un champ stocké pourrait contredire les unités présentes ; la dérivation rend
+   la 461.2 (« *stop being Staged … not resolved* ») et la 323.10 vraies sans une ligne.
+2. **Trois tests s'appuyaient sur un état que la 323.6 interdit.** `GameSessionTriggerTest`
+   montait deux battlefields contrôlés par le siège 0 **sans aucune unité** — légitime tant que la
+   323.6 était vide, impossible depuis (190.4.c). Le montage était faux et rien ne pouvait le dire.
+3. **`StandardMove` ne peut pas vérifier qu'une carte est une Unit**, la 140 étant une
+   classification du corpus que `Game/` ne lit jamais. Le garde vit dans `RiftboundMoveView` — et
+   le chemin sans base de données, lui, n'en a aucun : le premier jet du scénario rejouable a fait
+   **marcher une rune** sur un battlefield, sans erreur ni refus. L'intent nomme désormais son unité.
+
+**Mesure de durée (critère d'acceptation) : inchangée, et structurellement.** 30 parties CPU vs CPU
+(`Lux Proving Grounds` / `Zed Champion Deck`, graines 1-30) donnent **71 demi-tours, variance nulle**,
+avant comme après la tranche. Aucun Combat ne s'y produit et **aucun ne le peut** : une politique CPU
+ne joue aucune carte (`never_plays_a_card`), donc aucune unité n'atteint jamais une Base, donc aucune
+n'a de Move à faire. Ce qu'il faudrait est une **politique de Move** — la task-07 —, et elle n'est
+pas inventée ici : la fabriquer en passant produirait une stratégie que rien ne mesure. La variance
+nulle est cohérente avec le mécanisme : personne ne jouant rien, la partie est une course à
+l'épuisement dont la longueur ne dépend que de la taille des decks, jamais du mélange.
 
 ## Critères d'acceptation
 

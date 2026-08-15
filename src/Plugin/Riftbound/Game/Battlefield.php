@@ -11,20 +11,66 @@ namespace App\Plugin\Riftbound\Game;
  * GameStructure.json's cardTypes list) rather than duplicating identity/zone
  * tracking, adding only the battlefield-specific state rule 190 describes:
  * Control (nullable - rule 190.2.b, "Controlled by no one" is a legal
- * state), Contested status (rule 190.3), and its own Facedown Zone (rule
+ * state), Contested status (rule 190.3), its own Facedown Zone (rule
  * GameStructure.json: "Each Battlefield has a Facedown Zone with a maximum
- * occupancy of one card").
+ * occupancy of one card") — and, since the task-06 slice, **the Units
+ * present here**.
+ *
+ * <a id="units"></a>
+ * ## `$units` — la zone qui manquait, et ce qu'elle débloque
+ *
+ * La 141.1.a.1 est explicite : « *Units are at one of several **Locations** while on the Board: a
+ * Battlefield or their Base.* » Une des deux moitiés existait (`Player::$base`), l'autre non — et
+ * son absence était le blocage nommé de **cinq** sous-étapes du Cleanup (323.6, 323.8, 323.9,
+ * 323.10, 323.11), du Standard Move (144) et du Combat tout entier. C'est un `Zone` et pas une
+ * liste, parce que c'en est une : `ZoneId::Battlefield` existait déjà dans le vocabulaire fermé et
+ * la 107.2 la met **sur le Board**, donc une unité qui s'y trouve est un Game Object comme un
+ * autre — inventoriée par le Cleanup, trouvable par `Boardgame::findCard()`, tuable par la 323.5.
+ *
+ * <a id="contested"></a>
+ * ## Contested porte QUI l'a appliqué, et ce n'est pas un confort
+ *
+ * Le champ était un booléen ; il est devenu l'index du siège, parce que **trois règles distinctes
+ * demandent le nom** et qu'aucune ne peut s'en passer :
+ *
+ * ```
+ * 190.3.a.1.  Units moving to or being played to a battlefield apply Contested status if that
+ *             battlefield is not already Contested and that Unit's controller does not already
+ *             control that battlefield.
+ * 323.8.a.    The Showdown remains Staged … as long as it is Contested and has units present
+ *             controlled by the player that applied Contested.
+ * 323.11.     Remove Contested status from each Battlefield without Units controlled by the player
+ *             who applied Contested to that Battlefield…
+ * 464.2.c.1.  The Attacker is the player whose unit(s) applied the Contested status.
+ * ```
+ *
+ * La dernière est celle qui tranche le ⚖️ n°1 de la spec : **il n'y a pas de déclaration d'attaque
+ * en Duel**. Un Combat est Staged par la simple co-présence (461) et les désignations se
+ * *dérivent* de ce champ — donc un booléen aurait rendu Attacker et Defender indiscernables.
+ *
+ * `isContested()` en dérive plutôt que de vivre à côté : deux champs pourraient se contredire, une
+ * dérivation ne le peut pas (même discipline que `TurnState`).
  */
 final class Battlefield implements \JsonSerializable
 {
     public readonly Zone $facedownZone;
 
+    /**
+     * 141.1.a.1 / 107.2 — les Units présentes **ici**. Voir `#units`.
+     *
+     * Non ordonnée : la 146.1 fait d'une Location une appartenance, pas un rang. Rien dans les
+     * règles du Combat ne lit un ordre de présence — la 465.2.c ordonne l'**assignation** de
+     * dégâts, ce qui est une décision du joueur qui assigne et non une propriété de la zone.
+     */
+    public readonly Zone $units;
+
     public function __construct(
         public readonly CardInstance $card,
         private ?int $controllerIndex = null,
-        private bool $contested = false,
+        private ?int $contestedBy = null,
     ) {
         $this->facedownZone = new Zone(ZoneId::FacedownZone, ordered: false);
+        $this->units = new Zone(ZoneId::Battlefield, ordered: false);
     }
 
     /** Rule 190.2.b: null means "Controlled by no one", a legal state. */
@@ -41,12 +87,110 @@ final class Battlefield implements \JsonSerializable
     /** Rule 190.3: temporary status while a Unit not belonging to the current controller is present. */
     public function isContested(): bool
     {
-        return $this->contested;
+        return $this->contestedBy !== null;
     }
 
-    public function setContested(bool $contested): void
+    /**
+     * 190.3.a.1 / 464.2.c.1 — le siège qui a appliqué Contested, `null` si le Battlefield ne l'est
+     * pas. Voir `#contested` : c'est ce champ qui décide de l'Attacker.
+     */
+    public function contestedBy(): ?int
     {
-        $this->contested = $contested;
+        return $this->contestedBy;
+    }
+
+    /**
+     * 190.3.a.1 — un siège conteste, **si personne ne conteste déjà** et s'il ne contrôle pas déjà
+     * ce Battlefield.
+     *
+     * Les deux gardes sont dans la règle et pas des précautions : « *if that battlefield is **not
+     * already Contested** and that Unit's controller does **not already control** that
+     * battlefield* ». La première est ce qui fait qu'un Battlefield n'a jamais qu'un contestataire,
+     * donc jamais deux Attackers.
+     */
+    public function applyContested(int $seatIndex): void
+    {
+        if ($this->contestedBy !== null || $this->controllerIndex === $seatIndex) {
+            return;
+        }
+
+        $this->contestedBy = $seatIndex;
+    }
+
+    /** 323.11 / 466.5.a — le statut tombe. */
+    public function clearContested(): void
+    {
+        $this->contestedBy = null;
+    }
+
+    /**
+     * Les sièges qui ont au moins une Unit **ici**, dans l'ordre des index.
+     *
+     * @return list<int>
+     */
+    public function occupyingSeats(): array
+    {
+        $seats = [];
+
+        foreach ($this->units->cards() as $unit) {
+            $seats[$unit->controllerIndex()] = true;
+        }
+
+        ksort($seats);
+
+        return array_map(intval(...), array_keys($seats));
+    }
+
+    /** @return list<CardInstance> */
+    public function unitsOf(int $seatIndex): array
+    {
+        return array_values(array_filter(
+            $this->units->cards(),
+            static fn (CardInstance $unit): bool => $unit->controllerIndex() === $seatIndex,
+        ));
+    }
+
+    /**
+     * **323.8 / 323.8.a** — un Showdown est-il **Staged** ici ?
+     *
+     * ```
+     * 323.8.   Mark a Showdown as Staged at each Battlefield that Contested was applied to.
+     * 323.8.a. The Showdown remains Staged at that Battlefield as long as it is Contested and has
+     *          units present controlled by the player that applied Contested.
+     * ```
+     *
+     * <a id="derive"></a>
+     * **Dérivé et jamais marqué, et c'est la doctrine de `TurnState` appliquée telle quelle.** La
+     * 323.8 dit « marquer » et la 323.8.a donne aussitôt la condition sous laquelle la marque
+     * *survit* — c'est-à-dire que la marque n'est que le nom de cette condition. Un champ stocké
+     * pourrait contredire les unités présentes ; une dérivation ne le peut pas, et la 461.2 (« *If
+     * Staged Combats stop being Staged before the Steps of Combat are initiated, they are not
+     * resolved* ») tombe alors gratuitement au lieu d'être un effacement à ne pas oublier.
+     */
+    public function showdownIsStaged(): bool
+    {
+        return $this->contestedBy !== null && $this->unitsOf($this->contestedBy) !== [];
+    }
+
+    /**
+     * **323.9 / 323.9.a / 461** — un Combat est-il **Staged** ici ?
+     *
+     * ```
+     * 323.9.   Mark a Combat as Staged at each Battlefield that Contested was applied to that have
+     *          Units present controlled by opposing players.
+     * 323.9.a. The Combat remains Staged … as long as there are Units present from two opposing
+     *          players there.
+     * 461.     Combat is considered Staged if there are units controlled by two opposing players at
+     *          a Battlefield but the Steps of Combat have not been initiated.
+     * ```
+     *
+     * **La 461 est ce qui tranche le ⚖️ n°1** : la co-présence suffit, il n'existe aucune
+     * déclaration d'attaque distincte du Move. Dérivé pour la raison de `showdownIsStaged()`
+     * (`#derive`), ce qui rend la 323.10 (« cesse d'être Staged ») vraie sans une ligne.
+     */
+    public function combatIsStaged(): bool
+    {
+        return $this->contestedBy !== null && count($this->occupyingSeats()) >= 2;
     }
 
     public function jsonSerialize(): array
@@ -54,8 +198,9 @@ final class Battlefield implements \JsonSerializable
         return [
             'card' => $this->card,
             'controllerIndex' => $this->controllerIndex,
-            'contested' => $this->contested,
+            'contestedBy' => $this->contestedBy,
             'facedownZone' => $this->facedownZone,
+            'units' => $this->units,
         ];
     }
 
@@ -67,10 +212,21 @@ final class Battlefield implements \JsonSerializable
         $battlefield = new self(
             card: CardInstance::fromArray($data['card']),
             controllerIndex: $data['controllerIndex'] ?? null,
-            contested: $data['contested'] ?? false,
+            // 1.11 → 1.12 : `contested` était un booléen, et son absence ici est la lecture EXACTE
+            // d'un payload 1.11 plutôt qu'un défaut — rien n'appliquait Contested avant cette
+            // tranche (aucun appelant de l'ancien `setContested()`), donc aucun 1.11 ne peut porter
+            // `contested: true`. Même raisonnement que le `sourceAbilityIndex` de la 1.10.
+            contestedBy: isset($data['contestedBy']) ? (int) $data['contestedBy'] : null,
         );
         foreach (Zone::fromArray($data['facedownZone'])->cards() as $card) {
             $battlefield->facedownZone->add($card);
+        }
+        // Absente d'un payload 1.11 : aucune zone n'y portait d'unité, donc « vide » est ce que ce
+        // plateau disait, pas ce qu'on suppose.
+        if (isset($data['units'])) {
+            foreach (Zone::fromArray($data['units'])->cards() as $unit) {
+                $battlefield->units->add($unit);
+            }
         }
 
         return $battlefield;
