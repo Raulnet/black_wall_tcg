@@ -63,6 +63,36 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * La colonne d'outils vient AVANT la piste de score, et le gabarit est le seul à le dire.
+     *
+     * `rb-bd-tools.css` ajoute une piste de grille en tête (`calc(--bd-rail / 2)`) sans aucune
+     * règle de placement explicite : chaque enfant de `.rb-bd` prend donc la piste suivante dans
+     * l'ordre du document. C'est cette balise-ci, en premier, qui met la colonne tout à gauche —
+     * la déplacer dans le gabarit la renverrait dans l'aire de jeu **en silence**, sans qu'une
+     * ligne de CSS ni de JS ne change, et aucun autre test ne le verrait.
+     *
+     * L'ordre est éprouvé sur les trois enfants et pas sur la seule colonne : « outils, rail,
+     * aire de jeu » est l'énoncé, et un test qui ne tiendrait que le premier laisserait
+     * intervertir les deux autres.
+     */
+    public function test_the_tool_column_precedes_the_score_rail_in_document_order(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+
+        $tracks = $crawler->filter('.rb-bd > [data-tools], .rb-bd > [data-rail], .rb-bd > .rb-bd__play')
+            ->each(static fn ($node): string => (string) $node->attr('class'));
+
+        self::assertSame(
+            ['rb-bd__tools', 'rb-bd__rail rb-bd__rail--seg', 'rb-bd__play'],
+            $tracks,
+            'les pistes du cadre sont, de gauche à droite : outils, piste de score, aire de jeu',
+        );
+    }
+
+    /**
      * Le bouton part **éteint** : il n'a de cible qu'une fois un tour joué.
      *
      * Éteint et non absent, et c'est la différence que ce test verrouille — une commande qui

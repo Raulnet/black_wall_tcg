@@ -6,10 +6,15 @@
  * ============================================================================
  *
  * Le thème ne connaît qu'UNE colonne de chrome dans le cadre 16/9 : la piste de score
- * (`.rb-bd__rail`), à gauche. Il n'a aucun composant pour les commandes qui agissent sur la
- * PARTIE plutôt que sur le jeu — revenir en arrière, et ce qui viendra s'ajouter à côté. Ces
- * règles sont donc du CSS custom en attendant que la spécification en porte un, exactement
- * comme la marque positive `[data-playable]` de `rb-bd-play.css` et l'ancre de la Chain.
+ * (`.rb-bd__rail`), qu'il pose contre le bord gauche — c'est la première des deux pistes de son
+ * gabarit. Il n'a aucun composant pour les commandes qui agissent sur la PARTIE plutôt que sur
+ * le jeu — revenir en arrière, et ce qui viendra s'ajouter à côté. Ces règles sont donc du CSS
+ * custom en attendant que la spécification en porte un, exactement comme la marque positive
+ * `[data-playable]` de `rb-bd-play.css` et l'ancre de la Chain.
+ *
+ * C'est ce bord que la colonne d'outils lui prend : elle vient AVANT la piste de score, qui
+ * cesse d'être contre le bord du cadre. À remonter au design tel quel — la question qu'une
+ * spécification devra trancher est l'ordre des deux pistes de chrome, pas leur existence.
  *
  * Ce fichier n'est chargé que par la vue de partie. C'est délibéré et ce n'est pas qu'une
  * économie : la seule règle qui touche au thème est le gabarit de grille de `.rb-bd`, et le
@@ -19,25 +24,38 @@
  *
  * GÉOMÉTRIE — l'énoncé, et l'écart assumé.
  *
- * Demandé : « la taille de la barre de scoring, avec seulement 50 % de sa largeur ». Les deux
- * moitiés sont tenues exactement — la hauteur parce qu'une piste de grille s'étire sur toute
+ * Demandé : « la taille de la barre de scoring, avec seulement 50 % de sa largeur », et
+ * TOUT À GAUCHE du plateau — la piste de score à sa droite, l'aire de jeu ensuite. Les trois
+ * exigences sont tenues exactement : la hauteur parce qu'une piste de grille s'étire sur toute
  * la hauteur du cadre comme le fait le rail, la largeur parce qu'elle est écrite
- * `calc(var(--bd-rail) / 2)` et donc dérivée du rail lui-même plutôt que d'un nombre recopié.
+ * `calc(var(--bd-rail) / 2)` et donc dérivée du rail lui-même plutôt que d'un nombre recopié,
+ * la position parce que c'est la PREMIÈRE piste du gabarit ci-dessous.
  *
  * Ce que ça coûte, et qui ne se devine pas : le cadre 16/9 garde ses dimensions (tout dérive
  * de `--bd-h`, y compris `--bd-w`), donc la place de la colonne est prise à l'AIRE DE JEU, qui
  * perd `--bd-rail / 2` de largeur — 28 px à `--bd-h: 900`, soit ~3 %. L'alternative aurait été
  * de poser la colonne hors du cadre, ce qui aurait décentré le plateau et cassé le seul
  * invariant du composant : `.rb-bd` est un 16/9 centré dont tout dérive.
+ *
+ * Le passage de la droite à la gauche n'a RIEN changé à ce coût : la colonne garde sa largeur et
+ * le cadre ses dimensions, donc l'aire de jeu perd les mêmes 28 px — elle les cède simplement de
+ * l'autre bord. Ce qui change est le voisinage : l'aire de jeu a désormais le rail à sa gauche
+ * comme avant, mais le rail n'est plus contre le bord du cadre — il est entre deux pistes.
  */
 
-/* Une troisième piste, à droite, en miroir du rail — la SEULE propriété reprise au thème.
+/* Une troisième piste, EN TÊTE — la SEULE propriété reprise au thème.
    Redéfinir le gabarit entier et non la seule valeur ajoutée est inévitable ici : une piste
-   de grille ne s'ajoute pas par surcharge partielle. Les deux premières valeurs sont donc
-   recopiées telles quelles, et c'est précisément pourquoi cette règle doit disparaître au
-   profit du thème le jour où il porte le composant. */
+   de grille ne s'ajoute pas par surcharge partielle. Les deux valeurs du thème sont donc
+   recopiées telles quelles derrière la nouvelle, et c'est précisément pourquoi cette règle
+   doit disparaître au profit du thème le jour où il porte le composant.
+
+   L'ordre des pistes ne suffit pas à placer la colonne : la grille n'a aucune règle de
+   placement explicite, donc chaque enfant prend la piste suivante DANS L'ORDRE DU DOCUMENT.
+   C'est le gabarit Twig qui met l'`<aside>` en premier, et un test de page le verrouille —
+   écrire ici un `order` aurait séparé l'ordre visuel de l'ordre de tabulation et de lecture
+   d'écran, ce que §17 refuse. */
 .rb-bd {
-    grid-template-columns: var(--bd-rail) 1fr calc(var(--bd-rail) / 2);
+    grid-template-columns: calc(var(--bd-rail) / 2) var(--bd-rail) 1fr;
 }
 
 /*
@@ -49,26 +67,33 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    /* Au-dessus du voile de chaîne (z-index 29) et de la surimpression (30). Le voile couvre tout
-       le cadre — c'est sa règle, `inset: 0` — donc sans ça la colonne s'assombrirait pendant une
-       fenêtre de Reactions et se lirait comme indisponible. Or elle ne l'est pas : reprendre la
-       partie plus tôt n'est pas un geste de jeu, et aucune règle ne le suspend. */
+    /* Au-dessus du voile de chaîne (z-index 29). Le voile couvre tout le cadre — c'est sa règle,
+       `inset: 0`, et la colonne étant DANS le cadre, passer à gauche n'y a rien changé — donc sans
+       ça la colonne s'assombrirait pendant une fenêtre de Reactions et se lirait comme
+       indisponible. Or elle ne l'est pas : reprendre la partie plus tôt n'est pas un geste de jeu,
+       et aucune règle ne le suspend.
+
+       31 et non 30 : la valeur passe aussi au-dessus de la surimpression (z-index 30), qui ne la
+       recouvre plus depuis le passage à gauche — voir le paragraphe suivant. On la garde parce
+       qu'elle ne coûte rien et qu'elle dit la même chose dans les deux dispositions. */
     position: relative;
     z-index: 31;
 }
 
 /*
- * La surimpression de chaîne est ancrée sur le cadre (`app.css`), donc son bord droit tombait
- * jusqu'ici sur le bord du plateau — et tombe désormais SUR la colonne d'outils, qu'elle
- * couvrirait pendant toute une fenêtre de Reactions. On la décale de la largeur de la colonne.
+ * CE QUE LE PASSAGE À GAUCHE A SUPPRIMÉ — une surcharge, et il faut savoir qu'elle a existé.
  *
- * Une seule propriété reprise, et légitimement de ce côté-ci : §12.13 range explicitement les
- * positions du côté du CSS de page, et c'est déjà pour cette raison que l'ancre de `.rb-chain` vit
- * dans `app.css` plutôt que dans le thème.
+ * Tant que la colonne était à droite, elle tombait SOUS la surimpression de chaîne, que `app.css`
+ * ancre sur le cadre en haut à DROITE : il fallait décaler `.rb-chain` de la largeur de la colonne,
+ * sans quoi la surimpression la couvrait pendant toute une fenêtre de Reactions. Cette règle est
+ * partie avec le déplacement, et `.rb-chain` reprend le `right` du thème.
+ *
+ * Aucune collision symétrique n'apparaît à gauche, et c'est structurel plutôt qu'heureux : la
+ * surimpression fait au plus 34 % du cadre et reste collée au bord droit, donc son bord gauche ne
+ * descend jamais sous 66 % de la largeur, quand la colonne s'arrête à ~2,3 %. Aucune valeur de
+ * `--bd-h` ne les fait se rencontrer. Le voile, lui, couvre bien la colonne — c'est le `z-index`
+ * ci-dessus qui répond, et c'est la seule des deux collisions qui survit au déplacement.
  */
-.rb-chain {
-    right: calc(var(--rb-sp-4) + var(--bd-rail) / 2);
-}
 
 /*
  * Un outil — carré, pour que la colonne reste lisible à sa demi-largeur.

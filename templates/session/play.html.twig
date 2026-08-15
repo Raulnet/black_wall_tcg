@@ -84,24 +84,18 @@
     <div class="rb-bd" id="board" aria-label="Plateau de la partie"
          data-state-url="{{ path('api_session_state', { id: session.id }) }}">
 
-        {# La piste est construite en JS : sa longueur est le Victory Score du snapshot
-           (194.3 le pose à 8 par défaut, 194.3.a le laisse altérer), pas une constante. #}
-        <div class="rb-bd__rail rb-bd__rail--seg" data-rail
-             aria-label="Piste de score commune"></div>
-
-        <div class="rb-bd__play">
-            {{ include('session/_boardplayer.html.twig', { side: 'p2' }) }}
-            <div class="rb-bd__bfs" data-battlefields-host></div>
-            {{ include('session/_boardplayer.html.twig', { side: 'p1' }) }}
-        </div>
-
         {#
             LA COLONNE D'OUTILS — les commandes qui agissent sur la PARTIE, pas sur le jeu.
 
-            Elle est DANS le cadre et en miroir du rail : troisième piste de la grille, hauteur
-            de la piste de score, moitié de sa largeur (`rb-bd-tools.css`, qui dit ce que ça
-            coûte à l'aire de jeu). Composant neuf, à remonter au design — le thème n'a rien
-            pour ces commandes-là.
+            Elle est DANS le cadre et TOUT À GAUCHE : première piste de la grille, la piste de
+            score venant à sa droite. Hauteur de cette piste, moitié de sa largeur
+            (`rb-bd-tools.css`, qui dit ce que ça coûte à l'aire de jeu). Composant neuf, à
+            remonter au design — le thème n'a rien pour ces commandes-là.
+
+            SA POSITION DANS CE FICHIER EST PORTEUSE : la grille place ses enfants dans l'ordre
+            du document, donc c'est cette balise-ci, en premier, qui met la colonne à gauche du
+            rail — aucun `order` CSS ne la déplace. Un test de page verrouille cet ordre, sans
+            quoi un déplacement dans le gabarit la renverrait en silence dans l'aire de jeu.
 
             Elle est vide de contenu servi : les points de reprise viennent de
             `GET /api/sessions/{id}/rollback`, comme tout le reste de cet écran. Les deux URL
@@ -117,6 +111,17 @@
             <button class="rb-bd__tool" type="button" data-rollback-open disabled
                     title="Reprendre la partie au début d'un tour">↺</button>
         </aside>
+
+        {# La piste est construite en JS : sa longueur est le Victory Score du snapshot
+           (194.3 le pose à 8 par défaut, 194.3.a le laisse altérer), pas une constante. #}
+        <div class="rb-bd__rail rb-bd__rail--seg" data-rail
+             aria-label="Piste de score commune"></div>
+
+        <div class="rb-bd__play">
+            {{ include('session/_boardplayer.html.twig', { side: 'p2' }) }}
+            <div class="rb-bd__bfs" data-battlefields-host></div>
+            {{ include('session/_boardplayer.html.twig', { side: 'p1' }) }}
+        </div>
 
         {#
             La Chain en surimpression (§12.13, section 30 du thème ; UX §37-38).
