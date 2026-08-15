@@ -4,19 +4,19 @@
     "archetype": "underived",
     "entries": [
         {
-            "name": "event:permanent_killed",
+            "name": "event:card_played",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:event:permanent_killed:d0",
+            "criterion": "chain_distance:event:card_played:d0",
             "combos": [],
             "chains": [
-                "event:permanent_killed"
+                "event:card_played"
             ]
         }
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:4c8457a8fb7d455a03315f599d686edd77ea270b0be75b791a90a4e152924ec9",
+        "contentFingerprint": "sha256:7ace424f3cb3e9d58bc4e8d3b53a2164ede94f7eb93334cf9a69f305d31e00ef",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "kai_sa_daughter_of_the_void_by_prohell",
@@ -33,26 +33,35 @@
             },
             "entries[0].chains[0]": {
                 "measure": "interaction-index:chain-ceiling",
-                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET au lien non démontré inerte : une chaîne dont TOUS les couples sont nominaux ne se déclenche jamais, donc elle ne peut pas être un plan (⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes indeterminate restent éligibles — un trou de grammaire ne décide pas d'un plan.",
                 "nature": "trigger_enabling",
                 "providers": [
-                    "ogn-022-298",
-                    "ven-003-166"
+                    "ven-066-166"
                 ],
                 "consumers": [
-                    "ogn-096-298",
-                    "sfd-021-221"
+                    "ogn-026-298",
+                    "ogn-087-298",
+                    "ogn-116-298",
+                    "ven-069-166"
                 ],
-                "ceiling": 2,
-                "contestedBy": 2,
+                "ceiling": 1,
+                "link": {
+                    "level": "practical",
+                    "pairs": {
+                        "nominal": 0,
+                        "indeterminate": 0,
+                        "practical": 4
+                    }
+                },
+                "contestedBy": 1,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:event:permanent_killed:d0",
-                "assemblyAtOpening": 0.042261,
-                "bottleneckCopies": 1
+                "criterion": "chain_distance:event:card_played:d0",
+                "assemblyAtOpening": 0.082078,
+                "bottleneckCopies": 2
             },
             "entries[0].combos": {
                 "measure": "none",

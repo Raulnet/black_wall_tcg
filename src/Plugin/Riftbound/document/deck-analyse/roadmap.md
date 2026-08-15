@@ -2576,6 +2576,12 @@ le 2026-08-15, en deux temps :
    critère le plus large l'emportant sur le plus caractéristique.
 2. **La retenue est celle au plus haut plafond**, départagée par la probabilité d'assemblage.
 
+> **Amendé le 2026-08-16, sur la colonne que l'[étape 14.1](#etape-14-1) a rendue visible** : un
+> **second bornage** s'ajoute au premier — une chaîne dont tous les couples sont `nominal` est
+> écartée (motif `practically_inert`), les `indeterminate` restant éligibles. Un seul deck du
+> corpus change de plan ; le détail et sa confrontation sont à
+> [l'amendement du ⚖️ n°1](#etape-14-amendement).
+
 **Le contrôle qui valide le critère** : sur `Zed Lex 1`, il désigne `event:move_completed` — la
 chaîne que l'[étape 10](#etape-10-tableau) avait étudiée à la main. La dérivation retrouve donc le
 plan qu'un humain avait nommé, sans qu'on le lui ait dit.
@@ -2697,7 +2703,7 @@ qui rejouerait les onze branches en notant la distance à la chaîne au lieu de 
 - **Retoucher un résultat pour qu'il colle.** Le plan dérivé domine ici ; s'il avait fait pire
   qu'`unplayable_first_turn`, le résultat se publiait tel quel et **rouvrait l'étude**.
 
-## Étape 14 — raffiner l'inventaire de chaînes — **14.1 et 14.2 livrées** (2026-08-16)
+## Étape 14 — raffiner l'inventaire de chaînes — **14.1, 14.2 et l'amendement du ⚖️ n°1 livrés** (2026-08-16)
 
 Deux raffinements mis en file par Raulnet le 2026-08-15, tous deux nés d'une relecture de
 `event:card_played` sur Zed Lex 1 dans le panneau « Chaînes ». Aucun chiffre actuel n'est faux —
@@ -2832,15 +2838,27 @@ quelque part, c'est une information qui remonte à Raulnet, jamais une correctio
 
 Le troisième était le vrai risque et il est passé par construction : le ⚖️ n°1 borne les candidates
 à `trigger_enabling`, or les six appariements gagnés sont tous `cost_enabling`, et `trigger` reste à
-55. Le niveau de lien de 14.1, lui, **n'entre dans aucun critère** — c'est une colonne servie, pas
-un filtre.
+55. Le niveau de lien de 14.1, lui, **n'entrait dans aucun critère** — c'était une colonne servie,
+pas un filtre.
+
+> **Cette dernière phrase a cessé d'être vraie le jour même**, et c'est le sujet de
+> [l'amendement](#etape-14-amendement) : le niveau de lien est devenu un filtre de sélection, et le
+> troisième garde a donc été repassé avec son propre diff (25 fichiers, **un seul** changement de
+> plan). Les deux premiers gardes ne sont pas concernés — l'amendement ne touche aucun KPI ni
+> aucune distribution, seulement le choix d'une candidate parmi celles déjà mesurées.
 
 <a id="etape-14-arret"></a>
-### Le point d'arrêt : le critère de l'étape 13 retient une chaîne que la mesure dit inerte
+### Le point d'arrêt : le critère de l'étape 13 retenait une chaîne que la mesure dit inerte
 
-**Rien n'a bougé tout seul, et c'est justement ce qui pose la question.** Les corrections ne
+> **TRANCHÉ (Raulnet, 2026-08-16) : l'option 2.** Les chaînes `nominal` sont écartées de la
+> sélection de plan sous un **quatrième motif mesuré**, `practically_inert` ; les `indeterminate`
+> restent éligibles. La section garde l'état du désaccord tel qu'il se présentait, parce que c'est
+> lui qui fonde la décision — la mise en œuvre et sa confrontation sont [juste en
+> dessous](#etape-14-amendement).
+
+**Rien n'a bougé tout seul, et c'est justement ce qui posait la question.** Les corrections ne
 changent aucune sélection ; mais la colonne de 14.1 rend visible un désaccord qui existait déjà, et
-**trancher lui appartient à Raulnet** — c'est une décision de critère, pas une correction.
+**trancher appartenait à Raulnet** — c'est une décision de critère, pas une correction.
 
 `Kai Sa Daughter Of The Void By Prohell` porte exactement deux candidates `trigger_enabling` :
 
@@ -2874,6 +2892,101 @@ sans recommandation, parce que le critère appartient au dossier :
 L'option 2 se défend d'être **mesurée** comme les autres motifs ; l'option 3 ferait dépendre un plan
 de ce que la grammaire n'a pas encore enregistré, ce que le dossier évite ailleurs. La confrontation
 de l'étape 13 (temps 2) reste l'arbitre : un plan changé doit être remesuré avant d'être cru.
+
+<a id="etape-14-amendement"></a>
+### L'amendement du ⚖️ n°1 — un quatrième motif, mesuré comme les trois autres (2026-08-16)
+
+**Ce que la décision change, en une phrase** : une chaîne dont **tous** les couples sont `nominal`
+cesse d'être une candidate de plan. Le motif s'appelle `practically_inert` et rejoint
+`not_a_trigger_chain`, `out_of_hand` et `degenerate` sur
+[`ChainCandidate::unplannableReason()`](../../Service/Playbook/ChainCandidate.php) — même forme,
+même contrat : il **lit** un verdict de mesure, il n'en fabrique aucun.
+
+L'ordre des quatre motifs est une lecture et il est tenu : la **nature** borne l'ensemble des
+candidates, le **lien** demande ensuite si cette chaîne fonctionne du tout, et les deux derniers
+demandent si une **main** peut l'atteindre. Une chaîne inerte n'a pas à être interrogée sur sa
+population — elle ne se joue par aucune main, tirable ou non.
+
+**Ce que l'amendement n'écarte PAS, et c'est la moitié qui l'empêche de déborder** : les chaînes
+`indeterminate`. `nominal` est une **démonstration** (une restriction écrite des deux côtés prouve
+que le déclenchement n'a pas lieu), `indeterminate` est un `unrecorded` — une restriction que la
+grammaire n'a pas enregistrée, tarifée dans `report-gaps`. Un trou de grammaire ne décide pas d'un
+plan, ce qui est l'option 3 refusée pour la raison qui la rendait déjà la plus intrusive. Deux
+tests tiennent cette frontière dans les deux sens.
+
+**Une ligne `nominal` sans aucun couple confronté n'est pas une démonstration non plus**, et c'est
+une garde et non une précaution décorative : le résumé d'un appariement part de `nominal` et ne
+monte que si un couple le fait monter, donc une clef dont aucun artefact n'a pu être lu rendrait
+`nominal` avec **zéro** couple. Écarter là-dessus retirerait un plan sur une absence de mesure.
+
+<a id="etape-14-amendement-diff"></a>
+#### Le diff du corpus : un seul deck bascule
+
+`riftbound:playbook:derive` sur les 34 decks — **25 écrits, 9 sans chaîne, 0 refusé**, la même
+distribution qu'avant : **aucun deck ne perd son playbook**. Un seul change de plan, et c'est celui
+que le point d'arrêt nommait.
+
+| `Kai Sa Daughter Of The Void By Prohell` | Plafond | Assemblage T0 | Lien | Goulot |
+|---|---|---|---|---|
+| avant — `event:permanent_killed` | ≤2 | 0,0423 | **nominal 4/4** | 1 |
+| après — `event:card_played` | ≤1 | **0,0821** | **pratique 4/4** | 2 |
+
+`Vex Champion Deck` **garde** `event:unit_stunned` (indéterminé 7/7), ce qui est la décision
+appliquée plutôt que subie : c'est le second deck que le point d'arrêt signalait, et il est
+exactement le cas que l'option 3 aurait emporté.
+
+**Les 25 fichiers bougent quand même**, et c'est correct : le critère de sélection a changé pour
+**tout le monde**, donc la provenance de chaque playbook — qui cite le critère mot pour mot —
+serait fausse si elle ne bougeait pas. `contentFingerprint` suit, ce qui est précisément ce que la
+task-15 lui demande : un plan dérivé bouge quand l'étude bouge, et la version doit le dire.
+`derivedFrom` gagne au passage le **niveau de lien de la chaîne retenue**, sans quoi un lecteur ne
+pourrait pas distinguer un plan pratique d'un plan seulement indéterminé.
+
+Mesuré sur les 25 plans retenus : **24 pratiques**, **1 indéterminé** (`Vex Champion Deck`),
+**0 nominal** — ce qui est la propriété que le motif existe pour tenir.
+
+<a id="etape-14-amendement-confrontation"></a>
+#### La confrontation (temps 2) — le plan changé domine sa colonne, et il coûte plus cher que les autres
+
+Un plan changé doit être remesuré avant d'être cru : `riftbound:mulligan:cross` sur le deck qui
+bascule, **20 000 parties par case**, les quatre blocs. Règle de lecture inchangée : [on lit une
+colonne, jamais une ligne](#etape-10-colonne).
+
+**`Kai Sa …`, nouveau plan `event:card_played`** (en premier / en second) :
+
+| politique \ critère | jouable T1 | chaîne `d0` | chaîne `d1` |
+|---|---|---|---|
+| `keep` | 0,9145 / 0,9769 | 0,0825 / 0,0822 | 0,6151 / 0,6144 |
+| `unplayable_first_turn` | 0,9765 / 0,9961 | 0,0617 / 0,0939 | 0,5132 / 0,6029 |
+| **`keeps_for:…:d0`** (le plan dérivé) | 0,9352 / 0,9916 | **0,1695** / **0,1726** | 0,7682 / 0,7708 |
+| `keeps_for:…:d1` | 0,9267 / 0,9849 | 0,0896 / 0,0895 | 0,7682 / 0,7708 |
+
+**Le plan dérivé double la colonne qui le décrit** : 0,1695 contre 0,0825 pour un joueur générique
+et 0,0617 pour `unplayable_first_turn` — l'écart le plus net des trois decks confrontés à ce jour.
+Et il reproduit le résultat de l'[étape 13](#etape-13-confrontation) sur le point de courbe : se
+tromper de point (`d1` sous le critère `d0`, 0,0896) coûte plus cher que de ne pas jouer le plan du
+tout (0,0825).
+
+**Ce qu'il coûte est publié tel quel, et il est plus élevé qu'ailleurs.** Sur la colonne générique,
+le plan cède **0,0413 en premier** et 0,0045 en second à `unplayable_first_turn`, là où les deux
+decks de l'étape 13 ne cédaient que 0,0003 à 0,0024. Ce deck creuse donc réellement, et l'asymétrie
+entre les deux côtés est cohérente avec ce que l'[étape 6](#etape-6) interdit de moyenner : avec
+trois runes presque tout est jouable, donc le plan ne sacrifie presque rien en second.
+
+**Ce que la table du plan ABANDONNÉ dit, et ce qu'elle ne dit pas.** La même table sur
+`event:permanent_killed` rend `keeps_for:…:d0` = 0,0853 / 0,0904 sur sa propre colonne, en cédant
+0,0112 / 0,0041 sur la colonne générique. **Ces deux colonnes de chaîne ne se comparent pas** — ce
+serait lire une ligne, c'est-à-dire changer de sujet. Ce qu'on peut en dire est plus simple et
+suffit : le nombre est réel et répond à « la main tient-elle les deux bouts », alors que 14.1
+démontre que ces deux bouts ne se déclenchent jamais l'un l'autre. **Une politique peut donc être
+parfaitement efficace à poursuivre une chaîne inerte**, et c'est exactement pourquoi le lien devait
+entrer dans la sélection plutôt que rester une colonne d'étude : aucune mesure de mulligan ne
+pouvait le voir.
+
+**Ce que la confrontation ne tranche pas**, et il faut le dire : elle chiffre le plan sur *sa*
+colonne, jamais son effet sur une partie gagnée. Le temps 3 (les snapshots) reste le seul arbitre
+de ça, et l'oracle reste [outillé à moitié](#etape-13-oracle) — il ne sait pas donner de plafond à
+un critère de chaîne.
 
 ### 14.3 — Le cap : un graphe par deck, interrogé par contexte (vision Raulnet, 2026-08-16)
 

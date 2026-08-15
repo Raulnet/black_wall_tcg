@@ -131,6 +131,41 @@ pas un échec** : il rouvre l'étude — c'est exactement le cycle, exercé pour
    **Ce qui reste un refus** : une égalité sur les **deux** mesures. Aucun deck du corpus n'y tombe
    aujourd'hui ; la garde protège le jour où un set en produira une, parce que départager par
    l'ordre des clefs nommerait un plan que rien ne fonde.
+
+   ---
+
+   **AMENDÉ le 2026-08-16 (Raulnet), sur ce que l'étape 14.1 a rendu visible.** La mesure de lien
+   pratique a montré que le critère ci-dessus retenait, sur un deck, une chaîne **démontrée
+   inerte** : `Kai Sa Daughter Of The Void By Prohell` suivait `event:permanent_killed`, dont les
+   deux fournisseurs tuent du **gear** et les deux écouteurs sont des **unités** dont le Deathknell
+   part quand elles meurent. Tuer du gear ne fait jamais mourir une unité — les quatre couples sont
+   nominaux, et la chaîne ne se déclenche jamais.
+
+   **Un second bornage s'ajoute donc au premier, sous la forme d'un quatrième motif mesuré** :
+
+   3. **Les candidates dont TOUS les couples sont `nominal` sortent**, sous le motif
+      `practically_inert`, à côté de `not_a_trigger_chain`, `out_of_hand` et `degenerate`. Il lit
+      un verdict de `ChainLink`, il n'en fabrique aucun — c'est la même forme que les trois autres.
+
+   **Les chaînes `indeterminate` restent éligibles**, et c'est la moitié qui empêche le motif de
+   déborder : `nominal` est une **démonstration** (une restriction écrite des deux côtés), quand
+   `indeterminate` est un `unrecorded`, c'est-à-dire un trou de grammaire tarifé dans
+   `report-gaps`. Faire dépendre le plan d'un deck de ce que le corpus n'a pas encore su lire est
+   ce que ce dossier refuse partout ailleurs — c'était l'option 3 du point d'arrêt, écartée.
+
+   **Le diff mesuré** : 34 decks, **25 playbooks** (inchangé), et **un seul** change de plan —
+   `Kai'Sa` bascule sur `event:card_played` (plafond ≤1, assemblage **0,0821**, lien **pratique
+   4/4**), là où l'ancien plan était à ≤2 pour 0,0423 et un lien nominal. `Vex Champion Deck`
+   **garde** son `event:unit_stunned` indéterminé 7/7, ce qui est la décision appliquée. Les 25
+   fichiers bougent quand même : le critère ayant changé pour tout le monde, une provenance qui ne
+   bougerait pas serait fausse.
+
+   **Confronté avant d'être cru** (temps 2, 20 000 parties par case) : le nouveau plan double la
+   colonne qui le décrit — **0,1695 / 0,1726** contre 0,0825 / 0,0822 pour `keep` et 0,0617 /
+   0,0939 pour `unplayable_first_turn`. Il coûte en revanche **0,0413 / 0,0045** de jouabilité T1,
+   plus que les 0,0003–0,0024 des deux decks de l'étape 13 : ce deck creuse réellement, et le
+   chiffre est publié tel quel. Détail complet dans le dossier deck-analyse
+   (`roadmap.md#etape-14-amendement`).
 2. **La provenance — tranchée (Raulnet, 2026-08-15)** : un bloc `derivedFrom` au niveau du
    fichier — date de dérivation, empreinte du corpus (la liste du deck), et pour **chaque**
    valeur du playbook la mesure qui la fonde (quel KPI, quelle dérivation). C'est l'exigence de

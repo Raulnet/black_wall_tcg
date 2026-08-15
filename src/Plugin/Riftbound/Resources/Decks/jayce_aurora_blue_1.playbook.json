@@ -16,7 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:77e3a845dd16d4d60f9b6e2c0f96e22a93edee33cd9555ee86eaafaff139b71e",
+        "contentFingerprint": "sha256:1bb08178c708ead9cdcb8b1def123e8c79a750d0fe766c33912dd74e56768291",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "jayce_aurora_blue_1",
@@ -33,7 +33,7 @@
             },
             "entries[0].chains[0]": {
                 "measure": "interaction-index:chain-ceiling",
-                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET au lien non démontré inerte : une chaîne dont TOUS les couples sont nominaux ne se déclenche jamais, donc elle ne peut pas être un plan (⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes indeterminate restent éligibles — un trou de grammaire ne décide pas d'un plan.",
                 "nature": "trigger_enabling",
                 "providers": [
                     "ogn-115-298",
@@ -46,6 +46,14 @@
                     "ven-068-166"
                 ],
                 "ceiling": 3,
+                "link": {
+                    "level": "practical",
+                    "pairs": {
+                        "nominal": 0,
+                        "indeterminate": 3,
+                        "practical": 6
+                    }
+                },
                 "contestedBy": 1,
                 "tieBrokenByAssembly": false
             },

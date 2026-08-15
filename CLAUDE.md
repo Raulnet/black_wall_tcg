@@ -272,9 +272,12 @@ php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=ke
 # probabilité d'assemblage. 25 decks sur 34 ont un playbook ; les 9 autres n'ont aucune chaîne et
 # n'en obtiennent pas — un aveu, pas un plan par défaut. Un ex æquo sur les DEUX mesures reste un
 # refus bruyant (aucun deck n'y tombe). `--candidates` publie la comparaison sans classer de colonne.
-# Trois motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, une
-# extrémité qu'aucune main ne peut tirer (le critère mulliganerait à l'infini après elle), et deux
-# extrémités qui sont la même carte (le KPI refuse de la chiffrer).
+# Quatre motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, un
+# lien que l'étape 14.1 démontre INERTE (tous ses couples nominaux — les deux bouts partagent un
+# événement sans jamais se déclencher ; les liens indéterminés, eux, restent éligibles : un trou de
+# grammaire ne décide pas d'un plan), une extrémité qu'aucune main ne peut tirer (le critère
+# mulliganerait à l'infini après elle), et deux extrémités qui sont la même carte (le KPI refuse de
+# la chiffrer).
 # IL RETIRE AUSSI CE QU'IL NE DÉRIVE PLUS : un playbook qui survit à sa dérivation se lit comme un
 # plan courant, et le loader ne saurait pas faire la différence.
 php bin/console riftbound:playbook:derive

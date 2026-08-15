@@ -728,6 +728,28 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       survit à sa dérivation se lit exactement comme un fichier courant. Le dériveur **retire**
       désormais ce qu'il ne dérive plus, pendant de l'idempotence.
 
+      **AMENDÉ le 2026-08-16 (Raulnet) — un TROISIÈME temps, et c'est la mesure de lien de
+      l'étape 14.1 qui l'a rendu nécessaire** : les candidates dont **tous** les couples sont
+      `nominal` sortent, sous un quatrième motif mesuré, `practically_inert`. Le critère ci-dessus
+      retenait sur un deck une chaîne que la mesure démontre **inerte** — `Kai'Sa` suivait
+      `event:permanent_killed`, dont les fournisseurs tuent du **gear** et les écouteurs sont des
+      **unités** qui écoutent leur propre mort. Un plafond plus haut sur une chaîne qui ne se
+      déclenche jamais n'est pas un plan.
+
+      **Les chaînes `indeterminate` restent éligibles**, et c'est la borne du motif : `nominal` est
+      une **démonstration**, `indeterminate` un trou de grammaire (`unrecorded`, tarifé dans
+      `report-gaps`). Un plan ne se décide pas sur ce que le corpus n'a pas su lire — `Vex Champion
+      Deck` garde donc son `event:unit_stunned` indéterminé 7/7.
+
+      **Mesuré** : **25 playbooks** avant comme après, **un seul** change de plan (`Kai'Sa` →
+      `event:card_played`, plafond ≤1, assemblage 0,0821, lien pratique 4/4). Les 25 fichiers
+      bougent quand même, et c'est correct : le critère a changé pour tout le monde, donc une
+      provenance qui ne bougerait pas serait fausse — `contentFingerprint` suit, ce que la task-15
+      lui demande. Confronté dans le même geste (20 000 parties par case) : le nouveau plan **double
+      sa colonne** (0,1695 / 0,1726 contre 0,0825 / 0,0822 pour `keep`) et coûte 0,0413 / 0,0045 de
+      jouabilité T1, plus cher que les deux decks de l'étape 13 — publié tel quel.
+      `document/deck-analyse/roadmap.md#etape-14-amendement`.
+
 - [x] **La confrontation du plan dérivé (temps 2) — livrée (2026-08-15)**, et publiée dans le
       dossier deck-analyse (`document/deck-analyse/roadmap.md#etape-13`). 20 000 parties par case,
       les quatre blocs, sur les deux decks de référence — désormais couverts par la dérivation.
