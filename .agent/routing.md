@@ -144,7 +144,7 @@ deux sérialisations du même plateau, dont une seule serait éprouvée.
 voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
 
 - **`awaiting`** — le seul champ que l'interface consulte pour savoir quoi afficher. Vocabulaire
-  fermé (`AwaitingKind`, neuf valeurs, deux avec un producteur), chaque attente citant sa règle.
+  fermé (`AwaitingKind`, neuf valeurs, sept avec un producteur), chaque attente citant sa règle.
   Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule » ;
 - **`legalActions`** — calculé par le moteur. Le front n'en dérive aucune légalité, il en rejoue
   une par son identifiant. Autrement il faudrait réimplémenter les règles en JavaScript.

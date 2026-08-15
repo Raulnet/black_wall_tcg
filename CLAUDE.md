@@ -314,15 +314,19 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 12 cartes sur 1 180 (9 unités, 3 sorts), et 1 142 refus groupés par motif. Le
-# nombre de refus doit DESCENDRE, et un motif ne se supprime jamais pour rendre le rapport vert.
+# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 35 sont exécutables sans rien exécuter,
+# et 1 133 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# supprime jamais pour rendre le rapport vert.
 # La couverture ne dit PAS tout ce que le moteur sait faire : depuis les Triggered Abilities,
 # cinq cartes ÉCOUTENT, dont deux (un battlefield, une Legend) ne sont jamais jouables — elles
 # arrivent en jeu par le montage. « Jouable » et « exécutable » ne sont plus le même compte.
-# `--refusal=targeting_effect` sort les 31 cartes qu'un producteur de cibles ouvrirait d'un coup,
-# sans un handler de plus — les quatre concernés sont déjà écrits.
-# La douzième carte est entrée par la mort : le nettoyage de fin de geste émet enfin l'événement
-# qu'un mot-clef de mort écoute, et une carte qui pioche en mourant est devenue exécutable.
+# ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
+# n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
+# cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (12 et 15).
+# `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; il en
+# reste 21, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
+# `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
 php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
 make effects-coverage

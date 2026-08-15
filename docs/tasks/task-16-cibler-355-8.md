@@ -1,0 +1,197 @@
+# task-16 — Le producteur de la 355.8, et le handler `kill` derrière lui
+
+> Livrée le 2026-08-15, en deux tranches. `AwaitingKind::Target` avait été nommé par la task-02 et
+> laissé sans producteur pendant cinq tranches ; la roadmap le désignait comme l'item au meilleur
+> rapport travail/gain, parce que **quatre handlers écrits et testés depuis la task-04**
+> (`deal_damage`, `ready`, `exhaust`, `heal`) n'attendaient que lui.
+
+## Ce que la lecture a tranché, avant la première ligne de code
+
+**La 355 est l'étape 2 du Process of Play.** C'est la découverte de la tranche, et elle a décidé de
+toute l'architecture :
+
+```
+354. 1. Move the card from its current zone to the Chain.       (l'état devient Closed)
+355. 2. Make relevant choices.                                  ← les cibles
+356. 3. Determine Total Cost.
+357. 4. Pay the card's costs.
+358. 5. Check legality.
+359. 6. Finish finalizing this card…
+```
+
+Choisir une cible vient donc **avant** de payer. Ce n'est pas un détail d'ordonnancement : la
+356.2.a.2 fait du surcoût de `[Deflect]` un **Mandatory Additional Cost**, c'est-à-dire un coût qui
+dépend de la cible qu'on vient de choisir. Poser l'étape après le paiement l'aurait rendu
+inexprimable pour toujours, et il aurait fallu défaire la tranche pour l'écrire. `AwaitingKind::
+Target` se lit donc avant `Pay` chez les **trois** lecteurs — projection, chemin humain, chemin CPU
+— et les trois ont été alignés dans le même commit.
+
+Trois autres lectures ont borné le périmètre :
+
+| Règle | Ce qu'elle dit | Conséquence |
+|---|---|---|
+| 355.9.a.1 | « *"Unit"… refer to objects on the Board unless specified otherwise* » | on cherche dans les **deux** Bases et à tous les Battlefields |
+| 355.10.b | « *"at a battlefield" is a restriction* », pas une seconde cible | `atBattlefield` est un booléen, jamais un choix |
+| 355.10.d.2 | une cible unique **reste** une cible | on la pose sans insérer de pas, mais on la pose |
+
+## Tranche 1 — l'étape de choix
+
+### Ce qui a été écrit
+
+| Quoi | Où |
+|---|---|
+| `TargetRequirement` + `TargetController` — la contrainte, jamais l'instance | `Game/Play/` |
+| `EffectStep::$requirement` — l'autre façon de porter une cible (`#deux-cibles`) | `Game/Effect/` |
+| `CompiledEffect::targetRequirements()` — clefées par **rang du pas** | `Game/Effect/` |
+| `EffectExecutor::execute(…, array $targets)` — le rapprochement à la résolution | `Game/Effect/` |
+| `TargetPolicy` + `TargetView` + `OfferedTarget` + `FirstLegalTargetPolicy` | `Game/Decision/Target/` |
+| `RiftboundTargetView` — la légalité, corpus compris (`#deflect`, `#untargetable`) | `Service/GameSetup/` |
+| `RiftboundTargetChoice` — l'étape 2 elle-même (`#marque`, `#une-reponse`, `#aucune`) | `Service/GameSetup/` |
+| `RiftboundTargetActions` — `target:{rang}:{instance}` | `Service/GameSetup/` |
+| `RefusalCode::NoLegalTarget` (355.8) | `Game/` |
+| `GameSessionTargetTest` — le chemin humain, le CPU, le Deflect, le refus | `tests/Api/` |
+
+### Les trois arbitrages de forme
+
+1. **Une clef de choix par instruction, pas une table écrite d'un coup.** `Void Seeker` inflige
+   puis pioche, `Icathian Rain` inflige **six** fois : quand une instruction n'a qu'une cible et la
+   suivante plusieurs, il faut pouvoir poser la première sans demander (355.10.d.2) tout en
+   demandant la seconde. Une table qui ne s'écrirait qu'à la fin n'a nulle part où garder ce
+   premier choix.
+2. **Rien ne marque « l'étape 2 est finie »**, et rien n'en a besoin : l'attente se dérive en
+   comparant les clefs posées aux instructions de la carte. Ça demande le corpus, et les trois
+   lecteurs concernés l'ont déjà. `RiftboundTurnEngine::awaitedSeat()` n'a **pas** changé — le
+   siège attendu est le contrôleur de l'item Pending, que la question soit la 355.8 ou la 444.
+3. **La contrainte est mesurée, pas prévue.** Les 31 cartes refusées portaient 22 formes de nœud
+   `target` ; trois champs couvrent celles qui comptent, et tout le reste est refusé **par sa
+   forme** (`determiner:each`, `filter:excludes`, `reference`, `zone:trash`…) plutôt que par son
+   effet. Un refus qui nomme le travail qui le ferme vaut mieux qu'un refus qui nomme l'effet.
+
+### Écarté nommément
+
+- **`[Deflect]` (809) écarte la cible** au lieu d'être ignoré. Le mot-clef ne rend pas
+  intargetable, il rend **plus cher**, et ce moteur ne sait pas augmenter un Total Cost. Offrir
+  moins que la règle est sûr ; jouer une carte au mauvais prix ne l'est pas — et ça ne planterait
+  rien. Écarté seulement pour un **adversaire**, ce que la 809.1.c écrit.
+- **L'Untargetability (757-758) n'a aucun producteur.** Elle vient de capacités `static`, dont les
+  131 sont refusées à la compilation, donc aucun objet de ce moteur ne peut l'être. Un filtre écrit
+  ici serait une branche que rien n'atteint — ce que la task-04 a déjà payé une fois.
+- **Une capacité déclenchée qui cible refuse la carte entière** (355.5.b). Le contrôle est au
+  niveau de la carte *et* de l'écoute, parce qu'il garde deux choses différentes : sans le premier,
+  deux unités seraient devenues jouables avec une capacité qui ne partirait jamais.
+- **Les cibles multiples** (355.11, 355.13, 355.14 — `up to`, `any number`, `split`), les cibles
+  déjà choisies (355.15, `reference`), et les zones autres que le Board (355.9.a).
+
+### Le défaut trouvé en écrivant le test CPU
+
+Quand le choix **achève** le jeu de la carte, le pas rendait l'identifiant de `finish()` —
+`play:{id}` — et `session_decisions` aurait porté `action_id = play:…` en face d'`alternatives =
+[target:…, target:…]`. Une décision prise **hors** de l'ensemble qu'on lui présentait : aucune
+mesure n'aurait pu relire « laquelle a-t-il choisie ». Le pas rend maintenant l'identifiant du
+choix et range ce que le jeu a produit dans `detail.played`.
+
+## Tranche 2 — le handler `kill`
+
+La roadmap avait écarté ce handler en écrivant « ce qui le débloque : le producteur de la 355.8, et
+rien d'autre ». C'était juste — les cartes qui ordonnent un Kill ciblent — et il arrive donc
+exactement là.
+
+**Il n'est pas écrit deux fois**, ce qui était l'autre condition. La 428.1.a donne au Kill deux
+causes et un seul geste : le Passif (428.1.a.2, une unité à Lethal Damage que le ménage emporte) et
+l'Actif (428.1.a.1, une Kill Instruction d'un texte de carte). `Game/Action/Kill` porte l'unique
+implémentation des deux, et le `Cleanup` y passe désormais. Ce que le partage protège est la moitié
+qu'on perd sans s'en apercevoir — l'annonce de la 428.1.a.1.b, sans laquelle un Deathknell tué par
+un sort ne partirait **jamais**, en silence.
+
+**Une correction de fait** : la task-05 affirmait que « les quinze cartes disent toutes *Kill a unit
+at a battlefield* ». Le corpus porte 41 nœuds `kill`, dont des « *kill a gear* », des « *kill an
+enemy unit* » sans zone, des `each` et des `all`. Deux cartes s'ouvrent réellement.
+
+## Les chiffres, avant et après
+
+`riftbound:effects:coverage`, corpus entier :
+
+| | avant | tranche 1 | tranche 2 |
+|---|---|---|---|
+| compilent un effet | 3 | 10 | **12** |
+| exécutables sans effet | 35 | 35 | 35 |
+| refusées | 1 142 | 1 135 | **1 133** |
+| `targeting_effect` | 31 | 13 | 21 |
+| `unsupported_effect` | 92 | 92 | **77** |
+
+**`targeting_effect` remonte de 13 à 21 en tranche 2, et c'est un progrès.** Ces huit-là étaient
+comptées sous `unsupported_effect: kill`, un motif qui ne disait pas ce qui manquait ; elles portent
+maintenant `kill:filter:statComparisons` ou `kill:determiner:each`, c'est-à-dire le travail exact
+qui les ouvrira.
+
+### La liste jouable a cessé d'être une fonction du seul corpus
+
+C'est le fait le plus important de la task, et il n'était pas prévu. La 355.8 exige qu'une cible
+légale existe pour poser la carte sur la Chain :
+
+| Plateau | Cartes offertes depuis la main |
+|---|---|
+| vide | **12** |
+| une unité à un Battlefield | **15** |
+
+`RiftboundPlayableCardsTest` porte donc **deux** balayages, et leur différence est la mesure. Un
+troisième test tient la 355.10.b — une unité à la Base ne satisfait pas « at a battlefield » —, ce
+qui fait de cette tranche une **dépendante de la task-06** : sans `Battlefield::$units`, le
+producteur n'aurait presque rien ouvert.
+
+### La remesure CPU vs CPU
+
+Même paire, mêmes graines, même script — la ligne « avant » a été reproduite à l'identique sur le
+commit précédent, ce qui est ce qui rend la comparaison lisible.
+
+| `Lux` / `Garen` | demi-tours (moy. / σ) | cartes jouées | choix de cible | kills | victoires |
+|---|---|---|---|---|---|
+| avant | **27,0** / 10,2 | 168 | 0 | 0 | 21 / 9 |
+| après | **62,4** / 17,3 | 1 210 | 21 | 107 | 29 / 1 |
+
+**Le retrait explique les trois colonnes.** `Lux Proving Grounds` porte des sorts qui blessent et
+qui tuent, `Garen Proving Grounds` non : les unités qui prennent un Battlefield en sont délogées, la
+190.4.c en retire le contrôle au ménage suivant, et le Hold cesse de rapporter. Un Conquer n'est
+plus définitif — d'où des parties 2,3 fois plus longues — et le camp qui peut défaire un Conquer
+adverse gagne presque toujours.
+
+Ça **confirme** la leçon de la task-07 un cran plus loin : une mesure CPU vs CPU est d'abord une
+mesure de ce que le corpus laisse jouer. Il faudra une paire dont les deux camps portent du retrait
+pour mesurer autre chose. Et rien de ces chiffres ne juge `first_legal_target`, qui vise la première
+unité de la liste — y compris une amie.
+
+## Ce que le front doit rendre, nommé et non écrit
+
+Le plateau est en pause, donc rien n'a été dessiné. Le contrat serveur est complet (`awaiting.kind`,
+`legalActions` avec `stepIndex`, `instanceId`, `cardId`, `name`, `location`) et `session-highlight.js`
+allumera les cibles **sans un cas particulier**, puisqu'il ne compare que des `instanceId`. Trois
+choses manquent au thème, détaillées dans `.agent/roadmap.md#cibler-au-clic` :
+
+1. une affordance de **cible**, distincte de `[data-playable]` ;
+2. de quoi montrer **pour quelle instruction** on vise (`Icathian Rain` en pose six) ;
+3. de quoi dire **ce que la cible va subir** — l'action ne le porte pas, délibérément, c'est la
+   surimpression de la Chain qui le dit.
+
+À remonter au design **avant** que le plateau ne reprenne : un joueur à qui l'on demande de viser
+sans lui montrer quoi est bloqué, là où les manques précédents ne coûtaient que de la lisibilité.
+
+## Le critère de la task-05, à moitié atteint
+
+Il demandait « un Deathknell qui tue une autre Unit enchaîne un second Cleanup ».
+
+- ✅ **la première moitié** : `test_an_active_kill_fires_the_victims_deathknell` déroule la cascade
+  complète sur des cartes du corpus — `Vengeance` tue `Watchful Sentry`, la mort est annoncée avant
+  le déplacement, le détecteur pose le Deathknell sur la Chain, il traverse la FEPR, et **c'est la
+  victime qui pioche** (383.3 : une capacité appartient à sa source, pas à qui l'a provoquée) ;
+- ❌ **la seconde** : le second ménage du point fixe de la 322 demanderait un Deathknell dont
+  l'effet **tue** à son tour. Aucune carte exécutable du corpus n'en porte — les cinq écoutantes
+  piochent, tiennent ou entrent. Ce qui le débloquerait est la 355.5.b, c'est-à-dire un producteur
+  pour les choix d'une capacité déclenchée.
+
+## Vérifications
+
+- `make test` — **1 343 tests, 32 211 assertions** ;
+- `make stan` muet au niveau 8, `phpstan-baseline.neon` **inchangée** ;
+- `make cs-check` propre ;
+- le scénario rejouable `a spell kills a unit outright` **tombe** quand on retire la déclaration de
+  cible, donc il porte bien quelque chose.

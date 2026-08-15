@@ -285,7 +285,39 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
       était écrite « avant que la première politique de Move existe », et cette politique existe.
       Mesuré : 60 Combats sur 30 parties CPU vs CPU, chacun refermé par deux passes de Focus.
-- [ ] `target` (355.8), `order_triggers` (382), `choice` (355.3)
+- [x] `target` (355.8) — **producteur écrit par la task-16**, et sa place dans le Process of Play
+      est la découverte de la tranche : la 355 est l'étape **2**, le Total Cost l'étape 3 et le
+      paiement l'étape 4. Choisir une cible vient donc AVANT de payer, et l'attente `target` se lit
+      avant `pay` chez les trois lecteurs (projection, chemin humain, chemin CPU).
+
+      **Ce n'est pas un détail d'ordonnancement.** La 356.2.a.2 fait du surcoût de `[Deflect]` un
+      **Mandatory Additional Cost**, c'est-à-dire un coût qui dépend de la cible qu'on vient de
+      choisir : payer d'abord l'aurait rendu inexprimable pour toujours. L'étape est donc à sa place
+      alors même que ce moteur ne sait pas encore l'appliquer, ce qui fera de son arrivée un ajout
+      et non une reprise.
+
+      Les deux moitiés dans le même commit : le chemin humain (`target:{rang}:{instance}` dans
+      `legalActions`, rejoué par `POST /action`) et la politique CPU **`first_legal_target`**, dont
+      le nom est un aveu et non une stratégie (`FirstLegalTargetPolicy` `#aveu`) — elle prend la
+      tête d'une liste dont l'ordre est celui du plateau, et **elle vise volontiers une unité
+      amie**. C'est la première décision du chantier qui change l'**issue** d'une partie et pas
+      seulement sa longueur, donc le nom compte plus qu'ailleurs.
+
+      **Une seule cible légale n'est pas une décision** (355.10.d.2, qui prend soin de préciser que
+      la cible en reste une) : le moteur la pose sans insérer de pas, même arbitrage que la 444 à
+      solution unique. **Aucune cible légale rend la carte injouable** (355.8) et le refus est pris
+      en amont — `RiftboundPlayableCards` ne l'offre pas, code `no_legal_target` pour qui
+      contournerait la liste.
+
+      **Ce que la tranche a changé sans qu'on l'ait cherché, et qui vaut d'être lu** : la liste
+      jouable a **cessé d'être une fonction du seul corpus**. Un sort ciblé est injouable sur un
+      plateau vide et jouable dès qu'une unité s'y trouve, donc « quelles cartes le moteur sait
+      jouer » se mesure désormais en deux listes dont la **différence** est la réponse
+      (`RiftboundPlayableCardsTest` `#deux-listes`). Et la 355.10.b en fait une dépendante de la
+      task-06 : « at a battlefield » est une restriction, donc une unité à la Base ne satisfait pas
+      six des sept sorts ouverts — sans `Battlefield::$units`, cette tranche n'aurait presque rien
+      débloqué.
+- [ ] `order_triggers` (382), `choice` (355.3)
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -301,26 +333,55 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 `[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
 état Closed — sans que rien ne plante.
 
-Les trois restantes supposent les cibles et les modes, c'est-à-dire `LayersResolver` et
-`SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur sans producteur
+Les deux restantes supposent l'ordre des déclenchements d'un même siège (383.3.d) et les modes à
+puces (355.3), dont **aucune carte exécutable du corpus ne porte** — ce n'est donc plus
+`LayersResolver` qui manque mais une carte qui pose la question. Une valeur sans producteur
 **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais. `AwaitingKindProducerTest`
 vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
 dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.
 
-- [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353** — le reste de la
-      liste n'a de sens qu'une fois les cibles et les déclenchements écrits. Ce que la 353 offre
-      aujourd'hui est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`)
-      et non plus par « la carte n'a aucune capacité » : **douze cartes sur 1 180**, neuf unités
-      (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake`,
-      `Pakaa Cub`, `Cloud Drake` et `Yordle Explorer` depuis la task-04 tranche 2, et
-      `Watchful Sentry` depuis la task-05) et trois sorts (`Progress Day`, `Premonition`,
-      `Consult the Past`, qui piochent).
+- [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353**. Ce que la 353 offre
+      est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`) et non plus
+      par « la carte n'a aucune capacité » : **douze cartes compilent un effet** sur 1 180, dont neuf
+      sorts depuis la task-16 — sept qui **ciblent** (`Falling Comet`, `Falling Star`, `Final Spark`,
+      `Hextech Ray`, `Icathian Rain`, `Incinerate`, `Void Seeker`), deux qui **tuent** (`Vengeance`,
+      `Blast of Power`), plus les trois qui piochent (`Progress Day`, `Premonition`,
+      `Consult the Past`). À côté, **35 cartes sont exécutables sans rien exécuter** : les neuf
+      unités jouables (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`,
+      `Mountain Drake`, `Pakaa Cub`, `Cloud Drake`, `Yordle Explorer`, `Watchful Sentry`) et le
+      reste du plateau.
+
+      <a id="liste-jouable-plateau"></a>
+      **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
+      corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
+      sort ciblé est **injouable sur un plateau vide** et jouable dès qu'une unité s'y trouve. La
+      question « combien de cartes le moteur sait-il jouer ? » a maintenant deux réponses, et c'est
+      leur **écart** qui est la mesure :
+
+      | Plateau | Cartes offertes depuis la main |
+      |---|---|
+      | vide | **12** — les neuf unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **15** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+
+      Les quatre sorts ciblés qui manquent à la seconde ligne relèvent du **paiement** et non du
+      ciblage : le balayage n'a que des runes Mind, et ils demandent un Power d'un autre domaine.
+      `RiftboundPlayableCardsTest` verrouille les deux listes ; `riftbound:effects:coverage` compte
+      les douze compilations, qui ne dépendent d'aucun plateau.
+
+      **Et la 355.10.b fait de cette tranche une dépendante de la task-06** : « at a battlefield »
+      est une **restriction** sur la cible (355.10.b l'écrit mot pour mot), donc une unité qui n'est
+      qu'à la Base ne satisfait pas les sorts qui la portent. Sans `Battlefield::$units`, le
+      producteur de la 355.8 n'aurait presque rien ouvert.
 
       **Écouter n'est pas être jouable, et deux cartes le montrent** : `Grove of the God-Willow` (un
       battlefield) et `Lady of Luminosity - Starter` (une Legend) font partir leur capacité sans
       jamais passer par une main — le montage les a posées. Le garde qui les tient n'est donc pas
       `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`, qui compte **cinq**
-      cartes.
+      cartes — inchangé par la task-16, qui a au contraire **resserré** l'écoute : une capacité
+      déclenchée qui **cible** refuse désormais la carte entière (355.5.b,
+      `RiftboundEffectCompiler` `#cible-capacite`), faute d'un producteur pour le choix qu'elle
+      demanderait. Deux unités seraient sinon devenues jouables avec une capacité qui ne partirait
+      jamais.
 
       **Et `Watchful Sentry` est la première à être les deux à la fois, dans deux sens du mot
       « jouer »** : elle se joue depuis la main (353) et sa capacité part quand elle **meurt**
@@ -344,10 +405,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         (811.1.c, payer pour cacher une carte face cachée à un battlefield contrôlé), le fait qu'une
         carte cachée gagne `[Reaction]` (811.6), et les restrictions de la 811.1.d quand elle est
         jouée *depuis* la face cachée — un permanent caché doit entrer à CE battlefield (811.1.d.1),
-        et les cibles d'un sort caché s'y limitent (811.1.d.2). Ce qui le débloque : la
-        `FacedownZone` comme zone réellement peuplée, et le producteur de la 355.8. Ne pas l'oublier
-        est le point de cette entrée — aujourd'hui le moteur offre *moins* que la règle, ce qui est
-        sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce qui serait faux ;
+        et les cibles d'un sort caché s'y limitent (811.1.d.2). **La seconde moitié de ce qui le
+        débloquait est tombée** : le producteur de la 355.8 existe depuis la task-16, donc la
+        811.1.d.2 est désormais une restriction *écrivable* — elle se poserait sur la
+        `TargetRequirement` que `RiftboundEffectCompiler` construit, à côté d'`atBattlefield` et pour
+        la même raison de règle. Ne reste que la `FacedownZone` comme zone réellement peuplée. Ne
+        pas l'oublier est le point de cette entrée — aujourd'hui le moteur offre *moins* que la
+        règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce
+        qui serait faux, et **le risque a grandi** puisqu'un sort qui cible est maintenant jouable ;
       - **trente-six unités qui ne portent que des mots-clefs** (une de moins qu'avant, `Pakaa Cub`
         étant partie). Les leurs agissent bel et bien à l'entrée — `accelerate` est un coût
         additionnel optionnel (355.1.a), `shield`, `temporary` et `ambush` changent ce qui arrive
@@ -358,10 +423,10 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       - **230 sorts sur 233** (351.2), chacun sous un motif compté : `unsupported_ability` 740
         cartes (dont `triggered` 361, `activated` 159, `static` 131), `unsupported_keyword` 224,
         `unsupported_node` 97 (`choose` 32, `modifier` 24), `unsupported_effect` 62 (`kill` 13,
-        `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne est celle au
-        meilleur rapport travail/gain : les quatre handlers concernés (`deal_damage`, `ready`,
-        `exhaust`, `heal`) sont **déjà écrits et testés**, et 24 cartes s'ouvrent d'un coup le jour
-        où la 355.8 a un producteur ;
+        `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne **était** celle au
+        meilleur rapport travail/gain, et la task-16 l'a encaissée : les quatre handlers concernés
+        (`deal_damage`, `ready`, `exhaust`, `heal`) étaient déjà écrits et testés, et le producteur
+        de la 355.8 les a rendus atteignables d'un coup — voir la mesure à jour plus bas ;
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
         ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
         été demandée, pas faute de savoir comment ;
@@ -384,15 +449,22 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         comparer. Les deux autres formes du corpus restent refusées et comptées : `self` avec
         `any/here` (3 capacités) demanderait de comparer une **localité** à un rôle, `self` avec un
         sujet `unrecorded` (4) est un trou de grammaire avant d'être une limite de moteur ;
-      - **le handler d'effet `kill` (428.1.a.1, 15 cartes) — pas écrit par la task-05, et c'est une
-        décision.** Le Kill *passif* de la 428.1.a.2 est écrit (c'est la 323.5, le Cleanup qui
-        emporte une unité à Lethal Damage) ; le Kill **actif**, celui qu'un texte de carte ordonne,
-        est un autre geste et il bute sur le même mur que les quatre handlers déjà écrits : les
-        quinze cartes disent toutes « *Kill a unit at a battlefield* », donc elles **ciblent**, et
-        la 355.8 n'a aucun producteur. Un handler écrit maintenant serait un cinquième handler
-        inatteignable, et il aurait en plus à rejouer la 428.1.a.1.b — le Deathknell posé sur la
-        Chain **avant** que la carte n'aille au Trash — dont la routine du Cleanup porte déjà la
-        seule implémentation. Ce qui le débloque : le producteur de la 355.8, et rien d'autre ;
+      - ~~**le handler d'effet `kill`**~~ — **écrit par la task-16 (tranche 2)**, exactement quand
+        son unique obstacle est tombé. La task-05 l'avait écarté en disant « ce qui le débloque :
+        le producteur de la 355.8, et rien d'autre », et c'était juste : les cartes qui ordonnent un
+        Kill **ciblent**.
+
+        **Il n'est pas écrit deux fois**, ce qui était l'autre condition posée : `Game/Action/Kill`
+        porte l'unique implémentation des deux causes de la 428.1.a — le Passif (428.1.a.2, une
+        unité à Lethal Damage que le ménage emporte) et l'Actif (428.1.a.1, une Kill Instruction) —
+        et le Cleanup y passe désormais au lieu de garder la sienne. Ce que le partage protège est
+        la moitié qu'on perd sans s'en apercevoir : l'annonce de la 428.1.a.1.b, sans laquelle un
+        Deathknell tué par un sort ne partirait **jamais**, en silence.
+
+        **Une correction de fait au passage** : la task-05 affirmait que « les quinze cartes disent
+        toutes *Kill a unit at a battlefield* ». C'est faux — le corpus porte 41 nœuds `kill`, dont
+        des « *kill a gear* », des « *kill an enemy unit* » sans zone, des `each` et des `all`. La
+        liste réellement ouverte est de **deux** cartes (`Vengeance`, `Blast of Power`) ;
       - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
         avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
         isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
@@ -925,6 +997,28 @@ chose et se lirait comme un état.
       de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
       avec la marque positive ci-dessus.
 
+      <a id="cibler-au-clic"></a>
+      **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le
+      producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`,
+      `legalActions` porte des `target:{rang}:{instance}` avec leur `instanceId`, leur `cardId`,
+      leur `name` et leur `location`. `session-highlight.js` allumera donc les cibles **sans un cas
+      particulier**, puisqu'il ne compare que des `instanceId` — c'est la troisième fois que cette
+      discipline paie. Ce qui manque est ce que le thème n'a pas :
+
+      - **une affordance de CIBLE, distincte de `[data-playable]`.** Marquer « on peut jouer ceci »
+        et « on peut viser ceci » du même trait ferait lire une désignation comme un coup ;
+      - **de quoi montrer POUR QUELLE instruction on vise**, quand une carte en demande plusieurs.
+        `Icathian Rain` (ogn-248-298) pose **six** choix d'affilée, et le `stepIndex` est servi à
+        côté de chaque action précisément pour ça — un écran qui l'ignorerait afficherait six fois
+        la même question ;
+      - **de quoi dire ce que la cible va subir.** L'action ne le porte pas, et délibérément
+        (`RiftboundTargetActions` `#pas-la-carte`) : c'est la Chain que `projection.chain` sert déjà
+        qui le dit, donc c'est la surimpression de §12.13 qu'il faut relier au surlignage.
+
+      À remonter au design avec la marque positive ci-dessus, et **avant** que le plateau ne
+      reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
+      manques précédents ne coûtaient que de la lisibilité.
+
       **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
       rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
       la 338.1, donc une carte `[Reaction]` payable arrive avec son `instanceId` et se marque **sans
@@ -954,6 +1048,10 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
 <a id="duree-cpu"></a>
 #### Combien dure une partie CPU vs CPU — mesuré le 2026-08-15 (task-07)
 
+> **Cette section est datée d'avant le producteur de la 355.8**, et elle est gardée telle quelle :
+> la remesure de la task-16 est juste en dessous (`#duree-cpu-16`), et l'écart entre les deux est
+> lui-même le résultat. Un chiffre remplacé en silence ne dirait pas ce qui l'a déplacé.
+
 30 parties par paire, graines 1-30, montées et déroulées par le **vrai** chemin
 (`RiftboundStartGameSession` puis `POST /advance` en boucle, un snapshot par pas), sur une base
 jetable. **Toutes se terminent.**
@@ -978,6 +1076,39 @@ exécutables** (`riftbound:effects:coverage`), et cette liste n'en contient aucu
 est là pour ça — les deux decks en portent, les deux sièges agissent, et les victoires se répartissent
 21/9. **Toute mesure CPU vs CPU est donc d'abord une mesure de ce que le corpus laisse jouer**, et une
 paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté.
+
+<a id="duree-cpu-16"></a>
+#### Ce que la 355.8 y a changé — remesuré le 2026-08-15 (task-16)
+
+**Mêmes graines, même chemin, même script** : la ligne « avant » a été reproduite à l'identique sur
+le commit d'avant la tranche (27,0 / σ 10,2 / 21-9), ce qui est ce qui rend la comparaison
+lisible — deux mesures d'un même outil et non deux outils.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours (min / max / moy. / σ) | fins par points | cartes jouées | choix de cible | résolutions avec kill | victoires |
+|---|---|---|---|---|---|---|
+| avant (task-07) | 19 / 63 / **27,0** / 10,2 | 30/30 | 168 | 0 | 0 | 21 / 9 |
+| après (task-16) | 19 / 78 / **62,4** / 17,3 | 30/30 | **1 210** | 21 | 107 | **29 / 1** |
+
+**Trois chiffres bougent ensemble, et le troisième explique les deux autres.** Les parties durent
+2,3 fois plus longtemps, sept fois plus de cartes sont jouées, et le déséquilibre passe de 21-9 à
+29-1. La cause est le **retrait** : `Lux Proving Grounds` porte des sorts qui blessent et qui tuent,
+`Garen Proving Grounds` non — donc les unités qui prennent un Battlefield en sont désormais
+délogées, la 190.4.c en retire le contrôle au ménage suivant (323.6), et le Hold cesse de rapporter.
+Un Conquer n'est plus définitif, ce qui rallonge la partie ; et le camp qui peut défaire un Conquer
+adverse gagne presque toujours.
+
+**Ce que ça confirme, plutôt que ce que ça découvre** : la task-07 écrivait qu'« une paire dont un
+seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté ». La seconde paire avait été
+ajoutée pour que les deux camps agissent — elle mesure maintenant qu'un seul camp peut *retirer*, et
+la phrase vaut à l'identique un cran plus loin. **Une mesure CPU vs CPU reste d'abord une mesure de
+ce que le corpus laisse jouer**, et il faudra une paire dont les deux camps portent du retrait pour
+mesurer autre chose.
+
+**Ce que ça ne dit PAS, et qu'il ne faut pas y lire** : rien de ces chiffres ne juge
+`first_legal_target`. Elle vise la première unité de la liste, y compris une amie
+(`FirstLegalTargetPolicy` `#aveu`), donc les 107 kills et les 21 choix ne mesurent pas une
+stratégie — ils mesurent qu'il s'en produit. Comparer deux politiques de cible demandera une
+seconde politique, donc un `CardScorer`.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
@@ -1007,11 +1138,15 @@ paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non cont
       avant 4. La numérotation du règlement décide ici d'un comportement et pas d'une organisation :
       soigner avant de tuer aurait sauvé précisément les unités que la 323.5 vient de condamner.
 
-      **Elle reste invisible en partie réelle** — rien n'inflige de dégâts tant que la 355.8 n'a pas
-      de producteur — et elle est écrite quand même parce qu'elle est la moitié qui **borne** les
-      dégâts dans le temps : sans elle, la première carte qui en infligerait les accumulerait de
-      tour en tour, et le défaut se lirait comme une unité qui meurt sans raison. Le scénario
-      rejouable `a sub-lethal wound is healed at the end of the turn` la tient de bout en bout.
+      **Elle a cessé d'être invisible avec la task-16**, et c'est exactement ce que sa propre note
+      annonçait. Elle disait « rien n'inflige de dégâts tant que la 355.8 n'a pas de producteur, et
+      elle est écrite quand même parce qu'elle est la moitié qui **borne** les dégâts dans le
+      temps » : la 355.8 en a un, sept sorts du corpus blessent, et la remesure CPU vs CPU
+      (`#duree-cpu-16`) montre 107 résolutions qui tuent sur 30 parties. Sans ce Heal, la première
+      unité blessée les aurait accumulés de tour en tour et serait morte sans raison lisible —
+      c'est le défaut qui aurait été trouvé cette semaine plutôt qu'écrit d'avance. Le scénario
+      rejouable `a sub-lethal wound is healed at the end of the turn` la tient toujours de bout en
+      bout.
 - [ ] **317.2.c et 317.2.f** — expirer les effets « ce tour », reboucler sur FEPR. Les deux quarts
       restants de l'Expiration Step, nommés dans `Cleanup::expireThisTurnEffects()` et dans le
       docblock d'`ExpireTurn`.
@@ -1103,10 +1238,15 @@ paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non cont
         resolution. This treats Play as a Limited Action. Treat all steps of Play as normal* ») :
         le rejeu est un **nouveau** Chain item, donc une **seconde** fenêtre de Reactions
         (359.3.c) — et pas borné à deux temps, la seconde résolution portant le même texte, la
-        boucle continue tant qu'un kill ≤ 3 might et un Power à payer existent. Trois dépendances
-        déjà nommées ailleurs (`kill` task-05, ciblage 355.8, une zone d'origine Trash dans
-        `PlayCard::begin()` — troisième cas, distinct du trigger actif au Trash d'Immortal Phoenix
-        383.2.c.1 et de la passive `[Flow]` 829) et deux subtilités à ne pas reperdre : le
+        boucle continue tant qu'un kill ≤ 3 might et un Power à payer existent. **Deux des trois
+        dépendances sont tombées avec la task-16** — le handler `kill` (428.1.a.1) et le ciblage
+        (355.8) sont écrits — et la troisième reste : une zone d'origine Trash dans
+        `PlayCard::begin()`, distincte du trigger actif au Trash d'Immortal Phoenix (383.2.c.1) et
+        de la passive `[Flow]` (829). **L'avertissement en devient plus urgent, pas moins** : la
+        carte est plus près d'être jouable, et `EffectExecutor` ne sait toujours pas suspendre.
+        `Death from Below` reste d'ailleurs refusée par son `conditional` et son `optional`
+        (`unsupported_node`), donc rien ne la joue à moitié aujourd'hui. Deux subtilités à ne pas
+        reperdre : le
         « it **had** » n'est lisible que par le *look-back* de la 359.3.e.13 (l'unité est déjà au
         Trash, son might vaudrait `null` par la 359.3.e.12 — c'est aussi ce qui fait qu'une
         Reaction qui invalide la cible éteint le rejeu), et l'artefact CardAst — par ailleurs
