@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:77e3a845dd16d4d60f9b6e2c0f96e22a93edee33cd9555ee86eaafaff139b71e",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "jayce_aurora_blue_1",

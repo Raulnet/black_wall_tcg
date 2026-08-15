@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:15a7a2a927cb0e5de81eecce1b21b6a74e8e606464b677e135ed32e10a028662",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "zed_lex_1",

@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:b2854a77f9f00f4e0bb47d084d50223db32d7ef424b91b8feb4dad6ab1f3e2cf",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "vex_champion_deck",

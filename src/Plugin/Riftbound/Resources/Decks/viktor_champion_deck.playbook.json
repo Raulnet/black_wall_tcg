@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:48d169ea2320200ac63df74836d08f1c47fdc6f5527812d5893512befc59dc90",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "viktor_champion_deck",

@@ -626,21 +626,65 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
 - [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
       existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
       plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer
-      plus de cartes. En parties réelles, le troisième temps lit les snapshots — ce qui fait de
-      « Persister le `MulliganOutcome` » (ci-dessous) une dépendance de ce cycle et plus un
-      confort : sans lui, l'écart entre le plan dérivé et ce qui a été joué n'est pas observable.
-      Un écart documenté **rouvre l'étude** ; on ne retouche jamais un résultat pour qu'il colle.
+      plus de cartes. **Le troisième temps a désormais sa donnée** : « Persister le
+      `MulliganOutcome` » (ci-dessous) est livré, et une partie jouée dit maintenant quel plan —
+      et quelle **version** de ce plan — l'a fait décider, à côté des cartes qu'elle a écartées.
+      L'écart entre le plan dérivé et ce qui a été joué est donc observable ; ce qui manque est
+      **le lecteur**, c'est-à-dire la requête ou l'écran qui rapproche `detail.plan` du playbook
+      courant et chiffre la dérive. Un écart documenté **rouvre l'étude** ; on ne retouche jamais
+      un résultat pour qu'il colle.
+
+      **L'écran qui manque est nommé et non rendu** (le front est en pause) : le tiroir de journal
+      de la vue de partie sert déjà `detail`, donc une ligne de mulligan pourrait lire « a écarté
+      2, sous le plan *X* version *V* » — et signaler en rouge une version qui n'est plus celle du
+      fichier. La route et le champ existent ; seul l'affichage manque.
 - [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
       politique depuis une dérivation unique.
-- [ ] **Persister le `MulliganOutcome`.** `PerformMulligan` nomme la politique qui a décidé, les
-      cartes écartées et les repiochées — et les deux chemins HTTP jettent ce retour. Le snapshot
-      ne porte que `mulliganedSeats` : on sait *qu'*un siège a accompli la 117, jamais *quoi* ni
-      *sous quelle politique*. Tant que `deck_plan` se replie sur tout le corpus, c'est
-      précisément l'information qui manque pour distinguer un plan suivi d'un plan absent.
-      Le fermer demande un `Boardgame` 1.3 ou un journal à côté du snapshot — une décision de
-      format, pas un ajout de champ en passant.
+- [x] **Persister le `MulliganOutcome` — livré (task-15, 2026-08-15), et l'item était faux aux
+      trois quarts.** Il affirmait que « les deux chemins HTTP jettent ce retour » ; la
+      vérification en base sur une partie réelle dit le contraire, et depuis longtemps :
+      `session_decisions.detail` porte `setAside` et `drawn` (chemin humain depuis `2dfd3d3`,
+      chemin CPU depuis `6190ce5`) et `decided_by` porte la politique qui a **réellement** répondu.
+      L'item s'était fermé tout seul par la task-14, exactement là où son propre énoncé le
+      conditionnait — « tant que `deck_plan` se replie sur tout le corpus ».
+
+      **Trois textes cherchaient l'information dans le SNAPSHOT et concluaient de son absence là
+      qu'elle n'existait nulle part** : cet item, le docblock `#repli` de
+      `RiftboundSeatPolicyResolver` (qui citait en prime une méthode `::decideFor()` inexistante)
+      et `.agent/database.md`. Les trois sont corrigés. La leçon se garde : l'état est dans le
+      snapshot, le **choix** est dans le journal, et chercher l'un à la place de l'autre fait
+      conclure à un trou qui n'est pas là.
+
+      **Ce que la task a réellement ajouté est la VERSION du plan**, la seule chose qu'aucun champ
+      ne pouvait dire et que « Le cycle du plan » exige mot pour mot. `decided_by` nomme le critère
+      (`keeps_for:chain_distance:…`), jamais le fichier qui l'a produit — or un critère se compare
+      au playbook *courant*, ce qui cesse d'être juste dès la première re-dérivation, et le bornage
+      du ⚖️ n°1 a déplacé **quatre** plans sous des listes inchangées.
+
+      | Décidé (Raulnet, 2026-08-15) | Ce qui a été écrit |
+      |---|---|
+      | ⚖️ A — ce qui identifie une version | `derivedFrom.contentFingerprint`, une empreinte du **contenu dérivé**. `list.fingerprint` identifie ce qui a été *analysé* et ne suffisait pas ; `derivedAt` ne date qu'au jour |
+      | ⚖️ B — la forme dans `detail` | `plan: {slug, version}` et **pas** le critère, que `decided_by` porte déjà — deux vérités à tenir d'accord pour aucune question de plus |
+      | Périmètre | écrire la version **maintenant** : chaque partie jouée sans elle est perdue pour le temps 3 |
+
+      **La subtilité qu'il a fallu résoudre, et elle est structurelle** : une empreinte ne peut pas
+      porter sur un contenu qui la contient. Elle porte donc sur le payload dont les **deux** champs
+      remplis par l'écrivain (`derivedAt`, `contentFingerprint`) sont neutralisés — exactement
+      l'objet que `dateFor()` comparait déjà, d'où une normalisation **commune** plutôt que deux qui
+      divergeraient. Sans quoi la date se justifierait par l'empreinte et l'empreinte par la date.
+
+      **Mesuré** : re-dérivation du corpus = **25 fichiers, 25 insertions, 0 suppression** — une
+      ligne chacun, `derivedAt` inchangé, ce qui est la preuve d'idempotence rétroactive ; second
+      passage = `0 écrit, 25 inchangé`. Le dry-run est intact — **236 → 236** lignes de
+      `session_decisions` sur 20 000 parties, à 6 527/s.
+
+      **Écarté nommément** : le `Boardgame` 1.12, refusé sur doctrine et non sur coût — l'effet de
+      la 117 est déjà dans l'état, *quelles* cartes ont été écartées n'est nécessaire à aucune
+      reprise, donc c'est de l'historique et pas de l'état ; et le journal parallèle, refusé par
+      §12.12 sans qu'il faille l'instruire. L'instruction complète est dans
+      `docs/tasks/task-15-persister-le-mulligan-outcome.md`.
 - [ ] `against` — le plan qu'on **croit** affronter. Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] Un `slug` en colonne sur `Deck`. Il se redérive du nom aujourd'hui

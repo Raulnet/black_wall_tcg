@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:0acc42a56adec07b53f8113b5702716fb87376d6afd9532ddc86a43148e9da01",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lee_sin_champion_deck",

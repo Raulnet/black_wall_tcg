@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:69299c210fee63d51cfd66b200330b0923dc05883525bbebe19ffae5357d3418",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "teemo_turbo_tempo",

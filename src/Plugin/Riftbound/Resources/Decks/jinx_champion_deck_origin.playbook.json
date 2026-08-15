@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:39e48cb1e0bf5982a0f2219b4964847e942496ebd0d151fab5543a0c1d9d9abe",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "jinx_champion_deck_origin",

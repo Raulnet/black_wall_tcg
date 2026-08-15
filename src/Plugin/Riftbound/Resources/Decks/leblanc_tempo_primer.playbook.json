@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:a9571fb93a83564a92e7ecbfe73188069fde33ab92b621574a64ad0dbbf29f00",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "leblanc_tempo_primer",

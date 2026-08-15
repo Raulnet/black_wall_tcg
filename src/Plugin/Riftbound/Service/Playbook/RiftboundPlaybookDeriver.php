@@ -227,6 +227,15 @@ final readonly class RiftboundPlaybookDeriver
      * contenu**, pas celle du dernier passage, sans quoi relancer le dériveur produirait un diff
      * quotidien dans un fichier suivi dont le seul intérêt est de bouger quand l'étude bouge.
      *
+     * <a id="version"></a>
+     * `contentFingerprint` est absent pour la même raison et **ne dit pas la même chose que
+     * `list.fingerprint`** — la distinction est le point de la task-15 et se reperdrait vite.
+     * L'empreinte de liste identifie ce qui a été **analysé** ; celle-ci identifie ce qui a été
+     * **produit**, c'est-à-dire la dérivation elle-même. Il a fallu les deux parce que le bornage
+     * du ⚖️ n°1 a déplacé quatre plans dont les listes — donc les empreintes de liste — n'avaient
+     * pas bougé d'un octet : une partie qui ne citerait que la liste ne pourrait pas dire lequel
+     * des deux plans elle a suivi.
+     *
      * @param array{chain: ChainCandidate, contested: int, tieBroken: bool} $selection
      *
      * @return array<string, mixed>
@@ -239,6 +248,10 @@ final readonly class RiftboundPlaybookDeriver
             // Posée ici pour sa PLACE, remplie par l'écrivain : elle date le contenu et non le
             // passage, donc seul celui qui voit le fichier précédent peut la décider.
             'derivedAt' => null,
+            // Posée ici pour sa PLACE elle aussi, et remplie par l'écrivain pour une raison plus
+            // dure : une empreinte ne peut pas porter sur un contenu qui la contient. L'écrivain
+            // la calcule sur le payload dont CES DEUX champs sont neutralisés — voir `#version`.
+            'contentFingerprint' => null,
             'deriver' => 'riftbound:playbook:derive',
             'list' => [
                 'slug' => $this->decks->deckSlugFromName((string) $deck->getName()),

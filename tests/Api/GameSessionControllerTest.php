@@ -260,6 +260,32 @@ final class GameSessionControllerTest extends WebTestCase
             'ce qui a décidé, jamais le `deck_plan` qu’on a demandé',
         );
         self::assertSame('deck_plan', $body['data']['seats'][1]['behaviour'], 'et les deux diffèrent');
+
+        // **Ce que la 117 a fait, et pas seulement qu'elle a eu lieu** (task-15). Le snapshot ne
+        // porte que `mulliganedSeats` ; les cartes vivent ici, et c'est ce qui rend une décision
+        // surprenante réinstruisible sur la main exacte qui l'a produite.
+        self::assertArrayHasKey('setAside', $entries[0]['detail']);
+        self::assertArrayHasKey('drawn', $entries[0]['detail']);
+
+        // **Pas d'égalité des tailles ici, et c'est le deck de test qui l'interdit** : sa section
+        // `main` porte quatre cartes, que la main d'ouverture épuise. La 117.2 repioche donc dans
+        // un Main Deck vide et rend moins de cartes qu'on n'en a écarté — ce qui est le
+        // comportement correct et non un défaut. L'égalité se vérifie sur une vraie liste, dans
+        // `PerformMulliganTest` et sur le chemin humain de `GameSessionActionControllerTest`.
+        self::assertLessThanOrEqual(
+            count($entries[0]['detail']['setAside']),
+            count($entries[0]['detail']['drawn']),
+            '117.2 ne repioche jamais plus qu\'on n\'a écarté',
+        );
+
+        // **L'absence EST l'information** : ce deck de test ne déclare aucun plan, donc le repli a
+        // joué et le journal ne cite aucun playbook. Un `plan` vide ou nul se lirait comme un plan
+        // sans nom, ce que ce dépôt refuse partout ailleurs.
+        self::assertArrayNotHasKey(
+            'plan',
+            $entries[0]['detail'],
+            'un repli ne cite aucun plan, il n\'en invente pas un anonyme',
+        );
     }
 
     /**

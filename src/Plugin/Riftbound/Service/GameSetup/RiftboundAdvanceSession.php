@@ -352,7 +352,7 @@ final readonly class RiftboundAdvanceSession
             // Les alternatives de la main d'**avant** — `CpuMulliganStep` dit pourquoi la taille
             // est mesurée en amont plutôt que relue ici.
             alternatives: $this->mulliganActions->forHandSize($step->handSize),
-            detail: ['setAside' => $step->outcome->setAsideCardIds, 'drawn' => $step->outcome->drawnCardIds],
+            detail: $step->detail(),
         ));
         $this->writer->commit($session, $board);
 
@@ -363,7 +363,7 @@ final readonly class RiftboundAdvanceSession
             rule: (string) AwaitingKind::Mulligan->rule(),
             seatIndex: $seat,
             decidedBy: $step->decidedBy,
-            detail: ['setAside' => $step->outcome->setAsideCardIds, 'drawn' => $step->outcome->drawnCardIds],
+            detail: $step->detail(),
         );
     }
 

@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:3da40c67b2876f681ca512440c114971d5080167c4e237350bb37861706c8d86",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "baron_do_mf_things",

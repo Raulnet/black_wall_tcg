@@ -123,9 +123,17 @@ deux sens : `session_decisions.decided_by` porte `keeps_for:{critère}` quand un
 décidé, `unplayable_first_turn` quand il n'y en avait pas — là où `behaviour` dit `deck_plan` dans
 les deux cas. Une partie ne peut donc pas prétendre avoir suivi un plan qu'elle n'avait pas.
 
-**Attention à ce que la colonne ne dit toujours pas** : le snapshot ne porte que `mulliganedSeats`,
-donc *quelles cartes* ont été écartées et *sous quel plan* restent hors de portée — c'est
-« Persister le `MulliganOutcome` », le successeur immédiat nommé en roadmap.
+**Et *quelles cartes* se lisent aussi, dans le journal et non dans le snapshot** — la distinction
+vaut d'être tenue, parce qu'une relecture s'est trompée dessus. Le snapshot ne porte que
+`mulliganedSeats` (*qu'*un siège a accompli sa 117) ; `session_decisions.detail` porte le
+`MulliganOutcome` complet : les cartes écartées, les repiochées, et depuis la task-15 le **plan
+suivi** — `{slug, version}`, l'identité du `.playbook.json` et l'empreinte de la dérivation qui l'a
+produit. C'est ce que « Le cycle du plan » exige pour son temps 3 : un plan dérivé bouge quand
+l'étude bouge, donc citer le critère ne suffit pas à dire *quelle version* a joué.
+
+Le bloc `plan` est **absent** quand aucun plan n'a décidé — un repli, ou un siège humain qui a
+choisi lui-même. L'absence est l'information, comme partout ici : un `plan` vide se lirait comme un
+plan sans nom.
 
 **`user_id` dit *lequel* d'humain**, là où `controller` ne dit que « un humain décide ». Les deux
 sont nécessaires, et la preuve est ailleurs dans le modèle : `game_sessions.winner_index` est un
@@ -205,8 +213,21 @@ Elle répond à une question qu'aucune autre table ne sait poser :
 | `session_decisions.decided_by` | ce qui a **répondu** (`unplayable_first_turn`) |
 | `session_decisions.outcome` | si la règle l'a **acceptée** ou refusée |
 
-Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup — et tant
-qu'aucun deck ne déclare de playbook, ce repli est le chemin de tout le corpus.
+Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup. Ce n'est
+plus le chemin de tout le corpus : 25 decks sur 34 portent un playbook dérivé depuis la task-14, et
+`decided_by` distingue donc réellement `keeps_for:{critère}` d'`unplayable_first_turn`.
+
+Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
+peuvent pas :
+
+| Table | Ce qu'elle dit |
+|---|---|
+| `session_decisions.detail.plan` | **quel** plan, et **quelle version** de ce plan (`{slug, version}`) |
+
+`decided_by` nomme le critère, jamais le fichier ni sa version. Les deux sont nécessaires pour la
+même raison que `controller` et `user_id` le sont : un critère se compare au playbook *courant*, ce
+qui cesse d'être juste dès qu'une re-dérivation le déplace — et le bornage du ⚖️ n°1 en a déplacé
+quatre sous des listes inchangées.
 
 **Ce que `.agent/ai.md` décrit en plus n'a pas de producteur** : le *score* de chaque alternative
 et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui n'existent pas.

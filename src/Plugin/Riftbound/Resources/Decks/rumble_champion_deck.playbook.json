@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:30cbe79e2e1902e2cecd932daa65945818f828a1236910157377a9c5853ccf61",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "rumble_champion_deck",

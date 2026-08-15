@@ -33,16 +33,19 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  * mesurée optimale a posteriori sur 100 % des mains d'un deck du corpus — un repli adossé à une
  * mesure, pas à un goût.
  *
- * **Et le repli ne se voit PAS encore — ne pas compter dessus.** `PerformMulligan` produit bien un
- * `MulliganOutcome` qui nomme la politique ayant décidé, mais les deux chemins HTTP
- * (`RiftboundApplySessionAction::apply()` et `::decideFor()`) **jettent ce retour** : le snapshot
- * n'enregistre que `mulliganedSeats`, c'est-à-dire *qu'*un siège a accompli la 117, jamais *quoi*
- * ni *sous quelle politique*. Une partie ne peut donc pas encore prouver qu'elle a suivi un plan
- * — ni prouver qu'elle ne l'a pas suivi, ce qui est le vrai manque tant que ce repli est le
- * chemin de tout le corpus. La colonne `behaviour` dit seulement ce qu'on a *demandé* au siège.
+ * <a id="visible"></a>
+ * **Et le repli SE VOIT dans la partie** — ce paragraphe affirmait le contraire jusqu'à la
+ * task-15, à tort. Les deux chemins HTTP consignent le `MulliganOutcome` que `PerformMulligan`
+ * rend : `session_decisions.detail` porte les cartes écartées et repiochées, et `decided_by` porte
+ * la politique qui a **réellement** répondu — `keeps_for:{critère}` quand un plan a décidé,
+ * `unplayable_first_turn` quand il n'y en avait pas. La colonne `behaviour` dit `deck_plan` dans
+ * les deux cas ; c'est le journal qui les sépare, et il le fait depuis plus longtemps que la
+ * roadmap ne le croyait.
  *
- * Ce trou est nommé dans `.agent/roadmap.md` : le fermer demande de persister l'outcome, donc un
- * `Boardgame` 1.3 ou un journal à côté du snapshot, ce qui est une décision de format.
+ * Ce que la task-15 a réellement ajouté est ce qu'aucun de ces champs ne pouvait dire : **quelle
+ * version du plan** a décidé. Un critère nommé se compare au playbook *courant*, ce qui est juste
+ * tant qu'il n'a pas bougé — et il bouge (le bornage du ⚖️ n°1 a déplacé quatre plans). D'où
+ * {@see ResolvedSeatPolicy}, qui rend la politique **et** l'identité du plan d'une seule lecture.
  *
  * **Le playbook d'un siège, jamais celui d'en face.** `DeckPlaybookLoader` sait charger n'importe
  * quel deck, et c'est justement pourquoi la règle est écrite : une décision prise pour un siège
@@ -74,20 +77,21 @@ final readonly class RiftboundSeatPolicyResolver
      * @param bool        $onThePlay   115/485.7 — le playbook s'indexe dessus, donc il faut le
      *                                 connaître avant de résoudre, pas après
      */
-    public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): MulliganPolicy
+    public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatPolicy
     {
         if ($behaviour !== self::DEFAULT) {
             // Tout le reste est une politique nommée, et une seule classe décide de ce qu'un nom
             // veut dire — sans quoi une mesure stockée et une ligne de commande pourraient ne pas
-            // s'accorder sur la même chaîne.
-            return $this->catalog->fromSpec($behaviour, $seatIndex);
+            // s'accorder sur la même chaîne. Aucun plan n'est en jeu : le siège a reçu un ordre.
+            return new ResolvedSeatPolicy($this->catalog->fromSpec($behaviour, $seatIndex));
         }
 
-        return $this->fromPlan($deck, $onThePlay) ?? new UnplayableFirstTurnPolicy();
+        return $this->fromPlan($deck, $onThePlay) ?? new ResolvedSeatPolicy(new UnplayableFirstTurnPolicy());
     }
 
     /**
-     * La politique du plan déclaré, ou `null` quand il n'y en a pas d'utilisable.
+     * La politique du plan dérivé **et l'identité de ce plan**, ou `null` quand il n'y en a pas
+     * d'utilisable.
      *
      * Trois façons de rendre `null`, et aucune n'est une erreur : le deck a disparu, il ne déclare
      * aucun plan, ou le plan qu'il déclare nomme un critère que ce résolveur ne sait pas encore
@@ -95,8 +99,11 @@ final readonly class RiftboundSeatPolicyResolver
      * seul le critère de chaîne est câblé, parce que `DerivedChain` est le seul endroit qui
      * produise le critère **et** la politique depuis une dérivation unique, ce qui est la
      * propriété qui empêche les deux de décrire deux plans différents.
+     *
+     * **Les trois rendent `null` en entier**, jamais une identité sans politique : un journal qui
+     * citerait un plan qu'aucune décision n'a suivi serait pire que muet.
      */
-    private function fromPlan(?Deck $deck, bool $onThePlay): ?MulliganPolicy
+    private function fromPlan(?Deck $deck, bool $onThePlay): ?ResolvedSeatPolicy
     {
         $name = $deck?->getName();
         if ($deck === null || $name === null) {
@@ -105,13 +112,18 @@ final readonly class RiftboundSeatPolicyResolver
 
         // Rien ne stocke le slug d'un deck : il se redérive de son nom, et `RiftboundDeckListParser`
         // porte les deux sens pour qu'ils ne divergent pas.
-        $playbook = $this->playbooks->load($this->decks->deckSlugFromName($name));
+        $slug = $this->decks->deckSlugFromName($name);
+        $playbook = $this->playbooks->load($slug);
         $entry = $playbook?->entryFor(null, $onThePlay);
-        if ($entry === null) {
+        if ($playbook === null || $entry === null) {
             return null;
         }
 
-        return $this->chainPolicy($deck, $entry);
+        $policy = $this->chainPolicy($deck, $entry);
+
+        // Le slug et la version viennent du playbook **que cette politique a lu**, pas d'une
+        // seconde recherche : voir `ResolvedSeatPolicy` `#ensemble`.
+        return $policy === null ? null : new ResolvedSeatPolicy($policy, $slug, $playbook->version);
     }
 
     private function chainPolicy(Deck $deck, PlaybookEntry $entry): ?MulliganPolicy

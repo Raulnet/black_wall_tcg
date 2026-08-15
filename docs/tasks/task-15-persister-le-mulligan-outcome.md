@@ -163,3 +163,69 @@ Le front est en pause ; l'information persistée en mérite un et il est **nomm�
 le tiroir de journal de la vue de partie (`GET /api/sessions/{id}/journal`) sert déjà `detail`, donc
 une ligne de mulligan pourrait afficher « a gardé / a écarté 2, sous le plan *X* ». Rien à faire
 aujourd'hui : la route et le champ existent, seul l'affichage manque.
+
+---
+
+## Livrée — 2026-08-15
+
+### Les trois ⚖️ rendus
+
+| ⚖️ | Décision (Raulnet, 2026-08-15) | Écrit comme |
+|---|---|---|
+| **Périmètre** | écrire la version du plan **maintenant**, en plus de corriger les trois textes — chaque partie jouée sans elle est perdue pour le temps 3, et seules les parties postérieures seront lisibles | les deux moitiés dans le même commit |
+| **A — ce qui identifie une version** | l'**empreinte du contenu dérivé**, produite par le dériveur ; `list.fingerprint` (l'entrée) et `derivedAt` (le jour) ne la garantissent pas | `derivedFrom.contentFingerprint`, `sha256:…` |
+| **B — la forme dans `detail`** | **pas de redondance** : le critère reste dans `decided_by` seul ; `detail` gagne l'identité et la version, rien de plus. Un siège sans playbook n'écrit aucun champ | `plan: {slug, version}`, absent sinon |
+
+### Ce qui a été écrit
+
+- **`RiftboundPlaybookDeriver`** pose la clef `contentFingerprint` **pour sa place**, à `null` —
+  même motif que `derivedAt`, et le docblock `#version` dit pourquoi les deux empreintes ne se
+  confondent pas ;
+- **`RiftboundPlaybookWriter`** la remplit. *La* subtilité de la tranche, et elle est structurelle :
+  **une empreinte ne peut pas porter sur un contenu qui la contient**. Elle porte donc sur le
+  payload dont les **deux** champs de l'écrivain sont neutralisés — exactement l'objet que
+  `dateFor()` comparait déjà, d'où `neutralized()`, **une** normalisation lue par les deux. Deux
+  normalisations distinctes auraient fait que la date se justifie par l'empreinte et l'empreinte par
+  la date ;
+- **`DeckPlaybookLoader`** cesse de jeter `derivedFrom` — il n'en remonte que
+  `contentFingerprint`, le seul champ qu'une décision doive pouvoir *citer* ; les blocs `values`
+  restent sur le disque, où ils se lisent en diff ;
+- **`ResolvedSeatPolicy`** (neuf) rend la politique **et** l'identité du plan d'**une seule
+  lecture**. C'est le point de conception de la tranche : une seconde méthode « quel est le plan de
+  ce deck ? » aurait fini par ne pas dire la même chose que `resolve()`, et l'objet unique rend la
+  divergence *impossible à écrire* plutôt qu'interdite par un commentaire ;
+- **`CpuMulliganStep::detail()`** assemble le détail **une fois**, parce que
+  `RiftboundAdvanceSession` l'écrit deux fois (la ligne de journal et l'`AdvancedStep` rendu au
+  client) et que deux assemblages côte à côte divergent d'un champ tôt ou tard.
+
+### Mesuré
+
+| Quoi | Valeur |
+|---|---|
+| Re-dérivation du corpus | **25 fichiers, 25 insertions, 0 suppression** — une ligne chacun, `derivedAt` inchangé |
+| Second passage | `0 écrit, 25 inchangé` — idempotent |
+| Dry-run (20 000 parties) | `session_decisions` **236 → 236**, **6 527/s** |
+| Suite | **1 259 tests, 31 523 assertions, OK** ; PHPStan muet ; CS-Fixer 0/523 |
+
+Le premier chiffre est la preuve demandée d'**idempotence rétroactive** : rien d'autre que
+l'empreinte n'a bougé dans les 25 fichiers.
+
+### Une découverte de fixture, gardée parce qu'elle se reperdrait
+
+Le deck de test des tests fonctionnels porte **quatre** cartes en section `main`, que la main
+d'ouverture épuise : la 117.2 y repioche donc dans un Main Deck vide et rend **moins** de cartes
+qu'on n'en a écarté. C'est le comportement correct, pas un défaut — mais une assertion d'égalité
+des tailles y échoue, et elle a échoué. L'égalité se vérifie sur une vraie liste
+(`PerformMulliganTest`, chemin humain de `GameSessionActionControllerTest`) ; le test CPU n'y
+vérifie que « jamais plus qu'on n'a écarté », avec la raison écrite à côté.
+
+### Écarté nommément
+
+- **`Boardgame` 1.12** — sur doctrine et non sur coût : l'effet de la 117 est déjà dans l'état,
+  *quelles* cartes ont été écartées n'est nécessaire à aucune reprise. Historique, pas état ;
+- **le journal parallèle** — §12.12, sans qu'il ait fallu l'instruire ;
+- **le reste de `derivedFrom`** dans le modèle en mémoire : la traçabilité se lit en diff, pas en
+  partie ;
+- **le lecteur de l'écart** (rapprocher `detail.plan` du playbook courant et chiffrer la dérive) —
+  c'est le temps 3 lui-même, et il a maintenant sa donnée. Nommé dans « La boucle de confrontation
+  du plan ».

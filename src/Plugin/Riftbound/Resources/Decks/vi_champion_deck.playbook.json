@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:7a2f0f484dca8185b0cc6eac441670e8171e4b4550de1ac2d01761d25da1aeae",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "vi_champion_deck",

@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:2df9bfde07cd0052e39c30cbd1dfeaf81cae72409fb314fbb2f4590a328b0f23",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lux_infinite_1",

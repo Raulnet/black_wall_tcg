@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:4c8457a8fb7d455a03315f599d686edd77ea270b0be75b791a90a4e152924ec9",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "kai_sa_daughter_of_the_void_by_prohell",

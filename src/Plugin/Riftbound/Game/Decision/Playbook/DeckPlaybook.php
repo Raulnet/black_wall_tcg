@@ -36,11 +36,21 @@ final readonly class DeckPlaybook
      *                                      — those describe how the deck opens, and they are
      *                                      derived even when the archetype is not
      * @param list<PlaybookEntry> $entries
+     * @param string|null         $version  **which derivation produced this plan** — the
+     *                                      `derivedFrom.contentFingerprint` the writer stamps, and
+     *                                      the one thing a played match cites to prove *which*
+     *                                      plan it followed (`.agent/roadmap.md`, « Le cycle du
+     *                                      plan » : un plan dérivé bouge quand l'étude bouge).
+     *                                      **Not `list.fingerprint`**, which identifies the deck
+     *                                      list that was analysed — four plans have already moved
+     *                                      under unchanged lists. Null for a playbook written
+     *                                      before the field existed: unknown, never "unversioned"
      */
     public function __construct(
         public string $deckName,
         public ?DeckPlan $plan,
         array $entries,
+        public ?string $version = null,
     ) {
         if ($entries === []) {
             throw new InvalidArgumentException(sprintf(

@@ -69,9 +69,9 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     /** Un nom traverse le catalogue : le résolveur n'a pas sa propre table de correspondance. */
     public function test_a_named_behaviour_is_resolved_by_the_catalogue(): void
     {
-        $policy = $this->resolver()->resolve(KeepHandPolicy::NAME, $this->deck('Whatever'), 0, onThePlay: true);
+        $resolved = $this->resolver()->resolve(KeepHandPolicy::NAME, $this->deck('Whatever'), 0, onThePlay: true);
 
-        self::assertSame(KeepHandPolicy::NAME, $policy->name());
+        self::assertSame(KeepHandPolicy::NAME, $resolved->policy->name());
     }
 
     /**
@@ -82,22 +82,22 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
      */
     public function test_deck_plan_without_a_playbook_falls_back_to_a_named_policy(): void
     {
-        $policy = $this->resolver()->resolve(
+        $resolved = $this->resolver()->resolve(
             RiftboundSeatPolicyResolver::DEFAULT,
             $this->deck('Zed Champion Deck'),
             0,
             onThePlay: true,
         );
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $policy->name());
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
     }
 
     /** Un siège dont la liste a été supprimée depuis n'a plus de plan à lire — et décide quand même. */
     public function test_deck_plan_without_a_deck_still_produces_a_policy(): void
     {
-        $policy = $this->resolver()->resolve(RiftboundSeatPolicyResolver::DEFAULT, null, 1, onThePlay: false);
+        $resolved = $this->resolver()->resolve(RiftboundSeatPolicyResolver::DEFAULT, null, 1, onThePlay: false);
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $policy->name());
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
     }
 
     /**
@@ -117,14 +117,14 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             ]],
         ], \JSON_THROW_ON_ERROR));
 
-        $policy = $this->resolver()->resolve(
+        $resolved = $this->resolver()->resolve(
             RiftboundSeatPolicyResolver::DEFAULT,
             $this->deck('Zed Champion Deck'),
             0,
             onThePlay: true,
         );
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $policy->name(), 'un plan illisible ne se devine pas');
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name(), 'un plan illisible ne se devine pas');
     }
 
     /**
@@ -132,7 +132,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
      *
      * Le deck porte une chaîne, le playbook la nomme au point `d0`, et le résolveur rend la
      * politique du plan — dont le nom cite le critère. `RiftboundCpuMulligan` consigne
-     * `$policy->name()` dans `decidedBy`, donc c'est ce nom-là qui distingue après coup un plan
+     * `$resolved->policy->name()` dans `decidedBy`, donc c'est ce nom-là qui distingue après coup un plan
      * suivi d'un repli, ce que la colonne `behaviour` (qui dit `deck_plan` dans les deux cas) ne
      * peut pas faire.
      */
@@ -152,15 +152,97 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             'requires' => ['event:move' => ['c1']],
         ], \JSON_THROW_ON_ERROR));
 
-        $policy = $this->resolver($this->playbookDir.'/index.json')
+        $resolved = $this->resolver($this->playbookDir.'/index.json')
             ->resolve(RiftboundSeatPolicyResolver::DEFAULT, $this->deckWithChain(), 0, onThePlay: true);
 
         self::assertSame(
             KeepsForPlanPolicy::PREFIX.':chain_distance:event:move:d0',
-            $policy->name(),
+            $resolved->policy->name(),
             'un plan lisible doit être suivi, et son nom doit le prouver dans la partie',
         );
-        self::assertNotSame(UnplayableFirstTurnPolicy::NAME, $policy->name());
+        self::assertNotSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
+    }
+
+    /**
+     * **Le critère d'acceptation de la task-15 : la partie peut nommer la VERSION du plan.**
+     *
+     * `decidedBy` cite le critère, jamais le fichier ni sa version — or un plan dérivé bouge quand
+     * l'étude bouge (le bornage du ⚖️ n°1 a déplacé quatre plans sous des listes inchangées), donc
+     * comparer un critère consigné au playbook courant cesse d'être juste à la première
+     * re-dérivation.
+     */
+    public function test_a_followed_plan_carries_its_slug_and_its_version(): void
+    {
+        $this->writeReadablePlan(['contentFingerprint' => 'sha256:abc123']);
+
+        $resolved = $this->resolver($this->playbookDir.'/index.json')
+            ->resolve(RiftboundSeatPolicyResolver::DEFAULT, $this->deckWithChain(), 0, onThePlay: true);
+
+        self::assertSame('a_deck', $resolved->planSlug);
+        self::assertSame('sha256:abc123', $resolved->planVersion);
+        self::assertSame(
+            ['plan' => ['slug' => 'a_deck', 'version' => 'sha256:abc123']],
+            $resolved->planDetail(),
+            'le détail du journal porte le fichier et sa version, et pas le critère que decidedBy porte déjà',
+        );
+    }
+
+    /**
+     * **Lecture arrière** : un playbook écrit avant que l'empreinte n'existe reste jouable, et sa
+     * version est `null` — « inconnue », jamais « sans version ».
+     */
+    public function test_a_playbook_without_a_fingerprint_still_plays_with_an_unknown_version(): void
+    {
+        $this->writeReadablePlan([]);
+
+        $resolved = $this->resolver($this->playbookDir.'/index.json')
+            ->resolve(RiftboundSeatPolicyResolver::DEFAULT, $this->deckWithChain(), 0, onThePlay: true);
+
+        self::assertSame('a_deck', $resolved->planSlug);
+        self::assertNull($resolved->planVersion);
+        self::assertSame(['plan' => ['slug' => 'a_deck', 'version' => null]], $resolved->planDetail());
+    }
+
+    /**
+     * **L'absence EST l'information** : un repli n'écrit aucun champ de plan, plutôt qu'un plan
+     * anonyme qui se lirait comme un plan sans nom.
+     */
+    public function test_a_fallback_names_no_plan_at_all(): void
+    {
+        $resolved = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::DEFAULT,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+
+        self::assertNull($resolved->planSlug);
+        self::assertNull($resolved->planVersion);
+        self::assertSame([], $resolved->planDetail());
+    }
+
+    /** @param array<string, mixed> $derivedFrom */
+    private function writeReadablePlan(array $derivedFrom): void
+    {
+        $payload = [
+            'archetype' => DeckPlan::UNDERIVED,
+            'entries' => [[
+                'name' => 'event:move',
+                'criterion' => 'chain_distance:event:move:d0',
+                'chains' => ['event:move'],
+            ]],
+        ];
+
+        if ($derivedFrom !== []) {
+            $payload['derivedFrom'] = $derivedFrom;
+        }
+
+        file_put_contents($this->playbookDir.'/a_deck.playbook.json', json_encode($payload, \JSON_THROW_ON_ERROR));
+
+        file_put_contents($this->playbookDir.'/index.json', json_encode([
+            'provides' => ['event:move' => ['p1']],
+            'requires' => ['event:move' => ['c1']],
+        ], \JSON_THROW_ON_ERROR));
     }
 
     /** Le slug se redérive du nom, et c'est le pont vers le fichier de playbook. */

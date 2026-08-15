@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:fdcd8adc4ffff946edce72fb127d52741fcf50f3ad89eb14346cfc21da65ea67",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "zed_look_at_the_moves",

@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:05ea7dcf6f26cac05b93b1d820b07788ee03716c0cca11c3b9f6c72e2bbcb5f8",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "zed_champion_deck",

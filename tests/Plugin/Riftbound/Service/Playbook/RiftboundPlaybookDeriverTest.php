@@ -220,6 +220,68 @@ final class RiftboundPlaybookDeriverTest extends TestCase
         self::assertStringContainsString('"derivedAt": "2026-08-15"', $first, 'la date data le CONTENU');
     }
 
+    /**
+     * **L'empreinte identifie la dérivation, pas le passage** — task-15.
+     *
+     * Deux passages sur la même étude rendent la même empreinte, ce qui est ce qui permet à
+     * l'idempotence de survivre à son introduction : une empreinte qui couvrirait la date ou
+     * elle-même changerait à chaque écriture, et le fichier suivi bougerait pour rien.
+     */
+    public function test_the_content_fingerprint_is_stable_across_runs(): void
+    {
+        $payload = $this->deriver(['event:move' => ['provides' => ['p1'], 'requires' => ['c1']]])
+            ->derive($this->deck());
+        self::assertIsArray($payload);
+
+        $writer = $this->writer();
+        $writer->write('a_deck', $payload, '2026-08-15');
+        $fingerprint = $this->fingerprintOf($writer->pathFor('a_deck'));
+
+        self::assertMatchesRegularExpression('/^sha256:[0-9a-f]{64}$/', $fingerprint);
+
+        self::assertFalse($writer->write('a_deck', $payload, '2026-09-30'), 'le second passage ne réécrit rien');
+        self::assertSame($fingerprint, $this->fingerprintOf($writer->pathFor('a_deck')));
+    }
+
+    /**
+     * **Et elle bouge quand la dérivation bouge**, ce qui est la moitié qui rend la première utile.
+     *
+     * C'est précisément ce que `list.fingerprint` ne sait PAS faire : la liste est la même des deux
+     * côtés ici — seule l'étude a changé d'avis — et c'est le cas réel du bornage du ⚖️ n°1, qui a
+     * déplacé quatre plans sous des listes inchangées.
+     */
+    public function test_the_content_fingerprint_moves_when_the_derivation_does(): void
+    {
+        $writer = $this->writer();
+
+        $payload = $this->deriver(['event:move' => ['provides' => ['p1'], 'requires' => ['c1']]])
+            ->derive($this->deck());
+        self::assertIsArray($payload);
+        $writer->write('a_deck', $payload, '2026-08-15');
+        $before = $this->fingerprintOf($writer->pathFor('a_deck'));
+
+        $other = $this->deriver(['event:kill' => ['provides' => ['p1'], 'requires' => ['c1']]])
+            ->derive($this->deck());
+        self::assertIsArray($other);
+        $writer->write('a_deck', $other, '2026-09-30');
+        $after = $this->fingerprintOf($writer->pathFor('a_deck'));
+
+        self::assertNotSame($before, $after, 'une autre dérivation est une autre version du plan');
+        self::assertSame(
+            $payload['derivedFrom']['list']['fingerprint'],
+            $other['derivedFrom']['list']['fingerprint'],
+            'la LISTE, elle, n\'a pas bougé — c\'est pourquoi son empreinte ne suffisait pas',
+        );
+    }
+
+    private function fingerprintOf(string $path): string
+    {
+        /** @var array{derivedFrom: array{contentFingerprint: string}} $decoded */
+        $decoded = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
+
+        return $decoded['derivedFrom']['contentFingerprint'];
+    }
+
     /** Un contenu qui change renouvelle la date : le fichier ne bouge que quand l'étude bouge. */
     public function test_a_changed_derivation_renews_the_date(): void
     {

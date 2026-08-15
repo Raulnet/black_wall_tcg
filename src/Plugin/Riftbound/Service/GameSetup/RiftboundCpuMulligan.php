@@ -54,7 +54,7 @@ final readonly class RiftboundCpuMulligan
             );
         }
 
-        $policy = $this->policies->resolve(
+        $resolved = $this->policies->resolve(
             $behaviour,
             $deck,
             $seat,
@@ -63,16 +63,20 @@ final readonly class RiftboundCpuMulligan
 
         $view = $this->views->build($board, $seat, $this->compositions->build($deck), $board->firstPlayerIndex());
         $handSize = $board->player($seat)->hand->count();
-        $decision = $policy->decide($view);
+        $decision = $resolved->policy->decide($view);
 
         return new CpuMulliganStep(
             outcome: $this->mulligan->apply($board, $seat, $decision),
             actionId: $this->actions->idFor($decision->handIndices),
-            // `$policy->name()`, jamais `$behaviour` : le siège dit ce qu'on lui a **demandé**
-            // (`deck_plan`), ceci dit ce qui a **décidé** — donc `unplayable_first_turn` quand le
-            // plan manquait. C'est le seul endroit où le repli de `deck_plan` devient visible.
-            decidedBy: $policy->name(),
+            // `$resolved->policy->name()`, jamais `$behaviour` : le siège dit ce qu'on lui a
+            // **demandé** (`deck_plan`), ceci dit ce qui a **décidé** — donc
+            // `unplayable_first_turn` quand le plan manquait. C'est le seul endroit où le repli de
+            // `deck_plan` devient visible.
+            decidedBy: $resolved->policy->name(),
             handSize: $handSize,
+            // Et ceci dit sous QUELLE VERSION du plan, ce que le nom du critère ne porte pas
+            // (`CpuMulliganStep` `#plan`). Vide quand le repli a joué.
+            plan: $resolved->planDetail(),
         );
     }
 }

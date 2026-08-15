@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:63e179628458f9c6ad595153cf7fce8498c315cb375221dfffdf0f62b7ba16c3",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "ornn_poro_attack_force",

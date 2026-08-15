@@ -24,14 +24,42 @@ use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
  * **`handSize` est mesuré avant que 117 ne touche à quoi que ce soit**, parce qu'il sert à
  * énumérer les alternatives : après coup la main est revenue à quatre et la liste serait la même
  * par coïncidence — jusqu'au jour où une décision changera la taille d'une main.
+ *
+ * <a id="plan"></a>
+ * **`plan` est la cinquième chose, et c'est celle qu'aucune des quatre autres ne pouvait dire.**
+ * `decidedBy` nomme le critère (`keeps_for:chain_distance:…`), jamais le fichier qui l'a produit
+ * ni sa version — or un plan dérivé bouge quand l'étude bouge, donc comparer un critère consigné
+ * au playbook *courant* cesse d'être juste dès la première re-dérivation. Il porte donc ce que
+ * {@see ResolvedSeatPolicy::planDetail()} a construit, et **reste vide quand aucun plan n'a
+ * décidé** : l'absence est l'information.
  */
 final readonly class CpuMulliganStep
 {
+    /** @param array<string, mixed> $plan vide quand le siège n'a suivi aucun plan dérivé */
     public function __construct(
         public MulliganOutcome $outcome,
         public string $actionId,
         public string $decidedBy,
         public int $handSize,
+        public array $plan = [],
     ) {
+    }
+
+    /**
+     * Ce que le journal consigne — les cartes, et le plan quand il y en a un.
+     *
+     * Assemblé ici plutôt que chez les deux appelants : `RiftboundAdvanceSession` écrit ce détail
+     * **deux fois** (la ligne de `session_decisions` et l'`AdvancedStep` rendu au client), et deux
+     * assemblages côte à côte finissent par diverger d'un champ.
+     *
+     * @return array<string, mixed>
+     */
+    public function detail(): array
+    {
+        return [
+            'setAside' => $this->outcome->setAsideCardIds,
+            'drawn' => $this->outcome->drawnCardIds,
+            ...$this->plan,
+        ];
     }
 }

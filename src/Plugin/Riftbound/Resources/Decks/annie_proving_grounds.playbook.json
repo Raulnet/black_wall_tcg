@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:cb4112a3912eca90a33fcddc5bbcd510b427ef5a4684b1a8e82f29bd76d3b736",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "annie_proving_grounds",

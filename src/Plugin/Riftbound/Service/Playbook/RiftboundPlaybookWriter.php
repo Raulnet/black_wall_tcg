@@ -21,6 +21,21 @@ use RuntimeException;
  * illisible précisément là où il est le seul signal — on ne saurait plus distinguer « l'étude a
  * bougé » de « quelqu'un a relancé la commande ». Le contenu est donc comparé au fichier existant
  * **en ignorant la date**, et la date n'est renouvelée que s'il diffère.
+ *
+ * <a id="empreinte"></a>
+ * **Depuis la task-15, cette classe pose une seconde valeur que la dérivation ne produit pas :
+ * `contentFingerprint`, l'identité de la dérivation** — ce qu'une partie cite pour dire quelle
+ * version du plan l'a fait décider (`.agent/roadmap.md`, « Le cycle du plan »).
+ *
+ * Elle est ici et pas dans le dériveur pour une raison de forme et non de rangement : **une
+ * empreinte ne peut pas porter sur un contenu qui la contient**. Elle porte donc sur le payload
+ * dont les DEUX champs remplis par cet écrivain sont neutralisés — exactement l'objet que
+ * `dateFor()` comparait déjà. Les deux mécanismes lisent la même normalisation
+ * ({@see neutralized()}), ce qui les empêche de diverger : une empreinte qui couvrirait la date
+ * changerait à chaque renouvellement de date, et la date se justifierait alors elle-même.
+ *
+ * Conséquence recherchée, et c'est le test d'idempotence qui la tient : deux passages sur une étude
+ * inchangée produisent la même empreinte, donc le même payload, donc **aucun diff**.
  */
 final readonly class RiftboundPlaybookWriter
 {
@@ -76,7 +91,12 @@ final readonly class RiftboundPlaybookWriter
         $path = $this->pathFor($slug);
         $existing = $this->readExisting($path);
 
-        $payload['derivedFrom']['derivedAt'] = $this->dateFor($existing, $payload, $today);
+        // Une seule normalisation pour les deux champs, et elle est calculée AVANT que l'un ou
+        // l'autre ne soit posé : c'est ce qui fait que l'empreinte identifie la dérivation seule.
+        $derived = $this->neutralized($payload);
+
+        $payload['derivedFrom']['contentFingerprint'] = $this->fingerprintOf($slug, $derived);
+        $payload['derivedFrom']['derivedAt'] = $this->dateFor($existing, $derived, $today);
 
         $encoded = json_encode($payload, self::ENCODE);
         if ($encoded === false) {
@@ -99,14 +119,15 @@ final readonly class RiftboundPlaybookWriter
      * La date à porter : celle du fichier existant quand le contenu dérivé est identique, celle du
      * jour sinon.
      *
-     * La comparaison porte sur le payload **privé de sa date**, ce qui est le seul champ que la
-     * dérivation ne produit pas. Comparer les fichiers entiers ferait que la date se justifie
-     * elle-même — elle diffère, donc on la renouvelle, donc elle diffère.
+     * La comparaison porte sur le payload **privé des deux champs que cet écrivain remplit**.
+     * Comparer les fichiers entiers ferait que la date se justifie elle-même — elle diffère, donc
+     * on la renouvelle, donc elle diffère — et l'empreinte a exactement le même problème depuis
+     * qu'elle existe, d'où une normalisation commune plutôt que deux.
      *
      * @param array{raw: string, decoded: array<string, mixed>}|null $existing
-     * @param array<string, mixed>                                   $payload
+     * @param array<string, mixed>                                   $derived  déjà neutralisé
      */
-    private function dateFor(?array $existing, array $payload, string $today): string
+    private function dateFor(?array $existing, array $derived, string $today): string
     {
         if ($existing === null) {
             return $today;
@@ -115,12 +136,50 @@ final readonly class RiftboundPlaybookWriter
         $previous = $existing['decoded'];
         $previousDate = $previous['derivedFrom']['derivedAt'] ?? null;
 
-        // La comparaison se fait à date NEUTRALISÉE des deux côtés, pas date retirée d'un seul :
-        // le dériveur pose la clef (pour sa place) avec la valeur `null`, donc la retirer ici
-        // ferait différer deux payloads identiques par la seule présence d'une clef.
-        $previous['derivedFrom']['derivedAt'] = null;
+        return $this->neutralized($previous) === $derived && \is_string($previousDate)
+            ? $previousDate
+            : $today;
+    }
 
-        return $previous === $payload && \is_string($previousDate) ? $previousDate : $today;
+    /**
+     * Le payload tel que la **dérivation** l'a produit : les deux champs de l'écrivain remis à
+     * `null`.
+     *
+     * Neutralisés et non retirés, et la nuance a déjà mordu une fois : le dériveur pose les deux
+     * clefs (pour leur place) avec la valeur `null`, donc les retirer ici ferait différer deux
+     * payloads identiques par la seule présence d'une clef. Un fichier écrit avant que
+     * `contentFingerprint` n'existe n'a pas la clef du tout — il est donc lu comme différent, ce
+     * qui est la lecture exacte : il ne porte pas l'identité que sa dérivation porte maintenant.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private function neutralized(array $payload): array
+    {
+        $payload['derivedFrom']['derivedAt'] = null;
+        $payload['derivedFrom']['contentFingerprint'] = null;
+
+        return $payload;
+    }
+
+    /**
+     * L'empreinte de ce que la dérivation a produit — l'identité que `session_decisions` cite.
+     *
+     * Encodée avec les **mêmes drapeaux** que le fichier : l'empreinte est alors celle du fichier
+     * privé de ses deux champs d'écrivain, et non celle d'une sérialisation parallèle que personne
+     * ne pourrait reproduire en regardant le disque.
+     *
+     * @param array<string, mixed> $derived déjà neutralisé
+     */
+    private function fingerprintOf(string $slug, array $derived): string
+    {
+        $encoded = json_encode($derived, self::ENCODE);
+        if ($encoded === false) {
+            throw new RuntimeException(sprintf('Playbook of "%s" could not be fingerprinted.', $slug));
+        }
+
+        return 'sha256:' . hash('sha256', $encoded);
     }
 
     /**

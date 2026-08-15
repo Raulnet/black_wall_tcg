@@ -338,9 +338,10 @@ final class GameSessionActionControllerTest extends WebTestCase
      * Le journal — et **la distinction qui lui donne sa raison d'être**.
      *
      * `game_session_seats.behaviour` dit ce qu'on a *demandé* au siège CPU (`deck_plan`) ;
-     * `decidedBy` dit ce qui a *répondu*. Tant qu'aucun deck ne déclare de playbook, `deck_plan`
-     * se replie — et c'est la seule colonne où ce repli devient visible après coup. Deux valeurs
-     * identiques ici voudraient dire que le journal recopie le siège au lieu de l'observer.
+     * `decidedBy` dit ce qui a *répondu*. Quand le deck ne déclare aucun plan utilisable,
+     * `deck_plan` se replie — et c'est la seule colonne où ce repli devient visible après coup.
+     * Deux valeurs identiques ici voudraient dire que le journal recopie le siège au lieu de
+     * l'observer.
      */
     public function test_the_journal_records_who_decided_and_by_what(): void
     {
@@ -367,6 +368,12 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertCount(2, $mine[0]['detail']['setAside'], '117.1');
         self::assertCount(2, $mine[0]['detail']['drawn'], '117.2 repioche autant');
         self::assertCount(self::LEGAL_MULLIGANS, $mine[0]['alternatives'], 'et ce qu’il aurait pu faire');
+
+        // **Un humain ne suit aucun plan dérivé**, et le journal ne lui en prête pas un : le plan
+        // est ce qui a répondu POUR un siège, or `decidedBy` est nul ci-dessus précisément parce
+        // que personne n'a répondu. Citer un playbook ici ferait dire à la mesure qu'un plan a
+        // décidé là où un joueur a cliqué (task-15).
+        self::assertArrayNotHasKey('plan', $mine[0]['detail'], 'le joueur a décidé lui-même');
     }
 
     /** Une partie sans décision rend un journal vide, pas une erreur. */

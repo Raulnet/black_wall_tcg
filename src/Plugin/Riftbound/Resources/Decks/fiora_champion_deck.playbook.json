@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:03407ce9bfb2f1e74a2357a87dd36dd58a227cd59b98ae7e4da6b7ecd8557d09",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "fiora_champion_deck",

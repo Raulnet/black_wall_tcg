@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:f3fc79e5a1790a477d72bdf6b10c9f45213c4b5d5bf9c598a144f4c52df4a37d",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "rumble_mecha_zero_battering_ram",

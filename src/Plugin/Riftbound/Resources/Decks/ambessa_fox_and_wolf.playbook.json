@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:9f30a18ecaf00ba9d66a2ffb820d72dbb75ef518d1dbfe112314cf1f9cb0574d",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "ambessa_fox_and_wolf",

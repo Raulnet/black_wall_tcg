@@ -16,6 +16,7 @@
     ],
     "derivedFrom": {
         "derivedAt": "2026-08-15",
+        "contentFingerprint": "sha256:85dc0d2a9c43530f9ca2aed612985321d0c5949b52b62011e5d79101fe0535f7",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "renekton_nexus",

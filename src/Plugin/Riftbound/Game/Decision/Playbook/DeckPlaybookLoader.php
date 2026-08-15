@@ -122,7 +122,35 @@ final class DeckPlaybookLoader
             deckName: (string) ($data['deck'] ?? $slug),
             plan: $plan,
             entries: $entries,
+            version: $this->versionOf($data),
         );
+    }
+
+    /**
+     * L'identité de la dérivation qui a produit ce plan — `derivedFrom.contentFingerprint`.
+     *
+     * **Tout le reste de `derivedFrom` est délibérément laissé sur le disque.** Les blocs `values`
+     * sont la traçabilité du fichier : ils s'y lisent et se relisent en diff, et rien de ce qui
+     * décide en partie n'en a besoin. Ce qui remonte ici est le seul champ qu'une décision doit
+     * pouvoir **citer** — sans quoi une partie ne peut pas dire quelle version du plan l'a fait
+     * décider (task-15), qui est la moitié manquante du temps 3 du cycle.
+     *
+     * Une valeur non-chaîne est lue comme absente plutôt que refusée : le fichier est généré, donc
+     * un champ malformé est un défaut de l'écrivain à voir en diff, pas une raison d'empêcher une
+     * partie de se jouer.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function versionOf(array $data): ?string
+    {
+        $derivedFrom = $data['derivedFrom'] ?? null;
+        if (!is_array($derivedFrom)) {
+            return null;
+        }
+
+        $version = $derivedFrom['contentFingerprint'] ?? null;
+
+        return is_string($version) && $version !== '' ? $version : null;
     }
 
     /**
