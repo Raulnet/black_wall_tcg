@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
+use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,6 +44,7 @@ final class InteractionIndexTest extends TestCase
             self::KNOWLEDGE . '/CardAst',
             new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'),
             new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
+            new NodeEffect(),
         ))->build();
     }
 
@@ -147,7 +149,7 @@ final class InteractionIndexTest extends TestCase
      */
     public function test_every_event_provider_has_a_ceiling_of_at_least_one(): void
     {
-        $ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'));
+        $ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect());
         $checked = 0;
 
         foreach (self::$index['provides'] as $key => $cardIds) {
@@ -263,6 +265,66 @@ final class InteractionIndexTest extends TestCase
         }
 
         self::assertGreaterThan(100, $checked, 'Le balayage doit porter sur tout le pool.');
+    }
+
+    /**
+     * **14.2 — un token créé est un objet créé, et l'index le voyait passer sans rien en dire.**
+     *
+     * La grammaire produit un genre de nœud dédié (`create_token`) là où le vocabulaire fermé dit
+     * `create_object` ; `ChainYield` faisait la traduction, l'index non. Résultat : les cartes qui
+     * créent un token ne fournissaient **rien**, alors que le rendement les comptait — deux
+     * dérivations d'un même fait qui divergent en silence, ce que l'étape 12 a payé deux fois.
+     *
+     * Ce test **aurait rougi** avant `NodeEffect` : `event:entered_board` n'avait aucun
+     * fournisseur sur les 1 180 artefacts, et `Treasure Hunter` n'apparaissait dans aucune clef
+     * de `provides`.
+     */
+    public function test_a_created_token_is_credited_as_a_created_object(): void
+    {
+        $creators = [];
+        foreach (glob(self::KNOWLEDGE . '/CardAst/*.json') ?: [] as $path) {
+            $artifact = json_decode((string) file_get_contents($path), true);
+            if (!\is_array($artifact) || !\is_string($artifact['cardId'] ?? null)) {
+                continue;
+            }
+
+            if (str_contains((string) file_get_contents($path), '"create_token"')) {
+                $creators[] = $artifact['cardId'];
+            }
+        }
+
+        self::assertNotEmpty($creators, 'Le corpus porte des nœuds `create_token`.');
+
+        // 439.1 + 351.1 : créer produit un Game Object sur le plateau — ce que `create_object` dit
+        // dans les deux tables de règles, et donc ce que la carte fournit.
+        foreach ($creators as $cardId) {
+            self::assertContains(
+                $cardId,
+                self::$index['provides']['event:entered_board'],
+                sprintf('%s crée un token, donc fait entrer un objet sur le plateau.', $cardId),
+            );
+            self::assertContains($cardId, self::$index['provides']['zone:self:battlefield']);
+        }
+    }
+
+    /**
+     * **Et jamais `card_played`** — la règle 185 s'appelle « *Tokens are not cards* ».
+     *
+     * C'est le seul point où 14.2 contredit son propre énoncé de cadrage, qui attendait de
+     * `Treasure Hunter` (« *When I move, play a Gold gear token* ») qu'il devienne fournisseur de
+     * `event:card_played` comme `Fizz, Trickster`. Fizz rejoue une **carte** (419.1) ; un token
+     * joué n'en est pas une, et l'`EventDictionary` exige un paramètre `card` pour cet événement.
+     * Les relier ferait se déclencher « quand tu joues une carte » sur un geste qui n'en joue
+     * aucune.
+     */
+    public function test_a_created_token_is_never_credited_as_a_played_card(): void
+    {
+        self::assertContains('sfd-140-221', self::$index['provides']['event:card_played'], 'Fizz rejoue une carte.');
+        self::assertNotContains(
+            'sfd-130-221',
+            self::$index['provides']['event:card_played'],
+            'Treasure Hunter joue un TOKEN : la règle 185 en fait autre chose qu\'une carte.',
+        );
     }
 
     /** L'index ne connaît que le pool : chaque identifiant listé est un artefact réel. */

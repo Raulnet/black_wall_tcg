@@ -176,7 +176,10 @@ final readonly class ChainYield
             'delayed' => $this->effect($node['appliedEffect'] ?? null, $factor, $tally),
             'delayed_ability', 'triggered' => $this->nested($node, $factor, $tally),
             'repeat' => $this->repeat($node, $factor, $tally),
-            'create_token' => $this->add($tally['gains'], 'create_object', $factor),
+            // Le nœud dédié de la grammaire, compté sous le nom du dictionnaire. Cette classe
+            // était le SEUL des trois lecteurs à faire la traduction, d'où `NodeEffect::ALIASES` :
+            // elle comptait un token créé pendant que l'index n'en voyait aucun (14.2).
+            'create_token' => $this->add($tally['gains'], NodeEffect::ALIASES['create_token'], $factor),
             // Un `for_each` multiplie par un compte de plateau, un `for_each_choice` par un
             // nombre de choix : ni l'un ni l'autre n'est lisible hors partie.
             'for_each', 'for_each_choice' => $this->add($tally['unpriced'], 'factor:' . $kind, 1),

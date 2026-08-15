@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Ast;
 
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
+use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +32,7 @@ final class ChainCeilingTest extends TestCase
             self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
         }
 
-        self::$ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'));
+        self::$ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect());
     }
 
     /** Le chiffre du cadrage, décomposé pour qu'un écart dise lequel des trois termes a bougé. */

@@ -41,8 +41,42 @@ final readonly class ChainCeiling
      */
     private const REFUNDABLE_EVENT = 'move_completed';
 
-    public function __construct(private EffectEventMap $events)
+    public function __construct(
+        private EffectEventMap $events,
+        private NodeEffect $nodeEffect,
+    ) {
+    }
+
+    /**
+     * Les nœuds de cette carte qui **font survenir** l'événement — le repérage que le plafond
+     * compte, rendu pour que la confrontation de 14.1 ne le refasse pas.
+     *
+     * `ChainLink` a besoin de savoir *ce que* le fournisseur produit (quel type d'objet, contrôlé
+     * par qui) et non seulement *combien de fois*. Lui laisser retrouver ces nœuds tout seul aurait
+     * fait une seconde dérivation d'un même repérage, c'est-à-dire précisément le défaut que
+     * l'étape 12 a payé deux fois — et dont la trace est le `effectOf()` partagé ci-dessous, écrit
+     * après que l'index et le plafond eurent affiché des appariements « ≤0 ».
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function producingNodes(array $artifact, string $eventId): array
     {
+        $nodes = [];
+        foreach ($artifact['abilities'] ?? [] as $ability) {
+            if (!\is_array($ability)) {
+                continue;
+            }
+
+            foreach ($this->walk($ability) as $node) {
+                if ($this->producesEvent($node, $eventId)) {
+                    $nodes[] = $node;
+                }
+            }
+        }
+
+        return $nodes;
     }
 
     /**
@@ -105,8 +139,7 @@ final readonly class ChainCeiling
     {
         $count = 0;
         foreach ($nodes as $node) {
-            $effectId = $this->effectOf($node);
-            if ($effectId !== null && \in_array($eventId, $this->events->produces($effectId), true)) {
+            if ($this->producesEvent($node, $eventId)) {
                 ++$count;
             }
         }
@@ -115,10 +148,15 @@ final readonly class ChainCeiling
     }
 
     /**
-     * L'effet d'un nœud, **payé autant que joué** — la même règle que
-     * `InteractionIndexBuilder::effectOf()`, et il a fallu la partager.
+     * Ce nœud fait-il survenir cet événement — **l'unique prédicat**, et la raison qu'il soit
+     * unique.
      *
-     * Sans elle, les deux dérivations divergeaient en silence : l'index comptait `Poro Snax`
+     * Il sert le compte du plafond et le repérage que `producingNodes()` rend à la confrontation.
+     * Les écrire séparément aurait fait deux réponses à « qu'est-ce qui produit cet événement ? »,
+     * et l'étape 12 a montré deux fois ce que deux dérivations d'un même fait finissent par dire.
+     *
+     * La traduction `nœud → effet` vit dans {@see NodeEffect}, partagée avec l'index et le
+     * rendement. Sans elle, les dérivations divergeaient en silence : l'index comptait `Poro Snax`
      * (coût `kill`) et `Gust Monk` (coût `banish`) comme fournisseurs de leur événement, tandis
      * que le plafond leur répondait **0** — un appariement affiché « ≤0 », c'est-à-dire un
      * appariement que la mesure elle-même déclarait impossible. Trouvé en lisant la
@@ -130,16 +168,11 @@ final readonly class ChainCeiling
      *
      * @param array<string, mixed> $node
      */
-    private function effectOf(array $node): ?string
+    private function producesEvent(array $node, string $eventId): bool
     {
-        $effectId = $node['effectId'] ?? null;
-        if (\is_string($effectId)) {
-            return $effectId;
-        }
+        $effectId = $this->nodeEffect->of($node);
 
-        $kind = $node['kind'] ?? null;
-
-        return \is_string($kind) ? $kind : null;
+        return $effectId !== null && \in_array($eventId, $this->events->produces($effectId), true);
     }
 
     /**

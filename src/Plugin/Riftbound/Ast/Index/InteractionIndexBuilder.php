@@ -41,6 +41,7 @@ final readonly class InteractionIndexBuilder
         private string $cardAstDir,
         private EffectEventMap $events,
         private EffectZoneMap $zones,
+        private NodeEffect $nodeEffect,
     ) {
     }
 
@@ -149,7 +150,12 @@ final readonly class InteractionIndexBuilder
     }
 
     /**
-     * L'effet d'un nœud, **qu'il soit joué ou payé**.
+     * L'effet d'un nœud, **qu'il soit joué ou payé**, puis le filtre que cet index seul applique.
+     *
+     * La traduction elle-même a quitté ce fichier : elle vit dans {@see NodeEffect}, partagée avec
+     * `ChainCeiling` et `ChainYield`, parce que l'écrire trois fois l'avait fait dire trois choses
+     * différentes — le rendement traduisait `create_token` en `create_object`, cet index non, et
+     * 96 cartes qui créent un token ne fournissaient donc rien du tout (14.2).
      *
      * Un coût porte son verbe dans `kind` et non dans `effectId`, et le manquer coûtait la
      * moitié d'un axe : `discard` est un effet sur 14 cartes et un **coût** sur 12 autres, et
@@ -157,29 +163,25 @@ final readonly class InteractionIndexBuilder
      * `recycle 1 from your trash` est un coût, donc sans cette lecture elle ne demandait rien
      * du tout, alors qu'elle est l'exemple même de l'axe Cost-enabling.
      *
-     * La distinction se fait sans contexte de parcours : un `kind` connu de la table des zones
-     * est un verbe de jeu, là où les `kind` de structure (`action`, `cost_gated`, `sequence`)
-     * n'y figurent pas et sont donc ignorés.
+     * **Ce qui reste ici est le filtre, et il est propre à l'index** : un `kind` connu de la table
+     * des zones est un verbe de jeu, là où les `kind` de structure (`action`, `cost_gated`,
+     * `sequence`) n'y figurent pas et sont donc ignorés. Un `effectId` écrit noir sur blanc, lui,
+     * n'a rien à prouver — c'est déjà le vocabulaire.
      *
      * @param array<string, mixed> $node
      */
     private function effectOf(array $node): ?string
     {
-        $effectId = $node['effectId'] ?? null;
-        if (\is_string($effectId)) {
-            return $effectId;
-        }
-
-        $kind = $node['kind'] ?? null;
-        if (!\is_string($kind)) {
+        $effectId = $this->nodeEffect->of($node);
+        if ($effectId === null) {
             return null;
         }
 
-        if ($kind === 'resource') {
-            return $kind;
+        if (\is_string($node['effectId'] ?? null) || $effectId === 'resource') {
+            return $effectId;
         }
 
-        return $this->zones->knows($kind) ? $kind : null;
+        return $this->zones->knows($effectId) ? $effectId : null;
     }
 
     /**
