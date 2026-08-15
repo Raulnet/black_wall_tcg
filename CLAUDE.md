@@ -269,7 +269,7 @@ php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=ke
 # QUELLE chaîne un deck joue est MESURÉ, jamais choisi : les candidates sont bornées à la nature
 # `trigger_enabling` (ce que l'étude appelle une chaîne — les clefs de zone/ressource sont des
 # appariements de COÛT), la retenue est celle au plus haut plafond, et l'égalité se départage par la
-# probabilité d'assemblage. 25 decks sur 34 ont un playbook ; les 9 autres n'ont aucune chaîne et
+# probabilité d'assemblage. 26 decks sur 35 ont un playbook ; les 9 autres n'ont aucune chaîne et
 # n'en obtiennent pas — un aveu, pas un plan par défaut. Un ex æquo sur les DEUX mesures reste un
 # refus bruyant (aucun deck n'y tombe). `--candidates` publie la comparaison sans classer de colonne.
 # Quatre motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, un
@@ -306,7 +306,7 @@ make keywords-discover
 # setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.
 # EVERY run also writes `var/kpi-coverage-run.json` — counts and set-aside ids, nothing else —
 # and that journal is what the home console displays. Same contract as `var/cardast-run.json`:
-# the screen reads a measurement, it never recomputes one (this command analyses all 34 decks
+# the screen reads a measurement, it never recomputes one (this command analyses all 35 decks
 # and scans all 1 180 artifacts). `--output` stays yours and writes elsewhere; the two paths
 # are distinct on purpose, since `--output=var/kpi-coverage.json` is a documented line above.
 php bin/console riftbound:kpi:coverage
