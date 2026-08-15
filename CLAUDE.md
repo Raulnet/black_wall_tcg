@@ -260,6 +260,23 @@ php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=k
 # by turn 2, which is the strongest argument for roadmap étape 10 (a criterion per deck plan).
 php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=600 --turns=1,2
 
+# Le plan d'un deck, DÉRIVÉ de son étude puis confronté (`.agent/roadmap.md`, « Le cycle du plan »).
+# Produit `Resources/Decks/{slug}.playbook.json` — la chaîne nommée par l'inventaire de chaînes, le
+# critère au point `d0` de sa courbe, et un bloc `derivedFrom` qui cite la mesure de CHAQUE valeur.
+# Fichiers SUIVIS dans git, même raisonnement que `resources/deck-baseline/` : ce qui compte est
+# qu'ils bougent quand l'étude bouge. Deux passages ne produisent aucun diff — `derivedAt` date le
+# CONTENU et non le passage, sans quoi un fichier suivi bougerait tous les jours pour rien.
+# IL REFUSE PLUS SOUVENT QU'IL N'ÉCRIT, et c'est le contrat : 6 decks sur 34 ont un playbook (ceux
+# qui ne portent qu'UNE chaîne), 2 n'ont aucune chaîne, 26 sont refusés parce que « laquelle un deck
+# joue » doit se MESURER — choisir « la chaîne au plus haut plafond » serait un verdict. Le refus
+# nomme les candidats ; `--candidates` publie la comparaison chiffrée sans classer aucune colonne.
+# Deux motifs écartent une chaîne, tous deux mesurés : une extrémité qu'aucune main ne peut tirer
+# (le critère mulliganerait à l'infini après elle), et deux extrémités qui sont la même carte (le
+# KPI refuse de la chiffrer, et le critère y mesurerait la présence d'UNE carte).
+php bin/console riftbound:playbook:derive
+php bin/console riftbound:playbook:derive --candidates          # de quoi trancher, jamais le verdict
+php bin/console riftbound:playbook:derive --deck="Zed Lex 1" --dry-run
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

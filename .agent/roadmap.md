@@ -488,9 +488,13 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-Le mécanisme est écrit et **n'a aucune donnée** : `KeepsForPlanPolicy` garde les cartes du plan,
-`DeckPlaybookLoader` lit le plan, et **0 deck sur 34 porte un `.playbook.json`**. Le défaut se
-replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
+Le mécanisme est écrit et **a enfin des données, sur une minorité du corpus** : depuis la task-14
+(tranche 1, 2026-08-14), `riftbound:playbook:derive` produit les `.playbook.json` et **6 decks sur
+34** en portent un. Ce sont ceux qui ne portent **qu'une seule** chaîne utilisable comme plan ; les
+26 autres sont **refusés bruyamment** tant que le critère qui nomme LA chaîne n'est pas mesuré
+(⚖️ n°1, `docs/tasks/task-14`), et 2 n'ont aucune chaîne. Le défaut se replie donc encore sur
+`unplayable_first_turn` pour 28 decks sur 34 — mais le repli n'est plus le chemin *universel*, et
+`decidedBy` distingue désormais réellement un plan suivi d'un plan absent.
 
 **Le cycle du plan — guideline corrigée le 2026-08-14 (décision Raulnet, énoncée plusieurs fois
 avant d'être enfin écrite ici).** La formule qui vivait dans cette section — « un plan est
@@ -518,13 +522,64 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
   silencieux. Ce qui change est *qui nomme* — la dérivation en amont, plus une main humaine.
   Son docblock cite l'ancienne doctrine et sera repris avec le dériveur.
 
-- [ ] Écrire le **dériveur de playbook** : produire `Resources/Decks/{slug}.playbook.json`
-      depuis l'étude du deck — l'inventaire de chaînes de l'étape 12 nomme la chaîne, les KPI
-      donnent les valeurs visées. Un guide de deck lu reste un intrant de contrôle : si la
-      dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
-      écraser. **Cadré dans `docs/tasks/task-14-deriveur-de-playbook-v1.md`** (2026-08-14) :
-      v1 bornée au mulligan (seule section confrontable aujourd'hui), confrontation temps 2
-      dans la même task, quatre ⚖️ à trancher en écrivant.
+- [x] Écrire le **dériveur de playbook** — **tranche 1 livrée (2026-08-14)**, `riftbound:playbook:
+      derive`. Produit `Resources/Decks/{slug}.playbook.json` depuis l'étude du deck : l'inventaire
+      de l'étape 12 nomme la chaîne, le critère est le point `d0` de sa courbe, et le bloc
+      `derivedFrom` cite la mesure de **chaque** valeur — un test le vérifie sur la structure du
+      fichier, pas sur un exemple. Format inchangé (celui que `DeckPlaybookLoader` lisait déjà),
+      fichiers suivis dans git, deux passages sans diff.
+
+      **Trois choses trouvées en l'écrivant, et deux d'entre elles bornent ce qu'une chaîne peut
+      être** — toutes trois nées du même endroit : le KPI 6 et `ChainDistanceCriterion` ne posent
+      pas la même question, et rien ne le disait.
+
+      - **une chaîne peut être hors de portée de toute main.** Le critère cherche ses rôles EN
+        MAIN ; quand une extrémité n'a aucun exemplaire tirable (elle n'est qu'en Champion Zone ou
+        en Legend Zone), il reste à distance ≥ 1 pour toujours et `KeepsForPlanPolicy`
+        mulliganerait **toutes** les mains jusqu'à la limite, après une carte qu'aucune pioche ne
+        peut donner. Écartée sous le motif `out_of_hand` ;
+      - **une « chaîne » peut n'avoir qu'un bout** : quand une extrémité est entièrement contenue
+        dans l'autre, les deux rôles sont la même carte. Le KPI 6 le diagnostique en **refusant de
+        chiffrer** (ses groupes deviennent vides une fois rendus disjoints) là où le critère aurait
+        mesuré la présence d'UNE carte — ce que son propre docblock renvoie au KPI 3. Motif
+        `degenerate`. **27 chaînes du corpus** tombent sous l'un des deux motifs ;
+      - **44 chaînes portent un rôle garanti**, et pour celles-là le chiffre d'assemblage répond à
+        la question du KPI (« ce deck peut-il assembler ? ») et non à celle du mulligan (« cette
+        main s'en approche-t-elle ? »). Sur `Zed Lex 1`, `zone:self:hand` a le Legend d'un bout et
+        le Chosen Champion de l'autre : le KPI publie **1,0000**, ce qui est vrai de SA question.
+        Le nombre reste juste, il n'est pas la réponse — la commande le marque d'un astérisque
+        plutôt que de le taire ou de le corriger.
+
+      La probabilité d'assemblage n'est pas une formule neuve : c'est le **KPI 6 posé sur les deux
+      extrémités**, en main d'ouverture (tour 0 — `cardsSeen()` ajoute une pioche par tour, donc le
+      tour 1 en verrait cinq et répondrait à autre chose). Recoupée contre un chiffre déjà publié :
+      `Zed Lex 1` / `event:move_completed` rend **0,1354**, exactement la forme close que
+      l'[étape 10](../src/Plugin/Riftbound/document/deck-analyse/roadmap.md#etape-10-criteres)
+      publie pour `chain_distance:…:d0`.
+
+- [ ] **Trancher le ⚖️ n°1 — le critère qui nomme LA chaîne**, seul reste de la task-14 tranche 1
+      et **ce qui bloque la tranche 2**. Le dériveur **refuse** un deck à plusieurs chaînes plutôt
+      que d'en préférer une (`ChainSelectionNotNamedException`) : 6 decks sur 34 ont un playbook,
+      2 n'ont aucune chaîne, **26 sont refusés**. `riftbound:playbook:derive --candidates` publie
+      la comparaison chiffrée, sans classer aucune colonne.
+
+      Ce que la comparaison dit déjà, et qui rend le choix non trivial : les trois candidats
+      envisagés — assemblage max (KPI 6), goulot d'exemplaires max, plafond max — **ne désignent la
+      même chaîne que sur 7 des 26 decks (27 %)**. Le plafond ne sait pas répondre du tout hors des
+      clefs `event:` (3 decks sans réponse), le goulot est ex æquo sur 6, l'assemblage sur 2. Et
+      l'assemblage max sélectionne systématiquement la clef la **plus large** plutôt que le plan :
+      sur `Zed Lex 1` il désigne `zone:self:hand` là où l'étape 10 a étudié `event:move_completed`.
+
+      Une quatrième piste est apparue dans les données et **n'a pas été prise** : restreindre les
+      candidats à la nature `trigger_enabling` (les clefs `event:`), qui est ce que les étapes 10 et
+      12 appellent une chaîne — les `zone:`/`resource:` étant `cost_enabling`. Le corpus donnerait
+      alors 9 decks sans chaîne, **11 à une seule** et 14 à plusieurs. C'est une décision sur *ce
+      qui compte comme une chaîne*, donc elle appartient au même arbitrage.
+
+      **La tranche 2 en dépend** : les deux decks de référence du dossier deck-analyse —
+      `Zed Lex 1` et `Lux Infinite Combo` — sont tous deux dans les 26 refusés, donc la
+      confrontation `measure`/`oracle` ne peut pas encore se faire là où les mesures existantes
+      sont publiées.
 
       **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
       n'appartiennent pas à la même couche :

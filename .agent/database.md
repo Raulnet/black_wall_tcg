@@ -113,10 +113,19 @@ la confrontation valide (`.agent/roadmap.md`, « Le cycle du plan » — guideli
 une hypothèse dérivée de l'étude, confrontée à la simulation puis aux parties réelles, et l'écart
 corrige l'étude. Choisir « la meilleure » **sans cette boucle** serait un verdict — c'est la
 confrontation qui rend le choix mesurable, et `ChainCriteriaFactory` garde son contrat : résoudre
-une chaîne nommée, jamais de repli silencieux. Aucun deck du corpus n'a encore de playbook, donc
-`deck_plan` se replie aujourd'hui sur une politique nommée. **Le repli se lit dans la partie et non dans la colonne** : le snapshot porte
-le nom de la politique qui a réellement décidé, de sorte qu'une partie ne peut pas prétendre avoir
-suivi un plan qu'elle n'avait pas.
+une chaîne nommée, jamais de repli silencieux. Depuis la task-14, **6 decks sur 34 portent un
+playbook dérivé** — ceux qui ne portent qu'une chaîne ; le dériveur refuse les 26 qui en portent
+plusieurs tant que le critère qui la nomme n'est pas mesuré. `deck_plan` se replie donc encore sur
+une politique nommée pour 28 decks, et **plus pour tous**.
+
+**Le repli se lit dans la partie et non dans la colonne**, et c'est maintenant vérifiable dans les
+deux sens : `session_decisions.decided_by` porte `keeps_for:{critère}` quand un plan a réellement
+décidé, `unplayable_first_turn` quand il n'y en avait pas — là où `behaviour` dit `deck_plan` dans
+les deux cas. Une partie ne peut donc pas prétendre avoir suivi un plan qu'elle n'avait pas.
+
+**Attention à ce que la colonne ne dit toujours pas** : le snapshot ne porte que `mulliganedSeats`,
+donc *quelles cartes* ont été écartées et *sous quel plan* restent hors de portée — c'est
+« Persister le `MulliganOutcome` », le successeur immédiat nommé en roadmap.
 
 **`user_id` dit *lequel* d'humain**, là où `controller` ne dit que « un humain décide ». Les deux
 sont nécessaires, et la preuve est ailleurs dans le modèle : `game_sessions.winner_index` est un
