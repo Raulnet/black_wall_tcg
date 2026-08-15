@@ -2736,3 +2736,24 @@ Tout changement d'un chiffre publié par l'étape 12 entraîne dans le même ges
 playbooks avec **diff rapporté** — ils sont suivis dans git précisément pour rendre ce
 déplacement visible, et si le critère de l'[étape 13](#etape-13) désigne une autre chaîne
 quelque part, c'est une information qui remonte à Raulnet, jamais une correction silencieuse.
+
+### 14.3 — Le cap : un graphe par deck, interrogé par contexte (vision Raulnet, 2026-08-16)
+
+Ce vers quoi les deux raffinements tendent, énoncé pour ne pas le perdre : l'étape 14 nettoie
+les **arêtes** (14.1 le lien pratique, 14.2 le crédit des effets nichés) pour qu'au-dessus
+d'elles se construise **un graphe de causalité par deck dont chaque arête porte ses
+prérequis** — runes disponibles, Energy/Power par domaine, permanents en jeu (un Seal posé),
+état du trash. Le **contexte est une requête sur ce graphe**, jamais une énumération : « avec
+N runes, tel Seal, tel trash, quelles arêtes sont payables et quels cycles atteignables ? »
+donne à l'IA son playbook contextuel sans produire un artefact par combinaison (le principe
+d'indexation du projet interdit l'espace énuméré — 0..12 runes × Seals × trash exploserait).
+
+Les **cycles qui réamorcent leurs propres ressources** (untap/ready, re-jeu — bilan ≥ 0 sur le
+cycle) se marquent **`infinite`** en bout de graphe : un fait dérivé du bilan, jamais un score.
+C'est la jonction avec l'entrée `card_combos` de `.agent/roadmap.md` (cycles orientés sous
+condition de bilan) et avec la 419.3 côté moteur (`Death from Below`, le rejeu en boucle) —
+le graphe LES NOMME, le moteur saura un jour les JOUER, et les deux doivent se citer.
+
+Couches : 14.1/14.2 ici (arêtes justes), le graphe et ses coûts dans `CardKnowledge`
+(phase 3), l'interrogation contextuelle dans `GamePlan` — le playbook v2 dérivera ses
+sections de ces requêtes, comme la v1 a dérivé son mulligan de l'étape 12.
