@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Les chaînes d'un deck Riftbound, **servies avec les cartes qui les tiennent** — ce que la
@@ -30,6 +31,20 @@ use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
  * qui est en base. Les résoudre côté client demanderait au front une requête par carte et une
  * table de correspondance qu'il n'a aucune raison de porter.
  *
+ * <a id="chemins-cote-serveur"></a>
+ * **Les CHEMINS de la fiche sont résolus ici, et c'est le prolongement exact des noms.** Une
+ * vignette est cliquable et ouvre l'aperçu de la carte ; or les deux routes de la fiche
+ * (`app_card_show`, `app_card_preview`) sont clefées sur la **clef primaire**, quand un
+ * appariement ne connaît qu'un identifiant de corpus. Seule cette couche tient les deux bouts —
+ * elle a déjà l'entité pour le nom et l'illustration. Les fabriquer dans le navigateur
+ * demanderait d'y recopier une route, c'est-à-dire de faire du routage Symfony une constante de
+ * JavaScript que rien ne mettrait à jour le jour où elle bouge.
+ *
+ * **Aucun point d'entrée n'a été inventé pour ça** : `app_card_preview` existe depuis la modale
+ * de la fiche de deck, et le fragment qu'elle rend est le panneau de la fiche complète. L'écran
+ * des chaînes ne présente donc pas une troisième version d'une carte, il ouvre la seule qui
+ * existe.
+ *
  * <a id="quantite"></a>
  * **`quantity` est la ligne de la liste, jamais une mesure.** Les colonnes `providerCopies` et
  * `consumerCopies` comptent les exemplaires **au main deck** d'une extrémité entière, telles que
@@ -43,6 +58,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
         private RiftboundChainCandidates $candidates,
         private DeckPlaybookLoader $playbooks,
         private RiftboundDeckListParser $decks,
+        private UrlGeneratorInterface $urls,
     ) {
     }
 
@@ -175,7 +191,13 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * que comme un caractère : c'est l'aveu qu'une extrémité garantie rend le chiffre juste pour
      * la question du KPI et muet pour celle du mulligan.
      *
-     * @param array<string, array{name: string|null, quantity: int, image: string|null}> $names
+     * @param array<string, array{
+     *     name: string|null,
+     *     quantity: int,
+     *     image: string|null,
+     *     page: string|null,
+     *     preview: string|null,
+     * }> $names
      *
      * @return array<string, mixed>
      */
@@ -207,10 +229,29 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * `null` quand la carte n'a pas d'illustration, ce qui est un état réel du corpus et non un
      * défaut : l'écran rend alors le nom, jamais une image cassée.
      *
-     * @param list<string>                                                             $ids
-     * @param array<string, array{name: string|null, quantity: int, image: string|null}> $names
+     * <a id="deux-chemins"></a>
+     * **`page` et `preview` vont toujours ensemble, et tombent ensemble.** Les deux se déduisent
+     * de la même entité que le nom : une carte que la liste ne porte pas n'en a aucune, et la
+     * vignette reste alors un cadre inerte plutôt qu'un lien qui ne mène nulle part. C'est le
+     * même aveu que `name: null` — un défaut d'index, montré comme tel.
      *
-     * @return list<array{id: string, name: string|null, quantity: int, image: string|null}>
+     * @param list<string>                                             $ids
+     * @param array<string, array{
+     *     name: string|null,
+     *     quantity: int,
+     *     image: string|null,
+     *     page: string|null,
+     *     preview: string|null,
+     * }> $names
+     *
+     * @return list<array{
+     *     id: string,
+     *     name: string|null,
+     *     quantity: int,
+     *     image: string|null,
+     *     page: string|null,
+     *     preview: string|null,
+     * }>
      */
     private function cards(array $ids, array $names): array
     {
@@ -223,6 +264,8 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
                 'name' => $names[$id]['name'] ?? null,
                 'quantity' => $names[$id]['quantity'] ?? 0,
                 'image' => $names[$id]['image'] ?? null,
+                'page' => $names[$id]['page'] ?? null,
+                'preview' => $names[$id]['preview'] ?? null,
             ];
         }
 
@@ -236,7 +279,17 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * Les quantités s'additionnent par carte : une même carte peut apparaître dans deux sections
      * (main deck et side, `DeckCard::$section`), et la chaîne parle de la carte.
      *
-     * @return array<string, array{name: string|null, quantity: int, image: string|null}>
+     * C'est aussi le seul endroit qui tienne à la fois l'identifiant de **corpus** et la **clef
+     * primaire** — d'où [les deux chemins](#chemins-cote-serveur), produits par le routeur et
+     * jamais par une concaténation.
+     *
+     * @return array<string, array{
+     *     name: string|null,
+     *     quantity: int,
+     *     image: string|null,
+     *     page: string|null,
+     *     preview: string|null,
+     * }>
      */
     private function listing(Deck $deck): array
     {
@@ -248,10 +301,14 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
                 continue;
             }
 
+            $id = $card->getId();
+
             $names[$originId] = [
                 'name' => $card->getName(),
                 'quantity' => ($names[$originId]['quantity'] ?? 0) + $line->getQuantity(),
                 'image' => $card->getImgUrl(),
+                'page' => $id === null ? null : $this->urls->generate('app_card_show', ['id' => $id]),
+                'preview' => $id === null ? null : $this->urls->generate('app_card_preview', ['id' => $id]),
             ];
         }
 

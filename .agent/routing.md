@@ -206,12 +206,22 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   chaînes ne sont stockées nulle part et se dérivent de l'index d'interactions plus un KPI 6 par
   appariement. Les calculer pendant le rendu ferait payer à cette page le coût que tout le reste
   de l'écran évite — c'est le découpage que `DeckAnalysisController` documente déjà pour les KPI ;
-- **les noms ET les illustrations de cartes sont résolus ici.** Un appariement ne connaît que des
-  identifiants de corpus ; seule la liste en base les traduit — `cards.name` comme
+- **les noms, les illustrations ET les chemins de fiche sont résolus ici.** Un appariement ne
+  connaît que des identifiants de corpus ; seule la liste en base les traduit — `cards.name` comme
   `cards.img_url` — et le navigateur n'a aucun moyen de le faire. Une extrémité rend donc
-  `{id, name, quantity, image}`, `name` et `image` pouvant être `null` (une carte que la liste ne
-  porte pas, une carte que le corpus n'illustre pas) : deux aveux, jamais un identifiant recopié
-  en guise de nom ni une image cassée ;
+  `{id, name, quantity, image, page, preview}`, tous nullables sauf `id` et `quantity`.
+
+  Les deux derniers sont ce qui rend une vignette **cliquable** : `page` est `GET /cards/{id}`,
+  `preview` le fragment de la modale (`GET /cards/{id}/preview`). Ils sont ici pour la raison qui
+  y met déjà le nom, en plus fort — les deux routes de la fiche sont clefées sur la **clef
+  primaire**, que le payload ne portait pas, et seule cette couche tient à la fois l'identifiant
+  de corpus et l'entité. Les recomposer en JavaScript ferait d'une route Symfony une constante du
+  navigateur que rien ne mettrait à jour. **Aucun point d'entrée n'a été créé pour ça** : les deux
+  routes existent depuis la modale de la fiche de deck.
+
+  Les `null` sont des aveux et tombent ensemble : une carte que la liste ne porte pas n'a ni nom,
+  ni fiche, ni aperçu (défaut d'index), une carte que le corpus n'illustre pas n'a pas d'image.
+  Jamais un identifiant recopié en guise de nom, jamais une image cassée, jamais un lien mort ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
   ne demande pas — il n'affiche pas la section du tout.

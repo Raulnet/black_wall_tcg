@@ -232,14 +232,37 @@ function roleGroup(role, key, list) {
  *
  * **Sans illustration, une carte-texte et pas une image cassée.** `image` vaut `null` pour une
  * carte que le corpus n'illustre pas : le cadre garde alors sa place et son gabarit, et le nom
- * qui vit de toute façon sous l'image devient l'identité de la vignette.
+ * qui vit de toute façon sous l'image devient l'identité de la vignette. Elle reste **cliquable
+ * comme les autres** — ce qu'on ouvre est une fiche, pas une image.
+ *
+ * <a id="un-vrai-lien"></a>
+ * **C'est un vrai `<a href>`, et c'est ce qui la rend accessible.** Le triple attribut est
+ * exactement celui que les vignettes rendues par le serveur portent déjà
+ * (`deck/riftbound/cards.html.twig`) : `href` vers la fiche, `data-card-preview` vers le
+ * fragment, `data-card-name` pour le titre de la modale. `card-modal.js` intercepte le clic
+ * gauche simple et rien d'autre — donc Ctrl+clic et clic milieu ouvrent la fiche dans un onglet,
+ * la vignette est atteignable et activable au clavier, et sans le module (ou sans modale sur la
+ * page) le lien retombe sur la fiche complète. Un `div` porteur d'un `onclick` n'aurait tenu
+ * aucune de ces quatre promesses — c'est le défaut a11y nommé par la task-11.
+ *
+ * **Les deux chemins arrivent du serveur.** Le payload ne connaît qu'un identifiant de corpus ;
+ * les deux routes de la fiche sont clefées sur la clef primaire, et les recomposer ici ferait
+ * d'une route Symfony une constante de JavaScript. `page` et `preview` tombent ensemble quand la
+ * liste ne porte pas la carte — la vignette redevient alors un cadre inerte, jamais un lien mort.
  */
 function tile(card, role) {
     // `name` vaut `null` quand la liste ne porte pas la carte que l'index apparie : un défaut
     // d'index, affiché comme tel plutôt que déguisé en nom.
     const label = card.name ?? card.id;
-    const node = el('figure', 'rb-card-tile mb-0');
+    const linked = typeof card.page === 'string';
+    const node = el(linked ? 'a' : 'figure', 'rb-card-tile mb-0');
     node.title = card.id;
+
+    if (linked) {
+        node.href = card.page;
+        node.dataset.cardPreview = card.preview;
+        node.dataset.cardName = label;
+    }
 
     const art = el('div', 'position-relative');
     if (card.image) {
@@ -257,7 +280,9 @@ function tile(card, role) {
     art.append(el('span', 'rb-qty', `×${card.quantity}`));
     node.append(art);
 
-    const bar = el('figcaption', 'rb-card-tile__bar');
+    // `figcaption` n'a de sens que dans un `figure` : la vignette liée porte donc un `div`, sinon
+    // le balisage serait invalide au moment précis où il devient interactif.
+    const bar = el(linked ? 'div' : 'figcaption', 'rb-card-tile__bar');
     bar.append(el('div', 'rb-card-tile__name', label));
     bar.append(el('div', 'rb-label', role));
     node.append(bar);

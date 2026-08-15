@@ -131,6 +131,68 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * **Chaque carte porte les deux chemins de sa fiche**, pour que la vignette soit un vrai lien.
+     *
+     * Le payload ne connaît qu'un identifiant de corpus (`ogn-173-298`) et les deux routes de la
+     * fiche sont clefées sur la **clef primaire** : seule cette couche tient les deux bouts, comme
+     * pour le nom et l'illustration. Les recomposer dans le navigateur ferait d'une route Symfony
+     * une constante de JavaScript.
+     *
+     * Le test vérifie qu'ils désignent la **même** carte — un `preview` qui pointerait ailleurs
+     * que son `page` ouvrirait une fiche et en lierait une autre, ce qu'aucun écran ne pourrait
+     * rattraper.
+     */
+    public function test_each_chained_card_carries_the_paths_that_make_its_tile_a_link(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        foreach ([...$data['plan']['providers'], ...$data['plan']['consumers']] as $card) {
+            self::assertIsString($card['page'], sprintf('La carte %s n\'a pas de fiche.', $card['id']));
+            self::assertIsString($card['preview']);
+
+            self::assertMatchesRegularExpression('#^/cards/\d+$#', $card['page']);
+            self::assertSame($card['page'] . '/preview', $card['preview']);
+        }
+    }
+
+    /**
+     * **Les deux chemins tombent ENSEMBLE avec le nom**, et cet aveu est le contrat.
+     *
+     * Une carte que l'index apparie mais que la liste ne porte pas n'a aucune entité derrière
+     * elle : ni nom, ni illustration, ni fiche. Servir un chemin là serait un lien mort ; servir
+     * `null` laisse l'écran rendre un cadre inerte, ce qui est l'information exacte.
+     */
+    public function test_a_card_the_list_does_not_carry_has_neither_name_nor_path(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $cards = [];
+        foreach ($data['candidates'] as $candidate) {
+            $cards = [...$cards, ...$candidate['providers'], ...$candidate['consumers']];
+        }
+
+        self::assertNotEmpty($cards);
+        foreach ($cards as $card) {
+            // Les deux chemins viennent de la même entité et de la même clef : jamais l'un seul.
+            self::assertSame(
+                $card['page'] === null,
+                $card['preview'] === null,
+                sprintf('La carte %s lie à moitié.', $card['id']),
+            );
+
+            // Pas de fiche ⇒ pas d'entité derrière, donc pas de nom non plus. L'inverse n'est pas
+            // vrai : `cards.name` est nullable, une carte importée sans nom garderait sa fiche.
+            if ($card['page'] === null) {
+                self::assertNull($card['name'], sprintf('La carte %s nomme sans fiche.', $card['id']));
+            }
+        }
+    }
+
+    /**
      * Les colonnes de la table `--candidates`, sous les mêmes noms que la commande.
      *
      * Le test s'accroche à la **structure** et non à une valeur : les chiffres sont mesurés

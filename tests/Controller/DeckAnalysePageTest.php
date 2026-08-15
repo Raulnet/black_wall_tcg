@@ -139,6 +139,35 @@ final class DeckAnalysePageTest extends WebTestCase
     }
 
     /**
+     * **Une vignette de chaîne ouvre une fiche, donc la page porte la modale et son module.**
+     *
+     * Les vignettes sont peintes par `deck-chains.js` et portent `data-card-preview` ; sans ces
+     * deux balises, le clic ne ferait que naviguer vers la fiche — ce qui reste correct, mais
+     * n'est pas ce qui a été demandé. Les trois vont ensemble ou la modale ne s'ouvre jamais.
+     *
+     * **C'est LA modale du dépôt, pas une seconde**, et le test s'accroche à son identifiant :
+     * `card-modal.js` cherche `#card-preview-modal` et abandonne en silence s'il ne le trouve
+     * pas. Une copie du balisage sous un autre nom passerait ici et ne s'ouvrirait jamais.
+     */
+    public function test_the_chain_tiles_can_open_a_card_without_leaving_the_analysis(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#card-preview-modal.modal'));
+
+        // Le pied de la modale mène à la fiche complète : un aperçu n'est pas un cul-de-sac.
+        self::assertCount(1, $crawler->filter('#card-preview-modal [data-card-preview-link]'));
+
+        // Le corps est vide à dessein — il est rempli au clic, jamais pré-rendu.
+        self::assertSame('', trim($crawler->filter('#card-preview-modal [data-card-preview-body]')->text()));
+
+        self::assertCount(1, $crawler->filter('script[src="/js/card-modal.js"]'));
+    }
+
+    /**
      * **Les chaînes sont un ONGLET, plus un bloc en bas de page** (demande de Raulnet,
      * 2026-08-15 : « celui-ci est en bas et il faut scroller à chaque fois »).
      *
@@ -261,6 +290,11 @@ final class DeckAnalysePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#chaines'));
+
+        // La modale d'aperçu n'existe QUE pour les vignettes de chaîne : sans elles, elle serait
+        // du balisage que rien ne peut ouvrir. Elle suit donc la section, elle ne traîne pas.
+        self::assertCount(0, $crawler->filter('#card-preview-modal'));
+        self::assertCount(0, $crawler->filter('script[src="/js/card-modal.js"]'));
 
         $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :deck')
             ->setParameter('deck', $this->deckId)->execute();

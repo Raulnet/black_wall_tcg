@@ -195,6 +195,29 @@
             {% endif %}
         </div>
     </main>
+
+    {#
+        L'aperçu d'une carte, pour les vignettes de la chaîne du plan — **la même modale que la
+        fiche de deck, le deck builder et la vue de partie**, jamais une quatrième. Ce que le jeu
+        a à dire d'une carte n'existe qu'en un seul endroit (`card/_preview.html.twig`, qui
+        réutilise le panneau de la fiche complète), donc cet écran n'invente pas une troisième
+        présentation d'une carte : il ouvre la seule qui existe.
+
+        Une seule instance pour toute la page, remplie en asynchrone au clic : les chaînes d'un
+        deck comptent des dizaines de vignettes et on en ouvrira deux ou trois.
+
+        **Elle est ici et non dans `deck/_chains.html.twig`**, pour la raison qui met déjà
+        l'identifiant `chaines` sur le panneau : une modale est unique par PAGE, le partiel ne
+        rend qu'une section et doit rester incluable ailleurs. Une page qui inclurait la section
+        sans cette modale ne casserait rien — les vignettes resteraient des liens vers la fiche.
+
+        Sous la même condition que la section, parce qu'elle n'existe que pour elle : un jeu qui
+        ne dérive aucune chaîne n'a aucune vignette, et une modale que rien ne peut ouvrir serait
+        du balisage mort — le genre qu'on retrouve trois mois plus tard sans savoir qui l'ouvre.
+    #}
+    {% if hasChains %}
+        {{ include('card/_preview_modal.html.twig') }}
+    {% endif %}
 {% endblock %}
 
 {% block javascripts %}
@@ -214,4 +237,17 @@
     #}
     <script type="module" src="/js/deck-chains.js"></script>
     <script type="module" src="/js/deck-analyse-tabs.js"></script>
+    {#
+        Amélioration progressive, et l'ordre n'a ici aucune importance : ce module délègue le clic
+        au `document`, donc il attrape des vignettes peintes bien après lui. Sans lui, les
+        vignettes restent des liens qui mènent à la fiche complète.
+
+        Il s'arrête de lui-même si la modale n'est pas là (« Page sans modale : les liens gardent
+        leur comportement natif »), mais il est conditionné comme elle plutôt que de compter sur
+        ce repli : charger un module dont on sait qu'il ne fera rien est une question de plus à
+        se poser en relisant.
+    #}
+    {% if hasChains %}
+        <script src="/js/card-modal.js" defer></script>
+    {% endif %}
 {% endblock %}
