@@ -272,6 +272,59 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * Le tiroir replie les gestes de rune isolés (Raulnet, 2026-08-16), et c'est un filtre
+     * d'AFFICHAGE : la donnée reste entière en base.
+     *
+     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** — même réserve que
+     * `test_the_turnbar_abbreviates_…` : le dépôt n'a aucun exécuteur de JavaScript
+     * (`.agent/frontend.md`), donc aucun test d'ici ne constate qu'une ligne se replie. Il garde la
+     * **discipline** du filtre, c'est-à-dire les trois façons de le desserrer dont chacune
+     * produirait une faute et non un défaut d'aspect.
+     *
+     * - **filtrer sans le préfixe `add:`** attraperait le paiement de la 444, qui emploie les
+     *   mêmes verbes exprès (`PaymentMode` : « un journal ne doit pas avoir deux mots pour le même
+     *   geste »). La ligne que la décision veut garder disparaîtrait, et c'est précisément la
+     *   seule qui dise comment un coût a été payé ;
+     * - **replier un refus** ferait passer pour du bruit un siège qui butte sur une règle — le
+     *   défaut d'interface que `session_decisions` existe pour rendre visible ;
+     * - **un résumé sans les rangs** rendrait le journal troué : une ligne porte son `#12`, donc
+     *   des rangs qui sautent sans rien pour les expliquer se lisent comme des décisions perdues.
+     *
+     * La quatrième discipline — un verbe inconnu reste affiché — est tenue par la forme même du
+     * code (une liste fermée qu'on interroge), et se lirait ici comme l'absence de tout
+     * `startsWith` plus large ; l'éprouver demanderait d'exécuter le module.
+     */
+    public function test_the_journal_folds_rune_gestures_without_swallowing_a_payment(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/js/session-journal.js');
+
+        self::assertStringContainsString(
+            'actionId.startsWith(`${ADD}:`)',
+            $source,
+            'Le repli doit exiger le préfixe `add:` : les verbes seuls sont ceux de `PaymentMode`, '
+            . 'et un filtre qui s’en contenterait masquerait la décision de paiement (444).',
+        );
+        self::assertStringContainsString(
+            "const RUNE_GESTURES = ['exhaust', 'recycle', 'ready', 'takeback'];",
+            $source,
+            'La liste des verbes est fermée et recopiée de `RiftboundTurnActions` : un verbe qui '
+            . 'n’y est pas doit rester affiché plutôt que de disparaître dans un filtre trop large.',
+        );
+        self::assertStringContainsString(
+            'entry.outcome === ACCEPTED && runeGesture(entry.actionId)',
+            $source,
+            'Un geste REFUSÉ ne se replie jamais : un siège qui butte sur une règle est une '
+            . 'information, et ce tiroir est le seul endroit qui la montre.',
+        );
+        self::assertStringContainsString(
+            '`#${first} → #${last}`',
+            $source,
+            'Le résumé porte les rangs repliés : sans eux, les `#` des lignes voisines sautent '
+            . 'sans explication et le journal se lit comme troué.',
+        );
+    }
+
+    /**
      * Les cases du niveau 1 d'un siège, dans l'ordre du document, nommées par ce qu'elles sont.
      *
      * Chaque case est reconnue par le crochet que le JS lui-même utilise — `data-pile`,

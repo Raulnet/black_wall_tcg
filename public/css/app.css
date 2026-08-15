@@ -771,3 +771,29 @@ body.is-chrome-hidden .rb-play-chrome {
 .rb-setup .rb-hand__card {
     margin-inline: 0;
 }
+
+/* ----------------------------------------------------------------------------
+ * Le repli des gestes de rune dans le journal — décision Raulnet, 2026-08-16.
+ * -------------------------------------------------------------------------- */
+
+/* Le thème connaît la LIGNE de diagnostic (§15.8, `.rb-diag`) et pas le GROUPE.
+   `session-journal.js` replie les gestes de rune consécutifs sous un `<details>`
+   — un filtre d'AFFICHAGE, la donnée restant complète en base — et aucun
+   composant du thème ne dessine ce résumé. Lui donner `.rb-diag` ne marche pas :
+   la règle est en `display: flex`, ce qui mettrait le résumé et les lignes
+   dépliées sur une même ligne.
+
+   Deux propriétés seulement, toutes deux RECOPIÉES du composant qu'elles
+   accompagnent, pour que le groupe se lise comme une ligne du tiroir et non
+   comme un intrus : le retrait de `.rb-diag`, sans quoi le résumé collerait au
+   bord pendant que les lignes qu'il cache sont en retrait, et son filet du bas.
+   Le marqueur de dépliage reste celui du navigateur (`summary` est en
+   `display: list-item` par défaut, et rien ici ne le change) — c'est lui qui dit
+   que la ligne s'ouvre.
+
+   À remonter au design : §15.8 gagnera un groupe repliable de lignes de
+   diagnostic, et cette règle disparaîtra à la resynchro qui l'apportera. */
+.rb-diag-fold > summary {
+    padding: var(--rb-sp-2) var(--rb-sp-3);
+    border-bottom: 1px solid var(--rb-line);
+}
