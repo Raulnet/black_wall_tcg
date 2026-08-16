@@ -163,6 +163,30 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * L'hôte du Mulligan est servi **vide**, avec sa route (task-19, tranche 2).
+     *
+     * Les deux moitiés ensemble, et c'est ce qui fait le test. **Vide** : ce que la modale affiche
+     * dépend de ce que le moteur attend, et le rendre ici obligerait le serveur à décider deux fois
+     * — une pour le HTML, une pour la projection JSON — de ce qu'est « la main du joueur 0 ». **Avec
+     * sa route** : `data-action-url` est la seule chose que le JS ne peut pas déduire, et une route
+     * se construit avec `path()`, jamais en concaténant une chaîne côté navigateur.
+     *
+     * C'est le premier hôte de cet écran à cesser d'être inerte, et il n'a pas eu besoin de changer
+     * pour ça — ce que ce test verrouille dans les deux sens : le remplir côté serveur serait une
+     * régression aussi sûrement que lui retirer son URL.
+     */
+    public function test_the_mulligan_host_is_served_empty_and_carries_its_action_route(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-mulligan][data-action-url]');
+        self::assertSame('', trim($crawler->filter('[data-mulligan]')->text()));
+        self::assertNotNull($crawler->filter('[data-mulligan]')->attr('hidden'));
+    }
+
+    /**
      * Le JS du plateau revient par UNE balise, et une seule (task-19, tranche 1).
      *
      * C'est le contrat de la reprise rendu vérifiable : tout le JavaScript de cette vue a été

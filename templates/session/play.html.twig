@@ -168,6 +168,10 @@
 
         `data-action-url` est la seule chose que le JS ne peut pas déduire : une route se
         construit avec `path()`, jamais en concaténant une chaîne côté navigateur.
+
+        REMPLI DEPUIS LA TRANCHE 2 de la task-19 (`public/js/session/mulligan.js`) : c'est le
+        premier hôte de cet écran à cesser d'être inerte, et le premier geste que le nouveau
+        front envoie. Pas une balise n'a eu besoin de changer pour ça.
     #}
     <div data-mulligan
          data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
@@ -319,10 +323,10 @@
         et envoie un geste, il ne décide rien**. Un module ES en importe six autres — un point
         d'entrée, un point de chargement, et aucune façon d'en ajouter un « en passant ».
 
-        La TRANCHE 1 (task-19) charge l'état, rend le plateau, et avance d'un tour à la fois. Aucun
-        geste de jeu : les hôtes du mulligan, du journal, du Trash, du retour arrière et de la Chain
-        restent servis vides et inertes — un hôte vide dit « pas encore », le supprimer dirait
-        « jamais ».
+        La TRANCHE 1 (task-19) charge l'état, rend le plateau, et avance d'un tour à la fois. La
+        TRANCHE 2 y ajoute le Mulligan (117), donc le premier geste envoyé et le premier refus
+        affiché. Les hôtes du journal, du Trash, du retour arrière et de la Chain restent servis
+        vides et inertes — un hôte vide dit « pas encore », le supprimer dirait « jamais ».
     #}
     <script src="/js/session/main.js" type="module"></script>
 {% endblock %}

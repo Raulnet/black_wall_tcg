@@ -1092,6 +1092,11 @@ sept modules sous `public/js/session/` et **aucun geste de jeu**. Les sept tranc
 ordonnées, avec le ⚖️ de la cinquième (le PLAY, qui retire `legalActions` et `pay:N`) à poser avant
 de l'écrire.
 
+**La tranche 2 suit dans la foulée** — le Mulligan (117), donc le premier geste que ce front envoie
+et le premier `422` qu'un joueur y lit : la modale n'applique **aucun** plafond (117.1 est une règle,
+elle est au moteur), elle **compose** l'identifiant canonique `declared:…` au lieu de le chercher
+dans `legalActions`, et le refus s'affiche dans la modale avec son code fermé et sa règle.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et

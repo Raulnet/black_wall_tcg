@@ -7,9 +7,11 @@
  * la fois — c'est le principe de la reprise, et `startGame()` est le premier à revenir, avec la
  * tranche 1 de la task-19 (le squelette : charger, rendre, avancer).
  *
- * Ce qui n'est PAS revenu, et ne reviendra qu'avec le geste qu'il sert : `openAndKeep()` (le
- * Mulligan, tranche 2), `reachMainPhase()` et `graspableCard()` (le PLAY, tranche 5). Les
- * réécrire d'avance produirait exactement le code mort qu'on vient de retirer.
+ * `settle()` et `openAndKeep()` sont revenus avec la **tranche 2** — le Mulligan est la première
+ * chose qu'un parcours humain doit franchir, donc tout ce qui viendra après lui commencera par ces
+ * deux lignes. Ce qui n'est PAS revenu, et ne reviendra qu'avec le geste qu'il sert :
+ * `reachMainPhase()` et `graspableCard()` (le PLAY, tranche 5). Les réécrire d'avance produirait
+ * exactement le code mort qu'on vient de retirer.
  *
  * Tout passe par les chemins que le projet possède déjà : `POST /api/sessions` pour monter,
  * `/sessions/{id}` pour regarder, et **rien d'autre**. Aucun raccourci de base de données, aucun
@@ -83,6 +85,48 @@ export async function startGame(page, { label, seed, controllers = ['cpu', 'cpu'
     expect(response.status(), await response.text()).toBe(201);
 
     return (await response.json()).data.sessionId;
+}
+
+/**
+ * La boucle de pas est-elle au repos ?
+ *
+ * `[data-driving]` est posé par la vue tant qu'elle demande des pas au moteur (`session/main.js`).
+ * L'attendre plutôt qu'un délai est ce qui rend ces parcours mesurables : cliquer entre deux pas
+ * ferait tomber le geste dans le garde du double envoi d'`api.js`, et un `waitForTimeout`
+ * mesurerait le timeout au lieu de la partie.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+export async function settle(page) {
+    await expect(page.locator('[data-turn-actions]:not([data-driving])')).toBeVisible({ timeout: 120_000 });
+}
+
+/**
+ * Ouvre une partie et franchit sa 117 en **gardant** la main — `declared:none`.
+ *
+ * C'est le premier des helpers de geste à revenir (tranche 2), et il reviendra devant tous les
+ * autres : une partie à siège humain s'arrête sur le Mulligan, donc tout parcours qui veut voir une
+ * Main Phase commence par là. Il garde plutôt qu'il ne mulligane parce que c'est la décision qui ne
+ * demande rien — un parcours qui veut éprouver le Mulligan lui-même ne passe pas par ici.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} sessionId
+ */
+export async function openAndKeep(page, sessionId) {
+    await page.goto(`/sessions/${sessionId}`);
+    await settle(page);
+
+    await expect(page.locator('[data-mulligan] .rb-setup')).toBeVisible();
+    await page.locator('[data-mulligan-keep]').click();
+    await expect(page.locator('[data-mulligan]')).toBeHidden();
+
+    // **La modale refermée ne veut pas dire la 117 finie**, et la nuance a un producteur : le siège
+    // d'en face doit encore la sienne, et c'est `POST /advance` qui la lui fait faire. Attendre la
+    // ligne d'attente plutôt que `settle()` seul est ce qui rend ce helper utilisable — `settle()`
+    // passe immédiatement quand la boucle n'a pas encore eu le temps de se marquer `[data-driving]`,
+    // et le parcours lirait alors un journal auquel il manque une décision.
+    await expect(page.locator('[data-awaiting]')).not.toContainText('mulligan');
+    await settle(page);
 }
 
 /**

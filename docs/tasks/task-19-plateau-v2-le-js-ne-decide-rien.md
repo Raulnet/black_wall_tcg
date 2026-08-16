@@ -41,7 +41,7 @@ la suppression.
 | # | Tranche | Ce qu'elle ouvre |
 |---|---|---|
 | **1** | **Le squelette** — charger, rendre, avancer d'un tour à la fois. **Aucun geste de jeu.** | livrée, voir plus bas |
-| 2 | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | |
+| **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | 3 | **Passer / finir le tour** — un seul geste (305) | |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | |
 | 5 | **PLAY** — poser une carte en Main Phase et dans la fenêtre de Réactions, passer la Priority. **Chantier moteur + contrat, ⚖️ à poser AVANT** : `legalActions` retiré, `pay:N` supprimé, l'attente `pay` devient « tape tes runes ». | |
@@ -194,3 +194,113 @@ l'était pas. Il sert au parcours e2e à ne pas cliquer entre deux pas, et il se
 jour où `.rb-bd__waiting` (§12.9) aura un producteur.
 
 Aucun CSS n'a été ajouté ni modifié, sauf la suppression des deux surcharges du Rune Pool.
+
+---
+
+## Tranche 2 — livrée (2026-08-16)
+
+### Ce que le module fait
+
+Un module, `public/js/session/mulligan.js`, branché depuis `main.js` sur le **même flux d'état** que
+le reste — une seule source de rendu, après chaque état reçu, jamais un événement à lui.
+
+1. **Ouvrir** la modale de §12.11 quand `projection.awaiting.kind === 'mulligan'` **et** que
+   `awaiting.seat === projection.viewerSeat`. Les deux, ou rien : le `kind` dit *quoi*, le siège dit
+   *à qui*, et `viewerSeat` est **servi** par le serveur plutôt que deviné — une déduction qui marche
+   par coïncidence (« le seul siège dont `hand` n'est pas nul ») casse quand le masquage bouge.
+2. **Rendre** la main de la 116, la graine, le rail des huit étapes de la mise en place, et le texte
+   qui dit ce qui arrive aux écartées : **Recyclées au fond du deck** (117.3, 416.1, 416.5), jamais
+   défaussées. Un libellé « défaussées » ferait croire à une perte et changerait la décision.
+3. **Marquer / démarquer** au clic, `aria-pressed` sur chaque carte, **sans aucun plafond**.
+4. **Envoyer** — « Garder cette main » → `declared:none`, « Mulligan de N » → `declared:{positions
+   triées}` — par `api.js`, avec le `seq` de l'état sous les yeux.
+5. **Afficher le refus** : `422` → code fermé + phrase + règle **dans la modale**, qui reste ouverte
+   avec ses marques ; `409` → resynchronisation silencieuse ; `2xx` → la boucle de pas repart et
+   c'est `render()` qui referme, parce que la projection n'attend plus ce siège.
+
+### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **Il ne lit pas `legalActions`.** Pas une ligne du dossier ne le nomme, ce qu'un `git grep` dit.
+- **Il n'applique aucun plafond.** 117.1 (« up to two ») est une règle, donc elle est au moteur.
+  Trois cartes se marquent, le compteur affiche `3 / 2`, l'envoi part, et le `422` s'affiche.
+- **Il ne repeint pas le plateau.** La réponse de `POST /action` porte pourtant une projection
+  complète ; s'en servir donnerait deux sérialisations du même plateau dont une seule serait
+  éprouvée. `GET /state` reste le seul chemin.
+- **Il n'écrit aucun `keydown`.** Ce sont des `<button>` : Entrée et Espace les activent déjà, et un
+  gestionnaire par-dessus ferait partir le geste **deux fois**.
+- **Aucune ligne de `src/`**, aucun CSS neuf. Le gabarit a changé de deux commentaires.
+
+### Ce qui a été constaté
+
+- **`awaiting` porte `min` et `max`, et personne ne les avait jamais lus.** La projection les sert
+  depuis que la 117 a un producteur (`min: 0`, `max: MulliganDecision::MAX_SET_ASIDE`). Le compteur
+  « n / 2 » vient donc du **moteur** et non d'une constante du navigateur : imprimer le nombre que
+  le moteur annonce n'est pas appliquer la règle, c'est la citer. C'est ce qui a permis de retirer
+  la constante `MAX_SET_ASIDE` de l'ancien module sans perdre l'information à l'écran. Un `max`
+  absent fait tomber le compteur sur le seul compte — un aveu, pas un `2` inventé.
+- **La boîte d'erreur du gabarit est INATTEIGNABLE sous cette modale.** `.rb-setup` est un
+  `position: fixed; inset: 0; z-index: 1080` : un `422` écrit dans `[data-board-error]` serait un
+  refus que personne ne peut lire. Le module a donc sa propre boîte, dans le panneau, avec la même
+  composition que celle du chrome (phrase, code entre crochets, règle). Constaté en montant la
+  tranche, pas prévu.
+- **`detail` et `actionId` ne répondent pas à la même question**, et le premier passage du parcours
+  l'a montré en rougissant : `session_decisions.detail.setAside` porte des **identifiants de
+  corpus** (`ogn-103-298`), `actionId` des **positions** (`declared:0,1`). Les deux sont justes —
+  « sur quoi ça portait » et « qu'a-t-il choisi » — et une position ne dit plus rien du premier une
+  fois la main repiochée.
+- **La main d'ouverture fait QUATRE cartes, pas sept** (116, « players each draw 4 »). C'est ce
+  chiffre qui décide du reste : 117.1 ouvre onze décisions sur quatre cartes (un keep, quatre
+  singletons, six paires), ce que `RiftboundMulliganActions::forHandSize()` énumère.
+- **Un refus est une ligne de journal comme une autre**, et le parcours le vérifie : la tentative à
+  trois cartes laisse `outcome: refused`, `refusedCode: action_not_offered`, `rule: 117.1`. Le
+  journal raconte donc ce qui a échoué, pas seulement ce qui a réussi.
+- **`settle()` seul ne suffit pas après un geste**, et c'est un piège de parcours plutôt qu'un
+  défaut de l'écran : il attend `[data-turn-actions]:not([data-driving])` et passe *immédiatement*
+  tant que la boucle n'a pas eu le temps de se marquer. `openAndKeep()` attend donc que la ligne
+  d'attente cesse de dire `mulligan` — le siège d'en face doit encore la sienne, et c'est
+  `POST /advance` qui la lui fait faire.
+- **`composer` a remplacé `chercher`, et c'est un renversement assumé.** L'ancien module cherchait
+  son action dans `legalActions` sous une bonne raison (ne pas s'accorder à la main avec le
+  serveur) ; mais chercher, c'est **filtrer** — le bouton s'éteignait dès que la sélection sortait
+  de l'énumération, donc le refus du moteur n'était jamais atteint et 117.1 finissait appliquée dans
+  le navigateur par la bande. Le front compose et envoie ; le moteur accepte ou refuse en nommant sa
+  règle.
+- **Le parcours du squelette a dû être AMENDÉ**, et l'amendement est une mesure : il affirmait
+  « rien n'est cliquable » pour un siège humain, ce qui a cessé d'être vrai. Ce qui reste vrai — et
+  qui était l'énoncé réel — est que le **plateau** n'offre rien : pas de `[data-playable]`, aucune
+  action de jeu dans le cadre.
+
+### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs.
+
+| Cible | Avant (tranche 1) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 44 tests | **55 tests**, ~66 ms |
+| `make js-e2e` | 7 tests / 7 min 30 | **9 tests / 7 min 40** (le mulligan coûte 13 s) |
+| `make test` | 1 444 tests, 33 262 assertions | **1 445 tests, 33 266 assertions** |
+| `make cs-check` | propre | propre |
+
+Le test unitaire porte sur les deux fonctions **pures** : `declaredId()` (la grammaire du moteur, le
+tri croissant, la déduplication, le refus bruyant d'une position non entière, et l'absence de
+plafond) et `mulliganTarget()` (à qui la modale s'adresse, et le refus d'ouvrir pour un autre siège,
+pour un spectateur, ou sur une autre attente). Le parcours e2e joue **deux parties réelles** : celle
+qui se fait refuser trois cartes puis en écarte deux, et celle qui garde sa main.
+
+**Le rouge est vérifié sur deux défauts construits**, et chacun rougit à l'étage qui doit le voir :
+
+| Défaut | Ce qui rougit |
+|---|---|
+| un plafond de deux réintroduit dans le marquage (`if (this.aside.size < 2)`) | `make js-e2e` seul — le compteur reste `2 / 2` et le refus n'est jamais atteint. `js-test` reste vert, ce qui est exact : la fonction pure n'est pas en cause, et c'est pourquoi le parcours existe |
+| `declaredId([])` rend `declared:` au lieu de `declared:none` | `make js-test` (1 test) **et** `make js-e2e` (« Garder » ne franchit plus la 117) |
+
+### Ce que la tranche n'a pas eu à écrire
+
+Le HTML et le CSS, exactement comme la tranche 1 : pas une balise du gabarit n'a eu besoin de
+changer — seulement deux commentaires, qui annonçaient un hôte inerte. Les classes de §12.11
+(`.rb-setup`, `.rb-steps`, `.rb-hand__card`, `.rb-seed`, `.rb-mull__count`) sont celles du thème, et
+la surcharge `.rb-setup .rb-hand__card { margin-inline: 0 }` d'`app.css` — écrite le 2026-08-14
+contre une collision de noms **interne au thème** — fait toujours son travail. Le parcours le
+constate désormais par une mesure de géométrie plutôt que par confiance : une carte de la modale
+fait plus de 100 px de large.

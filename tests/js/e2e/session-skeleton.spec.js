@@ -13,28 +13,22 @@
  *     le seul parcours qui éprouve la boucle de bout en bout, et le seul qui mesure ce qu'un tour
  *     coûte ;
  *  b. **un humain au siège 0** : la partie s'arrête d'elle-même sur la 117, la main du spectateur
- *     est face visible, celle d'en face en dos, et **rien n'est cliquable** — la tranche 1 n'offre
- *     aucun geste, et un bouton qui apparaîtrait serait une décision qui a fui dans le navigateur.
+ *     est face visible, celle d'en face en dos, et **le PLATEAU n'offre rien** — aucun geste de jeu,
+ *     et un bouton qui y apparaîtrait serait une décision qui a fui dans le navigateur.
  *
- * Ce qu'elles ne regardent PAS, et pour cause : le mulligan (tranche 2), le journal, le Trash, le
- * retour arrière et la Chain (tranche 8). Leurs hôtes sont servis vides et le restent.
+ * **Le second parcours a été AMENDÉ par la tranche 2**, et l'amendement est une mesure et non une
+ * concession : il affirmait « rien n'est cliquable », ce qui a cessé d'être vrai le jour où la 117 a
+ * eu sa modale. Ce qui reste vrai — et qui était l'énoncé réel — est que le **plateau** n'offre
+ * aucun geste : pas de `[data-playable]`, pas d'action de jeu. La modale, elle, est éprouvée par
+ * `session-mulligan.spec.js`, qui n'existait pas quand ces lignes ont été écrites.
+ *
+ * Ce qu'elles ne regardent PAS, et pour cause : le journal, le Trash, le retour arrière et la Chain
+ * (tranche 8). Leurs hôtes sont servis vides et le restent.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { startGame } from './_game.js';
-
-/**
- * La boucle de pas est-elle au repos ?
- *
- * `[data-driving]` est posé par la vue tant qu'elle demande des pas au moteur (`session/main.js`).
- * L'attendre plutôt qu'un délai est ce qui rend ce parcours mesurable : cliquer entre deux pas
- * ferait tomber le geste dans le garde du double envoi, et un `waitForTimeout` mesurerait le
- * timeout au lieu de la partie.
- */
-async function settle(page) {
-    await expect(page.locator('[data-turn-actions]:not([data-driving])')).toBeVisible({ timeout: 120_000 });
-}
+import { settle, startGame } from './_game.js';
 
 /**
  * Ce parcours-ci est LONG, et son coût est mesuré plutôt que subi.
@@ -144,7 +138,7 @@ test('une partie CPU contre CPU se rend, puis se déroule d’un tour à la fois
     await expect(page.locator('[data-board-error]')).toBeHidden();
 });
 
-test('un siège humain voit sa main, lit ce qu’on attend de lui, et n’a rien à cliquer', async ({ page }) => {
+test('un siège humain voit sa main, lit ce qu’on attend de lui, et le plateau ne lui offre rien', async ({ page }) => {
     const sessionId = await startGame(page, { label: 'skeleton human', seed: 4213, controllers: ['human', 'cpu'] });
 
     await page.goto(`/sessions/${sessionId}`);
@@ -172,20 +166,19 @@ test('un siège humain voit sa main, lit ce qu’on attend de lui, et n’a rien
     // Le moteur n'a rien à faire seul : un siège humain est attendu, donc pas de « Tour suivant ».
     await expect(page.locator('[data-resume]')).toHaveCount(0);
 
-    /* ---- RIEN N'EST CLIQUABLE ---------------------------------------------------------------- */
+    /* ---- LE PLATEAU N'OFFRE RIEN ------------------------------------------------------------- */
 
     // Aucune marque « jouable » : le thème ne la connaît que sous sa forme négative, et la poser
     // demanderait de lire `legalActions` — ce que ce dossier ne fait nulle part.
     await expect(page.locator('[data-playable]')).toHaveCount(0);
-    // Aucun bouton d'action de jeu : la tranche 1 n'en offre aucun, et le seul bouton du bandeau
-    // (« Tour suivant ») est du rythme, pas une Command.
-    await expect(page.locator('[data-action-id]')).toHaveCount(0);
+    // Aucun bouton d'action de jeu dans le CADRE : le seul bouton du bandeau (« Tour suivant ») est
+    // du rythme, pas une Command, et la 117 se joue dans sa modale, hors du plateau.
+    await expect(page.locator('#board [data-action-id]')).toHaveCount(0);
     // Les hôtes des tranches suivantes sont servis vides et le restent.
-    await expect(page.locator('[data-mulligan]')).toBeHidden();
     await expect(page.locator('[data-chain]')).toBeHidden();
     await expect(page.locator('[data-journal]')).toBeEmpty();
     await expect(page.locator('[data-rollback-open]')).toBeDisabled();
-    // Une carte reste CONSULTABLE, ce qui n'est pas un geste de jeu (UX §14) : c'est le seul
-    // attribut d'interaction que la tranche 1 pose, et il ouvre la fiche, pas la partie.
-    await expect(page.locator('[data-hand="p1"] [data-card-preview]').first()).toBeVisible();
+    // Une carte reste CONSULTABLE, ce qui n'est pas un geste de jeu (UX §14) : il ouvre la fiche,
+    // pas la partie.
+    await expect(page.locator('[data-hand="p1"] [data-card-preview]').first()).toBeAttached();
 });

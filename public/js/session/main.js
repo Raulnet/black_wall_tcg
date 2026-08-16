@@ -17,29 +17,29 @@
  *  - toute question vient du back (`projection.awaiting`), toute erreur vient du back (`422` +
  *    `RefusalCode` + règle), et le front l'affiche.
  *
- * ## Ce que la TRANCHE 1 fait, et rien de plus
+ * ## Ce que les tranches livrées font, et rien de plus
  *
- * 1. **Charger** `GET /api/sessions/{id}/state` à l'ouverture et rendre le plateau ;
+ * 1. **Charger** `GET /api/sessions/{id}/state` à l'ouverture et rendre le plateau (tranche 1) ;
  * 2. **Avancer** — `POST /advance` tant qu'un pas revient, avec **arrêt à chaque fin de tour** et
- *    un bouton « Tour suivant » qui relance ;
- * 3. **Le circuit d'erreur**, prêt pour les tranches suivantes : un module d'API unique, testé,
- *    même si aucun geste ne le fait encore poster une action.
+ *    un bouton « Tour suivant » qui relance (tranche 1) ;
+ * 3. **Le Mulligan** (117) — la modale de §12.11, le premier geste que cet écran envoie, et donc le
+ *    premier `422` qu'un joueur y lit (tranche 2).
  *
- * Restent inertes, avec leur HTML servi tel quel : le mulligan (tranche 2), le journal, le tiroir
- * du Trash, le retour arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le
- * supprimer dirait « jamais ».
+ * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
+ * arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le supprimer dirait « jamais ».
  *
  * ## Les routes viennent du gabarit, jamais d'ici
  *
- * `[data-state-url]` sur `#board`, `[data-advance-url]` sur `[data-turn-actions]` : `path()` les a
- * écrites côté serveur. Concaténer une route dans le navigateur en ferait une constante que rien ne
- * mettrait à jour.
+ * `[data-state-url]` sur `#board`, `[data-advance-url]` sur `[data-turn-actions]`,
+ * `[data-action-url]` sur `[data-mulligan]` : `path()` les a écrites côté serveur. Concaténer une
+ * route dans le navigateur en ferait une constante que rien ne mettrait à jour.
  */
 
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
 import { Chrome } from './chrome.js';
 import { StepLoop } from './loop.js';
+import { MulliganModal } from './mulligan.js';
 
 const board = document.getElementById('board');
 const turnHost = document.querySelector('[data-turn-actions]');
@@ -52,6 +52,19 @@ function start(board, turnHost) {
     const view = new BoardView(board);
     const chrome = new Chrome(turnHost);
     const channel = new CommandChannel();
+
+    /**
+     * Le Mulligan (117) — la seule décision de la mise en place, donc la seule modale de cet écran.
+     *
+     * Elle reçoit le **même** canal que la boucle de pas : un seul chemin HTTP, donc un seul garde
+     * du double envoi. Et `resume()` est ce qu'elle fait d'une décision acceptée — redemander des
+     * pas, ce qui relit l'état et referme la modale au passage. Elle ne repeint jamais le plateau
+     * elle-même : `GET /state` reste le seul chemin par lequel un état atteint l'écran.
+     */
+    const mulliganHost = document.querySelector('[data-mulligan]');
+    const mulligan = mulliganHost === null
+        ? null
+        : new MulliganModal(mulliganHost, { channel, resume: () => drive() });
 
     /**
      * `GET /state` — **le seul chemin par lequel un état atteint l'écran**, y compris à l'ouverture.
@@ -75,6 +88,10 @@ function start(board, turnHost) {
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.
         chrome.awaiting(result.data.projection ?? null);
+        // La modale en dernier, pour la même raison en plus forte : elle RECOUVRE le plateau
+        // qu'elle commente, et elle est branchée sur `awaiting` — donc sur ce que le chrome vient
+        // d'annoncer, jamais sur une lecture du plateau qui devinerait la même chose autrement.
+        mulligan?.render(result.data);
 
         return result.data;
     }
