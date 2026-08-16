@@ -1,16 +1,20 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test db-e2e vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
 LIMIT ?= 10
 
 ## help: Display this help message listing all available targets
+# Le motif accepte les CHIFFRES depuis le 2026-08-16, et c'est un correctif plutôt qu'une
+# extension : `[a-zA-Z_-]+` écartait silencieusement `js-e2e`, qui existait depuis la task-17 et
+# n'a jamais figuré dans une liste qui s'annonce comme celle de « tous » les targets. La cible à
+# taper une fois (`db-e2e`) aurait disparu de la même façon.
 help:
 	@echo "Card Labs - Available make targets:"
 	@echo ""
-	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make <target>\n\nTargets:\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"; printf "Usage: make <target>\n\nTargets:\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "Host at: http://localhost:8000/"
 	@echo ""
@@ -215,6 +219,62 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 # correspondante se saute au lieu de garder.
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):rules:import
 
+# ---- La base de l'e2e -------------------------------------------------------------------------
+#
+# Playwright a sa PROPRE base et son PROPRE serveur depuis le 2026-08-16 au soir, et le coût qui
+# l'a décidé est mesuré : un passage complet de `make js-e2e` écrit **11 parties, 628 snapshots,
+# 119 décisions et 22 sièges** — dont une seule CPU contre CPU qui en porte ~460 à elle seule — et
+# tout ça atterrissait dans la base de DÉVELOPPEMENT, celle où Raulnet joue. Chaque tranche de la
+# task-19 en ajoute. Le ⚖️ de la task-17 (« gardées, étiquetées, aucune seconde base ») disait
+# « à reconsidérer sur un coût mesuré, jamais d'avance » : il l'est, et c'est l'amendement daté de
+# `docs/tasks/task-17-conteneur-js-playwright.md`.
+#
+# Ni conteneur ni Postgres de plus : la MÊME instance, le MÊME utilisateur, une autre base — et un
+# second `php -S` dans le conteneur `php` existant (`make e2e-server`). Tout le câblage tient dans
+# ces deux variables, et un `DATABASE_URL` passé par `-e` à chaque commande.
+E2E_DB ?= black_wall_tcg_e2e
+E2E_PORT ?= 8001
+# Les guillemets sont OBLIGATOIRES partout où elle est passée : le `&` de la chaîne de connexion
+# mettrait sinon la commande en arrière-plan du shell de `make`.
+E2E_DATABASE_URL ?= postgresql://black_wall_tcg:black_wall_tcg@database:5432/$(E2E_DB)?serverVersion=16&charset=utf8
+
+## db-e2e: Rebuild the database the Playwright suite plays against
+# Les mêmes cinq premières étapes que `db-test`, pour les mêmes raisons (reconstruction complète
+# plutôt qu'incrémentale, schéma par les migrations, comptes des fixtures, corpus, règlement), plus
+# une SIXIÈME que `db-test` n'a pas : `decks:import`. C'est la seule différence de contenu entre
+# les deux bases et elle est structurelle — les tests PHP créent les decks dont ils ont besoin,
+# l'e2e monte ses parties depuis des listes RÉELLES résolues par leur nom (`tests/js/e2e/_game.js`,
+# `Lux Proving Grounds` / `Zed Champion Deck`), et il n'y a pas de porte de service pour les
+# fabriquer : ce dossier n'a aucun accès à la base, ce qui est le point.
+#
+# **`APP_ENV=dev` et surtout PAS `APP_ENV=test`**, et la raison décide plutôt qu'elle n'accompagne :
+# `config/packages/framework.yaml` met le stockage de session en `session.storage.factory.mock_file`
+# sous `when@test`, donc un vrai navigateur ne garderait pas sa connexion — `auth.setup.js` pose un
+# cookie de session Symfony et tout le bloc « session » est derrière l'authentification depuis le
+# 2026-08-16. Le serveur de l'e2e tourne en `dev` pour cette raison ; sa base est donc reconstruite
+# dans le même environnement, sans quoi le suffixe `_test` de `doctrine.yaml` viserait une
+# troisième base.
+#
+# Le `DATABASE_URL` de chaque ligne est ce qui rend la cible SÛRE : sans lui, ces commandes
+# viseraient `black_wall_tcg`, la base de Raulnet. Il est répété plutôt que factorisé dans un
+# `export` — une variable d'environnement de `make` qui fuirait vers une autre cible serait
+# exactement le genre d'accident que ce fichier ne doit pas rendre possible.
+#
+# **La première ligne est un REFUS et pas une politesse** : c'est la seule cible du fichier qui
+# `drop` une base sans que son nom soit écrit dans la commande, et `E2E_DB` est surchargeable
+# (`?=`). Un `make db-e2e E2E_DB=black_wall_tcg`, ou la même chose héritée de l'environnement,
+# détruirait la base de dev en une seconde et sans rien demander. Le garde coûte une ligne et
+# retire le seul geste de ce dépôt qu'on ne pourrait pas défaire.
+db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LISTS)
+	@test "$(E2E_DB)" != "black_wall_tcg" || { echo "REFUS : db-e2e viserait la base de DEV (E2E_DB=$(E2E_DB))."; exit 1; }
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console doctrine:database:drop --no-interaction --force --if-exists
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console doctrine:database:create --no-interaction --if-not-exists
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console doctrine:migrations:migrate --no-interaction
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console hautelook:fixtures:load --no-interaction
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):game:create
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):rules:import
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):decks:import
+
 ## test: Run the PHPUnit suite
 # `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php
 # exporte `APP_ENV=dev`, qui l'emporte sur le `force="true"` de `phpunit.dist.xml`. Sans
@@ -310,16 +370,70 @@ js-check: ## Syntax-check every JS file served from public/js/
 js-test: ## Run the node:test unit suite over the pure logic of public/js/
 	$(JS_RUN) node --test "unit/**/*.test.js"
 
-## js-e2e: Playwright, against the running dev server
-# **Il demande le stack démarré** (`make start`) et une base de dev complète — ses comptes
-# (`fixtures/user.yaml`), son corpus et ses listes de decks. Il joue des parties RÉELLES : chacune
-# est créée par `POST /api/sessions`, étiquetée `e2e:` dans son `matchId` et dans le nom de ses
-# sièges, et **elle reste en base** (⚖️ de la task-17 — supprimer des snapshots serait la première
-# entorse à « ne rien élaguer »).
+## e2e-server: Start the second PHP server — the one the Playwright suite plays against
+# Le MÊME conteneur `php`, le MÊME code, un autre port et une autre base. Pas de service de plus
+# dans le compose : ce serait une seconde façon de servir ce projet (ce que l'« Écarté nommément »
+# de la task-17 refusait déjà d'improviser), alors qu'un second `php -S` dans le conteneur qui
+# tourne déjà n'est qu'un second processus.
 #
-# `ARGS=` est un passe-plat comme sur `make test` : `make js-e2e ARGS=e2e/session-drag.spec.js`,
+# **Le port 8001 n'est PAS publié sur l'hôte**, et c'est voulu : seul le réseau compose l'atteint,
+# donc `http://php:8001` depuis le conteneur `node` et rien depuis un navigateur. Il n'y a rien à y
+# regarder à la main — c'est le serveur d'une suite de tests, pas un second site.
+#
+# `APP_ENV=dev` (hérité du conteneur, non surchargé) : `when@test` mettrait la session en
+# `mock_file` et le navigateur perdrait sa connexion à chaque requête. La raison complète est sur
+# `db-e2e`, qui reconstruit sa base dans le même environnement pour la même raison.
+#
+# **Idempotente par le PORT et non par un fichier de PID** : ce qu'on veut savoir est « quelque
+# chose écoute-t-il ? », pas « ai-je noté un démarrage quelque part ». Un pidfile périmé répondrait
+# oui sur un serveur mort. Le test est le `/dev/tcp` de bash — l'image n'a ni `pgrep` ni `nc`, et
+# `curl` répondrait à une autre question (« sert-il une page ? »), qui demande un code de statut à
+# interpréter là où l'ouverture de la socket suffit.
+#
+# Il meurt avec le conteneur : `make stop` puis `make start` le laissent éteint, et `make js-e2e`
+# le rallume. `make e2e-server-stop` l'arrête sans toucher au serveur de dev.
+e2e-server: ## Start (idempotently) the PHP server on port 8001, backed by the e2e database
+	@docker compose exec -T php bash -c 'exec 3<>/dev/tcp/127.0.0.1/$(E2E_PORT)' >/dev/null 2>&1 \
+		&& echo "e2e-server : déjà à l'écoute sur $(E2E_PORT), rien à relancer" \
+		|| ( \
+			docker compose exec -d -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -S 0.0.0.0:$(E2E_PORT) -t public \
+			&& docker compose exec -T php bash -c 'for i in $$(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$(E2E_PORT)) >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1' \
+			&& echo "e2e-server : démarré sur $(E2E_PORT), base $(E2E_DB)" \
+		)
+
+## e2e-server-stop: Stop the port-8001 server, leaving the dev server on 8000 alone
+# Par un balayage de `/proc` et non par `pkill`, absent de l'image. Le motif porte le PORT, donc il
+# ne peut pas atteindre le serveur de dev — c'est ce qui rend la cible sûre à taper sans réfléchir.
+#
+# **Le `continue` sur soi-même n'est pas une précaution, c'est un correctif** : le shell qui balaie
+# porte le motif recherché DANS SA PROPRE ligne de commande, donc il se trouvait et se tuait —
+# la cible faisait bien son travail puis sortait en 143 (SIGTERM), ce qui se lit comme un échec.
+# Les autres processus nés pendant la boucle (`tr`, `grep`) ne sont pas concernés : le glob est
+# développé une fois, avant qu'ils existent.
+e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev one
+	@docker compose exec -T php bash -c 'n=0; me=$$$$; for p in /proc/[0-9]*/cmdline; do pid=$${p#/proc/}; pid=$${pid%/cmdline}; [ "$$pid" = "$$me" ] && continue; tr "\0" " " < "$$p" 2>/dev/null | grep -q "0.0.0.0:$(E2E_PORT)" && { kill "$$pid" 2>/dev/null; n=$$((n+1)); }; done; echo "e2e-server : $$n processus arrêtés"'
+
+## js-e2e: Playwright, against the e2e server and the e2e database
+# **Il ne touche plus la base de dev** (2026-08-16 au soir) : il vise `http://php:8001`
+# (`E2E_BASE_URL` du service `node`), servi par `make e2e-server` contre `$(E2E_DB)`. Il demande
+# donc le stack démarré (`make start`) **et `make db-e2e` une fois** — ses comptes
+# (`fixtures/user.yaml`), son corpus, son règlement et ses listes de decks.
+#
+# **Il ne reconstruit PAS la base à chaque passage**, et c'est le même arbitrage que `db-test` :
+# `db-e2e` mesure 7,6 s, dont l'essentiel est le corpus et les listes, contre une suite qui en met
+# ~600 — mais surtout, une reconstruction automatique ferait de `make js-e2e ARGS=un-fichier` un
+# geste qui efface. Aucune spécification ne dépend d'une base vide : chacune monte SA partie par
+# `POST /api/sessions` et la relit par son identifiant, donc les parties accumulées ne sont vues
+# par personne. Le jour où l'une en dépendrait, c'est elle qu'il faudrait corriger — un parcours qui
+# lit une partie qu'il n'a pas créée lirait déjà celle d'un autre parcours.
+#
+# Le ⚖️ de la task-17 tient donc entier, dans une base où il ne coûte rien : les parties sont
+# **gardées et étiquetées** `e2e:`, aucun `DELETE`, aucun élagage de snapshots. Ce qui a changé est
+# OÙ elles s'accumulent, jamais qu'elles survivent.
+#
+# `ARGS=` est un passe-plat comme sur `make test` : `make js-e2e ARGS=e2e/deck-graph.spec.js`,
 # ou `ARGS=--headed` si un navigateur est atteignable.
-js-e2e: ## Run the Playwright suite against http://php:8000 (needs `make start`)
+js-e2e: e2e-server ## Run the Playwright suite against http://php:8001 (needs `make start` + `make db-e2e`)
 	$(JS_RUN) npx playwright test $(ARGS)
 
 ## js: The two cheap JS stages — syntax then unit tests

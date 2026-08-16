@@ -47,7 +47,7 @@ export const TAG = 'e2e:';
  * parties les plus courtes — le Conquer n'est pas contesté, donc la partie finit par les points
  * plutôt que de s'étirer —, et une partie courte est ce qu'un parcours qui la déroule d'un bout à
  * l'autre demande. Les identifiants sont résolus par NOM à l'exécution : `{jeu}:decks:import`
- * réécrit les listes à chaque `make db`, donc un identifiant en dur pointerait un jour ailleurs.
+ * réécrit les listes à chaque `make db-e2e`, donc un identifiant en dur pointerait un jour ailleurs.
  */
 export const FAST_DECK = 'Lux Proving Grounds';
 export const SLOW_DECK = 'Zed Champion Deck';
@@ -192,8 +192,8 @@ async function deckIds(page, names) {
 /**
  * L'identifiant d'un deck, résolu par son NOM.
  *
- * `{jeu}:decks:import` réécrit les listes à chaque `make db`, donc un identifiant en dur pointerait
- * un jour une autre liste — sans rien casser, ce qui est le pire des deux.
+ * `{jeu}:decks:import` réécrit les listes à chaque `make db-e2e`, donc un identifiant en dur
+ * pointerait un jour une autre liste — sans rien casser, ce qui est le pire des deux.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} name
@@ -213,7 +213,7 @@ export async function deckId(page, name) {
     const id = Number.parseInt(String(href).replace(/\D+/g, ''), 10);
     expect(
         Number.isNaN(id),
-        `deck introuvable dans /decks : « ${name} » — la base de dev a-t-elle ses listes ? (make decks-import)`,
+        `deck introuvable dans /decks : « ${name} » — la base de l'e2e a-t-elle ses listes ? (make db-e2e)`,
     ).toBe(false);
 
     return id;

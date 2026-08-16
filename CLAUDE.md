@@ -373,11 +373,33 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     90 tests `node:test` sur la logique PURE, en ~87 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      16 tests Playwright (Chromium) contre le serveur de DEV, **~10 min**. Demande donc
-#               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
-#               decks. Il remonte des parties depuis la task-19, donc le ⚖️ de la task-17 s'applique
-#               de nouveau : parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
-#               des snapshots serait la première entorse à « ne rien élaguer »).
+#   js-e2e      16 tests Playwright (Chromium), **~10 min**. Demande `make start`, `make db-e2e`
+#               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
+#
+# L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —
+# amendement au ⚖️ de la task-17). Il a sa base et son serveur :
+#
+#   db-e2e      reconstruit `black_wall_tcg_e2e` — même Postgres, même utilisateur, autre base.
+#               Les cinq étapes de `db-test` PLUS `decks:import` : l'e2e monte ses parties depuis
+#               des listes réelles résolues par leur NOM, et n'a aucun accès à la base pour s'en
+#               fabriquer. **`APP_ENV=dev` et surtout pas `test`** — `when@test` met la session en
+#               `mock_file` (`config/packages/framework.yaml`), donc un vrai navigateur perdrait sa
+#               connexion à chaque requête. Mesuré : **7,6 s**. Geste EXPLICITE comme `db-test` :
+#               `js-e2e` ne le rejoue pas, sans quoi `make js-e2e ARGS=un-fichier` effacerait.
+#   e2e-server  un second `php -S` dans le conteneur `php` DÉJÀ LÀ, port **8001**, même code, un
+#               `DATABASE_URL` surchargé. Non publié sur l'hôte : seul le réseau compose l'atteint.
+#               Idempotente par le PORT (bash `/dev/tcp` — pas de `pgrep` ni de `nc` dans l'image),
+#               donc `js-e2e` l'appelle sans réfléchir. Il meurt avec le conteneur ; `make stop`
+#               puis `make start` le laissent éteint et le passage suivant le rallume.
+#               `make e2e-server-stop` l'arrête sans toucher au serveur de dev.
+#
+# CE QUE ÇA COÛTAIT, MESURÉ : un passage complet écrit **11 parties, 628 snapshots, 119 décisions et
+# 22 sièges**, dont une seule CPU contre CPU qui en porte ~460 à elle seule — et tout ça atterrissait
+# dans la base de Raulnet. Chaque tranche de la task-19 en ajoute. Le ⚖️ de la task-17 disait « à
+# reconsidérer sur un coût mesuré » ; il l'était.
+#
+# CE QUI NE CHANGE PAS : les parties restent **gardées et étiquetées** `e2e:`, aucun `DELETE`, aucun
+# élagage — seul l'endroit où elles s'accumulent a changé.
 #
 # CE QUE COÛTENT CES ~9 MINUTES, ET POURQUOI ON LES PAIE : un seul parcours en consomme la totalité —
 # une partie CPU contre CPU déroulée du montage à la victoire par le bouton « Tour suivant ».
@@ -388,6 +410,14 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # l'écran ». C'est aussi le seul parcours qui éprouve la boucle de bout en bout et le seul qui
 # constate qu'une partie se TERMINE dans un navigateur. `ARGS="… -g 'siège humain'"` isole le
 # parcours court (2 s) quand on ne veut pas le payer.
+#
+# CE CHIFFRE A ÉTÉ REPRIS SUR 8001, ET LA COMPARAISON EST LE SEUL INTÉRÊT DE L'AVOIR NOTÉ : mêmes
+# **45 relances jusqu'au même T46** — la partie est identique, ce qui est le contrôle qu'on
+# attendait d'un changement de base — en **507,8 s** contre 421 s, pour un total de **11 min 53**
+# (16 verts). Le surcoût n'est PAS imputable au second serveur : la mesure a été prise pendant que
+# la même session interrogeait Postgres en boucle et lançait `js-check`, c'est-à-dire dans les
+# conditions que l'avertissement ci-dessous décrit déjà. Le relever proprement demande une machine
+# au repos, et c'est la seule façon honnête de le faire.
 #
 # LES CHIFFRES ONT BAISSÉ LE 2026-08-16 PUIS REMONTÉ LE MÊME JOUR, et les deux mouvements sont
 # voulus. Le JS de la vue de partie a été supprimé en entier (décision Raulnet — « on supprime tout
@@ -415,6 +445,7 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 make js-install                # une fois, puis après chaque mise à jour du lock
 make js-check
 make js-test
+make db-e2e                    # une fois : la base que l'e2e joue (jamais celle de dev)
 make js-e2e                    # ARGS=e2e/deck-graph.spec.js pour un seul fichier
 make js-e2e ARGS="e2e/session-skeleton.spec.js -g 'siège humain'"   # sans la partie complète
 make js                        # js-check + js-test, les deux étages sans navigateur

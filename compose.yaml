@@ -39,8 +39,19 @@ services:
   #
   # Pas de `depends_on: php` : le site tourne pour de vrai pendant qu'on teste, et une dépendance
   # déclarée ici donnerait à `docker compose run` le droit de le démarrer — donc de le toucher.
-  # Le réseau par défaut suffit à joindre `http://php:8000`, et un stack éteint donne une erreur de
-  # connexion, ce qui est la réponse exacte.
+  # Le réseau par défaut suffit à le joindre, et un stack éteint donne une erreur de connexion, ce
+  # qui est la réponse exacte.
+  #
+  # **Il vise le port 8001 et non 8000 depuis le 2026-08-16 au soir**, et le port est toute la
+  # décision : 8000 sert la base de DÉVELOPPEMENT, celle de Raulnet. Un passage complet de
+  # `make js-e2e` y écrivait 11 parties et 628 snapshots — dont une CPU contre CPU déroulée jusqu'à
+  # la victoire, qui en porte ~460 à elle seule —, et chaque tranche de la task-19 en ajoute. 8001 est un second
+  # `php -S` dans le MÊME conteneur `php` — même image, même code, un `DATABASE_URL` surchargé vers
+  # `black_wall_tcg_e2e` — démarré par `make e2e-server`, dont `make js-e2e` dépend. Il n'est pas
+  # publié sur l'hôte : seul ce réseau l'atteint, parce qu'il n'y a rien à y regarder à la main.
+  #
+  # Ce n'est PAS une seconde façon de servir le projet — c'est le même serveur, lancé une seconde
+  # fois sur une autre base. L'amendement daté est dans `docs/tasks/task-17-conteneur-js-playwright.md`.
   node:
     image: mcr.microsoft.com/playwright:v1.62.1-noble
     profiles: [test]
@@ -53,7 +64,7 @@ services:
       # ne traînent pas dans l'arbre de travail, et `git status` ne voit jamais 300 Mo de paquets.
       - js_node_modules:/app/tests/js/node_modules
     environment:
-      E2E_BASE_URL: "http://php:8000"
+      E2E_BASE_URL: "http://php:8001"
       HOME: /tmp
 
   database:

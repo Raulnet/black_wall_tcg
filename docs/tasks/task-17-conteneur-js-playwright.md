@@ -43,6 +43,92 @@ que PHPUnit dans le conteneur php.
 | **Playwright contre quel serveur** | le serveur de dev de l'arbre principal, joint par le réseau compose (`http://php:8000`), base de dev | suffit pour commencer ; **l'e2e depuis un worktree d'agent reste le problème connu** (le conteneur monte `.:/app`, donc le serveur sert l'arbre principal) — instruit ici, pas résolu en douce |
 | **Les parties de l'e2e** | **gardées, étiquetées** : chaque partie que l'e2e crée porte un préfixe reconnaissable (`e2e:` dans le nom de siège / `matchId`), aucune suppression, aucune seconde base | une partie jouée est un résultat de mesure, et supprimer des snapshots serait la première entorse à « ne rien élaguer » (task-08) ; à reconsidérer sur un **coût mesuré**, jamais d'avance |
 
+### AMENDEMENT au ⚖️ « les parties de l'e2e » — 2026-08-16 au soir (Raulnet)
+
+**La décision d'origine ci-dessus n'est pas réécrite, et sa moitié qui compte tient toujours.** Ce
+qu'elle annonçait est arrivé : elle disait « à reconsidérer sur un **coût mesuré**, jamais d'avance »,
+et le coût a été mesuré.
+
+**Le coût, mesuré dans la session qui l'écrit.** Un passage complet de `make js-e2e` (16 parcours)
+écrit :
+
+| | |
+|---|---|
+| Parties | **11** |
+| Snapshots | **628**, dont ~460 pour la seule partie CPU contre CPU (45 relances, jusqu'à T46, 507,8 s) |
+| Décisions | **119** |
+| Sièges | **22** |
+
+Tout cela atterrissait dans la base de **développement**, et chaque tranche de la task-19 en ajoute.
+La base de dev est celle où Raulnet joue ; ses parties et celles des tests s'y mélangeaient, et
+l'étiquette `e2e:` rendait le tri lisible sans rendre l'accumulation gratuite.
+
+**La nouvelle réponse, et ce qu'elle ne change pas.** Ce qui cède est « aucune seconde base » — ce
+qui tient est tout le reste :
+
+| | Avant | Après |
+|---|---|---|
+| Base | `black_wall_tcg` (dev) | **`black_wall_tcg_e2e`**, même Postgres, même utilisateur (`make db-e2e`) |
+| Serveur | `http://php:8000`, le serveur de dev | **`http://php:8001`**, un second `php -S` dans le **même** conteneur `php` (`make e2e-server`) |
+| Les parties | gardées, étiquetées `e2e:` | **gardées, étiquetées `e2e:`** — aucun `DELETE`, aucun élagage de snapshots |
+
+**Aucun `DELETE` n'a été écrit, et c'est le point.** La solution qu'un ⚖️ de nettoyage aurait
+produite — supprimer les parties d'un test après coup — reste refusée pour la raison d'origine : ce
+serait la première entorse à « ne rien élaguer » (task-08), et c'est la ligne qu'on regrette le jour
+où elle vise une partie qu'un humain a jouée. Ce qui a changé est **où** les parties s'accumulent,
+jamais qu'elles survivent.
+
+**L'étiquette reste et change d'emploi.** Dans une base à elle, `e2e:` ne distingue plus ces parties
+de celles d'un humain — il n'y en a pas. Elle dit désormais quel **parcours** a monté la partie
+qu'on relit quand un passage échoue, ce qui est la lecture pour laquelle elle a réellement servi.
+
+**Ni conteneur ni Postgres de plus, et c'est ce qui rend l'amendement petit.** Le second serveur est
+le même processus lancé une seconde fois dans le conteneur qui tourne déjà, avec un `DATABASE_URL`
+surchargé par `-e` ; le port 8001 n'est **pas publié** sur l'hôte, parce qu'il n'y a rien à y
+regarder à la main. Ce n'est donc pas la « seconde façon de servir ce projet » que l'« Écarté
+nommément » refusait d'improviser pour le worktree d'agent — c'est le même serveur, sur une autre
+base.
+
+**Cinq choses trouvées en l'écrivant, toutes vérifiées plutôt que supposées :**
+
+1. **`APP_ENV=dev` et surtout PAS `test`, et c'est la raison qui décide.**
+   `config/packages/framework.yaml` met le stockage de session en
+   `session.storage.factory.mock_file` sous `when@test` : un vrai navigateur ne garderait pas sa
+   connexion d'une requête à l'autre, alors que `auth.setup.js` pose un cookie de session Symfony
+   et que tout le bloc « session » est derrière l'authentification depuis le 2026-08-16. L'e2e est
+   un test qui a besoin de l'environnement de **développement** — le seul endroit du dépôt où ces
+   deux mots se séparent. La base est donc reconstruite en `dev` elle aussi, sans quoi le suffixe
+   `_test` de `doctrine.yaml` viserait une troisième base.
+2. **Le `var/cache/dev` partagé par les deux serveurs ne fige pas `DATABASE_URL`** — Symfony résout
+   les `%env()%` à l'exécution, ce qui était l'hypothèse et qui a été **prouvé** plutôt que cru :
+   un deck renommé dans la seule base e2e apparaît en résultat sur 8001 et n'existe pas sur 8000.
+3. **`db-e2e` porte une étape que `db-test` n'a pas** — `decks:import`. La différence est
+   structurelle et pas un oubli de l'une ou de l'autre : les tests PHP créent les decks dont ils ont
+   besoin, l'e2e monte ses parties depuis des listes **réelles** résolues par leur nom
+   (`tests/js/e2e/_game.js`), et ce dossier n'a aucun accès à la base pour s'en fabriquer.
+4. **`make help` cachait `js-e2e` depuis la task-17, et aurait caché les trois cibles neuves.** Son
+   `awk` filtre sur `^[a-zA-Z_-]+:` — **sans les chiffres** —, donc une liste qui s'annonce comme
+   celle de « tous les targets » en omettait un en silence, et `db-e2e` (la cible à taper une fois)
+   aurait disparu de la même façon. Un caractère dans la classe corrige les quatre d'un coup.
+5. **`e2e-server-stop` se tuait lui-même.** Le shell qui balaie `/proc` porte le motif recherché
+   *dans sa propre ligne de commande* : il se trouvait, s'envoyait `SIGTERM`, et la cible sortait en
+   **143** après avoir pourtant bien arrêté le serveur — un succès qui se lit comme un échec. Elle
+   saute son propre PID depuis. Les processus nés pendant la boucle (`tr`, `grep`) ne sont pas
+   concernés, le glob étant développé avant qu'ils existent.
+
+**Ce qui reste explicitement manuel** : `make js-e2e` ne reconstruit **pas** la base à chaque
+passage. Même arbitrage que `db-test`, avec un argument de plus que le coût (7,6 s) — une
+reconstruction automatique ferait de `make js-e2e ARGS=un-fichier` un geste qui efface. Aucune
+spécification ne dépend d'une base vide : chacune monte SA partie par `POST /api/sessions` et la
+relit par son identifiant, donc les parties accumulées ne sont vues par personne. Le jour où l'une
+en dépendrait, c'est elle qu'il faudrait corriger — un parcours qui lit une partie qu'il n'a pas
+créée lirait déjà celle d'un autre parcours.
+
+**Ce que ça ne débloque pas** : l'e2e depuis un worktree d'agent, toujours nommé dans « Écarté
+nommément ». Le conteneur monte `.:/app` et **les deux** serveurs servent l'arbre principal ; ce
+qui manque reste un php monté sur le worktree. La moitié « sa propre base » de cette entrée est en
+revanche écrite, et réutilisable telle quelle.
+
 **Où l'agent travaille** : dans l'arbre principal et non en worktree, ce qui est l'inverse des
 tranches moteur — cette task ne touche ni `src/` ni `public/js/` (le site reste stable), et elle
 touche `compose.yaml` et le `Makefile`, que `docker compose` ne lit que depuis l'arbre monté.
@@ -267,6 +353,11 @@ qui accueillera les parcours quand les gestes reviendront. Le jugement de la tas
 - **Le nettoyage des parties d'e2e.** Aucun `DELETE`, aucune seconde base (⚖️ de la task). Chaque
   passage laisse quatre parties étiquetées `e2e:` dans la base de dev. À reconsidérer sur un coût
   **mesuré**, jamais d'avance.
+
+  > **Amendé le 2026-08-16 au soir** (voir l'AMENDEMENT sous le tableau des ⚖️) : le coût a été
+  > mesuré et la « seconde base » est écrite — `black_wall_tcg_e2e`, servie par un second `php -S`
+  > sur 8001. Le **nettoyage**, lui, reste écarté mot pour mot : toujours aucun `DELETE`, toujours
+  > aucun élagage. Les parties sont gardées et étiquetées, ailleurs.
 - **Le câblage de `js-check` dans `make test`.** La task le suggérait (« à câbler partout où
   `make test` se lance ») ; il ne l'est pas, parce que `make test` tourne dans le conteneur **php**
   et que `js-check` demande le conteneur **node** — les chaîner ferait échouer la suite PHP sur une

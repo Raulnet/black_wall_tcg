@@ -10,14 +10,26 @@
  * <a id="contre-quel-serveur"></a>
  * ## Il n'y a PAS de `webServer`, et c'est une décision
  *
- * Le serveur est celui du compose, joint par le réseau interne (`http://php:8000`, ⚖️ de la
- * task-17). Le laisser démarrer le sien donnerait une seconde façon de servir ce projet, et surtout
- * un second jeu de données — or ces tests jouent des parties RÉELLES contre la base de dev, ce qui
- * est le point : une partie jouée est un résultat de mesure. Un stack éteint donne donc une erreur
- * de connexion, ce qui est la réponse exacte.
+ * Le serveur est celui du compose, joint par le réseau interne. Le laisser démarrer le sien
+ * donnerait une seconde façon de servir ce projet — et Playwright n'aurait aucun moyen de monter le
+ * corpus, les comptes et les listes de decks que ces parcours demandent. Un stack éteint donne donc
+ * une erreur de connexion, ce qui est la réponse exacte.
  *
- * `E2E_BASE_URL` permet de viser autre chose (`http://localhost:8000` depuis l'hôte, par exemple),
- * sans que la valeur par défaut cesse d'être celle du conteneur.
+ * **Le port est 8001 et non 8000 depuis le 2026-08-16 au soir**, et c'est un amendement au ⚖️ de la
+ * task-17 (« les parties de l'e2e : gardées, étiquetées… à reconsidérer sur un coût mesuré »). Le
+ * coût a été mesuré : ces parcours jouent des parties RÉELLES — 11 parties et 628 snapshots par
+ * passage complet, dont une CPU contre CPU déroulée jusqu'à la victoire qui en porte ~460 à elle
+ * seule —, et elles atterrissaient dans la base de DÉVELOPPEMENT. 8001 est un second `php -S` dans
+ * le même conteneur `php`, servant le même code contre `black_wall_tcg_e2e` (`make e2e-server`,
+ * `make db-e2e`).
+ *
+ * Les parties restent **gardées et étiquetées** : rien n'a changé de ce ⚖️ sinon l'endroit où elles
+ * s'accumulent.
+ *
+ * `E2E_BASE_URL` permet de viser autre chose, et le service `node` de `compose.yaml` la pose. **La
+ * valeur de repli vise 8001 elle aussi** : elle ne doit jamais désigner le serveur de dev, sans quoi
+ * une variable oubliée ferait écrire ces parcours dans la base de Raulnet — silencieusement, et en
+ * passant au vert.
  *
  * <a id="chromium-seul"></a>
  * ## Chromium seul, pour commencer
@@ -34,17 +46,21 @@
  * dans le nom de ses sièges, et elle reste en base comme les autres. Supprimer des snapshots serait
  * la première entorse à « ne rien élaguer » (task-08), et un `DELETE` dans un test est exactement
  * la ligne qu'on regrette le jour où elle vise une partie de Raulnet.
+ *
+ * L'étiquette reste, et elle ne sert plus tout à fait à la même chose : dans une base à elle, elle
+ * ne distingue plus ces parties de celles d'un humain — elle dit quel PARCOURS a monté celle qu'on
+ * lit quand un passage échoue. Elle ne coûte rien et cette lecture-là, elle, n'a pas de substitut.
  */
 
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL ?? 'http://php:8000';
+const baseURL = process.env.E2E_BASE_URL ?? 'http://php:8001';
 
 export default defineConfig({
     testDir: './e2e',
-    // Un seul worker : les tests jouent contre UNE base de développement et le serveur de dev est
-    // mono-processus. Paralléliser ferait de l'ordre des parties une variable de plus, pour un gain
-    // que rien ne mesure sur quatre fichiers.
+    // Un seul worker : les tests jouent contre UNE base et le serveur `php -S` est mono-processus.
+    // Paralléliser ferait de l'ordre des parties une variable de plus, pour un gain que rien ne
+    // mesure sur quatre fichiers.
     workers: 1,
     fullyParallel: false,
     // Aucune reprise automatique. Un parcours qui ne passe qu'à la seconde tentative est un défaut
