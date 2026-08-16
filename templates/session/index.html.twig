@@ -27,16 +27,18 @@
                 (`GameSessionSeat::$user`), donc une partie anonyme aurait un joueur que rien ne
                 nomme. Le bouton mène au jeu courant quand il y en a un ; sinon à la liste des
                 jeux, qui est là qu'on choisit lequel jouer.
+
+                La branche « Log in to play » a été RETIRÉE le 2026-08-16 : cette page demande
+                elle-même un compte depuis que tout le bloc « session » est passé derrière
+                l'authentification (`.agent/routing.md`), donc `app.user` y est toujours vrai et
+                le `{% else %}` ne pouvait plus être atteint. Un lien de connexion sur un écran
+                qu'un anonyme ne voit jamais se lit comme une porte qui existe encore.
             #}
             <div class="rb-pagehead__actions">
-                {% if app.user %}
-                    <a class="btn btn-primary btn-sm"
-                       href="{{ game ? path('app_session_new', { id: game.id }) : path('app_game_index') }}">
-                        New game
-                    </a>
-                {% else %}
-                    <a class="btn btn-secondary btn-sm" href="{{ path('app_login') }}">Log in to play</a>
-                {% endif %}
+                <a class="btn btn-primary btn-sm"
+                   href="{{ game ? path('app_session_new', { id: game.id }) : path('app_game_index') }}">
+                    New game
+                </a>
             </div>
         </div>
 

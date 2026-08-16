@@ -27,9 +27,14 @@ use Symfony\Component\Routing\Attribute\Route;
  * de l'écran évite délibérément. La page sert donc sa coque immédiatement et cette route remplit
  * la section, exactement le découpage que `DeckAnalysisController` documente pour les KPI.
  *
- * **La lecture est publique**, comme `/sessions` et pour la même raison : une étude de deck est un
- * résultat de mesure, et ce projet publie ses mesures. Rien de secret n'y passe — une chaîne ne
- * porte que des identifiants de cartes d'une liste que la fiche du deck affiche déjà.
+ * **La lecture est publique**, comme `/decks` et `/cards` : une étude de deck est un résultat de
+ * mesure, et ce projet publie ses mesures. Rien de secret n'y passe — une chaîne ne porte que des
+ * identifiants de cartes d'une liste que la fiche du deck affiche déjà.
+ *
+ * Cette phrase citait `/sessions` jusqu'au 2026-08-16, et l'appui a cédé : tout le bloc « session »
+ * est passé derrière l'authentification (`.agent/routing.md`). Le motif de CETTE route-ci n'a pas
+ * bougé pour autant — ce qui a changé est qu'un écran de jeu n'est pas une publication, là où une
+ * fiche de deck en est une.
  */
 #[Route('/api/decks/{id}/chains', requirements: ['id' => '\d+'])]
 final class DeckChainsController extends AbstractController

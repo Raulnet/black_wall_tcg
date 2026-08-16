@@ -23,8 +23,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * - **elle liste tout**, y compris les parties de `{jeu}:game:init` qui n'ont pas de joueur :
  *   les cacher ferait d'elle une vue partielle sans le dire ;
- * - **elle est ouverte aux anonymes** alors que la création ne l'est pas — une partie jouée est
- *   un résultat de mesure, et ce projet publie ses mesures ;
+ * - **elle demande un compte** depuis le 2026-08-16, comme le reste du bloc « session »
+ *   (`.agent/routing.md`) — la deuxième puce disait l'inverse jusque-là, et la moitié de ce
+ *   fichier a été retournée avec elle : chaque test se connecte, et un test dédié éprouve le
+ *   refus. **Ce que la page montre n'a pas changé**, ce qui est la propriété que les trois
+ *   filtres continuent de tenir : un compte connecté voit TOUTES les parties, y compris celles
+ *   des autres, `?user=` restant un critère et jamais une garde ;
  * - **ses critères sont dans l'URL**, donc « mes parties » est `?user=<id>` et se partage.
  *
  * Les sessions sont montées **à la main** ici, sans passer par le moteur : ce qu'on éprouve est
@@ -168,17 +172,46 @@ final class SessionListPageTest extends WebTestCase
     }
 
     /**
-     * **La liste est publique, la création non.** Un anonyme lit les parties et se voit proposer
-     * de se connecter plutôt qu'un bouton qui le mènerait à un refus.
+     * **La liste demande un compte, comme le reste du bloc** (Raulnet, 2026-08-16).
+     *
+     * Ce test disait le contraire — « un anonyme lit les parties et se voit proposer de se
+     * connecter » — et il est retourné plutôt que supprimé : c'est le même énoncé, à l'envers, et
+     * garder la route qu'il interroge est ce qui rend le revirement lisible dans le diff.
+     *
+     * La redirection vient du point d'entrée du pare-feu `form_login`, ce qu'on veut d'un écran
+     * HTML — les lectures JSON du même bloc rendent un `401` écrit à la main, sans quoi `fetch()`
+     * suivrait cette redirection jusqu'à parser du HTML.
      */
-    public function test_an_anonymous_visitor_reads_the_list_but_is_not_offered_to_play(): void
+    public function test_an_anonymous_visitor_is_sent_to_the_login(): void
+    {
+        $client = static::createClient();
+
+        $client->request('GET', '/sessions?game=0');
+
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
+    }
+
+    /**
+     * Connecté, la liste sert **toutes** les parties — pas seulement celles du compte.
+     *
+     * L'autre moitié du test ci-dessus, et la seule qui dise que le revirement est bien une porte
+     * et non un filtre : le compte de ce test ne tient aucun siège dans la partie `cpu`, et il la
+     * voit quand même.
+     */
+    public function test_a_logged_in_visitor_is_offered_to_play(): void
     {
         $client = $this->clientWithSessions();
 
         $crawler = $client->request('GET', '/sessions?game=0');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Log in to play', $crawler->filter('.rb-pagehead__actions')->text());
+        self::assertStringContainsString('New game', $crawler->filter('.rb-pagehead__actions')->text());
+        self::assertStringContainsString(
+            (string) $this->seeds['cpu'],
+            $crawler->filter('table.rb-table tbody')->text(),
+            'se connecter ouvre la porte, ça ne restreint pas la liste',
+        );
     }
 
     /** L'écran de création redirige un anonyme vers l'authentification, il ne l'affiche pas. */
@@ -205,13 +238,6 @@ final class SessionListPageTest extends WebTestCase
     {
         $client = $this->clientWithSessions();
 
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        \assert($entityManager instanceof EntityManagerInterface);
-
-        $user = $entityManager->find(User::class, $this->userId);
-        \assert($user instanceof User);
-        $client->loginUser($user);
-
         // L'écran ne rend ses sièges que s'il a une liste à leur proposer, et `make db-test`
         // n'importe pas les decks : sans celui-ci, le gabarit affiche « no deck to play » et
         // l'assertion porterait sur un formulaire vide.
@@ -229,6 +255,11 @@ final class SessionListPageTest extends WebTestCase
      * Trois parties du même jeu, choisies pour que chaque critère en retienne un nombre différent :
      * une avec un joueur nommé, une avec un humain anonyme (celle d'une ligne de commande), une
      * jouée par la machine seule et terminée.
+     *
+     * **Le client est connecté sur le joueur nommé** (2026-08-16) : la liste demande un compte
+     * depuis le revirement, donc un client anonyme ne verrait plus qu'une redirection. C'est ce
+     * compte-là et non celui des fixtures parce que `?user=` est éprouvé sur son identifiant — les
+     * deux questions se répondent avec la même ligne.
      */
     private function clientWithSessions(): KernelBrowser
     {
@@ -264,6 +295,7 @@ final class SessionListPageTest extends WebTestCase
         $entityManager->flush();
 
         $this->userId = (int) $user->getId();
+        $client->loginUser($user);
 
         return $client;
     }

@@ -30,6 +30,23 @@ use Symfony\Component\Routing\Attribute\Route;
  * Ce que la réponse ajoute au payload est ce que le Core sait sans le lire : les sièges et qui
  * les contrôle, le rang du snapshot, et combien il y en a. Le dernier chiffre est ce qui permet
  * à un écran de savoir qu'il regarde le passé.
+ *
+ * <a id="authentification"></a>
+ * **Elle demande un compte depuis le 2026-08-16**, et c'est un revirement assumé (décision
+ * Raulnet) : tout le bloc « session » est passé derrière l'authentification, lectures comprises.
+ * Ce que ces routes servent n'est pas une mesure publiée mais l'écran de jeu lui-même, et `state`
+ * est le plus concerné des trois — il sert le snapshot BRUT à côté de la projection, donc la main
+ * d'en face et l'ordre des deux decks (task-09, `.agent/roadmap.md`). Le laisser ouvert était le
+ * dernier endroit où ce payload s'atteignait sans rien tenir du tout.
+ *
+ * **Le `401` est écrit à la main et non délégué à `IsGranted`**, pour la raison que
+ * `.agent/routing.md` détaille depuis les écritures : le point d'entrée du pare-feu `form_login`
+ * répondrait par une **redirection** que `fetch()` suivrait, jusqu'à parser du HTML en croyant lire
+ * un état.
+ *
+ * **Le masquage, lui, n'a pas bougé d'un caractère.** Un compte connecté qui ne tient aucun siège
+ * voit exactement ce qu'un spectateur voyait : `viewerSeat()` rend `null` et la projection masque
+ * comme avant. Se connecter ouvre la porte, ça ne donne aucune main.
  */
 #[Route('/api/sessions/{id}', requirements: ['id' => '\d+'])]
 final class GameSessionStateController extends AbstractController
@@ -43,6 +60,15 @@ final class GameSessionStateController extends AbstractController
     #[Route('/state', name: 'api_session_state', methods: ['GET'])]
     public function state(GameSession $session, Request $request): JsonResponse
     {
+        if ($this->getUser() === null) {
+            // Voir « [authentification](#authentification) » : un `401` en JSON, jamais la
+            // redirection qu'un `IsGranted` déclencherait.
+            return $this->json([
+                'success' => false,
+                'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'Reading a game requires an account.'],
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
         $requested = $request->query->get('sequence');
         $snapshot = $requested === null
             ? $this->snapshots->findLatest($session)
@@ -78,8 +104,10 @@ final class GameSessionStateController extends AbstractController
      *
      * **C'est la seule chose qui décide de ce que la réponse montre**, et elle est lue côté
      * serveur : un champ que le client remplirait serait un champ qu'il pourrait mentir. Un
-     * anonyme, un spectateur et une partie CPU contre CPU passent tous par `null`, et voient
-     * la même chose — des comptes, jamais une main.
+     * spectateur et une partie CPU contre CPU passent tous deux par `null`, et voient la même
+     * chose — des comptes, jamais une main. **Être connecté n'y change rien**, et c'est ce que le
+     * `null` garde vrai depuis que la route exige un compte : l'authentification ouvre la porte,
+     * le siège seul donne une main.
      */
     private function viewerSeat(GameSession $session): ?int
     {

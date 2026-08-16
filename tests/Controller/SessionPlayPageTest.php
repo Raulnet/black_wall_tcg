@@ -9,7 +9,9 @@ use App\Core\Session\Entity\GameSessionSeat;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Repository\GameRepository;
+use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -24,6 +26,12 @@ use Symfony\Component\DomCrawler\Crawler;
  *
  * La session est montée **à la main**, comme dans `SessionListPageTest` et pour la même raison :
  * un vrai montage lierait ce test à la disponibilité du corpus.
+ *
+ * **Tous ces tests sont CONNECTÉS depuis le 2026-08-16** : la vue de partie demande un compte comme
+ * le reste du bloc « session » (`.agent/routing.md`) — c'est un écran de jeu, pas la publication
+ * d'une manche. Ce que chaque test éprouvait par ailleurs n'a pas bougé d'une assertion : c'est le
+ * mode d'accès qui a changé, pas le HTML servi, et `test_an_anonymous_visitor_is_sent_to_the_login`
+ * est le seul à regarder la porte plutôt que ce qu'il y a derrière.
  *
  * **QUATRE MÉTHODES ONT ÉTÉ RETIRÉES le 2026-08-16** — le JS du plateau a été supprimé en entier
  * (décision Raulnet : « on supprime tout le JS du boardgame et on reprend étape par étape ») et
@@ -66,7 +74,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_board_carries_the_tool_column_and_its_two_routes(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -90,7 +98,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_tool_column_precedes_the_score_rail_in_document_order(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -113,7 +121,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_rollback_button_starts_disabled(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -129,7 +137,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_confirmation_modal_is_served_empty_and_promises_nothing_is_deleted(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -154,7 +162,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_phase_sequence_is_served_as_an_empty_host(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -177,7 +185,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_mulligan_host_is_served_empty_and_carries_its_action_route(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -203,7 +211,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_board_script_is_a_single_module_entry_point(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -230,7 +238,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_rune_pool_counter_is_gone_and_the_rune_row_reads_the_resources(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -261,7 +269,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_rune_row_carries_the_counters_as_a_slot_of_its_own(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -291,7 +299,7 @@ final class SessionPlayPageTest extends WebTestCase
      */
     public function test_the_three_counters_left_the_rune_zone_with_their_hooks_intact(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -315,7 +323,7 @@ final class SessionPlayPageTest extends WebTestCase
     /** Le composant est neuf : sa feuille est chargée par la seule vue qui en a l'usage. */
     public function test_the_view_loads_the_tool_column_stylesheet(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
@@ -351,11 +359,54 @@ final class SessionPlayPageTest extends WebTestCase
 
     public function test_the_view_loads_the_drop_stylesheet(): void
     {
-        $client = static::createClient();
+        $client = $this->client();
         $client->request('GET', sprintf('/sessions/%d', $this->game()));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('link[href="/css/rb-bd-drop.css"]');
+    }
+
+    /**
+     * Un anonyme n'atteint plus cet écran — il est renvoyé sur `/login` (Raulnet, 2026-08-16).
+     *
+     * Le seul test de ce fichier qui ne demande pas de client connecté, et le seul qui ne regarde
+     * pas le HTML : c'est la porte qu'il éprouve, pas ce qu'il y a derrière. La redirection vient
+     * du point d'entrée du pare-feu `form_login`, ce qu'on veut d'un écran HTML — les lectures
+     * JSON du même bloc rendent un `401` écrit à la main, sinon `fetch()` suivrait cette
+     * redirection jusqu'à parser du HTML (`.agent/routing.md`).
+     */
+    public function test_an_anonymous_visitor_is_sent_to_the_login(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
+    }
+
+    /**
+     * Le client de tous les autres tests : connecté, parce que l'écran le demande.
+     *
+     * Le compte est celui des fixtures (`fixtures/user.yaml`) et non un compte fabriqué : ce
+     * fichier n'éprouve **que du HTML servi** et ne tient aucun siège — le contenu du plateau vient
+     * de `GET /state`, pas d'ici. Un compte de plus à créer et à nettoyer ne dirait rien de plus,
+     * et ce shell est identique pour un joueur, un spectateur et un compte qui passe.
+     */
+    private function client(): KernelBrowser
+    {
+        $client = static::createClient();
+
+        $users = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($users instanceof EntityManagerInterface);
+
+        $user = $users->getRepository(User::class)->findOneBy(['email' => 'player@blackwall.local']);
+        if (!$user instanceof User) {
+            self::markTestSkipped('No fixture player in the database — run `make db-test` first.');
+        }
+
+        $client->loginUser($user);
+
+        return $client;
     }
 
     private function game(): int

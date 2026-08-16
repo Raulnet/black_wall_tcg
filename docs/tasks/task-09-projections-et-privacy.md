@@ -61,6 +61,13 @@ l'être), le Combat, `turnState`, `priorityPlayer`/`focusPlayer`. Règles consta
 siège ne cache à l'autre : le Board, les comptes, la Chain, jamais aucune Hand. C'est la
 projection d'un siège `null` — un cas du même code, pas une seconde implémentation.
 
+> **2026-08-16** — la première proposition est fausse depuis ce soir : tout le bloc « session »
+> est passé derrière l'authentification, lectures comprises (décision Raulnet,
+> `.agent/routing.md`). **La vue spectateur, elle, est intacte** : c'est toujours la projection
+> d'un siège `null`, et c'est exactement ce que reçoit un compte connecté qui ne tient aucun
+> siège. Le revirement a fermé une porte, il n'a rien changé au masquage — ce qui est la seule
+> chose que ce §3 décrivait.
+
 ### 4. `session-play.js`
 
 Migration rangée par rangée sur le modèle de la Base, dans les tranches qui touchent

@@ -136,6 +136,40 @@ final class GameSessionStateControllerTest extends WebTestCase
         self::assertSame('NO_SNAPSHOT', $body['error']['code']);
     }
 
+    /**
+     * **Sans compte, rien** — `401` en JSON (Raulnet, 2026-08-16).
+     *
+     * Cette route était publique au motif qu'« une partie jouée est un résultat de mesure » ; tout
+     * le bloc « session » est passé derrière l'authentification, et celle-ci est la plus concernée
+     * des trois lectures : elle sert le snapshot **brut** à côté de la projection, donc la main
+     * d'en face et l'ordre des deux decks (task-09).
+     *
+     * **Le code et le format comptent autant que le refus** : un `IsGranted` déclencherait le point
+     * d'entrée du pare-feu `form_login` et rendrait une redirection HTML que le `fetch()` de la vue
+     * de jeu suivrait, pour finir par parser une page de connexion en croyant lire un état
+     * (`.agent/routing.md`). C'est ce que la seconde assertion garde.
+     */
+    public function test_reading_a_state_needs_an_account(): void
+    {
+        $client = $this->clientWithSession();
+
+        // Connecté d'abord : le refus est une porte, et il faut avoir vu qu'elle s'ouvre.
+        $client->request('GET', sprintf('/api/sessions/%d/state', $this->sessionId));
+        self::assertResponseIsSuccessful();
+
+        // Puis déconnecté — par le pare-feu et non par un second client : `createClient()` deux
+        // fois dans un test refuse de démarrer un noyau déjà démarré, et se déconnecter est de
+        // toute façon le geste réel.
+        $client->request('GET', '/logout');
+
+        $client->request('GET', sprintf('/api/sessions/%d/state', $this->sessionId));
+
+        self::assertResponseStatusCodeSame(401);
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertFalse($body['success']);
+        self::assertSame('UNAUTHENTICATED', $body['error']['code']);
+    }
+
     /** La vue de jeu est un shell : elle ne rend aucun état, elle porte l'URL qui le charge. */
     public function test_the_play_view_carries_the_state_url_and_no_state(): void
     {

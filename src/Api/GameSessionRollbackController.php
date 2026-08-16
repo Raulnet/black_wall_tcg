@@ -37,8 +37,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * | | | |
  * |---|---|---|
- * | `GET` | où puis-je revenir ? | public, comme toute lecture de partie |
- * | `POST` | reviens là | écrit, donc un compte et un siège |
+ * | `GET` | où puis-je revenir ? | un compte, comme toute lecture de partie |
+ * | `POST` | reviens là | un compte **et** un siège |
  *
  * Le `GET` n'est pas une commodité : `.agent/routing.md` écrit que « reprendre depuis un état
  * commence par pouvoir en lire un », et un écran qui devinerait les rangs de début de tour
@@ -49,9 +49,17 @@ use Symfony\Component\Routing\Attribute\Route;
  * que `.agent/database.md` exige d'un snapshot, éprouvée ici pour la première fois
  * (`GameSessionRollback` `#sans-plugin`).
  *
+ * <a id="authentification"></a>
  * **Qui a le droit** : la même règle que `POST /advance`, mot pour mot. Un compte, et un siège —
  * sauf dans une partie qui n'en a aucun d'humain, celle de mesure que personne ne pourrait
  * manipuler autrement, et qui est justement celle qu'on met au point.
+ *
+ * **Le `GET` demande un compte depuis le 2026-08-16** (décision Raulnet : tout le bloc « session »
+ * passe derrière l'authentification, lectures comprises), et il garde ce qui le distinguait du
+ * `POST` — **aucun siège n'est exigé**. Les deux verbes ne demandent donc plus la même chose, ce
+ * qui est exact : lire où l'on peut revenir n'écrit rien. Le `401` est en JSON et écrit à la main,
+ * pour la raison qui vaut pour tout ce bloc — un `IsGranted` déclencherait le point d'entrée du
+ * pare-feu, donc une redirection HTML que `fetch()` suivrait (`.agent/routing.md`).
  */
 #[Route('/api/sessions/{id}', requirements: ['id' => '\d+'])]
 final class GameSessionRollbackController extends AbstractController
@@ -66,13 +74,22 @@ final class GameSessionRollbackController extends AbstractController
     /**
      * Les points de reprise — un par tour déjà joué, l'état courant exclu.
      *
-     * Lecture publique comme `/sessions` et `/journal`, et pour la même raison : une partie jouée
-     * est un résultat de mesure, et ce projet publie ses mesures. Rien de secret n'y passe — des
-     * rangs et des numéros de tour, jamais une carte.
+     * Un compte, comme `/sessions`, `/state` et `/journal` — et **aucun siège**, contrairement au
+     * `POST` juste en dessous (voir « [authentification](#authentification) »). Rien de secret n'y
+     * passe : des rangs et des numéros de tour, jamais une carte. Ce qui la ferme n'est donc pas ce
+     * qu'elle dit mais l'écran qu'elle sert, dont c'est un bouton.
      */
     #[Route('/rollback', name: 'api_session_rollback_targets', methods: ['GET'])]
     public function targets(GameSession $session): JsonResponse
     {
+        if ($this->getUser() === null) {
+            return $this->refuse(
+                'UNAUTHENTICATED',
+                'Reading the rewind points requires an account.',
+                Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
         return $this->json([
             'success' => true,
             'data' => ['targets' => $this->rollback->targets($session)],

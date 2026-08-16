@@ -1751,6 +1751,14 @@ Ce n'est pas un oubli d'implémentation : la route sert le snapshot brut **expr�
 `?sequence=N` et le replay en ont besoin. Les deux usages sont légitimes et demandent des droits
 différents.
 
+> **2026-08-16 — la route n'est plus atteignable sans compte, et `state` n'a PAS bougé pour
+> autant.** Tout le bloc « session » est passé derrière l'authentification, lectures comprises
+> (décision Raulnet, `.agent/routing.md`). Ce n'est pas la parade `ROLE_ADMIN` nommée plus bas et
+> il ne faut pas la lire comme telle : un compte connecté **sans siège** lit toujours le snapshot
+> brut en entier, donc tout ce paragraphe reste exact — un joueur qui ouvre les outils de
+> développement lit encore la partie entière. Ce que le revirement a fermé est une porte, pas un
+> masque, et la parade reste à trois lignes le jour où un second joueur réel arrivera.
+
 - [x] **Tranché (2026-08-12, `docs/tasks/task-09`)** : `state` reste servi tel quel. R&D
       mono-joueur — aucun adversaire humain à qui cacher quoi que ce soit, et le projet publie ses
       mesures. Les trois pistes envisagées (partie terminée / compte sans siège / route replay

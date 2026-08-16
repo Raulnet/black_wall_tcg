@@ -39,10 +39,11 @@ use Symfony\Component\Routing\Attribute\Route;
  * ferait avancer une partie sur un `GET` rendrait deux ouvertures d'onglet différentes, et un
  * préchargement du navigateur jouerait le tour de quelqu'un.
  *
- * **Qui a le droit.** Lire une partie est public (`.agent/routing.md`), la faire avancer ne l'est
- * pas : ça écrit. Un compte est donc exigé, et l'appelant doit tenir un siège — sauf dans une
- * partie qui n'en a aucun d'humain, la partie de mesure que `POST /api/sessions` autorise à créer
- * et que personne ne pourrait dérouler autrement.
+ * **Qui a le droit.** Tout le bloc « session » demande un compte depuis le 2026-08-16
+ * (`.agent/routing.md`), lectures comprises ; ce que cette route exige **en plus** est un siège —
+ * sauf dans une partie qui n'en a aucun d'humain, la partie de mesure que `POST /api/sessions`
+ * autorise à créer et que personne ne pourrait dérouler autrement. C'est là que passe désormais la
+ * frontière entre lire et écrire : plus dans l'authentification, mais dans le siège.
  */
 #[Route('/api/sessions/{id}', requirements: ['id' => '\d+'])]
 final class GameSessionAdvanceController extends AbstractController

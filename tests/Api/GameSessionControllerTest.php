@@ -289,6 +289,43 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
+     * **Le journal demande un compte** — `401` en JSON (Raulnet, 2026-08-16).
+     *
+     * Il était public « comme la liste des parties », et cet appui a cédé : tout le bloc
+     * « session » est passé derrière l'authentification. Ce n'est pas un secret qu'on protège
+     * (une décision ne porte que des identifiants de cartes **déjà jouées**) mais la porte de
+     * l'écran dont ce journal est le tiroir.
+     *
+     * Le format compte autant que le refus, comme pour la création juste au-dessus : un
+     * `IsGranted` renverrait une redirection HTML que `fetch()` suivrait.
+     */
+    public function test_an_anonymous_client_cannot_read_the_journal(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seed' => 7, 'seats' => [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu'],
+        ]]);
+        $sessionId = (int) $body['data']['sessionId'];
+
+        // Connecté d'abord : sans ça, le `401` pourrait aussi bien venir d'une session absente.
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+
+        // Puis déconnecté par le pare-feu — `createClient()` deux fois refuse de démarrer un noyau
+        // déjà démarré, et se déconnecter est de toute façon le geste réel.
+        $client->request('GET', '/logout');
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+
+        self::assertResponseStatusCodeSame(401);
+        $refusal = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertFalse($refusal['success']);
+        self::assertSame('UNAUTHENTICATED', $refusal['error']['code']);
+    }
+
+    /**
      * La création **monte** et rien de plus, et un siège CPU joue tout seul **au pas suivant**.
      *
      * Les deux moitiés comptent. La première dit que `201` rend l'état du montage et pas un état

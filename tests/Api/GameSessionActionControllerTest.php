@@ -258,13 +258,24 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertSame([], $entries[0]['alternatives'], 'rien ne lui était ouvert');
     }
 
-    /** Un anonyme peut lire une partie — ce projet publie ses mesures — et ne peut pas la jouer. */
-    public function test_an_anonymous_visitor_may_read_but_not_play(): void
+    /**
+     * Un anonyme ne peut **ni** lire une partie **ni** la jouer (Raulnet, 2026-08-16).
+     *
+     * Ce test disait « il peut lire — ce projet publie ses mesures — et ne peut pas jouer », et il
+     * est retourné plutôt que supprimé : tout le bloc « session » est passé derrière
+     * l'authentification, et les deux moitiés de son énoncé rendent maintenant le **même** code.
+     *
+     * Le garder à deux appels n'est pas une redondance : ils refusent au même endroit et pour la
+     * même raison, ce qui est exactement ce que le revirement a fait — la frontière entre lire et
+     * écrire n'est plus dans l'authentification, elle est dans le **siège** (voir
+     * `test_a_player_cannot_answer_for_the_other_seat`).
+     */
+    public function test_an_anonymous_visitor_may_neither_read_nor_play(): void
     {
         [$client, $sessionId] = $this->game(login: false);
 
         $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(401);
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => 0,

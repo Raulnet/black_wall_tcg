@@ -9,6 +9,7 @@ use App\Core\Session\Entity\SessionDecision;
 use App\Repository\SessionDecisionRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -21,10 +22,19 @@ use Symfony\Component\Routing\Attribute\Route;
  * playbook, `deck_plan` se replie sur une politique nommée : `decidedBy` est ce qui rend ce repli
  * visible plutôt que supposé.
  *
- * **Lecture publique, comme la liste des parties.** Une partie jouée est un résultat de mesure et
- * ce projet publie ses mesures ; un journal réservé au joueur ferait de `/sessions` une vue
- * partielle sans le dire. Rien de secret n'y passe : une décision porte des identifiants de
- * cartes **déjà jouées**, jamais un ordre de deck ni une main en cours.
+ * <a id="authentification"></a>
+ * **Elle demande un compte depuis le 2026-08-16**, comme toute le bloc « session » (décision
+ * Raulnet). Elle était publique « comme la liste des parties », et c'est cet appui qui a cédé : la
+ * liste s'est fermée. Ce journal est le tiroir d'un écran de jeu, il s'ouvre depuis lui et n'a
+ * jamais eu d'autre lecteur — il suit la porte de l'écran qui le montre.
+ *
+ * **Ce n'est pas un secret qu'on protège**, et il faut le dire pour ne pas se tromper de garde le
+ * jour où on y touchera : une décision porte des identifiants de cartes **déjà jouées**, jamais un
+ * ordre de deck ni une main en cours. Le refus est donc une porte, pas un masque — un compte
+ * connecté sans siège lit le journal entier, comme avant.
+ *
+ * **Le `401` est écrit à la main et non délégué à `IsGranted`** : le point d'entrée du pare-feu
+ * `form_login` répondrait par une redirection que `fetch()` suivrait (`.agent/routing.md`).
  *
  * **Ce contrôleur ne nomme aucun jeu et n'interprète rien.** `kind`, `rule`, `actionId` et
  * `decidedBy` sont des identifiants du plugin qu'il recopie — un `117` traduit ici en « Mulligan »
@@ -41,6 +51,15 @@ final class GameSessionJournalController extends AbstractController
     #[Route('/journal', name: 'api_session_journal', methods: ['GET'])]
     public function journal(GameSession $session): JsonResponse
     {
+        if ($this->getUser() === null) {
+            // Voir « [authentification](#authentification) » : un `401` en JSON, jamais la
+            // redirection qu'un `IsGranted` déclencherait.
+            return $this->json([
+                'success' => false,
+                'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'Reading a game journal requires an account.'],
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
         $rows = $this->decisions->journalOf($session);
 
         return $this->json([

@@ -32,7 +32,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Il ne nomme aucun jeu : `GameSessionService::supports()` répond si celui-là sait démarrer une
  * partie, et deux des trois jeux chargés ici ne le savent pas — ils n'ont qu'un règlement.
  * Proposer un bouton « jouer » à ces deux-là serait un mensonge, donc l'écran répond 404.
+ *
+ * <a id="tout-derriere-le-compte"></a>
+ * **Les trois écrans demandent un compte** (décision Raulnet, 2026-08-16 soir), et c'est un
+ * REVIREMENT : la liste et la vue de partie étaient ouvertes aux anonymes au motif qu'« une partie
+ * jouée est un résultat de mesure, et ce projet publie ses mesures ». Ce qui a changé est ce que
+ * ces écrans sont devenus en reprenant le plateau — la vue de partie est un **écran de jeu**, avec
+ * ses gestes, sa main et son retour arrière, pas la publication d'un résultat. Publier une mesure
+ * reste un objectif ; ce n'est simplement pas le travail de ces pages-là, et le faire faire à un
+ * écran de jeu donnait une porte ouverte sans lecteur.
+ *
+ * Le refus prend ici la forme d'un `IsGranted` — donc une redirection vers `/login` par le point
+ * d'entrée du pare-feu `form_login` —, exactement comme l'écran de création. C'est ce qu'on veut
+ * d'un écran HTML, là où les routes JSON du même bloc écrivent leur `401` à la main
+ * (`.agent/routing.md`).
  */
+#[IsGranted('ROLE_USER')]
 final class SessionController extends AbstractController
 {
     public function __construct(
@@ -44,9 +59,14 @@ final class SessionController extends AbstractController
     /**
      * La collection des parties — toutes, tous jeux confondus, et filtrable.
      *
-     * **Elle est ouverte aux visiteurs anonymes**, contrairement à la création : une partie jouée
-     * est un résultat de mesure, et ce projet publie ses mesures. Ce qu'un anonyme ne peut pas
-     * faire, c'est en démarrer une.
+     * **Elle demande un compte comme le reste du bloc** (voir
+     * « [tout derrière le compte](#tout-derriere-le-compte) ») : c'est la porte d'entrée des écrans
+     * de jeu, et la laisser ouverte pendant que les deux autres se ferment n'aurait donné qu'un
+     * catalogue de liens vers `/login`.
+     *
+     * **Ce qui n'a pas changé est ce qu'elle montre.** Elle liste toujours TOUTES les parties, y
+     * compris celles des autres comptes : le filtre `?user=` est un critère, jamais une garde — se
+     * connecter ouvre la porte, ça ne restreint pas la vue derrière.
      *
      * Elle liste aussi les parties de `{jeu}:game:init`, qui n'ont pas de joueur : les cacher
      * ferait de la liste une vue partielle sans le dire, alors que le filtre « joueur » les écarte
@@ -102,10 +122,11 @@ final class SessionController extends AbstractController
      * la seule à réellement écrire — celui-ci évite seulement de faire remplir un formulaire qui
      * sera refusé à l'envoi.
      *
-     * `IsGranted` sur un anonyme déclenche le point d'entrée du pare-feu, donc une redirection
-     * vers `/login` : c'est ce qu'on veut d'un écran HTML, là où l'API doit rendre un JSON.
+     * L'`IsGranted` qui le refuse est désormais celui de la CLASSE (voir
+     * « [tout derrière le compte](#tout-derriere-le-compte) ») : cette route était la première à le
+     * porter, elle est maintenant la troisième à en dépendre, et le dupliquer ici laisserait croire
+     * qu'elle se protège autrement que ses deux voisines.
      */
-    #[IsGranted('ROLE_USER')]
     #[Route('/games/{id}/sessions/new', name: 'app_session_new', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function new(Game $game, CurrentGame $currentGame): Response
     {
@@ -155,6 +176,12 @@ final class SessionController extends AbstractController
      *
      * Ce que le shell porte est donc le strict nécessaire pour que le premier appel parte :
      * l'identifiant de la session, et l'URL à appeler.
+     *
+     * **Elle demande un compte** (voir « [tout derrière le compte](#tout-derriere-le-compte) »), et
+     * c'est celle des trois pour qui le revirement se justifie tout seul : ce n'est pas la
+     * publication d'une manche, c'est l'écran où on la joue — la main, le glisser-déposer, le
+     * retour arrière. Servir ce shell à un anonyme lui donnait un plateau dont chaque geste allait
+     * se faire refuser par l'API, et la projection lui répond de toute façon comme à un spectateur.
      */
     #[Route('/sessions/{id}', name: 'app_session_play', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function play(GameSession $session, CurrentGame $currentGame): Response

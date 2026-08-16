@@ -1,11 +1,17 @@
 /*
  * La connexion, une fois pour toutes les spécifications.
  *
- * Lire une partie est public, en démarrer une demande un compte (`.agent/routing.md`) : un siège
- * humain EST un compte, donc tout ce qui se joue ici passe par `player@blackwall.local`, l'un des
- * deux comptes de `fixtures/user.yaml`. Le formulaire est rempli et soumis comme un joueur le
- * ferait — pas de cookie fabriqué : le pare-feu `form_login` et son jeton CSRF font partie de ce
- * qu'on veut voir marcher.
+ * **Tout le bloc « session » demande un compte** depuis le 2026-08-16, lectures comprises
+ * (`.agent/routing.md`) : ouvrir `/sessions/{id}` et lire son état passent par la même porte que
+ * `POST /api/sessions`. Ces parcours passent donc tous par `player@blackwall.local`, l'un des deux
+ * comptes de `fixtures/user.yaml`. Le formulaire est rempli et soumis comme un joueur le ferait —
+ * pas de cookie fabriqué : le pare-feu `form_login` et son jeton CSRF font partie de ce qu'on veut
+ * voir marcher.
+ *
+ * **Le `storageState` couvre AUSSI les `page.request.*` des spécifications** : ce client hérite du
+ * contexte du navigateur, donc de ce cookie. C'est ce qui a fait que le revirement de
+ * l'authentification n'a demandé aucune ligne ici — mais c'est le fil à tirer si une requête
+ * d'e2e se met un jour à recevoir un `401`.
  *
  * L'état stocké est le cookie de session Symfony (pas de JWT), relu par le projet `chromium` via
  * `storageState`. `.auth/` est gitignoré : c'est une session ouverte, pas un fichier de projet.

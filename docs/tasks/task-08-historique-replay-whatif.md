@@ -73,8 +73,10 @@ pas). Une fois tranché, les deux chemins HTTP cessent de jeter le retour.
   `parentSessionId`/`parentSequence`. L'originale n'est jamais modifiée (RFT-GAME-028) —
   l'immuabilité des snapshots existants est le contrat, pas une branche dans la session.
 - **Routes** : `GET /api/replay/{snapshotId}` (charger) et `POST .../what-if` (brancher)
-  de la phase 4 — contrôleurs minces, le plugin fait la copie, la lecture publique comme
-  `/sessions` (une partie jouée est un résultat de mesure).
+  de la phase 4 — contrôleurs minces, le plugin fait la copie, la lecture derrière un compte
+  comme `/sessions` (**corrigé le 2026-08-16** : cette ligne disait « la lecture publique comme
+  `/sessions` — une partie jouée est un résultat de mesure », et tout le bloc « session » est
+  passé derrière l'authentification depuis, `.agent/routing.md`).
 - Le What-If d'un siège humain devient une partie jouable comme une autre ; celui d'une
   mesure, une simulation — même service, c'est le point.
 

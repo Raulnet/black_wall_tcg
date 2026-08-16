@@ -251,11 +251,39 @@ final class GameSessionRollbackControllerTest extends WebTestCase
         }
     }
 
-    /** Lire les points de reprise est public — comme `/sessions` et `/journal`. */
-    public function test_reading_the_targets_needs_no_account(): void
+    /**
+     * Lire les points de reprise demande un compte — comme `/state` et `/journal` (2026-08-16).
+     *
+     * Ce test disait l'inverse (« c'est public, comme `/sessions` et `/journal` ») et il est
+     * retourné plutôt que supprimé : tout le bloc « session » est passé derrière
+     * l'authentification, et l'appui qu'il citait a cédé avec lui.
+     *
+     * `401` en JSON et non une redirection : le point d'entrée du pare-feu `form_login` renverrait
+     * du HTML que `fetch()` finirait par parser (`.agent/routing.md`).
+     */
+    public function test_reading_the_targets_needs_an_account(): void
     {
         [$client, $sessionId] = $this->game(login: false);
 
+        $client->request('GET', sprintf('/api/sessions/%d/rollback', $sessionId));
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame('UNAUTHENTICATED', $this->error($client)['code']);
+    }
+
+    /**
+     * Mais **aucun siège**, et c'est ce qui distingue encore les deux verbes de cette route.
+     *
+     * Un inconnu connecté lit les points de reprise et se voit refuser le retour lui-même
+     * (`test_someone_who_holds_no_seat_cannot_roll_back`, juste en dessous). La frontière entre
+     * lire et écrire n'est plus dans l'authentification depuis le revirement, elle est ici.
+     */
+    public function test_reading_the_targets_needs_no_seat(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $this->play($client, $sessionId, 2);
+
+        $client->loginUser($this->stranger());
         $client->request('GET', sprintf('/api/sessions/%d/rollback', $sessionId));
 
         self::assertResponseIsSuccessful();
