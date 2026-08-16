@@ -306,7 +306,11 @@
 
 {% block javascripts %}
     {{ parent() }}
-    {# Avant le module : il expose `window.rbCardPreview`, que `session-play.js` appelle. #}
+    {# LE JS DU PLATEAU A ÉTÉ SUPPRIMÉ EN ENTIER (décision Raulnet, 2026-08-16) et se réécrit
+       interaction par interaction, sur un principe unique : le JS rend et envoie un geste, il ne
+       décide rien. Le gabarit, lui, n'a pas bougé d'une balise — c'est le shell qu'on garde, avec
+       ses crochets `data-*` et ses hôtes vides, et c'est contre lui que les modules reviendront.
+       `card-modal.js` reste : il est partagé avec les écrans de deck et de carte, et il expose
+       `window.rbCardPreview`, que le premier module du plateau rappellera. #}
     <script src="/js/card-modal.js" defer></script>
-    <script type="module" src="/js/session-play.js"></script>
 {% endblock %}

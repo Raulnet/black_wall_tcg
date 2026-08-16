@@ -370,20 +370,29 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     40 tests `node:test` sur la logique PURE, en ~60 ms. Les modules de `public/js/`
+#   js-test     15 tests `node:test` sur la logique PURE, en ~60 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      18 tests Playwright (Chromium) contre le serveur de DEV, ~2 min 45. Demande donc
+#   js-e2e      5 tests Playwright (Chromium) contre le serveur de DEV, ~15 s. Demande donc
 #               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
-#               decks. Il joue des parties RÉELLES, étiquetées `e2e:` dans leur `matchId` et le nom
-#               de leurs sièges, et **il ne les supprime pas** (⚖️ task-17 : supprimer des snapshots
-#               serait la première entorse à « ne rien élaguer »).
-#               Quatre parcours : le D&D de la 355.2 (dont la non-régression du fantôme du
-#               2026-08-16, vérifiée rouge), le Mulligan, le retour arrière, le focus du graphe.
+#               decks. Un seul parcours reste : le focus du graphe de chaînes, plus le setup d'auth.
+#               Il ne monte plus de partie ; le ⚖️ de la task-17 vaut toujours pour le jour où il en
+#               remontera — parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
+#               des snapshots serait la première entorse à « ne rien élaguer »).
+#
+# LES CHIFFRES ONT BAISSÉ LE 2026-08-16, ET C'EST VOULU : le JS de la vue de partie a été supprimé
+# en entier (décision Raulnet — « on supprime tout le JS du boardgame et on reprend étape par
+# étape »), et les spécifications du plateau sont parties AVEC les modules qu'elles éprouvaient — on
+# ne garde pas un test qui conduit une interface qui n'existe plus. `js-test` passe de 40 à 15,
+# `js-e2e` de 18 à 5 (de 2 min 45 à 15 s), et `make test` de 1 446 à 1 442 tests PHP — les quatre
+# méthodes retirées de `SessionPlayPageTest` (13 → 9) étant celles qui lisaient la SOURCE des
+# modules par `file_get_contents()`, donc les seules qui ne prouvaient rien du HTML servi.
+# Elles reviendront **interaction par interaction**, avec le geste qu'elles constatent, sur le
+# principe de la reprise : le JS rend et envoie un geste, il ne décide rien.
 make js-install                # une fois, puis après chaque mise à jour du lock
 make js-check
 make js-test
-make js-e2e                    # ARGS=e2e/session-drag.spec.js pour un seul fichier
+make js-e2e                    # ARGS=e2e/deck-graph.spec.js pour un seul fichier
 make js                        # js-check + js-test, les deux étages sans navigateur
 
 # Local dev stack (Postgres via Doctrine bundle)

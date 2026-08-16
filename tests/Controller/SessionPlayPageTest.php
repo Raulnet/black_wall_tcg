@@ -24,6 +24,18 @@ use Symfony\Component\DomCrawler\Crawler;
  *
  * La session est montée **à la main**, comme dans `SessionListPageTest` et pour la même raison :
  * un vrai montage lierait ce test à la disponibilité du corpus.
+ *
+ * **QUATRE MÉTHODES ONT ÉTÉ RETIRÉES le 2026-08-16** — le JS du plateau a été supprimé en entier
+ * (décision Raulnet : « on supprime tout le JS du boardgame et on reprend étape par étape ») et
+ * elles ne prouvaient rien du HTML servi : elles lisaient la SOURCE des modules par
+ * `file_get_contents()`, ce qui n'a plus de fichier à ouvrir. Ce qui reste ici est exactement ce
+ * que la décision conserve — le shell, ses crochets, ses hôtes vides, ses feuilles de style — et
+ * c'est contre lui que les modules reviendront, un geste à la fois.
+ *
+ * L'idiome lui-même reste discutable et l'était déjà : lire une chaîne dans un fichier ne constate
+ * rien du navigateur, ce que la task-17 avait commencé à corriger en déplaçant trois de ces
+ * assertions vers `make js-test` et une vers `make js-e2e`. La suppression n'annule pas ce
+ * jugement — elle en retire simplement l'objet.
  */
 final class SessionPlayPageTest extends WebTestCase
 {
@@ -151,50 +163,6 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
-     * L'abréviation des phases d'avant la Main (Raulnet, 2026-08-16) tient à deux propriétés du
-     * module, et celui-ci les lit dans sa source.
-     *
-     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** : le dépôt n'a aucune chaîne
-     * d'assets et donc aucun exécuteur de JavaScript (`.agent/frontend.md`), et les segments sont
-     * construits par `phases()` dans le navigateur. Aucun test d'ici ne peut donc constater qu'un
-     * « A » s'affiche. Il garde la **discipline** du module, pas son rendu — même idiome que
-     * `MulliganCriterionVocabularyTest` et `CardLegalityResolverTest`, qui lisent une source
-     * plutôt que de laisser une règle d'écriture dériver en silence.
-     *
-     * Les deux propriétés sont celles dont l'oubli produirait une faute plutôt qu'un défaut :
-     * une frontière recopiée au lieu d'être lue afficherait une lettre fausse le jour où l'enum
-     * bouge, et une initiale sans son nom complet retirerait l'information au lieu de l'abréger.
-     */
-    public function test_the_turnbar_abbreviates_from_the_served_list_and_keeps_the_full_name(): void
-    {
-        $source = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/js/session-play.js');
-
-        self::assertStringContainsString(
-            "list.indexOf('main')",
-            $source,
-            'La frontière de l’abréviation doit être LUE dans la liste servie par le moteur : une '
-            . 'liste de phases recopiée dans le navigateur divergerait de l’enum `Phase`.',
-        );
-        self::assertStringNotContainsString(
-            "'awaken'",
-            $source,
-            'Une phase nommée en dur ici est le début de la seconde copie du vocabulaire fermé que '
-            . 'le docblock de `phases()` interdit — seul `main` est nommé, comme frontière.',
-        );
-        self::assertStringContainsString(
-            'node.title = label;',
-            $source,
-            'Le nom complet doit rester disponible au survol : sans lui l’initiale tronque '
-            . 'l’information au lieu de l’abréger.',
-        );
-        self::assertStringContainsString(
-            "node.setAttribute('aria-label', label)",
-            $source,
-            'Et disponible au lecteur d’écran, pour la même raison.',
-        );
-    }
-
-    /**
      * La rangée des runes porte QUATRE cases, et les compteurs en sont une (Raulnet, 2026-08-16).
      *
      * L'énoncé est « un deck de runes, une div de compteurs, la zone des runes » : les trois
@@ -234,9 +202,10 @@ final class SessionPlayPageTest extends WebTestCase
      *
      * Une case de plus dans la rangée serait satisfaite par des compteurs restés imbriqués dans
      * la zone ; l'absence sous `.rb-bd__slot--runes` est la seule assertion qui dise « sortis ».
-     * Les trois crochets `data-*` sont éprouvés un par un parce que `session-play.js` les atteint
-     * un par un, depuis `#board` et jamais par une imbrication — c'est ce qui a permis au
-     * déplacement de ne toucher aucune ligne de ce module.
+     * Les trois crochets `data-*` sont éprouvés un par un parce que le JS du plateau les atteignait
+     * un par un, depuis `#board` et jamais par une imbrication — c'est ce qui avait permis au
+     * déplacement de ne toucher aucune ligne de JS, et c'est le contrat que le prochain module
+     * héritera.
      */
     public function test_the_three_counters_left_the_rune_zone_with_their_hooks_intact(): void
     {
@@ -269,51 +238,6 @@ final class SessionPlayPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('link[href="/css/rb-bd-tools.css"]');
-    }
-
-    /**
-     * Le tiroir replie les gestes de rune isolés (Raulnet, 2026-08-16), et c'est un filtre
-     * d'AFFICHAGE : la donnée reste entière en base.
-     *
-     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** — même réserve que
-     * `test_the_turnbar_abbreviates_…` : le dépôt n'a aucun exécuteur de JavaScript
-     * (`.agent/frontend.md`), donc aucun test d'ici ne constate qu'une ligne se replie. Il garde la
-     * **discipline** du filtre, c'est-à-dire les trois façons de le desserrer dont chacune
-     * produirait une faute et non un défaut d'aspect.
-     *
-     * - **filtrer sans le préfixe `add:`** attraperait le paiement de la 444, qui emploie les
-     *   mêmes verbes exprès (`PaymentMode` : « un journal ne doit pas avoir deux mots pour le même
-     *   geste »). La ligne que la décision veut garder disparaîtrait, et c'est précisément la
-     *   seule qui dise comment un coût a été payé ;
-     * - **replier un refus** ferait passer pour du bruit un siège qui butte sur une règle — le
-     *   défaut d'interface que `session_decisions` existe pour rendre visible ;
-     * - **un résumé sans les rangs** rendrait le journal troué : une ligne porte son `#12`, donc
-     *   des rangs qui sautent sans rien pour les expliquer se lisent comme des décisions perdues.
-     *
-     * La quatrième discipline — un verbe inconnu reste affiché — est tenue par la forme même du
-     * code (une liste fermée qu'on interroge), et se lirait ici comme l'absence de tout
-     * `startsWith` plus large ; l'éprouver demanderait d'exécuter le module.
-     *
-     * **TROIS des quatre assertions ont quitté ce fichier (task-17, 2026-08-16)** : le préfixe
-     * `add:`, la liste fermée des verbes et le refus jamais replié sont désormais **exécutés** par
-     * `tests/js/unit/session-journal.test.js` (`make js-test`), qui appelle `runeGesture()` et
-     * `foldable()` sur de vrais identifiants. La différence n'est pas de goût — un module peut
-     * contenir la chaîne cherchée dans un commentaire, dans une branche morte ou dans un filtre
-     * inversé, et la lecture de source dirait vert dans les trois cas.
-     *
-     * Reste ici la quatrième, et elle reste pour une raison : le résumé est construit par
-     * `folded()`, qui fabrique un `<details>` — du DOM, donc hors de portée du runner `node:test`.
-     */
-    public function test_the_journal_folds_rune_gestures_without_swallowing_a_payment(): void
-    {
-        $source = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/js/session-journal.js');
-
-        self::assertStringContainsString(
-            '`#${first} → #${last}`',
-            $source,
-            'Le résumé porte les rangs repliés : sans eux, les `#` des lignes voisines sautent '
-            . 'sans explication et le journal se lit comme troué.',
-        );
     }
 
     /**
@@ -351,104 +275,6 @@ final class SessionPlayPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('link[href="/css/rb-bd-drop.css"]');
     }
-
-    /**
-     * **355.2 — la discipline du drag-and-drop, tenue par la source.**
-     *
-     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** : le dépôt n'a aucun exécuteur de
-     * JavaScript (`.agent/frontend.md`), donc rien ici ne constate qu'une carte se glisse. Il garde
-     * la **discipline** du module, c'est-à-dire les façons de le desserrer dont chacune produirait
-     * une faute de règle et non un défaut d'aspect :
-     *
-     * - **dériver une case valide** au lieu de la lire dans `legalActions` remettrait la 355.2.a
-     *   dans le navigateur (§12.12). Le module ne doit connaître qu'un vocabulaire de destination,
-     *   `base` et `battlefield:{n}`, et jamais ce qu'est un contrôle de Battlefield ;
-     * - **construire un identifiant d'action** au lieu de rejouer celui que le serveur a servi : la
-     *   règle 1 du bandeau de `session-turn.js`, et le module la tient en lisant `action.id` ;
-     * - **signaler un geste raté** ferait d'un lâcher hors case une erreur, là où UX §14 en fait un
-     *   non-événement. Le `drop` sort sans rien envoyer quand aucune case ne correspond.
-     */
-    public function test_the_drag_module_reads_the_served_actions_and_never_derives_a_legality(): void
-    {
-        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-drag.js');
-
-        self::assertStringContainsString(
-            "action.id?.startsWith('play:')",
-            $source,
-            'les cases viennent des actions servies, pas d’un calcul',
-        );
-        self::assertStringContainsString(
-            "typeof action.destination === 'string'",
-            $source,
-            'la destination est LUE à côté de l’identifiant, jamais découpée dedans',
-        );
-        self::assertStringContainsString(
-            'onDrop(actionId)',
-            $source,
-            'le drop rejoue un identifiant du serveur — il n’en fabrique aucun',
-        );
-        self::assertStringNotContainsString(
-            'controllerIndex',
-            $source,
-            'rule 355.2.a : « le siège contrôle-t-il ce Battlefield » est une question du SERVEUR',
-        );
-    }
-
-    /**
-     * **355.2 — ce qui se glisse est un sous-ensemble de ce qui est jouable, et le chemin sans
-     * souris reste entier.**
-     *
-     * Deux exigences que la task-11 avait payées une fois et qu'un geste de souris pourrait défaire
-     * sans bruit : une carte doit rester activable **sans** glisser (a11y), et une carte qui n'entre
-     * nulle part ne doit pas se saisir — un sort posé sur la Base affirmerait qu'il y va, quand la
-     * 355.2 dit « *For Units* » et la 359.3.d l'envoie au Trash.
-     *
-     * **La seconde moitié a quitté ce fichier (task-17, 2026-08-16)** : `reflectDraggable()` est
-     * maintenant APPELÉE par `tests/js/unit/session-highlight.test.js` (`make js-test`), sur une
-     * unité et un sort côte à côte, puis sur une liste vide — donc la pose ET le retrait de la
-     * marque sont éprouvés au lieu d'être lus. Reste ici le chemin sans souris, qui vit dans
-     * `selectionPanel()` : du DOM, hors de portée du runner `node:test`.
-     */
-    public function test_only_a_card_with_a_location_is_graspable_and_the_button_path_offers_each_one(): void
-    {
-        $turn = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-turn.js');
-
-        self::assertStringContainsString(
-            'for (const action of offered)',
-            $turn,
-            'rule 355.2 : un bouton PAR Location — tout ce qu’un glissé pose, un clic doit le nommer',
-        );
-    }
-
-    /*
-     * <a id="fantome-parti-en-e2e"></a>
-     * **`test_card_images_are_never_the_drag_source()` A ÉTÉ RETIRÉ (task-17, 2026-08-16), et il
-     * faut savoir où il est allé.**
-     *
-     * Il gardait le correctif du fantôme (`8793647`) par trois `assertStringContainsString` —
-     * `node.draggable = false;` dans `session-play.js`, `image.draggable = false;` dans
-     * `session-mulligan.js`, et le sélecteur `[data-instance-id][draggable="true"]` de
-     * `session-drag.js`. C'est l'idiome que cette task remplace, et ce défaut-ci est **le cas
-     * exemplaire de sa faiblesse** : `draggable` par défaut n'est pas une ligne de code, c'est une
-     * ligne ABSENTE. Chercher une chaîne dans un fichier pour prouver qu'un navigateur ne fait pas
-     * quelque chose ne prouve jamais rien de ce navigateur.
-     *
-     * Les trois propriétés sont désormais **constatées** dans un vrai Chromium :
-     *
-     * | Ce qui était lu | Ce qui est constaté | Où |
-     * |---|---|---|
-     * | `node.draggable = false;` | aucune `<img>` du plateau ni des mains n'est glissable | `tests/js/e2e/session-drag.spec.js` |
-     * | `image.draggable = false;` | aucune `<img>` de la modale du Mulligan ne l'est | `tests/js/e2e/session-mulligan.spec.js` |
-     * | le sélecteur du module | un `dragstart` sur une carte non offerte n'allume aucune case | `tests/js/e2e/session-drag.spec.js` |
-     *
-     * **Vérifié dans les deux sens** : la ligne a été commentée dans `session-play.js` et l'e2e est
-     * passé au rouge en nommant les dix images devenues glissables. C'était la condition pour
-     * retirer d'ici : un garde ne se supprime pas parce qu'un autre existe, mais parce que l'autre
-     * a été vu rougir.
-     *
-     * Le prix, écrit plutôt que tu : ce garde-là ne tourne plus dans `make test`. Il demande le stack
-     * démarré et `make js-e2e` (~3 min). Les deux commandes sont dans `CLAUDE.md`, côte à côte.
-     */
 
     private function game(): int
     {

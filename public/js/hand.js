@@ -15,7 +15,7 @@
  *
  * **L'interaction clavier n'est plus ici.** Espace ne range pas « les mains » mais tous les
  * overlays qui recouvrent le plateau — les deux mains ET le bandeau du tour —, donc le geste
- * appartient à la vue qui les connaît tous (`session-play.js`). Le garder ici aurait fait
+ * appartient à la vue qui les connaît tous, pas au composant de main. Le garder ici aurait fait
  * d'un composant de main le propriétaire d'une touche qui cache le composant du voisin.
  *
  * Le calcul lit ses réglages dans les variables CSS de la main (`--hand-*`). Il n'y a donc

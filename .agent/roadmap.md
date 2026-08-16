@@ -1068,6 +1068,24 @@ corpus** (`deck-baseline` : un rang et son dénominateur, jamais une note).
       rapprochant les noms du corpus ; l'étude rappelle aussi pourquoi la légalité ne se déduit
       jamais du pool (règle déjà écrite dans `.agent/database.md`).
 
+### ⚠️ 2026-08-16 — le JS de la vue de partie a été SUPPRIMÉ en entier
+
+Décision de Raulnet, le soir : **on supprime tout le JS du boardgame et on reprend étape par
+étape**. Le motif est que ces modules portaient trop de logique métier — surlignage des cartes
+jouables calculé à l'écran, modale de paiement qui pré-choisissait les runes, consommation directe
+de `legalActions`. Ils se réécrivent **interaction par interaction**, sur un principe unique : **le
+JS rend et envoie un geste, il ne décide rien** — pas de légalité calculée dans le navigateur, pas
+de choix pré-fait.
+
+**Le HTML et le CSS sont conservés**, intégralement : le gabarit, ses crochets `data-*`, ses hôtes
+vides, la modale de retour arrière, le thème et les `rb-bd-*.css`. C'est le shell contre lequel les
+modules reviendront.
+
+**Les paragraphes ci-dessous décrivent des modules qui n'existent plus** (`session-play.js`,
+`session-highlight.js`, `session-drag.js` et les huit autres). Ils sont gardés **comme historique de
+ce qui avait été appris**, pas comme description de l'écran courant — et les **remontées au design**
+qu'ils portent restent valables : ce que le thème n'a pas, il ne l'a toujours pas.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et

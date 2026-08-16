@@ -7,8 +7,8 @@
  * panneau « Chaînes » (une table) et le panneau « Graphe » (des nœuds et des arêtes). S'ils
  * nommaient `nominal` de deux façons, un lecteur qui passe de l'un à l'autre croirait à deux
  * mesures. La cohérence de vocabulaire que la 14.4 demande est donc **structurelle et non
- * verbale** : il n'y a qu'un endroit où ces mots sont écrits, exactement comme
- * `session-highlight.js` est le seul endroit qui pose `[data-playable]`.
+ * verbale** : il n'y a qu'un endroit où ces mots sont écrits, exactement comme un seul module
+ * du plateau doit poser `[data-playable]`.
  *
  * **Ce fichier ne mesure rien et ne décide rien.** Il traduit des identifiants d'un vocabulaire
  * fermé, et il compose deux listes que le payload sert déjà en trois morceaux. Aucun seuil, aucun

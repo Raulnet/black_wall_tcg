@@ -1,7 +1,7 @@
 {#
     Une pile : main deck, deck runes, défausse. Porte-carte 5/7, vide au rendu.
 
-    La case n'affiche un dos QUE si son compte est > 0 (`session-play.js`) ; à zéro elle
+    La case n'affiche un dos QUE si son compte est > 0 ; à zéro elle
     reste, en tireté, avec son étiquette — une zone ne disparaît pas parce qu'elle est vide.
     Les deux pioches sont Secret Information (108.4.d, 108.5.d) : un compte et un dos,
     jamais un contenu. La défausse est publique (108.2.d) et montre sa carte du dessus.
@@ -10,8 +10,8 @@
     donc il doit pouvoir être consulté (UX §67). Elle prend `role="button"` et un `tabindex`
     plutôt qu'un vrai `<button>` — la case est un porte-carte que le thème dimensionne
     (`.rb-bd__slot--card`, ratio 5/7), et l'envelopper dans un bouton ajouterait une boîte de
-    plus dans une grille dont toute la géométrie dérive de `--bd-h`. Le geste reste au clavier :
-    `session-trash.js` écoute Entrée et Espace, ce qu'un `<div>` ne fait pas tout seul.
+    plus dans une grille dont toute la géométrie dérive de `--bd-h`. Le geste doit rester au
+    clavier : le JS du plateau écoute Entrée et Espace, ce qu'un `<div>` ne fait pas tout seul.
 
     Les deux pioches n'ouvrent rien : leur ordre est Secret (108.4.d, 108.5.d), et une case qui
     répondrait au clic promettrait une consultation que la règle refuse.

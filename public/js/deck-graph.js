@@ -54,7 +54,7 @@
  * le clic **gauche**, elle n'est pas passée au double-clic. Un double-clic aurait obligé à retarder
  * le simple pour distinguer les deux, donc à faire attendre le geste le plus fréquent pour servir le
  * plus rare. Le clic droit porteur d'action a d'ailleurs un précédent maison : le plateau de jeu y
- * recycle une rune (`session-play.js`).
+ * recyclait une rune.
  *
  * Les trois gestes sont écrits dans la légende, parce qu'un geste qu'on ne devine pas n'existe pas.
  *
@@ -110,7 +110,7 @@
  *
  * **L'isolement au clic droit a ajouté une seconde sorte de test, et il faut savoir ce qu'elle
  * vaut** : `DeckAnalysePageTest` lit désormais la SOURCE de ce fichier, comme
- * `SessionPlayPageTest` le fait de `session-play.js`. Il ne constate toujours aucun pixel — il garde
+ * `SessionPlayPageTest` le faisait des modules du plateau. Il ne constate toujours aucun pixel — il garde
  * les quatre disciplines dont l'oubli produirait une **faute** et non un défaut d'aspect : le
  * voisinage lu dans le graphe, le dessin qui ne bouge pas, rien de retiré, aucune animation.
  */
@@ -758,7 +758,7 @@ function open(cy) {
  * ce que `listenColumn()` refuse de faire dans l'autre sens (`chain-reading.js` #pourquoi-un-module).
  *
  * <a id="menu-contextuel"></a>
- * **Le menu contextuel n'est coupé QUE sur un nœud**, ce qui est la règle de `session-play.js`
+ * **Le menu contextuel n'est coupé QUE sur un nœud**, ce qui était la règle du plateau de jeu
  * (« seulement quand un geste s'applique — couper le clic droit partout prendrait à l'utilisateur
  * son inspecteur et ses raccourcis pour rien ») portée sur un canvas, où elle est nettement plus
  * difficile à tenir : le dessin est **un seul élément DOM**, donc l'`event.target` d'un `contextmenu`

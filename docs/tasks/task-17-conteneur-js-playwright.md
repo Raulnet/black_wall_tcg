@@ -203,6 +203,32 @@ la main déborde de la fenêtre et une carte n'est plus atteignable en entier) e
 supporter — sa branche `prefers-reduced-motion` coupe l'animation d'entrée d'un pas, donc un bouton
 fraîchement rendu ne bouge plus sous le curseur.
 
+### Note du 2026-08-16 (soir) — trois des quatre parcours sont partis le jour même
+
+Tout ce qui précède est laissé **tel quel** : c'est ce qui a été livré, et le réécrire effacerait ce
+qui a été appris. Ce qui a changé le soir même est en dehors de cette task — **le JS de la vue de
+partie a été supprimé en entier** (décision Raulnet : « on supprime tout le JS du boardgame et on
+reprend étape par étape »), parce qu'il portait trop de logique métier : légalité calculée à
+l'écran, modale de paiement qui pré-choisissait les runes, consommation de `legalActions`. Il se
+réécrit interaction par interaction, sur un principe unique — **le JS rend et envoie un geste, il ne
+décide rien**.
+
+Les spécifications sont donc parties **avec les modules qu'elles éprouvaient** : `session-drag`,
+`session-mulligan` et `session-rollback` conduisaient une interface qui n'existe plus, et un test
+qui survit à son objet est pire qu'un test absent — il se lit comme une garantie.
+
+| | livré (matin) | après (soir) |
+|---|---|---|
+| `make js-e2e` | **18 tests**, 2 min 45 | **5 tests**, ~15 s — `auth.setup.js` + les quatre du graphe de chaînes |
+| `make js-test` | **40 tests** | **15 tests** — `card-foil` et `chain-reading` |
+| `make test` | 1 446 | 1 442 — les quatre méthodes de `SessionPlayPageTest` qui lisaient une source |
+| `tests/js/e2e/_game.js` | monter et conduire une partie | `deckId()` seul, ce dont `deck-graph.spec.js` se sert |
+
+**Ce qui n'est pas remis en cause est la task elle-même.** Le conteneur, les trois étages, la
+découverte sur `node --check`, le ⚖️ des parties gardées : tout tient, et c'est justement l'outillage
+qui accueillera les parcours quand les gestes reviendront. Le jugement de la task sur l'idiome
+`file_get_contents(...public/js/...)` tient aussi — la suppression n'en retire que l'objet.
+
 ## Écarté nommément
 
 - **Les modules non importables dans Node, un par un.** `session-play.js` (1 962 lignes) fait
