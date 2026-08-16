@@ -34,17 +34,18 @@ ne sert rien, n'installe rien dont `public/` dépendrait — les fichiers servis
 la main et chargés tels quels. Node et Playwright sont de l'outillage de test, au même titre
 que PHPUnit dans le conteneur php.
 
-## Décisions ouvertes ⚖️ — à instruire en écrivant
+## Décisions ⚖️ — tranchées par Raulnet le 2026-08-16 (matin), avant le lancement
 
-- Image et versions épinglées (Node LTS, Playwright + ses navigateurs — l'image officielle
-  `mcr.microsoft.com/playwright` les embarque) ;
-- Où vivent les tests (`tests/js/` en miroir de `tests/` ? un `package.json` minimal de test,
-  et où) ;
-- Playwright contre QUEL serveur : le serveur de dev existant (l'arbre principal) suffit pour
-  commencer ; l'e2e depuis un worktree d'agent est le problème connu (le serveur sert l'arbre
-  principal) — l'instruire, ne pas le résoudre en douce ;
-- Les parties que l'e2e crée dans la base de dev : nettoyage ou assomption (une partie jouée
-  est un résultat de mesure — mais des dizaines par run d'e2e changent l'échelle).
+| ⚖️ | Décision | Pourquoi cette forme |
+|---|---|---|
+| **Image et versions** | l'image officielle `mcr.microsoft.com/playwright:v{X}-noble`, **épinglée** à la version de `@playwright/test` (1.62.1 au jour de la décision — Node 22 LTS et les navigateurs embarqués), service `node` sous `profiles: [test]`, `node_modules` en volume nommé comme `vendor` | `make start` ne le lance pas — c'est de l'outillage de test, pas un service du site ; les navigateurs sont dans l'image, donc aucun `playwright install` à chaque build |
+| **Où vivent les tests** | **`tests/js/` autonome** : `tests/js/package.json` (Playwright en seule devDependency), `tests/js/unit/` (runner natif `node:test`), `tests/js/e2e/` et son `playwright.config.js` — **rien à la racine** | un `package.json` racine se lirait comme la chaîne d'assets que `.agent/frontend.md` interdit ; rangé sous `tests/`, il dit ce qu'il est |
+| **Playwright contre quel serveur** | le serveur de dev de l'arbre principal, joint par le réseau compose (`http://php:8000`), base de dev | suffit pour commencer ; **l'e2e depuis un worktree d'agent reste le problème connu** (le conteneur monte `.:/app`, donc le serveur sert l'arbre principal) — instruit ici, pas résolu en douce |
+| **Les parties de l'e2e** | **gardées, étiquetées** : chaque partie que l'e2e crée porte un préfixe reconnaissable (`e2e:` dans le nom de siège / `matchId`), aucune suppression, aucune seconde base | une partie jouée est un résultat de mesure, et supprimer des snapshots serait la première entorse à « ne rien élaguer » (task-08) ; à reconsidérer sur un **coût mesuré**, jamais d'avance |
+
+**Où l'agent travaille** : dans l'arbre principal et non en worktree, ce qui est l'inverse des
+tranches moteur — cette task ne touche ni `src/` ni `public/js/` (le site reste stable), et elle
+touche `compose.yaml` et le `Makefile`, que `docker compose` ne lit que depuis l'arbre monté.
 
 ## Critères d'acceptation
 
