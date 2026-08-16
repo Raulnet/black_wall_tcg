@@ -1097,6 +1097,14 @@ et le premier `422` qu'un joueur y lit : la modale n'applique **aucun** plafond 
 elle est au moteur), elle **compose** l'identifiant canonique `declared:…` au lieu de le chercher
 dans `legalActions`, et le refus s'affiche dans la modale avec son code fermé et sa règle.
 
+**La tranche 3 ajoute le premier geste du TOUR** — finir le sien (305), et c'est **un seul** bouton
+parce que « passer » et « finir le tour » sont le même mot : la Main Phase est la seule position qui
+attende un joueur (410.1), donc la passer termine ce qui restait à décider. Il est toujours présent,
+actif quand `awaiting` nomme ce siège, et **éteint avec la ligne d'attente pour `title`** — ce qui
+n'est pas une légalité calculée à l'écran mais `awaiting` rendu une seconde fois, sous forme
+d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showdown:pass_focus`
+(347.2) sont deux autres passes et deux autres tranches, et un test unitaire tient les deux cas.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et

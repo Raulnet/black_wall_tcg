@@ -161,6 +161,25 @@ export function stateBand(state) {
 }
 
 /**
+ * Le nom d'un siège — **une seule définition**, parce que quatre endroits le demandent.
+ *
+ * Le bandeau, l'étiquette accessible du siège et le résumé le lisaient déjà (`chrome.js`) ; le
+ * bouton de fin de tour l'a demandé comme quatrième (`turn.js`), et c'est ce qui l'a fait monter
+ * ici. Un repli recopié dans deux modules aurait fini par dire « siège 1 » d'un côté et
+ * « joueur 1 » de l'autre pour le même siège, dans deux phrases qui décrivent le même moment.
+ *
+ * Le repli est l'index et non un tiret : un siège que la projection ne nomme pas reste un siège
+ * qu'on peut désigner, et c'est ce que la ligne d'attente doit pouvoir dire.
+ *
+ * @param   {Array<{index: number, name?: ?string}>} seats
+ * @param   {number} index
+ * @returns {string}
+ */
+export function seatName(seats, index) {
+    return (seats ?? []).find((seat) => seat.index === index)?.name ?? `siège ${index}`;
+}
+
+/**
  * Le côté du plateau où vit un siège : le siège **0 en bas**, quel que soit celui qu'on tient.
  *
  * C'est l'ordre de lecture d'une table de jeu et il ne dépend pas du spectateur — ce qui dépend du

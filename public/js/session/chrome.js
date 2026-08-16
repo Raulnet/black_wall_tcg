@@ -27,7 +27,7 @@
  * RYTHME, la seule chose que `docs/getdesign.md` §12.12 confie au navigateur.
  */
 
-import { awaitingLine, phaseSegments, sideOf, stateBand } from './translate.js';
+import { awaitingLine, phaseSegments, seatName, sideOf, stateBand } from './translate.js';
 import { span } from './cards.js';
 
 export class Chrome {
@@ -237,12 +237,11 @@ function resumeButton(onResume) {
     return node;
 }
 
-/**
- * Le nom d'un siège — une seule définition, parce que trois endroits le demandent : le bandeau,
- * l'étiquette accessible du siège et le résumé.
- */
+/* Le nom d'un siège a MONTÉ dans `translate.js` quand un quatrième lecteur est arrivé — le bouton
+   de fin de tour, qui en a besoin pour dire qui l'on attend à sa place. Trois lecteurs ici, un
+   ailleurs : deux replis recopiés auraient fini par nommer le même siège de deux façons. */
 function nameOf(seats, index) {
-    return seats.find((seat) => seat.index === index)?.name ?? `siège ${index}`;
+    return seatName(seats, index);
 }
 
 function text(selector, content) {

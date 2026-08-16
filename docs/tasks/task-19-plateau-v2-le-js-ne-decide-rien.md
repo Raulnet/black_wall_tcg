@@ -42,7 +42,7 @@ la suppression.
 |---|---|---|
 | **1** | **Le squelette** — charger, rendre, avancer d'un tour à la fois. **Aucun geste de jeu.** | livrée, voir plus bas |
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
-| 3 | **Passer / finir le tour** — un seul geste (305) | |
+| **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | |
 | 5 | **PLAY** — poser une carte en Main Phase et dans la fenêtre de Réactions, passer la Priority. **Chantier moteur + contrat, ⚖️ à poser AVANT** : `legalActions` retiré, `pay:N` supprimé, l'attente `pay` devient « tape tes runes ». | |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
@@ -433,3 +433,127 @@ gardées doivent alors glisser.
 
 **Rouge vérifié** en remettant `root.textContent = ''` en tête de `render()` : le parcours tombe sur
 « le nœud de la première carte a été recréé », et il est vert sans.
+
+---
+
+## Tranche 3 — livrée (2026-08-16)
+
+### Un seul geste, et c'est une décision de règle
+
+**« Passer » et « finir le tour » sont le même mot** (décision Raulnet). 305 : passer termine « the
+current phase or step of the turn » ; or la Main Phase est la **seule** position du tour qui attende
+un joueur (410.1), donc la passer finit le tour pour de bon — l'Ending Phase et le changement de
+main (316.5) se déroulent sans que personne soit consulté. Il n'y avait donc pas deux gestes à
+offrir, et en offrir deux aurait fait chercher la différence entre eux.
+
+Un module, `public/js/session/turn.js`, branché depuis `main.js` sur le **même flux d'état** que le
+reste — une seule source de rendu, après chaque état reçu, jamais un événement à lui.
+
+1. **Rendre un bouton**, `[data-end-turn]`, dans la zone d'action du bandeau (`.rb-bd-turn`). Il est
+   **toujours présent** (UX §41 : l'action qui permet de continuer est toujours au même endroit),
+   **actif** quand `awaiting.kind === 'discretionary'` et `awaiting.seat === viewerSeat`, **éteint**
+   sinon.
+2. **Dire pourquoi** quand il est éteint : son `title` est **la ligne d'attente elle-même**, avec sa
+   règle entre parenthèses — « attend CPU — mulligan (117) ». Offert, il porte la 305 au survol.
+3. **Envoyer** au clic `{seq, actionId: 'pass'}` sur `POST /api/sessions/{id}/action`, par le canal
+   d'`api.js` — donc derrière le même garde du double envoi que la boucle et la modale.
+4. **Afficher le refus** : `422` → code fermé + phrase + règle dans la boîte du gabarit
+   (`[data-board-error]`, atteignable ici puisque aucune modale ne la recouvre) ; `409` →
+   resynchronisation silencieuse ; `2xx` → la boucle de pas repart et c'est `render()` qui redessine.
+
+### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **Il ne lit pas `legalActions`.** Pas une ligne du dossier ne le nomme, ce qu'un `git grep` dit.
+- **Il n'envoie ni `chain:pass_priority` ni `showdown:pass_focus`.** Ce sont deux AUTRES passes
+  (339, 347.2) et deux autres tranches (5 et 6) ; une attente `reaction` ou `showdown` **éteint** ce
+  bouton et n'offre rien d'autre. Un test unitaire tient les deux cas, parce que les confondre serait
+  une faute de règle — une passe de Priority pendant un Showdown ne le ferme pas.
+- **Il ne repeint pas le plateau.** `GET /state` reste le seul chemin par lequel un état atteint
+  l'écran, comme pour le Mulligan et pour la boucle.
+- **Il n'écrit aucun `keydown`.** C'est un `<button>` : Entrée et Espace l'activent déjà, et un
+  gestionnaire par-dessus ferait partir le geste **deux fois**. Un parcours e2e compte les lignes de
+  journal pour le vérifier, plutôt que de le supposer.
+- **Aucune ligne de `src/`, aucun CSS neuf, aucune balise de gabarit changée.**
+
+### Éteindre un bouton n'est pas décider d'une légalité
+
+C'est le seul point de la tranche qui méritait qu'on s'y arrête, parce qu'un bouton désactivé
+ressemble à une légalité calculée à l'écran. C'est l'inverse : la condition n'est pas « ce geste
+est-il légal ? » mais « **le serveur dit-il qu'il attend ce siège ?** », elle se lit dans
+`projection.awaiting` mot pour mot, et le front n'ouvre ni le coût, ni la phase, ni la Chain pour la
+former. La tranche 1 rend déjà `awaiting` en toutes lettres ; ce bouton le rend une seconde fois,
+sous la forme d'une affordance — et le parcours e2e le constate en comparant le `title` du bouton au
+**texte** de la ligne d'attente, parenthèses ôtées : ils sont identiques caractère pour caractère.
+
+Le refus reste atteignable par le chemin qui compte. Si l'attente et l'offre venaient à diverger, le
+clic part et le `422` s'affiche — ce que la vérification du rouge ci-dessous montre pour de bon.
+
+### Ce qui a été constaté
+
+- **Le nom d'un siège avait un quatrième lecteur, et il est monté d'un étage.** `chrome.js` portait
+  un `nameOf()` privé pour trois usages (le bandeau, l'étiquette du siège, le résumé) ; le titre du
+  bouton éteint en est le quatrième, et il vit dans un autre module. `seatName()` est donc passée
+  dans `translate.js` — deux replis recopiés auraient fini par nommer le même siège de deux façons
+  dans deux phrases qui décrivent le même moment.
+- **Le bouton partage son hôte avec la ligne d'attente, qui remplace ses enfants.** `turn.render()`
+  est donc appelée **après** `chrome.awaiting()`, aux deux endroits où celle-ci l'est (le rendu d'un
+  état, et l'arrêt de la boucle). Le nœud est créé **une fois** et ré-attaché, ce qui rend la méthode
+  idempotente et évite le nœud neuf sous le curseur que le correctif de la main avait appris à
+  éviter. **Le focus, lui, ne survit pas au remplacement** : c'est nommé et non corrigé — le bouton
+  reste atteignable au Tab, et entre deux tours il est de toute façon éteint.
+- **Le libellé est en FRANÇAIS, et c'est un écart assumé.** L'ancien bandeau écrivait `End Turn` au
+  nom de RFT-UX-015 (« les termes du jeu en anglais, la phrase qui les entoure en français »). La
+  règle vaut toujours et ne s'applique pas ici : le règlement ne connaît pas de terme « End Turn »,
+  il dit *pass* (305). « Fin de tour » ne remplace donc aucun terme de jeu par du vocabulaire de
+  moteur, et le reste du chrome repris est déjà en français (« Tour suivant », « Garder cette main »).
+- **Le premier joueur est tiré au sort (115), donc le parcours ne peut pas supposer qu'il ouvre.**
+  Le siège humain joue le premier une fois sur deux ; le repère est le bouton lui-même — « il est
+  offert » est exactement l'état cherché —, ce qui garde le parcours indépendant de la graine.
+- **La boîte d'erreur du gabarit est bien atteignable ici**, contrairement à celle du Mulligan que
+  `.rb-setup` recouvrait : mesuré en construisant le défaut, le `422` s'y affiche avec son code
+  fermé. Le module n'a donc pas eu besoin d'une boîte à lui.
+
+### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs.
+
+| Cible | Avant (tranche 1 + correctif) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 64 tests | **73 tests**, ~71 ms |
+| `make js-e2e` | 11 tests | **13 tests**, +51 s |
+
+**Le coût des deux parcours est mesuré à part, et c'est le seul chiffre qui soit imputable à cette
+tranche** : 32,9 s et 18,6 s. Le TOTAL du fichier, lui, est relevé à 9 min 50 dans cette session
+contre 8 min 15 auparavant, et l'écart n'est **pas** la tranche : le parcours long a tourné pendant
+qu'un second passage Playwright occupait la même base de dev (461,1 s pour ses 45 relances contre
+423 s mesurées seul, même graine, même nombre de relances, même tour d'arrivée T46). Le dire vaut
+mieux que publier une régression qui n'en est pas une.
+
+`make test` est vert — **1 450 tests, 33 288 assertions** — et ce chiffre n'est pas non plus le
+nôtre : cette tranche n'ajoute aucun test PHP, et l'arbre portait au même moment le travail d'une
+autre tranche (le passage du bloc « session » derrière l'authentification). Il est relevé comme un
+constat de non-régression, pas comme une mesure de ce qui est livré ici.
+
+Le test unitaire porte sur la fonction **pure** `endTurnControl()` et sur l'identifiant : la
+condition d'offre (les deux moitiés, `kind` et siège), le titre du bouton éteint, le repli d'un
+siège que la projection ne nomme pas, `none` qui n'invente aucun siège, et les deux autres passes qui
+l'éteignent. Le parcours e2e joue **deux parties réelles** : celle qui finit un tour au clic et
+revient à une Main Phase un tour plus loin, et celle qui le fait à la touche Entrée.
+
+**Le rouge est vérifié sur deux défauts construits**, et chacun rougit à l'étage qui doit le voir :
+
+| Défaut | Ce qui rougit |
+|---|---|
+| l'identifiant devient `end_turn` au lieu de `pass` | `make js-test` (1 test) **et** `make js-e2e` — et le parcours montre au passage que le `422` s'affiche bel et bien : `[action_not_offered]` apparaît dans `[data-board-error]`, le tour ne finit pas, « Tour suivant » n'arrive jamais |
+| la condition de siège est retirée (`awaiting.seat === viewerSeat`) | `make js-test` (1 test) — le bouton s'offrirait pendant la Main Phase d'en face |
+
+### Ce que la tranche n'a pas eu à écrire
+
+Le HTML et le CSS, comme les deux précédentes : `.rb-bd-turn` habille déjà ses boutons et le thème
+fait de `--rb-primary` l'accent d'action, donc les classes de l'ancien bandeau (`btn btn-primary
+btn-sm`) suffisent. Pas une balise du gabarit n'a changé.
+
+**La puce `.rb-ruleref` n'est pas revenue sur ce bouton**, et c'est la décision de Raulnet reprise de
+l'ancien bandeau (`#sans-puce`) : la puce reste là où le MOMENT se discute, et « quand ai-je le droit
+de finir mon tour ? » est une question que le libellé ferme. Le numéro reste au survol.

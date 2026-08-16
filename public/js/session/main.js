@@ -23,7 +23,10 @@
  * 2. **Avancer** — `POST /advance` tant qu'un pas revient, avec **arrêt à chaque fin de tour** et
  *    un bouton « Tour suivant » qui relance (tranche 1) ;
  * 3. **Le Mulligan** (117) — la modale de §12.11, le premier geste que cet écran envoie, et donc le
- *    premier `422` qu'un joueur y lit (tranche 2).
+ *    premier `422` qu'un joueur y lit (tranche 2) ;
+ * 4. **Finir son tour** (305) — un bouton, un identifiant, et le premier geste du TOUR (tranche 3).
+ *    Passer et finir le tour sont le même mot : la Main Phase est la seule position qui attende un
+ *    joueur, donc la passer termine ce qui restait à décider (`turn.js` `#un-seul-geste`).
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
  * arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le supprimer dirait « jamais ».
@@ -41,6 +44,7 @@ import { Chrome } from './chrome.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
+import { TurnControl } from './turn.js';
 
 const board = document.getElementById('board');
 const turnHost = document.querySelector('[data-turn-actions]');
@@ -68,6 +72,20 @@ function start(board, turnHost) {
         : new MulliganModal(mulliganHost, { channel, resume: () => drive() });
 
     /**
+     * Finir son tour (305) — le premier geste de JEU de cet écran, et le seul de la tranche 3.
+     *
+     * Le **même** canal que la boucle et que la modale, pour la raison qui n'a pas changé : un seul
+     * chemin HTTP, donc un seul garde du double envoi. Il n'affiche pas ses refus lui-même — le
+     * chrome possède la boîte d'erreur, et un second propriétaire en ferait deux endroits où un
+     * message peut rester après avoir cessé d'être vrai.
+     */
+    const turn = new TurnControl(turnHost, {
+        channel,
+        resume: () => drive(),
+        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+    });
+
+    /**
      * `GET /state` — **le seul chemin par lequel un état atteint l'écran**, y compris à l'ouverture.
      *
      * Un chargement réussi **efface la boîte d'erreur** : le message qui y était décrivait un état
@@ -89,6 +107,10 @@ function start(board, turnHost) {
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.
         chrome.awaiting(result.data.projection ?? null);
+        // Le bouton de fin de tour APRÈS la ligne d'attente, et jamais avant : ils partagent l'hôte,
+        // et `awaiting()` en remplace les enfants. C'est aussi l'ordre de lecture — on dit ce qu'on
+        // attend, puis on offre le geste qui répond.
+        turn.render(result.data);
         // La modale en dernier, pour la même raison en plus forte : elle RECOUVRE le plateau
         // qu'elle commente, et elle est branchée sur `awaiting` — donc sur ce que le chrome vient
         // d'annoncer, jamais sur une lecture du plateau qui devinerait la même chose autrement.
@@ -112,6 +134,10 @@ function start(board, turnHost) {
         onIdle: (data) => {
             if (data !== null) {
                 chrome.awaiting(data.projection ?? null, data.projection?.advance === true ? drive : null);
+                // Le bandeau vient d'être réécrit : le bouton de fin de tour doit y revenir, sinon
+                // le seul état où il compte — la boucle arrêtée, quelqu'un est attendu — serait
+                // précisément celui où il aurait disparu.
+                turn.render(data);
             }
         },
     });

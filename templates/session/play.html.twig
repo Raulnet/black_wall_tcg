@@ -189,6 +189,10 @@
         Deux routes et non une : l'action est ce que le **joueur** poste, l'avance est ce que le
         **moteur** fait de lui-même. Les confondre reviendrait à laisser le navigateur décider
         lequel des deux vient de se produire.
+
+        `data-action-url` A UN LECTEUR DEPUIS LA TRANCHE 3 (`public/js/session/turn.js`) : le
+        bouton de fin de tour y poste la 305. Il partage cet hôte avec la ligne d'attente, qui en
+        remplace les enfants à chaque état — d'où l'ordre de rendu, la ligne puis le bouton.
     #}
     <div class="rb-bd-turn" data-turn-actions
          data-action-url="{{ path('api_session_action', { id: session.id }) }}"
@@ -325,8 +329,10 @@
 
         La TRANCHE 1 (task-19) charge l'état, rend le plateau, et avance d'un tour à la fois. La
         TRANCHE 2 y ajoute le Mulligan (117), donc le premier geste envoyé et le premier refus
-        affiché. Les hôtes du journal, du Trash, du retour arrière et de la Chain restent servis
-        vides et inertes — un hôte vide dit « pas encore », le supprimer dirait « jamais ».
+        affiché. La TRANCHE 3 ajoute le premier geste du TOUR — finir le sien (305), un bouton et
+        un seul, « passer » et « finir le tour » étant le même mot. Les hôtes du journal, du Trash,
+        du retour arrière et de la Chain restent servis vides et inertes — un hôte vide dit « pas
+        encore », le supprimer dirait « jamais ».
     #}
     <script src="/js/session/main.js" type="module"></script>
 {% endblock %}
