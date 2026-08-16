@@ -163,6 +163,64 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * Le JS du plateau revient par UNE balise, et une seule (task-19, tranche 1).
+     *
+     * C'est le contrat de la reprise rendu vérifiable : tout le JavaScript de cette vue a été
+     * supprimé le 2026-08-16 (décision Raulnet) parce qu'il portait de la logique métier, et il
+     * revient interaction par interaction sous `public/js/session/`, derrière un point d'entrée
+     * unique. Une seconde balise serait une seconde façon d'ajouter du comportement à cet écran —
+     * exactement ce que les onze modules avaient fini par devenir.
+     *
+     * `type="module"` et non `defer` : ce sont des modules ES importés tels quels, sans chaîne
+     * d'assets (`.agent/frontend.md`), et c'est `main.js` qui importe les six autres.
+     *
+     * `card-modal.js` n'est pas visé par ce compte : il est partagé avec les écrans de deck et de
+     * carte, et il est classique (une IIFE), pas un module.
+     */
+    public function test_the_board_script_is_a_single_module_entry_point(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['/js/session/main.js'],
+            $crawler->filter('script[type="module"]')->each(
+                static fn (Crawler $node): string => (string) $node->attr('src'),
+            ),
+            'la vue de partie charge un seul module ES, et c’est le point d’entrée du plateau',
+        );
+    }
+
+    /**
+     * Le compteur de Rune Pool a été RETIRÉ, et il ne revient pas (Raulnet, 2026-08-16).
+     *
+     * `.rb-bd__res` affichait l'Energy et le Power du réservoir (166.2) au bord extérieur de chaque
+     * BoardPlayer ; il est jugé « inutile et faux » parce qu'il annonçait un TOTAL là où ce qui se
+     * lit sur un plateau est **d'où** la ressource vient — une rune couchée est une Energy produite
+     * (164.2.a), une rune recyclée un Power de son domaine (164.2.b).
+     *
+     * Les deux assertions vont ensemble et c'est ce qui fait le test : ce n'est pas une suppression
+     * mais un DÉPLACEMENT de la lecture, et vérifier l'absence sans vérifier ce qui la remplace
+     * laisserait passer un écran qui ne dit plus rien des ressources.
+     */
+    public function test_the_rune_pool_counter_is_gone_and_the_rune_row_reads_the_resources(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.rb-bd__res');
+        self::assertSelectorNotExists('[data-energy]');
+        self::assertSelectorNotExists('[data-power]');
+
+        foreach (['p1', 'p2'] as $side) {
+            self::assertSelectorExists(sprintf('[data-runes-exhausted="%s"]', $side));
+            self::assertSelectorExists(sprintf('[data-runes-recycled="%s"] [data-pair]', $side));
+        }
+    }
+
+    /**
      * La rangée des runes porte QUATRE cases, et les compteurs en sont une (Raulnet, 2026-08-16).
      *
      * L'énoncé est « un deck de runes, une div de compteurs, la zone des runes » : les trois

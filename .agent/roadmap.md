@@ -1086,6 +1086,12 @@ modules reviendront.
 ce qui avait été appris**, pas comme description de l'écran courant — et les **remontées au design**
 qu'ils portent restent valables : ce que le thème n'a pas, il ne l'a toujours pas.
 
+**La tranche 1 est livrée le même jour** (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`) :
+le squelette — charger l'état, rendre le plateau, avancer d'un tour à la fois derrière un bouton —
+sept modules sous `public/js/session/` et **aucun geste de jeu**. Les sept tranches suivantes y sont
+ordonnées, avec le ⚖️ de la cinquième (le PLAY, qui retire `legalActions` et `pay:N`) à poser avant
+de l'écrire.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et

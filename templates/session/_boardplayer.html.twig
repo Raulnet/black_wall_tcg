@@ -18,14 +18,19 @@
 <section class="rb-bp rb-bp--{{ top ? 'top' : 'bottom' }}"
          aria-label="{{ top ? 'Adversaire' : 'Joueur' }}" data-seat="{{ side }}">
 
-    {# Le Rune Pool est un RÉSERVOIR, pas une zone : rien n'y réside. Il vit donc à côté
-       du BoardPlayer plutôt que dedans, ancré à son bord extérieur. #}
-    <div class="rb-bd__res" data-res="{{ side }}">
-        <span class="rb-bd__res-item"><span class="rb-bd__res-k">energy</span>
-            <span class="rb-bd__res-energy" data-energy>0</span></span>
-        <span class="rb-bd__res-item"><span class="rb-bd__res-k">power</span>
-            <span class="rb-bd__res-power" data-power>0</span></span>
-    </div>
+    {#
+        LE COMPTEUR DE RUNE POOL A ÉTÉ RETIRÉ (décision Raulnet, 2026-08-16) — « inutile et
+        faux ». C'était un `.rb-bd__res` ancré au bord extérieur du BoardPlayer, qui affichait
+        l'Energy et le Power du réservoir (166.2). Il disait un TOTAL là où ce qui se lit sur un
+        plateau est **d'où** la ressource vient : une rune couchée est une Energy produite
+        (164.2.a), une rune recyclée un Power de son domaine (164.2.b).
+
+        Cette lecture-là vit désormais dans `_slot_rune_counters`, la case qui suit le deck de
+        runes une rangée plus loin, et elle y est la SEULE — deux compteurs pour une ressource
+        auraient été deux réponses à une question qui n'en a qu'une. Les deux surcharges de
+        position qui l'accompagnaient (`app.css`) sont parties avec lui ; le thème, lui, ne se
+        modifie jamais et garde ses règles `.rb-bd__res` sans balise à peindre.
+    #}
 
     {#
         L'ORDRE DES DEUX NIVEAUX s'inverse aussi, pas seulement celui des colonnes : la

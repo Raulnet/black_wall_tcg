@@ -48,7 +48,20 @@ Chaque fichier suit la même grille :
 12 UX : Chain, Reactions, animation des pas  (suit 02-03)
         │
 13 UX : Combat, Showdown, V1.5 (D&D, log)    (suit 06)
+        ╎
+        ╎  ⚠️ 2026-08-16 — le JS de la vue de partie a été SUPPRIMÉ en entier
+        ╎
+19 Plateau V2 : le JS ne décide rien         (REMPLACE 11-13, en huit tranches)
 ```
+
+**La task-19 succède aux tasks 11-13 et les rend historiques.** Le JavaScript du plateau a été
+supprimé en entier le 2026-08-16 (décision Raulnet, commit `c0a05e5`) : ces onze modules portaient
+de la logique métier — surlignage des cartes jouables calculé à l'écran, modale de paiement qui
+pré-choisissait les runes, consommation directe de `legalActions`. Le HTML et le CSS sont conservés
+intégralement, et la reprise se fait **interaction par interaction**, sur un principe unique : **le
+JS rend et envoie un geste, il ne décide rien**. Les tasks 11-13 restent lisibles comme historique
+de ce qui avait été appris, et leurs remontées au design restent valables — ce que le thème n'a pas,
+il ne l'a toujours pas.
 
 Le volet UX (10-13) dérive de `.local/design/boardgame_ux.md` (hors dépôt, comme la
 guideline métier — les tasks recopient ce qui engage), validé le 2026-08-12 contre

@@ -1,0 +1,253 @@
+/*
+ * LE CHROME — tout ce qui vit HORS du cadre 16/9 : le bandeau du haut, la ligne d'attente du bas,
+ * la boîte d'erreur et le résumé textuel.
+ *
+ * Principe de la reprise (décision Raulnet, 2026-08-16) : **le JS rend et envoie un geste, il ne
+ * décide rien.** Ce module ne fait que rendre, et il rend deux choses de nature différente :
+ *
+ *  - ce que le moteur **est** — le tour, la phase, l'état 310 — lu dans `projection.turn` et
+ *    `projection.state` ;
+ *  - ce que le moteur **attend** — `projection.awaiting`, mot pour mot, avec sa règle.
+ *
+ * <a id="la-ligne-dattente"></a>
+ * ## La ligne d'attente est la seule chose que cet écran DIT du jeu
+ *
+ * Elle est indispensable **parce que la partie avance toute seule** : cinq tâches se déroulent
+ * entre l'Awaken Phase et la Main Phase sans que personne ne touche à rien (315.1 à 315.4). Sans
+ * elle, le plateau changerait cinq fois sans dire pourquoi, et un tour deviendrait une animation
+ * qu'on ne peut pas vérifier.
+ *
+ * Elle ne traduit pas : elle imprime l'identifiant du moteur et sa règle (`translate.js` dit
+ * pourquoi). Un `kind` hors du vocabulaire fermé s'affiche quand même **et se signale** à la
+ * console — jamais un repli silencieux sur « plateau en lecture seule », qui masquerait un blocage
+ * de partie au lieu de le rendre visible.
+ *
+ * **La tranche 1 n'offre aucun geste de jeu**, donc ce bandeau ne porte qu'un seul bouton :
+ * « Tour suivant », qui relance la boucle de pas. Ce n'est pas une action de jeu — c'est du
+ * RYTHME, la seule chose que `docs/getdesign.md` §12.12 confie au navigateur.
+ */
+
+import { awaitingLine, phaseSegments, sideOf, stateBand } from './translate.js';
+import { span } from './cards.js';
+
+export class Chrome {
+    /**
+     * @param {HTMLElement} host `[data-turn-actions]` — et surtout PAS `[data-turn]`, qui
+     *        appartient déjà à l'indicateur de tour du thème (§29, le « T1 » du bandeau du haut).
+     *        Les deux ont coexisté le temps d'une ouverture de page dans l'écran précédent, et
+     *        `querySelector` rendait le premier : un élément sans `data-advance-url`, donc un
+     *        `fetch(undefined)`. Un attribut est un nom ; deux composants n'en partagent pas un.
+     */
+    constructor(host) {
+        this.host = host;
+        this.error = document.querySelector('[data-board-error]');
+        this.summary = document.getElementById('board-state');
+    }
+
+    /**
+     * Le bandeau du haut, à chaque état rendu.
+     *
+     * @param {{status: string, sequence: number, projection: object}} data
+     * @param {{latestSequence: number}} meta
+     */
+    render(data, meta) {
+        const projection = data.projection ?? {};
+        const turn = projection.turn ?? {};
+        const seats = projection.seats ?? [];
+
+        text('[data-status]', data.status ?? '');
+        text('[data-turn]', `T${turn.n ?? data.turn ?? '?'}`);
+        // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis un
+        // état ancien serait indistinguable de la partie en cours.
+        text('[data-sequence]', `snapshot ${data.sequence} of ${meta?.latestSequence ?? data.sequence}`);
+
+        this.turnPlayer(turn.player ?? null, seats);
+        this.phases(turn);
+        this.state(projection.state ?? null);
+        this.summarise(data, meta, seats);
+    }
+
+    /* Rule 315+ — à qui le tour, avec la couleur de son siège. La pastille prend la teinte, mais
+       §17 interdit que la couleur porte seule : le nom y est écrit. */
+    turnPlayer(index, seats) {
+        const node = document.querySelector('[data-turn-player]');
+        if (!node) {
+            return;
+        }
+
+        if (index === null) {
+            node.hidden = true;
+
+            return;
+        }
+
+        node.hidden = false;
+        node.className = `rb-turnbar__who rb-turnbar__who--${sideOf(index)}`;
+        node.textContent = nameOf(seats, index);
+    }
+
+    phases(turn) {
+        const host = document.querySelector('[data-phases]');
+        if (!host) {
+            return;
+        }
+
+        host.replaceChildren(...phaseSegments(turn.phases, turn.phase ?? null).map((segment) => {
+            const node = document.createElement('span');
+            node.className = `rb-phase${segment.done ? ' is-done' : ''}${segment.current ? ' is-current' : ''}`;
+            node.textContent = segment.text;
+            // L'abrégé ne retire rien à personne : le nom complet reste au survol et pour le
+            // lecteur d'écran, et le résumé du plateau annonce la phase en entier.
+            node.title = segment.label;
+            node.setAttribute('aria-label', segment.label);
+
+            return node;
+        }));
+    }
+
+    /* Rule 310 — la bande d'état, muette en Neutral Open : c'est l'état par défaut et il n'a rien
+       à annoncer, ce que le thème traduit en la masquant tant qu'aucun modificateur ne la montre. */
+    state(state) {
+        const node = document.querySelector('[data-turn-state]');
+        if (!node) {
+            return;
+        }
+
+        node.className = 'rb-turnbar__state'
+            + (state?.showdown === true ? ' rb-turnbar__state--showdown' : '')
+            + (state?.closed === true ? ' rb-turnbar__state--closed' : '');
+        node.textContent = stateBand(state);
+    }
+
+    /**
+     * La ligne d'attente — voir « [la ligne d'attente](#la-ligne-dattente) ».
+     *
+     * @param {object}    projection
+     * @param {?Function} onResume `null` tant que la boucle tourne ; une fonction quand elle s'est
+     *                             arrêtée sur une frontière de tour et qu'il reste à avancer
+     */
+    awaiting(projection, onResume = null) {
+        const seats = projection?.seats ?? [];
+        const line = awaitingLine(projection?.awaiting ?? null, (index) => nameOf(seats, index));
+
+        const paragraph = document.createElement('p');
+        paragraph.className = 'rb-label mb-0';
+        paragraph.dataset.awaiting = '';
+        paragraph.append(line.text);
+        if (line.rule) {
+            paragraph.append(' ', span('rb-ruleref', line.rule));
+        }
+
+        const children = [paragraph];
+        if (onResume !== null) {
+            children.push(resumeButton(onResume));
+        }
+
+        this.host.replaceChildren(...children);
+        this.host.hidden = false;
+    }
+
+    /**
+     * La boîte d'erreur. `null` l'efface — le message qui y était décrivait un état qu'on vient de
+     * remplacer, et c'est ce qui fait qu'un refus disparaît au coup suivant sans qu'on le range.
+     *
+     * Le code fermé est affiché À CÔTÉ de la phrase, jamais à sa place : le code est ce qu'on
+     * cherche (dans `RefusalCode`, dans la roadmap, dans `riftbound:effects:coverage`), la phrase
+     * est ce qu'on lit.
+     */
+    notice(message, code = null, rule = null) {
+        if (!this.error) {
+            return;
+        }
+
+        if (message === null) {
+            this.error.hidden = true;
+            this.error.replaceChildren();
+
+            return;
+        }
+
+        const children = [document.createTextNode(message)];
+        if (code) {
+            children.push(' ', span('rb-label text-body-secondary', `[${code}]`));
+        }
+        if (rule) {
+            children.push(' ', span('rb-ruleref', rule));
+        }
+
+        this.error.replaceChildren(...children);
+        this.error.hidden = false;
+    }
+
+    /**
+     * Le résumé textuel (§15.4) : sans lui, l'état de la partie est une image de soixante `div`
+     * pour un lecteur d'écran. `polite` — le gabarit le pose —, jamais `assertive` : une partie
+     * produit beaucoup d'événements.
+     *
+     * Il est construit sur la PROJECTION seule, comme le reste de cet écran. Ce qu'il ne dit pas,
+     * il ne le dit pas : la Chain, le Trash et le journal viendront avec les tranches qui les
+     * rendent.
+     */
+    summarise(data, meta, seats) {
+        if (!this.summary) {
+            return;
+        }
+
+        const projection = data.projection ?? {};
+        const turn = projection.turn ?? {};
+        const victory = projection.victoryScore ?? 8;
+        const line = awaitingLine(projection.awaiting ?? null, (index) => nameOf(seats, index), { warn: () => {} });
+
+        const zones = seats.map((seat) => [
+            `${seat.name ?? `siège ${seat.index}`} :`,
+            `${seat.points ?? 0} point(s),`,
+            `main ${seat.handCount ?? 0}, deck ${seat.mainDeckCount ?? 0},`,
+            `runes ${(seat.runes ?? []).length}, deck de runes ${seat.runeDeckCount ?? 0},`,
+            `trash ${seat.trashCount ?? 0}.`,
+        ].join(' ')).join(' ');
+
+        this.summary.textContent = [
+            `Tour ${turn.n ?? '?'}, phase ${turn.phase ?? '—'}, snapshot ${data.sequence} sur ${meta?.latestSequence ?? data.sequence}.`,
+            `Au tour de ${nameOf(seats, turn.player ?? -1)}.`,
+            `Seuil de victoire ${victory}.`,
+            zones,
+            `La partie ${line.text}.`,
+        ].join(' ');
+    }
+}
+
+/**
+ * Le bouton « Tour suivant ».
+ *
+ * Il existe parce que la boucle de pas s'arrête à chaque frontière de tour (décision Raulnet) :
+ * sans lui, l'écran enchaînerait les tours et personne ne verrait rien. Reprendre est donc un
+ * geste — et c'est la seule façon d'observer une partie CPU contre CPU du début à la fin.
+ *
+ * **Ce n'est pas une action de jeu** : il ne poste aucun `actionId`, il redemande des pas. Le
+ * navigateur donne le rythme, jamais la décision.
+ */
+function resumeButton(onResume) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'btn btn-outline-light btn-sm';
+    node.dataset.resume = '';
+    node.textContent = 'Tour suivant';
+    node.addEventListener('click', () => onResume());
+
+    return node;
+}
+
+/**
+ * Le nom d'un siège — une seule définition, parce que trois endroits le demandent : le bandeau,
+ * l'étiquette accessible du siège et le résumé.
+ */
+function nameOf(seats, index) {
+    return seats.find((seat) => seat.index === index)?.name ?? `siège ${index}`;
+}
+
+function text(selector, content) {
+    const node = document.querySelector(selector);
+    if (node) {
+        node.textContent = content;
+    }
+}

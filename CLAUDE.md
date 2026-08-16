@@ -370,29 +370,38 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     15 tests `node:test` sur la logique PURE, en ~60 ms. Les modules de `public/js/`
+#   js-test     44 tests `node:test` sur la logique PURE, en ~70 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      5 tests Playwright (Chromium) contre le serveur de DEV, ~15 s. Demande donc
+#   js-e2e      7 tests Playwright (Chromium) contre le serveur de DEV, **7 min 30**. Demande donc
 #               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
-#               decks. Un seul parcours reste : le focus du graphe de chaînes, plus le setup d'auth.
-#               Il ne monte plus de partie ; le ⚖️ de la task-17 vaut toujours pour le jour où il en
-#               remontera — parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
+#               decks. Il remonte des parties depuis la task-19, donc le ⚖️ de la task-17 s'applique
+#               de nouveau : parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
 #               des snapshots serait la première entorse à « ne rien élaguer »).
 #
-# LES CHIFFRES ONT BAISSÉ LE 2026-08-16, ET C'EST VOULU : le JS de la vue de partie a été supprimé
-# en entier (décision Raulnet — « on supprime tout le JS du boardgame et on reprend étape par
-# étape »), et les spécifications du plateau sont parties AVEC les modules qu'elles éprouvaient — on
-# ne garde pas un test qui conduit une interface qui n'existe plus. `js-test` passe de 40 à 15,
-# `js-e2e` de 18 à 5 (de 2 min 45 à 15 s), et `make test` de 1 446 à 1 442 tests PHP — les quatre
-# méthodes retirées de `SessionPlayPageTest` (13 → 9) étant celles qui lisaient la SOURCE des
-# modules par `file_get_contents()`, donc les seules qui ne prouvaient rien du HTML servi.
-# Elles reviendront **interaction par interaction**, avec le geste qu'elles constatent, sur le
-# principe de la reprise : le JS rend et envoie un geste, il ne décide rien.
+# CE QUE COÛTENT CES 7 MIN 30, ET POURQUOI ON LES PAIE : un seul parcours en consomme la totalité —
+# une partie CPU contre CPU déroulée du montage à la victoire par le bouton « Tour suivant ».
+# Mesuré : **45 relances, jusqu'à T46, en 425 s**, soit ~600 pas à ~0,7 s le pas, reproductible à la
+# graine près. L'essentiel est le SERVEUR (`POST /advance` écrit un snapshot et fait tourner le
+# moteur, `GET /state` relit tout), pas le navigateur : la boucle demande deux requêtes par pas, et
+# c'est le prix de l'invariant « `GET /state` est le seul chemin par lequel un état atteint
+# l'écran ». C'est aussi le seul parcours qui éprouve la boucle de bout en bout et le seul qui
+# constate qu'une partie se TERMINE dans un navigateur. `ARGS="… -g 'siège humain'"` isole le
+# parcours court (2 s) quand on ne veut pas le payer.
+#
+# LES CHIFFRES ONT BAISSÉ LE 2026-08-16 PUIS REMONTÉ LE MÊME JOUR, et les deux mouvements sont
+# voulus. Le JS de la vue de partie a été supprimé en entier (décision Raulnet — « on supprime tout
+# le JS du boardgame et on reprend étape par étape ») et les spécifications du plateau sont parties
+# AVEC les modules qu'elles éprouvaient : `js-test` 40 → 15, `js-e2e` 18 → 5 (2 min 45 → 15 s),
+# `make test` 1 446 → 1 442. Puis la tranche 1 de la task-19 les a fait remonter avec ce qu'elle
+# livre : `js-test` 15 → **44**, `js-e2e` 5 → **7**, `make test` 1 442 → **1 444, 33 262
+# assertions**. Le principe de la reprise se lit dans ces chiffres — un test revient avec le geste
+# qu'il constate, jamais avant : le JS rend et envoie un geste, il ne décide rien.
 make js-install                # une fois, puis après chaque mise à jour du lock
 make js-check
 make js-test
 make js-e2e                    # ARGS=e2e/deck-graph.spec.js pour un seul fichier
+make js-e2e ARGS="e2e/session-skeleton.spec.js -g 'siège humain'"   # sans la partie complète
 make js                        # js-check + js-test, les deux étages sans navigateur
 
 # Local dev stack (Postgres via Doctrine bundle)

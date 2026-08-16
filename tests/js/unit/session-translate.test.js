@@ -1,0 +1,148 @@
+/*
+ * `public/js/session/translate.js` — les traductions pures de la vue de partie.
+ *
+ * Elles sont dans un module à elles précisément pour être ici : ce sont des fonctions sans DOM,
+ * donc éprouvables sans navigateur, et ce sont les seules décisions d'affichage de la tranche 1 de
+ * la task-19. Tout le reste du dossier est du placement de nœuds, qui se garde par l'e2e.
+ *
+ * Ce qu'on éprouve n'est pas la langue (« attend » plutôt que « awaits » est une décision, pas une
+ * propriété) mais les quatre choses dont l'oubli produirait une faute :
+ *
+ *  - **la frontière des initiales est LUE**, jamais recopiée : c'est le rang de `main` dans ce que
+ *    le moteur sert, donc une phase insérée avant elle s'abrège toute seule, et une liste qui ne
+ *    nommerait plus `main` se réécrit en toutes lettres plutôt qu'en lettres fausses ;
+ *  - **un `kind` inconnu est bruyant ET visible** : le cacher ferait disparaître de l'écran la
+ *    seule trace de ce que le moteur demandait ;
+ *  - **`data-state` est deux mots**, parce que les deux sélecteurs du thème le lisent chacun par un
+ *    bout (`[data-state$="closed"]`, `[data-state^="showdown"]`) ;
+ *  - **`null` n'est pas `false`** : un champ que la projection ne sert pas ne doit pas se lire
+ *    « c'est faux » — c'est la nuance qui a rendu l'arrivée du producteur de Showdown visible.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    AWAITING_KINDS,
+    awaitingLine,
+    boardState,
+    phaseSegments,
+    sideOf,
+    stateBand,
+} from '../../../public/js/session/translate.js';
+
+/** La séquence que `Phase::cases()` sert réellement — six, et pas les sept de la maquette. */
+const PHASES = ['awaken', 'beginning', 'channel', 'draw', 'main', 'ending'];
+
+test('les quatre phases d’avant la Main s’écrivent par leur INITIALE, les deux autres en toutes lettres', () => {
+    const segments = phaseSegments(PHASES, 'channel');
+
+    assert.deepEqual(segments.map((segment) => segment.text), ['A', 'B', 'C', 'D', 'Main', 'Ending']);
+    // Le nom complet ne disparaît pas : il reste au survol et pour le lecteur d'écran.
+    assert.deepEqual(segments.map((segment) => segment.label), ['Awaken', 'Beginning', 'Channel', 'Draw', 'Main', 'Ending']);
+});
+
+test('la frontière est le rang de `main` — une phase insérée avant elle s’abrège sans qu’on y touche', () => {
+    const segments = phaseSegments(['awaken', 'upkeep', 'beginning', 'channel', 'draw', 'main'], 'main');
+
+    assert.deepEqual(segments.map((segment) => segment.text), ['A', 'U', 'B', 'C', 'D', 'Main']);
+});
+
+test('une séquence SANS `main` se réécrit en toutes lettres, jamais en lettres fausses', () => {
+    const segments = phaseSegments(['alpha', 'beta'], 'alpha');
+
+    assert.deepEqual(segments.map((segment) => segment.text), ['Alpha', 'Beta']);
+});
+
+test('la phase courante est marquée, celles d’avant sont faites, celles d’après ne sont ni l’un ni l’autre', () => {
+    const segments = phaseSegments(PHASES, 'draw');
+
+    assert.deepEqual(segments.map((segment) => segment.done), [true, true, true, false, false, false]);
+    assert.deepEqual(segments.map((segment) => segment.current), [false, false, false, true, false, false]);
+});
+
+test('une phase que la liste ne porte pas n’allume rien plutôt que de tout marquer « fait »', () => {
+    const segments = phaseSegments(PHASES, 'cleanup');
+
+    assert.equal(segments.filter((segment) => segment.done).length, 0);
+    assert.equal(segments.filter((segment) => segment.current).length, 0);
+});
+
+test('la ligne d’attente cite le siège, le `kind` du moteur et sa règle', () => {
+    const line = awaitingLine({ kind: 'mulligan', seat: 0, rule: '117' }, () => 'Jinx Champion Deck');
+
+    assert.equal(line.text, 'attend Jinx Champion Deck — mulligan');
+    assert.equal(line.rule, '117');
+    assert.equal(line.known, true);
+});
+
+test('le `kind` n’est PAS traduit : c’est un identifiant du moteur, donc quelque chose qu’on peut chercher', () => {
+    // `.agent/routing.md` en pose la doctrine pour `unplayable` : « le client imprime
+    // l'identifiant, il ne le traduit pas et n'en compose aucune phrase ».
+    assert.match(awaitingLine({ kind: 'discretionary', seat: 1, rule: '410.1' }, () => 'CPU').text, /discretionary/);
+});
+
+test('`none` n’attend PERSONNE, et ne prétend pas attendre le siège `null`', () => {
+    const line = awaitingLine({ kind: 'none', seat: null, rule: null }, () => 'jamais appelé');
+
+    assert.equal(line.text, 'n’attend personne — none');
+    assert.equal(line.rule, null);
+    assert.equal(line.known, true);
+});
+
+test('un `kind` hors du vocabulaire fermé est SIGNALÉ et affiché quand même', () => {
+    const warned = [];
+    const line = awaitingLine({ kind: 'improvise', seat: 0, rule: '?' }, () => 'siège', { warn: (m) => warned.push(m) });
+
+    assert.equal(line.known, false);
+    assert.equal(warned.length, 1);
+    assert.match(warned[0], /improvise/);
+    // Affiché quand même : le cacher ferait disparaître la seule trace de ce que le moteur
+    // demandait, et un repli silencieux sur « lecture seule » masquerait un blocage de partie.
+    assert.match(line.text, /improvise/);
+});
+
+test('les neuf valeurs d’`AwaitingKind` sont connues, y compris les deux sans producteur', () => {
+    for (const kind of ['mulligan', 'discretionary', 'reaction', 'showdown', 'target', 'pay', 'none']) {
+        assert.equal(AWAITING_KINDS.has(kind), true, `producteur non reconnu : ${kind}`);
+    }
+    // 382 et 355.3 n'ont aucun producteur aujourd'hui. Les énumérer empêche d'en inventer une
+    // dixième, et fait que le jour où l'une arrive l'écran ne la prend pas pour une faute.
+    assert.equal(AWAITING_KINDS.has('order_triggers'), true);
+    assert.equal(AWAITING_KINDS.has('choice'), true);
+    assert.equal(AWAITING_KINDS.size, 9);
+});
+
+test('`data-state` porte les QUATRE valeurs de la 310, en deux mots', () => {
+    assert.equal(boardState({ closed: false, showdown: false }), 'neutral open');
+    assert.equal(boardState({ closed: true, showdown: false }), 'neutral closed');
+    assert.equal(boardState({ closed: false, showdown: true }), 'showdown open');
+    assert.equal(boardState({ closed: true, showdown: true }), 'showdown closed');
+});
+
+test('un état non servi ne pose AUCUN attribut — `null` n’est pas « neutral open »', () => {
+    assert.equal(boardState(null), null);
+    assert.equal(boardState(undefined), null);
+});
+
+test('un champ `null` se lit « je ne modélise pas la question », jamais « c’est faux »', () => {
+    // `showdown` a valu `null` pendant toute une tranche, avant que la task-06 lui donne un
+    // producteur. `=== true` est ce qui a rendu le changement de type visible au lieu de muet.
+    assert.equal(boardState({ closed: false, showdown: null }), 'neutral open');
+});
+
+test('la bande d’état se tait en Neutral Open, et le plus restrictif l’emporte', () => {
+    assert.equal(stateBand({ closed: false, showdown: false }), '');
+    assert.equal(stateBand({ closed: false, showdown: true }), 'showdown');
+    // 309.1.a : en Closed State, seules les Reactions sont ouvertes.
+    assert.equal(stateBand({ closed: true, showdown: true }), 'reaction seulement');
+    assert.equal(stateBand(null), '');
+});
+
+test('le siège 0 est EN BAS, quel que soit celui qu’on tient', () => {
+    // Ce qui dépend du spectateur, c'est ce qu'on a le droit de VOIR, et la projection s'en charge
+    // en ne décrivant que sa main (108.7, 128). Confondre les deux est le défaut qu'une convention
+    // de position avait produit : un humain assis en 1 voyait sa propre main en dos.
+    assert.equal(sideOf(0), 'p1');
+    assert.equal(sideOf(1), 'p2');
+});

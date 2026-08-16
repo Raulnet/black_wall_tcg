@@ -1,0 +1,483 @@
+/*
+ * LE PLATEAU — remplir les hôtes que le gabarit sert vides.
+ *
+ * Principe de la reprise (décision Raulnet, 2026-08-16) : **le JS rend et envoie un geste, il ne
+ * décide rien.** Ce module ne fait que la première moitié, et n'en fait rien de plus :
+ *
+ *  - il **ne lit jamais `legalActions`**. Le champ est encore servi par le back et sera retiré à
+ *    la tranche 5 ; le nouveau front ne le lit pas, et aucune ligne d'ici ne le nomme ;
+ *  - il **ne pose aucune marque `[data-playable]`**. Ce que le moteur offre, c'est le moteur qui
+ *    le dira, avec le geste qui va avec ;
+ *  - il **ne calcule aucune légalité, aucun coût, aucune cible**. Rien ici ne sait ce qu'est une
+ *    règle du jeu.
+ *
+ * <a id="projection-dabord"></a>
+ * ## `projection` d'abord, `state` seulement pour ce qu'elle ne décrit pas
+ *
+ * `.agent/roadmap.md` (« Le masquage s'arrête à `projection` ») demande qu'un écran lise la
+ * projection partout où elle sert le champ. C'est tenu ici plus strictement que dans l'écran
+ * précédent : les piles, la Legend, le Chosen Champion, les runes, la Base, la main et le score
+ * sortent tous de `projection.seats[]`, et le tour de `projection.turn`.
+ *
+ * **Il reste UNE lecture de `state`, et elle est nommée : les Battlefields.** `projection` ne les
+ * décrit pas du tout — ni le champ, ni sa garnison, ni son contrôleur — donc le choix est entre
+ * cette lecture et des bandes vides, c'est-à-dire une unité qui disparaît de l'écran au bout du
+ * geste qui l'y a mise. Ce n'est pas une fuite (107.1.d fait des Battlefields une zone publique),
+ * c'est une dépendance, et son correctif est déjà nommé dans la roadmap : `projection.battlefields`.
+ * Le jour où il existera, c'est cette lecture-ci qu'il faudra reprendre en premier.
+ */
+
+import { PlayerHand } from '../hand.js';
+import { backs, face, image, span } from './cards.js';
+import { boardState, sideOf } from './translate.js';
+
+/**
+ * Les domaines qui ont un tracé dans le sprite inliné par `base.html.twig` — la même liste que
+ * `card/_domains.html.twig`, et pour la même raison : `colorless` est « no domain » (163.1.a),
+ * aucune icône officielle n'existe, et lui en fabriquer une inventerait un septième domaine. Il
+ * tombe donc sur son initiale, qui porte seule l'information — ce que §17.2 admet puisqu'il n'y a
+ * aucune couleur à doubler.
+ */
+const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
+
+export class BoardView {
+    /**
+     * @param {HTMLElement} board l'hôte `#board`, d'où TOUT est atteint par `data-*` — jamais par
+     *                            un identifiant global recomposé, ni par une imbrication : c'est ce
+     *                            qui a permis à la rangée des runes de changer de structure le
+     *                            2026-08-16 sans qu'une ligne de JS bouge.
+     */
+    constructor(board) {
+        this.board = board;
+        const renderCard = (card) => face(card);
+        this.hands = {
+            p1: new PlayerHand(document.querySelector('[data-hand="p1"]'), { renderCard }),
+            // Inversé : l'éventail d'en face se lit comme tenu par quelqu'un qui nous fait face.
+            p2: new PlayerHand(document.querySelector('[data-hand="p2"]'), { renderCard, inverted: true }),
+        };
+    }
+
+    /**
+     * Rendre un état complet.
+     *
+     * @param {{state: object, projection: object, seats: Array<object>}} data la charge utile de
+     *        `GET /api/sessions/{id}/state`
+     */
+    render(data) {
+        const projection = data.projection ?? {};
+        const seats = projection.seats ?? [];
+
+        // Rule 310 — les quatre valeurs de la règle, dérivées de ce que la projection sert et de
+        // rien d'autre. Deux sélecteurs du thème la lisent chacun par un bout (`translate.js`).
+        const state = boardState(projection.state);
+        if (state === null) {
+            delete this.board.dataset.state;
+        } else {
+            this.board.dataset.state = state;
+        }
+
+        // Le nombre de champs de bataille est une donnée de la partie, pas une constante du
+        // gabarit : le thème masque le troisième sur `data-battlefields="2"`.
+        const battlefields = data.state?.battlefields ?? [];
+        this.board.dataset.battlefields = String(battlefields.length);
+
+        this.rail(projection.victoryScore ?? 8, seats);
+        this.battlefields(battlefields);
+
+        for (const seat of seats) {
+            this.seat(seat, projection);
+        }
+
+        this.hand(seats);
+    }
+
+    /* ---- Piste de score -----------------------------------------------------
+     * Sa longueur est le Victory Score de la partie : 194.3 le pose à 8 par défaut et 194.3.a le
+     * laisse altérer, donc l'écrire en dur ferait mentir la piste d'un mode qui le change.
+     */
+    rail(victory, seats) {
+        const host = this.board.querySelector('[data-rail]');
+        if (!host) {
+            return;
+        }
+
+        const score = { p1: pointsOf(seats, 0), p2: pointsOf(seats, 1) };
+        const ticks = [];
+
+        for (let n = 0; n < victory; n++) {
+            ticks.push(tick('p2', n, score.p2));
+        }
+
+        const goal = document.createElement('div');
+        goal.className = 'rb-bd__goal';
+        goal.title = `Victory Score — ${victory} (194.3), altérable (194.3.a)`;
+        goal.append(span('rb-bd__goal-n', String(victory)), span('rb-bd__goal-end', 'fin'));
+
+        /* 194.2 : gagner demande le seuil ET strictement plus de points que tout adversaire.
+           `.is-won-*` s'excluent, donc l'égalité au seuil ne se dessine pas — et c'est le trou que
+           §12.9 nomme : 194.2.b fait CONTINUER la partie dans ce cas, si bien que le mot « fin »
+           annoncerait une fin qui n'a pas lieu. On n'invente pas de troisième état. */
+        if (score.p1 >= victory && score.p1 > score.p2) {
+            goal.classList.add('is-won-p1');
+        }
+        if (score.p2 >= victory && score.p2 > score.p1) {
+            goal.classList.add('is-won-p2');
+        }
+        ticks.push(goal);
+
+        for (let n = victory - 1; n >= 0; n--) {
+            ticks.push(tick('p1', n, score.p1));
+        }
+
+        host.replaceChildren(...ticks);
+    }
+
+    /* ---- Champs de bataille -------------------------------------------------
+     * La carte du lieu occupe le bout extérieur de sa moitié de plateau : première pour le premier
+     * champ, dernière pour le dernier, de sorte que les deux soient symétriques par rapport au
+     * centre. Celui du milieu prend la sienne en premier, par convention — aucun de ses bouts n'y
+     * est « l'extérieur ».
+     *
+     * **Le côté d'une unité vient de son contrôleur et jamais de sa position dans la liste** : la
+     * 141.1.a.1 met les unités des deux joueurs au MÊME Battlefield, et `controllerIndex` dit à qui
+     * chacune appartient. Une convention de position serait juste jusqu'au premier Combat.
+     */
+    battlefields(list) {
+        const host = this.board.querySelector('[data-battlefields-host]');
+        if (!host) {
+            return;
+        }
+
+        host.replaceChildren(...list.map((battlefield, index) => {
+            const last = index === list.length - 1;
+            const node = document.createElement('div');
+            node.className = `rb-bd__bf rb-bd__bf--${last ? 'end' : 'start'}`;
+            node.dataset.gab = '*';
+            // L'INDEX, celui-là même que `PlayLocation` écrit (`battlefield:2`). Il décrit la case,
+            // il n'ouvre aucun geste : c'est le moteur qui nommera les destinations légales.
+            node.dataset.battlefield = String(index);
+            if (index === 2) {
+                node.classList.add('rb-bd__bf--optional');
+            }
+
+            const card = document.createElement('span');
+            card.className = 'rb-bd__bfcard';
+            if (battlefield.card?.cardId) {
+                card.append(image(battlefield.card.cardId));
+            }
+
+            const units = battlefield.units?.cards ?? [];
+            const top = strip('p2', units.filter((unit) => unit.controllerIndex !== 0));
+            const bottom = strip('p1', units.filter((unit) => unit.controllerIndex === 0));
+            node.append(last ? top : card, last ? bottom : top, last ? card : bottom);
+
+            return node;
+        }));
+    }
+
+    /* ---- Un siège ------------------------------------------------------------ */
+    seat(view, projection) {
+        const side = sideOf(view.index);
+
+        // Les deux pioches sont Secret Information (108.4.d, 108.5.d) : un compte et un dos, jamais
+        // un contenu. La défausse est publique (108.2.d) et montre sa carte du dessus — et la
+        // projection sert son contenu décrit, donc l'illustration vient du corpus et non d'ici.
+        this.pile(side, 'main-deck', view.mainDeckCount ?? 0, null);
+        this.pile(side, 'rune-deck', view.runeDeckCount ?? 0, null);
+        this.pile(side, 'trash', view.trashCount ?? 0, topOf(view.trash));
+
+        this.single(side, 'legend', view.legend);
+        this.single(side, 'champion', view.champion);
+
+        // La Base séparée par le SERVEUR : `runes` d'un côté, `permanents` de l'autre. La
+        // séparation demande de savoir ce qu'est une rune, donc elle vit dans un service du plugin
+        // et jamais ici, où elle serait une seconde définition de la carte (107.1.c).
+        this.flow(`[data-base="${side}"]`, view.permanents ?? []);
+        this.flow(`[data-runes="${side}"]`, view.runes ?? []);
+        this.runeCounters(side, view);
+
+        const section = this.board.querySelector(`[data-seat="${side}"]`);
+        if (!section) {
+            return;
+        }
+
+        /* Rule 315+ — le tour : un liseré ambiant au bord extérieur, il change une fois par tour.
+           Rule 312 — la main : des crochets d'angle, parce qu'elle change plusieurs fois par tour.
+           Deux repères et pas un, parce que 312.2.d fait passer la Priority au joueur suivant dès
+           qu'une Chain existe : l'adversaire peut avoir la main PENDANT votre tour.
+
+           CE QUI SERT DE PRIORITÉ ICI : `awaiting.seat`, c'est-à-dire le siège à qui le moteur
+           demande quelque chose. C'est SERVI, pas déduit — le front ne sait pas ce qu'est la
+           Priority et n'a pas à l'apprendre. */
+        const turnPlayer = projection.turn?.player ?? null;
+        const awaited = projection.awaiting?.seat ?? null;
+        const hasPriority = awaited === view.index;
+        const offTurn = hasPriority && view.index !== turnPlayer;
+
+        section.classList.toggle('is-turn', view.index === turnPlayer);
+        section.classList.toggle('has-priority', hasPriority);
+        section.classList.toggle('is-offturn', offTurn);
+        section.setAttribute('aria-label', label(view, turnPlayer, awaited));
+        handPill(section, hasPriority, offTurn);
+    }
+
+    /* Une pile n'affiche un dos QUE si son compte est > 0 ; à zéro la case reste, en tireté, avec
+       son étiquette — une zone ne disparaît pas parce qu'elle est vide. */
+    pile(side, kind, count, top) {
+        const slot = this.board.querySelector(`[data-pile="${kind}"][data-side="${side}"]`);
+        if (!slot) {
+            return;
+        }
+
+        slot.querySelectorAll('.rb-bd__face').forEach((node) => node.remove());
+        slot.classList.toggle('is-empty', count === 0);
+        // A6 du livrable `public/design/card-fx.html` : la profondeur dit qu'il y a une PILE, le
+        // compteur dit combien. Les deux fantômes ne comptent donc pas les cartes — d'où le seuil à
+        // deux et pas un dégradé de profondeurs.
+        slot.classList.toggle('fx-pile', count > 1);
+        if (count === 0) {
+            return;
+        }
+
+        // La défausse montre sa carte du dessus (108.2.d) ; les deux pioches montrent LEUR dos —
+        // `--main-deck` et `--rune-deck` sont deux dos physiques distincts et le thème les porte
+        // tous les deux, donc les confondre ferait mentir la case.
+        const node = top === null ? down(kind) : face(top, {});
+        const counter = span('rb-bd__count', String(count));
+        if (top !== null) {
+            counter.classList.add('rb-bd__count--corner');
+        }
+        node.append(counter);
+        slot.append(node);
+    }
+
+    single(side, zone, cardId) {
+        const slot = this.board.querySelector(`[data-zone="${zone}"][data-side="${side}"]`);
+        if (!slot) {
+            return;
+        }
+
+        slot.querySelectorAll('.rb-bd__face').forEach((node) => node.remove());
+        slot.classList.toggle('is-empty', !cardId);
+        if (!cardId) {
+            return;
+        }
+
+        slot.append(face({ cardId }, { variant: zone === 'legend' ? 'legend' : 'champ' }));
+    }
+
+    flow(selector, cards) {
+        const host = this.board.querySelector(selector);
+        if (!host) {
+            return;
+        }
+
+        host.replaceChildren(...cards.map((card) => face(card, { variant: 'fill' })));
+        layout(host);
+    }
+
+    /**
+     * Les deux compteurs de la rangée des runes — **la seule lecture des ressources de l'écran**
+     * depuis le 2026-08-16.
+     *
+     * Le compteur de Rune Pool (`.rb-bd__res`, Energy et Power du réservoir, 166.2) a été retiré du
+     * gabarit ce jour-là (décision Raulnet : « inutile et faux »). Il annonçait un TOTAL ; ce qui se
+     * lit sur un plateau est **d'où** la ressource vient, et c'est ce que ces deux nombres disent —
+     * une rune couchée est une Energy produite (164.2.a), une rune recyclée un Power de son domaine
+     * (164.2.b). Le second est donc par DOMAINE et jamais en total : 103.1.b.2 fait de l'identité de
+     * domaine du deck celle de son Champion Legend, un deck en porte le plus souvent deux, et
+     * « trois runes recyclées » répondrait à une question que personne ne pose — c'est *lequel* qui
+     * change ce qu'on peut payer.
+     *
+     * **Les flottantes comptent des DEUX côtés de la barre.** Elles ne sont plus sur le plateau — un
+     * Recycle les a mises au fond du Rune Deck (416.1.b) — mais elles peuvent revenir, donc les
+     * décompter ferait clignoter le total à chaque recyclage et laisserait croire qu'une rune est
+     * perdue. Une flottante porte l'état dans lequel elle a quitté le plateau, **servi par la
+     * projection** et jamais relu sur l'instance (`RiftboundBaseView::describeFloating()`).
+     */
+    runeCounters(side, view) {
+        const runes = view.runes ?? [];
+        const floating = view.floating ?? [];
+        const onHand = [...runes, ...floating];
+        const exhausted = onHand.filter((rune) => rune.exhausted).length;
+
+        const stat = this.board.querySelector(`[data-runes-exhausted="${side}"] .rb-runes__n`);
+        if (stat) {
+            stat.textContent = `${exhausted}/${onHand.length}`;
+        }
+
+        const pair = this.board.querySelector(`[data-runes-recycled="${side}"] [data-pair]`);
+        if (pair) {
+            // L'ordre est celui de la projection — l'identité de domaine du Champion Legend — et le
+            // JS ne choisit ni les domaines ni leur rang : il les dessine.
+            pair.replaceChildren(...(view.recycledRunes ?? []).map(tallyOfDomain));
+        }
+    }
+
+    /**
+     * Les deux mains, servies par la PROJECTION et jamais par le snapshot.
+     *
+     * Le snapshot porte les deux mains en clair ; la projection ne décrit que celle du spectateur et
+     * sert un **compte** pour l'autre (108.7, 128 — le contenu est privé, le nombre est public).
+     * Lire le snapshot obligerait à masquer par une convention de position, ce qui est juste tant
+     * que le siège humain est le 0 et faux dès qu'il est le 1 : il verrait sa propre main en dos.
+     */
+    hand(seats) {
+        for (const index of [0, 1]) {
+            const view = seats.find((seat) => seat.index === index);
+            const described = view?.hand ?? null;
+            const hand = this.hands[sideOf(index)];
+
+            // La main qu'on peut approcher est celle qui est DÉCRITE, pas celle qui est en bas : le
+            // survol qui soulève une carte pour la lire n'a aucun sens sur un éventail de dos.
+            hand.root.classList.toggle('rb-bd-hand--interactive', described !== null);
+            hand.setCards(described ?? backs(view?.handCount ?? 0));
+        }
+    }
+
+    /** Replacer les éventails après un changement de géométrie — aucune donnée n'y est relue. */
+    relayout() {
+        for (const hand of Object.values(this.hands)) {
+            hand.layout();
+        }
+    }
+}
+
+/* ---- Utilitaires de rendu ------------------------------------------------- */
+
+/** Le dos d'une pile — `main-deck` ou `rune-deck`, les deux que le thème dessine. */
+function down(kind) {
+    const node = document.createElement('div');
+    node.className = `rb-bd__face rb-bd__face--down rb-bd__face--${kind}`;
+
+    return node;
+}
+
+function strip(side, units) {
+    const node = document.createElement('div');
+    node.className = `rb-bd__strip rb-bd__strip--${side}`;
+    node.replaceChildren(...units.map((unit) => face(unit, { variant: 'fill' })));
+
+    return node;
+}
+
+function tick(side, n, score) {
+    const node = document.createElement('div');
+    node.className = `rb-bd__tick rb-bd__tick--${side}`;
+    // Un score est un CUMUL : à 3 points on a aussi franchi 0, 1 et 2. Un jeton unique dirait « le
+    // joueur est ici », ce qui est faux d'un compteur.
+    if (n <= score) {
+        node.classList.add('is-reached');
+    }
+    if (n === score) {
+        node.classList.add('is-head');
+    }
+    if (n === 0 || n === score) {
+        node.classList.add('is-labelled');
+    }
+    node.append(span('', String(n)));
+
+    return node;
+}
+
+/**
+ * Un domaine et son compte de runes recyclées.
+ *
+ * Le symbole vient du sprite que `base.html.twig` inline — `<use>` exige que le `<symbol>` soit
+ * dans le MÊME document. Aucun tracé n'est écrit ici.
+ *
+ * `aria-label` porte le nom du domaine sur l'ENSEMBLE et le SVG reste `aria-hidden` : à la
+ * différence du badge de `card/_domains.html.twig`, aucun libellé écrit ne suit le symbole, donc
+ * rien ne nommerait le domaine à voix haute.
+ */
+function tallyOfDomain({ domain, count }) {
+    const node = document.createElement('span');
+    node.className = `rb-runes__dom rb-domain--${domain}`;
+    node.setAttribute('aria-label', `${domain} : ${count} recyclée(s)`);
+    node.append(
+        SYMBOLISED.includes(domain) ? symbol(domain) : span('rb-runes__initial', (domain[0] ?? '?').toUpperCase()),
+        span('rb-runes__n', String(count)),
+    );
+
+    return node;
+}
+
+function symbol(domain) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rb-sym rb-sym--sm');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', `#rb-domain-${domain}`);
+    svg.append(use);
+
+    return svg;
+}
+
+/*
+ * La puce de main, au bord extérieur du siège — jamais au centre, où elle couvrirait des cartes.
+ *
+ * Elle porte le mot, le liseré porte la couleur : §17 interdit que la couleur soit seule à dire
+ * quelque chose, et « hors tour » est précisément le cas que l'indicateur existe pour rendre
+ * lisible (312.2.d).
+ */
+function handPill(section, hasPriority, offTurn) {
+    section.querySelector('.rb-bd__hand')?.remove();
+    if (!hasPriority) {
+        return;
+    }
+
+    const pill = span(`rb-bd__hand${offTurn ? ' rb-bd__hand--offturn' : ''}`, offTurn ? 'la main · hors tour' : 'la main');
+    section.append(pill);
+}
+
+function label(view, turnPlayer, awaited) {
+    const parts = [view.name ?? `siège ${view.index}`, `${view.points ?? 0} point(s)`];
+    if (view.index === turnPlayer) {
+        parts.push('à son tour');
+    }
+    if (view.index === awaited) {
+        parts.push('a la main');
+    }
+
+    return parts.join(' · ');
+}
+
+/* Le pas d'un flux : la gouttière normale tant que ça rentre, sinon la valeur négative qui fait
+   tenir la ligne — chaque carte passant par-dessus la précédente. Borné à 60 % de la carte : en
+   deçà, une ligne ne dit plus ce qu'elle contient. C'est la seule réponse au débordement qui ne
+   cache rien — un défilement masquerait de l'information publique (107.1.d), et réduire la taille
+   de carte déplacerait tout le plateau. */
+function layout(host) {
+    host.style.removeProperty('--flow-step');
+    const cards = [...host.children];
+    if (cards.length < 2) {
+        return;
+    }
+
+    const styles = getComputedStyle(host);
+    const gap = Number.parseFloat(getComputedStyle(cards[1]).marginLeft) || 0;
+    const available = host.clientWidth
+        - Number.parseFloat(styles.paddingLeft)
+        - Number.parseFloat(styles.paddingRight);
+    const total = cards.reduce((sum, card) => sum + card.getBoundingClientRect().width, 0);
+    if (total + gap * (cards.length - 1) <= available) {
+        return;
+    }
+
+    const floor = -0.6 * cards[0].getBoundingClientRect().width;
+    host.style.setProperty('--flow-step', `${Math.max(floor, (available - total) / (cards.length - 1))}px`);
+}
+
+/** La carte du dessus d'une défausse : l'ordre servi est celui de la zone, la dernière est dessus. */
+function topOf(trash) {
+    const list = trash ?? [];
+
+    return list.length === 0 ? null : list[list.length - 1];
+}
+
+function pointsOf(seats, index) {
+    return seats.find((seat) => seat.index === index)?.points ?? 0;
+}

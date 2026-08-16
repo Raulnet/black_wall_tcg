@@ -14,8 +14,14 @@
 
     Les trois éléments, dans l'ordre :
 
-    1. les runes COUCHÉES sur le total (414, 415.1.a) — pas le Rune Pool, qui est de l'Energy
-       et du Power (166.2) et vit dans `.rb-bd__res` ;
+    **C'est désormais la SEULE lecture des ressources de l'écran** (décision Raulnet,
+    2026-08-16) : le compteur de Rune Pool `.rb-bd__res` du BoardPlayer, jugé « inutile et
+    faux », a été retiré du gabarit. Il disait un TOTAL d'Energy et de Power (166.2) ; ce qui se
+    lit sur un plateau est **d'où** la ressource vient, et les deux compteurs ci-dessous le
+    disent — une rune couchée est une Energy produite (164.2.a), une rune recyclée un Power de
+    son domaine (164.2.b).
+
+    1. les runes COUCHÉES sur le total (414, 415.1.a) ;
     2. les runes RECYCLÉES depuis le début de la partie (416). Il vaut 0 tant qu'aucun effet
        ne recycle — voir `Boardgame::$recycledRunes`, qui dit pourquoi le compter maintenant ;
     3. le tri par domaine, un geste de LECTURE : il ne réordonne que l'affichage, jamais la

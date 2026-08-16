@@ -539,16 +539,16 @@ body.is-chrome-hidden .rb-play-chrome {
    vertical d'une borne que le thème pose déjà partout ailleurs. */
 .rb-bp__row { min-height: 0; }
 
-/* Le Rune Pool est déclaré `position: absolute` par le thème, sans top ni left :
-   il laisse au template le soin de dire OÙ. §12.9 dit « au bord extérieur du
-   BoardPlayer, comme le flux des cartes » — ce qui n'est pas le même bord chez
-   les deux sièges, puisque le plateau est symétrique par rotation de 180°.
+/* LES DEUX SURCHARGES DE POSITION DU RUNE POOL ONT ÉTÉ RETIRÉES le 2026-08-16
+   (décision Raulnet : le compteur `.rb-bd__res` est « inutile et faux »). Elles
+   plaçaient un bloc qui n'est plus servi — `_boardplayer.html.twig` ne l'émet
+   plus — et une surcharge sans balise à peindre est indistinguable d'un oubli à
+   la prochaine mise à jour du thème, ce que l'en-tête de ce fichier interdit.
 
-   `.rb-bp { position: relative }` a disparu d'ici : la section 29 du thème le
-   déclare pour ses propres `::before` / `::after`. C'est ce qu'une surcharge
-   doit faire quand la spec la reprend — s'effacer, pas cohabiter. */
-.rb-bp--top .rb-bd__res { top: 0; left: 0; }
-.rb-bp--bottom .rb-bd__res { bottom: 0; right: 0; }
+   Le thème garde ses règles `.rb-bd__res` : il ne se modifie jamais, et elles
+   ne coûtent rien tant que rien ne porte la classe. La lecture des ressources
+   vit maintenant dans `_slot_rune_counters` — runes couchées (Energy, 164.2.a)
+   et runes recyclées par domaine (Power, 164.2.b). */
 
 /* La main a son propre composant et ses propres réglages : `public/css/rb-bd-hand.css`,
    chargé par la seule vue qui l'utilise. Une seule chose la relie à cette page :

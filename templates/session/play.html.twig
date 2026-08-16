@@ -306,11 +306,23 @@
 
 {% block javascripts %}
     {{ parent() }}
-    {# LE JS DU PLATEAU A ÉTÉ SUPPRIMÉ EN ENTIER (décision Raulnet, 2026-08-16) et se réécrit
-       interaction par interaction, sur un principe unique : le JS rend et envoie un geste, il ne
-       décide rien. Le gabarit, lui, n'a pas bougé d'une balise — c'est le shell qu'on garde, avec
-       ses crochets `data-*` et ses hôtes vides, et c'est contre lui que les modules reviendront.
-       `card-modal.js` reste : il est partagé avec les écrans de deck et de carte, et il expose
-       `window.rbCardPreview`, que le premier module du plateau rappellera. #}
+    {# `card-modal.js` est partagé avec les écrans de deck et de carte : il délègue depuis
+       `document` sur `[data-card-preview]`, donc une carte du plateau devient consultable par le
+       seul fait de porter l'attribut — consulter n'envoie aucune Command (UX §14). #}
     <script src="/js/card-modal.js" defer></script>
+    {#
+        LE JS DU PLATEAU — UNE SEULE BALISE, et c'est le contrat de la reprise.
+
+        Tout le JavaScript de cette vue a été supprimé le 2026-08-16 (décision Raulnet) parce qu'il
+        portait de la logique métier ; il revient **interaction par interaction**, sous
+        `public/js/session/`, sur un principe unique rappelé en tête de chaque module : **le JS rend
+        et envoie un geste, il ne décide rien**. Un module ES en importe six autres — un point
+        d'entrée, un point de chargement, et aucune façon d'en ajouter un « en passant ».
+
+        La TRANCHE 1 (task-19) charge l'état, rend le plateau, et avance d'un tour à la fois. Aucun
+        geste de jeu : les hôtes du mulligan, du journal, du Trash, du retour arrière et de la Chain
+        restent servis vides et inertes — un hôte vide dit « pas encore », le supprimer dirait
+        « jamais ».
+    #}
+    <script src="/js/session/main.js" type="module"></script>
 {% endblock %}
