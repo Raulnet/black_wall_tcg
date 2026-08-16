@@ -19,41 +19,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { openAndKeep, settle, startGame } from './_game.js';
-
-/**
- * Relance la partie jusqu'à ce que la Main Phase du siège 0 s'ouvre.
- *
- * Il en faut un parce que **le premier joueur est tiré au sort** (115) : le siège humain ouvre la
- * partie une fois sur deux, et l'autre fois il faut d'abord laisser le tour d'en face se dérouler.
- * Le repère est le bouton lui-même — « il est offert » est exactement l'état qu'on cherche, et
- * l'attendre plutôt qu'un numéro de tour garde ce parcours indépendant de la graine.
- *
- * La borne existe pour que ce parcours échoue au lieu de tourner : deux ou trois relances suffisent,
- * vingt sont très au-dessus de ce qu'une ouverture peut demander.
- *
- * @param {import('@playwright/test').Page} page
- * @returns {Promise<number>} le nombre de relances qu'il a fallu
- */
-async function resumeUntilOwnMainPhase(page) {
-    const endTurn = page.locator('[data-end-turn]');
-    const resume = page.locator('[data-resume]');
-    let relaunches = 0;
-
-    while (!(await endTurn.isEnabled()) && relaunches < 20) {
-        if (await resume.count() === 0) {
-            break;
-        }
-
-        await resume.click();
-        relaunches++;
-        await settle(page);
-    }
-
-    await expect(endTurn).toBeEnabled();
-
-    return relaunches;
-}
+import { openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
 
 /** Le numéro de tour affiché par le bandeau (`T4` → `4`). */
 async function turnNumber(page) {

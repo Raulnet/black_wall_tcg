@@ -78,26 +78,62 @@
 
 /* ---- Une carte du plateau se manipule ------------------------------------
  * Cet écran joue les capacités `[Add]` au pointeur : clic gauche pour épuiser
- * (429.2), clic droit pour recycler une rune (164.2.b). Le curseur doit donc
+ * (164.2.a), clic droit pour recycler une rune (164.2.b). Le curseur doit donc
  * dire qu'il y a quelque chose à faire — l'affordance est ici la seule chose
- * qui distingue une carte jouable d'une image.
+ * qui distingue une carte manipulable d'une image.
  *
- * **Les deux rangées et pas seulement les runes** : un `Seal of Discord` est un
- * Gear, il se pose dans la Base, et sa capacité s'active exactement pareil.
+ * **Le sélecteur a été RESSERRÉ le 2026-08-16** (tranche 4 de la task-19). Il
+ * lisait `[data-instance-id]`, c'est-à-dire toute carte de toute rangée des deux
+ * sièges : la Base de l'adversaire annonçait un clic qu'aucun gestionnaire
+ * n'écoute, et les permanents à `[Add]` — un `Seal of Discord` est un Gear, il
+ * se pose dans la Base — un geste qui n'est pas encore écrit (`runes.js`
+ * `#hors-tranche`). `[data-rune-gesture]` est posé par le module lui-même, sur
+ * les seules cartes qu'il écoute : le curseur ne peut donc plus promettre autre
+ * chose que ce que l'écran fait. Le jour où les Gears entrent, ils entrent par
+ * la marque et cette règle ne bouge pas.
  *
  * `cursor` et RIEN D'AUTRE au repos : le survol relève déjà les cartes ailleurs
  * dans le thème, et la 309.1.a atténue un jour les cartes injouables
  * (`[data-playable]`, `.agent/roadmap.md`). Poser une seconde mise en évidence
  * ici entrerait en conflit avec elle le jour où elle arrive.
  */
-.rb-bd__flow .rb-bd__face[data-instance-id] {
+.rb-bd__flow .rb-bd__face[data-rune-gesture] {
     cursor: pointer;
+}
+
+/* Une rune RECYCLÉE et encore reprenable est dessinée à sa place dans la
+   rangée, et le thème n'a rien pour ça — il ne connaît que des cartes qui sont
+   dans leur zone. Celle-ci n'y est plus (416.1.b l'a mise au fond du Rune Deck)
+   et elle compte encore : les deux compteurs de la case la comptent des deux
+   côtés de la barre (`runes.js` `#les-flottantes-comptent`), donc ne pas la
+   dessiner laisserait un dénominateur que rien n'explique — et laisserait croire
+   qu'un clic droit fait disparaître une rune.
+ *
+ * Trois déclarations et pas une de plus. L'atténuation dit « ce n'est plus sur
+ * le plateau » et reprend le 0.42 du thème, qui dit déjà exactement ça de toute
+ * carte hors d'atteinte en Closed State ; le tireté dit « la place est gardée » ;
+ * et le curseur redevient neutre parce que la carte, elle, ne se saisit pas —
+ * l'accent d'action reste sur l'icône de domaine, qui est le bouton de la
+ * reprise. Le dire deux fois ferait chercher deux gestes. */
+.rb-bd__flow .rb-bd__face[data-floating] {
+    opacity: .42;
+    outline: 1px dashed var(--rb-line);
+    outline-offset: -1px;
+    cursor: default;
 }
 
 /* Le deck de runes retient une rune flottante — c'est là qu'un clic droit la
    reprend, donc il faut que ça se voie. Le liseré reprend celui de la piste de
    score plutôt qu'une couleur à lui : « quelque chose t'attend ici » est déjà
-   dit ainsi ailleurs sur ce plateau. */
+   dit ainsi ailleurs sur ce plateau.
+
+   RIEN NE PORTE `has-floating` DEPUIS LA TRANCHE 4, et c'est délibéré : le geste
+   qu'elle annonçait — clic droit sur le deck de runes pour reprendre la dernière
+   recyclée — n'est pas dans la table de gestes que Raulnet a arrêtée
+   (`runes.js` `#les-gestes`). Allumer une case dont le clic ne fait rien serait
+   une promesse que l'écran ne tient pas. La règle reste, sans balise à peindre,
+   pour la raison qui garde `.rb-bd__res` dans le thème : elle ne coûte rien, et
+   la reposer coûterait de la retrouver. */
 .rb-bd__slot--card.has-floating {
     border-color: var(--rb-primary);
     cursor: context-menu;

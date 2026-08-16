@@ -43,7 +43,7 @@ la suppression.
 | **1** | **Le squelette** — charger, rendre, avancer d'un tour à la fois. **Aucun geste de jeu.** | livrée, voir plus bas |
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
-| 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | |
+| 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
 | 5 | **PLAY** — poser une carte en Main Phase et dans la fenêtre de Réactions, passer la Priority. **Chantier moteur + contrat, ⚖️ à poser AVANT** : `legalActions` retiré, `pay:N` supprimé, l'attente `pay` devient « tape tes runes ». | |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
 | 7 | **Cibler** (355.8) | |
@@ -557,3 +557,195 @@ btn-sm`) suffisent. Pas une balise du gabarit n'a changé.
 **La puce `.rb-ruleref` n'est pas revenue sur ce bouton**, et c'est la décision de Raulnet reprise de
 l'ancien bandeau (`#sans-puce`) : la puce reste là où le MOMENT se discute, et « quand ai-je le droit
 de finir mon tour ? » est une question que le libellé ferme. Le numéro reste au survol.
+
+---
+
+## Tranche 4 — livrée (2026-08-16)
+
+### Les quatre gestes, décidés par Raulnet
+
+C'est le premier geste de cet écran qui touche une **ressource**, donc celui sur lequel le paiement
+de la tranche 5 s'appuiera : un joueur qui joue une carte tapera ses runes lui-même.
+
+164.2 donne deux capacités à toute rune de base **sans les imprimer** — l'épuiser pour 1 Energy
+(164.2.a), la recycler pour 1 Power de son domaine (164.2.b, 164.2.b.1). Ce sont des capacités
+`[Add]`, donc elles se résolvent dès leur finalisation et n'ouvrent **aucune fenêtre** (429.2,
+429.2.a, 400.2, 337.2) : c'est ce qui permet à ce geste d'exister avant que la Chain ait un rendu.
+
+| Geste | Ce qu'il envoie |
+|---|---|
+| clic gauche / Entrée / Espace sur une rune **prête** de la Base du spectateur | `add:exhaust:{rune}` |
+| le même sur une rune **couchée** | `add:ready:{rune}` |
+| clic droit / touche Menu contextuel sur une rune | `add:recycle:{rune}` |
+| clic gauche / Entrée sur l'**icône de domaine** des recyclées | `add:takeback:{flottante de ce domaine}` |
+
+Les deux dernières lignes de ce tableau sont des **annulations**, et aucune règle ne les autorise :
+315.1.b redresse à l'Awaken Phase, rien n'un-Recycle quoi que ce soit. Elles existent parce qu'un
+écran a des clics et qu'un clic peut être une erreur, et le moteur les borne à ce que la rune a
+produit et qui doit être encore intact (`AddAbilities` `#undo`). Le front n'en sait rien : il
+envoie, le moteur tranche.
+
+Un module, `public/js/session/runes.js`, branché depuis `main.js` sur le **même flux d'état** que le
+reste — une seule source de rendu, après chaque état reçu, jamais un événement à lui.
+
+### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **Il ne lit pas `legalActions`.** Pas une ligne du dossier ne le nomme, ce qu'un `git grep` dit.
+  L'ancien écran y *cherchait* son action, ce qui revenait à filtrer : une rune que le serveur
+  n'offrait pas ne partait pas, donc le refus n'était jamais atteint. Ici l'identifiant est
+  **composé** dans la grammaire du moteur (`RiftboundTurnActions::actionId()`).
+- **Il ne regarde ni la phase, ni le tour, ni qui a la main.** Un geste hors de son tour part, et
+  revient en `422` dans la boîte du plateau. C'est le seul endroit où le joueur apprend *pourquoi*,
+  et l'éteindre aurait été la 316.5.b appliquée dans le navigateur par la bande.
+- **Il ne touche pas les runes d'en face**, et ce n'est pas une règle mais un **rendu** : la Base de
+  l'adversaire n'a aucune attente pour le spectateur, et `viewerSeat` est SERVI par le serveur.
+- **Il ne touche pas les flottantes**, pour la même raison : la projection les sert dans une liste
+  séparée de la Base, donc « celle-ci n'est plus sur le plateau » est un fait servi et non la
+  416.1.b que le navigateur aurait tirée.
+- **Il ne repeint pas le plateau.** `GET /state` reste le seul chemin.
+- **Aucune ligne de `src/`.**
+
+### Nommé et non fait : les permanents à `[Add]`
+
+`Seal of Discord` est un **Gear** qui lit `[E]: [Reaction] — [Add] [Chaos]`, et 27 cartes du corpus
+portent cette forme : même règle (429.2), même grammaire (`add:exhaust:{id}`), et le serveur les
+liste déjà — `RiftboundBaseView` range dans `adds` les runes **et** les permanents. Ce qui manque
+n'est donc pas le moteur mais la décision d'affichage : ils vivent dans la case Base et pas dans la
+rangée des runes, un `[Add]` de Gear n'a pas de Recycle, et leur donner le clic gauche sans leur
+donner leur propre lecture de ressource ferait deux gestes qui se ressemblent pour deux choses
+différentes.
+
+### Ce qui a été constaté
+
+- **Une rune recyclée doit se VOIR, et le thème n'avait rien pour ça.** Les deux compteurs de la
+  case comptent les flottantes **des deux côtés de la barre** (défaut relevé en jouant le
+  2026-08-14 : recycler une rune déjà épuisée retirait son exemplaire des deux termes et le
+  compteur retombait à zéro alors que son Energy était encore dans le pool). Un dénominateur qui
+  compte une carte que l'écran ne montre nulle part est un nombre que rien n'explique — et un clic
+  droit paraissait faire disparaître une rune. Elle est donc dessinée à sa place, atténuée et
+  tiretée : **trois déclarations** dans `rb-bd-runes.css`, reprenant le `0.42` que le thème donne
+  déjà à toute carte hors d'atteinte. À remonter au design.
+- **`has-floating` n'est PAS reposée, et c'est délibéré.** L'ancien écran allumait le deck de runes
+  quand une flottante y dormait, parce qu'un clic droit dessus la reprenait. Ce geste n'est pas
+  dans la table de Raulnet ; allumer une case dont le clic ne fait rien serait une promesse que
+  l'écran ne tient pas. Les deux règles CSS restent, sans balise à peindre, et le disent.
+- **Le curseur du plateau promettait plus que l'écran ne fait.** `rb-bd-runes.css` posait
+  `cursor: pointer` sur `[data-instance-id]`, c'est-à-dire toute carte des deux sièges — la Base
+  d'en face comprise. Le sélecteur lit maintenant `[data-rune-gesture]`, la marque que le module
+  pose sur les seules cartes qu'il écoute : le curseur ne peut plus mentir, et le jour où les Gears
+  entreront, ils entreront par la marque sans que la règle bouge.
+- **Le flux de cartes a dû devenir RÉCONCILIÉ, et le focus clavier est la seule raison.** Ces zones
+  ne rejouent aucune animation (mesuré à la tranche 1), mais un `replaceChildren()` après chaque
+  geste détache la carte qu'on vient d'activer : au clavier, on ne pourrait taper qu'une rune par
+  tour. `BoardView.flow()` garde donc les nœuds par instance et ne réécrit que ce qui **bouge**
+  sous une instance — `exhausted` et `floating`, que `cards.js` `#ce-qui-bouge` borne. Oublier ce
+  second appel afficherait l'état d'avant le clic, sans erreur et sans trace : c'est le piège que la
+  réconciliation apporte avec elle, et `hand.js` en prévenait déjà.
+- **Effacer une marque DÉFOCALISE, et l'ordre du rendu a dû changer pour ça.** La passe d'affordance
+  effaçait tout puis reposait ; or retirer `tabindex` d'un élément focalisé le blurre, donc le focus
+  était perdu à chaque état — c'est-à-dire à chaque geste, annulant exactement ce que la
+  réconciliation venait d'acheter. Elle **marque d'abord et n'efface que ce qui n'a pas été
+  marqué**. Trouvé par le parcours clavier, pas par la lecture.
+- **Une carte de plateau est un `<div>`, donc le `keydown` est ici NÉCESSAIRE.** C'est la seule
+  tranche qui en écrit un, et ce n'est pas une contradiction avec les tranches 2 et 3 (« ce sont des
+  `<button>`, ne rien écrire par-dessus ») : `role="button"` sur un `<div>` **promet** une
+  activation que rien ne fournit. La touche de recyclage n'est pas choisie au goût — le geste souris
+  *est* un clic droit, donc c'est la touche **Menu contextuel** (et `Shift+F10`, son synonyme), pas
+  une lettre que cet écran inventerait et qui heurterait le premier champ de saisie qu'on y posera.
+  Le navigateur peut dériver un `contextmenu` de cette touche **en plus** du `keydown` : c'est le
+  garde du canal — une seule Command en vol — qui fait que les deux chemins ne produisent qu'un
+  geste, et le parcours le compte dans le journal.
+- **`runeTally()` a monté dans `runes.js`.** Le décompte « couchées sur total » est une lecture de
+  ce que les deux capacités de la 164.2 ont produit, donc il appartient au module qui les joue — et
+  il y est une fonction pure que `make js-test` tient, là où il était noyé dans le rendu.
+- **`resumeUntilOwnMainPhase()` a monté dans `_game.js`**, pour la raison qui a fait monter
+  `seatName()` dans `translate.js` à la tranche 3 : il est né dans le parcours de la 305 et il a un
+  second lecteur. Deux copies auraient fini par attendre deux choses différentes sous le même nom.
+
+### Correctif transversal — la modale de détail ne s'ouvre plus au clic (décision Raulnet)
+
+**Défaut constaté en jouant par Raulnet le jour même** : un clic gauche sur une rune la tapait
+**et** ouvrait la modale de détail de la carte par-dessus le plateau. Le parcours e2e des runes l'a
+reproduit tout seul avant qu'on le corrige — il n'arrivait plus à cliquer la seconde fois, la modale
+interceptant le pointeur.
+
+La cause n'est pas dans cette tranche mais dans la **1** : `cards.js` posait `data-card-preview` sur
+chaque face, et `card-modal.js` — partagé avec le catalogue et les fiches de deck — délègue depuis
+`document`. Tant qu'aucun clic n'était un geste, ça se lisait comme un service ; le premier geste en
+a fait un parasite.
+
+**Sur le plateau, un clic est un geste de JEU** (les runes aujourd'hui, la main demain). La
+consultation change donc de porte : **le pointeur désigne, le clavier confirme**.
+
+1. **Le retrait est dans la fabrique et non dans `card-modal.js`**, ce qui était le second chemin
+   possible : ce module est partagé, et le neutraliser « pour cette page » l'aurait fait dépendre de
+   l'écran qui le charge. Une fabrique qui ne pose pas l'attribut n'a besoin de convaincre personne,
+   et **les autres écrans gardent le clic, sans qu'une ligne y change**.
+2. **`I` ouvre le détail** de la carte survolée ou focalisée — `session/preview.js`, `keys.js` pour
+   la garde de saisie, et l'ouverture **programmatique que `card-modal.js` expose déjà**
+   (`window.rbCardPreview`), jamais une seconde. `I` referme aussi, et la question de la fermeture
+   est posée **avant** celle de la carte désignée : la modale ouverte couvre le plateau, donc le
+   pointeur n'est plus sur aucune carte. Sans carte désignée, la touche ne fait rien.
+3. **La route vient du gabarit**, et c'est le seul `data-*` du dépôt qui porte un **gabarit** d'URL :
+   l'aperçu est clefé sur l'identifiant de **corpus**, connu seulement au survol, donc `path()`
+   écrit `/cards/origin/__ORIGIN__/preview` et le module ne substitue que l'identifiant. L'écran
+   précédent recopiait la route en JavaScript ; c'est exactement ce que `.agent/routing.md` refuse.
+4. **Le rappel est un mot du bandeau** — `I · détail`, un `<span class="rb-label">` et rien d'autre,
+   la phrase entière au survol. Une touche qu'on ne dit nulle part est une fonction qui n'existe pas.
+
+**Ce que le correctif a trouvé, et qui est plus large que la tranche** : sur cette page, la modale
+partagée **ne finit jamais son ouverture**. `shown.bs.modal` ne se déclenche pas, `_isTransitioning`
+reste vrai plusieurs secondes après qu'elle est à l'écran, et un `transitionend` posé à la main la
+débloque instantanément — mesuré. Les deux conséquences sont celles qui comptent ici : la garde de
+focus de Bootstrap ne s'active pas, donc `Échap` ne trouve personne à qui parler ; et `hide()` sort
+tout de suite, donc **rien ne referme**. `preview.js` retire donc `fade` de cette modale-ci
+(Bootstrap n'attend alors aucune transition), le fondu restant partout ailleurs puisque ce module
+n'est chargé que par la vue de partie. **La cause exacte du blocage n'est pas établie et c'est à
+remonter** : la même modale s'ouvre au clic sur les écrans de deck et de carte.
+
+### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs.
+
+| Cible | Avant (tranche 3) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (2 fichiers de plus) |
+| `make js-test` | 73 tests, ~73 ms | **90 tests**, ~87 ms |
+| `make js-e2e` | 13 tests | **16 tests** |
+| `make test` | 1 450 tests, 33 288 assertions | inchangé (aucun test PHP ajouté) |
+
+Les deux tests unitaires portent sur ce qui n'a pas de DOM : la composition « geste + état de la
+rune → identifiant » (les quatre verbes, le refus bruyant d'un geste inconnu, la lecture stricte
+d'`exhausted`), la traduction « domaine → flottante » (la première du domaine, et `null` quand il
+n'y en a pas — l'icône reste alors un compteur), les deux nombres de la case des compteurs, et la
+composition de l'URL d'aperçu depuis le gabarit servi.
+
+Les deux parcours e2e des runes jouent une partie réelle : celui du **pointeur** enchaîne les quatre
+gestes sur la même rune et vérifie à chaque fois le plateau **et** les deux compteurs, tente un
+geste **hors de son tour** (`422` dans la boîte, plateau intact), constate que l'Awaken Phase
+redresse au tour suivant, et lit dans le journal les quatre identifiants canoniques du moteur avec
+leurs deux règles (429.2 et 164.2.b) plus la ligne du refus. Celui du **clavier** vérifie qu'Entrée
+et la touche Menu font partir le geste **une** fois chacun, et que le focus **survit** à l'état qui
+suit — ce que la réconciliation du flux a été écrite pour obtenir. Le troisième parcours est celui
+de l'aperçu : le clic ne l'ouvre plus, `I` l'ouvre sur la bonne carte, `Échap` et `I` la ferment, et
+sans carte désignée la touche ne fait rien.
+
+**Le rouge est vérifié sur deux défauts construits**, et chacun rougit aux étages qui doivent le
+voir :
+
+| Défaut | Ce qui rougit |
+|---|---|
+| le verbe devient `add:tap:` au lieu d'`exhaust`/`ready` | `make js-test` (3 tests) **et** les **deux** parcours de runes — le geste part, le moteur refuse par `unknown_ability_verb` (316.5.a), et la rune ne se couche jamais |
+| `data-card-preview` remis sur les faces | `make js-e2e` (le parcours d'aperçu : 32 nœuds portent l'attribut, donc le clic redevient une ouverture de modale) |
+
+### Ce que la tranche n'a pas eu à écrire
+
+Le HTML du plateau : pas une case, pas un crochet `data-*`. Les deux seules balises touchées le sont
+par le correctif transversal et non par les runes — le gabarit d'URL d'aperçu sur `#board`, et le mot
+`I · détail` dans le bandeau.
+
+Côté CSS, **une** règle neuve (la rune flottante) et **un** sélecteur resserré (le curseur), les deux
+dans `rb-bd-runes.css` avec leur pourquoi ; `app.css` ne gagne que deux commentaires, qui disent
+laquelle de ses deux marques de flottante le nouvel écran emploie et pourquoi pas l'autre. Le thème
+n'a pas été touché, et la classe `is-takebackable` qu'il ne connaît pas était déjà dessinée là depuis
+la task-11.

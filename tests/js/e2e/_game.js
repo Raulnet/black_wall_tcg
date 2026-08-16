@@ -10,8 +10,13 @@
  * `settle()` et `openAndKeep()` sont revenus avec la **tranche 2** — le Mulligan est la première
  * chose qu'un parcours humain doit franchir, donc tout ce qui viendra après lui commencera par ces
  * deux lignes. Ce qui n'est PAS revenu, et ne reviendra qu'avec le geste qu'il sert :
- * `reachMainPhase()` et `graspableCard()` (le PLAY, tranche 5). Les réécrire d'avance produirait
- * exactement le code mort qu'on vient de retirer.
+ * `graspableCard()` (le PLAY, tranche 5). Le réécrire d'avance produirait exactement le code mort
+ * qu'on vient de retirer.
+ *
+ * `resumeUntilOwnMainPhase()` a MONTÉ ici avec la **tranche 4**, pour la raison qui a fait monter
+ * `seatName()` dans `translate.js` : il est né dans le parcours de la 305 et il en a un second
+ * lecteur (celui des runes). Deux copies auraient fini par attendre deux choses différentes en
+ * disant le même nom.
  *
  * Tout passe par les chemins que le projet possède déjà : `POST /api/sessions` pour monter,
  * `/sessions/{id}` pour regarder, et **rien d'autre**. Aucun raccourci de base de données, aucun
@@ -127,6 +132,41 @@ export async function openAndKeep(page, sessionId) {
     // et le parcours lirait alors un journal auquel il manque une décision.
     await expect(page.locator('[data-awaiting]')).not.toContainText('mulligan');
     await settle(page);
+}
+
+/**
+ * Relance la partie jusqu'à ce que la Main Phase du siège tenu s'ouvre.
+ *
+ * Il en faut un parce que **le premier joueur est tiré au sort** (115) : le siège humain ouvre la
+ * partie une fois sur deux, et l'autre fois il faut d'abord laisser le tour d'en face se dérouler.
+ * Le repère est le bouton de fin de tour lui-même — « il est offert » est exactement l'état qu'on
+ * cherche, puisqu'il rend `awaiting` sous la forme d'une affordance (`turn.js`
+ * `#eteindre-nest-pas-decider`) —, ce qui garde les parcours indépendants de la graine.
+ *
+ * La borne existe pour que le parcours échoue au lieu de tourner : deux ou trois relances suffisent,
+ * vingt sont très au-dessus de ce qu'une ouverture peut demander.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<number>} le nombre de relances qu'il a fallu
+ */
+export async function resumeUntilOwnMainPhase(page) {
+    const endTurn = page.locator('[data-end-turn]');
+    const resume = page.locator('[data-resume]');
+    let relaunches = 0;
+
+    while (!(await endTurn.isEnabled()) && relaunches < 20) {
+        if (await resume.count() === 0) {
+            break;
+        }
+
+        await resume.click();
+        relaunches++;
+        await settle(page);
+    }
+
+    await expect(endTurn).toBeEnabled();
+
+    return relaunches;
 }
 
 /**

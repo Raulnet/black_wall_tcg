@@ -648,7 +648,14 @@ body:has(#board) {
    système (§5.3) et `--rb-primary` son accent d'action : même vocabulaire que la
    priorité, parce que c'est la même chose — « c'est ici qu'on peut agir ». Pas de
    halo permanent (§2.5) : l'état est transitoire, il s'éteint quand le Power est
-   dépensé ou la rune reprise. */
+   dépensé ou la rune reprise.
+
+   RIEN NE PORTE PLUS CETTE CLASSE depuis la tranche 4 de la task-19 : le clic
+   droit sur le deck de runes n'est pas dans la table de gestes arrêtée par
+   Raulnet, et allumer une case dont le clic ne fait rien serait une promesse que
+   l'écran ne tient pas. La flottante se dit ailleurs — la carte est dessinée en
+   place (`rb-bd-runes.css`) et l'icône de son domaine devient le bouton de la
+   reprise, juste en dessous. */
 [data-pile="rune-deck"].has-floating {
     outline: 1px solid var(--rb-primary);
     outline-offset: -1px;
@@ -659,7 +666,12 @@ body:has(#board) {
    flottante de ce domaine existe — c'est le geste que les joueurs tentent en
    premier, avant le clic droit sur le deck. Même accent que lui : l'action
    possible se dit en --rb-primary, et l'icône redevient un pur compteur quand la
-   classe tombe (Power dépensé, rune enfouie). */
+   classe tombe (Power dépensé, rune enfouie).
+
+   Elle est reposée par `public/js/session/runes.js` depuis la tranche 4 de la
+   task-19 — la SEULE des deux marques de flottante que le nouvel écran emploie,
+   parce qu'elle est la seule dont le geste existe (voir la règle du deck de
+   runes juste au-dessus). */
 .rb-runes__dom.is-takebackable {
     outline: 1px solid var(--rb-primary);
     outline-offset: -1px;

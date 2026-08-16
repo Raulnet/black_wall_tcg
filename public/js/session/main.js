@@ -26,7 +26,10 @@
  *    premier `422` qu'un joueur y lit (tranche 2) ;
  * 4. **Finir son tour** (305) — un bouton, un identifiant, et le premier geste du TOUR (tranche 3).
  *    Passer et finir le tour sont le même mot : la Main Phase est la seule position qui attende un
- *    joueur, donc la passer termine ce qui restait à décider (`turn.js` `#un-seul-geste`).
+ *    joueur, donc la passer termine ce qui restait à décider (`turn.js` `#un-seul-geste`) ;
+ * 5. **Taper une rune** (164.2) — épuiser, recycler, et défaire l'un ou l'autre (tranche 4). Le
+ *    premier geste qui produise une RESSOURCE, et celui sur lequel le paiement de la tranche 5
+ *    s'appuiera (`runes.js` `#les-gestes`).
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
  * arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le supprimer dirait « jamais ».
@@ -44,6 +47,8 @@ import { Chrome } from './chrome.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
+import { CardPreview } from './preview.js';
+import { RuneGestures } from './runes.js';
 import { TurnControl } from './turn.js';
 
 const board = document.getElementById('board');
@@ -86,6 +91,30 @@ function start(board, turnHost) {
     });
 
     /**
+     * Taper une rune (164.2) — le premier geste de cet écran qui produise une RESSOURCE.
+     *
+     * Le **même** canal encore une fois, et il compte plus ici qu'ailleurs : un geste de plateau
+     * n'a pas de bouton à éteindre, donc rien à l'écran ne peut retenir un second clic — le garde
+     * doit vivre là où tout passe (`api.js` `#quatre-reponses`).
+     *
+     * `data-action-url` est lue sur l'hôte du bandeau, où `path()` l'a écrite : la recopier sur
+     * `#board` ferait deux balises à tenir d'accord pour une seule route.
+     */
+    const runes = new RuneGestures(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+    });
+    runes.bind();
+
+    /* Consulter une carte (UX §14) — la touche `I`, sur celle que le pointeur ou le focus désigne.
+       Elle a changé de porte le 2026-08-16 (décision Raulnet) : c'était le clic, et sur un plateau
+       où l'on joue au clic la modale s'ouvrait par-dessus le geste. Elle n'envoie rien et ne lit
+       aucun état de partie — voir `preview.js` `#pourquoi-pas-le-clic`. */
+    new CardPreview(board).bind();
+
+    /**
      * `GET /state` — **le seul chemin par lequel un état atteint l'écran**, y compris à l'ouverture.
      *
      * Un chargement réussi **efface la boîte d'erreur** : le message qui y était décrivait un état
@@ -103,6 +132,10 @@ function start(board, turnHost) {
 
         chrome.notice(null);
         view.render(result.data);
+        // Les affordances de rune APRÈS le plateau, et jamais avant : c'est lui qui vient de
+        // (re)dessiner les cartes qu'elles marquent, et qui vient d'écrire le `title` d'état que la
+        // phrase du geste remplace (`cards.js` `#ce-qui-bouge`).
+        runes.render(result.data);
         chrome.render(result.data, result.meta);
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.

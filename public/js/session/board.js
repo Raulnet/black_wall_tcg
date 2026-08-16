@@ -28,7 +28,8 @@
  */
 
 import { PlayerHand } from '../hand.js';
-import { backs, face, image, span } from './cards.js';
+import { applyState, backs, face, image, span } from './cards.js';
+import { runeTally } from './runes.js';
 import { boardState, sideOf } from './translate.js';
 
 /**
@@ -209,7 +210,7 @@ export class BoardView {
         // séparation demande de savoir ce qu'est une rune, donc elle vit dans un service du plugin
         // et jamais ici, où elle serait une seconde définition de la carte (107.1.c).
         this.flow(`[data-base="${side}"]`, view.permanents ?? []);
-        this.flow(`[data-runes="${side}"]`, view.runes ?? []);
+        this.flow(`[data-runes="${side}"]`, runeRow(view));
         this.runeCounters(side, view);
 
         const section = this.board.querySelector(`[data-seat="${side}"]`);
@@ -282,13 +283,57 @@ export class BoardView {
         slot.append(face({ cardId }, { variant: zone === 'legend' ? 'legend' : 'champ' }));
     }
 
+    /**
+     * <a id="flux-reconcilie"></a>
+     * Un flux de cartes — **réconcilié par instance, jamais reconstruit**.
+     *
+     * C'est le même correctif que celui de la main (`hand.js` `#rendu-stable`), pour une autre
+     * raison : ces zones-ci ne rejouent aucune animation (mesuré à la tranche 1 — ni `animation` ni
+     * `transition` sur `.rb-bd__face`), mais depuis la tranche 4 elles portent un **focus clavier**.
+     * Un `replaceChildren()` après chaque geste détacherait la carte qu'on vient d'activer, et le
+     * focus retomberait sur `<body>` : au clavier, on ne pourrait taper qu'une rune par tour.
+     *
+     * Ce qu'un nœud gardé se voit réécrire est exactement ce qui bouge sous une instance —
+     * `applyState()` le dit et le borne (`cards.js` `#ce-qui-bouge`). Oublier cet appel ferait
+     * afficher l'état d'avant le clic, **sans erreur et sans trace**, ce qui est précisément le
+     * piège que la réconciliation apporte avec elle.
+     *
+     * Deux détails qui ne se devinent pas : `insertBefore` n'est appelé que si le nœud n'est pas
+     * déjà à sa place (il DÉTACHE et réinsère, donc il perdrait le focus qu'on vient de sauver) ; et
+     * les survivants se retirent par la **queue**, ce qui est exact parce que la boucle vient de
+     * ranger les nœuds retenus aux premiers rangs.
+     */
     flow(selector, cards) {
         const host = this.board.querySelector(selector);
         if (!host) {
             return;
         }
 
-        host.replaceChildren(...cards.map((card) => face(card, { variant: 'fill' })));
+        const known = new Map();
+        for (const node of host.children) {
+            if (node.dataset.instanceId !== undefined) {
+                known.set(node.dataset.instanceId, node);
+            }
+        }
+
+        const rendered = cards.map((card) => {
+            const node = known.get(card.instanceId) ?? face(card, { variant: 'fill' });
+            applyState(node, card);
+
+            return node;
+        });
+
+        rendered.forEach((node, index) => {
+            const current = host.children[index];
+            if (current !== node) {
+                host.insertBefore(node, current ?? null);
+            }
+        });
+
+        while (host.children.length > rendered.length) {
+            host.lastElementChild.remove();
+        }
+
         layout(host);
     }
 
@@ -305,21 +350,17 @@ export class BoardView {
      * « trois runes recyclées » répondrait à une question que personne ne pose — c'est *lequel* qui
      * change ce qu'on peut payer.
      *
-     * **Les flottantes comptent des DEUX côtés de la barre.** Elles ne sont plus sur le plateau — un
-     * Recycle les a mises au fond du Rune Deck (416.1.b) — mais elles peuvent revenir, donc les
-     * décompter ferait clignoter le total à chaque recyclage et laisserait croire qu'une rune est
-     * perdue. Une flottante porte l'état dans lequel elle a quitté le plateau, **servi par la
-     * projection** et jamais relu sur l'instance (`RiftboundBaseView::describeFloating()`).
+     * **Les flottantes comptent des DEUX côtés de la barre**, et le décompte lui-même vit dans
+     * `runes.js` (`runeTally()` `#les-flottantes-comptent`) : c'est une lecture de ce que les deux
+     * capacités de la 164.2 ont produit, donc elle appartient au module qui les joue, et elle y est
+     * une fonction pure que `make js-test` tient.
      */
     runeCounters(side, view) {
-        const runes = view.runes ?? [];
-        const floating = view.floating ?? [];
-        const onHand = [...runes, ...floating];
-        const exhausted = onHand.filter((rune) => rune.exhausted).length;
+        const tally = runeTally(view);
 
         const stat = this.board.querySelector(`[data-runes-exhausted="${side}"] .rb-runes__n`);
         if (stat) {
-            stat.textContent = `${exhausted}/${onHand.length}`;
+            stat.textContent = `${tally.exhausted}/${tally.total}`;
         }
 
         const pair = this.board.querySelector(`[data-runes-recycled="${side}"] [data-pair]`);
@@ -360,6 +401,26 @@ export class BoardView {
 }
 
 /* ---- Utilitaires de rendu ------------------------------------------------- */
+
+/**
+ * Ce que la case des runes montre : celles de la Base, **puis les flottantes**.
+ *
+ * Une flottante n'est plus dans la Base — un Recycle l'a mise au fond du Rune Deck (416.1.b) — et
+ * la projection la sert dans une liste à part pour cette raison exactement. Elle est dessinée
+ * quand même, à sa place, parce que les deux compteurs de la case la comptent **des deux côtés de
+ * la barre** (`runes.js` `#les-flottantes-comptent`) : un dénominateur qui compte une carte que
+ * l'écran ne montre nulle part est un nombre que rien n'explique. Et c'est ce qui décrit ce qui
+ * vient de se passer — la rune n'a pas disparu, elle est reprenable.
+ *
+ * Le drapeau est ajouté sur une COPIE : la liste servie décrit la zone, et la marquer sur place
+ * ferait porter à la projection un champ que le serveur n'a pas écrit.
+ */
+function runeRow(view) {
+    return [
+        ...(view.runes ?? []),
+        ...(view.floating ?? []).map((rune) => ({ ...rune, floating: true })),
+    ];
+}
 
 /** Le dos d'une pile — `main-deck` ou `rune-deck`, les deux que le thème dessine. */
 function down(kind) {
@@ -409,6 +470,10 @@ function tick(side, n, score) {
 function tallyOfDomain({ domain, count }) {
     const node = document.createElement('span');
     node.className = `rb-runes__dom rb-domain--${domain}`;
+    // Le domaine en clair, et pas seulement dans la classe : depuis la tranche 4, cette icône est
+    // le bouton de la reprise d'une flottante (`runes.js`), et lire un domaine dans un nom de
+    // classe demanderait de découper une chaîne pour retrouver une donnée qu'on possède.
+    node.dataset.domain = domain;
     node.setAttribute('aria-label', `${domain} : ${count} recyclée(s)`);
     node.append(
         SYMBOLISED.includes(domain) ? symbol(domain) : span('rb-runes__initial', (domain[0] ?? '?').toUpperCase()),

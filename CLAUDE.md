@@ -370,10 +370,10 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     73 tests `node:test` sur la logique PURE, en ~71 ms. Les modules de `public/js/`
+#   js-test     90 tests `node:test` sur la logique PURE, en ~87 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      13 tests Playwright (Chromium) contre le serveur de DEV, **~9 min**. Demande donc
+#   js-e2e      16 tests Playwright (Chromium) contre le serveur de DEV, **~10 min**. Demande donc
 #               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
 #               decks. Il remonte des parties depuis la task-19, donc le ⚖️ de la task-17 s'applique
 #               de nouveau : parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
@@ -399,9 +399,12 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # 1 444 → **1 445, 33 266 assertions** ; puis un **dixième** parcours avec le retour de F10 et
 # l'équilibre haut/bas du cadre (`js-e2e` 9 → **10**, +11 s), et un **onzième** avec le correctif du
 # rendu de la main (`js-test` 55 → **64**, `js-e2e` 10 → **11**, +20 s) ; tranche 3 (finir son tour,
-# 305) `js-test` 64 → **73**, `js-e2e` 11 → **13** (+51 s, mesurés parcours par parcours). Le
-# principe de la reprise se lit dans ces chiffres — un test revient avec le geste qu'il constate,
-# jamais avant : le JS rend et envoie un geste, il ne décide rien.
+# 305) `js-test` 64 → **73**, `js-e2e` 11 → **13** (+51 s, mesurés parcours par parcours) ;
+# tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de
+# runes, 28 s et 36 s, plus un d'aperçu à 18 s), `make test` **inchangé à 1 450 / 33 288** — aucune
+# tranche avant la 5 ne touche `src/`. Le principe de la reprise se lit dans ces chiffres — un test
+# revient avec le geste qu'il constate, jamais avant : le JS rend et envoie un geste, il ne décide
+# rien.
 #
 # UN CHIFFRE DE CE BLOC N'EST PAS COMPARABLE AUX AUTRES, ET IL FAUT LE SAVOIR AVANT DE S'EN
 # ALARMER : le TOTAL de `js-e2e` a été relevé à 9 min 50 pendant que deux passages Playwright

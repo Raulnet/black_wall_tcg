@@ -23,6 +23,20 @@
 const CARD_IMAGE = '/images/game/riftbound/cards/';
 
 /**
+ * Le mot que porte une carte épuisée, au survol.
+ *
+ * 415.1.a : *ready*, c'est « rotate the card 90 degrees opposite of Exhausting ». Une carte épuisée
+ * est donc COUCHÉE, et UX §30 demande un second repère pour que l'état ne repose pas sur la seule
+ * rotation — d'où ce mot plutôt qu'une teinte (§17).
+ *
+ * **Il est exporté parce qu'un second module l'écrit** : `runes.js` remplace le `title` des runes
+ * qu'un geste atteint par une phrase qui dit l'état **et** le geste, et cette phrase-là doit
+ * commencer par le même mot. Deux orthographes de « Exhausted » dans deux modules seraient deux
+ * façons de nommer un état que la 415.1.a nomme une fois.
+ */
+export const EXHAUSTED_TITLE = 'Exhausted (415.1.a)';
+
+/**
  * L'illustration d'une carte.
  *
  * <a id="draggable-false"></a>
@@ -54,10 +68,25 @@ export function image(cardId) {
  * `--rune-deck`) et non un vocabulaire inventé ici : ce fichier ne décide pas de la mise en forme,
  * il désigne celle que la feuille de style porte déjà.
  *
- * **L'aperçu est posé sur la face et pas sur l'image** : `card-modal.js` délègue depuis `document`
- * sur `[data-card-preview]`, donc l'attribut suffit à rendre la carte consultable — c'est du RENDU
- * et non une décision, et UX §14 le dit : consulter n'envoie aucune Command. Une carte face cachée
- * n'en porte pas, ce qui est la règle (108.7, 128) et non une limite du code.
+ * <a id="pas-dapercu-au-clic"></a>
+ * **AUCUN `data-card-preview` ici, et c'est une décision de Raulnet (2026-08-16).** L'attribut y
+ * était : `card-modal.js` délègue depuis `document`, donc le poser suffisait à rendre une carte
+ * consultable au clic. Sur cet écran-là, c'est un geste **parasite** — un clic sur le plateau est
+ * un geste de JEU (une rune qu'on tape depuis la tranche 4, une carte qu'on jouera à la 5), et la
+ * modale s'ouvrait par-dessus en volant le pointeur. Constaté en jouant par Raulnet, et reproduit
+ * par le parcours e2e des runes, qui n'arrivait plus à cliquer la seconde fois.
+ *
+ * Le retrait est **ici** et non dans `card-modal.js`, ce qui était le second chemin possible : ce
+ * module est partagé avec le catalogue et les fiches de deck, où le clic reste la bonne façon
+ * d'ouvrir une carte, et le neutraliser « pour cette page » l'aurait fait dépendre de l'écran qui
+ * le charge. Une fabrique qui ne pose pas l'attribut n'a besoin de convaincre personne.
+ *
+ * Consulter reste possible — c'est UX §14, et ça n'envoie aucune Command — mais **au clavier**, sur
+ * la carte survolée ou focalisée : `session/preview.js` et la touche `I`. C'est `data-card-id` qui
+ * la désigne, et c'est pourquoi il est posé sur la face autant que sur l'illustration : une carte
+ * atteinte au pointeur l'est par l'image, une carte atteinte au Tab l'est par la face.
+ *
+ * Une carte face cachée n'en porte pas, ce qui est la règle (108.7, 128) et non une limite du code.
  *
  * @param {?{cardId?: ?string, instanceId?: ?string, name?: ?string, exhausted?: boolean}} card
  * @param {{variant?: ?string}} options
@@ -83,16 +112,12 @@ export function face(card, { variant = null } = {}) {
         node.dataset.instanceId = card.instanceId;
     }
 
-    // 415.1.a : ready, c'est « rotate the card 90 degrees opposite of Exhausting ». Une carte
-    // épuisée est donc COUCHÉE, et UX §30 demande un second repère pour que l'état ne repose pas
-    // sur la seule rotation — d'où le mot au survol plutôt qu'une teinte (§17).
-    if (card.exhausted) {
-        node.classList.add('rb-bd__rune--exhausted');
-        node.dataset.exhausted = '';
-        node.title = 'Exhausted (415.1.a)';
-    }
+    applyState(node, card);
 
-    node.dataset.cardPreview = `/cards/origin/${encodeURIComponent(cardId)}/preview`;
+    // L'identifiant de CORPUS, le seul que le snapshot nomme, et le seul repère de la consultation
+    // au clavier (`preview.js`). Sur la face en plus de l'image, parce que le pointeur atteint
+    // l'une et le Tab l'autre — voir « [pas d'aperçu au clic](#pas-dapercu-au-clic) ».
+    node.dataset.cardId = cardId;
     if (card.name) {
         node.dataset.cardName = card.name;
     }
@@ -100,6 +125,45 @@ export function face(card, { variant = null } = {}) {
     node.append(image(cardId));
 
     return node;
+}
+
+/**
+ * <a id="ce-qui-bouge"></a>
+ * Les deux marques d'une carte de plateau qui CHANGENT d'un état au suivant.
+ *
+ * Tout le reste de `face()` est figé sous une instance — l'illustration, le nom, l'aperçu, la
+ * variante de zone — parce qu'un `instanceId` nomme un exemplaire et pas une place. Ces deux-là
+ * bougent, donc ce sont les seules qu'un nœud **gardé** doit se voir réécrire :
+ *
+ *  - **`exhausted`** (415.1.a) — un clic gauche la pose, le suivant l'enlève, l'Awaken Phase la
+ *    remet à zéro (315.1.b) ;
+ *  - **`floating`** — une rune recyclée que la Main Phase courante laisse encore reprendre
+ *    (`AddAbilities` `#undo`). Elle n'est plus dans la Base : la projection la sert dans une liste
+ *    à part (`RiftboundBaseView::describeFloating()`), et cet attribut est ce qui rend cette
+ *    séparation-là visible sans que le navigateur ait à savoir ce qu'est un Recycle.
+ *
+ * Elle est appelée à deux endroits, et c'est ce qui rend le rendu réconcilié possible : par
+ * `face()` sur un nœud neuf, et par `board.js` sur un nœud réutilisé (`#flux-reconcilie`). Sans le
+ * second appel, une rune gardée afficherait l'état d'avant le clic, **en silence** — exactement ce
+ * dont `hand.js` `#rendu-stable` prévient.
+ *
+ * @param {HTMLElement} node
+ * @param {?{exhausted?: boolean, floating?: boolean}} card
+ */
+export function applyState(node, card) {
+    const exhausted = card?.exhausted === true;
+
+    node.classList.toggle('rb-bd__rune--exhausted', exhausted);
+    node.toggleAttribute('data-exhausted', exhausted);
+    node.toggleAttribute('data-floating', card?.floating === true);
+
+    // Retiré et non vidé : un `title=""` reste un attribut, et il masquerait le titre qu'un autre
+    // module a le droit de poser sur cette carte (`runes.js`).
+    if (exhausted) {
+        node.title = EXHAUSTED_TITLE;
+    } else {
+        node.removeAttribute('title');
+    }
 }
 
 /**

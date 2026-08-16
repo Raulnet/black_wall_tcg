@@ -178,9 +178,14 @@ test('un siège humain voit sa main, lit ce qu’on attend de lui, et le plateau
     await expect(page.locator('[data-chain]')).toBeHidden();
     await expect(page.locator('[data-journal]')).toBeEmpty();
     await expect(page.locator('[data-rollback-open]')).toBeDisabled();
-    // Une carte reste CONSULTABLE, ce qui n'est pas un geste de jeu (UX §14) : il ouvre la fiche,
-    // pas la partie.
-    await expect(page.locator('[data-hand="p1"] [data-card-preview]').first()).toBeAttached();
+    // Une carte reste CONSULTABLE, ce qui n'est pas un geste de jeu (UX §14) — mais **plus au
+    // clic**, et cette assertion a dû être AMENDÉE par la tranche 4 (décision Raulnet) : sur le
+    // plateau un clic est un geste de jeu, et `data-card-preview` faisait ouvrir la modale
+    // par-dessus. Ce qui rend une carte consultable est désormais `data-card-id`, que la touche `I`
+    // lit sur la carte survolée ou focalisée — les deux moitiés sont éprouvées par
+    // `session-preview.spec.js`, ici on tient l'invariant du squelette : la carte est DÉSIGNABLE.
+    await expect(page.locator('[data-hand="p1"] [data-card-id]').first()).toBeAttached();
+    await expect(page.locator('[data-card-preview]')).toHaveCount(0);
 });
 
 /**

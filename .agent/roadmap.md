@@ -1105,6 +1105,17 @@ n'est pas une légalité calculée à l'écran mais `awaiting` rendu une seconde
 d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showdown:pass_focus`
 (347.2) sont deux autres passes et deux autres tranches, et un test unitaire tient les deux cas.
 
+**La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
+(épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
+au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
+Raulnet** : la modale de détail d'une carte ne s'ouvre plus au **clic** sur cet écran — un clic sur
+le plateau est un geste de jeu, et elle s'ouvrait par-dessus — mais à la touche `I`, sur la carte
+survolée ou focalisée. Trois remontées au design en sortent : une rune **flottante** (recyclée et
+encore reprenable) n'a aucune marque dans le thème alors que les compteurs la comptent, le curseur
+du plateau promettait un clic sur toute carte des deux sièges, et la modale partagée **ne finit
+jamais son ouverture** sous ce thème — donc ni `Échap` ni `hide()` ne la referment, ce qui vaut
+probablement aussi pour les écrans de deck.
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et

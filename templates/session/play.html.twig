@@ -52,6 +52,19 @@
             <input class="form-check-input" type="checkbox" id="board-summary">
             <label class="form-check-label rb-label" for="board-summary">Résumé</label>
         </div>
+        {#
+            Le seul rappel de raccourci du bandeau, et il est là parce que le geste a CHANGÉ de
+            porte : consulter une carte se faisait au clic, ce qu'un plateau où l'on joue au clic
+            ne peut plus offrir (décision Raulnet, 2026-08-16). Une touche qu'on ne dit nulle part
+            est une fonction qui n'existe pas.
+
+            Un `<span class="rb-label">` et rien d'autre : aucun composant neuf, aucune règle de
+            style. Le reste de la phrase est au survol, pour ne pas ajouter de largeur à un bandeau
+            dont la hauteur est un budget (`--app-chrome`).
+        #}
+        <span class="rb-label" title="Ouvre le détail de la carte survolée ou focalisée. Échap ou I referme.">
+            I · détail
+        </span>
         {# Un bouton et non un interrupteur : le journal est un tiroir qu'on ouvre, pas un état
            de la vue. Il n'est PAS ouvert par défaut — c'est un outil de mise au point, et une
            partie normale doit occuper l'écran (§12.9). #}
@@ -80,9 +93,16 @@
 
         `data-battlefields` est posé par le JS d'après le snapshot : le nombre de champs de
         bataille est une donnée de la partie, pas une constante du gabarit.
+
+        `data-preview-url` est un GABARIT d'URL et non une adresse, et c'est le seul du dépôt :
+        l'aperçu d'une carte est clefé sur son identifiant de CORPUS (le seul que le snapshot
+        nomme), qui n'est connu qu'au moment où le pointeur la désigne. `path()` l'écrit ici avec
+        `__ORIGIN__` à la place, et `session/preview.js` ne substitue que l'identifiant — une route
+        recopiée en JavaScript serait une constante que rien ne mettrait à jour (`.agent/routing.md`).
     #}
     <div class="rb-bd" id="board" aria-label="Plateau de la partie"
-         data-state-url="{{ path('api_session_state', { id: session.id }) }}">
+         data-state-url="{{ path('api_session_state', { id: session.id }) }}"
+         data-preview-url="{{ path('app_card_preview_by_origin', { originId: '__ORIGIN__' }) }}">
 
         {#
             LA COLONNE D'OUTILS — les commandes qui agissent sur la PARTIE, pas sur le jeu.
@@ -284,9 +304,14 @@
         </div>
     </div>
 
-    {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
-       l'ouvre par `window.rbCardPreview.open()`, et le bouton « Détails » de la zone
-       d'action principale par le même chemin (UX §14 — consulter n'envoie aucune Command). #}
+    {# La MÊME modale que la fiche de deck, pas une seconde : `I` sur la carte survolée (ou
+       focalisée) l'ouvre par `window.rbCardPreview.open()`, depuis `session/preview.js`
+       (UX §14 — consulter n'envoie aucune Command).
+
+       ELLE NE S'OUVRE PLUS AU CLIC SUR CET ÉCRAN (décision Raulnet, 2026-08-16) : un clic sur le
+       plateau est un geste de JEU, et la modale s'ouvrait par-dessus. Les autres écrans gardent le
+       clic — c'est la fabrique de cartes du plateau qui a cessé de poser `data-card-preview`, pas
+       `card-modal.js` qui a changé de comportement. #}
     {{ include('card/_preview_modal.html.twig') }}
 {% endblock %}
 
@@ -314,9 +339,11 @@
 
 {% block javascripts %}
     {{ parent() }}
-    {# `card-modal.js` est partagé avec les écrans de deck et de carte : il délègue depuis
-       `document` sur `[data-card-preview]`, donc une carte du plateau devient consultable par le
-       seul fait de porter l'attribut — consulter n'envoie aucune Command (UX §14). #}
+    {# `card-modal.js` est partagé avec les écrans de deck et de carte, et il est chargé ici pour
+       la MODALE, plus pour son clic : aucune carte du plateau ne porte `data-card-preview` depuis
+       le 2026-08-16 (décision Raulnet — un clic sur le plateau est un geste de jeu). Ce qu'on lui
+       demande est son ouverture programmatique, `window.rbCardPreview`, que `session/preview.js`
+       appelle sur la touche `I`. Son comportement au clic est INCHANGÉ pour les autres écrans. #}
     <script src="/js/card-modal.js" defer></script>
     {#
         LE JS DU PLATEAU — UNE SEULE BALISE, et c'est le contrat de la reprise.
