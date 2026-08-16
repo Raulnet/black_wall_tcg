@@ -356,3 +356,80 @@ Un dixième parcours e2e, dans `session-skeleton.spec.js` : il mesure l'équilib
 est **au moins** celle du haut — l'énoncé lui-même, vrai à tout viewport), puis F10 aller-retour. Le
 rouge est vérifié sur deux défauts construits : `--bd-chrome` ramené à un seul chrome (le bas retombe
 à 7 px), et `bindChromeToggle()` débranché (la classe n'est jamais posée).
+
+---
+
+## Tranche 1 — correctif : le rendu de la main est STABLE (2026-08-16)
+
+**Défaut constaté en navigateur par Raulnet** : à chaque changement d'état — donc cinq fois entre
+l'Awaken Phase et la Main Phase (315.1 à 315.4), et une fois par pas de la boucle d'`advance` —
+l'éventail se **redéployait**. Une carte présente depuis dix états était, à l'écran, une carte qui
+venait d'arriver.
+
+### La cause, qui n'est pas celle qu'on suppose
+
+Ce n'est pas une animation d'entrée : aucun `@keyframes` ne touche une carte de main. C'est la
+**reconstruction** — `PlayerHand.render()` faisait `root.textContent = ''` et recréait tous les
+nœuds — combinée à une subtilité qui vaut d'être écrite. Un nœud fraîchement inséré ne transitionne
+pas, il n'a pas d'état « avant ». Mais `layout()` appelle `getComputedStyle()` **après**
+l'insertion, ce qui force un calcul de style : les cartes acquièrent alors leur transform par défaut
+(`--x` absent, donc toutes empilées au centre), et l'écriture des variables qui suit devient un vrai
+changement, donc une transition. **Le redéploiement était la conséquence d'une mesure, pas d'une
+règle de style.**
+
+### Le correctif
+
+`render()` **réconcilie** au lieu de reconstruire. Les nœuds sont clefés (`keyOf`, une option neuve
+de `PlayerHand`), ceux qui restent sont gardés **tels quels**, les partis détachés, les arrivants
+créés, et l'ordre du document remis d'aplomb — mais **seulement quand il le faut** : `insertBefore`
+sur un nœud déjà placé le détache et le réinsère, ce qui relancerait les transitions qu'on vient de
+supprimer.
+
+La clef vient du module qui connaît le jeu et pas du composant générique : `board.js` rend
+`instanceId` pour une carte décrite (un exemplaire, pas une carte — deux copies de la même carte en
+main sont deux objets), et le **rang** pour un dos. Le rang n'est pas un repli : deux cartes face
+cachée sont interchangeables (108.7, 128 — la projection ne sert qu'un compte), donc passer de
+quatre à cinq dos doit garder quatre nœuds et en ajouter un, ce qui est exactement ce qu'il produit.
+
+Les trois comportements obtenus sont ceux qu'on voulait : une carte qui reste ne rejoue rien (et
+**glisse** vers sa nouvelle place si l'éventail change de forme, ce qui décrit ce qui s'est passé) ;
+une carte qui **arrive** joue son entrée, par le mécanisme ci-dessus, étant le seul nœud neuf ; une
+carte qui **part** disparaît.
+
+### Les autres zones : vérifié, et non concerné
+
+`board.js` reconstruit aussi la piste de score, les battlefields, les garnisons, les piles, la Base
+et les runes à chaque état. **Aucune de ces zones ne rejoue quoi que ce soit**, et c'est mesuré
+plutôt que supposé : un balayage des cinq feuilles `rb-bd-*.css`, d'`app.css` et du thème ne trouve
+ni `animation` ni `transition` sur `.rb-bd__face`, `.rb-bd__slot` ou `.rb-bd__strip`. Les deux
+seules animations du plateau n'ont pas de producteur dans cette tranche — `.rb-bd__waiting` (§12.9,
+aucun producteur) et `.rb-bd[data-emphasis] .rb-bd__strip` (l'attribut n'est jamais posé) — et
+`rb-step-in` de `rb-bd-chain.css` est conditionnée à `.rb-bd-turn[data-step]`, que rien n'écrit.
+La main était donc le seul composant animé, et le seul à corriger.
+
+**Ce qui reste vrai et qui est nommé sans être corrigé** : `main.js` re-rend **tout** le plateau à
+chaque état, et rien ne l'oblige. Ça ne produit aucun rejeu visible (ci-dessus) mais ça recrée une
+soixantaine d'`<img>` par pas, donc autant de décodages. Ce n'est pas un défaut mesuré, et la
+réponse — si elle vient un jour — est la même que celle-ci : clefer et réconcilier, zone par zone,
+avec le geste qui en a besoin.
+
+### Ce qui le tient
+
+`reconcileKeys()` est une fonction **pure** (deux listes de clefs entrent, `{kept, added, removed}`
+sort), donc `make js-test` la tient : neuf cas, dont celui qui compte — une main **inchangée** ne
+fait bouger aucun nœud, ce qui est littéralement le défaut d'origine. `kept` est nommé bien que le
+rendu n'en fasse rien : c'est la garantie de la tranche, et c'est ce qu'un test doit constater.
+
+Le parcours e2e éprouve l'autre moitié, celle qui a un DOM : on marque un nœud de main d'une
+propriété que rien ne sérialise, on joue un tour entier, et on vérifie qu'il est encore là. **La
+preuve est l'identité du nœud et pas l'absence d'animation** — compter les transitions ne dirait
+rien, puisque l'éventail change bel et bien de forme quand une carte est piochée et que les cartes
+gardées doivent alors glisser.
+
+| Cible | Avant | Après |
+|---|---|---|
+| `make js-test` | 55 tests | **64 tests**, ~80 ms |
+| `make js-e2e` | 10 tests / 7 min 55 | **11 tests / 8 min 15** |
+
+**Rouge vérifié** en remettant `root.textContent = ''` en tête de `render()` : le parcours tombe sur
+« le nœud de la première carte a été recréé », et il est vert sans.

@@ -6,12 +6,46 @@
  * résultat. C'est ce qui permet au moteur de le réutiliser pour un autre jeu — la seule
  * chose qu'il impose est la classe `.rb-bd-hand__card` sur ce qu'il positionne.
  *
- * Deux responsabilités, délibérément séparées :
+ * Trois responsabilités, délibérément séparées :
  *
- *   1. `fanPositions()` — le CALCUL. Fonction pure : des nombres entrent, des nombres
- *      sortent. Aucun DOM, donc vérifiable sans navigateur.
- *   2. `PlayerHand`     — le RENDU. Il applique les positions par variables CSS et laisse
+ *   1. `fanPositions()`  — le CALCUL des positions. Fonction pure : des nombres entrent,
+ *      des nombres sortent. Aucun DOM, donc vérifiable sans navigateur.
+ *   2. `reconcileKeys()` — le CALCUL de ce qui change entre deux mains. Pure aussi, et pour
+ *      la même raison : c'est elle qui garantit qu'un rendu ne rejoue rien.
+ *   3. `PlayerHand`      — le RENDU. Il applique les positions par variables CSS et laisse
  *      la feuille de style composer le `transform`.
+ *
+ * <a id="rendu-stable"></a>
+ * ## LE RENDU EST STABLE — une carte qui reste garde son NŒUD
+ *
+ * Défaut constaté en navigateur par Raulnet le 2026-08-16 : à chaque pas de la boucle
+ * d'`advance` — donc cinq fois entre l'Awaken Phase et la Main Phase —, l'éventail se
+ * **redéployait**. La cause n'était pas une animation d'entrée mais la reconstruction :
+ * `render()` faisait `root.textContent = ''` et recréait tout, si bien qu'une carte présente
+ * depuis dix états était, à l'écran, une carte qui venait d'arriver.
+ *
+ * Le mécanisme exact vaut d'être écrit, parce qu'il n'est pas celui qu'on suppose. Un nœud
+ * fraîchement inséré ne transitionne pas — il n'a pas d'état « avant ». Mais `layout()` appelle
+ * `getComputedStyle()` **après** l'insertion, ce qui force un calcul de style : les cartes
+ * acquièrent alors leur transform par défaut (`--x` absent, donc empilées au centre), et
+ * l'écriture des variables qui suit devient un vrai changement, donc une transition. Le
+ * redéploiement était la conséquence d'une mesure, pas d'une règle de style.
+ *
+ * Depuis, `render()` **réconcilie** : les nœuds sont clefés (`keyOf`), ceux qui restent sont
+ * gardés tels quels, les partis sont détachés et les arrivants créés. Trois conséquences, et
+ * les trois sont voulues :
+ *
+ *  - une carte déjà là ne rejoue rien. Si l'éventail change de forme (une carte de plus), elle
+ *    **glisse** vers sa nouvelle place — une transition qui décrit ce qui s'est passé ;
+ *  - une carte qui ARRIVE joue son entrée, par le même mécanisme qu'avant : c'est le seul nœud
+ *    neuf, donc le seul qui parte du centre ;
+ *  - une carte qui PART disparaît. Sans animation de sortie : le composant n'en a aucune, et en
+ *    inventer une ici serait du design écrit dans un module de placement.
+ *
+ * **La clef identifie le CONTENU rendu**, et c'est ce qui rend la réutilisation sûre : un
+ * `instanceId` nomme un exemplaire de carte, donc son illustration et son nom ne changent pas
+ * sous lui. Le jour où un nœud de main devrait refléter un état qui bouge, la clef devra le
+ * porter — sinon un nœud gardé afficherait l'ancienne valeur, en silence.
  *
  * **L'interaction clavier n'est plus ici.** Espace ne range pas « les mains » mais tous les
  * overlays qui recouvrent le plateau — les deux mains ET le bandeau du tour —, donc le geste
@@ -76,6 +110,46 @@ export function fanPositions(count, options) {
     });
 }
 
+/**
+ * Ce qui change entre deux mains — **et surtout ce qui ne change pas**.
+ *
+ * Fonction pure : deux listes de clefs entrent, trois listes sortent. Aucun DOM, donc éprouvable
+ * sans navigateur (`tests/js/unit/hand-reconcile.test.js`), ce qui est le point — la garantie de
+ * cette tranche est une propriété de comparaison, pas un effet visuel qu'on croit voir.
+ *
+ * `kept` est nommé bien que `render()` n'en fasse rien, et c'est délibéré à deux titres : un plan
+ * qui ne dirait que ce qui bouge ne se relit pas, et c'est **lui** qu'un test doit constater. Ce
+ * que cette fonction promet est précisément qu'une carte présente des deux côtés n'est ni retirée
+ * ni ajoutée — donc que son nœud survit, donc qu'elle ne rejoue rien.
+ *
+ * L'ordre est celui de la main d'ARRIVÉE pour `kept` et `added` (c'est l'ordre dans lequel le
+ * rendu pose les nœuds) et celui de la main de DÉPART pour `removed` (elle n'existe plus ailleurs).
+ *
+ * @param   {Array<string>} previous les clefs rendues, dans l'ordre où elles le sont
+ * @param   {Array<string>} next     les clefs demandées
+ * @returns {{kept: Array<string>, added: Array<string>, removed: Array<string>}}
+ */
+export function reconcileKeys(previous, next) {
+    const before = new Set(previous);
+    const after = new Set(next);
+
+    return {
+        kept: next.filter((key) => before.has(key)),
+        added: next.filter((key) => !before.has(key)),
+        removed: previous.filter((key) => !after.has(key)),
+    };
+}
+
+/**
+ * La clef par défaut : le RANG.
+ *
+ * C'est la bonne réponse pour une main de dos — deux cartes face cachée sont interchangeables,
+ * donc passer de quatre à cinq dos doit garder quatre nœuds et en ajouter un. Une main dont les
+ * cartes sont décrites donne la sienne (`keyOf`), et c'est au module qui connaît le jeu de dire
+ * ce qui identifie une carte : celui-ci n'a jamais entendu parler d'`instanceId`.
+ */
+const byIndex = (card, index) => `#${index}`;
+
 /** Lit un réglage dans les variables CSS de la main — une seule source de vérité. */
 function readSetting(styles, name, fallback) {
     const value = Number.parseFloat(styles.getPropertyValue(name));
@@ -87,14 +161,21 @@ export class PlayerHand {
     /**
      * @param {HTMLElement} root
      * @param {{renderCard: (card: unknown, index: number, hand: PlayerHand) => HTMLElement,
+     *          keyOf?: (card: unknown, index: number) => string,
      *          interactive?: boolean, inverted?: boolean, revealed?: boolean}} options
      */
-    constructor(root, { renderCard, interactive = false, inverted = false, revealed = true }) {
+    constructor(root, { renderCard, keyOf = byIndex, interactive = false, inverted = false, revealed = true }) {
         this.root = root;
         this.renderCard = renderCard;
+        this.keyOf = keyOf;
         this.inverted = inverted;
         this.revealed = revealed;
         this.cards = [];
+        /* Les nœuds rendus, par clef. C'est la mémoire qui rend le rendu stable — voir
+           « [le rendu est stable](#rendu-stable) ». Un `Map` et non un attribut lu dans le DOM :
+           l'ordre d'insertion y est garanti, donc `[...this.nodes.keys()]` EST la main précédente
+           telle qu'elle est affichée. */
+        this.nodes = new Map();
 
         this.root.classList.add('rb-bd-hand');
         this.root.classList.toggle('rb-bd-hand--interactive', interactive);
@@ -121,18 +202,70 @@ export class PlayerHand {
         this.render();
     }
 
-    /** Le RENDU. Le tri de l'éventail est un calcul, pas une écriture DOM : on rebâtit. */
+    /**
+     * Le RENDU — **réconcilié, jamais reconstruit**.
+     *
+     * Voir « [le rendu est stable](#rendu-stable) » pour le pourquoi et pour le défaut que ça
+     * corrige. Ce qui se lit ici est l'ordre des trois gestes, et il compte :
+     *
+     *  1. **détacher les partis d'abord**, sinon les rangs de l'étape 3 seraient calculés sur une
+     *     liste d'enfants qui contient encore des cartes qui n'y sont plus ;
+     *  2. **réutiliser ou créer**, une carte à la fois. Un nœud réutilisé n'est pas retouché — ni
+     *     recréé, ni re-rendu : c'est exactement ce qui fait qu'il ne rejoue rien ;
+     *  3. **remettre dans l'ordre**, et seulement quand il le faut. Le contrôle `current !== node`
+     *     n'est pas une optimisation : `insertBefore` sur un nœud déjà placé le DÉTACHE et le
+     *     réinsère, ce qui relance ses transitions — le bougé qu'on vient de supprimer. Dans le
+     *     cas courant (une carte piochée s'ajoute au bout), aucun nœud ne bouge.
+     */
     render() {
-        this.root.textContent = '';
+        const keys = this.cards.map((card, index) => this.keyOf(card, index));
+        const { added, removed } = reconcileKeys([...this.nodes.keys()], keys);
 
-        this.cards.forEach((card, index) => {
-            const node = this.renderCard(card, index, this);
-            node.classList.add('rb-bd-hand__card');
+        for (const key of removed) {
+            this.nodes.get(key)?.remove();
+            this.nodes.delete(key);
+        }
+
+        const arriving = new Set(added);
+        const rendered = new Map();
+
+        keys.forEach((key, index) => {
+            const node = arriving.has(key)
+                ? this.create(this.cards[index], index)
+                : this.nodes.get(key);
+
+            // Le rang est la seule chose qu'un nœud gardé se voit réécrire : il dit sa place dans
+            // la main, et la place, elle, a le droit de changer.
             node.dataset.handIndex = String(index);
-            this.root.append(node);
+
+            const current = this.root.children[index];
+            if (current !== node) {
+                this.root.insertBefore(node, current ?? null);
+            }
+
+            rendered.set(key, node);
         });
 
+        // Rebâtie dans l'ordre de la main, et pas mise à jour en place : c'est ce qui garde vraie
+        // la phrase dont le prochain rendu dépend — « `[...this.nodes.keys()]` est la main
+        // précédente telle qu'elle est affichée ».
+        this.nodes = rendered;
+
         this.layout();
+    }
+
+    /**
+     * Un nœud neuf. Le seul endroit qui en fabrique, donc le seul qui puisse en faire jouer un.
+     *
+     * **Les clefs sont uniques par construction** des deux côtés — un `instanceId` nomme un
+     * exemplaire, un rang nomme une place — et rien ne le vérifie ici : un doublon serait un défaut
+     * de l'appelant, pas un cas à absorber par un rendu qui inventerait une désambiguïsation.
+     */
+    create(card, index) {
+        const node = this.renderCard(card, index, this);
+        node.classList.add('rb-bd-hand__card');
+
+        return node;
     }
 
     /** Applique les positions. Le CSS compose le `transform` à partir de ces variables. */

@@ -229,3 +229,51 @@ test('F10 replie le bandeau ET l’épaisseur qui l’équilibre, d’un seul ge
     await expect.poll(async () => Math.round((await frame()).y)).toBe(Math.round(opened.y));
     expect(Math.round((await frame()).height)).toBe(Math.round(opened.height));
 });
+
+/**
+ * LA MAIN NE SE RECONSTRUIT PAS À CHAQUE PAS — correctif du 2026-08-16 (défaut constaté en
+ * navigateur par Raulnet).
+ *
+ * À chaque changement d'état — donc cinq fois entre l'Awaken Phase et la Main Phase (315.1 à
+ * 315.4) — l'éventail se **redéployait** : `PlayerHand.render()` vidait la main et recréait tous
+ * ses nœuds, si bien qu'une carte présente depuis dix états était, à l'écran, une carte qui venait
+ * d'arriver.
+ *
+ * **La preuve est l'IDENTITÉ du nœud, et pas l'absence d'animation.** Compter les transitions ne
+ * dirait rien : l'éventail change bel et bien de forme quand une carte est piochée, et les cartes
+ * gardées DOIVENT alors glisser vers leur nouvelle place. Ce qui doit être vrai est plus simple et
+ * plus fort — le nœud est le même objet DOM. On le marque d'une propriété que rien ne sérialise
+ * (donc qu'aucun rendu ne peut recopier par accident) et on le cherche après un tour entier.
+ *
+ * `#0` est la clef d'un dos (une partie CPU contre CPU ne décrit aucune main), et c'est le pire cas
+ * pour ce test : le rang est la clef la plus facile à faire changer par mégarde.
+ */
+test('la main garde ses nœuds d’un pas à l’autre — l’éventail ne se redéploie plus', async ({ page }) => {
+    const sessionId = await startGame(page, { label: 'skeleton hand', seed: 4215, controllers: ['cpu', 'cpu'] });
+
+    await page.goto(`/sessions/${sessionId}`);
+    await settle(page);
+
+    const marked = await page.evaluate(() => {
+        const card = document.querySelector('[data-hand="p1"] .rb-bd-hand__card');
+        card.__probe = 'tranche-1';
+
+        return document.querySelectorAll('[data-hand="p1"] .rb-bd-hand__card').length;
+    });
+    expect(marked).toBeGreaterThan(0);
+
+    // Un tour entier, donc une dizaine d'états : readier, channeler, piocher, la Main Phase du
+    // siège CPU, la fin du tour. La main GRANDIT en chemin (413.2.a), ce qui est exactement le cas
+    // où un rendu naïf se croirait obligé de tout refaire.
+    await page.locator('[data-resume]').click();
+    await settle(page);
+
+    const after = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('[data-hand="p1"] .rb-bd-hand__card')];
+
+        return { count: cards.length, survived: cards.some((card) => card.__probe === 'tranche-1') };
+    });
+
+    expect(after.count).toBeGreaterThan(0);
+    expect(after.survived, 'le nœud de la première carte a été recréé : la main se reconstruit').toBe(true);
+});

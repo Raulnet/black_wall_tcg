@@ -40,6 +40,22 @@ import { boardState, sideOf } from './translate.js';
  */
 const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
 
+/**
+ * Ce qui IDENTIFIE une carte de main d'un état au suivant — la clef de réconciliation de
+ * `PlayerHand` (`hand.js` `#rendu-stable`), et donc ce qui décide si un nœud est gardé.
+ *
+ * C'est ici et pas dans `hand.js` parce que c'est une question de **jeu** : un composant de main
+ * générique n'a jamais entendu parler d'`instanceId`. Et c'est bien l'instance et non la carte —
+ * deux exemplaires de la même carte en main sont deux objets distincts, et les confondre en
+ * ferait disparaître un.
+ *
+ * Le repli sur le rang n'est pas une prudence : c'est la clef **exacte** d'une main de dos. La
+ * projection ne décrit que la main du spectateur (108.7, 128) et sert un simple compte pour
+ * l'autre, donc deux dos sont interchangeables — passer de quatre à cinq doit garder quatre nœuds
+ * et en ajouter un, ce qui est précisément ce que le rang produit.
+ */
+const keyOf = (card, index) => (typeof card?.instanceId === 'string' ? card.instanceId : `#${index}`);
+
 export class BoardView {
     /**
      * @param {HTMLElement} board l'hôte `#board`, d'où TOUT est atteint par `data-*` — jamais par
@@ -51,9 +67,9 @@ export class BoardView {
         this.board = board;
         const renderCard = (card) => face(card);
         this.hands = {
-            p1: new PlayerHand(document.querySelector('[data-hand="p1"]'), { renderCard }),
+            p1: new PlayerHand(document.querySelector('[data-hand="p1"]'), { renderCard, keyOf }),
             // Inversé : l'éventail d'en face se lit comme tenu par quelqu'un qui nous fait face.
-            p2: new PlayerHand(document.querySelector('[data-hand="p2"]'), { renderCard, inverted: true }),
+            p2: new PlayerHand(document.querySelector('[data-hand="p2"]'), { renderCard, keyOf, inverted: true }),
         };
     }
 

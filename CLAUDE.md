@@ -370,16 +370,16 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     55 tests `node:test` sur la logique PURE, en ~70 ms. Les modules de `public/js/`
+#   js-test     64 tests `node:test` sur la logique PURE, en ~80 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      10 tests Playwright (Chromium) contre le serveur de DEV, **7 min 55**. Demande donc
+#   js-e2e      11 tests Playwright (Chromium) contre le serveur de DEV, **8 min 15**. Demande donc
 #               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
 #               decks. Il remonte des parties depuis la task-19, donc le ⚖️ de la task-17 s'applique
 #               de nouveau : parties **gardées et étiquetées** `e2e:`, jamais supprimées (supprimer
 #               des snapshots serait la première entorse à « ne rien élaguer »).
 #
-# CE QUE COÛTENT CES 7 MIN 55, ET POURQUOI ON LES PAIE : un seul parcours en consomme la totalité —
+# CE QUE COÛTENT CES 8 MIN 15, ET POURQUOI ON LES PAIE : un seul parcours en consomme la totalité —
 # une partie CPU contre CPU déroulée du montage à la victoire par le bouton « Tour suivant ».
 # Mesuré : **45 relances, jusqu'à T46, en 421 s**, soit ~600 pas à ~0,7 s le pas, reproductible à la
 # graine près. L'essentiel est le SERVEUR (`POST /advance` écrit un snapshot et fait tourner le
@@ -397,9 +397,10 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # livrent : tranche 1 (le squelette) `js-test` 15 → 44, `js-e2e` 5 → 7, `make test` 1 442 → 1 444 ;
 # tranche 2 (le Mulligan, 117) `js-test` 44 → **55**, `js-e2e` 7 → **9** (+13 s), `make test`
 # 1 444 → **1 445, 33 266 assertions** ; puis un **dixième** parcours avec le retour de F10 et
-# l'équilibre haut/bas du cadre (`js-e2e` 9 → **10**, +11 s). Le principe de la reprise se lit dans
-# ces chiffres — un test revient avec le geste qu'il constate, jamais avant : le JS rend et envoie
-# un geste, il ne décide rien.
+# l'équilibre haut/bas du cadre (`js-e2e` 9 → **10**, +11 s), et un **onzième** avec le correctif du
+# rendu de la main (`js-test` 55 → **64**, `js-e2e` 10 → **11**, +20 s). Le principe de la reprise
+# se lit dans ces chiffres — un test revient avec le geste qu'il constate, jamais avant : le JS
+# rend et envoie un geste, il ne décide rien.
 make js-install                # une fois, puis après chaque mise à jour du lock
 make js-check
 make js-test
