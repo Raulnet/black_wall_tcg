@@ -182,3 +182,50 @@ test('un siège humain voit sa main, lit ce qu’on attend de lui, et le plateau
     // pas la partie.
     await expect(page.locator('[data-hand="p1"] [data-card-preview]').first()).toBeAttached();
 });
+
+/**
+ * F10 range le bandeau — le seul raccourci de cet écran, et le SEUL geste du plateau qui ne parle
+ * à personne : il bascule une classe sur `body`, et `--app-chrome` fait le reste.
+ *
+ * Il ne faisait plus rien depuis la suppression du 2026-08-16 (constaté par Raulnet) : la bascule
+ * vivait dans `session-play.js`. Ce parcours est ce qui empêchera de le reperdre — et il éprouve
+ * les DEUX moitiés à la fois, ce qui est le point de l'équilibre haut/bas posé le même jour : une
+ * seule variable commande le bandeau du haut ET l'épaisseur qui l'équilibre en bas, donc replier
+ * doit rendre au cadre les deux d'un seul coup.
+ *
+ * La hauteur est mesurée plutôt que la variable : `--bd-h` est un `min()` non résolu dans la
+ * feuille, et son autre terme dépend de la LARGEUR — c'est d'ailleurs lui qui borne la croissance
+ * ici (le cadre passe de 788 à 882 px en 1600×900, pas de 788 à 900). On éprouve donc « ça grandit
+ * et le bandeau ne prend plus de place », jamais un nombre de pixels qui dépendrait du viewport.
+ */
+test('F10 replie le bandeau ET l’épaisseur qui l’équilibre, d’un seul geste', async ({ page }) => {
+    const sessionId = await startGame(page, { label: 'skeleton f10', seed: 4214, controllers: ['cpu', 'cpu'] });
+
+    await page.goto(`/sessions/${sessionId}`);
+    await settle(page);
+
+    const frame = () => page.locator('#board').boundingBox();
+    const opened = await frame();
+
+    // L'ÉQUILIBRE HAUT/BAS (décision d'affichage de Raulnet, 2026-08-16) : le cadre commence sous le
+    // bandeau et il ne touche PLUS le bas de la fenêtre. L'assertion est une comparaison des deux
+    // épaisseurs et pas un nombre de pixels — c'est l'énoncé lui-même, et ça reste vrai à tout
+    // viewport. Mesuré en 1600×900 : 49 px au-dessus, 63 en dessous (le budget `--app-chrome` vaut
+    // 56 et le bandeau se rend en 49, d'où les 7 px de mou qui tombent en bas).
+    expect(opened.y).toBeGreaterThan(0);
+    expect(page.viewportSize().height - (opened.y + opened.height)).toBeGreaterThanOrEqual(opened.y);
+
+    await page.keyboard.press('F10');
+    await expect(page.locator('body.is-chrome-hidden')).toHaveCount(1);
+    // On attend la FIN du repli et non son début : le bandeau anime son `max-height`, donc lire la
+    // géométrie dès que la classe est posée mesurerait le milieu de la transition. La position est
+    // ce qu'on attend — elle a une valeur d'arrivée exacte (0), là où la hauteur du cadre est bornée
+    // par la largeur et n'en a pas.
+    await expect.poll(async () => Math.round((await frame()).y)).toBe(0);
+    expect((await frame()).height).toBeGreaterThan(opened.height);
+
+    await page.keyboard.press('F10');
+    await expect(page.locator('body.is-chrome-hidden')).toHaveCount(0);
+    await expect.poll(async () => Math.round((await frame()).y)).toBe(Math.round(opened.y));
+    expect(Math.round((await frame()).height)).toBe(Math.round(opened.height));
+});

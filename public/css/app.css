@@ -483,12 +483,36 @@ body.is-chrome-hidden .rb-play-chrome {
     opacity: 0;
 }
 
+/* L'ÉQUILIBRE HAUT/BAS DU CADRE — décision d'affichage de Raulnet, 2026-08-16.
+
+   Le plateau touchait le bas de la fenêtre pendant que le haut portait le
+   bandeau : le cadre 16/9 était collé en bas et l'écran penchait. Il lui faut la
+   MÊME épaisseur en dessous, et c'est ce que ces deux lignes réservent.
+
+   Elles se lisent ensemble, et l'une sans l'autre serait fausse. Le budget
+   soustrait à `100dvh` devient DEUX chromes — sinon le cadre garderait sa
+   hauteur et l'épaisseur du bas déborderait de la fenêtre — et l'espace lui-même
+   est un `padding` sur `body`, jamais une marge sur le cadre : la marge basse du
+   dernier enfant du flux se fusionne avec celle de son parent et ne réserve rien
+   (mesuré). `:has()` est ce qui garde le rembourrage sur la SEULE page qui porte
+   un plateau, plutôt que d'en donner un à tout le site.
+
+   AUCUNE VALEUR EN DUR : tout dérive de `--app-chrome`, donc F10 replie les DEUX
+   épaisseurs d'un seul geste (`body.is-chrome-hidden { --app-chrome: 0px }`) et
+   le cadre récupère la totalité de la hauteur. C'est la même raison qui avait
+   fait écrire la variable une fois : trois choses en dépendent et aucune ne peut
+   lire celle de l'autre. */
+body:has(#board) {
+    padding-bottom: var(--app-chrome);
+}
+
 #board {
-    /* Ce que la PAGE occupe autour du plateau — le bandeau, et lui seul. Les
-       mains n'y comptent PAS : elles sont en `position: fixed`, hors du flux, et
-       recouvrent les bords du plateau plutôt que de lui prendre de la hauteur.
-       Leur réserver de la place ici reviendrait à la payer deux fois. */
-    --bd-chrome: var(--app-chrome);
+    /* Ce que la PAGE occupe autour du plateau — le bandeau du haut et l'épaisseur
+       qui l'équilibre en bas, donc deux fois `--app-chrome`. Les mains n'y
+       comptent PAS : elles sont en `position: fixed`, hors du flux, et recouvrent
+       les bords du plateau plutôt que de lui prendre de la hauteur. Leur réserver
+       de la place ici reviendrait à la payer deux fois. */
+    --bd-chrome: calc(2 * var(--app-chrome));
 }
 
 /* Deux propriétés MANQUANTES dans le thème, pas des surcharges. Les trois

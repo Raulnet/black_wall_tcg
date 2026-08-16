@@ -304,3 +304,55 @@ la surcharge `.rb-setup .rb-hand__card { margin-inline: 0 }` d'`app.css` — éc
 contre une collision de noms **interne au thème** — fait toujours son travail. Le parcours le
 constate désormais par une mesure de géométrie plutôt que par confiance : une carte de la modale
 fait plus de 100 px de large.
+
+---
+
+## Hors tranche — l'équilibre haut/bas du cadre, et le retour de F10 (2026-08-16)
+
+Deux demandes de Raulnet arrivées entre la tranche 2 et la 3, sans rapport avec le Mulligan et
+livrées à part. Elles ne sont pas une tranche : elles réparent une **géométrie** et un **raccourci**,
+et aucune des deux ne touche à ce que le front décide (rien).
+
+### L'épaisseur sous le plateau
+
+Le cadre 16/9 touchait le bas de la fenêtre pendant que le haut portait le bandeau : l'écran
+penchait. Il lui faut la même épaisseur en dessous, et c'est ce que réservent **deux** lignes
+d'`app.css` qui se lisent ensemble — `--bd-chrome: calc(2 * var(--app-chrome))` sur `#board` (sinon
+le cadre garde sa hauteur et l'épaisseur du bas déborde de la fenêtre) et `padding-bottom` sur
+`body:has(#board)`.
+
+**C'est un `padding` sur `body` et pas une marge sur le cadre**, et ce n'est pas une préférence : la
+marge basse du dernier enfant du flux se **fusionne** avec celle de son parent et ne réserve rien —
+mesuré. `:has()` garde le rembourrage sur la seule page qui porte un plateau plutôt que d'en donner
+un à tout le site.
+
+**Mesuré en 1600×900** : au-dessus du cadre 49 px, en dessous 7 px avant, **63 px après**. Le résidu
+de 14 px est expliqué et il ne se corrige pas ici : `--app-chrome` vaut 56 px — un **budget**, écrit
+une fois pour les trois composants qui en dépendent — et le bandeau se rend en 49, donc 7 px de mou
+tombent en bas. La hauteur du document ne bouge pas d'un pixel : le cadre perd 56 px, le
+rembourrage en rend 56.
+
+### F10
+
+**Il ne faisait plus rien depuis la suppression du 2026-08-16**, constaté par Raulnet : la bascule
+vivait dans `session-play.js`. Elle revient dans `public/js/session/chrome-toggle.js` — quatre lignes
+qui basculent `body.is-chrome-hidden`, donc du **rendu pur** : aucun état de partie lu, rien
+d'envoyé. `keys.js` est **réemployé et non réécrit** (c'est lui qui porte la garde de saisie et le
+`preventDefault` de la touche du menu du navigateur) et cesse d'être orphelin. La barre d'espace,
+elle, reste dehors : elle rangeait les mains, et ce geste-là n'a pas encore de tranche.
+
+Une seule variable commande les deux épaisseurs, donc F10 les replie **d'un seul geste** — vérifié :
+le cadre passe de 788 à 882 px et remonte à `y = 0`, puis revient exactement. La croissance est
+bornée par la **largeur** (`--bd-h` est un `min()`), d'où un parcours qui éprouve « ça grandit et le
+bandeau ne prend plus de place » plutôt qu'un nombre de pixels.
+
+**Un défaut trouvé en le remettant** : `main.js` écoutait `transitionend` sur `height` pour replacer
+les mains, alors qu'`app.css` anime `max-height` — délibérément, une propriété transitionnée dont la
+valeur de départ vient d'un `var()` ne s'amorce pas. L'événement n'arrivait donc jamais. Corrigé.
+
+### Ce qui le tient
+
+Un dixième parcours e2e, dans `session-skeleton.spec.js` : il mesure l'équilibre (l'épaisseur du bas
+est **au moins** celle du haut — l'énoncé lui-même, vrai à tout viewport), puis F10 aller-retour. Le
+rouge est vérifié sur deux défauts construits : `--bd-chrome` ramené à un seul chrome (le bas retombe
+à 7 px), et `bindChromeToggle()` débranché (la classe n'est jamais posée).

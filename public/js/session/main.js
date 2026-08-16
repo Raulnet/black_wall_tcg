@@ -38,6 +38,7 @@
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
 import { Chrome } from './chrome.js';
+import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
 
@@ -147,11 +148,22 @@ function start(board, turnHost) {
         document.getElementById('board-state')?.classList.toggle('is-visible', event.target.checked);
     });
 
+    /* F10 range le bandeau — le seul raccourci de cet écran, et du rendu pur : une classe sur
+       `body`, dont `--app-chrome` fait le reste. Il vivait dans `session-play.js` et ne faisait plus
+       rien depuis sa suppression (constaté par Raulnet) ; `keys.js` cesse d'être orphelin avec lui. */
+    bindChromeToggle();
+
     /* Les mains sont mesurées en pixels depuis leurs variables CSS : quand la hauteur du chrome
        change, il faut les replacer. Le `transitionend` du bandeau est le bon moment — avant, la
-       largeur disponible est encore celle d'hier. */
+       largeur disponible est encore celle d'hier.
+
+       LA PROPRIÉTÉ ÉCOUTÉE EST `max-height` ET NON `height`, corrigé le 2026-08-16 en remettant F10
+       en service : `app.css` anime `max-height` sur des valeurs LITTÉRALES, délibérément (une
+       propriété transitionnée dont la valeur de départ vient d'un `var()` ne s'amorce pas, mesuré
+       trois fois). `height` n'est donc jamais transitionnée et l'événement n'arrivait jamais — un
+       repli qui ne replaçait pas les mains, sans que rien ne le dise. */
     document.querySelector('.rb-play-chrome')?.addEventListener('transitionend', (event) => {
-        if (event.propertyName === 'height') {
+        if (event.propertyName === 'max-height') {
             view.relayout();
         }
     });
