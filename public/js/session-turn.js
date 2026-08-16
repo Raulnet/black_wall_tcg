@@ -251,8 +251,12 @@ function selectionPanel(view, on) {
  * dessine. Le payload ne porte pas son nom — `projection` ne décrit pas les battlefields — et le
  * composer depuis le snapshot brut serait la lecture de `state` que `.agent/roadmap.md` demande
  * d'arrêter d'ajouter. Un rang est vrai et se voit à l'écran.
+ *
+ * `export` pour le test unitaire (`tests/js/unit/session-turn.test.js`) : la fonction est pure et
+ * l'exporter est le geste le plus petit qui la mette à portée du runner `node:test`. Aucun autre
+ * module ne l'importe — le libellé appartient à ce panneau.
  */
-function playHere(action, count) {
+export function playHere(action, count) {
     if (count < 2 || typeof action.destination !== 'string') {
         return 'Play';
     }
@@ -465,8 +469,11 @@ export function renderStep(host, step) {
  * et non de pas. C'est le même fait dans les deux cas — le verbe que le moteur a écrit devant le
  * premier deux-points — et en découper une seconde fois ailleurs serait la taxonomie inventée que
  * ce commentaire refuse.
+ *
+ * `export` pour le test unitaire, même raison que `playHere()` : une découpe unique mérite une
+ * épreuve unique, et c'est exactement ce qu'un export rend possible.
  */
-function familyOf(actionId) {
+export function familyOf(actionId) {
     return String(actionId ?? '').split(':')[0];
 }
 

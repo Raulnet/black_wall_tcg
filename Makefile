@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -244,3 +244,83 @@ cs: ## Fix code style in place
 
 cs-check: ## Report style violations without touching anything
 	docker compose exec -T -e PHP_CS_FIXER_IGNORE_ENV=1 php php vendor/bin/php-cs-fixer fix --dry-run --diff $(ARGS)
+
+
+# ---- Le JavaScript ---------------------------------------------------------------------------
+#
+# Trois étages, trois cibles, et AUCUNE dans `make test` — c'est un critère de la task-17 : la
+# suite PHP ne doit pas ralentir, et un e2e a besoin du stack démarré, ce qu'un test unitaire n'a
+# jamais à exiger. `make js` enchaîne les deux étages gratuits pour qui veut une seule commande.
+#
+# Le conteneur `node` est sous `profiles: [test]`, donc `docker compose run` est le SEUL chemin :
+# `make start` ne le démarre pas et il n'a rien à servir. Il ne compile rien et n'installe rien
+# dont `public/` dépende — `.agent/frontend.md` reste entier, ces paquets sont de l'outillage de
+# test au même titre que PHPUnit.
+#
+# `HOST_UID`/`HOST_GID` sont passés à chaque appel et pas seulement à l'installation : Playwright
+# écrit `test-results/` et `playwright-report/` DANS l'arbre monté, et le conteneur tourne root par
+# défaut — ces dossiers arriveraient root:root chez l'hôte. Le `pwuser` de l'image est en 1001 et ne
+# collerait pas non plus, d'où l'uid réel de celui qui tape la commande.
+JS_UID := $(shell id -u)
+JS_GID := $(shell id -g)
+JS_RUN := HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm node
+
+## js-install: Install the JS test tooling (Playwright) inside the node container
+# `npm ci` et non `npm install` : le lock est suivi dans git, donc l'installation est reproductible
+# et un paquet ne change pas de version parce qu'on a relancé la commande.
+#
+# Le `chown` d'abord, et il est idempotent : le volume nommé naît root:root (Docker ne peut pas
+# hériter d'un propriétaire d'un chemin qui n'existe pas dans l'image), donc l'utilisateur de
+# l'hôte ne pourrait rien y écrire au premier passage. Une ligne payée une fois, relancée pour rien
+# ensuite — plutôt qu'un message d'erreur que personne ne saurait relier au volume.
+js-install: ## Install the JS test tooling (Playwright) in the node container
+	docker compose run --rm --user root node chown $(JS_UID):$(JS_GID) /app/tests/js/node_modules
+	$(JS_RUN) npm ci
+
+## js-check: `node --check` on every file of public/js/ — syntax only, no dependency
+# L'étage gratuit : il ne charge rien, n'exécute rien, et attrape la seule faute qui rendrait un
+# module MUET dans le navigateur — une erreur de syntaxe, qui ne se voit qu'à la console. Récursif
+# (`deckbuilder/` compris) et par `-print0`, parce qu'un chemin de ce dépôt peut contenir n'importe
+# quoi et qu'un `for` sur une sortie non délimitée finirait par couper au mauvais endroit.
+#
+# **`--input-type=module` par l'ENTRÉE STANDARD, et ce n'est pas un détail de style** : mesuré le
+# 2026-08-16, `node --check fichier.js` rend **0 sur un module ES cassé**. La détection de syntaxe
+# de Node essaie CommonJS, échoue, en déduit « c'est sans doute un module » et rend la main sans
+# revérifier. Tous les fichiers d'ici en sont (`<script type="module">`), donc la forme évidente de
+# cette cible aurait été verte sur n'importe quoi — un garde qui ne garde rien, ce qui est pire que
+# pas de garde. Le nom du fichier est réimprimé parce que l'entrée standard fait dire `[stdin]` à
+# l'erreur, et une erreur de syntaxe sans son fichier ne sert à rien.
+#
+# Ce qu'il NE prouve PAS : rien d'autre. Un module syntaxiquement valide peut appeler une fonction
+# qui n'existe pas, lire un champ que le serveur ne sert plus, ou poser une marque sur le mauvais
+# nœud — c'est le travail des deux cibles suivantes.
+js-check: ## Syntax-check every JS file served from public/js/
+	@$(JS_RUN) sh -c 'find /app/public/js -name "*.js" -print0 \
+		| xargs -0 -I@ sh -c "node --input-type=module --check < @ || { echo \"  ^ dans @\"; exit 1; }"' \
+		&& echo "public/js : syntaxe OK"
+
+## js-test: Unit tests of the PURE logic, with the native node:test runner
+# Les modules de `public/js/` sont importés TELS QUELS depuis `tests/js/unit/` — aucun bundler,
+# aucune transpilation, aucune copie. C'est ce qui garantit qu'on éprouve le fichier servi et pas
+# une version compilée qui pourrait en différer.
+#
+# Ce qu'il NE touche PAS : le DOM. Il n'y a pas de jsdom ici et il ne doit pas y en avoir — un
+# module dont la logique n'est pas séparable de son rendu se garde par l'e2e, qui a un vrai
+# navigateur. Ce qui reste hors de portée est nommé dans `docs/tasks/task-17-…`, jamais oublié.
+js-test: ## Run the node:test unit suite over the pure logic of public/js/
+	$(JS_RUN) node --test "unit/**/*.test.js"
+
+## js-e2e: Playwright, against the running dev server
+# **Il demande le stack démarré** (`make start`) et une base de dev complète — ses comptes
+# (`fixtures/user.yaml`), son corpus et ses listes de decks. Il joue des parties RÉELLES : chacune
+# est créée par `POST /api/sessions`, étiquetée `e2e:` dans son `matchId` et dans le nom de ses
+# sièges, et **elle reste en base** (⚖️ de la task-17 — supprimer des snapshots serait la première
+# entorse à « ne rien élaguer »).
+#
+# `ARGS=` est un passe-plat comme sur `make test` : `make js-e2e ARGS=e2e/session-drag.spec.js`,
+# ou `ARGS=--headed` si un navigateur est atteignable.
+js-e2e: ## Run the Playwright suite against http://php:8000 (needs `make start`)
+	$(JS_RUN) npx playwright test $(ARGS)
+
+## js: The two cheap JS stages — syntax then unit tests
+js: js-check js-test ## Syntax-check and unit-test the JS, without a browser

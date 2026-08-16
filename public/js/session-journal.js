@@ -162,8 +162,13 @@ function rows(entries) {
  * Les deux conditions sont là pour deux raisons distinctes : le verbe dit que c'est du bruit de
  * ressource, l'issue dit qu'il n'y a rien à en apprendre. Un refus reste une information — c'est
  * là qu'on voit un siège buter sur la même règle — donc il sort de la série et s'affiche.
+ *
+ * `export` pour le seul test unitaire (`tests/js/unit/session-journal.test.js`) : la fonction est
+ * pure, et l'exporter est la façon la moins invasive de la mettre à portée du runner `node:test`.
+ * Aucun autre module ne l'importe, et aucun ne le doit — le repli est une décision d'affichage de
+ * ce tiroir-ci.
  */
-function foldable(entry) {
+export function foldable(entry) {
     return entry.outcome === ACCEPTED && runeGesture(entry.actionId);
 }
 
@@ -175,8 +180,10 @@ function foldable(entry) {
  * (`p0:rune-3:0`) — c'est le piège que `RiftboundTurnActions::parse()` documente côté serveur.
  * Ici seul le verbe est lu, donc il suffit de s'arrêter au premier séparateur et d'exiger qu'il
  * reste quelque chose derrière : sans ça `add:exhaust:` passerait pour un geste.
+ *
+ * `export` pour le test unitaire, même raison que `foldable()` juste au-dessus.
  */
-function runeGesture(actionId) {
+export function runeGesture(actionId) {
     if (typeof actionId !== 'string' || !actionId.startsWith(`${ADD}:`)) { return false; }
 
     const rest = actionId.slice(ADD.length + 1);

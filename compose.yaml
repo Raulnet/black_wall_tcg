@@ -17,6 +17,45 @@ services:
       DATABASE_URL: "postgresql://black_wall_tcg:black_wall_tcg@database:5432/black_wall_tcg?serverVersion=16&charset=utf8"
       PHP_INI_SCAN_DIR: ":/app/docker/php/conf.d"
 
+  # Le conteneur de test JS — outillage, jamais un service du site.
+  #
+  # `profiles: [test]` est la moitié qui compte : `make start` ne le démarre pas, `docker compose
+  # up` non plus. On ne l'atteint que par `docker compose run --rm node …`, c'est-à-dire par les
+  # quatre cibles `js-*` du Makefile. C'est ce qui le range du côté de PHPUnit et non du côté d'une
+  # chaîne d'assets — il ne compile rien, ne sert rien, et `public/js/` reste écrit à la main et
+  # chargé tel quel (`.agent/frontend.md`).
+  #
+  # L'image officielle est ÉPINGLÉE à la version de `@playwright/test` (`tests/js/package.json`),
+  # et les deux doivent bouger ensemble : Playwright refuse des navigateurs qui ne sont pas ceux de
+  # sa version. Elle les porte déjà (~3,5 Go sur disque), donc aucun `playwright install` ne tourne
+  # au démarrage.
+  #
+  # `user:` répond au problème que ce montage crée et qu'aucun autre service n'a : Playwright écrit
+  # `test-results/` et `playwright-report/` DANS l'arbre monté, et le conteneur tourne root par
+  # défaut — ces dossiers arriveraient root:root chez l'hôte, illisibles pour l'IDE et impossibles à
+  # nettoyer sans sudo. Le `pwuser` de l'image est en 1001 et ne collerait pas davantage ; on prend
+  # donc l'uid de l'hôte, que le Makefile passe (`HOST_UID`/`HOST_GID`) et dont le défaut couvre le
+  # poste de travail. `HOME` suit, sans quoi npm chercherait un cache dans un `/` non inscriptible.
+  #
+  # Pas de `depends_on: php` : le site tourne pour de vrai pendant qu'on teste, et une dépendance
+  # déclarée ici donnerait à `docker compose run` le droit de le démarrer — donc de le toucher.
+  # Le réseau par défaut suffit à joindre `http://php:8000`, et un stack éteint donne une erreur de
+  # connexion, ce qui est la réponse exacte.
+  node:
+    image: mcr.microsoft.com/playwright:v1.62.1-noble
+    profiles: [test]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /app/tests/js
+    init: true
+    volumes:
+      - .:/app
+      # Volume NOMMÉ, même raisonnement que `/app/vendor` du service php : les dépendances de test
+      # ne traînent pas dans l'arbre de travail, et `git status` ne voit jamais 300 Mo de paquets.
+      - js_node_modules:/app/tests/js/node_modules
+    environment:
+      E2E_BASE_URL: "http://php:8000"
+      HOME: /tmp
+
   database:
     image: postgres:16-alpine
     environment:
@@ -35,3 +74,4 @@ services:
 
 volumes:
   db_data:
+  js_node_modules:

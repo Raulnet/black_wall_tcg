@@ -293,29 +293,21 @@ final class SessionPlayPageTest extends WebTestCase
      * La quatrième discipline — un verbe inconnu reste affiché — est tenue par la forme même du
      * code (une liste fermée qu'on interroge), et se lirait ici comme l'absence de tout
      * `startsWith` plus large ; l'éprouver demanderait d'exécuter le module.
+     *
+     * **TROIS des quatre assertions ont quitté ce fichier (task-17, 2026-08-16)** : le préfixe
+     * `add:`, la liste fermée des verbes et le refus jamais replié sont désormais **exécutés** par
+     * `tests/js/unit/session-journal.test.js` (`make js-test`), qui appelle `runeGesture()` et
+     * `foldable()` sur de vrais identifiants. La différence n'est pas de goût — un module peut
+     * contenir la chaîne cherchée dans un commentaire, dans une branche morte ou dans un filtre
+     * inversé, et la lecture de source dirait vert dans les trois cas.
+     *
+     * Reste ici la quatrième, et elle reste pour une raison : le résumé est construit par
+     * `folded()`, qui fabrique un `<details>` — du DOM, donc hors de portée du runner `node:test`.
      */
     public function test_the_journal_folds_rune_gestures_without_swallowing_a_payment(): void
     {
         $source = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/js/session-journal.js');
 
-        self::assertStringContainsString(
-            'actionId.startsWith(`${ADD}:`)',
-            $source,
-            'Le repli doit exiger le préfixe `add:` : les verbes seuls sont ceux de `PaymentMode`, '
-            . 'et un filtre qui s’en contenterait masquerait la décision de paiement (444).',
-        );
-        self::assertStringContainsString(
-            "const RUNE_GESTURES = ['exhaust', 'recycle', 'ready', 'takeback'];",
-            $source,
-            'La liste des verbes est fermée et recopiée de `RiftboundTurnActions` : un verbe qui '
-            . 'n’y est pas doit rester affiché plutôt que de disparaître dans un filtre trop large.',
-        );
-        self::assertStringContainsString(
-            'entry.outcome === ACCEPTED && runeGesture(entry.actionId)',
-            $source,
-            'Un geste REFUSÉ ne se replie jamais : un siège qui butte sur une règle est une '
-            . 'information, et ce tiroir est le seul endroit qui la montre.',
-        );
         self::assertStringContainsString(
             '`#${first} → #${last}`',
             $source,
@@ -410,22 +402,15 @@ final class SessionPlayPageTest extends WebTestCase
      * sans bruit : une carte doit rester activable **sans** glisser (a11y), et une carte qui n'entre
      * nulle part ne doit pas se saisir — un sort posé sur la Base affirmerait qu'il y va, quand la
      * 355.2 dit « *For Units* » et la 359.3.d l'envoie au Trash.
+     *
+     * **La seconde moitié a quitté ce fichier (task-17, 2026-08-16)** : `reflectDraggable()` est
+     * maintenant APPELÉE par `tests/js/unit/session-highlight.test.js` (`make js-test`), sur une
+     * unité et un sort côte à côte, puis sur une liste vide — donc la pose ET le retrait de la
+     * marque sont éprouvés au lieu d'être lus. Reste ici le chemin sans souris, qui vit dans
+     * `selectionPanel()` : du DOM, hors de portée du runner `node:test`.
      */
     public function test_only_a_card_with_a_location_is_graspable_and_the_button_path_offers_each_one(): void
     {
-        $highlight = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-highlight.js');
-
-        self::assertStringContainsString(
-            "typeof action.destination === 'string'",
-            $highlight,
-            'rule 355.2 : sans Location, pas de prise — un sort n’entre nulle part',
-        );
-        self::assertStringContainsString(
-            "node.removeAttribute('draggable')",
-            $highlight,
-            'la marque se RETIRE aussi : sinon on saisirait ce que le moteur n’offre plus',
-        );
-
         $turn = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-turn.js');
 
         self::assertStringContainsString(
@@ -435,49 +420,35 @@ final class SessionPlayPageTest extends WebTestCase
         );
     }
 
-    /**
-     * **Une carte NON jouable ne produit AUCUN fantôme** — défaut reproduit en navigateur par
-     * Raulnet le 2026-08-16, sur le D&D de la 355.2 livré la veille.
+    /*
+     * <a id="fantome-parti-en-e2e"></a>
+     * **`test_card_images_are_never_the_drag_source()` A ÉTÉ RETIRÉ (task-17, 2026-08-16), et il
+     * faut savoir où il est allé.**
      *
-     * Une `<img>` est **nativement glissable** : saisir une carte que le moteur n'offre pas
-     * démarrait le drag natif de l'illustration — fantôme sous la souris, curseur d'interdiction —
-     * sans qu'aucun gestionnaire de `session-drag.js` ne tourne, puisqu'il n'écoute que
-     * `[data-instance-id][draggable="true"]`. Deux gestes se ressemblaient et un seul était le
-     * nôtre.
+     * Il gardait le correctif du fantôme (`8793647`) par trois `assertStringContainsString` —
+     * `node.draggable = false;` dans `session-play.js`, `image.draggable = false;` dans
+     * `session-mulligan.js`, et le sélecteur `[data-instance-id][draggable="true"]` de
+     * `session-drag.js`. C'est l'idiome que cette task remplace, et ce défaut-ci est **le cas
+     * exemplaire de sa faiblesse** : `draggable` par défaut n'est pas une ligne de code, c'est une
+     * ligne ABSENTE. Chercher une chaîne dans un fichier pour prouver qu'un navigateur ne fait pas
+     * quelque chose ne prouve jamais rien de ce navigateur.
      *
-     * Le correctif se tient dans les deux **fabriques** d'images de l'écran, et c'est ce que ce
-     * test garde : la marque doit rester sur la fabrique et pas sur ses appelants, sinon la
-     * prochaine zone dessinée la reperdra en silence. Le drag jouable, lui, ne s'en trouve pas
-     * affecté — le drag source est l'ancêtre glissable le plus proche, donc la face `draggable`
-     * reprend le geste fait sur son illustration.
+     * Les trois propriétés sont désormais **constatées** dans un vrai Chromium :
+     *
+     * | Ce qui était lu | Ce qui est constaté | Où |
+     * |---|---|---|
+     * | `node.draggable = false;` | aucune `<img>` du plateau ni des mains n'est glissable | `tests/js/e2e/session-drag.spec.js` |
+     * | `image.draggable = false;` | aucune `<img>` de la modale du Mulligan ne l'est | `tests/js/e2e/session-mulligan.spec.js` |
+     * | le sélecteur du module | un `dragstart` sur une carte non offerte n'allume aucune case | `tests/js/e2e/session-drag.spec.js` |
+     *
+     * **Vérifié dans les deux sens** : la ligne a été commentée dans `session-play.js` et l'e2e est
+     * passé au rouge en nommant les dix images devenues glissables. C'était la condition pour
+     * retirer d'ici : un garde ne se supprime pas parce qu'un autre existe, mais parce que l'autre
+     * a été vu rougir.
+     *
+     * Le prix, écrit plutôt que tu : ce garde-là ne tourne plus dans `make test`. Il demande le stack
+     * démarré et `make js-e2e` (~3 min). Les deux commandes sont dans `CLAUDE.md`, côte à côte.
      */
-    public function test_card_images_are_never_the_drag_source(): void
-    {
-        $play = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-play.js');
-
-        self::assertStringContainsString(
-            'node.draggable = false;',
-            $play,
-            'la fabrique du plateau désarme le drag natif : main, Battlefields, Trash, Legend et '
-            . 'Chosen Champion en sortent tous, et aucune illustration n’est jamais une source',
-        );
-
-        $mulligan = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-mulligan.js');
-
-        self::assertStringContainsString(
-            'image.draggable = false;',
-            $mulligan,
-            'la 117 se joue au clic : aucune carte n’y est saisissable, donc aucun fantôme',
-        );
-
-        $drag = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-drag.js');
-
-        self::assertStringContainsString(
-            '[data-instance-id][draggable="true"]',
-            $drag,
-            'le geste part de la FACE que `reflectDraggable()` marque, et d’elle seule',
-        );
-    }
 
     private function game(): int
     {

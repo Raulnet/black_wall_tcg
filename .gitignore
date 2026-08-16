@@ -23,6 +23,18 @@ locale/
 # vérité qui divergerait au premier `riftbound:ast:generate` (étape 12 tâche 1b).
 /src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json
 
+# Outillage de test JS (task-17). `package.json` et `package-lock.json` sont SUIVIS — le lock est
+# ce qui rend `npm ci` reproductible — mais rien de ce que l'exécution produit ne l'est :
+#   node_modules/       les paquets, qui vivent dans un volume nommé (ce dossier n'est que son
+#                       point de montage, vide côté hôte) ;
+#   test-results/       les traces et captures d'un échec Playwright ;
+#   playwright-report/  le rapport HTML ;
+#   .auth/              le storageState, c'est-à-dire un cookie de session ouvert — jamais suivi.
+/tests/js/node_modules/
+/tests/js/test-results/
+/tests/js/playwright-report/
+/tests/js/.auth/
+
 *.local
 
 # Permissions Claude Code propres à la machine (règles Bash autorisées, serveurs MCP

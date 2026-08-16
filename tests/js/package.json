@@ -1,0 +1,9 @@
+{
+    "name": "black-wall-tcg-js-tests",
+    "private": true,
+    "type": "module",
+    "description": "Outillage de test JS — Playwright et rien d'autre. Aucun paquet d'ici n'est servi au navigateur : public/js/ reste ecrit a la main et charge tel quel (.agent/frontend.md).",
+    "devDependencies": {
+        "@playwright/test": "1.62.1"
+    }
+}

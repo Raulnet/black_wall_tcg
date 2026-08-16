@@ -353,6 +353,39 @@ make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
+# Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
+# dans `make test`, qui n'est pas ralenti d'une seconde. `make js` enchaîne les deux gratuits.
+#
+# Ils existent parce que le coût de l'aveugle a été mesuré : six tranches JS livrées « validées par
+# lecture » (l'idiome `file_get_contents(...public/js/...)`, né faute d'exécuteur JS), et le premier
+# vrai passage navigateur a trouvé en dix minutes le bug du drag natif du 2026-08-16. Rien de tout
+# ça n'est une chaîne d'assets : le conteneur ne compile rien, ne sert rien, et `public/js/` reste
+# écrit à la main et chargé tel quel (`.agent/frontend.md`).
+#
+#   js-install  `npm ci` dans le conteneur. Le lock est SUIVI, donc l'installation est
+#               reproductible. À faire une fois (et après toute mise à jour du lock).
+#   js-check    la syntaxe de TOUS les `.js` de `public/js/`, `deckbuilder/` compris. Ne prouve QUE
+#               ça — un module valide peut lire un champ que le serveur ne sert plus.
+#               ATTENTION en le modifiant : `node --check fichier.js` rend **0 sur un module ES
+#               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
+#               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
+#               aurait été verte sur n'importe quoi.
+#   js-test     40 tests `node:test` sur la logique PURE, en ~60 ms. Les modules de `public/js/`
+#               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
+#               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
+#   js-e2e      18 tests Playwright (Chromium) contre le serveur de DEV, ~2 min 45. Demande donc
+#               `make start` et une base de dev complète — comptes des fixtures, corpus, listes de
+#               decks. Il joue des parties RÉELLES, étiquetées `e2e:` dans leur `matchId` et le nom
+#               de leurs sièges, et **il ne les supprime pas** (⚖️ task-17 : supprimer des snapshots
+#               serait la première entorse à « ne rien élaguer »).
+#               Quatre parcours : le D&D de la 355.2 (dont la non-régression du fantôme du
+#               2026-08-16, vérifiée rouge), le Mulligan, le retour arrière, le focus du graphe.
+make js-install                # une fois, puis après chaque mise à jour du lock
+make js-check
+make js-test
+make js-e2e                    # ARGS=e2e/session-drag.spec.js pour un seul fichier
+make js                        # js-check + js-test, les deux étages sans navigateur
+
 # Local dev stack (Postgres via Doctrine bundle)
 make start                     # build + start detached; `make stop` to tear down
 ```

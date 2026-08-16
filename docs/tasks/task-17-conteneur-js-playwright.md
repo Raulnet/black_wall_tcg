@@ -55,3 +55,193 @@ touche `compose.yaml` et le `Makefile`, que `docker compose` ne lit que depuis l
 - `make test` n'est pas ralenti (les cibles JS sont séparées).
 - `.agent/frontend.md` inchangé ; la doc du conteneur dans le README ou `CLAUDE.md` (les
   commandes, comme les autres).
+
+---
+
+## Livré — 2026-08-16
+
+Tous les critères d'acceptation sont tenus, chacun **vérifié dans les deux sens** (vert, puis rouge
+sur un défaut construit, puis vert à nouveau). Les chiffres ci-dessous sont mesurés dans la session
+qui les écrit, jamais déclarés.
+
+### Le conteneur
+
+| | |
+|---|---|
+| Image | `mcr.microsoft.com/playwright:v1.62.1-noble` — le tag existe, tiré et employé |
+| Taille | **3,52 Go** sur disque (949 Mo de couches téléchargées) — les trois navigateurs sont dedans, aucun `playwright install` ne tourne |
+| Node / npm de l'image | v24.18.1 / 11.16.0 |
+| Profil | `profiles: [test]` — `make start` ne le démarre pas |
+| `node_modules` | volume nommé `js_node_modules`, comme `/app/vendor` du service php |
+| Utilisateur | `${HOST_UID:-1000}:${HOST_GID:-1000}`, passé par le Makefile |
+
+**L'utilisateur n'est pas un détail de confort.** Playwright écrit `test-results/` et
+`playwright-report/` **dans l'arbre monté** ; en root ils arriveraient root:root chez l'hôte,
+illisibles pour l'IDE et impossibles à nettoyer sans sudo. Le `pwuser` de l'image est en **1001** et
+ne collerait pas davantage — d'où l'uid réel de celui qui tape la commande. Deux conséquences
+écrites plutôt que subies : le point de montage `tests/js/node_modules` est le seul dossier que
+Docker crée en root (il est vide côté hôte, son contenu vit dans le volume), et `js-install`
+commence par un `chown` idempotent du volume, qui naît root:root faute d'un chemin correspondant
+dans l'image.
+
+**Pas de `depends_on: php`** : le site tourne pour de vrai pendant qu'on teste, et une dépendance
+déclarée donnerait à `docker compose run` le droit de le démarrer. Le réseau par défaut suffit à
+joindre `http://php:8000`.
+
+### Les quatre cibles
+
+| Cible | Mesuré | Ce qu'elle voit | Ce qu'elle NE voit pas |
+|---|---|---|---|
+| `make js-install` | 3 paquets, ~2 s | `npm ci` sur un lock suivi | — |
+| `make js-check` | **39 fichiers**, 1,6 s | la **syntaxe** de tout `public/js/`, `deckbuilder/` compris | rien d'autre : un module valide peut lire un champ que le serveur ne sert plus |
+| `make js-test` | **40 tests**, **63 ms** | la logique PURE, modules importés tels quels | aucun DOM réel — pas de jsdom, et il ne doit pas y en avoir |
+| `make js-e2e` | **18 tests**, **2 min 45** | quatre parcours dans un vrai Chromium | ce que le stack éteint ne peut pas servir |
+
+`make js` enchaîne les deux gratuits. **`make test` est inchangé** : 1 446 tests, 33 262
+assertions, 42 s — mêmes chiffres avant et après.
+
+<a id="node-check-ment"></a>
+#### Une découverte qui change la cible `js-check`
+
+**`node --check fichier.js` rend `0` sur un module ES cassé.** Mesuré sur Node 24.18.1 : un fichier
+contenant `export const a = 1;` puis `const = ;` passe le contrôle sans un mot, alors que le même
+fichier sans la ligne `export` échoue correctement. La détection de syntaxe de Node essaie
+CommonJS, échoue, en déduit « c'est sans doute un module » et rend la main sans revérifier.
+
+Tous les fichiers de `public/js/` sont des modules ES. **La forme évidente de cette cible aurait
+donc été verte sur n'importe quoi** — un garde qui ne garde rien, ce qui est pire que pas de garde,
+et c'est exactement le défaut que cette task existe pour ne plus produire. La cible passe par
+`node --input-type=module --check` sur l'entrée standard, et réimprime le nom du fichier parce que
+l'entrée standard fait dire `[stdin]` à l'erreur.
+
+### Ce qui a été converti de « lecture de source »
+
+Six méthodes PHP lisaient un module avec `file_get_contents()`. Après :
+
+| Méthode | Sort |
+|---|---|
+| `test_card_images_are_never_the_drag_source` | **retirée** — les trois propriétés sont constatées dans un vrai Chromium (voir le bloc `#fantome-parti-en-e2e` laissé à sa place dans le fichier) |
+| `test_the_journal_folds_rune_gestures_…` | **3 assertions sur 4 retirées** — `runeGesture()` et `foldable()` sont appelées pour de vrai |
+| `test_only_a_card_with_a_location_is_graspable_…` | **2 assertions sur 3 retirées** — `reflectDraggable()` est appelée sur une unité et un sort côte à côte |
+| `test_the_turnbar_abbreviates_…` | **gardée** — `phases()` fait son `document.querySelector()` en son milieu |
+| `test_the_drag_module_reads_the_served_actions_…` | **gardée** — tout `session-drag.js` est du DOM |
+| `test_the_graph_isolates_a_neighbourhood_…` | **gardée** — le graphe est un `<canvas>`, il n'y a rien à interroger |
+
+Le critère est unique et se relit : **on retire quand un test JS tient la MÊME propriété**, pas
+quand un test JS parle du même fichier. Et on ne retire qu'après avoir vu le remplaçant rougir.
+
+**Le prix est écrit plutôt que tu** : le garde du fantôme ne tourne plus dans `make test`. Il
+demande le stack et `make js-e2e`. Les deux commandes sont côte à côte dans `CLAUDE.md`.
+
+### Les trois `export` ajoutés dans `public/js/`
+
+Aucun comportement n'a changé, et c'est le seul genre de modification que la task s'autorisait :
+`foldable()` et `runeGesture()` dans `session-journal.js`, `familyOf()` et `playHere()` dans
+`session-turn.js` — quatre fonctions déjà pures et déjà au niveau module. Chacune porte en
+commentaire pourquoi elle est exportée et que personne d'autre ne doit l'importer.
+
+### Les rouges vérifiés
+
+| Défaut construit | Ce qui rougit |
+|---|---|
+| `export function cassé( {` ajouté à `keys.js` | `make js-check` → `Error 123`, avec le nom du fichier |
+| une assertion inversée dans `session-highlight.test.js` | `make js-test` → `ERR_ASSERTION`, `Error 1` |
+| `node.draggable = false;` commenté dans `session-play.js` | `make js-e2e` → « aucune illustration n'est jamais une source de glissé » nomme les **dix** images devenues glissables |
+
+### Les quatre parcours e2e
+
+Le premier est le critère d'acceptation ; les trois autres sont ceux que la task nommait, et ils y
+sont tous.
+
+| Fichier | Tests | Ce qu'il constate |
+|---|---|---|
+| `e2e/session-drag.spec.js` | 4 | le D&D de la 355.2 sur une partie réelle : aucune illustration glissable, un bouton `Play` par Location, une carte non offerte qui n'allume rien, et le lâcher qui joue la carte |
+| `e2e/session-mulligan.spec.js` | 5 | la 117 : aucune carte saisissable, « Recyclées, pas défaussées », le libellé qui dit l'action, le plafond de deux appliqué en silence, la graine affichée |
+| `e2e/session-rollback.spec.js` | 4 | le retour arrière **AJOUTE** un état — le tour recule, `snapshot N of M` monte —, et la partie repart après avoir rejoué le Mulligan |
+| `e2e/deck-graph.spec.js` | 4 | le focus du graphe : clic droit, Échap, clic sur le fond, et la légende qui nomme le geste |
+
+<a id="dragto-bloque"></a>
+#### `locator.dragTo()` ne rend jamais la main sur la vue de partie
+
+Mesuré, et c'est la surprise de la tranche. `dragTo()` **marche** dans ce conteneur : éprouvée sur
+une page synthétique (`<div draggable>` vers un autre), elle produit bien `dragstart` / `dragover` /
+`drop`. Sur `/sessions/{id}`, elle bloque — ni `sourcePosition`, ni `force: true`, ni un `timeout`
+explicite n'y changent quoi que ce soit, et le `timeout` **n'est pas honoré** : le blocage est dans
+l'interception de glissé du protocole, pas dans la boucle d'actionnabilité de Playwright. Trois
+passages l'ont constaté, chacun tué par une minuterie externe. `page.mouse.down()` puis
+`page.mouse.move()` bloque de la même façon, et pour une raison connue : hors de `dragTo`,
+l'interception n'est pas armée du tout.
+
+Le geste est donc **dispatché** — `dragstart` / `dragover` / `drop` avec un `DataTransfer` réel et
+partagé, ce que la task autorisait explicitement. Ce que ça éprouve reste l'essentiel : les
+gestionnaires du module, le vrai DOM, les `closest()`, le marquage `.fx-drop` / `.is-over`,
+l'identifiant rejoué et la Command envoyée. Ce que ça n'éprouve pas est nommé — que Chromium veuille
+bien DÉMARRER le glissé —, et c'est précisément la moitié que l'assertion sur `draggable` garde
+autrement, celle qui rougit quand on défait `8793647`.
+
+#### Trois défauts trouvés dans les tests eux-mêmes, et ils valent d'être lus
+
+Aucun n'est un défaut de l'écran ; tous les trois sont des façons de mal écrire un test de cette
+vue, et chacun a coûté un passage :
+
+1. **`[data-mulligan]` n'est jamais « visible ».** Le gabarit sert un `<div>` NU dont le seul enfant
+   peint est `position: fixed` (section 30.5 du thème). L'hôte a donc une boîte de hauteur zéro même
+   quand la modale couvre l'écran, et Playwright le tient — à juste titre — pour invisible. Le
+   repère est `.rb-setup`.
+2. **La boucle de pas s'arrête à CHAQUE fin de tour, pas seulement aux nôtres** (317.3). Un tour CPU
+   se déroule entièrement tout seul et se termine sur `Tour suivant`, jamais sur `End Turn` : un
+   test qui attendrait `End Turn` après avoir fini son tour reste bloqué sur la fin du tour adverse.
+3. **`End Turn` reste À L'ÉCRAN, désactivé, pendant tout le tour d'en face** — `freeze()` désarme les
+   boutons dès qu'une Command part. Un locator qui l'accepterait dirait « la Main Phase est revenue »
+   sur le tour qu'on vient de finir. D'où `:not([disabled])`, qui est la moitié du repère et pas une
+   précaution. Corollaire : `[data-turn-actions]` est repeint toutes les 700 ms, donc un bouton lu
+   peut avoir disparu avant d'être cliqué — la boucle relit au lieu d'attendre son retour.
+
+**Deux réglages sont mesurés et non choisis** : `viewport: 1600×900` (en 720 de haut, l'éventail de
+la main déborde de la fenêtre et une carte n'est plus atteignable en entier) et
+`reducedMotion: 'reduce'`, qui n'est pas un contournement mais le mode que le thème promet de
+supporter — sa branche `prefers-reduced-motion` coupe l'animation d'entrée d'un pas, donc un bouton
+fraîchement rendu ne bouge plus sous le curseur.
+
+## Écarté nommément
+
+- **Les modules non importables dans Node, un par un.** `session-play.js` (1 962 lignes) fait
+  `document.getElementById('board')`, branche une dizaine d'écouteurs et lance `drive()` à son
+  niveau supérieur : l'importer demanderait un DOM complet et **démarrerait une partie**. Ses
+  fonctions intéressantes (`phases()`, `handCard()`, `image()`) font leur propre `querySelector` en
+  leur milieu, donc les extraire serait un refactor — ce que la task s'interdit. `session-mulligan.js`
+  et `session-drag.js` sont dans le même cas. `card-foil.js` est le cas limite : un seul
+  `document.querySelectorAll()` en dernière ligne, contourné par un faux `document` d'une méthode
+  posé AVANT un import dynamique — ce qui ne change pas une ligne du module.
+- **Un `jsdom` dans `tests/js/unit/`.** Le faux DOM de `_fakedom.js` couvre exactement ce que les
+  fonctions de marquage touchent (un `dataset`, des attributs, une liste de classes), et c'est
+  délibéré : il ne peut pas mentir par excès de capacité, et un module qui se mettrait à lire un
+  parent ou une géométrie planterait au lieu de passer. Ce qu'il ne couvre pas est dit une fois :
+  les **sélecteurs** — son `querySelectorAll()` rend tous les nœuds quel que soit l'argument. Cette
+  question-là est celle de l'e2e, qui a un vrai navigateur.
+- **Le retour EXACT du graphe à son image d'avant le focus.** Mesuré : après `Échap` ou un clic sur
+  le fond, le dessin change bien à nouveau, mais il n'est pas identique octet pour octet à l'image
+  de départ — le rendu de Cytoscape n'est pas reproductible au pixel après un redessin (cache de
+  textures). L'affirmer rendrait le fichier rouge sans qu'aucun défaut existe. Ce qui le
+  débloquerait est une comparaison à tolérance, donc un choix de seuil — ce que ce dépôt refuse
+  ailleurs et refuse ici.
+- **Quel nœud du graphe est visé.** Le clic droit tombe au centre de l'aire, où `concentric` met le
+  nœud de plus haut degré. Rien dans le test ne sait lequel c'est, et l'exposer demanderait de
+  publier l'instance Cytoscape sur `window` — une modification de comportement pour l'agrément d'un
+  test.
+- **Firefox et WebKit.** L'image les porte, la configuration ne les monte pas : le thème est éprouvé
+  par Raulnet dans un seul navigateur, et ces tests gardent des GESTES, pas un rendu. Élargir se
+  décide sur une mesure (« ce parcours casse-t-il ailleurs ? »), jamais d'avance — et c'est une
+  ligne de `playwright.config.js`, rien à installer.
+- **L'e2e depuis un worktree d'agent reste le problème connu**, exactement comme le ⚖️ l'annonçait :
+  le conteneur monte `.:/app` et le serveur sert **l'arbre principal**, donc un agent en worktree
+  éprouverait le code de quelqu'un d'autre. Rien n'a été tenté pour le résoudre en douce. Ce qui le
+  débloquerait est un second service php monté sur le worktree, avec son propre port et sa propre
+  base — c'est-à-dire une seconde façon de servir ce projet, à instruire plutôt qu'à improviser.
+- **Le nettoyage des parties d'e2e.** Aucun `DELETE`, aucune seconde base (⚖️ de la task). Chaque
+  passage laisse quatre parties étiquetées `e2e:` dans la base de dev. À reconsidérer sur un coût
+  **mesuré**, jamais d'avance.
+- **Le câblage de `js-check` dans `make test`.** La task le suggérait (« à câbler partout où
+  `make test` se lance ») ; il ne l'est pas, parce que `make test` tourne dans le conteneur **php**
+  et que `js-check` demande le conteneur **node** — les chaîner ferait échouer la suite PHP sur une
+  image absente. `make js` est la commande à taper à côté, et elle est documentée comme telle.
