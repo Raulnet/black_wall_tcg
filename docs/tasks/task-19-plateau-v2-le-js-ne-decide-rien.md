@@ -850,7 +850,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 | # | Sous-tranche | Touche `src/` |
 |---|---|---|
 | **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
-| 5.2 | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main **ou la Champion Zone**. Pas de modale | la seconde zone d'origine, sinon non |
+| 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
 | 5.3 | **La carte en attente de paiement** : grisée avec l'effet C4 du thème, et sa reprise au double clic droit | non |
 | 5.4 | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) | non |
 | 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
@@ -1226,6 +1226,213 @@ machine tape **avant** de poser, si bien que l'attente `pay` lui est inatteignab
 mesuré à 0 sur 30 parties). Les trois fichiers du moteur qu'un CPU traverse — `AddAbilities`,
 `RiftboundAddAbilityAction`, `PlayCard` — sont inchangés au caractère près.
 
+### 5.2 — livrée (2026-08-18) : on prend la carte, on la pose, et la CASE compose l'identifiant
+
+**Ce qui a changé, en une phrase** : les cartes de la main du spectateur sont glissables — **toutes**,
+sans exception —, le plateau porte trois sortes de cibles de dépôt, et le lâcher compose l'identifiant
+de la 353 depuis la case où la carte tombe. Aucune ligne de `src/`, aucun crochet `data-*` ajouté au
+gabarit.
+
+#### La table des cibles — c'est tout ce que la sous-tranche décide
+
+| Où la carte tombe | Hôte du plateau | Ce qui part | Règle |
+|---|---|---|---|
+| la **Base du spectateur** | le `.rb-bd__slot` qui porte `[data-base="{côté}"]` | `play:{instance}:base` | 353 + 355.2.a |
+| un **Battlefield**, quel qu'il soit | `[data-battlefield="{N}"]` | `play:{instance}:battlefield:{N}` | 353 + 355.2.a |
+| l'**aire** — tout le reste de l'aire de jeu | `.rb-bd__play` | `play:{instance}` | 353, 359.3 |
+
+**Le front ne sait pas si la carte est une unité ou un sort.** Une unité lâchée dans l'aire, un sort
+lâché sur la Base, une unité lâchée sur un Battlefield que personne ne contrôle : le geste **part**,
+et le `422` s'affiche dans la boîte du plateau avec son code fermé et sa règle — exactement comme une
+rune tapée hors de son tour à la tranche 4. C'est le renversement que `mulligan.js`
+`#composer-nest-pas-decider` avait écrit une fois pour tout ce dossier : **chercher, c'est filtrer**,
+et un geste qui ne part pas parce qu'il n'a rien trouvé applique la règle par la bande sans jamais
+laisser le moteur la dire. L'ancien `session-drag.js` tirait de `legalActions` **et** les cases à
+allumer **et** la saisissabilité de chaque carte ; c'est précisément ce que la reprise refuse.
+
+#### La technique : le glissé est NATIF (HTML5), et le dépôt l'avait déjà décidé
+
+Les deux voies ont été pesées — drag natif (`draggable`, `dragstart`/`dragover`/`drop`) ou glissé bâti
+sur les Pointer Events. **Le natif est retenu pour trois raisons déjà écrites dans le dépôt**, aucune
+n'étant une préférence :
+
+1. **le CSS conservé le désigne.** `rb-bd-drop.css` sélectionne `.rb-bd-hand [draggable='true']` pour
+   son curseur (`grab` / `grabbing`), et `rb-bd-hand.css` porte `.rb-bd-hand__card.is-dragging` « posé
+   d'avance pour que le glisser-déposer n'ait pas à réécrire la géométrie quand il arrivera ». Un
+   glissé maison aurait laissé ces trois règles mortes et en aurait demandé d'autres ;
+2. **`cards.js` a déjà payé son prix.** `image()` pose `draggable = false` sur chaque illustration
+   (`#draggable-false`) — le correctif du bug trouvé en navigateur le 2026-08-16, reposé à la tranche 1
+   *avant* qu'un geste existe. Ce garde n'a de sens que pour le natif ;
+3. **la main est un éventail placé par variables CSS** (`--x/--y/--rot/--z`). Un glissé par Pointer
+   Events devrait écrire une position dans ces mêmes variables pendant que `layout()` les recalcule :
+   deux écrivains pour un `transform`. Le natif prend son fantôme au navigateur et n'en touche aucune.
+
+Ce que ça coûte est nommé : `locator.dragTo()` **ne rend jamais la main** sur cette vue (mesuré trois
+fois à la task-17, rien n'a changé côté outillage), donc le parcours dispatche les trois événements
+avec un `DataTransfer` réel. Ce qu'il n'éprouve pas — que Chromium veuille bien *démarrer* le glissé —
+est gardé autrement, par l'attribut `draggable` lui-même, et c'est le premier test du fichier.
+
+#### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **il ne lit pas `legalActions`.** Pas une ligne de `public/js` ni de `tests/js` ne le nomme
+  autrement que dans un commentaire qui dit de ne pas le lire — `git grep` le vérifie ;
+- **il ne filtre rien.** Les six cartes de la main du parcours sont saisissables alors que **cinq**
+  portent un `unplayable`. Le rendu de cette raison est un autre chantier
+  (`.agent/roadmap.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
+- **il n'applique pas la 355.2.a.** Un Battlefield que personne ne contrôle s'allume comme les
+  autres : « ici, un dépôt compose un identifiant » n'est pas « ici, ce dépôt est légal » ;
+- **il ne repeint pas le plateau** ; `GET /state` reste le seul chemin ;
+- **il n'écrit aucun `keydown`**, et il ne touche ni au clic de rune (tranche 4) ni à la touche `I`.
+
+#### Ce qui a été constaté — et rien n'a été contourné
+
+- **L'AIRE EST `.rb-bd__play`, ET AUCUN ÉLÉMENT N'A ÉTÉ CRÉÉ.** Le candidat évident était
+  `[data-battlefields-host]`, la bande centrale « entre les deux moitiés » — il ne convient pas :
+  `.rb-bd__bfs` est une grille `repeat(3, 1fr)` (ou 2) dont les cases de Battlefield occupent
+  **toute** la surface, donc la seule zone atteignable y serait la gouttière. Le second candidat,
+  `.rb-chain`, est un overlay de 280 px ancré en haut à droite, masqué, et c'est l'hôte que la
+  tranche 8 remplira. L'hôte retenu est celui que le dépôt appelle déjà « l'aire de jeu » (`app.css`,
+  l'ancre de la surimpression de chaîne), et la **spécificité de `closest()`** fait le reste : une
+  Base et un Battlefield en sont des descendants, donc ils l'emportent quand le pointeur est dessus,
+  sans qu'une ligne n'arbitre. Conséquence assumée et écrite : lâcher une carte sur la défausse d'en
+  face compose `play:{instance}` — le front ne connaît pas les zones, et le moteur refuse.
+- **LA MAIN RECOUVRE LA RANGÉE DE RUNES DU SIÈGE DU BAS, ET ÇA BLOQUE UN GESTE DE LA TRANCHE 4.**
+  Trouvé par le parcours, pas par la lecture : Chromium refuse le clic sur une rune —
+  « *`<img …>` from `<div data-hand="p1">` subtree intercepts pointer events* », 562 tentatives avant
+  d'abandonner. La main est un overlay `position: fixed` au bas de la fenêtre et la rangée de runes est
+  le bord **extérieur** du BoardPlayer du bas : les deux se superposent dès que la main est assez
+  grande (six cartes ont suffi). C'est le pendant bas du défaut que la tranche 1 avait nommé pour le
+  haut (« une grande main recouvre le bandeau »), et il est **pire** : là-bas on perdait de la
+  lisibilité, ici on perd la 164.2 à la souris. Rien ne range la main — c'était la barre d'espace, et
+  elle vit toujours dans `keys.js`, non câblée. **Non contourné** : le parcours tape ses runes au
+  **clavier**, le chemin que `runes.js` `#le-clavier` écrit déjà et que le parcours des runes garde.
+- **UNE CARTE POSÉE À POOL VIDE DISPARAÎT DE L'ÉCRAN.** Depuis 5.1.2, poser sans avoir tapé est
+  parfaitement légal : la carte quitte la main, va sur la Chain en **Pending**, et le moteur attend les
+  taps. Mais le plateau ne la montre **nulle part** — la Chain n'a aucun rendu avant la tranche 8, et
+  la carte grisée est la sous-tranche **5.3**. Le geste est donc complet et sa moitié visible manque :
+  c'est exactement ce que 5.3 existe pour rendre, et le parcours contourne en tapant d'abord (la
+  séquence du ⚖️ de 5.1 : « le joueur tape ses runes D'ABORD, pose ensuite »).
+- **LE PREMIER PERMANENT QUE CE FRONT POSE SUR LA BASE Y EST RENDU COUCHÉ, ET C'EST JUSTE.**
+  `PlayCard` fait entrer un permanent **épuisé** (359.2.c), et `cards.js applyState()` pose
+  `.rb-bd__rune--exhausted` sur toute carte dont `exhausted` est vrai : le thème la couche donc, ce
+  que la 415.1.a décrit pour n'importe quel Game Object. Deux choses valent d'être notées quand même —
+  le nom de la classe dit « rune » là où elle sert à tout le plateau (thème, pas nous), et
+  l'**animation A1** de l'addendum du 2026-08-18 ne s'y applique pas : elle est bornée à
+  `[data-runes]`, donc une unité posée arrive couchée sans rotation animée. Vérifié dans la capture.
+- **`.is-dragging` N'A RIEN COÛTÉ.** Le thème l'avait posée d'avance dans `rb-bd-hand.css`, sous un
+  commentaire qui l'annonçait ; elle est employée telle quelle, et son `pointer-events: none` est
+  nécessaire et pas décoratif — la main étant un overlay **par-dessus** le cadre, sans lui la carte
+  qu'on tient masque la case qu'on vise.
+- **UN `focus()` PEUT NE PAS PRENDRE, ET LE JOURNAL DE LA PARTIE EST CE QUI L'A PROUVÉ.** Le
+  parcours a été vert deux fois seul et **rouge dans le passage complet**, sur la première frappe
+  clavier : la rune ne se couchait pas. Les deux hypothèses — « la frappe a été refusée » et « la
+  frappe n'a jamais eu lieu » — étaient **indiscernables à l'écran**, parce que la boîte d'erreur
+  portait encore le refus du test précédent et que les deux citent le même
+  `action_not_offered § 316.5.a`. C'est `session_decisions` qui a tranché : **aucune** ligne `add:`
+  pour cette partie, donc la touche n'était jamais devenue une Command. Correctif dans le parcours
+  et non dans l'écran — `await expect(rune).toBeFocused()` **avant** la touche (l'assertion que
+  `session-runes.spec.js` posait déjà entre les deux) puis `locator.press()`, qui refocalise dans le
+  même aller-retour là où `page.keyboard` ne peut rien garantir. Deux passages seuls et un passage
+  complet verts depuis. **Le renseignement à garder** est la méthode : sur cet écran, « le geste
+  a-t-il eu lieu ? » se lit dans le journal de la partie, jamais dans la boîte d'erreur — un message
+  y survit au geste suivant tant qu'aucun état n'est relu.
+- **`settle()` SEUL NE SUFFIT TOUJOURS PAS APRÈS UN GESTE**, et le prix a été payé une seconde fois :
+  trois taps de rune sur quatre étaient **silencieusement** abandonnés (`Dropped`, muet par contrat,
+  UX §22) parce que la boucle de pas n'avait pas encore eu le temps de se marquer `[data-driving]` —
+  et le dépôt qui suivait avec. Le parcours attend désormais la **conséquence** de chaque tap.
+- **Le gabarit n'a pas eu besoin d'une balise.** Les quatre hôtes existaient : `[data-base]` (tranche
+  1), `[data-battlefield]` (posé par `board.js` depuis la tranche 1 avec l'index que `PlayLocation`
+  écrit, « il décrit la case, il n'ouvre aucun geste » — il en ouvre un aujourd'hui), `.rb-bd__play`,
+  et les deux `[data-hand]`. Seul le commentaire du `<link>` de `rb-bd-drop.css` a été mis à jour,
+  parce qu'il énumérait ce que le fichier porte.
+
+#### Le chemin sans souris est NOMMÉ et non écrit — sous-tranche 5.2.x
+
+Un glissé n'est pas atteignable au clavier, et ce module n'écrit **aucun** `keydown` : prendre au
+clavier, parcourir les cibles aux flèches et poser à Entrée est un geste à part entière, avec sa
+propre question ouverte — *que dit-on de la cible courante, et où ?* (le thème n'a rien pour ça, comme
+il n'avait rien pour l'affordance de destination du Move, `.agent/roadmap.md`). Ce que 5.2 laisse pour
+qu'il puisse s'y accrocher, et qui est déjà utile :
+
+- **les cartes de la main du spectateur sont focalisables** (`tabindex="0"`), **sans `role`** et
+  délibérément : `role="button"` promettrait une activation que rien ne fournit, ce dont `runes.js`
+  `#le-clavier` se protège déjà. Le gain n'attend pas 5.2.x — la touche `I` désigne par le focus
+  autant que par le pointeur (`preview.js`), donc une main se consulte enfin sans souris ;
+- **les trois cibles portent `data-drop`** (`base`, `battlefield`, `arena`), posé à **chaque état** et
+  non pendant le glissé : c'est un fait de la vue, et un parcours au clavier n'aura qu'à les énumérer.
+
+**Nommé et NON fait : la Champion Zone comme seconde ORIGINE.** Le cadrage la mettait dans 5.2 ; elle
+attend **5.1.4**, qui donne à `PlayCard::begin()` sa seconde zone. Le jour où elle sera là, ce module
+gagne une case de plus **au départ** (`[data-zone="champion"][data-side="{côté}"]` devient une source
+de glissé) et **pas une ligne à l'arrivée** : les trois cibles de dépôt sont celles de la 355.2 et ne
+dépendent pas de la zone d'où la carte vient.
+
+#### Ce qui a été écrit, et où
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `public/js/session/drag.js` (neuf) | la composition pure (`playActionId`, `playAction`, `targetOf`) et `CardDrag` — le marquage à chaque état, les cinq écoutes, l'envoi |
+| `public/js/session/main.js` | le câblage : le **même** canal que la boucle, la modale, la 305 et les runes ; `drag.render()` **après** le plateau |
+| `public/css/rb-bd-drop.css` | **deux** règles neuves — `.rb-bd__play.fx-drop` et son `.is-over`. À REMONTER AU DESIGN, avec les deux qui y étaient déjà |
+| `templates/session/play.html.twig` | un commentaire, celui du `<link>` de `rb-bd-drop.css` |
+
+**La saisie s'écoute depuis `document`, le dépôt depuis `#board`**, et la dissymétrie a une raison de
+mise en page : les deux mains sont des overlays `position: fixed` **hors** du cadre 16/9, donc une
+délégation depuis le plateau laisserait muettes exactement les cartes qu'on saisit. C'est la frontière
+que `preview.js` avait déjà tracée.
+
+#### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs.
+
+| Cible | Avant (tranche 4 + addendum A1) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 90 tests, ~87 ms | **100 tests**, ~103 ms |
+| `make js-e2e` | 18 tests / 11 min 12 | **23 tests / 11 min 41** (+37,0 s pour le fichier) |
+| `make test` | 1 490 tests, 33 848 assertions | inchangé (aucun fichier PHP touché) |
+
+**Le coût du fichier est mesuré parcours par parcours**, jamais au total de la suite (le total n'est
+pas comparable d'un passage à l'autre, `CLAUDE.md` le dit) : 67 ms, 412 ms, 207 ms, 94 ms et 2,0 s
+pour les cinq, le reste des 37,0 s étant le montage partagé — une vraie partie, son Mulligan et deux
+Main Phases traversées jusqu'à ce qu'une carte soit offerte. Trois passages du fichier seul (37,6 s /
+36,9 s / 37,0 s) et **un passage complet à 23 verts en 11 min 41**, dont la partie CPU contre CPU à
+7,8 min pour ses 45 relances — la même partie qu'avant, ce qui est le contrôle qu'on attend d'un
+changement de rendu.
+
+Le test unitaire porte sur ce qui n'a pas de DOM : les **trois formes** de l'identifiant, l'aire qui
+ne porte **aucune** destination, les deux-points de l'instance qui ne sont jamais échappés (le serveur
+découpe par la droite, `RiftboundTurnActions` `#decoupe`), le silence quand aucune carte n'est saisie,
+et le **refus bruyant** d'une cible inconnue ou d'un Battlefield sans index.
+
+Le parcours e2e joue **une** partie réelle (graine 1, siège humain en position 0) et l'ordre de ses
+cinq tests est porteur — les deux **refus** viennent avant la réussite, parce qu'un `422` ne change
+rien à l'état et laisse la carte en main pour le test suivant :
+
+1. aucune illustration n'est une source de glissé (la non-régression du 2026-08-16) ;
+2. les six cartes de la main sont saisissables alors que cinq sont `unplayable`, les **quatre** cibles
+   s'allument à la SAISIE, `.is-over` est **seule** sur la case survolée, et tout retombe au `dragend` ;
+3. une unité lâchée dans l'aire part quand même → `[action_not_offered]` + sa règle dans la boîte ;
+4. un Battlefield non contrôlé s'allume, le dépôt part, le moteur refuse (355.2.a) ;
+5. on tape ses runes (au clavier, voir plus haut), on pose sur la Base, l'unité entre — un seul pas.
+
+**La graine est choisie sur une mesure et non au hasard** : un balayage de huit graines par l'API a
+relevé la première Main Phase de chacune où une carte devient offerte ; la **1** est la plus courte —
+un tour passé, `Vanguard Sergeant` (4 Energy) sur cinq runes. Le parcours ne code pourtant aucun de
+ces chiffres : il cherche la première carte que la projection dit offerte et lit son coût dans la même
+projection. Une autre graine le rendrait plus lent, pas faux.
+
+**Deux captures sont déposées** dans `tests/js/test-results/`, et la première n'affirme rien — elle
+sert à l'œil : `drag-en-vol.png` (les quatre cases allumées, le Battlefield 0 en `.is-over`, la carte
+`.is-dragging`) et `drag-posee.png` (l'unité sur la Base, couchée parce qu'elle entre épuisée).
+
+**Le rouge est vérifié sur deux défauts construits**, et chacun rougit à l'étage qui doit le voir :
+
+| Défaut | Ce qui rougit |
+|---|---|
+| l'aire compose `:base` au lieu de rien (`destinationOf`) | `make js-test` (2 tests) **et** `make js-e2e` — le dépôt dans l'aire devient LÉGAL, donc la boîte d'erreur reste masquée et le parcours tombe dessus |
+| le front refiltre la main sur `unplayable === null` | `make js-e2e` seul (« 6 attendues, 1 reçue ») — `js-test` reste **vert**, ce qui est exact : la fonction pure n'est pas en cause, et c'est précisément pourquoi le parcours existe |
+
 ### Ce que le contrat de 5.1 doit laisser OUVERT — le paiement en runes n'est pas le seul (Raulnet, même soir)
 
 Deux cartes posées par Raulnet bornent la forme du contrat, et il vaut mieux les avoir lues avant
@@ -1278,7 +1485,7 @@ joue en ignorant son coût de base et sous les restrictions de la 811.1.d — es
   la 811.1.d posée sur la `TargetRequirement` de la 355.8). Elle est ici et non en tranche 9 parce
   que c'est le **même geste** que 5.2 avec une case de plus — et le même paiement que 5.1.
 
-### 5.2 — Poser une carte par glisser-déposer (353 + 355.2)
+### 5.2 — le cadrage (rappel) : poser une carte par glisser-déposer (353 + 355.2)
 
 - **Depuis la main OU la Champion Zone** (décision Raulnet) — le Chosen Champion se joue « *même
   processus, autre zone d'origine* » (`.agent/roadmap.md`), et `PlayCard::begin()` n'a que

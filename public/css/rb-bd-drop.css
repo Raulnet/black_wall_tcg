@@ -7,7 +7,8 @@
  *
  * `theme-neon-rift.css` porte déjà l'essentiel — `.rb-bd__slot.fx-drop`, section 30 — et il n'est
  * pas touché (`.agent/frontend.md` : toute modification y serait perdue à la resynchronisation).
- * Deux choses lui manquent, et chacune est nommée ici avec ce qui devra remonter au design.
+ * TROIS choses lui manquent, et chacune est nommée ici avec ce qui devra remonter au design. La
+ * troisième est arrivée avec la sous-tranche 5.2 de la task-19 : l'AIRE, qui n'est pas une case.
  */
 
 /*
@@ -46,7 +47,41 @@
 }
 
 /*
- * 3. LE CURSEUR, ET RIEN D'AUTRE POUR LA CARTE SAISIE.
+ * 3. L'AIRE N'EST PAS UNE CASE — et le thème n'a rien pour elle.
+ *
+ * Une carte qui n'entre nulle part se pose dans l'AIRE DE JEU : un sort n'a aucune Location (« *For
+ * Units* », 355.2) et la 359.3.d l'envoie au Trash en résolvant, donc son action ne porte pas de
+ * destination. Il lui faut pourtant une cible de dépôt, sans quoi le geste de la sous-tranche 5.2
+ * ne saurait poser que des unités.
+ *
+ * L'hôte est `.rb-bd__play`, celui qui existe déjà : c'est le mot du dépôt pour cette zone
+ * (`app.css`, l'ancre de la surimpression de chaîne : « le voile doit teinter l'aire de jeu ») et
+ * c'est littéralement ce qu'il y a entre les deux moitiés. Les deux cases nommées ci-dessus en sont
+ * des DESCENDANTS, donc `closest('[data-drop]')` résout la spécificité tout seul — l'aire est ce
+ * qui reste quand on n'est ni sur la Base ni sur un Battlefield.
+ *
+ * `outline` et non `border` : `.rb-bd__play` est une piste de grille dont la hauteur commande celle
+ * de tout le plateau (`--bd-block` puis `1fr`), et une bordure de 1 px la ferait respirer au moment
+ * précis où l'on vise une case. Un `outline` ne prend aucune place. À REMONTER AU DESIGN, avec les
+ * deux précédentes.
+ */
+.rb-bd__play.fx-drop {
+    outline: 1px dashed var(--rb-primary);
+    outline-offset: calc(-1 * var(--bd-gap));
+    background: color-mix(in srgb, var(--rb-primary) 5%, transparent);
+}
+
+/* La teinte est plus FAIBLE que celle des deux cases nommées (5 % contre 8 %, 12 % contre 18 %),
+   et c'est une conséquence de la surface : l'aire couvre tout le cadre là où une case en couvre un
+   douzième, donc la même valeur y ferait une lueur là où elle fait un repère. L'intensité relative
+   est conservée — la case survolée reste plus marquée que celle qui ne l'est pas. */
+.rb-bd__play.fx-drop.is-over {
+    outline-style: solid;
+    background: color-mix(in srgb, var(--rb-primary) 12%, transparent);
+}
+
+/*
+ * 4. LE CURSEUR, ET RIEN D'AUTRE POUR LA CARTE SAISIE.
  *
  * `rb-bd-hand.css` porte DÉJÀ l'état de la carte en cours de glissé — `.rb-bd-hand__card.is-dragging`
  * l'atténue et lui coupe le pointeur — posé d'avance « pour que le glisser-déposer n'ait pas à
