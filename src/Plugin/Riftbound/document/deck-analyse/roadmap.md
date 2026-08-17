@@ -2407,6 +2407,25 @@ chantier nommé, une colonne absente un oubli invisible.
 > dont la Legend donne `[Weaponmaster]` à ses tokens ; à corriger avec le point 1 de cette
 > instruction, pas avant.
 
+> **Corrigé en CODE le 2026-08-17 au soir (task-20, tranche 2), et la phrase d'origine redevient
+> vraie.** La lecture de `grantedKeywordId` est passée **avant** le `continue`, pour la raison qui
+> met déjà `trigger` et `fromZone` au-dessus de lui : un octroi porte son verbe dans son champ et
+> n'a pas besoin que la table des zones connaisse l'effet du nœud. Mesuré : `provides` passe de
+> **55 à 67 clefs**, douze `keyword:*` apparaissent —
+> `ganking` 29, `assault` 25, `deflect` 20, `shield` 11, `temporary` 8, `tank` 7, `repeat` 3,
+> `flow` 2, `accelerate` 2, `quick_draw` 2, `vision` 2, `weaponmaster` 2.
+>
+> **Trois de ces clefs et un des comptes viennent de l'Effect Text** (136), livré dans le même
+> chantier : `ganking` est à 29 et non 28 parce que `Boots of Swiftness` et `Shurelya's Requiem`
+> l'accordent depuis leur section 136. Les deux correctifs sont donc mesurés ensemble, ce que le
+> commit dit.
+>
+> **La colonne `keyword` de `riftbound:deck:interactions` reste à ZÉRO sur les 36 decks**, et ce
+> n'est pas un échec : le paragraphe ci-dessus l'annonçait déjà de l'autre côté — aucune carte du
+> corpus ne déclare **exiger** un mot-clef, et un axe n'apparie que si ses deux côtés existent.
+> Ce qui a changé est qu'une seule des deux moitiés manque désormais, et qu'un test le tient dans
+> les deux sens (`InteractionIndexTest`).
+
 <a id="etape-12-plafond"></a>
 ### Le multiplicateur : trois termes, et celui qu'il ne faut pas accorder à tout le monde
 

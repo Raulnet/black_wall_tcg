@@ -47,6 +47,17 @@ namespace App\Plugin\Riftbound\Ast\Index;
  *   raffinement : `EffectZoneMap` fait vider la MAIN à un `play`, ce qui est faux d'un sort joué
  *   depuis la défausse. Sans ce silence, `Fizz, Trickster` demanderait une main dans laquelle il
  *   ne puise pas.
+ *
+ * <a id="effect-text"></a>
+ * **L'Effect Text (136) est indexé, et il l'a été SANS QU'ON TOUCHE À CETTE CLASSE** — c'est la
+ * découverte de la task-20 et elle vaut d'être écrite, parce qu'elle explique pourquoi le
+ * `walk()` du bas prend l'artefact et non `abilities` : la descente part de la RACINE, donc la
+ * section `effectTextAbilities` du schéma 2.151 y est entrée le jour où l'assembleur l'a écrite.
+ * `ChainCeiling` et `ChainYield`, eux, nomment `abilities` et ont dû être repris dans le même
+ * commit — sans quoi cet index aurait déclaré des fournisseurs à qui le plafond donnait zéro.
+ *
+ * Ce n'est pas un coup de chance : un index qui décide *par nœud* et jamais *par section* ne peut
+ * pas rater une section. Le garder ainsi est ce qui rendra gratuite la prochaine.
  */
 final readonly class InteractionIndexBuilder
 {
@@ -127,6 +138,25 @@ final readonly class InteractionIndexBuilder
                 $requires['zone:' . $declaredFrom['side'] . ':' . $declaredFrom['zoneId']][$cardId] = true;
             }
 
+            // <a id="keyword"></a>
+            // **Lu AVANT le `continue`, et c'est un correctif** (2026-08-17). Un octroi de
+            // mot-clef est un `modifier`, donc un nœud sans `effectId` connu de la table des
+            // zones : la lecture, placée en fin de boucle, était **inatteignable** et aucune clef
+            // `keyword:*` n'a jamais été écrite. L'étape 12 affirmait pourtant que
+            // `keyword_composition` « en a côté offre (`grantedKeywordId`) » — un côté déclaré et
+            // jamais produit, ce qui est un défaut de texte autant que de code.
+            //
+            // Mesuré au moment du correctif : **112 nœuds sur 92 cartes** portent un
+            // `grantedKeywordId` et sortaient de l'index sans rien offrir.
+            //
+            // Sa place est ici et pas plus haut : ce que la carte **surveille** (le `trigger`) et
+            // la zone qu'elle nomme se lisent sur leur propre évidence, un octroi aussi — il porte
+            // son verbe dans son champ, exactement comme `fromZone` porte le sien dans son nom.
+            $granted = $node['grantedKeywordId'] ?? null;
+            if (\is_string($granted)) {
+                $provides['keyword:' . $granted][$cardId] = true;
+            }
+
             if ($effectId === null) {
                 continue;
             }
@@ -181,11 +211,6 @@ final readonly class InteractionIndexBuilder
             $declared = $this->declaredZone($node);
             if ($declared !== null) {
                 $requires['zone:' . $declared['side'] . ':' . $declared['zoneId']][$cardId] = true;
-            }
-
-            $granted = $node['grantedKeywordId'] ?? null;
-            if (\is_string($granted)) {
-                $provides['keyword:' . $granted][$cardId] = true;
             }
         }
     }

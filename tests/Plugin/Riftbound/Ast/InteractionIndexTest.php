@@ -392,4 +392,49 @@ final class InteractionIndexTest extends TestCase
             self::assertFileExists(self::KNOWLEDGE . '/CardAst/' . $cardId . '.json');
         }
     }
+
+    /**
+     * **L'axe `keyword_composition` a enfin son côté offre** (task-20, 2026-08-17).
+     *
+     * L'[étape 12](../document/deck-analyse/roadmap.md#etape-12) écrivait que cet axe « *en a
+     * côté offre (`grantedKeywordId`)* ». C'était **faux depuis toujours** : la lecture du champ
+     * était placée après le `continue` qui écarte tout nœud sans `effectId` connu de la table des
+     * zones — or un octroi de mot-clef est un `modifier`, qui n'en a jamais. La ligne était donc
+     * inatteignable, aucune clef `keyword:*` n'existait, et **112 nœuds sur 92 cartes** sortaient
+     * de l'index sans rien offrir.
+     *
+     * Ce test tient le fait, pas l'implémentation : il exige des clefs, et il en exige une par son
+     * nom — `weaponmaster`, que la Legend du deck de contrôle donne à ses tokens (821.1.b) et qui
+     * est précisément ce qui relie les tokens aux Equipment dans ce deck.
+     */
+    public function test_a_granted_keyword_is_offered_on_the_provides_side(): void
+    {
+        $keys = array_filter(
+            array_keys(self::$index['provides']),
+            static fn (string $key): bool => str_starts_with($key, 'keyword:'),
+        );
+
+        self::assertNotSame([], $keys, 'Aucune clef `keyword:*` — la lecture de `grantedKeywordId` est de nouveau inatteignable.');
+        self::assertContains('sfd-197-221', self::$index['provides']['keyword:weaponmaster'] ?? []);
+    }
+
+    /**
+     * L'autre moitié de la même mesure, et elle est un **aveu** plutôt qu'un succès : personne
+     * n'**exige** de mot-clef, donc la colonne `keyword` de `riftbound:deck:interactions` reste à
+     * zéro sur les 36 decks malgré les douze clefs offertes.
+     *
+     * C'est ce que l'étape 12 a toujours écrit du côté demande, et le correctif ci-dessus ne le
+     * change pas : un axe n'apparie que si ses deux côtés existent. Le test est là pour que le
+     * jour où une carte exigera un mot-clef, on sache que c'est un fait neuf et non un correctif
+     * de plus.
+     */
+    public function test_no_card_requires_a_keyword_today(): void
+    {
+        $keys = array_filter(
+            array_keys(self::$index['requires']),
+            static fn (string $key): bool => str_starts_with($key, 'keyword:'),
+        );
+
+        self::assertSame([], array_values($keys));
+    }
 }

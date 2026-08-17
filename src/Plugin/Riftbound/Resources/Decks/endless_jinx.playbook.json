@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:305cdbc7d1db1084eb42179d2d503f43b1f30aad072f2a2391efad10a1c93ade",
+        "derivedAt": "2026-08-17",
+        "contentFingerprint": "sha256:f52bb3ed119682eadf63e0411e79c225281366a5db82b32ab114959ac66e799b",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "endless_jinx",
@@ -37,6 +37,7 @@
                 "nature": "trigger_enabling",
                 "providers": [
                     "sfd-140-221",
+                    "sfd-150-221",
                     "unl-142-219",
                     "ven-022-166"
                 ],
@@ -44,23 +45,23 @@
                     "ogn-027-298",
                     "ven-113-166"
                 ],
-                "ceiling": 3,
+                "ceiling": 4,
                 "link": {
                     "level": "practical",
                     "pairs": {
                         "nominal": 1,
-                        "indeterminate": 3,
-                        "practical": 2
+                        "indeterminate": 4,
+                        "practical": 3
                     }
                 },
                 "contestedBy": 2,
-                "tieBrokenByAssembly": true
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
                 "criterion": "chain_distance:event:card_played:d0",
-                "assemblyAtOpening": 0.235377,
+                "assemblyAtOpening": 0.276592,
                 "bottleneckCopies": 5
             },
             "entries[0].combos": {
