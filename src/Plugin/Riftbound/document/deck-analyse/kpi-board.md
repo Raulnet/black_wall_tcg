@@ -263,6 +263,77 @@ pas une propriété du KPI, et quatre listes de plus l'ont défaite.
 > commande voit le premier et ne voit pas le second, ce que
 > [la roadmap](roadmap.md#etape-0) note comme la limite connue de ce garde.
 
+<a id="kpi-21-equipment"></a>
+### `equipment` — le Might Bonus, la quatrième famille et la seule **imprimée** (2026-08-17)
+
+Tout ce qui précède lit du **texte** : deux mots-clés, des octrois, des nœuds de l'artefact. Cette
+facette-ci lit un nombre sur le carton, comme le [KPI 18](#kpi-18) lit `might`. La règle **137** le
+met « *in their lower right corner, expressed as an operator plus an integer* » (137.1) et dit ce
+qu'il fait : il « *modulates the Might of the card to which the card that has the Might Bonus is
+Attached* » (137.3). La **150.2** le rattache aux Equipment — « *Equipment have effect text and a
+Might bonus.* »
+
+Elle n'existait pas avant la task-20 parce que **la donnée n'existait pas** : `mightBonus` n'était
+lu nulle part dans la source, donc les 40 Equipment du corpus étaient invisibles à ce KPI. Le
+défaut a été tarifé par la [seconde confrontation dérivation contre
+guide](limits.md#derivation-contre-guide-azir-equipment).
+
+| Champ | Ce qu'il compte |
+|---|---|
+| `copies` | les exemplaires d'Equipment au main deck |
+| `cards` | les lignes distinctes |
+| `bonusTotal` | la somme des bonus, exemplaire par exemplaire |
+| `byBonus` | la distribution, clefée par la valeur du bonus |
+
+**Elle ne s'additionne JAMAIS au Might imprimé du KPI 18, et c'est tout le point.** La **434.1.d**
+module le **Top-Most Card** : un bonus se *porte*, il ne se *pose* pas — il lui faut un corps.
+`Azir Emperor Of The Sands Germany Rocklho` est le cas extrême du corpus et il rend la règle
+visible : `unitCopies` **1** pour **16 exemplaires** d'Equipment totalisant **+19**. Sommer les
+deux aurait annoncé un Might que ce deck ne peut atteindre qu'en fabriquant des tokens — ce que le
+[KPI 24](#kpi-24) compte ailleurs et à sa façon. **Le KPI compte, il n'estime pas**, même doctrine
+que [`grantingCopies`](#grantingcopies) juste en dessous.
+
+**`+0` est une valeur, jamais une absence** : la 137.2 écrit que le bonus « *can be +0* », et six
+cartes du corpus l'impriment. `Eye of the Herald` compte donc trois exemplaires dans `copies` et
+rien dans `bonusTotal`, avec sa ligne sous la clef `0` de `byBonus`. Une facette qui aurait replié
+zéro sur « pas d'Equipment » aurait perdu trois cartes de ce deck sans qu'aucun total ne bouge.
+
+**Ce qu'elle ne dit pas** : rien de la **condition** d'attachement. La 136.2.b et la 718.2 rendent
+inactif ce qui n'est pas attaché, et le moteur de partie ne sait pas encore attacher — donc ce
+sont des exemplaires *dans une liste*, pas des bonus *sur un plateau*. C'est la même ligne que
+`payable` au KPI 20 et que `maxUses` : un plafond de liste, nommé comme tel.
+
+<!-- remeasure: combatModifiers | deck=0 | equipment.copies=1 | equipment.cards=2 | equipment.bonusTotal=3 -->
+| Deck | `copies` | `cards` | `bonusTotal` |
+|---|---|---|---|
+| **Azir Emperor Of The Sands Germany Rocklho** | **16** | **6** | **19** |
+| **Ornn Poro Attack Force** | **12** | **8** | **21** |
+| Fiora Champion Deck | 10 | 4 | 19 |
+| Orn Power Nexus 9 Seals | 7 | 3 | 10 |
+| Zed Look At The Moves | 4 | 2 | 12 |
+| Rumble Mecha Zero Battering Ram | 3 | 1 | 6 |
+| Endless Riches Jinx | 3 | 2 | 4 |
+| Vi Champion Deck | 3 | 2 | 3 |
+| Baron Do Mf Things | 2 | 1 | 4 |
+| Endless Jinx | 2 | 1 | 4 |
+| Kennen Miracle Yt | 2 | 1 | 4 |
+| Zed Lex 1 | 2 | 1 | 4 |
+| Shen Champion Deck | 2 | 1 | 2 |
+| Vex Champion Deck | 2 | 1 | 2 |
+| Rumble Champion Deck | 1 | 1 | 2 |
+
+Les **21 autres listes n'ont aucun Equipment au main deck** et sortent à zéro sur les trois
+champs — la médiane du corpus est donc 0 partout, et Q3 vaut 2 exemplaires pour 4 de bonus. La
+queue est courte et le haut est net.
+
+**Les deux colonnes ne classent pas pareil, et c'est pourquoi elles sont publiées côte à côte
+plutôt que résumées** : Azir est **premier en exemplaires** (16, rang 36/36) et **second en
+bonus**, `Ornn Poro Attack Force` le dépassant à 21 avec 12 exemplaires sur 8 cartes. Les deux
+decks jouent la même famille de cartes de deux façons opposées — beaucoup de petits bonus contre
+moins de gros —, et un chiffre unique aurait effacé la différence. `Fiora Champion Deck` le dit
+encore autrement : **19 de bonus sur 4 cartes seulement**, exactement le total d'Azir pour six
+exemplaires de moins.
+
 <a id="grantingcopies"></a>
 ### `grantingCopies` — les copies qui **accordent** au lieu de porter
 

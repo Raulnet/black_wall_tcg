@@ -401,6 +401,7 @@ final class RiftboundBoardKpi
      *         battlefieldCards: int,
      *         astCoverage: array{cards: int, withAst: int}
      *     },
+     *     equipment: array{copies: int, cards: int, bonusTotal: int, byBonus: array<int, int>},
      *     astCoverage: array{cards: int, withAst: int},
      *     byTurn: array<int, array{
      *         runesInPlay: int,
@@ -434,8 +435,71 @@ final class RiftboundBoardKpi
             'byKeyword' => $totals['byKeyword'],
             'grantingCopies' => $this->grantingCopies($composition, $window),
             'modifierCopies' => $this->modifierCopies($composition, $window),
+            'equipment' => $this->equipmentBonus($composition, $window),
             'astCoverage' => ['cards' => count($units), 'withAst' => $totals['withAst']],
             'byTurn' => $this->combatByTurn($units, $window),
+        ];
+    }
+
+    /**
+     * La quatrième famille de modificateurs de Might, et la seule **imprimée** : le Might Bonus
+     * des Equipment (règle 137).
+     *
+     * Les trois autres facettes de ce KPI lisent du texte — deux mots-clefs (`assault`, `shield`),
+     * des octrois, des nœuds `increase`/`decrease` de l'artefact. Celle-ci lit un nombre sur le
+     * carton, comme le [KPI 18](../document/deck-analyse/kpi-board.md#kpi-18) lit `might` : la
+     * 137.1 le met « *in their lower right corner, expressed as an operator plus an integer* », et
+     * la 137.3 dit ce qu'il fait — il « *modulates the Might of the card to which the card that
+     * has the Might Bonus is Attached* ».
+     *
+     * **Il ne s'additionne PAS au Might imprimé du 18, et c'est le point entier de cette facette.**
+     * La 434.1.d module le **Top-Most Card**, donc un bonus se *porte* et ne se *pose* jamais : il
+     * lui faut un corps. Un deck sans unité imprimée n'a rien à moduler — `Azir Emperor Of The
+     * Sands Germany Rocklho` en est le cas extrême du corpus, `unitCopies` **1** pour
+     * **16 exemplaires** d'Equipment totalisant **+19**. Les sommer aurait annoncé un total de
+     * Might que ce deck ne peut atteindre qu'en fabriquant des tokens, ce que le
+     * [KPI 24](../document/deck-analyse/kpi-board.md#kpi-24) compte ailleurs et à sa façon. Le KPI
+     * **compte**, il n'estime pas — même doctrine que `grantingCopies` juste au-dessus.
+     *
+     * `byBonus` est la distribution et non une moyenne, pour la raison qui vaut partout ici : trois
+     * `+1` et un `+3` ne se jouent pas comme six `+0` et un `+6`. Et `+0` y figure comme une
+     * valeur (137.2 : « *can be +0* »), jamais comme une absence — `Eye of the Herald` n'est pas
+     * une carte sans bonus, c'est une carte dont le bonus vaut zéro.
+     *
+     * La population est le **main deck**, comme le reste de ce KPI : c'est la seule qu'une pioche
+     * interroge (`limits.md#decisions`).
+     *
+     * @return array{copies: int, cards: int, bonusTotal: int, byBonus: array<int, int>}
+     */
+    private function equipmentBonus(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $copies = 0;
+        $cards = 0;
+        $bonusTotal = 0;
+        $byBonus = [];
+
+        foreach ($window->targetCards($composition) as $entry) {
+            $bonus = $entry['card']->getMightBonus();
+            if ($bonus === null) {
+                continue;
+            }
+
+            $quantity = $entry['quantity'];
+            $copies += $quantity;
+            ++$cards;
+            $bonusTotal += $bonus * $quantity;
+            $byBonus[$bonus] = ($byBonus[$bonus] ?? 0) + $quantity;
+        }
+
+        ksort($byBonus);
+
+        return [
+            'copies' => $copies,
+            'cards' => $cards,
+            'bonusTotal' => $bonusTotal,
+            'byBonus' => $byBonus,
         ];
     }
 
