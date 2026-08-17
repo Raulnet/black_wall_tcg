@@ -59,7 +59,27 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.150';
+    private const SCHEMA_VERSION = '2.151';
+
+    /**
+     * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
+     *
+     * Rule 136 is what makes them two: the Effect Text is "a separate section of text below the
+     * Rules Text" (136.1) whose abilities belong to the card the bearer is Attached to (136.2.c),
+     * inactive otherwise (136.2.b). Same grammar, two destinations.
+     */
+    public const SECTION_RULES_TEXT = 'rules_text';
+    public const SECTION_EFFECT_TEXT = 'effect_text';
+
+    /**
+     * Separates the two texts inside `computedFromRulesTextHash`.
+     *
+     * A NUL byte rather than a newline or a blank line: `htmlToPlainText()` can produce both, so
+     * either would let a rules text ending in "X" plus an effect text "Y" hash the same as a
+     * rules text "X\nY" with no effect text at all. NUL never survives that normalisation, so the
+     * concatenation is injective.
+     */
+    private const HASH_SEPARATOR = "\0";
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -119,9 +139,63 @@ final class AstAssembler
             && ($ability['modifier']['steps'] ?? null) === [];
     }
 
-    public function assemble(string $cardId, string $rulesText, bool $isSpell): array
+    /**
+     * @param string|null $effectText the card's Effect Text (rule 136), or null when it has none
+     */
+    public function assemble(
+        string $cardId,
+        string $rulesText,
+        bool $isSpell,
+        ?string $effectText = null,
+    ): array {
+        $abilities = $this->parseSection($rulesText, $isSpell);
+        // **Jamais `isSpell` pour l'Effect Text**, quelle que soit la carte qui le porte, et c'est
+        // une lecture de règle et non un raccourci : la 136.2.c ajoute ces capacités au Rules Text
+        // de la carte à laquelle l'Equipment est ATTACHÉ, et la 716/818 n'attachent un Equipment
+        // qu'à une Unit — jamais à un sort, qui ne reste pas en jeu (351.2). Le drapeau décide de
+        // la façon dont le regroupeur lit une ligne sans déclencheur ; la lui passer à `true`
+        // ferait lire un Effect Text comme l'effet d'un sort qui n'existe pas.
+        $effectTextAbilities = $effectText === null || trim($effectText) === ''
+            ? []
+            : $this->parseSection($effectText, false);
+
+        return [
+            'schemaVersion' => self::SCHEMA_VERSION,
+            'cardId' => $cardId,
+            'computedFromRulesTextHash' => $this->textHash($rulesText, $effectText),
+            'abilities' => $abilities,
+            'effectTextAbilities' => $effectTextAbilities,
+            'diagnostics' => $this->collectDiagnostics($abilities, $effectTextAbilities),
+        ];
+    }
+
+    /**
+     * L'empreinte de péremption, sur **les deux** textes quand le second existe.
+     *
+     * Une carte dont seul l'Effect Text bouge doit se lire périmée : sinon la 136 aurait un texte
+     * que rien ne surveille. Une carte sans Effect Text garde exactement l'empreinte qu'elle
+     * avait — c'est ce qui rend les 1 149 artefacts concernés identiques au byte près avant et
+     * après la 2.151, et donc ce qui rend le diff de corpus lisible.
+     */
+    private function textHash(string $rulesText, ?string $effectText): string
     {
-        $segments = $this->segmenter->segment($rulesText);
+        if ($effectText === null || trim($effectText) === '') {
+            return hash('sha256', $rulesText);
+        }
+
+        return hash('sha256', $rulesText . self::HASH_SEPARATOR . $effectText);
+    }
+
+    /**
+     * Une passe de grammaire sur UN texte — le corps que `assemble()` avait en ligne, extrait
+     * tel quel pour que les deux sections passent par la même, et non par deux copies qui
+     * finiraient par diverger.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parseSection(string $text, bool $isSpell): array
+    {
+        $segments = $this->segmenter->segment($text);
         $groups = $this->grouper->group($segments, $isSpell);
 
         $abilities = [];
@@ -165,15 +239,8 @@ final class AstAssembler
         }
 
         $abilities = $this->boundSupersededLevelTiers($abilities);
-        $abilities = $this->linkBonusAbilityPronouns($abilities);
 
-        return [
-            'schemaVersion' => self::SCHEMA_VERSION,
-            'cardId' => $cardId,
-            'computedFromRulesTextHash' => hash('sha256', $rulesText),
-            'abilities' => $abilities,
-            'diagnostics' => $this->collectDiagnostics($abilities),
-        ];
+        return $this->linkBonusAbilityPronouns($abilities);
     }
 
     /**
@@ -2015,14 +2082,28 @@ final class AstAssembler
     }
 
     /**
+     * The one diagnostics list, walked over BOTH sections.
+     *
+     * A single list rather than one per section, because every reader of an artifact reads
+     * `diagnostics` and would otherwise have to learn there are two — the exact way
+     * `report-unparsed` once went blind (it read a field the assembler never wrote, and
+     * announced zero on a corpus dropping ~300 restrictions). Each entry says WHICH section it
+     * belongs to instead, since `abilityIndex` alone stopped being an address the moment there
+     * were two lists to index.
+     *
      * @param list<array> $abilities
+     * @param list<array> $effectTextAbilities
      * @return list<array>
      */
-    private function collectDiagnostics(array $abilities): array
+    private function collectDiagnostics(array $abilities, array $effectTextAbilities): array
     {
         $diagnostics = [];
         foreach ($abilities as $index => $ability) {
-            $this->walkForUnresolved($ability, $index, '', $diagnostics);
+            $this->walkForUnresolved($ability, self::SECTION_RULES_TEXT, $index, '', $diagnostics);
+        }
+
+        foreach ($effectTextAbilities as $index => $ability) {
+            $this->walkForUnresolved($ability, self::SECTION_EFFECT_TEXT, $index, '', $diagnostics);
         }
 
         return $diagnostics;
@@ -2031,8 +2112,13 @@ final class AstAssembler
     /**
      * @param list<array> $diagnostics
      */
-    private function walkForUnresolved(mixed $node, int $abilityIndex, string $path, array &$diagnostics): void
-    {
+    private function walkForUnresolved(
+        mixed $node,
+        string $section,
+        int $abilityIndex,
+        string $path,
+        array &$diagnostics,
+    ): void {
         if (!is_array($node)) {
             return;
         }
@@ -2043,6 +2129,7 @@ final class AstAssembler
                 'severity' => 'warning',
                 'stage' => 'vocabulary_resolution',
                 'message' => $node['reason'] ?? 'unresolved node',
+                'section' => $section,
                 'abilityIndex' => $abilityIndex,
                 'path' => $path !== '' ? $path : null,
                 'recoverable' => true,
@@ -2051,7 +2138,7 @@ final class AstAssembler
 
         foreach ($node as $key => $value) {
             if (is_array($value)) {
-                $this->walkForUnresolved($value, $abilityIndex, $path . '/' . $key, $diagnostics);
+                $this->walkForUnresolved($value, $section, $abilityIndex, $path . '/' . $key, $diagnostics);
             }
         }
     }

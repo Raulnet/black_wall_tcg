@@ -41,11 +41,33 @@ final class RiftboundCardNormalizer
     private array $duplicateSourceIds = [];
 
     /**
+     * Les `effect` de la source que ce normaliseur a REFUSÉ de prendre pour un texte, id => le
+     * corps brut. Un seul cas aujourd'hui, `ven-103-166` (Shadows of the Past), dont l'`effect`
+     * vaut « 1 » — un défaut de la donnée du fournisseur, pas une capacité.
+     *
+     * Écarter est permis, écarter en silence ne l'est pas : la commande le rapporte, exactement
+     * comme elle rapporte un id vu deux fois. Sans cette ligne, une carte perdrait son Effect
+     * Text sans que rien ne le dise, et le jour où le fournisseur corrigerait sa donnée personne
+     * ne saurait qu'il y avait quelque chose à reprendre.
+     *
+     * @var array<string, string>
+     */
+    private array $discardedEffectTexts = [];
+
+    /**
      * @return array<string, int>
      */
     public function duplicateSourceIds(): array
     {
         return $this->duplicateSourceIds;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function discardedEffectTexts(): array
+    {
+        return $this->discardedEffectTexts;
     }
 
     public function normalizeAll(): void
@@ -82,6 +104,7 @@ final class RiftboundCardNormalizer
         // data, not of one reader of it.
         $normalized = [];
         $duplicateIds = [];
+        $this->discardedEffectTexts = [];
         foreach ($cards as $card) {
             if (!$this->isCorpusCard($card)) {
                 continue;
@@ -187,13 +210,76 @@ final class RiftboundCardNormalizer
             // If it's not present or invalid, it should be null as per requirements
             'might' => $this->extractNumericValue($source['might'] ?? null),
 
+            // Le Might Bonus (règle 137) — « *Some cards have a Might Bonus in their lower right
+            // corner, expressed as an operator plus an integer* », qui « *modulates the Might of
+            // the card to which the card that has the Might Bonus is Attached* » (137.3). La 150.2
+            // en fait une caractéristique des Equipment : « *Equipment have effect text and a
+            // Might bonus.* »
+            //
+            // Il est ICI, à côté de `might`, et pas dans l'artefact CardAst : c'est une
+            // caractéristique IMPRIMÉE (137.1) et non du texte de capacité — le schéma CardAst le
+            // dit de lui-même (« *Printed identity/cost/might/type live in the normalized card
+            // record and are cross-referenced by cardId* »).
+            //
+            // `0` et `null` ne se confondent pas : la 137.2 précise que le bonus « *can be +0* »,
+            // donc 6 cartes du corpus valent bel et bien zéro là où 1 140 n'en portent pas du tout.
+            // La source les distingue déjà (`mightBonus.value.id = 0` contre pas de champ).
+            'mightBonus' => $this->extractNumericValue($source['mightBonus'] ?? null),
+
             'rules' => [
                 'format' => 'plain_text',
                 'text' => $this->htmlToPlainText(
                     $source['text']['richText']['body'] ?? '',
                 ),
+                // L'Effect Text (règle 136) — « *a separate section of text below the Rules Text* »
+                // (136.1), qui « *can contain additional Abilities* » (136.2).
+                //
+                // **Une clef à part et jamais une concaténation à `text`**, et c'est la décision de
+                // forme de la task-20 : la 136.2.c fait de ces capacités celles de la carte à
+                // laquelle l'Equipment est ATTACHÉ, inactives autrement (136.2.b), et la 136.2.d
+                // fait que « *this* » y désigne l'attachement quand « *I* » désigne le porteur.
+                // Concaténé, « *When I move* » d'`Eye of the Herald` se lirait comme le Move du
+                // gear — un artefact structurellement valide et sémantiquement faux, exactement le
+                // piège que `docs/CARDAST.md` décrit.
+                //
+                // Même `htmlToPlainText()` que `text` : c'est le même genre de corps `richText`, et
+                // s'en donner un second ferait deux façons de lire un `<li>`.
+                'effectText' => $this->effectText($source, $id),
             ],
         ];
+    }
+
+    /**
+     * Le corps de l'Effect Text, ou `null` — y compris quand la source en porte un qui n'est pas
+     * un texte.
+     *
+     * `ven-103-166` (Shadows of the Past) déclare `effect.richText.body = "<p>1</p>"`. Ce n'est
+     * pas une capacité, c'est un défaut de la donnée du fournisseur : le passer à la grammaire
+     * produirait un nœud sur le chiffre 1, donc une carte qui affirmerait quelque chose que rien
+     * n'imprime. Il est donc écarté — et **journalisé**, parce qu'un écart silencieux est
+     * indistinguable d'une carte sans Effect Text.
+     *
+     * Le critère est étroit exprès : un corps réduit à un entier. Toute autre forme passe, y
+     * compris un texte que la grammaire ne saura pas lire — ça, c'est le travail des trois
+     * rapports, pas celui du normaliseur.
+     *
+     * @param array<string, mixed> $source
+     */
+    private function effectText(array $source, string $id): ?string
+    {
+        $text = $this->htmlToPlainText($source['effect']['richText']['body'] ?? '');
+
+        if ($text === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d+$/', $text) === 1) {
+            $this->discardedEffectTexts[$id] = $text;
+
+            return null;
+        }
+
+        return $text;
     }
 
     /**

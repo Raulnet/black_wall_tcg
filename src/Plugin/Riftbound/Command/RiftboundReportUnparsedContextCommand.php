@@ -132,7 +132,15 @@ final class RiftboundReportUnparsedContextCommand extends Command
             }
 
             $cardId = (string) ($data['cardId'] ?? '');
-            $found = $this->walk($data['abilities'] ?? [], 'abilities');
+            // LES DEUX SECTIONS, et c'est la leçon de la task-04 appliquée avant de la repayer :
+            // ce rapport a déjà annoncé zéro sur un corpus qui jetait ~300 restrictions, parce
+            // qu'il lisait un endroit où l'assembleur n'écrivait pas. Un Effect Text (136) est du
+            // texte de carte comme un autre — s'il perd des mots, ce rapport doit le dire, et le
+            // chemin (`effectTextAbilities[…]`) dit d'emblée de quelle section il parle.
+            $found = [
+                ...$this->walk($data['abilities'] ?? [], 'abilities'),
+                ...$this->walk($data['effectTextAbilities'] ?? [], 'effectTextAbilities'),
+            ];
 
             $touched = false;
             foreach ($found as $node) {

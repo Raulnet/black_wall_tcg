@@ -28,6 +28,28 @@
                     <span class="rb-stat__value">{{ card.energy ?? '—' }}</span>
                 </div>
             </div>
+            {#
+                Le Might Bonus (137) est **conditionnel** là où les quatre autres sont toujours
+                rendus, et ce n'est pas une économie de place : la 150.2 le réserve aux Equipment
+                (40 cartes du corpus), donc un `—` sur les 1 140 autres affirmerait qu'on a posé
+                la question. Sur une carte qui en porte un, `+0` est une valeur (137.2) et se
+                distingue de « pas de bonus » — d'où le test sur `is not null` et pas sur la
+                vérité de la valeur, qui aurait effacé les six cartes à zéro.
+
+                Rendu sous sa **forme imprimée** (`+3`, `+0`), parce que 137.1 décrit ce qui est
+                sur le carton : « *expressed as an operator plus an integer* ». Le `~` de Twig et
+                pas un format : l'opérateur est toujours `+` dans le corpus, et le jour où un
+                bonus négatif serait imprimé c'est la source qu'il faudrait relire.
+            #}
+            {% if card.mightBonus is not null %}
+                <div class="col">
+                    <div class="rb-stat">
+                        <span class="rb-stat__label">Might bonus</span>
+                        <span class="rb-stat__value">+{{ card.mightBonus }}</span>
+                        <span class="rb-stat__ctx">when attached</span>
+                    </div>
+                </div>
+            {% endif %}
             <div class="col">
                 <div class="rb-stat">
                     <span class="rb-stat__label">Power</span>
@@ -62,6 +84,26 @@
             <div class="rb-rules">{{ card.rulesText|nl2br }}</div>
         {% else %}
             <p class="text-body-secondary mb-0">This card has no rules text.</p>
+        {% endif %}
+
+        {#
+            L'Effect Text (136) est une **section à part**, et c'est la règle qui l'exige plutôt
+            qu'une préférence de mise en page : la 136.1 l'écrit mot pour mot — « *a separate
+            section of text below the Rules Text* ». Le coller au Rules Text ferait lire « *When I
+            move* » comme une capacité du gear.
+
+            La ligne de contexte dit ce que la 136.2.b ajoute et qu'aucune mise en forme ne peut
+            porter seule : ces capacités sont **inactives** tant que la carte n'est pas attachée,
+            et elles s'ajoutent au Rules Text de la carte PORTEUSE (136.2.c). Sans elle, un
+            lecteur croirait tenir deux blocs de texte de la même carte.
+
+            Absente quand la carte n'en a pas : le silence est exact, là où « This card has no
+            effect text » sur 1 149 cartes affirmerait qu'on s'est posé la question.
+        #}
+        {% if card.effectText %}
+            <p class="rb-hud-title mt-4">Effect text</p>
+            <div class="rb-rules">{{ card.effectText|nl2br }}</div>
+            <p class="rb-stat__ctx mb-0">Inactive unless attached; appended to the bearer's rules text.</p>
         {% endif %}
     </div>
 </div>

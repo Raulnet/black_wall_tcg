@@ -173,6 +173,17 @@ final class GenerateCardAstCommand extends Command
         $duplicateIds = [];
         /** @var list<string> $placeholderTextCards */
         $placeholderTextCards = [];
+        // Ce que seule cette boucle sait de la section 136 : quelles cartes en portaient une, et
+        // lesquelles de celles-là ont produit un diagnostic. `report-gaps` ne peut pas le
+        // redériver depuis les artefacts — un `effectTextAbilities` vide a deux causes opposées
+        // (la carte n'a pas d'Effect Text, ou elle en a un que rien n'a su lire) et seul ce
+        // journal les sépare.
+        /** @var list<string> $cardsWithEffectText */
+        $cardsWithEffectText = [];
+        /** @var list<string> $cardsWithEmptyEffectTextAbilities */
+        $cardsWithEmptyEffectTextAbilities = [];
+        /** @var array<string, int> $diagnosticsBySection */
+        $diagnosticsBySection = [AstAssembler::SECTION_RULES_TEXT => 0, AstAssembler::SECTION_EFFECT_TEXT => 0];
         $written = 0;
         $totalAbilities = 0;
         $fullyResolvedAbilities = 0;
@@ -219,10 +230,20 @@ final class GenerateCardAstCommand extends Command
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
             $isSpell = in_array('spell', $cardTypeIds, true);
 
+            // L'Effect Text (136) est lu à côté du Rules Text et JAMAIS ajouté à lui : la 136.2.c
+            // en fait les capacités de la carte à laquelle l'Equipment est attaché, et
+            // l'assembleur les range dans `effectTextAbilities`. Le normaliseur a déjà écarté ce
+            // qui n'est pas un texte — cette boucle ne juge rien, elle transmet.
+            $effectText = $card['rules']['effectText'] ?? null;
+            $effectText = is_string($effectText) && trim($effectText) !== '' ? $effectText : null;
+            if ($effectText !== null) {
+                $cardsWithEffectText[] = $cardId;
+            }
+
             $discardJournal->startCard($cardId);
 
             try {
-                $ast = $assembler->assemble($cardId, $rulesText, $isSpell);
+                $ast = $assembler->assemble($cardId, $rulesText, $isSpell, $effectText);
             } catch (\Throwable $e) {
                 $skipped++;
                 $reason = 'EXCEPTION: ' . $e->getMessage();
@@ -237,8 +258,15 @@ final class GenerateCardAstCommand extends Command
             );
             $written++;
 
-            $abilityCount = count($ast['abilities']);
+            // Les DEUX sections comptent : une capacité d'Effect Text est une capacité, et la
+            // laisser hors du total ferait annoncer « 100 % résolues » sur un corpus dont une
+            // section entière n'aurait jamais été regardée.
+            $abilityCount = count($ast['abilities']) + count($ast['effectTextAbilities']);
             $totalAbilities += $abilityCount;
+
+            if ($effectText !== null && $ast['effectTextAbilities'] === []) {
+                $cardsWithEmptyEffectTextAbilities[] = $cardId;
+            }
 
             $diagnostics = $ast['diagnostics'];
             if ($diagnostics === []) {
@@ -247,16 +275,31 @@ final class GenerateCardAstCommand extends Command
                 continue;
             }
 
-            $unresolvedAbilityIndexes = array_unique(array_column($diagnostics, 'abilityIndex'));
-            $fullyResolvedAbilities += max(0, $abilityCount - count($unresolvedAbilityIndexes));
-
+            // Clefé sur `(section, rang)` et non sur le rang seul : depuis la 2.151 il y a deux
+            // listes, donc deux capacités différentes peuvent porter le rang 0 et se compter pour
+            // une — un défaut qui aurait gonflé « capacités résolues » sans qu'aucun test ne
+            // rougisse.
+            $unresolvedAbilityKeys = [];
             foreach ($diagnostics as $diagnostic) {
+                $unresolvedAbilityKeys[
+                    ((string) ($diagnostic['section'] ?? '')) . '#' . ((string) ($diagnostic['abilityIndex'] ?? ''))
+                ] = true;
+                $diagnosticsBySection[(string) ($diagnostic['section'] ?? '')]
+                    = ($diagnosticsBySection[(string) ($diagnostic['section'] ?? '')] ?? 0) + 1;
+
                 $reason = (string) $diagnostic['message'];
                 $diagnosticReasonCounts[$reason] = ($diagnosticReasonCounts[$reason] ?? 0) + 1;
                 if ($showDiagnostics) {
-                    $diagnosticSamples[] = sprintf('%s: %s', $card['name'] ?? $cardId, $reason);
+                    $diagnosticSamples[] = sprintf(
+                        '%s [%s]: %s',
+                        $card['name'] ?? $cardId,
+                        (string) ($diagnostic['section'] ?? '?'),
+                        $reason,
+                    );
                 }
             }
+
+            $fullyResolvedAbilities += max(0, $abilityCount - count($unresolvedAbilityKeys));
         }
 
         $progressBar->finish();
@@ -271,6 +314,9 @@ final class GenerateCardAstCommand extends Command
             ['Cards fully resolved (zero diagnostics)', $this->percentRow($fullyResolvedCards, $processed)],
             ['Abilities total', (string) $totalAbilities],
             ['Abilities fully resolved', $this->percentRow($fullyResolvedAbilities, $totalAbilities)],
+            ['Cards with an Effect Text (136)', (string) count($cardsWithEffectText)],
+            ['… whose Effect Text yielded no ability', (string) count($cardsWithEmptyEffectTextAbilities)],
+            ['Diagnostics in the Effect Text section', (string) $diagnosticsBySection[AstAssembler::SECTION_EFFECT_TEXT]],
         ]);
 
         if ($diagnosticReasonCounts !== []) {
@@ -304,7 +350,16 @@ final class GenerateCardAstCommand extends Command
             'skipped' => $skippedCards,
             'duplicateCardIds' => $duplicateIds,
             'placeholderTextCards' => $placeholderTextCards,
+            // La section 136, telle que cette boucle l'a vue. `withEffectText` est ce que la carte
+            // normalisée portait ; `emptyEffectTextAbilities` est ce que la grammaire n'en a rien
+            // tiré — les deux sont nécessaires, un `effectTextAbilities` vide ne disant pas
+            // laquelle des deux causes l'a produit.
+            'effectText' => [
+                'withEffectText' => $cardsWithEffectText,
+                'emptyEffectTextAbilities' => $cardsWithEmptyEffectTextAbilities,
+            ],
             'abilities' => ['total' => $totalAbilities, 'fullyResolved' => $fullyResolvedAbilities],
+            'diagnosticsBySection' => $diagnosticsBySection,
             'diagnosticReasons' => $diagnosticReasonCounts,
             'silentDiscards' => $discardJournal->toArray(),
         ]);

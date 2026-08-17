@@ -41,6 +41,31 @@ final readonly class ChainCeiling
      */
     private const REFUNDABLE_EVENT = 'move_completed';
 
+    /**
+     * Les DEUX listes de capacités d'un artefact (schéma 2.151), parcourues ensemble.
+     *
+     * Un producteur d'Effect Text (136) est un producteur, et le refuser ici aurait cassé
+     * l'invariant que `InteractionIndexTest` tient depuis l'étape 12 : « tout fournisseur d'un
+     * événement a un plafond d'au moins un ». L'index, lui, parcourt l'artefact **en entier** et
+     * a donc vu la section 136 sans qu'on lui demande — c'est cette asymétrie-là qui a rougi.
+     *
+     * La 136.2.b rend ces capacités inactives hors attachement, ce qui ne les empêche pas de
+     * compter ici : un plafond compte une branche **conditionnelle** (roadmap étape 12,
+     * `#etape-12-plafond` — « elle est atteignable, et c'est tout ce qu'un plafond affirme »), et
+     * la condition d'attachement est fournie par l'`[Equip]` de la carte elle-même.
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return list<mixed>
+     */
+    private function abilitiesOf(array $artifact): array
+    {
+        $abilities = \is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $effectText = \is_array($artifact['effectTextAbilities'] ?? null) ? $artifact['effectTextAbilities'] : [];
+
+        return [...array_values($abilities), ...array_values($effectText)];
+    }
+
     public function __construct(
         private EffectEventMap $events,
         private NodeEffect $nodeEffect,
@@ -64,7 +89,7 @@ final readonly class ChainCeiling
     public function producingNodes(array $artifact, string $eventId): array
     {
         $nodes = [];
-        foreach ($artifact['abilities'] ?? [] as $ability) {
+        foreach ($this->abilitiesOf($artifact) as $ability) {
             if (!\is_array($ability)) {
                 continue;
             }
@@ -90,7 +115,7 @@ final readonly class ChainCeiling
         $refunded = 0;
         $inherent = 0;
 
-        foreach ($artifact['abilities'] ?? [] as $ability) {
+        foreach ($this->abilitiesOf($artifact) as $ability) {
             if (!\is_array($ability)) {
                 continue;
             }

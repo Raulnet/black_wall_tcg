@@ -40,8 +40,36 @@ class CardRiftbound extends Card
     #[ORM\Column(nullable: true)]
     private ?int $might = null;
 
+    /**
+     * The Might Bonus printed in the lower right corner (rule 137), which "modulates the Might
+     * of the card to which the card that has the Might Bonus is Attached" (137.3). Rule 150.2
+     * attaches it to Equipment: "Equipment have effect text and a Might bonus."
+     *
+     * It sits next to `might` rather than in the CardAst artifact because it is a **printed
+     * characteristic** (137.1) and not ability text — the schema says so of itself: "Printed
+     * identity/cost/might/type live in the normalized card record and are cross-referenced by
+     * cardId, not duplicated here."
+     *
+     * `0` and `null` are different answers and never collapse: 137.2 says the bonus "can be
+     * +0", which 6 corpus cards print, against 1 140 that carry none at all.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $mightBonus = null;
+
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $rulesText = null;
+
+    /**
+     * The Effect Text (rule 136) — "a separate section of text below the Rules Text" (136.1).
+     *
+     * A **separate column** and not an appendix to `rulesText`, for the reason the normalizer
+     * carries at length: 136.2.c makes these the abilities of the card the Equipment is
+     * *Attached* to, inactive otherwise (136.2.b), and 136.2.d makes "this" mean the attachment
+     * where "I" means the bearer. Concatenated, `Eye of the Herald`'s "When I move" would read
+     * as the gear's own Move.
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $effectText = null;
 
     public function getPublicCode(): ?string
     {
@@ -103,6 +131,18 @@ class CardRiftbound extends Card
         return $this;
     }
 
+    public function getMightBonus(): ?int
+    {
+        return $this->mightBonus;
+    }
+
+    public function setMightBonus(?int $mightBonus): static
+    {
+        $this->mightBonus = $mightBonus;
+
+        return $this;
+    }
+
     public function getRulesText(): ?string
     {
         return $this->rulesText;
@@ -111,6 +151,18 @@ class CardRiftbound extends Card
     public function setRulesText(?string $rulesText): static
     {
         $this->rulesText = $rulesText;
+
+        return $this;
+    }
+
+    public function getEffectText(): ?string
+    {
+        return $this->effectText;
+    }
+
+    public function setEffectText(?string $effectText): static
+    {
+        $this->effectText = $effectText;
 
         return $this;
     }

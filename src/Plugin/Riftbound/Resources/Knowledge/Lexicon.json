@@ -385,12 +385,15 @@
             "aliases": [
                 "detach",
                 "detaches",
-                "detached"
+                "detached",
+                "unattach",
+                "unattaches",
+                "unattached"
             ],
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Unlink attached cards (rule 435). Narrowed from a prior version: 'unequip' never appears in the core rules, and 'remove' was dropped as an alias because it is dangerously ambiguous (could equally mean Banish, Kill, or removing a Buff counter).",
+            "description": "Unlink attached cards (rule 435). Narrowed from a prior version: 'unequip' never appears in the core rules, and 'remove' was dropped as an alias because it is dangerously ambiguous (could equally mean Banish, Kill, or removing a Buff counter). The 'unattach' family was added with the Effect Text (136) section: the core rules use 'Unattached' for the very state 718.1 calls 'Detached' (149.3 'an unattached non-Unit Gear', 323.7 'Recall all Unattached non-Unit Gear'), so it is the rulebook's own second word for this action and not a card-text synonym invented here. Corpus reach measured before adding it: three cards print it, and on two of them ('Spinning Axe', 'The Zero Drive') it sits inside reminder text that is stripped upstream — only 'Blighted Battleaxe' reads it as a verb, in its Effect Text.",
             "rawType": null
         },
         {

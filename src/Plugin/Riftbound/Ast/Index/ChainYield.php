@@ -66,7 +66,15 @@ final readonly class ChainYield
     public function forTrigger(array $artifact, string $eventId, int $occurrences): array
     {
         $tally = ['gains' => [], 'costs' => [], 'unpriced' => []];
-        $watchers = $this->watchers($artifact['abilities'] ?? null, $eventId);
+        // LES DEUX sections (schéma 2.151) : un écouteur d'Effect Text (136) est un écouteur.
+        // `InteractionIndexBuilder` parcourt l'artefact en entier et voyait donc la section 136
+        // sans qu'on la lui donne ; c'est ce rendement-ci, qui nomme `abilities`, qui restait en
+        // arrière — et l'invariant « tout consommateur d'un événement est visible du rendement »
+        // l'a dit tout de suite.
+        $watchers = [
+            ...$this->watchers($artifact['abilities'] ?? null, $eventId),
+            ...$this->watchers($artifact['effectTextAbilities'] ?? null, $eventId),
+        ];
 
         foreach ($watchers as $watcher) {
             $this->effect($watcher['effect'] ?? null, 1, $tally);

@@ -2,20 +2,21 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://riftbound.local/schema/CardAst.schema.json",
     "title": "Riftbound CardAst",
-    "$comment": "Design intent: this is a SEMANTIC AST, not a syntax tree. Every leaf reference (effectId, eventId, keywordId, conditionId, zoneId) must resolve to a closed vocabulary already validated against the core rules: EffectDictionary, EventDictionary, KeywordDictionary, GameStructure/Lexicon. There is deliberately no free-text 'candidates' mechanism anywhere in this schema (see the rejected v1.6 draft for why that failed: it deferred meaning resolution to a second pass and broke explainability). CardAst encodes ONLY the semantics of rules.text. Printed identity/cost/might/type live in the normalized card record and are cross-referenced by cardId, not duplicated here.",
+    "$comment": "Design intent: this is a SEMANTIC AST, not a syntax tree. Every leaf reference (effectId, eventId, keywordId, conditionId, zoneId) must resolve to a closed vocabulary already validated against the core rules: EffectDictionary, EventDictionary, KeywordDictionary, GameStructure/Lexicon. There is deliberately no free-text 'candidates' mechanism anywhere in this schema (see the rejected v1.6 draft for why that failed: it deferred meaning resolution to a second pass and broke explainability). CardAst encodes ONLY the semantics of rules.text and, in its own section, of the Effect Text (rule 136) — the two are parsed by the same grammar and NEVER merged, because 136.2.c makes the Effect Text's abilities belong to the card the bearer is Attached to and 136.2.d makes 'this' mean the attachment where 'I' means the bearer. Printed identity/cost/might/type live in the normalized card record and are cross-referenced by cardId, not duplicated here — and so does the Might Bonus (rule 137), which is a printed characteristic (137.1) and not ability text.",
     "type": "object",
     "additionalProperties": false,
     "required": [
         "schemaVersion",
         "cardId",
         "abilities",
+        "effectTextAbilities",
         "diagnostics"
     ],
     "properties": {
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.150"
+                "2.151"
             ]
         },
         "cardId": {
@@ -28,7 +29,7 @@
                 "string",
                 "null"
             ],
-            "$comment": "Hash of the normalized card's rules.text at the time this AST was generated. Used to detect staleness if the source card is edited, per the versioning principle in the project guide (schemaVersion / computedFromXVersion)."
+            "$comment": "Hash of the normalized card's rules.text at the time this AST was generated. Used to detect staleness if the source card is edited, per the versioning principle in the project guide (schemaVersion / computedFromXVersion). Since 2.151 it covers BOTH texts when the card has an Effect Text (rules.text, a NUL byte, then rules.effectText): a card whose Effect Text alone changed must read as stale too. A card without one hashes rules.text exactly as before, so the 1 149 artifacts that have none keep their hash byte for byte."
         },
         "abilities": {
             "type": "array",
@@ -36,6 +37,13 @@
                 "$ref": "#/$defs/AbilityNode"
             },
             "$comment": "One entry per ability paragraph in rules.text, in reading order. A vanilla unit with no rules text has an empty array. Order matters: rule 803 requires executing keyword effects and abilities in the order printed."
+        },
+        "effectTextAbilities": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/AbilityNode"
+            },
+            "$comment": "Rule 136 — the abilities of the Effect Text, 'a separate section of text below the Rules Text' (136.1) which 'can contain additional Abilities' (136.2). A SEPARATE list and not extra entries in `abilities`, because these are not this card's abilities: 136.2.c appends them to the rules text of the card the bearer is Attached to, 136.2.b makes them inactive otherwise, and 136.2.d makes 'this' designate the attachment where 'I' designates the bearer. Merged into `abilities`, `Eye of the Herald`'s 'When I move' would read as the gear's own Move — structurally valid and semantically false. Same grammar, same node vocabulary, same order rule (803). REQUIRED and empty for every card without an Effect Text: absent and empty would be two ways of saying the same thing. Rule 150.2 restricts it to Equipment today ('Equipment have effect text and a Might bonus'), and nothing here assumes that."
         },
         "diagnostics": {
             "type": "array",
@@ -54,6 +62,7 @@
                 "severity",
                 "stage",
                 "message",
+                "section",
                 "abilityIndex",
                 "recoverable"
             ],
@@ -61,6 +70,14 @@
                 "code": {
                     "type": "string",
                     "pattern": "^[A-Z][A-Z0-9_]*$"
+                },
+                "section": {
+                    "type": "string",
+                    "enum": [
+                        "rules_text",
+                        "effect_text"
+                    ],
+                    "$comment": "Which list `abilityIndex` indexes — added in 2.151 with `effectTextAbilities`. An index alone became ambiguous the moment there were two lists, and the ambiguity would have been silent: a diagnostic on effect-text ability 0 and one on rules-text ability 0 would read identically. Required rather than defaulted, so no reader can mistake an old artifact's silence for `rules_text`."
                 },
                 "severity": {
                     "type": "string",

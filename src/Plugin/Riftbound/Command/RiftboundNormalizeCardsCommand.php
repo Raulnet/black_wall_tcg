@@ -35,6 +35,17 @@ class RiftboundNormalizeCardsCommand extends Command
             ));
         }
 
+        // Même raison, sur l'autre champ que la source peut mal remplir : un `effect` qui n'est
+        // pas un texte (règle 136) est écarté plutôt que passé à la grammaire, et une carte qui
+        // perd son Effect Text doit le dire — sinon elle se lit comme une carte qui n'en a pas.
+        foreach ($this->normalizer->discardedEffectTexts() as $id => $body) {
+            $output->writeln(sprintf(
+                '<comment>Effect text discarded (not a text, rule 136): %s carries "%s" in cards.json</comment>',
+                $id,
+                $body,
+            ));
+        }
+
         $output->writeln(sprintf(
             '<info>Riftbound cards normalized successfully. Output: %s</info>',
             $this->normalizer->getOutputPath(),

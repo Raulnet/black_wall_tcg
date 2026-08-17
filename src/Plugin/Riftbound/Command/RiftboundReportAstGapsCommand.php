@@ -308,13 +308,31 @@ final class RiftboundReportAstGapsCommand extends Command
 
         $name = (string) ($card['name'] ?? '');
         $abilities = is_array($data['abilities'] ?? null) ? $data['abilities'] : [];
+        // La section 136 est scannée comme l'autre : un `_unparsedContext` ou un antécédent non
+        // résolu y est exactement la même perte, et la laisser dehors reproduirait le trou que ce
+        // rapport existe pour fermer.
+        $effectTextAbilities = is_array($data['effectTextAbilities'] ?? null) ? $data['effectTextAbilities'] : [];
         $text = trim((string) (($card['rules'] ?? [])['text'] ?? ''));
+        $effectText = trim((string) (($card['rules'] ?? [])['effectText'] ?? ''));
 
         if ($abilities === [] && $text !== '' && !$textBlankedByGenerator && $this->textShouldYieldAbility($card, $text)) {
             $findings[self::NO_ABILITY_FROM_TEXT][] = [
                 'cardId' => $id,
                 'name' => $name,
                 'detail' => $this->oneLine($text),
+            ];
+        }
+
+        // Le même constat sur la section 136, et il n'y a pas de garde à lui donner : le
+        // normaliseur a déjà écarté ce qui n'est pas un texte (`ven-103-166`), et un Effect Text
+        // est par définition « *additional Abilities* » (136.2) — donc n'en tirer aucune est une
+        // perte, jamais un résultat correct. Le détail nomme la section pour qu'on ne cherche pas
+        // le texte dans `rules.text`.
+        if ($effectTextAbilities === [] && $effectText !== '') {
+            $findings[self::NO_ABILITY_FROM_TEXT][] = [
+                'cardId' => $id,
+                'name' => $name,
+                'detail' => 'effect text (136): ' . $this->oneLine($effectText),
             ];
         }
 
@@ -334,7 +352,7 @@ final class RiftboundReportAstGapsCommand extends Command
             ];
         }
 
-        $walk = $this->walk($abilities);
+        $walk = $this->walk([...$abilities, ...$effectTextAbilities]);
         if ($walk['unparsed'] !== []) {
             $findings[self::UNPARSED_CONTEXT][] = [
                 'cardId' => $id,

@@ -156,7 +156,13 @@ final class RiftboundCardImporter
         $card->setEnergy($normalized['costs']['energy'] ?? null);
         $card->setPower($normalized['costs']['power'] ?? null);
         $card->setMight($normalized['might'] ?? null);
+        // Les deux caractéristiques que la 150.2 donne aux Equipment — le Might Bonus (137) et
+        // l'Effect Text (136) — sont recopiées telles quelles depuis la carte normalisée. Aucune
+        // dérivation ici : `mightBonus` vaut `0` quand la carte imprime `+0` (137.2) et `null`
+        // quand elle n'en a pas, et le normaliseur a déjà tranché lequel des deux.
+        $card->setMightBonus($normalized['mightBonus'] ?? null);
         $card->setRulesText($this->nullableString($normalized['rules']['text'] ?? null));
+        $card->setEffectText($this->nullableString($normalized['rules']['effectText'] ?? null));
 
         $this->syncDomains($card, $this->resolveDomains($normalized));
         $this->syncClassifications($card, $this->resolveClassifications($normalized));

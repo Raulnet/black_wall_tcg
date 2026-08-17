@@ -98,6 +98,11 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                     'code' => (string) ($diag['code'] ?? ''),
                     'severity' => (string) ($diag['severity'] ?? ''),
                     'message' => (string) ($diag['message'] ?? ''),
+                    // De QUELLE section parle ce diagnostic (schéma 2.151) : `rules_text` ou
+                    // `effect_text`. Un `abilityIndex` seul a cessé d'être une adresse le jour où
+                    // l'artefact a porté deux listes, et l'ambiguïté aurait été silencieuse — un
+                    // nœud non résolu du Rules Text et un de l'Effect Text se seraient lus pareil.
+                    'section' => (string) ($diag['section'] ?? ''),
                     'path' => (string) ($diag['path'] ?? ''),
                 ];
             }
@@ -126,7 +131,7 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             ];
             $report = $this->json->encodeReadable($payload);
         } elseif ($format === 'csv') {
-            $headers = ['file','cardId','code','severity','message','path','abilityIndex'];
+            $headers = ['file','cardId','code','severity','message','section','path','abilityIndex'];
             $lines = [];
             $lines[] = implode(',', array_map([$this, 'csvEscape'], $headers));
             foreach ($rows as $r) {
@@ -150,11 +155,12 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                 );
                 foreach ($rows as $r) {
                     $report .= sprintf(
-                        "- %s | %s | %s | %s | %s\n",
+                        "- %s | %s | %s | %s | %s | %s\n",
                         $r['file'],
                         $r['cardId'] ?? 'n/a',
                         $r['code'] ?? 'n/a',
                         $r['severity'] ?? 'n/a',
+                        $r['section'] ?? 'n/a',
                         $r['path'] ?? 'n/a',
                     );
                 }
