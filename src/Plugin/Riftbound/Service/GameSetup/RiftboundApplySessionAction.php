@@ -37,7 +37,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * **Trois attentes ont un producteur, et cette classe les sert toutes les trois.** La 117 tant que
  * le montage n'est pas fini ; la 410.1 ensuite — la 305, les deux capacités de la 164.2, et
  * désormais la 353, jouer une carte ; et la **444** quand une carte en cours de jeu peut être payée
- * de plusieurs façons. Rien d'autre : quand le moteur a une tâche imposée à faire (channeler,
+ * de plusieurs façons — à laquelle on répond depuis la sous-tranche 5.1.2 en **tapant ses runes**
+ * (444.2.c) autant qu'en nommant un rang. Rien d'autre : quand le moteur a une tâche imposée à faire (channeler,
  * piocher), il n'attend personne, et une action postée là est refusée plutôt qu'acceptée sans effet.
  * `RiftboundAdvanceSession` est ce qui fait avancer ces pas-là.
  *
@@ -84,7 +85,7 @@ final readonly class RiftboundApplySessionAction
         private EntityManagerInterface $entityManager,
         private RiftboundDiscretionaryAction $discretionaryAction,
         private RiftboundPlayCardAction $playCard,
-        private RiftboundPaymentActions $paymentActions,
+        private RiftboundPaymentAction $paymentAction,
         private RiftboundTriggerDetector $triggers,
         private CombatProcess $combat,
     ) {
@@ -422,7 +423,11 @@ final readonly class RiftboundApplySessionAction
 
         return match ($kind) {
             AwaitingKind::Target => $this->playCard->pendingTargets($board),
-            AwaitingKind::Pay => $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base)),
+            // 444 + 444.2.c — les deux réponses, par le seul assembleur qui les connaisse.
+            AwaitingKind::Pay => $this->seatOffer->paymentActions(
+                $offer,
+                $this->playCard->pendingOptions($board, $seat, $base),
+            ),
             AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
             AwaitingKind::Showdown => $this->seatOffer->showdownActions($offer),
             default => $this->seatOffer->legalActions($offer),
@@ -507,7 +512,12 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * Rule 444 — le siège dit comment il paie la carte qu'il est en train de jouer.
+     * Rule 444 — le siège paie la carte qu'il est en train de jouer, **et il a deux façons de le
+     * faire** depuis la sous-tranche 5.1.2 : taper une rune (444.2.c) ou nommer un rang.
+     *
+     * L'appartenance est contrôlée ici, sur la liste unique que `RiftboundSeatOffer`
+     * `#deux-reponses` assemble — la même que la projection sert et que le journal consigne.
+     * Ce qui suit est de la règle et vit dans `RiftboundPaymentAction`.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
@@ -518,12 +528,13 @@ final readonly class RiftboundApplySessionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        $option = $this->paymentActions->optionFor(
+        $this->seatOffer->assertLegalPayment(
             $actionId,
+            $offer,
             $this->playCard->pendingOptions($board, $seat, $base),
         );
 
-        return $this->playCard->pay($board, $seat, $option, $base);
+        return $this->paymentAction->perform($board, $seat, $actionId, $base);
     }
 
     /**

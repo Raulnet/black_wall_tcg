@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Play\PaymentOption;
+use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
  * Ce qu'un siège a sous la main : sa Base, les cartes qu'il peut payer, et la liste d'actions que
@@ -34,12 +37,27 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * | `of()` | toujours — l'offre est un fait, pas un moment | 316.5.a, 353 |
  * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 410.1, 316.5.b |
  * | `reactionActions()` / `assertLegalReaction()` | Closed State, la fenêtre de la 359.3.c | 338.1, 813.1.c.1 |
+ * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c |
  *
  * C'est **la vue de paiement indépendante de la phase** que `.agent/roadmap.md` nommait comme le
  * seul obstacle à l'offre de Reaction : il ne manquait pas une règle, il manquait de séparer ces
  * deux lignes. Le second couple filtre le premier au lieu d'énumérer de son côté, ce qui rend
  * structurellement impossible qu'une carte soit payable en Main Phase et pas dans la fenêtre pour
  * une raison autre que `[Reaction]`.
+ *
+ * <a id="douze-methodes"></a>
+ * ## Douze méthodes publiques, au-delà des dix de `.agent/conventions.md`
+ *
+ * C'est écrit plutôt que découpé, et le motif est celui du seuil lui-même : il signale d'ordinaire
+ * une classe qui **accumule des responsabilités**, or celle-ci n'en a qu'une et le compte suit
+ * mécaniquement le nombre de **moments** où une règle demande quelque chose à un siège. Chaque
+ * moment vaut un couple `…Actions()` / `assertLegal…()`, parce que ce sont les deux faces d'une
+ * même liste — la table ci-dessus les recense, et le nombre montera encore quand la 5.1.5 ajoutera
+ * la reprise.
+ *
+ * **Découper par moment serait exactement ce que cette classe existe pour empêcher.** Son argument
+ * est qu'une seule liste soit énumérée, servie et contrôlée ; quatre classes en produiraient quatre,
+ * et la divergence se lirait à l'écran sous la forme d'une carte cliquable et refusée.
  */
 final readonly class RiftboundSeatOffer
 {
@@ -48,6 +66,7 @@ final readonly class RiftboundSeatOffer
         private RiftboundPlayableCards $playables,
         private RiftboundTurnActions $actions,
         private RiftboundMoveView $moves,
+        private RiftboundPaymentActions $payments,
     ) {
     }
 
@@ -202,6 +221,69 @@ final readonly class RiftboundSeatOffer
     public function assertLegalReaction(string $actionId, array $offer): void
     {
         $this->actions->assertLegalInReactionWindow($actionId, $this->reactions($offer));
+    }
+
+    /**
+     * **444 / 444.2.c** — les deux réponses qu'un item **Pending** laisse à son contrôleur : taper
+     * une rune, ou nommer un rang de paiement.
+     *
+     * <a id="deux-reponses"></a>
+     * ## Un seul écrivain, parce qu'ils sont trois à lire
+     *
+     * La projection (ce que l'écran reçoit), le journal (`alternatives`, ce parmi quoi le siège a
+     * choisi) et l'exécution (l'appartenance qu'`assertLegalPayment()` contrôle) doivent voir la
+     * **même** liste — deux assemblages divergeraient sur la question qu'un joueur remarque, une
+     * carte cliquable et refusée. C'est l'argument qui a fait naître cette classe pour la Main
+     * Phase, appliqué tel quel à l'attente que la sous-tranche 5.1.2 vient d'ouvrir.
+     *
+     * **L'ordre place les taps AVANT les rangs**, et il est stable : les `add:` viennent du
+     * plateau, qui ne bouge pas d'un pas à l'autre, là où les `pay:{n}` sont recalculés à chaque
+     * fois que le pool grossit — même raison qui met `pass` en tête de la Main Phase.
+     *
+     * **Les rangs disparaîtront en 5.1.3**, pas les taps : `RiftboundPaymentActions` sera retiré et
+     * l'attente `pay` servira « ce qui reste à payer » plutôt que des options. Cette méthode
+     * perdra alors sa seconde moitié sans que ses trois lecteurs bougent.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param list<PaymentOption> $options telles que `PaymentSolver` les a énumérées
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function paymentActions(array $offer, array $options): array
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return [...$this->actions->forPayment($base), ...$this->payments->forOptions($options)];
+    }
+
+    /**
+     * Vérifie qu'un identifiant figure dans l'énumération ci-dessus — **appartenance, pas
+     * revalidation**, même stance qu'`assertLegal()`.
+     *
+     * Le refus cite la **444** parce que c'est l'attente qui refuse : la carte que le siège
+     * essaierait de jouer par-dessus peut être parfaitement payable, elle n'a simplement rien à
+     * faire ici (331.1.a). `AddAbilities` revérifie derrière pour un tap — mais il vérifie autre
+     * chose : que la rune est bien dans l'état où le geste la prend (415.1, 416.1.b).
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param list<PaymentOption> $options
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegalPayment(string $actionId, array $offer, array $options): void
+    {
+        foreach ($this->paymentActions($offer, $options) as $action) {
+            if ($action['id'] === $actionId) {
+                return;
+            }
+        }
+
+        throw new SessionActionRefusedException(
+            sprintf('"%s" is not one of the ways this cost can be paid.', $actionId),
+            (string) AwaitingKind::Pay->rule(),
+            RefusalCode::ActionNotOffered->value,
+        );
     }
 
     /**

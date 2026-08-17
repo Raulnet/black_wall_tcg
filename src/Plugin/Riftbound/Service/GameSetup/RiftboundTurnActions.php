@@ -160,22 +160,10 @@ final readonly class RiftboundTurnActions
             'rule' => '305',
         ]];
 
-        // Tout ce qui donne quelque chose quand on l'épuise : une rune par la règle (164.2.a),
-        // un Gear par son texte. Une carte prête s'épuise, une carte épuisée ne se ré-épuise pas
-        // — elle se reprend. Les deux ne sont donc jamais offertes ensemble, ce qui est ce qui
-        // rend le clic gauche unique : l'écran n'a pas à choisir laquelle envoyer.
-        foreach ($base['adds'] as $card) {
-            $actions[] = $this->cardAction($card, $card['exhausted'] ? 'ready' : 'exhaust', '429.2');
-        }
-
-        // Le Recycle, lui, est bien propre aux runes : 164.2.b est une des deux capacités que la
-        // règle donne à toute rune de base, et aucune autre carte du plateau ne l'a.
-        foreach ($base['runes'] as $rune) {
-            $actions[] = $this->cardAction($rune, 'recycle', '164.2.b');
-        }
-
-        foreach ($base['floating'] as $rune) {
-            $actions[] = $this->cardAction($rune, 'takeback', '164.2.b');
+        // Les quatre gestes que le plateau porte (164.2, 429.2), énumérés par le seul émetteur qui
+        // les connaisse — voir `#un-seul-emetteur-add` pour pourquoi la 444 emprunte le même.
+        foreach ($this->addActions($base, self::TYPE, '429.2', '164.2.b') as $action) {
+            $actions[] = $action;
         }
 
         // 353 — en dernier, et l'ordre est aussi délibéré que la place de `pass` : les actions
@@ -200,6 +188,100 @@ final readonly class RiftboundTurnActions
                     'destination' => $destination,
                 ];
             }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * **444.2.c / 357.1.a** — ce que le contrôleur d'un item **Pending** peut activer pendant qu'on
+     * lui demande de payer.
+     *
+     * <a id="payer"></a>
+     * ## La règle, mot pour mot, et ce qu'elle change
+     *
+     * ```
+     * 357.1.a. During this step, the card's controller can use activated abilities with the
+     *          Reaction tag that Add resources to add Energy and Power to pay the card's costs.
+     * 444.2.c. Players may activate abilities that Add resources with the Reaction keyword at any
+     *          time that they are instructed to Pay resources. Those abilities finalize and
+     *          resolve immediately, ignoring normal restrictions.
+     * ```
+     *
+     * Les **deux** capacités de la 164.2 portent `[Reaction]` (164.2.a, 164.2.b), donc la règle les
+     * vise nommément : un joueur à qui l'on demande de payer tape ses runes, exactement comme un
+     * siège CPU le fait depuis la sous-tranche 5.1.1 (`RiftboundDiscretionaryAction`
+     * `#tape-puis-pose`). C'est la seconde réponse à l'attente `pay` — l'autre étant le rang que
+     * `RiftboundPaymentActions` énumère, jusqu'à la sous-tranche 5.1.3 qui le retirera.
+     *
+     * <a id="qui-peut"></a>
+     * **Elle n'est offerte qu'au CONTRÔLEUR de l'item**, et pas parce que la liste le filtre : le
+     * refus inter-sièges est pris en amont par `awaitedSeat()` (337.1), et il est juste — pendant
+     * une finalisation, **personne** ne détient Priority (312.1.b), donc l'adversaire n'a aucun
+     * droit d'agir. La 312.1.b.1 ne l'ouvre pas non plus : elle réserve son exception aux Limited
+     * Actions « *when instructed* », et personne n'instruit l'adversaire de quoi que ce soit ici.
+     *
+     * <a id="type-et-regle"></a>
+     * ## Le `type` change, et la règle citée aussi — comme pour la fenêtre de Reactions
+     *
+     * `type` vaut `pay` et non `discretionary`, parce qu'en état Closed **ce n'est plus une
+     * Discretionary Action** : la 312.1 en fait le droit exclusif que Priority accorde, et la 444.3
+     * range le paiement parmi les **Limited Actions**. Le garder à `discretionary` dirait au front
+     * qu'une Main Phase est ouverte alors qu'elle ne l'est pas.
+     *
+     * La règle citée suit la même logique que `#fenetre` (`338.1.a` au lieu de `353`) : les deux
+     * **activations** citent la permission qui les ouvre ici, la 444.2.c. Les deux **annulations**
+     * gardent le numéro de la capacité qu'elles défont, parce qu'aucune règle ne les autorise
+     * (`AddAbilities` `#undo`) — leur prêter la 444.2.c leur prêterait une règle.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     */
+    public function forPayment(array $base = self::NOTHING): array
+    {
+        return $this->addActions($base, AwaitingKind::Pay->value, '444.2.c', '444.2.c');
+    }
+
+    /**
+     * Les quatre gestes que porte le plateau d'un siège — épuiser, recycler, et les deux
+     * annulations.
+     *
+     * <a id="un-seul-emetteur-add"></a>
+     * **Un seul émetteur pour les deux moments**, et c'est le pendant exact de `#un-seul-emetteur`
+     * pour les cartes jouées : la Main Phase (410.1) et l'attente de paiement (444.2.c) offrent le
+     * **même** geste sur le **même** plateau, donc une seconde boucle finirait par en oublier une
+     * des quatre d'un côté. Ce qui change d'un moment à l'autre est le `type` et la règle des deux
+     * activations, jamais la forme ni l'ordre (`#type-et-regle`).
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param string $exhaustRule la règle citée par l'activation de la 164.2.a / 429.2
+     * @param string $recycleRule la règle citée par l'activation de la 164.2.b
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string}>
+     */
+    private function addActions(array $base, string $type, string $exhaustRule, string $recycleRule): array
+    {
+        $actions = [];
+
+        // Tout ce qui donne quelque chose quand on l'épuise : une rune par la règle (164.2.a),
+        // un Gear par son texte. Une carte prête s'épuise, une carte épuisée ne se ré-épuise pas
+        // — elle se reprend. Les deux ne sont donc jamais offertes ensemble, ce qui est ce qui
+        // rend le clic gauche unique : l'écran n'a pas à choisir laquelle envoyer.
+        foreach ($base['adds'] as $card) {
+            $actions[] = $card['exhausted']
+                ? $this->cardAction($card, 'ready', '429.2', $type)
+                : $this->cardAction($card, 'exhaust', $exhaustRule, $type);
+        }
+
+        // Le Recycle, lui, est bien propre aux runes : 164.2.b est une des deux capacités que la
+        // règle donne à toute rune de base, et aucune autre carte du plateau ne l'a.
+        foreach ($base['runes'] as $rune) {
+            $actions[] = $this->cardAction($rune, 'recycle', $recycleRule, $type);
+        }
+
+        foreach ($base['floating'] as $rune) {
+            $actions[] = $this->cardAction($rune, 'takeback', '164.2.b', $type);
         }
 
         return $actions;
@@ -537,11 +619,11 @@ final readonly class RiftboundTurnActions
      *
      * @return array{id: string, type: string, rule: string, instanceId: string, cardId: string}
      */
-    private function cardAction(array $rune, string $verb, string $rule): array
+    private function cardAction(array $rune, string $verb, string $rule, string $type = self::TYPE): array
     {
         return [
             'id' => self::actionId($verb, (string) $rune['instanceId']),
-            'type' => self::TYPE,
+            'type' => $type,
             'rule' => $rule,
             // Servis à côté de l'identifiant plutôt que déduits de lui : l'écran doit pouvoir
             // relier une action à la carte qu'il dessine sans découper une chaîne, et un

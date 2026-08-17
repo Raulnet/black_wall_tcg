@@ -242,10 +242,24 @@ final class GameSessionPlayCardTest extends WebTestCase
             'la carte est publique sur la Chain (328)',
         );
 
-        $options = $this->projection($client, $sessionId)['legalActions'];
+        $offered = $this->projection($client, $sessionId)['legalActions'];
+        $options = array_values(array_filter(
+            $offered,
+            static fn (array $action): bool => str_starts_with($action['id'], 'pay:'),
+        ));
+
         self::assertCount(2, $options, '2 Fury et 2 Calm pour 3 Energy : deux répartitions');
         self::assertSame(['pay:0', 'pay:1'], array_column($options, 'id'));
         self::assertCount(3, $options[0]['spends'], 'rule 164.2.a : une rune par Energy');
+
+        // 444.2.c — les taps voyagent à côté des rangs depuis la sous-tranche 5.1.2, et c'est ce
+        // que `GameSessionPaymentTapTest` éprouve de bout en bout. Ici on constate seulement que
+        // la liste porte bien les DEUX réponses, ce que le décompte ci-dessus ne dit plus.
+        self::assertContains(
+            'add:exhaust:p0:'.self::FURY_RUNE.':0',
+            array_column($offered, 'id'),
+            'rule 444.2.c : le contrôleur de l’item peut activer ses capacités [Add]',
+        );
 
         $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'pay:0');
 

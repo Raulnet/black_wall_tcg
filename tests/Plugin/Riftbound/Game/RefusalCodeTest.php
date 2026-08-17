@@ -121,6 +121,13 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',        // 337.1
             'EffectNotExecutable',    // 340.1
         ],
+        // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les rangs de
+        // `RiftboundPaymentActions` ET les capacités `[Add]` que la 444.2.c ouvre (sous-tranche
+        // 5.1.2). Le site est ici parce que c'est ici que les deux listes sont assemblées, et le
+        // code est le même que les cinq autres énumérations : « cet identifiant y était-il ».
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOffer.php' => [
+            'ActionNotOffered',       // 444
+        ],
         // 355.8 — l'appartenance à la liste des cibles offertes, quatrième énumération et même code
         // que les trois autres : la question est toujours « cet identifiant était-il dans la
         // liste ».

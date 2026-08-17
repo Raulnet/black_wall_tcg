@@ -825,7 +825,7 @@ tout de suite parce qu'elle seule touche le moteur sur quatre fronts distincts.
 | # | Pas | Pourquoi une coupe ici | Ce qui le prouve |
 |---|---|---|---|
 | **5.1.1** | **Le CPU tape puis pose.** `MostRunesReadyPolicy` cesse de choisir un rang de `PaymentSolver` : elle choisit **quelles runes** (le solveur reste sa façon de décider, elle garde son nom) et le siège émet les `add:*` puis le `play:` — le chemin d'une machine devient celui d'un humain | c'est ce qui rend `pay:N` **inatteignable** pour le CPU avant de le supprimer ; couper après aurait cassé toutes les parties CPU vs CPU pendant une tranche | `GameSessionCpuPlaysTest` (le journal montre les taps puis le play), la remesure `#duree-cpu-16` reproduite à l'identique — mêmes graines, mêmes issues, sinon la politique a changé de décision et pas seulement de forme |
-| **5.1.2** | **L'attente `pay` accepte les `add:*` du contrôleur de l'item Pending** (444.2.c, 357.1.a), et à lui seul (312.1.b) ; **achèvement automatique** quand le pool couvre — le joueur a déclaré en posant (lecture proposée plus haut, à confirmer dans ce commit) | c'est le chemin humain de la séquence décidée, indépendant de la reprise et du retrait de `pay:N` | un test qui pose une carte pool vide, tape une rune, constate le play fini ; un test qui refuse le tap de l'autre siège (`not_your_seat`) |
+| **5.1.2** — **livrée** | **L'attente `pay` accepte les `add:*` du contrôleur de l'item Pending** (444.2.c, 357.1.a), et à lui seul (312.1.b) ; **achèvement automatique** quand le pool couvre — le joueur a déclaré en posant (lecture proposée plus haut, **confirmée** dans ce commit) | c'est le chemin humain de la séquence décidée, indépendant de la reprise et du retrait de `pay:N` | un test qui pose une carte pool vide, tape une rune, constate le play fini ; un test qui refuse le tap de l'autre siège (`not_your_seat`) |
 | **5.1.3** | **`pay:N` supprimé.** `RiftboundPaymentActions` retiré, l'attente `pay` sert « **ce qui reste à payer** » — Energy, Power par domaine, dans `awaiting.detail` —, jamais des options | ne peut venir qu'après 5.1.1 et 5.1.2 : les deux lecteurs du rang sont partis | `AwaitingKindProducerTest` (le genre reste, ses options non), un test d'absence de `pay:` dans toute réponse d'API, `RefusalCodeTest` (aucun code orphelin) |
 | **5.1.4** | **L'origine est une donnée de l'item Pending** — main ou **Champion Zone** —, et `PlayCard::begin()` gagne sa seconde zone d'origine (le Chosen Champion, « *même processus, autre zone* ») | la reprise (5.1.5) doit rendre la carte **d'où elle vient**, et 5.2 pose depuis les deux zones ; écrire l'origine « main » en dur dans l'une aurait été à défaire dans l'autre | un scénario rejouable qui joue le Chosen Champion depuis sa zone (`GameScenarioRunner`), la liste jouable de `RiftboundPlayableCardsTest` qui gagne les Champions payables — chiffre à publier |
 | **5.1.5** | **La reprise** — 444.2.a → 358 : une Command nouvelle avec son `RefusalCode`, légale sur un item Pending dont on est le contrôleur ; la carte revient à sa zone d'origine, et les runes dont le produit est encore intact reviennent (`AddAbilities` `#undo` — épuisée → prête, recyclée → reprise) | dernière parce qu'elle lit tout ce qui précède : l'origine (5.1.4), l'attente sans options (5.1.3) | un test qui pose, tape, reprend, et constate carte en main + runes rendues + pool vidé de ce qu'elles avaient produit ; un test qui refuse la reprise d'un item **Finalized** (il n'y a plus rien à défaire) |
@@ -1007,6 +1007,137 @@ reconstruit son cache, passe. `php bin/console cache:clear` avant de mesurer.
   deux sont générés et gitignorés. Sans le second, quinze tests de `DeckChainsControllerTest`
   échouent en annonçant un playbook « non porté », ce qui ressemble à une régression et n'en est pas
   une : `php bin/console riftbound:index:build` après `riftbound:ast:generate`.
+
+### 5.1.2 — livrée (2026-08-17) : un JOUEUR tape ses runes, et le play s'achève tout seul
+
+**Ce qui a changé, en une phrase** : quand une carte qu'un humain vient de poser attend son coût,
+l'attente `pay` accepte désormais les quatre Commands de la 164.2 (444.2.c) **en plus** des rangs
+`pay:{n}` — et dès que le Rune Pool couvre le coût, la carte finit d'être jouée **dans le pas du
+tap**. Le chemin humain rejoint donc celui qu'une machine emprunte depuis 5.1.1, sans qu'aucune
+ligne ne soit supprimée.
+
+#### Le site qui refusait, et il n'était pas là où on l'attendait
+
+**Aucune garde du moteur ne refusait un `add:` en état Closed.** `AddAbilities` ne consulte ni la
+phase ni la Chain — la 429.2 fait résoudre une capacité `[Add]` hors chaîne, ce que son docblock
+`#chain` défend depuis la task-03 — et `RiftboundAddAbilityAction` non plus. Le refus venait d'un
+seul endroit, et c'était une **énumération** :
+
+```php
+// RiftboundApplySessionAction::payment(), avant la sous-tranche
+$option = $this->paymentActions->optionFor($actionId, …);   // -> ActionNotOffered
+```
+
+`RiftboundPaymentActions::optionFor()` parse `pay:{n}` et refuse tout le reste. Un `add:` arrivait
+donc jusque-là et se faisait renvoyer comme « pas une des façons de payer ce coût » — ce qui était
+exact de ce que le serveur offrait et faux de ce que la 444.2.c autorise. **Rien à déverrouiller,
+donc : il fallait offrir.**
+
+#### Ce qui a été écrit, et où
+
+| Fichier | Ce qui change |
+|---|---|
+| `RiftboundTurnActions` | `forPayment()` (444.2.c) et `addActions()`, l'émetteur **partagé** des quatre gestes du plateau — `forMainPhase()` l'appelle aussi (`#un-seul-emetteur-add`) |
+| `RiftboundSeatOffer` | `paymentActions()` / `assertLegalPayment()`, le couple qui assemble les **deux** réponses (`#deux-reponses`) — sixième site de `ActionNotOffered` |
+| `RiftboundPaymentAction` (neuf) | applique l'une ou l'autre, et **achève le play** quand le pool couvre (`#achevement`) |
+| `RiftboundApplySessionAction` | `payment()` délègue ; la dépendance `RiftboundPaymentActions` devient `RiftboundPaymentAction` (douze, inchangé) |
+| `RiftboundSessionProjection` | la branche `pay` sert la liste assemblée, et **perd** sa dépendance à l'énumérateur de rangs |
+
+**Le `type` d'un tap vaut `pay` et non `discretionary`**, et la règle citée est `444.2.c` et non
+`429.2` — même forme que la fenêtre de Reactions, qui cite `338.1.a` là où la Main Phase cite `353`.
+Le motif est de règle : en état Closed personne ne détient Priority (312.1.b), donc ce n'est plus
+une Discretionary Action (312.1) ; la 444.3 range d'ailleurs le paiement parmi les **Limited
+Actions**. Les deux **annulations** (`ready`, `takeback`) gardent en revanche le numéro de la
+capacité qu'elles défont : aucune règle ne les autorise (`AddAbilities` `#undo`), donc leur prêter
+la 444.2.c leur prêterait une règle.
+
+#### L'achèvement automatique — la lecture proposée est CONFIRMÉE, avec un critère plus strict
+
+Le cadrage laissait la question ouverte (« le play finit-il tout seul ? ») et proposait « oui ».
+C'est ce qui est écrit : le joueur a **déclaré en posant**, payer est l'achèvement de ce qu'il a
+déclaré, et le refus de payer a sa propre porte — la 444.2.a en fait une **reprise** (358), qui est
+la sous-tranche 5.1.5. Demander une confirmation aurait été le clic de trop que la tranche 4 avait
+supprimé.
+
+**Le critère retenu est plus strict que « il ne reste qu'une façon »**, et c'est la décision
+d'écriture de cette sous-tranche : la carte s'achève seulement quand `PaymentSolver` rend **une
+option sans aucune source**, c'est-à-dire quand le pool couvre à lui seul (`#pool-dabord` déduit le
+pool avant d'énumérer). Le critère large aurait dépensé une rune que le joueur n'a pas cliquée, ce
+que la séquence décidée refuse — c'est LUI qui tape. Et il converge toujours : les sources de
+l'option restante sont toutes des `add:` de la même offre, donc taper les unes après les autres
+finit forcément par couvrir le coût.
+
+#### Trois choses trouvées en l'écrivant
+
+- **La Base doit être RELUE après le tap, et l'oublier aurait rendu l'achèvement inatteignable.**
+  Épuiser une rune la retire des sources disponibles *et* met son Energy dans le pool ; réinterroger
+  `PaymentSolver` avec la Base d'avant lui ferait compter la même rune deux fois — une fois en pool,
+  une fois comme source — et il rendrait alors plusieurs options là où il n'en reste qu'une. La
+  carte n'aurait jamais fini, en silence. `RiftboundPaymentAction` `#base-relue`.
+- **La projection lisait « des options existent » là où l'attente lit « un item est Pending », et
+  les deux divergent.** `awaiting()` range un item Pending en `pay` sans regarder s'il est payable ;
+  `legalActions()` testait `$options !== []` et retombait, si la liste était vide, dans la branche
+  des **Reactions** — l'écran aurait donc annoncé `pay` en offrant une passe de Priority que
+  personne ne détient (312.1.b). Le cas était inatteignable tant que seul `pay:{n}` répondait (une
+  carte impayable n'atteignait jamais cet état) ; un tap qui *rend* la carte momentanément impayable
+  y entre. Les deux lectures sont alignées sur `oldestPending()`, comme
+  `RiftboundApplySessionAction::awaitedKind()` et `RiftboundTurnEngine::awaitedSeat()` `#ordre`
+  l'exigeaient déjà.
+- **Aucun `RefusalCode` n'a été ajouté**, et c'est le bon résultat : le refus du siège adverse est
+  celui qui existait (`not_your_seat`, cité sous la 337.1 par `discretionary()`), et le refus d'un
+  identifiant hors liste est l'appartenance (`action_not_offered`), sixième site du même code. Un
+  code neuf aurait dit qu'une question neuve se posait, alors que ce sont les deux mêmes.
+
+#### La coexistence avec `pay:{n}`, et pourquoi elle est testée
+
+Les rangs répondent toujours — 5.1.3 les retirera — et `GameSessionPaymentTapTest` les éprouve **sur
+le même plateau** que les taps, jusqu'à comparer les deux issues d'un **sort** : payé en tapant ou
+payé par un rang, il *lingers* identiquement (359.3) et la fenêtre de la 359.3.c s'ouvre pareil.
+C'est le contrôle qui vaut le plus du fichier : si les deux portes ne menaient pas au même état,
+la 444.2.c aurait créé une seconde façon de jouer une carte.
+
+#### Le journal
+
+`kind` = `pay` (444, l'attente à laquelle le siège répond), `rule` = le mot du **geste** (`429.2`
+pour un épuisement, `164.2.b` pour un recyclage — le même que la Main Phase écrit, `PaymentMode`
+exigeant qu'un journal n'ait pas deux mots pour un même geste), `action_id` = le `add:…`,
+`decided_by` = `null` (un humain a répondu lui-même), `alternatives` = la liste assemblée.
+
+Quand le tap **achève** le play, `detail.played` porte ce que `pay()` avait à dire — `spent`,
+`location`, `cardId`, le pool après. C'est la forme exacte de `chooseTarget()` `#quel-outcome`, et
+pour la même raison : un pas raconte ce qu'il a fait, une **décision** nomme ce qui a été choisi, et
+le siège a cliqué une rune. **Un seul snapshot** pour ce pas, comme pour un `pay:{n}`.
+
+#### Ce que les tests tiennent
+
+| Test | Ce qu'il constate |
+|---|---|
+| `GameSessionPaymentTapTest::…offers_both_the_taps_and_the_ranks` | les huit `add:` des quatre runes **et** les deux rangs, aucun `play:` (331.1.a), `type: pay` et `rule: 444.2.c` |
+| `…the_taps_that_cover_the_cost_finish_the_play_in_the_same_step` | 1 puis 2 Energy sur 3 laissent l'item Pending ; le troisième tap l'achève en **un** pas (`seq + 1`), Chain vide, état Open, unité sur le plateau |
+| `…the_journal_carries_the_tap_and_what_it_paid_for` | `kind: pay`, `rule: 429.2`, `decidedBy: null`, `detail.played.spent` vide (le pool suffisait) |
+| `…the_other_seat_cannot_tap_during_a_payment` | `422 not_your_seat` (337.1), et `legalActions` vide pour lui (312.1.b) |
+| `…a_tap_on_something_the_seat_does_not_hold_is_refused` | `422 action_not_offered` — l'appartenance est le seul garde |
+| `…a_payment_rank_still_answers` | `pay:0` épuise ses trois runes et pose l'unité (`#coexistence`) |
+| `…a_spell_paid_by_tapping_lingers_exactly_as_one_paid_by_a_rank` | deux montages, deux portes, **la même** projection finale (attente, état, statut de l'item) |
+| `RiftboundSeatOfferTest` (2 neufs) | l'ordre de la liste assemblée (taps puis rangs) et le refus d'appartenance |
+| `GameSessionPlayCardTest` (repris) | le décompte de `legalActions` porte désormais sur le **sous-ensemble** `pay:`, et la liste contient bien un `add:` |
+| `RefusalCodeTest` (recensement) | `RiftboundSeatOffer` entre dans la table, sixième site d'`ActionNotOffered` |
+
+**Compteurs** : suite `engine` **701 → 710** tests (3 414 → 3 517 assertions), `make test`
+1 481 → **1 490** (33 743 → **33 848**), `make test-suites-check` : 1 490 = 710 + 195 + 497 + 88.
+`make stan` sans rien de neuf, `make cs` sans diff. Aucun test JS : cette sous-tranche ne touche pas
+`public/`.
+
+**Le piège d'outillage de 5.1.1 a une SECONDE moitié** : `riftbound:index:build` n'a **pas**
+d'option `-w`, et il échoue en la refusant — donc un passage qui la lui passe croit avoir construit
+l'index et laisse rougir les quinze `DeckChainsControllerTest`, exactement comme s'il ne l'avait
+jamais lancé. La commande se lance **nue**.
+
+**Aucune remesure CPU vs CPU** : le chemin d'un siège CPU n'est pas traversé. `RiftboundAdvanceSession`
+n'appelle ni `RiftboundPaymentAction` ni `RiftboundSeatOffer::paymentActions()`, et depuis 5.1.1 une
+machine tape **avant** de poser, si bien que l'attente `pay` lui est inatteignable (`kind: pay`
+mesuré à 0 sur 30 parties). Les trois fichiers du moteur qu'un CPU traverse — `AddAbilities`,
+`RiftboundAddAbilityAction`, `PlayCard` — sont inchangés au caractère près.
 
 ### Ce que le contrat de 5.1 doit laisser OUVERT — le paiement en runes n'est pas le seul (Raulnet, même soir)
 

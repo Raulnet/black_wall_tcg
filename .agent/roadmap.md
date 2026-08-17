@@ -195,6 +195,27 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       Priority, que personne ne détient pendant une finalisation (312.1.b). Quand une seule façon
       existe, le moteur l'applique **sans insérer de pas** — un choix à réponse unique obligatoire
       n'est pas une décision.
+
+      > **Le chemin HUMAIN répond désormais par les runes, et pas seulement par un rang
+      > (2026-08-17, sous-tranche 5.1.2 de la task-19).** La 444.2.c le dit mot pour mot — « *Players
+      > may activate abilities that Add resources with the Reaction keyword at any time that they are
+      > instructed to Pay resources* » — et les deux capacités de la 164.2 portent `[Reaction]`, donc
+      > la règle les vise nommément (357.1.a le redit du côté de l'étape 4). Un joueur qui a posé
+      > trop tôt **tape ses runes**, comme un siège CPU depuis 5.1.1 ; l'attente `pay` offre donc les
+      > `add:*` du contrôleur de l'item — **et à lui seul**, la 312.1.b n'accordant Priority à
+      > personne pendant une finalisation.
+      >
+      > **Le play s'achève dans le pas du tap** dès que le Rune Pool couvre le coût : le joueur a
+      > déclaré en posant, payer est l'achèvement, et le refus de payer a sa propre porte (444.2.a
+      > → 358, la reprise de 5.1.5). Le critère est « le pool couvre » et jamais « il ne reste qu'une
+      > façon » — dépenser une rune que le joueur n'a pas cliquée serait le contraire de la séquence
+      > décidée.
+      >
+      > **`pay:{n}` répond toujours** : les deux portes coexistent jusqu'à la sous-tranche 5.1.3, qui
+      > retirera `RiftboundPaymentActions` et fera servir à l'attente « ce qui **reste** à payer »
+      > plutôt que des options. Un test compare d'ailleurs les deux issues sur un **sort** — payé en
+      > tapant ou par un rang, il *lingers* identiquement (359.3), ce qui est la garantie qu'aucune
+      > seconde façon de jouer une carte n'a été créée.
 - [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
