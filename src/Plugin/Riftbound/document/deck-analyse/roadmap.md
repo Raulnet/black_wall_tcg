@@ -3331,3 +3331,34 @@ n'est écrit par personne (112 nœuds sur 92 cartes, contrairement à ce que
 troisième rôle de [Rhasa](limits.md#derivation-contre-guide-cout-echelonne). Le détail, les chiffres,
 le ⚖️ du point 1 et ce que le mulligan du guide dit du motif `out_of_hand` :
 [`limits.md#derivation-contre-guide-azir`](limits.md#derivation-contre-guide-azir).
+
+<a id="etape-14-confrontation-guide-2-task20"></a>
+### Ce que la task-20 y a répondu — la chaîne existe, le refus tient (2026-08-17, le soir)
+
+**Le point 1 et le point 3 sont fermés le jour même.** L'Effect Text (136) et le Might Bonus (137)
+entrent dans le corpus — carte normalisée, deux colonnes d'entité, fiche de carte, et une **section
+à part** de l'artefact (`effectTextAbilities`, schéma 2.151) analysée par la même grammaire, parce
+que la 136.2.c en fait les capacités de la carte **porteuse** et non de l'Equipment. Et `keyword:`
+est enfin écrit : la lecture de `grantedKeywordId` était placée après un `continue` qui l'écartait,
+donc `provides` gagne douze clefs (55 → 67 au total). Les points 2 et 4 restent ouverts,
+délibérément — les mesurer dans le même geste aurait rendu le diff illisible.
+
+**La chaîne que le guide décrit apparaît, et c'est le seul mouvement du corpus** :
+`riftbound:deck:interactions` ne déplace **qu'Azir** sur les 36 decks (trigger 0 → 1, corpus
+58 → 59), et `--detail` publie `event:move_completed`, `ogn-043-298, sfd-177-221 → sfd-153-221`.
+Trois playbooks sur 26 bougent au passage, tous par la même carte (`Last Rites`, dont l'Effect Text
+joue une unité depuis la trash et qui devient donc fournisseur d'`event:card_played`), **aucun ne
+change de plan** : deux gagnent un point de plafond, le troisième une candidate à départager.
+
+**La dérivation refuse toujours ce deck, et c'est un refus PLUS PRÉCIS** : le lien de
+l'[étape 14.1](#etape-14-1) mesure `nominal(2/2)`, donc `practically_inert` — le motif de
+[l'amendement du ⚖️ n°1](#etape-14-amendement). Le corpus reste à **26 playbooks sur 36**.
+
+Deux choses à instruire, publiées et non tranchées, avec les règles qui les fondent :
+[`limits.md#derivation-contre-guide-azir-task20`](limits.md#derivation-contre-guide-azir-task20).
+La première est que ce `nominal` est **douteux** — `ChainLink` confronte les types de la carte, or
+dans une section d'Effect Text « *I* » désigne le **porteur** (136.2.d, 718.3, 719.1) et non le
+gear ; la seconde est que la chaîne a **0 exemplaire fournisseur au main deck**, ce qui est mot
+pour mot le cas à bout garanti que
+[l'instruction du matin](limits.md#derivation-contre-guide-azir-garanti) annonçait comme la chose à
+ne pas reperdre le jour où cette chaîne existerait.

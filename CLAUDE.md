@@ -119,7 +119,14 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 
 # The three CardAst health reports — run all of them before/after any grammar change, and
 # measure the whole corpus, not just the card you touched.
-#   report-unresolved: nodes the grammar could not build at all. ZERO corpus-wide.
+#   report-unresolved: nodes the grammar could not build at all. ZERO on the Rules Text, and it
+#                      MUST stay there. It is no longer zero corpus-wide since 2026-08-17: the
+#                      Effect Text (rule 136) became its own artifact section that day, and **6
+#                      diagnostics on 5 cards** live in it — every one carries `section:
+#                      effect_text`, which is exactly what that field is for. A diagnostic that
+#                      appears with `section: rules_text` is a regression; one in the other
+#                      section is a text the grammar does not found yet, listed by name in the
+#                      task-20 report and awaiting a decision, never a silent guess.
 #   report-unparsed:   nodes it did build while dropping part of their text into
 #                      `_unparsedContext`. Also ZERO since 2026-08-06 — it went 21.4% ->
 #                      15.2% -> 8.2% -> 0 (docs/CARDAST.md). It is therefore a SECOND
@@ -456,8 +463,10 @@ make start                     # build + start detached; `make stop` to tear dow
 
 Two static tools are configured, and neither replaces `make test` or the three `ast-report`
 commands as the correctness signal for pipeline changes. Note in particular that
-`report-unresolved` alone is **not** that signal any more: it has been at zero for a while,
-so a change that loses meaning without failing to parse is invisible to it.
+`report-unresolved` alone is **not** that signal any more: it has been at zero on the Rules Text
+for a while, so a change that loses meaning without failing to parse is invisible to it. Its 6
+remaining lines all sit in the Effect Text section (`section: effect_text`) and are a **named
+backlog**, not a moving metric — read the `section` field before concluding anything from a count.
 
 ```bash
 make stan          # PHPStan level 8, clean — anything it prints is something YOU introduced

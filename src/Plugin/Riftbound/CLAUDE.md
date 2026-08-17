@@ -142,7 +142,7 @@ empty, so a green test run on a fresh clone does **not** mean those guards ran.
 - Measure the whole-corpus diff before/after any change (`--show-diagnostics` with no
   `--card-id`, plus `make ast-report`), not just the targeted card — fixes touching a
   shared canonical token have caused silent regressions on unrelated cards more than once.
-  `report-unresolved` is at zero corpus-wide and stays there, so it only proves nothing
+  `report-unresolved` is at zero on the **Rules Text** and stays there, so it only proves nothing
   broke; `report-unparsed` is the one that moves and shows whether the change gained
   anything; `report-gaps` is the one that catches what leaves **no trace in the artifact** —
   an antecedent nothing resolved, a corpus id generated twice, and every clause a parser
@@ -153,6 +153,20 @@ empty, so a green test run on a fresh clone does **not** mean those guards ran.
   day. Artifacts are gitignored, so
   take the baseline by copying the directory before regenerating — there is no `git diff`
   to fall back on.
+- **An artifact has TWO ability lists since schema 2.151** (2026-08-17): `abilities` for
+  `rules.text`, and `effectTextAbilities` for the Effect Text (rule 136), whose abilities belong
+  to the card the bearer is *Attached* to (136.2.c) and are inactive otherwise (136.2.b). Same
+  grammar, same vocabulary, two destinations — concatenating them would make `Eye of the Herald`'s
+  "When I move" read as the gear's own Move. Two things follow, and both have already bitten:
+  every `DiagnosticNode` carries a `section` (an `abilityIndex` alone stopped being an address),
+  and **a reader that names `abilities` sees only half the card**. `InteractionIndexBuilder` and
+  `ChainLink` walk the artifact from its root and were free; `ChainCeiling` and `ChainYield` name
+  the list and had to be repaired in the same commit. The engine (`RiftboundEffectCompiler`,
+  `RiftboundCardAstReader`) reads `abilities` **on purpose** and a test holds it there.
+- **When you diff the corpus, canonicalise the binding ids first.** `binding_N` /
+  `cost_binding_N` come from a counter global to a whole run (`PlayCostAbilityParser` says so),
+  so anything that parses one extra node renumbers every card after it. Task-20 measured 249
+  artifacts differing by nothing else — noise that would have hidden the 31 real changes.
 - `NoopJsonSchemaValidator` (`src/Core/Validation/`) means there is currently **no real
   JSON Schema validation wired into the pipeline** — the corpus-wide diagnostics diff is
   the only safety net.

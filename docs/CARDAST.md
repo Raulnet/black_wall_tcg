@@ -15,7 +15,9 @@ suite. Ça a marché tant que la métrique bougeait et qu'aucun outil ne la prod
 
 Ce n'est plus vrai deux fois :
 
-- **le corpus est à 100 % résolu**, donc le compteur qu'il suivait ne bouge plus jamais ;
+- **le corpus est à 100 % résolu** sur son Rules Text, donc le compteur qu'il suivait ne bouge
+  plus jamais (l'Effect Text, entré le 2026-08-17, a son propre reste — voir l'amendement du
+  [§1](#mesurer)) ;
 - **trois commandes produisent l'état à la demande**, plus une par run. Un état recopié dans
   un fichier ne peut qu'être faux : celui du handoff annonçait encore 91,2 %.
 
@@ -46,6 +48,30 @@ Surface d'options commune : `--dir`, `--limit`, `--format`, `--output`, `--fail-
 **`report-unresolved` renvoie zéro et le restera.** C'est un bon résultat, et ça le rend
 aveugle : il ne peut plus ni détecter une régression ni créditer un correctif. **Ce n'est plus
 un signal de correction**, seulement un garde-fou qui doit rester silencieux.
+
+> **Amendé le 2026-08-17 (task-20) : « zéro » vaut désormais du RULES TEXT, et il faut lire la
+> colonne `section` avant de compter.** L'artefact porte deux listes de capacités depuis le
+> schéma 2.151 — `abilities` pour `rules.text`, `effectTextAbilities` pour l'Effect Text
+> (règle 136), dont les capacités appartiennent à la carte **porteuse** (136.2.c) et sont
+> inactives autrement (136.2.b). Les 31 Effect Texts du corpus sont entrés d'un coup et **6
+> diagnostics sur 5 cartes** y restent, tous en `section: effect_text`.
+>
+> Le garde-fou n'a donc pas changé de nature, il a gagné un axe : **une ligne `rules_text` est
+> une régression**, une ligne `effect_text` est un texte que la grammaire ne fonde pas encore —
+> nommé, listé, en attente d'une décision, jamais une devinette. Un compteur global qui
+> mélangerait les deux dirait l'inverse de ce que ce rapport existe pour dire.
+>
+> Deux conséquences pratiques pour qui touche à la grammaire :
+>
+> - **un lecteur d'artefact qui nomme `abilities` ne voit que la moitié d'une carte.** Ceux qui
+>   descendent depuis la racine (`InteractionIndexBuilder`, `ChainLink`) ont vu la nouvelle
+>   section sans qu'on la leur donne ; ceux qui nomment la liste (`ChainCeiling`, `ChainYield`)
+>   ont dû être repris. Le moteur de partie, lui, nomme `abilities` **exprès** — la 136.2.b la
+>   rend inactive hors attachement — et un test l'y tient ;
+> - **canonisez les identifiants de binding avant de comparer deux passages de corpus.**
+>   `binding_N` vient d'un compteur global au run (`PlayCostAbilityParser` le documente), donc
+>   parser un nœud de plus renumérote toutes les cartes suivantes : 249 artefacts ne différaient
+>   que par ça le jour de la 2.151, et les 31 vrais changements s'y seraient noyés.
 
 Le taux qui bouge est celui de `report-unparsed` : **résoudre un nœud n'est pas le
 comprendre**. Un parseur peut reconnaître `deal_damage`, émettre un nœud parfaitement valide,

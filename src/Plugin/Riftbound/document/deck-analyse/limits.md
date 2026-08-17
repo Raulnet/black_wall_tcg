@@ -1572,3 +1572,125 @@ causes, dit d'une autre façon.
   seule chaîne `trigger_enabling` de ce deck (`event:move_completed`, `Azir, Sovereign` →
   `Eye of the Herald`) n'a pas d'écouteur, et rien de ce que l'index apprendrait ensuite ne le
   rendrait visible.
+
+<a id="derivation-contre-guide-azir-task20"></a>
+### Ce que la task-20 a changé — la chaîne EXISTE, la dérivation refuse toujours (2026-08-17, le soir)
+
+> **Cette sous-section se pose SOUS l'instruction et n'en réécrit pas une ligne.** Les quatre
+> causes ci-dessus restent le constat du matin, avec leurs chiffres ; ce qui suit dit ce que le
+> chantier en a fermé, ce qu'il a laissé, et ce qu'il a trouvé en chemin. Un chiffre remplacé en
+> silence ne dirait pas ce qui l'a déplacé.
+
+**Le point 1 est fermé.** `RiftboundCardNormalizer` lit `effect.richText.body` et
+`mightBonus.value`, la carte normalisée porte `rules.effectText` et `mightBonus`, `card_riftbound`
+porte deux colonnes, la fiche de carte les montre, et l'artefact CardAst porte
+`effectTextAbilities` — **une section à part** (schéma 2.151), analysée par la même grammaire, pour
+la raison de règle que l'instruction avait déjà écrite (136.2.b, 136.2.c, 136.2.d ; 718.3 et 719.1
+le redisent depuis l'autre bout). Mesuré : **40 Might Bonus, 31 Effect Texts** (32 moins celui de
+`ven-103-166`, écarté et journalisé), **31 artefacts** réellement modifiés sur 1 180, zéro
+régression sur le Rules Text.
+
+**Le point 3 est fermé aussi**, et il l'a été dans le même geste parce que le motif était le
+même — une donnée que personne ne lisait. `provides` passe de 55 à **67 clefs**, douze `keyword:*`
+apparaissent. La colonne `keyword` de `riftbound:deck:interactions` **reste à zéro sur les 36
+decks**, ce que l'instruction annonçait déjà : aucune carte n'**exige** un mot-clef, et un axe
+n'apparie que si ses deux côtés existent.
+
+**Les points 2 et 4 sont intacts**, hors périmètre par décision de cadrage.
+
+#### La chaîne du guide existe enfin, et elle est mesurée `nominal`
+
+`riftbound:deck:interactions --deck="Azir Emperor Of The Sands Germany Rocklho" --detail` :
+
+```
+event:move_completed   ≤2   nominal(2/2)   ogn-043-298, sfd-177-221  →  sfd-153-221
+```
+
+C'est exactement ce que le guide décrit — `Azir, Sovereign` bouge ses tokens, `Eye of the Herald`
+en fait un de plus — et c'est la seule ligne du corpus qui bouge : sur les 36 decks,
+`riftbound:deck:interactions` ne déplace **qu'Azir** (trigger 0 → 1, corpus 58 → 59). Un correctif
+d'index qui ne déplace qu'un deck dit que la perte était **localisée aux Equipment** et pas diffuse.
+
+**Et la dérivation le refuse encore**, sous un motif neuf : le lien de l'[étape
+14.1](roadmap.md#etape-14-1) mesure `nominal(2/2)`, donc `practically_inert` — le quatrième motif,
+ajouté par l'amendement du ⚖️ n°1 (2026-08-16). Le refus est passé de « ce deck n'a aucune chaîne »
+à « ce deck a une chaîne, et la mesure la démontre inerte ». C'est un refus **plus précis**, pas un
+refus identique.
+
+<a id="derivation-contre-guide-azir-porteur"></a>
+#### Pourquoi ce `nominal` est douteux — « I » dans un Effect Text ne désigne pas la carte
+
+Ce qui suit est **instruit et non tranché** : c'est un ⚖️ pour Raulnet, et la task-20 a publié la
+mesure telle quelle plutôt que de la corriger en passant.
+
+`ChainLink::onItself()` conclut `nominal` par la voie du **type** : le fournisseur bouge des
+`unit` (`Azir, Sovereign` : `cardTypeIds: [unit]`, `controller: friendly`,
+`namedConditions: [is_token]`), l'écouteur est un `gear`, les deux ensembles sont disjoints, donc
+« quand **je** bouge » ne peut pas être déclenché par ce fournisseur. Le raisonnement est correct
+**pour un Rules Text**.
+
+Il ne l'est pas pour un Effect Text, et le règlement le dit trois fois :
+
+| Règle | Ce qu'elle écrit |
+|---|---|
+| 136.2.c | les capacités de l'Effect Text sont « *appended to the Rules Text of the card to which the card with the Effect Text is Attached* » |
+| 136.2.d | « *this* » y désigne l'attachement, « *I* » le porteur |
+| 718.3 / 719.1 | l'attaché « *appends the abilities in its Effect Text to the Rules Text of the Top-Most card* » |
+
+Donc `subject.object: self` dans une section 136 désigne le **Top-Most Card**, c'est-à-dire l'unité
+sur laquelle le gear est équipé (716, 818) — jamais le gear, qui « *cannot be moved separately from
+the Top-Most Card* » (718.5.c). Confronté aux types du **porteur** et non à ceux de la carte,
+`Eye of the Herald` sur un token d'Azir donnerait `practical`.
+
+**Ce que ça demanderait, nommé** : `ChainLink` devrait savoir de quelle section vient l'écouteur,
+et à quels types un Equipment peut s'attacher — deux faits que l'artefact porte déjà séparément
+(la section depuis la 2.151, la cible de l'`[Equip]` dans `abilities[0].effect.attachTo.filter`),
+mais dont le rapprochement est une **décision de forme** sur l'étape 14.1 et pas un correctif. Le
+faire en passant aurait déplacé la mesure de lien de tout le corpus dans le même commit que
+l'entrée de la donnée, et le diff n'aurait plus dit lequel des deux avait bougé quoi.
+
+<a id="derivation-contre-guide-azir-deux-refus"></a>
+#### Une seconde raison, indépendante, et déjà instruite
+
+Même si le lien devenait `practical`, ce deck retomberait sur le motif que
+[la section précédente](#derivation-contre-guide-azir-garanti) discute : `--candidates` publie
+**`0/3` de copies fournisseur** pour cette chaîne — `Azir, Sovereign` est la **Legend**, donc zéro
+exemplaire au main deck, et l'assemblage `0,2838` sort étoilé (une extrémité garantie). C'est mot
+pour mot le cas « une chaîne à bout garanti **est** un plan, et son critère est `d0` restreint au
+bout tirable », que l'instruction du matin annonçait comme la chose à ne pas reperdre le jour où
+cette chaîne existerait. **Ce jour est arrivé.**
+
+Les deux raisons convergent et aucune n'a été écrasée. Le tableau que la dérivation publie :
+
+| Chaîne | Nature | Assemblage T0 | Copies P/C | Plafond | Motif d'écart |
+|---|---|---|---|---|---|
+| `event:move_completed` | `trigger_enabling` | 0,2838 * | 0/3 | ≤2 | **lien inerte** |
+| `zone:self:battlefield` | `cost_enabling` | 0,2838 * | 8/3 | — | nature (⚖️ n°1) |
+
+<a id="derivation-contre-guide-azir-pas-mesure"></a>
+#### Pas de confrontation en simulation, et c'est une conséquence et non un oubli
+
+`riftbound:mulligan:measure` en croisé demandait un `keeps_for:…` à comparer, donc un playbook.
+Azir n'en a pas : le corpus reste à **26 playbooks sur 36 et 10 listes sans chaîne**, inchangé.
+La moitié mesurable publiée [plus haut](#derivation-contre-guide-azir-mesure) — le critère
+générique saturé à 0,9923 sans mulligan, `unplayable_first_turn` qui mulligane trois mains sur
+quatre — reste donc la seule mesure de simulation qu'on ait sur cette liste, et elle est
+inchangée : rien de ce chantier ne touche à ce que le mulligan générique fait d'une main.
+
+Ce qui a changé est qu'il existe désormais une clef à passer à `--chain1`
+(`event:move_completed`), ce que l'instruction du matin donnait comme impossible. La mesure
+deviendra donc faisable **le jour où un des deux refus tombe**, et pas avant.
+
+<a id="derivation-contre-guide-azir-kpi"></a>
+#### Ce que les KPI voient maintenant, et ce qu'ils refusent toujours de faire
+
+Le [KPI 21](kpi-board.md#kpi-21-equipment) porte une facette imprimée : sur cette liste,
+**16 exemplaires d'Equipment, 6 cartes, +19 de Might Bonus** — le rang 36/36 du corpus en
+exemplaires. L'instruction du matin annonçait « +19, dont 9 par les trois `B.F. Sword` », et la
+mesure le confirme exemplaire par exemplaire ; le « 21 » du message de commit `c442f8c` était une
+erreur d'addition.
+
+**Le KPI 18 n'a pas bougé d'un point** (`remeasure` : 384 valeurs, 0 écart), et c'est délibéré : la
+434.1.d module le Top-Most Card, donc un bonus se porte et ne se pose pas. Ce deck reste à
+`printedMight` **5** pour `unitCopies` **1** — la lecture qui a ouvert cette confrontation est
+toujours exacte, elle a simplement cessé d'être la seule.

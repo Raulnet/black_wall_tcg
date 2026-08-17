@@ -945,6 +945,41 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       cartes à 1 sur 39) et `unplayable_first_turn` y mulligane trois mains sur quatre en écartant
       précisément les 3+ que le guide nomme (`Arise!`, `B.F. Sword`). L'instruction complète :
       `document/deck-analyse/limits.md#derivation-contre-guide-azir`.
+
+      **RÉPONDU LE MÊME JOUR PAR LA TASK-20, ET LE REFUS TIENT — sous un motif plus précis.**
+      Les points **1 et 3** sont fermés : l'Effect Text (136) et le Might Bonus (137) entrent dans
+      le corpus, avec la forme que le ⚖️ avait tranchée — carte normalisée, deux colonnes
+      d'entité, fiche de carte, et une **section à part** de l'artefact (`effectTextAbilities`,
+      schéma **2.151**) analysée par la même grammaire ; et `keyword:` est enfin écrit (la lecture
+      de `grantedKeywordId` était placée après un `continue` qui la rendait inatteignable,
+      `provides` 55 → **67 clefs**). Les points **2 et 4** restent ouverts, délibérément.
+
+      **La chaîne du guide apparaît, et c'est le seul mouvement du corpus** :
+      `riftbound:deck:interactions` ne déplace **qu'Azir** sur les 36 decks (trigger 0 → 1), et
+      `--detail` publie `event:move_completed`, `sfd-177-221 → sfd-153-221`. Trois playbooks sur 26
+      bougent, tous par une seule carte (`Last Rites`), **aucun ne change de plan**. Le corpus reste
+      à **26 playbooks sur 36**.
+
+      **Et la dérivation refuse encore, sous `practically_inert`** : le lien de l'étape 14.1 mesure
+      `nominal(2/2)`. Deux choses sont **instruites et non tranchées**, avec leurs règles, dans
+      `document/deck-analyse/limits.md#derivation-contre-guide-azir-task20` — ce sont deux ⚖️ pour
+      Raulnet :
+
+      - **ce `nominal` est douteux.** `ChainLink` confronte les types de la **carte** ; or dans une
+        section d'Effect Text « *I* » désigne le **porteur** (136.2.d, et 718.3/719.1 depuis
+        l'autre bout), donc l'unité sur laquelle le gear est équipé — jamais le gear, qui « *cannot
+        be moved separately from the Top-Most Card* » (718.5.c). Corrigé, le lien serait
+        `practical`. Le faire en passant aurait déplacé la mesure de lien de tout le corpus dans le
+        commit qui fait entrer la donnée ;
+      - **la chaîne a 0 exemplaire fournisseur au main deck** (`Azir, Sovereign` est la Legend),
+        donc elle retomberait de toute façon sur le cas à **bout garanti** que l'instruction du
+        matin nommait comme la chose à ne pas reperdre le jour où cette chaîne existerait
+        (`#derivation-contre-guide-azir-garanti`). Ce jour est arrivé.
+
+      Aucune confrontation en simulation n'a été faite, et c'est une conséquence : `mulligan:measure`
+      en croisé demande un `keeps_for:…`, donc un playbook. Ce qui a changé est qu'il existe
+      désormais une clef à passer à `--chain1`, ce que l'instruction du matin donnait comme
+      impossible.
 - [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
       existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
       plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer
