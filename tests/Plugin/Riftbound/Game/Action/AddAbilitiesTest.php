@@ -7,8 +7,11 @@ namespace App\Tests\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +34,7 @@ final class AddAbilitiesTest extends TestCase
     {
         $game = $this->gameWithARune();
 
-        (new AddAbilities())->exhaust($game, 0, self::RUNE, $this->runeEnergy());
+        ($this->abilities())->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
         self::assertSame(1, $game->player(0)->energy(), 'rule 164.2.a');
         self::assertTrue($game->player(0)->base->find(self::RUNE)?->isExhausted());
@@ -40,7 +43,7 @@ final class AddAbilitiesTest extends TestCase
     public function testARuneCannotBeExhaustedTwice(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
         $this->expectException(TurnRuleViolationException::class);
@@ -52,7 +55,7 @@ final class AddAbilitiesTest extends TestCase
     public function testReadyingBackTakesTheEnergyOut(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
         $abilities->readyBack($game, 0, self::RUNE, $this->runeEnergy());
@@ -71,7 +74,7 @@ final class AddAbilitiesTest extends TestCase
     public function testAnUndoIsRefusedOnceTheEnergyIsSpent(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $game->player(0)->spendEnergy(1);
 
@@ -85,7 +88,7 @@ final class AddAbilitiesTest extends TestCase
         $game = $this->gameWithARune();
         $game->player(0)->runeDeck->add($this->rune('p0:other:0', ZoneId::RuneDeck));
 
-        (new AddAbilities())->recycle($game, 0, self::RUNE, 'body');
+        ($this->abilities())->recycle($game, 0, self::RUNE, 'body');
 
         $player = $game->player(0);
         self::assertSame(0, $player->base->count(), 'elle quitte le plateau');
@@ -99,7 +102,7 @@ final class AddAbilitiesTest extends TestCase
     public function testARuneRecycledUnusedFloatsAndComesBack(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
 
         $abilities->recycle($game, 0, self::RUNE, 'body');
         self::assertSame([self::RUNE], $game->floatingRunes(0));
@@ -128,7 +131,7 @@ final class AddAbilitiesTest extends TestCase
     public function testARuneExhaustedThenRecycledComesBackExhausted(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
 
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $abilities->recycle($game, 0, self::RUNE, 'body');
@@ -162,7 +165,7 @@ final class AddAbilitiesTest extends TestCase
     public function testTakingBackNeedsThePowerItProducedToBeUnspent(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new AddAbilities();
+        $abilities = $this->abilities();
 
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $abilities->recycle($game, 0, self::RUNE, 'body');
@@ -177,7 +180,7 @@ final class AddAbilitiesTest extends TestCase
     {
         $this->expectException(TurnRuleViolationException::class);
 
-        (new AddAbilities())->exhaust($this->gameWithARune(), 0, 'p0:nothing:0', $this->runeEnergy());
+        ($this->abilities())->exhaust($this->gameWithARune(), 0, 'p0:nothing:0', $this->runeEnergy());
     }
 
     /** 164.2.a — ce qu'une rune de base ajoute, et que la règle lui donne sans l'imprimer. */
@@ -197,5 +200,18 @@ final class AddAbilitiesTest extends TestCase
     private function rune(string $instanceId, ZoneId $zone): CardInstance
     {
         return new CardInstance($instanceId, 'body-rune', 0, 0, $zone);
+    }
+
+    /**
+     * **319.6 / 319.7** — `AddAbilities` rend un Cleanup Outstanding depuis la sous-tranche 5.1.1
+     * de la task-19 (`AddAbilities` `#menage`), donc il en reçoit un.
+     *
+     * Rien de ce fichier ne l'observe : un Cleanup sur un plateau où seule une rune a changé de
+     * statut ne constate rien et s'arrête au premier tour de la 322. C'est `CleanupTimingTest` qui
+     * en prouve la présence, et il est ici pour que ces cas restent des cas d'`AddAbilities`.
+     */
+    private function abilities(): AddAbilities
+    {
+        return new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
     }
 }

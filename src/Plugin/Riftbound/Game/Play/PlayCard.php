@@ -352,6 +352,15 @@ final readonly class PlayCard
      * capacité qui Add dès sa finalisation, sans passage de Priority ni de Focus — y compris quand
      * elle porte le keyword `[Reaction]`, qui ne dit que *quand* on peut l'activer (`Dragonsoul
      * Sage`, unl-093-219). Payer reste donc à l'intérieur du pas en cours.
+     *
+     * <a id="menage-ailleurs"></a>
+     * **Le Cleanup de chaque activation N'EST PLUS POSÉ ICI** (sous-tranche 5.1.1 de la task-19), et
+     * ce n'est pas un oubli : `AddAbilities` `#menage` le pose lui-même, pour les 319.6 et 319.7 et
+     * au bon grain. Il l'était ici et **nulle part sur le chemin d'un joueur** — la même rune
+     * épuisée devait un ménage en payant une carte et n'en devait aucun quand on cliquait dessus.
+     * Le laisser en plus ferait deux écrivains d'un même fait ; un double appel serait sans danger
+     * (le second Cleanup trouve un plateau inchangé et s'arrête au premier tour de la 322), mais
+     * « sans danger » n'est pas « à un seul endroit ».
      */
     private function pay(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): void
     {
@@ -365,7 +374,6 @@ final readonly class PlayCard
                     (string) $source->domain,
                 ),
             };
-            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         }
 
         $player = $game->player($seatIndex);

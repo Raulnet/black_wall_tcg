@@ -69,6 +69,18 @@ final class CleanupTimingTest extends TestCase
      * @var array<string, list<string>>
      */
     private const SITES = [
+        // 319.6 / 319.7 — les quatre gestes de la 164.2, **dans l'ordre du fichier** : épuiser et
+        // le rendre (un statut change, 415), recycler et reprendre (un Game Object quitte le Board
+        // ou y revient, 416.1.b). Le site est là et pas chez ses appelants depuis la sous-tranche
+        // 5.1.1 de la task-19 : `PlayCard::pay()` le posait pour le paiement d'une carte,
+        // `RiftboundAddAbilityAction` ne le posait pas du tout, et le geste d'un joueur devait donc
+        // un ménage que le même geste d'une machine ne devait pas (`AddAbilities` `#menage`).
+        'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
+            'StatusChanged',      // 319.7 — 164.2.a, la carte est épuisée
+            'StatusChanged',      // 319.7 — l'annulation, qui la rend prête (`#undo`)
+            'BoardChanged',       // 319.6 — 164.2.b / 416.1.b, la rune quitte le Board
+            'BoardChanged',       // 319.6 — l'annulation, qui l'y ramène
+        ],
         // 319.8 / 453 — « *When a Move action is complete, perform a Cleanup.* » Un seul site, et
         // c'est ce que la 446.3 garantit : un Move est instantané et ne passe pas par la Chain, donc
         // il n'a qu'un moment où il s'achève.
@@ -95,7 +107,9 @@ final class CleanupTimingTest extends TestCase
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
             'ItemRemoved',        // 319.5 — le sort quitte la Chain
             'StateChanged',       // 319.1 — 340.2 de nouveau
-            'StatusChanged',      // 319.7 — une rune est épuisée ou recyclée pour payer (415)
+            // Le `StatusChanged` de `pay()` a été RETIRÉ le 2026-08-17 : la 319.7 d'une rune
+            // activée appartient à `AddAbilities`, qui la pose pour les deux chemins
+            // (`PlayCard` `#menage-ailleurs`). Un site déplacé, jamais un site perdu.
         ],
         // **Un site pour deux appelants** : `perform()` et `pass()` changent tous deux de Phase et
         // passent par `cleanupIfPhaseChanged()`, qui nomme le déclencheur une seule fois. C'est la
@@ -186,6 +200,77 @@ final class CleanupTimingTest extends TestCase
 
         self::assertSame(Phase::Ending, $game->currentPhase());
         self::assertTrue($game->player(0)->trash->contains($doomed->instanceId), 'rule 319.2 via 305');
+    }
+
+    /**
+     * **319.7 — épuiser une rune est un changement de statut**, et le chemin d'un JOUEUR le doit
+     * autant que celui d'un paiement.
+     *
+     * <a id="le-geste-dun-joueur"></a>
+     * ## Ce que ce cas garde, et pourquoi il n'existait pas avant le 2026-08-17
+     *
+     * Le ménage était posé par `PlayCard::pay()` et par personne d'autre : la même rune épuisée
+     * devait un Cleanup quand elle payait une carte et n'en devait **aucun** quand un joueur
+     * cliquait dessus (`RiftboundAddAbilityAction` → `AddAbilities`, la 164.2.a toute seule). La
+     * sous-tranche 5.1.1 de la task-19 a fait emprunter ce second chemin à un siège CPU, ce qui a
+     * rendu le défaut partagé — il est corrigé dans le même livrable, avec un site unique
+     * (`AddAbilities` `#menage`).
+     *
+     * Le test appelle donc `AddAbilities` **directement**, sans passer par un Process of Play :
+     * c'est la seule façon de prouver que le geste nu rend un Cleanup Outstanding.
+     */
+    public function test_exhausting_a_rune_on_its_own_runs_a_cleanup(): void
+    {
+        $game = $this->board(runes: 1);
+        $doomed = $this->doomed($game);
+
+        $this->abilities()->exhaust($game, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+
+        self::assertTrue($game->player(0)->trash->contains($doomed->instanceId), 'rule 319.7');
+    }
+
+    /**
+     * **319.6 — une rune recyclée QUITTE le Board** (416.1.b), ce qui est l'autre moitié de
+     * `#le-geste-dun-joueur` et une autre sous-règle.
+     *
+     * Elle n'est pas rangée sous la 319.7 : la 319.6 nomme « *Game Objects enter or leave the
+     * Board* », et c'est le plus grand des deux faits que ce geste produit — le drapeau d'épuisement
+     * qu'il efface au passage n'a plus de sens une fois la carte dans un deck.
+     */
+    public function test_recycling_a_rune_runs_a_cleanup(): void
+    {
+        $game = $this->board(runes: 1);
+        $doomed = $this->doomed($game);
+
+        $this->abilities()->recycle($game, 0, 'p0:rune:0', 'fury');
+
+        self::assertTrue($game->player(0)->trash->contains($doomed->instanceId), 'rule 319.6');
+    }
+
+    /**
+     * **322 — le point fixe s'arrête**, et un tap n'y fait pas boucler le Cleanup.
+     *
+     * La garde de la 322.1 vit sur l'instance (`Cleanup::$running`), donc le vrai risque d'un site
+     * de plus est un Cleanup rendu Outstanding **pendant** un Cleanup. `AddAbilities` n'est appelé
+     * par aucune sous-étape de la 323, donc le cas ne se produit pas — mais la boucle lève au bout
+     * de {@see Cleanup::MAX_ITERATIONS} et ce test constate qu'elle ne lève pas, sur la séquence la
+     * plus dense que ces quatre gestes permettent : épuiser, rendre, recycler, reprendre.
+     */
+    public function test_the_four_gestures_never_spin_the_fixed_point(): void
+    {
+        $game = $this->board(runes: 1);
+        $abilities = $this->abilities();
+        $energy = AddAbility::ruleGrantedRuneEnergy();
+
+        $abilities->exhaust($game, 0, 'p0:rune:0', $energy);
+        $abilities->readyBack($game, 0, 'p0:rune:0', $energy);
+        $abilities->recycle($game, 0, 'p0:rune:0', 'fury');
+        $abilities->takeBack($game, 0, 'p0:rune:0', 'fury');
+
+        // La rune est revenue à sa Base, prête, et le pool est vide : aucun tour de boucle n'a
+        // laissé le plateau à moitié défait (322 : « *repeat until nothing is observed* »).
+        self::assertTrue($game->player(0)->base->contains('p0:rune:0'), 'rule 416.1 — reprise');
+        self::assertSame(0, $game->player(0)->energy(), 'rule 429.1 — les deux annulations ont rendu');
     }
 
     /**
@@ -376,12 +461,21 @@ final class CleanupTimingTest extends TestCase
         return new Cleanup(new DeclaredMight(['doomed' => 1]), new Kill());
     }
 
+    /** Les quatre gestes de la 164.2, avec le Cleanup qu'ils rendent Outstanding (`#menage`). */
+    private function abilities(): AddAbilities
+    {
+        return new AddAbilities($this->cleanup());
+    }
+
     private function playCard(): PlayCard
     {
+        $cleanup = $this->cleanup();
+
         return new PlayCard(
-            new AddAbilities(),
+            // Le MÊME `Cleanup` des deux côtés : la garde de la 322.1 vit sur l'instance.
+            new AddAbilities($cleanup),
             new ChainProcess(),
-            $this->cleanup(),
+            $cleanup,
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
         );
     }

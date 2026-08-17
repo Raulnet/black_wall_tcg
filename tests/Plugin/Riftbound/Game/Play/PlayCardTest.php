@@ -363,10 +363,14 @@ final class PlayCardTest extends TestCase
 
     private function playCard(): PlayCard
     {
+        // Une seule instance de `Cleanup` : `AddAbilities` `#menage` en rend un Outstanding, et la
+        // garde de la 322.1 vit sur l'objet (`Cleanup::$running`).
+        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
+
         return new PlayCard(
-            new AddAbilities(),
+            new AddAbilities($cleanup),
             new ChainProcess(),
-            new Cleanup(new DeclaredMight(), new Kill()),
+            $cleanup,
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
         );
     }

@@ -6,12 +6,15 @@ namespace App\Tests\Plugin\Riftbound\Game\Chain;
 
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -144,7 +147,7 @@ final class ChainTest extends TestCase
         $game->setPhase(Phase::Main);
         $game->player(0)->base->add($this->rune('p0:rune:0'));
 
-        (new AddAbilities())->exhaust($game, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+        ($this->abilities())->exhaust($game, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
 
         self::assertSame(1, $game->player(0)->energy(), 'rule 164.2.a — la capacité a bien résolu');
         self::assertTrue($game->chainIsEmpty(), 'rule 429.2 — elle ne passe pas par la Chain');
@@ -188,7 +191,7 @@ final class ChainTest extends TestCase
         $game->grantPriorityTo(1);
         self::assertSame(TurnState::NeutralClosed, $game->turnState(), 'rule 309.1');
 
-        (new AddAbilities())->exhaust($game, 0, 'p0:sage:0', AddAbility::ruleGrantedRuneEnergy());
+        ($this->abilities())->exhaust($game, 0, 'p0:sage:0', AddAbility::ruleGrantedRuneEnergy());
 
         self::assertSame(1, $game->player(0)->energy(), 'rule 429.3.a — elle finalise et résout immédiatement');
         self::assertCount(1, $game->chain()->items(), 'rule 429.2 — aucun item de plus sur la Chain');
@@ -210,5 +213,18 @@ final class ChainTest extends TestCase
     private function rune(string $instanceId): CardInstance
     {
         return new CardInstance($instanceId, 'body-rune', 0, 0, ZoneId::Base);
+    }
+
+    /**
+     * **319.6 / 319.7** — `AddAbilities` rend un Cleanup Outstanding depuis la sous-tranche 5.1.1
+     * de la task-19 (`AddAbilities` `#menage`), donc il en reçoit un.
+     *
+     * Rien de ce fichier ne l'observe : un Cleanup sur un plateau où seule une rune a changé de
+     * statut ne constate rien et s'arrête au premier tour de la 322. C'est `CleanupTimingTest` qui
+     * en prouve la présence, et il est ici pour que ces cas restent des cas d'`AddAbilities`.
+     */
+    private function abilities(): AddAbilities
+    {
+        return new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
     }
 }

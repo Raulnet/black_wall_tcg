@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -91,6 +93,43 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final class AddAbilities
 {
     /**
+     * <a id="menage"></a>
+     * ## Rules 319.6 and 319.7 — every one of these four gestures owes a Cleanup
+     *
+     * ```
+     * 319.6. After any number of Game Objects enter or leave the Board
+     * 319.7. After the status of any number of Game Objects changes for any reason
+     * ```
+     *
+     * Both apply here and neither used to be posted. Exhausting a rune changes its status (415);
+     * Recycling one takes it **off the Board** to the bottom of a Rune Deck (416.1.b). The two
+     * undos are the same two facts read backwards, so they post the same two triggers.
+     *
+     * **The site is here because this class is the shared one**, and that is the whole point of
+     * moving it (task-19, slice 5.1.1). `PlayCard::pay()` used to post `StatusChanged` after each
+     * source it activated, and the session path — `RiftboundAddAbilityAction`, the `add:` a player
+     * clicks — posted nothing at all: the same gesture owed a Cleanup down one road and not down
+     * the other. Since 5.1.1 a CPU seat takes the player's road, so the defect stopped being
+     * someone else's. Posting it in the action both roads cross makes the rule hold **by
+     * construction** rather than by two callers remembering.
+     *
+     * **Recycling posts 319.6 and not 319.7**, and that is a reading rather than a preference: the
+     * rune leaves the Board, which is what 319.6 names. It also clears its exhausted flag on the
+     * way out, but a card in a deck has no status to speak of — describing that as a status change
+     * would name the smaller of the two facts.
+     *
+     * **A Cleanup posted during a Cleanup is absorbed** (322.1, `Cleanup::perform()` returning
+     * `iterations: 0`), and posting one twice in a row is harmless — the second finds a board
+     * nothing has changed and stops after one pass. That is why the redundant site in
+     * `PlayCard::pay()` was *removed* rather than merely tolerated: harmless is not the same as
+     * having one writer.
+     */
+    public function __construct(
+        private readonly Cleanup $cleanup,
+    ) {
+    }
+
+    /**
      * Exhaust a readied card on the board and Add what its ability says (166.1).
      *
      * **What it adds is an argument, not a constant.** A Basic Rune adds 1 Energy because 164.2.a
@@ -114,6 +153,8 @@ final class AddAbilities
 
         $card->setExhausted(true);
         $this->add($game, $seatIndex, $adds);
+        // 319.7 — the status of a Game Object just changed (415). See `#menage`.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
 
         return $card;
     }
@@ -148,6 +189,8 @@ final class AddAbilities
         }
 
         $rune->setExhausted(false);
+        // 319.7 — a status change is a status change whichever way it goes (`#menage`).
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
 
         return $rune;
     }
@@ -187,6 +230,9 @@ final class AddAbilities
         $this->add($game, $seatIndex, AddAbility::recycledRunePower($domain));
         $game->recordRecycledRunes($seatIndex, $domain);
         $game->markRuneFloating($seatIndex, $instanceId, $wasUsed);
+        // 319.6 — the rune just LEFT the Board (416.1.b), which is the larger of the two facts
+        // this gesture produces. See `#menage`.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         return $rune;
     }
@@ -252,6 +298,8 @@ final class AddAbilities
 
         $game->forgetFloatingRune($seatIndex, $instanceId);
         $game->forgetRecycledRune($seatIndex, $domain);
+        // 319.6 — and it just came back ON the Board, which is the same rule read the other way.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         return $rune;
     }

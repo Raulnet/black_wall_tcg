@@ -105,6 +105,19 @@ final class GameScenarioRunner
     private DeclaredMight $might;
 
     /**
+     * **318-324 — le Cleanup, UNE instance pour tout le scénario** (sous-tranche 5.1.1 de la
+     * task-19).
+     *
+     * Il est mémorisé parce que la garde de la 322.1 vit sur l'objet (`Cleanup::$running`) : deux
+     * instances ne se verraient pas l'une l'autre, et un Cleanup rendu Outstanding *pendant* un
+     * autre repartirait de zéro au lieu d'être absorbé. Le conteneur donne déjà un service partagé ;
+     * ce champ est ce qui fait dire la même chose à ce chemin sans base de données.
+     *
+     * Remis à `null` par `run()` avec le Might, parce qu'ils décrivent le même plateau.
+     */
+    private ?Cleanup $cleanup = null;
+
+    /**
      * **428.1.a.1** — la cible que le sort en cours **tuera** en résolvant, ou `null`.
      *
      * <a id="kill-declare"></a>
@@ -129,6 +142,9 @@ final class GameScenarioRunner
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
         $this->might = new DeclaredMight($scenario->might);
+        // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
+        // plateau précédent.
+        $this->cleanup = null;
 
         $game = $this->gameSetup()->setUp(
             self::MATCH_ID,
@@ -483,7 +499,9 @@ final class GameScenarioRunner
     private function playCard(): PlayCard
     {
         return new PlayCard(
-            new AddAbilities(),
+            // Le MÊME `Cleanup` des deux côtés : `AddAbilities` `#menage` en rend un Outstanding,
+            // et la garde de la 322.1 vit sur l'instance (`Cleanup::$running`).
+            new AddAbilities($this->cleanup()),
             $this->chain(),
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
@@ -495,10 +513,17 @@ final class GameScenarioRunner
         return new ChainProcess();
     }
 
-    /** Le Cleanup (318-324), avec le Might que le scénario a déclaré. */
+    /**
+     * Le Cleanup (318-324), avec le Might que le scénario a déclaré.
+     *
+     * **Mémorisé depuis la sous-tranche 5.1.1 de la task-19**, et c'est ce que le conteneur donne
+     * déjà en vrai : la garde de la 322.1 (« un Cleanup rendu Outstanding pendant un Cleanup est un
+     * tour de boucle de plus ») vit sur `Cleanup::$running`, donc deux instances ne se verraient
+     * pas l'une l'autre.
+     */
     private function cleanup(): Cleanup
     {
-        return new Cleanup($this->might, new Kill());
+        return $this->cleanup ??= new Cleanup($this->might, new Kill());
     }
 
     /**

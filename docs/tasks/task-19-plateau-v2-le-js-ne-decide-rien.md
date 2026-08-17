@@ -928,6 +928,11 @@ est ce qui rend la comparaison lisible.
 | dont `kind: discretionary` | 2 741 | **6 438** | +3 697 |
 | dont `decided_by: most_runes_ready` | 553 | **3 697** | +3 144 |
 
+**La colonne « après » a été mesurée DEUX fois**, la seconde après le déplacement du `CleanupTrigger`
+dans `AddAbilities` (découverte n°1 ci-dessous) : mêmes graines, mêmes agrégats, et **identiques
+graine par graine** — 30 lignes, aucun champ qui bouge. Un Cleanup rendu Outstanding n'est pas un
+pas et n'écrit aucun snapshot ; le contrôle le montre plutôt que le supposer.
+
 **L'arithmétique se referme sur elle-même, et c'est le contrôle qui vaut le plus** : 3 697 − 553 =
 3 144, exactement le nombre de snapshots et de décisions gagnés ; et 1 210 − 657 = 553, exactement
 le nombre de pas de paiement disparus. Autrement dit chaque `pay:{n}` d'avant est devenu un ou
@@ -946,19 +951,54 @@ des cartes.
 | `…never_answers_a_payment_request_any_more` | plateau à **deux domaines** (celui qui produisait une 444) → aucune ligne `kind: pay` |
 | `…names_the_policy_and_still_admits_a_forced_pass` | trois noms dans `decided_by` au lieu de deux, `most_runes_ready` en Main Phase |
 | `RiftboundPaymentTapTest` (neuf) | le verbe et l'ORDRE au seuil : épuisement d'abord, recyclage une fois l'Energy en pool, `null` quand le pool couvre, `null` sur un `pass`/`move:` |
+| `CleanupTimingTest` (3 cas neufs + le recensement) | 319.7 sur un `exhaust` nu, 319.6 sur un `recycle` nu, et les quatre gestes d'affilée sans que le point fixe de la 322 ne s'emballe |
 
-**Compteurs** : `make test` **1 471 → 1 478** tests (33 739 assertions), suite `engine` 691 → **698**
-(`test-suites-check` : 1 478 = 698 + 195 + 497 + 88). `make stan` sans rien de neuf, `make cs` sans
+**Compteurs** : `make test` **1 471 → 1 481** tests (33 743 assertions), suite `engine` 691 → **701**
+(`test-suites-check` : 1 481 = 701 + 195 + 497 + 88). `make stan` sans rien de neuf, `make cs` sans
 diff. Aucun test JS : cette sous-tranche ne touche pas `public/js`.
+
+**Un piège d'outillage, parce qu'il coûte une mesure entière** : un script qui boote le kernel à la
+main (celui de la remesure) lit le conteneur **compilé** de `var/cache/test`. Ajouter une dépendance
+à un service du moteur le rend périmé, et le script meurt en `ArgumentCountError` là où PHPUnit, qui
+reconstruit son cache, passe. `php bin/console cache:clear` avant de mesurer.
 
 #### Ce qu'elle a fait apparaître, et qui n'était pas prévu
 
-- **Un tap de machine ne rend plus de Cleanup Outstanding, un tap d'humain n'en rendait déjà pas.**
-  `PlayCard::pay()` posait `CleanupTrigger::StatusChanged` après chaque source activée ; le chemin
-  humain (`RiftboundAddAbilityAction`) ne l'a jamais fait, et le chemin CPU l'emprunte désormais.
-  L'écart est sans conséquence observable — le seul ménage qu'une rune épuisée pourrait déclencher
-  est celui qu'un jeu de carte déclenche de toute façon au pas suivant, et la remesure le confirme
-  colonne par colonne — mais il est réel et il est nommé ici plutôt que découvert plus tard.
+- **Le chemin d'un JOUEUR ne rendait aucun Cleanup Outstanding en tapant une rune** —
+  **corrigé dans le même livrable, site unique dans `AddAbilities`.** `PlayCard::pay()` posait
+  `CleanupTrigger::StatusChanged` après chaque source activée ; `RiftboundAddAbilityAction`, le
+  `add:` qu'un joueur clique, ne posait **rien**. Le même geste devait donc un ménage d'un côté et
+  pas de l'autre, et 5.1.1 a rendu le défaut partagé en faisant emprunter la porte du joueur à une
+  machine.
+
+  **Deux sous-règles, et elles ne disent pas la même chose** — c'est ce qui décide du grain :
+
+  ```
+  319.6. After any number of Game Objects enter or leave the Board
+  319.7. After the status of any number of Game Objects changes for any reason
+  ```
+
+  | Geste | Déclencheur | Pourquoi |
+  |---|---|---|
+  | `exhaust` (164.2.a) | `StatusChanged` (319.7) | la carte change d'état (415) |
+  | `ready` — l'annulation | `StatusChanged` (319.7) | un statut qui change dans l'autre sens en est un |
+  | `recycle` (164.2.b) | `BoardChanged` (319.6) | la rune **quitte le Board** pour le fond du Rune Deck (416.1.b) |
+  | `takeback` — l'annulation | `BoardChanged` (319.6) | elle y revient, la même règle lue à l'envers |
+
+  Le recyclage n'est pas rangé sous la 319.7 alors qu'il efface aussi le drapeau d'épuisement : la
+  319.6 nomme le plus grand des deux faits, et un carton dans un deck n'a plus de statut dont parler.
+
+  **`PlayCard::pay()` perd son site plutôt que d'en garder un second.** Un double appel serait
+  inoffensif — `Cleanup::becomesOutstanding()` est **ré-entrant** (322.1 : un Cleanup posé pendant
+  un Cleanup rend `iterations: 0` et est absorbé) et un second appel séquentiel trouve un plateau
+  inchangé et s'arrête au premier tour de la 322 — mais « inoffensif » n'est pas « un seul
+  écrivain ». `CleanupTimingTest::SITES`, le recensement qui lit les sources, a fait tomber le test
+  au moment exact où le site a bougé : c'est lui qui rend un timing impossible à déplacer en silence.
+
+  **Une conséquence de câblage à ne pas reperdre** : `Cleanup` porte l'état de la 322.1 sur
+  l'**instance** (`$running`), donc `AddAbilities` et `PlayCard` doivent partager le même objet. Le
+  conteneur le fait déjà (service partagé) ; les cinq montages de test qui construisent les deux à
+  la main le font désormais explicitement, et `GameScenarioRunner` mémorise le sien.
 - **`pay:{n}` n'a jamais été le seul pas de paiement à disparaître** : la carte payable d'**une**
   seule façon en avait un aussi, fondu dans le `play:`. C'est ce qui explique les 553 pas `play:`
   perdus et pourquoi il fallait un compte de cartes jouées **invariant** pour comparer les deux
