@@ -6,6 +6,7 @@ namespace App\Tests\Core\Card\Entity;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use PHPUnit\Framework\TestCase;
  * column, every ban and every declared foil would be silently reset on the next import, and
  * nothing else in the suite would notice.
  */
+#[Group('entity')]
 final class CardTest extends TestCase
 {
     /** A card is playable until someone says otherwise — never the other way round. */

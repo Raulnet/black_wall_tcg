@@ -1,8 +1,12 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test db-e2e vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
 
 GAME ?= riftbound
+# Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
+# parcourt : une suite ajoutée là-bas et oubliée ici ferait échouer le garde, ce qui est la
+# bonne façon de s'en apercevoir.
+TEST_SUITES := engine cardast deck core
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
 LIMIT ?= 10
 
@@ -281,8 +285,43 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 # lui, les tests fonctionnels meurent sur « framework.test is not set to true », une erreur
 # qui ne nomme rien de tout cela. Les tests unitaires, eux, s'en moquent — d'où le fait que
 # personne ne l'a vu avant le premier `WebTestCase`.
-test: ## Run the PHPUnit suite
-	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(ARGS)
+#
+# `SUITE=` ne lance qu'un DOMAINE (`phpunit.dist.xml` en découpe quatre par répertoire) : de quoi
+# reboucler en quelques secondes sur ce qu'une tranche touche, au lieu de payer les ~1 470 tests à
+# chaque itération. Ça ne remplace jamais le passage complet — `make test` seul lance toutes les
+# suites, et c'est lui qui fait foi avant tout merge. Le garde du découpage est
+# `make test-suites-check` : un fichier dans zéro suite cesserait de tourner en silence.
+test: ## Run the PHPUnit suite (SUITE=engine|cardast|deck|core to run one domain only)
+	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(if $(SUITE),--testsuite $(SUITE)) $(ARGS)
+
+# Le seul contrôle qui rende le découpage sûr, et il ne vérifie qu'une chose : la somme des tests
+# des quatre suites est le total. Un fichier oublié par la carte fait une somme trop PETITE (il ne
+# tourne plus qu'au passage complet, donc on ne le voit plus rougir en travaillant), un fichier
+# ramassé deux fois une somme trop GRANDE. Aucune annotation à relire : on compte, on compare.
+test-suites-check: ## Check every test file sits in exactly one testsuite
+	@docker compose exec -T -e APP_ENV=test php sh -c '\
+		total=$$(php ./vendor/bin/phpunit --list-tests | grep -c "^ - "); \
+		if [ "$$total" -eq 0 ]; then \
+			echo "ECHEC : PHPUnit a listé zéro test — configuration illisible ?"; \
+			php ./vendor/bin/phpunit --list-tests | head -20; \
+			exit 1; \
+		fi; \
+		sum=0; \
+		for s in $(TEST_SUITES); do \
+			n=$$(php ./vendor/bin/phpunit --list-tests --testsuite $$s | grep -c "^ - "); \
+			printf "  %-10s %5d\n" "$$s" "$$n"; \
+			sum=$$((sum + n)); \
+		done; \
+		printf "  %-10s %5d\n" "somme" "$$sum"; \
+		printf "  %-10s %5d\n" "total" "$$total"; \
+		if [ "$$sum" -ne "$$total" ]; then \
+			echo "ECHEC : somme des suites ($$sum) != total ($$total)."; \
+			echo "        somme < total : un fichier de test manque à TOUTES les suites."; \
+			echo "        somme > total : un fichier de test est dans DEUX suites."; \
+			echo "        Corriger la carte des <testsuite> de phpunit.dist.xml."; \
+			exit 1; \
+		fi; \
+		echo "OK : chaque test est dans exactement une suite."'
 
 
 ## stan: PHPStan static analysis

@@ -44,9 +44,9 @@ la suppression.
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
-| 5 | **PLAY** — poser une carte en Main Phase et dans la fenêtre de Réactions, passer la Priority. **Chantier moteur + contrat, ⚖️ à poser AVANT** : `legalActions` retiré, `pay:N` supprimé, l'attente `pay` devient « tape tes runes ». | |
+| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | cadrée |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
-| 7 | **Cibler** (355.8) | |
+| 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
 
 **Aucune tranche avant la 5 ne touche `src/`.**
@@ -749,3 +749,191 @@ dans `rb-bd-runes.css` avec leur pourquoi ; `app.css` ne gagne que deux commenta
 laquelle de ses deux marques de flottante le nouvel écran emploie et pourquoi pas l'autre. Le thème
 n'a pas été touché, et la classe `is-takebackable` qu'il ne connaît pas était déjà dessinée là depuis
 la task-11.
+
+---
+
+## Tranche 5 — cadrée et découpée (2026-08-17)
+
+**Décision de Raulnet** : la tranche 5 telle que le tableau la nommait « fait trop de choses » —
+jouer une carte par glisser-déposer, la fenêtre de Réactions (sous condition), et la passe de Priority
+sur la Chain. Elle est **découpée en cinq sous-tranches**, dans l'ordre des dépendances, et le
+découpage suit les étapes du Process of Play lui-même : la 354 pose, la 357 paie, la 359.3.c ouvre
+la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
+
+| # | Sous-tranche | Touche `src/` |
+|---|---|---|
+| **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
+| 5.2 | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main **ou la Champion Zone**. Pas de modale | la seconde zone d'origine, sinon non |
+| 5.3 | **La carte en attente de paiement** : grisée avec l'effet C4 du thème, et sa reprise au double clic droit | non |
+| 5.4 | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) | non |
+| 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
+| 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
+
+### 5.1 — Le contrat de paiement : ⚖️ posé et TRANCHÉ (Raulnet, 2026-08-17)
+
+**Ce que la tranche 4 avait préparé** : un joueur qui joue une carte tape ses runes lui-même. La
+décision en tire la conséquence entière et supprime l'attente `pay:N` que `RiftboundPaymentActions`
+énumérait (« *le serveur a énuméré, le front rejoue* ») — un rang de paiement est un choix
+**pré-fait** par le serveur parmi les runes du joueur, ce que le principe de cette task refuse dans
+le navigateur et n'a aucune raison d'accepter du serveur.
+
+**La séquence décidée, dans les mots de Raulnet, et sa règle** :
+
+| Ce que fait le joueur | Ce que fait le moteur | Règle |
+|---|---|---|
+| **1. tape ses runes** — les gestes de la tranche 4, `add:exhaust` / `add:recycle` | remplit le Rune Pool, hors de toute Chain (429.2) | 164.2, 165 |
+| **2. pose sa carte dans la zone** — glisser-déposer, main ou Champion Zone → Base, Battlefield contrôlé, ou l'aire pour un sort | 354 : la carte va sur la Chain, Pending, l'état est Closed | 353, 354.1, 355.2 |
+| **3. le moteur valide le paiement — ou pas** | le pool couvre le coût → il paie **depuis le pool** (444.1) et le pas finit (359, 337.2 pour un permanent : « la carte finit sur le Board », un seul pas, comme aujourd'hui) | 357.1, 444.1 |
+| | le pool **ne couvre pas** → la carte reste Pending, **grisée** ; rien n'est énuméré, rien n'est choisi pour lui | 354.2, 444.2.c |
+| **4a. tape encore des runes** | 444.2.c mot pour mot : « *Players may activate abilities that Add resources … at any time that they are instructed to Pay* » — les `add:*` restent acceptés pour le contrôleur de l'item Pending, et à lui seul (312.1.b : personne n'a Priority) | 357.1.a, 444.2.c |
+| **4b. double clic droit sur la carte** — **il récupère sa carte ET ses runes** | 444.2.a : ne pas payer « *will cause the act of playing the card … to be undone* » — la carte revient dans sa zone d'origine (358), et les runes tapées **pour elle** reviennent comme les annulations de la tranche 4 (`AddAbilities` `#undo` : ce qu'elles ont produit doit être encore intact — et il l'est, puisque rien n'a été payé) | 444.2.a, 358 |
+
+**Ce que ça garde du moteur d'aujourd'hui, et ce que ça change** :
+
+- `PaymentSolver` **paie déjà depuis le pool en premier** (`#pool-dabord`) : quand le pool couvre,
+  le reste à énumérer est vide et il n'y a qu'une façon — le play est **un pas** aujourd'hui déjà.
+  Le cas nominal de la séquence (taper, puis poser) ne change donc **rien** au moteur ;
+- ce qui change est le cas où le pool ne couvre pas : au lieu d'énumérer des combinaisons de runes
+  et d'attendre `pay:N`, l'item reste Pending et l'attente `pay` a pour seules réponses les `add:*`
+  du contrôleur et la reprise. `RiftboundPaymentActions` disparaît, `AwaitingKind::Pay` reste (la
+  règle 444 attend bien quelqu'un) mais ne porte plus d'options ;
+- **la reprise est une Command nouvelle**, avec son `RefusalCode` dans le même commit (task-01) :
+  elle n'est légale que sur un item Pending dont on est le contrôleur, et elle rend la carte à la
+  zone d'où elle vient — main ou Champion Zone —, ce qui est la seconde raison de traiter l'origine
+  comme une donnée de l'item et non comme « la main » en dur ;
+- **le chemin CPU doit passer par la même porte** : `MostRunesReadyPolicy` choisissait un rang de
+  `PaymentSolver`. Une machine tape désormais ses runes puis pose, comme un humain — le solveur lui
+  sert encore à **choisir lesquelles** (c'est une politique, et elle garde son nom), mais le
+  paiement lui-même n'a plus qu'une implémentation, celle qui lit le pool. L'alternative — garder un
+  paiement « par option » pour le CPU — ferait deux façons de payer, ce que ce dépôt refuse partout.
+
+**Une question reste, nommée pour être tranchée à l'écriture de 5.1 et pas découverte dedans** :
+quand une rune tapée en 4a fait passer le pool au-dessus du coût, le play **finit-il tout seul** au
+pas suivant (le joueur a déclaré en posant, payer est l'achèvement) ou attend-il un geste de plus ?
+La lecture proposée est « tout seul » : la 444.2 dit « *may* », mais le choix de ne pas payer a
+déjà sa porte — le double clic droit —, et un geste de confirmation serait le clic de trop que la
+tranche 4 a précisément supprimé (« pas de modale, la carte se joue en la posant »).
+
+### 5.1 découpée à son tour — 5.1.1 à 5.1.5, un commit chacune (Raulnet, même soir)
+
+**La règle de numérotation, posée ici pour toutes les sous-tranches** : un troisième niveau
+(`5.x.y`) s'ouvre dès qu'une sous-tranche porte plus d'un chantier livrable seul — et il s'ouvre au
+moment de la livrer, jamais d'avance. Chaque `5.x.y` est **un commit**, ses tests, sa mesure ; l'ordre
+est celui des dépendances, et le motif de chaque coupe est écrit à côté d'elle. 5.1 est découpée
+tout de suite parce qu'elle seule touche le moteur sur quatre fronts distincts.
+
+| # | Pas | Pourquoi une coupe ici | Ce qui le prouve |
+|---|---|---|---|
+| **5.1.1** | **Le CPU tape puis pose.** `MostRunesReadyPolicy` cesse de choisir un rang de `PaymentSolver` : elle choisit **quelles runes** (le solveur reste sa façon de décider, elle garde son nom) et le siège émet les `add:*` puis le `play:` — le chemin d'une machine devient celui d'un humain | c'est ce qui rend `pay:N` **inatteignable** pour le CPU avant de le supprimer ; couper après aurait cassé toutes les parties CPU vs CPU pendant une tranche | `GameSessionCpuPlaysTest` (le journal montre les taps puis le play), la remesure `#duree-cpu-16` reproduite à l'identique — mêmes graines, mêmes issues, sinon la politique a changé de décision et pas seulement de forme |
+| **5.1.2** | **L'attente `pay` accepte les `add:*` du contrôleur de l'item Pending** (444.2.c, 357.1.a), et à lui seul (312.1.b) ; **achèvement automatique** quand le pool couvre — le joueur a déclaré en posant (lecture proposée plus haut, à confirmer dans ce commit) | c'est le chemin humain de la séquence décidée, indépendant de la reprise et du retrait de `pay:N` | un test qui pose une carte pool vide, tape une rune, constate le play fini ; un test qui refuse le tap de l'autre siège (`not_your_seat`) |
+| **5.1.3** | **`pay:N` supprimé.** `RiftboundPaymentActions` retiré, l'attente `pay` sert « **ce qui reste à payer** » — Energy, Power par domaine, dans `awaiting.detail` —, jamais des options | ne peut venir qu'après 5.1.1 et 5.1.2 : les deux lecteurs du rang sont partis | `AwaitingKindProducerTest` (le genre reste, ses options non), un test d'absence de `pay:` dans toute réponse d'API, `RefusalCodeTest` (aucun code orphelin) |
+| **5.1.4** | **L'origine est une donnée de l'item Pending** — main ou **Champion Zone** —, et `PlayCard::begin()` gagne sa seconde zone d'origine (le Chosen Champion, « *même processus, autre zone* ») | la reprise (5.1.5) doit rendre la carte **d'où elle vient**, et 5.2 pose depuis les deux zones ; écrire l'origine « main » en dur dans l'une aurait été à défaire dans l'autre | un scénario rejouable qui joue le Chosen Champion depuis sa zone (`GameScenarioRunner`), la liste jouable de `RiftboundPlayableCardsTest` qui gagne les Champions payables — chiffre à publier |
+| **5.1.5** | **La reprise** — 444.2.a → 358 : une Command nouvelle avec son `RefusalCode`, légale sur un item Pending dont on est le contrôleur ; la carte revient à sa zone d'origine, et les runes dont le produit est encore intact reviennent (`AddAbilities` `#undo` — épuisée → prête, recyclée → reprise) | dernière parce qu'elle lit tout ce qui précède : l'origine (5.1.4), l'attente sans options (5.1.3) | un test qui pose, tape, reprend, et constate carte en main + runes rendues + pool vidé de ce qu'elles avaient produit ; un test qui refuse la reprise d'un item **Finalized** (il n'y a plus rien à défaire) |
+
+**Ce que la coupe laisse volontairement dehors** : quelles runes reviennent à la reprise est borné
+par ce que le moteur sait déjà — le produit doit être **encore dans le pool** (`#undo`). Une rune
+tapée avant la pose et dont l'Energy a servi à autre chose entre-temps ne revient pas, et c'est
+juste : rien ne l'a tapée « pour » cette carte. Si Raulnet veut que la reprise rende **exactement**
+les runes tapées depuis la pose, il faudra dater les taps sur l'item — à trancher dans 5.1.5, pas
+avant.
+
+### Ce que le contrat de 5.1 doit laisser OUVERT — le paiement en runes n'est pas le seul (Raulnet, même soir)
+
+Deux cartes posées par Raulnet bornent la forme du contrat, et il vaut mieux les avoir lues avant
+d'écrire une ligne de 5.1 : elles montrent que « poser une carte » n'est pas un seul verbe, et que
+ce qui suit un dépôt n'est pas toujours « le pool couvre ou pas ».
+
+**`Chemtech Enforcer` (ogn-003-298) — « *[Assault 2] … When you play me, discard 1.* »** Le coût
+est 2 Energy, standard ; le discard n'est **pas** un coût additionnel (356.2 exige « *as an
+additional cost* ») mais un **Play effect** (383.4.a) : une capacité déclenchée qui part quand
+l'unité est jouée, va sur la Chain comme tout déclenchement (le moteur lui donne sa FEPR depuis la
+task-04 — l'adversaire y a une fenêtre avant qu'elle résolve, 337.4, que le Smart Pass lui épargne
+s'il n'a rien à y jouer), et dont la **résolution pose une décision** au joueur : *laquelle*
+défausser. Trois choses en découlent :
+
+- ce n'est pas l'attente `pay` — le paiement est fini, la carte est sur le Board (337.2). C'est une
+  attente `choice` (355.3 pour les modes, et ici le choix d'une carte de sa main), le genre
+  d'`AwaitingKind` qui **n'a aucun producteur** aujourd'hui ; et `discard` n'a **aucun handler**
+  (422.2.a, cas 1 « vacuité » de `#grain-action`, ce qui rend la carte jouable en la privant de son
+  effet — un aveu daté du moteur, à re-mesurer le jour où le handler naît) ;
+- le geste qui y répond est un **glisser-déposer de la main vers le Trash** — le même vocabulaire de
+  gestes que le reste de la tranche, un identifiant composé (`choice:…`), jamais une modale ;
+- **il ne va pas dans 5.1** : c'est une décision de résolution, pas de paiement, et sa place est la
+  **tranche 7**, qui devient « Cibler **et choisir** » (355.8, 355.3, et les choix de carte comme
+  celui-ci) — le producteur de `choice` et le handler `discard` sont son chantier moteur.
+
+**Ce que ça impose quand même à 5.1** : l'attente `pay` doit être servie comme « **ce qui reste à
+payer** » et non comme « les runes » — Energy, Power par domaine aujourd'hui, et demain les coûts
+non standard de la 357.2 (« *pay any non-standard Cost … in any order* » : un kill, un discard « *as
+an additional cost* », que le compilateur refuse encore, `additional_cost` 50 cartes). Un contrat qui
+nommerait la rune dans sa forme serait à réécrire au premier `Cruel Patron`.
+
+**Le Hide (811) — la seconde façon de mettre une carte en jeu, et ce n'est PAS un Play.** La 811.1.b
+l'écrit en entier : sur son tour, en Open State, « *you may pay [A] to hide this facedown at a
+battlefield you control that doesn't already have a facedown card hidden there* » ; `[A]` est un
+Power de n'importe quel domaine (135.2.e.5.a), d'où le recyclage d'une rune (164.2.b) — le joueur
+**tape d'abord, pose ensuite**, exactement la séquence de 5.1, et le moteur paie `[A]` depuis le
+pool. Mais la 811.1.c.1 (« *Hide is not a subset of Play* ») et la 811.1.c.2 (« *does not open a
+chain* ») en font une **Discretionary Action à part** : son verbe est le sien (`hide:{instance}:
+{battlefield}`), sa cible de dépôt est la **zone cachée** d'un Battlefield contrôlé, et il ne passe
+ni par `PlayCard` ni par la Chain. La suite — la carte gagne `[Reaction]` face cachée (811.6), se
+joue en ignorant son coût de base et sous les restrictions de la 811.1.d — est le chantier que
+`.agent/roadmap.md` nomme depuis la task-03 (rien ne peuple la `FacedownZone`).
+
+- **Ce que 5.2 lui doit** : le vocabulaire des cibles de dépôt est **par verbe** — Base ou
+  Battlefield contrôlé pour `play:` d'une unité, l'aire pour `play:` d'un sort, la zone cachée d'un
+  Battlefield contrôlé pour `hide:` — et le front compose l'identifiant depuis la case où la carte
+  tombe, sans savoir si la carte porte `[Hidden]` : c'est le moteur qui refuse (`422`, 811.1) ;
+- **où il va** : une sous-tranche à part, **5.6 — Hide**, après 5.5, avec son chantier moteur
+  (`FacedownZone` peuplée, l'action `Hide`, puis jouer depuis la face cachée avec `[Reaction]` et
+  la 811.1.d posée sur la `TargetRequirement` de la 355.8). Elle est ici et non en tranche 9 parce
+  que c'est le **même geste** que 5.2 avec une case de plus — et le même paiement que 5.1.
+
+### 5.2 — Poser une carte par glisser-déposer (353 + 355.2)
+
+- **Depuis la main OU la Champion Zone** (décision Raulnet) — le Chosen Champion se joue « *même
+  processus, autre zone d'origine* » (`.agent/roadmap.md`), et `PlayCard::begin()` n'a que
+  `fromHand()` : c'est la seule ligne de `src/` de cette sous-tranche, et elle sert aussi la reprise
+  de 5.1. **Pas de modale.**
+- Une unité se pose sur sa Base ou un Battlefield qu'elle contrôle (355.2.a) → `play:{instance}:{location}` ;
+  un sort se pose dans l'aire → `play:{instance}` tout court (`PlayLocation` : lui donner une
+  destination nommerait un choix que la 355.2 ne lui offre pas).
+- **Toutes les cartes sont glissables.** Le front ne filtre pas ce qui est jouable — une carte
+  déposée qui ne l'est pas revient en `422` dans la boîte du plateau avec son code fermé et sa
+  règle, comme une rune tapée hors de son tour à la tranche 4. Le `unplayable` par carte que la
+  projection sert déjà (`.agent/routing.md`) est l'affordance servie, jamais une décision.
+- `.is-dragging` existe dans le thème (`rb-bd-hand.css`) ; l'e2e sait dispatcher un glissé avec un
+  `DataTransfer` réel (task-17), et le drag natif du 2026-08-16 a son test de non-régression.
+
+### 5.3 — La carte en attente de paiement, et sa reprise
+
+- **Grisée avec l'effet C4 du thème** (décision Raulnet) : `.fx-glitch` — « *C4 — Glitch +
+  scanlines, celui du thème (§16), déclenché et terminé, jamais en boucle* » — vit dans
+  `theme-neon-rift.css`, donc **aucun CSS custom** pour le dire. L'atténuation est celle que le
+  thème applique en Closed (`[data-playable]` négatif), et l'état EST Closed (354.1) : c'est la
+  première fois que cette règle du thème s'applique à ce qu'elle a été écrite pour dire.
+- **Double clic droit** sur la carte grisée → la Command de reprise de 5.1 ; la carte revient à sa
+  zone d'origine, ses runes reviennent avec elle. Le front compose l'identifiant et envoie, le
+  moteur borne (`AddAbilities` `#undo`).
+- Le bandeau dit ce que le pool ne couvre pas — Energy, Power par domaine — parce que c'est **servi**
+  par l'attente (`awaiting.detail`), jamais recalculé depuis le coût imprimé.
+- Le seul rendu de la Chain de cette sous-tranche est la carte Pending elle-même ; la surimpression
+  complète de §12.13 reste à la tranche 8.
+
+### 5.4 — La fenêtre de Réactions et la passe de Priority (359.3.c, 338.1.b, 339)
+
+- Un bouton « Passer » = `chain:pass_priority`. C'est la **troisième passe** du moteur, distincte de
+  « Fin de tour » (305, tranche 3) et du futur `showdown:pass_focus` (347.2, tranche 6) — un test
+  unitaire tient les trois identifiants séparés, comme la tranche 3 tenait déjà les deux premiers.
+- Jouer une `[Reaction]` dans la fenêtre **est le glisser-déposer de 5.2** (338.1.a.4 : « *following
+  the steps of playing a card* », même `play:`) — aucun geste de plus, et le paiement de 5.1 vaut tel
+  quel (444 y pose la même attente).
+- **Sous condition, et la condition est au moteur** : le Smart Pass (task-12) fait qu'un humain sans
+  Reaction payable ne voit jamais la fenêtre — le front n'a rien à décider, elle ne lui est pas
+  servie. Côté adverse, la ligne d'attente dit qui a Priority (309.1.a).
+
+### 5.5 — Retirer `legalActions` de la projection humaine
+
+- En dernier, quand un `git grep legalActions public/js tests/js` prouve zéro lecteur ; les tests de
+  projection s'ajustent, `unplayable` par carte reste (il est l'autre moitié de la réponse), et le
+  chemin CPU ne le lit pas non plus — une politique lit `RiftboundSeatOffer`, pas la projection.

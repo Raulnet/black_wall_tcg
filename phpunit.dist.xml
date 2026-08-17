@@ -17,9 +17,74 @@
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 
+    <!--
+        Quatre suites par DOMAINE, découpées par répertoire et non par `#[Group]`. Un attribut
+        se pose à la main sur chaque classe : oublié sur un test neuf, il sort ce test de son
+        domaine en silence, et c'est justement le test qu'on venait d'écrire qui cesse de
+        tourner quand on lance sa suite. Un répertoire, lui, ne s'oublie pas — un fichier est
+        quelque part.
+
+        Sans option de suite, PHPUnit lance TOUTES les suites : `make test` seul reste donc la
+        suite complète, et c'est elle qui fait foi avant tout merge. `SUITE=` ne sert qu'à ne
+        payer que son domaine pendant une tranche.
+
+        (Aucun double tiret dans ce commentaire : XML l'interdit, et PHPUnit refuse alors de
+        lire sa configuration en disant seulement « Comment must not contain '-' twice ».)
+
+        Le piège du mécanisme est un fichier rangé dans ZÉRO suite (il ne tourne plus que dans
+        le passage complet, donc on ne le voit plus jamais rougir en travaillant) ou dans DEUX
+        (il tourne deux fois, et le total ment). `make test-suites-check` compare la somme des
+        suites au total et rougit dans les deux cas.
+    -->
     <testsuites>
-        <testsuite name="Project Test Suite">
-            <directory>tests</directory>
+        <testsuite name="engine">
+            <directory>tests/Plugin/Riftbound/Game</directory>
+            <directory>tests/Plugin/Riftbound/Service/GameSetup</directory>
+            <directory>tests/Plugin/Riftbound/Service/Simulation</directory>
+            <directory>tests/Plugin/Riftbound/Scenario</directory>
+            <directory>tests/Core/Session</directory>
+            <directory prefix="GameSession">tests/Api</directory>
+            <directory prefix="Session">tests/Controller</directory>
+        </testsuite>
+
+        <testsuite name="cardast">
+            <directory>tests/Plugin/Riftbound/Ast</directory>
+            <directory>tests/Plugin/Riftbound/Service/CardImport</directory>
+            <directory>tests/Plugin/Riftbound/Command</directory>
+            <directory>tests/Plugin/Riftbound/Query</directory>
+        </testsuite>
+
+        <testsuite name="deck">
+            <directory>tests/Plugin/Riftbound/Service/DeckAnalyse</directory>
+            <directory>tests/Plugin/Riftbound/Service/DeckBuild</directory>
+            <directory>tests/Plugin/Riftbound/Service/DeckImport</directory>
+            <directory>tests/Plugin/Riftbound/Service/Playbook</directory>
+            <directory>tests/Plugin/Riftbound/Kpi</directory>
+            <directory>tests/Plugin/Riftbound/Analyzer</directory>
+            <directory>tests/Core/Deck</directory>
+            <directory>tests/Core/Math</directory>
+            <directory prefix="Deck">tests/Api</directory>
+            <directory prefix="DeckAnalyse">tests/Controller</directory>
+            <!--
+                Quatre fichiers vivent à la RACINE de `tests/Plugin/Riftbound/Service/`, qu'aucun
+                sous-répertoire ne ramasse : la légalité d'une liste (103.2) et la couverture KPI
+                relèvent toutes deux du deck par leur sujet. Un `<directory>` sur `Service` les
+                prendrait, mais il prendrait aussi `GameSetup` et `Simulation`, qui sont au moteur.
+            -->
+            <file>tests/Plugin/Riftbound/Service/KpiCoverageHealthTest.php</file>
+            <file>tests/Plugin/Riftbound/Service/RiftboundCorpusLegalityTest.php</file>
+            <file>tests/Plugin/Riftbound/Service/RiftboundDeckLegalityTest.php</file>
+            <file>tests/Plugin/Riftbound/Service/RiftboundUnlimitedCopiesTest.php</file>
+        </testsuite>
+
+        <testsuite name="core">
+            <directory>tests/Core/Card</directory>
+            <directory>tests/Core/Game</directory>
+            <directory>tests/Core/Rule</directory>
+            <directory>tests/Twig</directory>
+            <directory>tests/Plugin/Magic</directory>
+            <directory prefix="CardCatalog">tests/Api</directory>
+            <directory prefix="HomeConsole">tests/Controller</directory>
         </testsuite>
     </testsuites>
 

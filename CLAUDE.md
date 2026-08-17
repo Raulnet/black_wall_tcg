@@ -356,8 +356,20 @@ make effects-coverage
 # host run is not a weaker signal — it is a permanent red that would hide a real one.
 # `make test` also passes APP_ENV=test explicitly; see the comment on the target for why
 # the container's own APP_ENV=dev otherwise wins and kills every functional test.
+#
+# `SUITE=` ne lance QU'UN DOMAINE — quatre suites découpées par répertoire dans
+# `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
+# `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
+# playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout.
+# `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
+# ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
+# dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
+# `make test-suites-check` compare la somme des suites au total et échoue dans les deux cas.
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
+make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
+make test-suites-check         # chaque test dans exactement une suite (1 471 = 691+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
