@@ -8,6 +8,7 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
+use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
@@ -61,6 +62,16 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * identifiant lu dans la vue, donc les contrôles ne devraient jamais refuser — et le jour où ils
  * refuseraient, ce serait l'énumération et l'exécution qui auraient cessé d'être d'accord, ce qui
  * doit être bruyant plutôt que contourné.
+ *
+ * <a id="trois-methodes"></a>
+ * ## Une troisième méthode depuis le 2026-08-17, et elle appartient bien ici
+ *
+ * `tapBefore()` (sous-tranche 5.1.1 de la task-19) traduit « la machine veut jouer cette carte » en
+ * « voici la rune qu'elle tape d'abord », et c'est **la même liste** qui offre, décide et exécute :
+ * l'action rendue est un `add:` de cette offre-ci, rejoué par `perform()` deux lignes plus bas.
+ * L'écrire ailleurs aurait donné une seconde façon de payer, exactement ce que `#un-seul-site`
+ * refuse pour la 353. Elle ne décide rien elle-même — c'est la `PaymentPolicy` du siège qui choisit,
+ * et elle garde son nom.
  */
 final readonly class RiftboundDiscretionaryAction
 {
@@ -88,6 +99,107 @@ final readonly class RiftboundDiscretionaryAction
     public function view(int $seat, array $offer): MainPhaseView
     {
         return $this->views->build($seat, $this->seatOffer->legalActions($offer));
+    }
+
+    /**
+     * **357.1.a / 444.2.c — la rune qu'il faut taper AVANT de poser cette carte**, ou `null` quand
+     * le Rune Pool couvre déjà son coût et qu'il n'y a plus qu'à la jouer.
+     *
+     * <a id="tape-puis-pose"></a>
+     * ## Une machine paie comme un humain paiera, et c'est tout ce qui change
+     *
+     * La 444.2.c décrit la séquence que les joueurs jouent vraiment : « *Players may activate
+     * abilities that Add resources … at any time that they are instructed to Pay* », donc on tape
+     * ses runes puis on pose sa carte. Un siège CPU faisait l'inverse — il posait, l'item restait
+     * **Pending**, la 444 posait sa Decision Request, et `most_runes_ready` répondait par un rang
+     * (`pay:{n}`) que le serveur avait énuméré pour lui. C'est ce rang que la sous-tranche 5.1.1
+     * retire du chemin d'une machine, sans toucher au reste : la politique **garde son nom et son
+     * classement**, et c'est son APPLICATION qui change — elle nomme désormais des runes, que le
+     * siège active par les Commands de la 164.2 (`add:exhaust:`, `add:recycle:`).
+     *
+     * **Un seul chemin d'application, celui d'un humain.** L'identifiant rendu ici repart dans
+     * {@see self::perform()}, donc dans `RiftboundAddAbilityAction` puis `AddAbilities` — exactement
+     * ce que `POST /action` traverse. `PlayCard::pay()` appelle d'ailleurs le **même** `AddAbilities`,
+     * ce qui est ce qui rend la substitution sûre : le plateau ne sait pas dire par où la rune a été
+     * activée.
+     *
+     * <a id="un-tap-a-la-fois"></a>
+     * ## Une rune par pas, et la décision se REPREND à chaque pas
+     *
+     * Rien n'est mémorisé — ni sur le plateau, ni dans le snapshot, ni ici. À chaque avance, la
+     * politique de Main Phase rechoisit, cette méthode redemande une option à la politique de
+     * paiement, et le pas est la **première source** de l'option retenue. Le pool grossit d'un tap
+     * au suivant, `PaymentSolver` le déduit avant d'énumérer (`#pool-dabord`), et la carte finit par
+     * n'avoir plus rien à payer : le play est alors un pas unique, comme il l'est aujourd'hui quand
+     * le pool suffit.
+     *
+     * **La suite est déterministe parce qu'un tap ne rend JAMAIS payable une carte qui ne l'était
+     * pas**, et c'est ce qui garantit que la politique de Main Phase redésigne la même carte au pas
+     * suivant. Épuiser une rune déplace 1 Energy de la source vers le pool et lui laisse son Recycle
+     * (164.2, `PaymentSource` `#deux-par-rune`) : la capacité totale est inchangée. Recycler la
+     * retire du plateau (416.1.b) : la capacité **diminue**. Dans les deux cas rien ne s'ouvre, donc
+     * aucune carte plus tôt dans la main ne peut passer devant. Et la carte visée, elle, reste
+     * payable : les sources restantes de l'option retenue n'ont pas bougé.
+     *
+     * **L'ordre des sources n'est pas cosmétique** : `PaymentOption` `#ordre` met les épuisements
+     * avant les recyclages, donc les taps sortent dans cet ordre-là — recycler d'abord retirerait
+     * une rune qu'un épuisement suivant attendait.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param string $actionId ce que la politique de Main Phase a choisi ; tout ce qui n'est pas un
+     *                         `play:` rend `null` — un Move (144) et la 305 ne paient rien
+     */
+    public function tapBefore(array $offer, string $actionId, PaymentPolicy $payment): ?string
+    {
+        $play = RiftboundTurnActions::parsePlay($actionId);
+
+        if ($play === null) {
+            return null;
+        }
+
+        foreach ($offer['plays'] as $playable) {
+            if ($playable->instanceId !== $play['instanceId']) {
+                continue;
+            }
+
+            // `options` n'est jamais vide (`RiftboundPlayableCard`), et une option vide veut dire
+            // « le pool couvrait déjà » — le seul cas où il n'y a rien à taper.
+            $source = $payment->choose($playable->options)->sources[0] ?? null;
+
+            return $source === null
+                ? null
+                : RiftboundTurnActions::actionId($source->mode->value, $source->instanceId);
+        }
+
+        // L'identifiant vient de la même offre, énumérée deux lignes plus haut par l'appelant : s'il
+        // n'y figure plus, c'est l'énumération et la décision qui ont cessé d'être d'accord.
+        throw new \LogicException(sprintf(
+            'Rule 357.1.a: "%s" was chosen from an offer that does not carry it.',
+            $actionId,
+        ));
+    }
+
+    /**
+     * Les actions `add:` d'une liste énumérée — **ce parmi quoi une politique de paiement a
+     * choisi**, et donc les `alternatives` que le journal doit porter à côté d'un tap.
+     *
+     * Pas les actions légales entières : la décision consignée est « quelle rune taper », pas
+     * « que faire de cette Main Phase ». Y mettre les `play:` et les `move:` ferait lire un choix
+     * de paiement comme un choix de coup.
+     *
+     * @param list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}> $actions
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
+     */
+    public function tapsAmong(array $actions): array
+    {
+        return array_values(array_filter(
+            $actions,
+            // Par le parseur qui possède le format et jamais par un `substr` — même raison que
+            // `MainPhaseViewFactory` `#prefixe` : un identifiant d'instance contient des
+            // deux-points.
+            static fn (array $action): bool => RiftboundTurnActions::parse($action['id']) !== null,
+        ));
     }
 
     /**

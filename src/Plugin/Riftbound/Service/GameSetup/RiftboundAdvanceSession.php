@@ -42,8 +42,9 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * |---|---|---|
  * | un siège CPU doit son Mulligan | 117 | oui — quelqu'un a choisi |
  * | une tâche est imposée au moteur | 315-317 | **non** — personne n'a choisi |
- * | un siège CPU doit payer une carte | 444 | oui, `decided_by` = la politique de paiement |
+ * | ~~un siège CPU doit payer une carte~~ | ~~444~~ | inatteignable depuis 5.1.1 — voir `#inatteignable` |
  * | un siège CPU agit en Main Phase, ou finit sa phase | 410.1 / 305 | oui — voir `#joue` |
+ * | un siège CPU tape une rune pour payer sa carte | 164.2 / 444.2.c | oui, `decided_by` = le **paiement** |
  *
  * La deuxième ligne est la seule décision de conception de cette classe : channeler deux runes
  * n'est pas une décision, `alternatives` y serait vide et `controller` mentirait. Ces pas-là
@@ -60,6 +61,11 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * une tranche trop tôt et jamais atteinte, a enfin un producteur (444 se pose dès qu'une machine
  * joue une carte payable de plusieurs façons) ; et un Move de machine ouvre des Combats, donc les
  * points de Conquer (469.1) deviennent une seconde source de fin de partie.
+ *
+ * **Le premier de ces deux effets a changé de FORME le 2026-08-17** (sous-tranche 5.1.1 de la
+ * task-19) : `most_runes_ready` répond toujours, mais **avant** que la carte ne soit posée, et sa
+ * réponse est une rune qu'on tape et non un rang à rejouer. La séquence entière vit dans
+ * `RiftboundDiscretionaryAction` `#tape-puis-pose` ; `#inatteignable` dit ce que ça referme ici.
  *
  * <a id="profil"></a>
  * **Un profil par siège, résolu UNE fois par pas.** `RiftboundSeatPolicyResolver` rend les cinq
@@ -488,6 +494,25 @@ final readonly class RiftboundAdvanceSession
     /**
      * Rule 444, prise par un siège CPU — **la moitié « répondeur » de l'attente `pay`**.
      *
+     * <a id="inatteignable"></a>
+     * ## INATTEIGNABLE depuis le 2026-08-17, et gardée jusqu'à la sous-tranche 5.1.3
+     *
+     * Un siège CPU tape ses runes **avant** de poser sa carte (`RiftboundDiscretionaryAction`
+     * `#tape-puis-pose`), donc le pool couvre le coût au moment du `play:`, donc
+     * `PaymentSolver` ne rend qu'une façon de payer, donc
+     * `RiftboundPlayCardAction::play()` va jusqu'au bout et ne laisse **aucun item Pending**
+     * derrière lui. La branche qui mène ici ne s'ouvre plus pour une machine.
+     *
+     * **Elle n'est pas supprimée pour autant, et l'ordre est le contrat de la coupe** : la
+     * sous-tranche 5.1.2 doit d'abord donner au chemin **humain** sa façon de payer (les `add:` du
+     * contrôleur d'un item Pending, 444.2.c), et c'est seulement 5.1.3 qui retire `pay:{n}` et
+     * `RiftboundPaymentActions` — des deux côtés à la fois. Couper ici d'abord aurait laissé le
+     * chemin humain sans réponse pendant deux commits.
+     *
+     * La `LogicException` ci-dessous garde donc son rôle et en gagne un second : elle disait « du
+     * code moteur a perdu le fil » et elle dit désormais aussi « une machine est arrivée là où elle
+     * ne peut plus arriver ».
+     *
      * <a id="enfin-atteinte"></a>
      * **Elle est atteinte depuis la task-07, et elle avait été écrite une tranche trop tôt.** Le
      * contrat des deux moitiés l'imposait à la task-03 — une attente offerte à un humain a un
@@ -674,6 +699,29 @@ final readonly class RiftboundAdvanceSession
 
         $chosen = $profile->mainPhase->choose($this->discretionaryAction->view($seat, $offer));
 
+        // 357.1.a / 444.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
+        // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
+        // politique de paiement nomme, et non la carte. Le pas suivant rechoisira ; rien n'est
+        // mémorisé.
+        $tap = $chosen === null
+            ? null
+            : $this->discretionaryAction->tapBefore($offer, $chosen, $profile->payment);
+
+        if ($tap !== null) {
+            return $this->discretionaryStep(
+                $session,
+                $board,
+                $seat,
+                $this->discretionaryAction->perform($board, $seat, $tap, $offer),
+                $profile->payment->name(),
+                $this->discretionaryAction->tapsAmong($alternatives),
+                // Ce que le tap PAIE, sans quoi le journal montrerait une rune épuisée sans dire
+                // pourquoi — et « il a tapé » et « il a tapé pour poser ceci » ne se lisent pas
+                // pareil dans une mesure.
+                ['paysFor' => $chosen],
+            );
+        }
+
         $decidedBy = count($alternatives) === 1
             ? RiftboundTurnActions::FORCED
             : $profile->mainPhase->name();
@@ -684,6 +732,49 @@ final readonly class RiftboundAdvanceSession
             ? $this->engine->pass($board, $seat)
             : $this->discretionaryAction->perform($board, $seat, $chosen, $offer);
 
+        return $this->discretionaryStep($session, $board, $seat, $outcome, $decidedBy, $alternatives);
+    }
+
+    /**
+     * Le pas d'une action de Main Phase — **l'unique écrivain des deux branches ci-dessus**.
+     *
+     * <a id="un-tap-au-journal"></a>
+     * ## Taper une rune et poser une carte s'écrivent pareil, et c'est le point
+     *
+     * Les deux sont des actions discrétionnaires de la même phase (410.1), prises par le même siège,
+     * exécutées par le même service et consignées dans la même table. Ce qui les distingue tient en
+     * deux champs — la politique qui a répondu (`decided_by`) et ce parmi quoi elle a choisi — et
+     * les faire passer par deux écrivains aurait fini par leur donner deux formes de journal pour
+     * un même genre d'attente.
+     *
+     * Ce que le journal dit d'un tap, et qu'il ne pouvait pas dire avant la sous-tranche 5.1.1 :
+     *
+     * | Champ | Un tap | Une carte posée |
+     * |---|---|---|
+     * | `kind` | `discretionary` (410.1) | `discretionary` |
+     * | `rule` | 429.2 (épuiser) ou 164.2.b (recycler) | 353 puis 359.2.c |
+     * | `decided_by` | `most_runes_ready` — c'est elle qui a nommé la rune | `first_play_then_first_move` |
+     * | `alternatives` | les autres `add:` offerts | toute la Main Phase |
+     * | `detail.paysFor` | l'action de jeu pour laquelle on tape | absent |
+     *
+     * **`rule` est celle du geste et non celle du paiement**, et c'est délibéré : `RiftboundAddAbilityAction`
+     * écrit déjà `429.2` pour un épuisement — parce qu'un Gear l'épuise aussi (`AddAbilities`), là
+     * où la 164.2.a ne parle que des runes — et un tap de machine doit porter le **même** mot qu'un
+     * tap de joueur. `PaymentMode` le demande depuis la task-03 : « *un journal de partie n'ait pas
+     * deux mots pour le même geste selon qu'il a été fait à la main ou en payant une carte* ».
+     *
+     * @param list<array<string, mixed>> $alternatives
+     * @param array<string, mixed>       $extra        ce que ce pas ajoute au détail du journal
+     */
+    private function discretionaryStep(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        TurnTaskOutcome $outcome,
+        string $decidedBy,
+        array $alternatives,
+        array $extra = [],
+    ): AdvancedStep {
         // **Après l'action, avant le snapshot** (`RiftboundTriggerDetector` `#quand`) — même raison
         // que sur le chemin humain : jouer une carte émet `card_played`, et la file d'événements ne
         // survit pas à un snapshot.
@@ -694,6 +785,7 @@ final readonly class RiftboundAdvanceSession
             'phase' => $outcome->phase->value,
             'step' => $outcome->step?->value,
             ...$outcome->detail,
+            ...$extra,
             ...($triggered === [] ? [] : ['triggered' => $triggered]),
         ];
 

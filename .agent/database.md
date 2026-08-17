@@ -236,6 +236,22 @@ Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politi
 qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
 lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.
 
+**Le paiement a changé de LIGNE le 2026-08-17, pas de nom** (sous-tranche 5.1.1 de la task-19). La
+politique de paiement — `most_runes_ready` pour le profil par défaut — répondait à la 444 sur un
+item Pending, donc `kind = pay` ; un siège CPU **tape désormais ses runes avant de poser sa carte**
+(444.2.c, 164.2), donc elle répond en Main Phase et ses lignes portent `kind = discretionary` avec
+la règle du geste (429.2 pour un épuisement, 164.2.b pour un recyclage). Trois choses à ne pas lire
+de travers :
+
+- **la colonne dit toujours la même chose** — quelle politique a répondu — et `most_runes_ready`
+  reste le nom de celle qui choisit *quelles runes*. Une mesure qui compte les décisions de paiement
+  d'un siège doit désormais les chercher sur `decided_by` et non sur `kind` ;
+- **`detail.paysFor` porte l'action de jeu que le tap paie**, ce qui est ce qui distingue une rune
+  épuisée pour préparer un coup d'une rune épuisée pour rien (aucune politique ne fait la seconde,
+  `FirstPlayThenFirstMovePolicy` `#sans-add`) ;
+- **`kind = pay` n'a plus de producteur CPU**, et il en garde un humain jusqu'à la sous-tranche
+  5.1.3 : le genre `AwaitingKind::Pay` reste, la 444 attend toujours quelqu'un.
+
 Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
 peuvent pas :
 

@@ -31,6 +31,29 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  * serait un verdict que rien ne mesure, et ce dépôt en refuse ailleurs. La politique prend donc la
  * première option dans l'ordre où le solveur les a énumérées — stable, rejouable, et honnêtement
  * arbitraire.
+ *
+ * <a id="ce-quelle-decide"></a>
+ * ## Ce qu'elle décide a changé le 2026-08-17, son critère non
+ *
+ * **Le nom, le classement et l'ordre de départage ci-dessus sont inchangés** — la sous-tranche
+ * 5.1.1 de la task-19 n'a pas touché une ligne de cette classe. Ce qui a changé est ce qu'on fait
+ * de sa réponse :
+ *
+ * | | Ce qu'elle choisissait | Ce qu'elle choisit |
+ * |---|---|---|
+ * | La question | « lequel de ces rangs de paiement ? » (444, `pay:{n}`) | « quelles runes taper ? » |
+ * | Quand | **après** que la carte est posée, sur l'item Pending | **avant** de la poser |
+ * | L'application | `PlayCard::pay()`, un rang énuméré par le serveur | les Commands de la 164.2, une par pas |
+ *
+ * C'est la même `PaymentOption`, lue autrement : le siège active sa **première source**
+ * (`PaymentOption` `#ordre` — les épuisements d'abord), le pool grossit, et la question se repose
+ * au pas suivant sur un coût qui a diminué. La 444.2.c est ce qui l'autorise — « *Players may
+ * activate abilities that Add resources … at any time that they are instructed to Pay* » — et
+ * `RiftboundDiscretionaryAction` `#tape-puis-pose` porte la séquence entière.
+ *
+ * **Ce que ça n'autorise PAS à faire d'elle** : juger *quelle* carte payer, ou renoncer à payer.
+ * Elle reçoit toujours des façons de couvrir **un** coût décidé ailleurs, et son aveu est intact —
+ * le départage entre domaines reste arbitraire faute d'un plan de deck qui le mesure.
  */
 final readonly class MostRunesReadyPolicy implements PaymentPolicy
 {

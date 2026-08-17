@@ -837,6 +837,137 @@ juste : rien ne l'a tapée « pour » cette carte. Si Raulnet veut que la repris
 les runes tapées depuis la pose, il faudra dater les taps sur l'item — à trancher dans 5.1.5, pas
 avant.
 
+### 5.1.1 — livrée (2026-08-17) : le CPU tape puis pose
+
+**Ce qui a changé, en une phrase** : un siège CPU active ses runes **avant** de poser sa carte
+(444.2.c, 164.2), par les mêmes Commands qu'un humain, si bien que le Rune Pool couvre le coût au
+moment du `play:` — et l'attente `pay` comme `pay:{n}` deviennent **inatteignables** pour une
+machine, sans qu'une ligne soit supprimée.
+
+#### La conception : le pas se RE-DÉCIDE à chaque avance, rien n'est porté
+
+Aucun champ nouveau, aucun état intermédiaire, `Boardgame::SCHEMA_VERSION` inchangée. À chaque
+`advance()` d'un siège CPU en Main Phase :
+
+1. la politique de Main Phase choisit dans l'offre, comme avant ;
+2. si c'est un `play:X` et que le pool ne couvre pas encore X, le pas est **un seul tap** — la
+   première `PaymentSource` de l'option que la politique de **paiement** retient parmi celles que
+   `PaymentSolver` énumère pour X, pool déjà déduit (`#pool-dabord`) ;
+3. sinon le pas est ce que la politique avait choisi.
+
+Au pas suivant tout est rejoué de zéro : le pool a grossi, le coût restant a diminué, et la carte
+finit par n'avoir plus rien à payer. **Le navigateur garde le rythme**, un tap = un pas = un
+snapshot.
+
+**Pourquoi la suite est déterministe** — c'est la seule chose qu'il fallait démontrer avant
+d'écrire, et elle tient à une propriété du solveur : **un tap ne rend jamais payable une carte qui
+ne l'était pas**. Épuiser une rune déplace 1 Energy d'une source vers le pool et lui laisse son
+Recycle (`PaymentSource` `#deux-par-rune`), donc la capacité totale est **inchangée** ; recycler la
+retire du plateau (416.1.b), donc la capacité **diminue**. Rien ne s'ouvre : aucune carte plus tôt
+dans la main ne peut passer devant X, et X reste payable puisque les sources restantes de l'option
+n'ont pas bougé. La politique de Main Phase redésigne donc la même carte, tap après tap.
+
+#### Où ça vit, et ce qui n'a pas bougé
+
+| Fichier | Ce qui change |
+|---|---|
+| `RiftboundDiscretionaryAction` | `tapBefore()` (l'option → la première rune, `#tape-puis-pose`) et `tapsAmong()` (les `add:` offerts, pour le journal) |
+| `RiftboundAdvanceSession` | `mainPhase()` insère la branche de tap ; `discretionaryStep()` est extrait, unique écrivain des deux branches |
+| `MostRunesReadyPolicy` | **docblock seulement** — pas une ligne de code : le nom, le critère et l'ordre de départage sont intacts |
+
+**Le tap traverse exactement le chemin d'un humain** : `perform()` → `RiftboundAddAbilityAction` →
+`AddAbilities`. C'est le **même** `AddAbilities` que `PlayCard::pay()` appelait, ce qui est ce qui
+rend la substitution sûre — le plateau ne sait pas dire par où une rune a été activée.
+
+`payCard()` **reste**, avec sa `LogicException` et un commentaire daté (`#inatteignable`) : 5.1.2
+doit d'abord donner au chemin **humain** sa façon de payer, et c'est 5.1.3 qui retirera `pay:{n}`
+des deux côtés à la fois.
+
+#### Le journal d'un tap
+
+`kind` = `discretionary` (410.1), `decided_by` = `most_runes_ready`, `alternatives` = les autres
+`add:` offerts, `detail.paysFor` = l'action de jeu pour laquelle on tape.
+
+**`rule` porte le mot du GESTE et non celui du paiement** — `429.2` pour un épuisement, `164.2.b`
+pour un recyclage — et c'est un écart assumé au cadrage, qui annonçait « 164.2.a ou 164.2.b ».
+`RiftboundAddAbilityAction` écrit déjà `429.2` parce qu'un **Gear** s'épuise aussi là où la 164.2.a
+ne parle que des runes, et `PaymentMode` exige depuis la task-03 qu'« *un journal de partie n'ait
+pas deux mots pour le même geste selon qu'il a été fait à la main ou en payant une carte* ». Écrire
+`164.2.a` ici aurait fabriqué le second mot.
+
+#### La remesure `#duree-cpu-16`, avant et après
+
+Mêmes graines (1-30), même paire (`Lux Proving Grounds` / `Garen Proving Grounds`), même chemin
+(`RiftboundStartGameSession` puis `advance()` en boucle), même script, base jetable
+(`black_wall_tcg_measure_test`). La ligne « avant » **reproduit à l'identique** les chiffres publiés
+par la task-16 — 62,4 / σ 17,3 / 1 210 pas `play:` / 21 choix de cible / 107 kills / 29-1 — ce qui
+est ce qui rend la comparaison lisible.
+
+**Ce qui ne bouge pas — la partie est la même, tête pour tête :**
+
+| | avant | après |
+|---|---|---|
+| demi-tours (min / max / moy. / σ) | 19 / 78 / **62,4** / 17,3 | 19 / 78 / **62,4** / 17,3 |
+| dernier pas portant un Burn Out | 14 / 30 | 14 / 30 |
+| Burn Out au total | 49 | 49 |
+| **cartes jouées** (pas qui achèvent une carte) | **657** | **657** |
+| choix de cible | 21 | 21 |
+| résolutions | 612 | 612 |
+| résolutions à effet `kill` / `deal_damage` | 107 / 199 | 107 / 199 |
+| victoires | **29 / 1** | **29 / 1** |
+
+**Ce qui bouge — la forme, et rien d'autre :**
+
+| | avant | après | écart |
+|---|---|---|---|
+| pas `add:` (les taps) | 0 | **3 697** | +3 697 |
+| pas `play:` | 1 210 | **657** | −553 |
+| snapshots | 21 319 | **24 463** | +3 144 |
+| lignes de `session_decisions` | 5 057 | **8 201** | +3 144 |
+| dont `kind: pay` | **553** | **0** | −553 |
+| dont `kind: discretionary` | 2 741 | **6 438** | +3 697 |
+| dont `decided_by: most_runes_ready` | 553 | **3 697** | +3 144 |
+
+**L'arithmétique se referme sur elle-même, et c'est le contrôle qui vaut le plus** : 3 697 − 553 =
+3 144, exactement le nombre de snapshots et de décisions gagnés ; et 1 210 − 657 = 553, exactement
+le nombre de pas de paiement disparus. Autrement dit chaque `pay:{n}` d'avant est devenu un ou
+plusieurs taps, et rien d'autre n'a été ni ajouté ni perdu. Le compte de **cartes jouées** est
+d'ailleurs strictement identique (657) : avant la sous-tranche, une carte payable de plusieurs
+façons produisait **deux** pas portant le même identifiant `play:` — l'annonce (353) puis le
+paiement (444) —, ce qui est pourquoi « 1 210 cartes jouées » de la task-16 comptait des pas et non
+des cartes.
+
+#### Ce que les tests tiennent
+
+| Test | Ce qu'il constate |
+|---|---|
+| `GameSessionCpuPlaysTest::…taps_its_runes_right_before_it_plays_the_card_they_pay_for` | trois `add:exhaust:` `most_runes_ready` **immédiatement** avant le `play:`, chacun avec son `paysFor` |
+| `…nothing_is_tapped_when_the_rune_pool_already_covers_the_cost` | pool pré-rempli → la première décision est la carte, aucun tap |
+| `…never_answers_a_payment_request_any_more` | plateau à **deux domaines** (celui qui produisait une 444) → aucune ligne `kind: pay` |
+| `…names_the_policy_and_still_admits_a_forced_pass` | trois noms dans `decided_by` au lieu de deux, `most_runes_ready` en Main Phase |
+| `RiftboundPaymentTapTest` (neuf) | le verbe et l'ORDRE au seuil : épuisement d'abord, recyclage une fois l'Energy en pool, `null` quand le pool couvre, `null` sur un `pass`/`move:` |
+
+**Compteurs** : `make test` **1 471 → 1 478** tests (33 739 assertions), suite `engine` 691 → **698**
+(`test-suites-check` : 1 478 = 698 + 195 + 497 + 88). `make stan` sans rien de neuf, `make cs` sans
+diff. Aucun test JS : cette sous-tranche ne touche pas `public/js`.
+
+#### Ce qu'elle a fait apparaître, et qui n'était pas prévu
+
+- **Un tap de machine ne rend plus de Cleanup Outstanding, un tap d'humain n'en rendait déjà pas.**
+  `PlayCard::pay()` posait `CleanupTrigger::StatusChanged` après chaque source activée ; le chemin
+  humain (`RiftboundAddAbilityAction`) ne l'a jamais fait, et le chemin CPU l'emprunte désormais.
+  L'écart est sans conséquence observable — le seul ménage qu'une rune épuisée pourrait déclencher
+  est celui qu'un jeu de carte déclenche de toute façon au pas suivant, et la remesure le confirme
+  colonne par colonne — mais il est réel et il est nommé ici plutôt que découvert plus tard.
+- **`pay:{n}` n'a jamais été le seul pas de paiement à disparaître** : la carte payable d'**une**
+  seule façon en avait un aussi, fondu dans le `play:`. C'est ce qui explique les 553 pas `play:`
+  perdus et pourquoi il fallait un compte de cartes jouées **invariant** pour comparer les deux
+  mesures (`detail.spent` non nul, ou `detail.played` pour une carte achevée par un choix de cible).
+- **Le worktree d'un agent n'a ni `Resources/Knowledge/CardAst/`, ni `InteractionIndex.json`** — les
+  deux sont générés et gitignorés. Sans le second, quinze tests de `DeckChainsControllerTest`
+  échouent en annonçant un playbook « non porté », ce qui ressemble à une régression et n'en est pas
+  une : `php bin/console riftbound:index:build` après `riftbound:ast:generate`.
+
 ### Ce que le contrat de 5.1 doit laisser OUVERT — le paiement en runes n'est pas le seul (Raulnet, même soir)
 
 Deux cartes posées par Raulnet bornent la forme du contrat, et il vaut mieux les avoir lues avant

@@ -522,6 +522,18 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         deux moitiés et jamais atteinte, elle répond dès qu'une machine joue une carte payable de
         plusieurs façons (444). Le contrat se justifie tout seul : la moitié écrite d'avance n'a rien
         coûté et a évité qu'une partie se bloque le jour où l'autre est arrivée ;
+
+        > **Elle a changé de PRODUCTEUR le 2026-08-17** (sous-tranche 5.1.1 de la task-19), et ce
+        > qu'elle décide avec : une machine **tape ses runes puis pose sa carte**, comme un humain
+        > le fera. La politique garde son nom et son classement — c'est son application qui bouge,
+        > d'un rang de paiement (`pay:{n}`) vers les Commands de la 164.2 (`add:exhaust:`,
+        > `add:recycle:`), une par pas et re-décidée à chaque pas.
+        > Trois conséquences : `decided_by = most_runes_ready` s'écrit désormais avec
+        > `kind = discretionary` (410.1) et non plus `pay`, chaque tap porte dans son `detail` la
+        > carte qu'il paie (`paysFor`), et **l'attente `pay` comme `pay:{n}` sont devenues
+        > inatteignables pour un siège CPU** — mesuré : **553 lignes `kind: pay` → 0** sur 30 parties.
+        > Rien n'est supprimé pour autant : le chemin humain de la 444 arrive en 5.1.2 et le retrait
+        > de `RiftboundPaymentActions` en 5.1.3 (`RiftboundAdvanceSession` `#inatteignable`) ;
       - **`never_plays_a_card` a disparu, et il n'a aucun site restant.** Le critère est celui d'un
         aveu : on le retire quand ce qu'il avoue cesse d'être vrai. `only_legal_action` **reste**,
         borné au cas où il est exact — une seule action ouverte —, et il est devenu rare : toute rune
@@ -1512,6 +1524,19 @@ mesurer autre chose.
 (`FirstLegalTargetPolicy` `#aveu`), donc les 107 kills et les 21 choix ne mesurent pas une
 stratégie — ils mesurent qu'il s'en produit. Comparer deux politiques de cible demandera une
 seconde politique, donc un `CardScorer`.
+
+**Ces chiffres ont été REPRODUITS À L'IDENTIQUE le 2026-08-17** (sous-tranche 5.1.1 de la task-19,
+qui fait taper ses runes à une machine avant qu'elle ne pose sa carte), et c'est le résultat : mêmes
+graines, même paire, **62,4 / σ 17,3, 30/30, 657 cartes jouées, 21 choix de cible, 107 kills,
+29-1**. Aucune colonne d'issue ne bouge — la décision est la même, seule sa forme a changé. Ce qui
+monte est ce que la forme ajoute : **3 697 taps**, snapshots 21 319 → **24 463** et
+`session_decisions` 5 057 → **8 201** (+3 144 chacun), dont **`kind: pay` 553 → 0**. L'arithmétique
+se referme — 3 697 taps moins 553 pas de paiement disparus font exactement les 3 144 pas gagnés.
+
+**Une colonne de la table ci-dessus se lit autrement depuis** : « cartes jouées 1 210 » comptait des
+**pas** `play:`, et une carte payable de plusieurs façons en produisait deux (l'annonce puis le
+paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau complet est dans
+`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, section 5.1.1.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

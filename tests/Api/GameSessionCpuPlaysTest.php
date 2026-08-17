@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
@@ -53,11 +54,17 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class GameSessionCpuPlaysTest extends WebTestCase
 {
-    /** `Playful Phantom` — une unité sans capacité, l'une des douze cartes exécutables du corpus. */
+    /** `Shipyard Skulker` — une unité sans capacité à **3 Energy**, exécutable de bout en bout. */
     private const VANILLA_UNIT = 'ogn-175-298';
 
     /** Une rune de base : 164.2.a en fait 1 Energy quand on l'épuise. */
     private const FURY_RUNE = 'ogn-007-298';
+
+    /** Une seconde rune de base, d'un autre domaine — voir `#deux-domaines`. */
+    private const CALM_RUNE = 'ogn-042-298';
+
+    /** Le Total Cost de `VANILLA_UNIT` (356), donc le nombre de runes à taper pour la poser. */
+    private const UNIT_COST = 3;
 
     /** Assez de pas pour deux tours complets et le Move au troisième, et un plafond qui lève. */
     private const MAX_STEPS = 80;
@@ -151,15 +158,20 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         $names = array_unique(array_column($discretionary, 'decidedBy'));
         sort($names);
 
-        // **Les deux valeurs, et rien d'autre.** `only_legal_action` reste exact au premier tour du
+        // **Les trois valeurs, et rien d'autre.** `only_legal_action` reste exact au premier tour du
         // siège 1, dont la Base est vide : la 305 y est vraiment tout ce qui existe. Dès qu'il a
         // channellé (315.3.b), sa moindre rune ouvre sa 164.2 et c'est la politique qui répond.
         // C'est ce que `RiftboundAdvanceSession` `#passe` promet, mesuré sur une partie plutôt que
         // décrit : l'aveu ne s'écrit que là où il reste vrai.
+        //
+        // **La troisième est arrivée avec la sous-tranche 5.1.1** : `most_runes_ready` répond
+        // désormais DANS la Main Phase, pour nommer les runes que le siège tape avant de poser sa
+        // carte (`RiftboundAdvanceSession` `#tape-puis-pose`). Elle n'y remplace personne — la
+        // politique de Main Phase garde ses lignes, celle de paiement en gagne.
         self::assertSame(
-            [FirstPlayThenFirstMovePolicy::NAME, RiftboundTurnActions::FORCED],
+            [FirstPlayThenFirstMovePolicy::NAME, MostRunesReadyPolicy::NAME, RiftboundTurnActions::FORCED],
             $names,
-            'la politique quand elle a choisi, l’aveu quand la 305 était tout ce qui restait',
+            'la politique de coup, celle de paiement, et l’aveu quand la 305 était tout ce qui restait',
         );
 
         foreach ($discretionary as $entry) {
@@ -171,6 +183,138 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         // Et l'aveu retiré par cette tranche n'est nulle part : il avouait « la machine ne joue
         // jamais de carte », ce que les plays ci-dessus démentent.
         self::assertNotContains('never_plays_a_card', array_column($entries, 'decidedBy'));
+    }
+
+    /**
+     * **Elle TAPE ses runes avant de poser sa carte** (444.2.c, 164.2), et le journal le montre.
+     *
+     * <a id="trois-taps"></a>
+     * C'est la sous-tranche 5.1.1 réduite à ce qu'un test peut constater : trois runes Fury prêtes,
+     * une unité à 3 Energy, un Rune Pool que la 316.3 vient de vider — donc trois `add:exhaust:`
+     * décidés par `most_runes_ready`, chacun disant **pour quoi** il paie, puis le `play:` décidé
+     * par la politique de Main Phase.
+     *
+     * **Les trois taps précèdent immédiatement la carte**, et l'assertion porte là-dessus plutôt que
+     * sur un simple « il y a des taps quelque part » : ce que la tranche promet est une séquence, et
+     * des taps dispersés dans le tour voudraient dire que la politique de Main Phase les a pris pour
+     * elle-même — précisément ce que `FirstPlayThenFirstMovePolicy` `#sans-add` interdit.
+     */
+    public function test_a_cpu_seat_taps_its_runes_right_before_it_plays_the_card_they_pay_for(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $steps = $this->walk($client, $sessionId);
+        $actions = array_column($steps, 'actionId');
+
+        $play = null;
+        foreach ($actions as $position => $id) {
+            if (str_starts_with((string) $id, 'play:')) {
+                $play = $position;
+                break;
+            }
+        }
+        self::assertNotNull($play, 'rule 353 : la machine finit par poser sa carte');
+        self::assertGreaterThanOrEqual(self::UNIT_COST, $play, 'les taps viennent avant, pas après');
+
+        $taps = array_slice($steps, $play - self::UNIT_COST, self::UNIT_COST);
+
+        foreach ($taps as $tap) {
+            self::assertStringStartsWith('add:exhaust:', (string) $tap['actionId'], 'rule 164.2.a');
+            self::assertSame(AwaitingKind::Discretionary->value, $tap['kind'], 'rule 410.1');
+            self::assertSame('429.2', $tap['rule'], 'le mot d’un tap, le même que celui d’un humain');
+            self::assertSame(MostRunesReadyPolicy::NAME, $tap['decidedBy'], 'c’est elle qui nomme la rune');
+            self::assertSame(
+                $actions[$play],
+                $tap['detail']['paysFor'] ?? null,
+                'un tap dit pour quelle carte il paie, sinon le journal montre une rune épuisée sans motif',
+            );
+        }
+
+        self::assertSame(
+            FirstPlayThenFirstMovePolicy::NAME,
+            $steps[$play]['decidedBy'],
+            'la carte reste la décision de la politique de Main Phase',
+        );
+        self::assertSame(
+            '359.2.c',
+            $steps[$play]['rule'],
+            'le pool couvrait : la carte est jouée d’un seul pas (337.2), sans attente `pay`',
+        );
+    }
+
+    /**
+     * **Rien n'est tapé quand le Rune Pool couvre déjà**, et la carte se pose d'un seul pas.
+     *
+     * L'autre moitié de `#trois-taps`, et celle qui dit que la tranche n'a pas remplacé un
+     * automatisme par un autre : `PaymentSolver` déduit le pool avant d'énumérer (`#pool-dabord`),
+     * donc trois Energy déjà en pool ne laissent **aucune** source à activer et le tap n'a pas lieu.
+     * C'est exactement ce que le moteur faisait déjà avant la sous-tranche dans ce cas-là.
+     */
+    public function test_nothing_is_tapped_when_the_rune_pool_already_covers_the_cost(): void
+    {
+        [$client, $sessionId] = $this->game(poolEnergy: self::UNIT_COST);
+        $steps = $this->walk($client, $sessionId);
+
+        $firstDiscretionary = null;
+        foreach ($steps as $step) {
+            if ($step['kind'] === AwaitingKind::Discretionary->value) {
+                $firstDiscretionary = $step;
+                break;
+            }
+        }
+
+        self::assertNotNull($firstDiscretionary);
+        self::assertStringStartsWith(
+            'play:',
+            (string) $firstDiscretionary['actionId'],
+            'le pool couvrait : la première décision du siège est la carte, pas une rune',
+        );
+        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $firstDiscretionary['decidedBy']);
+    }
+
+    /**
+     * **Un siège CPU ne répond plus jamais à la 444**, et ce plateau-ci est celui qui l'y menait.
+     *
+     * <a id="deux-domaines"></a>
+     * Deux runes Fury et deux runes Calm pour une unité à 3 Energy : le Total Cost a **deux** façons
+     * d'être couvert (une Calm et deux Fury, ou deux Calm et une Fury), donc
+     * `RiftboundPlayableCard::needsAPaymentDecision()` répondait `true`, l'item restait Pending et
+     * `AwaitingKind::Pay` se posait. Avec les taps d'abord, le pool couvre au moment du `play:` et
+     * le solveur ne rend plus qu'une façon — l'attente n'a plus de producteur pour une machine.
+     *
+     * **Le test porte sur l'ABSENCE, et c'est ce qu'il faut ici** : la sous-tranche ne supprime rien
+     * (`RiftboundAdvanceSession` `#inatteignable` dit pourquoi 5.1.3 le fera), elle rend
+     * inatteignable — et une branche inatteignable ne se constate que comme ça.
+     */
+    public function test_a_cpu_seat_never_answers_a_payment_request_any_more(): void
+    {
+        [$client, $sessionId] = $this->game([
+            self::FURY_RUNE, self::FURY_RUNE, self::CALM_RUNE, self::CALM_RUNE,
+        ]);
+        $this->walk($client, $sessionId);
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+        self::assertNotContains(
+            AwaitingKind::Pay->value,
+            array_column($entries, 'kind'),
+            'rule 444 : plus aucune Decision Request de paiement pour un siège CPU',
+        );
+
+        $taps = array_values(array_filter(
+            $entries,
+            static fn (array $e): bool => str_starts_with((string) $e['actionId'], 'add:'),
+        ));
+        self::assertNotSame([], $taps, 'elle a bien payé, et par des taps');
+
+        foreach ($taps as $tap) {
+            self::assertSame(MostRunesReadyPolicy::NAME, $tap['decidedBy']);
+            // Ce parmi quoi elle a choisi : les autres runes tapables, jamais toute la Main Phase.
+            foreach ($tap['alternatives'] as $alternative) {
+                self::assertStringStartsWith('add:', (string) $alternative['id']);
+            }
+        }
     }
 
     /**
@@ -260,16 +404,19 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      * `.agent/routing.md` autorise explicitement — zéro siège humain reste valide, et c'est ce qui
      * permet d'avancer sans authentifier personne.
      *
+     * @param list<string> $runes      les runes posées sur la Base du siège 0, dans cet ordre
+     * @param int          $poolEnergy l'Energy déjà dans son Rune Pool (166) avant qu'il ne décide
+     *
      * @return array{0: KernelBrowser, 1: int}
      */
-    private function game(): array
+    private function game(array $runes = [], int $poolEnergy = 0): array
     {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
         $this->skipWithoutCorpus($entityManager);
 
-        $board = $this->board();
+        $board = $this->board($runes, $poolEnergy);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -342,14 +489,26 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      * atteindrait son Victory Score (472) avant que l'unité jouée au tour 1 n'ait le temps d'être
      * prête au tour 3. Le délai « jouer et bouger sont deux tours » (`#deux-tours`) est justement ce
      * que ce fichier doit pouvoir observer, donc il faut que la partie dure trois tours.
+     *
+     * **Les runes et le pool sont des paramètres depuis la sous-tranche 5.1.1**, parce que ce que
+     * cette tranche change se lit dans le Rune Pool : trois runes Fury et un pool vide font trois
+     * taps avant la carte, un pool déjà plein n'en fait aucun, et deux domaines font une 444 qui
+     * n'a plus lieu.
+     *
+     * @param list<string> $runes      les cartes posées sur la Base du siège 0 ; par défaut trois
+     *                                 runes Fury, de quoi payer `VANILLA_UNIT` exactement
+     * @param int          $poolEnergy l'Energy déjà en pool (166) — jamais une valeur par défaut,
+     *                                 puisque la 316.3 vient de le vider
      */
-    private function board(): Boardgame
+    private function board(array $runes = [], int $poolEnergy = 0): Boardgame
     {
         $board = Boardgame::newDuel('m-cpu-plays', 'Seat zero', 'Seat one', rngSeed: 4242);
 
         $board->player(0)->hand->add($this->instance(0, self::VANILLA_UNIT, ZoneId::Hand));
-        for ($copy = 0; $copy < 3; $copy++) {
-            $board->player(0)->base->add($this->instance(0, self::FURY_RUNE, ZoneId::Base, $copy));
+
+        $runes = $runes === [] ? array_fill(0, self::UNIT_COST, self::FURY_RUNE) : $runes;
+        foreach ($runes as $copy => $rune) {
+            $board->player(0)->base->add($this->instance(0, $rune, ZoneId::Base, $copy));
         }
 
         // 485.4/485.5 — **deux Battlefields, sans quoi la 144.4.a n'offre aucune destination** et le
@@ -384,6 +543,11 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
 
+        // **Après `openMainPhase()`, et l'ordre est la moitié de la ligne** : la 316.3 vide le Rune
+        // Pool à l'ouverture de la phase, donc une Energy posée avant serait perdue sans qu'un test
+        // ne le dise.
+        $board->player(0)->setEnergy($poolEnergy);
+
         return $board;
     }
 
@@ -395,9 +559,9 @@ final class GameSessionCpuPlaysTest extends WebTestCase
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
         $found = $entityManager->getRepository(CardRiftbound::class)
-            ->findBy(['originId' => [self::VANILLA_UNIT, self::FURY_RUNE]]);
+            ->findBy(['originId' => [self::VANILLA_UNIT, self::FURY_RUNE, self::CALM_RUNE]]);
 
-        if (count($found) !== 2) {
+        if (count($found) !== 3) {
             self::markTestSkipped('corpus absent : `riftbound:game:create` n’a pas tourné sur cette base');
         }
     }
