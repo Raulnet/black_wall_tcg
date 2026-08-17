@@ -122,6 +122,158 @@
     cursor: default;
 }
 
+/* ---- A1 : une rune qu'on tape TOURNE ------------------------------------- *
+ * **Remontée au design, et c'est la raison d'être de tout ce bloc.** L'effet A1
+ * existe dans `public/design/card-fx.html` — « *Épuisée : rotation 90°
+ * (415.1.a), pas un grisé* », `transition: transform var(--rb-dur-base)
+ * var(--rb-ease)` sur la carte entière — mais la **règle de plateau** du thème
+ * (`.rb-bd__rune--exhausted`) ne rend que l'ÉTAT FINAL : la case change de
+ * hauteur et l'illustration passe d'un flux statique à un absolu tourné, sans
+ * une seule transition. Taper une rune fait donc basculer la carte d'un frame à
+ * l'autre. Le catalogue d'effets et la règle du plateau ne se sont jamais
+ * rencontrés ; c'est à la spécification de les rapprocher, et ces déclarations
+ * disparaîtront le jour où elle le fera.
+ *
+ * Rien ici n'est une valeur au goût : la durée et la courbe sont les tokens du
+ * thème, la géométrie est celle que la case prête a déjà (au pixel près, mesuré
+ * plus bas), et aucune couleur n'est écrite.
+ *
+ * <a id="a1-le-saut"></a>
+ * ## Le saut du premier frame, mesuré plutôt que supposé
+ *
+ * Poser `transition: transform` sur l'illustration du thème ne suffit PAS, et
+ * les deux raisons se mesurent au navigateur (2026-08-18, `session-runes` :
+ * `--bd-h` à 788, donc `--bd-card-w` 87,55 et `--bd-card-h` 122,56) :
+ *
+ *  1. **l'illustration change de mode de placement**. Prête, elle est dans le
+ *     flux (`position: static`, 100 % × 100 %) ; couchée, le thème la passe en
+ *     absolu centré avec une taille en tokens. Une transition ne peut pas
+ *     interpoler ça : `transform` partirait de `none` et le `top/left` basculer-
+ *     ait sans transition — la carte serait déjà à sa place d'arrivée au premier
+ *     frame, et seule la rotation « rattraperait » ;
+ *  2. **la boîte ne fait pas la même taille dans les deux états**, et personne
+ *     ne l'avait vu : la case prête tient sa hauteur de la RANGÉE (`height:
+ *     100%`, donc 118,83 px — la ligne de grille moins bordures et rembourrage),
+ *     la case couchée la tient des TOKENS (`var(--bd-card-w)`, 87,55 px, aspect
+ *     7/5 → 122,56 px de large). Une rune tapée grandit donc de 3,1 % dans le
+ *     thème d'aujourd'hui, instantanément et sans que ça se remarque.
+ *
+ * D'où la forme retenue : l'illustration est **absolue-centrée dans les deux
+ * états**, à une taille qui ne dépend plus de la case — `100cqh` sur le flux,
+ * c'est-à-dire exactement la hauteur dont la case prête tire déjà la sienne.
+ * L'état prêt est donc rendu **au pixel près** comme aujourd'hui (mesuré :
+ * 84,875 × 118,828 avant, 84,875 × 118,828 après), et la boîte peinte ne bouge
+ * plus d'un pixel entre les deux états : il ne reste que la rotation à animer.
+ *
+ * <a id="a1-la-case"></a>
+ * ## La CASE s'anime aussi, et c'est la mesure qui l'a décidé
+ *
+ * Les deux formes ont été essayées en navigateur, l'illustration seule puis
+ * l'illustration ET sa case. Case instantanée : la carte est centrée sur une
+ * boîte qui passe de 84,88 à 122,56 px de large **d'un frame à l'autre**, donc
+ * son centre se téléporte de 18,84 px avant de commencer à tourner — mesuré, et
+ * c'est exactement le saut qu'on voulait supprimer, déplacé d'un cran. Les
+ * voisines, elles, sautaient de 37,7 px pendant que la carte tapée glissait.
+ * Case animée : le centre reste où il était au premier frame (mesuré : 432,86 →
+ * 432,89) et la rangée entière respire avec la carte.
+ *
+ * Elle est donc dimensionnée en `cqh` dans les DEUX états, ce qui a un effet de
+ * bord voulu : la case couchée mesure enfin exactement la carte tournée
+ * (118,83 × 84,88) au lieu des 122,56 × 87,55 que les tokens lui donnaient — la
+ * même incohérence de 3,1 % que ci-dessus, prise par l'autre bout. Rien d'autre
+ * de la rangée ne bouge : le pas de chevauchement se recalcule à chaque état
+ * (`layout()`), et il mesure des CASES, jamais des illustrations.
+ *
+ * <a id="a1-la-decoupe"></a>
+ * ## Pourquoi la CHROME passe sur l'illustration
+ *
+ * `.rb-bd__face` porte `overflow: hidden` et `clip-path` : une carte qui tourne
+ * DANS cette fenêtre est coupée dès le premier frame — la case est déjà couchée
+ * (87,55 px de haut) quand la carte est encore debout (122,56), donc 17,5 px
+ * disparaissent en haut et en bas d'un coup. C'est exactement le saut qu'on
+ * cherche à supprimer.
+ *
+ * La bordure et la découpe passent donc sur l'illustration, qui les emporte dans
+ * sa rotation — ce que A1 fait littéralement (il tourne `.card`, cadre compris).
+ * La face redevient une pure boîte de mise en page : elle garde les dimensions
+ * du thème dans les deux états, donc la rangée et son pas de chevauchement
+ * (`layout()`, qui mesure des faces et non des illustrations) ne bougent pas.
+ *
+ * Ce qui reste coupé, et qui ne peut pas ne pas l'être : une carte de 87×122 qui
+ * pivote balaie un disque de 150 px, et la case (`.rb-bd__slot--flex`) en fait
+ * 120. Le balayage est donc rogné en son milieu, symétriquement, et se referme
+ * tout seul. C'est une propriété de la géométrie, pas un défaut de cette règle.
+ */
+[data-runes].rb-bd__flow {
+    /* La seule chose qui donne à l'illustration une taille STABLE d'un état à
+       l'autre : `cqh` se résout contre CE conteneur, jamais contre la case, qui
+       est justement ce qui change. Le flux a ses deux dimensions imposées de
+       l'extérieur (`flex: 1 1 auto` en largeur, `align-self: stretch` en
+       hauteur), donc la containment de taille ne lui retire rien. */
+    container-type: size;
+}
+
+[data-runes] .rb-bd__face--img {
+    /* Une pure boîte de mise en page : tout ce qui se VOIT est passé sur
+       l'illustration ci-dessous (`#a1-la-decoupe`). */
+    overflow: visible;
+    clip-path: none;
+    background: transparent;
+    border-color: transparent;
+
+    /* Les deux dimensions sont ÉCRITES, et il le faut : le thème donne la
+       largeur par `aspect-ratio`, et `auto` ne s'interpole pas — la case
+       sauterait au premier frame (`#a1-la-case`). Ce sont les mêmes valeurs que
+       le thème calcule, dites contre le flux plutôt que contre la case. */
+    width: calc(100cqh * 5 / 7);
+    height: 100cqh;
+    transition: width var(--rb-dur-base) var(--rb-ease),
+                height var(--rb-dur-base) var(--rb-ease);
+}
+
+/* La case couchée : la carte tournée, exactement (415.1.a). Elle REMPLACE la
+   règle du thème et le correctif d'`app.css` qui la suit (« une rune couchée
+   gardait 100 % de hauteur ») — leur intention est tenue, avec une valeur qui
+   n'est plus prise dans une seconde source. */
+[data-runes] .rb-bd__face--img.rb-bd__rune--exhausted {
+    width: 100cqh;
+    height: calc(100cqh * 5 / 7);
+}
+
+[data-runes] .rb-bd__face--img > .rb-bd__img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    /* La boîte de la carte PRÊTE, exprimée contre le flux : `100cqh` est la
+       hauteur dont `height: 100%` tire déjà la sienne, et le 5/7 est le
+       porte-carte du thème. Bordure comprise, comme la face qu'elle remplace
+       (`box-sizing: border-box`), donc l'illustration visible est au pixel près
+       celle d'avant. */
+    height: 100cqh;
+    width: calc(100cqh * 5 / 7);
+    border: 1px solid var(--rb-line-strong);
+    clip-path: var(--rb-cut-path-sm);
+    transform: translate(-50%, -50%) rotate(0deg);
+    transition: transform var(--rb-dur-base) var(--rb-ease);
+}
+
+/* 415.1.a — « *rotate the card 90 degrees opposite of Exhausting* ». La règle du
+   thème est REMPLACÉE et non complétée : la sienne redimensionne l'illustration
+   en même temps qu'elle la tourne, ce qui rendrait la transition impossible. */
+[data-runes] .rb-bd__rune--exhausted > .rb-bd__img {
+    width: calc(100cqh * 5 / 7);
+    height: 100cqh;
+    transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* `prefers-reduced-motion` (§17) : l'état reste lisible — c'est la *transition*
+   qui disparaît, jamais la rotation, qui EST l'état (415.1.a). Même forme que
+   les surcharges d'`app.css` et de `rb-bd-hand.css`. */
+@media (prefers-reduced-motion: reduce) {
+    [data-runes] .rb-bd__face--img,
+    [data-runes] .rb-bd__face--img > .rb-bd__img { transition: none; }
+}
+
 /* Le deck de runes retient une rune flottante — c'est là qu'un clic droit la
    reprend, donc il faut que ça se voie. Le liseré reprend celui de la piste de
    score plutôt qu'une couleur à lui : « quelque chose t'attend ici » est déjà

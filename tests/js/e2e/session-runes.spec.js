@@ -222,3 +222,183 @@ test('la 164.2 se joue au clavier, et le focus survit au geste', async ({ page }
     expect(verbs.filter((verb) => verb === 'exhaust'), 'Entrée a fait partir le geste deux fois').toHaveLength(1);
     expect(verbs.filter((verb) => verb === 'recycle'), 'la touche Menu a fait partir le geste deux fois').toHaveLength(1);
 });
+
+/* ==================================================================================================
+ * A1 — la rune TOURNE (demande de Raulnet, 2026-08-18)
+ *
+ * L'effet A1 du catalogue de design (`public/design/card-fx.html`) — « *Épuisée : rotation 90°
+ * (415.1.a), pas un grisé* » — n'était rendu nulle part sur le plateau : le thème posait l'état
+ * final d'un frame à l'autre. `rb-bd-runes.css` l'anime, et ce parcours est ce qui le prouve.
+ *
+ * <a id="a1-pourquoi-ici"></a>
+ * **Il faut un navigateur, et rien d'autre ne peut le voir.** Une transition CSS n'existe pas dans
+ * un `node --check` ni dans un `node:test` — il n'y a pas de DOM, donc pas de style calculé, donc
+ * aucune transition. Et elle ne se prouve pas non plus par lecture du fichier : ce que ces
+ * assertions constatent est justement ce que la lecture ne pouvait PAS dire — que la boîte peinte
+ * ne change pas de taille entre les deux états, donc qu'il ne reste que la rotation à animer.
+ * ================================================================================================== */
+
+/** Le style calculé d'une illustration de rune, et l'angle que sa matrice porte. */
+async function art(rune) {
+    return rune.evaluate((node) => {
+        const img = node.querySelector('img');
+        const style = getComputedStyle(img);
+        const rect = img.getBoundingClientRect();
+        // `matrix(a, b, c, d, e, f)` — l'angle est `atan2(b, a)`, en degrés et arrondi : une
+        // rotation de 90° donne `matrix(0, 1, -1, 0, …)` à un flottant près.
+        const [a, b] = (style.transform.match(/-?[\d.]+/g) ?? [1, 0]).map(Number);
+
+        return {
+            angle: Math.round((Math.atan2(b, a) * 180) / Math.PI),
+            width: style.width,
+            height: style.height,
+            box: [Math.round(rect.width), Math.round(rect.height)],
+            // Chrome expose les transitions CSS en cours comme des animations : c'est le seul
+            // repère qui distingue « ça a été rendu » de « ça a été ANIMÉ », et il ne dépend
+            // d'aucun délai.
+            running: img.getAnimations().length,
+        };
+    });
+}
+
+/** Écoute les fins de transition de l'illustration — posée AVANT le geste, et elle lui survit. */
+async function watchTransitions(rune) {
+    await rune.evaluate((node) => {
+        window.__a1 = [];
+        node.querySelector('img').addEventListener(
+            'transitionend',
+            (event) => window.__a1.push(event.propertyName),
+        );
+    });
+}
+
+test.describe('A1 — la rune tourne quand on la tape', () => {
+    test('la rotation de la 415.1.a est ANIMÉE, dans les deux sens, et la boîte ne saute pas', async ({ page }) => {
+        // <a id="a1-emulate"></a>
+        // **Le mode d'animation est posé ICI, à la main, et c'est un CONSTAT désagréable.**
+        // `playwright.config.js` annonce `use: { reducedMotion: 'reduce' }` pour toute la suite ;
+        // mesuré le 2026-08-18 sur Playwright 1.62.1, cette option **n'a aucun effet** —
+        // `matchMedia('(prefers-reduced-motion: reduce)')` répond `false` dans tous les parcours,
+        // y compris ceux qui n'y touchent pas, et `test.use({ reducedMotion: … })` n'y change rien
+        // non plus. Seul `page.emulateMedia()` bascule réellement le média.
+        //
+        // Ces deux parcours ne s'en remettent donc pas à la configuration : ils **disent** ce
+        // qu'ils veulent, chacun de son côté, et ils resteront justes le jour où la configuration
+        // sera réparée. Cette réparation est une autre affaire — elle éteindrait les animations de
+        // toute la suite d'un coup, ce qui n'est pas un effet de bord à s'offrir en passant.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+        const sessionId = await startGame(page, { label: 'runes a1', seed: 4503, controllers: ['human', 'cpu'] });
+
+        await openAndKeep(page, sessionId);
+        await resumeUntilOwnMainPhase(page);
+
+        const onBoard = page.locator(ON_BOARD);
+        await expect(onBoard.first()).toBeVisible();
+        const id = await onBoard.first().getAttribute('data-instance-id');
+        const rune = page.locator(`[data-runes="p1"] [data-instance-id="${id}"]`);
+
+        // Le cadrage des captures : la rune et ses deux voisines, pour qu'on voie aussi ce que la
+        // rangée fait pendant que la carte tourne.
+        const box = await rune.boundingBox();
+        const clip = { x: box.x - 40, y: box.y - 20, width: 280, height: box.height + 40 };
+
+        const ready = await art(rune);
+        expect(ready.angle, 'une rune prête est debout (415.1.a)').toBe(0);
+        expect(ready.running, 'rien ne doit être en cours d’animation au repos').toBe(0);
+        await page.screenshot({ path: 'test-results/a1-1-prete.png', clip });
+
+        /* ---- (a) taper : la carte tourne, elle ne bascule pas --------------------------------- */
+
+        await watchTransitions(rune);
+        await rune.click();
+        await expect(rune).toHaveClass(/rb-bd__rune--exhausted/);
+
+        // Une capture EN VOL, et elle n'affirme rien : la transition dure 160 ms et une capture en
+        // met quelques dizaines, donc l'image tombe quelque part au milieu du quart de tour. C'est
+        // pour l'œil — la preuve, elle, est dans les assertions qui suivent.
+        await page.screenshot({ path: 'test-results/a1-2-pendant.png', clip });
+
+        // **La transition va jusqu'au bout, et c'est `transform` qui la porte.** L'écouteur a été
+        // posé avant le geste et il a survécu à l'état qui a suivi : la réconciliation du flux
+        // garde le nœud (`board.js` `#flux-reconcilie`), donc l'animation n'est pas celle d'une
+        // carte fraîchement créée — c'est la même carte qui tourne.
+        await expect.poll(() => page.evaluate(() => window.__a1 ?? []), {
+            message: 'aucune transition `transform` sur l’illustration de la rune tapée',
+        }).toContain('transform');
+
+        const exhausted = await art(rune);
+        expect(exhausted.angle, '415.1.a — couchée, c’est tournée de 90°').toBe(90);
+
+        // **Ce que la lecture ne pouvait pas dire** : la boîte PEINTE est la même des deux côtés,
+        // donc il n'y a rien d'autre que l'angle qui change — pas de saut de taille au premier
+        // frame, et une transition qui a quelque chose à interpoler.
+        expect(exhausted.width, 'l’illustration a changé de largeur en tournant').toBe(ready.width);
+        expect(exhausted.height, 'l’illustration a changé de hauteur en tournant').toBe(ready.height);
+        // Et la carte tournée occupe bien la place transposée : la rangée s'élargit.
+        expect(exhausted.box).toEqual([ready.box[1], ready.box[0]]);
+        await page.screenshot({ path: 'test-results/a1-3-couchee.png', clip });
+        await settle(page);
+
+        /* ---- (b) annuler : elle se redresse, animée elle aussi -------------------------------- */
+
+        await watchTransitions(rune);
+        await rune.click();
+        await expect(rune).not.toHaveClass(/rb-bd__rune--exhausted/);
+
+        await expect.poll(() => page.evaluate(() => window.__a1 ?? []), {
+            message: 'le redressement n’est pas animé',
+        }).toContain('transform');
+        expect((await art(rune)).angle).toBe(0);
+        await settle(page);
+
+        /* ---- (c) le rendu INITIAL n’anime rien ------------------------------------------------ */
+
+        // On la couche, puis on recharge : le nœud arrive dans le DOM avec sa classe, donc il n'y a
+        // pas de valeur de départ à interpoler. Une carte déjà couchée ne doit pas se mettre à
+        // tourner parce qu'on a ouvert la page.
+        await rune.click();
+        await expect(rune).toHaveClass(/rb-bd__rune--exhausted/);
+        await settle(page);
+
+        await page.reload();
+        await settle(page);
+        await expect(rune).toHaveClass(/rb-bd__rune--exhausted/);
+
+        const reloaded = await art(rune);
+        expect(reloaded.angle, 'une rune couchée est couchée dès l’ouverture').toBe(90);
+        expect(reloaded.running, 'le rendu initial a lancé une animation').toBe(0);
+    });
+});
+
+/**
+ * `prefers-reduced-motion: reduce` — l'état reste, la transition part (§17).
+ *
+ * Il pose son média lui-même, pour la raison mesurée plus haut (`#a1-emulate`) : l'option de la
+ * configuration n'en pose aucun. C'est la vérification que la branche `@media` de
+ * `rb-bd-runes.css` porte bien sur les DEUX transitions — l'illustration et sa case.
+ */
+test('sous `prefers-reduced-motion`, la rune se couche sans tourner', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const sessionId = await startGame(page, { label: 'runes a1 reduce', seed: 4504, controllers: ['human', 'cpu'] });
+
+    await openAndKeep(page, sessionId);
+    await resumeUntilOwnMainPhase(page);
+
+    const onBoard = page.locator(ON_BOARD);
+    await expect(onBoard.first()).toBeVisible();
+    const id = await onBoard.first().getAttribute('data-instance-id');
+    const rune = page.locator(`[data-runes="p1"] [data-instance-id="${id}"]`);
+
+    await watchTransitions(rune);
+    await rune.click();
+    await expect(rune).toHaveClass(/rb-bd__rune--exhausted/);
+
+    // L'ÉTAT est là — la rotation est l'état (415.1.a), elle ne se coupe jamais…
+    const exhausted = await art(rune);
+    expect(exhausted.angle).toBe(90);
+    // …et rien n'a été animé pour y arriver.
+    expect(exhausted.running, 'une transition tourne malgré `reduce`').toBe(0);
+    expect(await page.evaluate(() => window.__a1 ?? []), 'une transition s’est terminée malgré `reduce`').toEqual([]);
+});

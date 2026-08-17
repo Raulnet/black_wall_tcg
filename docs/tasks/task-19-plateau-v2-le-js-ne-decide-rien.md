@@ -750,6 +750,93 @@ laquelle de ses deux marques de flottante le nouvel écran emploie et pourquoi p
 n'a pas été touché, et la classe `is-takebackable` qu'il ne connaît pas était déjà dessinée là depuis
 la task-11.
 
+### Addendum — A1 : la rune TOURNE (demande de Raulnet, 2026-08-18)
+
+« Rajoute l'animation card FX **A1** lorsqu'on tape une carte. » L'effet existait déjà, mais pas là
+où on tape : `public/design/card-fx.html` porte A1 — « *Épuisée : rotation 90° (415.1.a), pas un
+grisé* », avec sa `transition: transform var(--rb-dur-base) var(--rb-ease)` — tandis que la **règle
+de plateau** du thème (`.rb-bd__rune--exhausted`) ne rend que l'état final. Le catalogue d'effets et
+la règle du plateau ne s'étaient jamais rencontrés. **Zéro ligne de JavaScript** : tout tient dans
+`public/css/rb-bd-runes.css`, parce que le flux réconcilié garde le nœud de la rune d'un état à
+l'autre et ne bascule que `exhausted` (`board.js` `#flux-reconcilie`) — c'est ce qui donne à une
+transition CSS quelque chose à interpoler, et c'est la troisième fois que cette réconciliation paie.
+
+**La contrainte de rendu, trouvée au navigateur et non supposée.** Poser `transition: transform` sur
+l'illustration du thème ne suffit pas, pour **deux** raisons dont la seconde ne se devinait pas :
+
+1. l'illustration **change de mode de placement** — dans le flux quand la rune est prête
+   (`position: static`, 100 % × 100 %), en absolu centré quand elle est couchée. `transform`
+   partirait de `none` et le `top`/`left` basculerait sans transition : la carte serait à son point
+   d'arrivée dès le premier frame ;
+2. **les deux boîtes ne font pas la même taille.** La case prête tire sa hauteur de la RANGÉE
+   (`height: 100%`, 118,83 px), la case couchée la tire des TOKENS (`var(--bd-card-w)`, 87,55 px,
+   aspect 7/5). Une rune tapée **grandit donc de 3,1 %** dans le thème d'aujourd'hui,
+   instantanément, sans que personne l'ait jamais remarqué.
+
+D'où la forme retenue : l'illustration est absolue-centrée dans les deux états, à une taille
+exprimée en `cqh` contre le flux (`container-type: size`) plutôt que contre la case, qui est
+justement ce qui change. **L'état prêt est rendu au pixel près comme avant** — mesuré, 84,875 ×
+118,828 des deux côtés du correctif — et la boîte peinte ne bouge plus entre les deux états : il ne
+reste que la rotation à animer.
+
+**La case s'anime aussi, et c'est la mesure qui l'a tranché** (les deux formes ont été essayées,
+comme demandé). Case instantanée : la carte est centrée sur une boîte qui passe de 84,88 à 122,56 px
+de large d'un frame à l'autre, donc son centre **se téléporte de 18,84 px** avant de commencer à
+tourner — le saut déplacé d'un cran, pas supprimé — et les voisines sautaient de 37,7 px. Case
+animée (`width`/`height` en `cqh`, transitionnées) : le centre reste où il était au premier frame
+(mesuré 432,86 → 432,89) et la rangée entière respire avec la carte. Effet de bord voulu : la case
+couchée mesure enfin exactement la carte tournée, au lieu des 3,1 % de plus que les tokens lui
+donnaient.
+
+**Un troisième obstacle est apparu en le posant** : `.rb-bd__face` porte `overflow: hidden` et
+`clip-path`, donc une carte qui tourne DANS cette fenêtre est **coupée dès le premier frame** (la
+case est déjà couchée, 87,55 px de haut, quand la carte est encore debout, 122,56). La bordure et la
+découpe passent donc sur l'illustration, qui les emporte dans sa rotation — ce que A1 fait
+littéralement, il tourne `.card`, cadre compris — et la face redevient une pure boîte de mise en
+page. Ce qui reste rogné ne peut pas ne pas l'être : une carte de 87 × 122 qui pivote balaie un
+disque de 150 px et la case en fait 120, donc le balayage est coupé en son milieu, symétriquement,
+et se referme tout seul.
+
+**`prefers-reduced-motion: reduce`** coupe les deux transitions (l'illustration et sa case) et rien
+d'autre : la rotation, elle, **est** l'état (415.1.a) et ne se coupe jamais — même arbitrage que
+`app.css` et que le catalogue lui-même. **Le rendu initial n'anime pas** : le nœud arrive dans le
+DOM avec sa classe, donc il n'y a aucune valeur de départ à interpoler, et un test le constate en
+rechargeant la page sur une rune déjà couchée.
+
+**À remonter au design**, et c'est tout l'objet du bloc de commentaires en tête de la règle : A1
+existe dans le catalogue et **pas** dans la règle de plateau du thème ; la case prête et la case
+couchée n'y tirent pas leur taille de la même source (3,1 % d'écart, jamais vu parce que rien
+n'animait entre les deux) ; et le jour où la spécification rapprochera les deux, ces déclarations
+disparaissent.
+
+**Un CONSTAT désagréable, trouvé en écrivant le parcours et sans rapport avec A1** :
+`tests/js/playwright.config.js` annonce `use: { reducedMotion: 'reduce' }` pour toute la suite —
+mesuré sur Playwright 1.62.1, **cette option n'a aucun effet**. `matchMedia('(prefers-reduced-motion:
+reduce)')` répond `false` dans tous les parcours, y compris ceux qui n'y touchent pas, et
+`test.use({ reducedMotion: … })` n'y change rien non plus ; seul `page.emulateMedia()` bascule
+réellement le média. Les deux parcours d'A1 posent donc leur mode eux-mêmes et resteront justes
+quand la configuration sera réparée. **La réparation est laissée ouverte** : elle éteindrait les
+animations de toute la suite d'un coup, ce qui n'est pas un effet de bord à s'offrir en passant.
+
+| Cible | Avant | Après |
+|---|---|---|
+| `make js-check` | vert | vert (aucun fichier JS touché) |
+| `make js-test` | 90 tests, ~87 ms | **inchangé** — la tranche est entièrement CSS |
+| `make js-e2e` | 16 tests | **18 tests** (+23,4 s : 20,5 s le parcours animé, 2,9 s celui de `reduce`) |
+| `make test` | 1 450 tests, 33 288 assertions | inchangé (aucun fichier PHP touché) |
+
+Le passage **complet** a été repris après coup pour vérifier que la règle ne dérange rien ailleurs
+sur le plateau : **18 verts en 11 min 12**, dont la partie CPU contre CPU à 459,7 s pour les mêmes
+45 relances jusqu'au même T46 — la partie est identique, ce qui est le contrôle qu'on attend d'un
+changement de rendu.
+
+Le parcours animé constate ce qu'aucune lecture ne pouvait dire : la transition `transform` va
+**jusqu'au bout** (un `transitionend` capté par un écouteur posé **avant** le geste, donc qui a
+survécu à l'état suivant), l'angle passe de 0° à 90° puis revient, la boîte peinte a **exactement**
+la même taille dans les deux états, et le rendu initial ne lance aucune animation
+(`getAnimations()` vide). Il dépose aussi trois captures dans `tests/js/test-results/` — prête, en
+vol, couchée —, dont celle du milieu n'affirme rien et sert à l'œil.
+
 ---
 
 ## Tranche 5 — cadrée et découpée (2026-08-17)
