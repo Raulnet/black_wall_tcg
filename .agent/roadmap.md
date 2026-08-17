@@ -702,8 +702,8 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
 Le mécanisme est écrit et **a ses données sur la majorité du corpus** : depuis la task-14
-(2026-08-15), `riftbound:playbook:derive` produit les `.playbook.json` et **26 decks sur 35** en
-portent un. Les 9 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan
+(2026-08-15), `riftbound:playbook:derive` produit les `.playbook.json` et **26 decks sur 36** en
+portent un. Les 10 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan
 — un aveu nommé, pas un plan par défaut. Le repli sur `unplayable_first_turn` n'est plus le chemin
 majoritaire, et `decidedBy` distingue réellement un plan suivi d'un plan absent.
 
@@ -969,7 +969,7 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
 - [ ] `against` — le plan qu'on **croit** affronter. Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] Un `slug` en colonne sur `Deck`. Il se redérive du nom aujourd'hui
-      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 35 listes actuelles
+      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 36 listes actuelles
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
 
