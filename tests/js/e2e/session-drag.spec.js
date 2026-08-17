@@ -287,14 +287,20 @@ test.describe('353 + 355.2 — poser une carte par glisser-déposer', () => {
         }
 
         const card = cardOf(page, offered.instanceId);
-        const transfer = await page.evaluateHandle(() => new DataTransfer());
         const base = baseOf(page);
 
-        await card.dispatchEvent('dragstart', { dataTransfer: transfer });
-        await expect(base).toHaveClass(/fx-drop/);
-        await base.dispatchEvent('dragover', { dataTransfer: transfer });
-        await expect(base).toHaveClass(/is-over/);
-        await base.dispatchEvent('drop', { dataTransfer: transfer });
+        // <a id="vrai-glisse"></a>
+        // **Un VRAI glissé, et pas trois événements dispatchés** — c'est la seule ligne de ce fichier
+        // qui éprouve que Chromium veut bien DÉMARRER le geste, et c'est celle qui manquait le
+        // 2026-08-18 : le module posait `is-dragging` (`pointer-events: none`) sur la carte source
+        // pendant `dragstart`, Chromium annulait le glissé sur-le-champ (aucun fantôme, `dragend`
+        // sans `dragover`), et les quatre parcours à événements dispatchés restaient verts — il n'y
+        // a pas de session de glissé à annuler quand on dispatche. Raulnet l'a trouvé à la main
+        // (« je maintiens le clic, la carte ne suit pas la souris ») ; `drag.js` `#marques-differees`
+        // le corrige. Playwright intercepte le drag par CDP, donc `dragTo()` fait le vrai chemin —
+        // et un `dragTo()` qui ne rend jamais la main est le symptôme du bug, ce que la task-17
+        // avait constaté sans l'expliquer.
+        await card.dragTo(base, { timeout: 15_000 });
 
         // La carte QUITTE la main et entre à la Base — c'est le seul état que ce test affirme, et
         // c'est celui que 359.2.c décrit pour un permanent.

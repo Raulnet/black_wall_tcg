@@ -29,7 +29,11 @@
  *    joueur, donc la passer termine ce qui restait à décider (`turn.js` `#un-seul-geste`) ;
  * 5. **Taper une rune** (164.2) — épuiser, recycler, et défaire l'un ou l'autre (tranche 4). Le
  *    premier geste qui produise une RESSOURCE, et celui sur lequel le paiement de la tranche 5
- *    s'appuiera (`runes.js` `#les-gestes`).
+ *    s'appuie (`runes.js` `#les-gestes`) ;
+ * 6. **Poser une carte** (353 + 355.2) — un glisser-déposer de la main vers une cible de dépôt, et
+ *    l'identifiant COMPOSÉ depuis la case où elle tombe (sous-tranche 5.2, `drag.js`
+ *    `#la-case-compose`). Le paiement suit tout seul : depuis 5.1.2, le moteur paie depuis le pool
+ *    ou laisse la carte Pending en attendant les taps du geste précédent.
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
  * arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le supprimer dirait « jamais ».
@@ -44,6 +48,7 @@
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
 import { Chrome } from './chrome.js';
+import { CardDrag } from './drag.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
@@ -108,6 +113,24 @@ function start(board, turnHost) {
     });
     runes.bind();
 
+    /**
+     * Poser une carte (353 + 355.2) — le premier geste qui fasse QUITTER la main à une carte.
+     *
+     * Le **même** canal encore, pour la raison des runes en plus fort : un glissé n'a aucun bouton
+     * à éteindre, et le lâcher est un geste qu'un pavé tactile peut répéter. Le garde vit là où
+     * tout passe (`api.js` `#quatre-reponses`).
+     *
+     * `data-action-url` vient du bandeau, comme pour les runes : une seule balise pour une seule
+     * route.
+     */
+    const drag = new CardDrag(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+    });
+    drag.bind();
+
     /* Consulter une carte (UX §14) — la touche `I`, sur celle que le pointeur ou le focus désigne.
        Elle a changé de porte le 2026-08-16 (décision Raulnet) : c'était le clic, et sur un plateau
        où l'on joue au clic la modale s'ouvrait par-dessus le geste. Elle n'envoie rien et ne lit
@@ -136,6 +159,11 @@ function start(board, turnHost) {
         // (re)dessiner les cartes qu'elles marquent, et qui vient d'écrire le `title` d'état que la
         // phrase du geste remplace (`cards.js` `#ce-qui-bouge`).
         runes.render(result.data);
+        // Le glisser-déposer APRÈS le plateau, comme les runes et pour les mêmes deux raisons :
+        // c'est lui qui vient de reconstruire les cases de Battlefield (`replaceChildren`) et de
+        // réconcilier la main, donc les cartes à rendre saisissables et les cibles à marquer
+        // n'existent qu'après lui.
+        drag.render(result.data);
         chrome.render(result.data, result.meta);
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.

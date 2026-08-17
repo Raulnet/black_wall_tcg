@@ -412,16 +412,36 @@ export class CardDrag {
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData(MIME, this.dragged ?? '');
 
-        // Posée d'avance par `rb-bd-hand.css` — la carte s'atténue et cesse de capter le pointeur,
-        // ce qui est nécessaire et pas décoratif : la main est un overlay PAR-DESSUS le cadre, donc
-        // sans ça la carte qu'on tient masquerait la case qu'on vise.
-        card.classList.add('is-dragging');
+        // <a id="marques-differees"></a>
+        // **Les marques sont posées UNE FRAME PLUS TARD, et ce n'est pas une coquetterie** (défaut
+        // trouvé par Raulnet le 2026-08-18 : « je maintiens le clic, la carte ne suit pas la
+        // souris »). Chromium prend l'instantané de la source et ouvre la session de glissé APRÈS
+        // que `dragstart` a rendu la main ; si, pendant `dragstart`, la source cesse d'être
+        // atteignable sous le pointeur — `is-dragging` pose `pointer-events: none` —, il annule le
+        // glissé sur-le-champ : `dragend` part sans un seul `dragover`, aucun fantôme n'apparaît, et
+        // un `dragTo()` Playwright ne rend jamais la main (c'est le « ne rend jamais la main » que la
+        // task-17 avait constaté sans l'expliquer). Le parcours e2e à événements dispatchés ne
+        // pouvait pas le voir : il n'y a pas de session de glissé à annuler quand on dispatche.
+        // Différer d'une frame laisse Chromium démarrer, puis marque — et la carte a peut-être
+        // déjà été relâchée entre-temps (`this.dragged` remis à `null` par `release()`), auquel cas
+        // on ne pose rien.
+        const dragged = this.dragged;
+        requestAnimationFrame(() => {
+            if (this.dragged !== dragged || dragged === null) {
+                return;
+            }
 
-        // Les cases s'allument à la SAISIE et pas au survol : sans ça, il faut promener la carte au
-        // hasard pour découvrir où elle peut aller (RFT-UX-004).
-        for (const host of this.board.querySelectorAll('[data-drop]')) {
-            host.classList.add('fx-drop');
-        }
+            // Posée d'avance par `rb-bd-hand.css` — la carte s'atténue et cesse de capter le
+            // pointeur, ce qui est nécessaire et pas décoratif : la main est un overlay PAR-DESSUS
+            // le cadre, donc sans ça la carte qu'on tient masquerait la case qu'on vise.
+            card.classList.add('is-dragging');
+
+            // Les cases s'allument à la SAISIE et pas au survol : sans ça, il faut promener la
+            // carte au hasard pour découvrir où elle peut aller (RFT-UX-004).
+            for (const host of this.board.querySelectorAll('[data-drop]')) {
+                host.classList.add('fx-drop');
+            }
+        });
     }
 
     onDragOver(event) {
