@@ -2398,6 +2398,15 @@ d'initiation, et c'est un résultat. **Trois colonnes restent vides pour deux ra
 mot-clé**, donc elle ne peut pas s'apparier. Les trois restent affichées : une colonne vide est un
 chantier nommé, une colonne absente un oubli invisible.
 
+> **Corrigé en lecture le 2026-08-17, pas en code** : « en a côté offre » était **faux** — aucune
+> clef `keyword:*` n'a jamais figuré dans `provides`. La lecture de `grantedKeywordId` dans
+> `InteractionIndexBuilder::indexCard()` est placée après le `continue` qui écarte tout nœud sans
+> effet connu de la table des zones, et un `modifier` `grant_keyword` n'en a pas — 112 nœuds sur 92
+> cartes sortent donc de l'index sans rien offrir. Trouvé par la
+> [seconde confrontation dérivation contre guide](limits.md#derivation-contre-guide-azir-keyword),
+> dont la Legend donne `[Weaponmaster]` à ses tokens ; à corriger avec le point 1 de cette
+> instruction, pas avant.
+
 <a id="etape-12-plafond"></a>
 ### Le multiplicateur : trois termes, et celui qu'il ne faut pas accorder à tout le monde
 
@@ -3283,3 +3292,23 @@ détail, les chiffres et ce qui débloque chacune :
 croisée, 20 000 parties par case) y est publiée aussi — le plan dérivé domine sa colonne sur les deux
 côtés, et il ne fait pire qu'`unplayable_first_turn` sur aucune, comme sur les deux decks de
 l'[étape 13](#etape-13-confrontation).
+
+<a id="etape-14-confrontation-guide-2"></a>
+### La confrontation « dérivation contre guide », seconde fois — un REFUS (2026-08-17)
+
+Le même contrat, exercé sur le 36e deck (`azir_emperor_of_the_sands_germany_rocklho`, le vainqueur
+du premier tournoi européen, déposé **avec** la transcription de son débrief vidéo), et l'issue est
+l'inverse de la première : **la dérivation refuse** — aucune chaîne `trigger_enabling`, une seule clef
+de coût (`zone:self:battlefield` : les tokens nourrissent `Deathgrip`), pas de playbook — là où le
+guide décrit trois moteurs et un mulligan en toutes lettres.
+
+**La première cause est en amont de l'index et de la grammaire** : `cards.normalized.json` perd
+l'Effect Text (136) et le Might Bonus (137) de **tous** les Equipment du corpus — 40 cartes, 15 decks
+sur 36, et sur celui-ci 16 exemplaires sur 39, dont `Eye of the Herald`, l'écouteur de la seule
+chaîne `event:move_completed` que ce deck aurait. Les trois autres sont dans l'index : une condition
+`event_occurred` n'entre jamais en `requires` (14 cartes — la colonne `condition_enabling`), `keyword:`
+n'est écrit par personne (112 nœuds sur 92 cartes, contrairement à ce que
+[l'étape 12](#etape-12) affirme deux sections plus bas), et le « pour chaque » d'`Arise!` est le
+troisième rôle de [Rhasa](limits.md#derivation-contre-guide-cout-echelonne). Le détail, les chiffres,
+le ⚖️ du point 1 et ce que le mulligan du guide dit du motif `out_of_hand` :
+[`limits.md#derivation-contre-guide-azir`](limits.md#derivation-contre-guide-azir).

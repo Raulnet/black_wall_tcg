@@ -1295,3 +1295,280 @@ zéro**, et il ne faut pas la lire comme une victoire sur le critère génériqu
   bougé, aucun dictionnaire n'a été complété, `predict` n'a pas été câblé. Trois pertes sont nommées
   et tarifées ; c'est ce qui les rend reprenables.
 
+
+<a id="derivation-contre-guide-azir"></a>
+## La dérivation confrontée au guide d'un deck, seconde fois — `azir_emperor_of_the_sands_germany_rocklho` (2026-08-17)
+
+C'est le même contrat que [la première confrontation](#derivation-contre-guide) — « *si la
+dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
+écraser* » — exercé sur le 36e deck du corpus, et **l'issue est l'inverse** : là où
+`kennen_miracle_yt` avait produit un accord et trois pertes sur les bords, ce deck-ci produit un
+**refus** de la dérivation (aucune chaîne `trigger_enabling`, donc pas de playbook) face à un guide
+qui décrit un plan en toutes lettres. C'est la première fois qu'un deck dont le plan est décrit
+ailleurs tombe dans les « sans chaîne », et c'est exactement le cas que le contrat existe pour
+attraper.
+
+La liste est celle qui a **gagné** le premier tournoi européen (~600 joueurs, débrief vidéo de
+Rocklho, 36e du même tournoi) : « *Azir s'est très bien débrouillé sur un field envahi de Kennen* ».
+La transcription vit hors dépôt (`.local/DeckGuide/`, non suivi) ; ce qui engage est recopié ici.
+
+<a id="derivation-contre-guide-azir-plan"></a>
+### Le plan que le guide décrit — trois moteurs, un mulligan
+
+Le guide est explicite sur chacun, et il faut les lire avant les chiffres parce que **rien de ce
+qui suit n'en retrouve un seul** :
+
+| Moteur | Ce que le guide dit | Les cartes | La règle |
+|---|---|---|---|
+| **Equipment → Legend → Sand Soldier** | « *pour un mana, on va pouvoir jouer un Sand Soldier qui va avoir deux de Might directement dans notre base. On peut uniquement faire cet effet si on a joué un gear ce tour. Donc l'idée c'est qu'on va jouer énormément de gear, des gears qui coûtent peu cher* » | `Emperor of the Sands` (sfd-197) : « *:rb_energy_1:, :rb_exhaust:: Play a 2 Might Sand Soldier unit token to your base. Use only if you've played an Equipment this turn* » ; les neuf gears à 1 (`Doran's Shield`, `Eye of the Herald`, `Soul Sword`, ×3) | 376 (capacité activée), 150 (Equipment) |
+| **Weaponmaster** | « *quand vous en invoquez un, vous pouvez équiper directement un gear sur le terrain gratuitement* » | la Legend : « *Your Sand Soldiers have [Weaponmaster]* » | 821.1.c — un Play Effect qui paie l'`[Equip]` d'un Equipment contrôlé avec :rb_rune_rainbow: de moins |
+| **`Arise!`** (le finisseur) | « *un spell à 6 qui va jouer un Soldier à 2 directement sur le terrain pour chaque gear qu'on contrôle. Si on a quatre gears, on va invoquer quatre Soldiers* » | `Arise!` (sfd-198, Signature) | — |
+| `Hall of Legends` | « *lorsqu'on va réussir à conquérir un Battlefield, on va payer un pour ready notre légende […] ça peut nous permettre d'en faire deux sur le même tour* » | sfd-210 : « *When you conquer here, you may pay :rb_energy_1: to ready your legend* » | — |
+| `Azir, Sovereign` + `Eye of the Herald` | « *lorsqu'elle va attaquer, va pouvoir move tous les tokens sur le Battlefield où elle avance* » ; « *Eye of the Herald nous permet d'avoir un token quand on move* » | sfd-177 : « *When I attack, you may move any number of your token units to this battlefield* » ; sfd-153, Effect Text : « *When I move, play a 1 Might Recruit unit token here* » | — |
+| `Brutalizer`, `B.F. Sword` | « *le tour où il est équipé, il donne de la Might supplémentaire* » ; « *coûte 4 et donne trois de Might* » — « *les deux équipements que vous allez avoir tendance à cibler* » | sfd-042 : Might Bonus **+1**, Effect Text « *If this was attached to me this turn, I have an additional +2* » ; sfd-161 : Might Bonus **+3** | 137, 136 |
+
+**Et le mulligan, comme pour Kennen, est décrit sans le nommer** : « *Les cartes les plus
+importantes à piocher dans notre deck, ce sont les gears à 1. C'est pour ça qu'on en a neuf. Si
+vous en piochez un sur le play, vous pouvez jouer votre gear à 1, taper votre légende et avoir
+directement un Sand Soldier.* » C'est un critère de **présence d'un rôle** — un gear à 1 en main —
+dont l'autre bout est la Legend, garantie en Legend Zone.
+
+<a id="derivation-contre-guide-azir-refus"></a>
+### Ce que la dérivation voit — une clef, et aucune candidate
+
+`riftbound:playbook:derive --candidates` sur ce deck :
+
+| Chaîne | Nature | Assemblage T0 | Copies P/C | Goulot | Plafond |
+|---|---|---|---|---|---|
+| `zone:self:battlefield` | `cost_enabling` | 0,2838 * | 5/3 | 3 | — |
+
+Une seule clef, de coût : les tokens de la Legend, de `Guards!` et d'`Arise!` (fournisseurs)
+nourrissent `Deathgrip` (« *Kill a friendly unit to give +Might equal to its Might to another
+friendly unit* »). C'est **juste** — le guide décrit bien Deathgrip comme « *tuer une de nos unités
+pour donner la Might de l'unité tuée à une de nos autres unités* » — mais c'est un appariement de
+coût, hors des candidates par le [⚖️ n°1](roadmap.md#etape-13-selection), et l'astérisque dit
+qu'une extrémité est garantie (la Legend). Aucune clef `event:` : **0 appariement `trigger`**,
+lien fournisseur → écouteur `0 / 0 / 0`. Le deck rejoint les « sans chaîne », qui passent de 9 à 10.
+
+Ce que les KPI en voient, situé dans la ligne de base (`app:deck:position`, 36 decks) :
+
+| Chemin | Valeur | Rang | Ce que ça dit |
+|---|---|---|---|
+| `boardPressure.unitCopies` | **1** | 1/36 | une seule unité imprimée au main deck (`Vi, Peacekeeper`) |
+| `boardPressure.totalMight` | **5** | 1/36 | tout le Might imprimé du deck |
+| `costCurve.byCost.1` | **15** | 32/32 | le plus de cartes à 1 du corpus |
+| `interactionSpeed.byTurn.1.payable` | 0,9262 | 36/36 | presque tout est payable au tour 1 |
+| `tokenPressure.mightUplift` | **2,4** | 36/36 | les tokens valent 2,4 fois le Might imprimé — de très loin le plus fort du corpus (Q3 = 0,1875) |
+| `tokenPressure.guaranteedTokens` / `conditionalTokens` | 5 / 1 | 33/36, 14/36 | `Guards!` ×2 + `Arise!` ×3, et la Legend |
+| `tokenPressure.alwaysAvailableTokenCards` | 1 | 35/36 | la Legend, toujours disponible |
+
+Les KPI **disent la vérité de la liste imprimée** — un deck sans unités, tout en cartes à 1, dont
+le corps vient de tokens — et le [KPI 24](kpi-board.md#kpi-24) est le seul à voir où est le
+plan (`mightUplift` 2,4). Mais il compte des **copies** (« compté, jamais estimé ») : la Legend est
+**un** token conditionnel alors que sa capacité se réactive à chaque tour, et `Arise!` est **un**
+token par exemplaire alors qu'il en joue « *un pour chaque gear qu'on contrôle* ». C'est la
+doctrine du KPI et non un défaut ; c'est simplement ce qui fait que ce deck est le premier du
+corpus dont la pression au plateau se lit **entièrement hors** de la famille pioche.
+
+<a id="derivation-contre-guide-azir-ecarts"></a>
+### Pourquoi la dérivation ne voit rien — quatre causes, et la première n'est pas la dérivation
+
+<a id="derivation-contre-guide-azir-equipment"></a>
+#### 1. Le corpus normalisé perd l'Effect Text (136) et le Might Bonus (137) de TOUS les Equipment — 40 cartes
+
+C'est la découverte de cette confrontation, et elle est **en amont de tout le reste** : ni la
+grammaire, ni l'index, ni les KPI ne peuvent lire ce qui n'est pas dans `cards.normalized.json`.
+
+Le règlement définit deux caractéristiques propres aux Equipment. La **136** : « *Some cards have a
+separate section of text below the Rules Text. This is referred to as the Effect Text* », qui
+« *can contain additional Abilities* » (136.2), « *inactive unless the card with the Effect Text is
+Attached* » (136.2.b), et dont « *the abilities […] are appended to the Rules Text of the card to
+which the card with the Effect Text is Attached* » (136.2.c) — l'exemple de la 136.2.d est
+**Brutalizer**. La **137** : « *Some cards have a Might Bonus in their lower right corner, expressed
+as an operator plus an integer* », qui « *modulates the Might of the card to which the card that has
+the Might Bonus is Attached* » (137.3). La 150.2 les rattache : « *Equipment have effect text and a
+Might bonus.* »
+
+**La donnée source les porte, sous deux champs de premier niveau que le normaliseur ne lit pas** :
+`effect.richText.body` et `mightBonus.value`. `RiftboundCardNormalizer` ne consulte que
+`text.richText.body` pour `rules.text`, et `might` pour le Might — `effect` et `mightBonus`
+n'apparaissent nulle part dans le fichier. Mesuré sur `cards.json` :
+
+| | Cartes |
+|---|---|
+| portent `mightBonus` (= gears taggés `Equipment`) | **40** — la totalité (SFD 31, UNL 5, VEN 4) |
+| portent `effect` | 32 (31 Equipment + `Shadows of the Past`, dont l'`effect` vaut « 1 » — un défaut de source, pas un texte) |
+| dont l'Effect Text est **absent** du `rules.text` normalisé | **32 / 32** |
+| Might Bonus | +0 ×6, +1 ×12, +2 ×14, +3 ×6, +4 ×2 |
+| decks du corpus qui jouent au moins un Equipment au main deck | **15 / 36** |
+
+Ce que ce deck-ci perd, carte par carte — **16 exemplaires sur 39** :
+
+| Carte | Might Bonus perdu | Effect Text perdu |
+|---|---|---|
+| `B.F. Sword` ×3 | **+3** | — |
+| `Brutalizer` ×3 | +1 | « *If this was attached to me this turn, I have an additional +2 :rb_might:* » |
+| `Doran's Shield` ×3 | +1 | « *[Tank]* » |
+| `Eye of the Herald` ×3 | +0 | « *When I move, play a 1 :rb_might: Recruit unit token here* » — un **écouteur de `move_completed`** |
+| `Soul Sword` ×3 | +1 | « *[Level 3] I have an additional +1 :rb_might:* » |
+| `Hand Hammer` ×1 | +1 | « *I have +2 :rb_might: while I'm at a battlefield with exactly one other unit you control* » |
+
+**Ce que ça coûte à la dérivation, précisément** : `Eye of the Herald` écoute `move_completed`, et
+`Azir, Sovereign` le fournit (« *move any number of your token units* », `provides:
+event:move_completed` dans l'index d'aujourd'hui). La chaîne `event:move_completed` — celle-là même
+que Kennen et Zed Lex 1 jouent — **existe dans ce deck et le guide la décrit** (« *Eye of the Herald
+nous permet d'avoir un token quand on move* »), et elle n'a aucun écouteur dans l'index parce que
+l'écouteur est un Effect Text. C'est la seule candidate `trigger_enabling` que ce deck aurait
+aujourd'hui, et elle manque pour une raison qui n'a rien à voir avec les chaînes.
+
+**Ce que ça coûte aux KPI** : le [KPI 18](kpi-board.md#kpi-18) somme un Might imprimé de **5** là
+où le deck porte 16 exemplaires d'Equipment totalisant **+21** de Might Bonus, dont neuf +3 —
+« *la B.F. Sword, c'est juste un rapport qualité-prix qui est exceptionnel* ». Le
+[KPI 21](kpi-board.md#kpi-21) compte 9 modificateurs de Might (`En Garde`, `Discipline`,
+`Deathgrip`) et aucun des 16 permanents. Le [KPI 24](kpi-board.md#kpi-24), lui, ne perd rien : les
+tokens sont dans le Rules Text.
+
+**Et ça touche la confrontation précédente** : `Last Rites` (sfd-150) y était lu comme l'écouteur de
+`zone:self:trash` — « *pour jouer une unité depuis votre défausse* ». Ce que l'index voit de
+`Last Rites` est son **coût** d'`[Equip]` (« *Recycle 2 cards from your trash* », dans le Rules
+Text) ; l'effet cité — « *When I conquer or hold, you may play a unit from your trash* » — est un
+Effect Text, donc **hors artefact**. La clef existait, mais pas pour la raison écrite : le lecteur
+avait raison sur la carte et l'index avait raison sur une autre moitié de la même carte.
+
+**Ce qui le débloque, et pourquoi ce n'est pas une ligne** : lire les deux champs dans
+`RiftboundCardNormalizer` est trivial ; ce qui ne l'est pas est **où ils vont** dans l'artefact,
+et c'est un ⚖️ avant d'être un correctif :
+
+- l'Effect Text n'est **pas** le Rules Text de la carte : ses capacités sont celles de la carte
+  **à laquelle elle est attachée** (136.2.c), inactives autrement (136.2.b), et « *this* » y
+  désigne l'attachement quand « *I* » désigne le porteur (136.2.d). Le concaténer à `rules.text`
+  ferait lire « *When I move* » comme le Move du gear — faux —, et le grammaire produirait des
+  artefacts structurellement valides et sémantiquement faux, le piège de `docs/CARDAST.md`. La
+  forme rule-grounded est une **section à part** de la carte normalisée et de l'artefact
+  (schéma 2.x, fondé sur la 136), analysée par la même grammaire ;
+- le Might Bonus est une **caractéristique imprimée** comme `might` (137.1) et n'a rien à faire
+  dans un texte : un champ numérique nullable, fondé sur la 137, à côté de `might` ;
+- l'index a ensuite une question à poser : les capacités d'un Effect Text **produisent et
+  écoutent** comme les autres, mais **sous condition d'attachement** — donc derrière un
+  `event:attach` que la carte fournit elle-même par `[Equip]`, ou qu'un `[Weaponmaster]` fournit
+  pour elle. C'est le second niveau du plan de ce deck.
+
+Rien de tout ça n'est fait ici : **la confrontation tarife, elle n'écrase pas**, et un normaliseur
+qui bougerait sans que le schéma dise où va la donnée déplacerait 40 artefacts sans qu'aucun
+rapport ne le voie.
+
+<a id="derivation-contre-guide-azir-condition"></a>
+#### 2. Une condition « si un événement a eu lieu » n'est pas un `requires` — 14 cartes, dont la Legend
+
+La capacité activée de la Legend est le premier moteur du deck, et son artefact est **exact** :
+`useRestriction.condition = {kind: event_occurred, eventId: card_played, filter: {tags:
+[Equipment], controller: friendly}, scope: this_turn}` — « *Use only if you've played an Equipment
+this turn* », mot pour mot. Mais `InteractionIndexBuilder` ne lit en `requires` d'événement que
+les **déclencheurs** (`trigger.events`) ; une condition `event_occurred` n'entre nulle part.
+
+Mesuré sur le corpus : **18 occurrences sur 14 cartes**, toutes de portée `this_turn` —
+`card_played` 10 (6 cartes), `chosen` 3, `permanent_killed` 3, `reveal` 2 — dont 12 en
+`condition` d'une capacité, 4 en `useRestriction`, 2 en filtre d'événement surveillé. **Aucune**
+de ces 14 cartes n'est aujourd'hui en `requires` sur l'événement qu'elle conditionne. C'est la
+colonne `condition_enabling` de §5.2, déclarée vide dans `InteractionIndex::NATURES` (« *rien ne
+les indexe encore* ») — la confrontation lui donne son premier cas motivant et son prix.
+
+**Et lire la condition ne suffirait pas**, ce qu'il faut savoir avant de la lire : `provides:
+event:card_played` désigne aujourd'hui les 56 cartes qui *font jouer* quelque chose (Fizz, un
+`play` depuis la défausse…), jamais la carte **jouée** — sinon toute carte fournirait cette clef.
+Le plan de ce deck est « une carte *avec le tag Equipment* est jouée », et l'index n'a pas de
+clef typée par le filtre du consommateur. C'est la même limite que le lien de l'étape 14.1 avait
+contournée pour les déclencheurs (confronter le sujet du `TriggerNode` aux fournisseurs), à
+transposer aux conditions : **une décision de forme, pas un champ oublié**.
+
+<a id="derivation-contre-guide-azir-keyword"></a>
+#### 3. `keyword:` n'est écrit par personne — 112 nœuds sur 92 cartes, et un texte qui l'affirmait
+
+« *Your Sand Soldiers have [Weaponmaster]* » est un `modifier` `grant_keyword` dans l'artefact de
+la Legend, et l'[étape 12](roadmap.md#etape-12) écrit que `keyword_composition` « *en a côté offre
+(`grantedKeywordId`)* ». **C'est faux depuis toujours, et l'index le montre** : aucune clef
+`keyword:*` n'existe dans `provides` — la lecture de `grantedKeywordId` dans `indexCard()` est
+placée **après** le `continue` qui écarte tout nœud sans `effectId` connu de la table des zones,
+donc un `modifier` ne l'atteint jamais. 112 nœuds sur 92 cartes (`ganking` 28, `assault` 25,
+`deflect` 20, `shield` 11…) sortent de l'index sans rien offrir, et la colonne `keyword` de
+`riftbound:deck:interactions` vaut 0 sur les 36 decks. Rien ne le déclarait exiger non plus, ce qui
+est l'autre moitié écrite à l'étape 12 — mais une offre affirmée et jamais écrite est un défaut
+de texte, pas une colonne vide.
+
+Ce que ça vaut pour ce deck est petit (aucune carte n'**exige** Weaponmaster) ; ce que ça vaut pour
+le dossier est que la roadmap de l'étape 12 affirmait un côté qui n'existe pas. À corriger dans le
+même geste que le point 1, puisque `Weaponmaster` est précisément ce qui relie les tokens aux
+Equipment (821.1.b).
+
+<a id="derivation-contre-guide-azir-count"></a>
+#### 4. « Pour chaque Equipment que vous contrôlez » — le troisième rôle, encore
+
+`Arise!` est exact dans son artefact (`repeat` × `count` de `Equipment` `friendly` → `create_token`)
+et n'apparie rien : « s'échelonne sur » n'est pas un rôle de l'index. C'est
+[la troisième perte de la première confrontation](#derivation-contre-guide-cout-echelonne)
+(`Rhasa`, un coût réduit par la taille d'une zone), retrouvée sur un **effet** cette fois — la
+même conclusion vaut : un troisième rôle, donc `CardKnowledge`, pas un raccommodage. Le KPI 24 le
+compte pour **un** token par exemplaire, ce que sa doctrine assume (« compté, jamais estimé »).
+
+<a id="derivation-contre-guide-azir-garanti"></a>
+### Ce que le mulligan du guide dit du motif `out_of_hand`
+
+Le guide mulligane pour **un gear à 1**, parce que l'autre bout — la Legend — est garanti. Or le
+dériveur écarte sous le motif `out_of_hand` toute chaîne dont une extrémité n'a **aucun exemplaire
+tirable** (Legend Zone, Champion Zone) : « *le critère mulliganerait à l'infini après elle* ». La
+raison est juste pour le critère `d0` tel qu'il est écrit — il cherche **les deux** bouts en main.
+Mais ce guide montre qu'une chaîne à bout garanti **est un plan**, et que son critère est `d0`
+restreint au **bout tirable**. Ce n'est pas un écart aujourd'hui, puisque la chaîne
+Equipment → Legend n'existe pas encore dans l'index (point 2) ; c'est ce qu'il faudra ne pas
+reperdre le jour où elle existera : la refuser en `out_of_hand` refuserait le plan du deck qui a
+gagné le tournoi. La [tranche 1 du dériveur](roadmap.md#etape-13-trouve) l'avait d'ailleurs vu de l'autre
+côté — « *44 chaînes portent un rôle garanti* », marquées d'un astérisque plutôt que corrigées.
+
+En forme close, l'intrant de contrôle pour ce jour-là — **ce n'est pas un critère dérivé, c'est
+ce que le guide nomme, chiffré pour être comparable** : neuf gears à 1 dans un main deck de 39,
+main d'ouverture de quatre cartes (117 juge cette main-là) :
+
+| Question | Valeur |
+|---|---|
+| au moins un gear à 1 dans la main d'ouverture (4 cartes) | **0,6668** |
+| au moins un gear à 1 parmi les 5 premières cartes vues (main + pioche du tour 1) | 0,7525 |
+| au moins un gear à 1 après un mulligan qui écarte deux non-gears d'une main sans gear (117.1, repioche parmi 35) | 0,8180 |
+
+<a id="derivation-contre-guide-azir-mesure"></a>
+### La moitié mesurable — le critère générique est saturé sur ce deck
+
+Il n'y a pas de plan dérivé à mesurer. Ce qui se mesure est ce que le **joueur générique** fait de
+cette liste, et c'est instructif en soi (`riftbound:mulligan:measure`, 20 000 mises en place,
+adversaire `Zed Champion Deck` en `keep`) :
+
+| politique, siège 0 | jouable T1 (play / draw) | mulligans (m=0 / 1 / 2, play) | m moyen (play / draw) |
+|---|---|---|---|
+| `keep` | 0,9918 / 0,9991 | 100 % / — / — | 0 / 0 |
+| `unplayable_first_turn` | 0,9993 / 1,0000 | 24,8 % / 43,8 % / 31,5 % | **1,067** / 0,702 |
+
+Forme close, sans mulligan : 0,9923 en premier, 0,9992 en second. **Le critère générique ne
+distingue plus rien** : 15 cartes à 1 sur 39 rendent presque toute main « jouable au tour 1 »
+— une main `Defy` + `En Garde` l'est autant qu'une main `Doran's Shield`, et seule la seconde est
+le plan. `unplayable_first_turn` mulligane pourtant **trois mains sur quatre** en premier, parce
+qu'elle écarte chaque carte injouable au tour 1 (les 3+ : `Guards!`, `Hidden Blade`, `B.F. Sword`,
+`Arise!`, `Vi`) — c'est-à-dire, sur ce deck, ce que le guide nomme comme finisseur et comme cible
+prioritaire de l'adversaire. Ce que ça coûte au plan n'est **pas mesurable aujourd'hui** : il n'y a
+pas de clef à passer à `--chain1`, faute de chaîne (points 1 et 2). C'est le prix des quatre
+causes, dit d'une autre façon.
+
+<a id="derivation-contre-guide-azir-nedit-pas"></a>
+### Ce que cette confrontation ne dit pas
+
+- **Elle ne dit pas que la dérivation a tort** — elle dit que **la donnée** qu'elle lit est
+  incomplète (point 1) et que l'index n'a pas encore deux formes que ce deck demande (points 2 et
+  4). Une dérivation qui aurait retenu une chaîne sur ce que le corpus normalisé porte
+  aujourd'hui aurait *inventé* le plan ; refuser était la réponse juste à la donnée fausse ;
+- **elle ne valide pas le deck.** Qu'il ait gagné un tournoi est ce qui rend l'écart coûteux, pas
+  ce qui rend le guide vrai — un guide reste un intrant de contrôle, comme la première fois ;
+- **aucun des quatre écarts n'a été écrasé.** Aucun KPI n'a bougé (`remeasure` : 384 valeurs, 0
+  écart), aucun dictionnaire n'a été complété, le normaliseur n'a pas été touché, aucun playbook
+  n'a été écrit à la main. Le point 1 est un **chantier à cadrer** — la forme que prennent l'Effect
+  Text et le Might Bonus dans le schéma est un ⚖️ —, et il précède les trois autres : sans lui, la
+  seule chaîne `trigger_enabling` de ce deck (`event:move_completed`, `Azir, Sovereign` →
+  `Eye of the Herald`) n'a pas d'écouteur, et rien de ce que l'index apprendrait ensuite ne le
+  rendrait visible.
