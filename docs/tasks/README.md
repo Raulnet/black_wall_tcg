@@ -78,6 +78,14 @@ ne se teste qu'en unitaire, un effet sans Cleanup laisse des morts sur le Board,
 suppose tout le reste. Les trois transversaux ont chacun une première tranche exécutable
 **dès maintenant**, indépendante de 02 (voir leurs fichiers).
 
+**La task-20 est hors série elle aussi** (`task-20-effect-text-et-might-bonus.md`, cadrée le
+2026-08-17) : elle ne traduit pas la guideline mais une **perte de données mesurée** par la seconde
+confrontation « dérivation contre guide » — `cards.normalized.json` perd l'Effect Text (règle 136)
+et le Might Bonus (137) des 40 Equipment du corpus. Forme tranchée par Raulnet le jour même :
+caractéristique imprimée à côté de `might` pour le bonus, section `effectTextAbilities` à part dans
+l'artefact (schéma 2.151) pour le texte, jamais concaténé au Rules Text. Deck de contrôle :
+`azir_emperor_of_the_sands_germany_rocklho`.
+
 **La task-14 est hors série** : elle ne traduit pas la guideline workflow mais « Le cycle du
 plan » (`.agent/roadmap.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,
 borné au mulligan, avec sa confrontation `measure`/`oracle` dans la même task. Elle ne dépend

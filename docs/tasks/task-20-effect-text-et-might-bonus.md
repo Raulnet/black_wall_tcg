@@ -1,0 +1,238 @@
+# Task 20 — L'Effect Text (136) et le Might Bonus (137) entrent dans le corpus
+
+**Hors de la série 01→13, comme la task-14** : cette task ne traduit pas la guideline workflow
+mais une **perte de données mesurée** par la seconde confrontation « dérivation contre guide »
+(`document/deck-analyse/limits.md#derivation-contre-guide-azir`, 2026-08-17). Cadrée le
+2026-08-17, **⚖️ rendu par Raulnet le même jour** (« OK, cadre la task pour l'agent Opus avec
+cette forme ») — la forme est écrite plus bas, elle ne se rouvre pas.
+
+## Objectif
+
+Les **40 Equipment** du corpus cessent d'être lus à moitié. Aujourd'hui `cards.normalized.json`
+ne porte d'eux que le rappel `[Equip]` : `RiftboundCardNormalizer` ne lit ni `effect` (l'**Effect
+Text**, règle 136 — « *a separate section of text below the Rules Text* », dont les capacités
+« *are appended to the Rules Text of the card to which the card with the Effect Text is
+Attached* », 136.2.c) ni `mightBonus` (le **Might Bonus**, règle 137 — « *in their lower right
+corner, expressed as an operator plus an integer* », qui « *modulates the Might of the card to
+which the card that has the Might Bonus is Attached* », 137.3). La 150.2 les rattache aux
+Equipment : « *Equipment have effect text and a Might bonus.* »
+
+À la fin de la task :
+
+- la carte normalisée porte les deux, l'entité les porte, la fiche `/cards/{id}` les montre ;
+- l'artefact CardAst porte les capacités de l'Effect Text **dans une section à part**, analysées
+  par la même grammaire, jamais confondues avec le Rules Text ;
+- l'index d'interactions voit ce que ces capacités produisent et écoutent, **et** `keyword:` est
+  enfin écrit ;
+- les KPI voient le Might Bonus là où ils comptent déjà ce qui modifie le Might ;
+- **le deck de contrôle est `azir_emperor_of_the_sands_germany_rocklho`** (décision Raulnet) : la
+  chaîne `event:move_completed` — `Azir, Sovereign` fournit, `Eye of the Herald` écoute — doit
+  apparaître dans son inventaire, la dérivation doit cesser de le refuser, et le résultat se
+  confronte au guide qui l'a fait trouver.
+
+Le comportement obtenu n'est pas « deux champs de plus » : c'est « la seule chaîne
+`trigger_enabling` d'un deck vainqueur de tournoi devient visible, et rien de ce qui était mesuré
+avant ne bouge sans que le diff le dise ».
+
+## Références
+
+- `document/deck-analyse/limits.md#derivation-contre-guide-azir` — l'instruction entière : les
+  quatre causes, les chiffres, le ⚖️. **Lire en premier.**
+- Règles **136**, **137**, **150**, **716** (Attachment), **720** (Inactive), **821**
+  (Weaponmaster), **818** (Equip), **819** (Quick-Draw), **434.1.d** (le Top-Most Card a son Might
+  modulé par tous les Might Bonus attachés). Index : `src/Plugin/Riftbound/document/RULES_INDEX.md`.
+- `docs/CARDAST.md` — le point d'entrée obligé pour tout travail sur la grammaire, et la
+  discipline des trois rapports (`make ast-report`). Le piège que cette task doit éviter y est
+  écrit : *structurellement valide, sémantiquement faux, invisible aux trois rapports*.
+- `document/deck-analyse/roadmap.md#etape-12` (l'index et ses cinq natures),
+  `#etape-12-plafond` (« *un plafond compte une branche conditionnelle : elle est atteignable,
+  et c'est tout ce qu'un plafond affirme* »), `#etape-14-1` (le lien fournisseur → écouteur).
+- `document/deck-analyse/kpi-board.md#kpi-18`, `#kpi-21`, `#kpi-24`.
+- `.agent/database.md` — `banned` et `card_legality` sont les seuls champs que l'importeur
+  n'écrit pas ; tout le reste se réimporte. `.agent/plugin.md` — CTI, `cards_riftbound`.
+
+## Existant — ce qui est écrit, et le verdict
+
+| Quoi | Verdict |
+|---|---|
+| `RiftboundCardNormalizer` (`Analyzer/`) — lit `text.richText.body` → `rules.text`, `might` → `might` | **Mettre à jour** : lire `effect.richText.body` → `rules.effectText` (`string\|null`) par le **même** `htmlToPlainText()`, et `mightBonus.value.id` → `mightBonus` (`int\|null`) à côté de `might`. Un Equipment sans `effect` (B.F. Sword) rend `effectText: null` ; `Shadows of the Past` porte `effect: "1"` dans la source — un défaut de donnée, à **journaliser et écarter** (ce n'est pas un texte), pas à normaliser en capacité. |
+| `cards.normalized.json` — **suivi dans git** | **Régénérer** (`app:riftbound:cards:normalize`) : le diff doit toucher exactement les 40 cartes à `mightBonus` (+ les cartes non-Equipment gagnant `effectText: null` si le champ est ajouté partout — dire lequel des deux, et pourquoi). |
+| `CardRiftbound` (`Entity/`) — `might`, `rulesText` | **Mettre à jour** : `mightBonus` (`?int`) et `effectText` (`?string`, `text`) — deux colonnes, une migration, `RiftboundCardImporter` les écrit. C'est la doctrine du schéma CardAst lui-même : « *Printed identity/cost/might/type live in the normalized card record and are cross-referenced by cardId, not duplicated here* » — le Might Bonus est une caractéristique imprimée, sa place est **à côté de `might`**, pas dans l'artefact. |
+| `templates/card/riftbound/detail.html.twig` — affiche `rulesText` | **Mettre à jour** : l'Effect Text sous le Rules Text, séparé (la 136.1 dit « *a separate section* ») ; le Might Bonus avec les caractéristiques imprimées, sous la forme imprimée (`+3`, `+0`). Bootstrap + tokens `--rb-*`, aucun style inline. |
+| `CardAst.schema.json` (2.150) — `abilities[]`, `computedFromRulesTextHash`, `diagnostics[]` (`abilityIndex`) | **Mettre à jour — schéma 2.151** : voir la forme ci-dessous. |
+| `AstAssembler` / `AstAssemblerFactory` / `GenerateCardAstCommand` — `assemble($cardId, $rulesText, $isSpell)` | **Mettre à jour** : la commande lit `rules.effectText` et l'assemble dans la section à part ; l'assembleur reçoit les deux textes. Le journal `var/cardast-run.json` compte les cartes à Effect Text et celles dont l'Effect Text produit un diagnostic. |
+| La grammaire (`Ast/Grammar/`, `Segmentation/`, `Lexing/`) | **Étendre où c'est rule-grounded, ne pas forcer.** Les 31 textes sont listés dans l'instruction ; beaucoup sont déjà de la grammaire (« *When I conquer, …* », « *[Tank]* », « *[Shield 2]* », « *When I move, play a 1 Might Recruit unit token here* »). Quelques-uns ne le sont peut-être pas (« *I am a Mech* », « *My hold effects are also conquer effects, and vice versa* », « *Your spells and abilities deal 3 Bonus Damage (while this is attached)* »). Un texte qui résiste sort en **diagnostic nommé** dans les rapports, jamais en devinette — voir Critères. |
+| Les trois rapports (`report-unresolved`, `report-unparsed`, `report-gaps`) et `AstAssembler` qui recopie `_unparsedContext` | **Mettre à jour** : les trois lisent **les deux sections**. La leçon de la task-04 est écrite dans `CLAUDE.md` : `report-unparsed` a annoncé zéro sur un corpus qui jetait ~300 restrictions parce que l'assembleur ne recopiait pas un champ. Un test doit prouver qu'un `_unparsedContext` dans l'Effect Text **est** vu. |
+| `RiftboundEffectCompiler` / `RiftboundCardAstReader` (moteur) — lisent `abilities` | **Conserver — et le prouver.** L'Effect Text est **inactif** hors attachement (136.2.b) et le moteur n'a pas d'attachement (`[Equip]` refusé, `unsupported_keyword`). Le compilateur ne lit donc PAS la nouvelle section : la liste jouable (`RiftboundPlayableCardsTest`, 24 / 27) et `riftbound:effects:coverage` (12 compilations, 61 exécutables, 1 107 refus) doivent être **inchangés**, et un test le tient — un gear dont l'Effect Text « *When I move, play a token* » serait compilé comme sa propre capacité serait exactement le faux silencieux que la doctrine interdit. |
+| `InteractionIndexBuilder::indexCard()` — lit `trigger.events`, `fromZone`, `effectId`… ; `grantedKeywordId` lu **après** le `continue` | **Mettre à jour** (tranche 2) : parcourir aussi la section Effect Text ; **déplacer** la lecture de `grantedKeywordId` **avant** le `continue` — 112 nœuds sur 92 cartes, `keyword:` n'a jamais été écrit, `roadmap.md#etape-12` l'affirmait faux (note datée du 2026-08-17). |
+| `RiftboundDeckInteractions`, `ChainCeiling`, `ChainLink`, `ChainYield`, `NodeEffect` | **Conserver, vérifier** : ils lisent l'artefact ; s'ils parcourent `abilities` par le nom, ils ne verront pas la section — dire lesquels doivent la voir (le plafond et le lien, oui : un écouteur d'Effect Text est un écouteur) et lesquels non. |
+| `RiftboundBoardKpi` — KPI 18 (`might` en base), KPI 21 (`combatModifiers`, modificateurs lus dans l'artefact), KPI 24 (tokens) | **Mettre à jour le 21, pas le 18** : voir tranche 3. |
+| `resources/deck-baseline/riftbound.json`, `.playbook.json` ×26, `riftbound:deck-analyse:remeasure`, `kpi-board.md` (chiffres publiés) | **Régénérer et publier le diff**, chemin par chemin, avec ce qui l'a déplacé. Aucun de ces fichiers ne bouge en silence. |
+| `RiftboundCardImporter` — idempotent, rejoué par `make db` | **Mettre à jour** (les deux colonnes), et garder le test qui balaie tous les importeurs pour `banned` / `card_legality`. |
+
+## La forme — ⚖️ rendu, ne se rouvre pas
+
+**Le Might Bonus** est une **caractéristique imprimée** (137.1) : `mightBonus: int|null` sur la
+carte normalisée à côté de `might`, une colonne sur `CardRiftbound`, **rien dans l'artefact**.
+`+0` est une valeur (137.2 : « *can be +0* »), `null` veut dire « la carte n'en a pas » — les deux
+ne se confondent pas.
+
+**L'Effect Text** est **du texte de capacités** (136.2 : « *can contain additional Abilities* »),
+donc il passe par la grammaire — mais **pas** dans `rules.text` :
+
+- concaténé au Rules Text, « *When I move* » se lirait comme le Move du gear, « *[Tank]* » comme
+  un mot-clef du gear, et 40 artefacts sortiraient **structurellement valides et sémantiquement
+  faux** — le piège de `docs/CARDAST.md`, invisible aux trois rapports ;
+- la 136.2.c en fait les capacités de la carte **porteuse**, inactives autrement (136.2.b), et la
+  136.2.d dit que « *this* » y désigne l'attachement quand « *I* » désigne le porteur.
+
+Donc : `rules.effectText: string|null` sur la carte normalisée, et dans l'artefact une **section à
+part**, `effectTextAbilities: AbilityNode[]` (requise, vide pour toute carte sans Effect Text),
+analysée par **la même grammaire** que `abilities` — pas de second parseur, pas de second
+vocabulaire. Le nom porte celui de la règle. Le `$comment` de tête du schéma (« *CardAst encodes
+ONLY the semantics of rules.text* ») est corrigé pour dire « of `rules.text` and, in its own
+section, of the Effect Text (136) ». `computedFromRulesTextHash` couvre les deux textes quand
+le second existe (sinon inchangé — les 1 140 cartes sans Effect Text gardent leur hash) ; son
+`$comment` le dit. Un `DiagnosticNode` doit pouvoir dire **de quelle section** il parle — un
+`abilityIndex` seul est ambigu dès qu'il y a deux listes ; la forme (un champ `section`, ou un
+`abilityIndex` négatif refusé) est au choix de l'agent, mais elle est **testée**.
+
+**L'index** lit la section comme il lit `abilities` — un écouteur d'Effect Text **est** un
+écouteur, un producteur d'Effect Text **est** un producteur —, et la condition d'attachement se
+tient par ce que l'index sait déjà dire : la carte **fournit `event:attach`** par son `[Equip]`
+(elle le fait déjà), et ses capacités d'Effect Text agissent derrière ce fait, comme une capacité
+déclenchée agit derrière son déclencheur. C'est la doctrine du plafond (`#etape-12-plafond`) —
+une branche conditionnelle compte, elle est atteignable — et elle s'applique telle quelle. Aucun
+champ nouveau dans `InteractionIndex.json` **sauf si la mesure montre qu'un lecteur en a besoin**,
+auquel cas c'est un rapport, pas une décision d'agent.
+
+## Spécification
+
+### Tranche 1 — la donnée entre (normalisation, entité, fiche, schéma, artefacts)
+
+1. `RiftboundCardNormalizer` : `rules.effectText`, `mightBonus`. `Shadows of the Past`
+   (`effect: "1"`) écarté et journalisé dans le rapport de la commande.
+2. `cards.normalized.json` régénéré ; **le diff est publié dans le message de commit** — combien
+   de cartes, quels champs.
+3. `CardRiftbound::$mightBonus`, `::$effectText`, migration, importeur, fiche de carte.
+4. Schéma **2.151** : `effectTextAbilities`, `$comment` de tête, `computedFromRulesTextHash`,
+   `DiagnosticNode` avec sa section. Le fichier `Schema/README.md` s'il décrit les versions.
+5. `GenerateCardAstCommand` + `AstAssembler` : assembler les deux textes ; journal
+   `var/cardast-run.json` enrichi (cartes à Effect Text, diagnostics par section).
+6. Les trois rapports lisent les deux sections. `report-gaps` garde ses **3 sites
+   SILENT_DISCARD** — n'en supprimer aucun ; en ajouter un si un parseur consomme un morceau
+   d'Effect Text sans le représenter.
+7. Grammaire : étendre pour les 31 textes **là où une règle fonde le nœud** ; ce qui résiste
+   reste en diagnostic nommé, et la liste des cartes qui résistent est dans le rapport de fin —
+   c'est Raulnet qui décide ce qu'on en fait, pas l'agent.
+8. `make ast-report` avant / après : `report-unresolved` doit rester à **zéro sur `abilities`**
+   (rien de ce qui parsait ne doit cesser de parser — le hash des 1 140 cartes sans Effect Text
+   ne bouge pas, leurs artefacts non plus, et un `diff` sur le dossier le prouve) ; sur
+   `effectTextAbilities`, chaque nœud non résolu est **compté et nommé**.
+9. Le compilateur ne lit pas la section : `RiftboundPlayableCardsTest` inchangé,
+   `effects-coverage` inchangé (les trois tableaux), un test qui le tient.
+
+### Tranche 2 — l'index voit
+
+1. `InteractionIndexBuilder` parcourt `effectTextAbilities` comme `abilities` ; `keyword:` écrit
+   (déplacement de la lecture de `grantedKeywordId`).
+2. `riftbound:index:build`, puis mesure **avant / après**, publiée : nombre de clefs, de cartes par
+   clef pour `event:move_completed`, `event:conquered`, `event:held`, `event:attach`, et toutes
+   les clefs `keyword:*` (attendu : `ganking` 28, `assault` 25, `deflect` 20, `shield` 11,
+   `temporary` 8, `tank` 7, `repeat` 3, `flow` 2, plus `weaponmaster` par la Legend d'Azir).
+3. `riftbound:deck:interactions` sur les 36 decks : la colonne `keyword` cesse d'être à zéro **si**
+   une carte exige un mot-clef (aujourd'hui aucune — le dire si ça ne bouge pas, ce n'est pas
+   un échec), et les 15 decks à Equipment gagnent ou non des appariements — tableau avant /
+   après, deck par deck.
+4. **Le deck de contrôle** : `riftbound:deck:interactions --deck="Azir Emperor Of The Sands
+   Germany Rocklho" --detail` doit montrer `event:move_completed` avec `sfd-177-221` (Azir,
+   Sovereign) → `sfd-153-221` (Eye of the Herald). Puis `riftbound:playbook:derive
+   --deck=… --candidates` : la candidate existe, sa nature est `trigger_enabling`, son lien
+   (14.1) est mesuré — **le publier tel quel**, `practical`, `nominal` ou `indeterminate`.
+5. `riftbound:playbook:derive` sur tout le corpus : diff des 26 fichiers existants (attendu : la
+   plupart inchangés — le dire fichier par fichier s'ils bougent, et pourquoi), et le 27e si Azir
+   en obtient un. **Si la dérivation refuse encore Azir**, c'est un résultat : dire quel motif
+   (`out_of_hand` ? `practically_inert` ? autre) et s'arrêter là — l'instruction en discute
+   déjà le cas `out_of_hand`, qui est une décision de Raulnet.
+
+### Tranche 3 — les KPI voient le Might Bonus
+
+1. **KPI 21** (`combatModifiers`) gagne une facette **imprimée** : `equipment: {copies, cards,
+   bonusTotal, byBonus: {…}}` — les exemplaires d'Equipment du main deck, la somme de leurs Might
+   Bonus, la distribution. Lu depuis `CardRiftbound::mightBonus`, comme le 18 lit `might`. **Pas
+   d'addition avec le Might imprimé du 18** : un bonus se porte, il ne se pose pas — la 434.1.d
+   dit que c'est le Top-Most Card qui est modulé, et un deck sans unité (Azir : `unitCopies` 1)
+   n'a rien à moduler sans ses tokens. Le KPI compte, il n'estime pas.
+2. **KPI 18** inchangé. **KPI 24** inchangé.
+3. `kpi-board.md#kpi-21` documenté (le fondement 137/434.1.d, ce que la facette dit et ne dit
+   pas), la ligne `<!-- remeasure: -->` étendue si un chiffre est publié.
+4. `riftbound:deck-analyse:remeasure` : **384 valeurs, 0 écart** avant d'ajouter la publication ;
+   puis les nouvelles valeurs publiées avec leur ligne de remesure.
+5. `app:deck:baseline` : le diff a **des chemins apparus** (la facette) — c'est le cas
+   **justifié**, à écrire dans le commit avec le même contrôle que le 36e deck (identités des
+   chemins existants inchangées, 0 valeur déplacée hors des nouveaux chemins).
+
+### Tranche 4 — la confrontation, sur le deck de contrôle
+
+Si Azir a un playbook après la tranche 2 : `riftbound:mulligan:measure` en croisé, protocole de
+l'étape 13 (20 000 parties par case, adversaire `Zed Champion Deck`, les quatre blocs,
+`keeps_for:…` contre `keep` et `unplayable_first_turn`), et `--chain1=event:move_completed` sur
+les politiques génériques. Publier dans `limits.md#derivation-contre-guide-azir` une sous-section
+datée « ce que la task-20 a changé », **sous** l'instruction et sans la réécrire (« un chiffre
+remplacé en silence ne dirait pas ce qui l'a déplacé »), avec le tableau croisé et la lecture
+par colonne. **Le guide dit que le mulligan cherche un gear à 1** — si le critère dérivé dit
+autre chose, c'est un écart à instruire, pas à écraser.
+
+Si Azir n'a pas de playbook : la même sous-section dit pourquoi, chiffres à l'appui, et s'arrête.
+
+## Critères d'acceptation
+
+- **Normalisation** : test unitaire — un Equipment de la source rend `effectText` et
+  `mightBonus` ; une carte sans les champs rend `null` / `null` ; `effect: "1"` rend `null` et
+  une ligne de journal ; `+0` rend `0` et pas `null`.
+- **Entité / importeur** : test DB — après import, `B.F. Sword` a `mightBonus = 3` et
+  `effectText = null` ; `Eye of the Herald` a `mightBonus = 0` et son Effect Text ; le test
+  « aucun importeur n'écrit `banned` » reste vert.
+- **Schéma / artefacts** : `effectTextAbilities` requis et validé ; un test assemble
+  `Eye of the Herald` et trouve **une** capacité déclenchée `move_completed` → `create_token`
+  dans `effectTextAbilities` et **zéro** dans `abilities` (qui ne porte que le `[Equip]`) ; le
+  diagnostic d'une section se distingue de l'autre ; les 1 140 artefacts sans Effect Text sont
+  **byte-identiques** avant / après (à `schemaVersion` et au champ vide près — dire lequel).
+- **Rapports** : un `_unparsedContext` posé dans l'Effect Text est vu par `report-unparsed`
+  (test qui rougit si l'assembleur ne le recopie pas) ; `report-gaps` conserve ses 3 sites.
+- **Moteur** : `RiftboundPlayableCardsTest` inchangé (24 / 27) ; `riftbound:effects:coverage`
+  inchangé sur ses trois tableaux ; un test tient que le compilateur ignore
+  `effectTextAbilities`.
+- **Index** : `keyword:weaponmaster` contient `sfd-197-221` ; `event:move_completed` en
+  `requires` contient `sfd-153-221` ; le deck Azir apparie `sfd-177-221 → sfd-153-221`.
+- **KPI** : la facette du 21 vaut, sur Azir, `copies 16, bonusTotal 19` (3×3 + 3×1 + 3×1 + 3×0 +
+  3×1 + 1×1 = 19 — le message du commit `c442f8c` disait 21, c'était une erreur d'addition ; le
+  test le tient carte par carte) ; `remeasure` 0 écart sur les
+  384 valeurs existantes.
+- **Suite complète** : `make test` vert, `make stan` sans nouveau finding, `make cs-check`
+  propre, `make ast-report` lu et rapporté, `make js` non concerné.
+
+## Hors périmètre — nommé, avec ce qui le débloque
+
+- **La condition `event_occurred` en `requires`** (cause 2 de l'instruction, 14 cartes) et la
+  **clef typée** « une carte *avec le tag Equipment* est jouée » : une décision de forme sur
+  l'index (`condition_enabling`), à poser à Raulnet séparément — pas ici, sinon la task mesure
+  deux changements à la fois et le diff ne dit plus lequel a bougé quoi.
+- **« Pour chaque Equipment que vous contrôlez »** (cause 4, `Arise!`) : troisième rôle,
+  `CardKnowledge`.
+- **Le motif `out_of_hand`** et la chaîne à bout garanti : décision de Raulnet, instruite dans
+  `limits.md#derivation-contre-guide-azir-garanti`. La task **rapporte** si elle le rencontre.
+- **L'attachement dans le moteur** (716, 818, 819, 821) : le jour où `[Equip]` sera joué,
+  `effectTextAbilities` sera la section que le compilateur active **sur le porteur** — c'est
+  pour ça qu'elle est à part. Rien de tout ça ici.
+- **Un texte d'Effect Text que la grammaire ne fonde pas** : reste en diagnostic, listé, décidé
+  après.
+
+## Méthode
+
+Agent Opus, **worktree** (la task touche `src/`, le corpus normalisé et le schéma — le serveur de
+dev exécute l'arbre principal). Leçons écrites : `vendor/` copié **depuis le conteneur**,
+artefacts CardAst et `InteractionIndex.json` régénérés dans le worktree (non suivis), `make test`
+marche depuis le worktree en conteneur. Quatre tranches = quatre commits au moins, chacun avec
+ses mesures. Rapport de fin : **les découvertes en premier**, puis les chiffres avant / après, puis
+la liste des textes qui résistent.

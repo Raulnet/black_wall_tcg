@@ -1422,7 +1422,7 @@ l'écouteur est un Effect Text. C'est la seule candidate `trigger_enabling` que 
 aujourd'hui, et elle manque pour une raison qui n'a rien à voir avec les chaînes.
 
 **Ce que ça coûte aux KPI** : le [KPI 18](kpi-board.md#kpi-18) somme un Might imprimé de **5** là
-où le deck porte 16 exemplaires d'Equipment totalisant **+21** de Might Bonus, dont neuf +3 —
+où le deck porte 16 exemplaires d'Equipment totalisant **+19** de Might Bonus (9 par les trois `B.F. Sword` seuls) —
 « *la B.F. Sword, c'est juste un rapport qualité-prix qui est exceptionnel* ». Le
 [KPI 21](kpi-board.md#kpi-21) compte 9 modificateurs de Might (`En Garde`, `Discipline`,
 `Deathgrip`) et aucun des 16 permanents. Le [KPI 24](kpi-board.md#kpi-24), lui, ne perd rien : les

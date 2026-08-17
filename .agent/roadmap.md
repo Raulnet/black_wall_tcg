@@ -918,7 +918,7 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       portent l'**Effect Text** (règle 136) et le **Might Bonus** (137) des Equipment (150.2). Mesuré :
       **40 cartes** — la totalité des Equipment du corpus —, 32 Effect Texts absents du texte
       normalisé sur 32, 15 decks sur 36 concernés, et sur ce deck **16 exemplaires sur 39**
-      (+21 de Might Bonus, dont neuf +3 ; `Brutalizer`, `Doran's Shield [Tank]`, et surtout
+      (+19 de Might Bonus, 9 par les trois B.F. Sword ; `Brutalizer`, `Doran's Shield [Tank]`, et surtout
       `Eye of the Herald` — « *When I move, play a Recruit token* » — l'**écouteur** de la seule
       chaîne `event:move_completed` que ce deck aurait, `Azir, Sovereign` la fournissant déjà).
       Trois autres causes, plus bas dans la pile : une condition `event_occurred` (« *use only if
