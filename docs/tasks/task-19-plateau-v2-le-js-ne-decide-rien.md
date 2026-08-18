@@ -1441,9 +1441,17 @@ pour taper à leur place. Ils tapent désormais eux-mêmes — par `AddAbilities
   fixtures décrivaient un plateau que le solveur savait résoudre et qu'aucun joueur n'avait joué ;
   elles décrivent maintenant l'état d'après les gestes.
 
-**La mesure CPU vs CPU reste à faire après fusion** : le chemin d'une machine n'est pas traversé —
-elle tape avant de poser depuis 5.1.1, donc le pool couvre au `play:` — mais c'est précisément ce
-qu'il faut **vérifier** plutôt qu'affirmer (`#duree-cpu-16`, graine par graine).
+**La mesure CPU vs CPU — FAITE le 2026-08-19 après fusion, sur l'arbre principal, et IDENTIQUE** :
+30 graines, même paire, **0 écart** sur les agrégats comme graine par graine (demi-tours, cartes,
+taps, cibles, kills, Burn Out, gagnant, snapshots, décisions) contre le fichier de la 5.1.1 —
+62,4 / σ 17,3, 657 cartes jouées, 3 697 taps, 21 choix de cible, 107 kills, 29-1, 24 463 snapshots,
+8 201 décisions dont 0 `kind: pay`. Une précision de lecture : le script compte **14** parties dont
+le dernier pas porte un Burn Out et **16** sans, dans les deux fichiers — c'est son critère
+(`endedOnBurnOut` = un Burn Out sur le pas final), pas celui du « 30/30 par les points » de
+`#duree-cpu-16`, qui compte la source du point gagnant ; les deux ne se contredisent pas et le second
+n'a pas été remesuré ici. Le chemin d'une machine n'est
+pas traversé — elle tape avant de poser depuis 5.1.1, donc le pool couvre au `play:` — et c'est
+désormais **vérifié** plutôt qu'affirmé.
 
 ##### Ce que 5.1.3 laisse à 5.1.4 et 5.1.5, inchangé
 
@@ -1703,8 +1711,24 @@ annonçait « 8 cartes / **5** noms » exécutables ; le balayage en rend **4** 
   `Garen Proving Grounds` (`Garen, Commander`) n'en sont, donc la remesure `#duree-cpu-16` est
   attendue **à l'identique**, graine par graine — et un chiffre qui bougerait dirait que l'offre a
   changé une décision qu'elle ne devait pas changer ;
-- **une partie CPU vs CPU où le champion est joué** — `endless_jinx` contre l'un des deux decks de
-  référence — reste à faire **après fusion**, sur l'arbre principal, avec le script hors dépôt.
+- **la remesure de référence est IDENTIQUE** (faite le 2026-08-19 après fusion, sur l'arbre
+  principal, contre la mesure post-5.1.3 prise le même jour) : 30 graines, **0 écart** sur les
+  agrégats et graine par graine — 62,4 / σ 17,3, 657 cartes,
+  3 697 taps, 21 cibles, 107 kills, 29-1, 24 463 snapshots, 8 201 décisions — et **0 pas `play:`
+  d'origine `champion_zone`** sur les 30 parties, ce qui est le contrôle attendu ;
+- **une partie CPU vs CPU où le champion est JOUÉ** — `Endless Jinx` contre `Garen Proving Grounds`,
+  10 graines, même script (`DECK_ONE`/`DECK_TWO` par l'environnement, un compteur `championPlays`
+  et le premier demi-tour où ça arrive) : **`Jinx, Rebel` sort dans 10 parties sur 10**, une fois par
+  partie, au **demi-tour 4 à 7** (médiane 5, soit le 2e ou 3e tour de son siège — 5 Energy + 1 Power
+  demandent 6 runes, la seconde en a une de plus par la 485.7), et chaque `play:` porte
+  `detail.origin = champion_zone`. La 419.1.a a donc un producteur en partie réelle et pas seulement
+  en test. Ce que ces dix parties disent **d'autre** ne se lit pas comme une force du champion :
+  20,8 demi-tours (σ 0,9), 10-0 pour `Endless Jinx`, 30 cartes jouées **en tout** sur les deux
+  sièges — `Endless Jinx` n'a presque rien d'autre d'exécutable et `Garen Proving Grounds` n'a ni
+  retrait ni champion, donc le premier Conquer non contesté gagne, la mesure de la task-07 mot pour
+  mot (« *une paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non
+  contesté* »). Le mulligan y est décidé par le plan (`keeps_for:chain_distance:event:card_played:d0`
+  ×10) : `endless_jinx` a un playbook.
 
 ##### Ce que 5.1.4 laisse à 5.1.5 et à une 5.2.x
 
