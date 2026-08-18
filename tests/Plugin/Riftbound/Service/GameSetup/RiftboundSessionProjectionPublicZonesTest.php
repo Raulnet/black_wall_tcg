@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * Ce que la projection sert **parce qu'un écran l'affiche enfin** — la task-11.
  *
- * Deux champs, et le premier est le seul qui touche au masquage : le **contenu du Trash**. La
+ * Trois champs, et le premier est le seul qui touche au masquage : le **contenu du Trash**. La
  * task-04 l'avait volontairement rétréci à un compte, en écrivant pourquoi — « le contenu arrivera
  * avec l'écran qui l'affiche ; servir une liste que personne ne rend serait un champ dont rien ne
  * vérifierait la forme ». Ce test est ce qui la vérifie.
@@ -26,6 +26,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * publique : le masquer pour le siège d'en face ne serait pas de la prudence, ce serait une règle
  * inventée. Un test qui n'aurait regardé que le siège du lecteur aurait laissé passer exactement
  * l'erreur qu'on craint ici, puisque `hand` — juste à côté dans la même méthode — est masquée, elle.
+ *
+ * **Le troisième est le Chosen Champion** (sous-tranche 5.1.4, 2026-08-19), et il est arrivé pour la
+ * même raison que le Trash : la 419.1.a en fait une zone d'origine du Process of Play, donc un écran
+ * l'affiche enfin comme une carte. Il obéit à la même 108.3.e — public, pour les deux sièges — avec
+ * une nuance que le Trash n'a pas : `unplayable` n'a de sens que pour le siège qui regarde.
  *
  * Aucune entité n'est persistée : `project()` lit une session et un instantané, il n'écrit rien.
  */
@@ -92,6 +97,92 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
     }
 
     /**
+     * **108.3.e — le Chosen Champion est une carte DÉCRITE, et pour les deux sièges.**
+     *
+     * ```
+     * 108.3.e. Cards in a player's Champion Zone are Public Information.
+     * ```
+     *
+     * Il servait un identifiant de corpus nu, ce qui suffisait tant que personne ne pouvait le
+     * jouer ; la 419.1.a en fait une seconde zone d'origine (sous-tranche 5.1.4), donc l'écran a
+     * besoin de l'**instance** que l'action nommera, du nom et de l'illustration — comme pour
+     * n'importe quelle carte jouable.
+     *
+     * `legend` ne bouge pas : un seul champ change de forme, celui qui en avait la raison
+     * (108.3.d — seul le Chosen Champion se joue depuis sa zone).
+     */
+    public function test_the_chosen_champion_is_a_described_card_for_both_seats(): void
+    {
+        $card = $this->aCard();
+
+        $board = Boardgame::newDuel('m-champion', 'Alice', 'Bo', rngSeed: 7);
+        $board->player(0)->championZone->add(
+            $this->instance($card->getOriginId(), 'champ-0', zone: ZoneId::ChampionZone),
+        );
+        $board->player(1)->championZone->add(
+            $this->instance($card->getOriginId(), 'champ-1', owner: 1, zone: ZoneId::ChampionZone),
+        );
+        $board->player(1)->legendZone->add(
+            $this->instance($card->getOriginId(), 'legend-1', owner: 1, zone: ZoneId::LegendZone),
+        );
+
+        $seats = $this->project($board)['seats'];
+
+        self::assertIsArray($seats[0]['champion']);
+        self::assertSame('p0:champ-0', $seats[0]['champion']['instanceId']);
+        self::assertSame($card->getOriginId(), $seats[0]['champion']['cardId']);
+        self::assertSame($card->getName(), $seats[0]['champion']['name'], 'décrit par le serveur');
+
+        self::assertIsArray($seats[1]['champion'], '108.3.e — celui d’en face aussi, il est public');
+        self::assertSame('p1:champ-1', $seats[1]['champion']['instanceId']);
+
+        self::assertSame(
+            $card->getOriginId(),
+            $seats[1]['legend'],
+            '108.3.d — la Legend reste un identifiant de corpus : elle ne se joue pas',
+        );
+    }
+
+    /**
+     * **`unplayable` est posé pour le spectateur et sa clef est ABSENTE pour l'autre.**
+     *
+     * Trois formes et trois sens : clef absente = « pas ta question », `null` = « le moteur
+     * l'offre », objet = « refusé, et voici pourquoi ». Servir `unplayable: null` sur le champion
+     * d'en face **affirmerait** qu'on peut le jouer, alors que les verdicts n'ont été calculés que
+     * pour le siège qui regarde.
+     */
+    public function test_only_the_watching_seat_learns_whether_its_champion_is_playable(): void
+    {
+        $card = $this->aCard();
+
+        $board = Boardgame::newDuel('m-champion-why', 'Alice', 'Bo', rngSeed: 7);
+        $board->player(0)->championZone->add(
+            $this->instance($card->getOriginId(), 'champ-0', zone: ZoneId::ChampionZone),
+        );
+        $board->player(1)->championZone->add(
+            $this->instance($card->getOriginId(), 'champ-1', owner: 1, zone: ZoneId::ChampionZone),
+        );
+
+        $seats = $this->project($board)['seats'];
+
+        self::assertArrayHasKey('unplayable', $seats[0]['champion'], 'le sien porte la réponse');
+        self::assertArrayNotHasKey(
+            'unplayable',
+            $seats[1]['champion'],
+            'celui d’en face n’en porte AUCUNE — la question n’a pas été posée',
+        );
+    }
+
+    /** Une Champion Zone vide rend `null`, jamais un objet à moitié rempli. */
+    public function test_an_empty_champion_zone_is_null(): void
+    {
+        $board = Boardgame::newDuel('m-no-champion', 'Alice', 'Bo', rngSeed: 7);
+
+        self::assertNull($this->project($board)['seats'][0]['champion']);
+        self::assertNull($this->project($board)['seats'][1]['champion']);
+    }
+
+    /**
      * 194.3 — le seuil de victoire, servi par la projection.
      *
      * L'écran en tire la longueur de la piste de score. Il vit aussi dans le snapshot, et c'est
@@ -126,14 +217,18 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
         return $projection->project(new GameSession(), $snapshot, 0);
     }
 
-    private function instance(?string $cardId, string $suffix, int $owner = 0): CardInstance
-    {
+    private function instance(
+        ?string $cardId,
+        string $suffix,
+        int $owner = 0,
+        ZoneId $zone = ZoneId::Trash,
+    ): CardInstance {
         return new CardInstance(
             sprintf('p%d:%s', $owner, $suffix),
             (string) $cardId,
             $owner,
             $owner,
-            ZoneId::Trash,
+            $zone,
         );
     }
 

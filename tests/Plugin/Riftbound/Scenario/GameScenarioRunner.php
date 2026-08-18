@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
@@ -72,6 +73,19 @@ final class GameScenarioRunner
 
     /** Rule 353 — the intent that plays a card, as a scenario spells it. */
     private const PLAY = 'play';
+
+    /**
+     * **419.1.a — the zone a `play` intent takes its card FROM**, declared and never guessed.
+     *
+     * <a id="origine-declaree"></a>
+     * `play()` takes `hand->cards()[0]`, which was the only origin this engine had. Rule 419.1.a
+     * gives it a second one — the Chosen Champion, played straight out of the Champion Zone
+     * (108.3.d) — and a scenario says which one it means: absent is the hand, `champion_zone` is
+     * the Champion Zone. Deriving it (« the hand is empty, so it must be the champion ») would make
+     * a scenario silently play a different card the day a draw changes, which is exactly what this
+     * family exists to catch.
+     */
+    private const FROM = 'from';
 
     /**
      * Rule 351.2 — the same intent for a **Spell**, which is a different game entirely.
@@ -240,7 +254,7 @@ final class GameScenarioRunner
      * choosing a target each add an arm here, and the `default` refuses loudly rather than letting
      * a scenario declare an intent nothing carries out.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string, from?: string} $intent
      */
     private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
     {
@@ -432,13 +446,24 @@ final class GameScenarioRunner
      * Units* » — et son identifiant de pas n'en porte donc aucune, exactement comme
      * `RiftboundTurnActions` `#deux-formes` le décide côté session.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string} $intent
+     * <a id="origine"></a>
+     * **419.1.a — la zone d'origine est DÉCLARÉE** (`from`, voir `#origine-declaree`), et le refus
+     * qui l'accompagne est le même dans les deux cas : une zone vide n'a aucune carte à jouer.
+     *
+     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string, from?: string} $intent
      */
     private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
         $seat = $intent['seat'];
         $player = $game->player($seat);
-        $card = $player->hand->cards()[0] ?? throw new \RuntimeException('An empty hand has no card to play.');
+        $origin = ($intent[self::FROM] ?? null) === ZoneId::ChampionZone->value
+            ? $player->championZone
+            : $player->hand;
+        $card = $origin->cards()[0] ?? throw new \RuntimeException(sprintf(
+            'Rule 419.1.a: the %s of seat %d holds no card to play.',
+            $origin->id->value,
+            $seat,
+        ));
 
         $cost = new CardCost($intent['energy'] ?? 0, 0);
         $ready = [];

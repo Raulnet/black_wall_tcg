@@ -89,6 +89,16 @@ test('les vingt-quatre codes de `RefusalCode` ont une phrase', () => {
     }
 });
 
+test('`not_in_hand` nomme les DEUX zones d’origine de la 419.1.a', () => {
+    // Sous-tranche 5.1.4 : le code garde son nom — c'est un vocabulaire fermé, et le renommer
+    // aurait cassé le miroir avec `RefusalCode` — mais ce qu'il refuse a changé. Une phrase qui
+    // ne parlerait que de la main enverrait chercher dans la mauvaise zone.
+    const phrase = phraseFor({ code: 'not_in_hand' });
+
+    assert.match(phrase, /main/);
+    assert.match(phrase, /Champion Zone/);
+});
+
 test('un code inconnu s’affiche EN BRUT, avec sa règle — bruyant, jamais silencieux', () => {
     const phrase = phraseFor({ code: 'a_rule_nobody_wrote_yet', rule: '999.1' });
 

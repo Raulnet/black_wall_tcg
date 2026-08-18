@@ -528,7 +528,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // décrit celles d'en face (108.7, 128).
             'hand' => $isSelf ? $this->annotate($this->hands->describe($player->hand->cards()), $blocks) : null,
             'legend' => $this->firstCardId($player->legendZone->cards()),
-            'champion' => $this->firstCardId($player->championZone->cards()),
+            // 108.3.e — une carte DÉCRITE et pour les deux sièges : voir `#champion`. `legend`
+            // reste un identifiant de corpus, et l'asymétrie est celle de la 108.3.d — seul le
+            // Chosen Champion se joue depuis sa zone.
+            'champion' => $this->champion($player, $isSelf, $blocks),
             // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
             // Ils valent 0 tant qu'aucun effet ne recycle, et ils le valent honnêtement.
             'recycledRunes' => $this->recycled($board, $player, $index),
@@ -597,6 +600,48 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $hand;
+    }
+
+    /**
+     * <a id="champion"></a>
+     * **108.3 — le Chosen Champion, décrit comme une carte de la main** (⚖️ Raulnet, 2026-08-19,
+     * sous-tranche 5.1.4 de la task-19).
+     *
+     * Il servait un identifiant de corpus nu, ce qui suffisait tant que personne ne pouvait le
+     * jouer. La 419.1.a en fait une seconde zone d'origine du Process of Play, donc l'écran a
+     * besoin de ce qu'il a pour n'importe quelle carte jouable — l'**instance** que l'action
+     * nommera, le nom, l'illustration, le coût, les types. C'est `RiftboundHandView::describe()`
+     * qui les donne, sans seconde description : la vue décrit n'importe quelle `CardInstance` (le
+     * Trash passe déjà par elle) et son nom est plus étroit que ce qu'elle fait.
+     *
+     * **Servi pour les DEUX sièges** — la 108.3.e en fait de l'information publique — et `null`
+     * quand la zone est vide, ce qui est le cas après que le champion a été joué.
+     *
+     * <a id="champion-unplayable"></a>
+     * **`unplayable` est posé pour le spectateur et sa clef est ABSENTE pour l'autre**, et
+     * l'absence n'est pas un détail : sur la main, `null` veut dire « le moteur l'offre »
+     * (`annotate()`), donc servir `unplayable: null` sur le champion d'en face **affirmerait**
+     * qu'on peut le jouer, alors que la question n'a pas été posée — les verdicts sont calculés
+     * pour le seul siège qui regarde (`$blocks`). Trois formes, trois sens : clef absente = « pas
+     * ta question », `null` = « offert », objet = « refusé, et voici pourquoi ».
+     *
+     * Le champion du spectateur sort du **même passage** que sa main, `verdicts()` balayant les
+     * deux zones (`RiftboundPlayableCards` `#deux-origines`) : c'est le contrat `#verdicts`, compter
+     * « pourquoi » là où l'on décide « quoi ».
+     *
+     * @param array<string, array{layer: string, reason: string, rule: string, detail: string|null}> $blocks
+     *
+     * @return array<string, mixed>|null
+     */
+    private function champion(Player $player, bool $isSelf, array $blocks): ?array
+    {
+        $card = $this->hands->describe($player->championZone->cards())[0] ?? null;
+
+        if ($card === null) {
+            return null;
+        }
+
+        return $isSelf ? $this->annotate([$card], $blocks)[0] : $card;
     }
 
     /**

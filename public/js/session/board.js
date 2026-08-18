@@ -268,19 +268,24 @@ export class BoardView {
         slot.append(node);
     }
 
-    single(side, zone, cardId) {
+    /* Deux formes, et le serveur décide laquelle : `legend` est un identifiant de corpus, `champion`
+       une carte DÉCRITE (108.3.e) depuis que la 419.1.a en fait une zone d'origine du jeu d'une
+       carte. On LIT la forme reçue, on n'en déduit rien — l'instance qui arrive avec l'objet
+       atterrit dans le DOM par `face()`, sans qu'un geste la lise encore. */
+    single(side, zone, card) {
         const slot = this.board.querySelector(`[data-zone="${zone}"][data-side="${side}"]`);
         if (!slot) {
             return;
         }
 
         slot.querySelectorAll('.rb-bd__face').forEach((node) => node.remove());
-        slot.classList.toggle('is-empty', !cardId);
-        if (!cardId) {
+        slot.classList.toggle('is-empty', !card);
+        if (!card) {
             return;
         }
 
-        slot.append(face({ cardId }, { variant: zone === 'legend' ? 'legend' : 'champ' }));
+        const described = typeof card === 'string' ? { cardId: card } : card;
+        slot.append(face(described, { variant: zone === 'legend' ? 'legend' : 'champ' }));
     }
 
     /**

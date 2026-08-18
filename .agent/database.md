@@ -359,8 +359,11 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.12** (task-06, 2026-08-15), et elle a donné au Battlefield les deux choses
-que la règle lui prête depuis toujours :
+La dernière est la **1.14** (task-19, 2026-08-19) ; les trois précédentes se lisent dans l'ordre
+ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il lui manque.
+
+La **1.12** (task-06, 2026-08-15) a donné au Battlefield les deux choses que la règle lui prête
+depuis toujours :
 
 - **`units`** — les Units présentes *à* ce Battlefield. La 141.1.a.1 en fait l'une des deux
   Locations d'une unité sur le Board (l'autre étant sa Base) ; aucune zone ne la portait, ce qui
@@ -387,4 +390,18 @@ Sans ces deux champs, une partie reprise au milieu d'un Combat repartirait en Ne
 rejouerait ses trois Steps — ou marquerait un second point sur le même Battlefield. Un payload 1.12
 se lit « aucun Showdown, rien de scoré », ce qui est là encore exact : rien ne pouvait en ouvrir un,
 et le Scoring Step était le seul marqueur de points et ne passait qu'une fois par tour.
+
+La **1.14** (task-19, sous-tranche 5.1.4, 2026-08-19) a donné à chaque **Chain Item** la zone d'où
+sa carte est partie — `origin`, `hand` ou `champion_zone`, `null` pour une capacité dont la source
+ne bouge pas. Elle est arrivée avec la seconde zone d'origine du Process of Play : le Chosen
+Champion se joue depuis sa zone, donc « d'où venait cette carte » a cessé d'avoir une seule réponse,
+et c'est ce champ que la reprise (444.2.a → 358.5) relira pour la rendre au bon endroit.
+
+Un payload 1.13 se lit « venue de la main » pour un item-carte et « de nulle part » pour une
+capacité, et c'est là encore la lecture **exacte** : la main était la seule origine que ce moteur
+eût. **Ce qui distingue les deux est `kind` et surtout pas `sourceAbilityIndex`** — ce dernier
+répond à « laquelle des capacités de la source », et son `null` aurait fait relire une capacité
+comme une carte venue de la main, donc rendue par une reprise à une main où elle n'a jamais été.
+C'est le genre de confusion qu'une lecture tolérante fabrique en silence, et un test de sérialisation
+la tient.
 

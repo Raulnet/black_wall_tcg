@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -51,6 +53,9 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
      * Voir `#brazen`, le test daté qui borne la forme du reste-à-payer.
      */
     private const ADDITIONAL_COST = 'ogn-002-298';
+
+    /** `Lux, Crownguard` — un Chosen Champion que le compilateur refuse (`unsupported_ability`). */
+    private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
 
     /**
      * **Le pool ne couvre pas : l'item reste Pending, et les runes restent PRÊTES.**
@@ -170,6 +175,53 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
             (string) $compilation->detail,
             'et le détail nomme le nœud : la décision du joueur précède le reste-à-payer (`#brazen`)',
         );
+    }
+
+    /**
+     * **340.1 / 419.1.a — le garde qui se taisait sur un Chosen Champion.**
+     *
+     * `assertExecutable()` ne lisait que la main, donc un champion que le moteur ne sait pas
+     * exécuter passait ce contrôle **en silence** — le refus était pris plus loin ou pas du tout,
+     * alors que ce garde existe précisément pour qui contourne la liste offerte. Il lit désormais
+     * les **deux** origines de la 419.1.a.
+     *
+     * La carte n'est pas en main, donc rien d'autre que la Champion Zone ne peut la trouver : c'est
+     * ce qui fait de ce test la mesure du correctif et pas de son voisinage.
+     */
+    public function test_a_chosen_champion_the_engine_cannot_execute_is_refused_by_the_guard(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->championZone->add(
+            new CardInstance('p0:champion:0', self::UNEXECUTABLE_CHAMPION, 0, 0, ZoneId::ChampionZone),
+        );
+
+        try {
+            $this->action()->assertExecutable($board, 0, 'p0:champion:0');
+            self::fail('Rule 340.1: this was expected to be refused.');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::EffectNotExecutable->value, $refusal->refusalCode);
+            self::assertSame('340.1', $refusal->rule);
+        }
+    }
+
+    /**
+     * Et il reste MUET sur une carte qu'aucune des deux origines ne porte : ce n'est pas sa
+     * question, et la 419.1.a y répond mieux depuis `PlayCard::fromOrigin()`.
+     *
+     * Le constat est l'**absence de refus** — une classe qui refuserait ici deux choses à la fois
+     * rendrait `RefusalCode::NotInHand` faux la moitié du temps — et le plateau doit ressortir
+     * intact, puisque ce garde ne mute rien.
+     */
+    public function test_the_guard_says_nothing_about_a_card_in_neither_origin(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $this->action()->assertExecutable($board, 0, 'p0:nowhere:0');
+
+        self::assertTrue($board->chainIsEmpty(), 'aucun refus, et rien n’a bougé');
     }
 
     private function play(Boardgame $board): TurnTaskOutcome

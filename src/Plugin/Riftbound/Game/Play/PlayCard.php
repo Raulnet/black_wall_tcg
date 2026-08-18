@@ -17,12 +17,13 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **Le Process of Play** (règle 353) — jouer une carte, du moment où elle quitte la main jusqu'à
- * celui où elle est **Played** (350.1). Fonction pure d'un `Boardgame`, comme tout ce qui vit sous
- * `Game/` : aucun corpus, aucune base, aucune session.
+ * **Le Process of Play** (règle 353) — jouer une carte, du moment où elle quitte sa zone d'origine
+ * (419.1.a, `#deux-zones`) jusqu'à celui où elle est **Played** (350.1). Fonction pure d'un
+ * `Boardgame`, comme tout ce qui vit sous `Game/` : aucun corpus, aucune base, aucune session.
  *
  * <a id="six"></a>
  * ## Les six étapes, et où elles sont écrites
@@ -109,13 +110,21 @@ final readonly class PlayCard
     }
 
     /**
-     * **Étapes 1 et 2** (354, 355) — la carte quitte la main pour la Chain et fait ses choix.
+     * **Étapes 1 et 2** (354, 355) — la carte quitte sa zone pour la Chain et fait ses choix.
      *
      * L'item est **Pending** en sortant d'ici (354.2) : le plateau est en Closed State et la 337.1
      * fait de son contrôleur celui qu'on attend, jusqu'à ce que `complete()` finisse le travail.
      *
-     * @throws TurnRuleViolationException 354 (la carte n'est pas en main), 355.2.a (Location
-     *                                    invalide), 338.1.a.2 (timing en Closed State)
+     * <a id="deux-zones"></a>
+     * **« Sa zone » et non « sa main »** (sous-tranche 5.1.4 de la task-19) : la 354 écrit « *from
+     * its **current zone*** », la 419.1.a borne les origines par défaut à deux — la main et la
+     * Champion Zone — et la 108.3.d le redit du côté de la zone (« *The Chosen Champion can be
+     * played from here as normal, following the rules of Playing a Card* »). La zone trouvée est
+     * inscrite sur l'item (`ChainItem` `#origin`) parce que c'est elle que la reprise devra rendre.
+     *
+     * @throws TurnRuleViolationException 419.1.a (la carte n'est ni en main ni en Champion Zone),
+     *                                    355.2.a (Location invalide), 338.1.a.2 (timing en Closed
+     *                                    State)
      */
     public function begin(
         Boardgame $game,
@@ -125,17 +134,19 @@ final readonly class PlayCard
         PlayLocation $location,
         bool $isReaction = false,
     ): ChainItem {
-        $card = $this->fromHand($game, $seatIndex, $instanceId);
+        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId);
         $this->assertTiming($game, $isReaction);
         $this->assertLocation($game, $seatIndex, $location);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
-        $game->player($seatIndex)->hand->remove($instanceId);
+        // La carte est retirée de la zone où on vient de la TROUVER, jamais d'une zone nommée
+        // d'avance : c'est la même lecture qui décide du refus et du retrait (`#deux-zones`).
+        $origin->remove($instanceId);
         $card->moveTo(ZoneId::Chain);
         $game->chain()->zone->add($card);
 
-        $item = new ChainItem($instanceId, $seatIndex, $kind);
+        $item = new ChainItem($instanceId, $seatIndex, $kind, origin: $origin->id);
         $item->choose('location', $location->id());
         $game->pushChainItem($item);
 
@@ -405,18 +416,49 @@ final readonly class PlayCard
     }
 
     /**
-     * 354 — la carte doit être dans la main de ce siège.
+     * **419.1.a** — la carte, et la zone d'où elle part.
+     *
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     *          zone.
+     * ```
+     *
+     * <a id="deux-et-pas-toutes"></a>
+     * **Une liste de DEUX zones et jamais une recherche dans toutes**, et c'est le « *By default* »
+     * de la règle qui l'impose : le Trash d'`Immortal Phoenix` (« *play me from your trash* ») et la
+     * Facedown Zone d'une carte `[Hidden]` (811.1.d) ne s'ouvrent que par un texte de carte, avec
+     * leurs propres restrictions. Une boucle sur les zones du joueur les ferait entrer en silence,
+     * sans les restrictions — le contraire de ce que ce moteur fait quand il ne sait pas.
+     *
+     * **L'ordre est celui de la règle** — la main, puis la Champion Zone — et il n'a aucune
+     * conséquence : un identifiant d'instance ne peut pas être dans les deux.
+     *
+     * @return array{CardInstance, Zone} la carte, et la zone où elle a été trouvée — c'est
+     *                               celle-là qu'il faut vider
      *
      * @throws TurnRuleViolationException
      */
-    private function fromHand(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    private function fromOrigin(Boardgame $game, int $seatIndex, string $instanceId): array
     {
-        return $game->player($seatIndex)->hand->find($instanceId)
-            ?? throw new TurnRuleViolationException(
-                sprintf('Rule 354: seat %d holds no card "%s" in hand to play.', $seatIndex, $instanceId),
-                '354',
-                RefusalCode::NotInHand,
-            );
+        $player = $game->player($seatIndex);
+
+        foreach ([$player->hand, $player->championZone] as $zone) {
+            $card = $zone->find($instanceId);
+
+            if ($card !== null) {
+                return [$card, $zone];
+            }
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf(
+                'Rule 419.1.a: seat %d holds no card "%s" in hand or Champion Zone to play.',
+                $seatIndex,
+                $instanceId,
+            ),
+            '419.1.a',
+            RefusalCode::NotInHand,
+        );
     }
 
     /**

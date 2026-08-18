@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * Jouer une carte, côté session — **ce qui résout le corpus et rien d'autre**.
@@ -74,7 +75,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * 353 — le siège joue une carte de sa main.
+     * 353 — le siège joue une carte, de sa main ou de sa Champion Zone (419.1.a).
      *
      * Rend `null` quand la partie s'arrête sur la 444 : l'item est Pending, le pas est écrit, et
      * c'est `pay()` qui finira. Un `TurnTaskOutcome` sinon, comme toute action discrétionnaire.
@@ -149,7 +150,7 @@ final readonly class RiftboundPlayCardAction
         $offered = $playable->locations() === [] ? null : $location->id();
 
         if ($this->targets->outstanding($board) !== null) {
-            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered);
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
 
         if (!$playable->coveredByPool()) {
@@ -157,7 +158,7 @@ final readonly class RiftboundPlayCardAction
             // reste Closed (354.1), et `awaitedSeat()` rend ce siège-ci par la 337.1 et non par
             // Priority. Ce qu'il RESTE à payer se lit dans `awaiting.detail` (`remainingCost()`),
             // jamais une liste de façons de payer.
-            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered);
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
 
         return $this->finish($board, $seatIndex, $playable);
@@ -365,15 +366,23 @@ final readonly class RiftboundPlayCardAction
      * ne suit pas — voir `RefusalCode::EffectNotExecutable` `#tout-ou-rien` pour pourquoi c'est un
      * refus en amont plutôt qu'une résolution partielle.
      *
-     * **Muet quand la carte n'est pas en main** : ce n'est alors pas la question posée, et la 354 y
-     * répond mieux (`RefusalCode::NotInHand`). Une classe qui refuserait ici deux choses à la fois
-     * rendrait le premier code faux la moitié du temps.
+     * **Muet quand la carte n'est à AUCUNE des deux origines** de la 419.1.a : ce n'est alors pas la
+     * question posée, et `PlayCard::fromOrigin()` y répond mieux (`RefusalCode::NotInHand`). Une
+     * classe qui refuserait ici deux choses à la fois rendrait le premier code faux la moitié du
+     * temps.
+     *
+     * <a id="deux-origines"></a>
+     * **Les deux origines et pas la seule main** (sous-tranche 5.1.4 de la task-19) : ne lire que la
+     * main ferait passer un Chosen Champion non compilable **en silence** par ce garde, ce qui est
+     * exactement ce qu'il existe pour empêcher. C'est le seul autre site que `PlayCard` qui nommait
+     * une zone d'origine.
      *
      * @throws TurnRuleViolationException
      */
     public function assertExecutable(Boardgame $board, int $seatIndex, string $instanceId): void
     {
-        $card = $board->player($seatIndex)->hand->find($instanceId);
+        $player = $board->player($seatIndex);
+        $card = $player->hand->find($instanceId) ?? $player->championZone->find($instanceId);
         if ($card === null) {
             return;
         }
@@ -549,10 +558,14 @@ final readonly class RiftboundPlayCardAction
         // n'existe plus après. C'est la seule source qui vaille pour les deux autres appelants
         // (`pay()`, `chooseTarget()`), dont l'action ne nomme aucune Location.
         $destination = $this->recordedLocation($board, $playable);
+        // 419.1.a — lue au MÊME endroit et pour la même raison que la Location juste au-dessus :
+        // finaliser un permanent le fait quitter la Chain (359.2), donc l'item et l'origine qu'il
+        // porte n'existent plus après `complete()`.
+        $origin = $board->chain()->oldestPending()?->origin;
 
         $this->playCard->complete($board, $seatIndex, $playable->cost);
 
-        return $this->outcome($board, $seatIndex, $playable, true, '359.2.c', $destination);
+        return $this->outcome($board, $seatIndex, $playable, true, '359.2.c', $destination, $origin);
     }
 
     /**
@@ -616,6 +629,7 @@ final readonly class RiftboundPlayCardAction
         bool $paid,
         string $rule,
         ?string $destination,
+        ?ZoneId $origin,
     ): TurnTaskOutcome {
         $player = $board->player($seatIndex);
 
@@ -632,6 +646,12 @@ final readonly class RiftboundPlayCardAction
                 // 355.2 — où la carte est entrée. `null` pour un sort, qui n'entre nulle part : la
                 // Base qui s'y écrivait avant décrivait un endroit où il n'est jamais allé.
                 'location' => $destination,
+                // 419.1.a — **d'où** elle est partie (`hand` / `champion_zone`), ce que le nom de
+                // la carte ne dit pas : la 103.2.a.3 fait de toute copie au main deck un Chosen
+                // Champion elle aussi, donc « il a joué son champion » et « il a joué une copie de
+                // son champion » sont deux pas indiscernables sans ce champ. C'est aussi ce que la
+                // reprise (444.2.a → 358.5) relira.
+                'origin' => $origin?->value,
                 // **444.1 — payé ou non, et rien de plus.** Ce champ portait les runes que le
                 // paiement consommait (`spent`) ; depuis la sous-tranche 5.1.3 un paiement ne
                 // consomme que du Rune Pool, et *quelles* runes l'avaient rempli se lit sur les

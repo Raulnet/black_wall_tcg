@@ -129,8 +129,15 @@ final class PlayCardTest extends TestCase
         );
     }
 
-    /** Rule 354 — on ne joue que ce qu'on a en main. */
-    public function test_a_card_that_is_not_in_hand_is_refused(): void
+    /**
+     * **419.1.a — on ne joue que ce qu'on a dans l'UNE des deux zones d'origine.**
+     *
+     * Le code garde son nom et sa valeur (`not_in_hand`, un vocabulaire fermé que la table
+     * `REFUSALS` d'`api.js` miroite), et c'est la **règle citée** qui bouge : la 354 dit d'où on
+     * déplace la carte, la 419.1.a dit d'où on a le droit de la jouer, et c'est celle-ci qui
+     * refuse.
+     */
+    public function test_a_card_that_is_in_neither_origin_is_refused(): void
     {
         $game = $this->board(runes: 3);
 
@@ -143,7 +150,51 @@ final class PlayCardTest extends TestCase
         ));
 
         self::assertSame(RefusalCode::NotInHand->value, $refusal->refusalCode);
-        self::assertSame('354', $refusal->rule);
+        self::assertSame('419.1.a', $refusal->rule);
+    }
+
+    /**
+     * **419.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et l'item le dit.
+     *
+     * ```
+     * 108.3.d. The Chosen Champion can be played from here as normal, following the rules of
+     *          Playing a Card.
+     * ```
+     *
+     * Rien du reste du Process of Play ne change — c'est le point de la sous-tranche : la carte va
+     * sur la Chain (354), l'item est Pending (354.2), elle entre épuisée à la Location choisie
+     * (359.2.c). Seule la zone qu'on vide diffère, et l'item la porte pour la reprise (358.5).
+     */
+    public function test_the_chosen_champion_is_played_from_its_own_zone(): void
+    {
+        $game = $this->board(runes: 3, hand: 0);
+        $game->player(0)->championZone->add(
+            new CardInstance('p0:champ:0', 'a-champion', 0, 0, ZoneId::ChampionZone),
+        );
+
+        $play = $this->playCard();
+        $item = $play->begin($game, 0, 'p0:champ:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        self::assertSame(ZoneId::ChampionZone, $item->origin, 'rule 419.1.a : d’où elle est partie');
+        self::assertSame(0, $game->player(0)->championZone->count(), 'rule 354 : elle a quitté sa zone');
+        self::assertNotNull($game->chain()->zone->find('p0:champ:0'), 'rule 328');
+
+        $this->fillPool($game, 3);
+        $card = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($card);
+        self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c : le même processus, à la lettre');
+        self::assertTrue($card->isExhausted(), 'rule 359.2.c');
+    }
+
+    /** 419.1.a — et une carte de la MAIN porte l'autre origine, jamais `null`. */
+    public function test_a_card_played_from_hand_records_that_origin(): void
+    {
+        $game = $this->board(runes: 3);
+
+        $item = $this->playCard()->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        self::assertSame(ZoneId::Hand, $item->origin);
     }
 
     /**
@@ -333,7 +384,12 @@ final class PlayCardTest extends TestCase
     public function test_resolving_a_triggered_ability_moves_no_card_at_all(): void
     {
         $game = $this->board(runes: 3);
-        $game->pushChainItem(new ChainItem('p0:unit:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 1));
+        $item = new ChainItem('p0:unit:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 1);
+        $game->pushChainItem($item);
+
+        // 419.1.a — une capacité n'a aucune origine parce qu'aucune carte n'a quitté de zone
+        // (`ChainItem` `#origin`) : `null` est une information, pas une absence.
+        self::assertNull($item->origin, 'rule 400 : la source ne bouge pas, donc elle ne vient de nulle part');
 
         $card = $this->playCard()->resolveTopItem($game, null);
 

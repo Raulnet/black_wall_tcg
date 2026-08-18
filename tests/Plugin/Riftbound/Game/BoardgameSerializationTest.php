@@ -190,6 +190,53 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Schema 1.14 / rule 419.1.a — a Chain Item says **which zone the card was played from**, and
+     * the round trip has to keep it: the rewind of 358.5 gives the card back to that zone, and a
+     * Chosen Champion returned to a hand it never sat in would be a wrong board with no error.
+     */
+    public function testRoundTripKeepsWhereAChainItemCameFrom(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            'i-champ',
+            0,
+            ChainItemKind::Permanent,
+            origin: ZoneId::ChampionZone,
+        ));
+
+        $items = $this->roundTrip($game)->chain()->items();
+
+        self::assertSame(ZoneId::ChampionZone, $items[count($items) - 1]->origin);
+    }
+
+    /**
+     * A stored 1.13 payload carries no `origin` at all, and what follows is its EXACT reading
+     * rather than a default: the hand was the only origin this engine had, so a card item came
+     * from the hand and an ability came from nowhere.
+     *
+     * **`kind` is what tells the two apart** — never `sourceAbilityIndex`, which answers a
+     * different question (WHICH ability of the source) and whose `null` would have read an
+     * ability as "played from hand".
+     */
+    public function testAChainItemWrittenBeforeTheOriginReadsAsPlayedFromHand(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        foreach (array_keys($payload['chain']['items']) as $position) {
+            unset($payload['chain']['items'][$position]['origin']);
+        }
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertNotSame([], $rebuilt->chain()->items());
+        foreach ($rebuilt->chain()->items() as $item) {
+            self::assertSame(
+                $item->kind === ChainItemKind::Ability ? null : ZoneId::Hand,
+                $item->origin,
+            );
+        }
+    }
+
+    /**
      * A stored 1.9 payload carries no `sourceAbilityIndex`, and `null` is its EXACT reading: no
      * triggered ability could reach the Chain before this slice, the whole family being refused at
      * compile time.

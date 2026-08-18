@@ -483,9 +483,31 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         meilleur rapport travail/gain, et la task-16 l'a encaissée : les quatre handlers concernés
         (`deal_damage`, `ready`, `exhaust`, `heal`) étaient déjà écrits et testés, et le producteur
         de la 355.8 les a rendus atteignables d'un coup — voir la mesure à jour plus bas ;
-      - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
-        ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
-        été demandée, pas faute de savoir comment ;
+      - ~~**le Chosen Champion depuis la Champion Zone**~~ — **écrit (sous-tranche 5.1.4 de la
+        task-19, 2026-08-19)**, et l'entrée disait vrai : c'était bien « même processus, autre zone
+        d'origine », et rien d'autre ne manquait. `PlayCard::begin()` cherche la carte dans la main
+        **puis** dans la Champion Zone (419.1.a, deux zones nommées et jamais une boucle sur toutes),
+        l'offre balaie les deux dans le même ordre, et `ChainItem::$origin` porte la zone de départ
+        (schéma **1.14**) — le champ que la reprise de 5.1.5 relira pour rendre la carte d'où elle
+        vient (358.5).
+
+        **`RefusalCode::NotInHand` garde son nom et sa valeur** — vocabulaire fermé, miroité par le
+        front — et cite désormais la 419.1.a. **Aucune des deux listes de corpus ne bouge** (24 et
+        27) : elles mettent le corpus en main et la Champion Zone y est vide, ce qui est ce qui rend
+        la mesure comparable. Mesuré : **295 unités Champion** au corpus, **8 cartes / 4 noms**
+        exécutables (`Aphelios, Exalted` ×3, `Fiora, Worthy` ×2, `Hwei, Brooding Painter`,
+        `Jinx, Rebel` ×2),
+        et **2 decks sur 36** dont le Chosen Champion en fait partie — ni `Lux Proving Grounds` ni
+        `Garen Proving Grounds`, d'où une remesure CPU vs CPU attendue à l'identique.
+
+        **L'ORDRE est un aveu de plus et non une stratégie** : la main d'abord, donc
+        `FirstPlayThenFirstMovePolicy` vide sa main avant de jouer son champion. Le nom en portait
+        déjà trois, il en porte quatre.
+
+        Restent dehors, et pour la raison du « *By default* » de la règle : le Trash d'`Immortal
+        Phoenix` et la Facedown Zone d'une carte `[Hidden]` (811.1.d), qui ne s'ouvrent que par un
+        texte de carte et avec leurs restrictions propres — `fromOrigin()` doit rester une liste de
+        **deux** zones ;
       - **les Deathknell ne sont plus écartés — la task-05 leur a donné leur émetteur.** Le
         `Cleanup` émet `permanent_killed` à sa sous-étape 323.4, **avant** le Kill de la 323.5, ce
         que la 808.1.d.2 exige mot pour mot, et le détecteur retrouve la carte morte par le

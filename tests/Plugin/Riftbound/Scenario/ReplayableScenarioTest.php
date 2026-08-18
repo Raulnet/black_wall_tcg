@@ -257,6 +257,62 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **419.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et c'est le même
+     * processus.
+     *
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     *          zone.
+     * ```
+     *
+     * Le jumeau de {@see self::aUnitPlayedOnTheThirdTurn()} à un mot près — l'intent déclare son
+     * origine (`GameScenarioRunner` `#origine-declaree`) — et c'est cette **ressemblance** qui est
+     * le résultat : la suite de pas est la même, la carte entre épuisée à la Location déclarée
+     * (359.2.c), et rien du Process of Play ne change parce que la zone d'origine change.
+     *
+     * La seule différence dans l'état final est celle qu'on attend : la main n'a **pas** perdu de
+     * carte (6 au lieu de 5), parce que la carte jouée venait d'ailleurs.
+     */
+    private static function theChosenChampionPlayedFromItsZone(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'play', 'energy' => 3, 'from' => 'champion_zone'],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:champion-0:0:base',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // La main est INTACTE — six cartes — là où le scénario jumeau en perd une : la
+                    // carte jouée venait de la Champion Zone (108.3.b), qui est vide désormais.
+                    // Quatre cartes épuisées comme là-bas : les trois runes et le champion lui-même.
+                    0 => self::seat(hand: 6, mainDeck: 33, runeDeck: 8, base: 5, exhausted: 4, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
      * **338.1.a / 359.3.c — a Reaction played inside the window, and the window that opens on top.**
      *
      * The scenario of the task-12 slice, and the only test in this repository that walks the whole
@@ -848,6 +904,7 @@ final class ReplayableScenarioTest extends TestCase
         yield 'the seed gives the first turn to seat 1' => [self::theSecondSeatLeadsOff()];
         yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
         yield 'a unit is played on the third turn' => [self::aUnitPlayedOnTheThirdTurn()];
+        yield 'the Chosen Champion is played from its zone' => [self::theChosenChampionPlayedFromItsZone()];
         yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
         yield 'a lethally damaged unit dies at the first cleanup' => [
             self::aLethallyDamagedUnitDiesAtTheFirstCleanup(),

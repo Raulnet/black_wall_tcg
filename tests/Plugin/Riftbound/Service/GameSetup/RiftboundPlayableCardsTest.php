@@ -15,6 +15,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
+use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
+use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -247,9 +249,35 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const BI_DOMAIN_CARD = 'ogn-248-298';
 
+    /**
+     * `Jinx, Rebel` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (419.1.a).
+     *
+     * Son seul texte écoute `card_discarded`, que rien n'émet et qu'aucune Limited Action ne
+     * produit : le déclencheur est **inerte** (`.agent/roadmap.md#grain-action`, cas 1) et la carte
+     * est donc « exécutable sans rien exécuter », exactement comme les vingt-et-une unités de
+     * `PLAYABLE`. Elle coûte 5 Energy et 1 Power **Chaos**, d'où les runes du montage.
+     *
+     * **Mesuré (2026-08-19)** : 295 unités Champion au corpus, **8 cartes / 4 noms** que le
+     * compilateur accepte, et **2 decks sur 36** dont le Chosen Champion en fait partie. Quatre de
+     * ces huit figurent déjà dans {@see self::PLAYABLE} — le balayage met le corpus **en main**, et
+     * la 103.2.a.3 fait de toute copie hors de la zone une carte comme une autre. C'est pourquoi
+     * les deux listes de corpus ne bougent pas d'un identifiant : la Champion Zone y est vide.
+     */
+    private const EXECUTABLE_CHAMPION = 'ogn-202-298';
+
+    /**
+     * `Lux, Crownguard` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`).
+     *
+     * Le contre-témoin de la précédente, et il compte autant : la Champion Zone entre dans le
+     * balayage, donc rien ne garantirait sans lui que la cascade d'`among()` s'y applique
+     * réellement plutôt que d'offrir tout ce qui s'y trouve.
+     */
+    private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
+
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
     private const MIND_RUNE = 'ogn-089-298';
+    private const CHAOS_RUNE = 'ogn-166-298';
 
     /**
      * Les cinq unités du corpus que cette tranche joue, avec le coût que l'entité porte.
@@ -589,6 +617,91 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
+     * **419.1.a / 108.3.d — le Chosen Champion est offert, et il l'est APRÈS la main.**
+     *
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     *          zone.
+     * ```
+     *
+     * L'ordre est vérifié et pas seulement la présence : c'est une décision nommée du cadrage de la
+     * sous-tranche (`RiftboundPlayableCards` `#deux-origines`), et c'est elle qui fait de la liste
+     * d'avant un **préfixe** de celle-ci — donc qui décide de ce que
+     * `FirstPlayThenFirstMovePolicy` joue en premier.
+     *
+     * Les runes sont **Chaos** parce que le Power de cette carte l'est (164.2.b) ; six suffisent —
+     * cinq épuisées pour l'Energy (164.2.a), une recyclée pour le Power.
+     */
+    public function test_the_chosen_champion_is_offered_after_the_hand(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding(
+            [self::PLAY_EFFECT_UNIT],
+            runes: 8,
+            runeCardId: self::CHAOS_RUNE,
+            champion: self::EXECUTABLE_CHAMPION,
+        );
+
+        $offered = array_map(
+            static fn (object $card): string => $card->cardId,
+            $this->playables()->of($board, 0, $this->base($board)),
+        );
+
+        self::assertSame(
+            [self::PLAY_EFFECT_UNIT, self::EXECUTABLE_CHAMPION],
+            $offered,
+            '419.1.a — la main d’abord, la Champion Zone ensuite',
+        );
+
+        $champion = $this->playables()->find($board, 0, $this->base($board), 'p0:champion:0');
+        self::assertNotNull($champion);
+        self::assertSame(ChainItemKind::Permanent, $champion->kind, '103.2.a.2 — c’est une unité');
+        self::assertNotSame([], $champion->locations(), '355.2 — elle choisit où elle entre');
+    }
+
+    /**
+     * 444 — le même champion, sans de quoi le payer : offert nulle part, et le motif est le COÛT.
+     *
+     * Ce que ça borne est la cascade elle-même : la Champion Zone n'entre pas par une porte à
+     * elle, elle passe par les quatre mêmes refus qu'une carte de la main (`among()`).
+     */
+    public function test_a_chosen_champion_that_cannot_be_paid_says_so(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([], runes: 0, champion: self::EXECUTABLE_CHAMPION);
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertSame([], $verdicts['plays']);
+        self::assertCount(1, $verdicts['unplayable']);
+        self::assertSame('p0:champion:0', $verdicts['unplayable'][0]->instanceId);
+        self::assertSame(UnplayableReason::CostNotPayable->value, $verdicts['unplayable'][0]->reason);
+    }
+
+    /**
+     * **340.1 — un Chosen Champion que le moteur ne sait pas exécuter n'est JAMAIS offert.**
+     *
+     * Le garde qui compte : la zone est entrée dans le balayage, donc il fallait vérifier qu'elle y
+     * entre **avec** la cascade et pas à côté. Le pool couvre largement — le refus vient du texte,
+     * pas du coût.
+     */
+    public function test_a_chosen_champion_the_engine_cannot_execute_is_never_offered(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([], runes: 12, champion: self::UNEXECUTABLE_CHAMPION);
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertSame([], $verdicts['plays']);
+        self::assertCount(1, $verdicts['unplayable']);
+        self::assertSame(UnplayableLayer::NotExecutable, $verdicts['unplayable'][0]->layer, '340.1');
+        self::assertSame('340.1', $verdicts['unplayable'][0]->rule);
+    }
+
+    /**
      * Tous les identifiants du corpus, lus dans la base.
      *
      * <a id="faux-balayage"></a>
@@ -655,8 +768,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * @param list<string> $cardIds
      */
-    private function boardHolding(array $cardIds, int $runes = 12, string $runeCardId = self::FURY_RUNE): Boardgame
-    {
+    private function boardHolding(
+        array $cardIds,
+        int $runes = 12,
+        string $runeCardId = self::FURY_RUNE,
+        ?string $champion = null,
+    ): Boardgame {
         $board = Boardgame::newDuel('m-playable', 'Alice', 'Bo', rngSeed: 3);
         $board->markMulliganed(0);
         $board->markMulliganed(1);
@@ -671,6 +788,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         for ($i = 0; $i < $runes; $i++) {
             $board->player(0)->base->add(
                 new CardInstance(sprintf('p0:rune:%d', $i), $runeCardId, 0, 0, ZoneId::Base),
+            );
+        }
+
+        // 108.3.b — la seconde zone d'origine de la 419.1.a. Elle reste VIDE par défaut, ce qui est
+        // ce qui garde les deux listes de corpus comparables à celles d'avant la sous-tranche.
+        if ($champion !== null) {
+            $board->player(0)->championZone->add(
+                new CardInstance('p0:champion:0', $champion, 0, 0, ZoneId::ChampionZone),
             );
         }
 

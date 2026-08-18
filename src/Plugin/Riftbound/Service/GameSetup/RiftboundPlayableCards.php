@@ -15,8 +15,9 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 
 /**
- * Ce que ce siège peut jouer de sa main, et avec quoi le payer — **la frontière entre le corpus et
- * le moteur**, exactement là où `RiftboundBaseView` la tient déjà pour les capacités `[Add]`.
+ * Ce que ce siège peut jouer — de sa main **et de sa Champion Zone** (419.1.a) —, et avec quoi le
+ * payer : **la frontière entre le corpus et le moteur**, exactement là où `RiftboundBaseView` la
+ * tient déjà pour les capacités `[Add]`.
  *
  * Le moteur (`Game/Play/`) est une fonction pure d'un plateau et ne connaît aucun corpus : il
  * reçoit un `CardCost` et une `PaymentOption` en arguments. Cette classe est ce qui les résout —
@@ -105,7 +106,8 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * Les cartes de la main de ce siège qu'il peut jouer, dans l'ordre de la main.
+     * Les cartes que ce siège peut jouer, dans l'ordre de `verdicts()` `#deux-origines` — la main,
+     * puis la Champion Zone.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
@@ -117,7 +119,7 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * Les cartes de la main de ce siège, **avec celles qui ne sont pas offertes et pourquoi**.
+     * Ce que ce siège peut jouer, **avec ce qui n'est pas offert et pourquoi**.
      *
      * <a id="verdicts"></a>
      * Demande de Raulnet (2026-08-16) : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
@@ -129,13 +131,39 @@ final readonly class RiftboundPlayableCards
      * qu'où l'on décide « quoi » ferait deux lectures de la même main, qui divergeraient sur la
      * carte qu'un joueur regarde justement de près.
      *
+     * <a id="deux-origines"></a>
+     * ## Deux zones balayées, la main PUIS la Champion Zone (419.1.a)
+     *
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     *          zone.
+     * ```
+     *
+     * Le Chosen Champion est une **unité** (103.2.a.2) : il a donc une sorte de Chain Item (351.1),
+     * un texte à compiler (340.1), un coût à couvrir (444) et ses Locations (355.2.a) — la cascade
+     * d'`among()` s'applique telle quelle, et c'est le point d'avoir un seul passage.
+     *
+     * **L'ORDRE est une décision nommée et arbitraire** (cadrage de la sous-tranche 5.1.4, task-19,
+     * 2026-08-19) : la main d'abord, ce qui fait de la liste d'avant un **préfixe** de celle-ci et
+     * donne à `FirstPlayThenFirstMovePolicy` (« la première offerte », `#aveu`) le comportement de
+     * vider sa main avant de jouer son champion. C'est un aveu de plus dans un nom qui en porte
+     * déjà trois, jamais une stratégie — et l'inverser ne demanderait qu'une ligne le jour où une
+     * mesure le justifierait.
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
     public function verdicts(Boardgame $board, int $seatIndex, array $base): array
     {
-        return $this->among($board, $seatIndex, $base, $board->player($seatIndex)->hand->cards());
+        $player = $board->player($seatIndex);
+
+        return $this->among($board, $seatIndex, $base, [
+            ...$player->hand->cards(),
+            // 108.3.d — « *The Chosen Champion can be played from here as normal, following the
+            // rules of Playing a Card.* » Voir `#deux-origines` pour l'ordre.
+            ...$player->championZone->cards(),
+        ]);
     }
 
     /**

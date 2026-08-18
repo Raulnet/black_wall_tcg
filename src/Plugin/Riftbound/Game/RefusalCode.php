@@ -223,12 +223,25 @@ enum RefusalCode: string
     case NotAReaction = 'not_a_reaction';
 
     /**
-     * 354 — la carte qu'on veut jouer n'est pas dans la main de ce siège.
+     * **419.1.a** — la carte qu'on veut jouer n'est **ni** dans la main de ce siège **ni** dans sa
+     * Champion Zone.
      *
-     * L'étape 1 du Process of Play la déplace « *from its current zone to the Chain* », et cette
-     * tranche ne joue que depuis la main. Une carte jouée depuis une autre zone — le Chosen
-     * Champion de la Champion Zone, une carte Hidden d'une Facedown Zone — est un chantier nommé,
-     * pas ce refus-ci.
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     *          zone.
+     * ```
+     *
+     * <a id="deux-zones"></a>
+     * **Le nom est plus étroit que ce qu'il refuse, et il le reste** (sous-tranche 5.1.4 de la
+     * task-19). Il disait « la main » parce que la main était la seule origine que ce moteur eût,
+     * et son docblock renvoyait la seconde à « un chantier nommé » ; ce chantier est fait, la 354
+     * a cédé la citation à la 419.1.a, et la valeur `not_in_hand` **n'a pas bougé** — c'est un
+     * vocabulaire fermé, miroité par la table `REFUSALS` d'`api.js`, et la renommer coûterait un
+     * identifiant de plus pour le même refus. La phrase du client, elle, nomme bien les deux zones.
+     *
+     * Ce qu'il **ne** refuse **pas** est ce que le « *By default* » de la règle laisse à un texte
+     * de carte : le Trash d'`Immortal Phoenix`, la Facedown Zone d'une carte `[Hidden]` (811.1.d).
+     * Ceux-là restent les chantiers nommés de `.agent/roadmap.md`, avec leurs restrictions propres.
      */
     case NotInHand = 'not_in_hand';
 

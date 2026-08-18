@@ -118,8 +118,16 @@ final class Boardgame implements \JsonSerializable
      * payload, and again that is the exact reading: nothing could open a Showdown before this
      * slice, and nothing could Score a Battlefield twice in a turn — the Scoring Step was the only
      * scorer and it ran once.
+     *
+     * 1.14 added `origin` on every Chain Item (rule 419.1.a — the zone the card was played FROM,
+     * see `ChainItem` `#origin`), because `PlayCard::begin()` gained its second one: the Chosen
+     * Champion, played straight out of the Champion Zone (108.3.d). Additive, and a stored 1.13
+     * payload is read `hand` for a card and `null` for an ability — the EXACT reading rather than
+     * a default, since the hand was the only origin this engine ever had and an ability's source
+     * leaves no zone at all. `sourceAbilityIndex` is what tells the two apart, and it is read
+     * first for that reason.
      */
-    public const SCHEMA_VERSION = '1.13';
+    public const SCHEMA_VERSION = '1.14';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Chain;
 
+use App\Plugin\Riftbound\Game\ZoneId;
+
 /**
  * Un item de la Chain (règles 328-329) — **plus qu'une carte, et c'est pour ça qu'il existe**.
  *
@@ -39,6 +41,23 @@ namespace App\Plugin\Riftbound\Game\Chain;
  * hétérogène par nature (une Location est une zone, un mode est un rang, une cible est une
  * instance). Les nommer un par un ferait grossir cette classe d'un champ nullable par forme de
  * carte du corpus.
+ *
+ * <a id="origin"></a>
+ * ## `origin` — d'où la carte est partie, et pourquoi ce n'est PAS un `choice`
+ *
+ * La 354 dit « *Move the card from its **current zone** to the Chain* » et la 419.1.a nomme les
+ * deux zones que ce moteur accorde par défaut — la main et la Champion Zone (108.3.d). L'item porte
+ * donc la zone d'où la carte vient, `null` pour une **capacité**, dont la source ne bouge pas
+ * (`#zone`).
+ *
+ * **C'est un FAIT et pas une décision** : la 355 réserve `choices` à ce que le joueur arrête à
+ * l'étape 2, et personne ne choisit d'où sa carte vient — `PlayCard::begin()` le **constate** en
+ * la cherchant. D'où un champ nommé, à côté de `sourceAbilityIndex`, qui est un fait du même genre.
+ *
+ * **Son premier lecteur de règle est la reprise** (444.2.a → 358.5, « *the actions taken in this
+ * process are undone* ») : rendre la carte à la main quand elle venait de la Champion Zone serait
+ * un retour au mauvais endroit, et l'écrire ici d'abord fait de cette reprise une lecture plutôt
+ * qu'un choix.
  */
 final class ChainItem implements \JsonSerializable
 {
@@ -47,6 +66,7 @@ final class ChainItem implements \JsonSerializable
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
+     * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
      */
     public function __construct(
         public readonly string $instanceId,
@@ -55,6 +75,7 @@ final class ChainItem implements \JsonSerializable
         private ChainItemStatus $status = ChainItemStatus::Pending,
         private array $choices = [],
         public readonly ?int $sourceAbilityIndex = null,
+        public readonly ?ZoneId $origin = null,
     ) {
     }
 
@@ -143,7 +164,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null}
      */
     public function jsonSerialize(): array
     {
@@ -158,6 +179,9 @@ final class ChainItem implements \JsonSerializable
             // Voir `#quelle-capacite` : `null` dit « cet item est une carte », ce qui est une
             // information et non une absence.
             'sourceAbilityIndex' => $this->sourceAbilityIndex,
+            // 419.1.a — voir `#origin`. `null` dit « cet item est une capacité », dont la source
+            // n'a quitté aucune zone : là encore une information, pas une absence.
+            'origin' => $this->origin?->value,
         ];
     }
 
@@ -166,10 +190,12 @@ final class ChainItem implements \JsonSerializable
      */
     public static function fromArray(array $data): self
     {
+        $kind = ChainItemKind::from($data['kind']);
+
         return new self(
             instanceId: (string) $data['instanceId'],
             controllerIndex: (int) $data['controllerIndex'],
-            kind: ChainItemKind::from($data['kind']),
+            kind: $kind,
             status: ChainItemStatus::from($data['status']),
             // Absent d'un état 1.7, et vide en est la lecture exacte : aucun item n'y a jamais été
             // posé, la Chain n'ayant pas eu de producteur avant cette tranche.
@@ -178,6 +204,25 @@ final class ChainItem implements \JsonSerializable
             // 1.9 ne peut porter autre chose, une capacité déclenchée n'ayant aucun chemin vers la
             // Chain avant cette tranche (`EffectCompilationRefusal::TriggerSubjectUnknown`).
             sourceAbilityIndex: isset($data['sourceAbilityIndex']) ? (int) $data['sourceAbilityIndex'] : null,
+            // Absent d'un état 1.13, et ce qui suit en est la lecture EXACTE et non un défaut :
+            // aucun 1.13 ne peut porter autre chose, la main ayant été la seule zone d'origine
+            // jusqu'à la 419.1.a. Un item-carte y venait donc de la main, une capacité de nulle
+            // part.
+            //
+            // **C'est `kind` qui distingue les deux, et surtout pas `sourceAbilityIndex`** : ce
+            // dernier dit *laquelle* des capacités de la source (`#quelle-capacite`), et son `null`
+            // ne veut « c'est une carte » que sur un item que le détecteur a posé complet. Une
+            // capacité dont l'index n'aurait pas été écrit se serait relue « venue de la main »,
+            // c'est-à-dire une carte qu'une reprise (358.5) aurait rendue à une main où elle n'a
+            // jamais été. Le `kind` est servi par la 328/400 et ne peut pas manquer.
+            //
+            // **`array_key_exists()` et pas `isset()`**, parce que `null` est une valeur que ce
+            // champ porte pour de bon : la clef PRÉSENTE se relit telle quelle (aller-retour
+            // exact), la clef ABSENTE est ce qui identifie un 1.13. `isset()` confondrait les deux
+            // et ferait relire « venue de la main » un item qu'on venait d'écrire à `null`.
+            origin: array_key_exists('origin', $data)
+                ? (is_string($data['origin']) ? ZoneId::from($data['origin']) : null)
+                : ($kind === ChainItemKind::Ability ? null : ZoneId::Hand),
         );
     }
 }

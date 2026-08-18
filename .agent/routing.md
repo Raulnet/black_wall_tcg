@@ -211,6 +211,20 @@ Quatre choses à ne pas défaire :
   (l'offre est construite une fois par requête), et `RiftboundCardAstReader` mémorise par carte.
   Mesuré : 3 artefacts ouverts pour 3 cartes en main, 1 pour 1 hors du tour du spectateur.
 
+**Et `seats[i].champion` est une carte DÉCRITE depuis le 2026-08-19** (⚖️ Raulnet, sous-tranche
+5.1.4 de la task-19), là où il servait un identifiant de corpus nu. Le Chosen Champion se joue
+depuis sa zone (419.1.a, 108.3.d), donc l'écran a besoin de ce qu'il a pour n'importe quelle carte
+jouable — l'**instance** que l'action nommera, le nom, l'illustration, le coût. Il est servi pour
+les **deux** sièges (108.3.e en fait de l'information publique) et vaut `null` quand la zone est
+vide.
+
+`unplayable` y suit une règle qui n'a pas d'équivalent ailleurs, et elle vaut d'être lue : la clef
+est **posée** pour le siège qui regarde et **absente** pour l'autre. Trois formes, trois sens —
+absente = « pas ta question », `null` = « le moteur l'offre », objet = « refusé, et voici pourquoi ».
+Servir `unplayable: null` sur le champion d'en face affirmerait qu'on peut le jouer, alors que les
+verdicts ne sont calculés que pour le spectateur. `legend`, lui, reste un identifiant de corpus :
+une Legend ne se joue pas, et l'asymétrie est celle de la règle.
+
 Son seul lecteur aujourd'hui est un `console.info` de la vue de jeu, au clic sur une carte non
 offerte. C'est **assumé comme un outil de mise au point** : aucun pixel, aucune classe CSS. Le thème
 n'a rien pour dire « voici pourquoi celle-ci est grise », et l'inventer dans `app.css` est ce que

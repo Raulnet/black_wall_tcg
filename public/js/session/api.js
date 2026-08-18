@@ -83,7 +83,7 @@ const REFUSALS = {
     no_priority: 'Vous n’avez pas la Priority.',
     nobody_is_awaited: 'La partie n’attend personne : c’est au moteur de jouer.',
     not_a_reaction: 'Seule une Reaction peut être jouée maintenant.',
-    not_in_hand: 'Cette carte n’est pas dans votre main.',
+    not_in_hand: 'Cette carte n’est ni dans votre main ni dans votre Champion Zone.',
     not_your_seat: 'Ce n’est pas à vous de décider.',
     recycled_rune_moved: 'Cette rune recyclée n’est plus là où elle avait été mise.',
     rune_domain_unknown: 'Le domaine de cette rune est inconnu : son Power n’aurait pas de couleur.',
