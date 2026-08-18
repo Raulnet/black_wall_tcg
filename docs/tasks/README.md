@@ -86,6 +86,17 @@ caractéristique imprimée à côté de `might` pour le bonus, section `effectTe
 l'artefact (schéma 2.151) pour le texte, jamais concaténé au Rules Text. Deck de contrôle :
 `azir_emperor_of_the_sands_germany_rocklho`.
 
+**La task-21 est hors série** (`task-21-registre-effets-et-arbre-compile.md`, cadrée le
+2026-08-18) : elle ne traduit pas la guideline mais un **coût de forme mesuré** — 7 effets
+exécutés sur les 41 du dictionnaire, et chaque effet de plus réédite quatre endroits
+(`ExecutableEffect` et ses matrices, le `match` d'`EffectExecutor`, `step()` du compilateur).
+Elle donne au dictionnaire de handlers de la décision n°1 (2026-08-12) sa forme scalable :
+un registre de services taggés par `effectId` (un fichier par effet, contrat testé contre
+`EffectDictionary.json`), et un arbre `CompiledNode` scellé à la place de la liste plate —
+la porte d'entrée des nœuds structurels (`conditional`, `optional`…) que `UnsupportedNode`
+compte en tête des refus. Ses tranches 1-3 se prouvent par une couverture identique octet
+pour octet ; seules les 4+ font bouger les chiffres, dans le bon sens.
+
 **La task-14 est hors série** : elle ne traduit pas la guideline workflow mais « Le cycle du
 plan » (`.agent/roadmap.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,
 borné au mulligan, avec sa confrontation `measure`/`oracle` dans la même task. Elle ne dépend
