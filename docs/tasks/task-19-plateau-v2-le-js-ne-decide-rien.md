@@ -1451,6 +1451,184 @@ L'origine sur l'item Pending et le Chosen Champion (5.1.4) ; la reprise 444.2.a 
 `RefusalCode`, et la question des runes datées sur l'item (5.1.5).
 
 
+### 5.1.4 — cadrée (2026-08-19) : l'origine est une DONNÉE de l'item Pending, et le Chosen Champion se joue depuis sa zone
+
+**Ce qu'elle ouvre** : la seconde zone d'origine du Process of Play. La 354 dit « *Move the card
+from its **current zone** to the Chain* » — jamais « from hand » —, la 419.1.a nomme les deux zones
+par défaut (« *a player can only Play cards from their hand or their Chosen Champion zone* ») et la
+108.3.d le redit du côté de la zone (« *The Chosen Champion can be played from here as normal,
+following the rules of Playing a Card* »). `PlayCard::fromHand()` était donc une lecture **plus
+étroite** que la règle, et `RefusalCode::NotInHand` l'écrivait dans son propre docblock (« *une carte
+jouée depuis une autre zone — le Chosen Champion de la Champion Zone … — est un chantier nommé, pas
+ce refus-ci* »). C'est ce chantier, et la roadmap le résume depuis la task-03 : « *même processus,
+autre zone d'origine* ».
+
+**Pourquoi maintenant et pas dans 5.1.5** : la reprise (444.2.a → 358.5, « *the actions taken in this
+process are undone* ») doit rendre la carte **d'où elle vient**, et 5.2 pose déjà depuis la main —
+« la Champion Zone comme seconde origine attend 5.1.4 ». Écrire l'origine « main » en dur dans la
+reprise aurait été à défaire ici ; l'écrire ici d'abord fait de 5.1.5 une lecture et non un choix.
+
+**Un commit, ses tests, sa mesure**, comme les trois précédentes. **Deux lignes de `public/js/`, et
+pas une de plus** (⚖️ Raulnet, 2026-08-19, voir `#projection-champion`) : `board.js single()` lit un
+champ qui change de forme, et `api.js` corrige une phrase de refus. Aucune des deux ne **décide** —
+le glisser depuis la case champion est une 5.2.x, nommée par la 5.2 elle-même.
+
+#### Ce qui arrive : `origin` sur l'item
+
+<a id="origin-sur-l-item"></a>
+`ChainItem` gagne un champ **`origin`** — la zone d'où la carte est partie (`ZoneId::Hand` ou
+`ZoneId::ChampionZone`), `null` pour une **capacité** (sa source ne bouge pas, `ChainItem` `#zone`).
+Trois choses à tenir, chacune pour une raison :
+
+- **c'est un FAIT et pas un `choice`** : la 355 réserve `choices` aux décisions de l'étape 2, et la
+  carte ne choisit pas d'où elle vient — `begin()` le constate. Un champ nommé, à côté de
+  `sourceAbilityIndex`, qui est un fait du même genre ;
+- **il est sérialisé, donc le schéma monte : `Boardgame::SCHEMA_VERSION` 1.13 → 1.14**, justifié
+  dans le docblock de la constante comme les treize précédents. Un payload 1.13 se lit `origin =
+  hand` pour un item-carte et `null` pour une capacité, et c'est la lecture **EXACTE** et non un
+  défaut : aucun 1.13 ne peut porter autre chose, la main ayant été la seule origine ;
+- **`jsonSerialize()` / `fromArray()` sont le seul endroit qui le lise et l'écrive**, et un test de
+  `ChainTest` tient l'aller-retour et la lecture tolérante d'un item 1.13.
+
+`PlayCard::begin()` **remplace `fromHand()` par `fromOrigin()`** : la carte est cherchée dans la main
+de ce siège, puis dans sa Champion Zone, et le refus cite la **419.1.a** (la règle qui borne les
+origines) là où il citait la 354. **`RefusalCode::NotInHand` garde son nom et sa valeur** — c'est un
+vocabulaire fermé, miroité par la table `REFUSALS` d'`api.js`, et le seul cas atteignable est un
+client qui contourne la liste — mais son docblock cesse de dire « ce chantier est nommé, pas ce
+refus-ci » et dit ce qu'il refuse désormais : ni la main ni la Champion Zone de ce siège
+(419.1.a). La phrase d'`api.js` suit (« *Cette carte n'est ni dans votre main ni dans votre Champion
+Zone.* ») — c'est la seconde des deux lignes de JS. La zone d'origine est retirée par le **même**
+geste qu'aujourd'hui (`remove()` sur la zone trouvée), l'item porte `origin`, et le reste de
+`begin()` ne bouge pas : timing (338.1.a.2), Location (355.2.a), émission de `card_played` (419.1 —
+jouer le Chosen Champion **est** jouer une carte, `Lecturing Yordle` compte aussi celle-là).
+
+**Ce que le champ ne fait PAS encore, et qu'il faut savoir** : rien ne le relit dans cette
+sous-tranche, hors le journal et les tests. Son premier lecteur de règle est 5.1.5 — la reprise —,
+qui rendra la carte à `origin`. Deux règles à lire ce jour-là et pas aujourd'hui : la 108.3.c (« *The
+Chosen Champion cannot be returned to this zone by normal means* ») et la 108.3.c.1 (« *only … if
+there is not a card already in this zone* »). Défaire un Process of Play (358.5) n'est pas un « moyen
+normal » de retour, et la zone est vide puisque la carte vient d'en sortir — les deux conditions
+sont satisfaites par construction, ce qui est ce que 5.1.5 devra écrire.
+
+#### Ce qui arrive : l'offre gagne la Champion Zone
+
+`RiftboundPlayableCards::verdicts()` balaie **la main puis la Champion Zone** de ce siège, dans cet
+ordre, et rien d'autre ne change dans la cascade — le Chosen Champion est une unité (103.2.a.2), donc
+il a une sorte de Chain Item (351.1), un texte à compiler (340.1), un coût à couvrir (444) et ses
+Locations (355.2.a). `find()`, `of()` et le chemin humain suivent sans une ligne : c'est le point
+d'avoir un seul passage.
+
+- **L'ordre est une DÉCISION nommée et arbitraire** (le cadrage, 2026-08-19) : la main d'abord,
+  parce que la liste d'aujourd'hui en devient un **préfixe** et que `FirstPlayThenFirstMovePolicy`
+  (« la première offerte », `#aveu`) vide donc sa main avant de jouer son champion. C'est un aveu de
+  plus dans un nom qui en porte déjà trois, pas une stratégie — et sur les deux decks de la mesure
+  de référence il ne change **rien** (voir la mesure) ;
+- **`RiftboundHandView::describe()` décrit déjà n'importe quelle `CardInstance`** (le Trash passe
+  par lui) : aucune seconde description. Le nom de la vue est plus étroit que ce qu'elle fait — à
+  laisser tel quel, la renommer coûterait plus qu'elle ne ment ;
+- **`UnplayableHandCard` / `UnplayableReason::NotPlayableFromHand`** ne bougent pas : un Chosen
+  Champion est toujours une unité, donc il n'atteint jamais ce refus-là. Si un test le montre
+  atteignable, c'est un défaut à instruire, pas une raison à renommer ;
+- **`RiftboundPlayCardAction::assertExecutable()`** lit `hand->find()` et se tait sinon : il doit
+  chercher **aux deux origines** de la 419.1.a, sinon un champion refusé par le compilateur passerait
+  ce garde en silence — et c'est le seul autre site qui lisait la main en dur.
+
+<a id="projection-champion"></a>
+#### Ce qui arrive : la projection sert le champion comme une carte — ⚖️ tranché (Raulnet, 2026-08-19)
+
+`seats[i].champion` cesse d'être un cardId nu (`firstCardId()`) et devient **une carte décrite**, de
+la même forme qu'une entrée de `hand` ou de `trash` (`RiftboundHandView::describe()` — `instanceId`,
+`cardId`, nom, image, coût, types…). **Servie pour les DEUX sièges** — la 108.3.e en fait de
+l'information **publique** — et `null` quand la zone est vide (le champion a été joué).
+
+**`unplayable` y est posé pour le siège qui regarde, et ABSENT pour l'autre**, et l'absence n'est pas
+un détail : sur la main, `null` veut dire « le moteur l'offre » (`.agent/routing.md`), donc servir
+`unplayable: null` sur le champion d'en face affirmerait qu'on peut le jouer, alors que la question
+n'a simplement pas été posée — les verdicts sont calculés pour le spectateur seul (`$blocks`). Absent
+= « pas ta question », `null` = « offert », objet = « refusé, et voici pourquoi ». Un test tient les
+trois formes. Le champion **du spectateur** sort du **même passage** que sa main (`annotate()` sur
+`[champion]`), ce qui est le contrat de `#verdicts` : compter « pourquoi » là où l'on décide « quoi ».
+
+**Le seul lecteur JS adapte sa lecture** : `board.js single(side, 'champion', view.champion)` reçoit
+un objet et lit `.cardId` (la Legend reste un cardId — elle ne se joue pas, et l'asymétrie est
+celle de la 108.3.d). C'est une lecture, pas une décision, et un test `node:test` du rendu tient les
+deux formes si `board.js` en a un ; sinon l'E2E existant (`session-skeleton.spec.js`, l'`img` de la
+case champion) suffit à voir qu'elle s'affiche encore. **Ce que ça prépare sans le faire** : la
+5.2.x qui fera de `[data-zone="champion"]` une source de glissé aura son `instanceId` dans le DOM,
+et son `unplayable` pour le `console.info` de mise au point.
+
+`legend` ne bouge pas : un seul champ change de forme, celui qui en avait la raison.
+
+#### Le journal
+
+Le `detail` d'un pas `play:` porte **`origin`** (`hand` / `champion_zone`, la valeur de `ZoneId`) à
+côté de `location`, `cost`, `paid` — c'est ce que 5.1.5 relira, et c'est ce qui rend lisible après
+coup qu'un siège a joué son champion et non une copie de sa main (103.2.a.3 : une copie au main deck
+est **aussi** le Chosen Champion, donc le nom de la carte ne le dit pas). Aucune ligne de
+`.agent/database.md` n'a à bouger pour ça — `detail` est du plugin, opaque au Core.
+
+#### Le scénario rejouable et le runner
+
+`GameScenarioRunner::play()` prend `hand->cards()[0]` : il gagne un intent `from: champion` (ou un
+verbe distinct — au choix de l'agent, pourvu que l'intent le **déclare** et ne le devine pas) qui joue
+la carte de la Champion Zone du siège par le même `PlayCard::begin()`. Un scénario nouveau dans le
+provider — *« the Chosen Champion is played from its zone »* — constate : la carte quitte la Champion
+Zone, entre sur le Board **épuisée** (359.2.c) à la Location déclarée, l'item portait
+`origin: champion_zone`, la zone est vide, et le reste de la suite de pas est celle d'une unité de la
+main. **Les scénarios existants rendent la même suite d'identifiants de pas et le même état final** —
+si quelque chose bouge, c'est un défaut à instruire.
+
+#### Ce qui le prouve
+
+| Test | Ce qu'il tient |
+|---|---|
+| `PlayCardTest` (repris) | `begin()` depuis la Champion Zone : la carte va sur la Chain, l'item porte `origin = champion_zone`, la zone est vide ; depuis la main : `origin = hand` ; une carte qui n'est ni dans l'une ni dans l'autre → `NotInHand`, règle **419.1.a** ; une capacité → `origin = null` |
+| test de sérialisation (`ChainItem` / `Boardgame`) | aller-retour d'`origin` ; un item écrit sans le champ se lit `hand` (carte) / `null` (capacité) — la lecture 1.13, exacte |
+| `RiftboundPlayableCardsTest` (repris + neuf) | un plateau à champion **exécutable** en zone (`Jinx, Rebel`, ogn-202-298) et le pool qui couvre → il est offert, **après** la main, avec ses Locations ; le même à pool vide → `unplayable` `not_payable` ; un champion **refusé** par le compilateur (`Lux, Crownguard`) → `not_executable`, jamais offert ; les DEUX listes du corpus (24 / 27) **inchangées** — le balayage `wholeCorpus()` met le corpus en main, la Champion Zone y est vide |
+| `RiftboundPlayCardActionTest` (neuf cas) | `assertExecutable()` refuse un champion non compilable posé en Champion Zone (340.1) — le garde qui se taisait |
+| `RiftboundSessionProjectionPublicZonesTest` (repris — la Champion Zone est publique, 108.3.e) | `champion` est une carte décrite pour les deux sièges ; `unplayable` présent pour le spectateur (objet ou `null`), **clef absente** pour l'autre ; `null` quand la zone est vide ; `legend` toujours un cardId |
+| `GameSessionStateControllerTest` / `GameSessionControllerTest` (repris) | les deux fixtures qui affirment `'champion' => [$cards[1]]` suivent la forme — et un test d'API joue le champion par `POST /action` (`play:{instance du champion}:base`) sur un montage à pool couvrant, puis lit `detail.origin = champion_zone` dans le journal et `champion: null` dans l'état |
+| `GameScenarioTest` (la famille) | le scénario neuf ci-dessus ; les autres inchangés, pas et état final |
+| `RefusalCodeTest` | zéro code ajouté, zéro orphelin ; `NotInHand` garde ses sites |
+| `AwaitingKindProducerTest` | vert sans changement — aucun genre d'attente n'est touché |
+| `js-test` / `js-check` | verts ; le rendu de la case champion, si un test de `board.js` existe, tient l'objet ; `api.js` : la phrase de `not_in_hand` cite les deux zones |
+| `make stan`, `make cs-check`, `make test` complet, `make js` | verts ; `phpstan-baseline.neon` ne grossit pas |
+
+**La mesure — deux nombres, et le premier est un contrôle** :
+
+- **la remesure `#duree-cpu-16` reproduite à l'identique**, graine par graine (62,4 / σ 17,3, 30/30,
+  657 cartes jouées, 3 697 taps, 21 choix de cible, 107 kills, 29-1, 24 463 snapshots, 8 201
+  décisions). C'est attendu et c'est **mesuré d'avance** : sur les 36 decks du corpus, **2 seulement**
+  ont un Chosen Champion que le compilateur accepte (`endless_jinx`, `endless_riches_jinx` —
+  `Jinx, Rebel`, ogn-202-298, dont le déclencheur « *when you discard* » est inerte faute de
+  producteur), et ni `Lux Proving Grounds` (`Lux, Crownguard`, `unsupported_ability`) ni
+  `Garen Proving Grounds` (`Garen, Commander`, `unsupported_ability`) n'en font partie. Sur le corpus
+  entier : **295** unités Champion, **8 cartes / 5 noms** exécutables (`Aphelios, Exalted`,
+  `Fiora, Worthy`, `Hwei, Brooding Painter`, `Jinx, Rebel` — toutes « exécutables sans rien
+  exécuter »), toutes les autres refusées sous les motifs que `riftbound:effects:coverage` compte
+  déjà. Si un chiffre de la remesure bouge, l'offre a changé une décision qu'elle ne devait pas
+  changer ;
+- **une partie CPU vs CPU où le champion est JOUÉ** — `endless_jinx` contre l'un des deux decks de
+  référence, quelques graines : le journal doit porter au moins un `play:` dont `detail.origin` vaut
+  `champion_zone`, sur l'instance `p{n}:ogn-202-298:0` (ou `202a`). C'est la preuve que la 419.1.a
+  a un producteur en partie réelle et pas seulement en test — publiée avec son nombre de parties, ses
+  graines, et le tour moyen auquel le champion sort. Faite après fusion, sur l'arbre principal, avec
+  le script hors dépôt (`.local/measure/`).
+
+**Ce que 5.1.4 laisse à 5.1.5, nommé** : la reprise 444.2.a → 358.5 et son `RefusalCode`, qui rend
+la carte à `origin` (108.3.c.1 satisfaite par construction, à écrire) et les runes dont le produit
+est encore intact (`AddAbilities` `#undo`), plus la question des runes datées sur l'item. **Et à une
+5.2.x** : la case champion comme source de glissé — l'`instanceId` sera dans le DOM dès cette
+sous-tranche, il ne manquera que l'écoute.
+
+**Ce que 5.1.4 n'ouvre PAS, et qu'il ne faut pas lui faire dire** : le « statut de Chosen
+Champion » de la 103.2.a.3 (une copie au main deck compte aussi) — aucune règle exécutable ne le
+lit ; les zones d'origine **au-delà** de la 419.1.a — le Trash d'`Immortal Phoenix` (« *play me from
+your trash* », 383.2.c.1) et la Facedown Zone d'une carte `[Hidden]` (811.1.d) restent les
+chantiers nommés de la roadmap, et `fromOrigin()` doit rester une liste de **deux** zones, pas une
+recherche dans toutes.
+
+
 ### 5.2 — livrée (2026-08-18) : on prend la carte, on la pose, et la CASE compose l'identifiant
 
 **Ce qui a changé, en une phrase** : les cartes de la main du spectateur sont glissables — **toutes**,
