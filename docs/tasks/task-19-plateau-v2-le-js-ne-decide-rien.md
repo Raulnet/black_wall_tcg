@@ -1741,6 +1741,165 @@ Et à une **5.2.x** : la case champion comme source de glissé. L'`instanceId` e
 ce commit — `face()` le pose dès qu'on lui donne la carte décrite — il ne manque que l'écoute.
 
 
+### 5.1.5 — cadrée (2026-08-19) : la REPRISE — 444.2.a → 358.5, la carte revient d'où elle vient, les runes au produit intact reviennent
+
+**Ce qu'elle referme** : la dernière porte de 5.1. Depuis 5.1.2, un joueur qui pose sans avoir tapé
+laisse sa carte **Pending** et l'attente `pay` n'a qu'une sortie — payer. La 444.2.a en nomme une
+seconde : « *If the instruction to Pay resources is part of paying costs for a card or ability,
+choosing not to pay those resources will cause the act of playing the card or ability to be
+undone.* » — et la 358.5 dit ce que « undone » veut dire : « *the actions taken in this process are
+undone and the action is cancelled* ». C'est le ⚖️ de 5.1 (Raulnet) mot pour mot : « *double clic
+droit = reprise carte + runes* ». Le geste lui-même (le clic) est **5.3** ; ici, le moteur, la
+Command, et son contrat.
+
+**⚖️ tranché (Raulnet, 2026-08-19) — option A : reviennent les runes dont le produit est ENCORE dans
+le pool**, jamais « exactement celles tapées depuis la pose ». Rien n'est daté sur l'item, aucun
+état de plus, le schéma reste **1.14**. Ce que ça coûte est dit et accepté : une rune tapée *avant*
+la pose pour rien revient aussi (son produit est là), une rune tapée *pour* cette carte dont l'Energy
+aurait servi entre-temps ne revient pas (rien ne l'a tapée « pour » elle — `AddAbilities` `#undo`,
+la garde est la ressource). L'option B (dater les taps) reste **nommée** pour le jour où une mesure
+montrerait que A trompe un joueur.
+
+**Un commit, ses tests, sa mesure**, comme les quatre précédentes. **Aucune ligne de `public/js/`
+sauf une** — la phrase du nouveau `RefusalCode` dans la table `REFUSALS` d'`api.js` (et son test) —,
+le double clic droit étant 5.3.
+
+#### Ce qui arrive : la Command `unplay:{instance}`
+
+<a id="unplay"></a>
+Une Command **nouvelle** au sens du lexique de `RefusalCode` (un geste de joueur que le moteur
+traduit), légale **sous l'attente `pay` seulement**, sur l'item Pending **dont on est le
+contrôleur** (337.1) — donc pour le siège que l'attente nomme, et lui seul (312.1.b : personne
+d'autre n'a la parole). Elle rejoint les `add:*` dans `RiftboundTurnActions::forPayment()` (règle
+**444.2.a**, type `pay`), donc dans `RiftboundSeatOffer::paymentActions()` / `assertLegalPayment()`
+et dans les `legalActions` que la projection sert sous `kind: pay` — c'est ce que 5.3 lira. Une
+machine ne l'emprunte **jamais** : elle tape avant de poser (5.1.1), et le `throw` `#inatteignable`
+de `RiftboundAdvanceSession` ne bouge pas.
+
+**Le nom** : `unplay` et non `withdraw`/`cancel`, parce que c'est l'inverse exact de `play:` — la
+358.5 défait le **Process of Play**, pas un paiement — et qu'un identifiant se lit à côté de son
+contraire dans un journal.
+
+#### Ce qui arrive : `PlayCard::withdraw()` — la 358.5 écrite
+
+Dans `PlayCard`, à côté de `begin()`/`complete()` (c'est le même Process, à l'envers) :
+
+1. **les gardes, avant toute mutation** (`#avant`) : l'item est le plus ancien Pending (337.1) **et
+   le sommet de la Chain** (rien n'a été posé au-dessus), il est **une carte** (`kind` ≠ Ability), et
+   son contrôleur est ce siège. Sinon refus — voir `#codes` ;
+2. la carte quitte la Chain (`Boardgame::removeChainItem()`, qui rend Priority à personne si la
+   Chain se vide — 340.2, déjà écrit) et **la zone de la Chain** ;
+3. elle **revient à `origin`** — la main ou la Champion Zone (5.1.4 : c'est pour ça que le champ
+   existe). Pour la Champion Zone, la 108.3.c.1 (« *only if there is not a card already in this
+   zone* ») est **vraie par construction** — la carte vient d'en sortir — et l'écrire quand même est
+   une `LogicException` d'une ligne, pas une règle de jeu ; la 108.3.c (« *cannot be returned by
+   normal means* ») ne s'applique pas : défaire un Process of Play n'est pas un moyen normal, c'est
+   la 358.5 ;
+4. **les `choices` de l'item partent avec lui** — Location (355.2), cibles déjà figées (355.15) :
+   il n'y a plus d'item, donc plus de choix. La 355.15 interdit de *changer* un choix, pas d'annuler
+   l'acte qui le portait ;
+5. les Cleanups : `ItemRemoved`, `StateChanged` (la Chain a peut-être rouvert l'état, 340.2 /
+   310.1), et ce que les annulations de runes posent d'elles-mêmes (`AddAbilities` `#menage`).
+
+**Ce qu'il ne fait PAS** : il n'émet aucun événement (rien dans le dictionnaire ne dit « une carte
+a été retirée de la Chain » — et `card_played` a déjà été émis à la pose, 419.1 : la carte **a été
+jouée** puis l'acte défait, ce que le journal dira) ; il ne touche pas à Priority ni au Focus
+au-delà de ce que `removeChainItem()` fait déjà — dans une fenêtre de Reactions (`[sort finalisé,
+Reaction Pending]`), retirer la Reaction rend la Chain à ce qu'elle était et la parole reste où elle
+était, puisque poser n'avait rien passé (337.1.a) ; il ne relit pas le coût.
+
+<a id="runes"></a>
+#### Ce qui arrive : les runes reviennent — dans la couche session, pas dans `Game/`
+
+**Pourquoi pas dans `PlayCard`** : annuler un tap demande de savoir ce que la carte avait ajouté
+(l'`AddAbility` d'une rune, le domaine d'un recyclage), et ça vient du corpus par
+`RiftboundBaseView` — `Game/` ne le connaît pas (`AddAbilities` : « *the Domain … is therefore an
+ARGUMENT* »). C'est donc `RiftboundPaymentAction::perform()`, qui reçoit `unplay:`, qui enchaîne :
+`PlayCard::withdraw()`, **puis** le retour des runes depuis la vue de Base **relue** (`#base-relue`,
+même piège que 5.1.2), dans l'ordre :
+
+- **les runes flottantes** (recyclées et encore reprenables, `floating`) → `takeBack()` tant que
+  le pool porte encore le Power de leur domaine ;
+- **les cartes épuisées de `adds`** (runes, et un Gear `[E]: Add` le jour où il sera jouable) →
+  `readyBack()` tant que le pool porte encore ce qu'elles avaient ajouté.
+
+**Dans l'ordre de la Base, sans exception attrapée** : la garde est posée AVANT chaque annulation
+(le pool porte-t-il encore le produit ?), jamais en attrapant `AddedResourcesSpent` — un `try` qui
+avale un refus de règle est ce que ce dépôt refuse partout. Deux runes épuisées pour 1 Energy
+restante : la **première** dans l'ordre de la Base revient, l'autre reste épuisée, et c'est
+déterministe et arbitraire — dit dans le docblock. Ce que ça ne fait pas : reprendre une rune
+d'un **autre** siège, ni une rune dont le produit a servi.
+
+**Le pool après la reprise** : ce qui reste est ce qui flottait avant la pose sans venir d'une
+rune reprenable — le plus souvent zéro. La 316.3 le videra de toute façon au tour suivant.
+
+<a id="codes"></a>
+#### Les refus, et UN code au plus
+
+| Situation | Code | Règle |
+|---|---|---|
+| `unplay:` hors de l'attente `pay`, ou d'un autre siège, ou sur une instance qui n'est pas l'item attendu | `ActionNotOffered` (existant — l'offre ne le porte pas) et `NotYourSeat` (existant) — **par la liste**, comme aujourd'hui | 444 / 312.1.b |
+| contournement de la liste : l'item n'est plus Pending (Finalized), ou n'est pas une carte, ou un item a été posé **au-dessus** (un déclenchement détecté pendant l'attente, `PlayCard` `#337-2`) | **un** code nouveau, `nothing_to_withdraw` (nom à confirmer par l'agent, sens fixé : « il n'y a pas, au sommet de la Chain, d'item Pending de ce siège dont l'acte de jeu puisse être défait ») — ou `ChainNotEmpty` s'il existe déjà avec un docblock que le cas « quelque chose au-dessus » ne fait pas mentir ; **jamais deux codes neufs** | 358.5 |
+
+Le cas « quelque chose au-dessus » est **inatteignable aujourd'hui** — aucune carte exécutable du
+corpus n'écoute le `card_played` d'une **autre** carte, donc rien ne se pose sur une carte qui attend
+son paiement — et refusé quand même : le jour où une écoutante entrera, une reprise qui laisserait
+une capacité orpheline sur la Chain serait fausse en silence. Refuser bruyamment est ce que le moteur
+fait quand il ne sait pas ; ce que la règle voudrait ce jour-là (défaire aussi la capacité ? la
+laisser, elle a réellement été déclenchée ?) est une question à instruire **avec** la carte, pas
+maintenant.
+
+`RefusalCodeTest` recense le site du code neuf ; la table `REFUSALS` d'`api.js` reçoit sa phrase
+(« *Il n'y a rien à reprendre.* » ou mieux) et `session-api.test.js` le compte.
+
+#### Le journal
+
+Une ligne `kind: pay`, `rule: 444.2.a`, `action_id: unplay:{instance}`, `decided_by: null` (un
+humain), `alternatives` = ce que l'attente offrait (les `add:*` et lui). `detail` : `cardId`,
+`instanceId`, **`origin`** (là où elle est revenue), `returned: {readied: [...], takenBack: [...]}`
+(les instances de runes reprises, dans l'ordre), et le pool après (`energy`, `power`). C'est le
+premier pas de ce moteur qui **défait** ; le journal le raconte comme un pas, ce qu'il est.
+
+**`.agent/database.md` change d'une phrase** : « *une ligne `kind = pay` est donc toujours un tap
+humain* » devient « *un tap humain, ou une reprise (`unplay:`, 444.2.a)* ». `.agent/roadmap.md` : le
+bullet `pay` (« *le refus de payer a sa propre porte (444.2.a → 358, la reprise de 5.1.5)* ») devient
+livré ; `.agent/routing.md` si les `legalActions` de l'attente `pay` y sont énumérées.
+
+#### Le scénario rejouable et le runner
+
+`GameScenarioRunner` gagne deux intents **déclarés** : `pose` (la 354 seule — `begin()` sans
+`complete()`, la carte reste Pending) et `unplay` (la reprise). Un scénario neuf : une carte posée
+depuis la main puis reprise → même main qu'avant, Chain vide, état Neutral Open, aucune rune
+touchée ; et un second (ou le même, en deux temps) depuis la **Champion Zone** → la carte revient
+dans sa zone. Les scénarios existants rendent la même suite de pas et le même état final.
+
+#### Ce qui le prouve
+
+| Test | Ce qu'il tient |
+|---|---|
+| `PlayCardTest` (repris) | `withdraw()` depuis la main : la carte est en main, la Chain vide, l'item parti avec ses `choices` ; depuis la Champion Zone : la carte y est revenue ; sur un item **Finalized** → refusé (358.5, le code neuf) ; sur un item qui n'est pas le sommet → refusé ; d'un autre siège → refusé |
+| `AddAbilitiesTest` (rien de neuf attendu) | `readyBack()`/`takeBack()` gardent leurs gardes — la reprise les **appelle**, ne les réécrit pas |
+| `RiftboundPaymentActionTest` (neuf ou repris) | pose à pool vide, un `add:exhaust`, un `unplay:` → carte en main, rune **prête**, pool vide, `detail.returned.readied = [cette rune]` ; deux runes épuisées et 1 Energy → une seule revient, la première de la Base ; une rune recyclée flottante → reprise ; une rune épuisée dont l'Energy a servi (payée dans un autre play) → reste épuisée |
+| `RiftboundTurnActionsTest` / `RiftboundSeatOfferTest` (repris) | `forPayment()` porte les `add:*` **et** `unplay:{instance}` avec `rule: 444.2.a`, `type: pay` — et 24 → **25** identifiants dans l'offre de paiement, pas un de plus |
+| test d'API neuf (`GameSessionUnplayTest`) | `POST /action` : pose (pool vide) → `awaiting.kind = pay`, `legalActions` contient `unplay:` ; tap ; `unplay:` → `awaiting.kind = discretionary`, la carte de nouveau dans `hand`, la rune `exhausted: false`, journal `kind: pay`, `rule: 444.2.a`, `detail.origin = hand`, `detail.returned` ; l'autre siège → `not_your_seat` ; `unplay:` après le play fini → `action_not_offered` |
+| `RiftboundSessionProjectionTest`s (repris) | sous `pay`, `legalActions` porte `unplay:` pour le siège attendu, rien pour l'autre |
+| `GameScenarioTest` (la famille) | les deux scénarios neufs ; les autres inchangés |
+| `RefusalCodeTest` | exactement **un** code ajouté (ou zéro si `ChainNotEmpty` suffit), zéro orphelin |
+| `AwaitingKindProducerTest` | vert sans changement — `Pay` a toujours ses producteurs |
+| `session-api.test.js` (repris) | la table `REFUSALS` a la phrase du code neuf, et toujours une phrase par code |
+| `make stan`, `make cs-check`, `make test`, `make js` | verts ; `phpstan-baseline.neon` ne grossit pas |
+
+**La mesure** : la remesure `#duree-cpu-16` reproduite à l'identique — aucune machine ne reprend,
+donc **0 écart** attendu graine par graine, et 0 `unplay:` dans 30 parties. Faite après fusion, sur
+l'arbre principal (`.local/measure/duree-cpu.php`, un compteur `unplays` à ajouter).
+
+**Ce que 5.1.5 laisse à 5.3, nommé** : le double clic droit sur la carte Pending grisée (C4), qui
+enverra `unplay:{instance}` et rien d'autre ; et l'affichage de « pourquoi elle est grise » (le
+`detail` de 5.1.3). **Écarté nommément** : la reprise sous l'attente `target` (355.5) — aucune règle
+ne l'offre, la 444.2.a parle de payer ; un joueur qui a posé un sort ciblé finit de le viser (l'offre
+n'a listé que des sorts dont les cibles existent), puis peut reprendre au paiement. Si le jeu réel
+montre que c'est un clic de trop, ça se rouvre à la tranche 7 avec le producteur `choice`.
+
 ### Correctif transversal — les refus deviennent des TOASTS (§14.2, section 31 du thème), cadré 2026-08-19
 
 **Le motif, constaté par Raulnet en partie** : la boîte d'erreur de la vue de partie est un
