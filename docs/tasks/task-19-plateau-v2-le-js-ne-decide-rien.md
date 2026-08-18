@@ -1741,6 +1741,110 @@ Et à une **5.2.x** : la case champion comme source de glissé. L'`instanceId` e
 ce commit — `face()` le pose dès qu'on lui donne la carte décrite — il ne manque que l'écoute.
 
 
+### Correctif transversal — les refus deviennent des TOASTS (§14.2, section 31 du thème), cadré 2026-08-19
+
+**Le motif, constaté par Raulnet en partie** : la boîte d'erreur de la vue de partie est un
+`<div class="alert alert-danger m-3" data-board-error>` posé **dans le flux**, sous le bandeau — elle
+ne se superpose à rien, le thème ne lui donne aucun style, et on la confond avec la barre de
+navigation. Le design a répondu le même jour : la livraison du 2026-08-19 développe **§14.2
+« Notifications (toasts) »** et livre la **section 31 du thème** (`.rb-toasts`, `.rb-toast--{error,
+warning,success,info}`) avec deux épreuves, `/design/toast.html` et `/design/toast-variants.html`.
+Le composant existe ; ce correctif le **consomme**, il n'invente rien.
+
+**Ce que ça change, en une phrase** : `chrome.notice()` et l'hôte `[data-board-error]` disparaissent,
+et un refus s'affiche dans une pile de toasts en bas à droite, **au-dessus de la main**, persistant
+jusqu'à ce qu'on le ferme. Une tranche **front seule** — aucune ligne de `src/`, aucune ligne de CSS
+(le thème porte tout ; `app.css` ne bouge que sur un manque réel, avec sa raison en commentaire).
+
+#### Ce qui arrive : `public/js/session/toast.js`
+
+Un module de plus sous `session/`, sur le modèle des autres (une partie **pure**, exportée et
+testable par `node:test` sans DOM ; une classe qui rend et écoute) :
+
+- **la partie pure** — les quatre niveaux et leurs propriétés (`LEVELS` : mot, durée, `role`,
+  `aria-live`), les quatre signes (`ICONS`, un chemin chacun, viewBox 24, `currentColor`), la
+  décision de fusion (`niveau + texte identiques → ×n`), la règle du plafond (3, **le plus ancien
+  saute**), et le passage d'un résultat d'API à un niveau. **Le vocabulaire est fermé** : un niveau
+  inconnu **lève**, il ne retombe pas sur `info` — même principe que `awaiting.kind` ;
+- **`Toasts`** — liée à l'hôte `[data-toasts]` du gabarit : construit le balisage **de l'épreuve, à la
+  lettre** (`.rb-toast > .rb-toast__band + .rb-toast__head (icône, titre, [count], close) +
+  .rb-toast__body (msg, [meta]) + [.rb-toast__timer]`), arme le minuteur pour les niveaux à durée,
+  **suspend le décompte au survol et au focus, minuteur JS compris** (sans ça la barre promet une
+  pause que le JS ne tient pas), ferme au clic sur `.rb-toast__close`. Le plus récent est en bas —
+  c'est le thème (`column-reverse`) qui l'ordonne, le module **ajoute** et ne trie pas.
+
+Le script de l'épreuve `toast.html` est la référence d'implémentation ; le reprendre en module ES,
+sans `innerHTML` de chaînes concaténées (le projet construit ses nœuds — voir `mulligan.js`,
+`chrome.js`), et sans en changer une classe.
+
+#### Ce qui part, et ce qui le remplace
+
+| Site | Aujourd'hui | Après |
+|---|---|---|
+| `templates/session/play.html.twig` | `<div class="alert alert-danger m-3" role="alert" data-board-error hidden>` sous le bandeau | **retiré** ; à la place, l'hôte de la pile : `<div class="rb-toasts rb-toasts--game" data-toasts role="region" aria-label="Notifications"></div>` — `--game` remonte la pile au-dessus de la main (`--rb-toast-bottom`), c'est une **variable** du thème et pas une seconde position |
+| `chrome.js` | `notice(message, code, rule)` et `this.error` | **retirés** ; le chrome ne connaît plus l'erreur |
+| `main.js` | quatre `notice: (result) => chrome.notice(...)`, un `onRefuse`, et `chrome.notice(null)` au rafraîchissement | les mêmes crochets appellent `toasts.error(message, meta)` ; **`notice(null)` disparaît sans remplaçant** — voir `#persistant` |
+| `mulligan.js` | son `alert` **dans la modale** | **inchangé**, et c'est une décision : la modale est une décision de forme (117), le refus s'affiche là où on le corrige — le même raisonnement que « validation sur le champ, pas en toast » de §14.2 —, et un toast **derrière** un backdrop de modale ne serait ni lisible ni fermable |
+| `templates/session/new.html.twig` | `[data-form-error]` | **inchangé** : c'est un formulaire, §13.2 |
+| `api.js` | la table `REFUSALS`, `describe()` | inchangés — la phrase vient toujours de là, le toast ne traduit rien |
+
+**Ce qui va dans le toast** : la phrase (`result.message`) comme `.rb-toast__msg`, et en
+`.rb-toast__meta` **le code fermé et la règle** — `[not_in_hand] · 419.1.a` —, parce que le code est
+ce qu'on cherche et la règle ce qui a refusé, exactement ce que `chrome.notice()` affichait déjà à
+côté de la phrase. La puce `.rb-ruleref` peut y vivre si elle se lit bien dans `.rb-toast__meta` ;
+sinon du texte. Aucune classe inventée.
+
+<a id="niveaux"></a>
+#### Quels niveaux, pour quoi — et ce qui reste MUET
+
+| Ce qui arrive | Niveau | Pourquoi |
+|---|---|---|
+| `422` avec `RefusalCode` — le moteur refuse un geste | **error**, persistant | UX §79 / §14.2 : « *le seul cas de jeu qui en mérite un* » — le rejet serveur d'une action |
+| `401`, `403`, `404`, `5xx`, réseau — le transport échoue | **error**, persistant | quelque chose a échoué, il y a une décision à prendre (recharger, se reconnecter) |
+| **`409` `seq` périmé** | **rien** | déjà silencieux dans les cinq modules (`api.js` `#409`, `loop.js`, `turn.js`, `runes.js`, `drag.js`, `mulligan.js`) — **ne rien ajouter**, et un test le tient : l'écran était en retard, l'état qu'il voit est le bon, lui signaler un problème apprend à ignorer les toasts |
+| un événement de jeu (carte jouée, dégât, tour qui passe) | **rien** | c'est le plateau et le journal qui les rendent ; un toast par événement serait un second journal |
+| `warning`, `success`, `info` | **écrits, sans producteur** aujourd'hui | le vocabulaire est fermé et complet côté design ; les écrire coûte quatre lignes, et un producteur futur les trouvera. **Aucun n'est branché** dans ce correctif — pas de « Tour suivant » en succès, pas de « la partie est finie » en info |
+
+<a id="persistant"></a>
+**Un toast d'erreur reste jusqu'à ce qu'on le ferme, et il survit au rafraîchissement de l'état.**
+`chrome.notice(null)` effaçait le message au coup suivant (« il décrivait un état qu'on vient de
+remplacer »). §14.2 décide l'inverse pour une erreur — WCAG 2.2.1, « *une erreur qui disparaît toute
+seule est une erreur non lue* » —, et c'est la spec qui gagne : le message nomme un **refus**, pas un
+état, et rien ne l'invalide parce que le plateau a bougé. La fusion `×n` fait qu'un joueur qui bute
+trois fois sur la même règle voit `×3` et non trois lignes.
+
+**Ce que le module ne fait pas** : il ne lit rien du plateau, ne décide d'aucun niveau à partir de la
+règle (le niveau vient de la **nature du résultat** — refus, transport —, jamais du `RefusalCode`),
+et n'ajoute aucun texte à ce que le serveur a dit.
+
+#### À vérifier à l'écran, et à remonter au design le cas échéant
+
+- `.rb-toasts--game` calcule `--rb-toast-bottom` depuis **`--bd-hand-h`** (repli 150 px). Vérifier
+  que la pile passe **au-dessus** de la main réelle du plateau, avec six cartes et à grande main. Si
+  la variable n'existe nulle part et que 150 px sont faux, la poser dans `app.css` **avec la mesure
+  qui la fonde** est légitime (§14.2 dit que c'est une variable exprès) — mais c'est un relevé pour
+  la spec, pas une correction du thème ;
+- la surimpression de chaîne garde le haut à droite (§12.13) — les deux ne doivent pas se recouvrir ;
+- `prefers-reduced-motion` : l'entrée se coupe, la barre de décompte **reste** (elle est de
+  l'information) — c'est le thème qui le fait, constater seulement.
+
+#### Ce qui le prouve
+
+| Test | Ce qu'il tient |
+|---|---|
+| `tests/js/unit/session-toast.test.js` (neuf, `node:test`, sans DOM) | un niveau inconnu **lève** ; `error`/`warning` sont sans durée et `alert`, `success`/`info` à 5 000 ms et `status` ; la fusion : deux appels de même niveau et même texte donnent un seul toast et `×2` ; le plafond : le quatrième fait sortir le **plus ancien** ; un résultat `409` (`Outcome.Stale`) ne produit **aucun** toast, un `422` (`Outcome.Refused`) un `error` avec `[code] · règle` en meta |
+| `session-api.test.js` (repris si besoin) | rien — la table `REFUSALS` ne bouge pas |
+| E2E : les **quatre** parcours qui lisaient `[data-board-error]` (`session-turn`, `session-skeleton`, `session-runes`, `session-drag`) | lisent désormais `[data-toasts] .rb-toast--error` (visible avec la phrase et le code) ou son absence ; **au moins un** parcours ferme le toast au clic sur `.rb-toast__close` et constate qu'il part ; le parcours du drag qui provoque un `422` constate que le toast **reste** après le rafraîchissement suivant (`#persistant`) |
+| `make js-check`, `make js-test`, `make js-e2e` | verts ; le total E2E se compare parcours par parcours, jamais au total du fichier |
+| `make test` | **inchangé** — aucun `src/` ; si un test PHP lit le gabarit (`play.html.twig`) et cherche `data-board-error`, il suit |
+
+**Écarté nommément** : les autres écrans (deck builder, création de partie, fiche) gardent leurs
+alertes en flux — ce correctif ne concerne que la vue de partie, où le message se confondait avec la
+navigation ; un toast d'info « la partie est finie » ou de succès « tour joué », qui seraient des
+événements de jeu ; le compteur `×n` sur des refus **différents** (la fusion est sur niveau + texte,
+et deux règles différentes sont deux lignes).
+
+
 ### 5.2 — livrée (2026-08-18) : on prend la carte, on la pose, et la CASE compose l'identifiant
 
 **Ce qui a changé, en une phrase** : les cartes de la main du spectateur sont glissables — **toutes**,
