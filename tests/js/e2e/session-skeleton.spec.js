@@ -28,7 +28,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { settle, startGame } from './_game.js';
+import { ERROR_TOAST, settle, startGame } from './_game.js';
 
 /**
  * Ce parcours-ci est LONG, et son coût est mesuré plutôt que subi.
@@ -134,8 +134,8 @@ test('une partie CPU contre CPU se rend, puis se déroule d’un tour à la fois
     await expect(page.locator('[data-awaiting]')).toContainText('none');
     await expect(page.locator('[data-awaiting] .rb-ruleref')).toHaveCount(0);
 
-    // Aucune erreur en chemin : la boîte du gabarit est restée cachée.
-    await expect(page.locator('[data-board-error]')).toBeHidden();
+    // Aucune erreur en chemin : la pile de toasts est restée vide, quarante-cinq relances durant.
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 
 test('un siège humain voit sa main, lit ce qu’on attend de lui, et le plateau ne lui offre rien', async ({ page }) => {

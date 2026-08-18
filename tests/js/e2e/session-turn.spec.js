@@ -19,7 +19,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
+import { ERROR_TOAST, openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
 
 /** Le numéro de tour affiché par le bandeau (`T4` → `4`). */
 async function turnNumber(page) {
@@ -88,8 +88,8 @@ test('le bouton de fin de tour est offert en Main Phase, l’envoie, et le tour 
     expect(after, `le tour n’a pas avancé (${before} → ${after})`).toBeGreaterThan(before);
     await expect(endTurn).toBeEnabled();
 
-    // Aucune erreur en chemin : le geste a été accepté, donc la boîte du gabarit est restée cachée.
-    await expect(page.locator('[data-board-error]')).toBeHidden();
+    // Aucune erreur en chemin : le geste a été accepté, donc la pile de toasts est restée vide.
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 
     /* ---- (e) le journal porte la décision, et il dit qu’un HUMAIN l’a prise -------------------- */
 

@@ -1845,6 +1845,148 @@ navigation ; un toast d'info « la partie est finie » ou de succès « tour jou
 et deux règles différentes sont deux lignes).
 
 
+### Correctif transversal — livré (2026-08-19) : un refus est un toast, et il attend qu'on le ferme
+
+**Ce qui a changé, en une phrase** : `chrome.notice()` et l'hôte `[data-board-error]` ont disparu, et
+un refus s'affiche dans la pile de toasts de §14.2 — en bas à droite, au-dessus de la main,
+**persistant jusqu'à ce qu'on le ferme**. Une tranche front seule : aucune ligne de `src/`, aucun
+crochet `data-*` ajouté au gabarit, et le composant est consommé tel que le thème le livre.
+
+#### Ce qui a été trouvé en l'écrivant — et une seule chose n'était pas prévue
+
+- **LA PILE EMPIÉTAIT SUR LA MAIN DE 4 PX, ET LE REPLI DU THÈME EST FAUX.** C'est le seul écart au
+  cadrage, et il était nommé d'avance comme « à vérifier à l'écran ». Le thème remonte la pile par
+  `--rb-toast-bottom: calc(var(--bd-hand-h, 150px) + var(--rb-sp-6))`, et `--bd-hand-h` **n'existe
+  nulle part dans le dépôt** : le repli s'applique, la pile s'arrête à **174 px** du bas de la
+  fenêtre, et le haut de la main du bas est à **178 px**. Mesuré en navigateur (1600 × 900, main de
+  cinq cartes) : `handCardsTopFromBottom: 178`, `toastBottomFromBottom: 174`, la bande horizontale de
+  la pile (x 1208 → 1588) recouvrant celle de la main (x 260 → 1340) sur **132 px**.
+
+  Le nombre se recalcule et n'est pas choisi : le haut de la main vaut
+  `--hand-card-height × (--hand-peek + --hand-lift)`, soit 198 × (0,6 + 0,3) = **178,2 px**.
+  `app.css` pose donc `.rb-toasts--game { --bd-hand-h: 178px; }` avec cette dérivation en commentaire,
+  et `session-drag.spec.js` `#la-pile-degage` la **garde** — c'est le seul endroit de ce dossier où
+  une géométrie est éprouvée plutôt que lue. Il est écrit en clair plutôt que dérivé parce que les
+  trois réglages vivent sur `.rb-bd-hand--bottom` (`rb-bd-hand.css`) et qu'un `calc()` posé dans un
+  autre sous-arbre lirait leurs valeurs **initiales**.
+
+  **À remonter au design, et ce n'est pas une correction du thème** : le repli de 150 px est faux pour
+  cette main. Et il reste un cas que 178 px ne couvre pas — une carte **survolée** monte de
+  `--hand-hover-lift` (66 px) en grandissant de 40 %, soit un haut à **244 px**. Relever la pile
+  jusque-là la ferait flotter au milieu du plateau pour un état transitoire ; le cas est nommé plutôt
+  que réglé au jugé.
+
+- **LA FUSION S'EST PRODUITE DÈS LE PREMIER PARCOURS, ET ELLE N'ÉTAIT PAS FABRIQUÉE.** Les deux refus
+  du parcours du glissé — une unité lâchée dans l'aire, puis un Battlefield qu'on ne contrôle pas —
+  rendent le **même** `action_not_offered` sous la **même** règle `316.5.a`, donc la pile affiche
+  `×2` et non deux lignes. C'est exactement ce que §14.2 décrit (« cinq toasts qui disent la même
+  chose disent moins qu'un seul qui dit ×5 ») et c'est visible dans `drag-posee.png`. Le parcours
+  n'affirme pourtant pas que les deux fusionnent : il lit le premier (`first()`), parce que figer
+  lequel des deux codes se produit serait décider à la place du moteur.
+
+- **LE TOAST N'A PAS GÊNÉ LE GLISSÉ**, ce qui n'était pas acquis : la pile est en `z-index: 1090` et
+  ses enfants captent le pointeur (`pointer-events: auto`). Le `dragTo()` vers la Base a réussi avec
+  un toast persistant à l'écran, parce que la Base du siège du bas est à gauche du cadre et la pile à
+  droite. Ça tient à une géométrie, pas à une garantie : c'est le second motif de l'assertion de
+  dégagement ci-dessus.
+
+- **QUATRE COMMENTAIRES DÉCRIVAIENT LA BOÎTE ET NON LE COMPOSANT.** `turn.js`, `runes.js`, `drag.js` et
+  `main.js` documentaient tous leur crochet `notice` par « le chrome l'affiche, et lui seul possède la
+  boîte d'erreur ». Le propriétaire unique reste la règle, seul son nom change. Et `mulligan.js`
+  justifiait son alerte interne par le fait que la boîte du gabarit était **derrière** son overlay :
+  l'argument tombe (la pile est au-dessus), la décision **ne change pas** — une modale est une
+  décision de forme (117) et le refus s'affiche là où on le corrige, le même raisonnement que
+  « validation sur le champ, pas en toast » de §14.2. Le commentaire porte désormais la vraie raison
+  plutôt que celle qui a cessé d'être vraie.
+
+#### Ce qui a été écrit, et où
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `public/js/session/toast.js` (neuf) | la partie **pure** (`LEVELS`, `ICONS`, `levelSpec`, `toastFor`, `ToastStack`) et `Toasts`, la seule classe qui touche au DOM |
+| `templates/session/play.html.twig` | `[data-board-error]` **retiré** ; l'hôte `.rb-toasts.rb-toasts--game[data-toasts]` à sa place |
+| `public/js/session/chrome.js` | `notice()` et `this.error` **retirés** — le chrome ne connaît plus l'erreur |
+| `public/js/session/main.js` | un `Toasts` et **un** crochet `notice` partagé par les quatre appelants ; `chrome.notice(null)` disparaît **sans remplaçant** |
+| `public/js/session/turn.js`, `runes.js`, `drag.js` | un commentaire chacun (deux pour les trois) — aucun changement de code |
+| `public/js/session/mulligan.js` | deux commentaires : la décision de garder l'alerte **dans** la modale, et pourquoi |
+| `public/css/app.css` | **une** règle — `--bd-hand-h: 178px`, la mesure ci-dessus |
+| `tests/js/e2e/_game.js` | `ERROR_TOAST`, monté ici parce que quatre parcours le lisent |
+
+**Le vocabulaire est fermé aux deux bouts, et il lève des deux côtés** : un niveau inconnu lève
+(`levelSpec`), et un `outcome` que `api.js` n'a pas produit lève aussi (`toastFor`). Le second n'était
+pas demandé et il est le pendant du premier : un sixième `outcome` qui passerait sans conduite ferait
+disparaître un refus **en silence**, ce qui est le seul défaut que ce composant ne doit jamais avoir.
+
+**Trois niveaux sont écrits et sans producteur** — `warning`, `success`, `info`. Aucun n'est appelé :
+pas de « tour joué » en succès, pas de « la partie est finie » en info, ce sont des événements de jeu
+et le plateau comme le journal les rendent déjà. Ils coûtent trois méthodes, et un producteur futur
+les trouvera — même discipline que les `AwaitingKind` que le moteur ne sert pas encore.
+
+**Le `409` reste muet, et rien n'a été ajouté pour ça** : `toastFor()` rend `null` sur `Outcome.Stale`
+comme sur `Accepted` et `Dropped`, et les cinq modules qui filtraient déjà ces conduites n'ont pas
+bougé. Un test unitaire le tient nommément.
+
+#### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs.
+
+| Cible | Avant (5.2) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 100 tests, ~103 ms | **116 tests**, ~93 ms |
+| `make js-e2e` | 23 tests / 11 min 41 | **23 tests / 11 min 36** — aucun parcours ajouté, quatre repris |
+| `make test` | 1 510 tests, 33 928 assertions | **inchangé** — aucun fichier PHP touché, et aucun test ne lisait `data-board-error` |
+
+**Le coût se lit parcours par parcours**, jamais au total de la suite (`CLAUDE.md` le dit) — et il
+est **nul** ici, ce qui est le résultat attendu d'un changement de rendu : `session-drag` 37,3 s →
+35,7 s, `session-runes` 1,1 min, `session-turn` 54,9 s, tous dans leur dispersion habituelle. Aucun
+parcours n'a été ajouté : le correctif change ce que quatre d'entre eux **lisent**, pas ce qu'ils
+font.
+
+**Et la partie longue est la MÊME**, ce qui est le contrôle qu'on attend d'un changement de rendu :
+`partie CPU/CPU #69 : 45 relances, T46, 451,1 s` — les mêmes 45 relances jusqu'au même T46 qu'avant
+le correctif.
+
+Le test unitaire porte sur ce qui n'a pas de DOM — le module ne touche `document` ni à l'import ni
+dans sa partie pure, donc `node:test` l'importe tel qu'il est servi, sans jsdom :
+
+| Ce qu'il tient | |
+|---|---|
+| le vocabulaire fermé | un niveau inconnu lève, `null` lève, `constructor` lève (`Object.hasOwn`, le garde d'`api.js`) |
+| les deux comportements | `error`/`warning` sans durée et `alert`/`assertive` ; `success`/`info` à 5 000 ms et `status`/`polite` |
+| le mot et le signe | quatre mots non vides, quatre chemins **distincts** (§17 : la couleur ne porte jamais le niveau seule) |
+| la fusion | niveau + texte identiques → une ligne et `×2` ; même texte sous deux niveaux → deux lignes ; une fusion ne fait rien sortir |
+| le plafond | le quatrième fait sortir le **plus ancien**, nommément |
+| le retrait | deux `remove()` d'affilée n'en emportent pas un second — le clic sur la croix et le minuteur peuvent tomber ensemble |
+| le passage d'un résultat | `422` → `error` + `[not_in_hand] · 419.1.a` ; `409` → **rien** ; `accepted` et `dropped` → rien ; panne réseau → `error` **sans** meta ; un `outcome` inconnu lève |
+
+Les quatre parcours e2e qui lisaient `[data-board-error]` lisent `[data-toasts] .rb-toast--error`, et
+chacun garde une moitié différente du contrat :
+
+1. `session-skeleton` et `session-turn` — l'**absence** : `toHaveCount(0)` après une partie CPU contre
+   CPU déroulée en entier, et après une fin de tour acceptée ;
+2. `session-runes` — la **présence** et la **fermeture** : le toast porte son titre `Erreur`, la
+   phrase, le code fermé dans `.rb-toast__meta`, et **aucune** `.rb-toast__timer` (une erreur ne part
+   pas toute seule, WCAG 2.2.1) ; puis le clic sur `.rb-toast__close` le fait partir ;
+3. `session-drag` — la **persistance** : la ligne de détail du refus est relevée, les taps de rune qui
+   suivent relisent l'état plusieurs fois, et elle est **toujours là** (`#le-toast-reste`). C'est la
+   preuve du revirement : `chrome.notice(null)` l'aurait effacée au premier `refresh()`.
+
+#### Ce qui reste à vérifier À L'ÉCRAN
+
+Rien de ce qui suit n'est bloquant, et les trois demandent un œil plutôt qu'une assertion :
+
+- la pile **au-dessus de la main** est mesurée au repos (178 px, gardée par un test) ; ce qui ne l'est
+  pas est la main **survolée** (244 px) et une main de dix cartes ou plus, où la carte la plus à
+  droite passerait sous la pile ;
+- la **surimpression de chaîne** garde le haut à droite (§12.13) et la pile le bas à droite : le
+  partage est délibéré, mais la chaîne n'a **aucun rendu avant la tranche 8**, donc les deux n'ont
+  jamais été à l'écran ensemble ;
+- `prefers-reduced-motion` : l'entrée en translation se coupe, la barre de décompte **reste** (elle
+  porte de l'information). C'est le thème qui le fait et il n'y a qu'à le constater — d'autant qu'un
+  toast d'erreur, le seul que ce correctif produise, n'a **pas** de barre.
+
+
 ### 5.2 — livrée (2026-08-18) : on prend la carte, on la pose, et la CASE compose l'identifiant
 
 **Ce qui a changé, en une phrase** : les cartes de la main du spectateur sont glissables — **toutes**,

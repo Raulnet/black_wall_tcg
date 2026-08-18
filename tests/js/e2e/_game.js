@@ -39,6 +39,21 @@ import { expect } from '@playwright/test';
 export const TAG = 'e2e:';
 
 /**
+ * <a id="le-toast-derreur"></a>
+ * **Où un refus s'affiche** — depuis le 2026-08-19, la pile de toasts de §14.2 et rien d'autre.
+ *
+ * Il a remplacé `[data-board-error]`, un `alert alert-danger` posé dans le flux sous le bandeau que
+ * quatre parcours lisaient. Le sélecteur monte ici pour la raison qui a fait monter
+ * `resumeUntilOwnMainPhase()` : quatre lecteurs, donc quatre copies qui finiraient par regarder
+ * deux endroits en disant le même nom.
+ *
+ * Il vise la CLASSE DE NIVEAU et pas seulement `.rb-toast` : un parcours qui affirme « aucune
+ * erreur en chemin » ne doit pas être rendu vert par l'absence d'un toast de succès, ni rouge par
+ * sa présence.
+ */
+export const ERROR_TOAST = '[data-toasts] .rb-toast--error';
+
+/**
  * <a id="les-decks"></a>
  * Les deux listes des parcours de plateau.
  *

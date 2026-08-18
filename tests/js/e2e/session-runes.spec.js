@@ -19,7 +19,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
+import { ERROR_TOAST, openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
 
 /** Les runes du siège 0 — celles de la Base, puis les flottantes, que le second sélecteur écarte. */
 const RUNES = '[data-runes="p1"] .rb-bd__face[data-instance-id]';
@@ -135,13 +135,27 @@ test('les deux capacités de la 164.2 se jouent au pointeur, et leurs deux annul
     await rune.click();
 
     // Le refus est LU, jamais anticipé : rien à l'écran n'a éteint ce geste, et c'est ici que le
-    // joueur apprend pourquoi. Le code est fermé (`RefusalCode`), donc il se cherche.
-    const box = page.locator('[data-board-error]');
-    await expect(box).toBeVisible();
-    await expect(box).toContainText(/\[(not_your_seat|nobody_is_awaited)\]/);
+    // joueur apprend pourquoi. Depuis le 2026-08-19 il s'affiche dans un TOAST (§14.2) et non plus
+    // dans une boîte posée sous le bandeau, qu'on confondait avec la barre de navigation.
+    const toast = page.locator(ERROR_TOAST);
+    await expect(toast).toBeVisible();
+    // La phrase et le détail sont deux nœuds : la première vient de la table d'`api.js`, le second
+    // porte le code fermé (`RefusalCode`, donc il se cherche) et la règle qui a refusé.
+    await expect(toast.locator('.rb-toast__msg')).not.toBeEmpty();
+    await expect(toast.locator('.rb-toast__meta')).toContainText(/\[(not_your_seat|nobody_is_awaited)\]/);
+    // Le mot en plus du signe et de la couleur (§17) : la couleur ne porte jamais le niveau seule.
+    await expect(toast.locator('.rb-toast__title')).toHaveText('Erreur');
+    // Pas de barre de décompte : une erreur ne part pas toute seule (WCAG 2.2.1). C'est la seule
+    // chose à retenir du composant, et elle se lit à l'œil — donc ici aussi.
+    await expect(toast.locator('.rb-toast__timer')).toHaveCount(0);
     // Plateau intact : rien n'a bougé, ni la rune ni le compteur.
     await expect(rune).toHaveClass(/rb-bd__rune--exhausted/);
     await expect(page.locator(EXHAUSTED)).toHaveText(`1/${runes}`);
+
+    // Et il se ferme à la main, puisque rien d'autre ne le fermera. C'est le seul parcours qui
+    // exerce la croix ; les trois autres constatent une pile vide ou un toast qui reste.
+    await toast.locator('.rb-toast__close').click();
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 
     /* ---- (e) au tour suivant, l’Awaken Phase les redresse (315.1.b) --------------------------- */
 

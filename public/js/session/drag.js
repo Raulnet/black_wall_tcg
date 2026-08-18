@@ -262,8 +262,8 @@ export class CardDrag {
      *                                     `path()` l'a écrite
      * @param {Function} options.resume    ce que l'écran fait d'un geste accepté — relire l'état et
      *                                     redemander des pas
-     * @param {Function} options.notice    ce qu'il fait d'un refus : le chrome l'affiche, et lui
-     *                                     seul possède la boîte d'erreur
+     * @param {Function} options.notice    ce qu'il fait d'un refus : la pile de toasts l'affiche,
+     *                                     et elle seule (§14.2, `toast.js`)
      */
     constructor(board, { channel, actionUrl, resume, notice }) {
         this.board = board;
@@ -531,8 +531,8 @@ export class CardDrag {
         }
 
         if (result.outcome !== Outcome.Dropped) {
-            // `422` ou panne : le chrome l'affiche, avec le code fermé et la règle. La boîte du
-            // gabarit est atteignable ici — aucune modale ne la recouvre.
+            // `422` ou panne : la pile de toasts l'affiche, avec le code fermé et la règle. Elle
+            // est atteignable ici — aucune modale ne la recouvre.
             this.notify(result);
         }
 

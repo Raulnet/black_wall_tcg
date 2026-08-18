@@ -353,9 +353,14 @@ export class MulliganModal {
      * `POST /api/sessions/{id}/action` avec `{seq, actionId}`, et les quatre conduites d'`api.js`.
      *
      * **Le refus s'affiche DANS la modale**, et ce n'est pas un choix de confort : `.rb-setup` est un
-     * `position: fixed; inset: 0; z-index: 1080` qui recouvre la page entière, donc la boîte d'erreur
-     * du gabarit (`[data-board-error]`, dans le flux) est derrière l'overlay. Un `422` écrit là
-     * serait un refus que personne ne peut lire — constaté en montant la tranche.
+     * `position: fixed; inset: 0; z-index: 1080` qui recouvre la page entière. La boîte du gabarit
+     * (`[data-board-error]`, dans le flux) était derrière l'overlay, et un `422` écrit là était un
+     * refus que personne ne pouvait lire — constaté en montant la tranche.
+     *
+     * **Le passage aux toasts (§14.2, 2026-08-19) N'A RIEN CHANGÉ ICI, et c'est une décision.** La
+     * pile est en `z-index: 1090`, donc elle passerait au-dessus de l'overlay ; ce n'est pas la
+     * raison qui compte. Une modale est une décision de FORME (117) et le refus s'affiche là où on
+     * le corrige — le même raisonnement que « validation sur le champ, pas en toast » de §14.2.
      *
      * La modale **reste ouverte et garde ses marques** : un refus ne change aucun état, donc
      * `seq` n'a pas bougé, la clef non plus, et rien n'est redessiné. C'est ce qui permet de
@@ -390,7 +395,7 @@ export class MulliganModal {
      * Le refus, avec son code fermé et sa règle **à côté** de la phrase.
      *
      * Le code est ce qu'on cherche (dans `RefusalCode`, dans la roadmap), la phrase ce qu'on lit,
-     * et le numéro dit *qui* a refusé. Les trois ensemble, comme la boîte d'erreur du chrome.
+     * et le numéro dit *qui* a refusé. Les trois ensemble, comme le toast du plateau.
      */
     notice(result) {
         const box = this.host.querySelector('[data-mulligan-error]');

@@ -72,7 +72,23 @@
                 data-bs-toggle="offcanvas" data-bs-target="#journal">Journal</button>
     </header>
 
-    <div class="alert alert-danger m-3" role="alert" data-board-error hidden></div>
+    {#
+        LA PILE DE TOASTS (§14.2, section 31 du thème).
+
+        Elle remplace la boîte `[data-board-error]`, un `alert alert-danger` posé DANS LE FLUX sous
+        le bandeau : elle ne se superposait à rien, le thème ne lui donnait aucun style, et on la
+        confondait avec la barre de navigation (constaté par Raulnet en partie).
+
+        `--game` remonte la pile au-dessus de la main, qui occupe le bas de l'écran — un toast
+        par-dessus masquerait des cartes jouables. C'est une VARIABLE du thème (`--rb-toast-bottom`)
+        et non une seconde position : deux ancrages seraient deux endroits à corriger le jour où la
+        main change de hauteur.
+
+        Elle est vide et le reste : `session/toast.js` la remplit, et rien n'y est servi par le
+        gabarit. `role="region"` plutôt qu'un `aria-live` ici — chaque toast porte le sien, `alert`
+        ou `status` selon son niveau, et un second ancrage vivant ferait annoncer deux fois.
+    #}
+    <div class="rb-toasts rb-toasts--game" data-toasts role="region" aria-label="Notifications"></div>
 
     {#
         Le résumé textuel est au plateau ce que la table est à un graphe (§15.4) : sans lui,

@@ -68,7 +68,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
+import { ERROR_TOAST, openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -82,6 +82,8 @@ test.describe('353 + 355.2 — poser une carte par glisser-déposer', () => {
     let sessionId = null;
     /** L'exemplaire que la projection offre, trouvé une fois et posé par le dernier test. */
     let offered = null;
+    /** La ligne de détail du premier refus — le dernier test vérifie qu'elle a SURVÉCU. */
+    let refusalMeta = null;
 
     test.beforeAll(async ({ browser }) => {
         page = await browser.newPage();
@@ -208,11 +210,18 @@ test.describe('353 + 355.2 — poser une carte par glisser-déposer', () => {
         await arena.dispatchEvent('dragover', { dataTransfer: transfer });
         await arena.dispatchEvent('drop', { dataTransfer: transfer });
 
-        const box = page.locator('[data-board-error]');
-        await expect(box).toBeVisible();
+        const toast = page.locator(ERROR_TOAST);
+        await expect(toast).toBeVisible();
         // Le code fermé et la règle, tels que le moteur les a servis — le front n'en compose aucun.
-        await expect(box.locator('.rb-label')).toHaveText('[action_not_offered]');
-        await expect(box.locator('.rb-ruleref')).toBeVisible();
+        // Ils tiennent dans la même ligne de détail depuis le 2026-08-19 (§14.2, `.rb-toast__meta`),
+        // là où la boîte du gabarit en faisait deux puces.
+        await expect(toast.locator('.rb-toast__meta')).toHaveText(/^\[action_not_offered\] · \S+$/);
+        // La phrase est celle de la table d'`api.js`, jamais le code recopié : le toast ne traduit
+        // rien et n'ajoute aucun mot à ce que le serveur a dit.
+        await expect(toast.locator('.rb-toast__msg')).toHaveText('Cette action n’est plus proposée.');
+
+        // Retenue pour le test qui suit : c'est elle qui doit avoir SURVÉCU au rafraîchissement.
+        refusalMeta = await toast.locator('.rb-toast__meta').textContent();
 
         // Le refus ne change RIEN : la carte est encore en main, et les marques sont retombées.
         await expect(card).toHaveCount(1);
@@ -237,7 +246,10 @@ test.describe('353 + 355.2 — poser une carte par glisser-déposer', () => {
         await field.dispatchEvent('dragover', { dataTransfer: transfer });
         await field.dispatchEvent('drop', { dataTransfer: transfer });
 
-        await expect(page.locator('[data-board-error]')).toBeVisible();
+        // Un second refus. S'il porte le MÊME code et donc la même phrase que celui du test
+        // précédent, la pile le FUSIONNE et affiche `×2` au lieu d'une seconde ligne (§14.2) — d'où
+        // un `first()` plutôt qu'un compte : ce parcours n'a pas à figer lequel des deux se produit.
+        await expect(page.locator(ERROR_TOAST).first()).toBeVisible();
         await expect(card).toHaveCount(1);
     });
 
@@ -285,6 +297,32 @@ test.describe('353 + 355.2 — poser une carte par glisser-déposer', () => {
                 .toHaveCount(1);
             await settle(page);
         }
+
+        // <a id="le-toast-reste"></a>
+        // **Le refus des deux tests précédents est TOUJOURS affiché**, et c'est le revirement de
+        // §14.2 (2026-08-19) rendu observable. `refresh()` appelait `chrome.notice(null)` et
+        // effaçait le message au coup suivant, au motif qu'« il décrivait un état qu'on vient de
+        // remplacer » ; chacun des taps ci-dessus a relu l'état, donc l'ancienne boîte serait vide
+        // ici. Une erreur nomme un REFUS et pas un état : rien ne l'invalide parce que le plateau a
+        // bougé, et WCAG 2.1 critère 2.2.1 interdit qu'elle parte sur une minuterie qu'on ne
+        // contrôle pas. Elle attend qu'on la ferme — ce que le parcours des runes exerce.
+        expect(refusalMeta, 'le test du refus n’a pas relevé la ligne de détail').not.toBeNull();
+        await expect(page.locator(`${ERROR_TOAST} .rb-toast__meta`).first()).toHaveText(refusalMeta);
+
+        // <a id="la-pile-degage"></a>
+        // **Et elle DÉGAGE la main**, qui est justement ce qu'on va glisser. §14.2 remonte la pile
+        // au-dessus d'elle « parce qu'un toast par-dessus masquerait des cartes jouables », par une
+        // variable — `--bd-hand-h`, que le thème lit avec un repli de 150 px. Elle n'était définie
+        // nulle part et le repli était COURT : mesuré ici, le haut de la main est à 178 px du bas de
+        // la fenêtre et la pile s'arrêtait à 174. `app.css` pose la mesure, cette assertion la garde,
+        // et c'est le seul endroit du dossier où une géométrie est éprouvée plutôt que lue.
+        const clearance = await page.evaluate(() => {
+            const hand = document.querySelector('.rb-bd-hand--bottom').getBoundingClientRect();
+            const pile = document.querySelector('[data-toasts] .rb-toast').getBoundingClientRect();
+
+            return Math.round(hand.top - pile.bottom);
+        });
+        expect(clearance, `la pile empiète de ${-clearance} px sur la main`).toBeGreaterThanOrEqual(0);
 
         const card = cardOf(page, offered.instanceId);
         const base = baseOf(page);

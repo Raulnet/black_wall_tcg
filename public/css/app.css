@@ -833,3 +833,37 @@ body:has(#board) {
     padding: var(--rb-sp-2) var(--rb-sp-3);
     border-bottom: 1px solid var(--rb-line);
 }
+
+/* ----------------------------------------------------------------------------
+ * `--bd-hand-h` — ce que la main occupe réellement, MESURÉ.
+ * -------------------------------------------------------------------------- */
+
+/* §14.2 fait remonter la pile de toasts au-dessus de la main en mode partie —
+   « un toast par-dessus masquerait des cartes jouables » —, et le thème dérive
+   `--rb-toast-bottom` de `--bd-hand-h` avec un repli de 150 px :
+
+     .rb-toasts--game { --rb-toast-bottom: calc(var(--bd-hand-h, 150px) + var(--rb-sp-6)); }
+
+   La variable n'est définie NULLE PART dans le dépôt, donc le repli s'applique,
+   et il est court. Mesuré en navigateur sur la vue de partie (1600 x 900, main
+   du bas à cinq cartes, `tests/js/e2e/session-drag.spec.js` `#la-pile-degage`) :
+   le haut de la main est à **178 px** du bas de la fenêtre, la pile s'arrêtait à
+   **174 px** — elle empiétait donc de 4 px, et sa bande horizontale (x 1208 à
+   1588) recouvre celle de la main (x 260 à 1340) sur 132 px. Aucune carte n'y
+   tombe à cinq exemplaires, mais la main est large de 1080 px : à dix cartes,
+   la plus à droite passe dessous.
+
+   Le nombre n'est pas choisi, il se recalcule : la main du bas est un overlay
+   dont le haut vaut `--hand-card-height * (--hand-peek + --hand-lift)`, soit
+   198 x (0,6 + 0,3) = 178,2 px. Il est écrit en clair plutôt que dérivé parce
+   que ces trois réglages vivent sur `.rb-bd-hand--bottom` (`rb-bd-hand.css`) et
+   qu'un `calc()` posé ici, dans un autre sous-arbre, lirait leurs valeurs
+   initiales et non celles de la main.
+
+   À REMONTER AU DESIGN, et c'est un relevé pour la spec et non une correction du
+   thème (qui ne s'édite jamais) : le repli de 150 px est faux pour cette main,
+   et une carte SURVOLÉE monte encore de `--hand-hover-lift` (66 px) en grandissant
+   de 40 % — soit un haut à 244 px que cette valeur ne couvre pas. Relever la pile
+   jusque-là la ferait flotter au milieu du plateau pour un état transitoire ; le
+   cas est nommé plutôt que réglé au jugé. */
+.rb-toasts--game { --bd-hand-h: 178px; }

@@ -1,6 +1,11 @@
 /*
- * LE CHROME — tout ce qui vit HORS du cadre 16/9 : le bandeau du haut, la ligne d'attente du bas,
- * la boîte d'erreur et le résumé textuel.
+ * LE CHROME — tout ce qui vit HORS du cadre 16/9 : le bandeau du haut, la ligne d'attente du bas
+ * et le résumé textuel.
+ *
+ * **Il ne connaît plus l'erreur.** Il a porté la boîte `[data-board-error]` et sa méthode
+ * `notice()` jusqu'au 2026-08-19 ; un refus s'affiche désormais dans la pile de toasts de §14.2
+ * (`session/toast.js`), qui n'appartient à aucun des deux bords du cadre — elle se superpose au
+ * plateau, ce qu'une boîte posée dans le flux ne faisait pas.
  *
  * Principe de la reprise (décision Raulnet, 2026-08-16) : **le JS rend et envoie un geste, il ne
  * décide rien.** Ce module ne fait que rendre, et il rend deux choses de nature différente :
@@ -40,7 +45,6 @@ export class Chrome {
      */
     constructor(host) {
         this.host = host;
-        this.error = document.querySelector('[data-board-error]');
         this.summary = document.getElementById('board-state');
     }
 
@@ -145,38 +149,6 @@ export class Chrome {
 
         this.host.replaceChildren(...children);
         this.host.hidden = false;
-    }
-
-    /**
-     * La boîte d'erreur. `null` l'efface — le message qui y était décrivait un état qu'on vient de
-     * remplacer, et c'est ce qui fait qu'un refus disparaît au coup suivant sans qu'on le range.
-     *
-     * Le code fermé est affiché À CÔTÉ de la phrase, jamais à sa place : le code est ce qu'on
-     * cherche (dans `RefusalCode`, dans la roadmap, dans `riftbound:effects:coverage`), la phrase
-     * est ce qu'on lit.
-     */
-    notice(message, code = null, rule = null) {
-        if (!this.error) {
-            return;
-        }
-
-        if (message === null) {
-            this.error.hidden = true;
-            this.error.replaceChildren();
-
-            return;
-        }
-
-        const children = [document.createTextNode(message)];
-        if (code) {
-            children.push(' ', span('rb-label text-body-secondary', `[${code}]`));
-        }
-        if (rule) {
-            children.push(' ', span('rb-ruleref', rule));
-        }
-
-        this.error.replaceChildren(...children);
-        this.error.hidden = false;
     }
 
     /**

@@ -54,6 +54,7 @@ import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
 import { CardPreview } from './preview.js';
 import { RuneGestures } from './runes.js';
+import { Toasts } from './toast.js';
 import { TurnControl } from './turn.js';
 
 const board = document.getElementById('board');
@@ -67,6 +68,20 @@ function start(board, turnHost) {
     const view = new BoardView(board);
     const chrome = new Chrome(turnHost);
     const channel = new CommandChannel();
+
+    /**
+     * La pile de toasts (§14.2) — **le seul endroit où un refus s'affiche**.
+     *
+     * Elle a remplacé `chrome.notice()` et la boîte `[data-board-error]` le 2026-08-19 : posée dans
+     * le flux sous le bandeau, celle-ci ne se superposait à rien et se confondait avec la barre de
+     * navigation. Un propriétaire unique reste la règle — quatre crochets écrivent ici, et rien
+     * d'autre n'écrit ailleurs.
+     *
+     * Elle est passée aux modules de geste comme le canal l'est : par un crochet `notice`, de sorte
+     * qu'aucun d'eux ne connaisse l'hôte ni ne décide d'un niveau (`toast.js` `#deux-parties`).
+     */
+    const toasts = new Toasts(document.querySelector('[data-toasts]'));
+    const notice = (result) => toasts.fromResult(result);
 
     /**
      * Le Mulligan (117) — la seule décision de la mise en place, donc la seule modale de cet écran.
@@ -85,14 +100,14 @@ function start(board, turnHost) {
      * Finir son tour (305) — le premier geste de JEU de cet écran, et le seul de la tranche 3.
      *
      * Le **même** canal que la boucle et que la modale, pour la raison qui n'a pas changé : un seul
-     * chemin HTTP, donc un seul garde du double envoi. Il n'affiche pas ses refus lui-même — le
-     * chrome possède la boîte d'erreur, et un second propriétaire en ferait deux endroits où un
-     * message peut rester après avoir cessé d'être vrai.
+     * chemin HTTP, donc un seul garde du double envoi. Il n'affiche pas ses refus lui-même — la
+     * pile de toasts les possède, et un second propriétaire en ferait deux endroits où un message
+     * peut rester après avoir cessé d'être vrai.
      */
     const turn = new TurnControl(turnHost, {
         channel,
         resume: () => drive(),
-        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+        notice,
     });
 
     /**
@@ -109,7 +124,7 @@ function start(board, turnHost) {
         channel,
         actionUrl: turnHost.dataset.actionUrl,
         resume: () => drive(),
-        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+        notice,
     });
     runes.bind();
 
@@ -127,7 +142,7 @@ function start(board, turnHost) {
         channel,
         actionUrl: turnHost.dataset.actionUrl,
         resume: () => drive(),
-        notice: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+        notice,
     });
     drag.bind();
 
@@ -140,20 +155,24 @@ function start(board, turnHost) {
     /**
      * `GET /state` — **le seul chemin par lequel un état atteint l'écran**, y compris à l'ouverture.
      *
-     * Un chargement réussi **efface la boîte d'erreur** : le message qui y était décrivait un état
-     * qu'on vient de remplacer. C'est ce qui fait qu'un refus disparaît au coup suivant sans que
-     * personne n'ait à le ranger.
+     * <a id="rien-ne-sefface"></a>
+     * **Un chargement réussi n'efface RIEN, et c'est un revirement daté (§14.2, 2026-08-19).** Il
+     * appelait `chrome.notice(null)`, au motif que le message affiché « décrivait un état qu'on
+     * vient de remplacer ». C'est faux d'une erreur : elle nomme un **refus**, pas un état, et rien
+     * ne l'invalide parce que le plateau a bougé. WCAG 2.1 critère 2.2.1 tranche dans le même sens —
+     * une erreur qui disparaît toute seule est une erreur non lue —, donc un toast d'erreur reste
+     * jusqu'à ce qu'on le ferme, y compris au travers d'un rafraîchissement. La fusion `×n` est ce
+     * qui empêche la pile de grossir (`toast.js` `#persistant`).
      */
     async function refresh() {
         const result = await readState(board.dataset.stateUrl);
 
         if (result.outcome !== Outcome.Accepted) {
-            chrome.notice(result.message, result.code ?? null, result.rule ?? null);
+            notice(result);
 
             return null;
         }
 
-        chrome.notice(null);
         view.render(result.data);
         // Les affordances de rune APRÈS le plateau, et jamais avant : c'est lui qui vient de
         // (re)dessiner les cartes qu'elles marquent, et qui vient d'écrire le `title` d'état que la
@@ -184,14 +203,14 @@ function start(board, turnHost) {
         channel,
         url: turnHost.dataset.advanceUrl,
         refresh,
-        onRefuse: (result) => chrome.notice(result.message, result.code ?? null, result.rule ?? null),
+        onRefuse: notice,
         // La boucle s'est arrêtée : on redit ce qu'on attend, et on n'offre « Tour suivant » que si
         // le SERVEUR dit qu'il reste un pas. Ce booléen est lu, jamais déduit — un bouton offert
         // sur une partie finie promettrait un pas que le moteur refuserait.
         //
-        // `null` veut dire que la lecture d'état a échoué : la boîte d'erreur porte déjà le
-        // pourquoi, et réécrire par-dessus « n'attend personne — ? » ajouterait une phrase fausse à
-        // un message vrai, plus un signalement de vocabulaire pour un `kind` que personne n'a servi.
+        // `null` veut dire que la lecture d'état a échoué : le toast porte déjà le pourquoi, et
+        // réécrire par-dessus « n'attend personne — ? » ajouterait une phrase fausse à un message
+        // vrai, plus un signalement de vocabulaire pour un `kind` que personne n'a servi.
         onIdle: (data) => {
             if (data !== null) {
                 chrome.awaiting(data.projection ?? null, data.projection?.advance === true ? drive : null);
