@@ -1784,9 +1784,10 @@ contraire dans un journal.
 
 Dans `PlayCard`, à côté de `begin()`/`complete()` (c'est le même Process, à l'envers) :
 
-1. **les gardes, avant toute mutation** (`#avant`) : l'item est le plus ancien Pending (337.1) **et
-   le sommet de la Chain** (rien n'a été posé au-dessus), il est **une carte** (`kind` ≠ Ability), et
-   son contrôleur est ce siège. Sinon refus — voir `#codes` ;
+1. **les gardes, avant toute mutation** (`#avant`) : l'item est le plus ancien Pending (337.1), il
+   est **une carte** (`kind` ≠ Ability), et son contrôleur est ce siège. **Ce qui est posé
+   au-dessus de lui ne peut être que des capacités déclenchées PAR sa pose**, et elles partent avec
+   lui — voir `#au-dessus`. Sinon refus — voir `#codes` ;
 2. la carte quitte la Chain (`Boardgame::removeChainItem()`, qui rend Priority à personne si la
    Chain se vide — 340.2, déjà écrit) et **la zone de la Chain** ;
 3. elle **revient à `origin`** — la main ou la Champion Zone (5.1.4 : c'est pour ça que le champ
@@ -1839,15 +1840,31 @@ rune reprenable — le plus souvent zéro. La 316.3 le videra de toute façon au
 | Situation | Code | Règle |
 |---|---|---|
 | `unplay:` hors de l'attente `pay`, ou d'un autre siège, ou sur une instance qui n'est pas l'item attendu | `ActionNotOffered` (existant — l'offre ne le porte pas) et `NotYourSeat` (existant) — **par la liste**, comme aujourd'hui | 444 / 312.1.b |
-| contournement de la liste : l'item n'est plus Pending (Finalized), ou n'est pas une carte, ou un item a été posé **au-dessus** (un déclenchement détecté pendant l'attente, `PlayCard` `#337-2`) | **un** code nouveau, `nothing_to_withdraw` (nom à confirmer par l'agent, sens fixé : « il n'y a pas, au sommet de la Chain, d'item Pending de ce siège dont l'acte de jeu puisse être défait ») — ou `ChainNotEmpty` s'il existe déjà avec un docblock que le cas « quelque chose au-dessus » ne fait pas mentir ; **jamais deux codes neufs** | 358.5 |
+| contournement de la liste : l'item n'est plus Pending (Finalized), ou n'est pas une carte, ou n'est pas le plus ancien Pending de ce siège | **un** code nouveau, `nothing_to_withdraw` (nom à confirmer par l'agent, sens fixé : « il n'y a pas d'item Pending de ce siège dont l'acte de jeu puisse être défait ») ; **jamais deux codes neufs** | 358.5 |
 
-Le cas « quelque chose au-dessus » est **inatteignable aujourd'hui** — aucune carte exécutable du
-corpus n'écoute le `card_played` d'une **autre** carte, donc rien ne se pose sur une carte qui attend
-son paiement — et refusé quand même : le jour où une écoutante entrera, une reprise qui laisserait
-une capacité orpheline sur la Chain serait fausse en silence. Refuser bruyamment est ce que le moteur
-fait quand il ne sait pas ; ce que la règle voudrait ce jour-là (défaire aussi la capacité ? la
-laisser, elle a réellement été déclenchée ?) est une question à instruire **avec** la carte, pas
-maintenant.
+<a id="au-dessus"></a>
+**Ce qui est posé au-dessus de la carte qui attend part avec elle, et c'est une lecture de la 358.5
+à tenir plutôt qu'un refus.** Le cas est **atteignable** : `Lady of Luminosity - Starter` (une Legend
+du corpus — « *When you play a spell that costs 5 or more, draw 1* ») et `Yordle Explorer` (« *When
+you play a card with Power cost 2 or more* ») écoutent le jeu d'une **autre** carte, donc une carte
+posée à pool vide peut avoir, un pas plus tard, une capacité Pending posée au-dessus d'elle
+(`PlayCard` `#337-2` : `[carte Pending, capacité Pending]`). Trois issues, une seule tient :
+
+- **refuser la reprise** tant qu'il y a quelque chose au-dessus créerait une **impasse** : une
+  carte devenue impayable (5.1.3 `#cout-sans-payabilite` — un recyclage mal placé) qu'on ne peut
+  plus reprendre est un tour qui ne finit jamais ;
+- **reprendre la carte et laisser la capacité** ferait piocher pour un sort qu'on a repris, et
+  reposer/reprendre en boucle serait une pioche infinie — silencieusement faux, et exploitable ;
+- **reprendre la carte ET les capacités posées au-dessus** est la 358.5 lue à la lettre : « *the
+  actions taken in this process are undone* » — le déclenchement est une conséquence de la pose
+  (419.1), et **pendant une attente `pay` rien d'autre ne peut avoir posé un item** (312.1.b :
+  seul le contrôleur agit, et son offre n'a que des `add:*` — 429.2 hors Chain — et la reprise ;
+  aucun événement n'est émis entre la pose et la reprise). Tout item au-dessus est donc une
+  `Ability` née de cette pose, et une `LogicException` le tient : un item d'une autre sorte
+  au-dessus d'un Pending serait un état que ce moteur ne sait pas produire.
+
+**Ce que le journal en dit** : `detail.undone` porte les capacités retirées (source, index), pour
+que le pas raconte tout ce qu'il a défait.
 
 `RefusalCodeTest` recense le site du code neuf ; la table `REFUSALS` d'`api.js` reçoit sa phrase
 (« *Il n'y a rien à reprendre.* » ou mieux) et `session-api.test.js` le compte.
@@ -1877,14 +1894,14 @@ dans sa zone. Les scénarios existants rendent la même suite de pas et le même
 
 | Test | Ce qu'il tient |
 |---|---|
-| `PlayCardTest` (repris) | `withdraw()` depuis la main : la carte est en main, la Chain vide, l'item parti avec ses `choices` ; depuis la Champion Zone : la carte y est revenue ; sur un item **Finalized** → refusé (358.5, le code neuf) ; sur un item qui n'est pas le sommet → refusé ; d'un autre siège → refusé |
+| `PlayCardTest` (repris) | `withdraw()` depuis la main : la carte est en main, la Chain vide, l'item parti avec ses `choices` ; depuis la Champion Zone : la carte y est revenue ; sur un item **Finalized** → refusé (358.5, le code neuf) ; d'un autre siège → refusé ; avec une capacité déclenchée posée au-dessus (`[carte Pending, capacité Pending]`) → la carte **et** la capacité quittent la Chain, `detail.undone` la nomme (`#au-dessus`) |
 | `AddAbilitiesTest` (rien de neuf attendu) | `readyBack()`/`takeBack()` gardent leurs gardes — la reprise les **appelle**, ne les réécrit pas |
 | `RiftboundPaymentActionTest` (neuf ou repris) | pose à pool vide, un `add:exhaust`, un `unplay:` → carte en main, rune **prête**, pool vide, `detail.returned.readied = [cette rune]` ; deux runes épuisées et 1 Energy → une seule revient, la première de la Base ; une rune recyclée flottante → reprise ; une rune épuisée dont l'Energy a servi (payée dans un autre play) → reste épuisée |
 | `RiftboundTurnActionsTest` / `RiftboundSeatOfferTest` (repris) | `forPayment()` porte les `add:*` **et** `unplay:{instance}` avec `rule: 444.2.a`, `type: pay` — et 24 → **25** identifiants dans l'offre de paiement, pas un de plus |
 | test d'API neuf (`GameSessionUnplayTest`) | `POST /action` : pose (pool vide) → `awaiting.kind = pay`, `legalActions` contient `unplay:` ; tap ; `unplay:` → `awaiting.kind = discretionary`, la carte de nouveau dans `hand`, la rune `exhausted: false`, journal `kind: pay`, `rule: 444.2.a`, `detail.origin = hand`, `detail.returned` ; l'autre siège → `not_your_seat` ; `unplay:` après le play fini → `action_not_offered` |
 | `RiftboundSessionProjectionTest`s (repris) | sous `pay`, `legalActions` porte `unplay:` pour le siège attendu, rien pour l'autre |
 | `GameScenarioTest` (la famille) | les deux scénarios neufs ; les autres inchangés |
-| `RefusalCodeTest` | exactement **un** code ajouté (ou zéro si `ChainNotEmpty` suffit), zéro orphelin |
+| `RefusalCodeTest` | exactement **un** code ajouté, zéro orphelin |
 | `AwaitingKindProducerTest` | vert sans changement — `Pay` a toujours ses producteurs |
 | `session-api.test.js` (repris) | la table `REFUSALS` a la phrase du code neuf, et toujours une phrase par code |
 | `make stan`, `make cs-check`, `make test`, `make js` | verts ; `phpstan-baseline.neon` ne grossit pas |
