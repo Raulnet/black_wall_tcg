@@ -2698,7 +2698,7 @@ tr:focus-within .rb-rowactions .btn,
 }
 .rb-setup__head { display: flex; align-items: baseline; gap: var(--rb-sp-3); margin-bottom: var(--rb-sp-2); }
 .rb-setup__title { font-family: var(--rb-font-chrome); font-weight: 700; font-size: 1.5rem; margin: 0; }
-.rb-setup__lead { color: var(--rb-text-muted); max-width: 64ch; margin: 0 0 var(--rb-sp-5); }
+.rb-setup__lead { color: var(--rb-text-muted); max-width: 64ch; margin: 0 0 var(--rb-sp-6); }
 .rb-setup__foot { display: flex; align-items: center; gap: var(--rb-sp-3);
   margin-top: var(--rb-sp-6); padding-top: var(--rb-sp-4);
   border-top: 1px solid var(--rb-line); }
@@ -2706,7 +2706,7 @@ tr:focus-within .rb-rowactions .btn,
 /* --- Rail d'étapes -------------------------------------------------------
    Chaque étape porte SON NUMÉRO DE RÈGLE. Une mise en place qui ne dit pas
    d'où vient chaque étape est une mise en place qu'on ne peut pas vérifier. */
-.rb-steps { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: var(--rb-sp-5); }
+.rb-steps { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: var(--rb-sp-6); }
 .rb-step {
   flex: 1 1 96px; min-width: 0;
   display: grid; gap: 2px;
@@ -2848,6 +2848,22 @@ tr:focus-within .rb-rowactions .btn,
 .rb-phase.is-current { border-top-color: var(--rb-primary); color: var(--rb-primary);
   background: var(--rb-surface-2); }
 
+/* Le pas nommé (`Phase::steps()`) vit DANS le segment, jamais dans une seconde
+   bande. Deux raisons, et la première est arithmétique : seules Beginning
+   (315.2.a/b) et Ending (317.1, 317.2) ont des pas nommés — une bande dédiée
+   serait vide quatre fois sur six, exactement le défaut qui fait disparaître
+   une bande d'état permanente. La seconde est logique : un pas est un ENFANT
+   de la phase, pas son frère ; le sortir en second niveau referait l'erreur du
+   septième segment Cleanup. Registre discret — le pas qualifie, il n'annonce
+   pas. */
+.rb-phase__step {
+  font-family: var(--rb-font-body); font-weight: 400;
+  font-size: var(--rb-fs-label);
+  text-transform: none; letter-spacing: 0;
+  color: var(--rb-text-muted);
+}
+.rb-phase__step::before { content: "·"; margin: 0 4px; color: var(--rb-text-dim); }
+
 /* --- Le tour, sur le plateau : un liseré extérieur -----------------------
    Ambiant et périphérique : il change une fois par tour, il ne doit pas
    capter l'œil. Sur le bord EXTÉRIEUR du BoardPlayer — le bord intérieur
@@ -2946,6 +2962,306 @@ tr:focus-within .rb-rowactions .btn,
 @media (prefers-reduced-motion: reduce) {
   .rb-bd__waiting::before { animation: none; background: var(--rb-info); }
 }
+
+/* ============================================================================
+ * 30. PLATEAU INTERACTIF — les huit composants qui manquaient (§12.13)
+ *
+ * Relevé du 2026-08-12 : la spec les annonce, aucune classe ne les portait.
+ * Ils sont ici plutôt qu'en CSS custom parce que chacun est un VOCABULAIRE —
+ * une chaîne, une cible, un paiement se ressemblent d'un écran à l'autre, et
+ * un vocabulaire dupliqué dans public/css/ diverge au premier ajustement.
+ *
+ * Contraintes qui les traversent tous :
+ *   RFT-UX-010/011 — rien de privé ne fuit, ni par le contenu ni par le timing
+ *   RFT-UX-014     — tout ce qui est préparatoire s'annule avant l'engagement
+ *   §17            — aucune couleur ne porte seule une information
+ * ========================================================================== */
+
+/* --- 30.1 Surimpression de chaîne (`.rb-chain`) ---------------------------
+   108.1 : la chaîne n'est pas sur le plateau. Elle est donc une SURIMPRESSION
+   ancrée sur l'aire de jeu, pas un écran (UX §54) : le plateau reste lu
+   derrière, sinon on perd le contexte au moment précis où il compte. */
+.rb-chain {
+  position: absolute; z-index: 30;
+  top: var(--rb-sp-4); right: var(--rb-sp-4);
+  width: min(280px, 34%);
+  display: flex; flex-direction: column; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-3);
+  background: color-mix(in srgb, var(--rb-void) 88%, transparent);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-md);
+}
+/* Le voile ne couvre QUE l'aire de jeu, et il est léger : assombrir tout
+   l'écran ferait de la chaîne une modale, ce qu'elle n'est pas. */
+.rb-chain-veil { position: absolute; inset: 0; z-index: 29; background: rgba(5, 6, 10, .45); }
+
+.rb-chain__head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--rb-sp-2);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-info);
+}
+/* L'ordre de résolution s'ÉCRIT. Une flèche seule est ambiguë : elle peut se
+   lire « A puis B » aussi bien que « B nourrit A ». 340 résout du dessus. */
+.rb-chain__order {
+  font-family: var(--rb-font-body); font-weight: 400;
+  font-size: var(--rb-fs-label); text-transform: none;
+  letter-spacing: 0; color: var(--rb-text-muted);
+}
+.rb-chain__item {
+  position: relative;
+  display: grid; grid-template-columns: auto 1fr; gap: var(--rb-sp-2);
+  align-items: center;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-2);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-chain__ord {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm);
+  color: var(--rb-void); background: var(--rb-info);
+  min-width: 20px; text-align: center;
+}
+.rb-chain__name { font-size: var(--rb-fs-sm); color: var(--rb-text); }
+.rb-chain__by   { font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+/* Le lien entre deux éléments : un trait + un chevron, sur la gouttière. */
+.rb-chain__item + .rb-chain__item::before {
+  content: "";
+  position: absolute; left: 10px; top: calc(-1 * var(--rb-sp-2) - 1px);
+  width: 1px; height: var(--rb-sp-2);
+  background: var(--rb-line-strong);
+}
+/* Le sommet est le prochain à résoudre : crochets d'angle, le « celui-ci »
+   du système (§5.3) — pas une couleur de plus. */
+.rb-chain__item.is-next { border-color: var(--rb-line-strong); }
+.rb-chain__item.is-next .rb-chain__ord { background: var(--rb-primary); }
+
+/* --- 30.2 Pending / Finalized (UX §38) ------------------------------------
+   Le trait POINTILLÉ dit déjà « pas encore établi » ailleurs dans le thème
+   (`.rb-bd__slot.is-empty`) : on réemploie, on n'invente pas un signe. Le mot
+   accompagne le trait — §17, la forme non plus ne porte pas seule. */
+.rb-chain__item.is-pending {
+  border-style: dashed; border-color: var(--rb-line-strong);
+  background: transparent;
+}
+.rb-chain__item.is-pending .rb-chain__ord { background: var(--rb-surface-3); color: var(--rb-text-muted); }
+.rb-chain__item.is-pending .rb-chain__name { color: var(--rb-text-muted); }
+.rb-chain__state {
+  grid-column: 2; justify-self: start;
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-dim);
+}
+.rb-chain__item.is-final { border-style: solid; }
+/* La transition pending → final vient du moteur (UX §38 : « le Front ne
+   détermine pas lui-même cette transition »). L'animation ne fait que la
+   RENDRE — elle ne l'anticipe pas, et sa suppression ne coûte aucune
+   information puisque le trait et le mot portent l'état. */
+@keyframes rb-chain-settle { from { opacity: .4; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.rb-chain__item.is-final { animation: rb-chain-settle var(--rb-dur-base) var(--rb-ease) 1; }
+@media (prefers-reduced-motion: reduce) { .rb-chain__item.is-final { animation: none; } }
+
+/* --- 30.3 Emphase Combat / Showdown (UX §52-54) ---------------------------
+   Jamais un écran séparé : on renforce un champ de bataille et on atténue le
+   reste. UNE seule teinte pour les deux — --rb-info, celle que la bande d'état
+   emploie déjà — et c'est le MOT qui distingue Showdown de Combat. Inventer
+   une seconde teinte obligerait à mémoriser laquelle dit quoi, et §17 refuse
+   de toute façon que la couleur porte seule. */
+.rb-bd[data-emphasis] .rb-bd__slot:not(.is-focused),
+.rb-bd[data-emphasis] .rb-bd__strip { opacity: .5; transition: opacity var(--rb-dur-base) var(--rb-ease); }
+/* PIÈGE — l'atténuation de Closed State (section 29) s'applique déjà aux
+   cartes non jouables : deux opacités se MULTIPLIENT (.5 × .42 = .21, sous le
+   seuil de lisibilité). En emphase, la seconde est neutralisée : l'emphase est
+   plus locale, donc elle gagne. */
+.rb-bd[data-emphasis][data-state] .rb-bd__face:not([data-playable]) { opacity: 1; }
+.rb-bd[data-emphasis] .rb-bd__slot.is-focused {
+  opacity: 1;
+  outline: 2px solid var(--rb-info);
+  outline-offset: 2px;
+}
+/* Le libellé nomme la situation ET le champ concerné (UX §52 : « Battlefield: X »). */
+.rb-bd__emph {
+  position: absolute; z-index: 20; left: 50%; transform: translateX(-50%);
+  top: calc(var(--bd-h) * 8 / 900);
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: 2px var(--rb-sp-3);
+  background: var(--rb-info); color: var(--rb-void);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: calc(var(--bd-h) * 11 / 900);
+  text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__emph-bf { font-family: var(--rb-font-mono); font-weight: 400; text-transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rb-bd[data-emphasis] .rb-bd__slot:not(.is-focused),
+  .rb-bd[data-emphasis] .rb-bd__strip { transition: none; }
+}
+
+/* --- 30.4 Famille A promue dans le thème (§15.10bis) ----------------------
+   Les effets de famille A PORTENT une information : ils ne peuvent pas rester
+   dans une page d'épreuve. Familles B et C restent optionnelles (§16), celles-
+   ci sont du vocabulaire. UX §94 en demande trois, pas une : la source qui
+   demande, les candidats éligibles, celui qui est retenu. */
+@keyframes rb-target { 0%, 100% { outline-color: var(--rb-primary); } 50% { outline-color: transparent; } }
+.fx-target {
+  outline: 2px solid var(--rb-primary); outline-offset: 2px;
+  cursor: pointer;
+  animation: rb-target 1.1s var(--rb-ease) infinite;
+}
+/* Réduire le mouvement ne doit PAS effacer le surlignage : il est l'état. */
+@media (prefers-reduced-motion: reduce) { .fx-target { animation: none; } }
+.fx-target.is-chosen { animation: none; outline-width: 3px; box-shadow: var(--rb-glow-primary); }
+/* La source est en info : elle n'est pas cliquable, elle explique. */
+.fx-source { outline: 2px solid var(--rb-info); outline-offset: 2px; }
+/* Emplacement valide (RFT-UX-004) : seuls les valides sont marqués, donc
+   seuls les valides sont utilisables. L'invalide n'a pas de style — pas de
+   croix rouge : on ne décore pas ce qui n'existe pas comme choix. */
+.rb-bd__slot.fx-drop { border-style: dashed; border-color: var(--rb-primary); background: color-mix(in srgb, var(--rb-primary) 8%, transparent); }
+/* Sélection : les crochets d'angle, déjà « celui-ci » partout ailleurs. */
+.fx-select { position: relative; }
+.fx-select::after {
+  content: ""; position: absolute; inset: -3px; pointer-events: none;
+  border: 2px solid var(--rb-primary);
+  --rb-bracket-mask:
+    linear-gradient(#000, #000) top left     / 10px 10px no-repeat,
+    linear-gradient(#000, #000) top right    / 10px 10px no-repeat,
+    linear-gradient(#000, #000) bottom left  / 10px 10px no-repeat,
+    linear-gradient(#000, #000) bottom right / 10px 10px no-repeat;
+  -webkit-mask: var(--rb-bracket-mask); mask: var(--rb-bracket-mask);
+}
+
+/* --- 30.5 Éventail de main (UX §15) ---------------------------------------
+   Deux variables seulement : --n (nombre de cartes) et --i (rang). L'angle et
+   le décalage se CALCULENT — comme tout le plateau dérive de --bd-h. */
+.rb-hand {
+  --rb-hand-arc: 4deg;          /* angle par carte, borné plus bas */
+  --rb-hand-lift: 14px;
+  position: relative;
+  display: flex; justify-content: center; align-items: flex-end;
+  padding-top: calc(var(--rb-hand-lift) + 12px);
+  min-height: 0;
+}
+.rb-hand__card {
+  position: relative;
+  flex: 0 0 auto;
+  margin-inline: -18px;         /* chevauchement — même arbitrage qu'au plateau */
+  transform-origin: 50% 140%;
+  transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * var(--rb-hand-arc)));
+  transition: transform var(--rb-dur-base) var(--rb-ease), z-index 0s;
+}
+/* Au-delà de 9 cartes l'éventail se resserre au lieu de s'élargir : un éventail
+   qui grandit sort du cadre, et le cadre n'est pas négociable. */
+.rb-hand[data-dense] { --rb-hand-arc: 2.4deg; }
+/* Le relevé est de famille B (affordance) : il aide à agir, il ne dit rien.
+   Le clavier l'obtient aussi — sinon la main n'est jouable qu'à la souris. */
+.rb-hand__card:hover, .rb-hand__card:focus-within {
+  transform: rotate(0deg) translateY(calc(-1 * var(--rb-hand-lift)));
+  z-index: 5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-hand__card { transition: none; }
+}
+/* Main adverse : dos de cartes + COMPTE, qui est public (108.7 / UX §16).
+   Aucune classe ne doit pouvoir porter l'identité d'une carte adverse. */
+.rb-hand--opponent .rb-hand__card { pointer-events: none; }
+.rb-hand__count {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm);
+  color: var(--rb-text-muted);
+}
+
+/* --- 30.6 Modale de paiement (§12.12 `pay`, UX §35) -----------------------
+   Le moteur propose une solution ; le joueur peut la changer (UX §35). Le
+   total se lit en permanence, sinon « il manque quoi ? » se calcule de tête. */
+.rb-pay__cost {
+  display: flex; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-2); border: 1px solid var(--rb-line);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-h3); color: var(--rb-text);
+}
+.rb-pay__runes { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); padding: var(--rb-sp-3) 0; }
+/* Une rune sélectionnable est un BOUTON, pas un div cliquable : l'état se dit
+   par aria-pressed, et le focus visible vient de §15.13 sans rien ajouter. */
+.rb-pay__rune {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; padding: 0;
+  background: var(--rb-surface-3); color: var(--rb-text);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-body);
+  cursor: pointer;
+}
+.rb-pay__rune[aria-pressed="true"] {
+  background: var(--rb-primary); color: var(--rb-void); border-color: var(--rb-primary);
+}
+/* Proposée par le moteur mais pas encore confirmée : le pointillé, encore.
+   PIÈGE vérifié à l'écran : la règle [aria-pressed] passe AUSSI la bordure en
+   --rb-primary, donc un pointillé --rb-primary sur fond --rb-primary est
+   invisible. La suggestion se trace en --rb-void, la seule couleur qui se lit
+   sur le jaune (§3). */
+.rb-pay__rune.is-suggested[aria-pressed="true"] { border-style: dashed; border-color: var(--rb-void); }
+.rb-pay__rune:disabled { opacity: .4; cursor: not-allowed; }
+.rb-pay__total {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding-top: var(--rb-sp-3); border-top: 1px solid var(--rb-line);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); color: var(--rb-text-muted);
+}
+.rb-pay__total.is-short { color: var(--rb-danger-text); }
+.rb-pay__total.is-met   { color: var(--rb-success); }
+
+/* --- 30.7 Liste réordonnable (§12.12 `order_triggers`, 382) ---------------
+   RFT-UX-006 : toute action au glisser doit avoir une alternative. Ici les
+   BOUTONS sont le chemin principal et le glisser l'option — l'inverse rendrait
+   l'ordre des déclenchements inaccessible au clavier. */
+.rb-order { display: flex; flex-direction: column; gap: var(--rb-sp-2); }
+.rb-order__item {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--rb-sp-3);
+  align-items: center;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-2); border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+}
+/* Le numéro est l'ordre de RÉSOLUTION, pas un rang de liste : il se relit
+   dans la chaîne, donc il porte la même typo que `.rb-chain__ord`. */
+.rb-order__n {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm);
+  min-width: 20px; text-align: center;
+  background: var(--rb-info); color: var(--rb-void);
+}
+.rb-order__btns { display: flex; gap: var(--rb-sp-1); }
+.rb-order__btn {
+  width: 28px; height: 28px; padding: 0;
+  display: grid; place-items: center;
+  background: var(--rb-surface-3); color: var(--rb-text);
+  border: 1px solid var(--rb-line-strong); cursor: pointer;
+}
+.rb-order__btn:disabled { opacity: .35; cursor: not-allowed; }
+.rb-order__grip { color: var(--rb-text-dim); cursor: grab; }
+.rb-order__item.is-moving { border-color: var(--rb-primary); }
+
+/* --- 30.8 Case terminale contestée (194.2.b) ------------------------------
+   194.2 ne donne la partie qu'à un joueur qui a « more points than any other
+   player ». 194.2.b : à égalité au-dessus du score de victoire, LA PARTIE
+   CONTINUE. La case ne peut donc pas se contenter de « premier arrivé ».
+   Le partage gauche/droite réemploie exactement la convention des ticks
+   (`--rb-info` à gauche pour J2, `--rb-accent` à droite pour J1) — et le mot
+   dit ce que la couleur ne peut pas dire : que ça continue. */
+.rb-bd__goal.is-contested {
+  background: var(--rb-surface-3);
+  border-color: transparent;
+  border-left:  3px solid var(--rb-info);
+  border-right: 3px solid var(--rb-accent);
+  box-shadow: none;                       /* pas de halo : rien n'est acquis */
+}
+.rb-bd__goal.is-contested .rb-bd__goal-n { color: var(--rb-text); }
+.rb-bd__goal.is-contested .rb-bd__goal-end { opacity: 1; color: var(--rb-text); }
+/* Au-dessus du score de victoire, la piste ne peut plus rien exprimer : les
+   deux valeurs réelles s'écrivent. Sans ça, 9-9 et 12-12 se dessinent pareil. */
+.rb-bd__goal-scores {
+  position: absolute; top: calc(var(--bd-h) * 3 / 900);
+  font-family: var(--rb-font-mono); font-size: calc(var(--bd-h) * 10 / 900);
+  color: var(--rb-text-muted);
+}
 </style>
 <style>
   .why { font-size:.8125rem; color:var(--rb-text-muted); max-width:80ch; }
@@ -3009,6 +3325,45 @@ existe, c'est-à-dire à chaque échange. Il en faut <strong>trois</strong>, à 
 
 <div class="cases" id="cases"></div>
 
+<p class="why mt-5"><strong>La bande de phases en compte six — corrigé le 2026-08-12.</strong>
+La première version de cette épreuve en montrait sept, avec <code>Cleanup</code> en dernier
+segment. C'est faux, et la relecture de la <span class="rb-ruleref">318</span> le tranche : un
+Cleanup est une <em>Outstanding Task</em> déclenchée après chaque Move, chaque résolution et
+chaque transition (<span class="rb-ruleref">319.1</span>, <span class="rb-ruleref">319.2</span>),
+répétée jusqu'au point fixe (<span class="rb-ruleref">322</span>). Il peut s'en produire dix dans
+un tour comme aucun — il n'a donc <em>pas de position</em> dans l'ordre. En septième segment, il
+se lirait « après Ending vient Cleanup », ce que le règlement ne dit nulle part. La bande rend
+l'enum, et l'enum en a six : <code>Awaken · Beginning · Channel · Draw · Main · Ending</code>.
+S'il faut un jour rendre un Cleanup visible, c'est un indicateur transitoire du bandeau, jamais
+un segment de la bande — même distinction qu'entre une position et un événement.</p>
+
+<div id="steps-demo" class="mt-4 mb-2"></div>
+
+<p class="why"><strong>Le pas vit DANS le segment, pas dans une seconde bande.</strong> Deux
+raisons, et la première est arithmétique : <code>Phase::steps()</code> ne rend des pas nommés que
+pour <em>deux</em> phases sur six — Beginning (<span class="rb-ruleref">315.2.a</span>,
+<span class="rb-ruleref">315.2.b</span>) et Ending (<span class="rb-ruleref">317.1</span>,
+<span class="rb-ruleref">317.2</span>). Awaken, Channel et Draw n'ont qu'une <em>Outstanding
+Task</em> sans pas nommé, et Main « <em>has no defined structure</em> »
+(<span class="rb-ruleref">316.5</span>). Une bande dédiée serait donc vide quatre fois sur six —
+exactement le défaut qui fait disparaître une bande d'état permanente. La seconde raison est
+logique : <strong>un pas est un enfant de la phase, pas son frère</strong> ; le sortir en second
+niveau referait l'erreur du septième segment Cleanup.</p>
+
+<p class="why"><strong>Et il mérite d'être montré, parce que les quatre pas nommés sont exactement
+les moments où une quantité visible du plateau bouge.</strong> Le Scoring Step est celui où le
+Turn Player marque (<span class="rb-ruleref">315.2.b</span> → <span class="rb-ruleref">467</span>) :
+c'est là que la piste de score avance. L'Expiration Step est celui où le Rune Pool se vide
+(<span class="rb-ruleref">317.2.d</span>) : c'est là que <code>.rb-bd__res</code> retombe à 0. Un
+joueur qui ne voit pas venir ces deux pas voit deux compteurs changer sans cause apparente.</p>
+
+<p class="why"><strong>Les pas de Combat ne sont pas dans l'enum, et c'est cohérent.</strong>
+<span class="rb-ruleref">463</span> décrit bien des steps, mais un Combat <em>survient</em> pendant
+la Main Phase à la suite d'une Discretionary Action (<span class="rb-ruleref">316.6</span>,
+<span class="rb-ruleref">316.7</span>) — il n'est pas une position du tour. Le plateau le rend par
+l'<strong>emphase</strong> de §12.13, pas par la bande. Même frontière que pour le Cleanup :
+la bande rend ce qui a une place, le reste se dit autrement.</p>
+
 <p class="why mt-5"><strong>Le bandeau de tour vit dans le chrome, pas dans le cadre 16/9.</strong>
 Tout le plateau dérive de <code>--bd-h</code> (§12.9) : lui prendre une bande de 32 px, c'est
 réduire la taille de toutes les cartes. Le bandeau va donc dans la navbar réduite du mode partie,
@@ -3035,7 +3390,19 @@ attend, avec une barre indéterminée. Un plateau muet pendant deux secondes se 
 et c'est la première chose qu'on signale sur un jeu au tour par tour.</p>
 
 <script>
-const PHASES = ['Awaken','Beginning','Channel','Draw','Main','Ending','Cleanup'];
+/* SIX phases, et pas sept. Un Cleanup (318) est une Outstanding Task déclenchée
+   après chaque Move, résolution ou transition (319.1, 319.2) et répétée jusqu'au
+   point fixe (322) : il peut s'en produire dix dans un tour comme aucun. Le
+   dessiner en septième segment ferait lire « après Ending vient Cleanup », que le
+   règlement ne dit nulle part. La bande rend l'enum, l'enum en a six. */
+const PHASES = ['Awaken','Beginning','Channel','Draw','Main','Ending'];
+
+/* Les pas nommés, tels que `Phase::steps()` les rend — et il n'y en a que
+   quatre, dans deux phases. Awaken (315.1), Channel (315.3) et Draw (315.4)
+   n'ont qu'une Outstanding Task, sans pas nommé ; Main « has no defined
+   structure » (316.5). Les pas de Combat (463) n'y sont pas non plus, et c'est
+   cohérent : un Combat n'est pas une phase, il SURVIENT pendant Main (316.6). */
+const STEPS = { 1: ['Beginning', 'Scoring'], 5: ['Ending', 'Expiration'] };
 
 /* Quatre situations qui, ensemble, montrent pourquoi un seul repère ne suffit
    pas : les deux du milieu ont le MÊME tour et des mains différentes. */
@@ -3047,7 +3414,7 @@ const CASES = [
     turn:'p1', pri:'p2', state:'neutral-closed', phase:4,
     d:'312.2.d — une chaîne existe, la priorité est passée. Le liseré n’a pas bougé, les crochets ont changé de moitié et virent à l’orange : c’est l’exception, elle se dit.' },
   { t: '3 — Tour adverse, il a la main',
-    turn:'p2', pri:'p2', state:'neutral-open', phase:2,
+    turn:'p2', pri:'p2', state:'neutral-open', phase:1, step:1,
     d:'Symétrique du cas 1. La barre d’attente dit que l’IA calcule — un plateau muet se lirait comme un bug.',
     waiting:true },
   { t: '4 — Tour adverse, Showdown, vous avez le focus',
@@ -3069,6 +3436,19 @@ function boardplayer(side, c) {
     '</section>';
 }
 
+/* Épreuve dédiée : la bande dans ses cinq rendus distincts — les quatre pas
+   nommés, plus une phase qui n'en a pas. */
+document.getElementById('steps-demo').innerHTML =
+  [[1,0],[1,1],[4,undefined],[5,0],[5,1]].map(([ph, st]) =>
+    '<div class="rb-turnbar mb-2">' +
+      '<span class="rb-turnbar__n">tour 3</span>' +
+      '<span class="rb-phases">' + PHASES.map((p, i) =>
+        '<span class="rb-phase ' + (i < ph ? 'is-done' : i === ph ? 'is-current' : '') + '">' + p +
+        (i === ph && st !== undefined && STEPS[i]
+          ? '<span class="rb-phase__step">' + STEPS[i][st] + '</span>' : '') +
+        '</span>').join('') + '</span>' +
+    '</div>').join('');
+
 document.getElementById('cases').innerHTML = CASES.map(c => {
   const who = c.turn === 'p1' ? 'Vous' : 'Adversaire';
   const ST = { 'neutral-closed':  ['Closed — Reaction seulement', 'rb-turnbar__state--closed'],
@@ -3084,7 +3464,12 @@ document.getElementById('cases').innerHTML = CASES.map(c => {
       (c.waiting ? '<span class="rb-bd__waiting">l’IA calcule</span>' : '') +
       '<span class="rb-phases">' + PHASES.map((p, i) =>
         '<span class="rb-phase ' + (i < c.phase ? 'is-done' : i === c.phase ? 'is-current' : '') +
-        '">' + p + '</span>').join('') + '</span>' +
+        '">' + p +
+        /* le pas ne s'affiche que sur le segment courant, et seulement si la
+           phase en a un : c'est un enfant du segment, pas une bande de plus */
+        (i === c.phase && c.step !== undefined && STEPS[i]
+          ? '<span class="rb-phase__step">' + STEPS[i][c.step] + '</span>' : '') +
+        '</span>').join('') + '</span>' +
     '</div>' +
     '<div class="mini mt-2"><div class="rb-bd" data-state="' + c.state + '">' +
       boardplayer('p2', c) +

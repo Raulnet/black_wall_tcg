@@ -1324,11 +1324,14 @@ chose et se lirait comme un état.
       pose (UX §15).
 
       **Deux autres remontées au design, trouvées par la task-12 et rangées ici parce que c'est où
-      elles se relisent ensemble.** D'abord, **`/design/board-kit.html` n'existe pas** : §12.13 le
+      elles se relisent ensemble.** D'abord, **`/design/board-kit.html` n'existait pas** : §12.13 le
       désigne comme l'épreuve de référence des HUIT composants du plateau interactif, et la
       resynchronisation du 2026-08-14 n'a livré que la **section 30 du CSS**. La structure HTML de la
       chaîne a donc dû être dérivée des sélecteurs eux-mêmes — ce qui marche, mais ne vérifie rien :
-      les tasks 12 et 13 consomment un vocabulaire dont personne n'a monté l'épreuve. Ensuite, et
+      les tasks 12 et 13 consomment un vocabulaire dont personne n'a monté l'épreuve. **Livrée le
+      2026-08-19** (resynchro design du même jour, avec `toast.html` / `toast-variants.html` et la
+      section 31 du thème) : la structure dérivée reste à confronter à l'épreuve, ce qui est un
+      travail de relecture nommé et non fait. Ensuite, et
       c'est ce que cette dérivation a trouvé, **la section 30.1 positionne `.rb-chain` et
       `.rb-chain-veil` en absolu sans qu'aucune règle ne déclare de bloc conteneur** : sans ancre,
       les deux se résolvent contre le viewport et le voile couvre l'écran entier, c'est-à-dire

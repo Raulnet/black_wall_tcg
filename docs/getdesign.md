@@ -37,6 +37,13 @@
 > `354.2`. Il reste **deux** écarts, tous deux suspendus à la classe de projection : `seq` contre
 > `gameVersion`, `awaiting` contre `decision`.
 >
+> **Ajout du 2026-08-13 — §14.2 développée et la section 31 du thème** : les toasts avaient cinq
+> lignes, ils ont maintenant leur spécification et leur épreuve (`toast.html`). Quatre niveaux, et
+> **deux comportements** : ce qui demande une action ne disparaît pas tout seul (WCAG 2.2.1). Le
+> reste tient dans le tableau **« ce qui n'est PAS un toast »** — dont le **409 sur un `seq`
+> périmé, qui doit être silencieux** : l'utilisateur n'a rien fait de mal et l'état qu'il voit est
+> déjà le bon.
+>
 > Mise à jour du 2026-08-10 — resynchro partielle, en trois passes le même jour : la source
 > a apporté **§15.10bis** (effets de carte) + l'épreuve `card-fx.html`, puis **§12.11** (mise en
 > place) + `setup.html` + la **section 28 du thème**, puis **§12.12** (contrat d'état) +
@@ -2446,11 +2453,197 @@ et change tout.
 Le skeleton ne s'affiche **qu'au-delà de 200 ms** d'attente — en deçà, il produit un
 clignotement plus désagréable que l'attente elle-même.
 
-### 14.2 Notifications
+### 14.2 Notifications (toasts)
+
+Épreuve : **`/design/toast.html`**. Implémentation : **section 31** de `theme-neon-rift.css`.
 
 `toast` Bootstrap en bas à droite, chamfer `sm`, rail gauche coloré par sévérité, 5 s pour un
 succès, **persistant pour une erreur** (une erreur qui disparaît toute seule est une erreur non
 lue). Maximum 3 empilés ; au-delà, fusionner (`3 échecs d'import`).
+
+**Un toast est le seul composant du système qui parle sans qu'on lui demande.** Tout le reste
+s'affiche parce qu'on a ouvert un écran. C'est de là que découle tout ce qui suit — y compris le
+tableau de ce qui *n'est pas* un toast, qui est la partie la plus utile de cette section.
+
+#### Quatre niveaux, deux comportements
+
+| Niveau | Bande | Durée | Rôle ARIA | Pourquoi cette durée |
+|---|---|---|---|---|
+| **Erreur** | `--rb-danger-text` | **persistante** | `alert` | Quelque chose a échoué : il y a une décision à prendre, même si c'est « réessayer » |
+| **Avertissement** | `--rb-warning` | **persistante** | `alert` | Un avertissement que personne n'a lu ne se distingue pas d'un avertissement absent |
+| **Succès** | `--rb-success` | 5 s | `status` | Confirme ce que l'utilisateur vient de faire — il le sait déjà |
+| **Info** | `--rb-info` | 5 s | `status` | Contexte, jamais une demande |
+
+**La règle tient en une phrase : si l'utilisateur doit faire quelque chose, ça ne part pas tout
+seul.** Ce n'est pas une préférence de goût — WCAG 2.1 critère **2.2.1 (*Timing Adjustable*)**
+interdit qu'un contenu essentiel disparaisse sur une minuterie que l'utilisateur ne contrôle pas, et
+un message d'erreur est essentiel par construction. Le vocabulaire est **fermé** à ces quatre
+valeurs, comme partout ailleurs : un niveau inconnu lève, il ne retombe pas sur `info`.
+
+**L'erreur emploie `--rb-danger-text`, pas `--rb-danger`.** La table §3 donne **2,89:1** pour
+`--rb-danger` sur `surface-2`, sous le plancher de 3:1 des composants d'interface ;
+`--rb-danger-text` y est à 5,90:1. C'est le même arbitrage que pour `.is-invalid` en §13.2 — même
+cause, même remède. Il fallait le refaire pour cette surface plutôt que de le supposer acquis.
+
+**Une bande pleine hauteur porte le niveau, le fond prend 16 % de la couleur, et le signe se lit
+à côté du titre.** Épreuve comparative : **`/design/toast-variants.html`**, six traitements avec
+les ratios recalculés depuis les couleurs réellement rendues.
+
+> **Le rail seul était trop discret, et l'argument qui l'avait imposé était mal appliqué.** « Pas
+> d'aplat » vise les fonds **saturés derrière du texte**, où « ceci est une erreur » et « ceci est
+> important » se confondent — le défaut que §1 refuse. Une bande qui ne contient qu'un signe, et une
+> teinte de fond à 16 %, ne font pas cela : elles **portent le niveau**, ce qui est exactement ce à
+> quoi §1 destine la couleur (« chaque accent néon doit porter une information »). Le principe n'a
+> pas changé ; c'est son application à ce composant qui était trop prudente.
+
+**La bande est le rail, élargi — un aplat qui ne contient rien.** Sa seule fonction est de rendre
+le niveau lisible de loin et sur une dalle mal calibrée, ce qu'une teinte de fond à 16 % ne garantit
+pas seule. Et **la bordure reste neutre** : la bande porte déjà le niveau, un trait coloré en plus
+ne serait plus un porteur d'information mais de la décoration.
+
+**Le signe se lit à côté du titre, pas dans la bande.** Une version intermédiaire logeait l'icône
+dans la bande ; c'était une erreur pour deux raisons. La première est de lecture : **l'icône double
+le mot**, donc elle doit se lire *avec* lui — dans la bande, l'œil faisait un aller-retour entre un
+signe à gauche et le mot qu'il répète à droite. La seconde est géométrique, et c'est elle qui
+tranche.
+
+**Le biseau fait exactement la largeur de la bande** — `--rb-toast-band` commande les deux, donc la
+diagonale consomme le coin haut-gauche de la bande et s'arrête pile à son bord intérieur : le
+chamfer cesse d'être une fioriture posée sur un rectangle, il devient **la terminaison de la
+bande**. Mais cette dépendance se lit dans un seul sens. Loger l'icône forçait la bande à 28 px,
+donc le chamfer à 28 px — **hors d'échelle avec tout le reste du thème**, où `--rb-cut-md` vaut 14.
+Le contenu de la bande dictait la géométrie du cadre, ce qui est l'inverse du bon ordre. L'icône
+partie, la bande n'a plus rien à contenir et redescend au jeton nu : `--rb-toast-band:
+var(--rb-cut-md)`. **C'est le chamfer qui commande la bande, pas la bande qui commande le chamfer.**
+Cran suivant si elle doit maigrir encore : `--rb-cut-sm`, 8 px.
+
+**16 % est un plafond mesuré, pas un réglage de goût.** Le texte principal n'est jamais le facteur
+limitant — `#E6EDF3` tient au-dessus de 7:1 même à 30 % de teinte. C'est **la ligne de détail** qui
+décide :
+
+| Teinte | erreur | avertissement | succès | info |
+|---|---|---|---|---|
+| 8 % | 6,70 | 6,48 | 6,32 | 6,27 |
+| **16 %** | **5,97** | **5,48** | **5,24** | **5,09** |
+| 24 % | 5,22 | **4,60** | **4,25** | **4,08** |
+
+À 24 % le succès et l'info passent sous 4,5:1. La variable `--rb-toast-tint` existe pour qu'on
+puisse **baisser** cette valeur, jamais la monter sans régénérer la table.
+
+**Le titre sur le fond teinté est le point le plus serré du composant** : l'erreur y mesure
+**4,79:1**, au-dessus du plancher mais avec moins d'une demi-décimale de marge. Toute modification
+de `--rb-danger-text` ou de `--rb-toast-tint` doit refaire cette mesure ; c'est le premier ratio qui
+tombera.
+
+**La gouttière entre la bande et le texte est portée par les bandes de contenu**, pas par un
+`column-gap` de la grille : la bande doit rester à fleur du bord, et un gap l'aurait décollée elle
+aussi. Même valeur à gauche qu'à droite (`--rb-sp-3`), pour que le bloc de texte soit centré dans ce
+qui lui reste plutôt que poussé contre le trait.
+
+**La bande ne porte rien** — le plancher applicable y est donc celui des composants d'interface,
+3:1. `--rb-danger` pur reste malgré tout exclu (3,32 sur `void`, et §3 règle 1 dit qu'il ne porte
+jamais de texte) : l'erreur emploie `--rb-danger-text`, comme `.is-invalid` en §13.2. Garder la
+même couleur pour la bande et pour le titre évite d'avoir à justifier deux rouges.
+
+Et chaque niveau porte **un mot et un signe** : quatre silhouettes franchement différentes — croix,
+triangle, coche, I capital — et non quatre variantes du même triangle. Le premier jet de l'épreuve
+donnait à l'erreur et à l'avertissement le même triangle à point d'exclamation, ce qui annulait
+exactement le service que le signe rend ; le couple rouge/orange étant celui qui fusionne en
+deutéranopie, c'était le pire endroit où faire l'économie.
+
+#### Le compte à rebours est de l'information, pas une décoration
+
+La barre de 2 px qui se vide **est la différence visible entre les deux comportements** : un toast
+qui en porte une va partir, un toast qui n'en porte pas attend qu'on le ferme. C'est la seule chose
+à retenir de ce composant, et elle se lit sans avoir rien mémorisé.
+
+Elle anime `width` linéairement — ni transform ni clignotement, rien de ce que
+`prefers-reduced-motion` existe pour supprimer — et elle **survit** à ce réglage : la couper
+retirerait de l'information, ce qui est précisément le test de la famille A en §15.10bis. L'entrée
+en translation, elle, est de pure affordance et se coupe sans perte.
+
+**Survol et focus suspendent le décompte, minuteur JS compris.** Sans cela, cinq secondes suffisent
+pour un message court et pas pour un message long : la longueur du message déciderait de qui a le
+droit de le lire. Suspendre l'animation seule ne fait qu'une promesse que le JS ne tient pas.
+
+**Le plafond retire le plus ancien, jamais le plus récent** — celui que personne n'a encore eu le
+temps de lire. Et la fusion se fait sur `niveau + texte identiques`, avec un compteur `×n` : cinq
+toasts qui disent la même chose disent moins qu'un seul qui dit `×5`.
+
+#### Ce qui n'est PAS un toast
+
+| Cas | Où ça va | Pourquoi pas un toast |
+|---|---|---|
+| Champ de formulaire invalide | `.is-invalid` sur le champ (§13.2) | Un toast oblige à chercher *quel* champ ; l'erreur doit être là où on la corrige |
+| Artefact absent (`CardAst`) | `.rb-empty` « prérequis manquant » (§14.3) | C'est un **état** de l'écran, pas un événement — encore vrai au rechargement |
+| Événement de jeu (dégâts, carte jouée) | Plateau, famille A (§15.10bis) ; Game Log (UX §69) | Un toast par événement ferait un second journal, en concurrence avec le vrai |
+| Annulation avant engagement | *rien* | RFT-UX-014 : annuler est un droit, pas un incident |
+| **409 sur un `seq` périmé** | *rien* | Voir ci-dessous |
+| Rejet serveur d'une action (UX §79) | **Toast d'erreur** | Le seul cas de jeu qui en mérite un : l'état revient en arrière, il faut le dire |
+
+> **Le 409 du double-clic doit être silencieux, et c'est §12.12 qui le décide.** Un `seq` périmé
+> renvoie 409, « ce qui tue le double-clic et le désordre sans une ligne de logique côté front ».
+> Dans ce cas l'utilisateur n'a rien fait de mal et l'état qu'il voit est **déjà le bon** : lui
+> afficher une erreur, c'est lui signaler un problème qui n'existe pas. Pire — c'est ainsi qu'on
+> apprend à quelqu'un à ignorer les toasts, après quoi celui qui comptait vraiment passera
+> inaperçu. Un rejet dû à une annulation est muet pour la même raison : UX §79 ne demande une
+> explication que « lorsque le rejet n'est pas simplement dû à une interaction annulée ».
+
+#### Placement — et la collision qu'il fallait éviter
+
+**En bas à droite, parce que la chaîne garde le haut à droite.** La surimpression de chaîne (§12.13)
+est ancrée en haut à droite de l'aire de jeu, et les deux composants parlent au même moment : une
+réaction adverse arrive, la chaîne s'ouvre, et c'est exactement là qu'un rejet serveur peut tomber.
+Au même coin, ils se seraient recouverts au pire moment. Le partage est délibéré, et il est écrit
+ici pour qu'il le reste.
+
+**En mode partie, la pile remonte au-dessus de la main** (`--rb-toast-bottom`), qui occupe le bas de
+l'écran : un toast par-dessus masquerait des cartes jouables. C'est une **variable**, pas une
+seconde position — deux ancrages selon l'écran, ce sont deux endroits à corriger le jour où la main
+change de hauteur.
+
+**Le plus récent est en bas** (`flex-direction: column-reverse`) : la pile grandit vers le haut, et
+le dernier arrivé — le seul dont l'utilisateur ignore encore le contenu — n'oblige pas à remonter
+les yeux.
+
+> **En mode partie, jamais d'`assertive` pour un événement de jeu.** §12.9 pose que le résumé
+> accessible du plateau est en `aria-live="polite"` parce qu'une partie produit beaucoup
+> d'événements. Cette règle n'interdit pas `role="alert"` sur une **erreur** — un rejet serveur est
+> une interruption légitime — mais elle interdit d'en faire un pour ce que le plateau rend déjà.
+> C'est la même frontière que le tableau ci-dessus, vue depuis le lecteur d'écran.
+
+#### Trois défauts de Bootstrap à neutraliser
+
+Du même genre que ceux de §7.3 : des valeurs par défaut raisonnables sur un thème clair qui
+deviennent des bugs sur celui-ci.
+
+| Défaut | Effet s'il reste | Correctif |
+|---|---|---|
+| `--bs-toast-bg: rgba(…, .85)` | **Translucide** — sur un plateau, le décor traverse et le texte devient illisible | `--rb-surface-2`, opaque |
+| `--bs-toast-box-shadow` | §5.2 : `clip-path` **rogne les ombres**, elle disparaît sans prévenir | `none` — le toast se détache par son trait |
+| `.toast-container { position: absolute }` | Suppose un ancêtre positionné, sinon la pile **défile avec la page** | `position: fixed` sur `.rb-toasts` |
+
+Le troisième est le plus sournois : il ne se voit qu'une fois la page assez longue pour défiler.
+
+#### Trois pièges relevés en montant les variantes
+
+Aucun n'était visible dans le code — les trois ne se voient qu'à l'écran ou en mesurant.
+
+- **`--rb-text-dim` sur `--rb-surface-2` = 4,29:1**, sous le plancher, et §3 règle 2 l'interdit
+  explicitement (« *text-dim ne descend pas sous surface-1* »). La première version de
+  `.rb-toast__meta` l'utilisait. Elle est en `--rb-text-muted`, qui tient à 7,35:1 nu et 5:1 teinté.
+  **La faute était dans la livraison initiale, pas dans les variantes** — et c'est une règle que ce
+  document énonce depuis §3 sans que rien ne la vérifie automatiquement.
+- **`getComputedStyle().backgroundColor` ne rend pas toujours `rgb()`.** Une valeur issue de
+  `color-mix()` sort en **`color(srgb 0.22 0.14 0.18)`**, composantes **0–1** et non 0–255. Un
+  contrôleur de contraste qui prend les trois premiers nombres lit alors du **noir** — et annonce
+  des ratios flatteurs et faux. C'est exactement ce qui est arrivé au panneau de mesure de
+  l'épreuve, qui affichait 17,76 partout. Tout script de vérification doit reconnaître les deux
+  formes ; à retenir avant d'automatiser §3.
+- **Une couleur d'icône posée par le niveau bat une couleur posée sur le parent.**
+  `.rb-toast--error .rb-toast__icon` a une spécificité de 0,2,0 : sur un aplat de la même couleur,
+  l'icône devient invisible. Même piège que la rune suggérée de §12.13, et même remède — viser
+  l'icône, pas son conteneur. Tout aplat au niveau doit reposer la question.
 
 ### 14.3 Permissions et indisponibilité
 
@@ -2988,7 +3181,7 @@ docs/getdesign.md              → ce document
 ```
 
 ```
-public/design/                  → les treize épreuves, ouvrables à /design/*.html
+public/design/                  → les quinze épreuves, ouvrables à /design/*.html
 ├─ demo.html                    → kitchen-sink de validation visuelle (16 sections)
 ├─ home.html                    → écran d'accueil de référence (§8.4)
 ├─ deck.html                    → fiche de deck de référence (§12.3-12.4)
@@ -3003,7 +3196,9 @@ public/design/                  → les treize épreuves, ouvrables à /design/*
 │                                 dont cinq projections sont fausses et corrigées en §12.12
 ├─ turn-indicator.html          → tour / priorité / état, trois repères (§12.9) — **six phases**
 │                                 depuis le 2026-08-12, un Cleanup n'en est pas une (318, 319)
-└─ board-kit.html               → les huit composants du plateau interactif (§12.13)
+├─ board-kit.html               → les huit composants du plateau interactif (§12.13)
+├─ toast.html                   → toasts : quatre niveaux, deux comportements (§14.2)
+└─ toast-variants.html          → six traitements de couleur comparés, ratios mesurés (§14.2)
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La

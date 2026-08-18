@@ -3245,3 +3245,235 @@ tr:focus-within .rb-rowactions .btn,
   font-family: var(--rb-font-mono); font-size: calc(var(--bd-h) * 10 / 900);
   color: var(--rb-text-muted);
 }
+
+/* ============================================================================
+ * 31. TOASTS (§14.2)
+ *
+ * Un toast est le seul composant du système qui PARLE SANS QU'ON LUI DEMANDE.
+ * Tout le reste s'affiche parce qu'on a ouvert un écran. D'où trois règles qui
+ * ne sont pas négociables et qui commandent tout ce qui suit :
+ *
+ *   1. Ce qui demande une action ne disparaît pas tout seul (WCAG 2.2.1).
+ *   2. La couleur ne porte jamais le niveau seule (§17) : un mot ET un signe.
+ *   3. Ce qui a une place ailleurs n'est PAS un toast — validation sur le
+ *      champ (§13.2), prérequis manquant en `.rb-empty` (§14.3), événement de
+ *      jeu sur le plateau (§12.13). Voir §14.2 pour la liste.
+ *
+ * Construit sur `.toast` de Bootstrap (§7.1 : on rhabille, on n'invente pas),
+ * dont trois défauts sont à neutraliser — voir les encadrés PIÈGE ci-dessous.
+ * ========================================================================== */
+
+/* --- Le conteneur ---------------------------------------------------------
+   PIÈGE 1 : `.toast-container` de Bootstrap est en `position: absolute`, ce qui
+   suppose un ancêtre positionné. Ancré au viewport, il faut `fixed` — sinon la
+   pile défile avec la page et un toast peut sortir de l'écran. */
+.rb-toasts {
+  --rb-toast-bottom: var(--rb-sp-6);
+  position: fixed;
+  right: var(--rb-sp-6);
+  bottom: var(--rb-toast-bottom);
+  z-index: 1090;
+  display: flex; flex-direction: column-reverse;  /* le plus récent en bas, près du regard */
+  gap: var(--rb-sp-2);
+  width: min(380px, calc(100vw - 2 * var(--rb-sp-6)));
+  pointer-events: none;
+}
+.rb-toasts > * { pointer-events: auto; }
+
+/* En mode partie, la main occupe le bas de l'écran (§12.13) : la pile remonte
+   au-dessus d'elle. Une variable, pas une seconde position — deux ancrages
+   selon l'écran, c'est deux endroits où corriger le jour où la main change. */
+.rb-toasts--game { --rb-toast-bottom: calc(var(--bd-hand-h, 150px) + var(--rb-sp-6)); }
+
+/* --- Le toast -------------------------------------------------------------
+   PIÈGE 2 : `--bs-toast-bg` vaut `rgba(…, .85)` — TRANSLUCIDE par défaut. Sur
+   un plateau, le décor traverse et le texte devient illisible. Opaque, toujours.
+   PIÈGE 3 : `.toast` porte un `box-shadow`, et §5.2 rappelle que `clip-path`
+   ROGNE les ombres — elle disparaîtrait sans prévenir. Le toast se détache donc
+   par son TRAIT, pas par une ombre. */
+.rb-toast {
+  --bs-toast-bg: var(--rb-surface-2);
+  --bs-toast-border-radius: 0;
+  --bs-toast-box-shadow: none;
+  --bs-toast-max-width: 100%;
+  --bs-toast-color: var(--rb-text);
+  --bs-toast-border-color: var(--rb-line-strong);
+  --bs-toast-font-size: var(--rb-fs-sm);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  padding: 0;                                /* bande et bandes de texte ont le leur */
+  background: var(--rb-surface-2);           /* opaque : cf. PIÈGE 2 — teintée plus bas */
+  border: 1px solid var(--rb-line-strong);
+  box-shadow: none;                          /* cf. PIÈGE 3 */
+  /* Le biseau fait EXACTEMENT la largeur de la bande : la diagonale consomme
+     le coin haut-gauche de la bande et s'arrête pile à son bord intérieur.
+     Le chamfer cesse d'être une fioriture posée sur un rectangle — il devient
+     la terminaison de la bande. Une seule valeur commande les deux, donc elles
+     ne peuvent pas se désaligner.
+
+     La bande vaut --rb-cut-md NU, soit 14 px. Elle a d'abord logé l'icône, ce
+     qui la forçait à 28 px — donc un chamfer de 28 px, hors d'échelle avec tout
+     le reste du thème. L'icône est repartie près du titre, où elle se lit avec
+     le mot qu'elle double ; la bande n'a plus rien à contenir et redescend au
+     jeton. C'est le bon ordre de dépendance : le chamfer commande la bande, pas
+     l'inverse. Cran suivant si elle doit maigrir encore : --rb-cut-sm, 8 px. */
+  --rb-toast-band: var(--rb-cut-md);
+  clip-path: polygon(
+    var(--rb-toast-band) 0, 100% 0,
+    100% calc(100% - var(--rb-toast-band)), calc(100% - var(--rb-toast-band)) 100%,
+    0 100%, 0 var(--rb-toast-band));
+  width: 100%;
+}
+
+/* --- La bande porte le niveau -------------------------------------------
+   Le rail de 3 px s'élargit jusqu'à la largeur du chamfer. Elle ne contient
+   rien : c'est un aplat, et sa seule fonction est de rendre le niveau lisible
+   de loin et sur une dalle mal calibrée — ce qu'une teinte de fond à 16 % ne
+   garantit pas seule.
+
+   La bordure reste NEUTRE. La bande porte déjà le niveau ; un trait coloré en
+   plus ne serait plus un porteur d'information mais de la décoration, ce que
+   §1 refuse. */
+.rb-toast__band {
+  grid-row: 1 / -1; grid-column: 1;
+  align-self: stretch;
+  width: var(--rb-toast-band);
+}
+/* La gouttière entre la bande et le texte est portée par les deux bandes de
+   contenu, pas par un `column-gap` : la bande doit rester à fleur du bord, et
+   un gap l'aurait décollée aussi. Même valeur à gauche qu'à droite — le bloc
+   de texte est centré dans ce qui lui reste, il n'est pas poussé contre le
+   trait. */
+.rb-toast__head {
+  grid-row: 1; grid-column: 2;
+  display: flex; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-3) var(--rb-sp-3) 0 var(--rb-sp-3);
+}
+.rb-toast__body {
+  grid-row: 2; grid-column: 2;
+  display: grid; gap: var(--rb-sp-1);
+  padding: var(--rb-sp-1) var(--rb-sp-3) var(--rb-sp-3) var(--rb-sp-3);
+}
+/* L'icône vit près du TITRE, pas dans la bande : elle double le mot, donc elle
+   doit se lire AVEC lui. Dans la bande, l'œil faisait un aller-retour entre un
+   signe à gauche et le mot qu'il répète à droite. */
+.rb-toast__icon  { width: 16px; height: 16px; flex: 0 0 auto; }
+.rb-toast__title {
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+}
+.rb-toast__msg { font-size: var(--rb-fs-sm); color: var(--rb-text); margin: 0; }
+/* Un détail technique (code d'erreur, route, `seq`) se lit en mono et en
+   retrait : il sert à rapporter le problème, pas à le comprendre. */
+.rb-toast__meta {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label);
+  /* --rb-text-dim donnerait 4,29:1 sur surface-2 — sous le plancher, et §3
+     règle 2 l'interdit explicitement sous surface-1. --rb-text-muted y tient à
+     7,35:1. Corrigé après mesure, pas après relecture. */
+  color: var(--rb-text-muted);
+}
+.rb-toast__close {
+  margin-left: auto;
+  width: 22px; height: 22px; padding: 0; line-height: 1;
+  background: transparent; border: 1px solid transparent;
+  color: var(--rb-text-muted); cursor: pointer;
+}
+.rb-toast__close:hover { color: var(--rb-text); border-color: var(--rb-line-strong); }
+
+/* Fusion : trois échecs identiques font UN toast et un compteur, jamais trois
+   piles (§14.2). Le compteur est une donnée, donc mono. */
+.rb-toast__count {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label);
+  padding: 0 5px;
+  background: var(--rb-surface-3); color: var(--rb-text-muted);
+  border: 1px solid var(--rb-line);
+}
+
+/* --- Les quatre niveaux ---------------------------------------------------
+   Vocabulaire FERMÉ, comme partout ailleurs : quatre valeurs, pas de cinquième
+   inventée en passant. La couleur ne vit que dans le RAIL et le titre — jamais
+   en aplat de fond, sinon « ce toast est une erreur » et « ce toast est
+   important » se liraient pareil (§1).
+
+   L'erreur emploie --rb-danger-TEXT et non --rb-danger : la table §3 donne
+   2,89:1 pour --rb-danger sur surface-2, sous le plancher de 3:1 des composants
+   d'interface. C'est exactement l'arbitrage déjà rendu pour `.is-invalid`
+   (§13.2) — même cause, même remède. */
+/* --rb-toast-tint : la part du niveau dans le fond. 16 % est un PLAFOND
+   MESURÉ, pas un réglage esthétique — au-delà, la ligne de détail
+   (--rb-text-muted) passe sous 4,5:1 sur l'info (4,08 à 24 %) et sur le succès
+   (4,25). Le texte principal n'est jamais le facteur limitant : il tient
+   au-dessus de 7:1 même à 30 %. On peut BAISSER cette valeur, jamais la monter
+   sans régénérer la table. Comparatif : `toast-variants.html`. */
+:root { --rb-toast-tint: 16%; }
+
+.rb-toast--error {
+  background: color-mix(in srgb, var(--rb-danger-text) var(--rb-toast-tint), var(--rb-surface-2));
+}
+.rb-toast--warning {
+  background: color-mix(in srgb, var(--rb-warning) var(--rb-toast-tint), var(--rb-surface-2));
+}
+.rb-toast--success {
+  background: color-mix(in srgb, var(--rb-success) var(--rb-toast-tint), var(--rb-surface-2));
+}
+.rb-toast--info {
+  background: color-mix(in srgb, var(--rb-info) var(--rb-toast-tint), var(--rb-surface-2));
+}
+
+/* La bande en aplat. Elle ne porte que l'icône, jamais de texte — le plancher
+   applicable est donc celui des composants d'interface, 3:1. --rb-danger PUR
+   reste malgré tout exclu (3,32 sur void, et §3 règle 1) : l'erreur emploie
+   --rb-danger-text, comme `.is-invalid` en §13.2. */
+.rb-toast--error   .rb-toast__band { background: var(--rb-danger-text); }
+.rb-toast--warning .rb-toast__band { background: var(--rb-warning); }
+.rb-toast--success .rb-toast__band { background: var(--rb-success); }
+.rb-toast--info    .rb-toast__band { background: var(--rb-info); }
+
+/* Le titre reprend la couleur du niveau sur le fond teinté — ratios vérifiés
+   plus bas dans §14.2, tous au-dessus de 4,5:1. */
+.rb-toast--error   .rb-toast__title, .rb-toast--error   .rb-toast__icon { color: var(--rb-danger-text); }
+.rb-toast--warning .rb-toast__title, .rb-toast--warning .rb-toast__icon { color: var(--rb-warning); }
+.rb-toast--success .rb-toast__title, .rb-toast--success .rb-toast__icon { color: var(--rb-success); }
+.rb-toast--info    .rb-toast__title, .rb-toast--info    .rb-toast__icon { color: var(--rb-info); }
+
+/* Le compte à rebours court sous le CORPS, où `currentColor` vaudrait
+   --rb-text : la barre serait blanche. Il reprend donc le niveau explicitement. */
+.rb-toast--error   .rb-toast__timer { background: var(--rb-danger-text); }
+.rb-toast--warning .rb-toast__timer { background: var(--rb-warning); }
+.rb-toast--success .rb-toast__timer { background: var(--rb-success); }
+.rb-toast--info    .rb-toast__timer { background: var(--rb-info); }
+
+/* --- Le compte à rebours --------------------------------------------------
+   Il n'est PAS décoratif : il dit « celui-ci va partir », donc il distingue à
+   l'œil un toast éphémère d'un toast persistant. Un toast sans barre ne s'en
+   ira pas tout seul, et c'est la seule chose à retenir de ce composant.
+
+   Il anime `width` linéairement — pas de transform, pas de clignotement : rien
+   de ce que `prefers-reduced-motion` existe pour supprimer. Le neutraliser
+   retirerait de l'information (§15.10bis, le test de la famille A), donc il
+   reste. */
+.rb-toast__timer {
+  position: absolute; left: 0; bottom: 0; height: 2px;
+  opacity: .8;
+  animation: rb-toast-timer var(--rb-toast-delay, 5s) linear forwards;
+}
+@keyframes rb-toast-timer { from { width: 100%; } to { width: 0%; } }
+/* Survol et focus SUSPENDENT le compte à rebours — sans quoi cinq secondes
+   suffisent à lire un message court et pas un message long, et la durée du
+   message dicterait qui peut le lire. Le JS doit suspendre son minuteur en
+   même temps : la barre seule ne fait qu'une promesse. */
+.rb-toast:hover .rb-toast__timer,
+.rb-toast:focus-within .rb-toast__timer { animation-play-state: paused; }
+
+/* Entrée : une translation courte depuis la droite, d'où la pile vient. Elle
+   est de pure affordance — la couper ne retire rien. */
+@keyframes rb-toast-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+.rb-toast { animation: rb-toast-in var(--rb-dur-base) var(--rb-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .rb-toast { animation: none; }
+  /* le compte à rebours, lui, RESTE : il porte de l'information */
+}
