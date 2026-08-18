@@ -106,9 +106,6 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1
         ],
-        'src/Plugin/Riftbound/Service/GameSetup/RiftboundPaymentActions.php' => [
-            'ActionNotOffered',       // 444
-        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
             'CostNotPayable',         // 358.2
             // 355.8 — plus aucune cible à choisir, alors qu'on répond à une attente `target`. Un
@@ -121,10 +118,11 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',        // 337.1
             'EffectNotExecutable',    // 340.1
         ],
-        // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les rangs de
-        // `RiftboundPaymentActions` ET les capacités `[Add]` que la 444.2.c ouvre (sous-tranche
-        // 5.1.2). Le site est ici parce que c'est ici que les deux listes sont assemblées, et le
-        // code est le même que les cinq autres énumérations : « cet identifiant y était-il ».
+        // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
+        // `[Add]` que la 444.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a
+        // retiré les rangs `pay:{n}` **avec leur site** — `RiftboundPaymentActions` a disparu du
+        // recensement, pas son code, qui reste porté par les cinq autres énumérations. La question
+        // est toujours la même : « cet identifiant y était-il ».
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOffer.php' => [
             'ActionNotOffered',       // 444
         ],

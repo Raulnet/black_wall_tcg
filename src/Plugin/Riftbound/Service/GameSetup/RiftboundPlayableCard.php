@@ -94,9 +94,26 @@ final readonly class RiftboundPlayableCard
         return $this->locations[0] ?? PlayLocation::base();
     }
 
-    /** 444 — le paiement demande-t-il une décision, ou n'y a-t-il qu'une façon de payer ? */
-    public function needsAPaymentDecision(): bool
+    /**
+     * **444.1 — le Rune Pool couvre-t-il déjà ce coût**, de sorte qu'il n'y ait plus rien à taper ?
+     *
+     * <a id="pool-couvre"></a>
+     * ## Le critère a remplacé « il n'y a qu'une façon de payer » (sous-tranche 5.1.3)
+     *
+     * `needsAPaymentDecision()` répondait « plus d'une option », donc une carte à 1 Energy devant
+     * une seule rune prête était jouée **en épuisant cette rune** sans que le joueur l'ait cliquée.
+     * C'était un rang de paiement sous un autre nom — un choix pré-fait par le serveur —, et le ⚖️
+     * de 5.1 le refuse mot pour mot : « *rien n'est énuméré, rien n'est choisi pour lui* ». C'est
+     * **le joueur** qui tape ses runes (444.2.c), ou la politique CPU (`RiftboundDiscretionaryAction`
+     * `#tape-puis-pose`) ; le Process of Play ne fait que retirer du pool ce que la 444.1 y trouve.
+     *
+     * **Une option vide EST « le pool couvre »**, et la réciproque tient aussi : `PaymentSolver`
+     * `#pool-dabord` déduit le pool avant d'énumérer, donc un coût couvert ne laisse qu'un plan —
+     * le plan vide — et une seule option, sans source. Lire `options[0]` suffit donc, et il n'y a
+     * pas de cas où une option vide en côtoierait une autre.
+     */
+    public function coveredByPool(): bool
     {
-        return count($this->options) > 1;
+        return $this->options[0]->isEmpty();
     }
 }

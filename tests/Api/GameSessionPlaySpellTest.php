@@ -10,10 +10,15 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Repository\GameRepository;
@@ -79,6 +84,9 @@ final class GameSessionPlaySpellTest extends WebTestCase
 
     /** `Progress Day` demande 1 Power **Mind** (163.2.a), qu'une rune Fury ne produit pas. */
     private const MIND_RUNE = 'ogn-089-298';
+
+    /** 163.2.a — le domaine dont `Progress Day` demande son Power. */
+    private const MIND_DOMAIN = 'mind';
 
     /** @var list<int> */
     private array $sessionIds = [];
@@ -625,11 +633,8 @@ final class GameSessionPlaySpellTest extends WebTestCase
             $board->player(0)->hand->add($this->instance(0, $cardId, ZoneId::Hand, $copy));
         }
 
-        // **Une seule couleur de rune, et c'est ce qui garde le jeu du sort en UN pas.** Deux
-        // groupes de sources d'Energy donneraient plusieurs répartitions du même coût, donc
-        // plusieurs `PaymentOption`, donc la Decision Request de la 444 (`PaymentSolver`
-        // `#combien`) — et ces tests-ci mesurent la fenêtre, pas le paiement. `Progress Day`
-        // demande 1 Power **Mind** (164.2.b), donc son scénario passe tout le plateau en Mind.
+        // **Une seule couleur de rune**, et `Progress Day` demande 1 Power **Mind** (164.2.b),
+        // donc son scénario passe tout le plateau en Mind.
         $rune = $vanillaSpell ? self::MIND_RUNE : self::FURY_RUNE;
         for ($i = 0; $i < $runes; $i++) {
             $board->player(0)->base->add($this->instance(0, $rune, ZoneId::Base, $i));
@@ -655,7 +660,42 @@ final class GameSessionPlaySpellTest extends WebTestCase
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
 
+        // <a id="deja-tape"></a>
+        // **Le siège a DÉJÀ tapé ses runes**, et ces trois lignes sont ce que la sous-tranche 5.1.3
+        // de la task-19 rend nécessaire : une carte posée sur un Rune Pool qui ne couvre pas son
+        // coût reste **Pending** (444), alors que ces tests-ci mesurent la fenêtre de la 359.3.c et
+        // pas le paiement. C'est le VRAI geste — `AddAbilities`, le service que `POST /action`
+        // traverse (444.2.c) — et jamais un pool posé à la main : un fixture qui fabriquerait des
+        // ressources sans épuiser de rune décrirait un plateau impossible.
+        $this->tapEverything($board, 0, $vanillaSpell ? self::MIND_DOMAIN : null);
+
         return $board;
+    }
+
+    /**
+     * **164.2 — toutes les runes de ce siège sont activées**, voir `#deja-tape`.
+     *
+     * Une par une, dans l'ordre de la Base : la première est **recyclée** quand un Power est
+     * demandé (164.2.b, elle quitte le plateau par la 416.1.b), les autres sont **épuisées** pour
+     * 1 Energy chacune (164.2.a). Le pool couvre alors largement ce que les tests jouent, ce qui
+     * est le point — ils ne mesurent pas le paiement.
+     */
+    private function tapEverything(Boardgame $board, int $seat, ?string $powerDomain): void
+    {
+        // Construit à la main plutôt que pris au conteneur : ce montage court **avant**
+        // `createClient()`, et amorcer le noyau plus tôt le ferait lever. Le `Cleanup` qu'il
+        // demande est inerte ici — la Base ne porte que des runes, qu'aucune règle ne condamne.
+        $adds = new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
+
+        foreach ($board->player($seat)->base->cards() as $index => $rune) {
+            if ($index === 0 && $powerDomain !== null) {
+                $adds->recycle($board, $seat, $rune->instanceId, $powerDomain);
+
+                continue;
+            }
+
+            $adds->exhaust($board, $seat, $rune->instanceId, AddAbility::ruleGrantedRuneEnergy());
+        }
     }
 
     private function instance(int $seat, string $cardId, ZoneId $zone, int $copy = 0): CardInstance

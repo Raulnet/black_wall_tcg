@@ -206,11 +206,7 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
-            $cost = CardCost::printed(
-                is_int($card['energy'] ?? null) ? $card['energy'] : null,
-                is_int($card['power'] ?? null) ? $card['power'] : null,
-                array_values(array_map(strval(...), $card['domains'] ?? [])),
-            );
+            $cost = $this->costOf($card);
 
             $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
             if ($options === []) {
@@ -387,6 +383,57 @@ final readonly class RiftboundPlayableCards
         }
 
         return $sources;
+    }
+
+    /**
+     * **356 — le Total Cost de la carte que le Pending Chain Item joue**, ou `null` s'il n'y en a
+     * pas, ou s'il n'appartient pas à ce siège.
+     *
+     * <a id="cout-sans-payabilite"></a>
+     * **Elle ne passe pas par `pending()`, et l'écart est le point** : `pending()` traverse
+     * `among()`, donc elle rend `null` dès que la carte cesse d'être **payable** — ce qu'un
+     * recyclage mal placé peut produire au milieu d'un paiement (444.2.c). Or le reste-à-payer que
+     * la 444 sert doit rester lisible **précisément** dans cet état-là : c'est le seul moment où
+     * un joueur en a besoin. La question posée ici est le coût, pas la jouabilité.
+     *
+     * Le `CardCost` reste construit par `costOf()`, le **seul** site qui le lise du corpus : deux
+     * lectures divergeraient sur la carte qu'un joueur regarde justement de près.
+     */
+    public function pendingCost(Boardgame $board, int $seatIndex): ?CardCost
+    {
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null || $item->controllerIndex !== $seatIndex) {
+            return null;
+        }
+
+        $card = $board->chain()->zone->find($item->instanceId);
+
+        if ($card === null) {
+            return null;
+        }
+
+        $described = $this->hands->describe([$card])[0] ?? null;
+
+        return $described === null ? null : $this->costOf($described);
+    }
+
+    /**
+     * 356 — le Total Cost imprimé, lu du corpus et de nulle part ailleurs (`CardCost` `#source`).
+     *
+     * <a id="un-seul-site"></a>
+     * Un seul site, parce que trois lecteurs le veulent identique : l'offre (`among()`), le Process
+     * of Play qui le repaie, et l'attente `pay` qui en publie le reste dû.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function costOf(array $card): CardCost
+    {
+        return CardCost::printed(
+            is_int($card['energy'] ?? null) ? $card['energy'] : null,
+            is_int($card['power'] ?? null) ? $card['power'] : null,
+            array_values(array_map(strval(...), $card['domains'] ?? [])),
+        );
     }
 
     /**

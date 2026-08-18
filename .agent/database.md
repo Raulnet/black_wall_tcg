@@ -249,8 +249,11 @@ de travers :
 - **`detail.paysFor` porte l'action de jeu que le tap paie**, ce qui est ce qui distingue une rune
   épuisée pour préparer un coup d'une rune épuisée pour rien (aucune politique ne fait la seconde,
   `FirstPlayThenFirstMovePolicy` `#sans-add`) ;
-- **`kind = pay` n'a plus de producteur CPU**, et il en garde un humain jusqu'à la sous-tranche
-  5.1.3 : le genre `AwaitingKind::Pay` reste, la 444 attend toujours quelqu'un.
+- **`kind = pay` n'a plus de producteur CPU**, et il en garde un humain : le genre
+  `AwaitingKind::Pay` reste, la 444 attend toujours quelqu'un. La sous-tranche 5.1.3 (2026-08-18)
+  l'a confirmé plutôt que fermé — elle a retiré les rangs `pay:{n}`, pas l'attente : les seules
+  réponses sont désormais les `add:*` du contrôleur, et une ligne `kind = pay` est donc **toujours**
+  un tap humain, avec la règle du geste (429.2 / 164.2.b) et `decided_by` nul.
 
 Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
 peuvent pas :

@@ -913,7 +913,7 @@ tout de suite parce qu'elle seule touche le moteur sur quatre fronts distincts.
 |---|---|---|---|
 | **5.1.1** | **Le CPU tape puis pose.** `MostRunesReadyPolicy` cesse de choisir un rang de `PaymentSolver` : elle choisit **quelles runes** (le solveur reste sa façon de décider, elle garde son nom) et le siège émet les `add:*` puis le `play:` — le chemin d'une machine devient celui d'un humain | c'est ce qui rend `pay:N` **inatteignable** pour le CPU avant de le supprimer ; couper après aurait cassé toutes les parties CPU vs CPU pendant une tranche | `GameSessionCpuPlaysTest` (le journal montre les taps puis le play), la remesure `#duree-cpu-16` reproduite à l'identique — mêmes graines, mêmes issues, sinon la politique a changé de décision et pas seulement de forme |
 | **5.1.2** — **livrée** | **L'attente `pay` accepte les `add:*` du contrôleur de l'item Pending** (444.2.c, 357.1.a), et à lui seul (312.1.b) ; **achèvement automatique** quand le pool couvre — le joueur a déclaré en posant (lecture proposée plus haut, **confirmée** dans ce commit) | c'est le chemin humain de la séquence décidée, indépendant de la reprise et du retrait de `pay:N` | un test qui pose une carte pool vide, tape une rune, constate le play fini ; un test qui refuse le tap de l'autre siège (`not_your_seat`) |
-| **5.1.3** — **cadrée** | **`pay:N` supprimé.** `RiftboundPaymentActions` retiré, l'attente `pay` sert « **ce qui reste à payer** » — Energy, Power par domaine, dans `awaiting.detail` —, jamais des options | ne peut venir qu'après 5.1.1 et 5.1.2 : les deux lecteurs du rang sont partis | `AwaitingKindProducerTest` (le genre reste, ses options non), un test d'absence de `pay:` dans toute réponse d'API, `RefusalCodeTest` (aucun code orphelin) |
+| **5.1.3** — **livrée** | **`pay:N` supprimé.** `RiftboundPaymentActions` retiré, l'attente `pay` sert « **ce qui reste à payer** » — Energy, Power par domaine, dans `awaiting.detail` —, jamais des options | ne peut venir qu'après 5.1.1 et 5.1.2 : les deux lecteurs du rang sont partis | `AwaitingKindProducerTest` (le genre reste, ses options non), un test d'absence de `pay:` dans toute réponse d'API, `RefusalCodeTest` (aucun code orphelin) |
 | **5.1.4** | **L'origine est une donnée de l'item Pending** — main ou **Champion Zone** —, et `PlayCard::begin()` gagne sa seconde zone d'origine (le Chosen Champion, « *même processus, autre zone* ») | la reprise (5.1.5) doit rendre la carte **d'où elle vient**, et 5.2 pose depuis les deux zones ; écrire l'origine « main » en dur dans l'une aurait été à défaire dans l'autre | un scénario rejouable qui joue le Chosen Champion depuis sa zone (`GameScenarioRunner`), la liste jouable de `RiftboundPlayableCardsTest` qui gagne les Champions payables — chiffre à publier |
 | **5.1.5** | **La reprise** — 444.2.a → 358 : une Command nouvelle avec son `RefusalCode`, légale sur un item Pending dont on est le contrôleur ; la carte revient à sa zone d'origine, et les runes dont le produit est encore intact reviennent (`AddAbilities` `#undo` — épuisée → prête, recyclée → reprise) | dernière parce qu'elle lit tout ce qui précède : l'origine (5.1.4), l'attente sans options (5.1.3) | un test qui pose, tape, reprend, et constate carte en main + runes rendues + pool vidé de ce qu'elles avaient produit ; un test qui refuse la reprise d'un item **Finalized** (il n'y a plus rien à défaire) |
 
@@ -1183,6 +1183,10 @@ payé par un rang, il *lingers* identiquement (359.3) et la fenêtre de la 359.3
 C'est le contrôle qui vaut le plus du fichier : si les deux portes ne menaient pas au même état,
 la 444.2.c aurait créé une seconde façon de jouer une carte.
 
+> **Ce contrôle a disparu avec l'une des deux portes le 2026-08-18** (5.1.3), et c'est l'issue
+> recherchée plutôt qu'une perte : il n'y a plus qu'une façon de payer, donc plus rien à comparer.
+> L'ancre `#coexistence` du test est devenue `#plus-de-rangs`.
+
 #### Le journal
 
 `kind` = `pay` (444, l'attente à laquelle le siège répond), `rule` = le mot du **geste** (`429.2`
@@ -1355,6 +1359,97 @@ et pas seulement une forme. Faite après fusion, sur l'arbre principal (le scrip
 Champion (5.1.4) ; la reprise 444.2.a → 358, son `RefusalCode`, et la question des runes datées sur
 l'item (5.1.5). Le `detail` de cette sous-tranche est ce que le bandeau de 5.3 affichera — « le
 pool ne couvre pas : 2 Energy, 1 Fury » — sans rien recalculer.
+
+#### 5.1.3 — livrée (2026-08-18)
+
+**Ce qui a changé, en une phrase** : `pay:{n}` n'existe plus nulle part, l'attente `pay` sert
+`awaiting.detail = {energy, power}` — ce qui **reste** à payer —, et une carte posée ne s'achève
+dans son pas que si le Rune Pool couvre son coût, **quel que soit le nombre de façons de le payer**.
+
+##### Ce qui est parti, et où
+
+| Site | Ce qui a disparu |
+|---|---|
+| `RiftboundPaymentActions` | la classe entière (`forOptions()`, `actionId()`, `parse()`, `optionFor()`, `spent()`) |
+| `RiftboundSeatOffer` | le paramètre `$options` de `paymentActions()` / `assertLegalPayment()`, la dépendance à l'énumérateur, et l'assemblage des deux listes (`#plus-de-rangs`) |
+| `RiftboundPaymentAction` | la seconde réponse de `perform()` ; un identifiant qui n'est pas un `add:` y lève désormais (l'appartenance est contrôlée en amont) |
+| `RiftboundPlayCardAction` | `pendingOptions()`, `paymentActionsFor()`, la `PaymentOption` de `pay()` et de `finish()` |
+| `RiftboundAdvanceSession` | `payCard()` — la branche CPU de la 444 est un `throw` d'une ligne, `#inatteignable` |
+| `PlayCard` | la `PaymentOption` de `complete()`, la boucle d'activation de `pay()`, **et la dépendance `AddAbilities`** — payer est un retrait du pool et rien d'autre (444.1, `#depuis-le-pool`) |
+
+**`PaymentSolver` et `MostRunesReadyPolicy` n'ont pas bougé d'une ligne**, ce que le cadrage
+annonçait : le solveur garde ses trois lecteurs légitimes (l'offre, la politique CPU, le critère
+d'achèvement) et la politique choisit toujours **quelles runes**.
+
+##### Ce qui est arrivé : `awaiting.detail`
+
+`RiftboundPlayCardAction::remainingCost()` rend `{energy, power}` — le Total Cost moins le pool,
+borné à 0, les domaines à 0 **absents** —, et la projection le sert sous `kind: pay` et sous ce
+genre seul. Le coût vient d'**un seul site** : `RiftboundPlayableCards::costOf()`, extrait pour
+l'occasion et appelé aussi bien par l'offre que par le reste-à-payer, parce que la 356 rendra ce
+coût modifiable et que deux lectures divergeraient ce jour-là.
+
+##### Trois choses trouvées en l'écrivant
+
+- **`pending()` ne pouvait PAS servir de source au reste-à-payer**, et c'est le seul vrai piège de
+  la sous-tranche : elle traverse `among()`, donc elle rend `null` dès que la carte cesse d'être
+  **payable** — ce qu'un recyclage mal placé produit au milieu d'un paiement. Or c'est exactement
+  l'état où un joueur a besoin de lire ce qu'il doit. D'où `pendingCost()`, qui répond au **coût**
+  sans poser la question de la jouabilité (`RiftboundPlayableCards` `#cout-sans-payabilite`) ;
+- **`detail.spent` est parti avec la `PaymentOption`**, et le remplacer par un `paid: bool` était
+  la seule issue honnête : depuis que le paiement ne consomme que du Rune Pool, la liste des runes
+  « dépensées par le paiement » aurait été **toujours vide**. Ce que le journal perd, il l'avait
+  déjà ailleurs et mieux : chaque tap est un pas journalisé qui nomme la carte qu'il paie
+  (`detail.paysFor`) ;
+- **la branche CPU de la 444 lève au lieu de disparaître.** Le cadrage disait « la méthode, la
+  branche, la `LogicException` » ; retirer la branche entière l'aurait fait tomber dans celle des
+  Reactions, c'est-à-dire offrir à un siège CPU une passe de Priority que personne ne détient
+  (312.1.b) — un défaut silencieux là où il en faut un bruyant. La méthode et son énumération sont
+  bien parties ; il reste un `throw` d'une ligne dans le `match`.
+
+##### Ce que les tests tiennent
+
+| Test | Ce qu'il constate |
+|---|---|
+| `GameSessionPaymentTapTest` (repris) | l'attente n'offre que les taps, `awaiting.detail` vaut 3 puis 2 puis 1, le dernier tap achève le play **et fait disparaître `detail`** ; `assertNoPaymentRankIn()` balaie `legalActions` **et** `alternatives` |
+| `…::test_the_remaining_cost_names_exactly_energy_and_power` | les clefs sont **exactement** `energy` et `power`, et un domaine à 0 est absent (`#forme-detail`) |
+| `RiftboundPlayCardActionTest` (neuf, 4 cas) | une seule façon de payer + pool vide → item Pending, runes **prêtes**, `paid: false` ; le même plateau avec 3 Energy en pool → un pas, l'unité sur le Board ; plus le test **daté** `Brazen Buccaneer` |
+| `GameSessionPlayCardTest` (repris) | `test_a_single_way_to_pay_is_no_longer_applied_without_asking` — le test dit désormais l'inverse de ce qu'il disait, et son renversement **est** la décision |
+| `RiftboundSeatOfferTest` (repris) | l'offre de paiement porte **24 identifiants et pas un de plus** — les taps, et rien d'autre |
+| `RefusalCodeTest` | `RiftboundPaymentActions` a quitté le recensement ; **aucun code ajouté**, `ActionNotOffered` garde ses cinq autres sites |
+| `AwaitingKindProducerTest` | vert **sans que `producers()` bouge** : `Pay` est toujours cité par la projection et par `RiftboundApplySessionAction` |
+| `GameScenarioTest` (la famille) | mêmes suites de pas et mêmes états finaux, avec un runner qui tape lui-même par `AddAbilities` (`GameScenarioRunner` `#tape-lui-meme`) |
+
+**Compteurs** : `make test` 1 490 → **1 494** (33 848 → **33 860**), suite `engine` 710 → **714** ;
+`make test-suites-check` : 1 494 = 714 + 195 + 497 + 88. `make stan` sans rien de neuf et
+`phpstan-baseline.neon` inchangé, `make cs` sans diff, `make js` vert (`js-check` + 100 tests
+`js-test`) — **aucune ligne de `public/js/` n'a bougé**, ce que le cadrage annonçait : le front n'a
+jamais lu `pay:{n}`.
+
+##### Le montage des tests d'API a dû TAPER, et c'est un renseignement
+
+Quatre fichiers d'API (`GameSessionPlaySpellTest`, `GameSessionTargetTest`, `GameSessionTriggerTest`,
+`GameSessionPlayCardTest`) posaient leurs cartes sur un Rune Pool **vide** en comptant sur le moteur
+pour taper à leur place. Ils tapent désormais eux-mêmes — par `AddAbilities` dans le montage, ou par
+`POST /action` quand c'est le geste humain qui est mesuré. Deux choses en sont sorties :
+
+- **le tap doit venir APRÈS `openMainPhase()`**, jamais avant : la 316.3 vide le Rune Pool à
+  l'entrée en Main Phase, donc un montage qui remplit d'abord ne laisse rien. Trouvé en une
+  exécution, et c'est le genre de fait qu'aucune lecture ne donne ;
+- **un coût en Power demande un RECYCLAGE et pas un épuisement** (164.2.a contre 164.2.b), donc les
+  montages de `Progress Day` et de `Vengeance` recyclent la ou les premières runes. Ces deux
+  fixtures décrivaient un plateau que le solveur savait résoudre et qu'aucun joueur n'avait joué ;
+  elles décrivent maintenant l'état d'après les gestes.
+
+**La mesure CPU vs CPU reste à faire après fusion** : le chemin d'une machine n'est pas traversé —
+elle tape avant de poser depuis 5.1.1, donc le pool couvre au `play:` — mais c'est précisément ce
+qu'il faut **vérifier** plutôt qu'affirmer (`#duree-cpu-16`, graine par graine).
+
+##### Ce que 5.1.3 laisse à 5.1.4 et 5.1.5, inchangé
+
+L'origine sur l'item Pending et le Chosen Champion (5.1.4) ; la reprise 444.2.a → 358, son
+`RefusalCode`, et la question des runes datées sur l'item (5.1.5).
+
 
 ### 5.2 — livrée (2026-08-18) : on prend la carte, on la pose, et la CASE compose l'identifiant
 

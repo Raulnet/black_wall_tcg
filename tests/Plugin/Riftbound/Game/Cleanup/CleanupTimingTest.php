@@ -25,10 +25,6 @@ use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\PaymentMode;
-use App\Plugin\Riftbound\Game\Play\PaymentOption;
-use App\Plugin\Riftbound\Game\Play\PaymentSolver;
-use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -303,8 +299,11 @@ final class CleanupTimingTest extends TestCase
         $play = $this->playCard();
 
         $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        // 444.2.c — le joueur tape ses runes AVANT que `complete()` ne retire du pool (444.1) ;
+        // l'unité condamnée est posée après, pour que seul le ménage de `complete()` l'emporte.
+        $this->fillPool($game, 3);
         $doomed = $this->doomed($game);
-        $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $play->complete($game, 0, new CardCost(3, 0));
 
         self::assertTrue($game->player(0)->trash->contains($doomed->instanceId), 'rules 319.4 à 319.7');
     }
@@ -321,7 +320,8 @@ final class CleanupTimingTest extends TestCase
         $play = $this->playCard();
 
         $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Spell, PlayLocation::base(), isReaction: true);
-        $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $play->complete($game, 0, new CardCost(3, 0));
 
         $doomed = $this->doomed($game);
         $play->resolveTopItem($game, null);
@@ -436,24 +436,29 @@ final class CleanupTimingTest extends TestCase
         return $card;
     }
 
-    private function payWith(Boardgame $game, int $count): PaymentOption
+    /**
+     * **164.2.a / 444.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
+     * la sous-tranche 5.1.3 de la task-19 : payer n'est plus qu'un retrait du Rune Pool (444.1).
+     *
+     * Elle passe par `abilities()`, donc par un `Cleanup` à elle : la garde de la 322.1 empêche un
+     * Cleanup **imbriqué**, pas deux Cleanups successifs (`Cleanup::$running`).
+     */
+    private function fillPool(Boardgame $game, int $count): void
     {
-        $sources = [];
+        $adds = $this->abilities();
+
         foreach ($game->player(0)->base->cards() as $rune) {
-            if ($rune->cardId !== 'fury-rune') {
+            if ($count === 0) {
+                return;
+            }
+
+            if ($rune->cardId !== 'fury-rune' || $rune->isExhausted()) {
                 continue;
             }
 
-            $sources[] = new PaymentSource(
-                $rune->instanceId,
-                $rune->cardId,
-                PaymentMode::Exhaust,
-                AddAbility::ruleGrantedRuneEnergy(),
-                'fury',
-            );
+            $adds->exhaust($game, 0, $rune->instanceId, AddAbility::ruleGrantedRuneEnergy());
+            $count--;
         }
-
-        return (new PaymentSolver())->options(new CardCost($count, 0), $sources)[0];
     }
 
     private function cleanup(): Cleanup
@@ -472,8 +477,6 @@ final class CleanupTimingTest extends TestCase
         $cleanup = $this->cleanup();
 
         return new PlayCard(
-            // Le MÊME `Cleanup` des deux côtés : la garde de la 322.1 vit sur l'instance.
-            new AddAbilities($cleanup),
             new ChainProcess(),
             $cleanup,
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),

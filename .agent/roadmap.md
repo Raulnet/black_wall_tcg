@@ -188,13 +188,20 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       seule famille qu'un moteur sans chaîne joue **exactement** comme le règlement l'écrit, et
       pas un aperçu de ce que les autres coûteront. 429.2.b marque la frontière : un **sort** qui
       ajoute des ressources, lui, reste sur la chaîne.
-- [x] `pay` (444) — **producteur écrit par la task-03.** Quand plusieurs façons de payer un Total
-      Cost existent, la carte reste un **Pending Chain Item**, l'état est Closed (354.1) et son
-      contrôleur doit dire comment il paie. C'est une Decision Request et **pas** une fenêtre :
-      personne d'autre ne peut agir, et le siège attendu l'est par un DEVOIR (337.1) et non par
-      Priority, que personne ne détient pendant une finalisation (312.1.b). Quand une seule façon
-      existe, le moteur l'applique **sans insérer de pas** — un choix à réponse unique obligatoire
-      n'est pas une décision.
+- [x] `pay` (444) — **producteur écrit par la task-03.** Quand le Rune Pool ne couvre pas le Total
+      Cost, la carte reste un **Pending Chain Item**, l'état est Closed (354.1) et son contrôleur
+      doit le payer. C'est une Decision Request et **pas** une fenêtre : personne d'autre ne peut
+      agir, et le siège attendu l'est par un DEVOIR (337.1) et non par Priority, que personne ne
+      détient pendant une finalisation (312.1.b). Quand le pool couvre, le moteur paie **sans
+      insérer de pas** — il n'y a rien à demander.
+
+      **Le critère était « une seule façon de payer » jusqu'au 2026-08-18**, et c'en était un
+      mauvais : une carte à 1 Energy devant une seule rune prête était jouée **en épuisant cette
+      rune**, sans que le joueur l'ait cliquée. C'est un choix pré-fait par le serveur, exactement
+      ce que le ⚖️ de 5.1 refuse — la sous-tranche 5.1.3 l'a aligné sur celui du tap, « le pool
+      couvre » (`RiftboundPlayCardAction` `#pool-et-pas-le-nombre`). Ce que ça coûte est **un pas de
+      plus pour un joueur qui pose sans avoir tapé**, et rien pour une machine, qui tape avant de
+      poser depuis 5.1.1.
 
       > **Le chemin HUMAIN répond désormais par les runes, et pas seulement par un rang
       > (2026-08-17, sous-tranche 5.1.2 de la task-19).** La 444.2.c le dit mot pour mot — « *Players
@@ -211,11 +218,20 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > façon » — dépenser une rune que le joueur n'a pas cliquée serait le contraire de la séquence
       > décidée.
       >
-      > **`pay:{n}` répond toujours** : les deux portes coexistent jusqu'à la sous-tranche 5.1.3, qui
-      > retirera `RiftboundPaymentActions` et fera servir à l'attente « ce qui **reste** à payer »
-      > plutôt que des options. Un test compare d'ailleurs les deux issues sur un **sort** — payé en
-      > tapant ou par un rang, il *lingers* identiquement (359.3), ce qui est la garantie qu'aucune
-      > seconde façon de jouer une carte n'a été créée.
+      > **`pay:{n}` A DISPARU (2026-08-18, sous-tranche 5.1.3)**, et l'attente sert à la place **ce
+      > qui reste à payer** : `awaiting.detail` porte `{energy, power}` — le Total Cost moins le
+      > pool, borné à 0, les domaines à 0 absents — et **jamais** une façon de le payer. Un rang
+      > était une combinaison de runes que le serveur composait pour que le navigateur en rejoue
+      > une ; il n'y a donc plus qu'une porte, ce qui est ce que le contrôle des deux issues sur un
+      > **sort** avait vérifié avant de disparaître avec l'une d'elles.
+      >
+      > **La forme du `detail` est fermée aujourd'hui et ouverte demain** : elle ne nomme ni rune ni
+      > option, donc la 357.2 (« *any non-standard Cost … in any order* ») posera un `discard` ou un
+      > `kill` de coût additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi. Un
+      > test verrouille les deux clefs exactement, et `Brazen Buccaneer` (ogn-002-298) borne la
+      > forme par un test **daté** : elle reste refusée sous `additional_cost`, et le refus dit ce
+      > que sa jouabilité demandera — décider le coût additionnel (356.2) **avant** de servir le
+      > reste-à-payer, la 356 étant l'étape 3 et la 357 l'étape 4.
 - [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
@@ -553,8 +569,10 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         > `kind = discretionary` (410.1) et non plus `pay`, chaque tap porte dans son `detail` la
         > carte qu'il paie (`paysFor`), et **l'attente `pay` comme `pay:{n}` sont devenues
         > inatteignables pour un siège CPU** — mesuré : **553 lignes `kind: pay` → 0** sur 30 parties.
-        > Rien n'est supprimé pour autant : le chemin humain de la 444 arrive en 5.1.2 et le retrait
-        > de `RiftboundPaymentActions` en 5.1.3 (`RiftboundAdvanceSession` `#inatteignable`) ;
+        > Rien n'était supprimé pour autant : le chemin humain de la 444 est arrivé en 5.1.2, et
+        > la 5.1.3 a retiré `RiftboundPaymentActions` **des deux côtés à la fois** (2026-08-18) —
+        > y compris la branche CPU de la 444, qui n'est plus qu'un garde bruyant
+        > (`RiftboundAdvanceSession` `#inatteignable`) ;
       - **`never_plays_a_card` a disparu, et il n'a aucun site restant.** Le critère est celui d'un
         aveu : on le retire quand ce qu'il avoue cesse d'être vrai. `only_legal_action` **reste**,
         borné au cas où il est exact — une seule action ouverte —, et il est devenu rare : toute rune

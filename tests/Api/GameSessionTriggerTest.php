@@ -10,11 +10,16 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Step;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -79,6 +84,9 @@ final class GameSessionTriggerTest extends WebTestCase
     private const SENTRY = 'ogn-096-298';
 
     private const MIND_RUNE = 'ogn-089-298';
+
+    /** 163.2.a — le domaine dont `Progress Day` demande son Power. */
+    private const MIND_DOMAIN = 'mind';
 
     /** @var list<int> */
     private array $sessionIds = [];
@@ -530,6 +538,7 @@ final class GameSessionTriggerTest extends WebTestCase
         $this->runes($board, 12);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+        $this->tapEverything($board);
 
         return $board;
     }
@@ -545,6 +554,7 @@ final class GameSessionTriggerTest extends WebTestCase
         $this->runes($board, 12);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+        $this->tapEverything($board);
 
         return $board;
     }
@@ -592,6 +602,41 @@ final class GameSessionTriggerTest extends WebTestCase
     {
         for ($i = 0; $i < $count; $i++) {
             $board->player(0)->base->add($this->instance(0, self::MIND_RUNE, ZoneId::Base, 100 + $i));
+        }
+    }
+
+    /**
+     * **164.2.a / 444.2.c — le siège a DÉJÀ épuisé ses runes**, comme un joueur le fait avant de
+     * poser.
+     *
+     * <a id="deja-tape"></a>
+     * Ce que la sous-tranche 5.1.3 de la task-19 rend nécessaire : une carte posée sur un Rune Pool
+     * qui ne couvre pas son coût reste **Pending** (444), alors que ces tests-ci mesurent les
+     * déclenchements de la 383 et pas le paiement. C'est le VRAI geste — `AddAbilities`, le service
+     * que `POST /action` traverse —, jamais un pool posé à la main.
+     *
+     * **Après `openMainPhase()`, et jamais avant** : la 316.3 vide le Rune Pool à l'entrée en Main
+     * Phase, donc taper d'abord ne laisserait rien.
+     *
+     * La première rune est **recyclée** (164.2.b) parce que `Progress Day` demande 1 Power Mind
+     * (163.2.a) et qu'un épuisement ne rend que de l'Energy (164.2.a) ; elle quitte le plateau par
+     * la 416.1.b, ce que les onze autres compensent largement.
+     */
+    private function tapEverything(Boardgame $board): void
+    {
+        // Construit à la main plutôt que pris au conteneur : ce montage court **avant**
+        // `createClient()`, et amorcer le noyau plus tôt le ferait lever. Le `Cleanup` qu'il
+        // demande est inerte ici — la Base ne porte que des runes, qu'aucune règle ne condamne.
+        $adds = new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
+
+        foreach ($board->player(0)->base->cards() as $index => $rune) {
+            if ($index === 0) {
+                $adds->recycle($board, 0, $rune->instanceId, self::MIND_DOMAIN);
+
+                continue;
+            }
+
+            $adds->exhaust($board, 0, $rune->instanceId, AddAbility::ruleGrantedRuneEnergy());
         }
     }
 

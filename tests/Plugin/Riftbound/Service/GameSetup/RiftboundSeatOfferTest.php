@@ -150,23 +150,24 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     /**
      * **444 + 444.2.c — ce qu'un état Closed laisse au CONTRÔLEUR de l'item Pending.**
      *
-     * Deux réponses, assemblées en une liste et dans cet ordre : les capacités `[Add]` du plateau
-     * d'abord (elles ne bougent pas d'un pas à l'autre), les rangs de paiement ensuite (recalculés
-     * dès que le pool grossit). C'est la liste que trois lecteurs partagent — la projection, le
-     * journal et l'appartenance (`RiftboundSeatOffer` `#deux-reponses`).
+     * **Une** réponse et pas deux depuis la sous-tranche 5.1.3 : les capacités `[Add]` du plateau,
+     * et rien d'autre. Les rangs de paiement en faisaient partie — le serveur composait des
+     * combinaisons de runes pour que le navigateur en rejoue une —, et c'est exactement le choix
+     * pré-fait que le ⚖️ de 5.1 refuse (`RiftboundSeatOffer` `#plus-de-rangs`). C'est la liste que
+     * trois lecteurs partagent : la projection, le journal et l'appartenance.
      *
      * **La règle citée n'est pas celle de la Main Phase**, et c'est la moitié du test : la 444.2.c
      * est la permission qui ouvre l'activation *ici*, quand la 429.2 est celle qui l'ouvre en
      * Neutral Open. Le `type` suit — `pay` et non `discretionary`, puisque personne ne détient
      * Priority pendant une finalisation (312.1.b).
      */
-    public function test_a_pending_payment_offers_the_taps_then_the_ranks(): void
+    public function test_a_pending_payment_offers_the_taps_and_nothing_else(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::UNIT]);
         $offer = $this->offer()->of($board, 0);
-        $actions = $this->offer()->paymentActions($offer, $offer['plays'][0]->options);
+        $actions = $this->offer()->paymentActions($offer);
 
         $ids = array_column($actions, 'id');
         self::assertSame('add:exhaust:p0:rune:0', $ids[0], 'rule 444.2.c : les taps en tête');
@@ -174,12 +175,8 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertSame('pay', $actions[0]['type'], 'rule 312.1.b : ce n’est plus une Discretionary Action');
 
         // Douze runes Mind : douze épuisements puis douze recyclages, et rien de flottant.
+        self::assertCount(24, $ids, 'sous-tranche 5.1.3 : les taps, et RIEN d’autre');
         self::assertCount(24, array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'add:')));
-        self::assertNotSame(
-            [],
-            array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:')),
-            'rule 444 : les rangs restent servis jusqu’à la sous-tranche 5.1.3',
-        );
     }
 
     /**
@@ -200,7 +197,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $offer = $this->offer()->of($board, 1);
 
         $this->expectException(SessionActionRefusedException::class);
-        $this->offer()->assertLegalPayment('add:exhaust:p0:rune:0', $offer, []);
+        $this->offer()->assertLegalPayment('add:exhaust:p0:rune:0', $offer);
     }
 
     /**

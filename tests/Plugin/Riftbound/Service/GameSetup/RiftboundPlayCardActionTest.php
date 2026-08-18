@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **Ce qui décide si un `play:` s'achève dans son pas** — le Rune Pool, et rien d'autre
+ * (sous-tranche 5.1.3 de la task-19).
+ *
+ * <a id="pool-et-pas-le-nombre"></a>
+ * ## Le critère a changé, et l'ancien était un rang de paiement sous un autre nom
+ *
+ * `RiftboundPlayCardAction::play()` achevait la carte dès qu'il n'y avait **qu'une** façon de
+ * payer — même quand cette façon consistait à taper une rune. Une carte à 3 Energy devant trois
+ * runes prêtes était donc jouée en épuisant les trois, sans que le joueur les ait cliquées : un
+ * choix pré-fait par le serveur, ce que le ⚖️ de 5.1 refuse mot pour mot (« *rien n'est énuméré,
+ * rien n'est choisi pour lui* »).
+ *
+ * Le critère est désormais celui que `RiftboundPaymentAction` `#pool-seul` appliquait déjà au tap :
+ * **le pool couvre** (444.1). Ce fichier tient les deux branches sur le MÊME plateau à une ligne
+ * près — l'Energy qu'on y met —, ce qui est la seule façon de montrer que c'est bien le pool et pas
+ * la carte qui décide.
+ *
+ * `GameSessionPlayCardTest` déroule la même bascule sur une vraie partie ; celui-ci répond au
+ * seuil, sans HTTP, donc sans que la question « qui a tapé » se pose.
+ */
+final class RiftboundPlayCardActionTest extends KernelTestCase
+{
+    /** `Shipyard Skulker` — une unité sans capacité, 3 Energy (356). */
+    private const UNIT = 'ogn-175-298';
+
+    /** Une rune de base Fury : 1 Energy en l'épuisant (164.2.a). */
+    private const FURY_RUNE = 'ogn-007-298';
+
+    /**
+     * `Brazen Buccaneer` — 6 Energy, et un coût additionnel optionnel qui le ramènerait à 4.
+     *
+     * Voir `#brazen`, le test daté qui borne la forme du reste-à-payer.
+     */
+    private const ADDITIONAL_COST = 'ogn-002-298';
+
+    /**
+     * **Le pool ne couvre pas : l'item reste Pending, et les runes restent PRÊTES.**
+     *
+     * Trois runes Fury pour 3 Energy ne laissent qu'une façon de payer, et c'est justement le cas
+     * que l'ancien critère appliquait tout seul (`#pool-et-pas-le-nombre`). Les deux assertions qui
+     * comptent sont les deux dernières : rien n'a été épuisé, donc rien n'a été décidé pour lui.
+     */
+    public function test_a_single_way_to_pay_leaves_the_item_pending_and_the_runes_ready(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $outcome = $this->play($board);
+
+        self::assertNull($board->player(0)->hand->find('p0:unit:0'), 'rule 354 : la carte a quitté la main');
+        self::assertNotNull($board->chain()->oldestPending(), 'rule 354.2 : l’item est Pending');
+        self::assertSame('353', $outcome->rule, 'rule 444 : le pas s’arrête AVANT la 359.2.c');
+        self::assertFalse($outcome->detail['paid'], 'rule 444.1 : rien n’a été retiré du Rune Pool');
+        self::assertSame(
+            [],
+            array_filter(
+                $board->player(0)->base->cards(),
+                static fn (CardInstance $card): bool => $card->isExhausted(),
+            ),
+            'rule 164.2.a : AUCUNE rune n’a été épuisée — le joueur ne les a pas cliquées',
+        );
+    }
+
+    /**
+     * **Ce qu'il reste à payer est servi à côté**, et il vaut le Total Cost entier tant que rien
+     * n'est tapé.
+     *
+     * La forme est fermée à deux clefs (`RiftboundPlayCardAction` `#reste-a-payer`) : la 357.2 en
+     * ajoutera d'autres le jour où un coût non standard sera exécutable, et ce test verrouille
+     * l'état d'aujourd'hui pour qu'une troisième clef soit un geste et non une dérive.
+     */
+    public function test_the_remaining_cost_is_the_whole_total_cost_while_nothing_is_tapped(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $this->play($board);
+
+        self::assertSame(
+            ['energy' => 3, 'power' => []],
+            $this->action()->remainingCost($board, 0),
+            'rule 357.1 : le Total Cost moins un pool vide',
+        );
+    }
+
+    /**
+     * **Le pool couvre : la carte finit sur le Board dans CE pas-ci** (337.2).
+     *
+     * Le même plateau, à une ligne près — les 3 Energy sont dans le Rune Pool. C'est le cas normal
+     * de la séquence décidée : le joueur (ou la politique CPU, depuis la sous-tranche 5.1.1) a tapé
+     * ses runes AVANT de poser sa carte, donc jouer reste **un seul pas**.
+     */
+    public function test_a_covering_pool_finishes_the_play_in_the_same_step(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        // 316.3 vide les Rune Pools à l'entrée en Main Phase : on remplit APRÈS `board()`.
+        $board->player(0)->setEnergy(3);
+
+        $outcome = $this->play($board);
+
+        self::assertTrue($board->chainIsEmpty(), 'rules 337.2 / 340.1 : l’item a résolu');
+        self::assertTrue($board->player(0)->base->contains('p0:unit:0'), 'rule 359.2.c');
+        self::assertTrue($outcome->detail['paid'], 'rule 444.1 : le coût a été retiré du pool');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 444.1 : et il ne reste rien');
+        self::assertNull(
+            $this->action()->remainingCost($board, 0),
+            'plus aucun item Pending, donc plus rien à payer',
+        );
+    }
+
+    /**
+     * **`Brazen Buccaneer` (ogn-002-298) borne la forme du reste-à-payer** — test DATÉ du
+     * 2026-08-18, désigné par Raulnet.
+     *
+     * <a id="brazen"></a>
+     * « *As you play me, you may discard 1 as an additional cost. If you do, reduce my cost by
+     * :rb_energy_2:* » — un `additional_cost` **optionnel** (356.2) dont la conséquence est un
+     * `cost_modifier` de −2 Energy sur son propre coût de jeu (356.1). Son reste-à-payer vaut donc
+     * **6 ou 4** selon une décision que le joueur prend à l'étape 3 du Process of Play, *avant*
+     * tout paiement : un `detail` calculé depuis le coût imprimé serait faux dès qu'il défausse.
+     *
+     * **La sous-tranche 5.1.3 ne la rend pas jouable**, et ce test l'affirme plutôt que de le
+     * supposer : elle est refusée par le compilateur sous `UnsupportedAbility` / `additional_cost`
+     * (50 cartes du corpus). Ce qu'il faudra pour l'ouvrir, dans l'ordre :
+     *
+     * 1. un producteur pour `AwaitingKind::Choice` — « défausses-tu ? » est une question posée au
+     *    joueur, et ce genre d'attente n'a aucun producteur (chantier de la tranche 7) ;
+     * 2. la décision **avant** de servir le reste-à-payer, la 356 étant l'étape 3 et la 357
+     *    l'étape 4 : `remainingCost()` doit lire un Total Cost déjà modifié, jamais le coût imprimé ;
+     * 3. la 357.2 pour poser le `discard` **dans le même `detail`**, à côté d'`energy` et de
+     *    `power` — « *any non-standard Cost … in any order* ».
+     *
+     * Le jour où le refus tombe, ce test rougit et dit où aller.
+     */
+    public function test_an_optional_additional_cost_is_still_refused_and_says_what_it_would_take(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compilation = $this->compiler()->compile(self::ADDITIONAL_COST);
+
+        self::assertFalse($compilation->isExecutable, 'rule 356.2 : elle n’est pas jouable aujourd’hui');
+        self::assertSame(
+            EffectCompilationRefusal::UnsupportedAbility,
+            $compilation->refusal,
+            '356.2 — le motif exact, celui que `riftbound:effects:coverage` compte',
+        );
+        self::assertStringContainsString(
+            'additional_cost',
+            (string) $compilation->detail,
+            'et le détail nomme le nœud : la décision du joueur précède le reste-à-payer (`#brazen`)',
+        );
+    }
+
+    private function play(Boardgame $board): TurnTaskOutcome
+    {
+        $offer = $this->seatOffer()->of($board, 0);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return $this->action()->play($board, 0, 'p0:unit:0', $base, 'base');
+    }
+
+    /** Un plateau en Main Phase ouverte, l'unité en main, trois runes Fury prêtes, pool VIDE. */
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-play-card', 'Alice', 'Bo', rngSeed: 11);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $board->player(0)->hand->add(new CardInstance('p0:unit:0', self::UNIT, 0, 0, ZoneId::Hand));
+
+        for ($i = 0; $i < 3; $i++) {
+            $board->player(0)->base->add(
+                new CardInstance(sprintf('p0:rune:%d', $i), self::FURY_RUNE, 0, 0, ZoneId::Base),
+            );
+        }
+
+        return $board;
+    }
+
+    private function action(): RiftboundPlayCardAction
+    {
+        $service = static::getContainer()->get(RiftboundPlayCardAction::class);
+        \assert($service instanceof RiftboundPlayCardAction);
+
+        return $service;
+    }
+
+    private function seatOffer(): RiftboundSeatOffer
+    {
+        $service = static::getContainer()->get(RiftboundSeatOffer::class);
+        \assert($service instanceof RiftboundSeatOffer);
+
+        return $service;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        $service = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($service instanceof RiftboundEffectCompiler);
+
+        return $service;
+    }
+
+    /** Les artefacts CardAst sont gitignorés : sans eux, aucune carte n'est jouable. */
+    private function skipWithoutArtifacts(): void
+    {
+        $reader = static::getContainer()->get(RiftboundCardAstReader::class);
+        \assert($reader instanceof RiftboundCardAstReader);
+
+        if ($reader->read(self::UNIT) === null) {
+            self::markTestSkipped('Artefacts CardAst absents — `php bin/console riftbound:ast:generate` d’abord.');
+        }
+    }
+}

@@ -41,16 +41,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * même pas** : il a déclaré en posant, payer est l'achèvement et non un second choix
  * (`RiftboundPaymentAction` `#achevement`).
  *
- * <a id="coexistence"></a>
- * **Les rangs `pay:{n}` répondent toujours**, et c'est délibéré : la sous-tranche 5.1.3 les
- * retirera, celle-ci se contente d'ouvrir l'autre porte. Les deux réponses sont éprouvées ici sur
- * **le même plateau**, ce qui est la seule façon de montrer qu'elles mènent au même endroit.
+ * <a id="plus-de-rangs"></a>
+ * **Les rangs `pay:{n}` ont disparu (sous-tranche 5.1.3)**, et ce fichier en porte la preuve dans
+ * les deux sens : aucune réponse d'API ne contient plus un identifiant qui commence par `pay:`, et
+ * ce que l'attente sert à la place est **ce qui reste à payer** (`awaiting.detail`). Un rang était
+ * une combinaison de runes que le serveur composait pour que le navigateur en rejoue une — un choix
+ * pré-fait, ce que le ⚖️ de 5.1 refuse.
  *
  * <a id="corpus"></a>
- * **Le plateau est à DEUX domaines, et c'est ce qui pose la question.** `Shipyard Skulker` coûte
- * 3 Energy ; deux runes Fury et deux Calm en offrent deux répartitions, donc `PaymentSolver` rend
- * deux options et la 444 attend une réponse (`PlayCard` `#un-pas` : une seule façon serait
- * appliquée sans rien demander). Un plateau monochrome ne ferait jamais apparaître cette attente.
+ * **Le Rune Pool est VIDE au montage, et c'est ce qui pose la question.** `Shipyard Skulker` coûte
+ * 3 Energy et rien n'est encore tapé, donc la 444 attend — quel que soit le nombre de façons de
+ * payer, ce qui est précisément le critère que la 5.1.3 a substitué à « plus d'une option »
+ * (`RiftboundPlayCardAction` `#pool-et-pas-le-nombre`). Le plateau reste à **deux domaines** parce
+ * qu'il fait apparaître les huit `add:` que la 444.2.c ouvre, et le détail du reste dû par domaine.
  */
 final class GameSessionPaymentTapTest extends WebTestCase
 {
@@ -81,13 +84,13 @@ final class GameSessionPaymentTapTest extends WebTestCase
     private ?KernelBrowser $client = null;
 
     /**
-     * **(a) L'attente `pay` offre les DEUX réponses**, et rien d'autre.
+     * **(a) L'attente `pay` n'offre QUE les taps**, et sert ce qui reste à payer.
      *
-     * Les taps viennent du plateau (444.2.c), les rangs de l'énumération (444) ; la Main Phase,
-     * elle, n'est plus ouverte — jouer une seconde carte en Closed State est interdit (331.1.a),
-     * donc aucun `play:` ne figure dans la liste.
+     * Les taps viennent du plateau (444.2.c) ; la Main Phase, elle, n'est plus ouverte — jouer une
+     * seconde carte en Closed State est interdit (331.1.a), donc aucun `play:` ne figure dans la
+     * liste — et les rangs `pay:{n}` sont partis avec la sous-tranche 5.1.3 (`#plus-de-rangs`).
      */
-    public function test_a_pending_payment_offers_both_the_taps_and_the_ranks(): void
+    public function test_a_pending_payment_offers_only_the_taps_and_says_what_is_left_to_pay(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->users[0]);
@@ -107,15 +110,19 @@ final class GameSessionPaymentTapTest extends WebTestCase
             self::assertContains('add:recycle:'.$instanceId, $ids, 'rule 444.2.c / 164.2.b');
         }
 
-        self::assertSame(
-            ['pay:0', 'pay:1'],
-            array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:'))),
-            'rule 444 : les rangs restent servis jusqu’à la sous-tranche 5.1.3 (`#coexistence`)',
-        );
+        self::assertNoPaymentRankIn($ids, 'sous-tranche 5.1.3 : plus aucun rang n’est offert');
         self::assertSame(
             [],
             array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'play:'))),
             'rule 331.1.a : rien d’autre ne se joue en Closed State',
+        );
+
+        // 444 — le reste à payer, et jamais une façon de le payer. Le pool est vide au montage
+        // (`#corpus`), donc les 3 Energy de `Shipyard Skulker` sont dues en entier.
+        self::assertSame(
+            ['energy' => 3, 'power' => []],
+            $projection['awaiting']['detail'],
+            'rule 357.1 : le Total Cost moins le pool',
         );
 
         // 444.3 / 312.1 — le `type` dit `pay` et non `discretionary` : en état Closed, personne ne
@@ -145,13 +152,16 @@ final class GameSessionPaymentTapTest extends WebTestCase
         $projection = $this->projection($client, $sessionId);
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], '1 Energy sur 3');
         self::assertSame(1, $projection['seats'][0]['energy'], 'rule 164.2.a : le pool a grossi');
+        self::assertSame(
+            ['energy' => 2, 'power' => []],
+            $projection['awaiting']['detail'],
+            'et le reste à payer a baissé d’autant',
+        );
 
         $this->act($client, $sessionId, 'add:exhaust:'.$second);
-        self::assertSame(
-            AwaitingKind::Pay->value,
-            $this->projection($client, $sessionId)['awaiting']['kind'],
-            '2 Energy sur 3 : l’item reste Pending',
-        );
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], '2 Energy sur 3 : Pending');
+        self::assertSame(['energy' => 1, 'power' => []], $projection['awaiting']['detail']);
 
         $before = $this->projection($client, $sessionId)['seq'];
         $this->act($client, $sessionId, 'add:exhaust:'.$third);
@@ -165,6 +175,40 @@ final class GameSessionPaymentTapTest extends WebTestCase
         $unit = $this->permanentOf($projection['seats'][0], self::UNIT);
         self::assertNotNull($unit, 'rule 359.2.c : l’unité est entrée sur le plateau');
         self::assertSame(0, $projection['seats'][0]['energy'], 'rule 444.1 : les 3 Energy sont retirées');
+        self::assertArrayNotHasKey(
+            'detail',
+            $projection['awaiting'],
+            'le couple `{energy: 0, power: {}}` ne se sert jamais : le play s’est achevé dans le pas',
+        );
+    }
+
+    /**
+     * **(b ter) La forme du `detail` est fermée** — exactement `energy` et `power`, et `power` ne
+     * porte que les domaines réellement dus.
+     *
+     * <a id="forme-detail"></a>
+     * Elle est fermée **aujourd'hui** et ouverte demain : la 357.2 fait payer « *any non-standard
+     * Cost … in any order* », donc un `discard` ou un `kill` de coût additionnel entrera à côté de
+     * ces deux clefs (356.2). Ce test verrouille les clefs pour qu'une troisième soit un geste
+     * délibéré et pas une dérive — et il tient l'autre moitié du contrat : un domaine à 0 est
+     * **absent**, jamais servi à zéro.
+     */
+    public function test_the_remaining_cost_names_exactly_energy_and_power(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
+
+        $detail = $this->projection($client, $sessionId)['awaiting']['detail'];
+
+        self::assertSame(['energy', 'power'], array_keys($detail), 'rule 357.1 : deux clefs, pas trois');
+        self::assertIsInt($detail['energy']);
+        self::assertSame(
+            [],
+            $detail['power'],
+            'rule 163.2 : `Shipyard Skulker` ne demande aucun Power, donc aucun domaine n’est servi',
+        );
     }
 
     /**
@@ -203,13 +247,17 @@ final class GameSessionPaymentTapTest extends WebTestCase
             'rule 444.2.c : ce parmi quoi il pouvait choisir',
         );
 
+        self::assertNoPaymentRankIn(
+            array_column($last['alternatives'], 'id'),
+            'sous-tranche 5.1.3 : le journal ne consigne plus un choix parmi des rangs',
+        );
+
         self::assertArrayHasKey('played', $last['detail'], 'le tap a ACHEVÉ le jeu de la carte');
         self::assertSame(self::UNIT, $last['detail']['played']['cardId']);
         self::assertSame('base', $last['detail']['played']['location'], 'rule 355.2');
-        self::assertCount(
-            0,
-            $last['detail']['played']['spent']['exhausted'],
-            'rule 444.1 : le pool suffisait, donc le paiement lui-même n’a épuisé aucune rune',
+        self::assertTrue(
+            $last['detail']['played']['paid'],
+            'rule 444.1 : le coût a été retiré du Rune Pool, que les taps venaient de remplir',
         );
     }
 
@@ -269,68 +317,65 @@ final class GameSessionPaymentTapTest extends WebTestCase
     }
 
     /**
-     * **(d) `pay:{n}` répond toujours** — la coexistence de `#coexistence`, sur le même plateau que
-     * les taps ci-dessus.
+     * **(d) Un SORT payé en tapant *lingers*** — 359.3, et la fenêtre de la 359.3.c s'ouvre.
      *
-     * Le rang disparaîtra en 5.1.3 ; tant qu'il est servi, il doit marcher, sans quoi la liste
-     * offrirait une action que le serveur refuse.
-     */
-    public function test_a_payment_rank_still_answers(): void
-    {
-        [$client, $sessionId] = $this->game();
-        $client->loginUser($this->users[0]);
-
-        $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
-        $this->act($client, $sessionId, 'pay:0');
-
-        $projection = $this->projection($client, $sessionId);
-
-        self::assertSame([], $projection['chain']['items'], 'rule 340.1');
-        self::assertNotNull($this->permanentOf($projection['seats'][0], self::UNIT), 'rule 359.2.c');
-        self::assertCount(
-            3,
-            array_filter($projection['seats'][0]['runes'], static fn (array $r): bool => $r['exhausted']),
-            'rule 164.2.a : le rang a bien épuisé trois runes',
-        );
-    }
-
-    /**
-     * **(e) Un SORT payé en tapant ouvre la même fenêtre qu'un sort payé par un rang** — 359.3.
-     *
-     * C'est le contrôle qui vaut le plus dans ce fichier : les deux façons de payer doivent mener
-     * au **même** état, sinon la 444.2.c aurait créé une seconde façon de jouer une carte. Le même
-     * plateau est monté deux fois et déroulé par les deux portes ; les deux projections finales
-     * sont comparées sur ce qui décide de la suite — l'attente, l'état, et le statut de l'item.
+     * C'était le contrôle des DEUX portes jusqu'à la sous-tranche 5.1.3 : le même plateau était
+     * monté deux fois et déroulé par un tap puis par un rang, pour montrer qu'elles menaient au
+     * même état. Il n'en reste qu'une, donc il n'y a plus rien à comparer — ce qui est le résultat
+     * recherché plutôt qu'une perte : la 444.2.c n'a jamais créé de seconde façon de jouer une
+     * carte, et il n'en existe désormais plus qu'une seule tout court.
      *
      * ```
      * 359.3.  A Spell lingers on the Chain.
      * 359.3.c Other players have an opportunity to play Reactions before the resolution of spells.
      * ```
      */
-    public function test_a_spell_paid_by_tapping_lingers_exactly_as_one_paid_by_a_rank(): void
+    public function test_a_spell_paid_by_tapping_lingers_on_the_chain(): void
     {
-        [$tapClient, $tapSession] = $this->game(spell: true);
-        $tapClient->loginUser($this->users[0]);
-        $this->act($tapClient, $tapSession, 'play:p0:'.self::SPELL.':0');
-        foreach (array_slice($this->runeInstances(spell: true), 0, 4) as $instanceId) {
-            $this->act($tapClient, $tapSession, 'add:exhaust:'.$instanceId);
-        }
-        $byTaps = $this->projection($tapClient, $tapSession);
+        [$client, $sessionId] = $this->game(spell: true);
+        $client->loginUser($this->users[0]);
 
-        [$rankClient, $rankSession] = $this->game(spell: true);
-        $rankClient->loginUser($this->users[2]);
-        $this->act($rankClient, $rankSession, 'play:p0:'.self::SPELL.':0');
-        $this->act($rankClient, $rankSession, 'pay:0');
-        $byRank = $this->projection($rankClient, $rankSession);
-
-        self::assertSame(AwaitingKind::Reaction->value, $byTaps['awaiting']['kind'], 'rule 359.3.c');
-        self::assertSame($byRank['awaiting'], $byTaps['awaiting'], 'la même fenêtre, au siège près');
-        self::assertSame($byRank['state'], $byTaps['state'], 'rule 354.1 : Closed des deux côtés');
-        self::assertCount(1, $byTaps['chain']['items']);
+        $this->act($client, $sessionId, 'play:p0:'.self::SPELL.':0');
         self::assertSame(
-            array_column($byRank['chain']['items'], 'status'),
-            array_column($byTaps['chain']['items'], 'status'),
-            'rule 359.3 : le sort *lingers*, quelle qu’ait été la façon de le payer',
+            ['energy' => 4, 'power' => []],
+            $this->projection($client, $sessionId)['awaiting']['detail'],
+            'rule 357.1 : `Consult the Past` coûte 4 Energy, et rien n’est tapé',
+        );
+
+        foreach (array_slice($this->runeInstances(spell: true), 0, 4) as $instanceId) {
+            $this->act($client, $sessionId, 'add:exhaust:'.$instanceId);
+        }
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 359.3.c');
+        self::assertTrue($projection['state']['closed'], 'rule 354.1');
+        self::assertSame(
+            ['finalized'],
+            array_column($projection['chain']['items'], 'status'),
+            'rule 359.3 : le sort *lingers*, Finalized',
+        );
+        self::assertNoPaymentRankIn(
+            array_column($projection['legalActions'], 'id'),
+            'sous-tranche 5.1.3 : ni dans cette fenêtre, ni ailleurs',
+        );
+    }
+
+    /**
+     * **Le garde d'absence** — aucun identifiant `pay:` ne survit nulle part.
+     *
+     * <a id="aucun-rang"></a>
+     * Il balaie **toute** la liste et pas deux entrées choisies : le retrait d'un identifiant se
+     * vérifie par son absence, et une absence ne se prouve qu'exhaustivement.
+     *
+     * @param list<string> $ids
+     */
+    private static function assertNoPaymentRankIn(array $ids, string $message): void
+    {
+        self::assertSame(
+            [],
+            array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:'))),
+            $message,
         );
     }
 

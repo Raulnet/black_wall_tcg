@@ -13,18 +13,19 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * **Répondre à la 444** — ce qu'un siège fait quand une carte qu'il joue attend son coût.
  *
  * <a id="deux-reponses"></a>
- * ## Deux réponses, et elles ne resteront pas deux
+ * ## Une seule réponse depuis la sous-tranche 5.1.3
  *
  * | Ce que le siège poste | Ce qui se passe | Règle |
  * |---|---|---|
  * | `add:exhaust:{rune}`, `add:recycle:{rune}` (et leurs annulations) | la capacité `[Add]` résout hors Chain, le Rune Pool grossit, et **le play s'achève dans le même pas** dès que le pool couvre | 444.2.c, 357.1.a, 164.2 |
- * | `pay:{n}` | l'option énumérée est appliquée telle quelle | 357.1, 444.1 |
  *
- * La seconde ligne disparaît en sous-tranche 5.1.3 (`RiftboundPaymentActions` sera retiré) ; la
- * première est le chemin que Raulnet a tranché le 2026-08-17 — **le joueur tape ses runes**, et
- * s'il a posé trop tôt, il tape encore. C'est exactement la séquence qu'un siège CPU emprunte
- * depuis la sous-tranche 5.1.1 (`RiftboundDiscretionaryAction` `#tape-puis-pose`), à ceci près
- * qu'une machine tape **avant** de poser et qu'un humain peut poser d'abord.
+ * Ce tableau en portait **deux** : `pay:{n}` appliquait une combinaison de runes que le serveur
+ * avait énumérée. Elle est partie avec `RiftboundPaymentActions` (5.1.3), parce qu'un rang est un
+ * choix pré-fait — le ⚖️ de 5.1 dit « *rien n'est énuméré, rien n'est choisi pour lui* ». Reste le
+ * chemin que Raulnet a tranché le 2026-08-17 : **le joueur tape ses runes**, et s'il a posé trop
+ * tôt, il tape encore. C'est exactement la séquence qu'un siège CPU emprunte depuis la sous-tranche
+ * 5.1.1 (`RiftboundDiscretionaryAction` `#tape-puis-pose`), à ceci près qu'une machine tape
+ * **avant** de poser et qu'un humain peut poser d'abord.
  *
  * <a id="achevement"></a>
  * ## L'achèvement est automatique, et ce n'est pas une seconde décision
@@ -44,6 +45,10 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * option, quelle qu'elle soit » — dépenserait une rune que le joueur n'a pas cliquée, ce que la
  * séquence décidée refuse : c'est LUI qui tape.
  *
+ * **Et c'est désormais le critère des DEUX portes** : la sous-tranche 5.1.3 l'a appliqué au
+ * `play:` lui-même (`RiftboundPlayCardAction` `#pool-et-pas-le-nombre`), qui achevait une carte
+ * dès qu'une seule façon de payer existait — le même rang sous un autre nom.
+ *
  * **Et ça converge toujours** : les sources de l'option restante sont toutes des `add:` de la même
  * offre, donc taper les unes après les autres finit par couvrir le coût. Un joueur ne peut pas
  * s'enfermer en tapant.
@@ -61,7 +66,6 @@ final readonly class RiftboundPaymentAction
         private RiftboundPlayCardAction $playCard,
         private RiftboundPlayableCards $playables,
         private RiftboundBaseView $baseView,
-        private RiftboundPaymentActions $actions,
     ) {
     }
 
@@ -72,18 +76,16 @@ final readonly class RiftboundPaymentAction
      */
     public function perform(Boardgame $board, int $seat, string $actionId, array $base): TurnTaskOutcome
     {
-        $add = RiftboundTurnActions::parse($actionId);
+        $add = RiftboundTurnActions::parse($actionId)
+            // L'appartenance a été contrôlée en amont par `RiftboundSeatOffer::assertLegalPayment()`,
+            // et cette offre ne porte plus que des `add:` (`#deux-reponses`) : un identifiant d'une
+            // autre forme est du code moteur qui a perdu le fil, pas un joueur qui a mal cliqué.
+            ?? throw new \LogicException(sprintf(
+                'Rule 444.2.c: "%s" is not one of the Add abilities this payment offers.',
+                $actionId,
+            ));
 
-        if ($add !== null) {
-            return $this->tap($board, $seat, $add['verb'], $add['instanceId'], $base);
-        }
-
-        return $this->playCard->pay(
-            $board,
-            $seat,
-            $this->actions->optionFor($actionId, $this->playCard->pendingOptions($board, $seat, $base)),
-            $base,
-        );
+        return $this->tap($board, $seat, $add['verb'], $add['instanceId'], $base);
     }
 
     /**
@@ -112,15 +114,15 @@ final readonly class RiftboundPaymentAction
         // `#base-relue` — le plateau a changé, donc l'offre de sources aussi.
         $fresh = $this->baseView->of($board, $seat);
         $pending = $this->playables->pending($board, $seat, $fresh);
-        $option = $pending?->options[0] ?? null;
 
-        if ($option === null || $option->sources !== []) {
+        if ($pending === null || !$pending->coveredByPool()) {
             // Le pool ne couvre toujours pas — ou le tap a rendu la carte impayable, ce que la
-            // reprise de 5.1.5 défera. L'item reste Pending et l'attente `pay` continue.
+            // reprise de 5.1.5 défera. L'item reste Pending et l'attente `pay` continue, en
+            // servant ce qui reste dû (`RiftboundPlayCardAction` `#reste-a-payer`).
             return $tapped;
         }
 
-        $played = $this->playCard->pay($board, $seat, $option, $fresh);
+        $played = $this->playCard->pay($board, $seat, $fresh);
 
         return new TurnTaskOutcome(
             actionId: $tapped->actionId,

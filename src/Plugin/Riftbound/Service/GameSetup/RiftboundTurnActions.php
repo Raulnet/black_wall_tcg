@@ -51,8 +51,9 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * **`play` ne dit toujours pas le COÛT, et c'est la même raison qu'`exhaust`** : l'action nomme le
  * geste, la carte porte le reste. Le Total Cost vient du corpus (`CardCost` `#source`) ; le mettre
  * dans l'identifiant obligerait le navigateur à savoir ce que coûte une carte, donc à en tenir une
- * seconde définition. Quand le paiement demande une décision, c'est une **attente séparée**
- * (`AwaitingKind::Pay`) avec ses propres actions — voir `RiftboundPaymentActions`.
+ * seconde définition. Quand le Rune Pool ne couvre pas le coût, c'est une **attente séparée**
+ * (`AwaitingKind::Pay`) dont les seules actions sont les `[Add]` du contrôleur — voir
+ * `forPayment()`.
  *
  * **La Location, elle, n'est pas une attente**, et la différence est dans le Process of Play : la
  * 355.2 est l'étape **2**, faite à l'annonce, quand la 444 est l'étape 4. Un choix fait à l'annonce
@@ -211,8 +212,9 @@ final readonly class RiftboundTurnActions
      * Les **deux** capacités de la 164.2 portent `[Reaction]` (164.2.a, 164.2.b), donc la règle les
      * vise nommément : un joueur à qui l'on demande de payer tape ses runes, exactement comme un
      * siège CPU le fait depuis la sous-tranche 5.1.1 (`RiftboundDiscretionaryAction`
-     * `#tape-puis-pose`). C'est la seconde réponse à l'attente `pay` — l'autre étant le rang que
-     * `RiftboundPaymentActions` énumère, jusqu'à la sous-tranche 5.1.3 qui le retirera.
+     * `#tape-puis-pose`). C'est la **seule** réponse à l'attente `pay` depuis la sous-tranche
+     * 5.1.3, qui a retiré les rangs `pay:{n}` — un rang était une combinaison de runes composée par
+     * le serveur, donc un choix pré-fait (`RiftboundSeatOffer` `#plus-de-rangs`).
      *
      * <a id="qui-peut"></a>
      * **Elle n'est offerte qu'au CONTRÔLEUR de l'item**, et pas parce que la liste le filtre : le

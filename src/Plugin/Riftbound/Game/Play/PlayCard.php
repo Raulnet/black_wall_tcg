@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
-use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -49,10 +48,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | un **sort** | `begin()` + `complete()`, puis N passes, puis `resolveTopItem()` | 359.3 la fait *linger*, et 359.3.c donne aux autres joueurs l'occasion de réagir |
  *
  * `begin()` et `complete()` sont deux méthodes pour une autre raison, qui n'est pas une frontière
- * de pas : la 444 peut demander une décision entre les deux. Quand plusieurs `PaymentOption`
- * couvrent le coût, c'est un choix du joueur (`AwaitingKind::Pay`), le plateau garde un **Pending
- * Chain Item** dans l'intervalle, et l'état est Closed — ce que la 354.1 dit mot pour mot. Une
- * seule option, ou aucune à choisir : les deux appels se suivent sans qu'un snapshot les sépare.
+ * de pas : la 444 peut demander une décision entre les deux. Tant que le Rune Pool ne couvre pas
+ * le Total Cost, le plateau garde un **Pending Chain Item** dans l'intervalle et l'état est
+ * Closed — ce que la 354.1 dit mot pour mot —, et son contrôleur tape ses runes (444.2.c). Quand
+ * le pool couvre, les deux appels se suivent sans qu'un snapshot les sépare.
+ *
+ * **Cette classe n'active plus aucune rune** depuis la sous-tranche 5.1.3 de la task-19, et elle a
+ * perdu sa dépendance à `AddAbilities` avec : payer est un retrait du pool (444.1, `#depuis-le-pool`),
+ * taper est un geste que quelqu'un fait.
  *
  * <a id="337-2"></a>
  * ## Deux moments qu'il ne faut pas confondre : jouer, et lire ce que ça a déclenché
@@ -99,7 +102,6 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final readonly class PlayCard
 {
     public function __construct(
-        private AddAbilities $adds,
         private ChainProcess $chain,
         private Cleanup $cleanup,
         private EffectExecutor $effects,
@@ -165,20 +167,28 @@ final readonly class PlayCard
      * qui fait que jouer un sort prend trois pas là où une unité en prend un — le critère de
      * découpe étant la fenêtre d'opportunité, et un sort en ouvrant une.
      *
+     * <a id="depuis-le-pool"></a>
+     * **Le paiement n'a plus qu'une implémentation, et elle lit le Rune Pool** (sous-tranche 5.1.3
+     * de la task-19). Cette méthode recevait une `PaymentOption` — les runes à activer — et les
+     * activait elle-même ; c'était le serveur qui décidait *lesquelles*, ce que le ⚖️ de 5.1
+     * refuse. Les capacités `[Add]` sont désormais activées par qui les possède, avant ou après la
+     * pose (444.2.c, 357.1.a), et la 444.1 dit ce qu'il reste ici : « *Paying a resource is the act
+     * of removing that resource from your Rune Pool* ».
+     *
      * @return CardInstance|null l'instance telle qu'elle est arrivée sur le plateau — le journal a
      *                           besoin de la carte, pas d'un booléen — ou `null` pour un sort, qui
      *                           n'a encore rien résolu
      *
-     * @throws TurnRuleViolationException 358.2 — le paiement ne couvre pas le coût
+     * @throws TurnRuleViolationException 358.2 — le Rune Pool ne couvre pas le coût
      */
-    public function complete(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): ?CardInstance
+    public function complete(Boardgame $game, int $seatIndex, CardCost $cost): ?CardInstance
     {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
-        $this->assertCovers($game, $seatIndex, $cost, $payment);
-        $this->pay($game, $seatIndex, $cost, $payment);
+        $this->assertCovers($game, $seatIndex, $cost);
+        $this->pay($game, $seatIndex, $cost);
 
         // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2.
         $this->chain->finalize($game);
@@ -340,48 +350,34 @@ final readonly class PlayCard
     }
 
     /**
-     * 357.1 — payer, ce qui veut dire : activer ce que l'option nomme, puis retirer du Rune Pool.
+     * 444.1 — payer, ce qui veut dire : **retirer du Rune Pool**, et rien d'autre.
      *
-     * **Les deux moitiés sont dans cet ordre et pas dans l'autre.** La 357.1.a autorise à activer
-     * des capacités `[Add]` *pendant* cette étape, et la 429.1 les fait ajouter au Rune Pool ; la
-     * 444.1 fait ensuite du paiement le retrait de ces ressources-là. Rien n'est donc payé
-     * « directement par une rune » : tout transite par le pool, et c'est ce qui rend l'Energy déjà
-     * flottante indiscernable de celle qu'on vient de produire.
+     * ```
+     * 444.1.  Paying a resource is the act of removing that resource from your Rune Pool.
+     * ```
      *
-     * **Aucune fenêtre ne s'ouvre ici**, quelle que soit la carte activée : 429.2 fait résoudre une
-     * capacité qui Add dès sa finalisation, sans passage de Priority ni de Focus — y compris quand
-     * elle porte le keyword `[Reaction]`, qui ne dit que *quand* on peut l'activer (`Dragonsoul
-     * Sage`, unl-093-219). Payer reste donc à l'intérieur du pas en cours.
+     * <a id="qui-tape"></a>
+     * **Ce n'est pas ici qu'on active une rune** (sous-tranche 5.1.3). La 357.1.a autorise le
+     * contrôleur à activer des capacités `[Add]` *pendant* cette étape et la 444.2.c à n'importe
+     * quel moment où on lui demande de payer — mais c'est bien **lui** qui les active, par les
+     * Commands de la 164.2, et le pas de moteur qu'un tap constitue est écrit ailleurs
+     * (`RiftboundPaymentAction` pour un joueur, `RiftboundDiscretionaryAction` `#tape-puis-pose`
+     * pour une machine). Ce qui transite par le pool reste donc indiscernable de ce qui y flottait
+     * déjà, ce qui est exactement ce que la 444.1 décrit.
      *
      * <a id="menage-ailleurs"></a>
-     * **Le Cleanup de chaque activation N'EST PLUS POSÉ ICI** (sous-tranche 5.1.1 de la task-19), et
+     * **Le Cleanup de chaque activation n'est pas posé ici** (sous-tranche 5.1.1 de la task-19), et
      * ce n'est pas un oubli : `AddAbilities` `#menage` le pose lui-même, pour les 319.6 et 319.7 et
-     * au bon grain. Il l'était ici et **nulle part sur le chemin d'un joueur** — la même rune
-     * épuisée devait un ménage en payant une carte et n'en devait aucun quand on cliquait dessus.
-     * Le laisser en plus ferait deux écrivains d'un même fait ; un double appel serait sans danger
-     * (le second Cleanup trouve un plateau inchangé et s'arrête au premier tour de la 322), mais
-     * « sans danger » n'est pas « à un seul endroit ».
+     * au bon grain — donc du côté du geste, là où il est vrai des deux chemins.
      */
-    private function pay(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): void
+    private function pay(Boardgame $game, int $seatIndex, CardCost $cost): void
     {
-        foreach ($payment->sources as $source) {
-            match ($source->mode) {
-                PaymentMode::Exhaust => $this->adds->exhaust($game, $seatIndex, $source->instanceId, $source->adds),
-                PaymentMode::Recycle => $this->adds->recycle(
-                    $game,
-                    $seatIndex,
-                    $source->instanceId,
-                    (string) $source->domain,
-                ),
-            };
-        }
-
         $player = $game->player($seatIndex);
         $domain = $cost->powerDomain();
 
         if (!$player->spendEnergy($cost->energy) || ($domain !== null && !$player->spendPower($domain, $cost->power))) {
-            // Interdit d'arriver ici : `assertCovers()` a posé la même question avant la première
-            // activation. Bruyant plutôt que poli, comme partout où deux lectures doivent s'accorder.
+            // Interdit d'arriver ici : `assertCovers()` a posé la même question une ligne plus haut.
+            // Bruyant plutôt que poli, comme partout où deux lectures doivent s'accorder.
             throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
         }
     }
@@ -391,21 +387,11 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertCovers(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): void
+    private function assertCovers(Boardgame $game, int $seatIndex, CardCost $cost): void
     {
         $player = $game->player($seatIndex);
         $energy = $player->energy();
         $power = $player->powerPool();
-
-        foreach ($payment->sources as $source) {
-            $key = $source->poolKey();
-            if ($key === null) {
-                $energy += $source->adds->amount;
-
-                continue;
-            }
-            $power[$key] = ($power[$key] ?? 0) + $source->adds->amount;
-        }
 
         $domain = $cost->isRepresentable() ? $cost->powerDomain() : null;
 

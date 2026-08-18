@@ -9,7 +9,6 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
-use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -29,16 +28,23 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  *
  * | Commande | Ce qu'elle fait | Combien de pas |
  * |---|---|---|
- * | `play:{id}` avec une seule façon de payer | 354 → 359 → 337.2 → 340 : la carte finit sur le Board | **un** |
- * | `play:{id}` avec plusieurs | 354, 355, puis on s'arrête : l'item reste **Pending** et l'état est Closed | un, et la partie attend `pay` |
- * | `pay:{n}` | 357 → 359 → 337.2 → 340 | un |
+ * | `play:{id}` quand le Rune Pool couvre le coût | 354 → 359 → 337.2 → 340 : la carte finit sur le Board | **un** |
+ * | `play:{id}` quand il ne le couvre pas | 354, 355, puis on s'arrête : l'item reste **Pending** et l'état est Closed | un, et la partie attend `pay` |
  *
  * La première ligne est le cas normal et le seul que la découpe des pas justifie : **aucune fenêtre
  * d'opportunité ne s'ouvre** en jouant une unité (337.2, `ChainProcess` `#immediat`), donc rien ne
  * doit couper ce pas en deux. La seconde ligne n'est pas une fenêtre non plus — personne d'autre ne
- * peut agir, l'état est Closed et l'adversaire n'a pas Priority (312.1.b) — c'est une **Decision
- * Request** posée au joueur qui joue la carte, et la spec de la tranche la distingue explicitement
- * d'une fenêtre.
+ * peut agir, l'état est Closed et l'adversaire n'a pas Priority (312.1.b) — c'est un **DEVOIR**
+ * (337.1) que son contrôleur doit à la 444, et il y répond en tapant ses runes (444.2.c).
+ *
+ * <a id="pool-et-pas-le-nombre"></a>
+ * **Le critère de la première ligne a changé en sous-tranche 5.1.3, et c'était un rang de paiement
+ * sous un autre nom.** Il valait « une seule façon de payer », donc une carte à 1 Energy devant une
+ * seule rune prête était jouée **en épuisant cette rune** sans que le joueur l'ait cliquée. C'est un
+ * choix pré-fait par le serveur, ce que le ⚖️ de 5.1 refuse (« *rien n'est énuméré, rien n'est
+ * choisi pour lui* ») et ce que `RiftboundPaymentAction` `#pool-seul` écrivait déjà pour le tap. Les
+ * deux portes appliquent désormais le même critère — **le pool couvre** (`RiftboundPlayableCard`
+ * `#pool-couvre`).
  *
  * <a id="reaction"></a>
  * ## Le même `play()` dans la fenêtre de Reactions, et c'est le point
@@ -59,7 +65,6 @@ final readonly class RiftboundPlayCardAction
 {
     public function __construct(
         private RiftboundPlayableCards $playables,
-        private RiftboundPaymentActions $paymentActions,
         private PlayCard $playCard,
         private ChainProcess $chain,
         private RiftboundEffectCompiler $effects,
@@ -144,16 +149,18 @@ final readonly class RiftboundPlayCardAction
         $offered = $playable->locations() === [] ? null : $location->id();
 
         if ($this->targets->outstanding($board) !== null) {
-            return $this->outcome($board, $seatIndex, $playable, null, '353', $offered);
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered);
         }
 
-        if ($playable->needsAPaymentDecision()) {
-            // 444 — le joueur choisit. L'item reste Pending, l'état reste Closed (354.1), et
-            // `awaitedSeat()` rend ce siège-ci par la 337.1 et non par Priority.
-            return $this->outcome($board, $seatIndex, $playable, null, '353', $offered);
+        if (!$playable->coveredByPool()) {
+            // 444 — le joueur paie, en tapant ses runes (444.2.c). L'item reste Pending, l'état
+            // reste Closed (354.1), et `awaitedSeat()` rend ce siège-ci par la 337.1 et non par
+            // Priority. Ce qu'il RESTE à payer se lit dans `awaiting.detail` (`remainingCost()`),
+            // jamais une liste de façons de payer.
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered);
         }
 
-        return $this->finish($board, $seatIndex, $playable, $playable->options[0]);
+        return $this->finish($board, $seatIndex, $playable);
     }
 
     /**
@@ -167,7 +174,7 @@ final readonly class RiftboundPlayCardAction
      * | Après ce choix | Ce qui se passe | Règle |
      * |---|---|---|
      * | une autre instruction cible | le pas s'arrête, l'attente reste `target` | 355.5 |
-     * | plusieurs façons de payer | le pas s'arrête, l'attente devient `pay` | 444 |
+     * | le Rune Pool ne couvre pas le coût | le pas s'arrête, l'attente devient `pay` | 444 |
      * | sinon | la carte finit d'être jouée dans ce pas-ci | 357 → 359 |
      *
      * La troisième ligne est ce qui garde le découpage honnête : le critère de la task-02 est
@@ -227,14 +234,14 @@ final readonly class RiftboundPlayCardAction
 
         $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
 
-        if ($this->targets->outstanding($board) !== null || $playable->needsAPaymentDecision()) {
+        if ($this->targets->outstanding($board) !== null || !$playable->coveredByPool()) {
             return $outcome;
         }
 
-        // Rien d'autre à décider : la 356/357 n'ont qu'une réponse, donc le pas va jusqu'au bout —
+        // Rien d'autre à décider : le Rune Pool couvre déjà le coût, donc le pas va jusqu'au bout —
         // voir `#apres-la-cible`. Le pas rend quand même l'identifiant du CHOIX (`#quel-outcome`),
         // et range ce que le jeu de la carte a produit à côté.
-        $played = $this->finish($board, $seatIndex, $playable, $playable->options[0]);
+        $played = $this->finish($board, $seatIndex, $playable);
 
         return new TurnTaskOutcome(
             actionId: $outcome->actionId,
@@ -263,11 +270,10 @@ final readonly class RiftboundPlayCardAction
     /**
      * Les mêmes cibles, dans la forme masquée qu'une politique CPU consulte (`TargetView`).
      *
-     * Un relais vers `RiftboundTargetActions`, et il vaut sa méthode pour la raison exacte que
-     * `paymentActionsFor()` donne déjà : cette classe est le seul endroit qui traduise une cible
-     * pour un décideur, et l'exposer ici évite à `RiftboundAdvanceSession` d'injecter
-     * l'énumérateur pour cette seule ligne — il est déjà à dix dépendances, le plafond de
-     * `.agent/conventions.md`.
+     * Un relais vers `RiftboundTargetActions`, et il vaut sa méthode : cette classe est le seul
+     * endroit qui traduise une cible pour un décideur, et l'exposer ici évite à
+     * `RiftboundAdvanceSession` d'injecter l'énumérateur pour cette seule ligne — il est déjà à dix
+     * dépendances, le plafond de `.agent/conventions.md`.
      *
      * Rend `null` quand aucune cible n'est attendue, plutôt qu'une `TargetView` vide que son propre
      * constructeur refuserait (355.8).
@@ -288,13 +294,18 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * 357 — le siège dit **comment** il paie, et la carte finit d'être jouée.
+     * **357 / 444.1 — le coût est retiré du Rune Pool, et la carte finit d'être jouée.**
+     *
+     * Elle ne prend plus de `PaymentOption` depuis la sous-tranche 5.1.3 : le paiement n'a qu'une
+     * implémentation, celle qui lit le pool (`PlayCard` `#depuis-le-pool`). L'appelant a la
+     * responsabilité d'avoir constaté que le pool couvre — `RiftboundPaymentAction` `#pool-seul` le
+     * fait après chaque tap —, et `PlayCard::complete()` le revérifie derrière lui (358.2).
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws TurnRuleViolationException
      */
-    public function pay(Boardgame $board, int $seatIndex, PaymentOption $option, array $base): TurnTaskOutcome
+    public function pay(Boardgame $board, int $seatIndex, array $base): TurnTaskOutcome
     {
         $playable = $this->playables->pending($board, $seatIndex, $base)
             ?? throw new TurnRuleViolationException(
@@ -303,7 +314,48 @@ final readonly class RiftboundPlayCardAction
                 RefusalCode::NobodyIsAwaited,
             );
 
-        return $this->finish($board, $seatIndex, $playable, $option);
+        return $this->finish($board, $seatIndex, $playable);
+    }
+
+    /**
+     * **444 — ce qu'il RESTE à payer**, ou `null` quand aucun item Pending n'attend ce siège.
+     *
+     * <a id="reste-a-payer"></a>
+     * ## La forme est fermée aujourd'hui et ouverte demain
+     *
+     * `{energy, power}` — le Total Cost moins le Rune Pool, borné à 0, les domaines à 0 **absents**.
+     * Les deux clefs sont toujours là quand un item est Pending : un `detail` sans `power` se lirait
+     * comme « rien de connu » là où `{}` dit « plus rien de dû ».
+     *
+     * **Elle ne nomme ni rune ni option**, et c'est ce qui la laisse grandir : la 357.2 fait payer
+     * « *any non-standard Cost … in any order* », donc un `discard` ou un `kill` de coût additionnel
+     * entrera **à côté** de ces deux clefs, dans le même objet, sans réécrire ce que ce moteur sert.
+     * Le contraire — servir des façons de payer — serait le rang que la sous-tranche 5.1.3 retire.
+     *
+     * **Le coût vient d'un seul site** (`RiftboundPlayableCards` `#un-seul-site`) et jamais d'une
+     * relecture du coût imprimé ici : la 356 le rendra modifiable (remises, coûts additionnels), et
+     * une seconde lecture divergerait ce jour-là sans que rien ne le dise.
+     *
+     * @return array{energy: int, power: array<string, int>}|null
+     */
+    public function remainingCost(Boardgame $board, int $seatIndex): ?array
+    {
+        $cost = $this->playables->pendingCost($board, $seatIndex);
+
+        if ($cost === null) {
+            return null;
+        }
+
+        $player = $board->player($seatIndex);
+        // 163.2 / `CardCost` `#domaine` — un coût illisible n'est jamais offert, donc jamais
+        // Pending. `powerDomain()` lève plutôt que de deviner, et c'est ce qu'on veut ici.
+        $domain = $cost->powerDomain();
+        $duePower = $domain === null ? 0 : $cost->power - ($player->powerPool()[$domain] ?? 0);
+
+        return [
+            'energy' => max(0, $cost->energy - $player->energy()),
+            'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
+        ];
     }
 
     /**
@@ -485,45 +537,12 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * Les façons de payer que le siège doit départager, ou `[]` s'il n'a rien à payer.
-     *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
-     *
-     * @return list<PaymentOption>
-     */
-    public function pendingOptions(Boardgame $board, int $seatIndex, array $base): array
-    {
-        $pending = $this->playables->pending($board, $seatIndex, $base);
-
-        return $pending === null ? [] : $pending->options;
-    }
-
-    /**
-     * Les mêmes façons de payer, dans la forme que `session_decisions.alternatives` porte.
-     *
-     * Un simple relais vers `RiftboundPaymentActions`, et il vaut sa méthode : cette classe est
-     * déjà le seul endroit qui traduise un paiement pour un journal (`outcome()` y appelle
-     * `spent()`), et l'exposer ici est ce qui évite à `RiftboundAdvanceSession` d'injecter
-     * l'énumérateur pour cette seule ligne. Le chemin humain, lui, garde l'énumérateur — il en a
-     * besoin dans l'autre sens (`optionFor()`, retrouver l'option qu'un identifiant désigne).
-     *
-     * @param list<PaymentOption> $options
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function paymentActionsFor(array $options): array
-    {
-        return $this->paymentActions->forOptions($options);
-    }
-
-    /**
      * @throws TurnRuleViolationException
      */
     private function finish(
         Boardgame $board,
         int $seatIndex,
         RiftboundPlayableCard $playable,
-        PaymentOption $option,
     ): TurnTaskOutcome {
         // **Lue AVANT `complete()`**, et l'ordre est la moitié de la ligne : finaliser un permanent
         // le fait quitter la Chain (359.2), donc l'item — et le choix de la 355.2 qu'il porte —
@@ -531,9 +550,9 @@ final readonly class RiftboundPlayCardAction
         // (`pay()`, `chooseTarget()`), dont l'action ne nomme aucune Location.
         $destination = $this->recordedLocation($board, $playable);
 
-        $this->playCard->complete($board, $seatIndex, $playable->cost, $option);
+        $this->playCard->complete($board, $seatIndex, $playable->cost);
 
-        return $this->outcome($board, $seatIndex, $playable, $option, '359.2.c', $destination);
+        return $this->outcome($board, $seatIndex, $playable, true, '359.2.c', $destination);
     }
 
     /**
@@ -594,7 +613,7 @@ final readonly class RiftboundPlayCardAction
         Boardgame $board,
         int $seatIndex,
         RiftboundPlayableCard $playable,
-        ?PaymentOption $option,
+        bool $paid,
         string $rule,
         ?string $destination,
     ): TurnTaskOutcome {
@@ -613,9 +632,12 @@ final readonly class RiftboundPlayCardAction
                 // 355.2 — où la carte est entrée. `null` pour un sort, qui n'entre nulle part : la
                 // Base qui s'y écrivait avant décrivait un endroit où il n'est jamais allé.
                 'location' => $destination,
-                // `null` dit « le paiement n'est pas fait » et se distingue d'un paiement vide,
-                // qui est celui d'une carte gratuite ou d'un pool qui suffisait déjà.
-                'spent' => $option === null ? null : $this->paymentActions->spent($option),
+                // **444.1 — payé ou non, et rien de plus.** Ce champ portait les runes que le
+                // paiement consommait (`spent`) ; depuis la sous-tranche 5.1.3 un paiement ne
+                // consomme que du Rune Pool, et *quelles* runes l'avaient rempli se lit sur les
+                // taps eux-mêmes — chacun est un pas journalisé qui nomme la carte qu'il paie
+                // (`detail.paysFor`). Le garder aurait fabriqué une liste toujours vide.
+                'paid' => $paid,
                 'energy' => $player->energy(),
                 'power' => $player->powerPool(),
             ],

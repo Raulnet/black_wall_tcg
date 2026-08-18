@@ -245,6 +245,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'kind' => $kind->value,
             'seat' => $awaited,
             'rule' => $kind->rule(),
+            // **444 — ce qu'il RESTE à payer**, et jamais des façons de le payer (sous-tranche
+            // 5.1.3). Deux clefs, `energy` et `power`, toujours présentes sous ce genre-là :
+            // un item Pending est par définition impayé, donc un `detail` absent se lirait
+            // « rien à payer » (`RiftboundPlayCardAction` `#reste-a-payer`). Rien ne fuit —
+            // la Chain est publique (328) et les deux Rune Pools le sont aussi.
+            ...($kind === AwaitingKind::Pay
+                ? ['detail' => $this->playCard->remainingCost($board, $awaited)]
+                : []),
         ];
     }
 
@@ -292,10 +300,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return $targets;
         }
 
-        // 444 — quand une carte attend son paiement, les seules actions ouvertes sont les façons de
-        // le payer : les rangs énumérés, et les capacités `[Add]` que la 444.2.c ouvre à son
-        // contrôleur (`RiftboundSeatOffer` `#deux-reponses`). Servir la liste de la Main Phase là
-        // serait offrir de jouer une seconde carte en Closed State, ce que la 331.1.a interdit.
+        // 444 — quand une carte attend son paiement, les seules actions ouvertes sont les capacités
+        // `[Add]` que la 444.2.c ouvre à son contrôleur (`RiftboundSeatOffer` `#deux-reponses`) ;
+        // les rangs énumérés sont partis avec la sous-tranche 5.1.3, et ce qui reste dû se lit dans
+        // `awaiting.detail`. Servir la liste de la Main Phase là serait offrir de jouer une seconde
+        // carte en Closed State, ce que la 331.1.a interdit.
         //
         // **La condition lit l'ITEM et non les options**, et c'est un correctif de la sous-tranche
         // 5.1.2 : `awaiting()` deux méthodes plus haut range un item Pending en `pay` sans regarder
@@ -303,10 +312,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // la branche des Reactions — l'attente disait `pay` et les actions offraient une passe de
         // Priority que personne ne détenait (312.1.b). C'est justement l'état qu'un tap traverse.
         if ($board->chain()->oldestPending() !== null) {
-            return $this->seatOffer->paymentActions(
-                $offer,
-                $this->playCard->pendingOptions($board, $forSeat, $offer['base']),
-            );
+            return $this->seatOffer->paymentActions($offer);
         }
 
         // 338.1 / 359.3.c — un sort attend sur la Chain : la fenêtre de Reactions est ouverte, et

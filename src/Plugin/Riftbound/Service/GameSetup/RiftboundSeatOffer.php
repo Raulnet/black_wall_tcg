@@ -7,7 +7,6 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
@@ -66,7 +65,6 @@ final readonly class RiftboundSeatOffer
         private RiftboundPlayableCards $playables,
         private RiftboundTurnActions $actions,
         private RiftboundMoveView $moves,
-        private RiftboundPaymentActions $payments,
     ) {
     }
 
@@ -224,37 +222,37 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * **444 / 444.2.c** — les deux réponses qu'un item **Pending** laisse à son contrôleur : taper
-     * une rune, ou nommer un rang de paiement.
+     * **444 / 444.2.c** — la seule réponse qu'un item **Pending** laisse à son contrôleur : **taper
+     * ses runes**.
      *
      * <a id="deux-reponses"></a>
      * ## Un seul écrivain, parce qu'ils sont trois à lire
      *
      * La projection (ce que l'écran reçoit), le journal (`alternatives`, ce parmi quoi le siège a
      * choisi) et l'exécution (l'appartenance qu'`assertLegalPayment()` contrôle) doivent voir la
-     * **même** liste — deux assemblages divergeraient sur la question qu'un joueur remarque, une
+     * **même** liste — deux énumérations divergeraient sur la question qu'un joueur remarque, une
      * carte cliquable et refusée. C'est l'argument qui a fait naître cette classe pour la Main
-     * Phase, appliqué tel quel à l'attente que la sous-tranche 5.1.2 vient d'ouvrir.
+     * Phase, appliqué tel quel à l'attente que la sous-tranche 5.1.2 a ouverte.
      *
-     * **L'ordre place les taps AVANT les rangs**, et il est stable : les `add:` viennent du
-     * plateau, qui ne bouge pas d'un pas à l'autre, là où les `pay:{n}` sont recalculés à chaque
-     * fois que le pool grossit — même raison qui met `pass` en tête de la Main Phase.
-     *
-     * **Les rangs disparaîtront en 5.1.3**, pas les taps : `RiftboundPaymentActions` sera retiré et
-     * l'attente `pay` servira « ce qui reste à payer » plutôt que des options. Cette méthode
-     * perdra alors sa seconde moitié sans que ses trois lecteurs bougent.
+     * <a id="plus-de-rangs"></a>
+     * **Elle assemblait DEUX listes jusqu'à la sous-tranche 5.1.3**, et la seconde est partie avec
+     * `RiftboundPaymentActions` : les rangs `pay:{n}` étaient des combinaisons de runes que le
+     * serveur énumérait pour que le navigateur en rejoue une, c'est-à-dire un choix pré-fait — ce
+     * que le ⚖️ de 5.1 refuse (« *rien n'est énuméré, rien n'est choisi pour lui* »). Ce que
+     * l'attente sert à la place est **ce qui reste à payer** (`awaiting.detail`,
+     * `RiftboundPlayCardAction` `#reste-a-payer`), qui ne nomme aucune rune et laisse la 357.2
+     * grandir à côté. Les trois lecteurs n'ont pas bougé d'une ligne.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
-     * @param list<PaymentOption> $options telles que `PaymentSolver` les a énumérées
      *
      * @return list<array<string, mixed>>
      */
-    public function paymentActions(array $offer, array $options): array
+    public function paymentActions(array $offer): array
     {
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        return [...$this->actions->forPayment($base), ...$this->payments->forOptions($options)];
+        return $this->actions->forPayment($base);
     }
 
     /**
@@ -267,13 +265,12 @@ final readonly class RiftboundSeatOffer
      * chose : que la rune est bien dans l'état où le geste la prend (415.1, 416.1.b).
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
-     * @param list<PaymentOption> $options
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegalPayment(string $actionId, array $offer, array $options): void
+    public function assertLegalPayment(string $actionId, array $offer): void
     {
-        foreach ($this->paymentActions($offer, $options) as $action) {
+        foreach ($this->paymentActions($offer) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

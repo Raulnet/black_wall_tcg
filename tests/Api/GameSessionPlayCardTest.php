@@ -186,11 +186,13 @@ final class GameSessionPlayCardTest extends WebTestCase
         [$client, $sessionId] = $this->game(runes: ['fury' => 3], controlsBattlefield: 0);
         $client->loginUser($this->human());
 
+        // 444.2.c / 164.2.a — le joueur tape ses trois runes AVANT de poser (`#tape-puis-pose`).
+        $this->tapFury($client, $sessionId, 3);
         $seq = $this->projection($client, $sessionId)['seq'];
         $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:battlefield:0');
 
-        // 444 — trois runes Fury pour 3 Energy : une seule façon de payer, donc aucune décision et
-        // aucun pas de plus. La carte est déjà entrée, et la Chain est vide.
+        // 444.1 — le Rune Pool couvre les 3 Energy, donc la carte s'achève dans ce pas-ci : la
+        // Chain est vide et l'unité est entrée.
         $units = array_column(
             $this->state($client, $sessionId)['battlefields'][0]['units']['cards'],
             'instanceId',
@@ -208,11 +210,16 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * Le cas complet : deux façons de payer, donc une décision (444), donc deux pas.
+     * Le cas complet : le Rune Pool ne couvre pas, donc l'item attend (444), donc deux pas.
      *
      * Chaque assertion nomme la règle qu'elle tient, et l'ordre du test est celui du processus :
-     * l'item est posé et l'état se ferme (354.1), le joueur paie (357), l'unité entre épuisée
-     * (359.2.c), la Chain se vide et l'état se rouvre (340.2).
+     * l'item est posé et l'état se ferme (354.1), le joueur paie **en tapant ses runes** (444.2.c),
+     * l'unité entre épuisée (359.2.c), la Chain se vide et l'état se rouvre (340.2).
+     *
+     * **Le critère de l'arrêt n'est plus « plusieurs façons de payer »** mais « le pool ne couvre
+     * pas » (sous-tranche 5.1.3, `RiftboundPlayCardAction` `#pool-et-pas-le-nombre`) : le plateau à
+     * deux domaines reste là pour ce qu'il montre — les huit `add:` que la 444.2.c ouvre —, pas
+     * pour produire deux options.
      */
     public function test_playing_a_unit_closes_the_state_asks_for_a_payment_then_puts_it_on_the_board(): void
     {
@@ -243,25 +250,31 @@ final class GameSessionPlayCardTest extends WebTestCase
         );
 
         $offered = $this->projection($client, $sessionId)['legalActions'];
-        $options = array_values(array_filter(
-            $offered,
-            static fn (array $action): bool => str_starts_with($action['id'], 'pay:'),
-        ));
 
-        self::assertCount(2, $options, '2 Fury et 2 Calm pour 3 Energy : deux répartitions');
-        self::assertSame(['pay:0', 'pay:1'], array_column($options, 'id'));
-        self::assertCount(3, $options[0]['spends'], 'rule 164.2.a : une rune par Energy');
-
-        // 444.2.c — les taps voyagent à côté des rangs depuis la sous-tranche 5.1.2, et c'est ce
-        // que `GameSessionPaymentTapTest` éprouve de bout en bout. Ici on constate seulement que
-        // la liste porte bien les DEUX réponses, ce que le décompte ci-dessus ne dit plus.
+        // 444.2.c — les taps sont la SEULE réponse depuis la sous-tranche 5.1.3, qui a retiré les
+        // rangs `pay:{n}` (`RiftboundSeatOffer` `#plus-de-rangs`). `GameSessionPaymentTapTest` les
+        // éprouve de bout en bout ; ici on constate qu'ils sont là, et qu'aucun rang ne l'est.
         self::assertContains(
             'add:exhaust:p0:'.self::FURY_RUNE.':0',
             array_column($offered, 'id'),
             'rule 444.2.c : le contrôleur de l’item peut activer ses capacités [Add]',
         );
+        self::assertSame(
+            [],
+            array_values(array_filter(
+                array_column($offered, 'id'),
+                static fn (string $id): bool => str_starts_with($id, 'pay:'),
+            )),
+            'sous-tranche 5.1.3 : plus aucun rang de paiement',
+        );
 
-        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'pay:0');
+        $this->tapFury($client, $sessionId, 2);
+        $this->act(
+            $client,
+            $sessionId,
+            $this->projection($client, $sessionId)['seq'],
+            'add:exhaust:p0:'.self::CALM_RUNE.':2',
+        );
 
         $projection = $this->projection($client, $sessionId);
         $seat = $projection['seats'][0];
@@ -283,12 +296,22 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * Un seul domaine sur le plateau : **une seule façon de payer, donc aucun pas de décision**.
+     * Un seul domaine sur le plateau : **une seule façon de payer, et elle ne s'applique PLUS toute
+     * seule** — sous-tranche 5.1.3 de la task-19.
      *
-     * C'est l'autre moitié de la règle de découpe — un choix sans alternative réelle n'est pas une
-     * Decision Request — et c'est le cas normal. Le pas suivant, c'est l'unité sur le plateau.
+     * <a id="plus-de-choix-prefait"></a>
+     * Ce test disait l'inverse jusque-là, et son renversement est la décision : trois runes Fury
+     * prêtes devant une carte à 3 Energy ne laissaient qu'un plan de paiement, donc le moteur
+     * l'appliquait « sans rien demander » — c'est-à-dire en épuisant trois runes que le joueur
+     * n'avait pas cliquées. C'était un rang de paiement sous un autre nom, et le ⚖️ de 5.1 le
+     * refuse : « *rien n'est énuméré, rien n'est choisi pour lui* ». L'item reste donc **Pending**,
+     * les runes restent **prêtes**, et c'est lui qui tape (444.2.c).
+     *
+     * **Ce que ça coûte est un pas de plus, et rien d'autre** : la carte s'achève dans le pas du
+     * dernier tap (`RiftboundPaymentAction` `#achevement`). Une machine, elle, ne voit pas la
+     * différence — elle tape avant de poser depuis la sous-tranche 5.1.1.
      */
-    public function test_a_single_way_to_pay_is_applied_without_asking(): void
+    public function test_a_single_way_to_pay_is_no_longer_applied_without_asking(): void
     {
         [$client, $sessionId] = $this->game(runes: ['fury' => 3]);
         $client->loginUser($this->human());
@@ -298,14 +321,27 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rien à demander');
-        self::assertSame([], $projection['chain']['items'], 'rules 337.2 / 340.1, dans le même pas');
-        self::assertNotNull($this->permanentOf($projection['seats'][0], self::VANILLA_UNIT));
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
         self::assertSame(
-            $seq + 1,
-            $projection['seq'],
-            'UN pas et un seul : la 337.2 n’ouvre aucune fenêtre entre le paiement et la résolution',
+            ['energy' => 3, 'power' => []],
+            $projection['awaiting']['detail'],
+            'rule 357.1 : les 3 Energy sont dues en entier, le pool est vide',
         );
+        self::assertCount(1, $projection['chain']['items'], 'rule 354.2 : l’item reste Pending');
+        self::assertNull($this->permanentOf($projection['seats'][0], self::VANILLA_UNIT));
+        self::assertSame(
+            [],
+            array_filter($projection['seats'][0]['runes'], static fn (array $r): bool => $r['exhausted']),
+            'rule 164.2.a : AUCUNE rune n’a été épuisée — le joueur ne les a pas cliquées',
+        );
+
+        // Et il tape : le pool couvre au troisième, donc la carte s'achève dans ce pas-là.
+        $this->tapFury($client, $sessionId, 3);
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame([], $projection['chain']['items'], 'rules 337.2 / 340.1');
+        self::assertNotNull($this->permanentOf($projection['seats'][0], self::VANILLA_UNIT));
     }
 
     /**
@@ -326,7 +362,13 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         self::assertCount(1, $this->projection($client, $sessionId)['chain']['items'], 'rule 330.2');
 
-        $this->act($client, $sessionId, $this->projection($client, $sessionId)['seq'], 'pay:0');
+        $this->tapFury($client, $sessionId, 2);
+        $this->act(
+            $client,
+            $sessionId,
+            $this->projection($client, $sessionId)['seq'],
+            'add:exhaust:p0:'.self::CALM_RUNE.':2',
+        );
         $projection = $this->projection($client, $sessionId);
 
         self::assertSame([], $projection['chain']['items']);
@@ -498,6 +540,27 @@ final class GameSessionPlayCardTest extends WebTestCase
         }
 
         return null;
+    }
+
+    /**
+     * **164.2.a / 444.2.c — le joueur épuise ses `$count` premières runes Fury**, une requête par
+     * rune.
+     *
+     * <a id="tape-puis-pose"></a>
+     * C'est le geste que la séquence décidée met en premier (⚖️ de 5.1, Raulnet 2026-08-17) : on
+     * tape, puis on pose. Il passe par `POST /action` comme tout le reste — un montage qui poserait
+     * l'Energy directement dans le snapshot décrirait un plateau que personne n'a joué.
+     */
+    private function tapFury(KernelBrowser $client, int $sessionId, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $this->act(
+                $client,
+                $sessionId,
+                $this->projection($client, $sessionId)['seq'],
+                sprintf('add:exhaust:p0:%s:%d', self::FURY_RUNE, $i),
+            );
+        }
     }
 
     private function act(KernelBrowser $client, int $sessionId, int $seq, string $actionId): void

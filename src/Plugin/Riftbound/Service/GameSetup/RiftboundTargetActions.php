@@ -10,8 +10,13 @@ use App\Plugin\Riftbound\Game\Decision\Target\OfferedTarget;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
- * Les actions qu'un choix de cible ouvre (355.8) — le pendant de `RiftboundPaymentActions` pour
- * l'autre Decision Request du Process of Play.
+ * Les actions qu'un choix de cible ouvre (355.8) — la seule Decision Request du Process of Play
+ * qui énumère encore, la 444 servant désormais **ce qui reste à payer** plutôt que des façons de le
+ * payer (`RiftboundPlayCardAction` `#reste-a-payer`, sous-tranche 5.1.3 de la task-19).
+ *
+ * L'écart mérite d'être lu, parce qu'il n'est pas un choix de forme : une cible **est** un objet
+ * que le joueur désigne (355.8), donc l'énumérer ne décide rien à sa place — un paiement, lui,
+ * était une combinaison de runes que le serveur composait pour lui.
  *
  * <a id="forme"></a>
  * ## `target:{rang}:{instance}`, et les deux champs sont nécessaires

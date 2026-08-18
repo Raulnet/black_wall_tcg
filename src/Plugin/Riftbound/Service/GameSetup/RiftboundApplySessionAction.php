@@ -423,11 +423,9 @@ final readonly class RiftboundApplySessionAction
 
         return match ($kind) {
             AwaitingKind::Target => $this->playCard->pendingTargets($board),
-            // 444 + 444.2.c — les deux réponses, par le seul assembleur qui les connaisse.
-            AwaitingKind::Pay => $this->seatOffer->paymentActions(
-                $offer,
-                $this->playCard->pendingOptions($board, $seat, $base),
-            ),
+            // 444.2.c — les taps du contrôleur de l'item, par le seul énumérateur qui les
+            // connaisse. Les rangs `pay:{n}` sont partis en sous-tranche 5.1.3.
+            AwaitingKind::Pay => $this->seatOffer->paymentActions($offer),
             AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
             AwaitingKind::Showdown => $this->seatOffer->showdownActions($offer),
             default => $this->seatOffer->legalActions($offer),
@@ -528,11 +526,7 @@ final readonly class RiftboundApplySessionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        $this->seatOffer->assertLegalPayment(
-            $actionId,
-            $offer,
-            $this->playCard->pendingOptions($board, $seat, $base),
-        );
+        $this->seatOffer->assertLegalPayment($actionId, $offer);
 
         return $this->paymentAction->perform($board, $seat, $actionId, $base);
     }

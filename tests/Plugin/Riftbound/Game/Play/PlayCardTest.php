@@ -24,10 +24,6 @@ use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\PaymentMode;
-use App\Plugin\Riftbound\Game\Play\PaymentOption;
-use App\Plugin\Riftbound\Game\Play\PaymentSolver;
-use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -47,6 +43,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PlayCardTest extends TestCase
 {
+    private ?Cleanup $cleanup = null;
+
     /**
      * Rules 354 à 359 — le processus complet, dans l'ordre où le règlement le pose.
      */
@@ -63,7 +61,8 @@ final class PlayCardTest extends TestCase
         self::assertSame(0, $game->player(0)->hand->count(), 'rule 354 : la carte a quitté sa zone');
         self::assertNotNull($game->chain()->zone->find('p0:unit:0'), 'rule 328 : posée sur la Chain');
 
-        $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $card = $play->complete($game, 0, new CardCost(3, 0));
 
         self::assertNotNull($card, 'rule 337.2 : une unité a fini de résoudre dans ce même pas');
         self::assertTrue($game->chainIsEmpty(), 'rules 337.2 / 340.1');
@@ -89,7 +88,8 @@ final class PlayCardTest extends TestCase
         $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
         self::assertNull($game->priorityIndex(), 'rule 312.1.b : pendant la finalisation, personne');
 
-        $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $play->complete($game, 0, new CardCost(3, 0));
 
         // Chain vide + Main Phase : la 312.2.a rend Priority au Turn Player depuis la position,
         // ce qui n'est pas la même chose que l'avoir reçue par la 337.4.
@@ -98,11 +98,16 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **429.2 — payer avec des capacités `[Add]` ne pose rien sur la Chain.**
+     * **429.2 — les capacités `[Add]` qui remplissent le Rune Pool ne posent rien sur la Chain.**
      *
      * La Chain porte un item : la carte jouée. Les trois runes activées pour la payer résolvent
      * immédiatement et hors Chain, et c'est la 429.2.b — les **sorts** qui ajoutent des ressources
      * — qui marque la frontière à ne pas franchir.
+     *
+     * **Elles sont activées ICI depuis la sous-tranche 5.1.3** et non plus dans `complete()`, qui
+     * ne fait plus que retirer du pool (444.1) : c'est le joueur qui tape (444.2.c). Ce que le test
+     * constate est inchangé, et c'est le point — le plateau ne sait pas dire par où une rune a été
+     * activée.
      */
     public function test_the_add_abilities_that_pay_never_reach_the_chain(): void
     {
@@ -113,7 +118,8 @@ final class PlayCardTest extends TestCase
 
         self::assertCount(1, $game->chain()->items(), 'rule 330.2');
 
-        $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $play->complete($game, 0, new CardCost(3, 0));
 
         self::assertSame([], $game->chain()->items());
         self::assertCount(
@@ -216,7 +222,8 @@ final class PlayCardTest extends TestCase
 
         self::assertSame('battlefield:0', $item->choice('location'), 'rule 355.2 : figé à l’étape 2');
 
-        $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $card = $play->complete($game, 0, new CardCost(3, 0));
 
         self::assertNotNull($card);
         self::assertSame(ZoneId::Battlefield, $card->zone(), 'rule 141.1.a.1 : l’autre Location');
@@ -237,31 +244,32 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * Rule 358.2 — un paiement qui ne couvre pas le coût est refusé **avant** d'activer quoi que
-     * ce soit (`PlayCard` `#avant`).
+     * Rule 358.2 — un Rune Pool qui ne couvre pas le coût est refusé **avant** d'y toucher
+     * (`PlayCard` `#avant`).
      *
-     * L'assertion qui compte est la seconde : les runes sont encore prêtes. Ce moteur ne sait pas
-     * défaire un paiement à moitié fait, donc il vérifie d'abord.
+     * L'assertion qui compte est la dernière : les 2 Energy tapées sont encore là. Ce moteur ne sait
+     * pas défaire un paiement à moitié fait, donc il vérifie d'abord — et depuis la sous-tranche
+     * 5.1.3 il n'a même plus de rune à activer, seulement un pool à ne pas entamer (444.1).
      */
-    public function test_a_payment_that_does_not_cover_the_cost_leaves_the_board_untouched(): void
+    public function test_a_pool_that_does_not_cover_the_cost_leaves_the_board_untouched(): void
     {
         $game = $this->board(runes: 3);
         $play = $this->playCard();
         $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        $this->fillPool($game, 2);
 
-        $refusal = $this->refusalOf(
-            fn () => $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 2)),
-        );
+        $refusal = $this->refusalOf(fn () => $play->complete($game, 0, new CardCost(3, 0)));
 
         self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
         self::assertSame('358.2', $refusal->rule);
-        self::assertSame([], array_filter(
+        self::assertSame(2, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+        self::assertCount(2, array_filter(
             $game->player(0)->base->cards(),
             static fn (CardInstance $card): bool => $card->isExhausted(),
-        ), 'aucune rune n’a été épuisée');
+        ), 'et aucune TROISIÈME rune n’a été épuisée par le refus');
     }
 
-    /** Le paiement de `$count` runes que le solveur produit — le même code que la partie réelle. */
+    /**
     /**
      * **419.1 — jouer une carte, c'est la poser sur la Chain**, et l'événement a lieu là.
      *
@@ -304,7 +312,8 @@ final class PlayCardTest extends TestCase
         $ability = new ChainItem('p0:autre', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
         $game->pushChainItem($ability);
 
-        $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+        $this->fillPool($game, 3);
+        $card = $play->complete($game, 0, new CardCost(3, 0));
 
         self::assertNotNull($card);
         self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c : l’unité est bien entrée');
@@ -334,20 +343,21 @@ final class PlayCardTest extends TestCase
         self::assertSame(1, $game->player(0)->hand->count(), 'la carte source n’a pas bougé non plus');
     }
 
-    private function payWith(Boardgame $game, int $count): PaymentOption
+    /**
+     * **164.2.a / 444.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
+     * la sous-tranche 5.1.3 de la task-19.
+     *
+     * Le chemin est celui d'un joueur (`AddAbilities`), sur la **même** instance de `Cleanup` que
+     * `playCard()` : la garde de la 322.1 vit sur l'objet (`Cleanup::$running`), donc deux instances
+     * feraient tourner deux boucles imbriquées.
+     */
+    private function fillPool(Boardgame $game, int $count): void
     {
-        $sources = [];
-        foreach ($game->player(0)->base->cards() as $rune) {
-            $sources[] = new PaymentSource(
-                $rune->instanceId,
-                $rune->cardId,
-                PaymentMode::Exhaust,
-                AddAbility::ruleGrantedRuneEnergy(),
-                'fury',
-            );
-        }
+        $adds = new AddAbilities($this->cleanup());
 
-        return (new PaymentSolver())->options(new CardCost($count, 0), $sources)[0];
+        foreach (array_slice($game->player(0)->base->cards(), 0, $count) as $rune) {
+            $adds->exhaust($game, 0, $rune->instanceId, AddAbility::ruleGrantedRuneEnergy());
+        }
     }
 
     private function refusalOf(callable $act): TurnRuleViolationException
@@ -363,16 +373,20 @@ final class PlayCardTest extends TestCase
 
     private function playCard(): PlayCard
     {
-        // Une seule instance de `Cleanup` : `AddAbilities` `#menage` en rend un Outstanding, et la
-        // garde de la 322.1 vit sur l'objet (`Cleanup::$running`).
-        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
-
         return new PlayCard(
-            new AddAbilities($cleanup),
             new ChainProcess(),
-            $cleanup,
+            $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
         );
+    }
+
+    /**
+     * Une seule instance de `Cleanup` par test : `AddAbilities` `#menage` en rend un Outstanding, et
+     * la garde de la 322.1 vit sur l'objet (`Cleanup::$running`).
+     */
+    private function cleanup(): Cleanup
+    {
+        return $this->cleanup ??= new Cleanup(new DeclaredMight(), new Kill());
     }
 
     /** Un plateau à sa Main Phase ouverte, avec `$runes` runes prêtes et `$hand` unités en main. */

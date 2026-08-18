@@ -31,9 +31,6 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\PaymentMode;
-use App\Plugin\Riftbound\Game\Play\PaymentSolver;
-use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -444,21 +441,15 @@ final class GameScenarioRunner
         $card = $player->hand->cards()[0] ?? throw new \RuntimeException('An empty hand has no card to play.');
 
         $cost = new CardCost($intent['energy'] ?? 0, 0);
-        $sources = [];
+        $ready = [];
         foreach ($player->base->cards() as $rune) {
             if (!$rune->isExhausted()) {
                 // 164.2.a — every Basic Rune adds 1 Energy when exhausted, without printing it.
-                $sources[] = new PaymentSource(
-                    $rune->instanceId,
-                    $rune->cardId,
-                    PaymentMode::Exhaust,
-                    AddAbility::ruleGrantedRuneEnergy(),
-                );
+                $ready[] = $rune->instanceId;
             }
         }
 
-        $options = (new PaymentSolver())->options($cost, $sources, $player->energy(), $player->powerPool());
-        if ($options === []) {
+        if ($player->energy() + count($ready) < $cost->energy) {
             throw new \RuntimeException(sprintf('Rule 358.2: seat %d cannot pay %d Energy.', $seat, $cost->energy));
         }
 
@@ -480,7 +471,8 @@ final class GameScenarioRunner
             $location ?? PlayLocation::base(),
             isReaction: $isSpell,
         );
-        $play->complete($game, $seat, $cost, $options[0]);
+        $this->tapForCost($game, $seat, $cost, $ready);
+        $play->complete($game, $seat, $cost);
 
         return new TurnTaskOutcome(
             actionId: $location === null
@@ -496,12 +488,38 @@ final class GameScenarioRunner
         );
     }
 
+    /**
+     * **444.2.c — le runner tape ses runes lui-même**, entre l'annonce et le paiement.
+     *
+     * <a id="tape-lui-meme"></a>
+     * `PlayCard::complete()` activait ces capacités à sa place jusqu'à la sous-tranche 5.1.3 de la
+     * task-19 ; depuis, payer est un retrait du Rune Pool et rien d'autre (444.1), donc quelqu'un
+     * doit l'avoir rempli. Dans une vraie partie c'est le joueur ou la politique CPU ; ici c'est ce
+     * runner, qui a le droit d'appeler `Game/` directement (`#cout-declare`).
+     *
+     * **Entre `begin()` et `complete()`, et pas avant** : c'est là que `pay()` les activait, donc
+     * les Cleanups que la 319.6 rend Outstanding tombent au même endroit et la suite de pas d'un
+     * scénario ne bouge pas. Le `Cleanup` est le **même** que celui de `playCard()`, ce que la garde
+     * de la 322.1 exige (`Cleanup::$running` vit sur l'instance).
+     *
+     * @param list<string> $ready les runes prêtes de la Base, dans son ordre
+     */
+    private function tapForCost(Boardgame $game, int $seat, CardCost $cost, array $ready): void
+    {
+        $adds = new AddAbilities($this->cleanup());
+
+        foreach ($ready as $instanceId) {
+            if ($game->player($seat)->energy() >= $cost->energy) {
+                return;
+            }
+
+            $adds->exhaust($game, $seat, $instanceId, AddAbility::ruleGrantedRuneEnergy());
+        }
+    }
+
     private function playCard(): PlayCard
     {
         return new PlayCard(
-            // Le MÊME `Cleanup` des deux côtés : `AddAbilities` `#menage` en rend un Outstanding,
-            // et la garde de la 322.1 vit sur l'instance (`Cleanup::$running`).
-            new AddAbilities($this->cleanup()),
             $this->chain(),
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
