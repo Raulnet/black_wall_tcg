@@ -851,7 +851,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 |---|---|---|
 | **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
-| 5.3 | **La carte en attente de paiement** : grisée avec l'effet C4 du thème, et sa reprise au double clic droit | non |
+| 5.3 — **cadrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non |
 | 5.4 | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) | non |
 | 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
@@ -2513,13 +2513,210 @@ joue en ignorant son coût de base et sous les restrictions de la 811.1.d — es
 - `.is-dragging` existe dans le thème (`rb-bd-hand.css`) ; l'e2e sait dispatcher un glissé avec un
   `DataTransfer` réel (task-17), et le drag natif du 2026-08-16 a son test de non-régression.
 
-### 5.3 — La carte en attente de paiement, et sa reprise
+### 5.3 — cadrée (2026-08-19) : la carte en attente de paiement est RENDUE là où le moteur la met, et le double clic droit la reprend
 
-- **Grisée avec l'effet C4 du thème** (décision Raulnet) : `.fx-glitch` — « *C4 — Glitch +
-  scanlines, celui du thème (§16), déclenché et terminé, jamais en boucle* » — vit dans
-  `theme-neon-rift.css`, donc **aucun CSS custom** pour le dire. L'atténuation est celle que le
-  thème applique en Closed (`[data-playable]` négatif), et l'état EST Closed (354.1) : c'est la
-  première fois que cette règle du thème s'applique à ce qu'elle a été écrite pour dire.
+**Ce qu'elle referme** : la moitié visible de 5.1 et de 5.2. Depuis 5.1.2, poser sans avoir tapé est
+légal — la carte quitte la main, va sur la Chain en **Pending** (354.1, 354.2) et le moteur attend les
+taps ; depuis 5.1.5 l'attente a sa seconde sortie, `unplay:{instance}`. Mais le plateau ne montre la
+carte **nulle part** (5.2, « *une carte posée à pool vide disparaît de l'écran* ») et personne ne peut
+la reprendre à la souris. 5.3 rend la carte, rend ce qui reste à payer, et envoie la reprise. **Front
+seul** : aucune ligne de `src/`, aucun crochet `data-*` ajouté au gabarit — tout ce qu'elle lit est
+servi (`projection.chain`, `awaiting.detail`, `viewerSeat`, `seq`), tout ce qu'elle envoie est composé.
+
+**⚖️ tranchés (Raulnet, 2026-08-19)** — deux questions posées avant d'écrire, parce que la réponse
+changeait le travail :
+
+1. **Où la carte se rend : dans l'hôte Chain** (`[data-chain]`, §12.13, section 30 du thème) — la
+   carte seule, en face de carte, sans tête, sans ordre, sans voile. C'est là que le moteur la met
+   (328 : la Chain est une **Non-Board Zone** ; 108.1.b : publique), la place existe dans le gabarit
+   depuis la task-12, et un sort comme une unité y ont un endroit. Le prix est nommé : la carte
+   « saute » du point de dépôt vers le coin haut-droit de l'aire. Écartées, et pourquoi : *à la
+   Location choisie* (`choices.location`) — ce serait dire qu'elle est sur le Board avant la 359.2, et
+   un sort reçoit `base` **du moteur** par défaut et non du joueur, donc il n'aurait pas d'endroit
+   honnête ; *dans la main, grisée* — il faudrait recomposer la main (servie + Pending du spectateur),
+   mentir sur la zone (elle l'a quittée, 354.1), l'atténuation Closed du thème ne l'atteindrait pas
+   (la main est hors de `.rb-bd`), et un Chosen Champion devrait revenir dans sa case et non dans
+   l'éventail ;
+2. **C4 : les scanlines tant que la carte est Pending, le décalage UNE fois à l'entrée** — voir
+   `#c4`. L'effet n'est pas dans le thème, contrairement à ce que le rappel de 5.3 affirmait.
+
+#### Ce qui est servi, et ce qu'on en lit — rien d'autre
+
+| Champ | Ce que 5.3 en fait |
+|---|---|
+| `projection.chain.items[]` — `instanceId`, `controller`, `kind`, `status`, `rule`, `choices`, `card` (décrite : nom, image, coût, types) | rendre **les items `kind: card` / `status: pending`** — au plus un à la fois, l'offre n'ayant aucun `play:` sous `pay` — dans l'hôte Chain. `choices` n'est pas lu (la Location est un fait du moteur, pas un endroit à dessiner — ⚖️ 1) ; `origin` n'est pas servi et n'a pas à l'être : c'est le moteur qui rend la carte d'où elle vient |
+| `projection.awaiting` — `kind: pay`, `seat`, `rule: 444`, **`detail: {energy, power}`** (5.1.3) | la ligne d'attente du bandeau dit ce qui **reste à payer**, mot pour mot — jamais recalculé depuis le coût imprimé |
+| `projection.viewerSeat` | marquer la carte Pending **du spectateur** comme reprenable — un rendu, pas une décision, le même que `data-rune-gesture` (« la Base de l'adversaire n'a aucune attente pour le spectateur ») |
+| `projection.seq` | part avec la Command (`409` si périmé) |
+
+Un item `kind: ability` Pending (le cas `#au-dessus` de 5.1.5 — une capacité déclenchée posée
+au-dessus de la carte) porte `card: null` et **n'est pas rendu** par 5.3 : c'est un item de la liste de
+la tranche 8, et la reprise l'emporte côté moteur sans que le front ait à le savoir (`detail.undone`).
+Un item **Finalized** (un sort dans sa fenêtre de Reactions) n'est pas rendu non plus — « le seul rendu
+de la Chain de cette sous-tranche est la carte Pending elle-même » ; c'est la tranche 8 qui dessine la
+Chain. L'hôte redevient `hidden` dès qu'aucune carte Pending n'est servie, et **le voile
+(`[data-chain-veil]`) reste masqué** : à `z-index: 29` sur toute l'aire, il prendrait les clics des
+runes que le joueur doit précisément taper.
+
+#### Ce qui arrive : la carte Pending dans l'hôte Chain — `public/js/session/chain.js`
+
+Un module neuf, et il porte le nom de l'hôte parce que la tranche 8 l'**étend** (tête, ordre, items,
+voile) au lieu d'en écrire un second : ce que 5.3 y met est ce que §12.13 appelle un item Pending,
+réduit à la seule chose qu'on ait à montrer.
+
+- **La face** est celle de `cards.js face(card)` — la même fabrique que la main et le plateau, donc
+  `data-instance-id`, `data-card-id`, `data-card-name`, et **la touche `I`** (`preview.js`) marche
+  sans une ligne. Elle est un `.rb-bd__face` dans `.rb-bd`, donc **l'atténuation Closed du thème s'y
+  applique telle quelle** (`.rb-bd[data-state$="closed"] .rb-bd__face:not([data-playable])`) — c'est
+  ce que « grisée » veut dire, et c'est la première fois que cette règle du thème s'applique à ce pour
+  quoi elle a été écrite. Ce qu'il faut savoir avant de s'en étonner à l'écran : **tout le plateau
+  est à 42 % pendant une attente `pay`** depuis la tranche 1 (constaté, non contourné : la marque
+  positive `[data-playable]` est une remontée au design) — la carte Pending n'est pas *plus* grise
+  que le reste, elle est **ailleurs** (l'hôte) et **marquée** (C4, le mot) ;
+- **le mot** (§17 : la forme ne porte pas seule) : sous la face, `.rb-chain__state` du thème —
+  « EN ATTENTE » avec la puce `.rb-ruleref` **444** — le vocabulaire que la section 30.2 donne à un
+  item Pending ; et l'`aria-label` de la face dit la carte, l'état, et le geste pour qui le tient ;
+- **le marquage** : `data-unplay="unplay:{instance}"` sur la face quand `controller === viewerSeat`
+  — l'identifiant **composé** dans la grammaire du moteur (`RiftboundTurnActions::unplayActionId()`)
+  et jamais cherché dans `legalActions` (`mulligan.js` `#composer-nest-pas-decider`). Le curseur et
+  le `tabindex="0"` suivent la marque, comme `[data-rune-gesture]` à la tranche 4 : le curseur ne
+  peut pas mentir. Pas de `role="button"` — il promettrait une activation à Entrée/Espace que rien ne
+  fournit, la raison que 5.2 a donnée pour les cartes de la main ;
+- **la réconciliation** : rendu à **chaque état**, après `BoardView.render()` ; le nœud est gardé par
+  instance tant que la même carte est Pending (le focus clavier survit aux taps — la leçon de la
+  tranche 4, `BoardView.flow()`), l'hôte vidé et `hidden` sinon.
+
+<a id="c4"></a>
+#### Ce qui arrive : C4, transcrit dans `rb-bd-fx.css` — et la correction d'un fait
+
+Le rappel de 5.3 disait « *`.fx-glitch` vit dans `theme-neon-rift.css`, donc aucun CSS custom* ».
+**C'est faux, et il fallait le relire avant d'écrire** : le thème n'a que `.rb-fx-glitch` (§16) — au
+**survol** seulement, sous `[data-rb-fx="on"]`, que seul `templates/home/index.html.twig` pose, et que
+§16 interdit nommément sur le plateau (« *la zone de données ultime* »). Le « *C4 — Glitch +
+scanlines, celui du thème, terminé* » de Raulnet est l'entrée du **catalogue** `public/design/card-fx.html`
+(§15.10bis) : `.fx-glitch .card::after` — des scanlines **permanentes** en `repeating-linear-gradient`
+— et `.fx-glitch:hover .card` — le décalage `fx-glitch-shift`, 260 ms, `steps(4, end)`, une fois. Et
+`rb-bd-fx.css` est **exactement** le fichier de transcription de ce catalogue pour le plateau (A6, la
+pile, y est déjà, avec ses écarts écrits). C4 y entre de la même façon, et ses écarts au livrable sont
+écrits un par un :
+
+1. **le déclencheur n'est pas le survol mais l'ENTRÉE** : la parure au survol est interdite sur le
+   plateau (§15.10bis : « Plateau — C : **Aucun** »), et ce que 5.3 marque n'est pas une parure mais
+   un **état** — la carte est Pending (329.1, 354.2). Le décalage joue **une fois** quand la face entre
+   dans l'hôte (« déclenché et terminé, jamais en boucle ») et plus jamais tant qu'elle y reste ; les
+   scanlines portent l'état le temps de l'attente et tombent avec lui. Le test qui range un effet
+   dans sa famille (§15.10bis) décide du `reduced-motion` : couper le décalage ne perd rien (le mot et
+   l'hôte portent l'état), et les scanlines sont statiques — donc `prefers-reduced-motion` retire le
+   décalage et laisse les scanlines ;
+2. **le porteur** est la face (`.rb-bd__face`) et non un `.card` de démo ; le `::after` doit tomber
+   **sous** le biseau de la carte, donc à l'intérieur du `clip-path` du thème — à vérifier à l'écran ;
+3. **aucune couleur littérale** : le `rgba(255,255,255,.05)` du livrable devient un token (`--rb-text`
+   à 5 % via `color-mix`, ou ce que `_tokens-extract.css` offre de plus proche).
+
+**À remonter au design, en une ligne** : C4 est employé comme une marque d'**état** de la Chain
+(famille A) sur une carte, ce que le catalogue ne prévoit pas — et la spec n'a aucun effet de famille A
+pour « Pending » hors de la ligne `.rb-chain__item.is-pending`.
+
+#### Ce qui arrive : le double clic droit — armer, puis confirmer
+
+Le ⚖️ de 5.1 dit « *double clic droit = reprise carte + runes* ». Le navigateur ne connaît pas le
+double clic **droit** : `dblclick` ne se déclenche que pour le bouton principal, et `contextmenu`
+arrive un par un, sans compte fiable. Deux façons de le composer, une seule retenue :
+
+- **écartée — une fenêtre de temps** (deux `contextmenu` à moins de N ms) : N serait le **seul nombre
+  choisi** de ce dossier, et rien ne le mesure — le délai de double clic de l'OS n'est pas lisible du
+  navigateur ;
+- **retenue — armer puis confirmer** : le premier clic droit sur la carte Pending **l'arme**
+  (`data-unplay-armed`, l'`aria-label` et le `title` disent « *clic droit à nouveau pour reprendre* »),
+  le second **envoie** `unplay:{instance}`. Tout autre geste la désarme — un clic gauche n'importe où,
+  `Échap`, un nouvel état (le `seq` a bougé, la question n'est peut-être plus la même). Aucune
+  constante, un état lisible, et le geste reste **délibéré**, ce qui est ce qu'un double clic
+  promettait. Le menu contextuel n'est coupé **que** sur la carte Pending, comme sur une rune.
+
+**Au clavier** (`runes.js` `#le-clavier` — la même logique et pas une lettre inventée) : la carte
+Pending du spectateur est focalisable, et la **touche Menu contextuel** (ou `Shift+F10`) y est le nom au
+clavier du clic droit — une fois pour armer, une seconde pour envoyer. `Échap` désarme.
+
+**Ce que le front fait de la réponse** : `Accepted` → `resume()` (relire l'état, redemander des pas —
+la carte réapparaît dans la main ou dans sa case de Champion parce que la projection la sert là, la
+rune redressée parce que la projection la sert prête) ; `Refused` → un toast avec le code fermé et sa
+règle (`not_your_seat` 312.1.b, `action_not_offered` 444 — la reprise d'un play déjà fini —,
+`nothing_to_withdraw` 358.5 pour qui contourne) ; `409` muet ; `Dropped` muet (UX §22). **Le plateau
+n'est jamais repeint depuis la réponse** : `GET /state` reste le seul chemin.
+
+#### Ce qui arrive : le reste à payer, dans la ligne d'attente
+
+`Chrome.awaiting()` rend « attend {nom} — pay § 444 » ; sous `kind: pay`, 5.3 y ajoute **ce que
+`awaiting.detail` porte** — `energy` et chaque domaine de `power`, avec les symboles que la rangée
+des runes emploie déjà (`board.js symbol()`, le sprite inliné ; `colorless` sur son initiale) :
+« reste à payer : 2 Energy · 1 Fury ». Une fonction pure de `translate.js` (`remainingCostLine(detail)`)
+le compose ; rien n'est déduit : un `detail` à `{energy: 0, power: {}}` est un état que le moteur ne
+sert pas (il paie sans insérer de pas) — la fonction l'écrit « reste à payer : rien » plutôt que de le
+cacher, pour la raison qui fait afficher un `kind` inconnu.
+
+#### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **il ne lit pas `legalActions`** — `git grep legalActions public/js tests/js` ne trouve que les
+  commentaires qui disent de ne pas le lire ;
+- **il ne décide pas QUI peut reprendre** : il marque la carte du spectateur et envoie ; le moteur
+  refuse l'autre siège (`not_your_seat`). Ce n'est pas la 337.1 appliquée à l'écran — c'est le même
+  rendu que les runes d'en face, non saisissables parce qu'elles n'ont aucune attente pour le
+  spectateur ;
+- **il ne décide pas si la carte PEUT être reprise** — Pending ou Finalized, la plus ancienne ou non :
+  il marque ce que la projection sert `status: pending`, et le moteur dit le reste
+  (`nothing_to_withdraw`) ;
+- **il ne dessine rien à la Location** (⚖️ 1) et **ne touche pas au dépôt de 5.2** ;
+- **il ne rend ni tête, ni ordre, ni item Finalized, ni capacité, ni voile** — tranche 8 ;
+- **il ne recalcule aucun coût** — le reste à payer est `awaiting.detail`, lu mot pour mot ;
+- **il ne repeint pas le plateau** depuis la réponse d'un geste.
+
+#### Les refus — aucun code neuf
+
+Tous existent depuis 5.1.5 et ont leur phrase dans `REFUSALS` (`api.js`, vingt-cinq codes, un par
+valeur de l'enum) : `not_your_seat`, `action_not_offered`, `nothing_to_withdraw`. `RefusalCodeTest` et
+`session-api.test.js` restent verts **sans changement** — c'est un critère.
+
+#### Ce qui le prouve
+
+| Test | Ce qu'il tient |
+|---|---|
+| `session-chain.test.js` (neuf, pur) | `pendingCards(projection)` : les items `card`/`pending` et eux seuls (ni `ability`, ni `finalized`) ; `unplayActionId(instance)` compose `unplay:{instance}` avec les deux-points jamais échappés ; la marque suit `viewerSeat` (nulle en CPU vs CPU) ; l'armement : premier clic → armée, second → envoi, tout autre geste ou un `seq` neuf → désarmée |
+| `session-translate.test.js` (repris) | `remainingCostLine()` : energy seule, power seul, les deux, deux domaines, `{0, {}}` écrit et non caché ; `awaitingLine()` inchangée |
+| `session-runes.test.js` (repris) | le clic droit sur une rune recycle toujours — les deux écoutes `contextmenu` ne se marchent pas dessus (la rune n'a pas `data-unplay`, la carte Pending n'a pas `data-rune-gesture`) |
+| `session-chain.spec.js` (neuf, e2e, même montage que `session-drag.spec.js` — graine 1, siège 0 humain) | 1. poser à pool vide → `awaiting.kind = pay`, l'hôte `[data-chain]` visible, **une** face Pending avec le mot et `444`, le bandeau dit le reste à payer ; 2. un clic droit arme, un clic gauche ailleurs désarme — rien n'est parti (le journal n'a aucune ligne `unplay:`) ; 3. deux clics droits → la carte est de retour dans la main (`handOf()`), l'hôte masqué, `awaiting.kind = discretionary`, le journal porte `kind: pay`, `rule: 444.2.a`, `detail.origin = hand` ; 4. taper une rune, poser (reste à payer > 0), reprendre → la rune est **prête** (`exhausted: false`), `detail.returned.readied` la nomme ; 5. au clavier : focus, Menu, Menu → repris ; 6. `reduced-motion` : le décalage ne joue pas, la face et le mot sont là |
+| `make js-check`, `make js-test`, `make js-e2e` | verts ; `make test` **inchangé** (aucun fichier PHP touché) |
+
+**Le rouge à vérifier sur deux défauts construits** : le module filtre sur `controller === viewerSeat`
+**avant de rendre** (au lieu de marquer) → un compte sans siège ne verrait plus une Chain publique
+(108.1.b), le parcours 1 relu depuis un second compte rougit ; et un `unplay` envoyé dès le premier
+clic droit → le parcours 2 rougit sur le journal.
+
+**Les mesures attendues** : `js-test` 116 → ~128, `js-e2e` 23 → 29 (un fichier : ~40 s de montage
+partagé plus six parcours courts), `make test` 1 530 inchangé. À relever parcours par parcours, jamais
+au total.
+
+**À constater à l'écran, nommé d'avance** : l'hôte `.rb-chain` est ancré en haut à **droite** de l'aire,
+à `z-index: 30` — pour un humain assis en **1** (rendu en haut, `sideOf()`), il peut recouvrir un coin
+de sa rangée de runes, et les parcours jouent le siège 0. Si c'est le cas, c'est une remontée au design
+(la position est du CSS de page, §12.13), pas un contournement. Et la géométrie du `::after` sous le
+biseau (point 2 de `#c4`).
+
+**Ce que 5.3 laisse, nommé** : la Chain entière — tête, ordre, items Finalized, capacités, voile et la
+transition `is-final` — à la **tranche 8**, qui étend `chain.js` ; la raison d'une carte grise en main
+(`unplayable`, `#pourquoi-pas-jouable`) reste un `console.info` ; la marque positive `[data-playable]`
+reste une remontée au design, et « tout le plateau à 42 % sous `pay` » avec elle.
+
+### 5.3 — le cadrage (rappel) : la carte en attente de paiement, et sa reprise
+
+> Le cadrage complet est juste au-dessus (« 5.3 — cadrée (2026-08-19) »). Une affirmation de ce
+> rappel était **fausse** et y est corrigée : `.fx-glitch` n'est pas dans le thème.
+
+- **Grisée avec l'effet C4** (décision Raulnet) : « *C4 — Glitch + scanlines, déclenché et terminé,
+  jamais en boucle* ». L'effet vit dans le **catalogue** `public/design/card-fx.html` (§15.10bis) et
+  non dans `theme-neon-rift.css`, donc il se **transcrit** dans `rb-bd-fx.css` comme A6 — voir `#c4`.
+  L'atténuation est celle que le thème applique en Closed (`[data-playable]` négatif), et l'état EST
+  Closed (354.1) : c'est la première fois que cette règle du thème s'applique à ce qu'elle a été
+  écrite pour dire.
 - **Double clic droit** sur la carte grisée → la Command de reprise de 5.1 ; la carte revient à sa
   zone d'origine, ses runes reviennent avec elle. Le front compose l'identifiant et envoie, le
   moteur borne (`AddAbilities` `#undo`).
