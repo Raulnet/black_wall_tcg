@@ -27,6 +27,8 @@
  * 4. **Finir son tour** (305) — un bouton, un identifiant, et le premier geste du TOUR (tranche 3).
  *    Passer et finir le tour sont le même mot : la Main Phase est la seule position qui attende un
  *    joueur, donc la passer termine ce qui restait à décider (`turn.js` `#un-seul-geste`) ;
+ *    **ce bouton porte un second verbe depuis la sous-tranche 5.4** — la passe de Priority de la
+ *    fenêtre de Réactions (338.1.b, 339), sur le même nœud (`turn.js` `#un-seul-bouton`) ;
  * 5. **Taper une rune** (164.2) — épuiser, recycler, et défaire l'un ou l'autre (tranche 4). Le
  *    premier geste qui produise une RESSOURCE, et celui sur lequel le paiement de la tranche 5
  *    s'appuie (`runes.js` `#les-gestes`) ;
@@ -39,10 +41,15 @@
  *    reprend (sous-tranche 5.3, `chain.js` `#ou-elle-se-rend`). C'est la moitié visible des deux
  *    précédentes : depuis 5.1.2 une carte posée à pool vide quittait la main sans se montrer nulle
  *    part.
+ * 8. **La fenêtre de Réactions, et la passe de Priority** (359.3.c, 338.1.b, 339) — le bandeau
+ *    « Vous pouvez réagir », le second verbe du bouton, et le sort **finalisé** rendu dans l'hôte
+ *    Chain (sous-tranche 5.4, `chain.js` `#le-sort-finalise`). Jouer une Reaction dans la fenêtre
+ *    n'a coûté **aucune ligne** : c'est le glisser-déposer de 5.2, la 338.1.a.4 disant
+ *    « *following the steps of playing a card* ».
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
- * arrière et **la Chain entière** — tête, ordre, items Finalized, capacités et voile (tranche 8,
- * qui étend `chain.js` au lieu d'écrire un second module). Un hôte vide dit « pas encore » ; le
+ * arrière et **le reste de la Chain** — tête, ordre affiché, capacités et voile (tranche 8, qui
+ * étend `chain.js` au lieu d'écrire un second module). Un hôte vide dit « pas encore » ; le
  * supprimer dirait « jamais ».
  *
  * ## Les routes viennent du gabarit, jamais d'ici

@@ -49,6 +49,21 @@
  * détacher du bandeau, pas s'y ranger. Le MOT reste porteur (§17) : la couleur
  * ne fait que le rendre impossible à manquer.
  */
+/* LA CONDITION QUE LA RÈGLE CI-DESSOUS SUPPOSAIT, ET QUI MANQUAIT — constatée en
+   lui donnant son producteur (sous-tranche 5.4 de la task-19). Le bandeau est un
+   `display: flex` SANS `flex-wrap` (`rb-bd-turn.css`), donc un enfant en
+   `flex: 1 0 100%` ne descend sur aucune ligne : il s'aligne avec les autres et
+   pousse le bouton hors du cadre. `wrap` est ce qui rend vraie la première ligne
+   du commentaire suivant, écrite par la task-12 contre un JS qui n'existe plus.
+
+   Elle est ici et pas dans `rb-bd-turn.css` parce qu'elle n'a qu'une raison
+   d'être — le bandeau d'alerte — et qu'un lecteur qui se demande pourquoi le
+   bandeau du tour se replie doit trouver la réponse à côté de ce qui l'exige.
+   Sans alerte, rien ne se replie : aucun autre enfant n'a de base à 100 %. */
+.rb-bd-turn {
+    flex-wrap: wrap;
+}
+
 .rb-bd-turn .rb-bd-turn__alert {
     /* Sa propre ligne, pleine largeur : le bandeau borne les paragraphes à 32ch
        (`rb-bd-turn.css`) pour qu'une narration de pas ne s'étire pas, et ce

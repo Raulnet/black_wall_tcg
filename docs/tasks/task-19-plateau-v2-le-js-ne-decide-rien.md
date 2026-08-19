@@ -44,7 +44,7 @@ la suppression.
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
-| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.3 livrées |
+| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.4 livrées |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
 | 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
@@ -852,7 +852,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 | **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
 | 5.3 — **livrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non — livrée sans une ligne de `src/` |
-| 5.4 — **cadrée** | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) — ⚖️ tranché le 2026-08-20 : le sort finalisé se rend dans l'hôte Chain, voir plus bas | non |
+| 5.4 — **livrée** | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) — ⚖️ tranché le 2026-08-20 : le sort finalisé se rend dans l'hôte Chain, voir plus bas | non |
 | 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
 
@@ -2987,6 +2987,189 @@ apparition) ; et l'hôte Chain avec **deux** cartes empilées, que 5.3 n'a jamai
 **Ce que 5.4 laisse, nommé** : la surimpression complète (tranche 8) ; `showdown:pass_focus` et
 l'emphase Combat/Showdown (tranche 6) ; le mode MANUAL du §46 (un joueur qui veut voir chaque
 fenêtre même vide) reste écarté avec le Smart Pass qui l'écarte.
+
+#### 5.4 — livrée (2026-08-20)
+
+**Ce qui a changé, en une phrase** : la fenêtre de Réactions **se voit** — le bandeau « Vous pouvez
+réagir » avec sa puce `309.1.a`, le bouton de la 305 qui devient « Passer » (`chain:pass_priority`,
+339), et le sort **finalisé** rendu dans l'hôte Chain avec le mot de son statut —, et y jouer une
+Reaction n'a coûté **aucune ligne**, comme le cadrage l'annonçait. Front seul : aucune ligne de
+`src/`, aucun crochet `data-*` ajouté au gabarit.
+
+##### Ce qui est arrivé, site par site
+
+| Où | Ce qu'il porte |
+|---|---|
+| `public/js/session/turn.js` | `turnAction()` remplace `endTurnControl()` — même fonction pure, une colonne de plus : elle rend `{enabled, actionId, label, title, alert}` d'après une table de **verbes** fermée (`VERBS`, clefée par `AwaitingKind`). `PASS_PRIORITY` et `ALERT` sont exportés à côté d'`END_TURN` ; `TurnControl.apply()` écrit le libellé et retient l'identifiant, `banner()` pose ou retire `.rb-bd-turn__alert` **avant** le bouton, et `submit()` envoie `this.action` au lieu d'une constante |
+| `public/js/session/chain.js` | `pendingCards()` devient `cardItems()` (Pending **et** Finalized, `CARD_KINDS` inchangé) ; `STATES` porte le mot et la puce par statut ; `stateOf()` et `withdrawable()` sont deux fonctions **pures exportées** — c'est ce que `js-test` peut éprouver du rendu ; `draw()` rend **une liste** et `entry()` fabrique un item ; la réconciliation se clefe sur `instanceId|status` (`#la-clef`) ; `mark()` consomme `withdrawable()` |
+| `public/js/session/main.js` | le docblock seul — un huitième point à la liste des tranches livrées, et « la Chain entière » devient « le reste de la Chain ». Aucun câblage n'a bougé : `TurnControl` et `ChainView` reçoivent déjà tout ce qu'il leur faut |
+| `public/css/rb-bd-chain.css` | **une règle** — `.rb-bd-turn { flex-wrap: wrap }`, la condition que la règle de la task-12 supposait sans l'avoir (voir l'écart nº1) |
+| `templates/session/play.html.twig` | un commentaire, celui du `<link>` de `rb-bd-chain.css`, qui énumère ce que le fichier porte. **Aucun crochet `data-*` ajouté** |
+| `tests/js/e2e/session-reaction.spec.js` (neuf) | les trois parcours, plus le montage qui ouvre la fenêtre en jouant un sort |
+| `.agent/roadmap.md` | une phrase datée : « il n'envoie **que** la 305 » a cessé d'être vrai (amendement du 2026-08-20 sous la tranche 3) |
+
+##### Le ⚖️ appliqué, et ce que l'écran en dit
+
+**Le sort finalisé EST rendu dans l'hôte Chain.** La table des deux statuts est celle du cadrage,
+tenue mot pour mot : « EN ATTENTE » + `444` + C4 + `data-unplay` pour un Pending du contrôleur,
+« FINALISÉ » + `359.3` **sans** C4 et **sans** marque pour un Finalized. Mesuré à l'écran : les deux
+faces s'empilent dans la colonne de `.rb-chain`, le plus ancien en haut — donc le sort finalisé
+au-dessus de la Reaction qu'on vient de poser par-dessus lui (338.1.a.4), qui est l'inverse de
+l'ordre de résolution (340.1) et **c'est voulu** : c'est l'ordre de la liste servie, et la flèche
+« résout du haut » est la tête de la tranche 8.
+
+**La réconciliation a été clefée sur `instanceId|status` plutôt que sur l'exemplaire seul**, et le
+motif est écrit dans le module : le mot, la puce, le C4 et `data-unplay` changent **tous les quatre**
+à l'instant où un item finalise. Garder le nœud demanderait de défaire chacun à la main — dont la
+classe `fx-glitch`, qui est précisément ce qui déclenche l'animation d'entrée — pour conserver un
+focus clavier qui disparaît de toute façon avec la marque de reprise. Ce que la réconciliation
+protégeait reste protégé : tant que la carte **attend**, rien ne bouge.
+
+##### Ce qui a été constaté à l'écran
+
+- **LE BANDEAU DE LA TASK-12 A ÉTÉ RENDU POUR LA PREMIÈRE FOIS, ET IL LUI MANQUAIT UNE LIGNE DE
+  CSS.** `.rb-bd-turn__alert` déclare `flex: 1 0 100%` sous le commentaire « sa propre ligne, pleine
+  largeur » ; or `.rb-bd-turn` est un `display: flex` **sans `flex-wrap`** (`rb-bd-turn.css`), donc
+  un enfant à base 100 % ne descend sur aucune ligne — il s'aligne avec les autres et pousse le
+  bouton hors du cadre. Constaté à l'écran, corrigé par la seule règle de CSS de cette sous-tranche
+  (voir l'écart nº1). Avec elle, le bandeau occupe bien sa ligne, l'aplat `--rb-warning` va d'un
+  bord à l'autre du bandeau et le bouton se place **dessous** — capture `reaction-window.png`.
+- **L'HÔTE À DEUX CARTES EXISTE, ET IL TIENT DANS LE CADRE.** Capture `reaction-two-items.png` :
+  `Consult the Past` « FINALISÉ §359.3 » puis `Premonition` « EN ATTENTE §444 », les deux à la
+  taille d'une carte de plateau, la seconde atténuée par l'état Closed du thème et marquée du C4.
+  L'hôte s'allonge vers le bas et reste dans l'aire de jeu ; il recouvre toujours le coin haut-droit
+  de la moitié adverse, ce que 5.3 avait déjà remonté au design et que cette sous-tranche **allonge**
+  sans le déplacer.
+- **LE BANDEAU FAIT MONTER LA ZONE D'ACTION À TROIS LIGNES**, comme le « reste à payer » de 5.3 la
+  faisait monter à trois lignes de texte, et avec la même conséquence en **dev** : la dernière ligne
+  passe derrière la barre de débogage Symfony. Rien n'est écrêté (le fond du bandeau continue
+  dessous) et rien ne l'est hors du mode dev. Même remontée au design que celle de 5.3, pas un
+  contournement de plus.
+- **LE SORT FINALISÉ EST ATTÉNUÉ COMME LE RESTE** : l'état est Closed (310, une Chain existe), donc
+  la règle du thème `[data-playable]` négatif s'y applique — la même que 5.3 avait constatée sur la
+  carte Pending. Un Finalized n'est donc pas *moins* gris qu'un Pending ; ce qui les distingue est
+  le **mot** et l'absence du C4, ce que §17 demande.
+
+##### Ce que les tests tiennent
+
+| Test | Ce qu'il tient |
+|---|---|
+| `session-turn.test.js` (repris, 9 → 14) | `turnAction()` : `discretionary` → « Fin de tour » / `pass` / titre `305` / **pas** de bandeau ; `reaction` → « Passer » / `chain:pass_priority` / titre `339` / bandeau dont la puce est la règle **servie** ; tout le reste éteint avec la ligne d'attente en `title` ; le bandeau **absent** pour l'adversaire de la fenêtre ; une fenêtre sans règle servie garde son bandeau sans puce ; et **les trois passes séparées** — un balayage des sept genres ne produit que `pass` et `chain:pass_priority`, jamais `showdown:pass_focus` |
+| `session-chain.test.js` (repris, 13 → 16) | `cardItems()` : une carte est rendue dans les **deux** statuts, une capacité dans **aucun**, un statut inconnu dans aucun (la table est fermée comme `ChainItemKind`), l'ordre servi est gardé et le spectateur ne filtre rien ; `stateOf()` : le mot et la puce suivent le **statut** et jamais la sorte ; `withdrawable()` : **faux sur un Finalized même pour son contrôleur**, faux pour l'autre siège, faux pour un compte sans siège ; l'`Arming` de 5.3 est inchangée |
+| `session-reaction.spec.js` (neuf, e2e, 3) | 1. la fenêtre s'ouvre → `awaiting.kind = reaction` sur le siège du spectateur, bandeau visible avec la puce servie, **un seul** bouton, actif, libellé « Passer », titre `339`, sans puce ; le sort dans l'hôte avec « FINALISÉ » / `359.3` ; **aucun** `data-unplay` dans l'hôte ; le voile masqué ; 2. on y glisse la Reaction que le serveur **offre** → `awaiting.kind = pay`, **deux** faces empilées, les mots `FINALISÉ` puis `EN ATTENTE`, les puces `359.3` puis `444`, la marque de reprise sur la **seule** Pending, le journal porte `play:{instance}` — puis deux clics droits la reprennent et la fenêtre **rouvre** ; 3. la passe part → journal `chain:pass_priority`, `decidedBy: null`, `outcome: accepted`, **aucune 305 de plus** (le compte d'avant est comparé au compte d'après), la Chain résout, l'hôte se masque, le bandeau tombe, aucun toast d'erreur |
+| `git grep legalActions public/js tests/js` | **aucune lecture** — que des commentaires qui disent de ne pas le lire |
+
+##### Le montage de l'e2e, et le balayage qui l'a choisi
+
+**Le balayage a été fait en deux temps, et le premier a été écarté sur une mesure.** Stratégie 1 —
+le siège humain se contente de finir ses tours et attend qu'une machine joue un sort : sur
+4 decks × 6 graines contre `Lux Proving Grounds`, six montages ouvrent la fenêtre, tous au **tour 23
+ou 46**, et toujours sur un `Final Spark` (8 Energy) que la machine ne peut pas payer plus tôt. Dix
+autres passages meurent avant, sur un Showdown que ce balayage ne savait pas franchir. Deux cents
+pas de moteur pour voir un bandeau : écarté.
+
+Stratégie 2 — **c'est le joueur qui ouvre la fenêtre**. Il tape quatre runes, pose un
+`Consult the Past` (4 Energy, `[Reaction]`, exécutable), qui **finalise** et lui rend Priority
+(337.4) ; s'il lui reste une Reaction payable sur les runes encore prêtes, le Smart Pass ne
+s'applique pas et la fenêtre s'ouvre sur lui. Mesuré sur `Orn Power Nexus 9 Seals` (le deck le plus
+riche du corpus en Reactions exécutables : 3 `Consult the Past` + 2 `Premonition`) contre
+`Zed Champion Deck` (qui ne joue aucune carte, donc des tours de moteur pur) :
+
+| Graine | Tour d'ouverture | Ce que la fenêtre offre en main |
+|---|---|---|
+| 1 | 10 | `Premonition`, `Premonition` |
+| **2** | **7** | `Premonition` |
+| 3 | 12 | *(rien)* |
+| 4 | 16 | `Premonition` |
+
+**La graine 2 est retenue** : la plus courte, et sa fenêtre offre une réponse — ce dont le parcours 2
+a besoin. Le parcours ne code pourtant **aucun** de ces chiffres : il cherche un `Consult the Past`
+que la projection dit offert, compte les runes prêtes dans le DOM, et **constate** `awaiting.kind`
+après la pose au lieu de le supposer. Une autre graine le rendrait plus lent, pas faux.
+
+**Une observation non instruite, et elle n'est pas de cette sous-tranche** : la graine 3 ouvre une
+fenêtre de Réactions sur le siège humain alors qu'**aucune** carte de sa main ne porte
+`unplayable: null`. Les deux réponses viennent pourtant du même passage — `smartPasses()` lit
+`plays`, et `handBlocks()` rend `null` pour un `play` dont `isReaction` est vrai. Ce n'est pas
+touchable depuis le front (5.4 ne lit ni l'un ni l'autre) et le parcours retenu ne le traverse pas,
+mais c'est le genre d'écart qu'un écran finira par montrer : la fenêtre s'ouvrirait sans qu'aucune
+carte ne s'y offre.
+
+##### Les mesures — parcours par parcours, jamais au seul total
+
+| Cible | Avant (5.3) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 137 tests, ~104 ms | **145 tests**, ~110 ms |
+| `make js-e2e` | 29 tests, 12 min 53 | **32 tests**, 13 min 36 (passage complet, tout vert) |
+| `make test` | 1 530 tests | **inchangé** — 1 530 tests, 34 072 assertions, aucun fichier PHP touché |
+
+> `make test` mesure **34 072** assertions et non les 34 070 que la livraison de 5.3 a écrits.
+> L'écart est **antérieur** à cette sous-tranche : le même compte sort du dépôt avec les
+> modifications remisées (`git stash`, vérifié dans les deux sens le 2026-08-20). Deux assertions
+> de plus quelque part, et pas ici — noté plutôt que corrigé en silence.
+
+**Le coût du fichier neuf, parcours par parcours** (le total d'un passage n'est pas comparable d'une
+fois à l'autre, `CLAUDE.md` le dit) :
+
+| Parcours | Seul |
+|---|---|
+| 1 — la fenêtre s'annonce | 435 ms (409 ms dans le passage complet) |
+| 2 — on y glisse une Reaction, puis on la reprend | 1,4 s (1,4 s) |
+| 3 — la passe part et la Chain résout | 2,9 s (2,9 s) |
+| **le fichier** | **~1 min 05**, `auth.setup` compris (« 4 passed (1.1m) ») |
+
+Soit **~4,7 s de gestes** et ~60 s de montage : un Setup Process, un Mulligan, trois tours traversés,
+quatre runes tapées et un sort payé à la main. C'est le montage le plus long de la task-19, et c'est
+le prix d'une fenêtre que le moteur n'ouvre qu'à un joueur qui a de quoi y répondre.
+
+**Le contrôle du passage complet est la partie CPU contre CPU**, et il tombe juste : **45 relances,
+jusqu'à T46**, exactement comme avant cette sous-tranche — la même partie, ce qui est ce qu'on
+attend d'un changement de rendu. Elle a mis **462,2 s** (contre 478,1 s au passage de 5.3, 421 s
+mesurés seule) et pèse 8,5 min sur les 13,6 du fichier complet.
+
+##### Le rouge vérifié sur le défaut construit
+
+Le cadrage nommait un seul défaut : `turnAction()` rend `chain:pass_priority` sous `discretionary`
+(les deux passes confondues). **Les deux étages annoncés rougissent, et un troisième test avec eux** :
+
+| Étage | Ce qui rougit |
+|---|---|
+| `make js-test` | **2 tests** — « les trois identifiants de passe séparés » (le balayage des genres ne produit plus que `chain:pass_priority`) et « il est OFFERT quand la Main Phase attend ce siège-ci — « Fin de tour » » (l'identifiant n'est plus `pass`) |
+| `make js-e2e ARGS=e2e/session-turn.spec.js` | **2 parcours sur 3** — celui de la tranche 3, comme le cadrage l'annonçait : le bouton envoie une passe de Priority en Main Phase, le moteur refuse, et le tour ne tourne pas. Le parcours au clavier tombe avec lui, sur le même refus |
+
+Code remis juste, les deux étages revérifiés verts.
+
+##### Écarts au cadrage — trois, tous les trois dits
+
+1. **Une règle de CSS a été ajoutée, alors que le cadrage disait « le CSS existe déjà ».**
+   `.rb-bd-turn { flex-wrap: wrap }`, dans `rb-bd-chain.css` et à côté de l'alerte qui l'exige.
+   L'alerte de la task-12 déclare `flex: 1 0 100%` pour prendre « sa propre ligne » ; son conteneur
+   n'a jamais eu `flex-wrap`, donc la règle n'était vraie contre aucun bandeau — elle avait été
+   écrite contre un JS qui n'existe plus. La consommer telle quelle aurait poussé le bouton hors du
+   cadre. Elle est posée dans le fichier de la Chain et non dans `rb-bd-turn.css` parce qu'elle n'a
+   qu'une raison d'être ; sans alerte, rien ne se replie, aucun autre enfant n'ayant de base à 100 %.
+2. **Deux fonctions pures de plus dans `chain.js` que le cadrage ne nommait pas** — `stateOf()` et
+   `withdrawable()`. Le cadrage demande à `session-chain.test.js` de tenir « le mot et la puce
+   suivent le statut » et « aucun `data-unplay` sur un Finalized », or les deux sont du **rendu**,
+   et `make js-test` ne touche aucun DOM (`CLAUDE.md` : « pas de jsdom ici, et il ne doit pas y en
+   avoir »). Les extraire est ce qui rend la propriété éprouvable sans en écrire une seconde
+   définition : `entry()` et `mark()` les consomment, elles ne les recopient pas.
+3. **Le crochet du bouton garde son nom, `data-end-turn`.** Il désigne désormais un contrôle à deux
+   verbes, donc le nom est plus étroit que la chose — mais quatre parcours e2e et `_game.js` le
+   nomment, et le renommer aurait touché cinq fichiers pour un nœud qui n'a changé ni de place ni de
+   rôle. Le verbe se lit dans le libellé et dans le `title`, tous deux vérifiés par le parcours 1.
+   À reprendre le jour où la tranche 6 lui donnera un troisième verbe, si elle le lui donne.
+
+##### Ce que 5.4 laisse, nommé
+
+La **surimpression complète** — tête, ordre affiché, capacités, voile et la transition `is-final` —
+à la tranche 8, qui étend `chain.js` ; `showdown:pass_focus` et l'emphase Combat/Showdown à la
+tranche 6 ; le mode MANUAL du §46 reste écarté avec le Smart Pass qui l'écarte. Les remontées au
+design de 5.3 sont **reconduites et non aggravées** : l'hôte qui recouvre le coin haut-droit de la
+moitié adverse (plus haut de deux cartes désormais), la zone d'action qui grandit sous la barre de
+débogage en dev, et la marque positive `[data-playable]`. **Une remontée neuve** : `.rb-bd-turn__alert`
+suppose un conteneur qui se replie, et la spécification devrait le dire là où elle décrit l'alerte.
 
 ### 5.4 — le cadrage (rappel) : la fenêtre de Réactions et la passe de Priority (359.3.c, 338.1.b, 339)
 

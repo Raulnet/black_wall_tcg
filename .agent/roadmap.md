@@ -1281,6 +1281,14 @@ n'est pas une légalité calculée à l'écran mais `awaiting` rendu une seconde
 d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showdown:pass_focus`
 (347.2) sont deux autres passes et deux autres tranches, et un test unitaire tient les deux cas.
 
+> **Amendement du 2026-08-20 (sous-tranche 5.4)** : ce bouton porte désormais **deux** verbes — sous
+> une attente `reaction` il dit « Passer » et envoie `chain:pass_priority` (338.1.b, 339), et le
+> bandeau `.rb-bd-turn__alert` de la task-12 (« Vous pouvez réagir », 309.1.a) a enfin son
+> producteur. Ce n'est pas un second bouton : UX §41 veut l'action qui permet de continuer toujours
+> au même endroit, donc c'est le **verbe** qui suit `awaiting` et non le nombre de contrôles. Le
+> reste du paragraphe tient mot pour mot, `showdown:pass_focus` compris — les trois passes restent
+> trois identifiants, et le test unitaire en tient maintenant trois.
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par

@@ -25,13 +25,35 @@
  *    thème ne l'atteindrait pas (la main est un overlay hors de `.rb-bd`), et un Chosen Champion
  *    devrait revenir dans sa case et non dans l'éventail.
  *
+ * <a id="le-sort-finalise"></a>
+ * ## Et le sort FINALISÉ depuis la sous-tranche 5.4 — ⚖️ tranché (Raulnet, 2026-08-20)
+ *
+ * Le cadrage de 5.4 laissait toute la Chain à la tranche 8 ; à la lettre, le bandeau « Vous pouvez
+ * réagir » aurait annoncé une fenêtre **sans montrer à quoi** — une question sans objet, ce que
+ * UX §39 ne peut pas vouloir. Un sort finalisé *lingers* sur la Chain (359.3) pendant toute la
+ * fenêtre de la 359.3.c : c'est exactement ce qu'on réagit contre, donc c'est ce qu'il faut voir.
+ *
+ * L'extension est **minimale**, et la table dit tout ce qui change :
+ *
+ * | Statut | Mot | Puce | C4 | `data-unplay` |
+ * |---|---|---|---|---|
+ * | `pending` | « EN ATTENTE » | `444` | oui | contrôleur seul |
+ * | `finalized` | « FINALISÉ » | `359.3` | **non** | **jamais** |
+ *
+ * Le **C4 reste aux Pending seuls** : il marque « attend TON paiement », et le poser sur un sort
+ * qui résout dirait deux choses avec un seul signe. Et **aucune marque de reprise sur un
+ * Finalized** — il n'y a plus rien à défaire (358.5 ; le moteur répondrait `nothing_to_withdraw` à
+ * qui contournerait la marque).
+ *
+ * Ce qui reste à la **tranche 8** : la tête, l'ordre affiché, le voile, les capacités et la
+ * transition `is-final`.
+ *
  * <a id="ce-quil-rend"></a>
- * ## Ce qu'il rend — la carte Pending, et rien d'autre
+ * ## Ce qu'il rend — les items-cartes, et rien d'autre
  *
  * Le module porte le nom de l'HÔTE et non du geste, parce que la **tranche 8** l'étend (tête,
- * ordre, items Finalized, capacités, voile, transition `is-final`) au lieu d'en écrire un second.
- * Ce que 5.3 y met est ce que §12.13 appelle un item Pending, réduit à la seule chose qu'on ait à
- * montrer aujourd'hui :
+ * ordre, capacités, voile, transition `is-final`) au lieu d'en écrire un second. Ce qu'il y met
+ * est ce que §12.13 appelle un item, réduit à la seule chose qu'on ait à montrer aujourd'hui :
  *
  *  - **la face** vient de `cards.js face(card)`, la même fabrique que la main et le plateau — donc
  *    `data-instance-id`, `data-card-id`, `data-card-name`, et **la touche `I`** (`preview.js`)
@@ -43,17 +65,21 @@
  *    contourné — la marque positive `[data-playable]` est une remontée au design), donc la carte
  *    Pending n'est pas *plus* grise que le reste ; elle est **ailleurs** (l'hôte) et **marquée**
  *    (C4, plus le mot) ;
- *  - **le mot** (§17 : la forme ne porte pas seule) — `.rb-chain__state` du thème, « EN ATTENTE »
- *    avec la puce `.rb-ruleref` **444**, le vocabulaire que la section 30.2 donne à un item
- *    Pending ;
- *  - **le marquage** : `data-unplay="unplay:{instance}"` quand `controller === viewerSeat`, avec
- *    `tabindex="0"`. Pas de `role="button"` — il promettrait une activation à Entrée/Espace que
- *    rien ne fournit, la raison que 5.2 a donnée pour les cartes de la main.
+ *  - **le mot** (§17 : la forme ne porte pas seule) — `.rb-chain__state` du thème, le vocabulaire
+ *    que la section 30.2 donne aux deux statuts (`#le-sort-finalise`), avec sa puce `.rb-ruleref` ;
+ *  - **le marquage** : `data-unplay="unplay:{instance}"` quand l'item est **Pending** et que
+ *    `controller === viewerSeat`, avec `tabindex="0"`. Pas de `role="button"` — il promettrait une
+ *    activation à Entrée/Espace que rien ne fournit, la raison que 5.2 a donnée pour les cartes de
+ *    la main.
  *
- * Ce qu'il **ne** rend pas, et c'est la tranche 8 : la tête, l'ordre, les items Finalized (un sort
- * dans sa fenêtre de Reactions), les capacités, et le **voile** — `[data-chain-veil]` reste masqué,
- * parce qu'à `z-index: 29` sur toute l'aire il prendrait les clics des runes que le joueur doit
- * précisément taper.
+ * **Plusieurs items s'empilent**, dans l'ordre servi et le plus récent en bas — l'ordre de lecture
+ * de la liste. `[sort finalisé, Reaction Pending]` est le cas réel : jouer une Reaction dans la
+ * fenêtre pose une seconde carte au-dessus de la première (338.1.a.4). La flèche « résout du
+ * haut » est la tête de la tranche 8, et c'est elle qui dira le sens de résolution (340.1).
+ *
+ * Ce qu'il **ne** rend pas, et c'est la tranche 8 : la tête, l'ordre affiché, les capacités
+ * (`card: null`), et le **voile** — `[data-chain-veil]` reste masqué, parce qu'à `z-index: 29` sur
+ * toute l'aire il prendrait les clics des runes que le joueur doit précisément taper.
  *
  * <a id="ce-quil-ne-fait-pas"></a>
  * ## Ce qu'il ne fait pas — et c'est le critère de recette
@@ -66,8 +92,8 @@
  *    moteur refuse l'autre siège (`not_your_seat`, 312.1.b). Ce n'est pas la 337.1 appliquée à
  *    l'écran, c'est le même rendu que les runes d'en face — non saisissables parce qu'elles n'ont
  *    aucune attente pour le spectateur (`runes.js` `#ce-quil-ne-fait-pas`) ;
- *  - **il ne décide pas si la carte PEUT être reprise.** Pending ou Finalized, la plus ancienne ou
- *    non : il marque ce que la projection sert `status: pending`, et le moteur dit le reste
+ *  - **il ne décide pas si la carte PEUT être reprise.** La plus ancienne Pending ou non : il
+ *    marque ce que la projection sert `status: pending`, et le moteur dit le reste
  *    (`nothing_to_withdraw`, 358.5) ;
  *  - **il ne filtre pas sur `viewerSeat` avant de RENDRE.** La Chain est publique (108.1.b) : un
  *    compte sans siège, ou le siège d'en face, voit la carte Pending — il ne la reprend pas ;
@@ -133,9 +159,25 @@ export const UNPLAY = 'unplay';
  */
 export const CARD_KINDS = new Set(['spell', 'permanent']);
 
-/** Ce que porte le mot sous la face — 354.2, et la règle de l'attente qu'il commente. */
-const PENDING_WORD = 'EN ATTENTE';
-const PENDING_RULE = '444';
+/**
+ * Ce que porte le mot sous la face, par **statut** — vocabulaire fermé, miroir de
+ * `ChainItemStatus` (329).
+ *
+ * La règle citée est celle qui décrit **ce statut-là** et pas la sorte de l'item : la 444 pour un
+ * Pending, parce que ce qui le retient est son paiement (354.2) ; la 359.3 pour un Finalized,
+ * parce que ce qui le retient est qu'un sort *lingers* sur la Chain le temps de la fenêtre.
+ * `item.rule` (servi) dit la sorte — `spell`/`permanent` — et répondrait à une autre question.
+ *
+ * Un statut absent de cette table n'est pas rendu : c'est le même refus que `CARD_KINDS`, et il
+ * n'y en a pas de troisième aujourd'hui.
+ */
+const STATES = {
+    pending: { word: 'EN ATTENTE', rule: '444' },
+    finalized: { word: 'FINALISÉ', rule: '359.3' },
+};
+
+/** Le statut qui, seul, attend un paiement — donc le seul que le C4 marque et qu'une reprise défait. */
+const PENDING = 'pending';
 
 /** Ce que le survol dit d'une carte Pending reprenable, avant et après l'armement. */
 const HINT = {
@@ -160,11 +202,15 @@ export function unplayActionId(instanceId) {
 }
 
 /**
- * Les cartes que la Chain porte en **Pending**, dans l'ordre où la projection les sert.
+ * Les items de la Chain qui sont une **carte**, dans l'ordre où la projection les sert.
  *
- * Au plus une à la fois aujourd'hui — l'offre d'une attente `pay` ne contient aucun `play:`, donc
- * rien ne peut en poser une seconde — mais la fonction rend une liste : c'est ce que le champ
- * porte, et affirmer l'unicité ici serait une règle appliquée dans le navigateur.
+ * Elle s'appelait `pendingCards()` jusqu'à la sous-tranche 5.4 et ne rendait que les Pending ; le
+ * ⚖️ de 5.4 y a fait entrer les **Finalized** (`#le-sort-finalise`), donc le nom qui les excluait
+ * est devenu faux. Ce qui n'a pas bougé est le filtre par **sorte** : une capacité (400) porte
+ * `card: null` et n'a rien à dessiner ici.
+ *
+ * **L'ordre servi est GARDÉ** : la 340.1 résout du plus récent, et c'est le serveur qui décide de
+ * l'ordre. Un tri d'écran serait une seconde définition de « la plus ancienne Pending » (337.1).
  *
  * **Aucun filtre sur le spectateur** : la Chain est publique (108.1.b, 328 pose le carton face
  * visible), et masquer un item rendrait les Reactions injouables. Le siège décide de la **marque**,
@@ -173,10 +219,48 @@ export function unplayActionId(instanceId) {
  * @param   {?{chain?: {items?: Array<object>}}} projection
  * @returns {Array<object>}
  */
-export function pendingCards(projection) {
+export function cardItems(projection) {
     return (projection?.chain?.items ?? []).filter(
-        (item) => item?.status === 'pending' && CARD_KINDS.has(item?.kind),
+        (item) => CARD_KINDS.has(item?.kind) && stateOf(item) !== null,
     );
+}
+
+/**
+ * Le mot et la puce d'un item, d'après son **statut** — voir `STATES`.
+ *
+ * Exportée parce que c'est la moitié de la table que `make js-test` peut éprouver : le rendu est du
+ * DOM, le vocabulaire n'en est pas, et c'est le vocabulaire qui ment quand il se trompe de statut.
+ *
+ * @param   {?{status?: string}} item
+ * @returns {?{word: string, rule: string}}
+ */
+export function stateOf(item) {
+    const status = item?.status;
+
+    // `Object.hasOwn` et pas un `??` : `STATES['constructor']` rendrait une fonction, donc un statut
+    // servi sous ce nom passerait pour connu. Le vocabulaire est fermé, la lecture doit l'être aussi.
+    return typeof status === 'string' && Object.hasOwn(STATES, status) ? STATES[status] : null;
+}
+
+/**
+ * Cet item porte-t-il la marque de reprise pour le siège qui regarde ?
+ *
+ * **Deux conditions et pas une**, et c'est ce que la sous-tranche 5.4 a ajouté : le statut
+ * (`pending` — un Finalized n'a plus d'acte de jeu à défaire, 358.5) **et** le contrôleur (312.1.b
+ * ne donne aucune parole à l'autre siège). Elle est pure et exportée pour la même raison que
+ * `stateOf()` : c'est la règle d'affichage, pas son rendu.
+ *
+ * Ce n'est pas la 337.1 appliquée à l'écran (`#ce-quil-ne-fait-pas`) : le moteur reste seul à
+ * refuser, cette fonction ne décide que d'une **marque**.
+ *
+ * @param   {?{status?: string, controller?: number}} item
+ * @param   {?number} viewerSeat
+ * @returns {boolean}
+ */
+export function withdrawable(item, viewerSeat) {
+    return item?.status === PENDING
+        && typeof viewerSeat === 'number'
+        && item.controller === viewerSeat;
 }
 
 /**
@@ -261,9 +345,18 @@ export class ChainView {
         this.resume = resume;
         this.notify = notice;
         this.arming = new Arming();
-        /* L'exemplaire actuellement dessiné, ou `null` — la clef de réconciliation : tant que la
-           même carte attend, le nœud est GARDÉ et le focus clavier survit aux taps de rune
-           (`board.js` `#flux-reconcilie`, la leçon de la tranche 4). */
+        /* Les clefs des items actuellement dessinés, dans l'ordre, ou `null` — la réconciliation :
+           tant que la MÊME liste attend, les nœuds sont GARDÉS et le focus clavier survit aux taps
+           de rune (`board.js` `#flux-reconcilie`, la leçon de la tranche 4).
+
+           <a id="la-clef"></a>
+           LA CLEF PORTE LE STATUT ET PAS SEULEMENT L'EXEMPLAIRE (sous-tranche 5.4), donc un item
+           qui passe de Pending à Finalized est REDESSINÉ. C'est voulu, et c'est le seul choix qui
+           tienne les trois marques ensemble : le mot, la puce, le C4 et `data-unplay` changent tous
+           les quatre à cet instant précis. Garder le nœud demanderait de défaire chacun à la main —
+           dont le C4, dont la classe est justement ce qui déclenche l'animation d'entrée — pour
+           conserver un focus qui disparaît de toute façon avec la marque de reprise. Ce que la
+           réconciliation protège reste protégé : tant que la carte ATTEND, rien ne bouge. */
         this.rendered = null;
         /* Le rang de l'état qu'on a sous les yeux. Il part avec la Command, et c'est lui qui rend
            un `409` possible : un compteur local ne vieillirait jamais. */
@@ -298,7 +391,6 @@ export class ChainView {
     render(data) {
         const projection = data?.projection ?? null;
         const viewer = typeof projection?.viewerSeat === 'number' ? projection.viewerSeat : null;
-        const [item = null] = pendingCards(projection);
 
         this.seq = projection?.seq ?? null;
 
@@ -310,23 +402,28 @@ export class ChainView {
         // et un armement qui traverserait les états ferait partir une reprise sur un clic isolé.
         this.arming.disarm();
 
-        if (item === null) {
+        // 328 pose le carton FACE VISIBLE : un item de sorte carte que la projection ne décrit pas
+        // est un défaut de payload, et en dessiner le dos affirmerait le contraire de la règle. On
+        // se tait à l'écran et on crie à la console — jamais l'inverse. Il est écarté SEUL depuis
+        // 5.4 : la liste peut en porter plusieurs, et vider l'hôte entier cacherait les items sains
+        // pour le défaut d'un voisin.
+        const items = cardItems(projection).filter((item) => {
+            if (item.card?.cardId === undefined || item.card?.cardId === null) {
+                console.error(`[session] item de Chain sans carte décrite : ${item.instanceId}`);
+
+                return false;
+            }
+
+            return true;
+        });
+
+        if (items.length === 0) {
             this.clear();
 
             return;
         }
 
-        if (item.card?.cardId === undefined || item.card?.cardId === null) {
-            // 328 pose le carton FACE VISIBLE : un item de sorte carte que la projection ne décrit
-            // pas est un défaut de payload, et en dessiner le dos affirmerait le contraire de la
-            // règle. On se tait à l'écran et on crie à la console — jamais l'inverse.
-            console.error(`[session] item de Chain sans carte décrite : ${item.instanceId}`);
-            this.clear();
-
-            return;
-        }
-
-        this.draw(item, viewer);
+        this.draw(items, viewer);
     }
 
     /** L'hôte redevient vide et `hidden` — et le voile n'a jamais été montré (`#ce-quil-rend`). */
@@ -337,56 +434,82 @@ export class ChainView {
     }
 
     /**
-     * La face, le mot, et la marque du geste.
+     * Les faces, les mots, et la marque du geste — dans l'ordre servi, le plus récent en bas.
      *
-     * **Le nœud est gardé par instance** : tant que la même carte attend, ni la face ni le mot ne
-     * sont reconstruits, donc un focus clavier survit à un tap de rune — et l'animation d'entrée du
-     * C4 ne rejoue pas, ce qui est ce que « déclenché et terminé, jamais en boucle » veut dire
-     * (`rb-bd-fx.css` `#c4`).
+     * **Les nœuds sont gardés tant que la liste des clefs ne bouge pas** : tant que la même carte
+     * attend, ni la face ni le mot ne sont reconstruits, donc un focus clavier survit à un tap de
+     * rune — et l'animation d'entrée du C4 ne rejoue pas, ce qui est ce que « déclenché et terminé,
+     * jamais en boucle » veut dire (`rb-bd-fx.css` `#c4`). La clef porte le statut : voir
+     * `#la-clef`.
      */
-    draw(item, viewer) {
+    draw(items, viewer) {
         this.host.hidden = false;
 
-        if (this.rendered !== item.instanceId) {
-            this.rendered = item.instanceId;
-
-            const card = face(item.card);
-            // C4 — les scanlines portent l'état tant que la carte est Pending, et le décalage joue
-            // UNE fois : il part à l'insertion du nœud, et le nœud n'est plus recréé tant que la
-            // carte attend. Voir `rb-bd-fx.css`.
-            card.classList.add('fx-glitch');
-
-            const state = document.createElement('p');
-            state.className = 'rb-chain__state';
-            state.append(PENDING_WORD, ' ', span('rb-ruleref', PENDING_RULE));
-
-            this.host.replaceChildren(card, state);
+        const keys = items.map((item) => `${item.instanceId}|${item.status}`);
+        if (this.rendered === null || keys.join('\n') !== this.rendered.join('\n')) {
+            this.rendered = keys;
+            this.host.replaceChildren(...items.flatMap((item) => this.entry(item)));
         }
 
-        this.mark(this.host.querySelector('.rb-bd__face'), item, viewer);
+        // Les faces sont dans l'ordre où on vient de les poser, donc l'index de l'une est celui de
+        // son item — la fabrique en met exactement une par item.
+        const faces = this.host.querySelectorAll('.rb-bd__face');
+        items.forEach((item, index) => this.mark(faces[index] ?? null, item, viewer));
     }
 
     /**
-     * La marque du geste — posée pour le **contrôleur de l'item**, et pour lui seul.
+     * Un item : sa face, puis son mot. Deux nœuds à plat dans la colonne de `.rb-chain`, qui porte
+     * déjà son `gap` — la ligne de §12.13 (`.rb-chain__item`, un ordinal et un nom) est la
+     * tranche 8.
+     *
+     * @param   {object} item
+     * @returns {Array<HTMLElement>}
+     */
+    entry(item) {
+        const { word, rule } = stateOf(item);
+        const card = face(item.card);
+
+        if (item.status === PENDING) {
+            // C4 — les scanlines portent l'état tant que la carte attend son paiement, et le
+            // décalage joue UNE fois : il part à l'insertion du nœud, et le nœud n'est plus recréé
+            // tant que le statut ne change pas. Un item FINALIZED ne le porte pas : il n'attend
+            // aucun paiement, et le poser dirait deux choses avec un seul signe.
+            card.classList.add('fx-glitch');
+        }
+
+        const state = document.createElement('p');
+        state.className = 'rb-chain__state';
+        state.append(word, ' ', span('rb-ruleref', rule));
+
+        return [card, state];
+    }
+
+    /**
+     * La marque du geste — posée sur un item **Pending** dont le spectateur est le contrôleur, et
+     * sur lui seul.
      *
      * Ce n'est pas la 337.1 appliquée à l'écran : c'est le même rendu que `data-rune-gesture`, où
      * « la Base de l'adversaire n'a aucune attente pour le spectateur ». Un compte sans siège voit
      * la carte (108.1.b) et ne la reprend pas.
+     *
+     * **Un FINALIZED n'est jamais marqué, même pour son contrôleur** (sous-tranche 5.4) : il n'y a
+     * plus d'acte de jeu à défaire (358.5), et le moteur répondrait `nothing_to_withdraw`. Marquer
+     * ici promettrait un geste que la règle a déjà consommé.
      */
     mark(node, item, viewer) {
         if (node === null) {
             return;
         }
 
+        const { word, rule } = stateOf(item);
         const name = item.card?.name ?? item.card?.cardId ?? 'Carte';
-        const owned = viewer !== null && item.controller === viewer;
 
-        if (!owned) {
+        if (!withdrawable(item, viewer)) {
             node.removeAttribute('data-unplay');
             node.removeAttribute('data-unplay-armed');
             node.removeAttribute('tabindex');
             node.removeAttribute('title');
-            node.setAttribute('aria-label', `${name} — ${PENDING_WORD.toLowerCase()} (${PENDING_RULE})`);
+            node.setAttribute('aria-label', `${name} — ${word.toLowerCase()} (${rule})`);
 
             return;
         }
