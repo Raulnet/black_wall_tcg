@@ -18,6 +18,13 @@
  * lecteur (celui des runes). Deux copies auraient fini par attendre deux choses différentes en
  * disant le même nom.
  *
+ * `handOf()` et `offeredCard()` ont fait le même chemin avec la **sous-tranche 5.3**, depuis
+ * `session-drag.spec.js` où ils étaient nés — et `projectionOf()` / `journalOf()` sont arrivés avec
+ * eux. Les deux derniers ne sont pas un confort : ce sont les deux SOURCES que ces parcours ont le
+ * droit de lire à côté de l'écran, l'état servi et le journal des décisions. Le second est ce qui
+ * distingue « le geste a été refusé » de « le geste n'a jamais eu lieu », que l'écran seul ne dit
+ * pas (un toast d'erreur survit au geste suivant, §14.2).
+ *
  * Tout passe par les chemins que le projet possède déjà : `POST /api/sessions` pour monter,
  * `/sessions/{id}` pour regarder, et **rien d'autre**. Aucun raccourci de base de données, aucun
  * état fabriqué — un test qui monterait un plateau à la main éprouverait un plateau que personne
@@ -182,6 +189,69 @@ export async function resumeUntilOwnMainPhase(page) {
     await expect(endTurn).toBeEnabled();
 
     return relaunches;
+}
+
+/**
+ * La main du spectateur, telle que la projection la DÉCRIT (108.7, 128).
+ *
+ * Elle a MONTÉ ici avec la sous-tranche 5.3, pour la raison qui a fait monter
+ * `resumeUntilOwnMainPhase()` : un second lecteur est arrivé (le parcours de la carte Pending), et
+ * deux copies auraient fini par lire deux endroits en disant le même nom.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} sessionId
+ * @returns {Promise<Array<object>>}
+ */
+export async function handOf(page, sessionId) {
+    const projection = await projectionOf(page, sessionId);
+
+    return projection.seats.find((seat) => seat.index === projection.viewerSeat)?.hand ?? [];
+}
+
+/**
+ * La première carte que la projection OFFRE, ou `null`.
+ *
+ * `unplayable === null` est l'affordance SERVIE (`.agent/routing.md`) : le parcours lit ce que le
+ * serveur a décidé, exactement comme un joueur lirait sa main. Il ne consulte pas `legalActions` —
+ * ce champ n'est lu nulle part dans `public/js` ni ici, et un `git grep` le vérifie.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} sessionId
+ * @returns {Promise<?object>}
+ */
+export async function offeredCard(page, sessionId) {
+    return (await handOf(page, sessionId)).find((card) => card.unplayable === null) ?? null;
+}
+
+/**
+ * La projection SERVIE — `GET /state`, sans passer par l'écran.
+ *
+ * C'est ce qui permet à un parcours d'affirmer « le moteur attend un paiement » sans le déduire de
+ * ce qui est peint : les deux doivent se rejoindre, et un test qui ne lirait que l'écran ne dirait
+ * pas lequel des deux a tort.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} sessionId
+ * @returns {Promise<object>}
+ */
+export async function projectionOf(page, sessionId) {
+    return (await (await page.request.get(`/api/sessions/${sessionId}/state`)).json()).data.projection;
+}
+
+/**
+ * Le journal des décisions d'une partie — `GET /api/sessions/{id}/journal`.
+ *
+ * **C'est là qu'on lit si un geste a EU LIEU**, et c'est un renseignement payé par la sous-tranche
+ * 5.2 : sur cet écran, « le geste a-t-il été refusé ? » et « le geste a-t-il seulement eu lieu ? »
+ * sont indiscernables à l'écran, parce qu'un toast d'erreur survit au geste suivant (§14.2). Le
+ * journal, lui, ne porte que ce qui est réellement parti.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number} sessionId
+ * @returns {Promise<Array<object>>}
+ */
+export async function journalOf(page, sessionId) {
+    return (await (await page.request.get(`/api/sessions/${sessionId}/journal`)).json()).data;
 }
 
 /**

@@ -68,7 +68,15 @@
 
 import { expect, test } from '@playwright/test';
 
-import { ERROR_TOAST, openAndKeep, resumeUntilOwnMainPhase, settle, startGame } from './_game.js';
+import {
+    ERROR_TOAST,
+    handOf,
+    offeredCard,
+    openAndKeep,
+    resumeUntilOwnMainPhase,
+    settle,
+    startGame,
+} from './_game.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -372,21 +380,6 @@ function baseOf(page) {
     return page.locator('[data-base="p1"]').locator('xpath=ancestor::*[contains(@class,"rb-bd__slot")][1]');
 }
 
-/** La main du spectateur, telle que la projection la DÉCRIT (108.7, 128). */
-async function handOf(page, sessionId) {
-    const payload = await (await page.request.get(`/api/sessions/${sessionId}/state`)).json();
-    const projection = payload.data.projection;
-
-    return projection.seats.find((seat) => seat.index === projection.viewerSeat).hand ?? [];
-}
-
-/**
- * La première carte que la projection OFFRE, ou `null`.
- *
- * `unplayable === null` est l'affordance servie (`.agent/routing.md`) : le parcours lit ce que le
- * serveur a décidé, exactement comme un joueur lirait sa main. Il ne consulte pas `legalActions` —
- * ce champ n'est lu nulle part dans `public/js` ni ici, et un `git grep` le vérifie.
- */
-async function offeredCard(page, sessionId) {
-    return (await handOf(page, sessionId)).find((card) => card.unplayable === null) ?? null;
-}
+/* `handOf()` et `offeredCard()` ont MONTÉ dans `_game.js` avec la sous-tranche 5.3, quand le
+   parcours de la carte Pending en est devenu le second lecteur — la raison qui y avait déjà fait
+   monter `resumeUntilOwnMainPhase()`. */

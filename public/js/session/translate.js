@@ -75,6 +75,73 @@ export function awaitingLine(awaiting, nameOf, { warn = defaultWarn } = {}) {
     return { text, rule, known };
 }
 
+/** Ce qui introduit la ligne, et ce qu'elle dit quand il n'y a rien — voir `#reste-a-payer`. */
+export const REMAINING_LABEL = 'reste à payer';
+export const NOTHING_DUE = 'rien';
+
+/**
+ * <a id="reste-a-payer"></a>
+ * Ce qu'il RESTE à payer, tel que l'attente `pay` le sert — et jamais recalculé.
+ *
+ * `awaiting.detail` porte deux clefs sous `kind: pay` depuis la sous-tranche 5.1.3 :
+ * `{energy, power}`, le Total Cost moins le Rune Pool, borné à 0, les domaines à 0 absents
+ * (`RiftboundPlayCardAction::remainingCost()`). Cette fonction ne fait que le **mettre en
+ * français** : rien n'y lit le coût imprimé de la carte, rien n'y compte les runes du plateau, et
+ * c'est ce qui empêche l'écran d'avoir un second avis sur ce que le joueur doit.
+ *
+ * **`{energy: 0, power: {}}` s'écrit « rien » plutôt que de se cacher**, pour la raison qui fait
+ * afficher un `kind` inconnu : c'est un état que le moteur ne sert pas (quand le pool couvre, il
+ * paie sans insérer de pas), donc le voir à l'écran doit rester possible — une ligne muette se
+ * lirait comme un rendu qui a échoué.
+ *
+ * **La forme est OUVERTE par le bas et fermée par le haut** : la 357.2 (« *any non-standard Cost …
+ * in any order* ») posera un jour un `discard` ou un `kill` **à côté** de ces deux clefs, et cette
+ * fonction les ignorera silencieusement jusqu'à ce qu'on les écrive — ce qui est le bon défaut,
+ * puisque le serveur ne les sert pas encore.
+ *
+ * Elle rend `parts` **et** `text` parce que les deux ont un lecteur : `chrome.js` dessine les
+ * parties avec le symbole de leur domaine (`cards.js domainSymbol()`, `aria-hidden`), et le `text`
+ * est ce que le même nœud porte en toutes lettres pour le survol et pour un lecteur d'écran — le
+ * même partage que la rangée des runes (`board.js tallyOfDomain()`).
+ *
+ * @param   {?{energy?: number, power?: Object<string, number>}} detail
+ * @returns {{label: string, parts: Array<{kind: string, domain: ?string, amount: number, text: string}>, text: string}}
+ */
+export function remainingCostLine(detail) {
+    const parts = [];
+    const energy = toCount(detail?.energy);
+
+    if (energy > 0) {
+        // « Energy » et non « énergie » : c'est le mot de la 166.1, celui que la carte imprime et
+        // que le joueur cherche. Même doctrine que les `kind` d'attente — on n'invente pas un
+        // synonyme d'écran pour un terme de règle.
+        parts.push({ kind: 'energy', domain: null, amount: energy, text: `${energy} Energy` });
+    }
+
+    for (const [domain, due] of Object.entries(detail?.power ?? {})) {
+        const amount = toCount(due);
+        if (amount > 0) {
+            parts.push({ kind: 'power', domain, amount, text: `${amount} ${capitalise(domain)}` });
+        }
+    }
+
+    return {
+        label: REMAINING_LABEL,
+        parts,
+        text: `${REMAINING_LABEL} : ${parts.length === 0 ? NOTHING_DUE : parts.map((part) => part.text).join(' · ')}`,
+    };
+}
+
+/* Un entier positif, ou zéro. Un champ que le serveur cesserait de servir vaut « rien à payer de
+   ce côté-là » et non `NaN` dans une phrase — même prudence que le `=== true` d'ailleurs. */
+function toCount(value) {
+    return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
+}
+
+function capitalise(word) {
+    return String(word).charAt(0).toUpperCase() + String(word).slice(1);
+}
+
 /**
  * La séquence de phases, telle que le bandeau la dessine.
  *

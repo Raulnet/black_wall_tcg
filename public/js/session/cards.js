@@ -176,6 +176,48 @@ export function backs(count) {
     return Array.from({ length: Math.max(0, count | 0) }, () => ({}));
 }
 
+/**
+ * <a id="symbolise"></a>
+ * Les domaines qui ont un tracé dans le sprite inliné par `base.html.twig` — la même liste que
+ * `card/_domains.html.twig`, et pour la même raison : `colorless` est « no domain » (163.1.a),
+ * aucune icône officielle n'existe, et lui en fabriquer une inventerait un septième domaine. Il
+ * tombe donc sur son initiale, qui porte seule l'information — ce que §17.2 admet puisqu'il n'y a
+ * aucune couleur à doubler.
+ *
+ * **Elle a MONTÉ ici avec la sous-tranche 5.3**, pour la raison qui a fait monter `seatName()`
+ * dans `translate.js` : un second lecteur est arrivé. La rangée des runes disait déjà un domaine
+ * (`board.js`), la ligne d'attente doit le dire aussi (« reste à payer : 1 Fury », `chrome.js`),
+ * et deux copies de cette liste auraient fini par dessiner six domaines d'un côté et cinq de
+ * l'autre. Ce fichier est déjà la petite fabrique de nœuds du dossier — `span()` y vit —, et
+ * l'appelant reste libre du repli : la rangée des runes l'habille de sa propre classe, la ligne
+ * d'attente n'en a pas besoin.
+ */
+export const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
+
+/**
+ * Le symbole d'un domaine, depuis le sprite que `base.html.twig` inline — `<use>` exige que le
+ * `<symbol>` soit dans le MÊME document. Aucun tracé n'est écrit ici.
+ *
+ * `aria-hidden` : c'est à l'appelant de nommer le domaine en toutes lettres sur l'ensemble qui le
+ * porte, parce que lui seul sait ce que l'ensemble dit (« fury : 2 recyclées » d'un côté,
+ * « reste à payer : 1 Fury » de l'autre).
+ *
+ * @param {string} domain un domaine de `SYMBOLISED` — les autres n'ont pas de tracé
+ */
+export function domainSymbol(domain) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rb-sym rb-sym--sm');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', `#rb-domain-${domain}`);
+    svg.append(use);
+
+    return svg;
+}
+
 /** Un `<span>` de classe et de texte — le tour de main le plus répété de ce dossier. */
 export function span(className, content) {
     const node = document.createElement('span');

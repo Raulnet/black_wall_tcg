@@ -32,8 +32,16 @@
  * RYTHME, la seule chose que `docs/getdesign.md` §12.12 confie au navigateur.
  */
 
-import { awaitingLine, phaseSegments, seatName, sideOf, stateBand } from './translate.js';
-import { span } from './cards.js';
+import {
+    NOTHING_DUE,
+    awaitingLine,
+    phaseSegments,
+    remainingCostLine,
+    seatName,
+    sideOf,
+    stateBand,
+} from './translate.js';
+import { SYMBOLISED, domainSymbol, span } from './cards.js';
 
 export class Chrome {
     /**
@@ -142,6 +150,15 @@ export class Chrome {
             paragraph.append(' ', span('rb-ruleref', line.rule));
         }
 
+        // 444 — sous une attente de paiement, et sous elle seule, la ligne dit ce qu'il RESTE à
+        // payer (sous-tranche 5.3). C'est `awaiting.detail` mot pour mot : rien n'est recalculé
+        // depuis le coût imprimé, et l'absence du champ sous un autre genre est ce qui garde la
+        // question posée là où elle se pose.
+        const due = remaining(projection?.awaiting ?? null);
+        if (due !== null) {
+            paragraph.append(' — ', due);
+        }
+
         const children = [paragraph];
         if (onResume !== null) {
             children.push(resumeButton(onResume));
@@ -205,6 +222,58 @@ function resumeButton(onResume) {
     node.dataset.resume = '';
     node.textContent = 'Tour suivant';
     node.addEventListener('click', () => onResume());
+
+    return node;
+}
+
+/**
+ * Ce qui reste à payer, en toutes lettres et en symboles — ou `null` hors d'une attente `pay`.
+ *
+ * Le nœud porte les **deux** rendus de la même chose et c'est voulu : les symboles de domaine sont
+ * `aria-hidden` (`cards.js domainSymbol()`), donc `title` et `aria-label` reprennent la phrase
+ * entière que `remainingCostLine()` a composée. C'est le montage de `board.js tallyOfDomain()`, à
+ * un endroit où il compte davantage — une ligne d'attente est ce qu'un lecteur d'écran annonce.
+ *
+ * `detail` absent sous `pay` n'écrit RIEN plutôt que « rien » : le champ est toujours servi sous ce
+ * genre-là (5.1.3), donc son absence est un défaut de payload et pas un coût nul. C'est le seul cas
+ * où cette ligne se tait.
+ *
+ * @param   {?{kind?: string, detail?: object}} awaiting
+ * @returns {?HTMLElement}
+ */
+function remaining(awaiting) {
+    if (awaiting?.kind !== 'pay' || !awaiting.detail) {
+        return null;
+    }
+
+    const line = remainingCostLine(awaiting.detail);
+    const node = document.createElement('span');
+    node.dataset.remaining = '';
+    node.title = line.text;
+    node.setAttribute('aria-label', line.text);
+    node.append(`${line.label} : `);
+
+    if (line.parts.length === 0) {
+        // Un état que le moteur ne sert pas (`translate.js` `#reste-a-payer`) : il s'écrit quand
+        // même, parce qu'une ligne muette se lirait comme un rendu qui a échoué.
+        node.append(NOTHING_DUE);
+
+        return node;
+    }
+
+    line.parts.forEach((part, index) => {
+        if (index > 0) {
+            node.append(' · ');
+        }
+        if (part.domain !== null && SYMBOLISED.includes(part.domain)) {
+            node.append(String(part.amount), ' ', domainSymbol(part.domain));
+
+            return;
+        }
+        // Un domaine sans tracé (`colorless`, 163.1.a) et l'Energy s'écrivent tous deux en toutes
+        // lettres : c'est le repli que `cards.js` `#symbolise` laisse à l'appelant.
+        node.append(part.text);
+    });
 
     return node;
 }

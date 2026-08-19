@@ -30,7 +30,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { Gesture, runeAction, runeActionId, runeTally, takebackAction } from '../../../public/js/session/runes.js';
+import { ADD, Gesture, runeAction, runeActionId, runeTally, takebackAction } from '../../../public/js/session/runes.js';
+import { UNPLAY, unplayActionId } from '../../../public/js/session/chain.js';
 
 /** Une rune telle que `RiftboundBaseView::describe()` la sert. */
 function rune({ instanceId = 'p0:rune-3:0', exhausted = false, domain = 'fury' } = {}) {
@@ -69,6 +70,20 @@ test('clic droit : elle se recycle, prête ou couchée', () => {
             `recycle refusé sur une rune exhausted=${exhausted}`,
         );
     }
+});
+
+test('le clic droit d’une rune reste un RECYCLE — la reprise de 5.3 n’en prend pas la place', () => {
+    // Deux écoutes `contextmenu` cohabitent depuis la sous-tranche 5.3 : celle des runes (164.2.b)
+    // et celle de la carte Pending (444.2.a). Elles ne peuvent pas se marcher dessus, et c'est
+    // STRUCTUREL et non un ordre d'enregistrement — chacune a sa propre marque (`data-rune-gesture`
+    // contre `data-unplay`), et une rune n'en porte jamais deux. Ce que ce test tient est l'autre
+    // moitié : les deux GRAMMAIRES sont disjointes, donc un geste ne peut pas composer l'action de
+    // l'autre. La cohabitation dans un vrai DOM se garde par `make js-e2e`.
+    const recycled = runeAction(Gesture.Recycle, rune());
+
+    assert.ok(recycled.startsWith(`${ADD}:`), `« ${recycled} » n’est plus une capacité [Add]`);
+    assert.ok(!recycled.startsWith(`${UNPLAY}:`));
+    assert.ok(!unplayActionId('p0:rune-3:0').startsWith(`${ADD}:`));
 });
 
 test('sans rune, aucun identifiant — et rien qui lève', () => {

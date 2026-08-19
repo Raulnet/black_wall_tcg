@@ -34,9 +34,16 @@
  *    l'identifiant COMPOSÉ depuis la case où elle tombe (sous-tranche 5.2, `drag.js`
  *    `#la-case-compose`). Le paiement suit tout seul : depuis 5.1.2, le moteur paie depuis le pool
  *    ou laisse la carte Pending en attendant les taps du geste précédent.
+ * 7. **La carte qui attend son paiement, et sa reprise** (354.2, 444.2.a → 358.5) — elle se rend
+ *    dans l'hôte Chain, la ligne d'attente dit ce qu'il RESTE à payer, et le clic droit répété la
+ *    reprend (sous-tranche 5.3, `chain.js` `#ou-elle-se-rend`). C'est la moitié visible des deux
+ *    précédentes : depuis 5.1.2 une carte posée à pool vide quittait la main sans se montrer nulle
+ *    part.
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
- * arrière et la Chain (tranche 8). Un hôte vide dit « pas encore » ; le supprimer dirait « jamais ».
+ * arrière et **la Chain entière** — tête, ordre, items Finalized, capacités et voile (tranche 8,
+ * qui étend `chain.js` au lieu d'écrire un second module). Un hôte vide dit « pas encore » ; le
+ * supprimer dirait « jamais ».
  *
  * ## Les routes viennent du gabarit, jamais d'ici
  *
@@ -47,6 +54,7 @@
 
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
+import { ChainView } from './chain.js';
 import { Chrome } from './chrome.js';
 import { CardDrag } from './drag.js';
 import { bindChromeToggle } from './chrome-toggle.js';
@@ -146,6 +154,23 @@ function start(board, turnHost) {
     });
     drag.bind();
 
+    /**
+     * La carte qui attend son paiement, et sa reprise (354.2, 444.2.a) — sous-tranche 5.3.
+     *
+     * Le **même** canal une fois de plus, et pour la raison des runes et du glissé : une reprise
+     * n'a aucun bouton à éteindre, donc le garde du double envoi doit vivre là où tout passe
+     * (`api.js` `#quatre-reponses`). Elle est d'autant plus exposée qu'elle se déclenche au clic
+     * DROIT, qu'un pavé tactile répète volontiers — d'où l'armement explicite de `chain.js`
+     * `#armer-puis-confirmer`, qui est l'autre moitié de la même prudence.
+     */
+    const chain = new ChainView(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    chain.bind();
+
     /* Consulter une carte (UX §14) — la touche `I`, sur celle que le pointeur ou le focus désigne.
        Elle a changé de porte le 2026-08-16 (décision Raulnet) : c'était le clic, et sur un plateau
        où l'on joue au clic la modale s'ouvrait par-dessus le geste. Elle n'envoie rien et ne lit
@@ -183,6 +208,11 @@ function start(board, turnHost) {
         // réconcilier la main, donc les cartes à rendre saisissables et les cibles à marquer
         // n'existent qu'après lui.
         drag.render(result.data);
+        // La carte Pending APRÈS le plateau elle aussi, et pour une raison qui lui est propre : ce
+        // n'est pas lui qui dessine l'hôte Chain (il n'y touche pas), c'est lui qui vient d'écrire
+        // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose
+        // (`chain.js` `#ce-quil-rend`).
+        chain.render(result.data);
         chrome.render(result.data, result.meta);
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.

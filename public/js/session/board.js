@@ -28,18 +28,9 @@
  */
 
 import { PlayerHand } from '../hand.js';
-import { applyState, backs, face, image, span } from './cards.js';
+import { SYMBOLISED, applyState, backs, domainSymbol, face, image, span } from './cards.js';
 import { runeTally } from './runes.js';
 import { boardState, sideOf } from './translate.js';
-
-/**
- * Les domaines qui ont un tracé dans le sprite inliné par `base.html.twig` — la même liste que
- * `card/_domains.html.twig`, et pour la même raison : `colorless` est « no domain » (163.1.a),
- * aucune icône officielle n'existe, et lui en fabriquer une inventerait un septième domaine. Il
- * tombe donc sur son initiale, qui porte seule l'information — ce que §17.2 admet puisqu'il n'y a
- * aucune couleur à doubler.
- */
-const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
 
 /**
  * Ce qui IDENTIFIE une carte de main d'un état au suivant — la clef de réconciliation de
@@ -465,8 +456,10 @@ function tick(side, n, score) {
 /**
  * Un domaine et son compte de runes recyclées.
  *
- * Le symbole vient du sprite que `base.html.twig` inline — `<use>` exige que le `<symbol>` soit
- * dans le MÊME document. Aucun tracé n'est écrit ici.
+ * Le symbole et la liste des domaines qui en ont un vivent dans `cards.js` depuis la sous-tranche
+ * 5.3 (`#symbolise`) : la ligne d'attente en est devenue le second lecteur (« reste à payer :
+ * 1 Fury »), et deux copies auraient fini par dessiner six domaines d'un côté et cinq de l'autre.
+ * Le REPLI, lui, reste ici : `rb-runes__initial` est une classe de cette rangée-là.
  *
  * `aria-label` porte le nom du domaine sur l'ENSEMBLE et le SVG reste `aria-hidden` : à la
  * différence du badge de `card/_domains.html.twig`, aucun libellé écrit ne suit le symbole, donc
@@ -481,25 +474,11 @@ function tallyOfDomain({ domain, count }) {
     node.dataset.domain = domain;
     node.setAttribute('aria-label', `${domain} : ${count} recyclée(s)`);
     node.append(
-        SYMBOLISED.includes(domain) ? symbol(domain) : span('rb-runes__initial', (domain[0] ?? '?').toUpperCase()),
+        SYMBOLISED.includes(domain) ? domainSymbol(domain) : span('rb-runes__initial', (domain[0] ?? '?').toUpperCase()),
         span('rb-runes__n', String(count)),
     );
 
     return node;
-}
-
-function symbol(domain) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'rb-sym rb-sym--sm');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-
-    const use = document.createElementNS(ns, 'use');
-    use.setAttribute('href', `#rb-domain-${domain}`);
-    svg.append(use);
-
-    return svg;
 }
 
 /*

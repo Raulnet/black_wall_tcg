@@ -24,9 +24,12 @@ import assert from 'node:assert/strict';
 
 import {
     AWAITING_KINDS,
+    NOTHING_DUE,
+    REMAINING_LABEL,
     awaitingLine,
     boardState,
     phaseSegments,
+    remainingCostLine,
     sideOf,
     stateBand,
 } from '../../../public/js/session/translate.js';
@@ -111,6 +114,60 @@ test('les neuf valeurs d’`AwaitingKind` sont connues, y compris les deux sans 
     assert.equal(AWAITING_KINDS.has('order_triggers'), true);
     assert.equal(AWAITING_KINDS.has('choice'), true);
     assert.equal(AWAITING_KINDS.size, 9);
+});
+
+test('le reste à payer est LU, jamais recalculé — Energy seule', () => {
+    // `awaiting.detail` sous `kind: pay` (5.1.3) : le Total Cost moins le pool, borné à 0. Rien ici
+    // ne relit le coût imprimé de la carte, et c'est ce qui empêche l'écran d'avoir un second avis.
+    const line = remainingCostLine({ energy: 2, power: {} });
+
+    assert.deepEqual(line.parts.map((part) => part.text), ['2 Energy']);
+    assert.equal(line.text, `${REMAINING_LABEL} : 2 Energy`);
+});
+
+test('un Power seul cite son DOMAINE — 163.2.a, un Power a une couleur', () => {
+    const line = remainingCostLine({ energy: 0, power: { fury: 1 } });
+
+    assert.deepEqual(line.parts.map((part) => part.text), ['1 Fury']);
+    assert.equal(line.parts[0].domain, 'fury');
+    assert.equal(line.parts[0].kind, 'power');
+});
+
+test('les deux ensemble : l’Energy d’abord, le Power ensuite', () => {
+    // L'ordre est celui du coût (166.1 puis 163.2), et pas celui des clefs d'un objet JSON : c'est
+    // la seule chose que cette fonction décide, et elle la décide une fois.
+    const line = remainingCostLine({ energy: 2, power: { fury: 1 } });
+
+    assert.equal(line.text, `${REMAINING_LABEL} : 2 Energy · 1 Fury`);
+});
+
+test('deux domaines s’écrivent tous les deux — le moteur ne les additionne pas', () => {
+    const line = remainingCostLine({ energy: 0, power: { fury: 1, mind: 2 } });
+
+    assert.deepEqual(line.parts.map((part) => part.text), ['1 Fury', '2 Mind']);
+});
+
+test('`{energy: 0, power: {}}` s’écrit « rien » et ne se CACHE pas', () => {
+    // C'est un état que le moteur ne sert pas — quand le pool couvre, il paie sans insérer de pas —
+    // donc le voir doit rester possible : une ligne muette se lirait comme un rendu qui a échoué.
+    // Même raison que le `kind` inconnu qu'on affiche quand même.
+    assert.deepEqual(remainingCostLine({ energy: 0, power: {} }).parts, []);
+    assert.equal(remainingCostLine({ energy: 0, power: {} }).text, `${REMAINING_LABEL} : ${NOTHING_DUE}`);
+});
+
+test('un `detail` absent ou tordu ne met JAMAIS `NaN` dans une phrase', () => {
+    // Même prudence que le `=== true` d'ailleurs : un champ que le serveur cesserait de servir vaut
+    // « rien à payer de ce côté-là », pas un nombre qui n'en est pas un.
+    for (const broken of [null, undefined, {}, { energy: null }, { energy: 'deux', power: { fury: null } }]) {
+        const line = remainingCostLine(broken);
+
+        assert.deepEqual(line.parts, []);
+        assert.ok(!line.text.includes('NaN'), `NaN dans « ${line.text} »`);
+    }
+});
+
+test('un domaine à zéro n’est pas écrit — le serveur ne le sert pas, et l’écran ne l’invente pas', () => {
+    assert.deepEqual(remainingCostLine({ energy: 0, power: { fury: 0 } }).parts, []);
 });
 
 test('`data-state` porte les QUATRE valeurs de la 310, en deux mots', () => {
