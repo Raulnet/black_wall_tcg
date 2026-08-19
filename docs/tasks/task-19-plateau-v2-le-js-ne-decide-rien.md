@@ -852,7 +852,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 | **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
 | 5.3 — **livrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non — livrée sans une ligne de `src/` |
-| 5.4 | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) | non |
+| 5.4 — **cadrée** | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) — ⚖️ tranché le 2026-08-20 : le sort finalisé se rend dans l'hôte Chain, voir plus bas | non |
 | 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
 
@@ -2870,7 +2870,129 @@ haut-droit de la moitié adverse**, et **la ligne d'attente à trois lignes** so
 - Le seul rendu de la Chain de cette sous-tranche est la carte Pending elle-même ; la surimpression
   complète de §12.13 reste à la tranche 8.
 
-### 5.4 — La fenêtre de Réactions et la passe de Priority (359.3.c, 338.1.b, 339)
+### 5.4 — cadrée (2026-08-20) : la fenêtre de Réactions se VOIT, et la passe de Priority s'envoie
+
+**Ce qu'elle referme** : la dernière fenêtre du moteur que cet écran ne rend pas. Depuis la task-04
+un sort finalisé *lingers* sur la Chain et la 359.3.c ouvre la fenêtre ; depuis la task-12 elle offre
+les **deux** gestes de la 338.1, et le Smart Pass fait qu'un humain **sans** Reaction payable ne la
+voit jamais — le moteur passe pour lui, aucun pas d'écran. Quand il la voit donc, c'est qu'il a une
+réponse ; or l'écran actuel n'a **ni bandeau, ni bouton, ni le sort visé** : le joueur lit « attend
+{lui} — reaction § 309.1.a » et rien d'autre. 5.4 rend les trois et envoie la passe. **Front seul** :
+aucune ligne de `src/`, aucun crochet `data-*` ajouté au gabarit.
+
+**⚖️ tranché (Raulnet, 2026-08-20) — le sort finalisé EST rendu dans l'hôte Chain.** Le rappel de
+5.4 laissait toute la Chain à la tranche 8 ; à la lettre, le bandeau aurait dit « vous pouvez
+réagir » sans montrer **à quoi** — une question sans objet, ce que UX §39 ne peut pas vouloir. C'est
+une extension minimale de `chain.js` : les items-cartes **Finalized** se dessinent dans le même hôte
+que les Pending de 5.3, avec le mot de leur statut, et la tête, l'ordre, le voile, les capacités et
+la transition `is-final` restent à la tranche 8. L'option stricte (sort invisible jusqu'à la
+tranche 8) est écartée pour cette raison-là seule.
+
+#### Ce qui est servi, et ce qu'on en lit — rien d'autre
+
+| Champ | Ce que 5.4 en fait |
+|---|---|
+| `projection.awaiting` — `kind: reaction`, `seat`, `rule: 309.1.a` | le bandeau et le bouton s'allument quand `seat === viewerSeat` ; sinon la ligne d'attente dit déjà qui a Priority, et rien d'autre n'est rendu |
+| `projection.chain.items[]` — `status: finalized`, `kind`, `card` | la face du sort dans l'hôte Chain, mot « FINALISÉ » (329.3) — voir ci-dessous |
+| `projection.viewerSeat`, `projection.seq` | comme partout : le côté, et le rang qui part avec la Command (`409` si périmé) |
+
+#### Le bouton : le MÊME contrôle que la 305, dont le verbe suit l'attente
+
+UX §41 fixe la place de la zone d'action principale — « toujours au même endroit, pour éviter au
+Player de rechercher constamment l'action permettant de continuer ». La 5.4 ne pose donc **pas un
+second bouton** : le contrôle de `turn.js` gagne un second verbe, et une fonction pure
+(`turnAction(projection)`, l'extension d'`endTurnControl()`) décide lequel :
+
+- `discretionary` + siège du spectateur → **« Fin de tour »**, `pass`, puce `305` — inchangé ;
+- `reaction` + siège du spectateur → **« Passer »**, `chain:pass_priority`, puce `339` ;
+- tout le reste → éteint, `title` = la ligne d'attente, comme aujourd'hui.
+
+L'identifiant est une **constante composée** (`ChainProcess::PASS_PRIORITY`, sans paramètre), jamais
+cherché dans `legalActions`. **Un clic à cheval sur deux états ne peut pas se tromper de passe** :
+l'action part avec le `seq` du rendu, et un état intercalé le périme — `409`, muet, `resume()`. C'est
+la garde qui rend le contrôle unique sûr, et elle existait avant lui.
+
+**Les trois passes restent trois identifiants**, et le test unitaire de la tranche 3 s'étend au lieu
+d'être recopié : `pass` finit une phase (305), `chain:pass_priority` rend la parole sur la Chain
+(339), `showdown:pass_focus` fera tourner le Focus (347.2, tranche 6). Les confondre serait une faute
+de règle — une passe de Priority pendant un Showdown ne le ferme pas.
+
+#### Le bandeau : « Vous pouvez réagir », et le CSS existe depuis la task-12
+
+`.rb-bd-turn__alert` vit dans `rb-bd-chain.css` depuis la task-12 — l'aplat `--rb-warning`, la puce
+qui reprend la couleur du texte, la pleine largeur — et **n'a plus de producteur** depuis la
+suppression du JS. 5.4 le rend depuis `turn.js` (il vit dans `[data-turn-actions]`, c'est son hôte)
+quand `kind === 'reaction'` et `seat === viewerSeat` : « Vous pouvez réagir » + puce `309.1.a`
+(UX §39, RFT-UX-008 — impossible à rater). Il n'est **pas** rendu pour l'adversaire de la fenêtre :
+son information est « qui a Priority », et la ligne d'attente la porte déjà.
+
+#### Le sort finalisé dans l'hôte Chain — `chain.js` étendu, pas réécrit
+
+`pendingCards()` devient `cardItems()` : les items-cartes (`CARD_KINDS`, inchangé), **Pending et
+Finalized**, dans l'ordre servi. Le mot suit le statut, et rien d'autre ne change :
+
+| Statut | Mot | Puce | C4 | `data-unplay` |
+|---|---|---|---|---|
+| `pending` | « EN ATTENTE » | `444` | oui | contrôleur seul |
+| `finalized` | « FINALISÉ » | `359.3` | **non** | **jamais** |
+
+Le C4 reste aux Pending seuls : il marque « attend TON paiement », et le poser sur un sort qui
+résout dirait deux choses avec un seul signe. Aucune marque de reprise sur un Finalized — il n'y a
+plus rien à défaire (358.5, le moteur répondrait `nothing_to_withdraw` à qui contournerait). La
+réconciliation par instance de 5.3 vaut telle quelle ; deux items-cartes à la fois restent possibles
+(`[sort finalisé, Reaction Pending]` — jouer une Reaction pose la seconde au-dessus du premier), et
+l'hôte les empile dans l'ordre servi, le plus récent en bas — l'ordre de lecture de la liste, la
+flèche « résout du haut » étant la tête de la tranche 8.
+
+#### Jouer une Reaction dans la fenêtre : ZÉRO ligne, et c'est le critère
+
+C'est le glisser-déposer de 5.2 — la 338.1.a.4 dit « *following the steps of playing a card* »,
+même `play:` — et le paiement de 5.1 vaut tel quel (444 pose la même attente, 5.3 rend la même carte
+Pending, la même reprise s'offre). **Aucun module ne bouge pour ça** ; le parcours e2e le constate,
+il ne l'implémente pas.
+
+#### Ce qu'il ne fait pas — et c'est le critère de recette
+
+- **il ne lit pas `legalActions`** — l'identifiant de la passe est une constante ;
+- **il ne décide pas si la fenêtre s'ouvre** : le Smart Pass est au moteur, et le front ne regarde
+  jamais la main pour ça — le bandeau suit `awaiting`, rien d'autre ;
+- **il ne passe jamais tout seul** : pas de « passer automatiquement si rien n'est jouable » — c'est
+  précisément ce que le Smart Pass fait déjà côté moteur, là où c'est une règle ;
+- **il ne rend ni tête, ni ordre, ni voile, ni capacité, ni la transition `is-final`** — tranche 8 ;
+- **il ne repeint pas le plateau** depuis la réponse d'un geste.
+
+#### Les refus — aucun code neuf
+
+`action_not_offered` (une passe hors de toute fenêtre), `not_your_seat` — tous deux existants, leurs
+phrases déjà dans `REFUSALS`. `RefusalCodeTest` et `session-api.test.js` restent verts sans
+changement.
+
+#### Ce qui le prouve
+
+| Test | Ce qu'il tient |
+|---|---|
+| `session-turn.test.js` (repris) | `turnAction()` : les trois cas (305 actif, 339 actif, éteint avec la ligne), et **les trois identifiants de passe séparés** — `pass`, `chain:pass_priority`, `showdown:pass_focus` n'est produit par aucun |
+| `session-chain.test.js` (repris) | `cardItems()` : Pending et Finalized rendus, `ability` toujours pas ; le mot et la puce suivent le statut ; **aucun** `data-unplay` sur un Finalized, même pour son contrôleur |
+| `session-reaction.spec.js` (neuf, e2e) | une partie réelle où le spectateur tient une Reaction payable et où un sort se finalise (le montage — quelle graine, quel deck, qui joue le sort — est à balayer comme 5.2 l'a fait ; si aucune graine raisonnable ne le donne, le dire et monter par l'API) : 1. la fenêtre s'ouvre → bandeau visible avec `309.1.a`, bouton « Passer » actif, le sort **visible** dans l'hôte avec « FINALISÉ » ; 2. la passe part → le journal porte `chain:pass_priority`, la Chain se vide (le CPU passe derrière, `pass_always`), l'hôte se masque, le bandeau tombe ; 3. (si le montage le permet) rejouer la fenêtre et y **glisser** la Reaction — elle part en `play:`, la carte Pending de 5.3 apparaît au-dessus du sort |
+| `make js-check`, `make js-test`, `make js-e2e`, `make test` | verts ; `make test` **inchangé** (aucun fichier PHP touché) |
+
+**Le rouge à vérifier sur un défaut construit** : `turnAction()` rend `chain:pass_priority` sous
+`discretionary` (les deux passes confondues) → le test unitaire des trois identifiants rougit, et le
+parcours de la tranche 3 avec lui (le `pass` du bouton deviendrait illégal en Main Phase).
+
+**À constater à l'écran, nommé d'avance** : le bandeau au-dessus du bouton dans le flux du
+`[data-turn-actions]` (l'aplat pleine largeur de la task-12 n'a jamais été rendu — c'est sa première
+apparition) ; et l'hôte Chain avec **deux** cartes empilées, que 5.3 n'a jamais montré.
+
+**Ce que 5.4 laisse, nommé** : la surimpression complète (tranche 8) ; `showdown:pass_focus` et
+l'emphase Combat/Showdown (tranche 6) ; le mode MANUAL du §46 (un joueur qui veut voir chaque
+fenêtre même vide) reste écarté avec le Smart Pass qui l'écarte.
+
+### 5.4 — le cadrage (rappel) : la fenêtre de Réactions et la passe de Priority (359.3.c, 338.1.b, 339)
+
+> Le cadrage complet est juste au-dessus (« 5.4 — cadrée (2026-08-20) »). Un point du rappel est
+> AMENDÉ par un ⚖️ : le sort finalisé se rend dans l'hôte Chain dès 5.4 — un bandeau « vous pouvez
+> réagir » sans montrer à quoi serait une question sans objet (UX §39).
 
 - Un bouton « Passer » = `chain:pass_priority`. C'est la **troisième passe** du moteur, distincte de
   « Fin de tour » (305, tranche 3) et du futur `showdown:pass_focus` (347.2, tranche 6) — un test
