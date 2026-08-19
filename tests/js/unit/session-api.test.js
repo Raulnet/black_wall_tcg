@@ -71,16 +71,17 @@ test('un 401 est un refus de TRANSPORT, pas de règle — même forme, autre tab
     assert.match(result.message, /compte/);
 });
 
-test('les vingt-quatre codes de `RefusalCode` ont une phrase', () => {
-    // Recopiés de l'enum au 2026-08-16. La table d'avant la suppression du JS n'en portait que
+test('les vingt-cinq codes de `RefusalCode` ont une phrase', () => {
+    // Recopiés de l'enum au 2026-08-19. La table d'avant la suppression du JS n'en portait que
     // dix-sept et avait pris du retard sans que rien ne le dise ; ce test est ce qui l'en empêche.
+    // `nothing_to_withdraw` est le vingt-cinquième, arrivé avec la reprise (444.2.a, 5.1.5).
     const codes = [
         'action_not_offered', 'added_resources_spent', 'card_adds_nothing', 'card_already_exhausted',
         'card_already_readied', 'card_not_on_board', 'chain_not_empty', 'cost_not_payable',
         'effect_not_executable', 'illegal_location', 'listener_event_unemitted', 'no_legal_target',
         'no_priority', 'nobody_is_awaited', 'not_a_reaction', 'not_in_hand', 'not_your_seat',
-        'recycled_rune_moved', 'rune_domain_unknown', 'rune_not_floating', 'seat_cannot_decide',
-        'session_has_no_state', 'unknown_ability_verb', 'wrong_turn_position',
+        'nothing_to_withdraw', 'recycled_rune_moved', 'rune_domain_unknown', 'rune_not_floating',
+        'seat_cannot_decide', 'session_has_no_state', 'unknown_ability_verb', 'wrong_turn_position',
     ];
 
     for (const code of codes) {

@@ -255,6 +255,29 @@ enum RefusalCode: string
      */
     case NotYourSeat = 'not_your_seat';
 
+    /**
+     * 358.5 — il n'y a **pas d'item Pending de ce siège dont l'acte de jeu puisse être défait**.
+     *
+     * ```
+     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     *          choosing not to pay those resources will cause the act of playing the card or
+     *          ability to be undone.
+     * 358.5.   If any of the above checks fail, the actions taken in this process are undone and
+     *          the action is cancelled.
+     * ```
+     *
+     * **Un seul code pour trois façons de se tromper**, et c'est la phrase ci-dessus qui les
+     * couvre toutes les trois : la Chain ne porte aucun item Pending, celui qu'elle porte est
+     * **Finalized** — le Process of Play est fini, il n'y a plus rien à défaire —, ou il appartient
+     * à quelqu'un d'autre (337.1). Les distinguer donnerait trois codes pour une seule réponse
+     * d'écran, alors que `RefusalCode` `#codes` réserve la distinction au `rule`.
+     *
+     * **Il n'est atteignable que par qui contourne la liste** : la reprise est offerte sous
+     * l'attente `pay`, sur l'item que la 337.1 désigne et sur lui seul, donc l'appartenance
+     * (`ActionNotOffered`) refuse d'abord tout ce qu'un écran pourrait poster.
+     */
+    case NothingToWithdraw = 'nothing_to_withdraw';
+
     /** 416.1.b — la rune n'est plus là où on l'avait recyclée : rien ne peut être repris. */
     case RecycledRuneMoved = 'recycled_rune_moved';
 

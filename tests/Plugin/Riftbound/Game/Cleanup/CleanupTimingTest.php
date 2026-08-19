@@ -100,6 +100,11 @@ final class CleanupTimingTest extends TestCase
             'ItemRemoved',        // 319.5 — 337.2, l'unité quitte la Chain
             'BoardChanged',       // 319.6 — 359.2.c, elle entre sur le plateau
             'StateChanged',       // 319.1 — 340.2, la Chain est vide
+            // La REPRISE (444.2.a → 358.5, sous-tranche 5.1.5) : deux déclencheurs et pas trois.
+            // La carte quitte la Chain (319.5) et l'état a pu rouvrir (319.1) ; elle ne va PAS sur
+            // le plateau, donc aucun 319.6 — elle rentre dans une zone non-Board (419.1.a).
+            'ItemRemoved',        // 319.5 — 358.5, l'item et la carte quittent la Chain
+            'StateChanged',       // 319.1 — 340.2 / 310.1, l'état a peut-être rouvert
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
             'ItemRemoved',        // 319.5 — le sort quitte la Chain
             'StateChanged',       // 319.1 — 340.2 de nouveau

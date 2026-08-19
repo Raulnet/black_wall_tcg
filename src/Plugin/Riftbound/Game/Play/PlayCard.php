@@ -36,6 +36,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 4. payer | 357 | `complete()` |
  * | 5. vérifier la légalité | 358 | `begin()` et `complete()` — voir `#avant` |
  * | 6. finir de finaliser, puis la catégorie de Play | 359 | `complete()`, puis `resolveTopItem()` pour un sort |
+ * | *défaire les cinq premières* | 444.2.a → 358.5 | `withdraw()` — voir `#deux-lectures-de-358-5` |
  *
  * <a id="un-pas"></a>
  * ## Combien de pas, et pourquoi ça dépend de la carte
@@ -84,6 +85,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * la mutation qu'elles condamneraient** : le timing (358.4) avant de poser l'item, la couverture du
  * coût (358.2) avant d'activer la moindre carte. Le résultat observable est le même — l'action est
  * refusée et le plateau n'a pas bougé — et le chemin y arrive sans état intermédiaire illégal.
+ *
+ * <a id="deux-lectures-de-358-5"></a>
+ * **Et `withdraw()` en est la SECONDE lecture, sans contredire la première** (sous-tranche 5.1.5 de
+ * la task-19). Ce que le paragraphe ci-dessus refuse de fabriquer est une transaction *au milieu*
+ * d'un processus à moitié fait — payer trois runes puis découvrir qu'un contrôle échoue. Ce que la
+ * 444.2.a demande est autre chose et de borné : la carte est sur la Chain, **Pending**, et rien
+ * n'a été payé, la 444.1 faisant du paiement un retrait du Rune Pool qui n'a pas eu lieu. Il n'y a
+ * donc qu'un état à défaire, celui que `begin()` a écrit, et `withdraw()` le défait champ pour
+ * champ. Ses propres gardes sont posées avant toute mutation, comme les autres.
  *
  * <a id="hors"></a>
  * ## Ce que la 353 demande et qui n'est pas écrit
@@ -229,6 +239,87 @@ final readonly class PlayCard
     }
 
     /**
+     * **444.2.a → 358.5** — le siège renonce à payer, et **l'acte de jouer la carte est défait**.
+     *
+     * ```
+     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     *          choosing not to pay those resources will cause the act of playing the card or
+     *          ability to be undone.
+     * 358.5.   If any of the above checks fail, the actions taken in this process are undone and
+     *          the action is cancelled.
+     * ```
+     *
+     * C'est `begin()` à l'envers, et rien de plus : la carte quitte la Chain et sa zone (328), elle
+     * **revient à `origin`** (419.1.a — la main ou la Champion Zone, `ChainItem` `#origin`), et
+     * l'item part avec ses `choices`. La 355.15 interdit de *changer* un choix, pas d'annuler
+     * l'acte qui le portait — sans item, il n'y a plus de choix.
+     *
+     * <a id="ce-quil-ne-fait-pas"></a>
+     * ## Ce qu'il ne fait pas, et chaque ligne est une façon de se tromper
+     *
+     * - **il n'émet aucun événement.** Aucune entrée du dictionnaire ne dit « une carte a quitté la
+     *   Chain », et `card_played` a **déjà** été émis à la pose (419.1) : la carte *a été* jouée
+     *   puis l'acte défait, ce que le journal raconte et qu'un second événement brouillerait ;
+     * - **il ne touche ni Priority ni Focus** au-delà de ce que `Boardgame::removeChainItem()` fait
+     *   déjà (340.2, la Chain vidée). Poser un item Pending n'avait rien passé (337.1.a), donc
+     *   défaire n'a rien à rendre — dans une fenêtre de Reactions, retirer la Reaction rend la
+     *   Chain à ce qu'elle était et la parole reste où elle était ;
+     * - **il ne relit pas le coût.** Renoncer à payer ne demande pas de savoir combien il fallait ;
+     * - **il ne rend aucune rune.** C'est la couche session qui le fait (`WithdrawnPlay`
+     *   `#pourquoi-un-objet`), parce que ce qu'une carte a ajouté vient du corpus.
+     *
+     * <a id="au-dessus"></a>
+     * ## Ce qui est posé AU-DESSUS part avec elle
+     *
+     * Le cas est atteignable : une carte posée à pool vide peut avoir, un pas plus tard, une
+     * capacité déclenchée par sa propre pose posée au-dessus d'elle (`#337-2`). Les trois issues
+     * ont été pesées et une seule tient — refuser la reprise ferait une **impasse** (une carte
+     * devenue impayable ne se reprendrait plus, donc le tour ne finirait jamais), reprendre la
+     * carte en laissant la capacité ferait piocher pour un sort repris, donc une pioche infinie à
+     * qui repose et reprend. La 358.5 lue à la lettre dit l'issue : « *the actions taken in this
+     * process are undone* », et le déclenchement est une conséquence de la pose (419.1).
+     *
+     * **Un item d'une autre sorte au-dessus est un état que ce moteur ne sait pas produire** :
+     * pendant une attente de paiement, seul le contrôleur agit (312.1.b), son offre n'a que des
+     * capacités `[Add]` — qui résolvent hors Chain (429.2) — et cette reprise, et aucun événement
+     * n'est émis entre les deux. D'où une `LogicException` plutôt qu'un refus.
+     *
+     * @return WithdrawnPlay la carte, la zone où elle est rentrée, et ce qui est parti avec elle
+     *
+     * @throws TurnRuleViolationException 358.5 — il n'y a rien de ce siège à défaire
+     */
+    public function withdraw(Boardgame $game, int $seatIndex, string $instanceId): WithdrawnPlay
+    {
+        // `#avant` — tout ce qui suit est vérifié avant la moindre mutation.
+        $item = $this->withdrawable($game, $seatIndex, $instanceId);
+        $above = $this->abilitiesAbove($game, $item);
+        $origin = $item->origin ?? throw new \LogicException(sprintf(
+            'Rule 419.1.a: chain item "%s" is a card and must name the zone it came from.',
+            $instanceId,
+        ));
+        $zone = $this->originZone($game, $seatIndex, $origin);
+
+        foreach ([...$above, $item] as $undone) {
+            $game->removeChainItem($undone);
+        }
+
+        $card = $game->chain()->zone->remove($instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 328: card "%s" is not on the Chain it was played to.',
+                $instanceId,
+            ));
+
+        $card->moveTo($origin);
+        $zone->add($card);
+
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
+        // 340.2 / 310.1 — la Chain a peut-être rouvert l'état.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return new WithdrawnPlay($card, $origin, $above);
+    }
+
+    /**
      * **340 / 359.3.d** — l'item le plus récent résout : ses effets s'exécutent, puis la carte va au
      * **Trash de son propriétaire**.
      *
@@ -287,6 +378,105 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
         return $card;
+    }
+
+    /**
+     * 337.1 / 358.5 — l'item que ce siège peut défaire, ou le refus qui dit qu'il n'y en a pas.
+     *
+     * Les trois façons de se tromper rendent le **même** code (`RefusalCode` `#codes` : le code dit
+     * ce qui n'allait pas, la règle dit qui a refusé), parce qu'elles ont la même réponse d'écran :
+     * il n'y a rien à reprendre. Aucune n'est atteignable sans contourner l'offre, qui ne porte que
+     * l'item de la 337.1.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function withdrawable(Boardgame $game, int $seatIndex, string $instanceId): ChainItem
+    {
+        $item = $game->chain()->oldestPending();
+
+        if (
+            $item === null
+            || $item->controllerIndex !== $seatIndex
+            || $item->instanceId !== $instanceId
+            // 383.3 — une capacité déclenchée n'a aucun acte de jeu à défaire : personne ne l'a
+            // jouée, et sa source n'a quitté aucune zone (`ChainItem` `#zone`).
+            || $item->kind === ChainItemKind::Ability
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf(
+                    'Rule 358.5: seat %d has no Pending Chain Item "%s" whose play can be undone.',
+                    $seatIndex,
+                    $instanceId,
+                ),
+                '358.5',
+                RefusalCode::NothingToWithdraw,
+            );
+        }
+
+        return $item;
+    }
+
+    /**
+     * 358.5 — les capacités déclenchées posées au-dessus de cet item, qui partent avec lui.
+     *
+     * Voir `#au-dessus` pour pourquoi elles partent, et pourquoi tout ce qui n'est pas une capacité
+     * y lève : ce serait un état que ce moteur ne sait pas produire, pas un joueur en tort.
+     *
+     * @return list<ChainItem> du plus ancien au plus récent, l'ordre de la Chain
+     */
+    private function abilitiesAbove(Boardgame $game, ChainItem $item): array
+    {
+        $above = [];
+        $found = false;
+
+        foreach ($game->chain()->items() as $candidate) {
+            if ($candidate === $item) {
+                $found = true;
+
+                continue;
+            }
+            if (!$found) {
+                continue;
+            }
+
+            if ($candidate->kind !== ChainItemKind::Ability) {
+                throw new \LogicException(sprintf(
+                    'Rule 312.1.b: chain item "%s" was put above a Pending card, which nothing can do.',
+                    $candidate->instanceId,
+                ));
+            }
+
+            $above[] = $candidate;
+        }
+
+        return $above;
+    }
+
+    /**
+     * 419.1.a — la zone où une carte reprise rentre, celle-là même d'où elle était partie.
+     *
+     * **La 108.3.c ne s'y oppose pas** : « *cannot be returned to this zone by normal means* » vise
+     * les moyens ordinaires, et défaire un Process of Play n'en est pas un — c'est la 358.5. La
+     * 108.3.c.1 (« *only if there is not a card already in this zone* ») est, elle, **vraie par
+     * construction** : la carte vient d'en sortir et rien ne peuple cette zone entre-temps. Elle
+     * est écrite quand même, en `LogicException` d'une ligne, parce que le jour où quelque chose
+     * l'y remettrait il vaut mieux planter que superposer deux champions.
+     */
+    private function originZone(Boardgame $game, int $seatIndex, ZoneId $origin): Zone
+    {
+        $player = $game->player($seatIndex);
+
+        if ($origin !== ZoneId::ChampionZone) {
+            return $player->hand;
+        }
+
+        if ($player->championZone->count() !== 0) {
+            throw new \LogicException(
+                'Rule 108.3.c.1: the Champion Zone already holds a card, so nothing can be returned to it.',
+            );
+        }
+
+        return $player->championZone;
     }
 
     /**

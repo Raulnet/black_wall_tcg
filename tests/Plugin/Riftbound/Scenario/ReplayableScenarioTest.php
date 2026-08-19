@@ -313,6 +313,119 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **444.2.a → 358.5 — une carte posée puis REPRISE, et la main comme si de rien n'était.**
+     *
+     * ```
+     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     *          choosing not to pay those resources will cause the act of playing the card or
+     *          ability to be undone.
+     * ```
+     *
+     * Deux pas et un aller-retour : `pose` met la carte sur la Chain sans rien payer (354, l'item
+     * reste Pending), `unplay` la reprend. Ce que ce scénario tient et qu'aucun test unitaire ne
+     * peut tenir, c'est **l'état final** — il est celui d'une main qui n'a rien fait : six cartes,
+     * trois runes prêtes, Chain vide. Le seul écart avec un tour où le siège aurait passé est
+     * l'absence de la fin de tour, puisque la Main Phase attend toujours ce siège.
+     *
+     * **Aucune rune n'est tapée**, et c'est ce qui rend le scénario lisible : `exhausted: 0` dit que
+     * rien n'a été dépensé ni rendu. Le retour des runes est éprouvé là où il vit
+     * (`RiftboundPaymentActionTest`), la couche session étant la seule à savoir ce qu'une carte
+     * ajoute.
+     */
+    private static function aPosedCardIsWithdrawn(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'pose'],
+                ['seat' => 0, 'action' => 'unplay'],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7:base',
+                'T3 s0 [main] unplay:p0:main-0:7',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // La main a SIX cartes, comme avant la pose : c'est la 358.5 constatée depuis
+                    // l'état plutôt que depuis l'appel. QUATRE cartes à la Base contre cinq dans le
+                    // scénario jumeau — ce sont les quatre runes channelées, et l'unité n'est jamais
+                    // arrivée. Aucune épuisée : rien n'a été tapé, donc rien n'a été rendu non plus.
+                    0 => self::seat(hand: 6, mainDeck: 33, runeDeck: 8, base: 4, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
+     * **419.1.a — une carte reprise revient DANS SA ZONE**, et pas dans la main.
+     *
+     * Le jumeau du scénario ci-dessus, avec l'origine déclarée à `champion_zone` : la Champion Zone
+     * est de nouveau occupée et la main n'a pas gagné de carte. C'est ce que `ChainItem::$origin`
+     * (schéma 1.14, sous-tranche 5.1.4) a été écrit pour rendre possible — la 108.3.c interdit d'y
+     * revenir « *by normal means* », et défaire un Process of Play n'en est pas un.
+     *
+     * Sans ce champ, la carte serait rentrée dans la main : un Chosen Champion se retrouverait
+     * jouable au main deck, et rien n'aurait planté.
+     */
+    private static function aPosedChampionIsWithdrawnToItsZone(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'pose', 'from' => 'champion_zone'],
+                ['seat' => 0, 'action' => 'unplay'],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:champion-0:0:base',
+                'T3 s0 [main] unplay:p0:champion-0:0',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // Six cartes en main comme dans le scénario jumeau — mais pour la raison
+                    // inverse : là-bas la carte y est rentrée, ici elle n'en est jamais sortie.
+                    0 => self::seat(hand: 6, mainDeck: 33, runeDeck: 8, base: 4, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
      * **338.1.a / 359.3.c — a Reaction played inside the window, and the window that opens on top.**
      *
      * The scenario of the task-12 slice, and the only test in this repository that walks the whole
@@ -905,6 +1018,8 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
         yield 'a unit is played on the third turn' => [self::aUnitPlayedOnTheThirdTurn()];
         yield 'the Chosen Champion is played from its zone' => [self::theChosenChampionPlayedFromItsZone()];
+        yield 'a posed card is withdrawn back to the hand' => [self::aPosedCardIsWithdrawn()];
+        yield 'a posed champion is withdrawn back to its zone' => [self::aPosedChampionIsWithdrawnToItsZone()];
         yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
         yield 'a lethally damaged unit dies at the first cleanup' => [
             self::aLethallyDamagedUnitDiesAtTheFirstCleanup(),

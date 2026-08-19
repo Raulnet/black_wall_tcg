@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\WithdrawnPlay;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -316,6 +317,26 @@ final readonly class RiftboundPlayCardAction
             );
 
         return $this->finish($board, $seatIndex, $playable);
+    }
+
+    /**
+     * **444.2.a → 358.5 — le siège renonce à payer, et l'acte de jouer est défait.**
+     *
+     * <a id="rien-a-resoudre"></a>
+     * **La seule méthode de cette classe qui ne résolve RIEN du corpus**, et c'est ce qui la rend
+     * lisible : défaire une pose ne demande ni coût, ni Location, ni artefact — la carte revient
+     * d'où l'item dit qu'elle vient (`ChainItem` `#origin`). Elle passe quand même par ici plutôt
+     * que d'appeler `PlayCard` en direct, parce que cette classe est le seul propriétaire du Process
+     * of Play côté session : deux détenteurs feraient deux façons de le conduire.
+     *
+     * **Ce qu'elle ne fait pas non plus est de rendre les runes** — ça vit dans
+     * `RiftboundPaymentAction` `#runes`, qui a la vue de Base et donc le corpus.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function withdraw(Boardgame $board, int $seatIndex, string $instanceId): WithdrawnPlay
+    {
+        return $this->playCard->withdraw($board, $seatIndex, $instanceId);
     }
 
     /**

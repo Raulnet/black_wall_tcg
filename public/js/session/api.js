@@ -85,6 +85,7 @@ const REFUSALS = {
     not_a_reaction: 'Seule une Reaction peut être jouée maintenant.',
     not_in_hand: 'Cette carte n’est ni dans votre main ni dans votre Champion Zone.',
     not_your_seat: 'Ce n’est pas à vous de décider.',
+    nothing_to_withdraw: 'Il n’y a plus rien à reprendre : cette carte a fini d’être jouée.',
     recycled_rune_moved: 'Cette rune recyclée n’est plus là où elle avait été mise.',
     rune_domain_unknown: 'Le domaine de cette rune est inconnu : son Power n’aurait pas de couleur.',
     rune_not_floating: 'Cette rune n’est plus reprenable.',

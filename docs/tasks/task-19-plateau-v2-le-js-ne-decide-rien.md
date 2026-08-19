@@ -915,7 +915,7 @@ tout de suite parce qu'elle seule touche le moteur sur quatre fronts distincts.
 | **5.1.2** — **livrée** | **L'attente `pay` accepte les `add:*` du contrôleur de l'item Pending** (444.2.c, 357.1.a), et à lui seul (312.1.b) ; **achèvement automatique** quand le pool couvre — le joueur a déclaré en posant (lecture proposée plus haut, **confirmée** dans ce commit) | c'est le chemin humain de la séquence décidée, indépendant de la reprise et du retrait de `pay:N` | un test qui pose une carte pool vide, tape une rune, constate le play fini ; un test qui refuse le tap de l'autre siège (`not_your_seat`) |
 | **5.1.3** — **livrée** | **`pay:N` supprimé.** `RiftboundPaymentActions` retiré, l'attente `pay` sert « **ce qui reste à payer** » — Energy, Power par domaine, dans `awaiting.detail` —, jamais des options | ne peut venir qu'après 5.1.1 et 5.1.2 : les deux lecteurs du rang sont partis | `AwaitingKindProducerTest` (le genre reste, ses options non), un test d'absence de `pay:` dans toute réponse d'API, `RefusalCodeTest` (aucun code orphelin) |
 | **5.1.4** — **livrée** | **L'origine est une donnée de l'item Pending** — main ou **Champion Zone** —, et `PlayCard::begin()` gagne sa seconde zone d'origine (le Chosen Champion, « *même processus, autre zone* ») | la reprise (5.1.5) doit rendre la carte **d'où elle vient**, et 5.2 pose depuis les deux zones ; écrire l'origine « main » en dur dans l'une aurait été à défaire dans l'autre | un scénario rejouable qui joue le Chosen Champion depuis sa zone (`GameScenarioRunner`), la liste jouable de `RiftboundPlayableCardsTest` qui gagne les Champions payables — chiffre à publier |
-| **5.1.5** | **La reprise** — 444.2.a → 358 : une Command nouvelle avec son `RefusalCode`, légale sur un item Pending dont on est le contrôleur ; la carte revient à sa zone d'origine, et les runes dont le produit est encore intact reviennent (`AddAbilities` `#undo` — épuisée → prête, recyclée → reprise) | dernière parce qu'elle lit tout ce qui précède : l'origine (5.1.4), l'attente sans options (5.1.3) | un test qui pose, tape, reprend, et constate carte en main + runes rendues + pool vidé de ce qu'elles avaient produit ; un test qui refuse la reprise d'un item **Finalized** (il n'y a plus rien à défaire) |
+| **5.1.5** — **livrée** | **La reprise** — 444.2.a → 358 : une Command nouvelle avec son `RefusalCode`, légale sur un item Pending dont on est le contrôleur ; la carte revient à sa zone d'origine, et les runes dont le produit est encore intact reviennent (`AddAbilities` `#undo` — épuisée → prête, recyclée → reprise) | dernière parce qu'elle lit tout ce qui précède : l'origine (5.1.4), l'attente sans options (5.1.3) | un test qui pose, tape, reprend, et constate carte en main + runes rendues + pool vidé de ce qu'elles avaient produit ; un test qui refuse la reprise d'un item **Finalized** (il n'y a plus rien à défaire) |
 
 **Ce que la coupe laisse volontairement dehors** : quelles runes reviennent à la reprise est borné
 par ce que le moteur sait déjà — le produit doit être **encore dans le pool** (`#undo`). Une rune
@@ -1916,6 +1916,81 @@ enverra `unplay:{instance}` et rien d'autre ; et l'affichage de « pourquoi elle
 ne l'offre, la 444.2.a parle de payer ; un joueur qui a posé un sort ciblé finit de le viser (l'offre
 n'a listé que des sorts dont les cibles existent), puis peut reprendre au paiement. Si le jeu réel
 montre que c'est un clic de trop, ça se rouvre à la tranche 7 avec le producteur `choice`.
+
+#### 5.1.5 — livrée (2026-08-19)
+
+**Ce qui a changé, en une phrase** : l'attente `pay` a une **seconde** sortie — `unplay:{instance}`,
+la 444.2.a — qui défait l'acte de jouer la carte (358.5), la rend à la zone d'où elle venait, et
+ramène les runes dont le produit est encore dans le pool. La dernière porte de 5.1 est fermée.
+
+##### Ce qui est arrivé, site par site
+
+| Où | Ce qui est écrit |
+|---|---|
+| `RefusalCode` | **un** code neuf, `nothing_to_withdraw` (358.5), pour les trois façons de n'avoir rien à défaire — la Chain vide, l'item Finalized, l'item d'en face. Le code dit ce qui n'allait pas, la règle dit qui refuse (`#codes`) |
+| `PlayCard::withdraw()` | la 358.5 : gardes avant mutation, la carte quitte la Chain **et** sa zone, rentre à `origin`, les `choices` partent avec l'item, deux Cleanups (`ItemRemoved`, `StateChanged`). Aucun événement émis, Priority intacte au-delà de `removeChainItem()` |
+| `WithdrawnPlay` | la réponse du moteur — la carte, la zone où elle est rentrée, et ce qui est parti avec elle. Trois faits que les autres méthodes du Process of Play n'avaient pas à rendre |
+| `RiftboundTurnActions` | `UNPLAY`, `unplayActionId()`, `parseUnplay()`, et `forPayment()` qui prend l'item Pending. La reprise est **en queue** de l'offre, avec `rule: 444.2.a` et `type: pay` |
+| `RiftboundSeatOffer::of()` | une cinquième clef, `pending` — l'item que CE siège doit finir de jouer, et qui est une carte. Calculée là plutôt que chez les trois lecteurs, pour la raison qui a fait naître la classe |
+| `RiftboundPlayCardAction::withdraw()` | trois lignes qui délèguent, et la seule méthode de la classe qui ne résolve rien du corpus (`#rien-a-resoudre`) — mais le Process of Play garde **un** propriétaire côté session |
+| `RiftboundPaymentAction` | le second temps : `unplay:` dispatché avant les `add:`, puis le retour des runes depuis la vue de Base **relue**, en deux passes (flottantes, puis épuisées), garde posée avant chaque annulation |
+| `public/js/session/api.js` | la phrase du code neuf, et **rien d'autre** — le double clic droit est 5.3 |
+
+##### Le ⚖️ appliqué : l'option A, et ce qu'elle coûte
+
+Reviennent les runes dont le produit est **encore dans le pool**, jamais « celles tapées depuis la
+pose ». Rien n'est daté sur l'item, aucun état de plus, le schéma reste **1.14**. Les quatre cas que
+`RiftboundPaymentActionTest` fixe sont exactement ce que cette règle décide, et deux d'entre eux sont
+le prix plutôt que la promesse : une rune tapée *avant* la pose pour rien revient aussi, et une rune
+tapée *pour* cette carte dont l'Energy a servi entre-temps ne revient pas. L'option B (dater les
+taps) reste nommée.
+
+**La garde est posée AVANT chaque annulation** et jamais en attrapant `AddedResourcesSpent` : un
+`try` qui avale un refus de règle est ce que ce dépôt refuse partout. Deux runes épuisées pour une
+Energy restante : la première de la Base revient, l'autre non — déterministe et arbitraire, dit dans
+le docblock.
+
+##### Trois choses trouvées en l'écrivant
+
+- **L'ORDRE des deux passes de runes est décidé par une règle, pas par le confort.** Les flottantes
+  d'abord, les épuisées ensuite — parce qu'une rune recyclée *alors qu'elle était déjà épuisée*
+  revient sur la Base **épuisée** (`AddAbilities` `#exhausted`), donc elle n'entre dans `adds`
+  qu'après la première passe. L'ordre inverse lui aurait rendu son Power sans jamais lui rendre son
+  Energy, et rien n'aurait planté. C'est aussi pourquoi la vue de Base est relue **entre** les deux
+  et pas seulement après le retrait — le même piège que 5.1.2, une case plus loin.
+- **Le cadrage disait « un `RefusalCode` au plus » ; il en fallait un, et le recensement en a
+  demandé un SECOND, ailleurs.** `CleanupTimingTest` est un recensement au même titre que
+  `RefusalCodeTest`, et il a rougi sur les deux Cleanups que `withdraw()` pose. C'est le
+  comportement voulu — la table est la liste des moments où ce moteur remet le Board en cohérence —
+  et ça a forcé à écrire *pourquoi* la reprise en pose **deux** et non trois : la carte quitte la
+  Chain (319.5) et l'état a pu rouvrir (319.1), mais elle ne va **pas** sur le plateau, donc aucun
+  319.6. Un `BoardChanged` de plus aurait été invisible et faux.
+- **`origin` a payé sa tranche d'avance, et le scénario jumeau le montre.** Les deux scénarios neufs
+  ne diffèrent que par un mot (`'from' => 'champion_zone'`) et rendent le **même** état final à un
+  détail près : la main a six cartes dans les deux cas — là-bas parce que la carte y est rentrée,
+  ici parce qu'elle n'en est jamais sortie. Sans le champ de 5.1.4, un Chosen Champion repris serait
+  rentré dans la main, donc serait devenu une carte de main deck, sans erreur et sans trace.
+
+##### Ce que les tests tiennent
+
+| Test | Ce qu'il tient |
+|---|---|
+| `PlayCardTest` (+5) | la reprise depuis la main (carte rendue, Chain vide, Neutral Open) et depuis la Champion Zone ; le refus sur un item **Finalized** et sur celui d'un autre siège (`nothing_to_withdraw`, règle 358.5) ; une capacité déclenchée posée au-dessus part **avec** la carte et `undone` la nomme |
+| `RiftboundSeatOfferTest` (+2, 1 repris) | l'offre de paiement passe de **24 à 25** identifiants — pas un de plus —, la reprise portant `444.2.a` / `pay` ; elle n'est offerte ni à l'autre siège (337.1) ni sur une capacité Pending (383.3) |
+| `RiftboundPaymentActionTest` (neuf, 4) | les quatre cas de runes de `#option-a`, montés par le **vrai** chemin (poser, taper) et jamais en écrivant un pool à la main |
+| `GameSessionUnplayTest` (neuf, 5) | la boucle HTTP entière : l'offre, la reprise qui rend la carte + la rune + la Main Phase, le journal (`kind: pay`, `rule: 444.2.a`, `detail.origin`, `detail.returned`), le refus de l'autre siège (`not_your_seat`) et celui d'un play déjà fini (`action_not_offered`) |
+| `ReplayableScenarioTest` (+2 scénarios) | `pose` puis `unplay`, depuis la main et depuis la Champion Zone — l'état final est celui d'un siège qui n'a rien fait |
+| `RefusalCodeTest` / `CleanupTimingTest` | exactement un code ajouté et deux Cleanups, zéro orphelin dans les deux sens |
+| `AwaitingKindProducerTest` | vert **sans changement** — `Pay` garde ses producteurs, la reprise étant une réponse de plus et non un genre de plus |
+| `session-api.test.js` | la table `REFUSALS` compte désormais **vingt-cinq** codes, un par valeur de l'enum |
+
+**Compteurs** : `make test` **1 510 → 1 530** (33 930 → 34 070 assertions), suite `engine` 730 → 750
+(3 599 → 3 739), `js-test` **116, inchangé** (la liste des codes s'allonge dans un test qui existait),
+`js-check` vert, `make stan` sans une ligne de plus au baseline, `make cs-check` 0 sur 590 fichiers.
+
+**La mesure CPU vs CPU** est à reproduire après fusion : **0 écart attendu graine par graine** et
+**0 `unplay:` sur 30 parties**, une machine tapant avant de poser depuis 5.1.1 — donc rien ne
+l'amène jamais devant une carte qu'elle ne veut plus.
 
 ### Correctif transversal — les refus deviennent des TOASTS (§14.2, section 31 du thème), cadré 2026-08-19
 

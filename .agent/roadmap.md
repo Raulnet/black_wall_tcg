@@ -214,7 +214,7 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       >
       > **Le play s'achève dans le pas du tap** dès que le Rune Pool couvre le coût : le joueur a
       > déclaré en posant, payer est l'achèvement, et le refus de payer a sa propre porte (444.2.a
-      > → 358, la reprise de 5.1.5). Le critère est « le pool couvre » et jamais « il ne reste qu'une
+      > → 358). Le critère est « le pool couvre » et jamais « il ne reste qu'une
       > façon » — dépenser une rune que le joueur n'a pas cliquée serait le contraire de la séquence
       > décidée.
       >
@@ -232,6 +232,31 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > forme par un test **daté** : elle reste refusée sous `additional_cost`, et le refus dit ce
       > que sa jouabilité demandera — décider le coût additionnel (356.2) **avant** de servir le
       > reste-à-payer, la 356 étant l'étape 3 et la 357 l'étape 4.
+      >
+      > **ET L'ATTENTE A DÉSORMAIS DEUX SORTIES (2026-08-19, sous-tranche 5.1.5)** : payer, ou
+      > **reprendre**. La 444.2 dit « *may* », donc y renoncer est un droit, et la 444.2.a en fait
+      > une reprise de l'acte de jouer — « *will cause the act of playing the card … to be undone* »,
+      > que la 358.5 achève : « *the actions taken in this process are undone* ». La Command
+      > `unplay:{instance}` la porte, offerte au seul contrôleur de l'item Pending (337.1, 312.1.b),
+      > avec sa règle propre — la 444.2.a autorise à renoncer, la 444.2.c à taper, et les confondre
+      > ferait de renoncer une façon de payer.
+      >
+      > **La carte revient à `origin`** (la main ou la Champion Zone — c'est ce pour quoi 5.1.4 avait
+      > écrit le champ), les `choices` partent avec l'item, et **ce qui a été posé au-dessus part
+      > avec elle** : un déclenchement né de cette pose (419.1) ne peut pas rester, sans quoi
+      > reposer et reprendre en boucle piocherait à l'infini. Aucun événement n'est émis — la carte
+      > *a été* jouée puis l'acte défait, et c'est le journal qui le raconte.
+      >
+      > **⚖️ tranché (Raulnet) — reviennent les runes dont le produit est ENCORE dans le pool**,
+      > jamais « celles tapées depuis la pose » : rien n'est daté sur l'item, le schéma reste 1.14, et
+      > la garde est la ressource (`AddAbilities` `#undo`). Ce que ça coûte est dit et accepté — une
+      > rune tapée avant la pose pour rien revient aussi, une rune dont l'Energy a servi ne revient
+      > pas. L'option B (dater les taps) reste **nommée** pour le jour où une mesure montrerait que A
+      > trompe un joueur.
+      >
+      > **Une machine ne l'emprunte jamais** : elle tape avant de poser depuis 5.1.1, donc rien ne
+      > l'amène devant une carte qu'elle ne veut plus. **Écarté nommément** : la reprise sous
+      > l'attente `target` (355.5) — aucune règle ne l'offre, la 444.2.a parle de payer.
 - [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
@@ -488,8 +513,8 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         d'origine », et rien d'autre ne manquait. `PlayCard::begin()` cherche la carte dans la main
         **puis** dans la Champion Zone (419.1.a, deux zones nommées et jamais une boucle sur toutes),
         l'offre balaie les deux dans le même ordre, et `ChainItem::$origin` porte la zone de départ
-        (schéma **1.14**) — le champ que la reprise de 5.1.5 relira pour rendre la carte d'où elle
-        vient (358.5).
+        (schéma **1.14**) — le champ que la reprise **relit** depuis la sous-tranche 5.1.5 pour
+        rendre la carte d'où elle vient (358.5).
 
         **`RefusalCode::NotInHand` garde son nom et sa valeur** — vocabulaire fermé, miroité par le
         front — et cite désormais la 419.1.a. **Aucune des deux listes de corpus ne bouge** (24 et

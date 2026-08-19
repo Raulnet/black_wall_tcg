@@ -253,7 +253,14 @@ de travers :
   `AwaitingKind::Pay` reste, la 444 attend toujours quelqu'un. La sous-tranche 5.1.3 (2026-08-18)
   l'a confirmé plutôt que fermé — elle a retiré les rangs `pay:{n}`, pas l'attente : les seules
   réponses sont désormais les `add:*` du contrôleur, et une ligne `kind = pay` est donc **toujours**
-  un tap humain, avec la règle du geste (429.2 / 164.2.b) et `decided_by` nul.
+  un tap humain, ou une **reprise** (`unplay:`, 444.2.a) depuis la sous-tranche 5.1.5 (2026-08-19) —
+  avec la règle du geste (429.2 / 164.2.b pour un tap, 444.2.a pour une reprise) et `decided_by` nul
+  dans les deux cas. La reprise se lit à son `action_id` et à sa règle, jamais à son genre : c'est
+  une réponse de plus à la même attente, pas une attente de plus. Son `detail` porte ce qu'aucun
+  snapshot ne dirait — **d'où** la carte est revenue (`origin`, 419.1.a), **quelles runes** avec elle
+  (`returned.readied` / `returned.takenBack`) et ce qui est parti avec (`undone`, 358.5) : l'état
+  d'après une reprise est exactement l'état d'avant la pose, donc sans cette ligne rien ne dirait
+  qu'une carte a été posée puis reprise ;
 
 Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
 peuvent pas :

@@ -446,6 +446,137 @@ final class PlayCardTest extends TestCase
     }
 
     /** Un plateau à sa Main Phase ouverte, avec `$runes` runes prêtes et `$hand` unités en main. */
+    /**
+     * **444.2.a → 358.5 — la reprise rend la carte à la MAIN et vide la Chain.**
+     *
+     * ```
+     * 358.5. If any of the above checks fail, the actions taken in this process are undone and the
+     *        action is cancelled.
+     * ```
+     *
+     * C'est `begin()` lu à l'envers, et le test le vérifie champ pour champ : la carte est de
+     * nouveau en main, la zone de la Chain est vide (328), l'item n'est plus là (330), et l'état
+     * est repassé Neutral Open (310.1) — ce dernier point étant ce qui rend la reprise *utile*, le
+     * joueur récupérant sa Main Phase.
+     */
+    public function test_withdrawing_a_pending_card_returns_it_to_the_hand(): void
+    {
+        $game = $this->board(runes: 3);
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        self::assertSame(0, $game->player(0)->hand->count(), 'rule 354 : elle a quitté la main');
+
+        $withdrawn = $play->withdraw($game, 0, 'p0:unit:0');
+
+        self::assertSame(ZoneId::Hand, $withdrawn->origin, 'rule 419.1.a : d’où elle venait');
+        self::assertSame([], $withdrawn->undone, 'rien n’était posé au-dessus');
+        self::assertNotNull($game->player(0)->hand->find('p0:unit:0'), 'rule 358.5 : elle est rentrée');
+        self::assertSame(ZoneId::Hand, $withdrawn->card->zone());
+        self::assertNull($game->chain()->zone->find('p0:unit:0'), 'rule 328 : plus rien sur la Chain');
+        self::assertTrue($game->chainIsEmpty(), 'rule 330 : la Chain n’existe plus');
+        self::assertSame(TurnState::NeutralOpen, $game->turnState(), 'rule 310.1');
+    }
+
+    /**
+     * **419.1.a — une carte venue de la Champion Zone y RETOURNE**, et c'est tout l'intérêt d'avoir
+     * inscrit l'origine sur l'item (sous-tranche 5.1.4).
+     *
+     * La 108.3.c ne s'y oppose pas : « *cannot be returned to this zone by normal means* » vise les
+     * moyens ordinaires, et défaire un Process of Play n'en est pas un. La rendre à la main aurait
+     * fait entrer un Chosen Champion dans un deck qu'il ne quitte jamais.
+     */
+    public function test_withdrawing_a_champion_returns_it_to_its_own_zone(): void
+    {
+        $game = $this->board(runes: 3, hand: 0);
+        $game->player(0)->championZone->add(
+            new CardInstance('p0:champ:0', 'a-champion', 0, 0, ZoneId::ChampionZone),
+        );
+
+        $play = $this->playCard();
+        $play->begin($game, 0, 'p0:champ:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        $withdrawn = $play->withdraw($game, 0, 'p0:champ:0');
+
+        self::assertSame(ZoneId::ChampionZone, $withdrawn->origin);
+        self::assertNotNull($game->player(0)->championZone->find('p0:champ:0'), 'rule 108.3.c.1');
+        self::assertSame(0, $game->player(0)->hand->count(), 'et surtout PAS dans la main');
+    }
+
+    /**
+     * **358.5 — un item FINALIZED n'a plus rien à défaire**, et le refus le dit.
+     *
+     * Le Process of Play est allé à son terme (329.3), donc « défaire l'acte de le jouer » ne
+     * désigne plus rien. Le code est unique pour les trois façons de se tromper (`RefusalCode`
+     * `#codes` : le code dit ce qui n'allait pas, la règle dit qui a refusé).
+     */
+    public function test_a_finalized_item_cannot_be_withdrawn(): void
+    {
+        $game = $this->board(runes: 3);
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Spell, PlayLocation::base());
+        $this->fillPool($game, 3);
+        $play->complete($game, 0, new CardCost(3, 0));
+
+        $refusal = $this->refusalOf(fn () => $play->withdraw($game, 0, 'p0:unit:0'));
+
+        self::assertSame(RefusalCode::NothingToWithdraw->value, $refusal->refusalCode);
+        self::assertSame('358.5', $refusal->rule);
+    }
+
+    /**
+     * **337.1 — la carte d'en face ne se reprend pas**, et c'est le même code : de CE siège, il n'y
+     * a rien à défaire.
+     *
+     * Inatteignable par l'offre (elle ne porte l'action que pour le contrôleur de l'item), donc ce
+     * refus n'existe que pour qui contournerait la liste — et il doit alors être exact.
+     */
+    public function test_another_seat_cannot_withdraw_this_card(): void
+    {
+        $game = $this->board(runes: 3);
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        $refusal = $this->refusalOf(fn () => $play->withdraw($game, 1, 'p0:unit:0'));
+
+        self::assertSame(RefusalCode::NothingToWithdraw->value, $refusal->refusalCode);
+        self::assertNull($game->player(0)->hand->find('p0:unit:0'), 'et le plateau n’a pas bougé');
+    }
+
+    /**
+     * **358.5 — ce qui est posé AU-DESSUS part avec la carte** (`PlayCard` `#au-dessus`).
+     *
+     * Le cas est atteignable en partie réelle : une carte posée à pool vide reste Pending, et le
+     * déclenchement que sa propre pose a produit (419.1) se pose **au-dessus** d'elle au pas
+     * suivant. Reprendre la carte en laissant la capacité ferait piocher pour un sort repris, donc
+     * une pioche infinie à qui repose et reprend ; la refuser ferait une impasse sur une carte
+     * devenue impayable. La 358.5 lue à la lettre donne la troisième issue, et c'est celle-ci.
+     */
+    public function test_a_triggered_ability_stacked_on_top_is_undone_with_the_card(): void
+    {
+        $game = $this->board(runes: 3);
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        // 383.3 — le détecteur poserait exactement cet item : une capacité dont la source est une
+        // carte du plateau, née de la pose qu'on est en train de défaire.
+        $game->pushChainItem(new ChainItem('p0:legend:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 1));
+
+        $withdrawn = $play->withdraw($game, 0, 'p0:unit:0');
+
+        self::assertTrue($game->chainIsEmpty(), 'rule 358.5 : les deux items sont partis');
+        self::assertSame(
+            [['p0:legend:0', 1]],
+            array_map(
+                static fn (ChainItem $item): array => [$item->instanceId, $item->sourceAbilityIndex],
+                $withdrawn->undone,
+            ),
+            'le journal doit pouvoir nommer ce qui a été défait en plus',
+        );
+    }
+
     private function board(int $runes, int $hand = 1): Boardgame
     {
         $game = Boardgame::newDuel('m-play', 'Alice', 'Bo', rngSeed: 7);

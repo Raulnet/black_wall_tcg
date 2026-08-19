@@ -6,35 +6,43 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
  * **Répondre à la 444** — ce qu'un siège fait quand une carte qu'il joue attend son coût.
  *
  * <a id="deux-reponses"></a>
- * ## Une seule réponse depuis la sous-tranche 5.1.3
+ * ## Deux réponses — une pour finir, une pour renoncer
  *
  * | Ce que le siège poste | Ce qui se passe | Règle |
  * |---|---|---|
  * | `add:exhaust:{rune}`, `add:recycle:{rune}` (et leurs annulations) | la capacité `[Add]` résout hors Chain, le Rune Pool grossit, et **le play s'achève dans le même pas** dès que le pool couvre | 444.2.c, 357.1.a, 164.2 |
+ * | `unplay:{instance}` | le siège **renonce à payer** : la carte quitte la Chain et revient à sa zone d'origine, et les runes au produit intact reviennent avec elle | 444.2.a → 358.5 |
  *
- * Ce tableau en portait **deux** : `pay:{n}` appliquait une combinaison de runes que le serveur
- * avait énumérée. Elle est partie avec `RiftboundPaymentActions` (5.1.3), parce qu'un rang est un
- * choix pré-fait — le ⚖️ de 5.1 dit « *rien n'est énuméré, rien n'est choisi pour lui* ». Reste le
- * chemin que Raulnet a tranché le 2026-08-17 : **le joueur tape ses runes**, et s'il a posé trop
- * tôt, il tape encore. C'est exactement la séquence qu'un siège CPU emprunte depuis la sous-tranche
- * 5.1.1 (`RiftboundDiscretionaryAction` `#tape-puis-pose`), à ceci près qu'une machine tape
- * **avant** de poser et qu'un humain peut poser d'abord.
+ * **Ces deux-là ne sont pas les deux d'avant.** La première ligne du tableau était accompagnée de
+ * `pay:{n}`, un rang qui appliquait une combinaison de runes que le serveur avait énumérée ; il est
+ * parti avec `RiftboundPaymentActions` (5.1.3), parce qu'un rang est un choix pré-fait — le ⚖️ de
+ * 5.1 dit « *rien n'est énuméré, rien n'est choisi pour lui* ». Reste le chemin que Raulnet a
+ * tranché le 2026-08-17 : **le joueur tape ses runes**, et s'il a posé trop tôt, il tape encore.
+ * C'est exactement la séquence qu'un siège CPU emprunte depuis la sous-tranche 5.1.1
+ * (`RiftboundDiscretionaryAction` `#tape-puis-pose`), à ceci près qu'une machine tape **avant** de
+ * poser et qu'un humain peut poser d'abord.
+ *
+ * La seconde ligne est arrivée en 5.1.5 et n'est pas une façon de payer : c'est la **sortie** que la
+ * 444.2 réservait en disant « *may* ». Une machine ne l'emprunte jamais — elle tape avant de poser,
+ * donc rien ne l'amène devant une carte qu'elle ne veut plus.
  *
  * <a id="achevement"></a>
  * ## L'achèvement est automatique, et ce n'est pas une seconde décision
  *
  * La 444.2 dit « *may* », donc ne pas payer est un droit — mais ce droit a **sa propre porte** : la
  * 444.2.a fait de « choisir de ne pas payer » une **reprise** du jeu de la carte (« *will cause the
- * act of playing the card … to be undone* », 358), et c'est la sous-tranche 5.1.5 qui l'écrit. Le
- * joueur a déclaré en posant sa carte ; payer est l'achèvement de ce qu'il a déclaré, pas un second
- * choix. Demander une confirmation serait le clic de trop que la tranche 4 avait précisément
+ * act of playing the card … to be undone* », 358), écrite en sous-tranche 5.1.5 et servie par
+ * `withdraw()` ci-dessous. Le joueur a déclaré en posant sa carte ; payer est l'achèvement de ce
+ * qu'il a déclaré, pas un second choix. Demander une confirmation serait le clic de trop que la tranche 4 avait précisément
  * supprimé (« pas de modale, la carte se joue en la posant »).
  *
  * <a id="pool-seul"></a>
@@ -76,16 +84,174 @@ final readonly class RiftboundPaymentAction
      */
     public function perform(Boardgame $board, int $seat, string $actionId, array $base): TurnTaskOutcome
     {
+        // 444.2.a — la seconde réponse, et elle se lit en premier : `unplay:` et `add:` sont deux
+        // préfixes disjoints, donc l'ordre n'arbitre rien, mais la reprise **sort** du processus
+        // là où le tap le poursuit.
+        $withdrawn = RiftboundTurnActions::parseUnplay($actionId);
+        if ($withdrawn !== null) {
+            return $this->withdraw($board, $seat, $withdrawn);
+        }
+
         $add = RiftboundTurnActions::parse($actionId)
             // L'appartenance a été contrôlée en amont par `RiftboundSeatOffer::assertLegalPayment()`,
-            // et cette offre ne porte plus que des `add:` (`#deux-reponses`) : un identifiant d'une
-            // autre forme est du code moteur qui a perdu le fil, pas un joueur qui a mal cliqué.
+            // et cette offre ne porte que des `add:` et la reprise (`#deux-reponses`) : un
+            // identifiant d'une autre forme est du code moteur qui a perdu le fil, pas un joueur qui
+            // a mal cliqué.
             ?? throw new \LogicException(sprintf(
                 'Rule 444.2.c: "%s" is not one of the Add abilities this payment offers.',
                 $actionId,
             ));
 
         return $this->tap($board, $seat, $add['verb'], $add['instanceId'], $base);
+    }
+
+    /**
+     * **444.2.a → 358.5** — la carte revient d'où elle vient, et les runes dont le produit est
+     * encore intact reviennent avec elle.
+     *
+     * <a id="deux-temps"></a>
+     * ## Deux temps, et le second est ici plutôt que dans `Game/`
+     *
+     * `PlayCard::withdraw()` défait la pose ; annuler un tap demande de savoir **ce que la carte
+     * avait ajouté** — l'`AddAbility` d'une rune, le domaine d'un recyclage —, ce qui vient du
+     * corpus par `RiftboundBaseView` et n'existe pas sous `Game/` (`AddAbilities` : « *the Domain …
+     * is therefore an ARGUMENT* »).
+     *
+     * <a id="runes"></a>
+     * ## Ce qui revient : « le produit est ENCORE dans le pool », jamais « ça a été tapé pour elle »
+     *
+     * ⚖️ tranché (Raulnet, 2026-08-19) — **option A**. Rien n'est daté sur l'item, le schéma reste
+     * 1.14, et la garde est la **ressource** : une rune revient si le Rune Pool porte encore ce
+     * qu'elle avait ajouté. Ce que ça coûte est dit et accepté — une rune tapée *avant* la pose pour
+     * rien revient aussi (son produit est là), une rune tapée *pour* cette carte dont l'Energy a
+     * servi entre-temps ne revient pas. L'option B (dater les taps) reste nommée pour le jour où une
+     * mesure montrerait que A trompe un joueur.
+     *
+     * **La garde est posée AVANT chaque annulation, jamais en attrapant `AddedResourcesSpent`** : un
+     * `try` qui avale un refus de règle est ce que ce dépôt refuse partout. Deux runes épuisées pour
+     * 1 Energy restante : la **première** dans l'ordre de la Base revient, l'autre reste épuisée —
+     * déterministe et arbitraire, et dit plutôt que subi.
+     *
+     * <a id="deux-passes"></a>
+     * **Deux passes et une relecture entre les deux** (`#base-relue`, le piège de 5.1.2). Les
+     * flottantes d'abord (164.2.b), les épuisées ensuite (164.2.a) : une rune recyclée **alors
+     * qu'elle était déjà épuisée** revient sur la Base épuisée (`AddAbilities` `#exhausted`), donc
+     * elle n'entre dans `adds` qu'après la première passe. L'ordre inverse lui aurait rendu son
+     * Power sans jamais lui rendre son Energy.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function withdraw(Boardgame $board, int $seat, string $instanceId): TurnTaskOutcome
+    {
+        $undone = $this->playCard->withdraw($board, $seat, $instanceId);
+
+        $takenBack = $this->takeBackFloating($board, $seat);
+        $readied = $this->readyBackExhausted($board, $seat);
+
+        $player = $board->player($seat);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::unplayActionId($instanceId),
+            rule: '444.2.a',
+            seatIndex: $seat,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $undone->card->cardId,
+                'instanceId' => $instanceId,
+                // 419.1.a — **où** elle est revenue, ce qu'aucune autre lecture ne dirait après coup.
+                'origin' => $undone->origin->value,
+                'returned' => ['readied' => $readied, 'takenBack' => $takenBack],
+                // 358.5 — ce qui est parti AVEC elle (`PlayCard` `#au-dessus`), pour que le pas
+                // raconte tout ce qu'il a défait plutôt que la moitié qu'on avait demandée.
+                'undone' => array_map(static fn (ChainItem $item): array => [
+                    'instanceId' => $item->instanceId,
+                    'abilityIndex' => $item->sourceAbilityIndex,
+                ], $undone->undone),
+                // 166.3 — Energy et Power n'ont aucun marqueur physique : l'écrire est la seule
+                // façon de relire une partie et de savoir ce qui était payable après la reprise.
+                'energy' => $player->energy(),
+                'power' => $player->powerPool(),
+            ],
+        );
+    }
+
+    /**
+     * 164.2.b annulée — les runes **flottantes** dont le Power est encore au pool. Voir `#runes`.
+     *
+     * @return list<string> les instances reprises, dans l'ordre de la vue
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function takeBackFloating(Boardgame $board, int $seat): array
+    {
+        $base = $this->baseView->of($board, $seat);
+        $taken = [];
+
+        foreach ($base['floating'] as $rune) {
+            $domain = $this->baseView->domainOf($rune);
+            // Un domaine que le corpus ne connaît pas ne peut pas être repris : `takeBack()`
+            // refuserait, et deviner en inventerait un (`RiftboundAddAbilityAction::domain()`).
+            if ($domain === null || !$this->poolHolds($board, $seat, AddAbility::recycledRunePower($domain))) {
+                continue;
+            }
+
+            $instanceId = (string) $rune['instanceId'];
+            $this->addAbility->perform($board, $seat, 'takeback', $instanceId, $base);
+            $taken[] = $instanceId;
+        }
+
+        return $taken;
+    }
+
+    /**
+     * 164.2.a / 429.2 annulées — les cartes **épuisées** dont ce qu'elles ont ajouté est encore au
+     * pool. Voir `#runes` et `#deux-passes`.
+     *
+     * @return list<string> les instances rendues prêtes, dans l'ordre de la Base
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function readyBackExhausted(Boardgame $board, int $seat): array
+    {
+        // `#base-relue` — la passe précédente a remis des runes sur la Base, donc la vue d'avant
+        // ne les porterait pas.
+        $base = $this->baseView->of($board, $seat);
+        $readied = [];
+
+        foreach ($base['adds'] as $card) {
+            $adds = is_array($card['adds'] ?? null) ? $card['adds'] : null;
+
+            if ($card['exhausted'] !== true || $adds === null) {
+                continue;
+            }
+
+            $ability = new AddAbility($adds['resource'], $adds['domain'], $adds['amount']);
+            if (!$this->poolHolds($board, $seat, $ability)) {
+                continue;
+            }
+
+            $instanceId = (string) $card['instanceId'];
+            $this->addAbility->perform($board, $seat, 'ready', $instanceId, $base);
+            $readied[] = $instanceId;
+        }
+
+        return $readied;
+    }
+
+    /**
+     * La garde de `#runes` — le Rune Pool porte-t-il encore ce que cette capacité a ajouté ?
+     *
+     * Elle pose **avant** la question qu'`AddAbilities` reposerait **pendant**, et c'est ce qui
+     * évite d'attraper un refus de règle pour en faire une boucle de contrôle.
+     */
+    private function poolHolds(Boardgame $board, int $seat, AddAbility $adds): bool
+    {
+        $player = $board->player($seat);
+
+        return $adds->isEnergy()
+            ? $player->energy() >= $adds->amount
+            : ($player->powerPool()[$adds->poolKey()] ?? 0) >= $adds->amount;
     }
 
     /**

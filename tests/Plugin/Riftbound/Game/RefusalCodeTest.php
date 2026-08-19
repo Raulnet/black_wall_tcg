@@ -60,6 +60,9 @@ final class RefusalCodeTest extends TestCase
             'NoPriority',             // 312.1
         ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
+            // 358.5 — la reprise (sous-tranche 5.1.5) : un seul code pour les trois façons de
+            // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
+            'NothingToWithdraw',
             'CostNotPayable',         // 358.2
             'NotInHand',              // 354
             'NotAReaction',           // 338.1.a.2

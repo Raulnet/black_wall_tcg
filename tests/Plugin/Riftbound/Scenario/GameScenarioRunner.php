@@ -97,6 +97,28 @@ final class GameScenarioRunner
     private const PLAY_SPELL = 'spell';
 
     /**
+     * Rule 354 alone — the card goes on the Chain and **stays Pending**, because nothing paid.
+     *
+     * <a id="pose"></a>
+     * Two intents rather than a flag on `play`, for the reason `#kind` gives about the kind: what a
+     * scenario declares is what it is about. `play` is « this card ends up somewhere » ; `pose` is
+     * « this card is waiting for its cost » (444, 354.2), which is the only state in which the
+     * withdrawal of 444.2.a has anything to undo. No rune is tapped here — that is the whole point.
+     */
+    private const POSE = 'pose';
+
+    /**
+     * Rules 444.2.a → 358.5 — the controller gives up on paying, and the play is **undone**.
+     *
+     * <a id="reprise"></a>
+     * It names no card, and it is the one intent of this family that should not: 337.1 says *the*
+     * oldest Pending item, so there is exactly one thing a seat can withdraw. Declaring it would be
+     * declaring a rule rather than a decision — the opposite of `#origine-declaree`, where two
+     * origins really did exist and the scenario had to choose.
+     */
+    private const UNPLAY = 'unplay';
+
+    /**
      * Rule 144 — le Standard Move, la seule Game Action de ce moteur qui ne touche pas la Chain.
      *
      * Un intent à part et pas un `play` avec une Location, parce que ce n'est pas le même geste :
@@ -262,13 +284,15 @@ final class GameScenarioRunner
             RiftboundTurnEngine::PASS => $engine->pass($game, $intent['seat']),
             self::PLAY => $this->play($game, $intent, ChainItemKind::Permanent),
             self::PLAY_SPELL => $this->play($game, $intent, ChainItemKind::Spell),
+            self::POSE => $this->pose($game, $intent),
+            self::UNPLAY => $this->withdraw($game, $intent),
             self::MOVE => $this->standardMove($game, $intent),
             // 338.1.b — the other half of the Reactions window, and the one that closes it.
             ChainProcess::PASS_PRIORITY => $this->passPriority($game, $intent['seat']),
             // 347.2 — la troisième passe du moteur, et la seule qui compte pour fermer un Showdown.
             RiftboundTurnActions::PASS_FOCUS => $this->passFocus($game, $intent['seat']),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144, 338.1 and 347.',
+                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144, 338.1, 347 and 444.2.a.',
                 $intent['action'],
             )),
         };
@@ -540,6 +564,69 @@ final class GameScenarioRunner
 
             $adds->exhaust($game, $seat, $instanceId, AddAbility::ruleGrantedRuneEnergy());
         }
+    }
+
+    /**
+     * **Rule 354 alone** — the card leaves its zone for the Chain, and the step ends there.
+     *
+     * See `#pose`. Nothing is tapped and `complete()` is never called, so the item stays Pending
+     * (354.2) and the state stays Closed (354.1): that is what a player who puts a card down before
+     * preparing a rune produces, and the only state 444.2.a can undo.
+     *
+     * @param array{seat: int, action: string, location?: string, from?: string} $intent
+     */
+    private function pose(Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        $seat = $intent['seat'];
+        $player = $game->player($seat);
+        $origin = ($intent[self::FROM] ?? null) === ZoneId::ChampionZone->value
+            ? $player->championZone
+            : $player->hand;
+        $card = $origin->cards()[0] ?? throw new \RuntimeException(sprintf(
+            'Rule 419.1.a: the %s of seat %d holds no card to play.',
+            $origin->id->value,
+            $seat,
+        ));
+
+        $location = PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
+        $this->playCard()->begin($game, $seat, $card->instanceId, ChainItemKind::Permanent, $location);
+
+        return new TurnTaskOutcome(
+            actionId: sprintf('%s:%s:%s', self::PLAY, $card->instanceId, $location->id()),
+            // 354 et pas 359.2.c : rien n'est arrivé nulle part, la carte attend son coût.
+            rule: '354',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
+    }
+
+    /**
+     * **Rules 444.2.a → 358.5** — the play is undone and the card goes back where it came from.
+     *
+     * See `#reprise` for why no card is named. **No rune comes back here**, and that is a property
+     * of this family rather than a gap: undoing a tap needs to know what a card added, so it lives
+     * in the session layer (`RiftboundPaymentAction` `#runes`) and this runner has no corpus
+     * (`#cout-declare`). A scenario that posed without tapping has nothing to give back anyway.
+     *
+     * @param array{seat: int, action: string} $intent
+     */
+    private function withdraw(Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        $seat = $intent['seat'];
+        $pending = $game->chain()->oldestPending() ?? throw new \RuntimeException(
+            'Rule 358.5: nothing is Pending, so no play can be undone.',
+        );
+
+        $this->playCard()->withdraw($game, $seat, $pending->instanceId);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::unplayActionId($pending->instanceId),
+            rule: '444.2.a',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
     }
 
     private function playCard(): PlayCard

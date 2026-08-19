@@ -148,24 +148,28 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * **444 + 444.2.c — ce qu'un état Closed laisse au CONTRÔLEUR de l'item Pending.**
+     * **444 — ce qu'un état Closed laisse au CONTRÔLEUR de l'item Pending : taper, ou renoncer.**
      *
-     * **Une** réponse et pas deux depuis la sous-tranche 5.1.3 : les capacités `[Add]` du plateau,
-     * et rien d'autre. Les rangs de paiement en faisaient partie — le serveur composait des
-     * combinaisons de runes pour que le navigateur en rejoue une —, et c'est exactement le choix
-     * pré-fait que le ⚖️ de 5.1 refuse (`RiftboundSeatOffer` `#plus-de-rangs`). C'est la liste que
-     * trois lecteurs partagent : la projection, le journal et l'appartenance.
+     * **Deux** réponses depuis la sous-tranche 5.1.5, et pas une de plus. Les capacités `[Add]` du
+     * plateau (444.2.c), puis la **reprise** (444.2.a → 358.5), qui n'est pas une façon de payer
+     * mais la sortie que le « *may* » de la 444.2 réservait. Ce qui n'y est **pas** est un rang
+     * `pay:{n}` — une combinaison de runes composée par le serveur pour que le navigateur en rejoue
+     * une, c'est-à-dire le choix pré-fait que le ⚖️ de 5.1 refuse (`RiftboundSeatOffer`
+     * `#plus-de-rangs`). C'est la liste que trois lecteurs partagent : la projection, le journal et
+     * l'appartenance.
      *
      * **La règle citée n'est pas celle de la Main Phase**, et c'est la moitié du test : la 444.2.c
      * est la permission qui ouvre l'activation *ici*, quand la 429.2 est celle qui l'ouvre en
      * Neutral Open. Le `type` suit — `pay` et non `discretionary`, puisque personne ne détient
-     * Priority pendant une finalisation (312.1.b).
+     * Priority pendant une finalisation (312.1.b) — et la reprise cite sa **propre** règle, parce
+     * que ce n'est pas la même permission.
      */
-    public function test_a_pending_payment_offers_the_taps_and_nothing_else(): void
+    public function test_a_pending_payment_offers_the_taps_and_the_withdrawal(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::UNIT]);
+        $this->awaitPaymentOf($board, 'p0:'.self::UNIT.':0');
         $offer = $this->offer()->of($board, 0);
         $actions = $this->offer()->paymentActions($offer);
 
@@ -174,9 +178,59 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertSame('444.2.c', $actions[0]['rule'], 'la permission qui l’ouvre ICI');
         self::assertSame('pay', $actions[0]['type'], 'rule 312.1.b : ce n’est plus une Discretionary Action');
 
-        // Douze runes Mind : douze épuisements puis douze recyclages, et rien de flottant.
-        self::assertCount(24, $ids, 'sous-tranche 5.1.3 : les taps, et RIEN d’autre');
+        // Douze runes Mind : douze épuisements puis douze recyclages, rien de flottant — et la
+        // reprise en queue, à la place que l'ordre stable lui donne.
+        self::assertCount(25, $ids, 'sous-tranche 5.1.5 : les taps et la reprise, RIEN d’autre');
         self::assertCount(24, array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'add:')));
+
+        $withdrawal = $actions[24];
+        self::assertSame('unplay:p0:'.self::UNIT.':0', $withdrawal['id'], 'rule 444.2.a');
+        self::assertSame('444.2.a', $withdrawal['rule'], 'la règle du GESTE, pas celle de l’attente');
+        self::assertSame('pay', $withdrawal['type']);
+        self::assertSame('p0:'.self::UNIT.':0', $withdrawal['instanceId']);
+    }
+
+    /**
+     * **337.1 / 312.1.b — la reprise n'est offerte qu'au CONTRÔLEUR de l'item.**
+     *
+     * Le même plateau vu depuis le siège d'en face : ses runes lui restent (l'offre décrit ce qu'il
+     * tient, pas ce qu'il peut faire à cet instant — `#hors-phase`), mais rien ne lui propose de
+     * défaire une pose qui n'est pas la sienne. C'est structurel plutôt que filtré : `of()` ne range
+     * l'item dans `pending` que s'il en est le contrôleur.
+     */
+    public function test_the_withdrawal_is_offered_to_nobody_else(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::UNIT]);
+        $this->awaitPaymentOf($board, 'p0:'.self::UNIT.':0');
+
+        $ids = array_column($this->offer()->paymentActions($this->offer()->of($board, 1)), 'id');
+
+        self::assertSame([], array_values(array_filter(
+            $ids,
+            static fn (string $id): bool => str_starts_with($id, 'unplay:'),
+        )), 'rule 337.1');
+    }
+
+    /**
+     * **383.3 — une capacité déclenchée n'a AUCUN acte de jeu à défaire.**
+     *
+     * Personne ne l'a jouée : le moteur l'a posée sur la Chain toute faite, et sa source n'a quitté
+     * aucune zone (`ChainItem` `#zone`). Lui offrir une reprise ferait promettre de rendre une carte
+     * à une zone d'où elle n'est jamais partie — et `ChainItem::$origin` vaut `null` pour elle,
+     * précisément pour que ce cas ne puisse pas se glisser.
+     */
+    public function test_a_pending_ability_offers_no_withdrawal(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::UNIT]);
+        $board->pushChainItem(new ChainItem('p0:legend:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $ids = array_column($this->offer()->paymentActions($this->offer()->of($board, 0)), 'id');
+
+        self::assertCount(24, $ids, 'rule 383.3 : les taps seuls');
     }
 
     /**
@@ -237,6 +291,25 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $item = new ChainItem('p1:spell:0', 1, ChainItemKind::Spell);
         $item->finalize();
         $board->pushChainItem($item);
+    }
+
+    /**
+     * La carte du siège 0 est **posée et attend son coût** (354.2) — l'état que la 444 produit.
+     *
+     * Elle quitte la main pour la Chain comme `PlayCard::begin()` le ferait, parce que c'est de
+     * cette main-là que `of()` construit `plays` : la laisser des deux côtés ferait mesurer une
+     * offre qu'aucun plateau réel ne porte.
+     */
+    private function awaitPaymentOf(Boardgame $board, string $instanceId): void
+    {
+        $card = $board->player(0)->hand->remove($instanceId);
+        self::assertNotNull($card, 'le montage doit tenir cette carte en main');
+
+        $card->moveTo(ZoneId::Chain);
+        $board->chain()->zone->add($card);
+        $board->pushChainItem(
+            new ChainItem($instanceId, 0, ChainItemKind::Permanent, origin: ZoneId::Hand),
+        );
     }
 
     /**

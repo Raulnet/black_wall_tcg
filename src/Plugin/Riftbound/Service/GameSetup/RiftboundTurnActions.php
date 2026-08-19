@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -36,6 +37,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `play:{id}` | 353 — jouer une carte qui n'entre nulle part : un sort |
  * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
+ * | `unplay:{id}` | 444.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
  *
  * <a id="deux-formes"></a>
  * **`play` a DEUX formes, et c'est la 355.2 qui décide laquelle.** « *For Units, choose a valid
@@ -134,6 +136,21 @@ final readonly class RiftboundTurnActions
      * fenêtre.
      */
     public const PASS_FOCUS = 'showdown:pass_focus';
+
+    /**
+     * **444.2.a → 358.5** — la REPRISE : renoncer à payer, et défaire l'acte de jouer la carte.
+     *
+     * <a id="unplay"></a>
+     * **`unplay` et pas `cancel` ni `withdraw`**, parce que c'est l'inverse exact de `play:` — la
+     * 358.5 défait le **Process of Play** et non un paiement — et qu'un identifiant se lit à côté
+     * de son contraire dans un journal. Il porte l'instance pour la même raison que `play:` la
+     * porte : le pas nomme la carte sur laquelle il agit.
+     *
+     * **Il ne porte AUCUNE destination**, là où `play:` en porte une pour une unité
+     * (`#deux-formes`) : la 355.2 est un choix qu'on fait en annonçant, et défaire l'annonce défait
+     * le choix avec elle.
+     */
+    public const UNPLAY = 'unplay';
 
     /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
     public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
@@ -236,13 +253,71 @@ final readonly class RiftboundTurnActions
      * gardent le numéro de la capacité qu'elles défont, parce qu'aucune règle ne les autorise
      * (`AddAbilities` `#undo`) — leur prêter la 444.2.c leur prêterait une règle.
      *
+     * <a id="deux-reponses"></a>
+     * ## Deux réponses depuis la sous-tranche 5.1.5, et la seconde est la porte de sortie
+     *
+     * ```
+     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     *          choosing not to pay those resources will cause the act of playing the card or
+     *          ability to be undone.
+     * ```
+     *
+     * La 444.2 dit « *may* » : payer est un droit, donc y renoncer en est un autre, et il a sa
+     * propre porte. `unplay:{instance}` la porte, **en dernier** — l'ordre des actions est stable
+     * et ce qui vient du plateau ne bouge pas d'un tour à l'autre, comme `play:` en Main Phase.
+     *
+     * **Elle ne nomme que l'instance et pas la carte**, là où un tap sert `cardId` à côté de son
+     * identifiant : ce qu'un tap désigne est sur la **Base**, que cette vue décrit ; ce que la
+     * reprise désigne est sur la **Chain**, que `projection.chain` décrit déjà, carte comprise
+     * (328 en fait une zone publique). Le recopier ici en ferait une seconde description.
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param ChainItem|null $pending 337.1 — l'item que CE siège doit finir de jouer, déjà filtré
+     *                                par `RiftboundSeatOffer::of()` : une capacité déclenchée et
+     *                                l'item d'en face n'en sont jamais
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
-    public function forPayment(array $base = self::NOTHING): array
+    public function forPayment(array $base = self::NOTHING, ?ChainItem $pending = null): array
     {
-        return $this->addActions($base, AwaitingKind::Pay->value, '444.2.c', '444.2.c');
+        $actions = $this->addActions($base, AwaitingKind::Pay->value, '444.2.c', '444.2.c');
+
+        if ($pending !== null) {
+            $actions[] = [
+                'id' => self::unplayActionId($pending->instanceId),
+                'type' => AwaitingKind::Pay->value,
+                // La règle du GESTE et non celle de l'attente : c'est la 444.2.a qui autorise à
+                // renoncer, quand la 444.2.c autorise à taper. L'écran affiche la puce.
+                'rule' => '444.2.a',
+                'instanceId' => $pending->instanceId,
+            ];
+        }
+
+        return $actions;
+    }
+
+    /** Voir `#unplay` — l'instance suffit, et elle contient elle-même des deux-points. */
+    public static function unplayActionId(string $instanceId): string
+    {
+        return sprintf('%s:%s', self::UNPLAY, $instanceId);
+    }
+
+    /**
+     * L'instance qu'une reprise désigne, ou `null` si ce n'en est pas une.
+     *
+     * **Aucune découpe par la droite ici** (`#decoupe`), parce qu'il n'y a rien à séparer : cet
+     * identifiant n'a qu'un champ variable et tout ce qui suit le préfixe est l'instance, points
+     * compris.
+     */
+    public static function parseUnplay(string $actionId): ?string
+    {
+        $prefix = self::UNPLAY.':';
+
+        if (!str_starts_with($actionId, $prefix) || $actionId === $prefix) {
+            return null;
+        }
+
+        return substr($actionId, strlen($prefix));
     }
 
     /**

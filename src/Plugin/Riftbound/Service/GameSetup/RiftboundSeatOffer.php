@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
@@ -36,7 +38,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * | `of()` | toujours — l'offre est un fait, pas un moment | 316.5.a, 353 |
  * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 410.1, 316.5.b |
  * | `reactionActions()` / `assertLegalReaction()` | Closed State, la fenêtre de la 359.3.c | 338.1, 813.1.c.1 |
- * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c |
+ * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c, 444.2.a |
  *
  * C'est **la vue de paiement indépendante de la phase** que `.agent/roadmap.md` nommait comme le
  * seul obstacle à l'offre de Reaction : il ne manquait pas une règle, il manquait de séparer ces
@@ -51,8 +53,9 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * une classe qui **accumule des responsabilités**, or celle-ci n'en a qu'une et le compte suit
  * mécaniquement le nombre de **moments** où une règle demande quelque chose à un siège. Chaque
  * moment vaut un couple `…Actions()` / `assertLegal…()`, parce que ce sont les deux faces d'une
- * même liste — la table ci-dessus les recense, et le nombre montera encore quand la 5.1.5 ajoutera
- * la reprise.
+ * même liste — la table ci-dessus les recense. La sous-tranche 5.1.5 n'en a **pas** ajouté : la
+ * reprise (444.2.a) est une réponse de plus à l'attente `pay`, donc une ligne de plus dans une liste
+ * qui existait, et pas un moment de plus.
  *
  * **Découper par moment serait exactement ce que cette classe existe pour empêcher.** Son argument
  * est qu'une seule liste soit énumérée, servie et contrôlée ; quatre classes en produiraient quatre,
@@ -85,7 +88,19 @@ final readonly class RiftboundSeatOffer
      * et une action ouverte parce qu'une carte est écartée serait une contradiction. Son seul
      * lecteur est la projection, qui la sert au siège qui regarde.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>}
+     * <a id="pending"></a>
+     * **`pending` est la cinquième clef, et c'est ce qu'un siège DOIT** (337.1) plutôt que ce qu'il
+     * peut. Elle porte l'item Pending dont il est le contrôleur — la carte qu'il est en train de
+     * jouer — et `null` partout ailleurs, ce qui couvre trois situations d'un coup : la Chain est
+     * vide, l'item est celui d'en face (312.1.b ne lui donne aucune parole), ou c'est une capacité
+     * déclenchée, qui n'a aucun acte de jeu à défaire (383.3).
+     *
+     * **Elle est calculée ICI et pas chez les appelants**, pour la raison qui a fait naître cette
+     * classe : trois lecteurs partagent `paymentActions()` (la projection, le journal,
+     * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
+     * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
+     *
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, pending: ChainItem|null}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -97,7 +112,22 @@ final readonly class RiftboundSeatOffer
             'plays' => $verdicts['plays'],
             'unplayable' => $verdicts['unplayable'],
             'moves' => $this->moves->of($board, $seatIndex),
+            'pending' => $this->pendingOf($board, $seatIndex),
         ];
+    }
+
+    /**
+     * 337.1 — l'item que CE siège doit finir de jouer, et qui est une **carte**. Voir `#pending`.
+     */
+    private function pendingOf(Boardgame $board, int $seatIndex): ?ChainItem
+    {
+        $pending = $board->chain()->oldestPending();
+
+        if ($pending === null || $pending->controllerIndex !== $seatIndex) {
+            return null;
+        }
+
+        return $pending->kind === ChainItemKind::Ability ? null : $pending;
     }
 
     /**
@@ -243,7 +273,13 @@ final readonly class RiftboundSeatOffer
      * `RiftboundPlayCardAction` `#reste-a-payer`), qui ne nomme aucune rune et laisse la 357.2
      * grandir à côté. Les trois lecteurs n'ont pas bougé d'une ligne.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * <a id="deux-reponses-515"></a>
+     * **Elle en offre DEUX depuis la sous-tranche 5.1.5**, et la seconde est la sortie que la 444.2
+     * réservait : « *may* » veut dire qu'on peut refuser, et la 444.2.a fait de ce refus une
+     * **reprise** de l'acte de jouer (358.5). `unplay:{instance}` la porte, sur l'item de `#pending`
+     * et sur lui seul.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null} $offer
      *
      * @return list<array<string, mixed>>
      */
@@ -252,7 +288,7 @@ final readonly class RiftboundSeatOffer
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        return $this->actions->forPayment($base);
+        return $this->actions->forPayment($base, $offer['pending'] ?? null);
     }
 
     /**
@@ -264,7 +300,7 @@ final readonly class RiftboundSeatOffer
      * faire ici (331.1.a). `AddAbilities` revérifie derrière pour un tap — mais il vérifie autre
      * chose : que la rune est bien dans l'état où le geste la prend (415.1, 416.1.b).
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null} $offer
      *
      * @throws SessionActionRefusedException
      */
