@@ -245,7 +245,9 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > écrit le champ), les `choices` partent avec l'item, et **ce qui a été posé au-dessus part
       > avec elle** : un déclenchement né de cette pose (419.1) ne peut pas rester, sans quoi
       > reposer et reprendre en boucle piocherait à l'infini. Aucun événement n'est émis — la carte
-      > *a été* jouée puis l'acte défait, et c'est le journal qui le raconte.
+      > *a été* jouée puis l'acte défait, et c'est le journal qui le raconte. **Le GESTE qui
+      > l'emprunte existe depuis la sous-tranche 5.3** (2026-08-19) : la carte Pending est rendue
+      > dans l'hôte Chain, et deux clics droits — armer, puis confirmer — envoient la Command.
       >
       > **⚖️ tranché (Raulnet) — reviennent les runes dont le produit est ENCORE dans le pool**,
       > jamais « celles tapées depuis la pose » : rien n'est daté sur l'item, le schéma reste 1.14, et
@@ -1718,7 +1720,10 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
       que la 328 pose le carton face visible.
 
       **Et depuis la task-12 (tranche 2), un joueur la VOIT** : `public/js/session-chain.js` rend la
-      surimpression de §12.13 à partir de ce champ **et de rien d'autre**. Deux conséquences que la
+      surimpression de §12.13 à partir de ce champ **et de rien d'autre**. *(Ce module a été
+      supprimé le 2026-08-16 avec tout le JS du plateau ; ce que la vue rend aujourd'hui est la
+      seule carte **Pending**, dans le même hôte et depuis le même champ — sous-tranche 5.3 de la
+      task-19, `public/js/session/chain.js` —, la surimpression complète revenant à la tranche 8.)* Deux conséquences que la
       forme garantit plutôt que la parole. Le statut Pending/Finalized est **servi**, jamais déduit —
       UX §38 l'exige et le module n'a aucune autre source. Et un `[Add]` ne peut pas ouvrir la
       surimpression (429.2) : il ne pose aucun item, donc le champ reste vide — c'est structurel, et

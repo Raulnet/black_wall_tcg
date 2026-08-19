@@ -44,7 +44,7 @@ la suppression.
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
-| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | cadrée |
+| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.3 livrées |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
 | 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
@@ -851,7 +851,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 |---|---|---|
 | **5.1** | **Le contrat de paiement** — le joueur tape ses runes D'ABORD, pose ensuite, le moteur paie depuis le pool ou refuse ; `pay:N` disparaît ; la reprise (carte + runes) | oui — le ⚖️ est tranché ci-dessous |
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
-| 5.3 — **cadrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non |
+| 5.3 — **livrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non — livrée sans une ligne de `src/` |
 | 5.4 | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) | non |
 | 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
@@ -2705,6 +2705,151 @@ biseau (point 2 de `#c4`).
 transition `is-final` — à la **tranche 8**, qui étend `chain.js` ; la raison d'une carte grise en main
 (`unplayable`, `#pourquoi-pas-jouable`) reste un `console.info` ; la marque positive `[data-playable]`
 reste une remontée au design, et « tout le plateau à 42 % sous `pay` » avec elle.
+
+#### 5.3 — livrée (2026-08-19)
+
+**Ce qui a changé, en une phrase** : la carte posée à pool vide **se voit** — dans l'hôte Chain, à
+la taille d'une carte de plateau, atténuée par le thème et marquée du C4 —, la ligne d'attente dit
+ce qu'il **reste à payer**, et deux clics droits la **reprennent** (444.2.a → 358.5). Front seul :
+aucune ligne de `src/`, aucun crochet `data-*` ajouté au gabarit.
+
+##### Ce qui est arrivé, site par site
+
+| Où | Ce qu'il porte |
+|---|---|
+| `public/js/session/chain.js` (neuf) | tout : `pendingCards()` et `unplayActionId()` (purs), la classe `Arming` (l'armement, sans DOM et **sans horloge**), et `ChainView` — le rendu réconcilié de la face + le mot, la marque `data-unplay` du seul contrôleur, les trois écoutes, l'envoi |
+| `public/js/session/translate.js` | `remainingCostLine(detail)` — `awaiting.detail` mis en français, `parts` pour l'écran et `text` pour le survol et le lecteur d'écran ; `REMAINING_LABEL` et `NOTHING_DUE` à côté |
+| `public/js/session/chrome.js` | la ligne d'attente gagne son `[data-remaining]` **sous `kind: pay` et sous lui seul**, avec les symboles de domaine du sprite |
+| `public/js/session/cards.js` | `SYMBOLISED` et `domainSymbol()` ont MONTÉ ici : la rangée des runes disait déjà un domaine, la ligne d'attente doit le dire aussi, et deux copies auraient fini par en dessiner six d'un côté et cinq de l'autre (`#symbolise`) |
+| `public/js/session/board.js` | consomme les deux au lieu de les porter — **son repli reste chez lui** (`rb-runes__initial` est une classe de cette rangée-là) |
+| `public/js/session/main.js` | le câblage : le **même** canal, la même `actionUrl`, le même `resume`, le même `notice` que les runes et le glissé ; `chain.render()` **après** `BoardView.render()` |
+| `public/css/rb-bd-fx.css` | **C4 transcrit** — les scanlines en `::after` tant que la carte est Pending, le décalage `fx-glitch-shift` joué UNE fois à l'entrée, `prefers-reduced-motion` qui retire le décalage et garde les scanlines. Trois écarts au livrable écrits un par un (`#c4`) |
+| `public/css/rb-bd-chain.css` | **deux règles** : `align-self` et la hauteur de la face dans l'hôte, la marge du mot. À REMONTER AU DESIGN avec les deux blocs qui y étaient déjà |
+| `templates/session/play.html.twig` | un commentaire, celui du `<link>` de `rb-bd-chain.css`, qui énumérait ce que le fichier porte |
+| `tests/js/e2e/_game.js` | `handOf()` et `offeredCard()` ont MONTÉ depuis `session-drag.spec.js` (second lecteur), plus `projectionOf()` et `journalOf()` |
+
+##### Les deux ⚖️ appliqués, et ce que l'écran en dit
+
+**⚖️ 1 — l'hôte Chain.** La carte se rend dans `[data-chain]`, la place que la task-12 avait laissée
+vide. Mesuré à l'écran : l'hôte est à `x 1203..1483, y 66..244` sur un cadre de 1600×900, la face à
+`88×123` (`--bd-card-h`), et le mot dessous. Le prix annoncé est payé — la carte « saute » du point
+de dépôt vers le coin haut-droit — et rien d'autre n'a été découvert.
+
+**⚖️ 2 — C4 comme marque d'ÉTAT.** Les scanlines portent l'attente, le décalage joue à l'entrée. Le
+rappel de 5.3 disait « *celui du thème, donc aucun CSS custom* » : c'était **faux**, le thème n'a
+que `.rb-fx-glitch` au survol sous `[data-rb-fx="on"]`, que §16 interdit sur le plateau. C4 est
+l'entrée du **catalogue**, et `rb-bd-fx.css` est le fichier de transcription de ce catalogue — A6 y
+était déjà, C4 y entre pareil.
+
+##### Ce qui a été constaté à l'écran, et rien n'a été contourné
+
+- **L'ATTÉNUATION CLOSED DU THÈME S'APPLIQUE, ET C'EST MESURÉ.** `#board` porte
+  `data-state="neutral closed"` pendant l'attente, et la face de l'hôte Chain calcule
+  `opacity: 0.42` — c'est-à-dire `.rb-bd[data-state$="closed"] .rb-bd__face:not([data-playable])`,
+  la règle du thème appliquée pour la première fois à ce pour quoi elle a été écrite. C'est ce que
+  « grisée » voulait dire, et il n'a fallu écrire aucune ligne pour l'obtenir : il suffisait de
+  poser la face **dans** `.rb-bd`.
+- **LE `::after` TOMBE BIEN SOUS LE BISEAU** (point 2 de `#c4`, « à vérifier à l'écran »). La face
+  porte `clip-path: polygon(8px 0px, …)` du thème, et un `clip-path` écrête ses propres
+  pseudo-éléments : les scanlines s'arrêtent au biseau sans qu'on ait eu à les redécouper. Vérifié
+  au style calculé **et** à la capture (`chain-pending.png`).
+- **L'HÔTE RECOUVRE LE COIN HAUT-DROIT DE LA MOITIÉ ADVERSE**, et c'est le constat que le cadrage
+  demandait de faire. Mesuré : l'hôte (`1203..1483 × 66..244`) chevauche la case des compteurs de
+  runes du siège **1** (`1310..1398 × 57..97`). Le cadrage l'annonçait pour un humain assis en 1 —
+  qui verrait sa PROPRE rangée recouverte —, et les parcours jouent le siège 0, donc ce qui est
+  masqué ici est de l'information publique d'en face. **C'est une remontée au design** (la position
+  est du CSS de page, §12.13) et non un contournement : rien n'a été déplacé.
+- **LA LIGNE D'ATTENTE PASSE À TROIS LIGNES ET SA DERNIÈRE PASSE SOUS LA BARRE DE DÉBOGAGE.**
+  `.rb-bd-turn > p` est borné à `32ch` (`rb-bd-turn.css`, « une narration de pas fait quelques
+  mots ») et le bandeau est ancré `bottom: var(--rb-sp-4)` : avec « reste à payer : 4 Energy » en
+  plus, la phrase se replie et la troisième ligne tombe dans les ~38 px que la barre de débogage
+  Symfony occupe **en dev**. Mesuré : bandeau `y 806..884`, paragraphe `y 815..875`, fenêtre 900. Le
+  texte n'est pas **écrêté** (le fond du bandeau continue dessous), il est **couvert**, et il ne
+  l'est pas hors du mode dev. Non contourné : ni la borne de 32ch ni l'ancrage ne sont du ressort
+  de cette sous-tranche, et raccourcir la phrase serait cacher ce que le moteur sert. À REMONTER AU
+  DESIGN avec le reste.
+- **LE CLIC DROIT SUR L'HÔTE PASSE**, ce qui n'était pas acquis : la main d'en face est un overlay
+  `position: fixed` centré en haut, et la 5.2 avait constaté qu'un overlay de main peut rendre une
+  zone du plateau incliquable. Ce n'est pas le cas ici — les six parcours cliquent l'hôte au
+  pointeur sans `force`.
+- **DEUX ÉCOUTES `contextmenu` COHABITENT SANS SE MARCHER DESSUS.** Celle des runes (164.2.b) et
+  celle de la carte Pending (444.2.a) sont posées sur `#board` toutes les deux, chacune gardée par
+  **sa** marque (`data-rune-gesture` contre `data-unplay`) : une rune n'en porte jamais deux, et le
+  menu contextuel n'est coupé que sur le nœud concerné. Le parcours 4 tape une rune pendant qu'une
+  carte attend, ce qui exerce la cohabitation dans le même état.
+
+##### Ce que les tests tiennent
+
+| Test | Ce qu'il tient |
+|---|---|
+| `session-chain.test.js` (neuf, 13) | `pendingCards()` rend les items **carte** et **pending** et eux seuls (ni `ability` — le cas `#au-dessus` de 5.1.5 —, ni `finalized`), **sans filtrer sur le spectateur** (108.1.b), dans l'ordre servi ; `unplayActionId()` compose la grammaire du moteur avec les deux-points **jamais** échappés ; `Arming` : premier geste → armé, second → envoi, l'armement tombe avec l'envoi, tout autre geste ou une autre carte → désarmé |
+| `session-translate.test.js` (+7) | `remainingCostLine()` : Energy seule, Power seul avec son domaine, les deux dans l'ordre du coût, deux domaines, `{0, {}}` **écrit et non caché**, un `detail` tordu qui ne met jamais `NaN` dans une phrase, un domaine à zéro qui ne s'écrit pas |
+| `session-runes.test.js` (+1) | les deux grammaires sont **disjointes** — un clic droit de rune reste un `add:recycle:`, et il ne peut pas composer la reprise |
+| `session-chain.spec.js` (neuf, e2e, 6) | 1. posée à pool vide → `awaiting.kind = pay`, la carte a quitté la main, l'hôte s'ouvre sur **une** face avec « EN ATTENTE » et sa puce `444`, le voile reste masqué, le C4 est posé, et le bandeau dit le reste à payer **lu dans la projection** ; 2. un clic droit arme, un clic gauche **hors du plateau** désarme, et le **journal** n'a aucune ligne `unplay:` ; 3. deux clics droits → carte en main, hôte masqué, `awaiting.kind = discretionary`, journal `kind: pay` / `rule: 444.2.a` / `decidedBy: null` / `detail.origin = hand` ; 4. une rune tapée puis la carte posée (reste à payer > 0) → la reprise la rend **prête** et `detail.returned.readied` la nomme ; 5. au clavier, `ContextMenu` ×2 ; 6. `reduced-motion` : `animationName: none` et les scanlines toujours là |
+| `git grep legalActions public/js tests/js` | **aucune lecture** — que des commentaires qui disent de ne pas le lire |
+
+##### Les mesures — parcours par parcours, jamais au seul total
+
+| Cible | Avant (5.2 + toasts) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 116 tests, ~100 ms | **137 tests**, ~104 ms |
+| `make js-e2e` | 23 tests | **29 tests**, 12 min 53 (passage complet, tout vert) |
+| `make test` | 1 530 tests, 34 070 assertions | **inchangé** — 1 530 / 34 070, aucun fichier PHP touché |
+
+**Le coût du fichier, parcours par parcours et jamais au seul total** (le total d'un passage n'est
+pas comparable d'une fois à l'autre, `CLAUDE.md` le dit) :
+
+| Parcours | Seul (2 passages) | Dans le passage complet |
+|---|---|---|
+| 1 — posée à pool vide, rendue | 784 ms / 800 ms | 730 ms |
+| 2 — un clic droit arme, rien ne part | 228 ms / 248 ms | 186 ms |
+| 3 — deux clics droits reprennent | 606 ms / 595 ms | 613 ms |
+| 4 — la rune revient prête | 1,4 s / 1,4 s | 1,5 s |
+| 5 — au clavier | 798 ms / 826 ms | 815 ms |
+| 6 — mouvement réduit | 577 ms / 567 ms | 572 ms |
+| **le fichier** | **40,8 s / 39,7 s** | — |
+
+Soit **~4,4 s de gestes** et ~35 s de montage partagé : un vrai Setup Process, un Mulligan, et les
+tours traversés jusqu'à ce qu'une carte soit offerte. C'est le même montage que le parcours du
+glisser-déposer, à la seconde près — les deux fichiers jouent la même partie de graine 1 et ne
+divergent qu'après.
+
+**Le contrôle du passage complet est la partie CPU contre CPU**, et il tombe juste : **45 relances,
+jusqu'à T46**, exactement comme avant cette sous-tranche — la même partie, ce qui est ce qu'on
+attend d'un changement de rendu. Elle a mis **478,1 s** contre 421 s mesurés seule et 461 s à deux
+passages concurrents ; le total du fichier reste dominé par elle (8,8 min sur 12,9).
+
+##### Le rouge vérifié sur deux défauts construits
+
+| Défaut construit | Ce qui rougit |
+|---|---|
+| `pendingCards()` filtre sur `controller === viewerSeat` **avant de rendre** | `make js-test` — le test « la carte Pending d'EN FACE est rendue : la Chain est publique (108.1.b) ». **`js-e2e` reste vert**, et c'est exact : les six parcours jouent le siège qui contrôle l'item, donc le filtre y est invisible. Le cadrage nommait « le parcours 1 relu depuis un second compte » ; ce compte n'existe pas dans l'outillage e2e (une seule identité, `auth.setup.js`), et le monter pour ce seul contrôle aurait coûté un second montage complet. C'est le test unitaire qui garde la propriété, et il la garde entièrement |
+| `press()` envoie **dès le premier** clic droit | `make js-e2e` — le parcours 2, sur l'armement (« element(s) not found » sur `data-unplay-armed`), et le journal derrière. **`js-test` reste vert**, et c'est exact aussi : la classe `Arming` n'est pas en cause, c'est son câblage dans la vue — la même forme que le second défaut de 5.2, et la raison pour laquelle le parcours existe |
+
+##### Écarts au cadrage — deux, tous les deux dits
+
+1. **`pendingCards()` filtre sur `kind` et pas sur un `kind: card`.** Le cadrage écrit « les items
+   `kind: card` » ; le vocabulaire du moteur n'a pas cette valeur — `ChainItemKind` vaut `spell`,
+   `permanent` ou `ability`. Le module porte donc `CARD_KINDS = {spell, permanent}`, miroir fermé de
+   l'enum, et un item de sorte carte que la projection ne **décrirait** pas (`card: null`) est traité
+   comme un défaut de payload : rien n'est dessiné et la console crie. Dessiner un dos affirmerait
+   le contraire de la 328, qui pose le carton face visible.
+2. **Deux règles de CSS de mise en page en plus du C4**, dans `rb-bd-chain.css` et non dans
+   `rb-bd-fx.css` : l'hôte est un flex en colonne, donc sans `align-self: start` la face serait
+   étirée en largeur et son biseau déformé. Ce n'est pas un effet, c'est la place d'une carte dans un
+   composant que le thème n'a écrit que pour des lignes — d'où le fichier de la Chain, et la
+   remontée au design avec les deux blocs qui y étaient déjà.
+
+##### Ce que 5.3 laisse, nommé
+
+La **Chain entière** — tête, ordre, items Finalized, capacités, voile et la transition `is-final` —
+à la tranche 8, qui **étend** `chain.js` au lieu d'écrire un second module ; la raison d'une carte
+grise en main (`unplayable`, `#pourquoi-pas-jouable`) reste un `console.info` ; la marque positive
+`[data-playable]` reste une remontée au design, et « tout le plateau à 42 % sous `pay` » avec elle.
+Et trois remontées au design sortent de cette sous-tranche : **C4 employé comme marque d'état de la
+Chain** (famille A sur une carte, que le catalogue ne prévoit pas), **l'hôte qui recouvre le coin
+haut-droit de la moitié adverse**, et **la ligne d'attente à trois lignes** sous une borne de 32ch.
 
 ### 5.3 — le cadrage (rappel) : la carte en attente de paiement, et sa reprise
 

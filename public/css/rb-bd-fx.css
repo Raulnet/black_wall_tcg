@@ -75,3 +75,75 @@
         calc(var(--bd-h) * 6 / 900));
     opacity: .6;
 }
+
+/* ---- C4 — Glitch + scanlines : la carte qui ATTEND son paiement -----------
+ * <a id="c4"></a>
+ * « C4 — Glitch + scanlines, celui du thème, terminé » (Raulnet, ⚖️ de la
+ * sous-tranche 5.3). Une correction de fait d'abord, parce qu'elle décide où ce
+ * bloc vit : `.fx-glitch` n'est PAS dans `theme-neon-rift.css`. Le thème n'a que
+ * `.rb-fx-glitch` (§16), au SURVOL, sous `[data-rb-fx="on"]` que seule la page
+ * d'accueil pose — et que §16 interdit nommément sur le plateau (« la zone de
+ * données ultime »). Ce que Raulnet a nommé est l'entrée du CATALOGUE
+ * `public/design/card-fx.html` (§15.10bis) : `.fx-glitch .card::after` pour les
+ * scanlines, `.fx-glitch:hover .card` pour le décalage `fx-glitch-shift`,
+ * 260 ms, `steps(4, end)`, une fois. Ce fichier est exactement la transcription
+ * de ce catalogue pour le plateau — A6 y est déjà —, donc C4 y entre de la même
+ * façon, avec ses écarts écrits un par un.
+ *
+ * TROIS ÉCARTS AU LIVRABLE :
+ *
+ * 1. **Le déclencheur n'est pas le survol mais l'ENTRÉE.** La parure au survol
+ *    est interdite sur le plateau (§15.10bis : « Plateau — C : Aucun »), et ce
+ *    que 5.3 marque n'est pas une parure mais un ÉTAT — la carte est Pending
+ *    (329.1, 354.2). Les scanlines portent donc l'état tout le temps de
+ *    l'attente et tombent avec lui ; le décalage joue UNE fois, à l'insertion du
+ *    nœud, et plus jamais tant que la carte reste là. C'est le rendu réconcilié
+ *    de `chain.js` qui le garantit — le nœud est GARDÉ par instance, donc la
+ *    classe n'est jamais reposée sur un nœud vivant et l'animation ne peut pas
+ *    repartir. « Déclenché et terminé, jamais en boucle », par la structure et
+ *    non par un `animation-iteration-count` qu'on aurait à croire.
+ * 2. **Le porteur est la FACE** (`.rb-bd__face`) et non un `.card` de démo. La
+ *    face porte déjà `clip-path` et `overflow: hidden` (section « Cartes » du
+ *    thème), donc le `::after` tombe SOUS le biseau sans qu'on ait à le
+ *    redécouper : un `clip-path` écrête ses propres pseudo-éléments.
+ * 3. **Aucune couleur littérale.** Le `rgba(255,255,255,.05)` du livrable
+ *    devient `--rb-text` à 5 % par `color-mix()` — le token du texte, qui est
+ *    ce que le blanc du livrable imitait.
+ *
+ * `prefers-reduced-motion` retire le DÉCALAGE et laisse les SCANLINES, et le
+ * test de §15.10bis décide : couper le décalage ne perd rien (le mot
+ * `.rb-chain__state` et l'hôte portent l'état), les scanlines sont statiques et
+ * sont la moitié qui INFORME.
+ *
+ * À REMONTER AU DESIGN, en une ligne : C4 est employé comme une marque d'ÉTAT de
+ * la Chain (famille A) sur une carte, ce que le catalogue ne prévoit pas — la
+ * spec n'a aucun effet de famille A pour « Pending » hors de la ligne
+ * `.rb-chain__item.is-pending`.
+ */
+@keyframes fx-glitch-shift {
+    0%   { transform: translate(0);      filter: none; }
+    25%  { transform: translate(-3px, 1px);  filter: hue-rotate(14deg); }
+    50%  { transform: translate(3px, -2px);  filter: hue-rotate(-14deg); }
+    75%  { transform: translate(-2px, -1px); }
+    100% { transform: translate(0);      filter: none; }
+}
+
+.rb-bd__face.fx-glitch {
+    animation: fx-glitch-shift 260ms steps(4, end) 1;
+}
+
+.rb-bd__face.fx-glitch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--rb-text) 5%, transparent) 0 1px,
+        transparent 1px 3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rb-bd__face.fx-glitch { animation: none; }
+}

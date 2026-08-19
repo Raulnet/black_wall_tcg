@@ -94,8 +94,10 @@ Elle donne au dictionnaire de handlers de la décision n°1 (2026-08-12) sa form
 un registre de services taggés par `effectId` (un fichier par effet, contrat testé contre
 `EffectDictionary.json`), et un arbre `CompiledNode` scellé à la place de la liste plate —
 la porte d'entrée des nœuds structurels (`conditional`, `optional`…) que `UnsupportedNode`
-compte en tête des refus. Ses tranches 1-3 se prouvent par une couverture identique octet
-pour octet ; seules les 4+ font bouger les chiffres, dans le bon sens.
+compte en tête des refus. Ses tranches 1 et 3 se prouvent par une couverture identique octet
+pour octet, la 2 par « mêmes comptes, mêmes cartes, mêmes motifs » (le garde générique des
+champs peut renommer des détails, et tout mouvement de compte est une découverte validée
+avec Raulnet) ; seules les 4+ font bouger les chiffres, dans le bon sens.
 
 **La task-14 est hors série** : elle ne traduit pas la guideline workflow mais « Le cycle du
 plan » (`.agent/roadmap.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,

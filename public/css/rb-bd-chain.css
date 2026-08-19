@@ -137,3 +137,37 @@
         animation: none;
     }
 }
+
+/* ---- 3. La carte Pending dans l'hôte Chain (sous-tranche 5.3) -------------
+ * §12.13 décrit la surimpression comme une LISTE de lignes (`.rb-chain__item`,
+ * un ordinal et un nom) ; 5.3 y met une CARTE — la seule chose qu'on ait à
+ * montrer d'un item Pending tant que la tranche 8 n'a pas dessiné la Chain
+ * entière, et ce que le ⚖️ de Raulnet a tranché (« la carte grisée, dans l'hôte
+ * Chain »). Le thème n'a donc rien pour la dimensionner, et c'est tout ce que
+ * ces deux règles font.
+ *
+ * `align-self: start` d'abord, et il n'est pas cosmétique : `.rb-chain` est un
+ * flex en colonne, donc `align-items: stretch` étirerait la largeur de la face
+ * — dont le thème fixe la hauteur (`--bd-card-h`) et le rapport (5/7) — et le
+ * biseau du `clip-path` se déformerait avec elle.
+ *
+ * `--bd-card-h` et non une taille d'ici : c'est la hauteur d'une carte de
+ * plateau, donc la carte qui attend a la taille de celles qu'elle va rejoindre.
+ * Tout dérive de `--bd-h` sur cet écran, et un pixel écrit ici grossirait à vue
+ * d'œil sur un petit cadre.
+ *
+ * À REMONTER AU DESIGN avec les deux blocs ci-dessus : la surimpression de
+ * chaîne devrait pouvoir porter une carte, et non seulement une ligne.
+ */
+.rb-chain > .rb-bd__face {
+    align-self: start;
+    height: var(--bd-card-h);
+}
+
+/* Le mot du thème (`.rb-chain__state`, section 30.2) est écrit pour vivre dans
+   la grille d'un `.rb-chain__item` : il y prend `grid-column: 2`, inerte ici.
+   Seule la marge de paragraphe de Bootstrap est à retirer — la colonne de
+   `.rb-chain` porte déjà son `gap`. */
+.rb-chain > .rb-chain__state {
+    margin: 0;
+}

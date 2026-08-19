@@ -1,16 +1,23 @@
 # Task 21 — Le registre d'effets et l'arbre compilé
 
-**En file (cadrée le 2026-08-18, plan Claude/Raulnet).** Pur moteur, aucun pixel, aucune
-grammaire. Prolonge la décision d'architecture de la task-04 (« le CardAst est la source
-unique, le PHP est le dictionnaire d'exécution — un handler par `effectId`, jamais un par
-carte ») en donnant au dictionnaire la **forme** qui lui permet de grandir.
+**En file (cadrée le 2026-08-18, plan Claude/Raulnet ; relue le 2026-08-19 — ⚖️ 1 et 2
+tranchés, critère de la tranche 2 précisé).** Pur moteur, aucun pixel, aucune grammaire.
+Prolonge la décision d'architecture de la task-04 (« le CardAst est la source unique, le
+PHP est le dictionnaire d'exécution — un handler par `effectId`, jamais un par carte »)
+en donnant au dictionnaire la **forme** qui lui permet de grandir.
+
+> **Note d'exécution** : la task touche `src/`, donc elle se mène en **worktree** — le
+> serveur de dev exécute l'arbre principal, et une tranche à moitié écrite ne doit jamais
+> être ce qu'il sert.
 
 ## Le fait
 
 Le dictionnaire compte **41 effets** (`EffectDictionary.json` v1.10) et le moteur en exécute
 **7**. Mesuré au 2026-08-18 (`riftbound:effects:coverage`, à re-mesurer en tranche 0) :
 12 cartes compilent un effet, 61 sont exécutables sans rien exécuter, 1 107 refusées,
-26 déclencheurs neutralisés. Pour fermer l'écart, trois murs — tous de forme, aucun de
+26 déclencheurs neutralisés. **Ces chiffres sont datés** : la task-20 (Effect Text,
+schéma 2.151) a bougé les artefacts depuis — la baseline qui fait foi est celle que la
+tranche 0 re-mesure, jamais celle-ci. Pour fermer l'écart, trois murs — tous de forme, aucun de
 fond :
 
 1. **Ajouter un effet touche quatre endroits et plus** : un `case` d'`ExecutableEffect`
@@ -135,10 +142,18 @@ de pas (Combat, Cleanup) ne bougent pas.
 3. **Champs** : `consumedFields()` ⊆ propriétés du nœud `action` dans
    `CardAst.schema.json` — un compilateur qui consomme un champ inexistant est mort-né.
 
-**Ferme la tranche** : `make test` vert ; couverture identique à la baseline (mêmes
-12/61/1107/26, mêmes motifs, mêmes détails — LA preuve que la compilation a bougé de
-forme, pas de fond) ; plus aucun `effectId` en dur dans `step()` ; grep `needsTarget\(`
-muet hors handlers/compilateurs.
+**Ferme la tranche — critère précisé le 2026-08-19 (Raulnet)** : `make test` vert ;
+couverture aux **mêmes comptes, mêmes cartes, mêmes motifs** que la baseline. L'octet
+pour octet des tranches 1 et 3 ne s'applique pas ici, et c'est mesuré d'avance : le garde
+générique peut nommer un **autre champ fautif** qu'`UNREPRESENTED_FIELDS` sur un nœud qui
+en porte plusieurs (ordre des clefs du nœud contre ordre de la liste) — tout diff de
+libellé de détail est **listé dans le commit**. Et si un **compte** bouge, c'est une
+découverte, pas une régression : un champ que la liste en dur laissait passer en silence
+— la classe de mensonge que `#pauvre` combat. Chaque cas est nommé et **validé avec
+Raulnet avant merge** ; reproduire les anciens libellés pour garder le rapport
+identique serait supprimer un motif pour le rendre vert, ce que ce dépôt interdit.
+Enfin : plus aucun `effectId` en dur dans `step()` ; grep `needsTarget\(` muet hors
+handlers/compilateurs.
 
 ### Tranche 3 — l'arbre : `CompiledNode`, rangs préfixes, sémantique plate conservée
 
@@ -203,24 +218,29 @@ est incomplet.
 `UnsupportedEffect` de l'id a baissé du chiffre annoncé ; un scénario joue une carte
 réelle portant l'effet ; avant/après d'`effects:coverage` dans la task, comme en task-16.
 
-## Décisions ouvertes ⚖️
+## Décisions ⚖️
 
-1. **`ExecutableEffect` conservée comme clef de registre typée** (cases + `handlerFor()`,
-   matrices supprimées) — recommandation du plan, à valider : l'alternative « effectId
-   string partout » allège l'ajout d'un effet d'une ligne mais fait perdre le typage des
-   constructions internes (Combat, Cleanup). À trancher avant la tranche 1.
-2. **Où vit `rule()`** — sur l'enum (une ligne par case) ou dans le docblock de chaque
-   handler. Cosmétique mais engage le style ; à trancher avec la 1.
-3. **Le premier nœud structurel** — la mesure de la tranche 0 propose, Raulnet dispose.
-   Et si l'élu est `optional` (« you may… ») : c'est un producteur de décision
-   (`AwaitingKind`, Process of Play) — cadrage dédié avant d'écrire, pas un « le CPU dit
-   toujours oui » improvisé.
+1. **Tranchée (Raulnet, 2026-08-19)** : `ExecutableEffect` est **conservée** comme clef
+   de registre typée (cases + `handlerFor()`, matrices supprimées). C'est la liste fermée
+   dont le test de bijection a besoin, et les constructions internes de pas (Combat,
+   Cleanup) gardent leur typage. Le coût est une ligne par nouvel effet, c'est tout.
+   L'alternative « effectId string partout » est écartée nommément.
+2. **Tranchée (Raulnet, 2026-08-19)** : `rule()` reste **sur l'enum** — greppable en un
+   endroit, même style que `RefusalCode` ; les docblocks des handlers citent déjà leurs
+   règles, l'autre option dispersait sans rien gagner.
+3. **Ouverte — le premier nœud structurel** : la mesure de la tranche 0 propose, Raulnet
+   dispose. Classement indicatif relevé le 2026-08-19 (avant re-mesure) : `choose` ×32,
+   `modifier` ×24 — mais le garde de la tranche 4 prime : le plus compté **dont la
+   sémantique est entièrement exécutable avec les 7 effets existants**. Et si l'élu est
+   `optional` (« you may… ») : c'est un producteur de décision (`AwaitingKind`, Process
+   of Play) — cadrage dédié avant d'écrire, pas un « le CPU dit toujours oui » improvisé.
 
 ## Critères d'acceptation
 
-- Tranches 1-3 : couverture identique à la baseline, c'est le critère — la forme a bougé,
-  pas le fond. Tranches 4+ : les compteurs descendent, du chiffre annoncé, et l'avant/après
-  est écrit dans la task.
+- Tranches 1 et 3 : couverture identique à la baseline **octet pour octet**. Tranche 2 :
+  mêmes comptes, mêmes cartes, mêmes motifs — diff de libellés documenté, tout mouvement
+  de compte validé avec Raulnet (voir le critère de la tranche). Tranches 4+ : les
+  compteurs descendent, du chiffre annoncé, et l'avant/après est écrit dans la task.
 - Le coût marginal d'un effet, constaté sur la première tranche 5 : un handler + un
   compilateur + leurs tests, **zéro édition** d'`EffectExecutor`, de
   `RiftboundEffectCompiler` ou d'un fichier d'un autre effet.
