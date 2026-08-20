@@ -253,7 +253,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `Jinx, Rebel` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (419.1.a).
      *
      * Son seul texte écoute `card_discarded`, que rien n'émet et qu'aucune Limited Action ne
-     * produit : le déclencheur est **inerte** (`.agent/roadmap.md#grain-action`, cas 1) et la carte
+     * produit : le déclencheur est **inerte** (`.agent/moteur.md#grain-action`, cas 1) et la carte
      * est donc « exécutable sans rien exécuter », exactement comme les vingt-et-une unités de
      * `PLAYABLE`. Elle coûte 5 Energy et 1 Power **Chaos**, d'où les runes du montage.
      *

@@ -96,7 +96,7 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
 
         // `Orn Power Nexus 9 Seals` porte cinq sorts `[Reaction]` exécutables (3 `Consult the Past`,
         // 2 `Premonition`) — le plus riche du corpus, donc le montage le plus court. En face,
-        // `Zed Champion Deck` ne joue AUCUNE carte (`.agent/roadmap.md#duree-cpu`) : ses tours sont
+        // `Zed Champion Deck` ne joue AUCUNE carte (`.agent/moteur.md#duree-cpu`) : ses tours sont
         // du moteur pur, ce qui rend le parcours plus rapide ET l'ouverture de la fenêtre imputable
         // au seul geste du joueur.
         sessionId = await startGame(page, {

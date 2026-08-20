@@ -42,7 +42,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * **La carte est celle du corpus, et c'est la moitié du test** : `Jinx, Rebel` est l'un des quatre
  * noms de Champion que le compilateur accepte (8 cartes sur 295 unités Champion), son coût (5 Energy, 1 Power Chaos) vient de
  * l'entité, et son unique capacité écoute `card_discarded`, que rien n'émet — un déclencheur
- * inerte, donc « exécutable sans rien exécuter » (`.agent/roadmap.md#grain-action`).
+ * inerte, donc « exécutable sans rien exécuter » (`.agent/moteur.md#grain-action`).
  */
 final class GameSessionChosenChampionTest extends WebTestCase
 {
