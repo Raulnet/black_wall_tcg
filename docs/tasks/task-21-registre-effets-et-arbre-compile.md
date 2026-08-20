@@ -74,6 +74,7 @@ registre serait de la généralité gratuite ; les deux dans un `match` est le m
 | `EffectStep`, `CompiledEffect` | **mettre à jour** : invariants universels seuls sur le pas ; l'effet devient un arbre, l'API `targetRequirements(): array<int, TargetRequirement>` est conservée en dérivé |
 | `ExecutableEffectTest` | **généraliser** en `EffectContractTest` (le supprimer, c'est le généraliser — le dire dans le commit) |
 | `EffectExecutorTest`, `RiftboundEffectCompilerTest` | **mettre à jour la construction, jamais le sens** d'une assertion |
+| `RiftboundPlayCardAction` — `detail.steps` du journal (l.560) | **conserver la FORME** — lecteur trouvé par la tranche 0 (contradiction B) : il écrit du journal persisté, servi par l'accesseur dérivé `steps()` de l'amendement tranche 3 |
 | `riftbound:effects:coverage` | **mettre à jour la source** : le registre remplace l'enum comme liste du « fait » ; sortie inchangée |
 
 ## Spécification — six tranches verticales
@@ -86,6 +87,45 @@ détails d'`UnsupportedNode` (décide la tranche 4) et d'`UnsupportedEffect` (d�
 des tranches 5+). Cartographier au grep : `ExecutableEffect::`, `new EffectStep(`,
 `EffectExecutor`, `->steps` — sites de src/ ET tests/. `make test` complet, compte noté.
 Si une cartographie contredit cette spec, s'arrêter et le dire.
+
+#### Tranche 0 — livrée (2026-08-20), et la consigne d'arrêt a servi : TROIS contradictions
+
+Mesurée sur `main` (`2372102`), aucun fichier suivi touché. L'étalon vit sous
+`var/task-21-baseline/` (gitignoré, 6 fichiers — `effects-coverage.txt` est l'octet
+pour octet des tranches 1 et 3).
+
+- **Les artefacts sont bien post-task-20** : 1 180 fichiers, schéma **2.151** sur
+  1 180/1 180, régénérés en bloc le 2026-08-17 (mtime — le dossier n'est pas suivi,
+  `.gitignore:20`, donc `git log` n'y date rien) ;
+- **Les quatre chiffres de tête sont INCHANGÉS** : 12 compilent / 61 exécutables sans
+  exécuter / 1 107 refusées (somme des motifs exacte) / 26 déclencheurs neutralisés. La
+  prudence de la spec (« chiffres datés ») était juste et sans conséquence sur les
+  agrégats : aucune des 40 cartes Equipment de la task-20 ne franchit la compilation ;
+- **Les classements, à la maille CARTE (premier refus rencontré, jamais un compte de
+  nœuds — la maille à retenir pour tout chiffre de baisse annoncé)** :
+  `unsupported_node` 181 cartes — `choose` 39, `modifier` 34, `conditional` 23,
+  `cost_gated` 20, `create_token` 14, `optional` 13, puis la traîne ;
+  `unsupported_effect` 77 cartes — `return` 17, `move` 11, `buff` 8, `predict` 7,
+  `gain_xp` 6, `counter` 5, `stun` 5… Le classement indicatif du ⚖️ 3 (relevé
+  2026-08-19 : `choose` ×32, `modifier` ×24) avait donc vieilli — têtes confirmées,
+  chiffres et milieu de tableau déplacés. Note pour les tranches 5+ : `return` et
+  `move` sont précisément les deux effets que le mur 2 cite (paramètres au-delà
+  d'`amount`/cible) — la première tranche 5 portera la structure de payload ;
+- **Trois contradictions spec/code, toutes tranchées le jour même** : A → le ⚖️ 1 est
+  amendé (sa seconde justification était fausse, il tient sur le test de bijection
+  seul) ; C → l'amendement de la tranche 2 (la commande de couverture lit
+  `targeting.required` du dictionnaire) ; B → l'amendement de la tranche 3
+  (`CompiledEffect::steps` survit en accesseur dérivé, `RiftboundPlayCardAction` entre
+  dans la table « Existant »). Rien ne bloque la tranche 1 ;
+- **`make test` : 1 530 tests, 34 072 assertions, OK** ; `test-suites-check` OK
+  (`engine 750 + cardast 195 + deck 497 + core 88` — la suite `engine` a grossi de
+  714 à 750 avec les tranches 5.3/5.4 de la task-19, et `CLAUDE.md` annonçait encore
+  1 494, corrigé dans le commit de cette tranche) ;
+- **La « liste du fait » de la couverture** (ce que le registre remplacera) :
+  `RiftboundReportEffectCoverageCommand::effectStatuses()`, l.227 — boucle sur
+  `dictionaryIds()` et interroge `ExecutableEffect::handlerFor()`. Depuis l'amendement
+  C, le remplacement ne fournit qu'UNE réponse (« ce handler existe ») : la seconde
+  (« cible-t-il ? ») vient du dictionnaire.
 
 ### Tranche 1 — le registre d'exécution
 
@@ -155,6 +195,19 @@ identique serait supprimer un motif pour le rendre vert, ce que ce dépôt inter
 Enfin : plus aucun `effectId` en dur dans `step()` ; grep `needsTarget\(` muet hors
 handlers/compilateurs.
 
+**Amendement du 2026-08-20 (tranche 0, contradiction C — ⚖️ tranché, Raulnet)** : la
+tranche doit donner à `riftbound:effects:coverage` sa **seconde source** avant de
+supprimer la matrice. La commande dérive son troisième état (« écrit, inatteignable
+(355.8) ») de `needsTarget()` (`RiftboundReportEffectCoverageCommand.php:227-236`) ;
+sans remplacement, cinq lignes basculeraient en « exécutable » — un changement de
+sortie que « sortie inchangée » interdit. **La source retenue est le DICTIONNAIRE** :
+la commande lit `targeting.required` d'`EffectDictionary.json`, qu'elle boucle déjà
+(`dictionaryIds()`), et le contrat n°2 de `EffectContractTest` garantit que cette
+lecture dit vrai pour tout effet qui a un compilateur — zéro API de plus, deux vérités
+tenues d'accord par le test. L'alternative (une méthode « cible ? » sur une interface
+de registre, consommée par cette seule commande) est écartée nommément. Le docblock de
+la commande (l.45, « six ») dit sept au passage.
+
 ### Tranche 3 — l'arbre : `CompiledNode`, rangs préfixes, sémantique plate conservée
 
 `Game/Effect/Node/` : `CompiledNode` (hiérarchie scellée — un nœud par décision de
@@ -176,6 +229,21 @@ fenêtre au milieu. `flatten()` construit l'arbre au lieu d'aplatir ; les refus
 **Ferme la tranche** : `make test` vert ; couverture identique ; test des rangs nommé
 d'après `ogn-248-298` (six actions ⇒ rangs 0..5) ; `ChainItem`,
 `RiftboundPlayableCards`, `ReplayableScenarioTest` : zéro assertion modifiée.
+
+**Amendement du 2026-08-20 (tranche 0, contradiction B — ⚖️ tranché, Raulnet) :
+`CompiledEffect::steps` SURVIT, en accesseur dérivé.** La cartographie a trouvé trois
+lecteurs de la liste plate que la table « Existant » ne listait pas : une **assertion**
+(`RiftboundPlayableCardsTest.php:357`, qui lit `->steps` — « zéro assertion modifiée »
+était donc intenable tel quel), le `detail.steps` du **journal persisté**
+(`RiftboundPlayCardAction.php:560` — sa forme dans `session_decisions` ne doit pas
+bouger : deux formes coexistantes dans un journal seraient un coût pour tout lecteur),
+et la colonne « instructions » de la commande de couverture. `steps()` devient une
+**marche préfixe qui collecte les `EffectStep`** — le même mécanisme que
+`targetRequirements()`, déjà conservé en dérivé — et les trois lecteurs ne bougent pas
+d'une ligne. L'alternative (tout suit l'arbre, le journal change de forme) est écartée
+nommément. Attention au grep de cartographie : `->steps` est le motif le plus pollué
+(`$run->steps` des scénarios, `$this->steps` de la projection, `$phase->steps()` — sans
+rapport).
 
 ### Tranche 4 — le premier nœud structurel, choisi par la mesure
 
@@ -220,11 +288,17 @@ réelle portant l'effet ; avant/après d'`effects:coverage` dans la task, comme 
 
 ## Décisions ⚖️
 
-1. **Tranchée (Raulnet, 2026-08-19)** : `ExecutableEffect` est **conservée** comme clef
-   de registre typée (cases + `handlerFor()`, matrices supprimées). C'est la liste fermée
-   dont le test de bijection a besoin, et les constructions internes de pas (Combat,
-   Cleanup) gardent leur typage. Le coût est une ligne par nouvel effet, c'est tout.
-   L'alternative « effectId string partout » est écartée nommément.
+1. **Tranchée (Raulnet, 2026-08-19) — AMENDÉE le 2026-08-20 (tranche 0, contradiction
+   A)** : `ExecutableEffect` est **conservée** comme clef de registre typée (cases +
+   `handlerFor()`, matrices supprimées). La justification est la liste fermée dont le
+   test de bijection a besoin — **et elle seule** : la seconde (« les constructions
+   internes de pas (Combat, Cleanup) gardent leur typage ») était **fausse**, la
+   cartographie ayant mesuré que `new EffectStep(` n'a qu'UN site dans `src/` (le
+   compilateur, l.1074) et zéro dans Combat/Cleanup — le docblock de `Cleanup` dit
+   même l'inverse (« 321 tient parce qu'`EffectExecutor` ne connaît pas cette
+   classe »). La décision tient sur un pied, et il suffit. Le coût est une ligne par
+   nouvel effet, c'est tout. L'alternative « effectId string partout » est écartée
+   nommément.
 2. **Tranchée (Raulnet, 2026-08-19)** : `rule()` reste **sur l'enum** — greppable en un
    endroit, même style que `RefusalCode` ; les docblocks des handlers citent déjà leurs
    règles, l'autre option dispersait sans rien gagner.
