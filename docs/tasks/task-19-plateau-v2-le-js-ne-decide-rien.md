@@ -3434,3 +3434,96 @@ Inchangé par rapport au cadrage, et les deux coûts sont désormais **payés** 
 - **tranche 7 (Target)** : l'attente `target` est sans porte humaine (`GameSessionTargetTest`
   `#retrait-total`) — le rollback la défait, les sièges CPU sont indemnes, et la tranche 7 servira
   les candidates par `awaiting.detail`, la forme que le `{energy, power}` de la 5.1.3 a installée.
+
+---
+
+## Tranche 6 — le cadrage : Move, Focus, et l'emphase que les données servies permettent (144, 347.2)
+
+Cadrée le 2026-08-20. **⚖️ tranché (Raulnet, même jour) : ZÉRO `src/`.** La tranche est purement
+front — le moteur est complet des deux côtés (le Standard Move et son offre depuis la task-06,
+l'attente `showdown` et `showdownActions` depuis sa tranche 2) — et les deux dettes qu'elle frôle
+restent **nommées, pas payées** : `projection.battlefields` n'existe pas (le front lit
+`state.battlefields`, lecture assumée du 2026-08-16, à reprendre « en premier » le jour du
+correctif), et les unités du Board n'ont pas d'`unplayable` (le Move retenu n'a que le toast pour
+voix, coût accepté par la 5.5). **Si l'écriture bute sur une lecture `state.*` NOUVELLE, elle
+s'arrête et remonte** — en ajouter une en passant est exactement ce que la doctrine de
+`.agent/moteur.md` interdit.
+
+### Le Move (144) — le geste de 5.2, sur une unité au lieu d'une carte
+
+- **le drag de la 5.2, tel quel** : on prend une de ses unités dessinées (Base ou bande de
+  Battlefield), on la pose sur un emplacement dessiné, et le front **compose**
+  `move:{instance}:{location}` — le même vocabulaire de Location que `play:` (5.2), le préfixe en
+  moins. Aucune légalité calculée : « ses unités » est une identité de rendu (le plateau sait déjà
+  quel siège il dessine), jamais un verdict ;
+- **l'équivalent clavier suit le précédent de 5.2** : le panneau de sélection rend **un bouton par
+  destination**, sinon une unité à deux destinations en jouerait une en silence — c'est le défaut
+  que `.agent/plateau.md` avait prévu pour `move:` et que 5.2 a payé pour `play:` ;
+- **le refus est un toast**, avec son code fermé et sa règle — y compris `listener_event_unemitted`
+  pour le Move retenu (`#grain-action` cas 2), dont c'est la seule voix : payé en 5.5, constaté
+  ici ;
+- **un drop invalide n'émet aucune requête** quand l'invalidité est *géométrique* (pas une cible de
+  drop) — critère hérité de la task-13. Une cible de drop qui existe reçoit toujours le geste : ce
+  que le serveur en pense est sa réponse, pas la nôtre.
+
+### La passe de Focus (347.2) — le troisième verbe du bouton, et c'est une décision
+
+Le contrôle unique de la tranche 3, amendé par 5.4, gagne son troisième verbe : sous une attente
+`showdown` du siège spectateur, il dit **« Passer le Focus »** et envoie `showdown:pass_focus`,
+puce `347.2`. C'est la doctrine de 5.4 poussée d'un cran — UX §41 veut l'action qui permet de
+continuer toujours au même endroit, donc c'est le **verbe** qui suit `awaiting`, jamais le nombre
+de contrôles — et le « si elle le lui donne » de la tranche 3 est tranché par là : elle le lui
+donne. Les **trois passes restent trois identifiants** (`pass` 305, `chain:pass_priority` 339,
+`showdown:pass_focus` 347.2) et le test unitaire des verbes s'étend de deux cas à trois au lieu
+d'être recopié — les confondre serait une faute de règle, une passe de Priority pendant un
+Showdown ne le ferme pas.
+
+**La main pendant un Showdown ne demande AUCUNE ligne** : l'offre filtre par permission côté
+serveur (`showdownActions`), `unplayable` porte les verdicts carte par carte, et le surlignage ne
+compare que des identifiants — c'est le couple `data-state`/`[data-playable]` que la task-13
+annonçait, servi par ce qui existe.
+
+### L'emphase — celle que les données servies permettent, et pas une de plus
+
+`data-state="showdown …"` est déjà porté par le plateau et la bande du bandeau (`translate.js`,
+`chrome.js`) : l'état **global** du Showdown est rendu. Ce que la tranche peut y ajouter se borne
+à ce que la projection sert — la ligne d'attente qui nomme le Showdown, le verbe du bouton, la
+main filtrée. **L'emphase du battlefield PRÉCIS est nommée et non rendue** : dire *où* se joue le
+Showdown demanderait `state.battlefields[i].contestedBy`, une lecture `state.*` nouvelle que le ⚖️
+interdit — elle attend `projection.battlefields`, avec la dette qu'elle rejoint. Si le thème n'a
+pas de composant pour ce que la tranche rend, l'arbitrage par composant des tasks 11-12 s'applique
+(CSS custom `rb-bd-*.css` + remontée au design), jamais une retouche du thème.
+
+### Les scénarios task-22 de la tranche — ses états, AVEC elle
+
+C'est la première tranche à consommer le mécanisme, et c'est pour elle qu'il a été écrit. Elle
+ajoute ses checkpoints — un scénario peut en porter plusieurs (⚖️ n°3 de la task-22) :
+
+- **`move-offert`** — Main Phase du siège humain avec une de ses unités sur le Board : l'état
+  d'où un Move se joue ;
+- **`showdown-focus`** — un Showdown ouvert, le Focus au siège humain : l'état d'où la passe se
+  joue et où la main se filtre.
+
+Chaque `expect` est affirmé à la production (`awaiting.kind`, le siège, `state.showdown`), et les
+parcours e2e neufs **reprennent** ces états (`resumeStaged()`) au lieu de jouer leur mise en
+place — c'est le raccourci que la task-22 achète, mesuré à ~1 s la reprise contre des minutes de
+déroulé.
+
+### La recette
+
+1. `make js` vert ; les tests unitaires neufs tiennent la composition `move:` et les trois verbes ;
+2. `make test` **inchangé** (1 540 / 34 134) et `git diff --stat` **vide sous `src/`** — c'est le ⚖️ ;
+3. `make db-e2e` produit les nouveaux checkpoints, affirmés, en secondes ;
+4. les parcours neufs (un Move au drag ET au clavier, une passe de Focus qui referme un Showdown)
+   verts **deux passages sans reconstruction** ;
+5. le parcours long inchangé ; `make js-e2e` complet vert au merge.
+
+### Écarté nommément
+
+- **l'emphase du battlefield précis** et **`projection.battlefields`** — la dette est écrite dans
+  `.agent/moteur.md`, cette tranche ne la paie ni ne l'aggrave ;
+- **un `unplayable` des unités du Board** — même statut, nommé par 5.5 ;
+- **le Move multiple** (144.3) — écarté par le moteur lui-même ;
+- **le Smart Pass du Showdown** — attend la première `[Action]` pure exécutable
+  (`.agent/moteur.md`), pas un choix de cette tranche ;
+- **la surimpression complète de la Chain** — tranche 8, comme 5.4 l'a laissée.
