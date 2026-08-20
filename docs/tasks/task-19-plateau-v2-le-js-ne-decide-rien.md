@@ -853,7 +853,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
 | 5.3 — **livrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non — livrée sans une ligne de `src/` |
 | 5.4 — **livrée** | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) — ⚖️ tranché le 2026-08-20 : le sort finalisé se rend dans l'hôte Chain, voir plus bas | non |
-| 5.5 — **cadrée** | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit — ⚖️ tranché le 2026-08-20 : retrait TOTAL, attente `target` comprise, voir plus bas | oui — contrat |
+| 5.5 — **livrée** | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit — ⚖️ tranché le 2026-08-20 : retrait TOTAL, attente `target` comprise, voir plus bas | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
 
 ### 5.1 — Le contrat de paiement : ⚖️ posé et TRANCHÉ (Raulnet, 2026-08-17)
