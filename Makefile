@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -278,6 +278,31 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):game:create
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):rules:import
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):decks:import
+# Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.
+# Elle est ici et pas dans `js-e2e` pour la raison qui met les listes de decks ici — les parcours
+# la CONSOMMENT, ils ne la produisent pas. Chaque état est un snapshot que le moteur a écrit en
+# jouant (`app:e2e:stage`), donc c'est bien une partie de plus dans cette base, jouée une fois pour
+# que les parcours n'aient pas à la rejouer chacun. Mesuré : 0,6 s pour le scénario témoin, contre
+# 28 à 36 s que chaque parcours de runes paie aujourd'hui pour atteindre le même endroit.
+#
+# **Elle demande les artefacts CardAst sur le disque**, et c'est une dépendance nouvelle de cette
+# cible : un siège CPU joue le profil `deck_plan`, qui lit le playbook du deck PUIS vérifie que la
+# liste porte réellement la chaîne nommée — ce qui traverse `InteractionIndex.json` et les artefacts,
+# tous deux générés et non versionnés. Sur un clone frais il faut donc `make ast-generate` (et
+# `riftbound:index:build`) avant. Ce n'est pas une exigence de la task-22 : c'est celle de tout
+# siège CPU, que cette étape rend simplement visible à la reconstruction plutôt qu'au premier tour
+# d'une partie.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console app:e2e:stage
+
+## e2e-stage: Play the pre-staged boards again, without rebuilding the database
+# Pour AJOUTER un scénario sans repayer les 7,6 s de `db-e2e` : la commande saute ceux qui sont
+# déjà montés et ne monte que le nouveau. Elle ne sert pas à REJOUER un scénario modifié — une
+# partie jouée ne se rejoue pas par-dessus, et le refus renvoie ici à `db-e2e`, qui est le geste
+# explicite qui repart d'une base neuve.
+#
+# `ARGS=--scenario=main-phase-runes` pour n'en viser qu'un.
+e2e-stage: ## Stage the e2e scenarios into the e2e database (skips those already played)
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console app:e2e:stage $(ARGS)
 
 ## test: Run the PHPUnit suite
 # `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php
@@ -464,7 +489,14 @@ e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev
 # geste qui efface. Aucune spécification ne dépend d'une base vide : chacune monte SA partie par
 # `POST /api/sessions` et la relit par son identifiant, donc les parties accumulées ne sont vues
 # par personne. Le jour où l'une en dépendrait, c'est elle qu'il faudrait corriger — un parcours qui
-# lit une partie qu'il n'a pas créée lirait déjà celle d'un autre parcours.
+# lit une partie qu'il n'a pas créée lirait déjà la partie d'un autre PARCOURS.
+#
+# **Sauf une famille, nommée depuis la task-22** : les parties `e2e:stage:`, produites par `db-e2e`
+# et FAITES pour être lues. C'est le pendant exact des listes de decks que `db-e2e` importe déjà
+# pour que les parcours les résolvent par leur nom — une donnée que la reconstruction pose et que
+# les parcours consomment, jamais une partie qu'un parcours voisin aurait laissée derrière lui. La
+# différence tient en une phrase : celles-là ont un NOM (`var/e2e-stage.json`), et un parcours qui
+# reprend un état nommé sait ce qu'il reprend.
 #
 # Le ⚖️ de la task-17 tient donc entier, dans une base où il ne coûte rien : les parties sont
 # **gardées et étiquetées** `e2e:`, aucun `DELETE`, aucun élagage de snapshots. Ce qui a changé est

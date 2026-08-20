@@ -61,6 +61,14 @@ export default defineConfig({
     // Un seul worker : les tests jouent contre UNE base et le serveur `php -S` est mono-processus.
     // Paralléliser ferait de l'ordre des parties une variable de plus, pour un gain que rien ne
     // mesure sur quatre fichiers.
+    //
+    // **Et depuis la task-22, la sûreté des plateaux pré-montés en DÉPEND.** Plusieurs fichiers
+    // peuvent reprendre des états de la même session parce que la suite est sérielle : chacun
+    // rollback vers son point avant d'agir (`_game.js` `#agir-depuis-un-etat`), et deux reprises ne
+    // se croisent jamais. C'est une propriété de CE réglage et pas du mécanisme — le jour où
+    // `workers` monte, un état partagé entre deux fichiers devient une course, et il faudra soit
+    // épingler chaque état à un fichier, soit dupliquer les sessions par scénario. L'écrire ici est
+    // ce qui évite que ce jour-là l'apprenne en rougissant par intermittence.
     workers: 1,
     fullyParallel: false,
     // Aucune reprise automatique. Un parcours qui ne passe qu'à la seconde tentative est un défaut

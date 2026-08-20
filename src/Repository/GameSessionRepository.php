@@ -156,4 +156,29 @@ class GameSessionRepository extends ServiceEntityRepository
             . ') ORDER BY u.username ASC',
         )->getResult();
     }
+
+    /**
+     * La partie dont un siège porte **exactement** ce nom d'affichage, ou `null`.
+     *
+     * Elle sert le seul repère que le Core ait pour reconnaître une partie qu'il a produite lui-même
+     * (`Core\Session\Stage\StagedScenario` `#etiquette`) : l'identifiant de manche voyage dans le
+     * payload d'état, que seul le plugin sait lire, quand `display_name` est une colonne que le Core
+     * possède. Un nom d'affichage n'a rien d'unique en général — un siège s'appelle « Joueur 1 » dans
+     * la plupart des parties —, d'où `setMaxResults(1)` et l'ordre : la question posée ici est
+     * « en existe-t-il une ? », jamais « laquelle exactement ».
+     */
+    public function findOneBySeatDisplayName(string $displayName): ?GameSession
+    {
+        $found = $this->createQueryBuilder('s')
+            ->innerJoin('s.seats', 'seat')
+            ->andWhere('seat.displayName = :name')
+            ->setParameter('name', $displayName)
+            ->orderBy('s.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return $found[0] ?? null;
+    }
 }

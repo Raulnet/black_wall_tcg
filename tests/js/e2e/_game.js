@@ -26,9 +26,23 @@
  * pas (un toast d'erreur survit au geste suivant, §14.2).
  *
  * Tout passe par les chemins que le projet possède déjà : `POST /api/sessions` pour monter,
- * `/sessions/{id}` pour regarder, et **rien d'autre**. Aucun raccourci de base de données, aucun
- * état fabriqué — un test qui monterait un plateau à la main éprouverait un plateau que personne
- * ne joue.
+ * `/sessions/{id}` pour regarder, **ou un état nommé du manifeste**, produit par le même moteur à
+ * `make db-e2e` — et rien d'autre. Aucun raccourci de base de données, aucun état fabriqué : un
+ * test qui monterait un plateau à la main éprouverait un plateau que personne ne joue.
+ *
+ * <a id="troisieme-porte"></a>
+ * La troisième porte est arrivée avec la **task-22**, et elle n'entame pas la phrase ci-dessus —
+ * c'est ce que sa défense doctrinale démontre en entier
+ * (`docs/tasks/task-22-plateaux-pre-montes-e2e.md`). Un plateau pré-monté n'est pas un état
+ * fabriqué : `app:e2e:stage` monte par `GameSessionService` et déroule par
+ * `GameSessionPlayService::advance()` / `::apply()`, les **mêmes** services que les contrôleurs, si
+ * bien que chaque état nommé est un snapshot que le moteur a écrit en jouant un pas réel. Ce qui
+ * change est **quand** la partie se joue (une fois, à la reconstruction), jamais **comment**.
+ *
+ * Ce qu'elle achète : les tranches 6 à 8 de la task-19 demandent toutes un milieu de partie, que
+ * chaque parcours devrait sinon jouer pendant des minutes avant son premier assert (28 à 36 s pour
+ * une Main Phase avec des runes, mesurés). `stagedState()` et `resumeStaged()` sont les deux
+ * portes, et elles ne demandent pas la même chose — voir leurs docblocs.
  *
  * <a id="etiquetage"></a>
  * ## Les parties restent, et se reconnaissent
@@ -40,10 +54,26 @@
  * élaguer » (task-08).
  */
 
+import { readFileSync } from 'node:fs';
+
 import { expect } from '@playwright/test';
 
 /** Le préfixe qui rend une partie d'e2e reconnaissable — voir « [étiquetage](#etiquetage) ». */
 export const TAG = 'e2e:';
+
+/**
+ * Le manifeste des plateaux pré-montés, écrit par `app:e2e:stage` à `make db-e2e`.
+ *
+ * Le chemin est résolu depuis **ce module** et non depuis le répertoire courant : `working_dir` du
+ * service `node` est `/app/tests/js` aujourd'hui, et un chemin qui en dépendrait casserait le jour
+ * où un parcours se lance d'ailleurs — sans rien dire de compréhensible. Le fichier vit dans `var/`
+ * du projet, non versionné comme les autres journaux de production.
+ *
+ * Son absence n'est **pas** un cas nominal ici, contrairement aux journaux que la console d'accueil
+ * lit : un parcours qui nomme un état veut cet état, et se rabattre sur autre chose reviendrait à
+ * éprouver un plateau que personne n'a nommé.
+ */
+const MANIFEST = new URL('../../../var/e2e-stage.json', import.meta.url);
 
 /**
  * <a id="le-toast-derreur"></a>
@@ -112,6 +142,131 @@ export async function startGame(page, { label, seed, controllers = ['cpu', 'cpu'
     expect(response.status(), await response.text()).toBe(201);
 
     return (await response.json()).data.sessionId;
+}
+
+/**
+ * <a id="lire-un-etat"></a>
+ * **Lire** un état nommé — aucune écriture, aucun retour arrière.
+ *
+ * Elle est volontairement séparée de `resumeStaged()` : lire et agir ne demandent pas la même chose
+ * du serveur (une lecture n'exige **aucun siège**, `.agent/routing.md`) et elles ne laissent pas la
+ * même trace. Un parcours qui ne fait que regarder ne doit pas écrire un état de plus.
+ *
+ * <a id="lecture-a-deux-etages"></a>
+ * **Elle rend DEUX choses, et il faut savoir laquelle dit quoi** — c'est une limite constatée en
+ * l'écrivant, pas un choix :
+ *
+ * - `projection` est l'état **nommé**, servi par `GET /state?sequence=N`. C'est la lecture exacte
+ *   du rang que la production a posé, et elle vaut à tout moment de la vie de la partie ;
+ * - l'écran, lui, montre l'état **courant** de la partie. `session/main.js` n'a aucun lecteur de
+ *   `?sequence=` : la vue appelle `GET /state` sans rang et rend le dernier. Les deux coïncident au
+ *   premier passage après `make db-e2e` et après tout `resumeStaged()`, et divergent dès qu'un
+ *   parcours a joué.
+ *
+ * **Ce qui le débloquerait est nommé** : un lecteur de `?sequence=` dans la vue de partie, qui
+ * rendrait un état antérieur en lecture seule — la route le sert déjà, et c'est le front qui ne le
+ * demande pas. Tant qu'il n'existe pas, un parcours qui veut *voir* un état nommé passe par
+ * `resumeStaged()`, qui l'y ramène pour de bon.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} name le nom d'état, tel qu'un checkpoint de scénario le pose
+ * @returns {Promise<{sessionId: number, sequence: number, seatIndex: number, projection: object}>}
+ */
+export async function stagedState(page, name) {
+    const state = stagedEntry(name);
+
+    const response = await page.request.get(
+        `/api/sessions/${state.sessionId}/state?sequence=${state.sequence}`,
+    );
+    expect(response.status(), await response.text()).toBe(200);
+
+    await page.goto(`/sessions/${state.sessionId}`);
+    await settle(page);
+
+    return { ...state, projection: (await response.json()).data.projection };
+}
+
+/**
+ * <a id="agir-depuis-un-etat"></a>
+ * **Agir** depuis un état nommé — il commence par un `POST /rollback` vers sa séquence.
+ *
+ * Un plateau pré-monté sert plusieurs parcours et plusieurs passages : le premier à jouer y ajoute
+ * des états, donc le suivant doit d'abord y **revenir**. Le retour arrière est fait pour ça et il
+ * n'efface rien — il ajoute un état dont le contenu est la copie de celui qu'on vise
+ * (`.agent/database.md`), et le hasard reprend à l'identique parce que le compteur d'occurrences
+ * voyage dans le payload. Deux passages qui reprennent le même état et jouent les mêmes gestes
+ * voient donc la **même** partie : c'est ce qui rend un parcours sur plateau pré-monté aussi
+ * déterministe qu'un parcours qui monte le sien.
+ *
+ * <a id="le-409-attendu"></a>
+ * **Le `409 ALREADY_AT_TARGET` est traité comme « déjà en place », et ce helper est le SEUL endroit
+ * qui ait le droit de le dire.** Au tout premier passage après `make db-e2e`, la partie est encore
+ * exactement là où la production l'a laissée : la route refuse alors de fabriquer un jumeau du
+ * dernier état pour rien, ce qui est le bon refus — et, ici seulement, la bonne nouvelle. Partout
+ * ailleurs ce code reste un échec ; l'écrire une fois, nommément, vaut mieux que de le voir
+ * réapparaître dans quatre parcours qui le toléreraient chacun pour une raison différente.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} name
+ * @returns {Promise<{sessionId: number, sequence: number, seatIndex: number}>}
+ */
+export async function resumeStaged(page, name) {
+    const state = stagedEntry(name);
+
+    // **On ouvre AVANT de reprendre**, et `settle()` avant de lire le rang. Deux raisons, et la
+    // seconde est un piège : la vue demande des pas au moteur dès l'ouverture, donc un `seq` lu
+    // pendant qu'elle roule serait périmé au moment du `POST` et la route répondrait `409` — le
+    // même code que le refus qu'on tolère plus bas, pour une raison qui n'a rien à voir.
+    await page.goto(`/sessions/${state.sessionId}`);
+    await settle(page);
+
+    const projection = await projectionOf(page, state.sessionId);
+
+    const response = await page.request.post(`/api/sessions/${state.sessionId}/rollback`, {
+        data: { seq: projection.seq, target: state.sequence },
+    });
+
+    const body = await response.json();
+    const alreadyThere = response.status() === 409 && body?.error?.code === 'ALREADY_AT_TARGET';
+
+    expect(
+        response.status() === 200 || alreadyThere,
+        `reprise de « ${name} » refusée : ${JSON.stringify(body)}`,
+    ).toBe(true);
+
+    // Le rollback a écrit un état DE PLUS (il n'efface rien) : l'écran doit relire, sans quoi il
+    // peindrait encore celui d'avant la reprise.
+    await page.reload();
+    await settle(page);
+
+    return state;
+}
+
+/**
+ * L'entrée du manifeste, ou un échec qui dit quoi faire.
+ *
+ * Le message nomme `make db-e2e` parce que c'est la seule réponse : les états ne se produisent
+ * qu'à la reconstruction (⚖️ n°2 de la task-22 — la reprise passe par le snapshot, jamais par un
+ * rejeu), donc un manifeste absent ou muet sur ce nom ne se répare pas depuis un parcours.
+ *
+ * @param {string} name
+ * @returns {{sessionId: number, sequence: number, seatIndex: number}}
+ */
+function stagedEntry(name) {
+    let manifest;
+    try {
+        manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+    } catch {
+        throw new Error(`manifeste des plateaux pré-montés introuvable (${MANIFEST.pathname}) — \`make db-e2e\` ?`);
+    }
+
+    const state = manifest.states?.[name];
+    expect(
+        state,
+        `aucun état nommé « ${name} » au manifeste — le scénario qui le pose a-t-il été monté ? (make db-e2e)`,
+    ).toBeTruthy();
+
+    return state;
 }
 
 /**

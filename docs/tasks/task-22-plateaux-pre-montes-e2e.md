@@ -201,3 +201,140 @@ task ne l'impose pas.
 - **`workers > 1`** : hors périmètre, la contrainte est écrite là où elle se relira ;
 - **raccourcir le parcours long** : le ⚖️ n°1 le garde entier, et un plateau pré-monté qui le
   « raccourcirait » lui retirerait précisément ce qu'il prouve.
+
+---
+
+## Livrée — 2026-08-20
+
+Le mécanisme, le scénario témoin, les deux helpers, les deux amendements et le parcours témoin. Les
+trois ⚖️ sont tenus à la lettre : le parcours long n'a pas été touché, la reprise passe par
+`POST /rollback` et jamais par un rejeu, et le manifeste mappe des **noms d'état** vers
+`(session, séquence, siège)`.
+
+### Ce qui est écrit
+
+| Fichier | Ce qu'il porte |
+|---|---|
+| `src/Command/StageE2eScenariosCommand.php` | `app:e2e:stage` — Core, aucun jeu nommé, préfixe `app:` comme `app:deck:baseline` |
+| `src/Core/Session/Stage/StagedScenario.php` | la déclaration lue d'un fichier, son empreinte de contenu, son `matchId` et son étiquette de siège |
+| `src/Core/Session/Stage/ScenarioStager.php` | le montage et le déroulé, par `GameSessionService` et `GameSessionPlayService` **et rien d'autre** |
+| `src/Core/Session/Stage/StageManifest.php` | `var/e2e-stage.json` — deux blocs, `scenarios` pour la production, `states` pour les parcours |
+| `src/Core/Session/Stage/StagedRun.php`, `StagingRefusedException.php` | ce qu'une production rend, et les quatre refus |
+| `src/Repository/GameSessionRepository.php` | `findOneBySeatDisplayName()` — voir « [l'identité d'une partie](#identite) » |
+| `tests/js/e2e/scenarios/main-phase-runes.json` | le scénario témoin, suivi dans git |
+| `tests/js/e2e/_game.js` | `stagedState()`, `resumeStaged()`, et l'en-tête amendé (troisième porte) |
+| `tests/js/e2e/session-staged.spec.js` | le parcours témoin — lire un état, reprendre un état, taper une rune |
+| `tests/Core/Session/StageE2eScenariosCommandTest.php` | les quatre issues de la commande, sur la base de test |
+| `Makefile` | huitième ligne de `db-e2e`, cible `e2e-stage`, commentaire `js-e2e` amendé |
+| `tests/js/playwright.config.js` | la phrase sur `workers: 1` dont dépend la sûreté du partage d'états |
+
+### Les mesures
+
+| Quoi | Valeur |
+|---|---|
+| production du témoin (base jetable, `docker compose exec` compris) | **0,565 s** |
+| pas joués pour l'atteindre | **20** |
+| ce que la partie laisse en base | 21 snapshots, 6 décisions, 1 session, 2 sièges |
+| ce qu'un parcours de runes paie aujourd'hui pour le même endroit | 28 à 36 s (CLAUDE.md) |
+| `make test` | 1 536 → **1 540** tests, 34 110 → **34 134** assertions, vert |
+| suites | engine 756 → **760**, cardast 195, deck 497, core 88 — somme = total = 1 540 |
+| `phpstan` | muet, baseline **inchangée** (aucune ligne ajoutée) |
+| `cs-check` | 0 fichier sur 599 |
+| syntaxe JS des trois fichiers touchés | OK (`--input-type=module`, la technique de `js-check`) |
+| `public/js/` | **aucune ligne** — `js-check` et `js-test` sont indemnes par construction |
+
+### Trois choses trouvées en écrivant
+
+<a id="identite"></a>
+**1. Le Core ne peut pas demander « existe-t-il une partie de ce `matchId` ? ».** Le cadrage
+suppose cette question résolue ; elle ne l'est pas, et la découverte a décidé de la forme de
+l'idempotence. `matchId` ne vit **que** dans le payload d'état — `Boardgame::$matchId`, un champ
+que seul le plugin sait lire —, et il n'existe aucune colonne `match_id` sur `game_sessions`. Le
+seul repère que le Core possède est `game_session_seats.display_name`, où l'étiquetage est déjà la
+discipline de l'e2e (`_game.js` `#etiquetage`).
+
+Un siège d'un plateau pré-monté s'appelle donc `e2e:stage:{slug} {position}` : **la forme
+lisible-du-Core du `matchId`**, et les deux portent la même chaîne pour qu'une lecture de l'un
+vérifie l'autre. L'alternative — une colonne `match_id` — serait une migration, un champ dupliqué
+avec le payload, et deux vérités à tenir d'accord pour aucune question de plus. Elle reste **nommée**
+pour le jour où une autre lecture la demanderait.
+
+Conséquence sur l'idempotence : le manifeste n'est **jamais** l'autorité seul (il survit à
+`db-e2e`, qui détruit la base), et la base ne dit pas quelle empreinte a produit la partie. Les
+deux sont donc confrontés, ce qui donne quatre cas et non trois — le quatrième étant « une partie
+étiquetée que le manifeste ne connaît pas », traité comme un refus pour la raison qui refuse déjà
+un rejeu : produire à côté d'elle laisserait **deux** parties portant la même étiquette, dont le
+manifeste ne nommerait qu'une.
+
+<a id="sequence-non-rendue"></a>
+**2. La vue de partie n'a aucun lecteur de `?sequence=`, et `stagedState()` a dû le dire.** Le
+cadrage écrit « ouvre `/sessions/{id}` en lecture, `?sequence=N` si besoin » ; la route le sert
+bel et bien (`GET /api/sessions/{id}/state?sequence=N`), mais `public/js/session/main.js` appelle
+`GET /state` **sans rang** et rend toujours le dernier état. Un `page.goto('/sessions/1?sequence=20')`
+aurait donc affiché autre chose que ce que son nom promet — silencieusement, ce qui est le pire
+des deux.
+
+Le helper rend donc **deux étages** et le dit : `projection` est l'état nommé (lu par l'API à son
+rang, exact à tout moment), l'écran est l'état courant (qui coïncide au premier passage et après
+tout `resumeStaged()`). **Ce qui le débloquerait est nommé** : un lecteur de `?sequence=` dans la
+vue, qui rendrait un état antérieur en lecture seule — la route est prête, c'est le front qui ne
+demande pas. C'est une remontée pour `.agent/plateau.md` le jour où la tranche 8 (le retour arrière
+et le journal) reprendra cet écran.
+
+**3. Un checkpoint a servi avant même d'être en production.** Les tests PHP montent leurs propres
+listes minimales (`make db-test` n'importe pas de decks), et le premier passage a échoué en
+disant : `awaiting.kind vaut "showdown", attendu "discretionary"`. Sur ces listes-là, le tour du
+siège humain s'ouvre sur un **Showdown** et non sur une Main Phase nue. Rien d'autre du dispositif
+ne l'aurait dit, et c'est exactement le service que le ⚖️ attend d'un `expect` : un état qui n'est
+pas celui qu'on croit se déclare **au moment où on le produit**. Les tests affirment donc désormais
+le **siège attendu** (`awaiting.seat`), vrai des deux issues, là où le scénario témoin — qui joue
+des listes réelles — garde son `awaiting.kind: discretionary`.
+
+### Ce qui n'a pas eu à être écrit
+
+- **aucune route, aucune migration, aucun champ de payload.** Le rollback, `?sequence=N`, les
+  snapshots par pas et le déterminisme par opération nommée existaient tous ; la task-22 ne fait
+  que les appeler dans cet ordre. C'est ce que le ⚖️ n°2 pariait, et le pari tient ;
+- **aucune seconde façon de jouer un pas.** `ScenarioStager` traverse les mêmes deux services que
+  les contrôleurs. Le refus du « second runner à corpus » (`.agent/moteur.md`, task-07) n'est pas
+  entamé : la famille de scénarios rejouables court **sans base de données** et appelle les actions
+  directement, quand celui-ci traverse la persistance de bout en bout ;
+- **aucun `RefusalCode`**, aucun vocabulaire de jeu : les refus de cette famille sont des refus de
+  **production** et pas des refus de règle, d'où une exception à eux ;
+- **aucune ligne de `public/js/`.** Les deux helpers vivent dans `tests/js/e2e/`, et le parcours
+  témoin n'exerce que des gestes déjà livrés.
+
+### Un mot de vocabulaire, parce qu'il a été inventé ici
+
+`{"advance": N}` — **N est une borne et non un compte.** La boucle s'arrête dès qu'un pas revient
+nul, exactement comme le navigateur (`AdvancedStep` `#un-pas`), et N ne sert qu'à faire échouer au
+lieu de tourner. C'est ce qui rend un scénario indépendant de la graine : le premier joueur est
+tiré au sort (115), donc « combien de pas avant ma Main Phase » n'a pas de réponse fixe, là où
+« jusqu'à ce que le moteur n'ait plus rien à faire seul » en a une.
+
+### Une dépendance nouvelle de `db-e2e`, nommée
+
+`app:e2e:stage` a besoin des **artefacts CardAst et de `InteractionIndex.json`** sur le disque,
+tous deux générés et non versionnés : un siège CPU joue le profil `deck_plan`, qui lit le playbook
+du deck **puis** vérifie que la liste porte réellement la chaîne nommée — et cette vérification
+traverse l'index d'interactions. Sur un clone frais, `make ast-generate` (puis
+`riftbound:index:build`) précède donc `make db-e2e`.
+
+Ce n'est pas une exigence de cette task mais celle de **tout siège CPU** ; elle devient simplement
+visible à la reconstruction plutôt qu'au premier tour d'une partie, ce qui est un progrès. Le
+commentaire de `db-e2e` le dit.
+
+### Ce qui reste à vérifier au merge
+
+- **`make js-e2e` sur `session-staged.spec.js`** : le parcours témoin n'est pas jouable depuis un
+  worktree (le serveur de l'e2e sert `/app`, c'est-à-dire l'arbre principal). Sa syntaxe est
+  vérifiée par la technique de `js-check`, sa logique est écrite contre des contrats relus ligne à
+  ligne — le `409 ALREADY_AT_TARGET` du premier passage est **certain** par construction (la
+  production laisse la partie exactement au rang nommé, et le contrôleur refuse `target >= seq`) —
+  mais il n'a pas tourné dans un navigateur ;
+- **`make db-e2e` réel**, qui produira le témoin dans `black_wall_tcg_e2e` : la production a été
+  éprouvée sur une base **jetable** montée par les mêmes étapes (`black_wall_tcg_stage_tmp`), jamais
+  sur celle de l'e2e ni sur celle de dev ;
+- **le second passage de `js-e2e` sans reconstruction**, qui est la preuve de la reprise et le point
+  de la task (recette n°2).
+
