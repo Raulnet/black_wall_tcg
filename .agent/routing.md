@@ -183,9 +183,39 @@ voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
 
 - **`awaiting`** — le seul champ que l'interface consulte pour savoir quoi afficher. Vocabulaire
   fermé (`AwaitingKind`, neuf valeurs, sept avec un producteur), chaque attente citant sa règle.
-  Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule » ;
-- **`legalActions`** — calculé par le moteur. Le front n'en dérive aucune légalité, il en rejoue
-  une par son identifiant. Autrement il faudrait réimplémenter les règles en JavaScript.
+  Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule ». Son
+  `detail` porte ce que l'attente doit dire — le reste-à-payer de la 444 (`{energy, power}`) — et
+  jamais une façon d'y répondre ;
+- **`unplayable`** par carte de la main — `null` quand le moteur l'offre, sinon `{layer, reason,
+  rule, detail}` : voir la section qui suit, qui n'est plus une contrepartie mais **l'autre
+  moitié** de la réponse.
+
+**Il y avait un troisième champ, `legalActions`, et il a été RETIRÉ le 2026-08-20** (⚖️ Raulnet,
+sous-tranche 5.5 de la task-19). La clef est **absente** de la réponse — ni `null`, ni `[]` : un `[]`
+se lirait « rien n'est ouvert », ce qui est une réponse, et une réponse fausse la plupart du temps.
+Un test l'affirme par son absence sur les deux sièges d'une même réponse.
+
+**Le contrat qu'il portait n'a pas bougé d'un pouce**, seul son trajet a disparu :
+
+- **le front n'a jamais dérivé aucune légalité, et il en dérive toujours zéro.** Il **compose**
+  l'identifiant canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305),
+  `add:exhaust:`/`add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}]`
+  (353, 355.2.a), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b) — à partir de ce
+  qu'il dessine déjà. Il ne réimplémente aucune règle pour ça : une instance et une case ne sont
+  pas une légalité ;
+- **`POST /action` vérifie l'appartenance à l'offre**, exactement comme avant. Rien ne devient
+  « accepté parce que bien formé », et le refus reste un `422` au code fermé (`action_not_offered`) ;
+- **l'offre existe toujours côté moteur**, avec trois lecteurs : `unplayable` (qui a besoin de
+  savoir ce qui EST offert pour poser son `null`), la validation ci-dessus, et les `alternatives`
+  du journal — « parmi quoi ce siège a choisi » reste une question qu'une partie doit savoir
+  répondre après coup.
+
+**Le coût est nommé et accepté** : l'attente `target` (355.8) est la seule dont les identifiants ne
+vivaient QUE dans ce champ — le rang d'une instruction n'est pas composable sans connaître
+l'instruction pendante. Entre ce retrait et la tranche 7, un humain qui joue un sort à cible tombe
+donc dans une attente à laquelle rien ne sait plus répondre ; le rollback la défait, les sièges CPU
+sont indemnes, et la tranche 7 servira les candidates par **`awaiting.detail`**, la forme que le
+`{energy, power}` du paiement a installée — jamais un retour de la liste globale.
 
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit

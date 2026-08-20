@@ -39,9 +39,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * ## Ce que ce fichier tient et que les tests de seuil ne tiennent pas
  *
  * `PlayCardTest` tient ce que défait le moteur, `RiftboundPaymentActionTest` tient quelles runes
- * reviennent. Ce qui n'existe qu'ici est la **boucle complète** : l'action est offerte par la
- * projection, rejouée par son identifiant, consignée au journal avec sa règle, et l'état d'après
- * est de nouveau une Main Phase ouverte — c'est-à-dire que le joueur a réellement récupéré son tour.
+ * reviennent. Ce qui n'existe qu'ici est la **boucle complète** : l'identifiant est **composé** par
+ * le client, accepté par le moteur, consigné au journal avec sa règle, et l'état d'après est de
+ * nouveau une Main Phase ouverte — c'est-à-dire que le joueur a réellement récupéré son tour.
+ *
+ * La première étape disait « l'action est offerte par la projection » jusqu'au 2026-08-20 : la
+ * sous-tranche 5.5 a retiré `legalActions`, donc l'offre n'atteint plus l'écran et le geste se
+ * compose (`#deux-sorties-composees`). Le reste de la boucle est inchangé, et c'est le point — le
+ * moteur vérifie toujours l'appartenance, la trace est toujours écrite.
  */
 final class GameSessionUnplayTest extends WebTestCase
 {
@@ -62,12 +67,23 @@ final class GameSessionUnplayTest extends WebTestCase
     private ?KernelBrowser $client = null;
 
     /**
-     * **(a) L'attente `pay` offre la reprise, à côté des taps** (444.2.a et 444.2.c).
+     * **(a) L'attente `pay` a DEUX sorties, et la seconde s'emprunte sans être servie** (444.2.a
+     * et 444.2.c).
      *
-     * Elle porte sa **propre** règle : la 444.2.c autorise à taper, la 444.2.a à renoncer, et un
-     * écran qui afficherait la même puce sur les deux dirait que renoncer est une façon de payer.
+     * <a id="deux-sorties-composees"></a>
+     * Ce test lisait l'entrée `unplay:` dans `legalActions` pour vérifier qu'elle porte sa
+     * **propre** règle — la 444.2.c autorise à taper, la 444.2.a à renoncer, et un écran qui
+     * afficherait la même puce sur les deux dirait que renoncer est une façon de payer. La
+     * sous-tranche 5.5 a retiré ce champ, et la vérification s'est séparée en deux moitiés qui
+     * existaient déjà : la **forme** de l'entrée (son identifiant, sa règle, son type, son
+     * instance) est tenue par `RiftboundSeatOfferTest`, et la **règle du geste** est tenue au bout
+     * du chemin HTTP par (c), qui la lit dans le journal — l'endroit où elle survit à l'action.
+     *
+     * Ce qu'il reste ici est ce que 5.5 rend vrai : le siège compose `unplay:{instance}` sans que
+     * rien ne le lui souffle, et le moteur l'accepte. C'est le geste que 5.3 a mis derrière deux
+     * clics droits.
      */
-    public function test_a_pending_payment_offers_the_withdrawal_with_its_own_rule(): void
+    public function test_a_pending_payment_accepts_a_withdrawal_nobody_offered(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->users[0]);
@@ -76,11 +92,17 @@ final class GameSessionUnplayTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : rien n’est énuméré');
 
-        $withdrawal = $this->actionNamed($projection['legalActions'], 'unplay:p0:'.self::UNIT.':0');
-        self::assertSame('444.2.a', $withdrawal['rule']);
-        self::assertSame('pay', $withdrawal['type'], 'rule 312.1.b : l’état est Closed');
-        self::assertSame('p0:'.self::UNIT.':0', $withdrawal['instanceId']);
+        // `act()` refuse tout ce qui n'est pas un succès : cette ligne EST l'assertion.
+        $this->act($client, $sessionId, 'unplay:p0:'.self::UNIT.':0');
+
+        self::assertSame(
+            AwaitingKind::Discretionary->value,
+            $this->projection($client, $sessionId)['awaiting']['kind'],
+            'rule 358.5 : l’acte de jouer est défait, la Main Phase reprend',
+        );
     }
 
     /**
@@ -261,22 +283,6 @@ final class GameSessionUnplayTest extends WebTestCase
         }
 
         self::fail(sprintf('la rune "%s" n’est pas décrite sur ce plateau.', $instanceId));
-    }
-
-    /**
-     * @param list<array<string, mixed>> $actions
-     *
-     * @return array<string, mixed>
-     */
-    private function actionNamed(array $actions, string $id): array
-    {
-        foreach ($actions as $action) {
-            if ($action['id'] === $id) {
-                return $action;
-            }
-        }
-
-        self::fail(sprintf('"%s" n’est pas dans la liste offerte.', $id));
     }
 
     private function act(KernelBrowser $client, int $sessionId, string $actionId): void

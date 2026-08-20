@@ -45,19 +45,38 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * Reactions. Les quatre valeurs restantes supposent les cibles, les modes et le combat, que
  * personne n'a écrits.
  *
- * **`legalActions` n'est pas un format d'affichage**, c'est le contrat : le front rejoue une
- * action par son identifiant et ne calcule jamais la légalité. La liste porte les onze décisions
- * de 117.1, les actions de la Main Phase, ou les façons de payer un coût, et sa brièveté est la
- * vérité du moteur et non une simplification.
+ * <a id="plus-de-legalactions"></a>
+ * **`legalActions` N'EST PLUS SERVI** (sous-tranche 5.5 de la task-19, 2026-08-20). La clef est
+ * **absente** de la réponse — ni `null`, ni `[]` : l'absence est le contrat, et un test l'affirme
+ * sur les deux sièges d'une même réponse. Ce que l'écran lit à sa place est ce qu'il lisait déjà en
+ * pratique — `awaiting` (quoi demander, avec `detail` pour ce qui reste dû) et `unplayable` par
+ * carte (pourquoi le reste ne l'est pas) — et il **compose** l'identifiant canonique du geste qu'il
+ * envoie, comme la 5.1.3 l'avait décidé pour les rangs de paiement : le serveur ne pré-compose plus
+ * jamais un coup.
+ *
+ * Le champ était un contrat que plus personne n'honorait : les quatre tranches de front livrées
+ * composent toutes leurs identifiants (`declared:…`, `pass`, `add:exhaust:`/`add:recycle:`,
+ * `play:{instance}[:{location}]`, `unplay:{instance}`, `chain:pass_priority`) et pas une ligne de
+ * `public/js/` ne nomme la clef. Continuer à la servir était une offre que personne ne consultait —
+ * et la tentation permanente d'y revenir.
+ *
+ * **L'ÉNUMÉRATION, elle, reste** : `offeredActions()` ci-dessous la construit toujours, parce que
+ * trois lecteurs en dépendent — `unplayable` (qui a besoin de savoir ce qui EST offert pour poser
+ * `null` dessus, `handBlocks()`), la validation de `POST /action`
+ * (`RiftboundApplySessionAction` `#refus-inter-sieges`) et les `alternatives` du journal
+ * (`RiftboundAdvanceSession`). C'est la **sérialisation** qui est partie, pas l'offre : un
+ * identifiant composé par le navigateur reste vérifié contre l'offre du moteur, et rien ne devient
+ * « accepté parce que bien formé ».
  *
  * <a id="pourquoi-pas-jouable"></a>
- * **`legalActions` dit ce qui EST jouable ; la main du spectateur dit pourquoi le reste ne l'est
- * pas.** Chaque carte décrite porte un `unplayable` — `null` quand le moteur l'offre, sinon une
- * couche et un motif du vocabulaire fermé (`UnplayableLayer`, `UnplayableReason`,
+ * **La main du spectateur dit pourquoi une carte n'est pas jouable, et elle est désormais la SEULE
+ * à le dire.** Chaque carte décrite porte un `unplayable` — `null` quand le moteur l'offre, sinon
+ * une couche et un motif du vocabulaire fermé (`UnplayableLayer`, `UnplayableReason`,
  * `EffectCompilationRefusal`). C'est une demande de Raulnet née de sa session 20 (2026-08-16), et
  * c'était bien une information que seul le moteur pouvait donner : une liste ne dit jamais pourquoi
  * quelque chose n'y figure pas, et la reconstruire côté navigateur y remettrait les règles
- * (`handBlocks()` `#pourquoi-pas`).
+ * (`handBlocks()` `#pourquoi-pas`). Depuis 5.5, elle porte aussi l'autre moitié — `unplayable: null`
+ * est la seule façon dont la réponse dise encore « celle-ci, je l'offre ».
  *
  * **`none` est ambigu à dessein, et `advance` lève l'ambiguïté.** « Le moteur a une tâche à faire »
  * et « la partie est finie » n'attendent ni l'un ni l'autre un joueur ; l'écran ne les distingue
@@ -98,13 +117,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         $awaiting = $this->awaiting($board, $mulliganSeat);
         // **Une seule fois, et pour le seul siège qui regarde.** Elle était construite à l'intérieur
-        // de `legalActions()` ; la remonter ici est ce qui permet à la main annotée et à la liste
+        // de l'énumération ; la remonter ici est ce qui permet à la main annotée et à la liste
         // d'actions de sortir du MÊME calcul — deux appels rendraient la même réponse aujourd'hui et
         // n'ont aucune raison de continuer à le faire. Un spectateur (`$forSeat` nul) n'en paie
         // aucun : il n'a ni main décrite ni action ouverte.
         $offer = $forSeat === null ? null : $this->seatOffer->of($board, $forSeat);
-        $legalActions = $this->legalActions($board, $mulliganSeat, $forSeat, $offer);
-        $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $legalActions, $forSeat);
+        $offered = $this->offeredActions($board, $mulliganSeat, $forSeat, $offer);
+        $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $offered, $forSeat);
 
         return [
             'seq' => $snapshot->getSequence(),
@@ -138,7 +157,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // `RiftboundChainView` `#public`.
             'chain' => $this->chainView->of($board),
             'awaiting' => $awaiting,
-            'legalActions' => $legalActions,
+            // **Pas de `legalActions` ici, et l'absence est le contrat** (`#plus-de-legalactions`).
+            // La clef n'est ni nulle ni vide : elle n'existe pas, parce qu'un `[]` se lit « rien
+            // n'est ouvert » — ce qui est une réponse, et une réponse fausse la plupart du temps.
+            // L'énumération se poursuit dans `offeredActions()`, pour `unplayable`, la validation
+            // de `POST /action` et les `alternatives` du journal.
             // **Ce champ ne parle pas des joueurs**, contrairement à `awaiting` : il dit s'il reste
             // un pas que le moteur ferait tout seul, donc si l'écran doit redemander. Sans lui,
             // `none` couvrirait aussi bien « le moteur a une tâche » que « la partie est finie »,
@@ -265,22 +288,34 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     }
 
     /**
-     * Les actions ouvertes **au siège qui regarde**, et à personne d'autre.
+     * <a id="offered"></a>
+     * Les actions ouvertes **au siège qui regarde**, et à personne d'autre — **calculées, plus
+     * servies**.
      *
-     * Un spectateur — ou le siège adverse — en reçoit une liste vide plutôt que celle du siège
-     * attendu : le front rejouant une action par son identifiant, lui envoyer les identifiants
-     * d'autrui reviendrait à lui donner le moyen de décider à sa place.
+     * ## Pourquoi elle survit au champ qu'elle remplissait
      *
-     * Les deux listes n'ont pas la même forme (`setAside` pour la 117, `rule` pour la 305) et c'est
-     * volontaire : une action porte ce que son type demande, et le front lit `type` avant de lire
-     * le reste. Une forme commune imposerait des champs nuls dont personne ne saurait dire s'ils
-     * sont absents ou vides.
+     * Elle s'appelait `legalActions()` et portait le nom de la clef qu'elle sérialisait ; la
+     * sous-tranche 5.5 a retiré la clef (`#plus-de-legalactions`) et le nom serait devenu faux —
+     * il aurait désigné un champ de réponse qui n'existe plus. Ce qu'elle produit reste
+     * l'**offre** du moteur, et un seul lecteur subsiste **ici** : `handBlocks()`, qui a besoin de
+     * savoir ce qui EST offert pour poser `unplayable: null` dessus. Sans cette liste, la moitié
+     * positive de la réponse disparaîtrait avec la clef, et une carte parfaitement jouable
+     * porterait un motif de refus.
+     *
+     * Les deux autres lecteurs de l'offre vivent ailleurs et n'ont pas bougé : la validation de
+     * `POST /action` (`RiftboundApplySessionAction` `#refus-inter-sieges`) et les `alternatives`
+     * du journal (`RiftboundAdvanceSession`). Tous trois passent par `RiftboundSeatOffer`, dont
+     * c'est l'argument d'existence — une seule liste énumérée, servie et contrôlée.
+     *
+     * Un spectateur — ou le siège adverse — en obtient une liste vide plutôt que celle du siège
+     * attendu, et ça compte encore après le retrait : `handBlocks()` en tire « ce n'est pas ton
+     * tour » plutôt qu'un `null` qui affirmerait une offre.
      *
      * @param array{base: array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>}|null $offer
      *
      * @return list<array<string, mixed>>
      */
-    private function legalActions(Boardgame $board, ?int $mulliganSeat, ?int $forSeat, ?array $offer): array
+    private function offeredActions(Boardgame $board, ?int $mulliganSeat, ?int $forSeat, ?array $offer): array
     {
         if ($mulliganSeat !== null) {
             return $forSeat === $mulliganSeat
@@ -341,8 +376,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * <a id="pourquoi-pas"></a>
      * ## Le front ne pouvait pas répondre, et il n'aurait pas dû essayer
      *
-     * Il ne connaît que `legalActions`, c'est-à-dire ce qui EST jouable ; une liste ne dit jamais
-     * pourquoi quelque chose n'y figure pas. Composer la réponse dans le navigateur demanderait d'y
+     * Il ne connaissait que `legalActions`, c'est-à-dire ce qui EST jouable ; une liste ne dit
+     * jamais pourquoi quelque chose n'y figure pas — et depuis la sous-tranche 5.5 il n'a même plus
+     * la liste (`#plus-de-legalactions`), ce qui fait de ce champ la réponse aux **deux** moitiés
+     * de la question. Composer la réponse dans le navigateur demanderait d'y
      * relire le coût, l'artefact et la phase — la seconde implémentation des règles que
      * `docs/getdesign.md` §12.12 interdit. Le motif est donc servi par le moteur, dans un
      * vocabulaire fermé (`UnplayableReason`, `EffectCompilationRefusal`), et le client l'imprime
@@ -354,7 +391,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * Les refus de carte (351, 340.1, 444, 355.8) viennent de l'offre elle-même, qui les constate
      * déjà (`RiftboundSeatOffer::of()` `#unplayable`). Le refus de **moment** ne s'applique qu'à ce
      * que l'offre a retenu, et il se lit dans `awaiting` — le champ que cette classe vient de
-     * calculer, avec l'ordre de lecture qui décide aussi de `legalActions`. C'est ce qui garantit
+     * calculer, avec l'ordre de lecture qui décide aussi de l'offre (`#offered`). C'est ce qui garantit
      * qu'une carte ne peut pas être annoncée « injouable parce que la fenêtre de Reactions est
      * ouverte » alors que la liste, elle, l'offrait : les deux descendent du même verdict.
      *
@@ -365,11 +402,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      *
      * @param array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>} $offer
      * @param array<string, mixed>       $awaiting
-     * @param list<array<string, mixed>> $legalActions
+     * @param list<array<string, mixed>> $offeredActions ce que `offeredActions()` `#offered` a
+     *                                                   énuméré — la seule trace de l'offre qui
+     *                                                   atteigne encore la réponse, depuis 5.5
      *
      * @return array<string, array{layer: string, reason: string, rule: string, detail: string|null}>
      */
-    private function handBlocks(array $offer, array $awaiting, array $legalActions, ?int $forSeat): array
+    private function handBlocks(array $offer, array $awaiting, array $offeredActions, ?int $forSeat): array
     {
         $blocks = [];
         foreach ($offer['unplayable'] as $card) {
@@ -377,7 +416,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         $offered = [];
-        foreach ($legalActions as $action) {
+        foreach ($offeredActions as $action) {
             if (is_string($action['instanceId'] ?? null)) {
                 $offered[$action['instanceId']] = true;
             }

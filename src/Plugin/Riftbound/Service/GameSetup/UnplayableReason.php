@@ -14,7 +14,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * Un motif est un **identifiant**, pas une phrase. Le navigateur l'imprime sans le traduire et sans
  * en fabriquer un second : composer « tu ne peux pas jouer ça parce que… » côté client demanderait
  * de connaître les règles, ce que `docs/getdesign.md` §12.12 lui interdit — c'est la même
- * discipline que `legalActions`, dont le front rejoue un identifiant sans dériver aucune légalité.
+ * discipline que l'offre du moteur, dont le front **compose** un identifiant sans dériver aucune
+ * légalité (`RiftboundSessionProjection` `#plus-de-legalactions`).
  *
  * <a id="deux-sources"></a>
  * ## Deux sources de motifs, et l'autre n'est pas ici

@@ -71,9 +71,15 @@ final class GameSessionShowdownTest extends WebTestCase
      * **347 / 308.1.a — un siège humain reçoit son attente, et l'exécution s'ARRÊTE.**
      *
      * Le critère d'acceptation de la task-06 (RFT-GAME-017), et il porte sur trois choses à la
-     * fois : le `kind` est `showdown` et cite la 308.1.a, `legalActions` porte le geste que la
-     * 347.2 laisse — et `advance()` rend `null`, c'est-à-dire que le moteur ne décide pas à la
-     * place du joueur.
+     * fois : le `kind` est `showdown` et cite la 308.1.a, le siège attendu est le bon (345) — et
+     * `advance()` rend `null`, c'est-à-dire que le moteur ne décide pas à la place du joueur.
+     *
+     * **La troisième chose était « `legalActions` porte le geste que la 347.2 laisse »**, et la
+     * sous-tranche 5.5 a retiré ce champ. L'assertion n'a pas disparu : elle est descendue dans
+     * `RiftboundSeatOfferTest` `#showdown-descendu`, où elle gagne son contraste — « passer et rien
+     * d'autre » vaut de la main que ce plateau tient, pas d'un Showdown en général, la 813.1 y
+     * faisant entrer les `[Reaction]`. Que le geste soit réellement accepté est éprouvé par le test
+     * suivant, qui le poste.
      */
     public function test_a_human_seat_in_a_showdown_is_asked_and_the_engine_stops(): void
     {
@@ -94,12 +100,7 @@ final class GameSessionShowdownTest extends WebTestCase
         self::assertSame('308.1.a', $projection['awaiting']['rule']);
         // 345 — le contestataire gagne le Focus, donc c'est bien lui qu'on attend.
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 345');
-        self::assertSame(
-            ['showdown:pass_focus'],
-            array_column($projection['legalActions'], 'id'),
-            'rule 347.2 — passer, et rien d’autre : aucune carte du corpus exécutable ne porte [Action]',
-        );
-        self::assertSame('347.2', $projection['legalActions'][0]['rule']);
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : rien n’est énuméré');
 
         // 310.3 — et l'état du tour le dit, ce que la bande d'état de l'écran lit directement.
         self::assertTrue($projection['state']['showdown'], 'rule 310.3');

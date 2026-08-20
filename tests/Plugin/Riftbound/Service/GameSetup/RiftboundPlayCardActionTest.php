@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
@@ -56,6 +57,12 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
     /** `Lux, Crownguard` — un Chosen Champion que le compilateur refuse (`unsupported_ability`). */
     private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
+
+    /** `Final Spark` — 8 Energy, « Deal 8 to a unit » : une clause SANS restriction de zone (355.9.a.1). */
+    private const TARGETING_SPELL = 'ogs-022-024';
+
+    /** `Mountain Drake` — 10 Might, aucun texte : elle encaisse 8 sans mourir, donc on mesure le ciblage. */
+    private const TARGET_UNIT = 'ogn-142-298';
 
     /**
      * **Le pool ne couvre pas : l'item reste Pending, et les runes restent PRÊTES.**
@@ -222,6 +229,92 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         $this->action()->assertExecutable($board, 0, 'p0:nowhere:0');
 
         self::assertTrue($board->chainIsEmpty(), 'aucun refus, et rien n’a bougé');
+    }
+
+    /**
+     * **355.9 — ce que l'attente `target` a le droit de proposer, et rien d'autre.**
+     *
+     * <a id="cibles-descendues"></a>
+     * ## Pourquoi cette assertion vit ici depuis la sous-tranche 5.5
+     *
+     * `GameSessionTargetTest` la portait sur `projection.legalActions` — « les deux unités du
+     * plateau, et rien d'autre : ni les runes, ni la carte en main ». Le ⚖️ de la sous-tranche 5.5
+     * (Raulnet, 2026-08-20) a tranché un retrait **TOTAL** de ce champ, attente `target` comprise,
+     * en nommant son coût : les `target:{rang}:{instance}` ne vivaient QUE là, le rang n'étant pas
+     * composable sans connaître l'instruction pendante, donc **le chemin humain de la 355.8 reste
+     * sans porte jusqu'à la tranche 7**, qui servira les candidates par `awaiting.detail`.
+     *
+     * L'énumération, elle, n'a pas bougé d'une ligne : `FirstLegalTargetPolicy` la lit toujours par
+     * `targetViewFor()`, et `POST /action` la revérifie. Ce test est ce qui la tient — sans lui, le
+     * retrait du champ aurait emporté la seule vérification de son CONTENU, et le jour où la
+     * tranche 7 rebranchera une porte, personne n'aurait su si ce qui sort est encore juste.
+     *
+     * **Trois exclusions comptent**, et ce sont elles que le plateau met en scène : les runes de la
+     * Base ne sont pas des unités (classification du corpus), la carte encore en main est dans une
+     * zone non publique (355.10.a), et le `stepIndex` dit **pour quelle instruction** on vise —
+     * `Icathian Rain` en pose six d'affilée, et un écran qui l'ignorerait poserait six fois la même
+     * question.
+     */
+    public function test_a_pending_target_offers_the_board_units_and_nothing_else(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardAwaitingATarget();
+        $actions = $this->action()->pendingTargets($board);
+
+        self::assertSame(
+            ['target:0:p1:'.self::TARGET_UNIT.':0', 'target:0:p1:'.self::TARGET_UNIT.':1'],
+            array_column($actions, 'id'),
+            'rule 355.9.a.1 : les unités du Board, ni les runes ni la main',
+        );
+        self::assertSame([0, 0], array_column($actions, 'stepIndex'), 'la première instruction');
+        self::assertSame('355.8', $actions[0]['rule'], 'la règle qui pose la question');
+    }
+
+    /**
+     * Un plateau où `Final Spark` vient d'être joué et attend sa cible (354 → 355).
+     *
+     * Deux `Mountain Drake` d'en face à un Battlefield, une unité **encore en main** au siège 0, et
+     * huit runes prêtes — assez pour que la carte soit payable (donc offerte, 358.2) sans que rien
+     * ne soit tapé : la 355 est l'étape 2 et la 357 l'étape 4, donc l'item s'arrête sur la cible
+     * avant de s'arrêter sur le coût.
+     */
+    private function boardAwaitingATarget(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-play-target', 'Alice', 'Bo', rngSeed: 12);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $board->player(0)->hand->add(new CardInstance('p0:spell:0', self::TARGETING_SPELL, 0, 0, ZoneId::Hand));
+        $board->player(0)->hand->add(new CardInstance('p0:unit:0', self::UNIT, 0, 0, ZoneId::Hand));
+
+        for ($i = 0; $i < 8; $i++) {
+            $board->player(0)->base->add(
+                new CardInstance(sprintf('p0:rune:%d', $i), self::FURY_RUNE, 0, 0, ZoneId::Base),
+            );
+        }
+
+        $board->setBattlefields([new Battlefield(
+            new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield),
+        )]);
+        for ($i = 0; $i < 2; $i++) {
+            $board->battlefieldAt(0)->units->add(new CardInstance(
+                sprintf('p1:%s:%d', self::TARGET_UNIT, $i),
+                self::TARGET_UNIT,
+                1,
+                1,
+                ZoneId::Battlefield,
+            ));
+        }
+
+        $offer = $this->seatOffer()->of($board, 0);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+        $this->action()->play($board, 0, 'p0:spell:0', $base);
+
+        return $board;
     }
 
     private function play(Boardgame $board): TurnTaskOutcome

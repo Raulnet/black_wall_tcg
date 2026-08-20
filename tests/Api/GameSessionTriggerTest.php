@@ -197,7 +197,8 @@ final class GameSessionTriggerTest extends WebTestCase
         [$client, $sessionId] = $this->game($this->drakeBoard(), humanSeats: [0]);
         $client->loginUser($this->users[0]);
 
-        $steps = $this->drive($client, $sessionId, play: self::DRAKE);
+        // `Cloud Drake` est une UNITÉ : son identifiant porte sa Location (355.2.a, `#compose`).
+        $steps = $this->drive($client, $sessionId, play: self::DRAKE, location: 'base');
 
         self::assertContains('chain:resolve_ability', array_column($steps, 'actionId'), 'rule 383.4.a');
         $resolve = $this->stepNamed($steps, 'chain:resolve_ability');
@@ -328,11 +329,16 @@ final class GameSessionTriggerTest extends WebTestCase
         self::assertSame(AwaitingKind::Reaction->value, $window['awaiting']['kind'], 'rules 337.4 / 359.3.c');
         self::assertSame(0, $window['awaiting']['seat'], 'le contrôleur de la capacité');
         self::assertTrue($window['state']['closed'], 'rule 310.2');
-        self::assertSame(
-            [ChainProcess::PASS_PRIORITY],
-            array_column($window['legalActions'], 'id'),
-            'rule 338.1 : passer est le seul geste offert',
-        );
+
+        // « Passer est le seul geste offert » se lisait sur `legalActions` ; la sous-tranche 5.5 a
+        // retiré le champ, et la MAIN le dit désormais carte par carte — aucune n'est offerte, donc
+        // il ne reste que la passe, que le bouton de la tranche 3 compose (338.1.b).
+        self::assertArrayNotHasKey('legalActions', $window, 'sous-tranche 5.5');
+        $hand = $this->seat($window, 0)['hand'];
+        self::assertNotSame([], $hand, 'le montage tient bien une carte à annoter');
+        foreach ($hand as $card) {
+            self::assertNotNull($card['unplayable'], 'rule 338.1 : rien d’autre que passer');
+        }
     }
 
     protected function tearDown(): void
@@ -373,23 +379,22 @@ final class GameSessionTriggerTest extends WebTestCase
      *
      * @return list<array<string, mixed>> les pas rendus par `POST /advance`, dans l'ordre
      */
-    private function drive(KernelBrowser $client, int $sessionId, ?string $play = null): array
+    private function drive(KernelBrowser $client, int $sessionId, ?string $play = null, ?string $location = null): array
     {
         if ($play !== null) {
-            // **L'identifiant est CHERCHÉ et non composé**, depuis que la 355.2 a un producteur :
-            // une unité est offerte une fois par Location valide (`play:{instance}:base`, …) là où
-            // un sort n'en porte aucune. Composer la chaîne obligerait ce test à savoir ce qu'une
-            // carte est, ce qui est exactement la discipline que l'écran suit — on rejoue une
-            // action que le serveur a listée.
+            // <a id="compose"></a>
+            // **L'identifiant est COMPOSÉ depuis la sous-tranche 5.5**, et l'APPELANT dit la
+            // Location. Il était cherché dans `legalActions` ; ce champ n'est plus servi, et
+            // composer est exactement ce que fait l'écran depuis la tranche 5.2 — `drag.js` connaît
+            // la case sur laquelle on lâche la carte, ce test connaît son montage. Une unité porte
+            // sa Location (355.2.a), un sort n'en porte aucune (« *For Units* »), et c'est la seule
+            // chose qu'il faille savoir de la carte.
             $instanceId = sprintf('p0:%s:0', $play);
-            $offered = array_values(array_filter(
-                $this->projection($client, $sessionId)['legalActions'],
-                static fn (array $action): bool => ($action['instanceId'] ?? null) === $instanceId
-                    && str_starts_with((string) $action['id'], 'play:'),
+            $this->act($client, $sessionId, sprintf(
+                'play:%s%s',
+                $instanceId,
+                $location === null ? '' : ':' . $location,
             ));
-
-            self::assertNotSame([], $offered, sprintf('rule 353 : "%s" doit être offerte', $instanceId));
-            $this->act($client, $sessionId, (string) $offered[0]['id']);
         }
 
         $steps = [];
@@ -406,17 +411,26 @@ final class GameSessionTriggerTest extends WebTestCase
                 break;
             }
 
+            // <a id="viewer-et-pas-liste"></a>
+            // **`viewerSeat` a remplacé `legalActions !== []`, et il dit ce que la garde disait
+            // vraiment.** Une liste vide signifiait « celui qui regarde n'est pas celui qu'on
+            // attend » — c'est le cas des montages sans siège humain, où le compte connecté ne
+            // tient rien et où poster rendrait `403 NOT_A_PLAYER`. La sous-tranche 5.5 a retiré le
+            // champ ; le test lit désormais directement la question, au lieu d'en déduire la
+            // réponse d'une liste.
             if ($projection['awaiting']['kind'] === AwaitingKind::Reaction->value
                 && $projection['awaiting']['seat'] === 0
-                && $projection['legalActions'] !== []) {
+                && $projection['viewerSeat'] === 0) {
                 $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
                 $steps[] = ['actionId' => ChainProcess::PASS_PRIORITY, 'rule' => '338.1.b', 'detail' => []];
 
                 continue;
             }
 
-            if ($projection['awaiting']['kind'] === AwaitingKind::Pay->value && $projection['legalActions'] !== []) {
-                $this->act($client, $sessionId, (string) $projection['legalActions'][0]['id']);
+            if ($projection['awaiting']['kind'] === AwaitingKind::Pay->value && $projection['viewerSeat'] !== null) {
+                // 444.2.c / 164.2.a — payer, c'est taper, et l'identifiant se compose depuis la
+                // rune qu'on choisit : la première encore prête, comme `runes.js` le ferait au clic.
+                $this->act($client, $sessionId, 'add:exhaust:' . $this->firstReadyRune($projection));
 
                 continue;
             }
@@ -433,6 +447,22 @@ final class GameSessionTriggerTest extends WebTestCase
         }
 
         return $steps;
+    }
+
+    /**
+     * L'instance de la première rune encore prête du siège 0 — de quoi composer un `add:exhaust:`.
+     *
+     * @param array<string, mixed> $projection
+     */
+    private function firstReadyRune(array $projection): string
+    {
+        foreach ($this->seat($projection, 0)['runes'] as $rune) {
+            if ($rune['exhausted'] === false) {
+                return (string) $rune['instanceId'];
+            }
+        }
+
+        self::fail('rule 444 : le coût attend un paiement, et plus aucune rune n’est prête.');
     }
 
     /**

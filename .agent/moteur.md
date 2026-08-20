@@ -41,6 +41,24 @@ chaque ligne porte **ce qui la débloquerait**.
 Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche d'inventer un dixième
 `kind` en passant. Côté moteur, quatre valeurs ont un producteur :
 
+<a id="plus-de-legalactions"></a>
+> **⚠️ `legalActions` N'EST PLUS SERVI depuis le 2026-08-20** (⚖️ Raulnet, sous-tranche 5.5 de la
+> task-19), et chaque fois que ce fichier écrit « X est dans `legalActions` », il faut lire « X est
+> dans l'**offre du moteur** ». La clef est **absente** de la réponse de `GET /state` — ni `null`,
+> ni `[]` — et le front **compose** l'identifiant du geste qu'il envoie ; `POST /action` en vérifie
+> l'appartenance à cette même offre, donc rien ne devient « accepté parce que bien formé »
+> (`.agent/routing.md`).
+>
+> **L'offre, elle, est intacte** : elle nourrit `unplayable` par carte, la validation ci-dessus et
+> les `alternatives` du journal, et c'est toujours la liste unique que `RiftboundSeatOffer`
+> construit — donc une politique CPU et un joueur décident encore *de la même liste*
+> (`MainPhaseView` `#masquage`).
+>
+> **Un seul genre d'attente y a perdu sa porte humaine**, et c'est nommé : `target` (355.8), dont
+> les `target:{rang}:{instance}` ne vivaient QUE là — un rang n'est pas composable sans connaître
+> l'instruction pendante. La tranche 7 les servira par `awaiting.detail`, la forme que le
+> `{energy, power}` de la 444 a installée. Le chemin CPU est indemne.
+
 - [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
 - [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et sa liste **s'est allongée
       par le bas** comme annoncé : la 305 (ne rien faire, finir la phase), plus les deux capacités
@@ -132,9 +150,10 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
       ont passé la Chain résout (339.1, 340) — un pas de moteur, sans journal, puisque personne n'a
-      choisi. Les deux moitiés du contrat task-07 sont là : le chemin humain (`chain:pass_priority`
-      dans `legalActions`) et la politique CPU **`pass_always`**, dont le nom est un aveu et non une
-      stratégie (`PassAlwaysPolicy` `#aveu`).
+      choisi. Les deux moitiés du contrat task-07 sont là : le chemin humain (`chain:pass_priority`,
+      offert par le moteur et **composé** par l'écran depuis la 5.5, `#plus-de-legalactions`) et la
+      politique CPU **`pass_always`**, dont le nom est un aveu et non une stratégie
+      (`PassAlwaysPolicy` `#aveu`).
 
       **L'écart nommé de cette valeur est FERMÉ (task-12, tranche 1, 2026-08-14) : la 338.1 offre
       enfin ses DEUX gestes.** Jouer une carte `[Reaction]` dans la fenêtre (338.1.a, 813.1.c.1) est
@@ -216,14 +235,18 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       Une passe de Priority pendant un Showdown ne le ferme pas.
 
       Les deux moitiés du contrat task-07 sont là, dans le même commit : le chemin humain
-      (`showdown:pass_focus` dans `legalActions`, et `advance()` qui rend `null`) et la politique CPU
+      (`showdown:pass_focus` dans l'offre, et `advance()` qui rend `null`) et la politique CPU
       **`pass_focus_always`**, dont le nom est un aveu et non une stratégie (`PassFocusAlwaysPolicy`
       `#aveu`). `GameSessionShowdownTest` exerce les deux sur le **même** montage.
 
       **Ce que la fenêtre n'offre pas, et c'est mesuré** : aucune carte exécutable du corpus ne porte
-      `[Action]`, donc `legalActions` n'y contient que le Pass — y compris pour un humain. Le
+      `[Action]` **seul**. Sur une main sans permission, l'offre du Showdown n'y contient donc que le
+      Pass — y compris pour un humain ; la 813.1 y fait en revanche entrer les deux `[Reaction]` du
+      corpus, sous la 347.1, ce que la sous-tranche 5.5 a mis au clair en descendant l'assertion
+      (`RiftboundSeatOfferTest` `#showdown-descendu` — la formulation d'API d'avant lisait la main de
+      SON plateau et se laissait lire comme une propriété du Showdown). Le
       lecteur existe (`RiftboundEffectCompiler::isAction()`, le pendant exact d'`isReaction()`), il
-      n'a simplement rien à trouver. Le jour où une `[Action]` deviendra exécutable, c'est aussi ce
+      n'a simplement pas d'`[Action]` pure à trouver. Le jour où une `[Action]` deviendra exécutable, c'est aussi ce
       jour-là qu'il faudra étendre le **Smart Pass** (task-12) à cette fenêtre, pour la raison qui
       l'a fait naître dans l'autre.
 
@@ -243,7 +266,18 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
 
       Les deux moitiés dans le même commit : le chemin humain (`target:{rang}:{instance}` dans
       `legalActions`, rejoué par `POST /action`) et la politique CPU **`first_legal_target`**, dont
-      le nom est un aveu et non une stratégie (`FirstLegalTargetPolicy` `#aveu`) — elle prend la
+      le nom est un aveu et non une stratégie (`FirstLegalTargetPolicy` `#aveu`).
+
+      > **La moitié HUMAINE n'a plus de porte depuis le 2026-08-20** (`#plus-de-legalactions`) : la
+      > sous-tranche 5.5 a retiré `legalActions`, et c'est le seul genre d'attente dont les
+      > identifiants ne vivaient QUE là — un rang n'est pas composable sans connaître l'instruction
+      > pendante. Le coût est **nommé et accepté** par le ⚖️ : jusqu'à la tranche 7, un humain qui
+      > joue un sort à cible tombe dans une attente à laquelle rien ne sait plus répondre (le
+      > rollback la défait). L'énumération, elle, est intacte — `TargetView` la porte, la politique
+      > la lit, `POST /action` la revérifie, et `RiftboundPlayCardActionTest` `#cibles-descendues`
+      > tient son CONTENU. La tranche 7 servira les candidates par `awaiting.detail`.
+
+      La politique prend la
       tête d'une liste dont l'ordre est celui du plateau, et **elle vise volontiers une unité
       amie**. C'est la première décision du chantier qui change l'**issue** d'une partie et pas
       seulement sa longueur, donc le nom compte plus qu'ailleurs.
@@ -285,7 +319,9 @@ puces (355.3), dont **aucune carte exécutable du corpus ne porte** — ce n'est
 vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
 dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.
 
-- [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353**. Ce que la 353 offre
+- [ ] **L'OFFRE** au-delà de la 117, de la 305, de la 164.2 et de la **353** — cette entrée
+      s'intitulait `legalActions` du nom du champ qui la sérialisait, et il a été retiré le
+      2026-08-20 (`#plus-de-legalactions`) sans que ce qu'elle décrit ne bouge d'une carte. Ce que la 353 offre
       est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`) et non plus
       par « la carte n'a aucune capacité » : **douze cartes compilent un effet** sur 1 180, dont neuf
       sorts depuis la task-16 — sept qui **ciblent** (`Falling Comet`, `Falling Star`, `Final Spark`,

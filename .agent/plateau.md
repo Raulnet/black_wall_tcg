@@ -188,11 +188,20 @@ chose et se lirait comme un état.
 
       <a id="cibler-au-clic"></a>
       **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le
-      producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`,
-      `legalActions` porte des `target:{rang}:{instance}` avec leur `instanceId`, leur `cardId`,
-      leur `name` et leur `location`. `session-highlight.js` allumera donc les cibles **sans un cas
-      particulier**, puisqu'il ne compare que des `instanceId` — c'est la troisième fois que cette
-      discipline paie. Ce qui manque est ce que le thème n'a pas :
+      producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`, et
+      l'offre du moteur porte des `target:{rang}:{instance}` avec leur `instanceId`, leur `cardId`,
+      leur `name` et leur `location`.
+
+      > **Ce paragraphe disait « `legalActions` porte… » jusqu'au 2026-08-20**, et la sous-tranche
+      > 5.5 de la task-19 a retiré ce champ — attente `target` **comprise** (⚖️ Raulnet, retrait
+      > total). Ce que ça change pour ce rendu-là : les candidates ne sont **plus servies du tout**,
+      > et la tranche 7 devra les faire venir par `awaiting.detail` (l'instruction, son `stepIndex`,
+      > ses candidates), la forme que le `{energy, power}` du paiement a installée. Un rang n'est pas
+      > composable sans connaître l'instruction pendante : c'est le seul geste de ce chantier dont le
+      > front ne puisse pas fabriquer l'identifiant tout seul.
+
+      Le surlignage, lui, ne changera pas de forme : il ne compare que des `instanceId` — c'est la
+      troisième fois que cette discipline paie. Ce qui manque est ce que le thème n'a pas :
 
       - **une affordance de CIBLE, distincte de `[data-playable]`.** Marquer « on peut jouer ceci »
         et « on peut viser ceci » du même trait ferait lire une désignation comme un coup ;

@@ -39,6 +39,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * `POST /action` pour le refus. C'est **plus** que ce qu'un scénario prouverait, puisque les deux
  * moitiés (ne pas offrir, refuser quand même) y sont mesurées sur le même plateau.
  *
+ * <a id="compose"></a>
+ * ## Une des deux moitiés a changé d'étage le 2026-08-20, et c'est un coût nommé
+ *
+ * La sous-tranche 5.5 a retiré `legalActions` de la projection, et **rien ne le remplace pour un
+ * Move** : `unplayable` ne décrit que la MAIN, jamais les unités du Board. « Elle n'est offerte à
+ * aucun Move » est donc descendu dans `RiftboundMoveViewTest`, sur le service qui décide de
+ * l'offre ; ce fichier garde le **refus**, qu'il obtient en composant le `move:` que la vue
+ * n'offre pas, et la contre-épreuve — l'autre unité marche vraiment sur le chemin HTTP.
+ *
+ * Le cadrage de la tranche 6 le dit d'avance : le Move retenu n'aura plus aucune trace à l'écran
+ * *avant* le geste, et `listener_event_unemitted` en toast deviendra sa seule voix, jusqu'à un
+ * `unplayable` des unités du Board que la projection ne porte pas encore.
+ *
  * <a id="le-couple"></a>
  * ## Deux unités et pas une, toujours
  *
@@ -86,28 +99,16 @@ final class GameSessionWithheldMoveTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->human());
 
-        $actions = array_column($this->projection($client, $sessionId)['legalActions'], 'id');
+        // « Elle est dans la liste » se lisait sur `legalActions` ; depuis la sous-tranche 5.5 la
+        // carte le dit elle-même — `unplayable: null` **est** l'affirmation d'offre (`#compose`).
+        $hand = $this->projection($client, $sessionId)['seats'][0]['hand'];
+        $withheld = array_values(array_filter(
+            $hand,
+            static fn (array $card): bool => $card['cardId'] === self::WITHHELD_UNIT,
+        ));
 
-        self::assertContains('play:p0:'.self::WITHHELD_UNIT.':0:base', $actions);
-    }
-
-    /**
-     * **144 — une fois sur le Board, elle n'est offerte à aucun Move, et sa voisine si.**
-     *
-     * L'offre est ce que l'écran allume (`session-highlight.js` ne compare que des `instanceId`),
-     * donc un joueur ne voit jamais une destination pour cette unité — le refus ci-dessous ne
-     * concerne que qui contourne la liste.
-     */
-    public function test_the_withheld_unit_is_offered_no_move_while_the_other_one_is(): void
-    {
-        [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true);
-        $client->loginUser($this->human());
-
-        self::assertSame(
-            ['move:p0:'.self::FREE_UNIT.':0:battlefield:0'],
-            $this->moveActions($client, $sessionId),
-            'une seule des deux unités bouge, et ce n’est pas celle qui écoute son propre Move',
-        );
+        self::assertCount(1, $withheld, 'le montage tient bien la carte de la partie 95');
+        self::assertNull($withheld[0]['unplayable'], 'rule 353 : jouer cette unité ne ment sur rien');
     }
 
     /**
@@ -205,18 +206,6 @@ final class GameSessionWithheldMoveTest extends WebTestCase
         }
 
         self::assertSame(['move:p0:'.self::FREE_UNIT.':0:battlefield:0'], $moves, 'la machine bouge l’autre');
-    }
-
-    /**
-     * Les identifiants `move:` que la Main Phase offre au siège 0.
-     *
-     * @return list<string>
-     */
-    private function moveActions(KernelBrowser $client, int $sessionId): array
-    {
-        $ids = array_column($this->projection($client, $sessionId)['legalActions'], 'id');
-
-        return array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'move:')));
     }
 
     /**

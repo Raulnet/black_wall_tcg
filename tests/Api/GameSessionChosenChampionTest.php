@@ -61,8 +61,20 @@ final class GameSessionChosenChampionTest extends WebTestCase
      * **108.3.e — le champion est servi comme une carte, aux deux sièges, et le sien seul dit
      * s'il est jouable.**
      *
-     * C'est ce qui rend le geste possible : sans `instanceId`, le navigateur n'a rien à mettre
-     * dans l'identifiant d'action que `legalActions` publie par ailleurs.
+     * C'est ce qui rend le geste possible, et c'est **tout** ce qui le rend possible depuis la
+     * sous-tranche 5.5 : sans `instanceId`, le navigateur n'a rien à mettre dans l'identifiant
+     * qu'il **compose** (`play:{instance}:{location}`, 355.2), et plus aucune liste ne le lui
+     * souffle.
+     *
+     * <a id="offert-par-unplayable"></a>
+     * La dernière assertion cherchait `play:p0:…:0:base` dans `legalActions` ; le champ n'est plus
+     * servi, et la même vérité se lit une ligne plus haut, sur le champ qui reste :
+     * `unplayable: null` **est** la façon dont la réponse dit « le moteur l'offre » (`champion`
+     * `#champion-unplayable`). Que l'identifiant composé soit celui que le moteur accepte est
+     * éprouvé par le test suivant, qui le poste — la preuve est un geste plutôt qu'une lecture,
+     * ce qui est exactement le déplacement que 5.5 opère. La forme de l'offre elle-même
+     * (`play:` avec sa Location pour une unité) est descendue en test unitaire,
+     * `RiftboundSeatOfferTest`.
      */
     public function test_the_champion_is_served_as_a_card_and_offered_to_its_seat(): void
     {
@@ -86,10 +98,10 @@ final class GameSessionChosenChampionTest extends WebTestCase
             'la question n’a pas été posée pour l’autre siège',
         );
 
-        self::assertContains(
-            'play:p0:'.self::CHAMPION.':0:base',
-            array_column($projection['legalActions'], 'id'),
-            '419.1.a — il est dans l’offre, avec sa Location (355.2)',
+        self::assertArrayNotHasKey(
+            'legalActions',
+            $projection,
+            'sous-tranche 5.5 : `unplayable: null` est la seule façon dont la réponse dise « offert »',
         );
     }
 

@@ -29,8 +29,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * - **`awaiting` nomme le siège et cite sa règle**, sinon l'écran ne sait ni quoi demander ni à
  *   qui, et n'a aucun moyen de montrer que sa demande est légitime ;
- * - **`legalActions` est calculé par le moteur**, onze décisions pour une main de quatre, et le
- *   front en rejoue une par son identifiant — c'est tout le contrat ;
+ * - **la liste des actions n'est plus servie du tout** (sous-tranche 5.5, 2026-08-20) : la clef
+ *   `legalActions` a quitté la réponse, un test l'affirme par son ABSENCE sur les deux sièges, et
+ *   le front **compose** l'identifiant qu'il envoie — c'est tout le contrat. L'énumération reste au
+ *   moteur, où trois lecteurs en dépendent, et le journal la publie toujours (`alternatives`, onze
+ *   décisions pour une main de quatre) ;
  * - **un `seq` périmé rend `409`**, ce qui tue le double-clic sans une ligne de JS ;
  * - **la projection masque** : la main d'en face n'en sort pas, et l'ordre d'un deck non plus.
  *   C'est la propriété la plus facile à casser sans que rien ne le dise.
@@ -90,8 +93,19 @@ final class GameSessionActionControllerTest extends WebTestCase
         parent::tearDown();
     }
 
-    /** L'attente nomme son siège et sa règle, et le siège du joueur reçoit ses onze actions. */
-    public function test_the_state_says_what_it_awaits_and_lists_the_legal_mulligans(): void
+    /**
+     * L'attente nomme son siège, sa règle, et **les bornes de la 117.1** — de quoi composer les
+     * onze identifiants sans qu'aucun ne soit servi.
+     *
+     * <a id="bornes-et-pas-liste"></a>
+     * La dernière assertion disait « le siège reçoit ses onze actions » et lisait `legalActions` ;
+     * la sous-tranche 5.5 a retiré ce champ, donc elle a changé d'étage plutôt que de disparaître —
+     * le compte de l'énumération est tenu par `RiftboundMulliganActionsTest`, qui interroge
+     * l'énumérateur lui-même. Ce qui reste ici est ce que la réponse porte encore, et c'est ce dont
+     * la modale se sert réellement depuis la tranche 2 : `min` / `max` (117.1, « up to two »), plus
+     * la taille de la main. Le front en **compose** `declared:0,2` ; il ne l'a jamais cherché.
+     */
+    public function test_the_state_says_what_it_awaits_and_carries_the_bounds_of_rule_117(): void
     {
         [$client, $sessionId] = $this->game();
 
@@ -103,7 +117,43 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertSame(AwaitingKind::Mulligan->value, $projection['awaiting']['kind']);
         self::assertSame('117', $projection['awaiting']['rule'], 'chaque attente cite sa règle');
         self::assertIsInt($projection['awaiting']['seat']);
-        self::assertCount(self::LEGAL_MULLIGANS, $projection['legalActions']);
+        self::assertSame(0, $projection['awaiting']['min'], 'rule 117.1 : zéro est une réponse');
+        self::assertSame(2, $projection['awaiting']['max'], 'rule 117.1 : « up to two »');
+        self::assertCount(
+            self::HAND_SIZE,
+            $projection['seats'][$projection['viewerSeat']]['hand'],
+            'les positions parmi lesquelles la modale compose son identifiant',
+        );
+    }
+
+    /**
+     * **Le contrat de la sous-tranche 5.5 : la clef `legalActions` est ABSENTE**, sur les deux
+     * sièges d'une même réponse.
+     *
+     * <a id="absence"></a>
+     * Ni `null` ni `[]` — l'absence *est* le contrat, et c'est le patron de l'assertion d'absence
+     * de `severity` que `app:deck:position` tient déjà : un champ retiré ne se vérifie que par son
+     * absence, et une valeur vide se lirait « rien n'est ouvert », ce qui est une réponse — fausse
+     * ici, puisque le siège attendu a onze décisions devant lui.
+     *
+     * **Les deux sièges**, parce que le champ n'était pas servi de la même façon aux deux : celui
+     * qu'on n'attend pas en recevait une liste vide, et c'est précisément la forme qu'un `[]`
+     * résiduel imiterait sans qu'on le remarque.
+     */
+    public function test_the_projection_no_longer_serves_a_list_of_legal_actions(): void
+    {
+        [$client, $sessionId] = $this->game();
+
+        foreach ([0, 1] as $seat) {
+            $client->loginUser($this->users[$seat]);
+            $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+
+            self::assertArrayNotHasKey(
+                'legalActions',
+                $this->projectionOf($client),
+                sprintf('sous-tranche 5.5 : rien n’est énuméré pour le siège %d', $seat),
+            );
+        }
     }
 
     /**
@@ -289,6 +339,18 @@ final class GameSessionActionControllerTest extends WebTestCase
      *
      * C'est la jonction des deux machines — la file de la 117 se vide, la garde du workflow
      * l'accepte, et `lifecycle` passe à `in_progress` sans qu'aucun appelant ne pose de statut.
+     *
+     * **« Plus rien n'est ouvert » se lisait sur `legalActions: []`** ; la sous-tranche 5.5 a
+     * retiré la clef, donc l'assertion se reformule sur ce que la réponse porte encore et qui dit
+     * la même chose, carte par carte : **aucune** carte de la main ne porte `unplayable: null`,
+     * c'est-à-dire qu'aucune n'est offerte. C'est le même verdict que la liste vide portait, dit
+     * par le champ qui reste — et il le dit une carte à la fois, donc plus précisément.
+     *
+     * Le motif exact n'est **pas** asserté ici, et c'est délibéré : le montage tient des
+     * identifiants inventés (`dealFourEach()`), donc l'offre les écarte pour ce qu'elles sont avant
+     * même de regarder le moment. Ce que ce test garde est l'équivalence « rien n'est ouvert ⇔
+     * rien n'est offert » ; les motifs de moment ont leur test à eux
+     * (`GameSessionUnplayableHandTest`).
      */
     public function test_the_last_mulligan_begins_the_game(): void
     {
@@ -305,16 +367,24 @@ final class GameSessionActionControllerTest extends WebTestCase
 
         $final = $this->dataOf($client);
         self::assertSame(AwaitingKind::None->value, $final['awaiting']['kind']);
-        self::assertSame([], $final['legalActions']);
         self::assertSame(SessionStatus::InProgress->value, $final['lifecycle'], 'rule 118');
+
+        $hand = $final['seats'][$final['viewerSeat']]['hand'];
+        self::assertCount(self::HAND_SIZE, $hand, 'le montage tient bien une main à annoter');
+        self::assertSame(
+            [],
+            array_values(array_filter($hand, static fn (array $card): bool => $card['unplayable'] === null)),
+            'aucune carte n’est offerte : c’est ce que `legalActions: []` disait avant 5.5',
+        );
     }
 
     /**
      * Tenir un siège n'est pas tenir **celui** qu'on attend.
      *
-     * 117 fait décider chaque joueur pour lui-même, et rien d'autre ne l'empêche : la projection
-     * vide bien `legalActions` pour qui n'est pas attendu, mais un client n'a pas besoin de la
-     * lire pour poster un identifiant. Le refus doit donc vivre dans le moteur, pas dans la vue.
+     * 117 fait décider chaque joueur pour lui-même, et rien d'autre ne l'empêche : un client n'a
+     * jamais eu besoin qu'on lui serve un identifiant pour le poster — c'était déjà vrai quand la
+     * projection en listait, et la sous-tranche 5.5 n'a fait que retirer la liste. Le refus doit
+     * donc vivre dans le moteur, pas dans la vue.
      */
     public function test_a_player_cannot_answer_for_the_other_seat(): void
     {

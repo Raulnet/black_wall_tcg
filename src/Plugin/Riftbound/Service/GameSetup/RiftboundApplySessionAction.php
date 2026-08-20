@@ -118,9 +118,11 @@ final readonly class RiftboundApplySessionAction
     /**
      * Rule 117 — le Mulligan d'un siège, décidé par la personne qui l'occupe.
      *
-     * **Le refus inter-sièges est ici et pas seulement dans la projection.** `legalActions` vide la
-     * liste pour qui n'est pas attendu, mais ce n'est qu'un affichage : sans ce contrôle, un joueur
-     * qui devine l'identifiant répondrait à la place de son adversaire.
+     * **Le refus inter-sièges est ici et nulle part ailleurs.** La projection vidait sa liste
+     * d'actions pour qui n'est pas attendu, mais ce n'était qu'un affichage — et elle n'en sert
+     * même plus depuis la sous-tranche 5.5 de la task-19 (`RiftboundSessionProjection`
+     * `#plus-de-legalactions`), le client composant l'identifiant qu'il envoie. Sans ce contrôle,
+     * un joueur répondrait à la place de son adversaire.
      */
     private function mulligan(
         GameSession $session,

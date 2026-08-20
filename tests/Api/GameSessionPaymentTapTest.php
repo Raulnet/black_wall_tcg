@@ -84,13 +84,22 @@ final class GameSessionPaymentTapTest extends WebTestCase
     private ?KernelBrowser $client = null;
 
     /**
-     * **(a) L'attente `pay` n'offre QUE les taps**, et sert ce qui reste à payer.
+     * **(a) L'attente `pay` dit qui elle attend et ce qu'il RESTE à payer** — et rien d'autre ne
+     * sort de la réponse.
      *
-     * Les taps viennent du plateau (444.2.c) ; la Main Phase, elle, n'est plus ouverte — jouer une
-     * seconde carte en Closed State est interdit (331.1.a), donc aucun `play:` ne figure dans la
-     * liste — et les rangs `pay:{n}` sont partis avec la sous-tranche 5.1.3 (`#plus-de-rangs`).
+     * <a id="offre-descendue"></a>
+     * Ce test lisait la liste offerte : les deux `add:` de chaque rune (444.2.c / 164.2), l'absence
+     * de `play:` (331.1.a, jouer une seconde carte en Closed State est interdit), l'absence de rang
+     * `pay:{n}` (parti avec la sous-tranche 5.1.3), le `type` et la `rule` d'un tap. La sous-tranche
+     * 5.5 a retiré `legalActions` de la réponse, et **l'objet de ces cinq assertions est l'offre**,
+     * pas le transport : elles vivent désormais dans `RiftboundSeatOfferTest`, sur la même carte
+     * (`Shipyard Skulker`) et au même moment de règle. Ce que le chemin HTTP garde est ce qu'il est
+     * seul à pouvoir dire — l'attente servie au bout d'un vrai `POST /action`.
+     *
+     * Que les identifiants **composés** par un client soient bien ceux que le moteur accepte est
+     * éprouvé par (b), qui les poste, et par (c bis), qui en poste un que l'offre ne portait pas.
      */
-    public function test_a_pending_payment_offers_only_the_taps_and_says_what_is_left_to_pay(): void
+    public function test_a_pending_payment_says_who_it_awaits_and_what_is_left_to_pay(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->users[0]);
@@ -101,20 +110,10 @@ final class GameSessionPaymentTapTest extends WebTestCase
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
 
-        $offered = $projection['legalActions'];
-        $ids = array_column($offered, 'id');
-
-        // 444.2.c — les quatre runes de la Base sont activables, chacune par ses deux capacités.
-        foreach ($this->runeInstances() as $instanceId) {
-            self::assertContains('add:exhaust:'.$instanceId, $ids, 'rule 444.2.c / 164.2.a');
-            self::assertContains('add:recycle:'.$instanceId, $ids, 'rule 444.2.c / 164.2.b');
-        }
-
-        self::assertNoPaymentRankIn($ids, 'sous-tranche 5.1.3 : plus aucun rang n’est offert');
-        self::assertSame(
-            [],
-            array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'play:'))),
-            'rule 331.1.a : rien d’autre ne se joue en Closed State',
+        self::assertArrayNotHasKey(
+            'legalActions',
+            $projection,
+            'sous-tranche 5.5 : le serveur ne compose plus aucune façon de payer',
         );
 
         // 444 — le reste à payer, et jamais une façon de le payer. Le pool est vide au montage
@@ -124,12 +123,6 @@ final class GameSessionPaymentTapTest extends WebTestCase
             $projection['awaiting']['detail'],
             'rule 357.1 : le Total Cost moins le pool',
         );
-
-        // 444.3 / 312.1 — le `type` dit `pay` et non `discretionary` : en état Closed, personne ne
-        // détient Priority, donc ce n'est plus une Discretionary Action (312.1.b).
-        $tap = $this->actionNamed($offered, 'add:exhaust:'.$this->runeInstances()[0]);
-        self::assertSame(AwaitingKind::Pay->value, $tap['type']);
-        self::assertSame('444.2.c', $tap['rule'], 'la permission qui l’ouvre ICI, pas la 429.2');
     }
 
     /**
@@ -277,12 +270,13 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
         $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
 
+        // 312.1.b — « rien ne lui est offert » se lisait sur une liste vide ; depuis la sous-tranche
+        // 5.5 il n'y a plus de liste, et le champ qui reste le dit mieux : l'attente ne le nomme
+        // pas. C'est ce que l'écran affiche, et c'est ce qui doit rester vrai.
         $client->loginUser($this->users[1]);
-        self::assertSame(
-            [],
-            $this->projection($client, $sessionId)['legalActions'],
-            'rule 312.1.b : rien ne lui est offert',
-        );
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : ce n’est pas lui qu’on attend');
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $this->projection($client, $sessionId)['seq'],
@@ -355,28 +349,14 @@ final class GameSessionPaymentTapTest extends WebTestCase
             array_column($projection['chain']['items'], 'status'),
             'rule 359.3 : le sort *lingers*, Finalized',
         );
-        self::assertNoPaymentRankIn(
-            array_column($projection['legalActions'], 'id'),
-            'sous-tranche 5.1.3 : ni dans cette fenêtre, ni ailleurs',
-        );
-    }
 
-    /**
-     * **Le garde d'absence** — aucun identifiant `pay:` ne survit nulle part.
-     *
-     * <a id="aucun-rang"></a>
-     * Il balaie **toute** la liste et pas deux entrées choisies : le retrait d'un identifiant se
-     * vérifie par son absence, et une absence ne se prouve qu'exhaustivement.
-     *
-     * @param list<string> $ids
-     */
-    private static function assertNoPaymentRankIn(array $ids, string $message): void
-    {
-        self::assertSame(
-            [],
-            array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:'))),
-            $message,
-        );
+        // <a id="aucun-rang"></a>
+        // **Le garde d'absence a changé d'objet, pas de nature.** Il balayait `legalActions` à la
+        // recherche d'un `pay:{n}` survivant ; la clef entière a disparu avec la sous-tranche 5.5,
+        // donc l'absence à vérifier est celle de la clef — plus forte, puisqu'elle ne dépend plus
+        // de ce que la liste se trouvait porter. Le garde exhaustif sur les identifiants vit chez
+        // `RiftboundSeatOfferTest`, où la liste existe encore.
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : plus aucune liste');
     }
 
     protected function tearDown(): void
@@ -427,19 +407,27 @@ final class GameSessionPaymentTapTest extends WebTestCase
     }
 
     /**
-     * @param list<array<string, mixed>> $actions
+     * **Le garde d'absence** — aucun identifiant `pay:` ne survit dans ce que le journal consigne.
      *
-     * @return array<string, mixed>
+     * <a id="aucun-rang"></a>
+     * Il balaie **toute** la liste et pas deux entrées choisies : le retrait d'un identifiant se
+     * vérifie par son absence, et une absence ne se prouve qu'exhaustivement.
+     *
+     * **Son seul appelant est désormais le journal**, et c'est le renseignement : la sous-tranche
+     * 5.5 a retiré `legalActions` de la réponse, mais `session_decisions.alternatives` publie
+     * toujours l'énumération du moteur — « parmi quoi ce siège a choisi » reste une question à
+     * laquelle une partie doit savoir répondre après coup (`.agent/database.md`). Ce que 5.5 a
+     * fermé est l'offre **avant** le geste, jamais la trace d'après.
+     *
+     * @param list<string> $ids
      */
-    private function actionNamed(array $actions, string $id): array
+    private static function assertNoPaymentRankIn(array $ids, string $message): void
     {
-        foreach ($actions as $action) {
-            if ($action['id'] === $id) {
-                return $action;
-            }
-        }
-
-        self::fail(sprintf('"%s" n’est pas dans la liste offerte.', $id));
+        self::assertSame(
+            [],
+            array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:'))),
+            $message,
+        );
     }
 
     /**

@@ -4,8 +4,8 @@
  * Principe de la reprise (décision Raulnet, 2026-08-16) : **le JS rend et envoie un geste, il ne
  * décide rien.** Ce module ne fait que la première moitié, et n'en fait rien de plus :
  *
- *  - il **ne lit jamais `legalActions`**. Le champ est encore servi par le back et sera retiré à
- *    la tranche 5 ; le nouveau front ne le lit pas, et aucune ligne d'ici ne le nomme ;
+ *  - il **ne lit jamais `legalActions`**. Le champ n'est plus servi du tout depuis la sous-tranche
+ *    5.5 (2026-08-20) — la clef est ABSENTE de la réponse, et aucune ligne d'ici ne la nomme ;
  *  - il **ne pose aucune marque `[data-playable]`**. Ce que le moteur offre, c'est le moteur qui
  *    le dira, avec le geste qui va avec ;
  *  - il **ne calcule aucune légalité, aucun coût, aucune cible**. Rien ici ne sait ce qu'est une

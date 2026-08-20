@@ -27,9 +27,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * ## La demande, et ce qui manquait
  *
  * Raulnet, 2026-08-16, en chargeant sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien
- * ne me dit pourquoi ». Le front ne connaît que `legalActions` — la liste de ce qui EST jouable —
- * et une liste ne dit jamais pourquoi quelque chose n'y figure pas. La raison appartient au moteur,
- * qui la constatait déjà en écartant la carte, et la jetait.
+ * ne me dit pourquoi ». Le front ne connaissait que `legalActions` — la liste de ce qui EST
+ * jouable — et une liste ne dit jamais pourquoi quelque chose n'y figure pas. La raison appartient
+ * au moteur, qui la constatait déjà en écartant la carte, et la jetait.
+ *
+ * <a id="seule-voix"></a>
+ * **Depuis la sous-tranche 5.5 (2026-08-20), ce champ est la SEULE voix de la réponse** : la liste
+ * a quitté la projection, donc `unplayable` porte les deux moitiés — `null` dit « je l'offre », un
+ * objet dit pourquoi pas. Les assertions de ce fichier qui s'appuyaient sur la liste ont suivi, et
+ * chacune dit où elle est allée.
  *
  * <a id="masquage"></a>
  * ## Le masque n'a pas bougé d'un pouce, et c'est la moitié de ce fichier
@@ -113,11 +119,17 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         $projection = $this->projection($client, $sessionId);
 
         self::assertNull($this->handCard($projection, self::VANILLA_UNIT)['unplayable']);
-        self::assertContains(
-            'play:p0:'.self::VANILLA_UNIT.':0:base',
-            array_column($projection['legalActions'], 'id'),
-            'le témoin doit rester offert, sinon « tout est refusé » passerait',
-        );
+
+        // Le témoin doit rester offert, sinon « tout est refusé » passerait. Ça se lisait dans
+        // `legalActions` ; depuis la sous-tranche 5.5 le `null` ci-dessus est la seule affirmation
+        // d'offre que la réponse porte, donc on la PROUVE en jouant la carte — ce que le front
+        // fait en composant `play:{instance}:{location}` (355.2.a).
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5');
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $projection['seq'],
+            'actionId' => 'play:p0:'.self::VANILLA_UNIT.':0:base',
+        ]);
+        self::assertResponseIsSuccessful('un `unplayable: null` qui ne serait pas jouable serait un mensonge');
     }
 
     /**
@@ -180,7 +192,10 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         $projection = $this->projection($client, $sessionId);
         $card = $this->handCard($projection, self::VANILLA_UNIT);
 
-        self::assertSame([], $projection['legalActions'], 'rule 316.5.b : rien n’est ouvert au siège 1');
+        // « Rien n'est ouvert au siège 1 » se lisait sur une liste vide ; la sous-tranche 5.5 a
+        // retiré le champ, et les trois lignes suivantes disent la même chose en mieux — la carte
+        // nomme le moment (316.5.b) au lieu de se taire.
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5');
         self::assertSame('not_now', $card['unplayable']['layer']);
         self::assertSame('not_your_seat', $card['unplayable']['reason']);
         self::assertSame('316.5.b', $card['unplayable']['rule']);
@@ -197,7 +212,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * **Mesuré le 2026-08-16**, en comptant les lectures du réservoir d'artefacts sur une requête
      * de `state` : **3 fichiers ouverts pour 3 cartes en main** (7 appels, le cache absorbant les
      * quatre autres). Hors du tour du spectateur — le seul cas où cette tranche ajoute un calcul,
-     * l'offre n'étant plus construite dans `legalActions()` mais avant lui — **1 fichier pour
+     * l'offre n'étant plus construite dans l'énumération mais avant elle — **1 fichier pour
      * 1 carte**. Le coût est celui de la main dans les deux cas ; c'est un compte et non un
      * seuil, donc il vit ici et pas dans une assertion qui rougirait au premier set.
      */

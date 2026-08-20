@@ -12,13 +12,21 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  *
  * `MulliganView` doit *construire* un masque : elle recopie une main et des compositions pour ne
  * pas tendre un `Player`, dont `Zone::cards()` rendrait l'ordre des deux decks. Celle-ci n'a rien à
- * masquer, parce que ce qu'elle porte est **déjà** ce qu'un humain reçoit : la liste que
- * `RiftboundSeatOffer::legalActions()` produit et que `projection.legalActions` sert au navigateur.
+ * masquer, parce que ce qu'elle porte est **déjà** ce qu'un humain peut jouer : la liste que
+ * `RiftboundSeatOffer::legalActions()` produit — **la même**, au même instant, que celle contre
+ * laquelle `POST /action` vérifie le geste d'un joueur.
  *
  * C'est la forme la plus forte de RFT-GAME-023 que ce chantier ait écrite : une machine et un
  * joueur décident **de la même liste**, donc la question « l'IA en voit-elle plus ? » n'a pas de
  * réponse à vérifier — elle n'a pas de lieu où se poser. Jamais la main d'en face, jamais l'ordre
  * d'un deck, jamais la graine : rien de tout cela n'est une action légale.
+ *
+ * <a id="plus-servie"></a>
+ * **La phrase disait « et que `projection.legalActions` sert au navigateur » jusqu'au 2026-08-20**,
+ * et la sous-tranche 5.5 l'a rendue fausse : la projection ne sérialise plus cette liste, le
+ * navigateur **compose** son identifiant et le serveur en contrôle l'appartenance. L'argument de
+ * masquage n'a pas bougé d'un pouce — c'est toujours *la* liste du moteur, et le joueur n'en obtient
+ * toujours pas davantage —, seul son trajet jusqu'à l'écran a disparu.
  *
  * <a id="pas-le-plateau"></a>
  * **Elle ne porte pas le plateau, et un test le vérifie sur les signatures.** `MulliganPolicy`

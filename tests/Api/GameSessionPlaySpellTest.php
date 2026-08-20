@@ -117,14 +117,18 @@ final class GameSessionPlaySpellTest extends WebTestCase
         self::assertTrue($projection['state']['closed'], 'rule 310.2 : une Chain existe');
         self::assertCount(1, $projection['chain']['items'], 'rule 359.3 : le sort LINGERS');
         self::assertSame(0, $this->seat($projection, 0)['trashCount'], 'la carte n’est pas encore au Trash');
-        self::assertSame(
-            [ChainProcess::PASS_PRIORITY],
-            array_column($projection['legalActions'], 'id'),
-            // 338.1 en offre deux depuis la task-12, et c'est bien la MAIN qui n'en offre qu'un ici :
-            // les quatre runes viennent de payer le sort, donc plus rien n'est payable. Les tests
-            // qui exercent l'autre geste montent le plateau pour ça (`board()` `#runes`).
-            'rule 338.1 : rien de payable, donc passer est tout ce qui reste',
-        );
+        // 338.1 offre DEUX gestes depuis la task-12, et c'est bien la MAIN qui n'en laisse qu'un
+        // ici : les quatre runes viennent de payer le sort, donc plus rien n'est payable. Les tests
+        // qui exercent l'autre geste montent le plateau pour ça (`board()` `#runes`).
+        // Depuis la sous-tranche 5.5 ça ne se lit plus sur une liste mais sur les cartes elles-mêmes
+        // (`#offert-se-lit-ici`) — et passer est un identifiant que le bouton COMPOSE, jamais un
+        // élément qu'il pioche.
+        foreach ($this->seat($projection, 0)['hand'] as $card) {
+            self::assertNotNull(
+                $card['unplayable'],
+                'rule 338.1 : rien de payable, donc passer est tout ce qui reste',
+            );
+        }
 
         // Pas 2 — 338.1.b puis 339.2 : chaque siège passe, l'un après l'autre.
         $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
@@ -181,14 +185,14 @@ final class GameSessionPlaySpellTest extends WebTestCase
         $client->loginUser($this->users[0]);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(
-            ['play:p0:' . self::SPELL . ':0'],
-            array_values(array_filter(
-                array_column($projection['legalActions'], 'id'),
-                static fn (string $id): bool => str_starts_with($id, 'play:'),
-            )),
-            'un seul des deux sorts en main est offert',
-        );
+        // Un seul des deux sorts en main est offert, et depuis la sous-tranche 5.5 chacun le dit
+        // lui-même (`#offert-se-lit-ici`) : `null` pour celui que le moteur sait exécuter, la
+        // couche `not_executable` pour l'autre — ce qu'aucune liste ne pouvait dire.
+        self::assertNull($this->verdictOn($projection, 'p0:' . self::SPELL . ':0'));
+
+        $refused = $this->verdictOn($projection, 'p0:' . self::UNPLAYABLE_SPELL . ':0');
+        self::assertNotNull($refused, 'rule 340.1 : elle n’est pas offerte');
+        self::assertSame('not_executable', $refused['layer'], 'rule 340.1 : elle ne s’ouvrira pas de la partie');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $projection['seq'],
@@ -283,10 +287,9 @@ final class GameSessionPlaySpellTest extends WebTestCase
 
         self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind']);
         self::assertFalse($projection['advance'], 'une réponse existe : le moteur ne décide pas');
-        self::assertSame(
-            [ChainProcess::PASS_PRIORITY, 'play:p0:' . self::SPELL . ':1'],
-            array_column($projection['legalActions'], 'id'),
-            'rule 338.1 : passer, ou jouer la Reaction que la 813.1.c.1 autorise',
+        self::assertNull(
+            $this->verdictOn($projection, 'p0:' . self::SPELL . ':1'),
+            'rule 338.1 / 813.1.c.1 : la Reaction payable est offerte DANS la fenêtre',
         );
     }
 
@@ -409,20 +412,21 @@ final class GameSessionPlaySpellTest extends WebTestCase
         $client->loginUser($this->users[0]);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertContains(
-            'play:p0:' . self::VANILLA_SPELL . ':0',
-            array_column($projection['legalActions'], 'id'),
+        self::assertNull(
+            $this->verdictOn($projection, 'p0:' . self::VANILLA_SPELL . ':0'),
             'rule 353 : elle est bien jouable en Main Phase',
         );
 
         $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
 
         $projection = $this->projection($client, $sessionId);
-        self::assertNotContains(
-            'play:p0:' . self::VANILLA_SPELL . ':0',
-            array_column($projection['legalActions'], 'id'),
-            'rule 309.1.a : sans `[Reaction]`, pas en état Closed',
-        );
+        // « Elle n'est plus dans la liste » est devenu « elle dit pourquoi » : le refus de MOMENT
+        // est nommé (`not_a_reaction`, couche `not_now` — ça se rouvrira au pas suivant), là où une
+        // absence d'entrée ne distinguait pas ce cas d'une carte impayable.
+        $moment = $this->verdictOn($projection, 'p0:' . self::VANILLA_SPELL . ':0');
+        self::assertNotNull($moment, 'rule 309.1.a : elle n’est plus offerte');
+        self::assertSame('not_a_reaction', $moment['reason'], 'rule 309.1.a : sans `[Reaction]`, pas en état Closed');
+        self::assertSame('not_now', $moment['layer'], 'la couche dit « attends », pas « renonce »');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $projection['seq'],
@@ -471,6 +475,30 @@ final class GameSessionPlaySpellTest extends WebTestCase
     private function seat(array $projection, int $index): array
     {
         return $projection['seats'][$index];
+    }
+
+    /**
+     * Le verdict du moteur sur une carte de la main du siège 0 — `null` quand il l'offre.
+     *
+     * <a id="offert-se-lit-ici"></a>
+     * **C'est l'accès qui a remplacé `legalActions`** (sous-tranche 5.5, 2026-08-20) : « cette carte
+     * est-elle jouable **maintenant** ? » se lisait dans une énumération, elle se lit sur la carte
+     * elle-même — et la réponse y est plus riche, puisqu'un refus de MOMENT (`not_a_reaction`,
+     * 338.1.a.2) ne se confond plus avec un refus de coût ni avec une absence muette.
+     *
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>|null
+     */
+    private function verdictOn(array $projection, string $instanceId): ?array
+    {
+        foreach ($this->seat($projection, 0)['hand'] as $card) {
+            if ($card['instanceId'] === $instanceId) {
+                return $card['unplayable'];
+            }
+        }
+
+        self::fail(sprintf('"%s" n’est pas dans la main décrite.', $instanceId));
     }
 
     private function act(KernelBrowser $client, int $sessionId, string $actionId): void

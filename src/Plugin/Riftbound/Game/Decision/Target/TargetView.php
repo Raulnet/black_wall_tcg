@@ -10,10 +10,23 @@ namespace App\Plugin\Riftbound\Game\Decision\Target;
  * <a id="masquage"></a>
  * ## Le masquage est structurel, comme pour `MainPhaseView`
  *
- * Elle porte exactement ce que `projection.legalActions` sert au navigateur : la liste des cibles
- * que le moteur a déclarées légales, sous leur identifiant d'action. Une machine et un joueur
- * décident donc **de la même liste**, ce qui est la forme la plus forte de RFT-GAME-023 — la
- * question « l'IA en voit-elle plus ? » n'a pas de lieu où se poser.
+ * Elle porte exactement l'offre du moteur : la liste des cibles qu'il a déclarées légales, sous
+ * leur identifiant d'action — celle-là même contre laquelle `POST /action` vérifie l'identifiant
+ * d'un joueur. Une machine et un joueur décident donc **de la même liste**, ce qui est la forme la
+ * plus forte de RFT-GAME-023 — la question « l'IA en voit-elle plus ? » n'a pas de lieu où se poser.
+ *
+ * <a id="plus-servie"></a>
+ * **Le chemin HUMAIN de la 355.8 n'a plus de porte, et c'est nommé** (⚖️ Raulnet, sous-tranche 5.5
+ * de la task-19, 2026-08-20). La phrase disait « ce que `projection.legalActions` sert au
+ * navigateur » ; ce champ n'est plus servi, et les `target:{rang}:{instance}` n'existaient QUE là —
+ * le rang n'est pas composable sans connaître l'instruction pendante. Le retrait a donc été fait
+ * **total**, cet écart compris : entre 5.5 et la tranche 7, un humain qui joue un sort à cible
+ * tombe dans une attente à laquelle rien ne sait plus répondre (le rollback la défait). La tranche 7
+ * servira les candidates par `awaiting.detail`, la forme que le `{energy, power}` de 5.1.3 a
+ * installée — jamais un retour de la liste globale.
+ *
+ * **Le chemin CPU est indemne** : `FirstLegalTargetPolicy` lit cette vue, que le moteur lui tend
+ * directement.
  *
  * **Ce que ça écarte concrètement** : la main d'en face, l'ordre des decks, la graine, et — plus
  * subtil ici — le **plateau**. Une politique de cible ne reçoit pas de `Boardgame`, donc elle ne

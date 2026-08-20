@@ -12,8 +12,9 @@
  *
  *  - aucune légalité calculée dans le navigateur ;
  *  - aucun surlignage « jouable », aucun choix pré-fait ;
- *  - **aucune lecture de `legalActions`** — le champ est encore servi par le back et sera retiré à
- *    la tranche 5 ; ce dossier ne le nomme nulle part ;
+ *  - **aucune lecture de `legalActions`** — le champ n'est PLUS SERVI depuis la sous-tranche 5.5
+ *    (2026-08-20), la clef étant absente de la réponse ; ce dossier ne le nomme nulle part, et
+ *    c'est cette absence de lecteur qui a rendu le retrait possible ;
  *  - toute question vient du back (`projection.awaiting`), toute erreur vient du back (`422` +
  *    `RefusalCode` + règle), et le front l'affiche.
  *

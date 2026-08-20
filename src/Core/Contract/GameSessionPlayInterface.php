@@ -21,9 +21,21 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * partie attend et quelles actions sont légales.
  *
  * **Le front affiche, le moteur décide** (`docs/getdesign.md` §12.12). Une projection porte
- * `awaiting` et `legalActions` ; le front rejoue une action **par son identifiant** et ne calcule
- * jamais la légalité. Toute autre répartition obligerait à réimplémenter les règles en
- * JavaScript, donc à en maintenir deux versions qui divergeraient.
+ * `awaiting` — quoi demander, et à qui — et le front envoie une action **par son identifiant**
+ * sans jamais calculer la légalité. Toute autre répartition obligerait à réimplémenter les règles
+ * en JavaScript, donc à en maintenir deux versions qui divergeraient.
+ *
+ * <a id="plus-d-enumeration"></a>
+ * **L'identifiant est COMPOSÉ par le client et non pioché dans une liste** (sous-tranche 5.5 de la
+ * task-19, 2026-08-20). La projection de Riftbound servait un `legalActions` à côté d'`awaiting` ;
+ * elle ne le sert plus, et l'absence de la clef est le contrat. Le geste n'a pas changé de nature
+ * pour autant — un identifiant composé est **vérifié contre l'offre du moteur** par `apply()`
+ * ci-dessous, donc rien ne devient « accepté parce que bien formé », et le navigateur ne dérive
+ * toujours aucune légalité : il rend `awaiting`, il envoie un mot, il lit le refus.
+ *
+ * C'est la doctrine que le contrat de paiement avait déjà appliquée à ses rangs — le serveur ne
+ * pré-compose jamais un coup pour que le client en rejoue un —, poussée jusqu'au bout. Un second
+ * jeu qui implémenterait cette interface n'a donc **aucune** liste d'actions à sérialiser.
  *
  * **`project()` masque, et c'est sa raison d'être plutôt qu'un effet de bord.** Un `Boardgame`
  * contient l'ordre des deux decks, c'est-à-dire la partie entière ; ce qui sort d'ici est ce
@@ -48,11 +60,13 @@ interface GameSessionPlayInterface
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat = null): array;
 
     /**
-     * Rejoue une des actions que `project()` a listées, et écrit le snapshot qui en résulte.
+     * Joue une action que le moteur offre, désignée par son identifiant, et écrit le snapshot qui
+     * en résulte.
      *
-     * L'identifiant suffit : il désigne une action que le moteur a lui-même énumérée, donc dont
-     * la légalité est déjà établie. Un client qui enverrait des paramètres libres rouvrirait la
-     * porte que `legalActions` ferme.
+     * L'identifiant suffit, et c'est **ici** que sa légalité s'établit : le plugin réénumère son
+     * offre et vérifie que le mot en fait partie (`#plus-d-enumeration`). Un client qui enverrait
+     * des paramètres libres rouvrirait la porte que cette appartenance ferme — la garde est
+     * l'appartenance à l'offre, jamais la forme de la chaîne.
      *
      * **`$bySeat` est obligatoire et vient du serveur.** Tenir un siège dans une partie n'est pas
      * la même chose que tenir *celui* qu'elle attend : sans ce paramètre, un joueur pourrait

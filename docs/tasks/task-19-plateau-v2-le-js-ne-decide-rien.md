@@ -20,10 +20,10 @@ est la seule façon de garantir qu'aucun morceau de l'ancien ne survive par inad
 > **LE JS REND ET ENVOIE UN GESTE, IL NE DÉCIDE RIEN.**
 >
 > Pas de légalité calculée à l'écran, pas de surlignage « jouable », pas de choix pré-fait, pas de
-> lecture de `legalActions` — le champ est encore servi par le back, il sera retiré à la tranche 5,
-> et le nouveau front **ne le lit pas, jamais**. Toute question vient du back
-> (`projection.awaiting`), toute erreur vient du back (`422` + `RefusalCode` + règle), et le front
-> l'affiche.
+> lecture de `legalActions` — **le champ n'est plus servi du tout depuis la sous-tranche 5.5**
+> (2026-08-20), la clef étant absente de la réponse, et le front **compose** l'identifiant qu'il
+> envoie. Toute question vient du back (`projection.awaiting`), toute erreur vient du back (`422` +
+> `RefusalCode` + règle), et le front l'affiche.
 
 **Critère de recette** : si un fichier JS décide quelque chose, la tranche est refusée.
 
@@ -44,7 +44,7 @@ la suppression.
 | **2** | Le **Mulligan** (117) — l'hôte `[data-mulligan]` et sa décision | livrée, voir plus bas |
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
-| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.4 livrées |
+| 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.5 livrées |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
 | 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
@@ -3281,3 +3281,156 @@ un champ déclaré mort partout ailleurs. C'est la doctrine de la 5.1.3, appliqu
   jour fait partie de la tranche) ;
 - `riftbound:game:init` + 30 parties CPU vs CPU au chemin réel (`POST /advance`) : aucune colonne ne
   bouge — le retrait est une soustraction de sortie, pas un changement de décision.
+
+#### 5.5 — livrée (2026-08-20)
+
+**Ce qui a changé, en une phrase** : `GET /api/sessions/{id}/state` ne sert plus de clef
+`legalActions` — **absente**, ni `null` ni `[]` —, et le vocabulaire de l'écran est désormais
+`awaiting` (quoi demander, avec `detail` pour ce qui reste dû), `unplayable` par carte (pourquoi le
+reste ne l'est pas), et la **composition** d'identifiants canoniques.
+
+##### Ce qui est parti, et ce qui est resté au même endroit
+
+| Site | Ce qui a disparu | Ce qui n'a pas bougé |
+|---|---|---|
+| `RiftboundSessionProjection::project()` | la clef `'legalActions' => …` du tableau rendu | tout le reste du payload |
+| `RiftboundSessionProjection::legalActions()` | **son nom** — `offeredActions()` (`#offered`), parce qu'un nom qui désigne un champ de réponse inexistant est un nom faux | ses cinq branches, dans leur ordre de règle (355.8, 444, 338.1, 347, 410.1), et son unique lecteur restant ici : `handBlocks()`, qui a besoin de savoir ce qui EST offert pour poser `unplayable: null` dessus |
+| `RiftboundApplySessionAction` | rien | l'appartenance à l'offre, seule garde de `POST /action` (`#refus-inter-sieges`) |
+| `RiftboundAdvanceSession` | rien | les `alternatives` du journal — « parmi quoi ce siège a choisi » reste une question à laquelle une partie doit savoir répondre après coup |
+| le chemin CPU | rien | **vérifié plutôt qu'affirmé** : `git grep -n legalActions src/Plugin/Riftbound/Game/Decision/` rend zéro ligne, les politiques lisant des vues (`MainPhaseView`, `TargetView`, `MulliganView`…) que `RiftboundSeatOffer` construit |
+
+**Aucun `RefusalCode` n'a été créé** : rien de neuf n'est refusé, une soustraction de sortie ne
+refuse rien.
+
+##### Les tests d'API — la table assertion → destin, fichier par fichier
+
+Deux natures de lecture, deux destins, et **aucune assertion supprimée** : la commodité devient une
+composition d'identifiant (le test redevient le même client que le front), l'assertion de contrat
+change de champ quand la réponse porte encore la même vérité, ou **descend d'étage** quand son objet
+est l'offre elle-même.
+
+| Fichier | Assertion d'avant | Ce qu'elle est devenue |
+|---|---|---|
+| `GameSessionActionControllerTest` | `assertCount(11, legalActions)` (117.1) | **descendue** → `RiftboundMulliganActionsTest` (neuf), sur quatre tailles de main au lieu d'une ; l'API garde `awaiting.min`/`max` et la taille de la main, ce dont la modale se sert |
+| ” | `assertSame([], final['legalActions'])` après la 118 | **reformulée** → aucune carte de la main ne porte `unplayable: null` |
+| ” | — | **neuf** : `test_the_projection_no_longer_serves_a_list_of_legal_actions`, l'absence de la clef sur les **deux** sièges d'une même réponse |
+| `GameSessionChosenChampionTest` | `assertContains('play:…:base', legalActions)` (419.1.a) | **reformulée** → le `unplayable: null` de la ligne au-dessus est l'affirmation d'offre ; la FORME (`play:` + Location) **descend** dans `RiftboundSeatOfferTest`, et le test suivant poste l'identifiant |
+| `GameSessionPaymentTapTest` | les deux `add:` par rune, l'absence de `play:` (331.1.a), l'absence de `pay:{n}`, le `type` et la `rule` d'un tap | **descendues** → `RiftboundSeatOfferTest`, sur la même carte et le même moment de règle. Le test garde l'attente et son `detail` |
+| ” | `assertSame([], legalActions)` pour l'autre siège (312.1.b) | **reformulée** → `awaiting.seat` ne le nomme pas, plus l'absence de la clef |
+| ” | `assertNoPaymentRankIn(legalActions)` dans la fenêtre | **reformulée** → absence de la clef ; le garde exhaustif garde son **seul appelant restant, le journal** (`alternatives`), ce qui est le renseignement |
+| `GameSessionPlayCardTest` | « seule l'unité payable est offerte » (316.5.a, 358.2) | **reformulée** → `unplayable: null` sur l'une, couche `not_payable` sur l'autre — plus riche que l'absence |
+| ” | « une unité est offerte une fois par Location valide », `destination` à côté de l'identifiant (355.2.a) | **descendue** → `RiftboundSeatOfferTest` ; l'API **poste** le `battlefield:1` que personne ne contrôle et lit son `422 action_not_offered` |
+| ” | « un sort ne porte aucune Location » (355.2) | idem — descendue, et l'API poste `play:{sort}:base` pour lire le refus |
+| ” | `add:exhaust:` présent + aucun `pay:` pendant un paiement | **reformulée** → absence de la clef ; les deux taps qui suivent PASSENT, ce qui est la preuve |
+| ” | `assertSame([], legalActions)` pour l'adversaire (331.1.a) | **reformulée** → il poste `chain:pass_priority` et lit `not_your_seat` (312.1.b) |
+| `GameSessionPlaySpellTest` | `[PASS_PRIORITY]` seul dans la fenêtre | **reformulée** → aucune carte de la main ne porte `unplayable: null` |
+| ” | « un seul des deux sorts est offert » | **reformulée** → `null` / couche `not_executable`, par `verdictOn()` |
+| ” | `[PASS, play:…:1]` quand une Reaction est payable | **reformulée** → `unplayable: null` sur cette Reaction |
+| ” | offerte en Main Phase / plus offerte en Closed | **reformulée** → `null`, puis `not_a_reaction` + couche `not_now` — le refus de MOMENT est nommé là où une absence ne l'était pas |
+| `GameSessionRecycleTest` | `add:takeback:` et `add:ready:` présents dans la liste | **reformulées** → les deux identifiants sont composés et **postés** (`act()` échoue sur tout ce qui n'est pas un succès), et l'état d'après les constate |
+| `GameSessionShowdownTest` | `['showdown:pass_focus']` + sa règle (347.2) | **descendue** → `RiftboundSeatOfferTest`, où elle gagne son contraste (voir « ce qui a été trouvé ») |
+| `GameSessionTargetTest` | les deux cibles du plateau et leur `stepIndex` (355.9) | **descendue** → `RiftboundPlayCardActionTest` `#cibles-descendues` ; l'API compose `target:0:{instance}` |
+| ” | « le sort sans cible légale n'est pas offert » (355.8) | **reformulée** → couche `no_legal_choice`, qui dit en plus que ça se rouvrira par le plateau |
+| ” | `legalActions[0]['id']` dans `playOutTheChain()` | **composée** → `chain:pass_priority` (338.1.b) |
+| `GameSessionTriggerTest` | l'identifiant de `play:` cherché dans la liste (`drive()`) | **composée** → l'appelant dit la Location, comme `drag.js` connaît la case du drop |
+| ” | `legalActions !== []` (garde de la boucle) ×2 | **reformulée** → `viewerSeat`, qui dit ce que la garde disait vraiment (voir « ce qui a été trouvé ») |
+| ” | `legalActions[0]['id']` pour payer | **composée** → `add:exhaust:{première rune prête}` |
+| ” | `[PASS_PRIORITY]` seul après une capacité finalisée | **reformulée** → aucune carte de la main n'est offerte |
+| `GameSessionUnplayTest` | l'entrée `unplay:` et sa règle propre (444.2.a) | **descendue** (la forme) → `RiftboundSeatOfferTest`, où elle était déjà ; la **règle du geste** reste tenue par le test (c), qui la lit dans le journal. Le test poste la reprise et constate le retour en Main Phase |
+| `GameSessionUnplayableHandTest` | `assertContains('play:…', legalActions)` sur le témoin | **reformulée** → le témoin est **joué** : un `unplayable: null` qui ne serait pas jouable serait un mensonge |
+| ” | `assertSame([], legalActions)` hors du tour (316.5.b) | **reformulée** → absence de la clef ; les trois lignes suivantes nommaient déjà le moment |
+| `GameSessionWithheldMoveTest` | `assertContains('play:…', legalActions)` | **reformulée** → `unplayable: null` sur la carte de la partie 95 |
+| ” | « la retenue n'offre aucun `move:` » (`#grain-action` cas 2) | **descendue** → `RiftboundMoveViewTest` (neuf), et le fichier garde le refus `listener_event_unemitted` plus la contre-épreuve |
+
+##### Quatre choses trouvées en l'écrivant
+
+- **`RiftboundMoveViewTest` était CITÉ et n'existait pas.** `RiftboundPlayableCardsTest` renvoyait à
+  « `RiftboundMoveViewTest`, qui tient l'autre bout : ces huit unités n'apparaissent dans aucune
+  offre de Move » — une ancre pendante depuis le 2026-08-16. Le renvoi était juste sur le fond, et
+  la descente de cette sous-tranche lui a donné sa cible : le fichier existe, et l'assertion qu'il
+  était censé porter y est ;
+- **`legalActions !== []` ne gardait pas ce qu'il semblait garder** (`GameSessionTriggerTest`
+  `#viewer-et-pas-liste`). La boucle testait « la fenêtre est ouverte sur le siège 0 **et** la liste
+  n'est pas vide », et la seconde moitié signifiait en réalité « celui qui regarde EST celui qu'on
+  attend » — dans les montages sans siège humain, le compte connecté ne tient aucun siège, la liste
+  sortait vide, et la boucle passait son tour. Retirée sans être remplacée, elle a fait tomber deux
+  tests en `403 NOT_A_PLAYER`. `viewerSeat` lit désormais la question au lieu d'en déduire la
+  réponse — plus juste qu'avant le retrait ;
+- **« Passer et rien d'autre » n'était pas une propriété du Showdown.** L'assertion de
+  `GameSessionShowdownTest` valait de la main que SON plateau tenait : la 813.1 fait d'une
+  `[Reaction]` une Action, donc un Showdown offre bel et bien les deux `[Reaction]` du corpus. Le
+  test descendu tient les deux moitiés (une main sans permission → la passe seule ; une main avec
+  → la passe puis les deux Reactions, sous la **347.1**), ce que la formulation d'API cachait. Ce
+  qui manque au corpus est une carte exécutable portant `[Action]` **seul** ;
+- **PHPStan a attrapé deux `?array` déréférencés** dans les reformulations de
+  `GameSessionPlaySpellTest` : `verdictOn()` rend `null` quand la carte est offerte, et lire
+  `['layer']` dessus sans l'avoir écarté est exactement l'erreur que le champ existe pour éviter.
+  Corrigé en assertant l'absence de `null` d'abord — ce qui rend le test plus lisible, « elle n'est
+  pas offerte » et « voici pourquoi » étant deux constats.
+
+**Une remontée au design, et elle n'est pas corrigée ici** : `docs/getdesign.md` décrit encore
+`legalActions` comme le transport des actions (§12.12 et les deux tables de `kind`, « *ils
+appartiennent à `legalActions`* »). C'est un **livrable de design**, produit hors du dépôt et
+resynchronisé tel quel — le corriger dans le dépôt serait perdu à la resynchronisation suivante, ce
+que `.agent/frontend.md` interdit pour le thème et qui vaut identiquement pour sa spécification. La
+correction à faire à la source : le vocabulaire de l'écran est `awaiting` (+ `detail`), `unplayable`
+par carte, et la composition d'identifiants ; ce que les tables rangent « dans `legalActions` » se
+lit désormais « dans l'offre du moteur, que le client ne reçoit pas ».
+
+##### Ce que les tests tiennent
+
+| Test | Ce qu'il constate |
+|---|---|
+| `GameSessionActionControllerTest::…no_longer_serves_a_list_of_legal_actions` | l'**absence** de la clef sur les deux sièges d'une même réponse — ni `null` ni `[]`, patron de l'assertion d'absence de `severity` d'`app:deck:position` |
+| `RiftboundMulliganActionsTest` (neuf, 2 cas) | 117.1 sur quatre tailles de main (0, 1, 4, 7 → 1, 2, 11, 29) et l'ordre canonique des identifiants que le front compose |
+| `RiftboundMoveViewTest` (neuf) | 144 : une seule des deux unités du même plateau est offerte au Move, et c'est celle qui n'écoute pas son propre `move_completed` |
+| `RiftboundSeatOfferTest` (2 cas neufs, 1 étendu) | la forme `play:{instance}[:{location}]` (355.2.a, 419.1.a), le Showdown et son contraste (347.1/347.2, 813.1), et les deux absences exhaustives sous un paiement (331.1.a, `pay:{n}`) |
+| `RiftboundPlayCardActionTest` (1 cas neuf) | 355.9 : les deux unités du Board, ni les runes ni la carte en main (355.10.a), avec leur `stepIndex` |
+| les 12 fichiers d'API | verts, chaque lecture remplacée par une composition ou par le champ qui porte la même vérité |
+
+**Compteurs** : `make test` **1 530 → 1 536** tests (34 070 → **34 110** assertions), suite `engine`
+750 → **756** ; `test-suites-check` : 1 536 = 756 + 195 + 497 + 88. `make stan` **muet**,
+`phpstan-baseline.neon` inchangé, `make cs` sans diff.
+
+**`make js-check` et `make js-test` sont INCHANGÉS** — 145 tests `node:test`, verts —, et c'est le
+contrôle que la condition d'entrée était réelle : zéro lecteur signifiait zéro ligne JS à toucher.
+`git grep -l legalActions public/js tests/js` rend **la même liste de 17 fichiers** avant et après,
+et le diff JS est de **deux fichiers, cinq lignes, toutes en commentaire** (`board.js`, `main.js`) —
+les deux qui disaient « le champ est encore servi par le back et sera retiré à la tranche 5 », et
+qui disent désormais un fait définitif.
+
+##### La remesure CPU vs CPU
+
+Méthode de la 5.1.1, à une correction près qu'il a fallu voir : un script qui n'appellerait
+qu'`advance()` **ne traverserait pas la ligne modifiée** et ne mesurerait rien. Chaque pas appelle
+donc aussi `project()`, et compte les réponses qui porteraient encore la clef.
+
+**30 graines, la paire `Lux Proving Grounds` / `Garen Proving Grounds`, base jetable, 390 s.**
+Aucune colonne ne bouge — les six agrégats sont ceux publiés par la 5.1.1 puis reproduits par la
+5.1.3, au chiffre près :
+
+| | publié (5.1.1 / 5.1.3) | 5.5 |
+|---|---|---|
+| demi-tours (min / max / moy. / σ) | 19 / 78 / **62,4** / 17,3 | 19 / 78 / **62,4** / 17,3 |
+| cartes jouées (pas `play:`) | 657 | **657** |
+| choix de cible | 21 | **21** |
+| résolutions à effet `kill` | 107 | **107** |
+| snapshots | 24 463 | **24 463** |
+| victoires | 29 / 1 | **29 / 1** |
+
+**Et la colonne qui n'existait pas avant : `legalActions` servi 0 fois sur 24 433 projections.**
+C'est ce que la mesure ajoute au test d'absence — celui-ci constate la clef manquante sur deux
+réponses choisies, celle-là sur toutes les réponses de trente parties entières, à chaque état
+qu'un écran aurait affiché. Le retrait est bien une soustraction de sortie : rien de ce que le
+moteur décide n'a changé.
+
+##### Ce que 5.5 laisse aux tranches 6 et 7
+
+Inchangé par rapport au cadrage, et les deux coûts sont désormais **payés** plutôt qu'annoncés :
+
+- **tranche 6 (Move)** : le Move retenu n'a plus aucune trace à l'écran *avant* le geste
+  (`GameSessionWithheldMoveTest` `#compose`), et `listener_event_unemitted` en toast sera sa seule
+  voix jusqu'à un `unplayable` des unités du Board que la projection ne porte pas ;
+- **tranche 7 (Target)** : l'attente `target` est sans porte humaine (`GameSessionTargetTest`
+  `#retrait-total`) — le rollback la défait, les sièges CPU sont indemnes, et la tranche 7 servira
+  les candidates par `awaiting.detail`, la forme que le `{energy, power}` de la 5.1.3 a installée.

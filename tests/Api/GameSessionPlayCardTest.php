@@ -80,23 +80,38 @@ final class GameSessionPlayCardTest extends WebTestCase
     private ?User $seatZero = null;
 
     /**
-     * Rule 316.5.a — la liste des actions porte ce qui est **payable**, et rien de plus.
+     * Rule 316.5.a — **ce qui est payable est offert, et le reste dit pourquoi il ne l'est pas.**
      *
-     * C'est la distinction « payable ≠ payé » vue depuis l'énumération : elle ne demande à personne
-     * de choisir comment payer, elle demande seulement s'il existe une façon de le faire.
+     * C'est la distinction « payable ≠ payé » vue depuis l'offre : elle ne demande à personne de
+     * choisir comment payer, elle demande seulement s'il existe une façon de le faire.
+     *
+     * <a id="lu-sur-unplayable"></a>
+     * **Le test lisait `legalActions` ; il lit `unplayable`, et c'est le MÊME verdict** — la
+     * sous-tranche 5.5 a retiré la liste, et la main annotée était déjà l'autre moitié de la
+     * réponse, calculée dans le même passage (`RiftboundSessionProjection` `#pourquoi-pas-jouable`).
+     * Elle en dit d'ailleurs plus que la liste : `null` pour l'unité offerte, et pour la carte à
+     * 9 Energy une **couche** (`not_payable`, celle qui s'ouvre en préparant une rune) plutôt qu'une
+     * absence muette. Le `pass` de la 305, lui, n'est plus une entrée de liste : le bouton de la
+     * tranche 3 le compose sans le chercher.
      */
-    public function test_only_a_payable_unit_is_offered(): void
+    public function test_a_payable_unit_says_so_and_the_expensive_one_says_why_not(): void
     {
         [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2]);
-        // La liste est celle du siège qui REGARDE, et personne ne regarde tant que personne n'est
-        // connecté : c'est le masquage de la projection, pas un défaut du calcul.
+        // Les verdicts sont ceux du siège qui REGARDE, et personne ne regarde tant que personne
+        // n'est connecté : c'est le masquage de la projection, pas un défaut du calcul.
         $client->loginUser($this->human());
 
-        $actions = array_column($this->projection($client, $sessionId)['legalActions'], 'id');
+        $hand = $this->projection($client, $sessionId)['seats'][0]['hand'];
 
-        self::assertContains('play:p0:'.self::VANILLA_UNIT.':0:base', $actions, '3 Energy, quatre runes prêtes');
-        self::assertNotContains('play:p0:'.self::EXPENSIVE_UNIT.':0:base', $actions, 'rule 358.2 : 9 Energy');
-        self::assertContains('pass', $actions, 'rule 305, toujours en tête');
+        self::assertNull(
+            $this->cardNamed($hand, self::VANILLA_UNIT)['unplayable'],
+            '3 Energy, quatre runes prêtes : le moteur l’offre',
+        );
+        self::assertSame(
+            'not_payable',
+            $this->cardNamed($hand, self::EXPENSIVE_UNIT)['unplayable']['layer'],
+            'rule 358.2 : 9 Energy, et la couche dit ce qu’il faudrait pour débloquer',
+        );
     }
 
     /**
@@ -114,64 +129,58 @@ final class GameSessionPlayCardTest extends WebTestCase
      * **Le contrôle est ce qui décide, et il est ici obtenu à la main** : `RiftboundGameSetup` pose
      * les battlefields « contrôlés par personne » (190.2.b), et le seul chemin réel vers le contrôle
      * est un Conquer (469.1) ou un Hold (469.2). Le second battlefield reste donc sans contrôleur, ce
-     * qui en fait le témoin du test : il ne doit apparaître dans aucune action.
+     * qui en fait le témoin du test.
+     *
+     * <a id="compose-puis-poste"></a>
+     * **Ce test LISAIT la liste ; il POSTE maintenant, et c'est le geste réel du front.** La
+     * sous-tranche 5.5 a retiré `legalActions`, donc « le Battlefield que personne ne contrôle
+     * n'est pas une Location valide » ne se vérifie plus par une absence dans une énumération mais
+     * par le refus de l'identifiant qu'un navigateur composerait — un `422` nommé
+     * (`action_not_offered`, 410.1), qui est ce qu'un joueur verrait vraiment. La forme de l'offre
+     * elle-même — une entrée par couple (carte, Location), avec sa `destination` à côté de son
+     * identifiant — est descendue en test unitaire (`RiftboundSeatOfferTest` `#forme-descendue`),
+     * et la moitié « la Location OFFERTE est TENUE » est le test juste en dessous.
      */
-    public function test_a_unit_is_offered_once_per_valid_location(): void
+    public function test_a_location_the_seat_does_not_control_is_refused(): void
     {
         [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], controlsBattlefield: 0);
         $client->loginUser($this->human());
 
-        $offered = $this->projection($client, $sessionId)['legalActions'];
-        $actions = array_column($offered, 'id');
+        $this->post($client, $sessionId, 'play:p0:'.self::VANILLA_UNIT.':0:battlefield:1');
 
-        self::assertContains(
-            'play:p0:'.self::VANILLA_UNIT.':0:base',
-            $actions,
-            'rule 355.2.a : la Base, toujours valide',
-        );
-        self::assertContains(
-            'play:p0:'.self::VANILLA_UNIT.':0:battlefield:0',
-            $actions,
-            'rule 355.2.a : et le Battlefield que ce siège contrôle',
-        );
-        self::assertNotContains(
-            'play:p0:'.self::VANILLA_UNIT.':0:battlefield:1',
-            $actions,
+        self::assertResponseStatusCodeSame(422);
+        $error = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['error'];
+        self::assertSame(
+            'action_not_offered',
+            $error['code'],
             'rule 355.2.a : celui que personne ne contrôle n’est pas une Location valide',
         );
-
-        // La destination est servie À CÔTÉ de l'identifiant, comme l'instance : l'écran doit
-        // pouvoir relier une action à la case qu'il dessine sans découper une chaîne.
-        $toBattlefield = array_values(array_filter(
-            $offered,
-            static fn (array $action): bool => ($action['destination'] ?? null) === 'battlefield:0',
-        ));
-
-        self::assertCount(1, $toBattlefield, 'une action par couple (carte, Location)');
-        self::assertSame('p0:'.self::VANILLA_UNIT.':0', $toBattlefield[0]['instanceId']);
-        self::assertSame('353', $toBattlefield[0]['rule']);
     }
 
     /**
      * **Rule 355.2 — « *For Units* », et un sort n'entre nulle part.**
      *
-     * Son action reste `play:{instance}` tout court : lui donner une destination nommerait un choix
+     * Son action est `play:{instance}` tout court : lui donner une destination nommerait un choix
      * que la règle ne lui offre pas, et le journal porterait une Location où il n'est jamais allé
      * (359.3.d l'envoie au Trash en résolvant).
+     *
+     * Même déplacement que ci-dessus (`#compose-puis-poste`) : le test cherchait l'action du sort
+     * dans `legalActions` pour constater qu'elle n'avait pas de `destination` ; il **poste** le
+     * `play:` que le front composerait s'il croyait le contraire, et le refus est la réponse. La
+     * forme positive — un sort, une action, aucune Location à déplier — est descendue dans
+     * `RiftboundSeatOfferTest`, et `GameSessionPlaySpellTest` joue l'identifiant correct de bout en
+     * bout.
      */
-    public function test_a_spell_carries_no_location_because_it_enters_nowhere(): void
+    public function test_a_spell_given_a_location_is_refused_because_it_enters_nowhere(): void
     {
         [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], controlsBattlefield: 0);
         $client->loginUser($this->human());
 
-        $spells = array_values(array_filter(
-            $this->projection($client, $sessionId)['legalActions'],
-            static fn (array $action): bool => ($action['cardId'] ?? null) === self::VANILLA_SPELL,
-        ));
+        $this->post($client, $sessionId, 'play:p0:'.self::VANILLA_SPELL.':0:base');
 
-        self::assertCount(1, $spells, 'un sort, une action — aucune Location à déplier');
-        self::assertSame('play:p0:'.self::VANILLA_SPELL.':0', $spells[0]['id']);
-        self::assertArrayNotHasKey('destination', $spells[0], 'rule 355.2 : la question ne se pose pas');
+        self::assertResponseStatusCodeSame(422);
+        $error = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['error'];
+        self::assertSame('action_not_offered', $error['code'], 'rule 355.2 : la question ne se pose pas');
     }
 
     /**
@@ -249,24 +258,12 @@ final class GameSessionPlayCardTest extends WebTestCase
             'la carte est publique sur la Chain (328)',
         );
 
-        $offered = $this->projection($client, $sessionId)['legalActions'];
-
         // 444.2.c — les taps sont la SEULE réponse depuis la sous-tranche 5.1.3, qui a retiré les
-        // rangs `pay:{n}` (`RiftboundSeatOffer` `#plus-de-rangs`). `GameSessionPaymentTapTest` les
-        // éprouve de bout en bout ; ici on constate qu'ils sont là, et qu'aucun rang ne l'est.
-        self::assertContains(
-            'add:exhaust:p0:'.self::FURY_RUNE.':0',
-            array_column($offered, 'id'),
-            'rule 444.2.c : le contrôleur de l’item peut activer ses capacités [Add]',
-        );
-        self::assertSame(
-            [],
-            array_values(array_filter(
-                array_column($offered, 'id'),
-                static fn (string $id): bool => str_starts_with($id, 'pay:'),
-            )),
-            'sous-tranche 5.1.3 : plus aucun rang de paiement',
-        );
+        // rangs `pay:{n}` (`RiftboundSeatOffer` `#plus-de-rangs`), et depuis la 5.5 plus rien n'est
+        // servi du tout : la preuve qu'un tap est ouvert ici est qu'il PASSE, ce que la ligne
+        // suivante fait deux fois. `GameSessionPaymentTapTest` l'éprouve de bout en bout, et
+        // `RiftboundSeatOfferTest` tient l'énumération elle-même.
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5');
 
         $this->tapFury($client, $sessionId, 2);
         $this->act(
@@ -461,6 +458,12 @@ final class GameSessionPlayCardTest extends WebTestCase
      *
      * Il est humain dans ce test, précisément pour que l'absence soit lisible : un moteur qui
      * ouvrirait la fenêtre le mettrait en `reaction` avec un `pass` à jouer.
+     *
+     * **L'absence se lisait sur `legalActions: []` ; elle se PROUVE désormais** (sous-tranche 5.5).
+     * L'attente ne le nomme pas — c'est ce que l'écran affiche —, et le geste qu'il pourrait
+     * composer est refusé par le moteur avec le code du refus inter-sièges (312.1.b). C'est la même
+     * vérité, portée par la garde qui l'a toujours réellement tenue : une liste vide n'a jamais
+     * empêché un client de poster.
      */
     public function test_the_opponent_is_never_asked_for_a_reaction(): void
     {
@@ -474,7 +477,17 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'on attend le joueur actif');
         self::assertSame(0, $projection['awaiting']['seat']);
-        self::assertSame([], $projection['legalActions'], 'rule 331.1.a : rien ne se joue en Closed State');
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5');
+
+        $this->post($client, $sessionId, 'chain:pass_priority');
+
+        self::assertResponseStatusCodeSame(422);
+        $error = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['error'];
+        self::assertSame(
+            'not_your_seat',
+            $error['code'],
+            'rule 331.1.a / 312.1.b : rien ne se joue en Closed State, et surtout pas par lui',
+        );
     }
 
     /**
@@ -527,6 +540,27 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
+     * La carte de corpus `$cardId` dans une main décrite — **l'accès qui a remplacé la liste**.
+     *
+     * Depuis la sous-tranche 5.5, « le moteur offre-t-il cette carte ? » se lit sur elle et non
+     * dans une énumération : `unplayable === null` veut dire offerte, un objet dit pourquoi pas.
+     *
+     * @param list<array<string, mixed>> $hand
+     *
+     * @return array<string, mixed>
+     */
+    private function cardNamed(array $hand, string $cardId): array
+    {
+        foreach ($hand as $card) {
+            if ($card['cardId'] === $cardId) {
+                return $card;
+            }
+        }
+
+        self::fail(sprintf('"%s" n’est pas dans la main décrite.', $cardId));
+    }
+
+    /**
      * @param array<string, mixed> $seat
      *
      * @return array<string, mixed>|null
@@ -570,6 +604,21 @@ final class GameSessionPlayCardTest extends WebTestCase
             'actionId' => $actionId,
         ]);
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * Le même geste **sans** attendre un succès — pour les tests qui mesurent un refus.
+     *
+     * Il compose son `seq` au dernier moment, comme le front : lire l'état puis poster est
+     * exactement la séquence d'un navigateur, et c'est ce qui reste du contrat après la
+     * sous-tranche 5.5 (`#compose-puis-poste`).
+     */
+    private function post(KernelBrowser $client, int $sessionId, string $actionId): void
+    {
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $this->projection($client, $sessionId)['seq'],
+            'actionId' => $actionId,
+        ]);
     }
 
     /**

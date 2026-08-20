@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -55,6 +56,11 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     private const UNIT = 'ogn-175-298';
 
     private const MIND_RUNE = 'ogn-089-298';
+
+    /** `Jinx, Rebel` — le Chosen Champion exécutable de la sous-tranche 5.1.4 (5 Energy, 1 Power Chaos). */
+    private const EXECUTABLE_CHAMPION = 'ogn-202-298';
+
+    private const CHAOS_RUNE = 'ogn-166-298';
 
     /**
      * **813.1.c.1 — le filtre garde les Reactions et rien qu'elles.**
@@ -108,6 +114,49 @@ final class RiftboundSeatOfferTest extends KernelTestCase
             array_column($actions, 'id'),
         );
         self::assertSame(['338.1.b', '338.1.a'], array_column($actions, 'rule'));
+    }
+
+    /**
+     * **347 / 308.1.a — ce qu'un Showdown offre : la passe du Focus, et ce que la 813.1 y ajoute.**
+     *
+     * <a id="showdown-descendu"></a>
+     * `GameSessionShowdownTest` asseyait « passer, et rien d'autre » sur `projection.legalActions` ;
+     * la sous-tranche 5.5 a retiré ce champ, et l'objet de l'assertion est l'offre — donc elle
+     * descend ici. Elle y gagne son contraste, qui est ce qui la rend lisible : **sur une main sans
+     * permission, la passe est réellement tout ce qui reste**, et c'est le cas que le plateau de la
+     * task-06 montait.
+     *
+     * La seconde moitié corrige ce que la première laissait croire. Le filtre du Showdown est plus
+     * LARGE que celui d'un état Closed : la 813.1 fait d'une Reaction une Action qui peut en plus
+     * jouer sur la Chain, donc les deux `[Reaction]` du corpus y entrent, sous la **347.1** et non
+     * la 353. Ce qui manque au corpus est une carte exécutable portant `[Action]` **seul** — le
+     * lecteur existe pourtant (`RiftboundEffectCompiler::isAction()`, le pendant exact
+     * d'`isReaction()`), et le jour où une telle carte arrivera, c'est ici qu'on le verra.
+     */
+    public function test_a_showdown_offers_the_focus_pass_then_what_permission_allows(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        // Une main sans aucune permission : exactement ce que le plateau de `GameSessionShowdownTest`
+        // tient, et la passe est tout ce qui reste.
+        $plain = $this->offer()->showdownActions($this->offer()->of($this->boardHolding([self::PLAIN_SPELL]), 0));
+        self::assertSame(['showdown:pass_focus'], array_column($plain, 'id'), 'rule 347.2');
+        self::assertSame('347.2', $plain[0]['rule']);
+
+        $board = $this->boardHolding([
+            self::REACTION_SPELL,
+            self::PLAIN_SPELL,
+            self::OTHER_REACTION_SPELL,
+            self::UNIT,
+        ]);
+        $actions = $this->offer()->showdownActions($this->offer()->of($board, 0));
+
+        self::assertSame(
+            ['showdown:pass_focus', 'play:p0:'.self::REACTION_SPELL.':0', 'play:p0:'.self::OTHER_REACTION_SPELL.':0'],
+            array_column($actions, 'id'),
+            'rule 813.1 : une Reaction est une Action — le sort nu et l’unité restent dehors',
+        );
+        self::assertSame(['347.2', '347.1', '347.1'], array_column($actions, 'rule'), 'la règle du Showdown, pas la 353');
     }
 
     /**
@@ -178,10 +227,29 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertSame('444.2.c', $actions[0]['rule'], 'la permission qui l’ouvre ICI');
         self::assertSame('pay', $actions[0]['type'], 'rule 312.1.b : ce n’est plus une Discretionary Action');
 
+        // Chacune des douze runes est activable par ses DEUX capacités (164.2.a puis 164.2.b), et
+        // c'est ce que `GameSessionPaymentTapTest` (a) lisait sur `projection.legalActions` avant
+        // que la sous-tranche 5.5 ne retire le champ (`#forme-descendue`).
+        for ($i = 0; $i < 12; $i++) {
+            self::assertContains('add:exhaust:p0:rune:'.$i, $ids, 'rule 444.2.c / 164.2.a');
+            self::assertContains('add:recycle:p0:rune:'.$i, $ids, 'rule 444.2.c / 164.2.b');
+        }
+
         // Douze runes Mind : douze épuisements puis douze recyclages, rien de flottant — et la
         // reprise en queue, à la place que l'ordre stable lui donne.
         self::assertCount(25, $ids, 'sous-tranche 5.1.5 : les taps et la reprise, RIEN d’autre');
         self::assertCount(24, array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'add:')));
+
+        // Les deux absences, exhaustives et nommées, descendues du même test d'API : aucune carte
+        // ne se joue en Closed State (331.1.a) et aucun rang `pay:{n}` n'a survécu à la 5.1.3.
+        self::assertSame([], array_values(array_filter(
+            $ids,
+            static fn (string $id): bool => str_starts_with($id, 'play:'),
+        )), 'rule 331.1.a');
+        self::assertSame([], array_values(array_filter(
+            $ids,
+            static fn (string $id): bool => str_starts_with($id, 'pay:'),
+        )), 'sous-tranche 5.1.3 : plus aucun rang n’est composé par le serveur');
 
         $withdrawal = $actions[24];
         self::assertSame('unplay:p0:'.self::UNIT.':0', $withdrawal['id'], 'rule 444.2.a');
@@ -272,6 +340,106 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertFalse($this->offer()->smartPasses($board, 0), 'rule 337.1 : un devoir, pas une fenêtre');
     }
 
+    /**
+     * **355.2.a — une unité est offerte UNE FOIS PAR LOCATION VALIDE, et un sort n'en a aucune.**
+     *
+     * ```
+     * 355.2.a. By default, Valid locations include the controller's Base or a Battlefield the
+     *          controller controls.
+     * ```
+     *
+     * <a id="forme-descendue"></a>
+     * ## Ce que ce test a reçu de `GameSessionPlayCardTest`
+     *
+     * Trois tests d'API asseyaient cette forme sur `projection.legalActions` : l'unité offerte une
+     * fois par Location, le Battlefield que **personne** ne contrôle qui n'en est pas une, et le
+     * sort dont l'identifiant ne nomme aucune destination (« *For Units* »). La sous-tranche 5.5 a
+     * retiré ce champ, et **l'objet de ces assertions est l'offre** : elles descendent ici plutôt
+     * que de disparaître, sur la liste contre laquelle `POST /action` contrôle très exactement
+     * l'identifiant qu'un navigateur compose.
+     *
+     * Ce que ça garde vivant : le front compose `play:{instance}:{location}` pour une unité et
+     * `play:{instance}` tout court pour un sort (`turn.js`, `drag.js`). Si l'offre cessait de
+     * fabriquer ces deux formes-là, chaque geste du plateau serait refusé et **rien** dans les
+     * tests d'API ne le dirait plus.
+     *
+     * Le Chosen Champion (419.1.a) est dans le même montage parce qu'il pose la même question
+     * depuis l'autre zone : il se joue comme une unité, donc il déplie ses Locations comme une
+     * unité. Le plateau est en runes **Chaos** et non en Mind — `Jinx, Rebel` demande 1 Power
+     * Chaos, que seul le Recycle d'une rune Chaos produit (164.2.b).
+     */
+    public function test_the_offer_carries_one_action_per_valid_location_and_none_for_a_spell(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding(
+            [self::UNIT],
+            champion: self::EXECUTABLE_CHAMPION,
+            runeCardId: self::CHAOS_RUNE,
+        );
+        $this->stageTwoBattlefields($board, controlledBySeatZero: 0);
+
+        $actions = $this->offer()->legalActions($this->offer()->of($board, 0));
+        $ids = array_column($actions, 'id');
+
+        self::assertContains('pass', $ids, 'rule 305, toujours en tête');
+        self::assertContains('play:p0:'.self::UNIT.':0:base', $ids, '355.2.a : la Base, toujours valide');
+        self::assertContains(
+            'play:p0:'.self::UNIT.':0:battlefield:0',
+            $ids,
+            '355.2.a : et le Battlefield que ce siège contrôle',
+        );
+        self::assertNotContains(
+            'play:p0:'.self::UNIT.':0:battlefield:1',
+            $ids,
+            '355.2.a : celui que personne ne contrôle n’est pas une Location valide',
+        );
+        self::assertContains(
+            'play:p0:champion:0:base',
+            $ids,
+            '419.1.a — le Chosen Champion se joue depuis sa zone, avec ses Locations comme toute unité',
+        );
+
+        // La destination est servie À CÔTÉ de l'identifiant, comme l'instance : un écran doit
+        // pouvoir relier une action à la case qu'il dessine sans découper une chaîne.
+        $toBattlefield = array_values(array_filter(
+            $actions,
+            static fn (array $action): bool => ($action['destination'] ?? null) === 'battlefield:0'
+                && ($action['instanceId'] ?? null) === 'p0:'.self::UNIT.':0',
+        ));
+        self::assertCount(1, $toBattlefield, 'une action par couple (carte, Location)');
+        self::assertSame('353', $toBattlefield[0]['rule']);
+
+        // Le même plateau, un sort à la place de l'unité : Mind cette fois, puisque `Consult the
+        // Past` ne demande que de l'Energy et que le montage de référence est celui-là.
+        $spells = array_values(array_filter(
+            $this->offer()->legalActions($this->offer()->of($this->boardHolding([self::REACTION_SPELL]), 0)),
+            static fn (array $action): bool => ($action['cardId'] ?? null) === self::REACTION_SPELL,
+        ));
+
+        self::assertCount(1, $spells, 'un sort, une action — aucune Location à déplier');
+        self::assertSame('play:p0:'.self::REACTION_SPELL.':0', $spells[0]['id']);
+        self::assertArrayNotHasKey('destination', $spells[0], 'rule 355.2 : la question ne se pose pas');
+    }
+
+    /**
+     * Deux Battlefields, dont un seul contrôlé — et une garnison sur celui-là.
+     *
+     * La 190.4.c interdit un Battlefield contrôlé que **plus aucune** unité n'occupe : un montage
+     * qui l'oublierait décrirait un plateau qu'aucune partie ne produit (task-06, tranche 1).
+     */
+    private function stageTwoBattlefields(Boardgame $board, int $controlledBySeatZero): void
+    {
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+            new Battlefield(new CardInstance('bf:1', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt($controlledBySeatZero)->setController(0);
+        $board->battlefieldAt($controlledBySeatZero)->units->add(
+            new CardInstance('p0:garrison:0', self::UNIT, 0, 0, ZoneId::Battlefield),
+        );
+    }
+
     private function offer(): RiftboundSeatOffer
     {
         $service = static::getContainer()->get(RiftboundSeatOffer::class);
@@ -315,9 +483,12 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     /**
      * Un plateau à sa Main Phase ouverte, douze runes **Mind** prêtes, et ces cartes en main.
      *
+     * `$champion` peuple la Champion Zone (419.1.a) et `$runeCardId` change le domaine des douze
+     * runes — les deux servent au seul test qui sorte du Mind, celui de la forme d'identifiant.
+     *
      * @param list<string> $cardIds
      */
-    private function boardHolding(array $cardIds): Boardgame
+    private function boardHolding(array $cardIds, ?string $champion = null, string $runeCardId = self::MIND_RUNE): Boardgame
     {
         $board = Boardgame::newDuel('m-seat-offer', 'Alice', 'Bo', rngSeed: 3);
         $board->markMulliganed(0);
@@ -332,7 +503,12 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         }
         for ($i = 0; $i < 12; $i++) {
             $board->player(0)->base->add(
-                new CardInstance(sprintf('p0:rune:%d', $i), self::MIND_RUNE, 0, 0, ZoneId::Base),
+                new CardInstance(sprintf('p0:rune:%d', $i), $runeCardId, 0, 0, ZoneId::Base),
+            );
+        }
+        if ($champion !== null) {
+            $board->player(0)->championZone->add(
+                new CardInstance('p0:champion:0', $champion, 0, 0, ZoneId::ChampionZone),
             );
         }
 

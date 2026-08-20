@@ -62,6 +62,22 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * restriction de zone**, donc la 355.9.a.1 en fait « une unité sur le Board », Bases comprises. Les
  * cibles sont deux `Mountain Drake` (10 Might), qui **survivent** aux 8 dégâts : la 323.5 les
  * emporterait sinon, et le test mesurerait un Kill au lieu d'un ciblage.
+ *
+ * <a id="retrait-total"></a>
+ * ## Ce que la sous-tranche 5.5 a changé ici, et le coût qu'elle a accepté
+ *
+ * ⚖️ tranché par Raulnet le 2026-08-20 : le retrait de `legalActions` est **TOTAL**, attente
+ * `target` comprise. C'est le seul genre d'attente dont les identifiants ne vivaient QUE dans ce
+ * champ — le rang d'une instruction n'est pas composable sans connaître l'instruction pendante —,
+ * donc entre 5.5 et la tranche 7 un humain qui joue un sort à cible tombe dans une attente à
+ * laquelle **rien** ne sait plus répondre. Le coût est nommé et accepté ; le rollback la défait, et
+ * la tranche 7 servira les candidates par `awaiting.detail`, la forme que le `{energy, power}` de
+ * la 5.1.3 a installée.
+ *
+ * Ce fichier **compose** donc ses `target:{rang}:{instance}` : il connaît son montage, comme un
+ * écran connaîtra l'instruction qu'on lui sert. Ce qui restait à vérifier du CONTENU de l'offre est
+ * descendu dans `RiftboundPlayCardActionTest` `#cibles-descendues`, et le chemin CPU est indemne —
+ * `FirstLegalTargetPolicy` lit le moteur et pas la projection.
  */
 final class GameSessionTargetTest extends WebTestCase
 {
@@ -114,18 +130,15 @@ final class GameSessionTargetTest extends WebTestCase
         self::assertSame('355.8', $projection['awaiting']['rule']);
         self::assertTrue($projection['state']['closed'], 'rule 354.1 : poser l’item ferme l’état');
 
-        // 355.9 — les deux unités du plateau, et rien d'autre : ni les runes (mauvaise
-        // classification), ni la carte en main (355.10.a, une zone non publique).
-        $actions = $projection['legalActions'];
-        self::assertSame(
-            ['target:0:p1:' . self::TARGET_UNIT . ':0', 'target:0:p1:' . self::TARGET_UNIT . ':1'],
-            array_column($actions, 'id'),
-            'rule 355.9.a.1 : les unités du Board',
-        );
-        self::assertSame([0, 0], array_column($actions, 'stepIndex'), 'la première instruction');
+        // 355.9 — « les deux unités du plateau, et rien d'autre » se lisait ici sur
+        // `legalActions` ; le ⚖️ de la sous-tranche 5.5 a retiré le champ **y compris sous cette
+        // attente** (`#retrait-total`), et l'assertion est descendue dans
+        // `RiftboundPlayCardActionTest` `#cibles-descendues`, où l'énumération existe encore.
+        self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : le retrait est total');
 
         // Pas 2 — 355.5 : le siège désigne la SECONDE, celle qu'un moteur qui prendrait la tête de
-        // liste ne choisirait pas.
+        // liste ne choisirait pas. L'identifiant est **composé** — le test connaît son montage,
+        // exactement comme un écran connaîtra l'instruction pendante quand la tranche 7 la servira.
         $this->act($client, $sessionId, 'target:0:p1:' . self::TARGET_UNIT . ':1');
 
         $projection = $this->projection($client, $sessionId);
@@ -205,8 +218,13 @@ final class GameSessionTargetTest extends WebTestCase
      * targets.* » Le refus est pris **en amont** plutôt qu'à mi-parcours, parce que la 358.5 dit
      * « défaire » et que ce moteur préfère ne pas faire (`PlayCard` `#avant`).
      *
-     * **Les deux moitiés sont vérifiées** : la carte ne figure pas dans `legalActions`, et la jouer
-     * quand même est refusé en citant la 355.8 — pas le coût, qui est parfaitement payé.
+     * **Les deux moitiés sont vérifiées** : la carte n'est pas offerte — et depuis la sous-tranche
+     * 5.5 elle **dit pourquoi**, ce qu'une absence dans une liste ne pouvait pas faire —, et la
+     * jouer quand même est refusé en citant la 355.8, pas le coût, qui est parfaitement payé.
+     *
+     * La couche vaut `no_legal_choice` et c'est la moitié utile du verdict : elle dit que la carte
+     * se rouvrira **dès qu'une unité arrivera**, là où `not_executable` enverrait y renoncer pour
+     * toute la partie.
      */
     public function test_a_spell_with_no_legal_target_is_neither_offered_nor_playable(): void
     {
@@ -214,11 +232,9 @@ final class GameSessionTargetTest extends WebTestCase
         $client->loginUser($this->users[0]);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertNotContains(
-            'play:p0:' . self::SPELL . ':0',
-            array_column($projection['legalActions'], 'id'),
-            'rule 355.8 : rien à viser, donc rien à offrir',
-        );
+        $verdict = $this->verdictOn($projection, 'p0:' . self::SPELL . ':0');
+        self::assertNotNull($verdict, 'rule 355.8 : rien à viser, donc rien à offrir');
+        self::assertSame('no_legal_choice', $verdict['layer'], 'rule 355.8 : ça se rouvrira, et par le plateau');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $projection['seq'],
@@ -388,8 +404,11 @@ final class GameSessionTargetTest extends WebTestCase
             $seat = $projection['awaiting']['seat'];
             if ($seat !== null) {
                 $client->loginUser($this->users[$seat]);
-                $projection = $this->projection($client, $sessionId);
-                $this->act($client, $sessionId, (string) $projection['legalActions'][0]['id']);
+                // Une Chain qui existe et qu'on attend, c'est la fenêtre de la 359.3.c : la seule
+                // réponse d'un siège sans Reaction payable est la passe, et elle se **compose**
+                // (338.1.b). La boucle piochait `legalActions[0]` ; la sous-tranche 5.5 a retiré le
+                // champ, et un identifiant composé est ce que le front envoie de toute façon.
+                $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
 
                 continue;
             }
@@ -446,6 +465,27 @@ final class GameSessionTargetTest extends WebTestCase
     private function seat(array $projection, int $index): array
     {
         return $projection['seats'][$index];
+    }
+
+    /**
+     * Le verdict du moteur sur une carte de la main du siège 0 — `null` quand il l'offre.
+     *
+     * L'accès qui a remplacé `legalActions` depuis la sous-tranche 5.5 (`#retrait-total`) : « cette
+     * carte est-elle offerte ? » se lit sur la carte, avec sa couche et son motif.
+     *
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>|null
+     */
+    private function verdictOn(array $projection, string $instanceId): ?array
+    {
+        foreach ($this->seat($projection, 0)['hand'] as $card) {
+            if ($card['instanceId'] === $instanceId) {
+                return $card['unplayable'];
+            }
+        }
+
+        self::fail(sprintf('"%s" n’est pas dans la main décrite.', $instanceId));
     }
 
     private function act(KernelBrowser $client, int $sessionId, string $actionId): void

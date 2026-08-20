@@ -152,10 +152,12 @@ final class GameSessionStateController extends AbstractController
             'phase' => $snapshot->getPhase(),
             'schemaVersion' => $snapshot->getSchemaVersion(),
             'state' => $snapshot->getState(),
-            // Ce que l'écran lit réellement : `awaiting` dit quoi demander, `legalActions` ce
-            // qu'il a le droit de rejouer. Le plugin le calcule ; ce contrôleur ne fait que
-            // transporter. `state` reste à côté, brut, parce que le replay en a besoin — la
-            // projection masque, un replay ne doit rien masquer.
+            // Ce que l'écran lit réellement : `awaiting` dit quoi demander et à qui, `unplayable`
+            // par carte pourquoi le reste ne l'est pas. **Il n'y a plus de liste d'actions à côté**
+            // (sous-tranche 5.5 de la task-19) : le client compose l'identifiant du geste qu'il
+            // envoie, et `POST /action` le vérifie contre l'offre du moteur. Le plugin calcule tout
+            // ça ; ce contrôleur ne fait que transporter. `state` reste à côté, brut, parce que le
+            // replay en a besoin — la projection masque, un replay ne doit rien masquer.
             'projection' => $this->projection($session, $snapshot),
         ];
     }

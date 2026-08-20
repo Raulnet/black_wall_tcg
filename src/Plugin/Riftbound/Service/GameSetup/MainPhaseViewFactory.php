@@ -21,10 +21,11 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
  *
  * `MulliganViewFactory` doit *fabriquer* un masque : elle recopie une main et une composition pour
  * ne pas tendre un `Player`. Celui-ci n'a rien à recopier — il **traduit** la liste que
- * `RiftboundSeatOffer::legalActions()` a déjà produite, celle-là même que
- * `projection.legalActions` sert à un navigateur. Une machine et un joueur décident donc de la même
- * liste, et RFT-GAME-023 n'est pas respecté par vigilance mais par absence de lieu où faillir
- * (`MainPhaseView` `#masquage`).
+ * `RiftboundSeatOffer::legalActions()` a déjà produite, celle-là même contre laquelle
+ * `POST /action` contrôle l'identifiant qu'un joueur compose. Une machine et un joueur décident donc
+ * de la même liste, et RFT-GAME-023 n'est pas respecté par vigilance mais par absence de lieu où
+ * faillir (`MainPhaseView` `#masquage`, et `#plus-servie` pour ce que la sous-tranche 5.5 a changé
+ * du seul trajet de cette liste jusqu'à l'écran).
  *
  * <a id="prefixe"></a>
  * **La classification passe par les parseurs de `RiftboundTurnActions` et jamais par un `substr`.**

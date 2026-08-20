@@ -12,7 +12,10 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *
  * Demande de Raulnet (2026-08-16, née de sa session 20) : « je ne peux pas jouer `Overzealous Fan`
  * et rien ne me dit pourquoi ». Le front ne connaissait que `legalActions` — la liste de ce qui est
- * jouable — et une liste ne dit jamais pourquoi quelque chose n'y est pas. La raison appartient au
+ * jouable — et une liste ne dit jamais pourquoi quelque chose n'y est pas. **Depuis la sous-tranche
+ * 5.5 de la task-19 il n'a même plus la liste** (`RiftboundSessionProjection`
+ * `#plus-de-legalactions`), donc ce champ porte les DEUX moitiés : `null` dit « je l'offre », un
+ * objet dit pourquoi pas. La raison appartient au
  * moteur, qui la constate déjà : `RiftboundPlayableCards::among()` écarte une carte par un
  * `continue` à chaque étape de son cascade, et cette classe est ce que ces `continue` **rendent**
  * au lieu de le taire.

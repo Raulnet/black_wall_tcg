@@ -64,9 +64,17 @@ final class GameSessionRecycleTest extends WebTestCase
     /**
      * **164.2.a puis 164.2.b sur la même rune, et l'annulation de la seconde.**
      *
-     * L'assertion qui porte tout le défaut est la première : `add:takeback` figure dans
-     * `legalActions`. Les suivantes disent que la reprise est honnête — le Power part, l'Energy
-     * reste, et la rune revient là où elle était, couchée.
+     * L'assertion qui porte tout le défaut est la première : `add:takeback` est **ouvert** sur
+     * cette rune-là, qui n'était jamais reprenable. Les suivantes disent que la reprise est
+     * honnête — le Power part, l'Energy reste, et la rune revient là où elle était, couchée.
+     *
+     * <a id="ouvert-se-prouve"></a>
+     * **« Ouvert » se lisait dans `legalActions`, il se PROUVE depuis la sous-tranche 5.5** : le
+     * champ n'est plus servi, et `runes.js` compose ses quatre identifiants (`add:exhaust:`,
+     * `add:recycle:` et leurs deux annulations) depuis l'instance de la rune — il ne les a jamais
+     * cherchés. Le geste accepté est donc la forme exacte de ce que ce test vérifiait, et c'est
+     * `act()` qui la porte : il **échoue si la réponse n'est pas un succès**. L'énumération, elle,
+     * reste tenue par `RiftboundSeatOfferTest`.
      */
     public function test_a_rune_exhausted_then_recycled_can_still_be_taken_back(): void
     {
@@ -80,12 +88,10 @@ final class GameSessionRecycleTest extends WebTestCase
         $seat = $this->seatOf($this->projection($client, $sessionId));
         self::assertSame(1, $seat['energy'], 'rule 164.2.a');
         self::assertSame(['fury' => 1], $seat['powerPool'], 'rule 164.2.b.1');
-        self::assertContains(
-            'add:takeback:'.$rune,
-            array_column($this->projection($client, $sessionId)['legalActions'], 'id'),
-            'le défaut : cette rune-là n’était jamais reprenable',
-        );
 
+        // Le défaut : cette rune-là n'était jamais reprenable. L'identifiant est composé et posté
+        // comme le ferait `runes.js` (`#ouvert-se-prouve`), et `act()` refuse tout ce qui n'est pas
+        // un succès — donc cette ligne EST l'assertion « la reprise est ouverte ».
         $this->act($client, $sessionId, 'add:takeback:'.$rune);
         $seat = $this->seatOf($this->projection($client, $sessionId));
 
@@ -99,11 +105,13 @@ final class GameSessionRecycleTest extends WebTestCase
             'elle revient dans l’état où elle est partie — sinon 164.2.a se paierait deux fois',
         );
 
-        // Et la seconde annulation reste offerte sur la rune revenue : les deux composent.
-        self::assertContains(
-            'add:ready:'.$rune,
-            array_column($this->projection($client, $sessionId)['legalActions'], 'id'),
-        );
+        // Et la seconde annulation reste ouverte sur la rune revenue : les deux composent. Même
+        // déplacement que ci-dessus — on la joue au lieu de la chercher, et l'état d'après le dit.
+        $this->act($client, $sessionId, 'add:ready:'.$rune);
+
+        $seat = $this->seatOf($this->projection($client, $sessionId));
+        self::assertFalse($this->runeOf($seat, $rune)['exhausted'], 'rule 164.2.a annulée à son tour');
+        self::assertSame(0, $seat['energy'], 'et l’Energy repart avec elle');
     }
 
     /**
