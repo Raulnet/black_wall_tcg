@@ -316,3 +316,15 @@ chose et se lirait comme un état.
       (322) — elle court à l'intérieur des phases, pas entre elles. L'enum reste à six ; le
       septième emplacement de l'épreuve est une erreur de la spec de design, à remonter à
       `docs/getdesign.md` comme `.agent/frontend.md` le prescrit, pas à absorber dans le moteur.
+
+### La vue n'a aucun lecteur de `?sequence=` — constaté par la task-22 (2026-08-20)
+
+- [ ] **`GET /state?sequence=N` est servi et rien à l'écran ne le demande.** `session/main.js`
+      appelle `GET /state` sans rang et rend le dernier état, toujours. La task-22 l'a constaté en
+      écrivant `stagedState()` (`tests/js/e2e/_game.js` `#lecture-a-deux-etages`), qui rend donc
+      deux étages en le disant : la **projection** au rang nommé, l'**écran** à l'état courant —
+      les deux coïncident après une reprise et divergent dès qu'un parcours a joué. Ce qui le
+      débloque : un mode **lecture seule** de la vue de partie qui rende un état antérieur — la
+      route existe depuis la task-09, seul le front ne la demande pas. À relire avec la tranche 8
+      de la task-19 (journal, retour arrière), dont c'est la moitié « regarder » : reprendre plus
+      tôt commence par pouvoir *voir* plus tôt.
