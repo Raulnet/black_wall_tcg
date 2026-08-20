@@ -103,8 +103,8 @@ donc d'être orphelin. **`keys.js` reste orphelin** : la tranche 1 n'a aucun rac
   tranche 1 ne pose jamais cette marque. En Neutral Open — l'immense majorité d'une partie — rien
   ne se voit ; dès qu'un sort tient la Chain, les soixante faces du cadre passent à 42 %.
   **Aucun contournement n'a été écrit** : la marque positive est une remontée au design que
-  `.agent/roadmap.md` porte déjà, et la poser ici demanderait de lire `legalActions`. Les deux
-  mains n'en souffrent pas — elles sont hors de `.rb-bd`, ce que la roadmap nomme aussi.
+  `.agent/plateau.md` porte déjà, et la poser ici demanderait de lire `legalActions`. Les deux
+  mains n'en souffrent pas — elles sont hors de `.rb-bd`, ce que `.agent/plateau.md` nomme aussi.
 - **Une grande main recouvre le bandeau du haut, et plus rien ne la range.** L'éventail est un
   overlay `position: fixed` ; à vingt cartes (une fin de partie par Burn Out), il déborde sur la
   turnbar. C'était la barre d'espace qui répondait à ça, et elle vit dans `keys.js`, hors périmètre.
@@ -1330,7 +1330,7 @@ des options, jamais des runes :
 - le chemin CPU n'écrit plus **aucune** ligne `kind: pay` (déjà vrai depuis 5.1.1, `553 → 0`) et
   n'en a plus le code ;
 - `.agent/database.md` (« *`kind = pay` n'a plus de producteur CPU, et il en garde un humain jusqu'à
-  la sous-tranche 5.1.3* ») et `.agent/roadmap.md` (le bullet `pay`, les mentions de `pay:{n}` et
+  la sous-tranche 5.1.3* ») et `.agent/moteur.md` (le bullet `pay`, les mentions de `pay:{n}` et
   de 5.1.3) sont mis à jour dans le même commit — dire ce que 5.1.3 a réellement laissé (le genre,
   le producteur humain par les taps) et non « supprimé » en bloc.
 
@@ -1878,7 +1878,7 @@ humain), `alternatives` = ce que l'attente offrait (les `add:*` et lui). `detail
 premier pas de ce moteur qui **défait** ; le journal le raconte comme un pas, ce qu'il est.
 
 **`.agent/database.md` change d'une phrase** : « *une ligne `kind = pay` est donc toujours un tap
-humain* » devient « *un tap humain, ou une reprise (`unplay:`, 444.2.a)* ». `.agent/roadmap.md` : le
+humain* » devient « *un tap humain, ou une reprise (`unplay:`, 444.2.a)* ». `.agent/moteur.md` : le
 bullet `pay` (« *le refus de payer a sa propre porte (444.2.a → 358, la reprise de 5.1.5)* ») devient
 livré ; `.agent/routing.md` si les `legalActions` de l'attente `pay` y sont énumérées.
 
@@ -2290,7 +2290,7 @@ est gardé autrement, par l'attribut `draggable` lui-même, et c'est le premier 
   autrement que dans un commentaire qui dit de ne pas le lire — `git grep` le vérifie ;
 - **il ne filtre rien.** Les six cartes de la main du parcours sont saisissables alors que **cinq**
   portent un `unplayable`. Le rendu de cette raison est un autre chantier
-  (`.agent/roadmap.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
+  (`.agent/plateau.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
 - **il n'applique pas la 355.2.a.** Un Battlefield que personne ne contrôle s'allume comme les
   autres : « ici, un dépôt compose un identifiant » n'est pas « ici, ce dépôt est légal » ;
 - **il ne repeint pas le plateau** ; `GET /state` reste le seul chemin ;
@@ -2363,7 +2363,7 @@ est gardé autrement, par l'attribut `draggable` lui-même, et c'est le premier 
 Un glissé n'est pas atteignable au clavier, et ce module n'écrit **aucun** `keydown` : prendre au
 clavier, parcourir les cibles aux flèches et poser à Entrée est un geste à part entière, avec sa
 propre question ouverte — *que dit-on de la cible courante, et où ?* (le thème n'a rien pour ça, comme
-il n'avait rien pour l'affordance de destination du Move, `.agent/roadmap.md`). Ce que 5.2 laisse pour
+il n'avait rien pour l'affordance de destination du Move, `.agent/plateau.md`). Ce que 5.2 laisse pour
 qu'il puisse s'y accrocher, et qui est déjà utile :
 
 - **les cartes de la main du spectateur sont focalisables** (`tabindex="0"`), **sans `role`** et
@@ -2486,7 +2486,7 @@ chain* ») en font une **Discretionary Action à part** : son verbe est le sien 
 {battlefield}`), sa cible de dépôt est la **zone cachée** d'un Battlefield contrôlé, et il ne passe
 ni par `PlayCard` ni par la Chain. La suite — la carte gagne `[Reaction]` face cachée (811.6), se
 joue en ignorant son coût de base et sous les restrictions de la 811.1.d — est le chantier que
-`.agent/roadmap.md` nomme depuis la task-03 (rien ne peuple la `FacedownZone`).
+`.agent/moteur.md` nomme depuis la task-03 (rien ne peuple la `FacedownZone`).
 
 - **Ce que 5.2 lui doit** : le vocabulaire des cibles de dépôt est **par verbe** — Base ou
   Battlefield contrôlé pour `play:` d'une unité, l'aire pour `play:` d'un sort, la zone cachée d'un
@@ -2500,7 +2500,7 @@ joue en ignorant son coût de base et sous les restrictions de la 811.1.d — es
 ### 5.2 — le cadrage (rappel) : poser une carte par glisser-déposer (353 + 355.2)
 
 - **Depuis la main OU la Champion Zone** (décision Raulnet) — le Chosen Champion se joue « *même
-  processus, autre zone d'origine* » (`.agent/roadmap.md`), et `PlayCard::begin()` n'a que
+  processus, autre zone d'origine* » (`.agent/moteur.md`), et `PlayCard::begin()` n'a que
   `fromHand()` : c'est la seule ligne de `src/` de cette sous-tranche, et elle sert aussi la reprise
   de 5.1. **Pas de modale.**
 - Une unité se pose sur sa Base ou un Battlefield qu'elle contrôle (355.2.a) → `play:{instance}:{location}` ;
@@ -3006,7 +3006,7 @@ Reaction n'a coûté **aucune ligne**, comme le cadrage l'annonçait. Front seul
 | `public/css/rb-bd-chain.css` | **une règle** — `.rb-bd-turn { flex-wrap: wrap }`, la condition que la règle de la task-12 supposait sans l'avoir (voir l'écart nº1) |
 | `templates/session/play.html.twig` | un commentaire, celui du `<link>` de `rb-bd-chain.css`, qui énumère ce que le fichier porte. **Aucun crochet `data-*` ajouté** |
 | `tests/js/e2e/session-reaction.spec.js` (neuf) | les trois parcours, plus le montage qui ouvre la fenêtre en jouant un sort |
-| `.agent/roadmap.md` | une phrase datée : « il n'envoie **que** la 305 » a cessé d'être vrai (amendement du 2026-08-20 sous la tranche 3) |
+| `.agent/plateau.md` | une phrase datée : « il n'envoie **que** la 305 » a cessé d'être vrai (amendement du 2026-08-20 sous la tranche 3) |
 
 ##### Le ⚖️ appliqué, et ce que l'écran en dit
 

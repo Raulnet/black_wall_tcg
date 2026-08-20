@@ -34,7 +34,7 @@ framework:
             # Les trois valeurs que `SessionStatus` porte déjà, à l'identique. La maquette en
             # proposait cinq : `playing` est un renommage d'`in_progress` qui casserait les lignes
             # en base, et `draft` / `abandoned` n'ont aucun producteur — ils sont nommés et mis de
-            # côté dans `.agent/roadmap.md` plutôt qu'ajoutés « au cas où ».
+            # côté dans `.agent/moteur.md` plutôt qu'ajoutés « au cas où ».
             places:
                 - setup
                 - in_progress

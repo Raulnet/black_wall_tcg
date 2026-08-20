@@ -51,7 +51,7 @@ services:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight
 
     # Les playbooks, DÉRIVÉS de l'étude du deck et posés à côté de la liste qu'ils décrivent
-    # (`.agent/roadmap.md` « Le cycle du plan »). Le dossier est celui des listes, et il est normal
+    # (`.agent/plan-de-deck.md` « Le cycle du plan »). Le dossier est celui des listes, et il est normal
     # qu'il soit clairsemé : le dériveur refuse d'écrire un plan qu'aucune mesure ne fonde, et un
     # refus ne laisse pas de fichier. `document/deck-analyse/roadmap.md#etape-10-playbook`.
     # Le lecteur et l'écrivain reçoivent le MÊME dossier, et le partagent explicitement plutôt que

@@ -1,0 +1,309 @@
+# Le plateau — front de la vue de partie
+
+Ce fichier est la section « Mis de côté — nommé, pas oublié » de `.agent/roadmap.md`,
+déménagée le 2026-08-20 (décision Raulnet) — un déménagement mot pour mot, sans réécriture.
+Sa doctrine reste énoncée là-bas : écarter est permis, écarter en silence ne l'est pas, et
+chaque ligne porte **ce qui la débloquerait**.
+
+### ⚠️ 2026-08-16 — le JS de la vue de partie a été SUPPRIMÉ en entier
+
+Décision de Raulnet, le soir : **on supprime tout le JS du boardgame et on reprend étape par
+étape**. Le motif est que ces modules portaient trop de logique métier — surlignage des cartes
+jouables calculé à l'écran, modale de paiement qui pré-choisissait les runes, consommation directe
+de `legalActions`. Ils se réécrivent **interaction par interaction**, sur un principe unique : **le
+JS rend et envoie un geste, il ne décide rien** — pas de légalité calculée dans le navigateur, pas
+de choix pré-fait.
+
+**Le HTML et le CSS sont conservés**, intégralement : le gabarit, ses crochets `data-*`, ses hôtes
+vides, la modale de retour arrière, le thème et les `rb-bd-*.css`. C'est le shell contre lequel les
+modules reviendront.
+
+**Les paragraphes ci-dessous décrivent des modules qui n'existent plus** (`session-play.js`,
+`session-highlight.js`, `session-drag.js` et les huit autres). Ils sont gardés **comme historique de
+ce qui avait été appris**, pas comme description de l'écran courant — et les **remontées au design**
+qu'ils portent restent valables : ce que le thème n'a pas, il ne l'a toujours pas.
+
+**La tranche 1 est livrée le même jour** (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`) :
+le squelette — charger l'état, rendre le plateau, avancer d'un tour à la fois derrière un bouton —
+sept modules sous `public/js/session/` et **aucun geste de jeu**. Les sept tranches suivantes y sont
+ordonnées, avec le ⚖️ de la cinquième (le PLAY, qui retire `legalActions` et `pay:N`) à poser avant
+de l'écrire.
+
+**La tranche 2 suit dans la foulée** — le Mulligan (117), donc le premier geste que ce front envoie
+et le premier `422` qu'un joueur y lit : la modale n'applique **aucun** plafond (117.1 est une règle,
+elle est au moteur), elle **compose** l'identifiant canonique `declared:…` au lieu de le chercher
+dans `legalActions`, et le refus s'affiche dans la modale avec son code fermé et sa règle.
+
+**La tranche 3 ajoute le premier geste du TOUR** — finir le sien (305), et c'est **un seul** bouton
+parce que « passer » et « finir le tour » sont le même mot : la Main Phase est la seule position qui
+attende un joueur (410.1), donc la passer termine ce qui restait à décider. Il est toujours présent,
+actif quand `awaiting` nomme ce siège, et **éteint avec la ligne d'attente pour `title`** — ce qui
+n'est pas une légalité calculée à l'écran mais `awaiting` rendu une seconde fois, sous forme
+d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showdown:pass_focus`
+(347.2) sont deux autres passes et deux autres tranches, et un test unitaire tient les deux cas.
+
+> **Amendement du 2026-08-20 (sous-tranche 5.4)** : ce bouton porte désormais **deux** verbes — sous
+> une attente `reaction` il dit « Passer » et envoie `chain:pass_priority` (338.1.b, 339), et le
+> bandeau `.rb-bd-turn__alert` de la task-12 (« Vous pouvez réagir », 309.1.a) a enfin son
+> producteur. Ce n'est pas un second bouton : UX §41 veut l'action qui permet de continuer toujours
+> au même endroit, donc c'est le **verbe** qui suit `awaiting` et non le nombre de contrôles. Le
+> reste du paragraphe tient mot pour mot, `showdown:pass_focus` compris — les trois passes restent
+> trois identifiants, et le test unitaire en tient maintenant trois.
+
+**La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
+(épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
+au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
+Raulnet** : la modale de détail d'une carte ne s'ouvre plus au **clic** sur cet écran — un clic sur
+le plateau est un geste de jeu, et elle s'ouvrait par-dessus — mais à la touche `I`, sur la carte
+survolée ou focalisée. Trois remontées au design en sortent : une rune **flottante** (recyclée et
+encore reprenable) n'a aucune marque dans le thème alors que les compteurs la comptent, le curseur
+du plateau promettait un clic sur toute carte des deux sièges, et la modale partagée **ne finit
+jamais son ouverture** sous ce thème — donc ni `Échap` ni `hide()` ne la referment, ce qui vaut
+probablement aussi pour les écrans de deck.
+
+### Indicateur de tour (§12.9, section 29 du thème)
+
+Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et
+**afficher un repère que rien ne pilote serait pire que l'absence** — il dirait toujours la même
+chose et se lirait comme un état.
+
+- [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
+
+      **À remonter au design** : les quatre phases d'avant la Main s'affichent par leur initiale
+      (A, B, C, D) et seules Main et Ending gardent leur nom — décision d'affichage de Raulnet du
+      2026-08-16, que la section 29 du thème appelait déjà (« sept phases toutes lisibles, c'est
+      sept fois rien de lisible ») sans la rendre. Elle vit dans `session-play.js` en attendant,
+      et le nom complet reste porté par `title`/`aria-label` sur chaque segment.
+- [x] **La bande d'état de 310 — allumée par la task-11.** `closed` est dérivable et **vaut enfin
+      `true` par moments** : un sort finalisé tient la Chain pendant toute la fenêtre de Reactions
+      (task-04), là où la task-03 ne la fermait que le temps d'un paiement. C'est le premier état
+      Closed qu'un joueur peut réellement observer. Le plateau porte désormais `data-state` avec
+      les quatre valeurs de la règle (`neutral open` … `showdown closed`), ce qui est le
+      vocabulaire que les deux sélecteurs du thème lisent chacun par un bout.
+
+      **`showdown` a cessé de valoir `null` avec la task-06 (tranche 2), et le pari de la task-11 a
+      payé sans qu'une ligne de JS ne bouge.** `reflectTurnState()` dérive `data-state` de
+      `projection.state` (`showdown === true ? 'showdown' : 'neutral'`), donc le plateau porte
+      désormais `showdown open` et `showdown closed` **par le seul fait que le serveur les sert**.
+      C'est le bénéfice, constaté plutôt qu'espéré, d'avoir servi les quatre valeurs de la 310 avant
+      d'en avoir le producteur.
+
+      **Et le `null` du payload était le bon aveu**, ce qui se vérifie après coup : il disait « je ne
+      modélise pas la question » là où `false` aurait affirmé « il n'y a pas de Showdown ». Le champ
+      a changé de type en gagnant son producteur et **un test l'a vu** ; un `false` posé d'avance
+      serait passé de faux à vrai sans que personne ne remarque qu'il avait menti entre-temps.
+
+      **Vérifiée et non réécrite par la task-12** (tranche 2), ce qui était la bonne issue : les deux
+      lecteurs de `projection.state` — la bande du bandeau et le `data-state` du plateau — étaient
+      déjà justes. Ce qui manquait était la preuve aux DEUX bouts, et deux tests neufs la posent :
+      Neutral Open après un `[Add]` seul (la bande se tait, 310.1) et Closed pendant un paiement
+      (354.1). Le troisième bout, la fenêtre de Reactions, était déjà tenu par
+      `GameSessionPlaySpellTest`.
+- [ ] **`.rb-bd__waiting` — « l'IA calcule ».** Aucun moment de calcul asynchrone n'existe :
+      `advance()` fait décider les sièges CPU **dans la requête**. Une barre indéterminée
+      permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
+      assez longtemps pour qu'on l'attende — donc avec `SearchEngine`.
+- [x] **`[data-playable]` et l'atténuation des cartes injouables — livrés ENSEMBLE (task-11)**,
+      comme cette entrée l'exigeait. `session-highlight.js` est le seul endroit qui pose les deux,
+      ce qui rend la contrainte structurelle plutôt que verbale : la marque vient de
+      `legalActions[].instanceId` et de rien d'autre, et elle couvre le plateau **et les deux
+      mains**.
+
+      **Deux choses trouvées en la posant, qui ne se devinaient pas.** D'abord, le thème ne
+      connaît `[data-playable]` que sous sa forme **négative** : il atténue ce qui ne le porte
+      pas, et rien ne marque ce qui le porte. Or l'atténuation ne se déclenche qu'en Closed ou
+      en Showdown — donc en Neutral Open, c'est-à-dire presque toute la partie, le joueur n'avait
+      **aucun** signe de ce qui est jouable, ce que UX §17 et RFT-UX-003 exigent en REQUIS. La
+      marque positive est en CSS custom (`rb-bd-play.css`) et **doit remonter au design**.
+      Ensuite, l'atténuation du thème est ancrée sur `.rb-bd` : la main est un overlay hors du
+      cadre, donc hors de portée — et c'est justement la zone où « laquelle puis-je jouer ? » se
+      pose (UX §15).
+
+      **Deux autres remontées au design, trouvées par la task-12 et rangées ici parce que c'est où
+      elles se relisent ensemble.** D'abord, **`/design/board-kit.html` n'existait pas** : §12.13 le
+      désigne comme l'épreuve de référence des HUIT composants du plateau interactif, et la
+      resynchronisation du 2026-08-14 n'a livré que la **section 30 du CSS**. La structure HTML de la
+      chaîne a donc dû être dérivée des sélecteurs eux-mêmes — ce qui marche, mais ne vérifie rien :
+      les tasks 12 et 13 consomment un vocabulaire dont personne n'a monté l'épreuve. **Livrée le
+      2026-08-19** (resynchro design du même jour, avec `toast.html` / `toast-variants.html` et la
+      section 31 du thème) : la structure dérivée reste à confronter à l'épreuve, ce qui est un
+      travail de relecture nommé et non fait. Ensuite, et
+      c'est ce que cette dérivation a trouvé, **la section 30.1 positionne `.rb-chain` et
+      `.rb-chain-veil` en absolu sans qu'aucune règle ne déclare de bloc conteneur** : sans ancre,
+      les deux se résolvent contre le viewport et le voile couvre l'écran entier, c'est-à-dire
+      exactement la modale que §12.13 refuse d'en faire. Celle-là seule n'a **pas** à être corrigée à
+      la source — §12.13 écrit que les positions sont légitimement du CSS de page, et l'ancre vit
+      dans `app.css`.
+
+      **Le Standard Move s'y est marqué tout seul (task-06, tranche 1)** : une action
+      `move:{id}:{location}` porte son `instanceId` comme les autres, donc l'unité déplaçable
+      s'allume sans un cas particulier. Ce qui **manque** est l'autre moitié du geste — `[data-playable]`
+      dit *quelle carte*, jamais *vers où*, et la 144.4 offre plusieurs destinations. Deux rendus
+      nouveaux sont donc **nommés et non écrits** (front en pause) : une affordance de destination,
+      qui n'a aucun composant dans le thème, et le fait que `session-turn.js` lise
+      `view.selection.action` au **singulier** — une unité à deux destinations produit deux entrées
+      de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
+      avec la marque positive ci-dessus.
+
+      <a id="poser-une-carte"></a>
+      **Un rendu est LIVRÉ, et il a demandé une tranche moteur d'abord — « poser une carte »
+      (355.2, demande de Raulnet du 2026-08-16).** Une unité choisit désormais où elle entre — sa
+      Base ou un Battlefield qu'elle contrôle, la 355.2.a mot pour mot — et le geste est un
+      glisser-déposer : on prend la carte, on la pose, l'annonce et le choix se font ensemble, ce
+      que la règle décrit (la 355.2 est l'étape 2 du Process of Play, faite à l'annonce).
+
+      **Ce qui manquait n'était pas le front mais la QUESTION** : `PlayLocation` portait les deux
+      formes depuis la task-03 et `PlayCard` refusait déjà la mauvaise, mais
+      `RiftboundPlayableCard::location()` rendait `base()` en dur — le cas légal levait même une
+      `LogicException`. La task-06 avait fait tomber le dernier obstacle (`Battlefield::$units`,
+      puis un contrôleur) sans que personne ne rouvre la question.
+
+      L'action porte la destination — `play:{instance}:{location}` — et **pas une attente de plus** :
+      un choix fait à l'annonce se porte par l'action qui annonce, exactement comme
+      `move:{instance}:{location}` le fait pour la 144.4. Un **sort** garde `play:{instance}` tout
+      court : la 355.2 dit « *For Units* », et lui donner une destination nommerait un choix que la
+      règle ne lui offre pas.
+
+      **Trois choses trouvées en le posant, dont deux qui ne se devinaient pas.**
+
+      - **Les bandes de Battlefield étaient rendues VIDES**, et c'est un défaut plus vieux que la
+        tranche : depuis le Standard Move de la task-06, une unité qui marchait sur un battlefield
+        **disparaissait de l'écran** alors que le moteur la rangeait bel et bien. Le drop l'aurait
+        rendu spectaculaire — la carte se serait évaporée au bout du geste qu'on venait de faire.
+        `buildBattlefields()` les peuple, en lisant `controllerIndex` et jamais une convention de
+        position : la 141.1.a.1 met les unités des deux joueurs au même endroit ;
+      - **le thème avait posé `.is-dragging` D'AVANCE**, dans `rb-bd-hand.css`, sous un commentaire
+        qui disait « pour que le glisser-déposer n'ait pas à réécrire la géométrie quand il
+        arrivera ». Il est arrivé, et il l'emploie tel quel — la seule marque des trois qui n'ait
+        rien coûté ;
+      - **le chemin sans souris a dû S'ÉTENDRE et pas seulement survivre.** Le panneau de sélection
+        rendait UN bouton `Play` (un `find()` sur `legalActions`) ; avec deux Locations il en aurait
+        joué une en silence. Il en rend un par destination — c'est le défaut que cette section avait
+        prévu pour `move:`, arrivé ici en premier.
+
+      **À remonter au design** : le thème allume un emplacement valide sur `.rb-bd__slot`
+      (`.fx-drop`, RFT-UX-004), mais une case de Battlefield est un `.rb-bd__bf` et n'en est pas
+      un ; et il n'a aucun **état de survol** pour dire *laquelle* de ces cases recevra la carte.
+      Les deux vivent dans `rb-bd-drop.css` en attendant.
+
+      <a id="cibler-au-clic"></a>
+      **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le
+      producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`,
+      `legalActions` porte des `target:{rang}:{instance}` avec leur `instanceId`, leur `cardId`,
+      leur `name` et leur `location`. `session-highlight.js` allumera donc les cibles **sans un cas
+      particulier**, puisqu'il ne compare que des `instanceId` — c'est la troisième fois que cette
+      discipline paie. Ce qui manque est ce que le thème n'a pas :
+
+      - **une affordance de CIBLE, distincte de `[data-playable]`.** Marquer « on peut jouer ceci »
+        et « on peut viser ceci » du même trait ferait lire une désignation comme un coup ;
+      - **de quoi montrer POUR QUELLE instruction on vise**, quand une carte en demande plusieurs.
+        `Icathian Rain` (ogn-248-298) pose **six** choix d'affilée, et le `stepIndex` est servi à
+        côté de chaque action précisément pour ça — un écran qui l'ignorerait afficherait six fois
+        la même question ;
+      - **de quoi dire ce que la cible va subir.** L'action ne le porte pas, et délibérément
+        (`RiftboundTargetActions` `#pas-la-carte`) : c'est la Chain que `projection.chain` sert déjà
+        qui le dit, donc c'est la surimpression de §12.13 qu'il faut relier au surlignage.
+
+      À remonter au design avec la marque positive ci-dessus, et **avant** que le plateau ne
+      reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
+      manques précédents ne coûtaient que de la lisibilité.
+
+      <a id="pourquoi-pas-jouable"></a>
+      **Et le manque symétrique de la marque positive : POURQUOI une carte est grise (2026-08-16,
+      demande de Raulnet née de sa session 20 — « je ne peux pas jouer `Overzealous Fan` et rien ne
+      me dit pourquoi »).** `[data-playable]` marque ce qui EST jouable ; l'absence d'une marque
+      n'est pas une raison, et le front ne pouvait pas en fabriquer une — il ne connaît que
+      `legalActions`, et une liste ne dit jamais pourquoi quelque chose n'y figure pas.
+
+      **La DONNÉE est livrée, le rendu est nommé et non rendu.** Chaque carte de la main du
+      spectateur porte un `unplayable` (`null` quand elle est offerte, sinon
+      `{layer, reason, rule, detail}`, vocabulaire fermé du moteur — `.agent/routing.md`), et
+      `session-play.js` l'imprime dans un `console.info` au clic. C'est assumé comme un **outil de
+      mise au point** : aucun pixel, aucune classe, aucun composant, parce que le thème n'a rien
+      pour dire « voici pourquoi celle-ci est grise » et que l'inventer dans `app.css` est ce que
+      `.agent/frontend.md` interdit.
+
+      Ce que la spécification doit prévoir, et que la donnée rend enfin possible :
+
+      - **une affordance de raison sur la carte atténuée** — la couche décide de ce qu'un joueur
+        fait ensuite (attendre son tour, préparer une rune, ou renoncer à la carte pour toute la
+        partie), donc les cinq ne se dessinent pas pareil ;
+      - **une place pour le motif**, qui est un identifiant du moteur et non une phrase : le
+        traduire à l'écran est une décision de design, pas une décision de moteur — le serveur ne
+        sert que l'identifiant, et c'est ce qui garde `riftbound:effects:coverage`, la roadmap et
+        l'écran d'accord sur le même mot.
+
+      **Ce que ça a montré du moteur, et qui ne se devinait pas** : `PaymentSolver::options()` rend
+      la liste vide dans **deux** cas que rien ne distinguait — un coût illisible (163.2, les 41
+      bi-domaines à Power non nul) et un coût simplement impayé. Le premier ne s'ouvrira jamais de
+      la partie, le second au tour suivant. Il a fallu servir la raison pour que le besoin de les
+      séparer apparaisse ; ils sont deux motifs depuis (`UnplayableReason`).
+
+      <a id="colonne-outils"></a>
+      **Un COMPOSANT entier est neuf et à remonter — la colonne d'outils du plateau (2026-08-15).**
+      **Sa position est une décision de Raulnet, vérifiée à l'écran (2026-08-16) : tout à gauche
+      du cadre, la piste de score à sa droite** — l'ordre des pistes est donc `outils | rail |
+      aire de jeu`, porté par l'ordre du document (pas un `order` CSS, qui séparerait le visuel
+      de la tabulation) et verrouillé par un test de page. La remontée au design doit porter le
+      côté et l'ordre, pas seulement le composant.
+      Le thème ne connaît qu'une colonne de chrome dans le cadre 16/9, la piste de score
+      (`.rb-bd__rail`, section 27), et n'a **rien** pour les commandes qui agissent sur la *partie*
+      plutôt que sur le *jeu* — reprendre plus tôt aujourd'hui, ce qui s'y ajoutera demain.
+      `public/css/rb-bd-tools.css` la porte en attendant, et n'est chargé que par la vue de partie :
+      la seule règle qui touche au thème est le gabarit de grille de `.rb-bd`, et la poser dans
+      `app.css` donnerait une troisième piste à tout plateau rendu ailleurs.
+
+      **La géométrie demandée est tenue, et son coût est nommé** : hauteur de la piste de score
+      (une piste de grille s'étire sur tout le cadre), largeur `calc(var(--bd-rail) / 2)` — dérivée
+      du rail plutôt que recopiée. Ce qui ne se devine pas : `--bd-w` dérive de `--bd-h`, donc le
+      cadre garde ses dimensions et la place vient de l'**aire de jeu**, qui perd ~3 % de largeur
+      (28 px à `--bd-h: 900`). L'alternative — poser la colonne hors du cadre — aurait décentré le
+      plateau et cassé le seul invariant du composant.
+
+      <a id="rangee-runes"></a>
+      **La STRUCTURE de la rangée des runes est une décision de Raulnet (2026-08-16), et elle est à
+      remonter avec le reste.** Les trois compteurs — épuisées, recyclées, tri par domaine —
+      vivaient DANS la case des runes ; ils en sont sortis pour devenir une case à eux, au même
+      rang structurel que la Legend une rangée plus loin. La rangée de niveau 1 est donc
+      `deck de runes | compteurs | runes * | trash` en bas, et son miroir en haut.
+      Le thème ne prévoit rien de tout ça : sa `.rb-bp__row--lv1` a **trois** colonnes et son seul
+      compteur pour cette case est `.rb-bd__pool`, une pastille absolue au bord extérieur. Le
+      gabarit à quatre colonnes vit donc dans `rb-bd-runes.css`, pour la raison qui met celui de la
+      colonne d'outils dans `rb-bd-tools.css` — une quatrième piste posée dans `app.css` se lirait
+      comme un trou sur toute rangée à trois enfants rendue ailleurs.
+
+      Trois choses trouvées en le faisant, dont deux qui ne se devinaient pas :
+
+      - **le gabarit obtenu est celui du niveau 2, mot pour mot**, donc la colonne des compteurs
+        tombe exactement sur la case Legend. Elle visait déjà cette largeur (`--bd-card-w` écrit à
+        la main « donc celle de la case Legend au-dessus ») ; la grille la lui donne, ce qui rend
+        l'alignement structurel au lieu d'approché ;
+      - **la moitié haute était asymétrique et personne ne l'avait vu** : l'ancienne colonne était
+        collée à gauche des deux côtés, alors que tout le reste de la rangée s'inverse. Le thème
+        disait pourtant où elle allait — `.rb-bd__pool` est à droite en haut et à gauche en bas,
+        exactement le côté que la case occupe désormais. Les runes se lisent donc de droite à
+        gauche dans la moitié haute (`justify-content` inversé), ce qui est la rotation de 180° et
+        non un changement de sens de lecture ;
+      - **la teinte du tour a dû être étendue à la main** (`app.css`) : elle s'accroche à
+        `.rb-bd__slot`, et les compteurs n'en sont pas un — ils ne contiennent aucune carte. Sans
+        cette ligne, la rangée se serait teintée aux trois quarts, et c'est un invariant que le
+        déplacement aurait perdu en silence.
+
+      **Aucune ligne de CODE de `session-play.js` n'a bougé** (son commentaire, si), et c'est la
+      troisième fois que la même discipline paie : tout y est atteint par `data-*` depuis
+      `#board`, et les gestes de plateau y sont délégués — donc l'icône de domaine reste
+      cliquable où qu'on la range.
+
+      **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
+      rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
+      la 338.1, donc une carte `[Reaction]` payable arrive avec son `instanceId` et se marque **sans
+      un cas particulier** dans `session-highlight.js` — la preuve que « ne comparer que des
+      identifiants » était la bonne discipline. Et quand la main n'en porte aucune, le Smart Pass
+      fait que la fenêtre ne s'affiche pas du tout. « Tout gris » ne subsiste donc que pour le siège
+      qui regarde sans détenir Priority, à qui c'est l'information exacte de la 309.1.a.
+- [x] **`Cleanup` (318) n'est pas un `case` de `Phase` — tranché (2026-08-12, sur relecture de la
+      règle ; `docs/tasks/task-05`).** La 318-324 relue le confirme : un Cleanup est une Task
+      rendue Outstanding après chaque Move, résolution ou transition (319), répétée au point fixe
+      (322) — elle court à l'intérieur des phases, pas entre elles. L'enum reste à six ; le
+      septième emplacement de l'épreuve est une erreur de la spec de design, à remonter à
+      `docs/getdesign.md` comme `.agent/frontend.md` le prescrit, pas à absorber dans le moteur.

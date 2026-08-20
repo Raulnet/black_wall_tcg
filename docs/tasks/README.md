@@ -100,7 +100,7 @@ champs peut renommer des détails, et tout mouvement de compte est une découver
 avec Raulnet) ; seules les 4+ font bouger les chiffres, dans le bon sens.
 
 **La task-14 est hors série** : elle ne traduit pas la guideline workflow mais « Le cycle du
-plan » (`.agent/roadmap.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,
+plan » (`.agent/plan-de-deck.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,
 borné au mulligan, avec sa confrontation `measure`/`oracle` dans la même task. Elle ne dépend
 d'aucune task 02→06 (le mulligan est décidé par les politiques existantes) et son successeur
 nommé est « Persister le `MulliganOutcome` » (roadmap), qui rend le temps 3 observable.

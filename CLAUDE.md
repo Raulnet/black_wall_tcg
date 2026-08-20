@@ -80,7 +80,7 @@ autorité.
 
 Two consequences worth stating, because both have been got wrong before:
 
-- **No rulebook is auto-loaded.** Only the nine `.agent/*.md` below are. A 2 484-line
+- **No rulebook is auto-loaded.** Only the twelve `.agent/*.md` below are. A 2 484-line
   rulebook is consulted by slices (`grep`/`sed`), never read whole — its index exists to make
   that one jump instead of an exploratory search.
 - **This file must not cite a rule number.** The moment the root explains what some numbered
@@ -105,6 +105,9 @@ importés ici pour être chargés à chaque session :
 @.agent/ai.md
 @.agent/lua.md
 @.agent/roadmap.md
+@.agent/moteur.md
+@.agent/plan-de-deck.md
+@.agent/plateau.md
 
 Note : `.agent/lua.md` décrit une couche runtime pas encore implémentée (exécution de la
 logique des effets de cartes), distincte du pipeline CardAst ci-dessous qui, lui, sert au
@@ -240,7 +243,7 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --seat2=cpu:0,2   # 
 # play back — which is why there is no `events[]` beside it (`docs/getdesign.md` §12.12 forbids the
 # two structures). The turn engine itself (`Game/Turn/`) is a pure function of a `Boardgame`: eight
 # positions derived from `Phase::cases()`, seven carrying a task and one — the Main Phase — waiting
-# on a player, whose only legal action is rule 305. `.agent/roadmap.md` names what each position
+# on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position
 # does NOT do yet, and why.
 
 # What a Mulligan policy actually does over N matches, against the closed form — a SIMULATED
@@ -267,7 +270,7 @@ php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=k
 # by turn 2, which is the strongest argument for roadmap étape 10 (a criterion per deck plan).
 php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=600 --turns=1,2
 
-# Le plan d'un deck, DÉRIVÉ de son étude puis confronté (`.agent/roadmap.md`, « Le cycle du plan »).
+# Le plan d'un deck, DÉRIVÉ de son étude puis confronté (`.agent/plan-de-deck.md`, « Le cycle du plan »).
 # Produit `Resources/Decks/{slug}.playbook.json` — la chaîne nommée par l'inventaire de chaînes, le
 # critère au point `d0` de sa courbe, et un bloc `derivedFrom` qui cite la mesure de CHAQUE valeur.
 # Fichiers SUIVIS dans git, même raisonnement que `resources/deck-baseline/` : ce qui compte est
@@ -329,7 +332,7 @@ make kpi-coverage
 # supprime jamais pour rendre le rapport vert.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
-# non sur la carte entière (.agent/roadmap.md#grain-action), donc une capacité qui ne peut PAS
+# non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
 # partir ici — rien ne défausse, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
 # sont entrées par là. Ce compte-là n'a pas à descendre, il a à être RELU : un émetteur ou un
 # handler de plus fait REVENIR ces cartes au refus, et c'est le seul chiffre du dépôt dont une

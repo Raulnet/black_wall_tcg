@@ -47,7 +47,7 @@
  *    pas, donc le joueur ne lisait jamais pourquoi ;
  *  - **toutes les cartes de la main sont glissables**, y compris celles que la projection dit
  *    `unplayable`. Le rendu de cette raison est un autre chantier
- *    (`.agent/roadmap.md#pourquoi-pas-jouable`) et il n'a pas à passer par un geste qu'on retire ;
+ *    (`.agent/plateau.md#pourquoi-pas-jouable`) et il n'a pas à passer par un geste qu'on retire ;
  *  - **il ne regarde ni la phase, ni le tour, ni le contrôleur d'un Battlefield.** La 355.2.a
  *    (« *a Battlefield the controller controls* ») est une règle, donc elle est au moteur : les
  *    trois cases s'allument toutes, parce que « ici, un dépôt compose un identifiant » n'est pas

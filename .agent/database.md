@@ -120,7 +120,7 @@ Le refus n'a pas disparu pour autant, il a changé de responsable — la colonne
 identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste refusé en `422`.
 
 Pour Riftbound ce défaut est `deck_plan` : **suivre le plan que l'étude du deck dérive** et que
-la confrontation valide (`.agent/roadmap.md`, « Le cycle du plan » — guideline corrigée le
+la confrontation valide (`.agent/plan-de-deck.md`, « Le cycle du plan » — guideline corrigée le
 2026-08-14, elle disait l'inverse). Une chaîne est un fait dérivé ; *laquelle un deck joue* est
 une hypothèse dérivée de l'étude, confrontée à la simulation puis aux parties réelles, et l'écart
 corrige l'étude. Choisir « la meilleure » **sans cette boucle** serait un verdict — c'est la
