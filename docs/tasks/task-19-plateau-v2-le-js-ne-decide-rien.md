@@ -853,7 +853,7 @@ la fenêtre — « un pas se termine là où une fenêtre s'ouvre » (task-02).
 | 5.2 — **livrée** | **Poser une carte par glisser-déposer** (353 + 355.2), depuis la main. Pas de modale. La **Champion Zone** comme seconde origine attend 5.1.4 (moteur) | non — livrée sans une ligne de `src/` |
 | 5.3 — **livrée** | **La carte en attente de paiement** : rendue dans l'hôte Chain, grisée (Closed) et marquée C4, et sa reprise au double clic droit — deux ⚖️ tranchés le 2026-08-19, voir plus bas | non — livrée sans une ligne de `src/` |
 | 5.4 — **livrée** | **La fenêtre de Réactions** (359.3.c) et la passe de Priority (338.1.b, 339) — ⚖️ tranché le 2026-08-20 : le sort finalisé se rend dans l'hôte Chain, voir plus bas | non |
-| 5.5 | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit | oui — contrat |
+| 5.5 — **cadrée** | **Retirer `legalActions`** de la projection humaine, quand plus rien ne le lit — ⚖️ tranché le 2026-08-20 : retrait TOTAL, attente `target` comprise, voir plus bas | oui — contrat |
 | 5.6 | **Hide** (811) — payer `[A]` depuis le pool, poser face cachée dans la zone cachée d'un Battlefield contrôlé ; puis jouer depuis la face cachée | oui — `FacedownZone`, action `Hide` |
 
 ### 5.1 — Le contrat de paiement : ⚖️ posé et TRANCHÉ (Raulnet, 2026-08-17)
@@ -3187,8 +3187,97 @@ suppose un conteneur qui se replie, et la spécification devrait le dire là où
   Reaction payable ne voit jamais la fenêtre — le front n'a rien à décider, elle ne lui est pas
   servie. Côté adverse, la ligne d'attente dit qui a Priority (309.1.a).
 
-### 5.5 — Retirer `legalActions` de la projection humaine
+### 5.5 — cadrée (2026-08-20) : la projection cesse de servir `legalActions` — ⚖️ tranché (Raulnet) : retrait TOTAL, attente `target` comprise
 
-- En dernier, quand un `git grep legalActions public/js tests/js` prouve zéro lecteur ; les tests de
-  projection s'ajustent, `unplayable` par carte reste (il est l'autre moitié de la réponse), et le
-  chemin CPU ne le lit pas non plus — une politique lit `RiftboundSeatOffer`, pas la projection.
+> Le stub d'origine (rappel) : « *En dernier, quand un `git grep legalActions public/js tests/js`
+> prouve zéro lecteur ; les tests de projection s'ajustent, `unplayable` par carte reste (il est
+> l'autre moitié de la réponse), et le chemin CPU ne le lit pas non plus — une politique lit
+> `RiftboundSeatOffer`, pas la projection.* »
+
+**La condition d'entrée est remplie, et vérifiée à la lettre** : le grep ne remonte que des
+docblocks qui *affirment* ne pas lire le champ — dix-neuf occurrences, toutes des commentaires,
+aucune ligne exécutable. Les quatre tranches de front livrées composent leurs identifiants
+(`declared:…`, `pass`, `add:exhaust:`/`add:recycle:` et leurs annulations, `play:{instance}` et
+`play:{instance}:{location}`, `unplay:{instance}`, `chain:pass_priority`) et lisent leur refus en
+toast. Le champ n'a plus un seul lecteur navigateur ; continuer à le servir est une offre que
+personne ne consulte — et la tentation permanente d'y revenir, ce que cette task existe pour fermer.
+
+#### Ce qui part
+
+- **la clef `legalActions` de la réponse de `GET /state`** — retirée pour les deux sièges, pas mise
+  à `null` ni vidée : l'absence est le contrat, et **un test l'affirme** (le patron de
+  `app:deck:position`, qui asserte l'absence de `severity`). Le vocabulaire de l'écran devient ce
+  qu'il était déjà en pratique : `awaiting` (quoi demander, avec `detail` pour ce qui reste dû),
+  `unplayable` par carte (pourquoi le reste ne l'est pas), et la composition d'identifiants
+  canoniques — le serveur ne pré-compose plus jamais un coup, ce que la 5.1.3 avait déjà décidé
+  pour les rangs de paiement ;
+- **la sérialisation seulement, pas l'énumération.** La méthode privée
+  `RiftboundSessionProjection::legalActions()` et ses cinq branches (cibles 355.8, taps 444.2.c,
+  Reactions 338.1, Showdown 347, Main Phase 410.1) restent : elles nourrissent `unplayable`
+  (`handBlocks()` lit l'offre pour poser `null` sur ce qui est offert) — renommée pour ce qu'elle
+  fait désormais si le nom ment une fois le champ parti ;
+- **les docblocks qui décrivent le champ comme servi** : `GameSessionPlayInterface`,
+  `GameSessionStateController`, `MainPhaseView`, l'en-tête de `RiftboundSessionProjection` — et la
+  documentation vivante dans le même commit : `.agent/routing.md` (le couple `awaiting` /
+  `legalActions` devient `awaiting` / `unplayable` + composition) et `.agent/moteur.md` (le contrat
+  d'état pour le front, même correction).
+
+#### Ce qui reste, et pourquoi
+
+- **`unplayable` par carte** — l'autre moitié de la réponse, intouchée ;
+- **`awaiting` et `awaiting.detail`** — désormais la seule voix de l'attente, ce qui est la forme
+  que la 5.1.3 avait installée (« l'attente sert ce qui reste, jamais une façon ») ;
+- **la validation de `POST /action`** — `RiftboundApplySessionAction` énumère de son côté
+  (`#refus-inter-sieges`), donc un identifiant composé reste vérifié contre l'offre du moteur ;
+  rien ne devient « accepté parce que bien formé » ;
+- **les `alternatives` du journal** (`RiftboundAdvanceSession`) — une décision consignée continue
+  de dire parmi quoi elle a été prise ;
+- **le chemin CPU, intégralement** — une politique lit `RiftboundSeatOffer`, jamais la projection.
+
+#### Les tests — deux natures de lecture, deux destins
+
+~41 occurrences dans 12 fichiers de `tests/Api/` lisent `projection['legalActions']`, et elles ne
+font pas toutes la même chose :
+
+- **la commodité** — piocher un identifiant dans la liste pour le rejouer : elle se remplace par la
+  **composition** de l'identifiant canonique, ce qui rend le test le même client que le front — la
+  discipline que `tests/js/e2e/_game.js` suit déjà ;
+- **l'assertion de contrat** — « Closed n'offre rien » (331.1.a), « la liste porte `move:…` » : elle
+  se reformule sur ce que la réponse porte encore quand c'est la même vérité (`unplayable` posé sur
+  toute la main en Closed, `awaiting`), ou **descend en test unitaire** de `RiftboundSeatOffer` et
+  des vues quand l'objet de l'assertion est l'OFFRE elle-même — l'offre reste un objet de première
+  classe du moteur, c'est sa sérialisation qui part. Aucune assertion ne se supprime : chacune
+  change d'étage ou de champ, et le cadrage demande que le commit dise laquelle est devenue quoi.
+
+#### Ce que ça engage pour les tranches 6 et 7 — écrit maintenant pour ne pas le redécouvrir
+
+- **tranche 6 (Move)** : `move:{instance}:{location}` se compose, comme `play:` en 5.2, et le refus
+  est un toast. Le Move **retenu** (`.agent/moteur.md#grain-action`, cas 2) n'aura donc plus aucune
+  trace à l'écran *avant* le geste — `listener_event_unemitted` en toast devient sa seule voix,
+  jusqu'à un `unplayable` des unités du Board que la projection ne porte pas. **Nommé, pas écrit** ;
+- **tranche 7 (Target)** : les `target:{rang}:{instance}` ne vivaient QUE dans `legalActions`, et le
+  rang n'est pas composable sans connaître l'instruction pendante. La tranche 7 devra servir les
+  candidates par **`awaiting.detail`** — pas un retour de la liste globale : le payload d'une
+  question posée (l'instruction, son `stepIndex`, ses candidates), la forme exacte que le
+  `{energy, power}` de la 5.1.3 a installée. Le front rendra la liste du moteur sans en dériver une
+  légalité, comme partout.
+
+**Le ⚖️, posé et tranché (Raulnet, 2026-08-20) : le retrait est TOTAL, attente `target` comprise
+(option A).** Le coût est nommé et accepté : entre 5.5 et la tranche 7, un humain qui joue un sort
+à cible (possible depuis 5.2) tombe dans une attente à laquelle **rien** ne sait plus répondre —
+ni l'écran (qui ne l'a jamais su) ni un curl (qui perdait son énumération). Le rollback la défait,
+les sièges CPU sont indemnes (`FirstLegalTargetPolicy` lit le moteur), et l'alternative B — garder
+la clef sous la seule attente `target` jusqu'à la 7 — aurait payé un sérialiseur et des tests pour
+un champ déclaré mort partout ailleurs. C'est la doctrine de la 5.1.3, appliquée jusqu'au bout.
+
+#### Ce qui le prouve
+
+- le test d'**absence** de la clef, sur les deux sièges d'une même réponse ;
+- les tests d'API réécrits, `make test` complet vert — le seul commit de front de cette task dont la
+  recette est PHP d'un bout à l'autre : `make js` et `make js-e2e` doivent passer **inchangés**,
+  zéro lecteur signifiant zéro ligne JS à toucher ;
+- `git grep -l legalActions public/js tests/js` rend la même liste avant et après (des docblocks,
+  qui disent désormais un fait définitif et non plus « sera retiré à la tranche 5 » — les mettre à
+  jour fait partie de la tranche) ;
+- `riftbound:game:init` + 30 parties CPU vs CPU au chemin réel (`POST /advance`) : aucune colonne ne
+  bouge — le retrait est une soustraction de sortie, pas un changement de décision.
