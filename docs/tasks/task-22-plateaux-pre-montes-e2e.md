@@ -30,6 +30,16 @@ précis ».
    documente pourquoi ces minutes se paient. Les plateaux pré-montés ne le remplacent pas : ils
    servent à ce que les tranches 6-8 n'en ajoutent pas d'autres.
 
+   > **AMENDÉ le 2026-08-21 (Raulnet, sur un coût constaté — le contrat même des ⚖️ de ce
+   > dépôt).** Le premier passage complet post-livraison a mesuré **13,7 min, dont 8,5 pour la
+   > seule partie complète**, et la décision est tombée en le lisant : « on ne devrait pas avoir à
+   > lancer une partie complète à chaque modif ». Le parcours long ne bouge pas d'une ligne, il
+   > change de **cible** : `make js-e2e` (le geste de boucle) l'exclut par le tag `@long`,
+   > `make js-e2e-full` (le signal d'avant-merge) reste le seul à le jouer — le découpage de
+   > `make test SUITE=` contre `make test`, appliqué à l'e2e. Ce que ça coûte est dit : « js-e2e
+   > vert » ne prouve plus qu'une partie se termine dans un navigateur ; le `full` fait foi à
+   > chaque recette de tranche.
+
 2. **La reprise passe par le snapshot, jamais par un rejeu.** Les états sont produits une fois, à
    `make db-e2e`, et chaque parcours reprend le sien par le mécanisme déjà livré (`?sequence=N`
    pour lire, `POST /rollback` pour agir). L'alternative — un global-setup Playwright qui

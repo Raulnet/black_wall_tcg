@@ -44,8 +44,14 @@ import { ERROR_TOAST, settle, startGame } from './_game.js';
  * partie plus longue passe (la roadmap en mesure jusqu'à 78 demi-tours), assez serré pour qu'une
  * boucle qui ne s'arrête plus échoue au lieu de tourner. Le défaut de `playwright.config.js` (cinq
  * minutes) est gardé pour tout le reste.
+ *
+ * **`@long` le sort du geste quotidien depuis le 2026-08-21** (décision Raulnet, sur un coût
+ * constaté — la suite entière venait de mesurer 13,7 min, dont 8,5 pour ce fichier) : `make
+ * js-e2e` l'exclut par `--grep-invert`, et `make js-e2e-full` — le signal d'avant-merge — reste le
+ * seul à le jouer. Le tag est dans le TITRE parce que c'est ce que le filtre lit ; le déplacer
+ * casserait l'exclusion en silence, donc il ne se retire qu'avec la cible qui le nomme.
  */
-test('une partie CPU contre CPU se rend, puis se déroule d’un tour à la fois jusqu’à sa fin', async ({ page }) => {
+test('@long une partie CPU contre CPU se rend, puis se déroule d’un tour à la fois jusqu’à sa fin', async ({ page }) => {
     test.setTimeout(900_000);
 
     const sessionId = await startGame(page, { label: 'skeleton cpu', seed: 4212, controllers: ['cpu', 'cpu'] });

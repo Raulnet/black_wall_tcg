@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -504,7 +504,22 @@ e2e-server-stop: ## Stop the e2e PHP server (port 8001) without touching the dev
 #
 # `ARGS=` est un passe-plat comme sur `make test` : `make js-e2e ARGS=e2e/deck-graph.spec.js`,
 # ou `ARGS=--headed` si un navigateur est atteignable.
-js-e2e: e2e-server ## Run the Playwright suite against http://php:8001 (needs `make start` + `make db-e2e`)
+#
+# **Il EXCLUT le parcours long depuis le 2026-08-21** (décision Raulnet, sur un coût constaté :
+# 13,7 min la suite entière, dont 8,5 pour la seule partie complète — « on ne devrait pas avoir à
+# lancer une partie complète à chaque modif »). C'est un amendement au ⚖️ n°1 de la task-22, daté
+# comme l'amendement de la task-17 l'avait été, et le même découpage que `make test SUITE=` contre
+# `make test` : cette cible est le geste de BOUCLE, `js-e2e-full` est le SIGNAL avant merge. Ce que
+# ça coûte est dit : « js-e2e vert » ne prouve plus qu'une partie se TERMINE dans un navigateur —
+# seul le `full` le prouve encore, et c'est lui qui fait foi à chaque recette de tranche. Le filtre
+# lit le tag `@long` dans le TITRE du test (`session-skeleton.spec.js`), seul endroit que
+# `--grep-invert` sache lire.
+js-e2e: e2e-server ## Playwright without the full-game parcours — the everyday loop (needs `make start` + `make db-e2e`)
+	$(JS_RUN) npx playwright test --grep-invert "@long" $(ARGS)
+
+## js-e2e-full: The WHOLE Playwright suite, full-game parcours included — the pre-merge signal
+# La seule cible qui prouve encore qu'une partie se termine dans un navigateur. `ARGS=` passe-plat.
+js-e2e-full: e2e-server ## Run the whole Playwright suite, @long included (the pre-merge signal)
 	$(JS_RUN) npx playwright test $(ARGS)
 
 ## js: The two cheap JS stages — syntax then unit tests

@@ -468,8 +468,10 @@ make js-install                # une fois, puis après chaque mise à jour du lo
 make js-check
 make js-test
 make db-e2e                    # une fois : la base que l'e2e joue (jamais celle de dev)
-make js-e2e                    # ARGS=e2e/deck-graph.spec.js pour un seul fichier
-make js-e2e ARGS="e2e/session-skeleton.spec.js -g 'siège humain'"   # sans la partie complète
+make js-e2e                    # le geste de BOUCLE : tout SAUF @long (la partie complète) — 2026-08-21
+make js-e2e-full               # la suite ENTIÈRE, @long compris — le signal d'avant-merge, seul à
+                               # prouver qu'une partie se TERMINE dans un navigateur
+make js-e2e ARGS=e2e/deck-graph.spec.js                             # un seul fichier
 make js                        # js-check + js-test, les deux étages sans navigateur
 
 # Local dev stack (Postgres via Doctrine bundle)
