@@ -4152,3 +4152,124 @@ d'abord** — 7b arrive ensuite avec son chantier moteur et sa re-mesure, jamais
   `CardScorer`, pas cette tranche ;
 - **les restrictions de ciblage du Hidden** (811.1.d.2) — le chantier de la 5.6, nommé dans
   `.agent/moteur.md`.
+
+---
+
+## Tranche 7b — le cadrage : choisir (355.3, 422.2.a), et la PREMIÈRE résolution qui s'arrête pour demander
+
+Cadrée le 2026-08-22. **Les trois ⚖️ sont TRANCHÉS le même jour (Raulnet)** — le `detail` **absent
+pour l'autre siège** (n°1), la suspension **minimale** (n°2), l'émetteur **avec** le handler et la
+re-mesure dans le même commit (n°3) ; les motifs de chaque décision restent écrits dans leur
+section. La 7b est le chantier moteur que le ⚖️ n°2 de la tranche 7 a détaché de la 7a, et le
+cadrer a montré qu'il est plus profond que « un producteur et un handler » : le choix d'un discard
+arrive **à la résolution** d'une capacité, et ce moteur n'a jamais suspendu une résolution.
+
+**Le cas canonique, relu dans l'artefact.** `Chemtech Enforcer` (ogn-003-298) porte un Play effect
+(383.4.a) : `card_played` / sujet `self` → `discard 1`, cible « exactly 1 », filtre vide —
+n'importe quelle carte de sa main. L'artefact est **complet** ; ce qui manque est tout du moteur.
+Aujourd'hui la carte est **jouable avec un effet inerte** — `discard` n'a aucun handler, cas 1
+« vacuité » de `#grain-action`, l'aveu daté que cette tranche vient périmer. Le corpus compte
+**14 cartes** à effet `discard` et **5 capacités** qui écoutent `card_discarded`
+(`UnemittedEvent::CardDiscarded`).
+
+### Ce que la 7b contient — trois chantiers, un ordre
+
+1. **La résolution suspendable** (⚖️ n°2) — `EffectExecutor` exécute « *in their entirety* »
+   (340.1) et ne rend jamais la main ; un discard au milieu d'une résolution est une Decision
+   Request qui l'ARRÊTE. C'est le mécanisme que la note 419.3 de `.agent/moteur.md` demande de
+   connaître **avant** d'étendre l'exécuteur (« une résolution devra pouvoir suspendre »), et la
+   7b est son premier producteur réel. L'état de la suspension vit sur le plateau (l'item, son
+   rang d'instruction, ce qui est déjà résolu) — donc une montée de `SCHEMA_VERSION`, avec la
+   discipline de lecture des payloads anciens ;
+2. **Le handler `discard` (422.2.a) ET son émetteur `card_discarded`** (⚖️ n°3) — la carte choisie
+   va de la main au Trash, et le fait est crié. Les deux vont ensemble ou le moteur ment : un
+   discard silencieux ferait du cas 1 un cas 3 sans que personne ne re-classe ;
+3. **Le producteur `choice` et son geste** — l'attente `AwaitingKind::Choice` gagne son premier
+   producteur (le choix d'une carte), le chemin humain est un **glisser-déposer de la main vers le
+   Trash** (le cadrage de 5.1 l'a écrit : « le même vocabulaire de gestes, un identifiant composé,
+   jamais une modale »), l'identifiant est `choice:{stepIndex}:{instanceId}` sur la grammaire de
+   `target:`, et la politique CPU arrive dans le même commit (contrat des deux moitiés), nommée
+   pour ce qu'elle fait — la première carte offerte, un aveu et pas une stratégie.
+
+**Une règle à corriger en passant, prescrite et non arbitrée** : `AwaitingKind::Choice->rule()`
+rend `355.3` — les modes à puces, qui n'ont aucun producteur. Un choix de discard est posé par la
+**422.2.a** ; l'attente doit citer la règle de l'instruction qui pose la question, comme `play:`
+cite 353 ou 338.1.a selon la fenêtre. La forme (un `rule()` contextuel, ou la règle servie par le
+producteur) appartient à l'implémentation.
+
+### ⚖️ n°1 — le `detail` sous `choice` est le PREMIER à devoir se taire devant un siège
+
+La forme suit la 7a — `{stepIndex, source, candidates}`, candidates sans `id`, le front compose —
+mais les candidates d'un discard sont la **main du choisissant** (108.7, 128), pas le Board. Servir
+le détail à l'autre spectateur lui donnerait les noms d'une main masquée.
+
+**Proposé, et TRANCHÉ (Raulnet, 2026-08-22)** : le détail est **posé pour le siège attendu et
+ABSENT pour l'autre** — le précédent
+exact de `seats[i].champion.unplayable` (trois formes, trois sens : absente = « pas ta question »).
+Ce que l'adversaire garde est l'attente elle-même (`kind`, `seat`, `rule`) : « il doit défausser »
+est public — la capacité résout sur la Chain (328) —, *ce qu'il tient* ne l'est pas. Un test
+l'affirme sur les deux sièges d'une même réponse, comme celui du retrait de `legalActions`.
+
+**L'alternative** — servir les candidates aux deux (l'écran d'en face ne dessine pas ces cartes de
+toute façon) — est refusable d'avance : `state` brut fuit déjà, mais la **projection** ne fuit
+jamais (le masque tient par la structure), et ce serait sa première exception.
+
+### ⚖️ n°2 — la suspension : le mécanisme MINIMAL, ou la machinerie de la 419.3
+
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-22) : le mécanisme minimal.** Une résolution qui rencontre une instruction
+  à décision pose l'attente et s'arrête ; l'état suspendu porte l'item et le rang de l'instruction ;
+  la réponse (`choice:…`) reprend l'exécution où elle s'était arrêtée. Rien de plus — pas de
+  paiement en cours de résolution, pas de rejeu depuis une zone (les deux autres moitiés de la
+  419.3, `Death from Below`), qui restent nommées et non payées. C'est la première brique de la
+  419.3, pas sa machinerie ;
+- **Option B : la machinerie générique** (résolution ré-entrante, pile de continuations). Elle
+  couvrirait `Death from Below` d'avance — et fabriquerait de la généralité qu'aucune carte
+  exécutable ne consomme encore, ce que ce dépôt refuse partout (« une valeur sans producteur
+  lève »).
+
+**Ce que l'option A doit quand même tenir** : la 340.1 reste vraie du point de vue des règles — la
+suspension est un état interne du pas, jamais une fenêtre (personne ne reçoit Priority pendant
+qu'une résolution attend son choix, 312.1.b par analogie avec la finalisation — à vérifier contre
+le règlement pendant l'implémentation, et à documenter avec le numéro exact).
+
+### ⚖️ n°3 — l'émetteur `card_discarded` dans la MÊME tranche, et la re-mesure avec
+
+**Proposé : oui — et TRANCHÉ ainsi (Raulnet, 2026-08-22).** Un handler sans émetteur produirait le
+fait de la 422.2.a sans le crier — les
+5 capacités qui l'écoutent resteraient « inertes » alors que le fait se produit, c'est-à-dire le
+mensonge exact que `#grain-action` classe au cas 3. Conséquence mesurée d'avance, et c'est la
+seule ligne du dépôt dont une remontée est une bonne nouvelle : des cartes du cas 1 **reviennent
+au refus** (leur déclencheur cesse d'être inerte, et rien ne sait encore exécuter ce qu'elles
+feraient), la liste jouable **raccourcit**, et `riftbound:effects:coverage` se re-mesure dans le
+commit qui fait bouger les chiffres — jamais après.
+
+**L'alternative** — le handler seul, l'émetteur « plus tard » — laisserait le moteur produire un
+fait inaudible, et il faudrait se souvenir de re-classer 5 cartes à la main. Refusable d'avance,
+mais posée parce qu'elle réduirait la tranche.
+
+### La recette (esquisse — à affiner au tranchage)
+
+1. `make js` vert (la composition `choice:` et la lecture du détail masqué en unitaire) ;
+2. `make test` monte, stan muet, baseline inchangée ; le schéma monte avec sa discipline de
+   lecture ancienne documentée sur la constante ;
+3. `riftbound:effects:coverage` re-mesuré dans le commit : le compte des déclencheurs neutralisés
+   BOUGE et c'est le but — chaque mouvement nommé ;
+4. le scénario task-22 `defausse-attendue` (le siège humain joue `Chemtech Enforcer`, la fenêtre
+   de Reactions passe, la capacité résout, l'attente `choice` s'ouvre) et son parcours, deux
+   passages sans reconstruction ;
+5. `make js-e2e-full` vert au merge ;
+6. la remesure CPU vs CPU (30 parties, mêmes graines) : la politique de choix fait bouger les
+   parties où un deck porte les 14 cartes — l'écart est le résultat, publié tel quel.
+
+### Écarté nommément
+
+- **les modes à puces de la 355.3** — toujours aucune carte exécutable ; le producteur `choice`
+  ne s'écrit que pour le choix de carte, la valeur lève sinon ;
+- **le discard comme COÛT** (356.2, « *as an additional cost* ») — c'est `additional_cost`
+  (50 cartes), un chantier de paiement (357.2) et pas de résolution ;
+- **les deux autres moitiés de la 419.3** (paiement en résolution, rejeu depuis une zone) — si
+  l'option A est retenue, elles restent nommées dans `.agent/moteur.md`, où elles sont déjà ;
+- **`Traveling Merchant`** — son discard est un coût de Move, pas un Play effect : il attend le
+  chantier des coûts non standard, et son Move reste retenu (cas 2) ;
+- **une politique de choix qui juge** — choisir *quelle* carte défausser intelligemment demande
+  `CardScorer` ; le nom de la politique avoue, comme les cinq autres.
