@@ -46,7 +46,7 @@ la suppression.
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
 | 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.5 livrées |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | livrée, voir plus bas — **le Move (144) et la passe de Focus (347.2)**, front seul |
-| 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
+| 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») — **découpée en 7a (cibler) / 7b (choisir) le 2026-08-21** (⚖️ n°2) | cadrée le 2026-08-21, **les deux ⚖️ tranchés** (forme pleine du `detail`, 7a d'abord) — voir plus bas |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
 
 **Aucune tranche avant la 5 ne touche `src/`.**
@@ -3766,3 +3766,133 @@ déroulé.
 - **le Smart Pass du Showdown** — attend la première `[Action]` pure exécutable
   (`.agent/moteur.md`), pas un choix de cette tranche ;
 - **la surimpression complète de la Chain** — tranche 8, comme 5.4 l'a laissée.
+
+---
+
+## Tranche 7 — le cadrage : cibler et choisir (355.8, 355.3), et la porte humaine que la 5.5 a fermée
+
+Cadrée le 2026-08-21. **Les deux ⚖️ sont TRANCHÉS le même jour (Raulnet)** — la forme **pleine**
+du `detail` (⚖️ n°1) et le **découpage 7a / 7b, 7a livrée d'abord** (⚖️ n°2) ; le raisonnement de
+chaque décision reste écrit dans sa section, parce qu'un arbitrage sans ses motifs ne se relit
+pas. Cette tranche est la première depuis la 5.1 à toucher `src/` : le contraire exact du ⚖️ de la
+tranche 6, et c'est nommé d'entrée pour qu'on ne l'aborde pas avec le même réflexe.
+
+**D'où elle vient, en trois phrases.** L'attente `target` (355.8) a un producteur complet depuis la
+task-16 — l'énumération (`TargetView`), la politique CPU (`first_legal_target`), la validation de
+`POST /action` — mais ses identifiants `target:{rang}:{instance}` ne vivaient QUE dans
+`legalActions`, et la 5.5 a retiré ce champ en **nommant ce coût** : depuis le 2026-08-20, un
+humain qui joue un sort à cible tombe dans une attente à laquelle rien ne sait plus répondre (le
+rollback la défait, les sièges CPU sont indemnes). La tranche 7 rouvre la porte par la forme que la
+5.5 a elle-même prescrite : les candidates par **`awaiting.detail`** — « le payload d'une question
+posée (l'instruction, son `stepIndex`, ses candidates) », jamais un retour de la liste globale.
+
+### ⚖️ n°1 — la forme d'`awaiting.detail` pour `target`
+
+La proposition, calquée sur le `{energy, power}` de 5.1.3 et sur ce que
+`RiftboundTargetActions::forCandidates()` construit déjà :
+
+```json
+"detail": {
+    "stepIndex": 0,
+    "source": {"instanceId": "…", "cardId": "…", "name": "…"},
+    "candidates": [
+        {"instanceId": "…", "cardId": "…", "name": "…", "location": "battlefield:0"}
+    ]
+}
+```
+
+- **`source` est l'instruction pendante** — quelle carte demande. Sans elle, `Icathian Rain`
+  (six choix d'affilée) poserait six fois la même question sans que l'écran puisse dire laquelle ;
+  le `stepIndex` est le rang que l'identifiant composera, et `source` ce que l'écran affiche ;
+- **les candidates sont des DESCRIPTIONS, pas des actions** : aucune clef `id`. Le front compose
+  `target:{stepIndex}:{instanceId}` depuis le `stepIndex` du détail et l'instance qu'il dessine —
+  la grammaire de `RiftboundTargetActions::actionId()`, mot pour mot, comme `move:` et `play:`
+  avant elle. C'est ce qui distingue « servir la question » de « rendre la liste globale » ;
+- **la tension avec la doctrine du `detail` est réelle et elle se résout par la règle.** 5.1.3
+  écrit « le `detail` porte ce que l'attente doit dire, et jamais une façon d'y répondre » — or
+  ici les candidates SONT des façons d'y répondre. L'argument qui tranche est celui que
+  `RiftboundTargetActions` porte déjà en docblock : une cible **est** un objet que le joueur
+  désigne (355.8), donc l'énumérer ne décide rien à sa place — là où un rang de paiement était une
+  combinaison de runes que le serveur composait POUR lui. Énumérer des objets n'est pas pré-choisir ;
+- **rien ne fuit** : les cibles de la 355.9 sont des objets du Board, zone publique (107.1.d), et
+  la Chain qui porte l'instruction est publique aussi (328). Le détail se sert avec l'attente,
+  comme celui de la 444 — pas de garde par spectateur à inventer ;
+- **`location` reste dans la candidate** pour la raison du docblock existant : « à un
+  battlefield » (355.10.b) se voit sur la carte visée, et l'écran n'a pas d'autre moyen de rendre
+  la restriction lisible.
+
+**Ce que le ⚖️ tranche** : cette forme exacte (les cinq clefs, `source` compris), ou une forme plus
+maigre — `{stepIndex, candidates: [instanceId, …]}` — au motif que l'écran dessine déjà les unités
+et la Chain. La maigre économise des octets et perd `source` (l'écran devrait relier le
+`stepIndex` à `projection.chain` lui-même) ; la pleine suit le précédent de `seats[i].champion` —
+décrire ce que l'action nommera. **Recommandation : la pleine. TRANCHÉ (Raulnet, 2026-08-21) : la
+forme pleine** — les cinq clefs, `source` compris, et aucune clef `id` dans les candidates.
+
+### ⚖️ n°2 — le périmètre : découper 7a / 7b, comme la 5 l'a été
+
+La ligne du tableau porte deux chantiers qui n'ont ni la même taille ni la même couche, et le
+précédent est celui de la tranche 5 (« elle fait trop de choses ») :
+
+| | Moteur | Front | Taille |
+|---|---|---|---|
+| **7a — cibler** (355.8) | servir le `detail` ci-dessus — le producteur, l'énumération et la validation existent | le clic sur une candidate, l'affordance de cible, le `stepIndex` affiché | une sous-tranche |
+| **7b — choisir** (355.3, `discard 1`) | le producteur `choice` ET le handler `discard` (422.2.a) — un chantier d'exécution entier | le glissé main → Trash, `choice:…` composé | une tranche pleine |
+
+**7b est un chantier moteur avant d'être un geste**, et il a une conséquence mesurée d'avance : la
+naissance du handler `discard` fait REVENIR au refus les cartes que la vacuité du cas 1 de
+`#grain-action` avait rendues jouables — c'est le seul chiffre du dépôt dont une remontée est une
+bonne nouvelle, et il faudra le re-mesurer dans le commit qui le fait bouger. `Chemtech Enforcer`
+y ajoute sa FEPR de Play effect (383.4.a — l'adversaire a une fenêtre avant que le discard
+résolve, que le Smart Pass lui épargne s'il n'a rien). Rien de tout ça n'est un prérequis du
+ciblage, qui est complet côté moteur depuis la task-16.
+
+**Ce que le ⚖️ tranche** : livrer 7a seule d'abord (recommandé — elle referme le seul coût encore
+ouvert de la 5.5, et elle est petite), ou tenir les deux ensemble parce que « cibler et choisir »
+partagent leur vocabulaire de geste. **TRANCHÉ (Raulnet, 2026-08-21) : découper, livrer 7a
+d'abord** — 7b arrive ensuite avec son chantier moteur et sa re-mesure, jamais dans le même commit.
+
+### Ce que 7a rend, et avec quoi
+
+- **le clic sur une candidate compose et envoie** `target:{stepIndex}:{instance}` — le canal
+  d'`api.js`, le `422` en toast, `resume()` sur accepté : le squelette de tout geste de ce dossier ;
+- **l'affordance de cible est DISTINCTE de `[data-playable]`** (`.agent/plateau.md`
+  `#cibler-au-clic` : « marquer "on peut jouer ceci" et "on peut viser ceci" du même trait ferait
+  lire une désignation comme un coup »). Le thème n'a rien pour elle : l'arbitrage par composant
+  des tasks 11-12 s'applique — CSS custom `rb-bd-*.css` + remontée au design, jamais une retouche
+  du thème. Le surlignage ne compare que des `instanceId`, quatrième fois que la discipline sert ;
+- **`source` et `stepIndex` se rendent en texte** (la ligne d'attente dit déjà qui attend quoi) —
+  « `Icathian Rain` vise (3/6) » est une composition de ce que le détail sert, pas une traduction ;
+- **une attente `target` a toujours AU MOINS deux candidates**, et l'écran peut compter dessus :
+  la 355.10.d.2 fait poser une cible unique par le moteur sans insérer de pas, et une liste vide
+  rend la carte injouable en amont (355.8). Une question à réponse unique n'atteint jamais l'écran ;
+- **le scénario task-22 de la tranche, AVEC elle** : un checkpoint `cible-attendue` — le siège
+  humain a posé un sort ciblé, l'attente est `target` avec deux candidates ou plus. `Lux Proving
+  Grounds` porte les sorts (`Incinerate`, `Falling Comet`, `Final Spark`) et la 355.10.b demande
+  des unités à un battlefield : le déroulé montera dessus, à la graine près.
+
+### La recette (de 7a)
+
+1. `make js` vert ; les tests unitaires neufs tiennent la composition `target:` et la lecture du
+   détail ;
+2. `make test` **monte** (le détail et ses tests — `GameSessionTargetTest` récupère la moitié API
+   que la 5.5 lui a retirée, et un test verrouille les clefs du `detail` exactement, comme celui
+   de la 444) ; stan muet, baseline inchangée ;
+3. `make db-e2e` produit le checkpoint `cible-attendue`, affirmé ;
+4. le parcours neuf (viser au clic, la ligne de journal le prouve) vert **deux passages sans
+   reconstruction** ;
+5. `make js-e2e-full` vert au merge — le signal, depuis l'amendement du 2026-08-21.
+
+### Écarté nommément
+
+- **les modes à puces de la 355.3** — aucune carte exécutable du corpus n'en porte, et une valeur
+  sans producteur **lève** (`AwaitingKindProducerTest`). Le producteur `choice` de 7b ne s'écrira
+  que pour le choix de carte ;
+- **ce que la cible va subir** — c'est la surimpression de la Chain (§12.13), tranche 8, comme 5.4
+  et 6 l'ont laissée ;
+- **la reprise sous l'attente `target`** — la 444.2.a parle de payer, pas de viser (écarté par
+  5.1.5, « rouvrable si le jeu réel montre que c'est un clic de trop ») : aucune mesure de jeu réel
+  ne l'a montré, il reste écarté ;
+- **une seconde politique de cible** — comparer `first_legal_target` à autre chose demande un
+  `CardScorer`, pas cette tranche ;
+- **les restrictions de ciblage du Hidden** (811.1.d.2) — le chantier de la 5.6, nommé dans
+  `.agent/moteur.md`.
