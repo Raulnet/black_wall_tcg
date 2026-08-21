@@ -47,6 +47,9 @@
  *    Chain (sous-tranche 5.4, `chain.js` `#le-sort-finalise`). Jouer une Reaction dans la fenêtre
  *    n'a coûté **aucune ligne** : c'est le glisser-déposer de 5.2, la 338.1.a.4 disant
  *    « *following the steps of playing a card* ».
+ * 9. **Déplacer une unité** (144) et **passer le Focus** (347.2) — le glissé de 5.2 sur une carte
+ *    déjà posée, avec son chemin clavier (armer, puis choisir la destination), et le TROISIÈME
+ *    verbe du même bouton (tranche 6, `move.js` `#la-regle`, `turn.js` `#trois-passes`).
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
  * arrière et **le reste de la Chain** — tête, ordre affiché, capacités et voile (tranche 8, qui
@@ -68,6 +71,7 @@ import { CardDrag } from './drag.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
+import { UnitMove } from './move.js';
 import { CardPreview } from './preview.js';
 import { RuneGestures } from './runes.js';
 import { Toasts } from './toast.js';
@@ -163,6 +167,25 @@ function start(board, turnHost) {
     drag.bind();
 
     /**
+     * Déplacer une unité (144) — le même glissé, sur une carte DÉJÀ posée, plus son chemin clavier.
+     *
+     * Le **même** canal encore, pour la raison du glissé de la main : rien à l'écran ne retient un
+     * second lâcher, donc le garde du double envoi vit là où tout passe (`api.js`
+     * `#quatre-reponses`).
+     *
+     * Deux glissés sur un même plateau ne se marchent pas dessus — chacun ne s'arme que sur sa
+     * propre marque, et ils **partagent** le vocabulaire des cibles plutôt que de le recopier
+     * (`move.js` `#deux-glisses`).
+     */
+    const move = new UnitMove(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    move.bind();
+
+    /**
      * La carte qui attend son paiement, et sa reprise (354.2, 444.2.a) — sous-tranche 5.3.
      *
      * Le **même** canal une fois de plus, et pour la raison des runes et du glissé : une reprise
@@ -216,6 +239,11 @@ function start(board, turnHost) {
         // réconcilier la main, donc les cartes à rendre saisissables et les cibles à marquer
         // n'existent qu'après lui.
         drag.render(result.data);
+        // Le Move APRÈS le glissé de la main, et l'ordre est PORTEUR : c'est `drag.render()` qui
+        // vient de poser les `data-drop` que l'armement au clavier énumère (`move.js`
+        // `#deux-glisses`). Après le plateau aussi, évidemment — les unités à marquer sont celles
+        // qu'il vient de dessiner.
+        move.render(result.data);
         // La carte Pending APRÈS le plateau elle aussi, et pour une raison qui lui est propre : ce
         // n'est pas lui qui dessine l'hôte Chain (il n'y touche pas), c'est lui qui vient d'écrire
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose

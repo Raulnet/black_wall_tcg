@@ -50,6 +50,18 @@ d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showd
 > reste du paragraphe tient mot pour mot, `showdown:pass_focus` compris — les trois passes restent
 > trois identifiants, et le test unitaire en tient maintenant trois.
 
+**La tranche 6 (2026-08-21) donne au plateau son second glissé** — le Standard Move (144) — et au
+bouton unique son **troisième** verbe, « Passer le Focus » (347.2). ⚖️ Raulnet : **zéro `src/`**, le
+moteur étant complet des deux côtés depuis la task-06, et **aucune lecture `state.*` nouvelle**.
+Trois choses valent d'être retenues d'ici : `move:` n'a **pas** de forme sans destination, donc
+l'aire ne s'allume pas pendant un Move et un lâcher dedans ne compose rien (la seule différence de
+grammaire avec la 5.2) ; le refus `listener_event_unemitted` du Move retenu
+(`.agent/moteur.md#grain-action` cas 2) a enfin sa **voix**, un toast, ce que la 5.5 avait laissé
+sans porte ; et le chemin sans souris est un **armement** — Entrée sur l'unité, les Locations
+deviennent des commandes, Entrée sur l'une d'elles, Échap pour renoncer. C'est la première tranche à
+consommer les plateaux pré-montés de la task-22 (deux checkpoints, `move-offert` et
+`showdown-focus`, 100 pas joués une fois en 0,965 s).
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
@@ -104,7 +116,24 @@ chose et se lirait comme un état.
       permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
       assez longtemps pour qu'on l'attende — donc avec `SearchEngine`.
 - [x] **`[data-playable]` et l'atténuation des cartes injouables — livrés ENSEMBLE (task-11)**,
-      comme cette entrée l'exigeait. `session-highlight.js` est le seul endroit qui pose les deux,
+      comme cette entrée l'exigeait.
+
+      > **⚠️ `[data-playable]` N'A PLUS AUCUN PRODUCTEUR depuis le 2026-08-16**, et la tranche 6 l'a
+      > constaté à l'écran plutôt que par une lecture (2026-08-21). La marque est partie avec le JS
+      > du plateau, et la sous-tranche 5.5 a retiré le champ dont elle se nourrissait : les quatre
+      > occurrences qui restent dans `public/js/` sont des **docblocks qui disent de ne pas la
+      > poser**. Le thème, lui, l'attend toujours sous sa forme négative —
+      > `.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42 }` — donc
+      > **tout le plateau s'atténue** dès qu'un Showdown s'ouvre ou qu'un état est Closed, pendant
+      > que la **main ne s'atténue pas du tout** (elle est un overlay hors de `.rb-bd`, ce que
+      > l'entrée ci-dessous nommait déjà). C'est l'inverse de ce que UX §15 et §17 demandent.
+      >
+      > **Ce qui le débloquerait n'est pas une ligne de JS mais une DONNÉE**, et les deux moitiés
+      > sont déjà nommées ailleurs : les unités du Board n'ont pas d'`unplayable` (5.5), et la main
+      > en a un que rien ne dessine (`#pourquoi-pas-jouable`). Reposer la marque sans elles
+      > demanderait de décider *ce qui est jouable* dans le navigateur, ce que la reprise refuse.
+
+      `session-highlight.js` est le seul endroit qui pose les deux,
       ce qui rend la contrainte structurelle plutôt que verbale : la marque vient de
       `legalActions[].instanceId` et de rien d'autre, et elle couvre le plateau **et les deux
       mains**.
@@ -185,6 +214,26 @@ chose et se lirait comme un état.
       (`.fx-drop`, RFT-UX-004), mais une case de Battlefield est un `.rb-bd__bf` et n'en est pas
       un ; et il n'a aucun **état de survol** pour dire *laquelle* de ces cases recevra la carte.
       Les deux vivent dans `rb-bd-drop.css` en attendant.
+
+      <a id="deplacer-une-unite"></a>
+      **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
+      geste sur une carte déjà posée, même vocabulaire de cible, un verbe de plus
+      (`move:{instance}:{location}`), et **zéro ligne de CSS** : c'est la seule tranche de front du
+      chantier dont on puisse le dire, parce que les deux marques dont elle avait besoin étaient
+      dans le thème **sans producteur** — `.fx-source` (« la source qui demande ») et `.fx-drop`
+      (« emplacement valide »), les deux premières des trois que UX §94 demande (section 30.4).
+
+      Deux manques restent, et ce sont ceux que la 5.2 avait déjà nommés, vus d'un cran plus loin :
+
+      - **rien à l'écran ne dit *où* une case enverra la carte.** Le chemin sans souris l'annonce par
+        `aria-label` (« Déplacer *X* vers Battlefield 2 (144.4) ») : un lecteur d'écran l'entend, un
+        œil ne le lit pas. C'est l'affordance de destination que la task-06 avait déjà réclamée pour
+        `move:` et que la 5.2 a payée pour `play:` sans la rendre visible ;
+      - **le libellé ne peut pas nommer le Battlefield**, seulement son rang — `projection` ne
+        décrit pas les battlefields du tout, donc l'écran n'a que l'index de `PlayLocation`. C'est
+        la dette `projection.battlefields` vue depuis un **troisième** endroit (les deux autres
+        étant le dessin des garnisons et l'emphase du Showdown), et le jour où elle sera payée, le
+        nom du lieu remonte dans `move.js destinationLabel()`.
 
       <a id="cibler-au-clic"></a>
       **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le

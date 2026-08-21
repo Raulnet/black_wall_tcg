@@ -426,9 +426,23 @@ function down(kind) {
     return node;
 }
 
+/**
+ * La garnison d'un siège à un Battlefield.
+ *
+ * `data-strip` porte le côté **en plus** de la classe du thème, et c'est la tranche 6 qui l'a
+ * demandé : `move.js` doit atteindre les unités que le spectateur contrôle à un Battlefield, et un
+ * module de geste n'a pas à connaître le nom d'une classe du thème — `.rb-bd__strip--p1` est du
+ * design, `[data-strip="p1"]` est un crochet. C'est la discipline de tout ce dossier (« tout est
+ * atteint par `data-*` »), et c'est ce qui a permis à la rangée des runes de changer de structure
+ * sans qu'une ligne de JS bouge.
+ *
+ * Le côté vient du **contrôleur** de chaque unité et jamais de sa position dans la liste : la
+ * 141.1.a.1 met les unités des deux joueurs au MÊME Battlefield (voir `battlefields()`).
+ */
 function strip(side, units) {
     const node = document.createElement('div');
     node.className = `rb-bd__strip rb-bd__strip--${side}`;
+    node.dataset.strip = side;
     node.replaceChildren(...units.map((unit) => face(unit, { variant: 'fill' })));
 
     return node;

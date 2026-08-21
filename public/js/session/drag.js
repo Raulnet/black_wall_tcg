@@ -196,7 +196,20 @@ export function playAction(target, instanceId) {
     return playActionId(instanceId, destinationOf(target));
 }
 
-function destinationOf(target) {
+/**
+ * La **Location** qu'une cible de dépôt nomme, ou `null` pour l'aire — qui n'en est pas une.
+ *
+ * <a id="une-seule-location"></a>
+ * **Exportée depuis la tranche 6**, parce qu'un second geste compose la même destination : le
+ * Standard Move de la 144.4 (`move.js`). `RiftboundTurnActions` écrit du côté serveur pourquoi les
+ * deux partagent ce vocabulaire — « c'est la même question, *où une unité se trouve*, et deux
+ * orthographes pour un concept sont deux occasions de traduire de travers ». La règle vaut ici mot
+ * pour mot ; ce qui diffère d'un geste à l'autre est le **verbe**, jamais la case.
+ *
+ * @param   {?{kind?: string, index?: number}} target
+ * @returns {?string} `base`, `battlefield:{N}`, ou `null` — « cette carte n'entre nulle part »
+ */
+export function destinationOf(target) {
     const kind = target?.kind ?? null;
 
     if (kind === DropKind.Arena) {

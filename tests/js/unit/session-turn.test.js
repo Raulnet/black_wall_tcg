@@ -2,10 +2,12 @@
  * `public/js/session/turn.js` — la lecture PURE de la zone d'action principale : le bouton est-il
  * offert, quel VERBE porte-t-il, et sinon, que dit-il ?
  *
- * Tranche 3 de la task-19, **étendue par la sous-tranche 5.4** : le même bouton porte désormais
- * deux gestes — la 305 (« Fin de tour ») et la passe de Priority de la fenêtre de Réactions
- * (338.1.b, 339, « Passer »). Ce fichier a suivi le module plutôt que d'être recopié à côté, comme
- * le cadrage le demandait : ce qui était vrai de la 305 l'est toujours, avec une colonne de plus.
+ * Tranche 3 de la task-19, **étendue par la sous-tranche 5.4 puis par la tranche 6** : le même
+ * bouton porte désormais TROIS gestes — la 305 (« Fin de tour »), la passe de Priority de la
+ * fenêtre de Réactions (338.1.b, 339, « Passer ») et la passe de Focus d'un Showdown (347.2,
+ * « Passer le Focus »). Ce fichier a suivi le module plutôt que d'être recopié à côté, comme les
+ * deux cadrages le demandaient : ce qui était vrai de la 305 l'est toujours, avec une colonne de
+ * plus à chaque fois.
  *
  * Ce qui est ici est ce qui n'a pas de DOM : la condition d'offre, le verbe retenu, le titre du
  * bouton éteint, et les identifiants envoyés. Le reste — l'envoi, le refus affiché, le bandeau
@@ -20,9 +22,9 @@
  *    légalité (`turn.js` `#eteindre-nest-pas-decider`) : c'est rendre `awaiting`, comme la ligne
  *    d'attente le fait déjà en toutes lettres ;
  *  - **les TROIS passes restent trois identifiants** : `pass` finit une phase (305),
- *    `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fera tourner le
- *    Focus (347.2, tranche 6) et n'est produit par AUCUN état. Les confondre serait une faute de
- *    règle — une passe de Priority pendant un Showdown ne ferme pas le Showdown ;
+ *    `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fait tourner le
+ *    Focus (347.2). Les confondre serait une faute de règle — une passe de Priority pendant un
+ *    Showdown ne le ferme pas, et la 347.2.a ne compte que les passes de Focus ;
  *  - **le verbe suit l'attente et rien d'autre** : le libellé, le titre et l'identifiant changent
  *    ensemble, parce que c'est un seul contrôle (UX §41, `turn.js` `#un-seul-bouton`) ;
  *  - **le bandeau d'alerte n'est posé que pour le siège attendu**, et sa règle vient du SERVEUR :
@@ -32,12 +34,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ALERT, END_TURN, PASS_PRIORITY, turnAction } from '../../../public/js/session/turn.js';
+import { ALERT, END_TURN, PASS_FOCUS, PASS_PRIORITY, turnAction } from '../../../public/js/session/turn.js';
 
 /** Le titre du bouton OFFERT, par verbe — écrits une fois ici, et comparés mot pour mot. */
 const TITLES = {
     pass: '305 — passer : ne rien faire, et finir la phase. C’est la dernière décision du tour.',
     reaction: '339 — passer Priority : rendre la parole sans rien jouer. Quand tous ont passé, la Chain résout.',
+    showdown: '347.2 — passer le Focus : le rendre sans rien jouer. Quand tous l’ont passé, le Showdown se ferme.',
 };
 
 /**
@@ -56,27 +59,37 @@ function projection({ kind = 'discretionary', seat = 0, viewerSeat = 0, rule = '
     };
 }
 
-test('les identifiants sont ceux du moteur, et ce sont DEUX identifiants distincts', () => {
-    // `RiftboundTurnEngine::PASS` et `ChainProcess::PASS_PRIORITY`. Ils sont COMPOSÉS et non
-    // cherchés dans `legalActions` — pas une ligne de ce dossier ne nomme ce champ — mais la
-    // grammaire reste celle du moteur : un humain doit écrire dans le journal exactement ce qu'une
-    // politique CPU y écrit (`pass_always` pour la seconde).
+test('les identifiants sont ceux du moteur, et ce sont TROIS identifiants distincts', () => {
+    // `RiftboundTurnEngine::PASS`, `ChainProcess::PASS_PRIORITY` et
+    // `RiftboundTurnActions::PASS_FOCUS`. Ils sont COMPOSÉS et non cherchés dans `legalActions` —
+    // pas une ligne de ce dossier ne nomme ce champ — mais la grammaire reste celle du moteur : un
+    // humain doit écrire dans le journal exactement ce qu'une politique CPU y écrit
+    // (`pass_always` pour la deuxième, `pass_focus_always` pour la troisième).
     assert.equal(END_TURN, 'pass');
     assert.equal(PASS_PRIORITY, 'chain:pass_priority');
-    assert.notEqual(END_TURN, PASS_PRIORITY);
+    assert.equal(PASS_FOCUS, 'showdown:pass_focus');
+    assert.equal(new Set([END_TURN, PASS_PRIORITY, PASS_FOCUS]).size, 3);
     // Ni `main:pass`, ni `end_turn` : 305 termine « the current phase or step of the turn », donc
     // l'identifiant n'est pas clefé sur une phase.
     assert.ok(!END_TURN.includes(':'));
 });
 
-test('la TROISIÈME passe n’est produite par aucun état — `showdown:pass_focus` est la tranche 6', () => {
-    // Le défaut à ne pas écrire est de brancher ce bouton sur le Showdown « en passant » : la 347.2
-    // ferme la fenêtre du Showdown, la 339 non. Aucun état ne doit sortir cet identifiant d'ici.
+test('chaque attente sort SON identifiant, et jamais celui d’une autre passe', () => {
+    // Le défaut à ne pas écrire est de brancher deux fenêtres sur le même identifiant : la 347.2
+    // ferme le Showdown, la 339 non, et la 305 finit une phase. Une seule table les tient, donc ce
+    // test la lit dans le sens qui compte — genre par genre.
     const kinds = ['discretionary', 'reaction', 'showdown', 'mulligan', 'pay', 'target', 'none'];
-    const produced = kinds.map((kind) => turnAction(projection({ kind })).actionId);
+    const produced = Object.fromEntries(kinds.map((kind) => [kind, turnAction(projection({ kind })).actionId]));
 
-    assert.ok(!produced.includes('showdown:pass_focus'));
-    assert.deepEqual([...new Set(produced)].filter((id) => id !== null).sort(), ['chain:pass_priority', 'pass']);
+    assert.deepEqual(produced, {
+        discretionary: END_TURN,
+        reaction: PASS_PRIORITY,
+        showdown: PASS_FOCUS,
+        mulligan: null,
+        pay: null,
+        target: null,
+        none: null,
+    });
 });
 
 test('il est OFFERT quand la Main Phase attend ce siège-ci (410.1) — « Fin de tour »', () => {
@@ -161,14 +174,30 @@ test('même en Main Phase, il reste éteint si c’est le tour d’en face', () 
     assert.equal(control.title, 'attend CPU — discretionary (410.1)');
 });
 
-test('`showdown` l’éteint — c’est la TROISIÈME passe, et elle n’a pas d’écran', () => {
-    // 347.2. La confondre avec la 339 ferait qu'une passe de Priority fermerait un Showdown ; son
-    // geste vient avec la tranche 6, et ce bouton n'en porte aucun aujourd'hui.
+test('il est OFFERT quand un Showdown attend ce siège-ci (308.1.a) — « Passer le Focus »', () => {
+    // 347.2, la TROISIÈME passe (tranche 6). Le libellé nomme le Focus plutôt que de dire
+    // « Passer » tout court : c'est le mot de la règle, et c'est ce qui distingue ce geste de celui
+    // de la fenêtre de Réactions pour un joueur qui vient de le voir.
     const control = turnAction(projection({ kind: 'showdown', rule: '347' }));
+
+    assert.equal(control.enabled, true);
+    assert.equal(control.actionId, PASS_FOCUS);
+    assert.equal(control.label, 'Passer le Focus');
+    assert.equal(control.title, TITLES.showdown);
+    // AUCUN bandeau : `.rb-bd-turn__alert` annonce « tu as une réponse » (309.1.a), et le Showdown
+    // a déjà ses deux repères servis — `data-state` sur le plateau, la bande du bandeau.
+    assert.equal(control.alert, null);
+});
+
+test('le Showdown d’en face l’éteint, et son titre dit qui l’on attend', () => {
+    // Le Focus est un droit exclusif (347) : le siège qui ne l'a pas ne passe rien. C'est la même
+    // condition que partout ici — `awaiting.seat` contre `viewerSeat` —, et l'éteindre n'est pas
+    // décider d'une légalité (`turn.js` `#eteindre-nest-pas-decider`).
+    const control = turnAction(projection({ kind: 'showdown', seat: 1, viewerSeat: 0, rule: '347' }));
 
     assert.equal(control.enabled, false);
     assert.equal(control.actionId, null);
-    assert.equal(control.title, 'attend Joueur — showdown (347)');
+    assert.equal(control.title, 'attend CPU — showdown (347)');
 });
 
 test('aucune autre attente ne l’offre, `pay` et `target` comprises', () => {

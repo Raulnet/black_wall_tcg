@@ -45,7 +45,7 @@ la suppression.
 | **3** | **Passer / finir le tour** — un seul geste (305) | livrée, voir plus bas |
 | 4 | **Taper une rune** (164.2) — épuiser, recycler, reprendre | livrée, voir plus bas |
 | 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.5 livrées |
-| 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | |
+| 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | livrée, voir plus bas — **le Move (144) et la passe de Focus (347.2)**, front seul |
 | 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») | |
 | 8 | **Journal, Trash, retour arrière, Chain** | |
 
@@ -3434,6 +3434,245 @@ Inchangé par rapport au cadrage, et les deux coûts sont désormais **payés** 
 - **tranche 7 (Target)** : l'attente `target` est sans porte humaine (`GameSessionTargetTest`
   `#retrait-total`) — le rollback la défait, les sièges CPU sont indemnes, et la tranche 7 servira
   les candidates par `awaiting.detail`, la forme que le `{energy, power}` de la 5.1.3 a installée.
+
+---
+
+## Tranche 6 — livrée (2026-08-21)
+
+**Ce qui a changé, en une phrase** : une unité que le plateau dessine du côté du spectateur se
+**glisse** vers une Location et s'y déplace (144), le même geste existe **sans souris**, et le
+bouton unique du bandeau porte son **troisième** verbe — « Passer le Focus » (347.2). Aucune ligne
+de `src/`, aucune ligne de CSS, aucun crochet `data-*` ajouté au gabarit.
+
+### Le ⚖️ est tenu à la lettre : `git diff --stat -- src` est VIDE
+
+Le moteur était complet des deux côtés et il l'a prouvé sans qu'on le touche : `move:{instance}:{location}`
+était offert et validé depuis la task-06, `showdown:pass_focus` depuis sa tranche 2, et les deux ont
+répondu du premier coup au scénario de la tranche. **Aucune lecture `state.*` nouvelle** n'a été
+écrite non plus — le module lit `projection.viewerSeat` et le DOM que `board.js` vient de dessiner,
+et rien d'autre.
+
+### Le Move — la même table que le PLAY, à une ligne près
+
+| Où l'unité tombe | Ce qui part | Règle |
+|---|---|---|
+| la **Base du spectateur** | `move:{instance}:base` | 144.4 |
+| un **Battlefield**, quel qu'il soit | `move:{instance}:battlefield:{N}` | 144.4 |
+| l'**aire** — hors de toute Location nommée | **rien** | `move:` n'a pas de forme sans destination |
+
+**La troisième ligne est la seule différence de grammaire avec la 5.2, et c'est une différence de
+RÈGLE.** `RiftboundTurnActions::MOVE` écrit que l'identifiant porte une destination « pour la même
+raison que `play:` en porte une » : la 355.2 dit « *For Units* » et laisse un sort sans Location,
+la 144.4 fait choisir une Location à une unité qui bouge. Il n'y a donc **rien à composer** pour un
+lâcher dans l'aire — et ce n'est pas un filtre : l'aire ne s'allume même pas pendant un Move, parce
+que promettre une case où rien ne peut aller serait pire que de ne rien promettre. Les **trois**
+Locations dessinées s'allument toutes, y compris un Battlefield que personne ne contrôle et la Base
+d'où l'unité part.
+
+Le reste est la 5.2 mot pour mot : « ses unités » est une **identité de rendu** (ce que le plateau
+dessine du côté du spectateur, `[data-base]` et `[data-strip]`), jamais un verdict — le front ne
+sait pas ce qu'est une unité (140 est une lecture de corpus), donc un Gear posé à la Base est
+saisissable lui aussi et se fait refuser.
+
+**Et c'est ici que le Move RETENU se dit enfin.** `.agent/moteur.md#grain-action` cas 2 : huit
+capacités du corpus rendent leur carte jouable **en lui retirant son Move**, et le refus
+`listener_event_unemitted` n'avait plus aucune voix depuis que `legalActions` n'est plus servi
+(5.5, coût nommé et accepté). Le toast est cette voix — code fermé, règle, et la carte nommée.
+
+### Le chemin sans souris — un point du cadrage qui ne s'appliquait pas tel quel
+
+Le cadrage demandait « le panneau de sélection rend **un bouton par destination** », en citant le
+précédent de 5.2. **Ce panneau n'existe pas dans le front V2** : c'est un composant de l'écran
+supprimé le 2026-08-16, et la sous-tranche 5.2 a explicitement laissé le clavier du glissé à une
+5.2.x jamais écrite (« un glissé n'est pas atteignable au clavier, et ce module n'écrit aucun
+`keydown` »). Le cadrage décrivait donc un précédent qui n'avait pas été payé.
+
+Ce qui est livré est ce qu'il **demandait** — une commande par destination, aucune pré-choisie,
+« sinon une unité à deux destinations en jouerait une en silence » — sans inventer de composant :
+**les Locations du plateau deviennent ces commandes**, le temps d'un armement.
+
+| Geste | Ce qui se passe | Marque |
+|---|---|---|
+| Entrée / Espace sur une unité | elle s'arme, les trois Locations deviennent des commandes, le focus va à la première | `.fx-source` sur l'unité, `.fx-drop` sur les Locations |
+| Entrée / Espace / clic sur une Location | `move:{instance}:{cette destination}` part | — |
+| Échap | on renonce, le focus revient sur l'unité | tout retombe |
+
+**Les trois marques sont du THÈME et aucune ligne de CSS n'a été écrite.** C'est la découverte de
+la tranche : UX §94 demande déjà trois affordances (« la source qui demande, les candidats
+éligibles, celui qui est retenu ») et la section 30.4 en portait **deux** sans producteur —
+`.fx-source` (« elle n'est pas cliquable, elle explique ») et `.fx-drop` (« emplacement valide »,
+RFT-UX-004). Le troisième glissé du dossier est le premier à ne rien coûter en CSS.
+
+### La passe de Focus — le troisième verbe, et le « si elle le lui donne » est tranché
+
+`turnAction()` gagne une entrée dans sa table fermée : sous une attente `showdown` du siège
+spectateur, le bouton dit **« Passer le Focus »** et envoie `showdown:pass_focus`, avec la 347.2 au
+survol. C'est la doctrine de 5.4 poussée d'un cran — un seul contrôle, dont le **verbe** suit
+`awaiting` (UX §41) — et le test unitaire est passé de deux cas à **trois**, par une table lue genre
+par genre plutôt que par un troisième test recopié.
+
+**Aucun bandeau**, à la différence de la fenêtre de Réactions : `.rb-bd-turn__alert` annonce « tu as
+une réponse » (309.1.a), et le Showdown a déjà ses deux repères **servis** — `data-state="showdown …"`
+sur le plateau et la bande du bandeau. En poser un second dirait deux fois la même chose.
+
+### L'emphase — ce qui est servi, et le défaut que ça a mis au jour
+
+Rendu : la ligne d'attente qui nomme le Showdown (`awaitingLine()`, vocabulaire du moteur imprimé et
+jamais traduit), le verbe du bouton, et `data-state` sur le plateau — tout cela existait déjà et n'a
+demandé aucune ligne.
+
+**Ce que le cadrage attendait de la main n'a pas de producteur, et c'est un constat à remonter.**
+Il disait « la main filtrée par `unplayable` — aucune ligne à écrire, vérifie que le surlignage
+existant suit ». Vérifié : **il n'existe aucun surlignage**. `[data-playable]` n'est posé nulle part
+dans `public/js/` (les quatre occurrences sont des docblocks qui disent de ne pas le poser) — la
+marque est partie avec le JS du plateau le 2026-08-16, et 5.5 a retiré le champ dont elle se
+nourrissait. Conséquence **visible** dès qu'un Showdown s'ouvre, et elle est à l'envers de ce que le
+thème voulait :
+
+```css
+.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42; }
+```
+
+- **tout le plateau s'atténue**, puisque aucune carte ne porte la marque ;
+- **la main ne s'atténue pas du tout**, parce qu'elle est un overlay **hors** de `.rb-bd` — le
+  défaut que la task-11 avait déjà nommé pour le Closed State, et qui se rejoue ici.
+
+Rien n'a été contourné : poser `[data-playable]` demanderait de décider *ce qui est jouable*, donc
+soit une liste servie (retirée par ⚖️), soit une légalité calculée à l'écran (interdit). La donnée
+qui la fonderait existe pour la **main** seule (`unplayable === null` par carte) et pas pour le
+plateau (les unités du Board n'ont pas d'`unplayable`, nommé par 5.5). C'est donc une **remontée**,
+pas une ligne à écrire.
+
+**L'emphase du battlefield PRÉCIS est écartée comme le cadrage le prévoyait** : dire *où* se joue le
+Showdown demanderait `state.battlefields[i].contestedBy`, la lecture `state.*` nouvelle que le ⚖️
+interdit. Elle attend `projection.battlefields`, avec la dette qu'elle rejoint.
+
+### Les scénarios task-22 — un seul déroulé, deux checkpoints
+
+C'est la première tranche à consommer le mécanisme, et le ⚖️ n°3 de la task-22 (« une partie
+pré-jouée porte PLUSIEURS checkpoints ») était le bon arbitrage : les deux états sont **le même
+déroulé à deux pas d'intervalle**, et le second est ce que le premier produit.
+
+`tests/js/e2e/scenarios/move-et-showdown.json` — graine 26001, `Lux Proving Grounds` (siège humain
+`player`) contre `Garen Proving Grounds`, **100 pas** :
+
+1. le Mulligan gardé, puis **trois tours passés** — le temps que la pioche donne une unité payable ;
+2. **sept runes tapées** puis `play:p0:ogn-088-298:0:base` — `Mega-Mech`, 7 Energy, la seule carte
+   que la projection OFFRE à ce moment-là (les quatre autres portent `unsupported_node`,
+   `unsupported_trigger`, `unsupported_keyword` et `no_legal_target`) ;
+3. le tour rendu, un Showdown que le siège d'en face ouvre, un `showdown:pass_focus` pour le
+   traverser ;
+4. **checkpoint `move-offert`** — Main Phase du siège tenu, `Mega-Mech` **prêt** à la Base ;
+5. `move:p0:ogn-088-298:0:battlefield:0` ;
+6. **checkpoint `showdown-focus`** — le Move a staged le Battlefield, le Showdown s'ouvre et le
+   **Focus est au siège humain** (`grantFocus($contester)`, 345 / 464.2.d).
+
+Les `act` composent les identifiants canoniques exactement comme le front les compose, et les taps
+viennent **avant** la pose (la séquence du ⚖️ de 5.1 : sans elle l'attente `pay` s'ouvrirait). Les
+identifiants d'instance sont écrits en dur parce qu'ils sont déterministes à graine fixée, et c'est
+le **checkpoint** qui garde la dérive : `seats.0.permanents.0.instanceId` est affirmé à la
+production, donc un moteur qui déplacerait la partie ferait rougir `make db-e2e` et pas un parcours
+une semaine plus tard.
+
+**La paire de decks a été choisie sur la contrainte du cadrage** — que l'unité jouée ne soit pas un
+Move retenu (`#grain-action` cas 2) : `Mega-Mech` bouge, ce que la tranche a vérifié en le faisant
+bouger vers les **deux** Battlefields (`battlefield:0` et `battlefield:1` acceptés).
+
+### Ce qui a été constaté
+
+- **LE FOCUS ARRIVE AU SIÈGE HUMAIN SANS QU'IL AIT RIEN FAIT, ET C'EST EXACT.** Le premier Showdown
+  du déroulé n'est pas celui que le joueur ouvre : le siège CPU a contesté, a passé son Focus, et la
+  347.2.b l'a fait tourner. Il a fallu le traverser (`showdown:pass_focus`) pour atteindre la Main
+  Phase du checkpoint. C'est la meilleure preuve que le troisième verbe n'est pas un cas de bord —
+  **un joueur le rencontre avant de jouer sa première unité**, et jusqu'à cette tranche son bouton
+  était éteint devant lui.
+- **UN MOVE COUPE LE TOUR, ET C'EST OBSERVABLE.** Après `move:…:battlefield:0`, le moteur ne rend
+  pas la Main Phase : il ouvre le Showdown (450 → 323.9 → 335 gèle le tour, 144.1.c interdit la
+  suite). Les deux checkpoints sont donc à **deux pas** l'un de l'autre, ce qui rend le second
+  gratuit — c'est exactement ce que « plusieurs checkpoints par partie » achète.
+- **DEUX GLISSÉS SUR UN MÊME PLATEAU NE SE MARCHENT PAS DESSUS, ET C'EST STRUCTUREL.** Chacun ne
+  s'arme que sur sa propre marque (`[data-play-gesture]` / `[data-move-gesture]`), donc un
+  `dragstart` n'appartient qu'à l'un des deux et l'autre rend la main immédiatement. Ce qu'ils
+  **partagent** est la cible, et elle n'a qu'une définition : `destinationOf()` est devenue
+  exportée plutôt que recopiée — la même discipline que `RiftboundTurnActions` applique côté
+  serveur (« deux orthographes pour un concept sont deux occasions de traduire de travers »).
+- **`board.js` A GAGNÉ UN CROCHET, ET UN SEUL.** `data-strip="{côté}"` sur la garnison d'un
+  Battlefield : un module de geste n'a pas à connaître `.rb-bd__strip--p1`, qui est une classe du
+  thème. C'est la troisième fois que « tout est atteint par `data-*` » évite une dépendance au
+  design.
+- **`.fx-source` ET `.fx-drop` ÉTAIENT LÀ, SANS PRODUCTEUR.** Voir plus haut : la tranche n'a écrit
+  aucune ligne de CSS, ce qu'aucune des cinq précédentes n'avait réussi.
+- **LE SCÉNARIO A COÛTÉ NEUF SONDAGES**, et chacun a répondu par un message d'assertion : le
+  mécanisme de la task-22 se prête à la **lecture** aussi bien qu'à l'affirmation — un `expect` dont
+  la valeur est impossible imprime ce que la projection porte vraiment. C'est ce qui a permis de
+  trouver la seule carte offerte de la main, l'ordre des runes de la Base, et les deux attentes
+  successives, sans écrire une ligne de PHP.
+
+### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs, **depuis le worktree**.
+
+| Cible | Avant (5.5 + task-22) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 145 tests, ~98 ms | **154 tests**, ~104 ms |
+| `make js-e2e` | 34 tests / 12 fichiers | **37 tests** / 13 fichiers (non joués, voir plus bas) |
+| `make test` | 1 540 / 34 134 | **inchangé** — aucun fichier PHP touché |
+| `git diff --stat -- src` | — | **vide**, c'est le ⚖️ |
+
+**La production des deux états, sur une base JETABLE** (`black_wall_tcg_stage_t6`, les sept étapes
+de `db-e2e` puis `app:e2e:stage`) :
+
+| Mesure | Valeur |
+|---|---|
+| base reconstruite (7 étapes) | **7,1 s** |
+| `move-et-showdown` seul, 100 pas, 2 états affirmés | **0,965 s** |
+| les deux scénarios ensemble (120 pas) | **1,22 s** |
+| second passage — idempotence | `sauté` / `sauté`, **0,55 s** |
+
+À comparer à ce que les parcours paieraient sinon : 28 à 36 s pour une simple Main Phase avec des
+runes (mesuré à la 5.2), et le déroulé de cette tranche en demande **quatre tours de plus, sept taps
+et une passe de Focus**.
+
+**Le rouge n'a pas été vérifié sur un défaut construit** pour la partie navigateur, faute de
+pouvoir jouer Playwright depuis un worktree (voir ci-dessous) ; il l'est pour la partie pure —
+retirer le `null` de l'aire dans `moveAction()` fait rougir deux tests de `session-move.test.js`, et
+brancher `showdown` sur `PASS_PRIORITY` en fait rougir deux de `session-turn.test.js`.
+
+### Ce que la tranche n'a pas eu à écrire
+
+- **aucune ligne de `src/`** — le moteur offrait et validait déjà les deux gestes ;
+- **aucune ligne de CSS** — les trois marques employées sont du thème (`#le-clavier`) ;
+- **aucun `RefusalCode` neuf**, aucun crochet `data-*` de gabarit, aucune route ;
+- **aucun second bouton** : le troisième verbe tient dans la table fermée de `turnAction()` ;
+- **aucun helper de `_game.js` neuf** : `resumeStaged()`, `projectionOf()` et `journalOf()`
+  suffisaient, ce qui est la meilleure nouvelle du dispositif de la task-22 — sa deuxième tranche
+  cliente n'a rien eu à y ajouter.
+
+### Ce qui reste à vérifier au merge
+
+- **les trois parcours Playwright** (`tests/js/e2e/session-move.spec.js`) : ils sont écrits, leur
+  syntaxe est vérifiée et `npx playwright test --list` les charge (37 tests / 13 fichiers), mais ils
+  **ne sont pas jouables depuis un worktree** — le serveur de l'e2e sert `/app`, donc l'arbre
+  principal, et le `public/js/` modifié n'y est pas ;
+- **un `make db-e2e` réel** avec le scénario neuf : il a été produit à l'identique sur une base
+  jetable, deux fois, avec l'idempotence vérifiée ;
+- **le parcours long inchangé** : aucune ligne du chemin qu'il emprunte n'a bougé.
+
+### Remontées au design
+
+1. **`[data-playable]` n'a plus aucun producteur**, et le thème l'attend : en Showdown comme en
+   Closed State, **tout le plateau s'atténue** et la main — qui est hors du cadre — ne s'atténue
+   pas. C'est l'inverse de ce que UX §15 et §17 demandent. Ce qui le débloquerait n'est pas une
+   ligne de JS mais une **donnée** : les unités du Board n'ont pas d'`unplayable` (nommé par 5.5),
+   et la main en a un que rien ne dessine (nommé par la task-11).
+2. **Un armement de destination n'a pas de libellé à l'écran.** Le clavier annonce « Déplacer *X*
+   vers Battlefield 2 (144.4) » par `aria-label`, et c'est tout : le thème n'a aucun composant pour
+   dire *où* une case enverra la carte, ce que la 5.2 avait déjà noté pour le survol du glissé. Un
+   lecteur d'écran l'entend, un œil ne le lit pas.
+3. **Le nom d'un Battlefield manque au libellé**, et c'est la dette `projection.battlefields` vue
+   depuis un troisième endroit : l'écran n'a que le rang que `PlayLocation` écrit, donc il dit
+   « Battlefield 2 » là où le joueur voit une carte de lieu qui porte un nom.
 
 ---
 

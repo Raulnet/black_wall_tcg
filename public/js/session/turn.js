@@ -29,14 +29,18 @@
  * `409`, muet, `resume()`. La garde existait avant ce second verbe (`api.js` `#quatre-reponses`).
  *
  * <a id="trois-passes"></a>
- * ## Il y a TROIS passes dans ce moteur, et deux d'entre elles passent par ici
+ * ## Il y a TROIS passes dans ce moteur, et les TROIS passent par ici
  *
  * `RiftboundTurnActions` les nomme et prévient : `pass` finit une phase (305),
  * `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fait tourner le
  * Focus (347.2). Les confondre serait une **faute de règle** — une passe de Priority pendant un
- * Showdown ne ferme pas le Showdown, et c'est `showdown:pass_focus` qui l'y fermerait. La
- * troisième viendra avec la tranche 6 ; ici, une attente `showdown` **éteint** ce bouton, ce qui
- * est exact : ce moment-là n'a pas encore de geste dans cet écran.
+ * Showdown ne ferme pas le Showdown, et c'est `showdown:pass_focus` qui l'y ferme : la 347.2.a
+ * compte les passes de **Focus**, et elles seules.
+ *
+ * La troisième est arrivée avec la **tranche 6**, et elle tranche le « si elle le lui donne » que
+ * la tranche 3 avait laissé ouvert : elle le lui donne. C'est la doctrine de la 5.4 poussée d'un
+ * cran — un seul contrôle, dont le VERBE suit `awaiting` (UX §41), jamais un bouton de plus par
+ * fenêtre. Trois verbes, trois identifiants, un nœud.
  *
  * <a id="eteindre-nest-pas-decider"></a>
  * ## Éteindre le bouton n'est pas décider d'une légalité
@@ -112,6 +116,16 @@ export const END_TURN = 'pass';
 export const PASS_PRIORITY = 'chain:pass_priority';
 
 /**
+ * L'identifiant de la passe de **Focus** — `RiftboundTurnActions::PASS_FOCUS`, tranche 6.
+ *
+ * **Distinct des deux autres et il doit le rester** : la 347.2 fait tourner le Focus et la 347.2.a
+ * compte ses tours pour fermer la fenêtre du Showdown. Envoyer `chain:pass_priority` à sa place
+ * rendrait la parole sans jamais fermer le Showdown — un moteur qui tourne et un joueur qui
+ * recommence. C'est le défaut que le test des trois identifiants attrape.
+ */
+export const PASS_FOCUS = 'showdown:pass_focus';
+
+/**
  * Ce que le bandeau d'alerte annonce quand la fenêtre s'ouvre sur le spectateur.
  *
  * UX §39 et RFT-UX-008 : « impossible à rater ». Le composant est `.rb-bd-turn__alert`, écrit par
@@ -123,7 +137,7 @@ export const PASS_PRIORITY = 'chain:pass_priority';
 export const ALERT = 'Vous pouvez réagir';
 
 /**
- * Les deux verbes, clefés par le `kind` de l'attente — et **fermés**, comme tout vocabulaire de ce
+ * Les trois verbes, clefés par le `kind` de l'attente — et **fermés**, comme tout vocabulaire de ce
  * dossier. Un genre absent de cette table éteint le bouton plutôt que d'inventer un geste.
  *
  * Le `title` cite la règle du GESTE et non celle de l'attente, et les deux diffèrent dans la
@@ -162,6 +176,21 @@ const VERBS = {
         label: 'Passer',
         title: '339 — passer Priority : rendre la parole sans rien jouer. Quand tous ont passé, la Chain résout.',
         alert: true,
+    },
+    /**
+     * 347 — le Showdown attend le siège qui détient le **Focus** (308.1.a). Le libellé le nomme
+     * plutôt que de dire « Passer » tout court : c'est le mot que la 347.2 emploie, et c'est ce qui
+     * distingue ce geste des deux autres pour un joueur qui vient d'en voir un des deux.
+     *
+     * **Aucun bandeau**, à la différence de la fenêtre de Réactions : `.rb-bd-turn__alert` annonce
+     * « tu as une réponse » (309.1.a), et le thème a déjà pour ce moment-ci son propre repère —
+     * `data-state="showdown …"` sur le plateau et la bande du bandeau (`translate.js`
+     * `stateBand()`). En poser un second dirait deux fois la même chose.
+     */
+    showdown: {
+        actionId: PASS_FOCUS,
+        label: 'Passer le Focus',
+        title: '347.2 — passer le Focus : le rendre sans rien jouer. Quand tous l’ont passé, le Showdown se ferme.',
     },
 };
 
