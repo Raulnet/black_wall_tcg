@@ -58,6 +58,14 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
 > les `target:{rang}:{instance}` ne vivaient QUE là — un rang n'est pas composable sans connaître
 > l'instruction pendante. La tranche 7 les servira par `awaiting.detail`, la forme que le
 > `{energy, power}` de la 444 a installée. Le chemin CPU est indemne.
+>
+> **C'EST FAIT — tranche 7a, 2026-08-22.** `awaiting.detail` porte `{stepIndex, source, candidates}`
+> sous `kind: target` (⚖️ n°1 de la tranche 7, forme pleine), et le front compose
+> `target:{stepIndex}:{instance}` depuis le rang qu'on lui sert. Ce n'est **pas** un retour de la
+> liste globale : aucune candidate ne porte d'identifiant d'action, l'offre reste vérifiée par
+> `POST /action`, et le `detail` est une **projection** de la même énumération
+> (`RiftboundTargetActions` `#candidates`). L'écart de deux jours a existé et il est daté ici plutôt
+> qu'effacé.
 
 - [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
 - [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et sa liste **s'est allongée
@@ -276,6 +284,16 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > rollback la défait). L'énumération, elle, est intacte — `TargetView` la porte, la politique
       > la lit, `POST /action` la revérifie, et `RiftboundPlayCardActionTest` `#cibles-descendues`
       > tient son CONTENU. La tranche 7 servira les candidates par `awaiting.detail`.
+      >
+      > **ELLE EN A UNE DEPUIS LA TRANCHE 7a (2026-08-22)**, et le paragraphe ci-dessus reste écrit
+      > parce qu'il date un écart réel de deux jours. L'attente sert `{stepIndex, source,
+      > candidates}` — la carte qui demande, le rang de son instruction, et les objets qu'on peut
+      > désigner, **sans** identifiant d'action (⚖️ n°1, forme pleine) : le front compose, comme
+      > pour `play:` et `move:`. Deux choses n'ont PAS bougé, et c'est ce qui rend le retour sûr —
+      > l'énumération est la même (le `detail` en est une projection, jamais une seconde liste), et
+      > `POST /action` vérifie toujours l'appartenance à l'offre. Un test verrouille les trois clefs
+      > exactement **et** l'absence d'`id` dans une candidate
+      > (`GameSessionTargetTest` `#detail-verrouille`).
 
       La politique prend la
       tête d'une liste dont l'ordre est celui du plateau, et **elle vise volontiers une unité

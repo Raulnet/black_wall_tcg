@@ -358,6 +358,12 @@
        task-19 l'AIRE (`.rb-bd__play`), qui n'est pas une case du tout : c'est là que tombe une
        carte qui n'entre nulle part (un sort, 355.2 « *For Units* »). À remonter au design. #}
     <link href="/css/rb-bd-drop.css" rel="stylesheet">
+    {# Cibler au clic (355.8, tranche 7a). L'affordance est du THÈME (`.fx-target`, section 30.4) et
+       ce fichier ne porte qu'UNE propriété : l'atténuation de Closed State (section 29) s'applique à
+       tout le plateau depuis que `[data-playable]` n'a plus de producteur, or une attente `target`
+       EST un Closed State (354.1) — la candidate qu'on demande de désigner serait la seule chose
+       illisible à l'écran. Voir l'en-tête, et la remontée qui va avec. #}
+    <link href="/css/rb-bd-target.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

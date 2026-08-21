@@ -3769,6 +3769,262 @@ déroulé.
 
 ---
 
+## 7a — livrée (2026-08-22)
+
+**Ce qui a changé, en une phrase** : l'attente `target` sert enfin sa **question** — quelle carte
+demande, à quelle instruction, et parmi quels objets on choisit — et un clic sur une candidate
+compose `target:{stepIndex}:{instance}` et l'envoie. La porte humaine que la sous-tranche 5.5 avait
+fermée en la nommant est rouverte, par la forme que la 5.5 avait elle-même prescrite.
+
+### Le ⚖️ n°1 est tenu à la lettre, et c'est la forme PLEINE
+
+`awaiting.detail` porte trois clefs sous `kind: target`, et un test les verrouille **dans les deux
+sens** (`GameSessionTargetTest` `#detail-verrouille`) :
+
+```json
+"detail": {
+    "stepIndex": 0,
+    "source": {"instanceId": "p0:ogn-085-298:2", "cardId": "ogn-085-298", "name": "Falling Comet"},
+    "candidates": [
+        {"instanceId": "p1:ogn-219-298:2", "cardId": "ogn-219-298", "name": "Vanguard Sergeant", "location": "battlefield:0"},
+        {"instanceId": "p0:ogn-088-298:0", "cardId": "ogn-088-298", "name": "Mega-Mech", "location": "battlefield:0"}
+    ]
+}
+```
+
+**Aucune clef `id` dans une candidate**, et c'est la moitié qui compte : le front **compose**, ici
+comme pour `play:`, `move:` et `add:`. `type` et `rule` tombent avec elle (l'attente les porte
+déjà), et `stepIndex` remonte d'un cran — il est le même pour toutes, une vue valant un **pas
+d'instruction** (`TargetView` `#un-pas`), donc le porter par ligne aurait été une seconde vérité à
+tenir d'accord.
+
+**La donnée sort de la MÊME énumération que l'offre**, et c'est la seule chose à ne pas défaire :
+`RiftboundPlayCardAction::pendingTargetDetail()` appelle le `RiftboundTargetChoice::outstanding()`
+qui construit déjà l'offre, et `RiftboundTargetActions::candidatesOf()` n'en est qu'une
+**projection** — les candidates servies sont exactement celles contre lesquelles `POST /action`
+vérifiera l'identifiant composé. Une seconde énumération aurait fini par offrir à l'écran des
+cibles que le serveur refuse, et le refus se serait lu comme une règle du jeu.
+
+**La tension avec la doctrine du `detail` est résolue par la règle, pas par la forme.** 5.1.3 écrit
+« le `detail` porte ce que l'attente doit dire, et jamais une façon d'y répondre » ; l'argument qui
+tranche vivait déjà en docblock — une cible **est** un objet que le joueur désigne (355.8), donc
+l'énumérer ne décide rien à sa place, là où un rang de paiement était une combinaison de runes que
+le serveur composait POUR lui. C'est écrit à l'endroit où quelqu'un le rouvrira
+(`RiftboundSessionProjection` `#detail-de-cible`).
+
+### Le geste — un clic, et il n'a pas d'armement
+
+| Geste | Ce qui part | Règle |
+|---|---|---|
+| clic sur une candidate | `target:{stepIndex}:{instanceId}` | 355.5 |
+| Entrée / Espace sur une candidate | le même | 355.5 |
+
+Pas d'armement, à la différence du Move : une cible est un objet **unique**, donc il n'y a pas de
+seconde question à poser une fois la carte désignée. Le Move en avait une parce que la 144.4 fait
+choisir une *destination* après avoir choisi l'unité.
+
+`target.js` ne filtre rien : une unité **amie** est marquée comme une ennemie, parce que le moteur
+les a énumérées toutes les deux (355.9) et que `first_legal_target` vise volontiers une amie. Et il
+ne vérifie pas l'appartenance en composant — c'est `POST /action` qui confronte, et le refaire ici
+aurait été une seconde implémentation de la 355.9.
+
+### Deux modules promettaient une activation sur le MÊME nœud — la découverte de la tranche
+
+Une unité que le spectateur contrôle est saisissable par `move.js` (144) **et** peut être une
+candidate. Les deux écoutent `keydown` sur `#board` : `Entrée` serait parti deux fois, le Move
+s'armant pendant que la cible s'envoie. Ce n'est pas théorique — l'état pré-monté de la tranche
+offre exactement ça (`Mega-Mech`, à la fois déplaçable et visable).
+
+La règle appliquée est **la question ouverte gagne le nœud** : en marquant une candidate,
+`target.js` retire `data-move-gesture`, la porte que `move.js` se donne, et `move.js` la repose à
+l'état suivant puisqu'il rend avant (l'ordre de `main.js` est porteur, comme il l'était déjà pour
+`data-drop`). Rien n'est décidé pour autant — ce n'est pas une légalité calculée, c'est `awaiting`
+rendu sous forme d'affordance, ce que `turn.js` `#eteindre-nest-pas-decider` fait depuis la tranche 3.
+
+**Le glissé, lui, n'est pas retiré** : une candidate qu'on tire vers une Location envoie un `move:`
+que le serveur refuse (l'état est Closed, 354.1), et c'est le bon endroit pour le refuser — la même
+stance que « toutes les cartes du côté du spectateur sont saisissables et se font refuser ».
+
+Un piège symétrique est écrit là où il se relira (`target.js`, `release()`) : les deux modules
+posent `role`, `tabindex`, `title` et `aria-label` sur les mêmes nœuds, donc celui qui **relâche**
+ne doit pas effacer la promesse de l'autre. Le défaut ne se serait vu qu'au clavier.
+
+### L'affordance était DANS LE THÈME, et le cadrage se trompait
+
+Le cadrage annonçait « le thème n'a rien pour elle : CSS custom + remontée ». Il avait tort, et
+c'est la seconde fois d'affilée (la tranche 6 avait trouvé `.fx-source` et `.fx-drop` de la même
+façon) : **`.fx-target` existe en section 30.4**, avec son contour, son curseur, son clignotement et
+son repli `prefers-reduced-motion`. UX §94 en demande trois — « la source qui demande, les candidats
+éligibles, celui qui est retenu » — et c'est exactement la deuxième.
+
+**Il a fallu UNE propriété quand même**, et elle vient d'un défaut connu. La section 29 atténue
+`.rb-bd__face:not([data-playable])` en Closed State ; une attente `target` **est** un Closed State
+(354.1) et `[data-playable]` n'a plus aucun producteur depuis le 2026-08-16 (constat de la tranche 6,
+remontée n°1). Toutes les cartes sont donc à `opacity: .42` au moment précis où le moteur demande
+d'en désigner une — le contour reste visible, la carte non. `public/css/rb-bd-target.css` rend son
+opacité à la seule candidate, et rien d'autre :
+
+```css
+.rb-bd[data-state] .rb-bd__face.fx-target { opacity: 1; }
+```
+
+Spécificité égale à celle du thème, fichier chargé après, donc aucun `!important`. `[data-emphasis]`
+n'a **pas** été réemployé bien qu'il neutralise déjà cette atténuation : il annonce un Combat ou un
+Showdown (UX §52-54), et le poser ici dirait quelque chose de faux.
+
+### La ligne d'attente dit QUI demande
+
+`« Falling Comet » vise — instruction 1, 2 cibles`, composée par `targetLine()` (`translate.js`,
+pure et éprouvée sans navigateur) et rendue par `chrome.js` à côté du reste-à-payer, dont c'est le
+pendant exact. Trois choses y sont voulues :
+
+- **le rang est écrit +1 parce qu'il se LIT**, là où l'identifiant composé porte le rang brut du
+  moteur — le même choix que `destinationLabel()` fait pour un Battlefield ;
+- **le rang n'est pas décoratif** : `Icathian Rain` pose six choix d'affilée sous le même libellé,
+  et un écran qui le tairait poserait six fois la même question ;
+- **rien de ce que la cible va SUBIR** — l'action ne le porte pas, délibérément
+  (`RiftboundTargetActions` `#pas-la-carte`), et c'est la surimpression de la Chain qui le dira
+  (tranche 8). Un test unitaire l'affirme par une absence.
+
+### Le scénario task-22, et ce qu'il a fallu pour l'atteindre
+
+`tests/js/e2e/scenarios/cible-attendue.json` — graine 26001, `Lux Proving Grounds` (siège humain
+`player`) contre `Garen Proving Grounds`, **160 pas**, un checkpoint : `cible-attendue`.
+
+**Il a fallu DEUX unités à un Battlefield, et le corpus ne les donne pas tout seul.** La sonde l'a
+montré en trois passages : le siège CPU en tient **une** et n'en amène jamais une seconde, donc
+jouer le sort ne posait aucune question — la 355.10.d.2 tranchait sans insérer de pas et l'attente
+tombait directement sur `pay`. Le déroulé fait donc jouer la seconde au siège humain :
+
+1. le Mulligan gardé, puis **six tours passés**, dont un `showdown:pass_focus` — le siège CPU
+   conteste un Battlefield avant que le joueur n'ait rien fait, exactement ce que la tranche 6 avait
+   constaté ;
+2. sept runes tapées puis `play:p0:ogn-088-298:0:base` — `Mega-Mech`, 7 Energy ;
+3. le tour rendu, puis **cinq runes tapées AVANT le Move** et `move:…:battlefield:0` — le
+   Battlefield que l'adversaire occupe déjà ;
+4. le Move ouvre un Showdown dont le Focus revient au joueur, et c'est **là** que le sort se joue :
+   `Falling Comet` porte `[Action]`, donc la 347.1 l'autorise (308.1.a).
+
+**L'ordre des taps est ce qui a coûté une sonde**, et il est instructif : les runes ne peuvent pas
+être tapées **pendant** un Showdown (l'offre y est filtrée aux `[Action]`/`[Reaction]` et au
+`pass_focus`), donc le pool doit être rempli dans la Main Phase qui précède le Move. La 316.3 ne le
+vide qu'à l'**entrée** en Main Phase, donc il traverse le Showdown du même tour.
+
+Le checkpoint affirme **seize** chemins, dont les quatre clefs de la source et les quatre de chaque
+candidate. Il est donc le second garde du contrat servi, après le test PHP — et le seul qui le tienne
+sur une partie que le moteur a réellement jouée.
+
+**Les deux candidates sont un ennemi et un ami**, ce qui n'était pas cherché et fait la valeur de
+l'état : le parcours peut viser l'unité adverse (le geste qu'un joueur ferait) tout en constatant que
+l'écran offre aussi l'amie (le front ne filtre pas ce que le moteur énumère).
+
+### Ce qui a été constaté
+
+- **LE PIÈGE DU WORKTREE A UNE TROISIÈME FORME, ET ELLE REND VERT LE MAUVAIS CODE.** La recette
+  connue dit de **copier** `vendor/composer`, `bin`, `phpstan` et `friendsofphp` et de symlinker le
+  reste. `vendor/autoload.php` n'est pas un paquet : c'est un **fichier**, donc il tombait dans « le
+  reste » et devenait un lien vers `/app/vendor/autoload.php` — dont le `__DIR__` résout vers l'arbre
+  PRINCIPAL. Résultat : `Kernel::getProjectDir()` rendait `/app`, `App\` chargeait `/app/src`, et la
+  suite entière tournait contre le code que je n'avais pas modifié, **en vert**. Trouvé parce qu'un
+  test neuf lisait `null` là où le champ venait d'être écrit ; sans lui, la tranche aurait été
+  livrée sans qu'une ligne de `src/` ait jamais été exécutée. `vendor/autoload.php` et
+  `vendor/autoload_runtime.php` sont à COPIER, comme les quatre dossiers ;
+- **`Final Spark` ne restreint pas la zone, `Falling Comet` si**, et c'est ce qui décide du montage :
+  « Deal 8 to **a unit** » vise tout le Board (355.9.a.1, Bases comprises), « Deal 6 to a unit **at a
+  battlefield** » ne vise que les Locations de la 355.10.b. Le second est à 3 exemplaires et 5
+  Energy, le premier à 2 et 8 — la sonde a montré le second en main et pas le premier, donc le
+  déroulé paie deux unités à un Battlefield plutôt qu'une pioche ;
+- **`awaiting.detail` est servi À TOUT LE MONDE, et rien ne fuit** : les cibles de la 355.9 sont des
+  objets du Board (107.1.d, zone publique) et l'item qui les demande attend sur la Chain, où la 328
+  pose le carton **face visible** précisément pour qu'on puisse y répondre. Aucune garde par
+  spectateur n'a été écrite, et il n'y en avait pas à écrire ;
+- **`source` est décrite par la projection et pas par le moteur**, et la frontière tient : `pendingTargetDetail()`
+  rend un `sourceInstanceId`, la projection le traduit avec `RiftboundHandView` — la même répartition
+  que le Chosen Champion de la 5.1.4. Elle désigne **toujours** une carte de la zone de la Chain, et
+  ce n'est pas une chance : `requirementsOf()` rend `[]` quand l'item n'y a pas de carton, donc une
+  capacité déclenchée n'atteint jamais cette méthode (le compilateur lui refuse d'ailleurs de cibler) ;
+- **trois clefs et pas la carte entière** : `projection.chain` sert déjà l'item décrit avec son coût
+  et son illustration, donc redécrire le carton ici aurait fait deux vérités pour un même objet.
+  L'écran **nomme** la source, il ne la redessine pas.
+
+### Les tests, et les mesures
+
+Tous mesurés dans cette session, dans les conteneurs, **depuis le worktree** — et **après** le
+correctif d'autoload ci-dessus, sans quoi aucun n'aurait porté sur ce code.
+
+| Cible | Avant (tranche 6) | Après |
+|---|---|---|
+| `make js-check` | vert | vert (1 fichier de plus) |
+| `make js-test` | 154 tests, ~104 ms | **164 tests**, ~104 ms |
+| `make js-e2e` | 37 tests / 13 fichiers | **40 tests** / 13 fichiers (non joués, voir plus bas) |
+| `make test` | 1 540 / 34 134 | **1 541 / 34 152** |
+| `make test-suites-check` | 1 540 = 760+195+497+88 | **1 541 = 761+195+497+88** |
+| `make stan` | muet | **muet**, baseline inchangée |
+| `make cs-check` | 0/599 | **0/599** |
+
+**La production de l'état, sur une base JETABLE** (`black_wall_tcg_stage_7a`, les sept étapes de
+`db-e2e` puis `app:e2e:stage`) :
+
+| Mesure | Valeur |
+|---|---|
+| `cible-attendue` seul, 160 pas, 1 état affirmé | **1,29 s** |
+| les trois scénarios ensemble (280 pas) | **2,14 s** |
+| second passage — idempotence | `sauté` ×3, **0,39 s** |
+
+La reconstruction de la base a mis **3 min** ici et n'est **pas comparable** aux 7,1 s publiées :
+elle a tourné dans un worktree à cache froide, sur des `migrate`/`import` qui n'avaient jamais été
+joués depuis cet arbre. Le chiffre à comparer est celui du scénario, qui ne dépend d'aucun cache.
+
+À comparer à ce que le parcours paierait sinon : le déroulé demande six tours, douze runes tapées,
+une unité jouée puis déplacée, et un sort — là où une simple Main Phase avec des runes coûtait déjà
+28 à 36 s à la sous-tranche 5.2.
+
+**Le rouge a été vérifié sur la partie pure** — retirer la garde `Number.isInteger(step)` de
+`targetAction()` fait rougir deux tests de `session-target.test.js`, et servir `id` dans une
+candidate fait rougir `GameSessionTargetTest` `#detail-verrouille`. La partie navigateur ne l'est
+pas, faute de pouvoir jouer Playwright depuis un worktree (voir ci-dessous).
+
+### Ce que la tranche n'a pas eu à écrire
+
+- **aucun `RefusalCode` neuf** : `action_not_offered` couvre déjà une cible hors de l'offre, et sa
+  phrase française existe dans `api.js` depuis la tranche 1 ;
+- **aucun crochet `data-*` de gabarit** : `board.js` n'a pas bougé d'une ligne — les candidates sont
+  des `.rb-bd__face[data-instance-id]`, ce que le plateau dessine déjà des deux côtés ;
+- **aucune route, aucun champ de plus** : `awaiting` existait, son `detail` aussi ;
+- **aucun helper de `_game.js` neuf** — `resumeStaged()`, `projectionOf()` et `journalOf()`
+  suffisaient. Troisième tranche cliente du dispositif de la task-22, troisième fois qu'il n'a rien
+  fallu y ajouter ;
+- **aucun changement au chemin CPU** : `FirstLegalTargetPolicy` lit `TargetView`, que la tranche n'a
+  pas touchée.
+
+### Ce qui reste à vérifier au merge
+
+- **les trois parcours Playwright** (`tests/js/e2e/session-target.spec.js`) : écrits, syntaxe
+  vérifiée, et `npx playwright test --list` les charge (40 tests / 13 fichiers) — mais ils **ne sont
+  pas jouables depuis un worktree**, le serveur de l'e2e servant `/app`, donc l'arbre principal ;
+- **un `make db-e2e` réel** avec le scénario neuf : il a été produit à l'identique sur une base
+  jetable, deux fois, avec l'idempotence vérifiée ;
+- **`make js-e2e-full`**, le signal depuis l'amendement du 2026-08-21.
+
+### Remontées au design
+
+1. **`.fx-target` avait un producteur qui manquait, et elle en a un** — rien à corriger, mais à
+   relever : c'est la deuxième des trois affordances de UX §94, et la troisième
+   (`.fx-target.is-chosen`, « celui qui est retenu ») reste **sans producteur**. Elle en aura un le
+   jour où une désignation ne refermera pas la question dans le même pas — aujourd'hui le choix est
+   envoyé, l'état change, et il n'y a plus rien à marquer.
+2. **L'atténuation de Closed State frappe la carte qu'on demande de désigner** (section 29). La
+   surcharge d'une propriété est un pansement local ; le correctif de fond est un producteur pour
+   `[data-playable]`, qui n'est pas une ligne de JS mais une **donnée** — les unités du Board n'ont
+   pas d'`unplayable` (nommé par la 5.5), et la main en a un que rien ne dessine (nommé par la
+   task-11). C'est la remontée n°1 de la tranche 6, vue depuis un troisième endroit.
+3. **Rien ne dit ce que la cible va subir.** L'écran nomme la carte qui vise et le rang de son
+   instruction ; « Deal 6 » n'est écrit nulle part, parce que ce serait lire le texte de la carte.
+   C'est la surimpression de §12.13 qu'il faut relier au surlignage (tranche 8), et le thème n'a
+   aucun lien entre les deux composants aujourd'hui.
+
+---
+
 ## Tranche 7 — le cadrage : cibler et choisir (355.8, 355.3), et la porte humaine que la 5.5 a fermée
 
 Cadrée le 2026-08-21. **Les deux ⚖️ sont TRANCHÉS le même jour (Raulnet)** — la forme **pleine**

@@ -46,8 +46,13 @@ final readonly class RiftboundTargetActions
     public const TARGET = 'target';
 
     /**
-     * Les cibles offertes, sous la forme que `legalActions` et `session_decisions.alternatives`
-     * portent toutes les deux.
+     * Les cibles offertes, sous la forme de l'**offre du moteur** — celle que
+     * `session_decisions.alternatives` porte, et contre laquelle `POST /action` vérifie.
+     *
+     * Elle portait aussi `legalActions` jusqu'au 2026-08-20 ; ce champ n'est plus servi
+     * (`RiftboundSessionProjection` `#plus-de-legalactions`), et ce que l'attente sert au
+     * navigateur depuis la tranche 7 est la **projection** de cette liste, `candidatesOf()`
+     * `#candidates` — jamais elle-même.
      *
      * `instanceId` et `location` voyagent **à côté** de l'identifiant plutôt que d'en être déduits,
      * pour la raison que `RiftboundTurnActions::cardAction()` donne déjà : un écran doit relier une
@@ -124,6 +129,48 @@ final readonly class RiftboundTargetActions
             sprintf('"%s" is not a legal target choice right now.', $actionId),
             (string) AwaitingKind::Target->rule(),
             RefusalCode::ActionNotOffered->value,
+        );
+    }
+
+    /**
+     * <a id="candidates"></a>
+     * Les mêmes, dans la forme que l'attente SERT au navigateur — des **descriptions**, pas des
+     * actions (⚖️ n°1 de la tranche 7, Raulnet 2026-08-21).
+     *
+     * ## Pourquoi la clef `id` tombe, alors qu'elle est déjà calculée
+     *
+     * Parce que le front **compose** l'identifiant qu'il envoie, depuis la 5.5 et pour tous les
+     * gestes de cet écran (`RiftboundSessionProjection` `#plus-de-legalactions`). Servir `id` à
+     * côté de `instanceId` remettrait dans la réponse la liste globale que le ⚖️ a retirée, sous
+     * un autre nom et pour un seul genre d'attente : le navigateur cesserait de composer là où il
+     * compose partout ailleurs, et rien ne dirait pourquoi celui-là fait exception.
+     *
+     * `type` et `rule` tombent avec elle, pour la même raison : l'attente porte déjà son `kind` et
+     * sa `rule`, et les répéter par candidate ferait dire trois fois la même chose. `stepIndex`
+     * remonte d'un cran — il est le même pour toutes (une vue par pas d'instruction, `TargetView`
+     * `#un-pas`), donc le porter par ligne serait une seconde vérité à tenir d'accord.
+     *
+     * **C'est une PROJECTION de l'énumération et jamais une seconde**, ce qui est le point : les
+     * candidates servies sont exactement les cibles contre lesquelles `POST /action` vérifiera
+     * l'identifiant composé, parce qu'elles descendent de la même liste
+     * (`RiftboundTargetChoice::outstanding()`).
+     *
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}> $actions
+     *
+     * @return list<array{instanceId: string, cardId: string, name: string, location: string}>
+     */
+    public function candidatesOf(array $actions): array
+    {
+        return array_map(
+            static fn (array $action): array => [
+                'instanceId' => $action['instanceId'],
+                'cardId' => $action['cardId'],
+                'name' => $action['name'],
+                // 355.10.b — voir `forCandidates()` : « à un battlefield » se voit sur la carte
+                // visée, et l'écran n'a pas d'autre moyen de rendre la restriction lisible.
+                'location' => $action['location'],
+            ],
+            $actions,
         );
     }
 

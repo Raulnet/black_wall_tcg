@@ -137,9 +137,10 @@ final class GameSessionTargetTest extends WebTestCase
         self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : le retrait est total');
 
         // Pas 2 — 355.5 : le siège désigne la SECONDE, celle qu'un moteur qui prendrait la tête de
-        // liste ne choisirait pas. L'identifiant est **composé** — le test connaît son montage,
-        // exactement comme un écran connaîtra l'instruction pendante quand la tranche 7 la servira.
-        $this->act($client, $sessionId, 'target:0:p1:' . self::TARGET_UNIT . ':1');
+        // liste ne choisirait pas. **L'identifiant est COMPOSÉ depuis ce que l'attente sert**
+        // (`#compose-depuis-le-detail`) : c'est le geste que la tranche 7a a rendu au chemin humain,
+        // et le test l'emprunte plutôt que d'écrire une chaîne que rien n'aurait produite.
+        $this->act($client, $sessionId, $this->targetActionId($projection, 'p1:' . self::TARGET_UNIT . ':1'));
 
         $projection = $this->projection($client, $sessionId);
         self::assertSame(
@@ -170,6 +171,61 @@ final class GameSessionTargetTest extends WebTestCase
             $this->damageOnSeatOneBase($client, $sessionId),
             'rule 417.1.b : « mark the specified amount of Damage on the Unit », et sur elle seule',
         );
+    }
+
+    /**
+     * <a id="detail-verrouille"></a>
+     * **355.8 — l'attente `target` sert la QUESTION, et exactement ces clefs-là** (tranche 7a de la
+     * task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-21).
+     *
+     * C'est le pendant du test qui verrouille `{energy, power}` sous l'attente `pay` (5.1.3), et il
+     * verrouille la même chose dans les **deux** sens :
+     *
+     * - **ce qui est là** — `stepIndex` (à quelle instruction on répond), `source` (quelle carte
+     *   demande) et `candidates` (parmi quels objets on choisit), chacune avec ses clefs exactes ;
+     * - **ce qui n'est PAS là** — aucune clef `id` dans une candidate. C'est la moitié qui compte :
+     *   servir l'identifiant d'action remettrait la liste globale que la 5.5 a retirée, sous un
+     *   autre nom et pour un seul genre d'attente. Le navigateur COMPOSE, ici comme partout ailleurs
+     *   dans ce dossier (`RiftboundSessionProjection` `#detail-de-cible`).
+     *
+     * **Deux candidates au moins**, et l'écran peut compter dessus : la 355.10.d.2 fait poser une
+     * cible unique sans insérer de pas — le test voisin le montre — et la 355.8 rend la carte
+     * injouable quand il n'y en a aucune.
+     */
+    public function test_the_target_awaiting_serves_the_question_and_nothing_that_answers_it(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $awaiting = $this->projection($client, $sessionId)['awaiting'];
+        self::assertSame(AwaitingKind::Target->value, $awaiting['kind']);
+
+        $detail = $awaiting['detail'];
+        self::assertSame(['stepIndex', 'source', 'candidates'], array_keys($detail), 'les trois clefs, et pas une de plus');
+        self::assertSame(0, $detail['stepIndex'], 'rule 359.3.d : le rang de l’instruction, dans l’ordre du texte');
+
+        // La source est la carte de l'item Pending, DÉCRITE — trois clefs, parce que l'écran la
+        // nomme et ne la redessine pas (`projection.chain` la sert déjà en entier).
+        self::assertSame(
+            ['instanceId' => 'p0:' . self::SPELL . ':0', 'cardId' => self::SPELL, 'name' => 'Final Spark'],
+            $detail['source'],
+            'rule 328 : le carton qui demande attend sur la Chain, face visible',
+        );
+
+        self::assertGreaterThanOrEqual(2, \count($detail['candidates']), 'rule 355.10.d.2 : sinon rien n’est demandé');
+        foreach ($detail['candidates'] as $candidate) {
+            self::assertSame(['instanceId', 'cardId', 'name', 'location'], array_keys($candidate));
+            self::assertArrayNotHasKey('id', $candidate, '⚖️ n°1 : le front compose, le serveur décrit');
+        }
+
+        // 355.9 — les deux unités du Board, et rien d'autre : ni le sort lui-même, ni une rune.
+        self::assertSame(
+            ['p1:' . self::TARGET_UNIT . ':0', 'p1:' . self::TARGET_UNIT . ':1'],
+            array_column($detail['candidates'], 'instanceId'),
+        );
+        self::assertSame('base:1', $detail['candidates'][0]['location'], 'rule 355.10.b : la Location se voit');
     }
 
     /**
@@ -486,6 +542,34 @@ final class GameSessionTargetTest extends WebTestCase
         }
 
         self::fail(sprintf('"%s" n’est pas dans la main décrite.', $instanceId));
+    }
+
+    /**
+     * <a id="compose-depuis-le-detail"></a>
+     * `target:{stepIndex}:{instance}` — **composé depuis ce que l'attente sert**, jamais écrit.
+     *
+     * C'est le geste que la tranche 7a rend au chemin humain, et l'écrire ici en toutes lettres
+     * ferait passer le test là où un écran échouerait : il vérifierait la grammaire du moteur
+     * (`RiftboundTargetActions::actionId()`) contre elle-même, sans jamais toucher au `detail`
+     * qui la rend composable. Le rang vient de `detail.stepIndex` — un rang n'est pas devinable
+     * sans connaître l'instruction pendante, ce qui est exactement ce que la 5.5 avait fermé.
+     *
+     * Il **affirme** au passage que l'instance visée fait bien partie des candidates servies : une
+     * cible qu'on composerait hors de la liste est un test qui mesure un `422`, pas un choix.
+     *
+     * @param array<string, mixed> $projection
+     */
+    private function targetActionId(array $projection, string $instanceId): string
+    {
+        $detail = $projection['awaiting']['detail'];
+
+        self::assertContains(
+            $instanceId,
+            array_column($detail['candidates'], 'instanceId'),
+            'rule 355.9 : on ne compose que parmi ce que l’attente a servi',
+        );
+
+        return sprintf('target:%d:%s', $detail['stepIndex'], $instanceId);
     }
 
     private function act(KernelBrowser $client, int $sessionId, string $actionId): void

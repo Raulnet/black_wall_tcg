@@ -50,6 +50,11 @@
  * 9. **Déplacer une unité** (144) et **passer le Focus** (347.2) — le glissé de 5.2 sur une carte
  *    déjà posée, avec son chemin clavier (armer, puis choisir la destination), et le TROISIÈME
  *    verbe du même bouton (tranche 6, `move.js` `#la-regle`, `turn.js` `#trois-passes`).
+ * 10. **Choisir une cible** (355.8) — le clic sur une candidate que le moteur a énumérée, et la
+ *    ligne d'attente qui dit QUI demande (tranche 7a, `target.js` `#la-question-est-servie`). C'est
+ *    le seul geste de ce dossier dont le front ne pouvait pas composer l'identifiant tout seul : un
+ *    rang d'instruction n'est pas devinable, donc il a fallu que l'attente le SERVE — la porte que
+ *    la sous-tranche 5.5 avait fermée en le nommant.
  *
  * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
  * arrière et **le reste de la Chain** — tête, ordre affiché, capacités et voile (tranche 8, qui
@@ -74,6 +79,7 @@ import { MulliganModal } from './mulligan.js';
 import { UnitMove } from './move.js';
 import { CardPreview } from './preview.js';
 import { RuneGestures } from './runes.js';
+import { TargetChoice } from './target.js';
 import { Toasts } from './toast.js';
 import { TurnControl } from './turn.js';
 
@@ -186,6 +192,25 @@ function start(board, turnHost) {
     move.bind();
 
     /**
+     * Choisir une cible (355.8) — tranche 7a, et le premier geste dont la QUESTION est servie.
+     *
+     * Le **même** canal encore, pour la raison des autres gestes de plateau : une candidate n'a
+     * aucun bouton à éteindre, donc le garde du double envoi vit là où tout passe.
+     *
+     * Il n'énumère rien : les candidates viennent d'`awaiting.detail`, et l'identifiant se
+     * **compose** depuis le `stepIndex` qui les accompagne (`target.js` `#la-question-est-servie`).
+     * C'est le seul geste de ce dossier dont le front ne pouvait pas fabriquer l'identifiant tout
+     * seul — un rang n'est pas devinable sans connaître l'instruction pendante.
+     */
+    const target = new TargetChoice(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    target.bind();
+
+    /**
      * La carte qui attend son paiement, et sa reprise (354.2, 444.2.a) — sous-tranche 5.3.
      *
      * Le **même** canal une fois de plus, et pour la raison des runes et du glissé : une reprise
@@ -244,6 +269,12 @@ function start(board, turnHost) {
         // `#deux-glisses`). Après le plateau aussi, évidemment — les unités à marquer sont celles
         // qu'il vient de dessiner.
         move.render(result.data);
+        // Le ciblage APRÈS le Move, et l'ordre est PORTEUR ici aussi : une unité amie peut être à
+        // la fois déplaçable et visable, et les deux modules promettraient une activation sur le
+        // même nœud. Celui-ci passe en dernier et RETIRE la porte du Move sur ce qu'il claime —
+        // la question ouverte gagne le nœud (`target.js` `#deux-gestes-un-noeud`), et `move.js` la
+        // repose à l'état suivant puisqu'il rend avant.
+        target.render(result.data);
         // La carte Pending APRÈS le plateau elle aussi, et pour une raison qui lui est propre : ce
         // n'est pas lui qui dessine l'hôte Chain (il n'y touche pas), c'est lui qui vient d'écrire
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose

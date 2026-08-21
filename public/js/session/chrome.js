@@ -40,7 +40,9 @@ import {
     seatName,
     sideOf,
     stateBand,
+    targetLine,
 } from './translate.js';
+import { TARGET } from './target.js';
 import { SYMBOLISED, domainSymbol, span } from './cards.js';
 
 export class Chrome {
@@ -159,6 +161,14 @@ export class Chrome {
             paragraph.append(' — ', due);
         }
 
+        // 355.8 — sous une attente de ciblage, et sous elle seule, la ligne dit QUI demande et pour
+        // quelle instruction (tranche 7a). Même montage que le reste-à-payer juste au-dessus :
+        // `awaiting.detail` mot pour mot, rien de recalculé, et rien du tout sous un autre genre.
+        const aiming = targeting(projection?.awaiting ?? null);
+        if (aiming !== null) {
+            paragraph.append(' — ', aiming);
+        }
+
         const children = [paragraph];
         if (onResume !== null) {
             children.push(resumeButton(onResume));
@@ -274,6 +284,40 @@ function remaining(awaiting) {
         // lettres : c'est le repli que `cards.js` `#symbolise` laisse à l'appelant.
         node.append(part.text);
     });
+
+    return node;
+}
+
+/**
+ * <a id="qui-vise"></a>
+ * Qui demande une cible et pour quelle instruction — ou `null` hors d'une attente `target`.
+ *
+ * Le pendant de `remaining()` juste au-dessus, en plus simple : aucun symbole à dessiner, donc un
+ * seul rendu et pas deux. Le `title` reprend la phrase entière quand même — une ligne d'attente est
+ * ce qu'un lecteur d'écran annonce, et le survol est le second repère de UX §30.
+ *
+ * `detail` absent sous `target` n'écrit RIEN plutôt qu'une phrase vide : le champ est toujours
+ * servi sous ce genre-là (tranche 7a), donc son absence est un défaut de payload et pas une
+ * question sans source. C'est la même stance que le reste-à-payer.
+ *
+ * **Ce qu'il ne dit pas** : ce que la cible va subir. L'action ne le porte pas
+ * (`RiftboundTargetActions` `#pas-la-carte`), et c'est la surimpression de la Chain qui le dira
+ * (§12.13, tranche 8) — une ligne d'attente qui l'inventerait lirait le texte de la carte, ce que
+ * ce dossier ne fait nulle part.
+ *
+ * @param   {?{kind?: string, detail?: object}} awaiting
+ * @returns {?HTMLElement}
+ */
+function targeting(awaiting) {
+    if (awaiting?.kind !== TARGET || !awaiting.detail) {
+        return null;
+    }
+
+    const line = targetLine(awaiting.detail);
+    const node = document.createElement('span');
+    node.dataset.targeting = '';
+    node.title = line.text;
+    node.textContent = line.text;
 
     return node;
 }

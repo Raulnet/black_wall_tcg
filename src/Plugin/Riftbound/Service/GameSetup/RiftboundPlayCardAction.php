@@ -270,6 +270,49 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * <a id="detail-de-cible"></a>
+     * **355.8 — la QUESTION posée, dans la forme que `awaiting.detail` sert** (tranche 7a de la
+     * task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-21).
+     *
+     * `pendingTargets()` ci-dessus rend l'**offre** — des actions, avec leur identifiant. Celle-ci
+     * rend ce que l'attente doit **dire** : quelle instruction attend (`stepIndex`), de quelle
+     * carte elle vient (`sourceInstanceId`), et parmi quels objets on choisit (`candidates`, des
+     * descriptions dont l'identifiant d'action est absent — `RiftboundTargetActions`
+     * `#candidates`).
+     *
+     * **Les deux descendent du MÊME appel**, et c'est la seule chose à ne pas défaire : une
+     * seconde énumération finirait par servir à l'écran des candidates que `POST /action`
+     * refuserait, et le refus se lirait comme une règle du jeu.
+     *
+     * <a id="la-source-est-sur-la-chain"></a>
+     * **`sourceInstanceId` et pas la carte décrite** : décrire demande le corpus (un nom, une
+     * illustration), ce que cette classe ne fait nulle part — `RiftboundHandView` le fait, et la
+     * projection les assemble, exactement comme pour le Chosen Champion. L'instance suffit ici, et
+     * elle désigne toujours une carte de la **zone de la Chain** (328) : `requirementsOf()` rend
+     * `[]` quand l'item n'y a pas de carton, donc une capacité déclenchée n'atteint jamais cette
+     * méthode (`RiftboundEffectCompiler` `#cible-capacite` refuse d'ailleurs qu'elle cible).
+     *
+     * Rend `null` quand aucune cible n'est attendue — la même réponse que `pendingTargets()` rend
+     * par `[]`, et pour le même lecteur : la projection.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
+     */
+    public function pendingTargetDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->targets->outstanding($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        return [
+            'stepIndex' => $outstanding['stepIndex'],
+            'sourceInstanceId' => $outstanding['item']->instanceId,
+            'candidates' => $this->targetActions->candidatesOf($outstanding['actions']),
+        ];
+    }
+
+    /**
      * Les mêmes cibles, dans la forme masquée qu'une politique CPU consulte (`TargetView`).
      *
      * Un relais vers `RiftboundTargetActions`, et il vaut sa méthode : cette classe est le seul

@@ -1,0 +1,78 @@
+{
+    "seed": 26001,
+    "decks": ["Lux Proving Grounds", "Garen Proving Grounds"],
+    "seats": [
+        {"controller": "human", "user": "player"},
+        {"controller": "cpu"}
+    ],
+    "script": [
+        {"advance": 40},
+        {"act": {"seat": 0, "action": "declared:none"}},
+        {"advance": 400},
+
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "showdown:pass_focus"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:0"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:1"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:2"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:3"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:4"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:5"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:0"}},
+        {"act": {"seat": 0, "action": "play:p0:ogn-088-298:0:base"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:1"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:2"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:3"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:4"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:5"}},
+        {"act": {"seat": 0, "action": "move:p0:ogn-088-298:0:battlefield:0"}},
+        {"advance": 400},
+
+        {"act": {"seat": 0, "action": "play:p0:ogn-085-298:2"}},
+
+        {
+            "checkpoint": {
+                "name": "cible-attendue",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "awaiting.kind": "target",
+                    "awaiting.seat": 0,
+                    "awaiting.rule": "355.8",
+                    "awaiting.detail.stepIndex": 0,
+                    "awaiting.detail.source.instanceId": "p0:ogn-085-298:2",
+                    "awaiting.detail.source.cardId": "ogn-085-298",
+                    "awaiting.detail.source.name": "Falling Comet",
+                    "awaiting.detail.candidates.0.instanceId": "p1:ogn-219-298:2",
+                    "awaiting.detail.candidates.0.cardId": "ogn-219-298",
+                    "awaiting.detail.candidates.0.name": "Vanguard Sergeant",
+                    "awaiting.detail.candidates.0.location": "battlefield:0",
+                    "awaiting.detail.candidates.1.instanceId": "p0:ogn-088-298:0",
+                    "awaiting.detail.candidates.1.cardId": "ogn-088-298",
+                    "awaiting.detail.candidates.1.name": "Mega-Mech",
+                    "awaiting.detail.candidates.1.location": "battlefield:0",
+                    "state.closed": true,
+                    "state.showdown": true
+                }
+            }
+        }
+    ]
+}

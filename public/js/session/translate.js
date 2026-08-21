@@ -142,6 +142,60 @@ function capitalise(word) {
     return String(word).charAt(0).toUpperCase() + String(word).slice(1);
 }
 
+/** Ce que la ligne de ciblage DIT, quand elle dit quelque chose — voir `#qui-vise`. */
+export const TARGETING_VERB = 'vise';
+export const TARGETING_STEP = 'instruction';
+
+/**
+ * <a id="qui-vise"></a>
+ * **Qui demande une cible, et pour quelle instruction** — tel que l'attente `target` le sert.
+ *
+ * Le pendant exact de `remainingCostLine()` un cran plus haut, et pour la raison qui l'a fait
+ * naître : `awaiting.detail` porte trois clefs sous `kind: target` depuis la tranche 7a
+ * (`{stepIndex, source, candidates}`, `RiftboundSessionProjection` `#detail-de-cible`), et cette
+ * fonction ne fait que les **mettre en français**. Rien n'y lit le texte de la carte, rien n'y
+ * compte ce que la cible subira — l'action ne le porte pas non plus, délibérément
+ * (`RiftboundTargetActions` `#pas-la-carte`), et c'est la surimpression de la Chain qui le dira
+ * (tranche 8).
+ *
+ * <a id="pourquoi-le-rang"></a>
+ * **Le rang est affiché, et il n'est pas décoratif** : `Icathian Rain` (ogn-248-298) pose SIX choix
+ * d'affilée, tous sous le même libellé « Deal 1 to a unit ». Un écran qui tairait le rang poserait
+ * six fois la même question, et le joueur ne saurait pas qu'il avance. Il est écrit **+1** parce
+ * qu'il se lit — `destinationLabel()` fait déjà ce choix pour un Battlefield —, là où l'identifiant
+ * composé porte le rang brut du moteur.
+ *
+ * **Le nombre de candidates est dit avec**, parce qu'il est la seule chose qui distingue « on te
+ * demande » de « on t'informe » : une attente `target` en porte toujours au moins deux (355.10.d.2
+ * fait poser une cible unique sans insérer de pas), donc le voir tomber à une serait un défaut du
+ * moteur, pas une question plus simple.
+ *
+ * @param   {?{stepIndex?: number, source?: ?{name?: ?string}, candidates?: Array<object>}} detail
+ * @returns {{verb: string, source: string, step: ?number, count: number, text: string}}
+ */
+export function targetLine(detail) {
+    const named = detail?.source?.name ?? null;
+    const source = typeof named === 'string' && named !== '' ? named : 'la carte qui vise';
+    const step = Number.isInteger(detail?.stepIndex) && detail.stepIndex >= 0 ? detail.stepIndex : null;
+    const count = Array.isArray(detail?.candidates) ? detail.candidates.length : 0;
+
+    const parts = [];
+    if (step !== null) {
+        parts.push(`${TARGETING_STEP} ${step + 1}`);
+    }
+    if (count > 0) {
+        parts.push(`${count} cible${count > 1 ? 's' : ''}`);
+    }
+
+    return {
+        verb: TARGETING_VERB,
+        source,
+        step,
+        count,
+        text: `« ${source} » ${TARGETING_VERB}${parts.length === 0 ? '' : ` — ${parts.join(', ')}`}`,
+    };
+}
+
 /**
  * La séquence de phases, telle que le bandeau la dessine.
  *

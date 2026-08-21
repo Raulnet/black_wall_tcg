@@ -184,8 +184,9 @@ voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
 - **`awaiting`** — le seul champ que l'interface consulte pour savoir quoi afficher. Vocabulaire
   fermé (`AwaitingKind`, neuf valeurs, sept avec un producteur), chaque attente citant sa règle.
   Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule ». Son
-  `detail` porte ce que l'attente doit dire — le reste-à-payer de la 444 (`{energy, power}`) — et
-  jamais une façon d'y répondre ;
+  `detail` porte ce que l'attente doit dire — le reste-à-payer de la 444 (`{energy, power}`), et
+  depuis la tranche 7a la question de la 355.8 (`{stepIndex, source, candidates}`) — et jamais une
+  façon d'y répondre : voir plus bas pourquoi énumérer des objets à **désigner** n'en est pas une ;
 - **`unplayable`** par carte de la main — `null` quand le moteur l'offre, sinon `{layer, reason,
   rule, detail}` : voir la section qui suit, qui n'est plus une contrepartie mais **l'autre
   moitié** de la réponse.
@@ -216,6 +217,23 @@ l'instruction pendante. Entre ce retrait et la tranche 7, un humain qui joue un 
 donc dans une attente à laquelle rien ne sait plus répondre ; le rollback la défait, les sièges CPU
 sont indemnes, et la tranche 7 servira les candidates par **`awaiting.detail`**, la forme que le
 `{energy, power}` du paiement a installée — jamais un retour de la liste globale.
+
+**PAYÉ le 2026-08-22 (tranche 7a de la task-19, ⚖️ n°1 tranché par Raulnet la veille).** L'attente
+`target` sert `detail` = `{stepIndex, source: {instanceId, cardId, name}, candidates: [{instanceId,
+cardId, name, location}, …]}` — la carte qui demande, le rang de son instruction, et les objets
+qu'on peut désigner. Quatre choses à ne pas défaire, et un test tient chacune :
+
+- **aucune candidate ne porte d'`id`.** Le navigateur compose `target:{stepIndex}:{instance}` comme
+  il compose `play:` et `move:`, et servir l'identifiant tout fait ramènerait la liste globale sous
+  un autre nom, pour un seul genre d'attente ;
+- **c'est une PROJECTION de l'offre, jamais une seconde énumération** : les candidates servies sont
+  exactement celles contre lesquelles `POST /action` vérifie ;
+- **rien ne fuit, et sans garde à écrire** : les cibles de la 355.9 sont des objets du Board (zone
+  publique, 107.1.d) et l'item qui les demande attend sur la Chain, où le carton est posé face
+  visible (328) ;
+- **la doctrine du `detail` tient** — « ce que l'attente doit dire, jamais une façon d'y répondre » —
+  parce qu'une cible **est** un objet que le joueur désigne (355.8) : l'énumérer ne décide rien à sa
+  place, là où un rang de paiement était une combinaison de runes composée POUR lui.
 
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit

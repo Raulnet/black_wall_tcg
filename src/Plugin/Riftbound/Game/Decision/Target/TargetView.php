@@ -16,14 +16,27 @@ namespace App\Plugin\Riftbound\Game\Decision\Target;
  * plus forte de RFT-GAME-023 — la question « l'IA en voit-elle plus ? » n'a pas de lieu où se poser.
  *
  * <a id="plus-servie"></a>
- * **Le chemin HUMAIN de la 355.8 n'a plus de porte, et c'est nommé** (⚖️ Raulnet, sous-tranche 5.5
- * de la task-19, 2026-08-20). La phrase disait « ce que `projection.legalActions` sert au
- * navigateur » ; ce champ n'est plus servi, et les `target:{rang}:{instance}` n'existaient QUE là —
- * le rang n'est pas composable sans connaître l'instruction pendante. Le retrait a donc été fait
- * **total**, cet écart compris : entre 5.5 et la tranche 7, un humain qui joue un sort à cible
- * tombe dans une attente à laquelle rien ne sait plus répondre (le rollback la défait). La tranche 7
- * servira les candidates par `awaiting.detail`, la forme que le `{energy, power}` de 5.1.3 a
- * installée — jamais un retour de la liste globale.
+ * **Le chemin HUMAIN de la 355.8 a été SANS PORTE pendant deux jours, et il en a une depuis la
+ * tranche 7a** (2026-08-22). Le paragraphe est gardé tel quel parce qu'il date un écart qui a
+ * réellement existé, et sa dernière phrase est désormais au passé :
+ *
+ * > (⚖️ Raulnet, sous-tranche 5.5 de la task-19, 2026-08-20). La phrase disait « ce que
+ * > `projection.legalActions` sert au navigateur » ; ce champ n'est plus servi, et les
+ * > `target:{rang}:{instance}` n'existaient QUE là — le rang n'est pas composable sans connaître
+ * > l'instruction pendante. Le retrait a donc été fait **total**, cet écart compris : entre 5.5 et
+ * > la tranche 7, un humain qui joue un sort à cible tombe dans une attente à laquelle rien ne sait
+ * > plus répondre (le rollback la défait).
+ *
+ * **Ce que la tranche 7a a servi, et ce qu'elle n'a PAS ramené** : `awaiting.detail` porte
+ * `{stepIndex, source, candidates}` sous ce genre-là (⚖️ n°1, forme pleine), et **aucune candidate
+ * ne porte d'identifiant d'action** — le navigateur compose `target:{stepIndex}:{instance}` comme il
+ * compose `play:` et `move:`, et `POST /action` en vérifie l'appartenance à l'offre. Ce n'est donc
+ * pas un retour de la liste globale mais une **projection** de cette vue-ci
+ * (`RiftboundTargetActions` `#candidates`, `RiftboundSessionProjection` `#detail-de-cible`).
+ *
+ * **Cette classe n'a pas bougé pour autant**, et c'est ce qui vaut d'être noté : elle reste la
+ * forme masquée que consulte une politique, et le chemin humain descend de la **même** énumération
+ * par un autre relais. Deux lecteurs, une seule liste.
  *
  * **Le chemin CPU est indemne** : `FirstLegalTargetPolicy` lit cette vue, que le moteur lui tend
  * directement.

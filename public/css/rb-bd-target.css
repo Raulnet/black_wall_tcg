@@ -1,0 +1,43 @@
+/*
+ * CIBLER AU CLIC (355.8) — ce que le thème ne couvre pas, et RIEN d'autre.
+ *
+ * Tranche 7a de la task-19. `.agent/frontend.md` : le thème (`theme-neon-rift.css`) ne se modifie
+ * jamais, et une surcharge ne redéfinit que la **propriété** à changer, avec le motif écrit à côté.
+ * Ce fichier n'est chargé que par la vue de partie.
+ *
+ * L'AFFORDANCE ELLE-MÊME EST DU THÈME, et c'est la bonne nouvelle de la tranche : `.fx-target`
+ * existe en section 30.4 (« Famille A promue dans le thème »), avec son contour, son curseur, son
+ * clignotement et son repli `prefers-reduced-motion`. UX §94 y demande trois affordances — « la
+ * source qui demande, les candidats éligibles, celui qui est retenu » — et celle-ci est la
+ * deuxième ; elle attendait un producteur, exactement comme `.fx-source` et `.fx-drop` que la
+ * tranche 6 a employées telles quelles. Le cadrage annonçait « le thème n'a rien pour elle » ; il
+ * avait tort, et c'est reporté.
+ *
+ * IL RESTE UNE PROPRIÉTÉ, ET ELLE VIENT D'UN DÉFAUT CONNU. La section 29 atténue le plateau en
+ * Closed State :
+ *
+ *     .rb-bd[data-state$="closed"] .rb-bd__face:not([data-playable]) { opacity: .42; }
+ *
+ * Or une attente `target` est TOUJOURS un Closed State — poser l'item sur la Chain ferme l'état
+ * (354.1) — et `[data-playable]` n'a plus aucun producteur depuis le 2026-08-16 (constaté par la
+ * tranche 6, remontée n°1) : *toutes* les cartes sont donc atténuées au moment précis où le moteur
+ * demande d'en désigner une. Le contour de `.fx-target` reste visible, la CARTE non — et une cible
+ * qu'on ne peut pas reconnaître est une question à laquelle on ne peut pas répondre.
+ *
+ * La règle ci-dessous rend son opacité à la seule candidate, et à rien d'autre. Le thème le fait
+ * déjà ailleurs pour la même raison et le dit dans les mêmes mots (section 30.3 : « en emphase, la
+ * seconde est neutralisée : l'emphase est plus locale, donc elle gagne ») ; on ne réemploie pas
+ * `[data-emphasis]` pour autant, qui annonce un Combat ou un Showdown (UX §52-54) et dirait ici
+ * quelque chose de faux.
+ *
+ * À REMONTER AU DESIGN : c'est le symptôme, pas la maladie. Le correctif de fond est un producteur
+ * pour `[data-playable]`, et il n'est pas une ligne de JS mais une DONNÉE — les unités du Board
+ * n'ont pas d'`unplayable` (nommé par la sous-tranche 5.5), et la main en a un que rien ne dessine
+ * (nommé par la task-11). Cette règle-ci tombera avec lui.
+ */
+
+/* La spécificité est celle du thème (deux classes + un attribut), et le fichier est chargé après :
+   la surcharge gagne sans `!important`, ce que `.agent/frontend.md` demande. */
+.rb-bd[data-state] .rb-bd__face.fx-target {
+    opacity: 1;
+}

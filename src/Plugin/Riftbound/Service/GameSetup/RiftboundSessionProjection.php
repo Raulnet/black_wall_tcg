@@ -276,6 +276,79 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Pay
                 ? ['detail' => $this->playCard->remainingCost($board, $awaited)]
                 : []),
+            // **355.8 — la QUESTION posée**, et c'est la seconde attente à porter un `detail`
+            // (tranche 7a de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-21). Trois clefs,
+            // toujours les trois : `stepIndex` (à quelle instruction on répond), `source` (quelle
+            // carte demande) et `candidates` (parmi quels objets on choisit). Voir `targetDetail()`.
+            ...($kind === AwaitingKind::Target
+                ? ['detail' => $this->targetDetail($board)]
+                : []),
+        ];
+    }
+
+    /**
+     * <a id="detail-de-cible"></a>
+     * **Ce que l'attente `target` DIT — et la seule chose qu'elle sert en plus de la 444.**
+     *
+     * ## La tension avec la doctrine du `detail`, et ce qui la résout
+     *
+     * La sous-tranche 5.1.3 écrit « le `detail` porte ce que l'attente doit dire, et **jamais** une
+     * façon d'y répondre » — or les candidates *sont* des façons d'y répondre. L'argument qui
+     * tranche est de règle et non de forme, et `RiftboundTargetActions` le portait déjà en
+     * docblock : une cible **est** un objet que le joueur désigne (355.8), donc l'énumérer ne
+     * décide rien à sa place. Un rang de paiement, lui, était une combinaison de runes que le
+     * serveur composait POUR lui — c'est ce que 5.1.3 a retiré, et ce n'est pas ce qui revient ici.
+     *
+     * **La différence se lit dans la forme servie** : aucune candidate ne porte d'identifiant
+     * d'action (`RiftboundTargetActions` `#candidates`). Le navigateur compose
+     * `target:{stepIndex}:{instanceId}` comme il compose `play:` et `move:`, et `POST /action`
+     * vérifie l'appartenance à l'offre — rien ne devient « accepté parce que bien formé ».
+     *
+     * ## Rien ne fuit, et ce n'est pas une garde mais la règle
+     *
+     * Les cibles de la 355.9 sont des objets du **Board**, zone publique (107.1.d), et l'item qui
+     * les demande attend sur la Chain, publique elle aussi (328) — le carton y est posé face
+     * visible précisément pour qu'on puisse y répondre. Le `detail` se sert donc avec l'attente,
+     * comme celui de la 444, sans masquage par spectateur à inventer.
+     *
+     * <a id="deux-candidates"></a>
+     * **Une attente `target` en porte TOUJOURS au moins deux**, et un écran peut compter dessus :
+     * la 355.10.d.2 fait poser une cible unique par le moteur **sans insérer de pas**, et la 355.8
+     * rend la carte injouable quand il n'y en a aucune (`RiftboundTargetChoice` `#une-reponse`,
+     * `#aucune`). Une question à réponse unique n'atteint jamais l'écran.
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}
+     */
+    private function targetDetail(Boardgame $board): array
+    {
+        $detail = $this->playCard->pendingTargetDetail($board)
+            // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingTargets()`
+            // non vide, deux lignes plus haut et par le même service. Bruyant plutôt que muet —
+            // un `detail` absent sous ce genre se lirait « rien à viser », qui est le contraire.
+            ?? throw new \LogicException('Rule 355.8: the target decision vanished between two reads of the same board.');
+
+        $instanceId = $detail['sourceInstanceId'];
+        // 328 — le carton d'une carte jouée attend dans la zone de la Chain, et c'est le seul
+        // endroit où le chercher (`RiftboundPlayCardAction` `#la-source-est-sur-la-chain`).
+        $card = $board->chain()->zone->find($instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 328: the Chain item "%s" awaits a target with no card in the Chain zone.',
+                $instanceId,
+            ));
+
+        $described = $this->hands->describe([$card])[0];
+
+        return [
+            'stepIndex' => $detail['stepIndex'],
+            // Trois clefs et pas la carte entière : l'écran DIT qui demande (« *Final Spark* vise »),
+            // il ne la redessine pas — `projection.chain` la sert déjà décrite, avec son coût et
+            // son illustration, et deux descriptions du même carton seraient deux vérités.
+            'source' => [
+                'instanceId' => (string) $described['instanceId'],
+                'cardId' => (string) $described['cardId'],
+                'name' => (string) $described['name'],
+            ],
+            'candidates' => $detail['candidates'],
         ];
     }
 

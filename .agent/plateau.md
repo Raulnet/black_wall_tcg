@@ -62,6 +62,19 @@ deviennent des commandes, Entrée sur l'une d'elles, Échap pour renoncer. C'est
 consommer les plateaux pré-montés de la task-22 (deux checkpoints, `move-offert` et
 `showdown-focus`, 100 pas joués une fois en 0,965 s).
 
+**La tranche 7a (2026-08-22) rouvre la porte que la 5.5 avait fermée en la nommant** — choisir une
+cible (355.8). C'est la première tranche depuis la 5.1 à toucher `src/`, et pour une seule raison :
+un rang d'instruction n'est **pas composable** sans connaître l'instruction pendante, donc c'est le
+seul geste de ce chantier dont le front ne pouvait pas fabriquer l'identifiant tout seul. L'attente
+sert désormais sa question (`awaiting.detail` = `{stepIndex, source, candidates}`, ⚖️ n°1 forme
+pleine, aucune clef `id` : le front compose), l'écran marque les candidates avec `.fx-target` — **du
+thème**, section 30.4, la deuxième des trois affordances de UX §94 — et la ligne d'attente dit qui
+demande. Deux choses valent d'être retenues : la question **ouverte gagne le nœud** quand deux
+modules promettent une activation sur la même carte (`target.js` retire `data-move-gesture`, que
+`move.js` repose à l'état suivant), et l'unique ligne de CSS écrite est un **symptôme** — en Closed
+State le thème atténue tout le plateau depuis que `[data-playable]` n'a plus de producteur, y compris
+la carte qu'on demande de désigner.
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
@@ -265,6 +278,29 @@ chose et se lirait comme un état.
       À remonter au design avec la marque positive ci-dessus, et **avant** que le plateau ne
       reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
       manques précédents ne coûtaient que de la lisibilité.
+
+      **RENDU — tranche 7a de la task-19 (2026-08-22)**, et deux des trois manques ci-dessus
+      n'étaient pas des manques :
+
+      - **l'affordance de cible EXISTE dans le thème** : `.fx-target` (section 30.4), avec son
+        contour, son curseur, son clignotement et son repli `prefers-reduced-motion`. C'est la
+        deuxième des trois que UX §94 demande, et elle attendait un producteur exactement comme
+        `.fx-source` et `.fx-drop` que la tranche 6 a trouvées. **La troisième reste sans
+        producteur** — `.fx-target.is-chosen`, « celui qui est retenu » : désigner referme la
+        question dans le même pas, donc il n'y a rien à marquer après ;
+      - **le rang est rendu, en texte** : « *Falling Comet* vise — instruction 1, 2 cibles », composé
+        depuis `awaiting.detail` (`translate.js targetLine()`) et posé dans la ligne d'attente, à
+        côté du reste-à-payer dont c'est le pendant. Le +1 est un choix d'affichage, comme pour un
+        Battlefield ;
+      - **ce que la cible va subir n'est toujours pas dit**, et ça reste la remontée : c'est la
+        surimpression de §12.13, que la tranche 8 reliera.
+
+      **UNE PROPRIÉTÉ DE CSS A ÉTÉ ÉCRITE, et c'est un symptôme et non un composant**
+      (`public/css/rb-bd-target.css`) : la section 29 atténue `.rb-bd__face:not([data-playable])` en
+      Closed State, or une attente `target` **est** un Closed State (354.1) et `[data-playable]` n'a
+      plus de producteur — la carte qu'on demande de désigner est donc à `opacity: .42`. La
+      surcharge la rend lisible et rien d'autre ; elle tombera avec le correctif de fond, qui est
+      celui de la remontée n°1 de la tranche 6 (une **donnée**, pas une ligne de JS).
 
       <a id="pourquoi-pas-jouable"></a>
       **Et le manque symétrique de la marque positive : POURQUOI une carte est grise (2026-08-16,
