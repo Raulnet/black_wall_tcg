@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -126,8 +127,17 @@ final class Boardgame implements \JsonSerializable
      * a default, since the hand was the only origin this engine ever had and an ability's source
      * leaves no zone at all. `sourceAbilityIndex` is what tells the two apart, and it is read
      * first for that reason.
+     *
+     * 1.15 added `suspended` (rules 419.3 / 422.1.a — a resolution that stopped to ask its
+     * controller which cards to Discard, see `SuspendedResolution`), because `EffectExecutor`
+     * gained the one thing rule 340.1 never forbade and this engine never did: stopping mid
+     * resolution to put a question to the player who is executing it. Additive, and `null` is the
+     * EXACT reading of a stored 1.14 payload rather than a default — no 1.14 board could carry a
+     * suspended resolution, since the only instruction that suspends is a Discard and the
+     * `discard` handler did not exist. A resolution that had started had, by construction, already
+     * finished.
      */
-    public const SCHEMA_VERSION = '1.14';
+    public const SCHEMA_VERSION = '1.15';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -332,6 +342,20 @@ final class Boardgame implements \JsonSerializable
 
     /** 341 / 459 — the one Showdown or Combat in progress. See `showdown()`. */
     private ?Showdown $showdown = null;
+
+    /**
+     * 419.3 / 422.1.a — the one resolution that stopped to ask, or `null` almost always.
+     *
+     * **It is stored because nothing can derive it.** Rule 340.1 resolves an item's effects "in
+     * their entirety", so a Chain Item that is still on the Chain says nothing about how far its
+     * resolution got — and "how far" is exactly what a resumed snapshot needs, or the steps before
+     * the question would run a second time. See `SuspendedResolution` for why one exists at all.
+     *
+     * **Singular by construction**, like the Chain itself (330.1): a resolution cannot start while
+     * another is suspended, because 340.1 forbids anything else happening inside one and 321
+     * forbids a Cleanup. `suspendResolution()` refuses a second one rather than nesting.
+     */
+    private ?SuspendedResolution $suspended = null;
 
     /**
      * **470** — « *A player may only Score, from either method, once per Battlefield per turn.* »
@@ -658,6 +682,56 @@ final class Boardgame implements \JsonSerializable
         // never carries a Focus the rules say nobody holds. The guard stays: two places telling the
         // same truth is what keeps 313.5 true for a board built by `fromArray()` too.
         $this->priority->loseFocus();
+    }
+
+    /**
+     * 419.3 / 422.1.a — the resolution that stopped to ask, or `null` when none has.
+     *
+     * Read **first** by everything that asks "who is awaited": a suspended resolution is deeper
+     * than a Pending item and than Priority, because 340.1 says nothing else happens inside a
+     * resolution. See `SuspendedResolution` `#pourquoi`.
+     */
+    public function suspendedResolution(): ?SuspendedResolution
+    {
+        return $this->suspended;
+    }
+
+    /**
+     * A resolution stops here, and the board remembers where.
+     *
+     * **A second one is refused rather than nested** (`#suspended`): 340.1 and 321 together make
+     * two concurrent resolutions impossible, so an engine that got here twice has lost the thread —
+     * a `LogicException` and not a rule refusal, the distinction this repo keeps everywhere.
+     */
+    public function suspendResolution(SuspendedResolution $suspended): void
+    {
+        if ($this->suspended !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 340.1: chain item "%s" cannot suspend while "%s" already has.',
+                $suspended->instanceId,
+                $this->suspended->instanceId,
+            ));
+        }
+
+        $this->suspended = $suspended;
+    }
+
+    /** 422.1.a — one designation answered; the resolution resumes when none is left. */
+    public function answerSuspendedResolution(): void
+    {
+        $this->suspended = $this->suspended?->answered();
+    }
+
+    /**
+     * The resolution has run to its end (or been undone) and nothing is suspended any more.
+     *
+     * Idempotent on purpose: `PlayCard::resolveTopItem()` clears on every completed resolution
+     * rather than only on the ones it resumed, so a board cannot keep a suspension whose item has
+     * left the Chain — the state that would make `awaitedSeat()` wait on nobody, forever.
+     */
+    public function clearSuspendedResolution(): void
+    {
+        $this->suspended = null;
     }
 
     /** Rule 330 — the Chain exists only while an item is on it, so "empty" and "no Chain" are one question. */
@@ -1281,6 +1355,9 @@ final class Boardgame implements \JsonSerializable
             'floatingRunes' => $this->floatingRunes,
             // 341/459 — `null` la plupart du temps : un Showdown ne dure que le temps qu'il dure.
             'showdown' => $this->showdown,
+            // 419.3 / 422.1.a — `null` la quasi-totalité du temps : une résolution ne s'arrête que
+            // le temps d'une question. Voir `SuspendedResolution`.
+            'suspended' => $this->suspended,
             // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
             'rngSeed' => $this->rngSeed,
@@ -1334,6 +1411,13 @@ final class Boardgame implements \JsonSerializable
             ? Showdown::fromArray($data['showdown'])
             : null;
         $game->scoredThisTurn = array_values(array_map(intval(...), $data['scoredThisTurn'] ?? []));
+        // Absent d'un état 1.14, et `null` en est la lecture EXACTE plutôt qu'un défaut : la seule
+        // instruction qui suspende une résolution est une défausse (422.1.a), et le handler
+        // `discard` n'existait pas — une résolution commencée était donc, par construction, déjà
+        // finie.
+        $game->suspended = isset($data['suspended']) && is_array($data['suspended'])
+            ? SuspendedResolution::fromArray($data['suspended'])
+            : null;
         // Absent d'un état 1.3, et vide en est la lecture exacte : rien ne recyclait de rune
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
         // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est

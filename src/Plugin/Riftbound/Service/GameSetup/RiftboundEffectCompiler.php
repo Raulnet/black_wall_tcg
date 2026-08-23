@@ -141,6 +141,15 @@ final readonly class RiftboundEffectCompiler
      */
     private const SUPPORTED_DETERMINER = 'a';
 
+    /**
+     * 422.1.a / 422.5 — le seul `determiner` qu'une clause de défausse puisse porter ici.
+     *
+     * `exactly` et pas `a`, et c'est ce que le corpus écrit : « *Discard 1* » est un nombre exact
+     * de cartes à désigner, là où « *a unit* » est une cible unique parmi plusieurs. Les deux mots
+     * ne décrivent pas la même question — voir `assertPlainHandSelection()` `#defausse-nue`.
+     */
+    private const HAND_SELECTION_DETERMINER = 'exactly';
+
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
@@ -1057,8 +1066,14 @@ final readonly class RiftboundEffectCompiler
         // du contrôle de représentabilité ci-dessous — pour un effet qui ne cible pas, il y reste.
         $requirement = $effect->needsTarget() ? $this->requirement($node, $effectId) : null;
 
+        // 422.1.a — la même consommation, pour un champ qui ne dit PAS la même chose : la clause
+        // d'une défausse décrit les cartes à désigner dans sa propre main, pas une cible de la
+        // 355.9 (`ExecutableEffect` `#pas-une-cible`). Elle est vérifiée et jetée — le pas ne porte
+        // que le nombre, parce que c'est tout ce que la forme acceptée dit de plus.
+        $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
+
         foreach (self::UNREPRESENTED_FIELDS as $field) {
-            if ($field === 'target' && $requirement !== null) {
+            if ($field === 'target' && ($requirement !== null || $handChoice)) {
                 continue;
             }
 
@@ -1072,6 +1087,79 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement);
+    }
+
+    /**
+     * **422.1.a** — la clause d'une défausse est-elle celle que ce moteur sait poser en question ?
+     *
+     * <a id="defausse-nue"></a>
+     * ## Une seule forme, et elle est « n'importe quelle carte de ta main »
+     *
+     * Le corpus écrit `Discard 1` avec un nœud `target` qui dit exactement ça : `determiner:
+     * exactly`, une `quantity` constante, un `filter` **entièrement vide**, aucune `zone` et aucune
+     * `reference`. La 422.1.a n'en demande pas davantage — « *chooses which cards to send to their
+     * Trash* », sans restriction — et c'est cette forme-là qui devient l'attente `choice`.
+     *
+     * **Tout le reste est refusé en nommant ce qui a bloqué**, sous `UnsupportedField` et non sous
+     * `TargetingEffect` : ce n'est pas un ciblage de la 355 (`ExecutableEffect` `#pas-une-cible`),
+     * c'est un champ du nœud `action` que `EffectStep` ne représente pas — le motif exact que
+     * `EffectCompilationRefusal::UnsupportedField` décrit. Les formes réellement présentes au
+     * corpus et refusées ici :
+     *
+     * | Ce que l'artefact porte | La carte | Ce qu'il faudrait |
+     * |---|---|---|
+     * | `determiner: a` sans quantité | `unl-135-219` (« *discard a card* » d'une main visée) | savoir défausser dans la main d'un AUTRE |
+     * | `source: each_player` | `ogn-201-298`, `ven-111-166` | la 422 appliquée à plusieurs sièges |
+     * | un `filter` non vide | aucune aujourd'hui | une restriction sur ce qu'on peut jeter |
+     *
+     * **La quantité n'est PAS confrontée à `amount`.** Les deux disent le même nombre dans tout le
+     * corpus (« Discard 1 » → `amount: 1`, `quantity: 1`), et c'est `amount` qui fait foi : la
+     * 422.5 formate l'action « *Discard X* », donc X est le paramètre de l'action. Ajouter un
+     * contrôle d'égalité inventerait une règle que le règlement n'écrit pas, pour un désaccord
+     * qu'aucun artefact ne produit.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertPlainHandSelection(array $node, string $effectId): bool
+    {
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target)) {
+            // 422.1.a — une défausse sans clause de sélection ne dit pas *qui* choisit ni *quoi* :
+            // `ogn-201-298` (« each player discards their hand ») est dans ce cas, et son `source`
+            // la refuse déjà. Le refus est écrit quand même, pour qui n'en porterait pas.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:none');
+        }
+
+        $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+        if ($determiner !== self::HAND_SELECTION_DETERMINER) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:determiner:' . $determiner,
+            );
+        }
+
+        foreach (['zone', 'reference'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:' . $field,
+                );
+            }
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $field => $value) {
+            if (($value ?? []) !== [] && $value !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        return true;
     }
 
     /**

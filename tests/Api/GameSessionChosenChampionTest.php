@@ -39,18 +39,26 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Chosen Champion elle aussi, le nom de la carte ne le dit pas.
  *
  * <a id="corpus"></a>
- * **La carte est celle du corpus, et c'est la moitié du test** : `Jinx, Rebel` est l'un des quatre
- * noms de Champion que le compilateur accepte (8 cartes sur 295 unités Champion), son coût (5 Energy, 1 Power Chaos) vient de
- * l'entité, et son unique capacité écoute `card_discarded`, que rien n'émet — un déclencheur
- * inerte, donc « exécutable sans rien exécuter » (`.agent/moteur.md#grain-action`).
+ * **La carte est celle du corpus, et c'est la moitié du test** : `Hwei, Brooding Painter` est l'un
+ * des trois noms de Champion que le compilateur accepte (6 cartes sur 295 unités Champion), son
+ * coût (5 Energy, 1 Power Mind) vient de l'entité, et son unique capacité écoute `move_completed`,
+ * que rien n'émet — un déclencheur inerte, donc « exécutable sans rien exécuter »
+ * (`.agent/moteur.md#grain-action`, cas 2 : la carte est jouable et c'est son **Move** qui est
+ * retenu).
+ *
+ * <a id="pas-jinx"></a>
+ * **C'était `Jinx, Rebel` (ogn-202-298) jusqu'au 2026-08-24**, et le remplacement est le résultat de
+ * la tranche 7b : Jinx écoutait `card_discarded`, la 7b a écrit le handler `discard` (422) et son
+ * émetteur, donc son déclencheur n'est plus inerte et son effet n'est pas exécutable — la carte est
+ * retournée au refus. Le compte de Champions exécutables passe de **8 / 4 noms** à **6 / 3**.
  */
 final class GameSessionChosenChampionTest extends WebTestCase
 {
-    /** `Jinx, Rebel` — 5 Energy + 1 Power Chaos, exécutable. Voir `#corpus`. */
-    private const CHAMPION = 'ogn-202-298';
+    /** `Hwei, Brooding Painter` — 5 Energy + 1 Power Mind, exécutable. Voir `#corpus`. */
+    private const CHAMPION = 'unl-080-219';
 
     /** Le domaine du Power ci-dessus : un Recycle ne donne du Power que de sa couleur (164.2.b). */
-    private const CHAOS = 'chaos';
+    private const MIND = 'mind';
 
     /** @var list<int> */
     private array $userIds = [];
@@ -309,7 +317,7 @@ final class GameSessionChosenChampionTest extends WebTestCase
 
         // Voir `#pool-rempli` — après l'ouverture de la phase, jamais avant (316.3).
         $board->player(0)->setEnergy(5);
-        $board->player(0)->addPower(self::CHAOS);
+        $board->player(0)->addPower(self::MIND);
 
         return $board;
     }

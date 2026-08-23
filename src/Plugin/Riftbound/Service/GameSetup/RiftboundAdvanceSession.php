@@ -134,6 +134,14 @@ final readonly class RiftboundAdvanceSession
             return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow);
         }
 
+        // 419.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
+        // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
+        // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire
+        // après la Chain ferait finaliser une capacité au milieu d'un effet en cours d'exécution.
+        if ($this->playCard->resumableResolution($board)) {
+            return $this->engineStep($session, $board, $this->playCard->resumeResolution($board));
+        }
+
         // 337.3 — **avant toute résolution** : « if there are still Pending Items, return to step
         // 1 ». Une capacité déclenchée est Pending et n'attend personne (`#declenchements`), donc
         // c'est ici que le moteur la finalise, et la fenêtre de la 359.3.c s'ouvre ensuite.
@@ -186,6 +194,9 @@ final readonly class RiftboundAdvanceSession
         // 444 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 410.1/305 (la Main Phase,
         // qui exige justement que la Chain soit vide).
         return match (true) {
+            // 422.1.a — avant tout : une résolution suspendue est plus profonde qu'un item Pending
+            // (`RiftboundTurnEngine` `#suspendue`).
+            $this->playCard->pendingChoices($board) !== [] => $this->chooseDiscard($session, $board, $awaited, $profile),
             // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
@@ -510,6 +521,63 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $profile->target->name(),
+            detail: $triggered === [] ? $outcome->detail : [...$outcome->detail, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * **Rule 422.1.a, prise par un siège CPU** — la moitié « répondeur » de l'attente `choice`,
+     * écrite dans le commit qui ouvre l'attente comme le contrat des deux moitiés l'exige.
+     *
+     * <a id="jeter-la-mauvaise"></a>
+     * **C'est la SECONDE décision de ce chantier qui change l'ISSUE d'une partie**, après le choix
+     * de cible — et c'est celle où une machine se trompe le plus visiblement : jeter sa carte la
+     * plus chère pour un « Discard 1 » est une faute qu'un joueur voit tout de suite.
+     * `FirstCardInHandPolicy` `#aveu` avoue le choix arbitraire, ce qui rend l'écart imputable
+     * quand un `CardScorer` viendra le mesurer.
+     *
+     * `alternatives` porte les cartes que la machine a **gardées**, ce qui est ce qui rend la
+     * mesure lisible — et c'est le seul endroit du journal où ces identifiants-là sortent d'une
+     * zone privée (108.7). Ils y sont légitimement : `session_decisions` consigne des cartes déjà
+     * jouées ou déjà vues, et une main d'un pas passé n'est plus une information de jeu
+     * (`.agent/database.md`).
+     */
+    private function chooseDiscard(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $alternatives = $this->playCard->pendingChoices($board);
+        $view = $this->playCard->choiceViewFor($board)
+            ?? throw new \LogicException('Rule 422.1.a: a discard step was entered with nothing to choose.');
+
+        $outcome = $this->playCard->chooseDiscard($board, $seat, $profile->choice->choose($view));
+
+        // 422.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
+        // écrit d'avance : c'est le premier de ce moteur dont on sait qu'il a une file à vider.
+        $triggered = $this->triggers->detect($board);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $profile->choice->name(),
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $profile->choice->name(),
             detail: $triggered === [] ? $outcome->detail : [...$outcome->detail, 'triggered' => $triggered],
         );
     }

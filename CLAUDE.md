@@ -327,25 +327,28 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 61 sont exécutables sans rien exécuter,
-# et 1 107 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
-# supprime jamais pour rendre le rapport vert.
+# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 57 sont exécutables sans rien exécuter,
+# et 1 111 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
+# la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
+# task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
+# refus, 61 → 57 et 1 107 → 1 111).
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
 # non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
-# partir ici — rien ne défausse, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
-# sont entrées par là. Ce compte-là n'a pas à descendre, il a à être RELU : un émetteur ou un
-# handler de plus fait REVENIR ces cartes au refus, et c'est le seul chiffre du dépôt dont une
-# remontée soit une bonne nouvelle.
+# partir ici — rien ne stunne, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
+# sont entrées par là, et 22 y restent depuis que « rien ne défausse » a cessé d'être vrai. Ce
+# compte-là n'a pas à descendre, il a à être RELU : un émetteur ou un handler de plus fait REVENIR
+# ces cartes au refus, et c'est le seul chiffre du dépôt dont une remontée soit une bonne nouvelle.
 # La couverture ne dit PAS tout ce que le moteur sait faire : depuis les Triggered Abilities,
 # cinq cartes ÉCOUTENT, dont deux (un battlefield, une Legend) ne sont jamais jouables — elles
 # arrivent en jeu par le montage. « Jouable » et « exécutable » ne sont plus le même compte.
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (24 et 27).
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (22 et 25).
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; il en
-# reste 21, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
+# reste 23, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
 php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
@@ -364,7 +367,7 @@ make effects-coverage
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout.
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout (48 s à 1 565 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -372,7 +375,7 @@ make effects-coverage
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 530 = 750+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 565 = 785+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -392,7 +395,7 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     90 tests `node:test` sur la logique PURE, en ~87 ms. Les modules de `public/js/`
+#   js-test     172 tests `node:test` sur la logique PURE, en ~112 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
 #   js-e2e      16 tests Playwright (Chromium), **~10 min**. Demande `make start`, `make db-e2e`

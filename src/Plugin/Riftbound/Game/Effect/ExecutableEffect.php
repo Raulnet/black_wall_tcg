@@ -12,7 +12,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * ## Ce n'est pas le vocabulaire fermé, c'en est la part écrite
  *
  * Le vocabulaire fermé des effets est `Resources/Knowledge/EffectDictionary.json`, et il compte
- * **41** entrées. Cet enum en porte sept. La différence n'est pas un oubli, c'est la mesure que
+ * **41** entrées. Cet enum en porte huit. La différence n'est pas un oubli, c'est la mesure que
  * `riftbound:effects:coverage` publie : chaque `effectId` du dictionnaire est *exécutable* ou
  * *écarté nommément*, et un effet sans handler fait **refuser la carte** plutôt que la résoudre à
  * moitié (`RefusalCode::EffectNotExecutable`).
@@ -69,6 +69,26 @@ enum ExecutableEffect: string
      */
     case Kill = 'kill';
 
+    /**
+     * 422 — **Discard** : une carte passe de la main directement au Trash, « *without activating or
+     * executing its normal rules text* » (422.1).
+     *
+     * <a id="pas-une-cible"></a>
+     * ## Il ne CIBLE pas, et il demande quand même un choix
+     *
+     * `targeting.required` vaut `false` au dictionnaire, et c'est juste : une carte de main n'est
+     * pas un Game Object du Board que la 355.9 rendrait visable — le mot « cible » a un sens précis
+     * (355.8) et une défausse n'en emploie aucun. Ce que la 422.1.a demande est autre chose :
+     * « *The player who is performing the action chooses which cards to send to their **Trash**, and
+     * may use **Private Information** to do so.* »
+     *
+     * D'où {@see self::choosesFromHand()}, un **second axe** et pas un synonyme de
+     * `needsTarget()` : l'un dit « on désigne un objet public à l'étape 2 du Process of Play »,
+     * l'autre « on désigne une carte de sa propre main **à la résolution** ». Les confondre ferait
+     * poser la question au mauvais moment et devant tout le monde.
+     */
+    case Discard = 'discard';
+
     /** Le numéro de la Game Action (408-444) que ce handler effectue. */
     public function rule(): string
     {
@@ -80,6 +100,7 @@ enum ExecutableEffect: string
             self::DealDamage => '417',
             self::Heal => '418',
             self::Kill => '428',
+            self::Discard => '422',
         };
     }
 
@@ -93,9 +114,31 @@ enum ExecutableEffect: string
     public function needsTarget(): bool
     {
         return match ($this) {
-            self::Draw, self::Channel => false,
+            // 422.1.a — une défausse fait choisir, mais pas une CIBLE (`Discard` `#pas-une-cible`) :
+            // le dictionnaire dit `targeting.required: false` et `choosesFromHand()` porte l'autre
+            // axe.
+            self::Draw, self::Channel, self::Discard => false,
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill => true,
         };
+    }
+
+    /**
+     * **422.1.a — l'effet fait-il choisir des cartes dans la MAIN de celui qui l'exécute ?**
+     *
+     * <a id="second-axe"></a>
+     * Le second axe de `#pas-une-cible`, et le seul champ de cette classe qui ne soit pas recopié du
+     * dictionnaire : `EffectDictionary.json` ne modélise que le ciblage de la 355, et la 422.1.a
+     * décrit une désignation d'une autre nature — dans une zone **privée** (108.7), **pendant** la
+     * résolution et non à l'étape 2 du Process of Play.
+     *
+     * Ce que la réponse `true` déclenche, et c'est la tranche 7b entière : `EffectExecutor`
+     * **s'arrête** sur un tel pas et rend son rang, la résolution est suspendue, et
+     * `AwaitingKind::Choice` demande. Un `false` de trop ferait défausser une carte que le serveur
+     * aurait choisie à la place du joueur — exactement ce que le ⚖️ de la sous-tranche 5.1 refuse.
+     */
+    public function choosesFromHand(): bool
+    {
+        return $this === self::Discard;
     }
 
     /**
@@ -111,7 +154,8 @@ enum ExecutableEffect: string
             // 428.6 — « *Kill [one or more permanents]* » : la quantité est portée par la CIBLE
             // (« kill a unit », « kill all gear »), jamais par un paramètre de l'action.
             self::Exhaust, self::Ready, self::Kill => false,
-            self::Draw, self::Channel, self::DealDamage, self::Heal => true,
+            // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
+            self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard => true,
         };
     }
 
@@ -125,7 +169,7 @@ enum ExecutableEffect: string
     public function needsAmount(): bool
     {
         return match ($this) {
-            self::Draw, self::Channel, self::DealDamage => true,
+            self::Draw, self::Channel, self::DealDamage, self::Discard => true,
             self::Exhaust, self::Ready, self::Heal, self::Kill => false,
         };
     }

@@ -72,6 +72,17 @@ enum UnplayableReason: string
     /** 444 — une carte en cours de jeu attend son paiement (354.1, l'état est Closed). */
     case AwaitingPayment = 'awaiting_payment';
 
+    /**
+     * 422.1.a — une **résolution en cours** attend qu'on lui désigne une carte à défausser.
+     *
+     * Distinct d'`AwaitingTarget` alors que les deux disent « une question est ouverte », et pour
+     * la raison qui vaut partout dans ce vocabulaire fermé : le client **imprime l'identifiant** et
+     * un joueur qui le cherche doit tomber sur la bonne règle. Une cible se choisit à l'étape 2 du
+     * Process of Play, avant de payer ; une défausse au milieu d'une résolution (340.1), et rien de
+     * ce que le joueur tient ne se joue tant qu'il n'a pas répondu.
+     */
+    case AwaitingChoice = 'awaiting_choice';
+
     /** 338.1.a.2 — la Chain existe, et cette carte ne porte pas `[Reaction]` (813). */
     case NotAReaction = 'not_a_reaction';
 
@@ -104,6 +115,7 @@ enum UnplayableReason: string
             self::CostNotRepresentable => '163.2',
             self::CostNotPayable, self::AwaitingPayment => '444',
             self::NoLegalTarget, self::AwaitingTarget => '355.8',
+            self::AwaitingChoice => '422.1.a',
             self::NobodyIsAwaited => '303',
             self::AwaitingMulligan => '117',
             self::NotYourSeat => '316.5.b',

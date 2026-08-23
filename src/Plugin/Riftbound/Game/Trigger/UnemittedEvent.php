@@ -25,7 +25,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (3, qui ont un émetteur) et cet enum (31, qui n'en ont pas) —
+ * `GameEvent` (4, qui ont un émetteur) et cet enum (30, qui n'en ont pas) —
  * `UnemittedEventTableTest` le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -106,14 +106,6 @@ enum UnemittedEvent: string
      * dessus du deck.
      */
     case Burn = 'burn';
-
-    /**
-     * 422 — une carte passe de la main directement au trash.
-     *
-     * 422.2.a : Limited Action réservée aux Game Effects et aux coûts. Aucun handler `discard` —
-     * c'est d'ailleurs le coût que `Traveling Merchant` demanderait, et il ne serait pas payable.
-     */
-    case CardDiscarded = 'card_discarded';
 
     /**
      * 421 — une carte est posée face cachée à un Battlefield qu'on contrôle.
@@ -298,7 +290,6 @@ enum UnemittedEvent: string
             self::BecameMighty,
             self::BuffSpent,
             self::Burn,
-            self::CardDiscarded,
             self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged,
@@ -338,7 +329,6 @@ enum UnemittedEvent: string
             self::BeginningPhaseStarted => '315.2',
             self::BuffSpent => '702.2.b',
             self::Burn => '440',
-            self::CardDiscarded => '422',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
             self::Chosen => '355.8',

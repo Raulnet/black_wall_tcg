@@ -471,9 +471,16 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
      *
-     * `Flame Chompers` (« *When you discard me…* ») est le cas réel : la 422.2.a fait de Discard une
-     * Limited Action que seul un Game Effect déclenche, et aucun handler `discard` n'existe. La
-     * capacité ne peut donc pas partir, et une capacité qui ne part jamais ne ment sur rien.
+     * `unit_stunned` est le cas réel depuis la tranche 7b : la 423.2.a fait de Stun une Limited
+     * Action que seul un Game Effect déclenche, et aucun handler `stun` n'existe. La capacité ne
+     * peut donc pas partir, et une capacité qui ne part jamais ne ment sur rien.
+     *
+     * **L'exemple ÉTAIT `card_discarded`, et il a cessé d'en être un le 2026-08-24** — c'est
+     * exactement ce que `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté,
+     * et une capacité inerte redevient bloquante le jour où un émetteur ou un handler naît ». La
+     * tranche 7b a écrit `Discard` (422) et son émetteur, donc `card_discarded` est passé dans
+     * `GameEvent` et quatre cartes du corpus sont retournées au refus. Remplacer l'exemple est le
+     * geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne raison.
      *
      * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
      * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
@@ -482,7 +489,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'card_discarded',
+            'unit_stunned',
             ['object' => 'self', 'location' => 'any'],
             ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
         )]);
@@ -492,7 +499,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
         self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
         self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(UnemittedEvent::CardDiscarded, $compilation->inertTriggers[0]->event);
+        self::assertSame(UnemittedEvent::UnitStunned, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
         self::assertFalse($compilation->inertTriggers[0]->withholdsStandardMove(), 'rien à retenir');
     }
@@ -566,21 +573,24 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Un déclenchement qui écoute AUSSI un événement émis n'est pas inerte** — il peut partir.
      *
      * Le contrôle est écrit avant d'avoir un cas dans le corpus, parce que l'inverse serait
-     * silencieux : la capacité partirait sur le `card_played` et sa moitié `card_discarded` serait
+     * silencieux : la capacité partirait sur le `card_played` et sa moitié `unit_stunned` serait
      * ignorée sans que rien ne le dise.
+     *
+     * L'exemple était `card_discarded` jusqu'au 2026-08-24, et il a changé pour la raison du test
+     * ci-dessus : cet événement a un émetteur depuis la tranche 7b.
      */
     public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
     {
         $ability = $this->triggeredOn(
-            'card_discarded',
+            'unit_stunned',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         );
-        $ability['trigger']['events'] = ['card_discarded', 'card_played'];
+        $ability['trigger']['events'] = ['unit_stunned', 'card_played'];
 
         $this->artifact('mixed', [$ability]);
 
-        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'card_discarded');
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'unit_stunned');
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -635,6 +636,7 @@ final class GameScenarioRunner
             $this->chain(),
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
+            new Discard(),
         );
     }
 

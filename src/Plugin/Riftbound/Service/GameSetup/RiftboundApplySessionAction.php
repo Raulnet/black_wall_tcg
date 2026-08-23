@@ -253,6 +253,12 @@ final readonly class RiftboundApplySessionAction
                     sprintf('Rule 313.1: seat %d holds Focus in this Showdown, not seat %d.', $awaited, $bySeat),
                     '313.1',
                 ],
+                // 422.1.a — « *the player who is performing the action* » : une cinquième règle
+                // derrière le même code, exactement ce que `RefusalCode` `#codes` décrit.
+                AwaitingKind::Choice => [
+                    sprintf('Rule 422.1.a: seat %d is resolving this effect, not seat %d.', $awaited, $bySeat),
+                    '422.1.a',
+                ],
                 default => [
                     sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
                     '316.5.b',
@@ -274,6 +280,9 @@ final readonly class RiftboundApplySessionAction
 
         try {
             $outcome = match ($kind) {
+                // 422.1.a — le siège dit *quelle carte* il défausse, et la résolution reprendra au
+                // pas suivant (`RiftboundPlayCardAction` `#detail-de-defausse`).
+                AwaitingKind::Choice => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
                 // 355.8 — le siège dit *quoi* il vise, et le Process of Play reprend là où il en
                 // était (`RiftboundPlayCardAction` `#apres-la-cible`).
                 AwaitingKind::Target => $this->targetChoice($board, $bySeat, $actionId, $offer),
@@ -337,6 +346,7 @@ final readonly class RiftboundApplySessionAction
      *
      * | La Chain | Attente | Règle |
      * |---|---|---|
+     * | une **résolution suspendue** | `choice` — le contrôleur désigne une carte de sa main | 419.3 / 422.1.a |
      * | un item **Pending** | `pay` — un devoir, pas un droit | 337.1 / 444 |
      * | non vide, tout Finalized | `reaction` — la fenêtre est ouverte | 359.3.c / 338.1 |
      * | vide | `discretionary` — la Main Phase | 410.1 |
@@ -344,6 +354,10 @@ final readonly class RiftboundApplySessionAction
     private function awaitedKind(Boardgame $board): AwaitingKind
     {
         return match (true) {
+            // 422.1.a — AVANT tout le reste : une résolution suspendue est plus profonde qu'un item
+            // Pending, la 340.1 ne laissant rien d'autre se produire à l'intérieur d'une résolution
+            // (`RiftboundTurnEngine` `#suspendue`).
+            $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
             // 355.8 — l'étape 2 du Process of Play, donc AVANT la 444 qui est l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
@@ -424,6 +438,10 @@ final readonly class RiftboundApplySessionAction
         $base = $offer['base'];
 
         return match ($kind) {
+            // 422.1.a — les cartes qu'il n'a PAS jetées, ce qui est ce qui rend la mesure lisible :
+            // « il en avait cinq en main et a pris la première » se lit, là où une liste à un
+            // élément confondrait un choix avec une réponse imposée.
+            AwaitingKind::Choice => $this->playCard->pendingChoices($board),
             AwaitingKind::Target => $this->playCard->pendingTargets($board),
             // 444.2.c — les taps du contrôleur de l'item, par le seul énumérateur qui les
             // connaisse. Les rangs `pay:{n}` sont partis en sous-tranche 5.1.3.

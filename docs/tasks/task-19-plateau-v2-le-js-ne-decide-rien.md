@@ -4273,3 +4273,135 @@ mais posée parce qu'elle réduirait la tranche.
   chantier des coûts non standard, et son Move reste retenu (cas 2) ;
 - **une politique de choix qui juge** — choisir *quelle* carte défausser intelligemment demande
   `CardScorer` ; le nom de la politique avoue, comme les cinq autres.
+
+---
+
+## Tranche 7b — livrée (2026-08-24)
+
+Les trois ⚖️ sont tenus à la lettre. **Et le cadrage avait FAUX sur son cas canonique**, ce que
+l'implémentation a mesuré le premier jour : la section « Ce qui a été trouvé » ci-dessous est la
+partie de cette tranche qu'il ne faut pas reperdre.
+
+### Ce qui est livré, chantier par chantier
+
+**1. La résolution suspendable (⚖️ n°2 — le mécanisme minimal, option A).**
+`EffectExecutor::execute()` prend un `$fromStep` et rend **le rang de l'instruction qui a demandé**,
+ou `null` quand tout a été exécuté (`#suspendre`). `PlayCard::resolveTopItem()` en fait un état du
+plateau — `SuspendedResolution` : l'item, le siège, le rang, et combien de désignations restent dues
+—, `discard()` répond une carte à la fois, `resumeResolution()` reprend au rang **suivant**. Schéma
+**1.14 → 1.15**, avec sa discipline : un payload 1.14 se lit `null`, et c'est la lecture *exacte*
+plutôt qu'un défaut — la seule instruction qui suspende est un Discard, et le handler n'existait pas.
+
+**La 340.1 reste vraie, et le numéro qui le dit a été vérifié contre le règlement** : elle interdit
+qu'*autre chose* se produise dans une résolution, pas qu'une résolution pose une question à celui
+qui l'exécute — ce que la 422.1.a fait explicitement (« *The player who is performing the action
+chooses which cards to send to their Trash* »). Personne ne reçoit Priority (**312.1.b**, la lecture
+d'une finalisation, hypothèse du cadrage confirmée), aucun Cleanup ne court (**321** : « *A cleanup
+cannot occur during a Resolution* »), la Chain garde son item et le tour reste gelé (336).
+
+**2. Le handler `discard` (422) ET l'émetteur `card_discarded` (⚖️ n°3, même commit).**
+`Game/Action/Discard::fromHand()` — la carte va de la main au Trash de son **propriétaire** (127.1),
+et le fait est crié **APRÈS** le déplacement. Ce dernier point est l'inverse exact du Kill et c'est
+le règlement qui le dit deux fois : la 422.1.b (« *executed **after** discarding has occurred* »)
+contre la 808.1.d.2 (annoncer **avant**). `GameEvent::CardDiscarded` ne regarde donc pas en arrière —
+la capacité d'une carte de main n'est active dans aucune zone qui écoute (383.2.c.1).
+
+**La 422.4 est appliquée à un seul endroit** : au moment où la résolution se suspend, le nombre de
+désignations dues est borné par la taille de la main, et une instruction que la main ne peut pas
+honorer du tout **n'arrête rien** (`PlayCard` `#quatre-vingt-deux-quatre`). C'est ce qui rend vrai
+l'invariant dont les deux couches au-dessus dépendent : une attente `choice` a **toujours** au moins
+une candidate.
+
+**3. Le producteur `choice`, sa politique et son geste.** `AwaitingKind::Choice` gagne son premier
+producteur et cite désormais la **422.1.a** au lieu de la 355.3 (dont les modes n'ont toujours aucun
+producteur). Le `detail` suit la forme de la 7a plus une clef que la 422.5 impose — `{stepIndex,
+remaining, source, candidates}` —, aucune candidate ne porte d'`id`, et **la clef est absente pour
+l'autre siège** (⚖️ n°1). La politique CPU est `first_card_in_hand`, dont le nom avoue. Le geste est
+un glissé main → Trash (`public/js/session/discard.js`), avec le clic et le clavier, **zéro ligne de
+CSS** : `.fx-target` et `.fx-drop` sont du thème.
+
+### Ce qui a été trouvé, et qui périme le cadrage
+
+<a id="7b-le-cas-canonique-etait-faux"></a>
+**`Chemtech Enforcer` n'est PAS jouable aujourd'hui, et ne le devient pas.** Le cadrage écrivait « la
+carte est aujourd'hui jouable avec un effet inerte, l'aveu daté que la tranche vient périmer » ; la
+mesure dit `unsupported_keyword: assault`. Son `[Assault 2]` est un modificateur de Might (802), pas
+un mot-clef purement permissif, donc le compilateur refuse la carte **avant** d'atteindre son
+déclencheur. Le cadrage avait relu l'artefact de la capacité sans relire celui du mot-clef.
+
+**Aucune des quatorze cartes à effet `discard` ne devient exécutable**, et chacune dit pourquoi :
+
+| Carte(s) | Refus APRÈS la 7b |
+|---|---|
+| `Chemtech Enforcer`, `ogn-030`, `ogn-030a`, `ven-168` | `unsupported_keyword` (`assault`, `accelerate`) |
+| `Get Excited!` (ogn-008-298) | `unsupported_node: stat_ref` — **son pas de défausse compile**, le second non |
+| `ogn-201-298` | `unsupported_field: discard.target:none` (`source: each_player`) |
+| `unl-121`, `unl-135` | `unsupported_node: choose` |
+| `unl-199`, `unl-235`, `unl-235-star` | `unsupported_trigger: logic` |
+| `sfd-123`, `ven-111` | `unemitted_event: move_completed` |
+| `unl-080-219` | exécutable, mais par **inertie** de son `move_completed` — son texte n'est jamais lu |
+
+Le producteur `choice` est donc **écrit et inatteignable depuis le corpus**, exactement comme
+`deal_damage`, `exhaust`, `ready` et `heal` l'ont été entre la task-05 et la task-16. `Get Excited!`
+en est la plus proche : une seule instruction l'en sépare, un `amount` dérivé (`stat_ref`).
+
+**Conséquence sur la recette** : le scénario task-22 `defausse-attendue` et son parcours Playwright
+**n'ont pas été écrits**. Aucune suite de gestes réels ne les produit, et un parcours qui mettrait en
+scène une carte que le moteur refuse serait rouge pour toujours. Ce qui les remplace est nommé :
+le cycle complet au niveau du moteur (`PlayCardTest`) et l'attente entière sur le chemin HTTP depuis
+un plateau monté à la main (`GameSessionChoiceTest`, qui dit l'écart dans son propre docblock). **La
+reprise (`advance()`) n'est donc éprouvée qu'au niveau du moteur** — sur HTTP, elle recompilerait un
+effet que le corpus n'a pas.
+
+### Mesuré
+
+`riftbound:effects:coverage`, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 12 | **12** |
+| exécutables sans effet | 61 | **57** |
+| refusées | 1 107 | **1 111** |
+| déclencheurs neutralisés | 26 | **22** (`no_producer` 18 → **14**) |
+| `unsupported_effect` | 77 | **75** (`discard` devient exécutable) |
+| `unsupported_field` | 7 | **8** (`discard.target:none ×1`) |
+| `unsupported_node` | 181 | **184** (`cost_gated` 20 → 22) |
+| `targeting_effect` | 21 | **23** (`ready:determiner:self ×2`) |
+| effets du dictionnaire sans handler | 34 | **33** |
+
+Les quatre cartes qui retournent au refus sont `Flame Chompers` (ogn-006-298), `Mask Mother`
+(ven-094-166) et les deux impressions de `Jinx, Rebel` (ogn-202-298, ogn-202a-298) : elles écoutaient
+`card_discarded`, l'événement a un émetteur, leur déclencheur n'est plus inerte, et leur effet n'est
+pas exécutable. **Les listes jouables passent de 24 / 27 à 22 / 25**, et le compte de Chosen
+Champions exécutables de **8 cartes / 4 noms à 6 / 3**.
+
+Suites : `make test` **1 541 → 1 565** (34 165 → **34 275** assertions), `js-test` **164 → 172**,
+`make stan` muet et baseline inchangée, `make cs-check` 0/610.
+
+**La remesure CPU vs CPU n'a PAS été faite, et c'est chiffré plutôt que sauté** : la paire de
+référence (`Lux Proving Grounds` / `Garen Proving Grounds`) ne porte **aucune** des quatre cartes
+reclassées ni **aucune** des quatorze cartes à effet `discard` — pas plus que `Zed Champion Deck`.
+Sur les 36 listes du corpus, **3** portent une carte reclassée (`endless_jinx`,
+`endless_riches_jinx`, `jinx_champion_deck_origin`) et **6** une carte à discard. Les deux paires
+mesurées jouent donc exactement les mêmes parties, et les dérouler 30 fois ne mesurerait que
+l'égalité. `riftbound:deck-analyse:remeasure` : 429 valeurs, **0 écart** ; `playbook:derive
+--dry-run` : aucun fichier déplacé.
+
+### Écarté nommément
+
+- **les modes à puces de la 355.3** — toujours aucun producteur, et `choice` cite désormais la
+  422.1.a. Le jour où une seconde instruction fera choisir, c'est le **producteur** qui devra servir
+  la règle plutôt que l'enum, comme `play:` le fait déjà ;
+- **les deux autres moitiés de la 419.3** — le paiement en résolution et le rejeu depuis une zone
+  (`Death from Below`), qui restent nommés dans `.agent/moteur.md` ;
+- **le discard comme COÛT** (356.2 / 357.2) et **`Traveling Merchant`**, dont le discard en est un ;
+- **une politique de choix qui juge** — `first_card_in_hand` avoue, comme les six autres.
+
+### À vérifier au merge
+
+- `make db-e2e` réel et `make js-e2e-full` — injouables depuis un worktree (le serveur sert l'arbre
+  principal). **Aucun parcours neuf n'a été écrit**, donc le signal attendu est « inchangé » ;
+- les 15 échecs de `DeckChainsControllerTest` rencontrés au montage de ce worktree **n'étaient pas
+  les nôtres** : `InteractionIndex.json` est généré et gitignoré, comme les artefacts, et
+  `make db-test` ne le construit pas. Un `riftbound:index:build` les referme. À relire si la même
+  chose se produit ailleurs.

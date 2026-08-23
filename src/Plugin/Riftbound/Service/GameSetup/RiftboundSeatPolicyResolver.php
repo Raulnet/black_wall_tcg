@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -56,11 +57,11 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  * <a id="profil"></a>
  * **Depuis la task-07, ce résolveur rend un profil COMPLET et non une politique de mulligan.** Le
  * ⚖️ (Raulnet, 2026-08-15) a tranché : un `behaviour` désigne un profil, et c'est ici que le
- * mapping profil × genre d'attente vit — cinq politiques nommées pour les cinq genres qui ont un
+ * mapping profil × genre d'attente vit — six politiques nommées pour les six genres qui ont un
  * producteur ({@see ResolvedSeatProfile::policyFor()}). Le contrat en base n'a pas bougé d'un
  * caractère : la colonne reste une chaîne opaque.
  *
- * **Quatre des cinq sont les mêmes pour tous les profils d'aujourd'hui, et c'est un fait à ne pas
+ * **Cinq des six sont les mêmes pour tous les profils d'aujourd'hui, et c'est un fait à ne pas
  * lire comme un défaut de conception** : il n'existe qu'un profil (`deck_plan`), plus des
  * `behaviour` qui **nomment une politique de mulligan** pour les besoins de la mesure
  * (`riftbound:mulligan:measure` compare des mulligans, pas des joueurs). Ces derniers sont donc des
@@ -131,6 +132,7 @@ final readonly class RiftboundSeatPolicyResolver
             reaction: new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),
             target: new FirstLegalTargetPolicy(),
+            choice: new FirstCardInHandPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );

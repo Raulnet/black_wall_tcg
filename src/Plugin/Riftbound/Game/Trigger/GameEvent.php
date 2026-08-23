@@ -9,13 +9,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Trois émetteurs, et deux lecteurs
+ * ## Quatre émetteurs, et deux lecteurs
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
- * battlefield tenu (469.2), et le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
- * 428). Ils partent dans la file transitoire de `Boardgame` (`#transitoire`), que
- * `RiftboundTriggerDetector` draine à la fin de chaque pas.
+ * battlefield tenu (469.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
+ * 428), et `Discard` émet un `card_discarded` par carte qui quitte une main (422.1). Ils partent
+ * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
+ * la fin de chaque pas.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
  * demande « cette capacité écoute-t-elle quelque chose que ce moteur **crie** ? ». Sinon, il pose
@@ -34,14 +35,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi trois valeurs, et lesquelles
+ * ## Pourquoi quatre valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les trois ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les quatre ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
- * (`ScoreHolds`, 469.2), et mourir (`Cleanup`, 323.5). Les 31 autres attendent toutes quelque
- * chose de nommé — `conquered`, `combat_won` et `move_completed` attendent le combat (task-06),
- * `chosen` attend les cibles (355.8).
+ * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), et défausser (`Discard`, 422.1). Les 30 autres
+ * attendent toutes quelque chose de nommé — `conquered`, `combat_won` et `move_completed`
+ * attendent le combat (task-06), `chosen` attend les cibles (355.8).
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
@@ -92,6 +93,28 @@ enum GameEvent: string
      */
     case PermanentKilled = 'permanent_killed';
 
+    /**
+     * 422.1 — une carte passe **de la main directement au Trash**, « *without activating or
+     * executing its normal rules text* ».
+     *
+     * Le quatrième émetteur du moteur, et le premier dont la règle dit **explicitement quand
+     * annoncer** : 422.1.b — « *"When I am discarded" abilities or other Triggered Abilities that
+     * trigger on discarding are executed **after** discarding has occurred* ».
+     *
+     * <a id="apres-et-pas-avant"></a>
+     * **C'est l'inverse exact du Kill**, et il faut le lire une fois pour ne pas uniformiser les
+     * deux : la 808.1.d.2 fait annoncer une mort **avant** de déplacer la carte (`Kill`
+     * `#annoncer-avant`), la 422.1.b fait annoncer une défausse **après**. Deux règles, deux
+     * moments, et `Discard::fromHand()` suit celle qui la concerne.
+     *
+     * **Il ne regarde donc PAS en arrière** (`looksBack()` rend `false`), et ce n'est pas une
+     * économie : la capacité d'une carte défaussée était active dans la **main**, qui n'est pas une
+     * zone qui écoute (383.2.c.1, `RiftboundTriggerDetector` `#ou`). Il n'y a rien à rattraper —
+     * une carte morte, elle, avait sa capacité active sur le Board à l'instant du fait, ce que la
+     * 808.1.d.3 demande justement de noter.
+     */
+    case CardDiscarded = 'card_discarded';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -99,6 +122,7 @@ enum GameEvent: string
             self::CardPlayed => '353',
             self::Held => '469.2',
             self::PermanentKilled => '428',
+            self::CardDiscarded => '422',
         };
     }
 

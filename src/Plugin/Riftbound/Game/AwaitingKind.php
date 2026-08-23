@@ -13,10 +13,12 @@ namespace App\Plugin\Riftbound\Game;
  * avec. Un `kind` qu'il ne connaît pas est une erreur bruyante, jamais un repli sur « plateau en
  * lecture seule » — un défaut silencieux masquerait un blocage de partie au lieu de le signaler.
  *
- * **Les neuf valeurs sont complètes par conception, et sept ont un producteur depuis la task-16.**
- * Les énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les deux autres
- * (`OrderTriggers`, `Choice`) supposent l'ordre des déclenchements d'un même siège (383.3.d) et les
- * modes à puces (355.3), dont aucune carte exécutable du corpus ne porte.
+ * **Les neuf valeurs sont complètes par conception, et huit ont un producteur depuis la tranche 7b
+ * de la task-19.** Les énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; la
+ * dernière (`OrderTriggers`) suppose l'ordre des déclenchements d'un même siège (383.3.d), dont
+ * aucune paire n'existe au corpus. **`Choice` a changé de règle en gagnant son producteur** : elle
+ * citait les modes à puces de la 355.3, qui n'en ont toujours aucun, et cite désormais la 422.1.a —
+ * voir le `case`.
  * `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
  * pour que la différence soit lisible dans le code plutôt que dans un commentaire : une valeur
  * sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
@@ -58,7 +60,31 @@ enum AwaitingKind: string
     /** 382 — plusieurs déclenchements simultanés doivent être ordonnés. */
     case OrderTriggers = 'order_triggers';
 
-    /** 355.3 — un choix de mode dans une liste à puces. */
+    /**
+     * **422.1.a — le contrôleur d'une résolution désigne une carte de sa MAIN.**
+     *
+     * <a id="pas-355-3"></a>
+     * ## Elle citait la 355.3, et c'était la règle d'un producteur qui n'existe pas
+     *
+     * `rule()` rendait `355.3` — les **modes à puces** d'une carte, choisis à l'étape 2 du Process
+     * of Play. Aucune carte exécutable du corpus n'en porte, et la tranche 7b a donné à cette
+     * attente un tout autre producteur : la 422.1.a, « *The player who is performing the action
+     * chooses which cards to send to their **Trash**, and may use **Private Information** to do
+     * so.* » Une attente doit citer la règle de l'**instruction qui pose la question**, comme
+     * `play:` cite 353 ou 338.1.a selon la fenêtre ; la citer autrement enverrait un joueur lire un
+     * numéro qui ne parle pas de ce qu'on lui demande.
+     *
+     * **Une seule valeur ici, et un jour peut-être plus.** Le numéro est porté par l'enum plutôt
+     * que par le producteur parce qu'il n'y en a qu'un ; le jour où une seconde instruction fera
+     * choisir — les modes de la 355.3 quand une carte exécutable en portera —, c'est le producteur
+     * qui devra servir la règle, comme le Process of Play le fait déjà pour `play:`. L'écrire
+     * contextuel aujourd'hui serait une vertèbre pour un seul cas.
+     *
+     * **Ce qu'elle a de singulier, et c'est le ⚖️ n°1 de la tranche** : c'est la première attente
+     * dont le `detail` se **tait** devant l'autre siège. Les candidates sont la main du choisissant
+     * (108.7, 128), pas le Board de la 355.8 — la 422.1.a dit « *may use Private Information* » mot
+     * pour mot. « Il doit défausser » est public (la Chain, 328) ; *ce qu'il tient* ne l'est pas.
+     */
     case Choice = 'choice';
 
     /** Rien n'est attendu de personne ici : tour adverse, IA en calcul, ou partie finie. */
@@ -77,7 +103,7 @@ enum AwaitingKind: string
             self::Target => '355.8',
             self::Pay => '444',
             self::OrderTriggers => '382',
-            self::Choice => '355.3',
+            self::Choice => '422.1.a',
             self::None => null,
         };
     }
@@ -103,6 +129,7 @@ enum AwaitingKind: string
      * | `Reaction` (309.1.a) | un sort Finalized sur la Chain — la fenêtre de la 359.3.c | task-04 |
      * | `Showdown` (308.1.a) | un Showdown ou un Combat ouvert — la fenêtre de la 347 | task-06 |
      * | `Target` (355.8) | un Pending Chain Item dont une instruction a plusieurs cibles légales | task-16 |
+     * | `Choice` (422.1.a) | une **résolution suspendue** sur une instruction de défausse | task-19, 7b |
      * | `None` | tout le reste | — |
      *
      * **`Target` se lit AVANT `Pay` sur le même item**, et c'est le règlement qui l'ordonne : la 355
@@ -120,6 +147,9 @@ enum AwaitingKind: string
             self::Pay,
             self::Reaction,
             self::Showdown,
+            // 422.1.a — depuis la tranche 7b de la task-19 : une résolution qui rencontre une
+            // instruction de défausse s'arrête et demande (`EffectExecutor` `#suspendre`).
+            self::Choice,
             self::None,
         ];
     }

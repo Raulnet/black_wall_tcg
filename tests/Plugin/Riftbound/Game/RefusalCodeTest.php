@@ -47,6 +47,13 @@ final class RefusalCodeTest extends TestCase
             'AddedResourcesSpent',    // 164.2.b
             'CardNotOnBoard',         // 107.1.c
         ],
+        // 422 — la Game Action de la tranche 7b. Un seul refus : la carte nommée n'est pas dans la
+        // main de ce siège. La main VIDE n'en est pas un — la 422.4 en fait une instruction
+        // ignorée, appliquée au moment où la résolution se suspend (`PlayCard`
+        // `#quatre-vingt-deux-quatre`).
+        'src/Plugin/Riftbound/Game/Action/Discard.php' => [
+            'NotInHand',              // 422.1
+        ],
         // 144 — le Standard Move. Trois refus et pas un de plus : le moment (144.1), l'objet
         // (446.1) et la destination (144.4). Le COÛT n'en est pas un — une unité épuisée n'a
         // simplement aucune destination (`StandardMove::destinations()`), ce qui la retire de
@@ -60,6 +67,10 @@ final class RefusalCodeTest extends TestCase
             'NoPriority',             // 312.1
         ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
+            // 422.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
+            // n'est pas ce siège-là qu'on attend.
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 358.5 — la reprise (sous-tranche 5.1.5) : un seul code pour les trois façons de
             // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
             'NothingToWithdraw',
@@ -96,6 +107,12 @@ final class RefusalCodeTest extends TestCase
             'propagated',             // le refus de l'action elle-même, relayé
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
+        // 422.1.a — l'appartenance d'un `choice:{rang}:{instance}` à ce que la main offrait. Même
+        // site et même code que son jumeau de la 355.8 : la liste a été construite une fois, et la
+        // recontrôler produirait une seconde lecture de la 422.1 qui finirait par diverger.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundChoiceActions.php' => [
+            'ActionNotOffered',       // 422.1.a
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
             // 144 / 453 — le Move retenu de la décision du 2026-08-16 : la carte est jouable
             // *parce que* son Move est refusé (`RefusalCode::ListenerEventUnemitted` `#grain`).
@@ -118,8 +135,11 @@ final class RefusalCodeTest extends TestCase
             // le même code que la Main Phase, une quatrième règle derrière lui (`RefusalCode`
             // `#codes`).
             'NotYourSeat',
-            'NobodyIsAwaited',        // 337.1
+            // 422.1.a — plus aucune défausse à désigner, alors qu'on répond à une attente `choice`
+            // (tranche 7b). Même lecture qu'au-dessus : un client en retard d'un pas.
+            'NobodyIsAwaited',
             'EffectNotExecutable',    // 340.1
+            'NobodyIsAwaited',        // 337.1 — le paiement, plus bas dans le fichier
         ],
         // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
         // `[Add]` que la 444.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a

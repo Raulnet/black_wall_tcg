@@ -30,6 +30,28 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * C'est le critère de découpe de la task-02 appliqué à l'envers : un pas se termine là où une
  * fenêtre s'ouvre, et il ne s'en ouvre aucune pendant une résolution.
  *
+ * <a id="suspendre"></a>
+ * ## Elle S'ARRÊTE pourtant, depuis la tranche 7b — et ce n'est pas une entorse
+ *
+ * La 340.1 interdit qu'**autre chose** se produise dans une résolution ; elle n'interdit pas qu'une
+ * résolution pose une question à celui qui l'exécute. La 422.1.a en donne le premier cas réel de ce
+ * moteur — « *The player who is performing the action **chooses** which cards to send to their
+ * Trash* » — et la 419.3 le nomme du côté général (« *Game effects may result in cards being played
+ * as part of their resolution* »).
+ *
+ * `execute()` rend donc **le rang de l'instruction qui a demandé**, ou `null` quand tout a été
+ * exécuté. Ce que l'arrêt n'ouvre pas est ce qui compte : personne ne reçoit Priority (312.1.b, la
+ * même lecture que pendant une finalisation), aucune routine de fin de geste ne court (321 — et le
+ * mot que la 318 lui donne est précisément celui que ce fichier n'a pas le droit d'écrire, ce qu'un
+ * test vérifie sur son texte), et le tour reste gelé.
+ * L'appelant reprend au rang **suivant** une fois la question répondue (`$fromStep`), ce qui est
+ * aussi ce qu'une partie reprise depuis un snapshot fait — d'où `Boardgame::suspendedResolution()`
+ * et le schéma **1.15**.
+ *
+ * **Cette classe ne pose PAS l'attente et ne connaît aucun siège attendu** : elle dit où elle s'est
+ * arrêtée, et `PlayCard::resolveTopItem()` en fait un état du plateau. C'est la même frontière que
+ * partout ici — un `Boardgame` et des instructions entrent, rien du corpus ni de la session.
+ *
  * **Les déclenchements sont donc collectés, pas résolus** — ce sera la seconde tranche de la
  * task-04. Aujourd'hui il n'y a rien à collecter : aucun trigger n'a de détecteur, ce qui rend
  * l'atomicité vraie par vacuité et vérifiable seulement le jour où elle cessera de l'être. Elle est
@@ -80,19 +102,43 @@ final readonly class EffectExecutor
     }
 
     /**
-     * Exécute toutes les instructions, dans l'ordre du texte (359.3.d), sans interruption
-     * (`#atomique`).
+     * Exécute les instructions, dans l'ordre du texte (359.3.d), sans interruption (`#atomique`) —
+     * **jusqu'à celle qui demande quelque chose** (`#suspendre`).
      *
      * @param int $seatIndex le **contrôleur** de l'item qui résout — pas le joueur du tour, qu'un
      *                       sort `[Reaction]` n'est pas (813.1.c.1)
      * @param array<int, string> $targets 355.15 — les cibles figées à l'étape 2, clefées par le
      *                                    rang du pas (`#cibles`)
+     * @param int $fromStep le rang où reprendre. `0` pour une résolution qui commence ; le rang
+     *                      **suivant** celui d'une question répondue pour une reprise — les pas
+     *                      d'avant ont déjà été exécutés et les rejouer les doublerait
+     *
+     * @return int|null le rang de l'instruction qui a posé une question (`#suspendre`), ou `null`
+     *                  quand tout a été exécuté
      */
-    public function execute(Boardgame $game, int $seatIndex, CompiledEffect $effect, array $targets = []): void
-    {
+    public function execute(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        array $targets = [],
+        int $fromStep = 0,
+    ): ?int {
         foreach ($effect->steps as $index => $step) {
+            if ($index < $fromStep) {
+                continue;
+            }
+
+            // 422.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
+            // elle s'ARRÊTE (`#suspendre`). Le geste lui-même (`Discard::fromHand()`) est fait par
+            // la réponse, une carte à la fois, et non par cette boucle.
+            if ($step->effect->choosesFromHand()) {
+                return $index;
+            }
+
             $this->perform($game, $seatIndex, $step, $targets[$index] ?? null);
         }
+
+        return null;
     }
 
     private function perform(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
@@ -111,6 +157,15 @@ final readonly class EffectExecutor
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
+
+            // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
+            // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le
+            // geste est fait par la réponse (`PlayCard::discard()`), une carte à la fois. Un
+            // appelant interne qui passerait un pas de défausse ici défausserait une carte que
+            // personne n'a désignée — exactement le choix pré-fait que la 422.1.a interdit.
+            ExecutableEffect::Discard => throw new \LogicException(
+                'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
+            ),
         };
     }
 

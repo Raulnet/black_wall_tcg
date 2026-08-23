@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Step;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -207,6 +208,43 @@ final class BoardgameSerializationTest extends TestCase
         $items = $this->roundTrip($game)->chain()->items();
 
         self::assertSame(ZoneId::ChampionZone, $items[count($items) - 1]->origin);
+    }
+
+    /**
+     * Schema 1.15 / rules 419.3, 422.1.a — a **suspended resolution** survives the round trip.
+     *
+     * It is the one thing about a resolution that no reading of the board can recover: rule 340.1
+     * executes an item's effects "in their entirety", so a Chain Item still sitting on the Chain
+     * says nothing about how far its resolution got. A snapshot that lost this would replay the
+     * steps before the question — draw, then ask, then draw again.
+     */
+    public function testRoundTripKeepsASuspendedResolution(): void
+    {
+        $game = $this->populatedGame();
+        $game->suspendResolution(new SuspendedResolution('i-spell', 1, 2, 3));
+
+        $suspended = $this->roundTrip($game)->suspendedResolution();
+
+        self::assertNotNull($suspended);
+        self::assertSame('i-spell', $suspended->instanceId);
+        self::assertSame(1, $suspended->seatIndex, 'rule 422.1.a: the player performing the action');
+        self::assertSame(2, $suspended->stepIndex, 'the rank the resolution stopped at');
+        self::assertSame(3, $suspended->remaining, 'rule 422.5: how many designations are still due');
+        self::assertFalse($suspended->isAnswered());
+    }
+
+    /**
+     * A stored 1.14 payload carries no `suspended` key, and `null` is its EXACT reading rather than
+     * a default: the only instruction that suspends a resolution is a Discard (422.1.a), and the
+     * `discard` handler did not exist. A resolution that had started had, by construction, already
+     * finished.
+     */
+    public function testABoardWrittenBeforeTheSuspensionReadsAsNoneSuspended(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        unset($payload['suspended']);
+
+        self::assertNull(Boardgame::fromArray($payload)->suspendedResolution());
     }
 
     /**

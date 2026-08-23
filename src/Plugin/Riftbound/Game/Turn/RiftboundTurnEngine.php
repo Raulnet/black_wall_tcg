@@ -126,6 +126,8 @@ final readonly class RiftboundTurnEngine
      *
      * | The board says | Who is awaited | Rule |
      * |---|---|---|
+     * | a **resolution is suspended** | the controller of the item that is resolving — see `#suspendue` | 419.3, 422.1.a |
+     * | …and it has been answered | nobody: the engine resumes the resolution | 340.1 |
      * | a **card** is Pending on the Chain | its controller — a duty, not a right | 337.1 |
      * | a **Triggered Ability** is Pending | nobody: it has no steps of play — see `#capacite` | 383.3 |
      * | a Chain exists, all Finalized | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
@@ -143,8 +145,15 @@ final readonly class RiftboundTurnEngine
      * the day an ability DOES owe something — a "you may", a cost — it becomes a property of the
      * item rather than a second branch here.
      *
+     * <a id="suspendue"></a>
+     * **The first row is read BEFORE the Chain, and rule 340.1 is why.** A suspended resolution is
+     * deeper than a Pending item: nothing else happens inside a resolution, so the question it asks
+     * outranks every other reading of the board. Reading the Chain first would hand the turn to
+     * whoever holds Priority — nobody does (312.1.b) — or, worse, offer the Reactions window of
+     * 359.3.c in the middle of an effect executing.
+     *
      * <a id="devoir"></a>
-     * **The first row is a DUTY and not Priority**, and conflating the two is the mistake this
+     * **The third row is a DUTY and not Priority**, and conflating the two is the mistake this
      * ordering exists to prevent. 337.1 says the controller of the oldest Pending item *must*
      * complete the steps of playing it; 312.1.b says nobody holds Priority while that happens. So
      * `priorityIndex()` answers `null` there, correctly, and a reading that stopped at Priority
@@ -158,6 +167,14 @@ final readonly class RiftboundTurnEngine
     {
         if (!$this->hasBegun($game)) {
             return null;
+        }
+
+        // 419.3 / 422.1.a — see `#suspendue`: a resolution that stopped to ask outranks everything
+        // else, because 340.1 lets nothing else happen inside one. `null` once it has been answered
+        // is the same `null` as 339.1's "everyone has passed": the engine has to move, not a seat.
+        $suspended = $game->suspendedResolution();
+        if ($suspended !== null) {
+            return $suspended->isAnswered() ? null : $suspended->seatIndex;
         }
 
         // 337.1 — see `#devoir`: the controller owes the rest of playing this item.

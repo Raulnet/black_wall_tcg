@@ -314,7 +314,72 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       task-06 : « at a battlefield » est une restriction, donc une unité à la Base ne satisfait pas
       six des sept sorts ouverts — sans `Battlefield::$units`, cette tranche n'aurait presque rien
       débloqué.
-- [ ] `order_triggers` (382), `choice` (355.3)
+- [x] `choice` (**422.1.a**, et non la 355.3) — **producteur écrit par la tranche 7b de la
+      task-19** (2026-08-24), et c'est la première attente de ce moteur posée **pendant** une
+      résolution plutôt qu'avant.
+
+      **Elle a changé de règle en gagnant son producteur.** `AwaitingKind::Choice->rule()` rendait
+      `355.3` — les modes à puces —, qui n'ont toujours **aucun** producteur et restent écartés :
+      aucune carte exécutable du corpus n'en porte. Ce qui la produit est la 422.1.a, « *The player
+      who is performing the action chooses which cards to send to their **Trash**, and may use
+      **Private Information** to do so* ». Une attente cite la règle de l'**instruction qui pose la
+      question**, comme `play:` cite 353 ou 338.1.a selon la fenêtre.
+
+      **La 340.1 n'est pas entamée**, et c'est ce qu'il faut lire une fois : elle interdit qu'*autre
+      chose* se produise dans une résolution, pas qu'une résolution pose une question à celui qui
+      l'exécute. Personne ne reçoit Priority (312.1.b, la lecture d'une finalisation), aucun Cleanup
+      ne court (321 : « *A cleanup cannot occur during a Resolution* »), la Chain garde son item et
+      le tour reste gelé (336). L'arrêt est un **état interne du pas**, que le snapshot porte
+      désormais — schéma **1.15**, `SuspendedResolution` : l'item, le siège, le rang de
+      l'instruction, et combien de désignations restent dues.
+
+      Les deux moitiés dans le même commit : le chemin humain (`choice:{rang}:{instance}`, la
+      grammaire de `target:` mot pour mot, composé par l'écran depuis `awaiting.detail`) et la
+      politique CPU **`first_card_in_hand`**, dont le nom est un aveu et non une stratégie
+      (`FirstCardInHandPolicy` `#aveu` — elle jette la tête de la main, c'est-à-dire souvent la plus
+      ancienne).
+
+      **Le `detail` de cette attente est le PREMIER à se taire devant un siège** (⚖️ n°1, Raulnet
+      2026-08-22). Forme `{stepIndex, remaining, source, candidates}`, candidates sans `id` comme
+      pour une cible — mais elles sont la **main du choisissant** (108.7, 128), pas le Board de la
+      355.9. La clef est donc **posée** pour le siège attendu et **absente** pour l'autre, le
+      précédent exact de `seats[i].champion.unplayable` : « il doit défausser » est public (la
+      Chain, 328), *ce qu'il tient* ne l'est pas. `remaining` est la quatrième clef que la 355.8 n'a
+      pas, et la 422.5 l'impose — « *Discard X* » pose X questions successives.
+
+      <a id="7b-sans-carte"></a>
+      **⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE PRODUCTEUR AUJOURD'HUI, et c'est un écart au cadrage
+      mesuré le 2026-08-24.** Le cadrage désignait `Chemtech Enforcer` (ogn-003-298) comme cas
+      canonique — « la carte est aujourd'hui jouable avec un effet inerte » — et c'était **faux** :
+      elle est refusée sous `unsupported_keyword: assault`, son `[Assault 2]` étant un modificateur
+      de Might (802) et non un mot-clef permissif. Les **quatorze** cartes à effet `discard` sont
+      toutes refusées pour une autre raison :
+
+      | Carte | Ce qui la refuse APRÈS la 7b |
+      |---|---|
+      | `Chemtech Enforcer`, `ogn-030`, `ogn-030a`, `ven-168` | `unsupported_keyword` (`assault`, `accelerate`) |
+      | `Get Excited!` (ogn-008-298) | `unsupported_node: stat_ref` — **son pas de défausse compile désormais**, le second non |
+      | `ogn-201-298` | `unsupported_field: discard.target:none` (`source: each_player`) |
+      | `unl-121`, `unl-135` | `unsupported_node: choose` |
+      | `unl-199`, `unl-235`, `unl-235-star` | `unsupported_trigger: logic` |
+      | `sfd-123`, `ven-111` | `unemitted_event: move_completed` |
+      | `unl-080-219` | exécutable, mais par **inertie** de son `move_completed` (cas 2) — son texte n'est jamais lu |
+
+      Le producteur est donc **écrit et inatteignable depuis le corpus**, exactement comme
+      `deal_damage`, `exhaust`, `ready` et `heal` l'ont été entre la task-05 et la task-16. Ce qui
+      le débloquerait est nommé et se lit dans la table : un modificateur de Might (donc un
+      `LayersResolver`) pour la première ligne, un `amount` dérivé (`stat_ref`) pour `Get Excited!`,
+      qui est la plus proche — une seule instruction l'en sépare.
+
+      **Conséquence sur la recette de la tranche** : le scénario task-22 `defausse-attendue` et son
+      parcours Playwright **n'ont pas été écrits**, parce qu'aucune suite de gestes réels ne les
+      produit. Ce que la tranche éprouve à la place est le cycle complet au niveau du moteur
+      (`PlayCardTest`) et l'attente entière sur le chemin HTTP, depuis un plateau monté à la main
+      (`GameSessionChoiceTest`, qui dit l'écart dans son propre docblock).
+- [ ] `order_triggers` (382), et les **modes à puces de la 355.3** — l'autre moitié de ce que
+      `choice` pourrait un jour poser, et qui reste sans producteur : aucune carte exécutable du
+      corpus n'en porte. Le jour où l'une arrivera, c'est le **producteur** qui devra servir la
+      règle plutôt que l'enum, comme le Process of Play le fait déjà pour `play:`.
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -330,10 +395,11 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 `[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
 état Closed — sans que rien ne plante.
 
-Les deux restantes supposent l'ordre des déclenchements d'un même siège (383.3.d) et les modes à
-puces (355.3), dont **aucune carte exécutable du corpus ne porte** — ce n'est donc plus
-`LayersResolver` qui manque mais une carte qui pose la question. Une valeur sans producteur
-**lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais. `AwaitingKindProducerTest`
+La dernière suppose l'ordre des déclenchements d'un même siège (383.3.d), dont **aucune paire
+n'existe au corpus** — ce n'est donc plus `LayersResolver` qui manque mais une carte qui pose la
+question. Une valeur sans producteur **lève** plutôt que de figurer dans un `match` qui ne
+s'exécute jamais. Les modes à puces de la 355.3 sont dans le même cas, et ils ont cessé d'être la
+règle de `choice` : cette attente cite la 422.1.a depuis la tranche 7b. `AwaitingKindProducerTest`
 vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
 dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.
 
@@ -351,6 +417,10 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `Mountain Drake`, `Pakaa Cub`, `Cloud Drake`, `Yordle Explorer`, `Watchful Sentry`,
       `Traveling Merchant` et les onze autres) et le reste du plateau.
 
+      **Ces deux nombres valent 12 et 57 depuis le 2026-08-24** : quatre cartes ont quitté la
+      seconde colonne en retournant au refus, et aucune n'est entrée dans la première — le handler
+      `discard` de la tranche 7b n'ouvre aucune carte du corpus (`#7b-sans-carte`, `#7b-remesure`).
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -360,8 +430,13 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **24** — les vingt-et-une unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **27** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+      | vide | **22** — les dix-neuf unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **25** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+
+      **Les deux lignes ont PERDU deux cartes le 2026-08-24** (elles valaient 24 et 27), et c'est le
+      mouvement que `#grain-action` annonçait comme le seul dont une baisse soit une bonne nouvelle :
+      `Flame Chompers` et `Mask Mother` écoutaient `card_discarded`, la tranche 7b lui a donné un
+      émetteur, et leur déclencheur n'est plus inerte (`#7b-remesure`).
 
       Les quatre sorts ciblés qui manquent à la seconde ligne relèvent du **paiement** et non du
       ciblage : le balayage n'a que des runes Mind, et ils demandent un Power d'un autre domaine.
@@ -449,6 +524,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         `Jinx, Rebel` ×2),
         et **2 decks sur 36** dont le Chosen Champion en fait partie — ni `Lux Proving Grounds` ni
         `Garen Proving Grounds`, d'où une remesure CPU vs CPU attendue à l'identique.
+
+        **Le compte est de 6 cartes / 3 noms depuis le 2026-08-24** : les deux `Jinx, Rebel` sont
+        sorties en retournant au refus (`#7b-remesure`), et les tests qui les nommaient prennent
+        `Hwei, Brooding Painter` à leur place. Les deux listes de corpus, elles, ne bougent toujours
+        pas **pour cette raison-là** — la Champion Zone y est vide.
 
         **L'ORDRE est un aveu de plus et non une stratégie** : la main d'abord, donc
         `FirstPlayThenFirstMovePolicy` vide sa main avant de jouer son champion. Le nom en portait
@@ -601,7 +681,7 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
-| **1 — vacuité** | aucune action ni handler ne produit le fait (`discard` 422.2.a, `stun` 423.2.a, `buff` 426.2.a… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | 18 capacités |
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `buff` 426.2.a, `attach` 434.2.a… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **14** capacités |
 | **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
 
@@ -623,6 +703,36 @@ les déclencheurs neutralisés dans une section à eux, et un `no_producer` est 
 porte** : le jour où un émetteur ou un handler naît, ces cartes redeviennent refusées et la liste
 jouable raccourcit. C'est la seule ligne de ce document dont un chiffre qui **remonte** soit une
 bonne nouvelle. La task-18 doit re-mesurer en livrant ses émetteurs.
+
+<a id="7b-remesure"></a>
+**ET C'EST ARRIVÉ POUR LA PREMIÈRE FOIS — tranche 7b de la task-19, 2026-08-24.** Le handler
+`discard` (422) et son émetteur `card_discarded` sont écrits, donc l'événement a quitté
+`UnemittedEvent` pour `GameEvent` (3 émetteurs → **4**, 31 verdicts → **30**) et les **quatre**
+capacités qui l'écoutaient ont cessé d'être inertes. Leurs cartes sont **retournées au refus**, sous
+un motif plus profond que celui qu'elles n'avaient plus :
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Flame Chompers` (ogn-006-298) | `unsupported_node: cost_gated` |
+| `Mask Mother` (ven-094-166) | `unsupported_node: cost_gated` |
+| `Jinx, Rebel` (ogn-202-298 et ogn-202a-298) | `targeting_effect: ready:determiner:self` |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| exécutables sans effet | 61 | **57** |
+| refusées | 1 107 | **1 111** |
+| déclencheurs neutralisés | 26 | **22** (`no_producer` 18 → **14**) |
+| liste jouable, plateau vide | 24 | **22** |
+| liste jouable, une unité au Battlefield | 27 | **25** |
+| Chosen Champions exécutables | 8 cartes / 4 noms | **6 / 3** |
+
+**Aucune carte n'est entrée en échange**, et c'est l'écart au cadrage de la tranche : le handler
+`discard` est écrit et **inatteignable depuis le corpus** (`#7b-sans-carte`). Le seul mouvement
+positif est un refus plus **précis** — `Get Excited!` (ogn-008-298) passe de
+`unsupported_effect: discard` à `unsupported_node: stat_ref`, c'est-à-dire que son pas de défausse
+compile désormais et que seule la seconde instruction la retient.
 
 **Écarté nommément** :
 
@@ -950,8 +1060,25 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
         de la passive `[Flow]` (829). **L'avertissement en devient plus urgent, pas moins** : la
         carte est plus près d'être jouable, et `EffectExecutor` ne sait toujours pas suspendre.
         `Death from Below` reste d'ailleurs refusée par son `conditional` et son `optional`
-        (`unsupported_node`), donc rien ne la joue à moitié aujourd'hui. Deux subtilités à ne pas
-        reperdre : le
+        (`unsupported_node`), donc rien ne la joue à moitié aujourd'hui.
+
+        > **LA PREMIÈRE BRIQUE EST POSÉE — tranche 7b de la task-19, 2026-08-24** (⚖️ n°2, Raulnet
+        > 2026-08-22 : le mécanisme **minimal**, pas la machinerie). `EffectExecutor` sait
+        > s'ARRÊTER : une instruction qui fait choisir dans une main (422.1.a) rend son rang au lieu
+        > de s'exécuter, `PlayCard::resolveTopItem()` en fait un état du plateau
+        > (`SuspendedResolution`, schéma **1.15** — l'item, le siège, le rang, et combien de
+        > désignations restent dues), et `resumeResolution()` reprend au rang **suivant**. L'avis
+        > que ce paragraphe donnait — « à connaître avant d'étendre `EffectExecutor`, pas après » —
+        > est donc honoré : la suspension existe avant que la 419.3 n'ait besoin d'elle.
+        >
+        > **Ce qui reste NON payé, et qui est le gros de la 419.3** : le **paiement** en cours de
+        > résolution et le **rejeu depuis une zone** (la zone d'origine Trash de `PlayCard::begin()`).
+        > Les deux demanderaient une pile de continuations, c'est-à-dire de la généralité qu'aucune
+        > carte exécutable ne consomme — ce que la task-04 a déjà payé une fois en écrivant puis
+        > retirant une machinerie sans entrée. La brique posée est **bornée à une question par
+        > instruction, répondue par le contrôleur, consommée sur place**.
+        >
+        > Deux subtilités à ne pas reperdre : le
         « it **had** » n'est lisible que par le *look-back* de la 359.3.e.13 (l'unité est déjà au
         Trash, son might vaudrait `null` par la 359.3.e.12 — c'est aussi ce qui fait qu'une
         Reaction qui invalide la cible éteint le rejeu), et l'artefact CardAst — par ailleurs

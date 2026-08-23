@@ -75,6 +75,33 @@ modules promettent une activation sur la même carte (`target.js` retire `data-m
 State le thème atténue tout le plateau depuis que `[data-playable]` n'a plus de producteur, y compris
 la carte qu'on demande de désigner.
 
+**La tranche 7b (2026-08-24) donne au plateau son TROISIÈME glissé** — la défausse (422.1.a), de la
+main vers la case Trash —, et c'est le premier geste de ce dossier qui réponde à une question posée
+**au milieu d'une résolution** (419.3). Trois choses valent d'être retenues :
+
+- **la question est servie ET MASQUÉE.** `awaiting.detail` porte `{stepIndex, remaining, source,
+  candidates}` pour le siège attendu, et la clef est **absente** pour l'autre (⚖️ n°1, Raulnet
+  2026-08-22) : les candidates sont une main (108.7), et la 422.1.a dit « *may use Private
+  Information* ». Le module n'a donc rien à masquer lui-même — il ne reçoit rien à masquer, ce qui
+  est la seule façon sûre ;
+- **une carte de main promet deux gestes, et un seul part.** Toute carte de la main du spectateur
+  est saisissable (`drag.js`), et une candidate en est une : `discard.js` retire
+  `data-play-gesture` à ce qu'il claime, `drag.js` le repose à l'état suivant. C'est la règle que la
+  7a avait posée pour le Move — **la question ouverte gagne le nœud** — appliquée une seconde fois,
+  et donc devenue une discipline plutôt qu'un cas ;
+- **zéro ligne de CSS**, comme la tranche 6 : la case Trash prend `.fx-drop` (« emplacement valide »,
+  RFT-UX-004) et les candidates `.fx-target` (« les candidats éligibles », section 30.4), les deux du
+  thème. **Une remontée reste** : `.fx-target` a été écrite pour une carte du **plateau** et sert ici
+  une carte de **main**, qui est un overlay hors du cadre — la marque tient parce qu'elle ne dépend
+  que de la classe, mais le design n'a jamais été consulté sur ce cas-là.
+
+**Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
+instruction de défausse (`.agent/moteur.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
+parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouvé en unitaire
+(`tests/js/unit/session-discard.test.js`) et son attente l'est de bout en bout sur le chemin HTTP
+depuis un plateau monté à la main — mais personne ne l'a encore vu dans un navigateur. Ce qui le
+débloquerait est une carte, pas une ligne de code.
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par

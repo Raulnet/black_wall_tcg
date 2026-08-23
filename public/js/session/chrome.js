@@ -35,6 +35,7 @@
 import {
     NOTHING_DUE,
     awaitingLine,
+    discardLine,
     phaseSegments,
     remainingCostLine,
     seatName,
@@ -42,6 +43,7 @@ import {
     stateBand,
     targetLine,
 } from './translate.js';
+import { CHOICE } from './discard.js';
 import { TARGET } from './target.js';
 import { SYMBOLISED, domainSymbol, span } from './cards.js';
 
@@ -167,6 +169,15 @@ export class Chrome {
         const aiming = targeting(projection?.awaiting ?? null);
         if (aiming !== null) {
             paragraph.append(' — ', aiming);
+        }
+
+        // 422.1.a — sous une attente de défausse, et sous elle seule, la ligne dit QUI demande, pour
+        // quelle instruction, et combien de cartes restent à désigner (tranche 7b). Même montage
+        // que les deux au-dessus : `awaiting.detail` mot pour mot. Elle se tait pour l'autre siège
+        // **parce que le champ est absent** de sa réponse (⚖️ n°1), et non parce qu'on le cache ici.
+        const toDiscard = discarding(projection?.awaiting ?? null);
+        if (toDiscard !== null) {
+            paragraph.append(' — ', toDiscard);
         }
 
         const children = [paragraph];
@@ -308,6 +319,20 @@ function remaining(awaiting) {
  * @param   {?{kind?: string, detail?: object}} awaiting
  * @returns {?HTMLElement}
  */
+function discarding(awaiting) {
+    if (awaiting?.kind !== CHOICE || !awaiting.detail) {
+        return null;
+    }
+
+    const line = discardLine(awaiting.detail);
+    const node = document.createElement('span');
+    node.dataset.discarding = '';
+    node.title = line.text;
+    node.textContent = line.text;
+
+    return node;
+}
+
 function targeting(awaiting) {
     if (awaiting?.kind !== TARGET || !awaiting.detail) {
         return null;

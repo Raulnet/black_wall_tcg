@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
@@ -21,7 +22,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -400,6 +404,140 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * **419.3 / 422.1.a — la première résolution de ce moteur qui s'ARRÊTE pour demander.**
+     *
+     * Le cycle complet en trois temps, et c'est le contrat de la tranche 7b :
+     *
+     * 1. `resolveTopItem()` exécute ce qui précède, **suspend** sur l'instruction de défausse, et
+     *    laisse l'item sur la Chain — rien n'est parti au Trash, l'état reste Closed ;
+     * 2. `discard()` désigne une carte, une seule, et le compte descend (422.5) ;
+     * 3. `resumeResolution()` rejoue **la suite** et la résolution s'achève.
+     *
+     * L'assertion qui compte est la dernière : la pioche du rang 2 a lieu **une** fois. Un moteur
+     * qui reprendrait au rang de la question la reposerait, un moteur qui reprendrait au rang zéro
+     * repiocherait la première.
+     */
+    public function test_a_resolution_stops_for_a_discard_then_resumes_where_it_left_off(): void
+    {
+        $game = $this->board(runes: 0, hand: 2);
+        $this->stockDeck($game, 4);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Discard, 1),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect), 'la résolution ne va pas au bout');
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended, 'rule 422.1.a : le plateau porte la question');
+        self::assertSame('p0:spell:0', $suspended->instanceId);
+        self::assertSame(1, $suspended->stepIndex, 'le rang de l’instruction qui demande');
+        self::assertSame(1, $suspended->remaining, 'rule 422.5 : « Discard 1 »');
+        self::assertFalse($game->chainIsEmpty(), 'rule 336 : l’item est toujours là, l’état reste Closed');
+        self::assertSame(3, $game->player(0)->hand->count(), '2 en main + la pioche du rang 0');
+
+        $play->discard($game, 0, 'p0:unit:0');
+
+        self::assertSame(1, $game->player(0)->trash->count(), 'rule 422.1 : elle est au Trash');
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'plus rien à désigner');
+
+        $play->resumeResolution($game, $effect);
+
+        self::assertNull($game->suspendedResolution(), 'la résolution est finie');
+        self::assertTrue($game->chainIsEmpty(), 'rule 340.1 : l’item a quitté la Chain');
+        self::assertSame(3, $game->player(0)->hand->count(), '3 - 1 défaussée + 1 piochée au rang 2');
+    }
+
+    /**
+     * **422.4 — une main vide n'arrête RIEN**, et l'instruction est simplement ignorée.
+     *
+     * « *If instructed to discard more cards than they have in their hand, further discard
+     * instructions are ignored.* » La conséquence pratique est celle dont tout le reste dépend :
+     * une attente `choice` a **toujours** au moins une candidate, parce qu'une main vide ne suspend
+     * pas. Sans ce bornage, la partie s'arrêterait sur une question sans réponse.
+     */
+    public function test_an_empty_hand_ignores_the_discard_and_the_resolution_runs_on(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $this->playCard()->resolveTopItem($game, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, 2),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]));
+
+        self::assertNull($game->suspendedResolution(), 'rule 422.4 : rien à demander');
+        self::assertTrue($game->chainIsEmpty(), 'la résolution est allée jusqu’au bout');
+        self::assertSame(1, $game->player(0)->hand->count(), 'la pioche du rang suivant a eu lieu');
+    }
+
+    /**
+     * **422.4 / 422.5 — « Discard 2 » avec une seule carte en main ne demande qu'UNE fois.**
+     *
+     * Le bornage est fait au moment où la question se pose et pas en la reposant : le compte dû est
+     * `min(X, taille de la main)`. Le vérifier ici est ce qui garde vraie l'invariant du poseur de
+     * question, et c'est aussi la seule façon de lire la 422.4 sans compter les cartes deux fois.
+     */
+    public function test_a_discard_of_two_with_one_card_in_hand_asks_once(): void
+    {
+        $game = $this->board(runes: 0, hand: 1);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $this->playCard()->resolveTopItem($game, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, 2),
+        ]));
+
+        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.4 : autant que possible');
+    }
+
+    /**
+     * **422.1.a — c'est le contrôleur de l'item qui choisit, et personne d'autre.**
+     *
+     * « *The player who is **performing the action*** ». Le contrôle est doublé côté session, et il
+     * est ici parce qu'une liste peut être contournée là où une règle ne le peut pas.
+     */
+    public function test_only_the_controller_of_the_resolving_item_may_discard(): void
+    {
+        $game = $this->board(runes: 0, hand: 1);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+        $this->playCard()->resolveTopItem($game, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, 1),
+        ]));
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->discard($game, 1, 'p0:unit:0'));
+
+        self::assertSame('422.1.a', $refusal->rule);
+        self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
+    }
+
+    /** 422.1.a — répondre quand rien n'attend est un refus, pas un no-op. */
+    public function test_discarding_with_no_suspended_resolution_is_refused(): void
+    {
+        $game = $this->board(runes: 0, hand: 1);
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->discard($game, 0, 'p0:unit:0'));
+
+        self::assertSame('422.1.a', $refusal->rule);
+        self::assertSame(RefusalCode::NobodyIsAwaited->value, $refusal->refusalCode);
+    }
+
+    /** Le Main Deck d'où les pioches de ces tests viennent. */
+    private function stockDeck(Boardgame $game, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $game->player(0)->mainDeck->add(
+                new CardInstance(sprintf('p0:deck:%d', $i), 'a-unit', 0, 0, ZoneId::MainDeck),
+            );
+        }
+    }
+
+    /**
      * **164.2.a / 444.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
      * la sous-tranche 5.1.3 de la task-19.
      *
@@ -433,6 +571,7 @@ final class PlayCardTest extends TestCase
             new ChainProcess(),
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
+            new Discard(),
         );
     }
 

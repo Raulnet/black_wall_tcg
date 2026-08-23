@@ -57,10 +57,22 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
     private const MIND_RUNE = 'ogn-089-298';
 
-    /** `Jinx, Rebel` — le Chosen Champion exécutable de la sous-tranche 5.1.4 (5 Energy, 1 Power Chaos). */
-    private const EXECUTABLE_CHAMPION = 'ogn-202-298';
-
-    private const CHAOS_RUNE = 'ogn-166-298';
+    /**
+     * `Hwei, Brooding Painter` — le Chosen Champion exécutable de la tranche 7b (5 Energy, 1 Power
+     * Mind).
+     *
+     * **Il a remplacé `Jinx, Rebel` (ogn-202-298) le 2026-08-24**, et le remplacement est le
+     * résultat de la tranche plutôt qu'un ajustement : Jinx écoutait `card_discarded`, que rien
+     * n'émettait, donc son déclencheur était inerte et la carte exécutable par vacuité. La 7b a
+     * écrit `Discard` (422) et son émetteur — le déclencheur part désormais, et son effet
+     * (`cost_gated`) n'est pas exécutable, donc la carte est retournée au refus. C'est le mouvement
+     * que `EventProducer` `#vacuite` annonce mot pour mot.
+     *
+     * Hwei est exécutable par la même vacuité, sur un autre événement (`move_completed`, cas 2 de
+     * `#grain-action`), et son domaine est **Mind** : le plateau de ce test n'a donc plus besoin de
+     * runes Chaos.
+     */
+    private const EXECUTABLE_CHAMPION = 'unl-080-219';
 
     /**
      * **813.1.c.1 — le filtre garde les Reactions et rien qu'elles.**
@@ -365,18 +377,14 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      *
      * Le Chosen Champion (419.1.a) est dans le même montage parce qu'il pose la même question
      * depuis l'autre zone : il se joue comme une unité, donc il déplie ses Locations comme une
-     * unité. Le plateau est en runes **Chaos** et non en Mind — `Jinx, Rebel` demande 1 Power
-     * Chaos, que seul le Recycle d'une rune Chaos produit (164.2.b).
+     * unité. Le plateau est en runes **Mind**, celles du montage par défaut : `Hwei, Brooding
+     * Painter` demande 1 Power Mind, que le Recycle d'une rune Mind produit (164.2.b).
      */
     public function test_the_offer_carries_one_action_per_valid_location_and_none_for_a_spell(): void
     {
         $this->skipWithoutArtifacts();
 
-        $board = $this->boardHolding(
-            [self::UNIT],
-            champion: self::EXECUTABLE_CHAMPION,
-            runeCardId: self::CHAOS_RUNE,
-        );
+        $board = $this->boardHolding([self::UNIT], champion: self::EXECUTABLE_CHAMPION);
         $this->stageTwoBattlefields($board, controlledBySeatZero: 0);
 
         $actions = $this->offer()->legalActions($this->offer()->of($board, 0));

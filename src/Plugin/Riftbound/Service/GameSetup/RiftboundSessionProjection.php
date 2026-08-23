@@ -115,7 +115,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // ni tâche ni attente. Les deux questions ne se recouvrent donc jamais.
         $mulliganSeat = $board->seatsAwaitingMulligan()[0] ?? null;
 
-        $awaiting = $this->awaiting($board, $mulliganSeat);
+        $awaiting = $this->awaiting($board, $mulliganSeat, $forSeat);
         // **Une seule fois, et pour le seul siège qui regarde.** Elle était construite à l'intérieur
         // de l'énumération ; la remonter ici est ce qui permet à la main annotée et à la liste
         // d'actions de sortir du MÊME calcul — deux appels rendraient la même réponse aujourd'hui et
@@ -218,7 +218,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      *
      * @return array<string, mixed>
      */
-    private function awaiting(Boardgame $board, ?int $mulliganSeat): array
+    private function awaiting(Boardgame $board, ?int $mulliganSeat, ?int $forSeat = null): array
     {
         if ($board->isGameOver()) {
             return $this->awaitsNobody();
@@ -250,6 +250,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         //   le siège prioritaire peut répondre ou passer ;
         // - pas de Chain (410.1) : Neutral Open, la Main Phase du joueur actif.
         $kind = match (true) {
+            // 422.1.a AVANT tout le reste, et la 340.1 est pourquoi : une résolution suspendue est
+            // plus profonde qu'un item Pending — rien d'autre ne se produit à l'intérieur d'une
+            // résolution, donc la question qu'elle pose prime sur toutes les autres lectures du
+            // plateau (`RiftboundTurnEngine` `#suspendue`).
+            $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
             // 355.8 avant 444, parce que la 355 est l'étape 2 du Process of Play et la 357
             // l'étape 4 — l'ordre du règlement, pas une préférence
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
@@ -283,6 +288,84 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Target
                 ? ['detail' => $this->targetDetail($board)]
                 : []),
+            // **422.1.a — la QUESTION posée, et la PREMIÈRE qui se taise devant un siège**
+            // (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). La clef est
+            // **absente** — ni `null`, ni un objet vide — pour qui n'est pas le siège attendu.
+            // Voir `choiceDetail()`.
+            ...($kind === AwaitingKind::Choice && $awaited === $forSeat
+                ? ['detail' => $this->choiceDetail($board)]
+                : []),
+        ];
+    }
+
+    /**
+     * <a id="detail-de-defausse"></a>
+     * **Ce que l'attente `choice` DIT — et la première chose que ce payload cache par SIÈGE.**
+     *
+     * ## Pourquoi elle se tait, là où celle de la 355.8 parle
+     *
+     * Les candidates d'une cible sont des objets du **Board**, zone publique (107.1.d) : les servir
+     * aux deux sièges ne révèle rien que le plateau ne montre. Les candidates d'une défausse sont
+     * la **main du choisissant** (108.7, 128), et la 422.1.a le dit mot pour mot — « *may use
+     * **Private Information** to do so* ». Servir ce détail au spectateur d'en face lui donnerait
+     * les noms d'une main masquée, c'est-à-dire la première fuite de la projection.
+     *
+     * <a id="absente-et-pas-nulle"></a>
+     * ## La clef est ABSENTE, et les trois formes disent trois choses
+     *
+     * Le précédent exact est `seats[i].champion.unplayable` (sous-tranche 5.1.4) : **absente** = « ce
+     * n'est pas ta question », un objet = « voici la question ». Un `detail: null` sous ce genre-là
+     * se lirait « on te demande de choisir, et il n'y a rien à choisir », ce qui est faux et
+     * bloquant ; une liste vide serait pire encore, puisque `ChoiceView` refuse justement d'exister
+     * sans candidate (422.4).
+     *
+     * **Ce que l'adversaire garde est l'attente elle-même** — `kind`, `seat`, `rule` —, et c'est ce
+     * qu'il a le droit de savoir : « il doit défausser » est public, la capacité résolvant sur la
+     * Chain, où le carton est posé face visible (328). *Ce qu'il tient* ne l'est pas.
+     *
+     * ## Trois clefs, comme la 355.8, plus une que la 422.5 impose
+     *
+     * `stepIndex`, `source` et `candidates` comme la cible ; `remaining` en plus, parce que
+     * « *Discard X* » (422.5) pose **X questions successives** et qu'un écran qui ne le dirait pas
+     * ferait croire à la dernière à chaque fois. Une candidate ne porte pas de `location` —
+     * contrairement à la 355.8 — parce qu'elles sont toutes dans la même zone
+     * (`RiftboundChoiceActions` `#candidates`).
+     *
+     * @return array{stepIndex: int, remaining: int, source: array{instanceId: string, cardId: string, name: string}, candidates: list<array{instanceId: string, cardId: string, name: string}>}
+     */
+    private function choiceDetail(Boardgame $board): array
+    {
+        $detail = $this->playCard->pendingChoiceDetail($board)
+            // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingChoices()`
+            // non vide, par le même service. Bruyant plutôt que muet.
+            ?? throw new \LogicException('Rule 422.1.a: the discard decision vanished between two reads of the same board.');
+
+        $instanceId = $detail['sourceInstanceId'];
+        // **Les deux zones, et l'ordre compte peu — c'est leur NOMBRE qui distingue ce cas de celui
+        // de la cible.** Une résolution suspendue peut être celle d'une capacité, dont la source
+        // est restée sur le plateau (383.3, `ChainItem` `#zone`) ; une carte qui cible, elle,
+        // attend toujours dans la zone de la Chain (328).
+        $card = $board->chain()->zone->find($instanceId)
+            ?? $board->findCard($instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 340.1: the resolving item "%s" is nowhere to be found.',
+                $instanceId,
+            ));
+
+        $described = $this->hands->describe([$card])[0];
+
+        return [
+            'stepIndex' => $detail['stepIndex'],
+            // 422.5 — combien de désignations restent dues, celle-ci comprise.
+            'remaining' => $detail['remaining'],
+            // Trois clefs et pas la carte entière, comme pour une cible : l'écran DIT qui demande,
+            // il ne la redessine pas.
+            'source' => [
+                'instanceId' => (string) $described['instanceId'],
+                'cardId' => (string) $described['cardId'],
+                'name' => (string) $described['name'],
+            ],
+            'candidates' => $detail['candidates'],
         ];
     }
 
@@ -529,6 +612,9 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         return match ($kind) {
             AwaitingKind::Mulligan => UnplayableReason::AwaitingMulligan,
+            // 422.1.a — on lui demande de DÉFAUSSER, donc rien de sa main ne se JOUE : la carte
+            // qu'il désignera partira au Trash sans que son texte s'exécute (422.1).
+            AwaitingKind::Choice => UnplayableReason::AwaitingChoice,
             AwaitingKind::Target => UnplayableReason::AwaitingTarget,
             AwaitingKind::Pay => UnplayableReason::AwaitingPayment,
             AwaitingKind::Reaction => $play->isReaction ? null : UnplayableReason::NotAReaction,
@@ -564,6 +650,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // tait tant que la Chain existe, la seconde parce que personne ne détient Priority. Sans
         // ces deux lignes, une partie entre deux humains reste bloquée sur un sort que rien ne
         // résout, ou sur une capacité que rien ne finalise.
+        // 419.3 / 340.1 — une résolution suspendue dont toutes les désignations ont été faites
+        // reprend toute seule, quels que soient les sièges. Lue AVANT la Chain, exactement comme
+        // dans `RiftboundAdvanceSession::advance()` et pour la même raison : rien d'autre ne se
+        // produit à l'intérieur d'une résolution.
+        if ($this->playCard->resumableResolution($board)) {
+            return true;
+        }
+
         if ($board->chain()->oldestPending()?->awaitsItsController() === false) {
             return true;
         }

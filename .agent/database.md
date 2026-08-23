@@ -366,8 +366,9 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.14** (task-19, 2026-08-19) ; les trois précédentes se lisent dans l'ordre
-ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il lui manque.
+La dernière est la **1.15** (task-19, tranche 7b, 2026-08-24) ; les quatre précédentes se lisent
+dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
+lui manque.
 
 La **1.12** (task-06, 2026-08-15) a donné au Battlefield les deux choses que la règle lui prête
 depuis toujours :
@@ -411,4 +412,17 @@ répond à « laquelle des capacités de la source », et son `null` aurait fait
 comme une carte venue de la main, donc rendue par une reprise à une main où elle n'a jamais été.
 C'est le genre de confusion qu'une lecture tolérante fabrique en silence, et un test de sérialisation
 la tient.
+
+La **1.15** (task-19, tranche 7b, 2026-08-24) a ajouté `suspended` — la **résolution qui s'est
+arrêtée pour demander** (419.3, 422.1.a) : quel item résout, quel siège doit répondre, à quel rang
+d'instruction on s'est arrêté, et combien de désignations restent dues. Elle est arrivée avec la
+première instruction que ce moteur sache poser en question au milieu d'une résolution — un
+`Discard`, dont la 422.1.a fait choisir les cartes à celui qui l'exécute.
+
+**Elle est stockée parce que rien ne la dérive** : la 340.1 exécute les effets d'un item « *in their
+entirety* », donc un Chain Item encore sur la Chain ne dit rien de la distance parcourue par sa
+résolution — et « jusqu'où » est exactement ce qu'une partie reprise doit savoir, sans quoi les pas
+d'avant la question se rejoueraient. Un payload 1.14 se lit `null`, et c'est la lecture **exacte**
+et non un défaut : la seule instruction qui suspende est un Discard, et le handler n'existait pas —
+une résolution commencée était donc, par construction, déjà finie.
 

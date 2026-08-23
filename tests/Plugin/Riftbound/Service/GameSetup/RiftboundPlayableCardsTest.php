@@ -131,8 +131,21 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * offerte — et le lendemain, elle l'est. La liste jouable a cessé d'être une fonction du seul
      * corpus, ce que {@see self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD} mesure de l'autre côté.
      */
+    /**
+     * <a id="deux-de-moins"></a>
+     * **Elle a RACCOURCI le 2026-08-24, de 24 à 22, et c'est le résultat de la tranche 7b.**
+     * `Flame Chompers` (ogn-006-298) et `Mask Mother` (ven-094-166) écoutent `card_discarded` : le
+     * fait n'avait aucun producteur, donc leur déclencheur était inerte et la carte jouable par
+     * vacuité (cas 1 de `.agent/moteur.md#grain-action`). La 7b a écrit le handler `discard` (422)
+     * et son émetteur — le déclencheur part désormais, et son effet (`cost_gated` pour l'une, un
+     * `modifier` pour l'autre) n'est pas exécutable, donc les deux cartes sont **retournées au
+     * refus**.
+     *
+     * C'est le mouvement que `EventProducer` `#vacuite` annonce mot pour mot — « une capacité
+     * inerte redevient bloquante le jour où un émetteur ou un handler naît » — et le seul chiffre
+     * de ce dépôt dont une **baisse** est une bonne nouvelle.
+     */
     private const PLAYABLE = [
-        'ogn-006-298',   // Flame Chompers — « when you discard me… » (inerte : rien ne défausse)
         'ogn-049-298',   // Playful Phantom
         'ogn-083-298',   // Consult the Past — Draw 2
         'ogn-088-298',   // Mega-Mech
@@ -154,7 +167,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
         'ven-033-166',   // Pakaa Protector — « when I move… », Move retenu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
-        'ven-094-166',   // Mask Mother — « when you discard me… » (inerte)
         'ven-095-166',   // Shadow Order Disciple — « when I move… », Move retenu
     ];
 
@@ -166,7 +178,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * les sept que le corpus compile : voir {@see self::TARGETED_SPELLS} `#trois-et-pas-sept`.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        'ogn-006-298',
         'ogn-049-298',
         'ogn-083-298',
         'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
@@ -191,7 +202,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-105-219',
         'ven-033-166',
         'ven-048-166',
-        'ven-094-166',
         'ven-095-166',
     ];
 
@@ -250,20 +260,26 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const BI_DOMAIN_CARD = 'ogn-248-298';
 
     /**
-     * `Jinx, Rebel` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (419.1.a).
+     * `Hwei, Brooding Painter` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4
+     * (419.1.a), et il a changé de carte le 2026-08-24.
      *
-     * Son seul texte écoute `card_discarded`, que rien n'émet et qu'aucune Limited Action ne
-     * produit : le déclencheur est **inerte** (`.agent/moteur.md#grain-action`, cas 1) et la carte
-     * est donc « exécutable sans rien exécuter », exactement comme les vingt-et-une unités de
-     * `PLAYABLE`. Elle coûte 5 Energy et 1 Power **Chaos**, d'où les runes du montage.
+     * **C'était `Jinx, Rebel` (ogn-202-298), dont le déclencheur écoutait `card_discarded`** : rien
+     * ne produisait le fait, donc la capacité était inerte et la carte « exécutable sans rien
+     * exécuter » (cas 1 de `.agent/moteur.md#grain-action`). La tranche 7b a écrit le handler
+     * `discard` (422) et son émetteur ; le déclencheur part désormais, son effet n'est pas
+     * exécutable, et la carte est retournée au refus (`#deux-de-moins`).
      *
-     * **Mesuré (2026-08-19)** : 295 unités Champion au corpus, **8 cartes / 4 noms** que le
-     * compilateur accepte, et **2 decks sur 36** dont le Chosen Champion en fait partie. Quatre de
-     * ces huit figurent déjà dans {@see self::PLAYABLE} — le balayage met le corpus **en main**, et
-     * la 103.2.a.3 fait de toute copie hors de la zone une carte comme une autre. C'est pourquoi
-     * les deux listes de corpus ne bougent pas d'un identifiant : la Champion Zone y est vide.
+     * Celle-ci est inerte sur un autre événement — `move_completed`, le cas 2 : la carte est
+     * jouable et c'est **son Move** qui est retenu. Elle coûte 5 Energy et 1 Power **Mind**, d'où
+     * les runes du montage.
+     *
+     * **Mesuré (2026-08-24)** : 295 unités Champion au corpus, **6 cartes / 3 noms** que le
+     * compilateur accepte — 8 / 4 la veille, les deux impressions de `Jinx, Rebel` étant sorties.
+     * Trois de ces six figurent déjà dans {@see self::PLAYABLE} : le balayage met le corpus **en
+     * main**, et la 103.2.a.3 fait de toute copie hors de la zone une carte comme une autre. C'est
+     * pourquoi les deux listes de corpus ne dépendent pas de la Champion Zone, qui y est vide.
      */
-    private const EXECUTABLE_CHAMPION = 'ogn-202-298';
+    private const EXECUTABLE_CHAMPION = 'unl-080-219';
 
     /**
      * `Lux, Crownguard` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`).
@@ -277,7 +293,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
     private const MIND_RUNE = 'ogn-089-298';
-    private const CHAOS_RUNE = 'ogn-166-298';
 
     /**
      * Les cinq unités du corpus que cette tranche joue, avec le coût que l'entité porte.
@@ -629,7 +644,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * d'avant un **préfixe** de celle-ci — donc qui décide de ce que
      * `FirstPlayThenFirstMovePolicy` joue en premier.
      *
-     * Les runes sont **Chaos** parce que le Power de cette carte l'est (164.2.b) ; six suffisent —
+     * Les runes sont **Mind** parce que le Power de cette carte l'est (164.2.b) ; six suffisent —
      * cinq épuisées pour l'Energy (164.2.a), une recyclée pour le Power.
      */
     public function test_the_chosen_champion_is_offered_after_the_hand(): void
@@ -639,7 +654,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $board = $this->boardHolding(
             [self::PLAY_EFFECT_UNIT],
             runes: 8,
-            runeCardId: self::CHAOS_RUNE,
+            runeCardId: self::MIND_RUNE,
             champion: self::EXECUTABLE_CHAMPION,
         );
 

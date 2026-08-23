@@ -6,8 +6,12 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -72,6 +76,8 @@ final readonly class RiftboundPlayCardAction
         private RiftboundEffectCompiler $effects,
         private RiftboundTargetChoice $targets,
         private RiftboundTargetActions $targetActions,
+        private RiftboundDiscardChoice $discardChoice,
+        private RiftboundChoiceActions $choiceActions,
     ) {
     }
 
@@ -476,6 +482,182 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * **422.1.a** — ce que le siège attendu doit désigner, dans la forme que `session_decisions.
+     * alternatives` porte et contre laquelle `POST /action` vérifie.
+     *
+     * Rend `[]` quand aucune défausse n'est attendue, ce qui est la réponse et non un manque :
+     * c'est elle que la projection lit pour savoir si l'attente est `choice`.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}>
+     */
+    public function pendingChoices(Boardgame $board): array
+    {
+        return $this->discardChoice->outstanding($board)['actions'] ?? [];
+    }
+
+    /**
+     * <a id="detail-de-defausse"></a>
+     * **422.1.a — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°1 de la
+     * tranche 7, appliqué tel quel par la 7b).
+     *
+     * `pendingChoices()` ci-dessus rend l'**offre** — des actions, avec leur identifiant. Celle-ci
+     * rend ce que l'attente doit **dire** : quelle instruction attend (`stepIndex`), quel item la
+     * pose (`sourceInstanceId`), et parmi quelles cartes on choisit (`candidates`, des descriptions
+     * dont l'identifiant d'action est absent — `RiftboundChoiceActions` `#candidates`).
+     *
+     * **Les deux descendent du MÊME appel**, exactement comme pour une cible : une seconde
+     * énumération finirait par servir à l'écran des candidates que `POST /action` refuserait.
+     *
+     * **`sourceInstanceId` désigne l'item qui RÉSOUT**, ce qui n'est pas la même chose que pour la
+     * 355.8 : une carte qui cible attend Pending dans la zone de la Chain (328), une résolution
+     * suspendue peut être celle d'une **capacité**, dont la source est restée sur le plateau
+     * (`ChainItem` `#zone`). La projection cherche donc la carte des deux côtés, là où
+     * `targetDetail()` n'a qu'un endroit à regarder.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, remaining: int, candidates: list<array{instanceId: string, cardId: string, name: string}>}|null
+     */
+    public function pendingChoiceDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->discardChoice->outstanding($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        return [
+            'stepIndex' => $outstanding['suspended']->stepIndex,
+            'sourceInstanceId' => $outstanding['suspended']->instanceId,
+            'remaining' => $outstanding['suspended']->remaining,
+            'candidates' => $this->choiceActions->candidatesOf($outstanding['actions']),
+        ];
+    }
+
+    /**
+     * Les mêmes cartes, dans la forme masquée qu'une politique CPU consulte (`ChoiceView`).
+     *
+     * Un relais, et il vaut sa méthode pour la raison de `targetViewFor()` : cette classe est le
+     * seul endroit qui traduise une offre pour un décideur, et l'exposer ici évite à
+     * `RiftboundAdvanceSession` d'injecter l'énumérateur pour cette seule ligne.
+     *
+     * Rend `null` quand aucune défausse n'est attendue, plutôt qu'une `ChoiceView` vide que son
+     * propre constructeur refuserait (422.4).
+     */
+    public function choiceViewFor(Boardgame $board): ?ChoiceView
+    {
+        $outstanding = $this->discardChoice->outstanding($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        return new ChoiceView(
+            $outstanding['suspended']->seatIndex,
+            $outstanding['suspended']->stepIndex,
+            $outstanding['suspended']->remaining,
+            $this->choiceActions->offered($outstanding['actions']),
+        );
+    }
+
+    /**
+     * **422.1.a** — le siège désigne la carte qu'il défausse, et elle part au Trash.
+     *
+     * Un pas et une décision consignée, comme un choix de cible : la réponse **ne reprend pas** la
+     * résolution (`PlayCard` `#une-carte-a-la-fois`), c'est `resumeResolution()` qui le fera au pas
+     * suivant. Répondre est un geste de joueur, reprendre est un pas du moteur, et les enchaîner
+     * ferait exécuter la suite d'un texte de carte dans un `POST /action`.
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseDiscard(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
+    {
+        $outstanding = $this->discardChoice->outstanding($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 422.1.a: no resolution is waiting for a card to be discarded.',
+                '422.1.a',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $suspended = $outstanding['suspended'];
+        $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
+
+        // Le refus inter-sièges est repris par `PlayCard::discard()` lui-même : une liste peut être
+        // contournée, une règle non (`RiftboundTargetChoice` `#marque`, même stance).
+        $card = $this->playCard->discard($board, $seatIndex, $instanceId);
+
+        // 422.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
+        // répondre **décrémente** la suspension sans l'effacer (c'est la reprise qui l'efface), et
+        // l'écrire ainsi le dit au lieu de le supposer.
+        $stillDue = $board->suspendedResolution();
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundChoiceActions::actionId($suspended->stepIndex, $instanceId),
+            rule: (string) AwaitingKind::Choice->rule(),
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                // L'item, parce qu'une carte défaussée seule ne dit pas *quel texte* l'a demandée —
+                // même raison que pour une cible, et un journal relu plus tard n'a pas le plateau.
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                'discardedInstanceId' => $instanceId,
+                // Le `cardId` **et** l'instance : c'est le seul geste de ce moteur dont l'objet
+                // quitte une zone privée, donc un journal qui ne porterait que l'instance ne dirait
+                // pas *quelle carte* a été jetée sans relire un snapshot.
+                'discardedCardId' => $card->cardId,
+                // Ce qu'il reste à désigner APRÈS ce pas : « Discard 2 » pose deux questions, et
+                // une ligne qui ne le dirait pas les rendrait indiscernables.
+                'remaining' => $stillDue === null ? 0 : $stillDue->remaining,
+            ],
+        );
+    }
+
+    /**
+     * **419.3 / 340.1** — la résolution suspendue reprend, et c'est un pas du **moteur**.
+     *
+     * Rend `null` quand rien n'est à reprendre : soit aucune résolution n'est suspendue, soit il
+     * reste une désignation due et c'est un siège qu'on attend.
+     */
+    public function resumableResolution(Boardgame $board): bool
+    {
+        return $board->suspendedResolution()?->isAnswered() === true;
+    }
+
+    /**
+     * Reprend la résolution là où la question l'avait arrêtée.
+     *
+     * L'effet est **recompilé** exactement comme dans `resolve()`, et par le même chemin : c'est ce
+     * qui garantit qu'une reprise exécute la suite du **même** texte, et non une seconde lecture
+     * qui aurait pu diverger.
+     */
+    public function resumeResolution(Boardgame $board): TurnTaskOutcome
+    {
+        $suspended = $board->suspendedResolution()
+            ?? throw new \LogicException('Rule 340.1: no resolution is suspended, so none can resume.');
+
+        [$item, $card, $compilation] = $this->resolving($board);
+        $chosen = $this->targets->chosenOn($item);
+
+        $this->playCard->resumeResolution($board, $compilation->effect, $chosen);
+
+        return new TurnTaskOutcome(
+            actionId: 'chain:resume_resolution',
+            rule: '419.3',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $card->cardId,
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                // Le rang d'où l'on repart, qui est ce qui distingue une reprise d'une résolution :
+                // sans lui, deux pas `chain:resume_resolution` d'un même texte seraient identiques.
+                'fromStep' => $suspended->stepIndex + 1,
+            ],
+        );
+    }
+
+    /**
      * **338.1.b / 339** — le siège prioritaire passe dans la fenêtre de Reactions.
      *
      * Chaque passe est un pas et une décision consignée (`ChainProcess` `#pas`) : c'est ce qui rend
@@ -548,6 +730,69 @@ final readonly class RiftboundPlayCardAction
      */
     public function resolve(Boardgame $board): TurnTaskOutcome
     {
+        [$item, $card, $compilation] = $this->resolving($board);
+        $isAbility = $item->sourceAbilityIndex !== null;
+
+        // 355.15 — les cibles figées à l'étape 2 arrivent d'ici et de nulle part ailleurs : elles
+        // sont le seul morceau de cette résolution qu'aucun calcul ne retrouve.
+        $chosen = $this->targets->chosenOn($item);
+
+        $this->playCard->resolveTopItem($board, $compilation->effect, $chosen);
+
+        // 419.3 / 422.1.a — la résolution s'est peut-être ARRÊTÉE pour demander (`PlayCard`
+        // `#suspendue`). Rien de plus à faire ici : l'item est toujours sur la Chain, le pas est
+        // écrit, et c'est `awaiting.kind: choice` qui prendra la suite. Le journal le dit dans le
+        // même champ que le reste, plutôt que par un second identifiant d'action — un pas raconte
+        // ce qu'il a fait, et ce qu'il a fait est « j'ai commencé à résoudre ».
+        $suspendedAt = $board->suspendedResolution()?->stepIndex;
+
+        return new TurnTaskOutcome(
+            // Deux identifiants et deux règles, parce que ce sont deux résolutions différentes :
+            // un sort exécute puis va au Trash (359.3.d), une capacité exécute et sa source ne
+            // bouge pas (383.3). Un journal qui les confondrait ferait chercher au Trash une carte
+            // qui est restée sur le plateau.
+            actionId: $isAbility ? 'chain:resolve_ability' : 'chain:resolve',
+            rule: $isAbility ? '383.3' : '359.3.d',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $card->cardId,
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                'steps' => $compilation->effect === null
+                    ? []
+                    : array_map(
+                        static fn ($step): string => $step->effect->value,
+                        $compilation->effect->steps,
+                    ),
+                // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
+                // ciblé, plutôt qu'une table vide qui se lirait comme « les cibles ont disparu ».
+                ...($chosen === [] ? [] : ['targets' => $chosen]),
+                // 422.1.a — absent quand la résolution est allée jusqu'au bout, ce qui est le cas
+                // ordinaire : présent, il dit à quel rang elle s'est arrêtée pour demander.
+                ...($suspendedAt === null ? [] : ['suspendedAt' => $suspendedAt]),
+            ],
+        );
+    }
+
+    /**
+     * L'item qui résout, sa carte source, et ce que le corpus en compile — les trois choses dont
+     * `resolve()` et `resumeResolution()` ont besoin, lues **une seule fois**.
+     *
+     * Extraite parce que les deux doivent lire le même texte : une reprise qui recompilerait
+     * autrement exécuterait la suite d'un autre effet que celui qui s'est suspendu, et rien ne le
+     * dirait — le genre de divergence que ce dépôt refuse en partageant le lecteur plutôt qu'en le
+     * recopiant.
+     *
+     * Une carte dont la compilation échoue **ici** est une contradiction et non un refus : la même
+     * compilation a autorisé à la jouer quelques pas plus tôt (`RiftboundPlayableCards` `#jouable`),
+     * donc c'est le corpus qui a bougé sous la partie — bruyant plutôt que poli.
+     *
+     * @return array{0: ChainItem, 1: CardInstance, 2: EffectCompilation}
+     */
+    private function resolving(Boardgame $board): array
+    {
         $item = $board->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
@@ -576,37 +821,7 @@ final readonly class RiftboundPlayCardAction
             ));
         }
 
-        // 355.15 — les cibles figées à l'étape 2 arrivent d'ici et de nulle part ailleurs : elles
-        // sont le seul morceau de cette résolution qu'aucun calcul ne retrouve.
-        $chosen = $this->targets->chosenOn($item);
-
-        $this->playCard->resolveTopItem($board, $compilation->effect, $chosen);
-
-        return new TurnTaskOutcome(
-            // Deux identifiants et deux règles, parce que ce sont deux résolutions différentes :
-            // un sort exécute puis va au Trash (359.3.d), une capacité exécute et sa source ne
-            // bouge pas (383.3). Un journal qui les confondrait ferait chercher au Trash une carte
-            // qui est restée sur le plateau.
-            actionId: $isAbility ? 'chain:resolve_ability' : 'chain:resolve',
-            rule: $isAbility ? '383.3' : '359.3.d',
-            seatIndex: $item->controllerIndex,
-            phase: $board->currentPhase(),
-            step: $board->currentStep(),
-            detail: [
-                'cardId' => $card->cardId,
-                'instanceId' => $item->instanceId,
-                'abilityIndex' => $item->sourceAbilityIndex,
-                'steps' => $compilation->effect === null
-                    ? []
-                    : array_map(
-                        static fn ($step): string => $step->effect->value,
-                        $compilation->effect->steps,
-                    ),
-                // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
-                // ciblé, plutôt qu'une table vide qui se lirait comme « les cibles ont disparu ».
-                ...($chosen === [] ? [] : ['targets' => $chosen]),
-            ],
-        );
+        return [$item, $card, $compilation];
     }
 
     /**

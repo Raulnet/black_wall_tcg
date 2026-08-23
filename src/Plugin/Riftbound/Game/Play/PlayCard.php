@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -95,12 +96,31 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * donc qu'un état à défaire, celui que `begin()` a écrit, et `withdraw()` le défait champ pour
  * champ. Ses propres gardes sont posées avant toute mutation, comme les autres.
  *
+ * <a id="suspendue"></a>
+ * ## Une résolution peut désormais S'ARRÊTER pour demander (419.3, 422.1.a)
+ *
+ * `resolveTopItem()` ne va plus forcément jusqu'au bout : une instruction qui fait choisir dans une
+ * main l'arrête (`EffectExecutor` `#suspendre`), et le plateau retient où — l'item, le siège, le
+ * rang, et combien de désignations restent dues ({@see SuspendedResolution}). Trois choses ne
+ * bougent pas, et ce sont elles qui gardent la 340.1 vraie :
+ *
+ * - **aucune fenêtre ne s'ouvre** : personne ne reçoit Priority (312.1.b), l'adversaire ne peut
+ *   rien faire, et la Chain garde son item ;
+ * - **aucun Cleanup ne court** — la 321 l'interdit pendant une Resolution, donc la suspension ne
+ *   rend rien Outstanding ;
+ * - **le tour reste gelé** (336) : la Chain n'est pas vide, donc aucune tâche du tour ne l'est.
+ *
+ * Ce qui suit est `discard()` (la réponse, une carte à la fois) puis `resumeResolution()` (le pas
+ * du moteur qui rejoue la suite). Les deux sont séparés parce que répondre est une décision de
+ * joueur et reprendre n'en est pas une — la découpe des pas de la task-02, appliquée telle quelle.
+ *
  * <a id="hors"></a>
  * ## Ce que la 353 demande et qui n'est pas écrit
  *
- * - **355.1/355.1.a** (choix « as I am played », coût additionnel optionnel), **355.3** (modes),
- *   **355.5-355.14** (cibles) — aucune carte de la tranche n'en a une, et `AwaitingKind::Target` et
- *   `Choice` restent donc sans producteur, exprès ;
+ * - **355.1/355.1.a** (choix « as I am played », coût additionnel optionnel) et **355.3** (les
+ *   modes à puces) — aucune carte exécutable du corpus n'en porte. `AwaitingKind::Target` a son
+ *   producteur depuis la task-16 et `Choice` depuis la tranche 7b, mais **par la 422.1.a** et non
+ *   par la 355.3, qui reste sans producteur ;
  * - **356.1 à 356.5** — les modificateurs de coût. Ils viennent tous du texte d'une carte, donc du
  *   CardAst, donc de la task-04 ;
  * - **357.2** — les coûts non standard (« kill a friendly unit »). Même dépendance ;
@@ -116,6 +136,7 @@ final readonly class PlayCard
         private ChainProcess $chain,
         private Cleanup $cleanup,
         private EffectExecutor $effects,
+        private Discard $discardAction,
     ) {
     }
 
@@ -354,19 +375,40 @@ final readonly class PlayCard
      *                                    des clefs de choix appartient au Process of Play, pas à
      *                                    l'exécution
      *
-     * @return CardInstance|null la carte telle qu'elle est arrivée au Trash, ou `null` quand l'item
-     *                           était une capacité et qu'aucune carte n'a changé de zone
+     * @param int $fromStep le rang où (re)prendre l'exécution — `0` pour une résolution qui
+     *                      commence, le rang **suivant** une question répondue pour une reprise
+     *                      (`#suspendue`)
+     *
+     * @return CardInstance|null la carte telle qu'elle est arrivée au Trash, `null` quand l'item
+     *                           était une capacité et qu'aucune carte n'a changé de zone — **et
+     *                           `null` aussi quand la résolution s'est suspendue** (`#suspendue`),
+     *                           ce que l'appelant distingue en lisant
+     *                           `Boardgame::suspendedResolution()`
      */
-    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect, array $targets = []): ?CardInstance
-    {
+    public function resolveTopItem(
+        Boardgame $game,
+        ?CompiledEffect $effect,
+        array $targets = [],
+        int $fromStep = 0,
+    ): ?CardInstance {
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
         if ($effect !== null) {
-            // 340.1 — « in their entirety » : `EffectExecutor` ne rend jamais la main en route.
-            $this->effects->execute($game, $item->controllerIndex, $effect, $targets);
+            if ($this->executeFrom($game, $item, $effect, $targets, $fromStep)) {
+                // 321 — « *A cleanup cannot occur during a Resolution* », et une résolution
+                // suspendue en est une : rien ne devient Outstanding ici, la Chain garde son item,
+                // et le tour reste gelé (336). Le seul changement d'état est l'attente elle-même.
+                return null;
+            }
+
             $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
         }
+
+        // La résolution est allée jusqu'au bout : plus rien n'attend. Effacé ici plutôt que dans la
+        // seule branche de reprise, pour que la propriété « une suspension ne survit jamais à
+        // l'item qui l'a posée » soit vraie par construction (`Boardgame::clearSuspendedResolution()`).
+        $game->clearSuspendedResolution();
 
         $this->chain->resolve($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
@@ -378,6 +420,157 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
         return $card;
+    }
+
+    /**
+     * Déroule les instructions à partir de `$fromStep`, et dit si l'une d'elles a **arrêté** la
+     * résolution pour demander (`#suspendue`).
+     *
+     * <a id="quatre-vingt-deux-quatre"></a>
+     * ## La 422.4 s'applique ICI, et une seule fois
+     *
+     * « *a player must Discard as many cards as possible from their hand. If instructed to discard
+     * more cards than they have in their hand, further discard instructions are ignored.* »
+     *
+     * Le nombre de désignations dues est donc **borné par la main au moment où la question se
+     * pose** — et une instruction que la main ne peut pas honorer du tout n'arrête rien : la boucle
+     * passe au rang suivant, ce que la règle appelle « ignorée ». C'est aussi ce qui rend vraie
+     * l'invariant dont dépendent les deux couches au-dessus : **une attente `choice` a toujours au
+     * moins une candidate** (`RiftboundDiscardChoice` `#main-vide`, `ChoiceView`).
+     *
+     * Le bornage est exact et ne peut pas vieillir : la 340.1 interdit que quoi que ce soit d'autre
+     * se produise pendant la résolution, et chaque réponse retire exactement une carte de cette
+     * main-là. Recompter à chaque réponse dirait donc la même chose, pour un second lecteur de la
+     * même règle.
+     *
+     * **Une boucle et pas une récursion**, parce qu'un texte peut porter deux instructions de
+     * défausse (359.3.d, « Discard 1, then discard 1 ») et que la seconde doit être atteinte par le
+     * même chemin que la première.
+     *
+     * @param array<int, string> $targets
+     *
+     * @return bool `true` quand la résolution est suspendue et que le plateau le porte
+     */
+    private function executeFrom(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        array $targets,
+        int $fromStep,
+    ): bool {
+        $step = $fromStep;
+
+        while (true) {
+            $suspendedAt = $this->effects->execute($game, $item->controllerIndex, $effect, $targets, $step);
+
+            if ($suspendedAt === null) {
+                return false;
+            }
+
+            // 422.5 — « *Discard X* » : le nombre vient de l'instruction, jamais de ce moteur.
+            // 422.4 — et il est borné par ce que la main peut honorer (`#quatre-vingt-deux-quatre`).
+            $due = min(
+                (int) $effect->steps[$suspendedAt]->amount,
+                $game->player($item->controllerIndex)->hand->count(),
+            );
+
+            if ($due <= 0) {
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
+            $game->suspendResolution(
+                new SuspendedResolution($item->instanceId, $item->controllerIndex, $suspendedAt, $due),
+            );
+
+            return true;
+        }
+    }
+
+    /**
+     * **422.1.a — le contrôleur désigne UNE carte de sa main, et elle part au Trash.**
+     *
+     * <a id="une-carte-a-la-fois"></a>
+     * La réponse à la question qu'une résolution suspendue pose (`#suspendue`). Une carte par
+     * appel, parce que c'est le grain de la règle — « *chooses which cards* », une désignation à la
+     * fois — et parce que c'est ce qui rend chaque choix lisible dans le journal, exactement comme
+     * une cible (`RiftboundTargetChoice` `#marque`).
+     *
+     * **Elle ne reprend PAS la résolution**, et c'est la découpe des pas de la task-02 appliquée
+     * telle quelle : répondre est un pas du joueur, reprendre est un pas du moteur. Les enchaîner
+     * ici ferait qu'un seul `POST /action` exécuterait la suite d'un texte de carte, ce que
+     * `RiftboundAdvanceSession` doit rythmer.
+     *
+     * @throws TurnRuleViolationException 422.1 / 337.1 — rien n'attend, ou pas ce siège
+     */
+    public function discard(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered()) {
+            throw new TurnRuleViolationException(
+                'Rule 422.1.a: no resolution is waiting for a card to be discarded.',
+                '422.1.a',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            // Doublon volontaire du contrôle de siège de la couche session, pour la raison que
+            // `RiftboundTargetChoice` donne déjà : une liste peut être contournée, une règle non.
+            // 422.1.a nomme « *the player who is performing the action* », et c'est le contrôleur
+            // de l'item qui résout (337.1).
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 422.1.a: seat %d is resolving this effect, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '422.1.a', RefusalCode::NotYourSeat);
+        }
+
+        $card = $this->discardAction->fromHand($game, $seatIndex, $instanceId);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * <a id="reprendre"></a>
+     * **340.1 — la résolution reprend là où la question l'avait arrêtée**, au rang SUIVANT.
+     *
+     * « Suivant », parce que l'instruction qui a demandé est **faite** : ses cartes sont parties au
+     * Trash une par une à mesure qu'on les désignait (`discard()`). Reprendre à son propre rang la
+     * reposerait, et la boucle ne finirait jamais.
+     *
+     * **L'effet est recompilé par l'appelant** et non relu d'un snapshot, pour la raison que
+     * `RiftboundPlayCardAction::resolve()` donne déjà : une compilation est une fonction pure d'un
+     * `cardId`. Ce que le plateau porte est le seul morceau qu'aucun calcul ne retrouve — le rang
+     * où l'on s'était arrêté.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, comme pour une résolution qui
+     *                                    commence : une reprise n'en refait aucun choix
+     *
+     * @throws \LogicException quand rien n'est suspendu, ou quand il reste une question à poser
+     */
+    public function resumeResolution(Boardgame $game, ?CompiledEffect $effect, array $targets = []): ?CardInstance
+    {
+        $suspended = $game->suspendedResolution()
+            ?? throw new \LogicException('Rule 340.1: no resolution is suspended, so none can resume.');
+
+        if (!$suspended->isAnswered()) {
+            throw new \LogicException(sprintf(
+                'Rule 422.1.a: chain item "%s" still owes %d discard(s) before its resolution can resume.',
+                $suspended->instanceId,
+                $suspended->remaining,
+            ));
+        }
+
+        // Effacée AVANT de reprendre : `resolveTopItem()` peut se suspendre à nouveau sur une
+        // seconde instruction du même texte (« Discard 1, then discard 1 »), et
+        // `Boardgame::suspendResolution()` refuse d'en empiler deux.
+        $game->clearSuspendedResolution();
+
+        return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + 1);
     }
 
     /**

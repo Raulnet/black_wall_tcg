@@ -235,6 +235,31 @@ qu'on peut désigner. Quatre choses à ne pas défaire, et un test tient chacune
   parce qu'une cible **est** un objet que le joueur désigne (355.8) : l'énumérer ne décide rien à sa
   place, là où un rang de paiement était une combinaison de runes composée POUR lui.
 
+**ET DEPUIS LE 2026-08-24, UNE TROISIÈME ATTENTE PORTE UN `detail` — la première qui se TAISE devant
+un siège** (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). L'attente `choice`
+(422.1.a — le contrôleur d'une résolution désigne une carte de sa main à défausser) sert
+`detail` = `{stepIndex, remaining, source: {instanceId, cardId, name}, candidates: [{instanceId,
+cardId, name}, …]}`. Quatre choses, et un test tient chacune :
+
+- **la clef `detail` est ABSENTE pour le siège qui n'est pas attendu** — ni `null`, ni un objet
+  vide. Les candidates sont la **main** du choisissant (108.7, 128) là où celles d'une cible sont
+  des objets du Board, et la 422.1.a le dit mot pour mot : « *may use **Private Information** to do
+  so* ». C'est le précédent exact de `seats[i].champion.unplayable` — trois formes, trois sens ;
+- **ce que l'adversaire garde est l'attente elle-même** (`kind`, `seat`, `rule`), et c'est ce qu'il
+  a le droit de savoir : « il doit défausser » est public, l'item résolvant sur la Chain où le
+  carton est posé face visible (328) ;
+- **`remaining` est la quatrième clef que la 355.8 n'a pas**, et la 422.5 l'impose — « *Discard X* »
+  pose X questions successives, donc un écran qui ne le dirait pas ferait croire à la dernière à
+  chaque fois. À l'inverse, une candidate **ne porte pas de `location`** : elles sont toutes dans la
+  même zone, et une clef qui répéterait « hand » sur chaque ligne serait une seconde vérité ;
+- **aucune candidate ne porte d'`id`**, comme pour une cible : le navigateur compose
+  `choice:{stepIndex}:{instanceId}`, et `POST /action` vérifie l'appartenance à l'offre.
+
+**Le vocabulaire d'`unplayable` gagne un motif avec elle** : `awaiting_choice` (422.1.a), distinct
+d'`awaiting_target` alors que les deux disent « une question est ouverte ». Le client **imprime
+l'identifiant** — c'est la doctrine de cette section —, donc un joueur qui le cherche doit tomber
+sur la règle qui le concerne.
+
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
 pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,

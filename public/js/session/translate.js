@@ -196,6 +196,53 @@ export function targetLine(detail) {
     };
 }
 
+/** Ce que la ligne de défausse DIT, quand elle dit quelque chose — voir `#qui-defausse`. */
+export const DISCARD_VERB = 'défausse';
+
+/**
+ * <a id="qui-defausse"></a>
+ * **Qui doit défausser, pour quelle instruction, et combien il en reste** — tel que l'attente
+ * `choice` le sert.
+ *
+ * Le pendant exact de `targetLine()` juste au-dessus, et il porte **une** chose de plus :
+ * `remaining`. « *Discard X* » (422.5) pose X questions successives, et un écran qui ne le dirait
+ * pas ferait croire à la dernière à chaque fois — c'est la seule différence de forme entre les deux
+ * attentes, et elle vient d'une règle.
+ *
+ * **Le nombre de candidates n'est PAS dit**, à l'inverse d'une cible, et c'est un choix de règle et
+ * non un oubli : les candidates d'une défausse sont la main du choisissant (108.7), donc il les a
+ * sous les yeux et les compter les lui répéterait. Ce qu'il ne sait pas est *combien on lui en
+ * demande*, et c'est `remaining` qui le dit.
+ *
+ * **Ce module ne voit jamais le `detail` de l'autre siège** : la projection l'omet (⚖️ n°1 de la
+ * tranche 7b), donc `null` entre ici et la ligne se tait — ce qui est exact plutôt que prudent.
+ *
+ * @param   {?{stepIndex?: number, remaining?: number, source?: ?{name?: ?string}}} detail
+ * @returns {{verb: string, source: string, step: ?number, remaining: number, text: string}}
+ */
+export function discardLine(detail) {
+    const named = detail?.source?.name ?? null;
+    const source = typeof named === 'string' && named !== '' ? named : 'la carte qui demande';
+    const step = Number.isInteger(detail?.stepIndex) && detail.stepIndex >= 0 ? detail.stepIndex : null;
+    const remaining = toCount(detail?.remaining);
+
+    const parts = [];
+    if (step !== null) {
+        parts.push(`${TARGETING_STEP} ${step + 1}`);
+    }
+    if (remaining > 0) {
+        parts.push(`${remaining} carte${remaining > 1 ? 's' : ''} à désigner`);
+    }
+
+    return {
+        verb: DISCARD_VERB,
+        source,
+        step,
+        remaining,
+        text: `« ${source} » ${DISCARD_VERB}${parts.length === 0 ? '' : ` — ${parts.join(', ')}`}`,
+    };
+}
+
 /**
  * La séquence de phases, telle que le bandeau la dessine.
  *

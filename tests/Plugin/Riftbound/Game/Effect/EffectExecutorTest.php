@@ -323,6 +323,74 @@ final class EffectExecutorTest extends TestCase
         self::assertSame([], $game->drainEvents(), 'rien n’est mort, donc rien n’est annoncé');
     }
 
+    /**
+     * **422.1.a / 419.3 — une instruction qui fait choisir ARRÊTE la résolution**, et rend son rang.
+     *
+     * C'est la brique de la 419.3 que la tranche 7b pose, et le contrat tient en deux moitiés : ce
+     * qui précède est **exécuté**, ce qui suit ne l'est pas encore. Sans la seconde, une défausse
+     * suivie d'une pioche piocherait avant que le joueur ait choisi — l'ordre du texte (359.3.d)
+     * serait perdu sans qu'une ligne ne plante.
+     */
+    public function test_a_hand_choice_stops_the_resolution_and_names_its_rank(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Discard, 1),
+            new EffectStep(ExecutableEffect::Draw, 2),
+        ]));
+
+        self::assertSame(1, $suspendedAt, 'rule 422.1.a : le rang de l’instruction qui demande');
+        self::assertSame(1, $game->player(0)->hand->count(), 'rule 359.3.d : le pas d’avant a eu lieu');
+    }
+
+    /**
+     * **La reprise repart au rang SUIVANT**, et ne rejoue rien de ce qui précède.
+     *
+     * `$fromStep` est le seul argument que la suspension ajoute, et c'est celui sans lequel une
+     * partie reprise depuis un snapshot doublerait tous les pas antérieurs à la question.
+     */
+    public function test_resuming_runs_only_what_follows_the_answered_rank(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Discard, 1),
+            new EffectStep(ExecutableEffect::Draw, 2),
+        ]));
+
+        $again = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Discard, 1),
+            new EffectStep(ExecutableEffect::Draw, 2),
+        ]), fromStep: (int) $suspendedAt + 1);
+
+        self::assertNull($again, 'plus rien ne demande : la résolution est allée au bout');
+        self::assertSame(3, $game->player(0)->hand->count(), '1 + 2, et pas 1 + 1 + 2');
+    }
+
+    /**
+     * **La défausse elle-même n'est JAMAIS exécutée ici**, et le garde est bruyant.
+     *
+     * 422.1.a fait choisir au joueur ; un `perform()` atteint sur un pas de défausse choisirait à
+     * sa place. Le cas n'est atteignable qu'en contournant `execute()`, donc c'est du code moteur
+     * qui a perdu le fil — une `LogicException` et non un refus de règle.
+     */
+    public function test_the_discard_handler_is_never_performed_by_the_executor(): void
+    {
+        $game = $this->board();
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, 1),
+        ]));
+
+        self::assertSame(0, $suspendedAt);
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 422.1.a : personne n’a encore choisi');
+    }
+
     /** Un effet compilé sans instruction n'est pas un effet — le compilateur rend `null`. */
     public function test_an_empty_compiled_effect_is_refused(): void
     {
