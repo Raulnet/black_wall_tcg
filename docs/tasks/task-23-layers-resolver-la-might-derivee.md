@@ -1,7 +1,9 @@
 # Task 23 — `LayersResolver` : la Might dérivée (473-480)
 
-**Cadrée le 2026-08-25 (Fable, sur demande de Raulnet ; les ⚖️ sont à trancher avant une ligne
-de code).** Pur moteur, plus une projection. C'est le chantier que `.agent/moteur.md` nomme le plus
+**Cadrée le 2026-08-25 (Fable, sur demande de Raulnet). Les quatre ⚖️ sont TRANCHÉS le même jour
+(Raulnet) : option A partout — les effets actifs sur `Boardgame`, Assault + Shield ensemble,
+`projection.battlefields` dès la tranche 0, `DeclaredCharacteristics` pour le simulateur. Les
+tranches se livrent dans l'ordre, une par une, chacune mergée avant la suivante.** Pur moteur, plus une projection. C'est le chantier que `.agent/moteur.md` nomme le plus
 souvent comme « ce qui le débloquerait » : la 317.2.c (les effets « ce tour »), le producteur
 `choice` de la 7b (inatteignable derrière `assault`), les capacités `static` (131 cartes), et toute
 IA qui juge — `CardScorer` n'a rien à comparer tant que les cartes ne changent rien au plateau.
@@ -178,7 +180,7 @@ design** (aucun composant du thème) ; ce que la task rend est la donnée.
 
 ### ⚖️ n°1 — où vit la liste des effets actifs, et ce qu'elle porte
 
-- **Option A (recommandée)** : `Boardgame::$activeEffects`, liste ordonnée d'`ActiveEffect`
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-25)** : `Boardgame::$activeEffects`, liste ordonnée d'`ActiveEffect`
   (source `instanceId`, cible `instanceId`, couche, opération, montant, durée, **rien d'autre**) ;
   l'ordre de la liste **est** le timestamp (480.1.a : « *not rote values* »). Schéma 1.16 avec sa
   discipline : un payload 1.15 se lit « aucun effet actif », exact puisque rien n'en posait.
@@ -189,14 +191,14 @@ design** (aucun composant du thème) ; ce que la task rend est la donnée.
 
 ### ⚖️ n°2 — le grain de la tranche 1 : Assault + Shield ensemble, ou Assault seul
 
-- **Option A (recommandée)** : les **deux**, même commit — c'est le même code lu par deux
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-25)** : les **deux**, même commit — c'est le même code lu par deux
   désignations, et livrer l'un sans l'autre fausserait tous les Combats d'une remesure (un attaquant
   renforcé contre un défenseur qui ne l'est pas).
 - **Option B** : Assault seul, Shield en 1b. Coût : une remesure CPU vs CPU qu'on sait biaisée.
 
 ### ⚖️ n°3 — `projection.battlefields` : dans cette task, ou toujours dehors
 
-- **Option A (recommandée)** : à la tranche 0 (le champ, la garnison, `damage`, `might` imprimée),
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-25)** : à la tranche 0 (le champ, la garnison, `damage`, `might` imprimée),
   enrichie sans changement de forme par les tranches suivantes. Sans elle, **rien de ce que la task
   change n'est visible** dans un navigateur, et la seule vérification serait la base — c'est la
   situation de *Incinerate* en session 2, reproduite exprès.
@@ -209,7 +211,7 @@ design** (aucun composant du thème) ; ce que la task rend est la donnée.
 lit des **mots-clefs** ; un scénario qui éprouve un Combat avec Assault doit donc pouvoir les
 déclarer aussi.
 
-- **Option A (recommandée)** : `DeclaredMight` devient `DeclaredCharacteristics` — Might **et**
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-25)** : `DeclaredMight` devient `DeclaredCharacteristics` — Might **et**
   mots-clefs à valeur, par `cardId` — même geste, même docblock (« une map vide est une
   déclaration »). Le résolveur ne sait pas d'où viennent les imprimés.
 - **Option B** : un second runner à corpus. Refusé d'avance par `.agent/moteur.md` (« la seconde
