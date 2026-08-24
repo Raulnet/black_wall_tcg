@@ -4743,3 +4743,76 @@ que cette tranche existe pour rendre visible.
   deux disaient « rien ne l'allume », ce qui était vrai et ne l'est plus ;
 - l'ordre d'affichage de la Chain est **inversé** dans `session-reaction.spec.js` : l'assertion
   disait « le plus ancien en haut » et dit maintenant l'inverse, avec les ordinaux à côté.
+
+### Trouvé en partie réelle après la tranche 8 (2026-08-24) — le Showdown ne se refermait pas
+
+Raulnet, session 2 de la base de dev, le soir de la livraison : une unité déplacée sur un
+Battlefield contesté ouvre son Showdown (323.13), le siège humain passe le Focus (347.2), le siège
+CPU passe à son tour — **et l'écran s'arrête**. La 348.2 n'est jamais jouée : ni le contrôle établi,
+ni le Conquer, ni le point.
+
+Le moteur était juste. `POST /advance` aurait fermé la fenêtre — `CombatProcess::outstanding()` rend
+`CombatTaskId::Close` dès que tout le monde a passé sur un Showdown sans Step, et
+`RiftboundAdvanceSession::advance()` la lit **avant** les tâches du tour. Ce qui mentait est
+`projection.advance`, le seul champ que la boucle consulte (`loop.js` : « elle ne décide pas s'il
+reste un pas ») : `advanceable()` **recopiait** la liste des sondes de `advance()` sans celle du
+Combat, et les deux questions qui lui restaient ne pouvaient rien dire ici — `outstanding()` se tait
+tant qu'un Showdown existe (335), `awaitedSeat()` rend `null` puisque la dernière passe retire Focus
+et Priority (348).
+
+**La duplication était le défaut de fond, et c'était la seconde occurrence** : les deux pas de Chain
+manquaient déjà à `advanceable()`, et le correctif de l'époque avait été de les y **recopier** — le
+docblock de la méthode le raconte encore. La contrainte de `.agent/conventions.md` interdisait
+d'injecter `CombatProcess` en onzième dépendance de `RiftboundSessionProjection`, ce qui a poussé
+vers la bonne forme plutôt que vers une troisième copie : `RiftboundAdvanceSession` — déjà injecté
+comme `$steps` — expose ce que le moteur ferait seul sur ce plateau, et la projection le **demande**.
+
+- `engineStepIsOutstanding()` `#un-seul-lecteur` — les cinq sondes, toutes **pures**, publique pour
+  ce seul appelant ;
+- `performEngineStep()` — la même liste, dans l'ordre du règlement (ce qui a le sol passe avant ce
+  qui l'attend), et un `throw` final : un désaccord entre les deux **lève** au lieu de retomber en
+  silence dans la branche des sièges ;
+- `advanceable()` ne garde que ce qui se lit dans la **session** et pas dans le plateau — la 117 d'un
+  siège CPU, et « le siège attendu répondra-t-il tout seul ? ».
+
+**Pourquoi trois recettes vertes ne l'ont pas vu**, et c'est le renseignement le plus cher de la
+journée :
+
+- **les deux tests d'API du Showdown appelaient `POST /advance` en rafale**, sans jamais consulter
+  le champ que le navigateur consulte. Les quatre pas revenaient, donc tout était vert. Ils lisent
+  désormais `projection.advance` avant chaque pas (`GameSessionShowdownTest`
+  `#la-boucle-du-navigateur` et `#advance-annonce-la-fermeture`), et les deux rougissent sans le
+  correctif ;
+- **le parcours Playwright de la tranche 6 s'arrêtait au clic** : il vérifiait que la passe de Focus
+  était *consignée*, jamais que la fenêtre se *refermait*. Il attend maintenant que `data-state`
+  repasse à `neutral` (`session-move.spec.js`), et il rougit sans le correctif ;
+- **le parcours `@long` ÉTAIT VERT SUR UNE PARTIE GELÉE**, et c'est la découverte la plus chère de
+  la journée. Il boucle « tant qu'un bouton *Tour suivant* est offert » et conclut sur « plus de
+  bouton, `awaiting` dit `none`, aucune règle citée » — or un Showdown gelé dit **exactement** ça,
+  personne ne tenant plus le Focus. Le « 45 relances, jusqu'à T46 » que la task-17 a mesuré et que
+  le `CLAUDE.md` publie depuis le 2026-08-16 n'était pas la fin d'une partie mais son **point de
+  gel**. Mesuré à un commit d'écart, même graine 4212 :
+
+  | Graine 4212, CPU vs CPU | relances | tour | snapshots | durée de boucle | `status` en base |
+  |---|---|---|---|---|---|
+  | avant le correctif | 45 | T46 | 474 | 466 s | **`in_progress`** — jamais conclue |
+  | après | **70** | **T71** | **953** | **1 106 s** | **`finished`**, `winner_index = 0` |
+
+  Le parcours demande désormais `lifecycle === 'finished'` à la projection : c'est l'assertion qui
+  aurait fait rougir la task-17 le jour même, et la seule des quatre qu'un gel ne satisfasse pas.
+  Son plafond suit la mesure — quinze minutes → **quarante**, le même ratio « un peu plus du double
+  du mesuré » — et `make js-e2e-full` passe de ~15 min à **~27 min**, tout l'écart étant ce
+  parcours. `make js-e2e` n'est pas touché d'une seconde : il exclut `@long`.
+
+**Recette** (worktree, pile docker propre) : `make test` **1 578 tests / ~34 300 assertions** (contre
+1 578 / 34 294 — aucun test de plus, les deux ajouts tombant dans des tests existants ; le compte
+d'assertions oscille de deux unités d'un passage à l'autre, ce qui **précède** ce commit et n'a pas
+été instruit ici), `SUITE=engine` 798 verts, `make test-suites-check` OK, `make stan` muet, baseline
+**inchangée**, `make cs` 0/614, `make js-check` OK, `make js-test` 201, `make js-e2e` **43 verts en
+6,9 min**, `make js-e2e-full` **44 verts** (le `@long` seul en 18,7 min).
+
+**Ce qui N'A PAS été refait, et qui est nommé** : la mesure CPU vs CPU de
+`.agent/moteur.md#duree-cpu-16` (30 parties par paire). Elle déroule le **vrai** chemin
+(`POST /advance` en boucle) sans jamais consulter `advanceable()`, donc ses longueurs et ses issues
+sont indemnes du défaut — ce que le correctif déplace est ce qu'un **écran** en voit, et c'est
+justement ce qu'aucune de ces 30 parties ne mesurait.

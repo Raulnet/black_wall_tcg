@@ -28,22 +28,35 @@
 
 import { expect, test } from '@playwright/test';
 
-import { ERROR_TOAST, settle, startGame } from './_game.js';
+import { ERROR_TOAST, projectionOf, settle, startGame } from './_game.js';
 
 /**
  * Ce parcours-ci est LONG, et son coût est mesuré plutôt que subi.
  *
- * Mesuré le 2026-08-16 : **45 relances, jusqu'à T46, en 423 secondes** — soit une partie entière,
- * ~600 pas, à ~0,7 s le pas. L'essentiel est le serveur (un `POST /advance` écrit un snapshot et
- * fait tourner le moteur, un `GET /state` relit tout), pas le navigateur : la boucle demande DEUX
- * requêtes par pas, et c'est le prix de l'invariant « `GET /state` est le seul chemin par lequel un
- * état atteint l'écran » — la réponse d'`advance` ne porte pas les Battlefields, et s'en servir
- * donnerait deux sérialisations du même plateau dont une seule serait éprouvée.
+ * Mesuré le 2026-08-16 : **45 relances, jusqu'à T46, en 423 secondes**. L'essentiel est le serveur
+ * (un `POST /advance` écrit un snapshot et fait tourner le moteur, un `GET /state` relit tout), pas
+ * le navigateur : la boucle demande DEUX requêtes par pas, et c'est le prix de l'invariant
+ * « `GET /state` est le seul chemin par lequel un état atteint l'écran » — la réponse d'`advance`
+ * ne porte pas les Battlefields, et s'en servir donnerait deux sérialisations du même plateau dont
+ * une seule serait éprouvée.
  *
- * Le plafond est posé à quinze minutes, soit un peu plus du double du mesuré : assez pour qu'une
- * partie plus longue passe (la roadmap en mesure jusqu'à 78 demi-tours), assez serré pour qu'une
- * boucle qui ne s'arrête plus échoue au lieu de tourner. Le défaut de `playwright.config.js` (cinq
- * minutes) est gardé pour tout le reste.
+ * <a id="ce-chiffre-etait-faux"></a>
+ * **⚠️ CE CHIFFRE-LÀ N'ÉTAIT PAS UNE PARTIE ENTIÈRE, et il a été publié comme telle pendant huit
+ * jours** (`.agent/moteur.md#long-etait-vert-sur-un-gel`). Les 45 relances étaient le **point de
+ * gel** de cette partie et non sa fin : `projection.advance` mentait sur un Showdown que les deux
+ * sièges venaient de passer, le bouton s'éteignait, et ce parcours concluait « finie » — la session
+ * est en base `in_progress`, 474 snapshots, jamais conclue. C'est pour ça que ce fichier assère
+ * désormais `lifecycle === 'finished'` : les trois assertions qui l'entourent sont satisfaites par
+ * un gel, celle-là non.
+ *
+ * **Remesuré le 2026-08-24, correctif en place, même graine 4212 : 70 relances, jusqu'à T71, en
+ * 1 106 secondes**, et la partie se **conclut**. Le plafond suit la mesure et garde son ratio —
+ * quarante minutes, un peu plus du double : assez pour qu'une partie plus longue passe (la roadmap
+ * en mesure jusqu'à 78 demi-tours), assez serré pour qu'une boucle qui ne s'arrête plus échoue au
+ * lieu de tourner. Le défaut de `playwright.config.js` (cinq minutes) est gardé pour tout le reste.
+ *
+ * **Ce que ça coûte est nommé** : `make js-e2e-full` passe de ~15 min à ~27 min, et la totalité de
+ * l'écart est ce parcours. `make js-e2e` n'est pas touché d'une seconde — il l'exclut.
  *
  * **`@long` le sort du geste quotidien depuis le 2026-08-21** (décision Raulnet, sur un coût
  * constaté — la suite entière venait de mesurer 13,7 min, dont 8,5 pour ce fichier) : `make
@@ -52,7 +65,7 @@ import { ERROR_TOAST, settle, startGame } from './_game.js';
  * casserait l'exclusion en silence, donc il ne se retire qu'avec la cible qui le nomme.
  */
 test('@long une partie CPU contre CPU se rend, puis se déroule d’un tour à la fois jusqu’à sa fin', async ({ page }) => {
-    test.setTimeout(900_000);
+    test.setTimeout(2_400_000);
 
     const sessionId = await startGame(page, { label: 'skeleton cpu', seed: 4212, controllers: ['cpu', 'cpu'] });
 
@@ -135,6 +148,24 @@ test('@long une partie CPU contre CPU se rend, puis se déroule d’un tour à l
     expect(turns).toBeGreaterThan(1);
     expect(turns).toBeLessThan(300);
     await expect(page.locator('[data-resume]')).toHaveCount(0);
+
+    /* ELLE S'EST ARRÊTÉE PARCE QU'ELLE EST FINIE, ET NON PARCE QUE LE MOTEUR A PERDU LE FIL —
+       assertion ajoutée le 2026-08-24, et c'est la seule de ce fichier qui ait déjà attrapé
+       quelque chose de rétroactif (`.agent/moteur.md#long-etait-vert-sur-un-gel`).
+
+       Les trois assertions ci-dessus sont **satisfaites par un GEL** : un Showdown que les deux
+       sièges ont passé ne laisse personne tenir le Focus, donc `awaitedSeat()` rend `null`, donc
+       la ligne d'attente dit `none` sans règle et le bouton s'éteint — exactement ce que dit une
+       partie gagnée. C'est arrivé, et pendant huit jours : le « 45 relances, jusqu'à T46 » que la
+       task-17 a mesuré et que le `CLAUDE.md` publie était le POINT DE GEL de cette partie, pas sa
+       fin — la session est en base `in_progress`, 474 snapshots, jamais conclue.
+
+       `lifecycle` est le seul champ qui sépare les deux, et il vient du workflow (472, `conclude`)
+       et non du plateau. On le lit sur la projection plutôt qu'à l'écran, pour la raison de
+       `_game.js` : ce que le serveur sait et ce qui est peint sont deux étages, et le titre de ce
+       parcours parle du premier. */
+    expect((await projectionOf(page, sessionId)).lifecycle,
+        'la partie doit être CONCLUE (472) et non arrêtée en chemin').toBe('finished');
 
     // Et la ligne d'attente le dit avec le mot du moteur : `none`, qui n'a ni siège ni règle.
     await expect(page.locator('[data-awaiting]')).toContainText('none');

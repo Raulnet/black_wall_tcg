@@ -134,42 +134,12 @@ final readonly class RiftboundAdvanceSession
             return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow);
         }
 
-        // 419.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
-        // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
-        // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire
-        // après la Chain ferait finaliser une capacité au milieu d'un effet en cours d'exécution.
-        if ($this->playCard->resumableResolution($board)) {
-            return $this->engineStep($session, $board, $this->playCard->resumeResolution($board));
-        }
-
-        // 337.3 — **avant toute résolution** : « if there are still Pending Items, return to step
-        // 1 ». Une capacité déclenchée est Pending et n'attend personne (`#declenchements`), donc
-        // c'est ici que le moteur la finalise, et la fenêtre de la 359.3.c s'ouvre ensuite.
-        $finalized = $this->playCard->pendingAbility($board);
-        if ($finalized !== null) {
-            return $this->engineStep($session, $board, $finalized);
-        }
-
-        // 339.1/340 — tout le monde a passé : la Chain doit résoudre, et c'est le moteur qui le
-        // fait. Lu avant les tâches du tour parce que la 336 donne le sol au processus FEPR tant
-        // que la Chain n'est pas vide — `RiftboundTurnEngine::outstanding()` n'en rend d'ailleurs
-        // aucune dans cet état.
-        if ($this->playCard->readyToResolve($board)) {
-            return $this->resolveChain($session, $board);
-        }
-
-        // 335 — un Showdown ou un Combat en cours **gèle le tour**, donc ses Steps sont lus avant
-        // les tâches de la phase (et `RiftboundTurnEngine::outstanding()` rend `null` tant qu'il y
-        // en a un). Même place et même raison que les deux branches de Chain juste au-dessus : ce
-        // qui a le sol passe avant ce qui l'attend.
-        $combatTask = $this->combat->outstanding($board);
-        if ($combatTask !== null) {
-            return $this->combatStep($session, $board, $combatTask);
-        }
-
-        $task = $this->engine->outstanding($board);
-        if ($task !== null) {
-            return $this->task($session, $board, $task);
+        // Ce que le moteur ferait SEUL sur ce plateau, quels que soient les sièges. La question
+        // est posée une fois (`#un-seul-lecteur`) et la réponse est dispatchée juste après : c'est
+        // la même liste de sondes que `RiftboundSessionProjection::advanceable()` interroge, et
+        // c'est ce qui garantit que `advance` et `advanceable` ne peuvent plus diverger.
+        if ($this->engineStepIsOutstanding($board)) {
+            return $this->performEngineStep($session, $board);
         }
 
         $awaited = $this->engine->awaitedSeat($board);
@@ -214,6 +184,101 @@ final readonly class RiftboundAdvanceSession
             $board->showdown() !== null => $this->passFocus($session, $board, $awaited, $profile),
             default => $this->mainPhase($session, $board, $awaited, $profile),
         };
+    }
+
+    /**
+     * <a id="un-seul-lecteur"></a>
+     * **Reste-t-il un pas que le moteur ferait SEUL sur ce plateau ?**
+     *
+     * C'est la moitié de `advance()` qui ne regarde **aucun siège** — une résolution suspendue qui
+     * reprend (419.3), une capacité déclenchée à finaliser (337.3), une Chain que tout le monde a
+     * laissée résoudre (339.1/340), un Step de Showdown ou de Combat (335, 348), une tâche du tour
+     * (315-317). Aucun de ces pas ne dépend de qui tient le siège : ils se produisent qu'on soit
+     * humain ou machine.
+     *
+     * **Elle est publique pour une seule raison, et c'est un correctif** :
+     * `RiftboundSessionProjection::advanceable()` recopiait cette liste de sondes, et la copie a
+     * divergé **deux fois**. La première a été rattrapée en écrivant les deux lignes de Chain à la
+     * main ; la seconde a été trouvée en partie réelle par Raulnet le 2026-08-24 — la tâche
+     * `CombatTaskId::Close` de la 348.2 manquait, donc `projection.advance` valait `false` alors
+     * que `advance()` aurait fermé le Showdown, et l'écran cessait de redemander sur un Showdown
+     * que les deux sièges venaient de passer. Ni `RiftboundTurnEngine::outstanding()` (qui se tait
+     * tant qu'un Showdown existe, 335) ni `awaitedSeat()` (personne ne détient plus le Focus après
+     * la dernière passe, 348) ne pouvaient le dire.
+     *
+     * **Les deux ne peuvent donc plus diverger, par construction** : cette méthode décide *s'il
+     * reste un pas*, {@see self::performEngineStep()} décide *lequel*, et un désaccord entre les
+     * deux lève au lieu de retomber dans la branche des sièges. La projection lit la première et
+     * n'ajoute que ce qui lui est propre — « le siège attendu répondra-t-il tout seul ? », une
+     * question de `game_session_seats` et non de plateau.
+     *
+     * **Toutes les sondes sont PURES** — aucune ne touche au plateau —, ce qui est ce qui permet de
+     * les poser deux fois dans la même requête. `pendingAbility()`, elle, finalise en répondant :
+     * c'est pourquoi la sonde est ici la condition que cette méthode-là relit (`ChainItem`
+     * `#devoir`) et non l'appel lui-même. La 117 reste dehors : un Mulligan dépend du siège qui le
+     * doit, donc `advance()` comme `advanceable()` le lisent avant, chacune à sa façon.
+     */
+    public function engineStepIsOutstanding(Boardgame $board): bool
+    {
+        // 419.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
+        // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
+        // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire
+        // après la Chain ferait finaliser une capacité au milieu d'un effet en cours d'exécution.
+        // (L'ordre n'a aucune conséquence sur ce booléen ; il est celui du dispatcheur pour que
+        // les deux listes se relisent l'une contre l'autre.)
+        return $this->playCard->resumableResolution($board)
+            // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`).
+            || $board->chain()->oldestPending()?->awaitsItsController() === false
+            // 339.1/340 — tout le monde a passé, la Chain doit résoudre.
+            || $this->playCard->readyToResolve($board)
+            // 335 / 348 — un Showdown ou un Combat en cours gèle le tour, donc ses Steps ont le
+            // sol. C'est la sonde qui manquait à la projection : la fermeture de la 348.2 arrive
+            // quand plus personne ne tient le Focus, donc aucune autre question ne la voit.
+            || $this->combat->outstanding($board) !== null
+            // 315-317 — une tâche que les règles imposent au tour.
+            || $this->engine->outstanding($board) !== null;
+    }
+
+    /**
+     * Le pas que {@see self::engineStepIsOutstanding()} vient d'annoncer, accompli.
+     *
+     * L'ordre est celui du règlement et il **décide** ici, contrairement au booléen : ce qui a le
+     * sol passe avant ce qui l'attend — la résolution (340.1) avant la Chain (337.3), la Chain
+     * (336) avant le Showdown (335), le Showdown avant les tâches de la phase.
+     *
+     * **Le `throw` final n'est pas défensif, il est le contrat** : les deux méthodes lisent la
+     * même liste de sondes, donc n'en trouver aucune ici voudrait dire qu'elles ont divergé.
+     * Retomber en silence sur la branche des sièges est exactement le défaut que ce découpage
+     * existe pour rendre impossible.
+     */
+    private function performEngineStep(GameSession $session, Boardgame $board): AdvancedStep
+    {
+        if ($this->playCard->resumableResolution($board)) {
+            return $this->engineStep($session, $board, $this->playCard->resumeResolution($board));
+        }
+
+        $finalized = $this->playCard->pendingAbility($board);
+        if ($finalized !== null) {
+            return $this->engineStep($session, $board, $finalized);
+        }
+
+        if ($this->playCard->readyToResolve($board)) {
+            return $this->resolveChain($session, $board);
+        }
+
+        $combatTask = $this->combat->outstanding($board);
+        if ($combatTask !== null) {
+            return $this->combatStep($session, $board, $combatTask);
+        }
+
+        $task = $this->engine->outstanding($board);
+        if ($task !== null) {
+            return $this->task($session, $board, $task);
+        }
+
+        throw new \LogicException(
+            'engineStepIsOutstanding() announced an engine step that no branch performs.',
+        );
     }
 
     /**

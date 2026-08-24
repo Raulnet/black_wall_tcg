@@ -632,6 +632,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * attendu répondra sans qu'on le lui demande » se lit dans `game_session_seats`. Une partie
      * humain contre humain à sa Main Phase n'a aucun pas à demander, la même partie contre une
      * machine en a un — même plateau, deux réponses.
+     *
+     * <a id="jamais-deux-listes"></a>
+     * **Ce qui relève du PLATEAU est demandé à `RiftboundAdvanceSession` et jamais recopié**
+     * ({@see RiftboundAdvanceSession::engineStepIsOutstanding()}), et c'est un correctif du
+     * 2026-08-24 : cette méthode portait sa propre liste de sondes, et la copie a divergé deux
+     * fois. La première (les deux pas de Chain) a été rattrapée en les écrivant ici à la main ; la
+     * seconde a été trouvée **en partie réelle** — le pas `combat:close` de la 348.2 manquait, donc
+     * ce champ valait `false` sur un Showdown que les deux sièges venaient de passer et l'écran
+     * cessait de redemander, alors que `POST /advance` l'aurait fermé. Deux listes qui doivent dire
+     * la même chose finissent par se contredire ; il n'y en a plus qu'une.
+     *
+     * Restent ici les deux questions que le plateau ne peut pas trancher, parce qu'elles se lisent
+     * dans la session : la 117 d'un siège CPU, et le siège attendu qui répondra tout seul.
      */
     private function advanceable(GameSession $session, Boardgame $board, ?int $mulliganSeat): bool
     {
@@ -643,31 +656,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return $this->answersItself($session, $mulliganSeat);
         }
 
-        // 337.3/383.3 puis 339.1/340 — deux pas de Chain que le moteur fait seul, quels que soient
-        // les sièges : finaliser une capacité déclenchée (qui n'attend personne, `ChainItem`
-        // `#devoir`) et résoudre quand tout le monde a passé. **Lus avant les tâches du tour**,
-        // comme dans `RiftboundAdvanceSession::advance()`, et pour la même raison (336) — mais
-        // surtout parce que ni `outstanding()` ni `awaitedSeat()` ne répondent ici : la première se
-        // tait tant que la Chain existe, la seconde parce que personne ne détient Priority. Sans
-        // ces deux lignes, une partie entre deux humains reste bloquée sur un sort que rien ne
-        // résout, ou sur une capacité que rien ne finalise.
-        // 419.3 / 340.1 — une résolution suspendue dont toutes les désignations ont été faites
-        // reprend toute seule, quels que soient les sièges. Lue AVANT la Chain, exactement comme
-        // dans `RiftboundAdvanceSession::advance()` et pour la même raison : rien d'autre ne se
-        // produit à l'intérieur d'une résolution.
-        if ($this->playCard->resumableResolution($board)) {
-            return true;
-        }
-
-        if ($board->chain()->oldestPending()?->awaitsItsController() === false) {
-            return true;
-        }
-
-        if ($this->playCard->readyToResolve($board)) {
-            return true;
-        }
-
-        if ($this->engine->outstanding($board) !== null) {
+        if ($this->steps->engineStepIsOutstanding($board)) {
             return true;
         }
 

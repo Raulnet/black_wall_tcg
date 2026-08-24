@@ -398,7 +398,8 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     201 tests `node:test` sur la logique PURE, en ~126 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      43 tests Playwright (Chromium, `[setup]` compris), **~10 min**. Demande `make start`, `make db-e2e`
+#   js-e2e      43 tests Playwright (Chromium, `[setup]` compris), **~7 min** — `js-e2e-full` en compte
+#               44 et coûte **~27 min** depuis le 2026-08-24, voir plus bas. Demande `make start`, `make db-e2e`
 #               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
 #
 # L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —
@@ -435,6 +436,23 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # l'écran ». C'est aussi le seul parcours qui éprouve la boucle de bout en bout et le seul qui
 # constate qu'une partie se TERMINE dans un navigateur. `ARGS="… -g 'siège humain'"` isole le
 # parcours court (2 s) quand on ne veut pas le payer.
+#
+# ⚠️ CE CHIFFRE ÉTAIT FAUX, ET LA PHRASE JUSTE AU-DESSUS AUSSI (corrigé le 2026-08-24, sur un défaut
+# trouvé en partie réelle par Raulnet — `.agent/moteur.md#long-etait-vert-sur-un-gel`). Les
+# **45 relances jusqu'à T46** n'étaient pas la fin d'une partie mais son **point de gel** :
+# `projection.advance` mentait sur un Showdown que les deux sièges venaient de passer, le bouton
+# s'éteignait, et ce parcours — dont les trois assertions sont satisfaites par un gel autant que par
+# une victoire — concluait « finie ». La session est en base `in_progress`, 474 snapshots, jamais
+# conclue. Il ne « constatait » donc PAS qu'une partie se termine dans un navigateur ; il le
+# constate depuis, parce qu'il demande `lifecycle === 'finished'`.
+#
+# LE CHIFFRE À JOUR, même graine 4212, correctif en place : **70 relances, jusqu'à T71, en 1 106 s**,
+# 953 snapshots, `finished` / `winner_index = 0`. Le plafond du parcours suit (quinze → quarante
+# minutes, le même ratio) et `make js-e2e-full` passe de ~15 min à **~27 min** — tout l'écart est ce
+# parcours, et `make js-e2e` n'est pas touché d'une seconde puisqu'il l'exclut. Les deux blocs qui
+# suivent comparent des mesures prises AVANT le correctif : ils restent exacts sur ce qu'ils
+# comparent (une base, une charge machine) et faux sur ce qu'ils croyaient mesurer (une partie
+# entière).
 #
 # CE CHIFFRE A ÉTÉ REPRIS SUR 8001, ET LA COMPARAISON EST LE SEUL INTÉRÊT DE L'AVOIR NOTÉ : mêmes
 # **45 relances jusqu'au même T46** — la partie est identique, ce qui est le contrôle qu'on

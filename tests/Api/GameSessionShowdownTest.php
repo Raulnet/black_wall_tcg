@@ -115,6 +115,17 @@ final class GameSessionShowdownTest extends WebTestCase
      *
      * La suite du précédent, et elle vérifie ce que la 348.2.a.1 promet : un camp seul qui tient le
      * Battlefield à la fermeture du Showdown **Conquiert**.
+     *
+     * <a id="advance-annonce-la-fermeture"></a>
+     * **Et il vérifie que `projection.advance` l'ANNONCE**, ce qu'aucun test ne faisait : ce
+     * fichier appelait `POST /advance` sans jamais consulter le champ que le navigateur consulte
+     * (`loop.js` : « elle ne décide pas s'il reste un pas — `projection.advance` le dit »). Les
+     * deux passes de Focus faites, le moteur a bien un pas — la fermeture de la 348.2 — mais ni
+     * `RiftboundTurnEngine::outstanding()` (qui se tait tant qu'un Showdown existe, 335) ni
+     * `awaitedSeat()` (personne ne tient plus le Focus après la dernière passe, 348) ne peuvent le
+     * dire : seule `CombatProcess::outstanding()` le sait. Le champ valait donc `false` sur un
+     * Showdown que les deux sièges venaient de passer, et l'écran s'arrêtait là — défaut trouvé en
+     * partie réelle par Raulnet le 2026-08-24, à la session 2 de la base de dev.
      */
     public function test_passing_the_focus_closes_the_showdown_and_conquers(): void
     {
@@ -130,6 +141,12 @@ final class GameSessionShowdownTest extends WebTestCase
         $cpuPass = $this->step($client, $sessionId);
         self::assertSame('showdown:pass_focus', $cpuPass['actionId']);
         self::assertSame('pass_focus_always', $cpuPass['decidedBy'], 'le répondeur CPU est NOMMÉ');
+
+        // `#advance-annonce-la-fermeture` — l'écran ne redemande un pas QUE si ce champ le dit.
+        self::assertTrue(
+            $this->projection($client, $sessionId)['advance'],
+            'la fermeture de la 348.2 est un pas du moteur, et la projection doit l’annoncer',
+        );
 
         // 348.2 — tous ont passé une fois de suite : la fenêtre se ferme et le contrôle s'établit.
         $close = $this->step($client, $sessionId);
@@ -154,6 +171,13 @@ final class GameSessionShowdownTest extends WebTestCase
      * siège — et **aucune politique CPU ne déplace d'unité** (task-07). Un Move ne peut donc pas
      * s'y produire, ce qui est précisément le manque que la mesure de durée a chiffré. Ce test
      * éprouve ce qu'il annonce : la **réponse** de la machine à une fenêtre, pas son ouverture.
+     *
+     * <a id="la-boucle-du-navigateur"></a>
+     * **La boucle est celle du NAVIGATEUR et non `advance()` en rafale**, depuis le 2026-08-24 :
+     * elle lit `projection.advance` avant chaque pas, exactement comme `loop.js`. Marteler
+     * `POST /advance` était une boucle qu'aucun client ne joue, et c'est ce qui a laissé passer le
+     * défaut de `#advance-annonce-la-fermeture` — les quatre pas revenaient, et personne ne
+     * demandait au serveur s'il fallait les demander.
      */
     public function test_a_cpu_showdown_runs_to_the_conquer_on_its_own(): void
     {
@@ -162,6 +186,9 @@ final class GameSessionShowdownTest extends WebTestCase
 
         $steps = [];
         for ($guard = 0; $guard < 8; $guard++) {
+            if ($this->projection($client, $sessionId)['advance'] !== true) {
+                break;
+            }
             $step = $this->advance($client, $sessionId);
             if ($step === null) {
                 break;

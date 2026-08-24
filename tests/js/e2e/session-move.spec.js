@@ -166,6 +166,19 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
     // (`_game.js`, la leçon de la sous-tranche 5.2).
     expect(await passedFocus(page, sessionId)).toBeGreaterThan(before);
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
+
+    /* ET LA BOUCLE CONTINUE JUSQU'À LA FERMETURE (348.2) — assertion ajoutée le 2026-08-24, sur un
+       défaut trouvé en partie réelle par Raulnet. Passer le Focus n'est pas la fin de la fenêtre :
+       le siège CPU passe à son tour (347.2.a), puis le moteur ferme le Showdown et établit le
+       contrôle. Les trois pas sont des pas du MOTEUR, donc l'écran ne les demande que si
+       `projection.advance` le dit — et il valait `false`, parce que `advanceable()` recopiait la
+       liste des sondes de `advance()` sans celle du Combat. Le parcours s'arrêtait sur un Showdown
+       que les deux sièges venaient de passer, et rien ne le disait : il ne regardait que le
+       journal.
+
+       On l'affirme sur `data-state`, qui est `projection.state` rendu (`translate.js`) et la seule
+       chose de cet écran qui dise « le Showdown est fini » — le bandeau, lui, décrit une attente. */
+    await expect(page.locator('#board')).toHaveAttribute('data-state', /^neutral /, { timeout: 60_000 });
 });
 
 /* ---- Repères -------------------------------------------------------------- */

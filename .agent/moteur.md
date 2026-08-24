@@ -261,6 +261,79 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
       était écrite « avant que la première politique de Move existe », et cette politique existe.
       Mesuré : 60 Combats sur 30 parties CPU vs CPU, chacun refermé par deux passes de Focus.
+
+      <a id="showdown-ne-se-refermait-pas"></a>
+      **⚠️ CETTE FENÊTRE NE SE REFERMAIT PAS À L'ÉCRAN — défaut trouvé en partie réelle par Raulnet
+      le 2026-08-24 (session 2 de la base de dev), corrigé le même jour.** Un humain déplace une
+      unité sur un Battlefield contesté, le Showdown s'ouvre (323.13), il passe le Focus (347.2), le
+      siège CPU passe à son tour (`pass_focus_always`) — et l'écran s'arrêtait là. La 348.2 n'était
+      jamais jouée : ni le contrôle établi, ni le Conquer, ni le point.
+
+      **Le moteur était juste, et la PROJECTION mentait.** `POST /advance` aurait fermé la fenêtre —
+      `CombatProcess::outstanding()` rend `CombatTaskId::Close` dès que tout le monde a passé sur un
+      Showdown sans Step, et `RiftboundAdvanceSession::advance()` la lit **avant** les tâches du
+      tour. Mais `projection.advance` valait `false`, et le navigateur ne redemande un pas que si ce
+      champ le dit (`loop.js` : « elle ne décide pas s'il reste un pas »). Il valait `false` parce
+      que `advanceable()` **recopiait** la liste des sondes de `advance()` **sans celle du Combat**,
+      et que les deux questions qui restaient ne pouvaient rien dire ici : `outstanding()` se tait
+      tant qu'un Showdown existe (335), et `awaitedSeat()` rend `null` puisque la dernière passe a
+      retiré Focus et Priority (348).
+
+      **La duplication était le défaut de fond, et c'était la SECONDE fois** : les deux pas de Chain
+      manquaient déjà à `advanceable()`, et le correctif de l'époque avait été de les y **recopier**
+      — le docblock de la méthode le raconte encore. Il n'y a donc plus deux listes :
+      `RiftboundAdvanceSession::engineStepIsOutstanding()` `#un-seul-lecteur` est la source unique
+      (« reste-t-il un pas que le moteur ferait seul sur ce plateau ? »), `performEngineStep()`
+      dispatche la même liste dans l'ordre du règlement, un désaccord entre les deux **lève**, et la
+      projection n'ajoute que ce qui lui est propre — la 117 d'un siège CPU et « le siège attendu
+      répondra-t-il tout seul ? », deux questions de `game_session_seats` et non de plateau.
+
+      **Pourquoi rien ne l'avait attrapé, et c'est la leçon de recette** : les deux tests d'API de ce
+      Showdown appelaient `POST /advance` **en rafale**, sans jamais consulter le champ que le
+      navigateur consulte — les quatre pas revenaient, donc tout était vert. Le parcours Playwright,
+      lui, s'arrêtait au clic : il vérifiait que la passe était **consignée**, pas que la fenêtre se
+      **refermait**. Les deux sont corrigés dans le même commit — le test d'API lit désormais
+      `projection.advance` avant chaque pas (`GameSessionShowdownTest`
+      `#la-boucle-du-navigateur`), et le parcours attend que `data-state` repasse à `neutral`
+      (`session-move.spec.js`).
+
+      <a id="long-etait-vert-sur-un-gel"></a>
+      **ET LE PARCOURS `@long` ÉTAIT VERT SUR UNE PARTIE GELÉE DEPUIS LE PREMIER JOUR — c'est la
+      découverte la plus chère de la journée, et elle est MESURÉE.** Il boucle « tant qu'un bouton
+      *Tour suivant* est offert » et conclut sur trois choses : le bouton a disparu, `awaiting` dit
+      `none`, aucune règle citée. Or un Showdown gelé dit **exactement** ça — `awaitedSeat()` rend
+      `null` puisque plus personne ne tient le Focus, donc la ligne d'attente affiche `none` sans
+      règle et le bouton s'éteint. Une partie **arrêtée au milieu** se lit comme une partie
+      **finie**, et la seule chose qui les distinguait était le `console.log` du nombre de relances,
+      qu'un humain relit et qu'aucune assertion ne lit.
+
+      Le « **45 relances, jusqu'à T46** » que la task-17 mesure et que le `CLAUDE.md` publie depuis
+      le 2026-08-16 n'était donc **pas la fin d'une partie** : c'était le **point de gel**. Les deux
+      moitiés de la mesure, prises le 2026-08-24 sur la même graine 4212, à un commit d'écart :
+
+      | Graine 4212, CPU vs CPU | relances | tour | snapshots | `game_sessions.status` |
+      |---|---|---|---|---|
+      | avant le correctif | 45 | T46 | 474 | **`in_progress`** — jamais conclue |
+      | après | **70** | **T71** | **953** | **`finished`**, `winner_index = 0` |
+
+      **C'est le seul chiffre de ce dépôt à avoir été publié faux**, et il l'a été parce que le
+      parcours ne demandait jamais à la partie si elle était finie. Il le demande depuis :
+      `lifecycle === 'finished'`, l'assertion qui aurait fait rougir la task-17 le jour même
+      (`session-skeleton.spec.js`). Une partie CPU contre CPU s'arrête pour **deux** raisons — elle
+      est gagnée, ou le moteur a perdu le fil — et un parcours qui ne les sépare pas ne prouve pas
+      ce que son titre annonce.
+
+      **Ce que le correctif coûte à la recette, mesuré et assumé** : la partie qui s'arrêtait après
+      466 s en demande **1 106**, donc le plafond de ce parcours passe de quinze à quarante minutes
+      (il garde son ratio, « un peu plus du double du mesuré ») et `make js-e2e-full` de ~15 min à
+      **~27 min**. `make js-e2e` n'est pas touché d'une seconde : il exclut `@long`. Ce n'est pas
+      une régression de performance — c'est le prix d'une partie qu'on joue enfin jusqu'au bout.
+
+      **Et la mesure CPU vs CPU de `#duree-cpu-16` est à REPRENDRE**, ce qui n'est pas fait ici : les
+      30 parties par paire ont été déroulées par le **vrai** chemin (`POST /advance` en boucle), donc
+      sans jamais consulter `advanceable()` — leurs chiffres de longueur et d'issue sont indemnes du
+      défaut. Mais elles n'ont jamais rien dit de ce qu'un **écran** en voyait, et c'est cet écart-là
+      qui vient d'être payé.
 - [x] `target` (355.8) — **producteur écrit par la task-16**, et sa place dans le Process of Play
       est la découverte de la tranche : la 355 est l'étape **2**, le Total Cost l'étape 3 et le
       paiement l'étape 4. Choisir une cible vient donc AVANT de payer, et l'attente `target` se lit
