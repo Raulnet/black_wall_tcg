@@ -47,7 +47,7 @@ la suppression.
 | 5 | **PLAY** — **découpée en cinq sous-tranches le 2026-08-17** (Raulnet : « elle fait trop de choses »), voir plus bas : 5.1 le contrat de paiement (moteur), 5.2 poser une carte par glisser-déposer, 5.3 la carte en attente de paiement et sa reprise, 5.4 la fenêtre de Réactions et la passe de Priority, 5.5 le retrait de `legalActions`. Le ⚖️ de 5.1 est **posé et tranché** le même jour. | 5.1 à 5.5 livrées |
 | 6 | **Move / Combat / Showdown** (144, 341-348, 461-466) | livrée, voir plus bas — **le Move (144) et la passe de Focus (347.2)**, front seul |
 | 7 | **Cibler et choisir** (355.8, 355.3, et le choix d'une carte — `Chemtech Enforcer`, « *discard 1* ») — **découpée en 7a (cibler) / 7b (choisir) le 2026-08-21** (⚖️ n°2) | cadrée le 2026-08-21, **les deux ⚖️ tranchés** (forme pleine du `detail`, 7a d'abord) — voir plus bas |
-| 8 | **Journal, Trash, retour arrière, Chain** | |
+| 8 | **Journal, Trash, retour arrière, Chain** | cadrée le 2026-08-24, **les trois ⚖️ tranchés** — voir plus bas |
 
 **Aucune tranche avant la 5 ne touche `src/`.**
 
@@ -4405,3 +4405,154 @@ l'égalité. `riftbound:deck-analyse:remeasure` : 429 valeurs, **0 écart** ; `p
   les nôtres** : `InteractionIndex.json` est généré et gitignoré, comme les artefacts, et
   `make db-test` ne le construit pas. Un `riftbound:index:build` les referme. À relire si la même
   chose se produit ailleurs.
+
+---
+
+## Tranche 8 — le cadrage : lire la partie, et y revenir (journal, Trash, surimpression de la Chain, retour arrière)
+
+Cadrée le 2026-08-24. **Les trois ⚖️ sont TRANCHÉS le même jour (Raulnet)** — la projection sert
+le plan du siège (n°1), la vue de Chain sert la suspension (n°2), le lecteur de `?sequence=`
+reste dehors, nommé (n°3) ; les motifs restent écrits dans leur section. C'est la dernière tranche de la reprise du
+plateau, et elle a une propriété qu'aucune autre n'a eue : **tout existe déjà côté serveur et côté
+gabarit**. Les deux routes datent des tasks 08 et 09 (`GET /journal`, `GET`/`POST /rollback`),
+`projection.seats[].trash` et `projection.chain` sont servis, et les quatre hôtes HTML sont
+conservés depuis la suppression du 2026-08-16 — le tiroir de journal branché sur sa route, le
+tiroir du Trash, la colonne d'outils avec ses deux URL de reprise, et la modale de confirmation.
+Ce qui manque est **quatre lecteurs et un seul geste d'écriture**.
+
+Elle touche `src/` par les ⚖️ n°1 et n°2 — deux champs de
+projection, nommés d'entrée comme la 7a l'avait fait, et pour la même famille de raison : une
+donnée que le front ne peut pas composer.
+
+### Ce que la tranche contient — quatre morceaux
+
+1. **Le tiroir de journal** — le lecteur de `GET /api/sessions/{id}/journal`. Chaque ligne rend ce
+   que la route sert : `sequence`, `seat`, `controller`, `kind`, `rule`, `actionId`, `decidedBy`,
+   `outcome`/`refusedCode`/`refusedReason`, `at`, et le `detail` — les cartes d'un mulligan, le
+   `paysFor` d'un tap, l'`origin`/`returned`/`undone` d'une reprise, et le `plan {slug, version}`
+   que la task-15 a écrit pour le temps 3 du cycle du plan, qui gagne ici son **premier lecteur**
+   (⚖️ n°1). Une ligne refusée se distingue (`outcome`), parce que c'est exactement ce que le
+   journal existe pour montrer — « un siège qui butte trois fois sur la même règle est un défaut
+   d'interface ». Le tiroir se charge à l'**ouverture** (et à chaque réouverture), jamais dans la
+   boucle d'état : un journal n'est pas un état, et §12.12 n'a pas à le rafraîchir.
+2. **Le tiroir du Trash** — la 108.2.d le rend public, UX §67 en fait une exigence, et le contenu
+   est **déjà servi** (`projection.seats[].trash`, cartes décrites). La case cliquée dit le siège ;
+   un seul tiroir pour les deux. Zéro `src/` pour ce morceau.
+3. **La surimpression de la Chain** — §12.13 et la section 30 du thème, enfin consommées.
+   `chain.js` (5.3) rend aujourd'hui la seule carte **Pending** ; la tranche rend la **pile
+   entière** depuis `projection.chain` : items du plus ancien au plus récent affichés à l'envers,
+   « résout du haut » **en toutes lettres** (§12.13 refuse la flèche seule), statuts **servis**
+   (354.2, jamais déduits — UX §38), le voile qui ne couvre que l'aire de jeu, et l'ancre de
+   positionnement dans `app.css` (la section 30.1 ne déclare aucun bloc conteneur, et §12.13 dit
+   que les positions sont légitimement du CSS de page). C'est ici que la remontée laissée ouverte
+   par la 7a se referme : **« ce que la cible va subir »** se lit sur la carte résolvante, que la
+   projection sert décrite. L'état « résolution suspendue » de la 7b est le ⚖️ n°2.
+4. **Le retour arrière** — le seul geste d'écriture. `GET /rollback` rend les points de reprise
+   (le premier état de chaque tour — des rangs et des numéros, jamais une carte) ; le bouton de la
+   colonne d'outils s'active quand la liste est non vide ; la modale conservée confirme ; `POST
+   {seq, target}` reprend. Les refus passent par le circuit d'erreur existant (`409
+   ALREADY_AT_TARGET`, `404 NO_SNAPSHOT`, `409` de séquence → toast). Après la reprise, l'écran
+   **recharge** `GET /state` : un retour n'a rien à animer, c'est un état de plus — la décision de
+   la task-08 (« il n'efface rien, il ajoute ») rendue littéralement.
+
+### ⚖️ n°1 — la dérive de version du plan : le tiroir la signale-t-il, et qui sert la version courante ?
+
+`.agent/plan-de-deck.md` exige le lecteur du temps 3 mot pour mot : une ligne de mulligan doit
+pouvoir lire « a écarté 2, sous le plan *X* version *V* » — **et signaler une version qui n'est
+plus celle du fichier**. Or comparer exige la version **courante**, et le journal est Core : il ne
+traverse aucun plugin et ne peut pas la servir.
+
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-24)** : la **projection** la sert — `seats[i].plan = {slug, version}` pour
+  un siège CPU dont le `behaviour` résout un plan (le plugin lit `DeckPlaybookLoader`, qu'il a
+  déjà). Le tiroir compare l'**égalité de deux chaînes servies** — une composition, pas une
+  dérivation, le précédent du surlignage (« ne comparer que des identifiants ») appliqué une fois
+  de plus. Absente pour un siège humain ou sans plan — l'absence est l'information, comme partout ;
+- **Option B** : imprimer sans comparer — le temps 3 attend son lecteur ailleurs (une requête, un
+  écran d'analyse). Coût : la boucle du plan reste sans lecteur alors que la vue de partie est le
+  seul écran qui montre déjà `detail`, et `plan-de-deck.md` nomme ce tiroir depuis la task-15.
+
+### ⚖️ n°2 — l'état « résolution suspendue » dans la surimpression : servi, ou composé depuis `awaiting` ?
+
+Depuis la 7b, un item **Finalized** peut être en résolution **arrêtée** (419.3, 422.1.a) — un état
+que la surimpression doit dire, sans quoi elle affiche « finalisé » sur un item qui attend une
+désignation. `projection.chain` ne le porte pas.
+
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-24)** : la **vue de Chain le sert** — l'item dont l'`instanceId` est celui
+  de `Boardgame::suspendedResolution()` porte sa marque (la forme appartient à l'implémentation —
+  **attention** : pas un troisième `ChainItemStatus` moteur, la 329 n'en connaît que deux ; c'est
+  un fait de la *vue*, dérivé côté serveur). « Il résout et attend une désignation » est public —
+  la Chain (328), et le ⚖️ n°1 de la 7b l'a déjà tranché ainsi : « il doit défausser » est public,
+  *ce qu'il tient* ne l'est pas. Le `remaining` est public au même titre (le « Discard X » est
+  imprimé sur la carte, face visible) ;
+- **Option B** : composer depuis `awaiting` (`kind: choice` + le `source.instanceId` du `detail`).
+  **Refusable d'avance, et c'est le ⚖️ n°1 de la 7b qui la refuse** : le `detail` est ABSENT pour
+  le siège qui n'est pas attendu, donc l'adversaire ne saurait pas *quel* item est suspendu — la
+  surimpression mentirait par siège. Posée parce qu'elle éviterait de toucher `src/`.
+
+### ⚖️ n°3 — « regarder plus tôt » (`?sequence=`) : dans la 8, ou nommé dehors ?
+
+La task-22 a constaté que la vue n'a **aucun lecteur** de `?sequence=`, et `.agent/plateau.md`
+demande de le relire avec cette tranche — « reprendre plus tôt commence par pouvoir *voir* plus
+tôt ».
+
+- **Option A (recommandée, et TRANCHÉE — Raulnet, 2026-08-24)** : **dehors, nommé**. Le retour arrière n'en a pas besoin — les cibles
+  sont des tours, la modale confirme, et l'état repris s'affiche à la reprise. Un mode lecture
+  seule est un chantier de rendu entier : tout l'écran doit accepter un état non courant, gestes
+  éteints, attente d'époque — précisément ce que le précédent « elle fait trop de choses »
+  découpe. Il reste nommé dans `.agent/plateau.md`, où il est déjà, et viendra seul ou avec le
+  replay (phase 4) ;
+- **Option B** : dedans — la modale gagne un « voir ce tour » avant de confirmer. Le coût réel est
+  le mode lecture seule complet, pour un gain que la liste des tours donne déjà à moitié.
+
+### Prescrit sans arbitrage
+
+- **le journal IMPRIME les identifiants** (`kind`, `rule`, `decidedBy`, `refusedCode`) — la
+  doctrine d'`unplayable` : le client ne traduit pas un vocabulaire fermé, et un outil de mise au
+  point doit montrer le mot que `session_decisions` porte. `refusedReason` est déjà une phrase,
+  servie telle quelle ;
+- **deux gestes vivent sur la case Trash** — ouvrir le tiroir (clic) et recevoir un glissé de
+  défausse (7b). La discipline de la 7a s'applique : **la question ouverte gagne le nœud** —
+  pendant une attente `choice` du spectateur, la case est d'abord la destination du geste ;
+- **la surimpression s'affiche dès qu'un item existe** et disparaît avec la Chain (330.1) — pas de
+  seuil : une Chain d'un item est une Chain, et le C4 de `chain.js` (la carte Pending, la reprise
+  au clic droit) garde sa place dans le même hôte ;
+- **le piège des opacités de §12.13 est connu d'avance** : l'atténuation Closed (`.42`) et
+  l'emphase (`.5`) se multiplient — l'épreuve `/design/board-kit.html` documente la neutralisation,
+  et la confrontation de la structure dérivée à cette épreuve (la relecture nommée par
+  `.agent/plateau.md`, jamais faite) se fait **dans cette tranche**, pour les composants qu'elle
+  consomme ;
+- **aucune lecture `state.*` nouvelle** — la dette `projection.battlefields` n'est pas cette
+  tranche ;
+- **le POST de reprise suit sa route** : compte + siège, avec l'exception de la partie sans siège
+  humain, mot pour mot ce que `.agent/routing.md` écrit déjà ;
+- **pas de nouveau scénario task-22** : les checkpoints existants suffisent — `cible-attendue`
+  tient un item sur la Chain pour la surimpression, toute partie jouée a un journal, toute partie
+  de deux tours a des points de reprise. Un checkpoint de plus ne s'écrirait qu'avec le parcours
+  qui en manque.
+
+### La recette (esquisse — à affiner au tranchage)
+
+1. `make js` vert — les lignes du journal, la comparaison de version (deux chaînes servies),
+   l'inversion d'affichage de la pile, en unitaire ;
+2. `make test` monte si `src/` bouge (⚖️ n°1/n°2 en option A), stan muet, baseline inchangée, cs
+   propre ; le test du masquage de la 7b ne bouge pas d'une assertion ;
+3. les parcours Playwright : le tiroir de journal sur une partie jouée, le tiroir du Trash, la
+   surimpression sur `cible-attendue`, et **un retour arrière suivi d'un re-déroulé** — les mêmes
+   tirages reviennent (`randomizerFor()` le garantit, le parcours le constate) ;
+4. deux passages sans reconstruction ; `make js-e2e-full` au merge ;
+5. la confrontation à `/design/board-kit.html` pour les composants consommés ;
+6. le grep des lectures `state.*` : aucun site nouveau.
+
+### Écarté nommément
+
+- **`.rb-order` et l'attente `order_triggers` (382)** — aucun producteur (`AwaitingKind::
+  OrderTriggers`, aucune paire de déclenchements d'un même siège au corpus) : la valeur lève,
+  le composant attend ;
+- **le mode lecture seule de `?sequence=`** si le ⚖️ n°3 retient A — nommé dans
+  `.agent/plateau.md`, il y reste ;
+- **le what-if et le `ReplayEngine`** (phase 4) — un retour arrière n'est pas un replay ;
+- **`projection.battlefields`** — la dette reste vue de ses trois endroits, aucun n'est ici ;
+- **un flux `events[]`** — le `meta.events: null` du journal le dit déjà, et §12.12 l'interdit ;
+- **toute traduction des identifiants du journal en phrases** — un outil de mise au point imprime
+  le vocabulaire fermé, et c'est ce qui le garde d'accord avec `riftbound:effects:coverage`, la
+  roadmap et l'écran.
