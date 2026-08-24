@@ -247,6 +247,11 @@ test('le journal IMPRIME les identifiants, distingue un refus, et dit la version
  * tirages, parce que `randomizerFor()` dérive son flux de `(graine, opération, occurrence)` et que
  * le compteur voyage *dans* le payload. C'est ce qui rend l'outil utile plutôt que curieux — un
  * retour qui redistribuerait les cartes ne servirait qu'à observer un autre défaut.
+ *
+ * Il porte aussi, depuis le 2026-08-25, une assertion qui n'a rien à voir avec la reprise : **`Échap`
+ * referme la modale**. Elle est ici parce que c'est ici que la modale s'ouvre, et elle manquait parce
+ * que ce parcours ne la fermait qu'au bouton — c'est précisément ce trou qui avait laissé le défaut
+ * du `fade` vivre un jour de plus après avoir été mesuré (`play.html.twig`, bloc de la modale).
  */
 test('le retour arrière reprend un tour, n’efface rien, et redonne les mêmes tirages', async ({ page }) => {
     const sessionId = await startGame(page, { label: 'rollback', seed: 8802, controllers: ['cpu', 'cpu'] });
@@ -274,6 +279,19 @@ test('le retour arrière reprend un tour, n’efface rien, et redonne les mêmes
     await expect(modal).toBeVisible();
     // La modale dit CE QUI VA SE PASSER, y compris la moitié qui rassure.
     await expect(modal).toContainText('Rien n\'est supprimé');
+
+    // **`Échap` la referme**, et cette assertion a été écrite APRÈS le défaut qu'elle tient
+    // (2026-08-25). Ce parcours ne fermait la modale qu'au bouton « Reprendre ici », donc il n'avait
+    // jamais vu que le clavier n'y arrivait pas : écrite avec `fade`, Bootstrap ne finissait jamais
+    // son ouverture sur cette page (`preview.js` `#louverture-doit-finir`), et elle restait visible.
+    // Elle s'écrit sans `fade` depuis, comme `#help-modal` — remettre la classe fait rougir ici.
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // Et elle se ROUVRE : la liste se relit à chaque ouverture (`rollback.js`
+    // `#la-liste-a-louverture`), donc refermer au clavier ne coûte pas le geste qui suit.
+    await open.click();
+    await expect(modal).toBeVisible();
 
     const points = modal.locator('.rb-rollback__item');
     await expect(points.first()).toBeVisible();

@@ -511,9 +511,20 @@ chose et se lirait comme un état.
       2026-08-24, jetée après lecture) : ouverte, elle rend `_isTransitioning: true` / `_isShown:
       true` / `_isAnimated: true`, et elle est **toujours visible deux secondes après `Échap`**. Son
       parcours e2e ne l'avait jamais vu parce qu'il la referme au bouton **Reprendre**, jamais au
-      clavier. Ce n'est **pas** corrigé ici — la tranche 8 est livrée et le geste marche par son
-      bouton —, et c'est nommé pour que la remontée porte les deux : la cause du blocage n'est
-      toujours pas établie, et elle touche désormais trois modales sur trois.
+      clavier.
+
+      **CONTOURNÉE À SON TOUR le 2026-08-25 (décision de Raulnet), un jour après avoir été nommée.**
+      Même correctif que l'aide et pour la même raison qu'elle — la modale n'existe que dans ce
+      gabarit, donc elle s'écrit sans `fade`, sans une ligne de JS ; `rollback.js` n'attendait aucune
+      fin de transition (il écoute `show.bs.modal`, qui part AVANT, et appelle `hide()`), donc rien
+      ne dépendait du fondu. Le parcours 4 de `session-read.spec.js` porte désormais l'assertion qui
+      manquait : ouvrir, `Échap`, refermé, puis rouvrir et confirmer comme avant — il rougit si la
+      classe revient.
+
+      **La remontée au design reste ENTIÈRE, et c'est le point à ne pas perdre** : les trois modales
+      de cet écran sont maintenant contournées une à une, **aucune ne l'est à la source**. La cause du
+      blocage n'est toujours pas établie, et la quatrième modale de cette page — quelle qu'elle soit —
+      naîtra avec le même défaut tant que le thème ne le corrigera pas.
 
       <a id="rangee-runes"></a>
       **La STRUCTURE de la rangée des runes est une décision de Raulnet (2026-08-16), et elle est à

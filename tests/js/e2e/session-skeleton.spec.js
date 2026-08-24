@@ -404,8 +404,10 @@ test('la main garde ses nœuds d’un pas à l’autre — l’éventail ne se r
  * éteindrait une aide qui n'a aucune condition), la modale **s'ouvre** avec sa première ligne, et
  * **`Échap` la referme**. La dernière n'est pas gratuite : la modale partagée de l'aperçu a dû
  * retirer son `fade` sur cette page parce que Bootstrap n'y finissait jamais son ouverture, donc ni
- * `Échap` ni `hide()` ne la refermaient (`preview.js` `#louverture-doit-finir`). Celle-ci le garde,
- * comme celle du retour arrière — et c'est cette assertion-là qui le vérifie.
+ * `Échap` ni `hide()` ne la refermaient (`preview.js` `#louverture-doit-finir`). Celle-ci avait le
+ * même défaut et s'écrit donc sans `fade` — et c'est cette assertion-là qui le vérifie. Celle du
+ * retour arrière l'a reçue le 2026-08-25, dans son propre parcours (`session-read.spec.js`) : les
+ * trois modales de cet écran sont contournées une à une, aucune ne l'est à la source.
  *
  * Ce qu'elle NE vérifie pas ici : que chaque touche annoncée existe. C'est un renvoi croisé entre le
  * gabarit et les modules, qu'aucune exécution ne peut voir —

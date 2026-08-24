@@ -315,8 +315,30 @@
         c'est l'inverse de ce qu'un outil de mise au point doit inspirer.
 
         Le corps est vide : les points de reprise viennent de l'API, comme tout le reste.
+
+        PAS DE `fade`, POUR LA RAISON DE SA VOISINE ET AVEC UN JOUR DE RETARD (2026-08-25, décision
+        de Raulnet). Elle a été écrite avec, et le défaut était MESURÉ dès la tranche d'aide (sonde
+        Playwright du 2026-08-24, jetée après lecture) : ouverte, elle rend `_isTransitioning: true`
+        / `_isShown: true` / `_isAnimated: true`, et elle est toujours visible deux secondes après
+        `Échap`. C'est le symptôme que `session/preview.js` `#louverture-doit-finir` a mesuré en
+        tranche 4 — Bootstrap attend la fin de la transition d'ouverture avant de se déclarer ouvert,
+        cet instant n'arrive jamais sur cette page, et `hide()` sort tout de suite sans rien fermer.
+
+        Son parcours e2e ne l'avait jamais vu parce qu'il la referme au bouton « Reprendre ici »,
+        jamais au clavier ; il le voit depuis (`tests/js/e2e/session-read.spec.js`, parcours 4).
+
+        Le correctif est le MÊME que celui de `#help-modal` deux blocs plus bas, et pour la même
+        raison qu'elle : cette modale n'existe que dans ce gabarit, donc elle s'écrit simplement sans
+        `fade` — pas une ligne de JS, à la différence de l'aperçu, qui est la modale PARTAGÉE des
+        écrans de carte et de deck et doit garder son fondu ailleurs. `session/rollback.js` n'attend
+        aucun `hidden.bs.modal` ni aucune fin de transition : il écoute `show.bs.modal` (qui part
+        AVANT la transition) et appelle `hide()`, donc rien ici ne dépendait du fondu.
+
+        **La remontée au design reste entière** : les trois modales de cet écran sont désormais
+        contournées une à une, et la cause du blocage n'est toujours pas établie — c'est au thème de
+        la corriger à la source, pas à ce gabarit de la retirer une quatrième fois.
     #}
-    <div class="modal fade" id="rollback-modal" tabindex="-1" aria-labelledby="rollback-title" aria-hidden="true">
+    <div class="modal" id="rollback-modal" tabindex="-1" aria-labelledby="rollback-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
@@ -369,8 +391,10 @@
         PARTAGÉE des écrans de carte et de deck, donc son module retire la classe au chargement pour
         ne pas priver les autres écrans du fondu. Celle-ci n'existe que dans ce gabarit, donc elle
         s'écrit simplement sans — pas une ligne de JS. **La remontée de la tranche 4 reste ouverte et
-        elle s'élargit** : la cause du blocage n'est toujours pas établie, et `#rollback-modal`, elle,
-        garde son `fade` et son symptôme (voir `docs/tasks/task-19-…`).
+        elle s'élargit** : la cause du blocage n'est toujours pas établie, et `#rollback-modal` a le
+        même défaut — elle l'a gardé un jour de plus, puis a reçu le même contournement le
+        2026-08-25 (voir son propre bloc plus haut). Les trois modales de cet écran sont donc
+        contournées une à une ; aucune ne l'est à la source.
     #}
     <div class="modal" id="help-modal" tabindex="-1" aria-labelledby="help-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">

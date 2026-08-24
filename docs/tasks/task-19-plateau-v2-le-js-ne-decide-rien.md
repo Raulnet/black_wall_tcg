@@ -4885,6 +4885,20 @@ qu'une petite tranche d'aide mélangerait deux sujets. Ce qui est acquis est que
 porte désormais sur **trois modales sur trois** et que la cause du blocage n'est toujours pas
 établie.
 
+**CORRIGÉE LE LENDEMAIN, DANS SON PROPRE COMMIT (2026-08-25, décision de Raulnet)** — c'est-à-dire
+exactement de la façon que le paragraphe ci-dessus réservait : un sujet, un commit. `#rollback-modal`
+s'écrit sans `fade`, même contournement que `#help-modal` et pour la même raison qu'elle (elle
+n'existe que dans ce gabarit, donc pas une ligne de JS, à la différence de l'aperçu qui est
+partagé) ; `rollback.js` n'a pas bougé et n'avait pas à bouger — il écoute `show.bs.modal`, qui part
+**avant** la transition, et referme par `hide()`, donc rien de son geste ne dépendait du fondu. Le
+parcours 4 de `tests/js/e2e/session-read.spec.js` reçoit les deux assertions qui manquaient — ouvrir,
+`Échap`, refermé, puis **rouvrir** et confirmer comme avant, la liste se relisant à chaque ouverture
+—, et il rougit si la classe revient.
+
+**Ce qui n'a PAS changé est la remontée**, et c'est la seule chose à retenir de ces trois
+paragraphes : les trois modales sont contournées **une à une**, aucune ne l'est **à la source**, et
+la cause du blocage reste inconnue. La quatrième modale de cette page naîtra avec le même défaut.
+
 **Recette** (worktree, pile docker propre, ports 8010/5442) : `make js-check` OK, `make js-test`
 **201** (inchangé — le module est trop mince pour une logique pure à éprouver, et son geste est un
 clic), `make test` **1 581 tests / 34 321 assertions** (1 578 → 1 581, les trois méthodes ajoutées à
