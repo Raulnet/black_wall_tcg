@@ -44,18 +44,24 @@
        token, donc le bandeau suit sa forme sans la redéfinir. */
     clip-path: var(--rb-cut-path-sm);
 
-    /* Les mêmes durée et courbe que la main : Espace les range ENSEMBLE, donc
-       deux vitesses se verraient comme un défaut. */
+    /* Les mêmes durée et courbe que la main : F9 les range ENSEMBLE, donc deux
+       vitesses se verraient comme un défaut. */
     transition:
         transform var(--rb-dur-base) var(--rb-ease),
         opacity var(--rb-dur-base) var(--rb-ease);
 }
 
-/* ---- Masquage par la barre d'espace -------------------------------------
+/* ---- Masquage par F9 -----------------------------------------------------
  * Le même geste que les mains, et la même idée : le bandeau sort par SON bord
  * plutôt que de s'effacer sur place, sinon on ne saurait pas où il est parti.
  * Jamais `display: none` — il n'y aurait rien à animer, et l'attribut `hidden`
- * du gabarit dit déjà « rien à afficher », qui est une autre question.
+ * du gabarit dit déjà « rien à afficher », qui est une autre question ; les deux
+ * cohabitent donc sans se battre.
+ *
+ * La touche était la barre d'espace jusqu'au 2026-08-16, et cette règle a SURVÉCU
+ * sans producteur à la suppression du JS du plateau : c'est
+ * `session/hands-toggle.js` qui lui en redonne un le 2026-08-25, sur `F9`
+ * (`.agent/plateau.md#touches`).
  */
 .rb-bd-turn.is-hidden {
     opacity: 0;

@@ -135,6 +135,58 @@ lecture seule de `?sequence=`. Reprendre plus tôt ne demande pas de *voir* plus
 sont des tours, la modale confirme, et l'état repris s'affiche à la reprise. L'entrée qui le nomme
 est la dernière de ce fichier, et elle y reste.
 
+**Hors tranche, le 2026-08-25 (demande de Raulnet) : `F9` range les deux mains ET le panneau de
+tour.** Un appui range, un autre rend — un seul geste pour les trois overlays, parce que la question
+du joueur est « montre-moi le plateau » et jamais « montre-moi le plateau sauf ce coin ».
+`public/js/session/hands-toggle.js`, **zéro ligne de logique de jeu** : il bascule une classe, ne lit
+aucun état, n'envoie rien.
+
+Deux choses valent d'être retenues :
+
+- **le CSS avait SURVÉCU neuf jours sans producteur.** `.rb-bd-hand.is-hidden` et
+  `.rb-bd-turn.is-hidden` sont dans le dépôt depuis la suppression du 2026-08-16 — le geste vivait
+  dans `session-play.js` sur la **barre d'espace** et est parti avec lui. Rien n'a été redessiné
+  ici : le module rend un producteur à des règles qui attendaient, exactement comme la tranche 6 l'a
+  fait pour `.fx-source` et `.fx-drop` ;
+- **`Espace` est devenue `F9`, et c'est mieux.** `Espace` est une touche d'**activation**
+  (`ACTIVATION_KEYS` de `keys.js`) : elle tape une rune, confirme un armement de Move, désigne une
+  cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce qui a le focus. La
+  convention qui suit est née de là.
+
+<a id="touches"></a>
+### Convention des touches du plateau — la règle, pas la note (2026-08-25)
+
+Cet écran a désormais assez de raccourcis pour qu'un choix au coup par coup finisse par se
+contredire. La règle vaut pour **toutes les tranches à venir**, et elle tient en quatre points :
+
+1. **Les touches de FONCTION sont réservées aux bascules d'AFFICHAGE**, sans aucun état de partie,
+   dans l'ordre du plus petit au plus grand — `F9` range les overlays **posés sur** le cadre (les
+   deux mains, le panneau de tour), `F10` replie le chrome **autour** de lui, `F11` passe le
+   navigateur en plein écran et **n'est lié nulle part** : c'est le navigateur, et c'est ce qui rend
+   la rangée lisible plutôt qu'inventée. Une prochaine bascule d'affichage prend `F8` ou `F12` et
+   **jamais une lettre** ;
+2. **Les LETTRES désignent un geste sur la carte survolée ou focalisée** — `I` ouvre son détail
+   (UX §14), et c'est le seul aujourd'hui. Une lettre ne bascule **jamais** un affichage : sur cet
+   écran, ce qu'une lettre fait dépend de ce que le pointeur désigne, et ce qu'une touche de
+   fonction fait n'en dépend jamais. Les mélanger rendrait les deux illisibles ;
+3. **`Entrée`, `Espace`, `Menu` et `Échap` gardent leur sens natif** — activer, activer, clic droit,
+   renoncer. Ce sont les touches que le navigateur et le système ont déjà chargées de sens, et leur
+   en donner un second selon le contexte est ce qui rend un raccourci inutilisable. C'est pour ça
+   que `Espace` a cédé la place à `F9` ;
+4. **Toute touche nouvelle entre dans `#help-modal` DANS LE MÊME COMMIT**, et se lie par
+   `keys.js` (`bindKey`) et jamais par un `addEventListener('keydown')` écrit à la main — la garde
+   de saisie et le `preventDefault` vivent là, et un second écouteur en divergerait sur exactement ce
+   point. Le renvoi croisé est tenu par un test :
+   `SessionPlayPageTest::test_every_documented_key_is_bound_by_a_board_module()` confronte chaque
+   `<kbd>` du gabarit aux littéraux de touche de `public/js/session/*.js`, **dans les deux sens**.
+   Une touche liée sans ligne d'aide, ou une ligne d'aide dont le geste a disparu, rougit là.
+
+Deux lignes de la modale n'ont **pas** de littéral, `Tab` et `F11`, et ce ne sont pas des
+exceptions : ce sont les touches que le navigateur lie. Chacune reçoit dans le garde l'assertion qui
+rend sa promesse vraie — la page reste atteignable au clavier pour la première, **aucun module ne lie
+`'F11'`** pour la seconde —, et une troisième qu'on ajouterait sans écrire la sienne fait échouer le
+`default` du `match`. Lister une touche sans la confronter est précisément ce que ce garde interdit.
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
@@ -415,8 +467,10 @@ chose et se lirait comme un état.
       plateau et cassé le seul invariant du composant.
 
       **LA COLONNE PORTE UN SECOND OUTIL DEPUIS LE 2026-08-24 (demande de Raulnet) — l'aide, `?`.**
-      Elle ouvre une modale Bootstrap qui liste les touches du plateau (`I`, `F10`, `Tab`,
-      `Entrée`/`Espace`, `Menu`/`Maj+F10`, `Échap`) et rappelle en une phrase pourquoi consulter une
+      Elle ouvre une modale Bootstrap qui liste les touches du plateau (`I`, `F9`, `F10`, `F11`,
+      `Tab`, `Entrée`/`Espace`, `Menu`/`Maj+F10`, `Échap` — les trois touches de fonction ajoutées
+      ou regroupées le 2026-08-25, voir « [Convention des touches du plateau](#touches) ») et
+      rappelle en une phrase pourquoi consulter une
       carte a sa propre touche : **sur cet écran, un clic sur une carte est un geste de jeu**
       (décision du 2026-08-16). La remontée au design ne bouge pas d'une ligne — c'est toujours le
       même composant hors thème, au même endroit, et ce qu'une spécification devra trancher reste

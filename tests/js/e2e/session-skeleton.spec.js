@@ -281,6 +281,68 @@ test('F10 replie le bandeau ET l’épaisseur qui l’équilibre, d’un seul ge
 });
 
 /**
+ * F9 RANGE CE QUI RECOUVRE LE PLATEAU — les deux mains et le panneau de tour (2026-08-25, demande
+ * de Raulnet).
+ *
+ * Le voisin du parcours ci-dessus, et la deuxième moitié du même besoin : F10 replie le chrome
+ * **autour** du cadre, F9 les overlays **posés dessus**, F11 passe en plein écran et n'est lié par
+ * personne (`.agent/plateau.md#touches`). Il est ici pour la raison qui y range déjà F10 — ce n'est
+ * **aucun** geste de jeu : rien n'est envoyé, aucun état n'est lu, et la partie qu'on ouvre pourrait
+ * être n'importe laquelle.
+ *
+ * Ce parcours est ce qui empêche de reperdre le geste **une seconde fois** : il a existé sur la
+ * barre d'espace, il est parti avec tout le JS du plateau le 2026-08-16, et le CSS qui le dessine a
+ * survécu neuf jours sans producteur. Personne ne l'a vu.
+ *
+ * **Trois choses, et la troisième est celle qui fait le test.** La classe se pose sur les trois
+ * overlays, elle se retire au second appui, et **une main rangée ne reçoit plus rien** — sans quoi
+ * on aurait un plateau « dégagé » sur lequel un glissé partirait encore d'une carte invisible. La
+ * lecture est faite sur la CARTE et pas sur l'éventail : `.rb-bd-hand` est déjà à
+ * `pointer-events: none` au repos (le cadre ne capte rien, c'est le plateau qu'on vise entre deux
+ * cartes) et ce sont les cartes qui le remettent à `auto` — donc c'est là, et là seulement, que la
+ * question se pose.
+ */
+test('F9 range les deux mains et le panneau de tour, et une main rangée ne reçoit plus rien', async ({ page }) => {
+    const sessionId = await startGame(page, { label: 'skeleton f9', seed: 4220, controllers: ['human', 'cpu'] });
+
+    await page.goto(`/sessions/${sessionId}`);
+    await settle(page);
+
+    const overlays = ['[data-hand="p1"]', '[data-hand="p2"]', '[data-turn-actions]'];
+
+    // L'état de départ : les trois sont là, et aucun n'est rangé.
+    for (const selector of overlays) {
+        await expect(page.locator(selector)).toHaveCount(1);
+        await expect(page.locator(`${selector}.is-hidden`)).toHaveCount(0);
+    }
+
+    await page.keyboard.press('F9');
+
+    // Un seul geste pour les trois : la question du joueur est « montre-moi le plateau », pas
+    // « montre-moi le plateau sauf ce coin ».
+    for (const selector of overlays) {
+        await expect(page.locator(`${selector}.is-hidden`)).toHaveCount(1);
+    }
+
+    // ET LA MAIN RANGÉE NE CAPTE PLUS RIEN. C'est mesuré sur la carte, seul nœud de l'éventail à
+    // porter `pointer-events: auto` — un `none` posé sur le conteneur seul serait défait par elle.
+    const captures = await page.evaluate(() => [...document.querySelectorAll('[data-hand="p1"] .rb-bd-hand__card')]
+        .map((card) => getComputedStyle(card).pointerEvents));
+    expect(captures.length, 'la main du spectateur est vide : le parcours ne mesure rien').toBeGreaterThan(0);
+    expect([...new Set(captures)], 'une carte de main rangée reste saisissable').toEqual(['none']);
+
+    // Un second appui rend tout — un appui range, un autre montre, jamais un maintien.
+    await page.keyboard.press('F9');
+    for (const selector of overlays) {
+        await expect(page.locator(`${selector}.is-hidden`)).toHaveCount(0);
+    }
+    const restored = await page.evaluate(() => getComputedStyle(
+        document.querySelector('[data-hand="p1"] .rb-bd-hand__card'),
+    ).pointerEvents);
+    expect(restored, 'la main rendue doit redevenir saisissable').toBe('auto');
+});
+
+/**
  * LA MAIN NE SE RECONSTRUIT PAS À CHAQUE PAS — correctif du 2026-08-16 (défaut constaté en
  * navigateur par Raulnet).
  *

@@ -4899,3 +4899,78 @@ préfixe `Session` de `tests/Controller`, pas dans `core`), `SUITE=core` 88 inch
 été rejoués — seul le fichier touché l'a été. Aucun autre parcours ne lit `#help-modal` ni la colonne
 d'outils au clavier, et le `@long` coûte vingt minutes pour une tranche qui n'ajoute ni un geste de
 jeu ni une lecture d'état (`grep state.` : **aucun site nouveau**).
+
+### Une seconde petite tranche après la 8 (2026-08-25) — `F9` range le plateau, et la rangée devient une règle
+
+**Demande de Raulnet**, et elle a été corrigée deux fois pendant l'écriture : d'abord `H`, puis
+**`F9`**, puis la logique complète **F9 → F10 → F11**. Ce que le geste fait n'a pas bougé d'une
+ligne entre les trois — `is-hidden` sur `[data-hand="p1"]`, `[data-hand="p2"]` et
+`[data-turn-actions]`, un appui range, un autre rend.
+
+**Le geste a existé, et le CSS l'attendait depuis neuf jours.** Il vivait dans `session-play.js` sur
+la **barre d'espace** (`git show c0a05e5^:public/js/session-play.js`, ligne ~206) et il est parti
+avec tout le JS du plateau le 2026-08-16. Les règles qui le dessinent, elles, ont survécu —
+`.rb-bd-hand.is-hidden` et ses deux variantes de bord, `.rb-bd-turn.is-hidden` — **sans producteur**,
+et personne ne l'avait vu. `public/js/session/hands-toggle.js` leur en rend un ; c'est le même motif
+que la tranche 6, qui avait trouvé `.fx-source` et `.fx-drop` dans le thème en cherchant à les
+écrire.
+
+**`Espace` → `F9` n'est pas un changement de goût.** `Espace` est une touche d'**activation**
+(`ACTIVATION_KEYS` de `keys.js`) : elle tape une rune, confirme un armement de Move, désigne une
+cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce qui a le focus, ce qui
+est le genre de raccourci dont on n'ose plus se servir. `guardTyping: false` suit, comme F10 — une
+touche de fonction n'est jamais imprimable.
+
+**LA RANGÉE EST LE VRAI LIVRABLE, et c'est une GUIDELINE** (`.agent/plateau.md#touches`, demande de
+Raulnet dans le même échange) : `F9` range les overlays **posés sur** le cadre, `F10` replie le
+chrome **autour**, `F11` passe en plein écran — trois crans contigus du plus petit au plus grand,
+pour un seul besoin. Le troisième n'est lié nulle part : c'est le navigateur, et c'est ce qui rend
+l'ordre lisible plutôt qu'inventé. La règle qu'elle pose pour les tranches à venir tient en quatre
+points — les touches de fonction aux bascules d'affichage (la prochaine prend `F8` ou `F12`, jamais
+une lettre), les lettres à un geste sur la carte désignée (`I`), `Entrée`/`Espace`/`Menu`/`Échap`
+à leur sens natif, et toute touche neuve dans `#help-modal` **dans le même commit**, liée par
+`bindKey()` et jamais par un écouteur écrit à la main.
+
+**Le garde de la tranche d'aide a donc dû grandir, et pas par une échappoire.** `F11` rejoint `Tab`
+parmi les lignes **sans littéral** — celles que le navigateur lie —, ce qui aurait pu devenir la
+porte de sortie de tout ce qui est pénible à confronter. Il ne l'est pas :
+`assertBrowserBoundKeyStillMeansSomething()` donne à chacune l'assertion qui rend sa promesse vraie
+— la page reste atteignable au clavier pour `Tab`, **aucun module ne lie `'F11'`** pour `F11`, la
+seule assertion **inverse** du fichier — et le `default` du `match` **échoue** sur une troisième
+ligne qu'on ajouterait sans écrire la sienne.
+
+**Vérifié dans les deux sens** (sondes écrites puis jetées) : `bindKey('F9'` → `bindKey('F9gone'`
+fait rougir « la modale annonce « F9 », qu'aucun module du plateau ne lie plus » ; un commentaire
+contenant `'F11'` ajouté à un module du dossier fait rougir « un module du plateau qui la lierait
+volerait le plein écran ». Et le parcours e2e rougit sans le module : `bindHandsToggle()` commenté
+dans `main.js` → `toHaveCount(1)` reçoit `0` sur la première main.
+
+<a id="une-main-rangee-captait-encore"></a>
+**CE QUE LA TRANCHE A TROUVÉ, et c'est la seule ligne de CSS écrite : une main rangée gardait des
+cartes CLIQUABLES.** Le cadrage annonçait « `pointer-events: none` est déjà dans le CSS — confirme » ;
+la confirmation a échoué, **mesurée au navigateur** — la propriété calculée d'une carte sous
+`.rb-bd-hand.is-hidden` vaut `auto`. Le `none` de la règle `.is-hidden` porte sur le **conteneur**,
+or `.rb-bd-hand` est **déjà** à `pointer-events: none` au repos (« le cadre ne capte rien : entre
+deux cartes, c'est le plateau qu'on vise ») et ce sont les **cartes** qui le remettent à `auto` plus
+bas. Le `none` de `.is-hidden` était donc un no-op depuis toujours, et un glissé pouvait partir d'une
+carte invisible.
+
+Une propriété, dans un fichier existant, avec son commentaire :
+`.rb-bd-hand.is-hidden .rb-bd-hand__card { pointer-events: none; }`. Le parcours la lit sur la
+**carte** et pas sur l'éventail — c'est là et là seulement que la question se pose — et il a rougi
+avant elle, ce qui est la façon dont ce défaut a été trouvé plutôt que supposé.
+
+**Recette** (worktree, pile docker propre, ports 8010/5442) : `make js-check` OK, `make js-test`
+**201 inchangé** — le module n'a aucune logique pure à éprouver hors DOM (il lit une `classList` et
+la repose), et le dire vaut mieux que fabriquer un test de `document.querySelectorAll` ; `make test
+SUITE=engine` **801 verts / inchangé** (le garde a grandi, aucune méthode de test n'a été ajoutée),
+`make stan` muet, baseline **inchangée**, `make cs` 0/614, `make db-e2e` OK, `make js-e2e
+ARGS=e2e/session-skeleton.spec.js` **6 verts en 47,3 s** dont le parcours neuf en **2,4 s** — la
+suite passe de 44 à **45** parcours (`js-e2e-full` 45 → 46).
+
+**Ce qui n'a PAS été fait, et qui est nommé** : `make js-e2e` complet et `make js-e2e-full` n'ont pas
+été rejoués — seul le fichier touché l'a été. La ligne de CSS ajoutée ne s'applique qu'à une main
+**rangée**, état qu'aucun autre parcours ne produit, et le `@long` coûte vingt minutes pour une
+tranche sans geste de jeu. `make test` complet non rejoué non plus : `SUITE=engine` porte
+`SessionPlayPageTest`, et rien d'autre du dépôt PHP n'a été touché. Zéro couleur littérale, zéro
+`style=""`, zéro lecture `state.*` nouvelle.

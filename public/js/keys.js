@@ -2,8 +2,11 @@
  * Les raccourcis clavier de la vue de jeu.
  *
  * Un seul mécanisme pour tous : une touche, une bascule. Deux gestes obéissent aujourd'hui à
- * la même forme — Espace range les mains, F10 range le bandeau — et les écrire deux fois
- * aurait garanti qu'ils divergent sur le seul point qui compte, la garde de saisie.
+ * la même forme — F9 range les mains et le bandeau du tour, F10 range le chrome — et les écrire
+ * deux fois aurait garanti qu'ils divergent sur le seul point qui compte, la garde de saisie.
+ *
+ * (Le premier a longtemps été `Espace` ; il est parti avec le JS du plateau le 2026-08-16 et
+ * revient sur une touche de fonction — `hands-toggle.js` `#f9-f10-f11` dit pourquoi.)
  *
  * Volontairement sans état : la fonction ne mémorise pas si c'est « ouvert » ou « fermé ».
  * Elle appelle, l'appelant bascule sa classe. Un module clavier qui garderait l'état serait

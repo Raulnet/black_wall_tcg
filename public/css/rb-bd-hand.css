@@ -111,14 +111,29 @@
     transform: translateX(-50%);
 }
 
-/* ---- Masquage par la barre d'espace -------------------------------------
+/* ---- Masquage par F9 -----------------------------------------------------
  * Les deux mains sortent par leur propre bord, pas en fondu seul : le geste doit
  * se lire comme « je baisse ma main », pas comme un élément qui s'efface.
  * Jamais `display: none` — il n'y aurait rien à animer.
+ *
+ * La touche était la barre d'espace jusqu'au 2026-08-16, et ces trois règles ont
+ * SURVÉCU sans producteur à la suppression du JS du plateau : c'est
+ * `session/hands-toggle.js` qui leur en redonne un le 2026-08-25, sur `F9`
+ * (`.agent/plateau.md#touches`). Rien n'a été redessiné pour lui.
  */
 .rb-bd-hand.is-hidden { opacity: 0; pointer-events: none; }
 .rb-bd-hand--bottom.is-hidden { transform: translateX(-50%) translateY(115%); }
 .rb-bd-hand--top.is-hidden { transform: translateX(-50%) translateY(-115%); }
+
+/* LA SEULE PROPRIÉTÉ ÉCRITE PAR LA TRANCHE DU 2026-08-25, et c'est un défaut de
+   la règle du dessus plutôt qu'un composant : le `pointer-events: none` posé sur
+   le CONTENEUR est défait par le `pointer-events: auto` que chaque carte porte
+   plus bas (les cartes doivent capter là où l'éventail ne capte rien). Une main
+   rangée gardait donc des cartes saisissables — mesuré au navigateur, la
+   propriété calculée d'une carte valant `auto` sous `.is-hidden`.
+   C'est ce que le parcours `session-skeleton.spec.js` lit, sur la CARTE et pas
+   sur l'éventail, et il rougit sans cette ligne. */
+.rb-bd-hand.is-hidden .rb-bd-hand__card { pointer-events: none; }
 
 /* ---- Une carte -----------------------------------------------------------
  * Position et rotation viennent du JS par `--x`, `--y`, `--rot`, `--z`. Le CSS

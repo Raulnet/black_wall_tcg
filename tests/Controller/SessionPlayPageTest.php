@@ -213,9 +213,13 @@ final class SessionPlayPageTest extends WebTestCase
      * la COHÉRENCE de deux artefacts du dépôt, ce qu'aucune exécution ne peut voir : un tableau qui
      * décrit des touches, et les touches liées. C'est un renvoi croisé, pas une preuve d'exécution.
      *
-     * `Tab` est la seule ligne sans littéral, et elle n'est pas une exception tolérée : personne ne
-     * la lie et personne ne doit la lier — c'est l'ordre de tabulation du navigateur. Ce qui la rend
-     * vraie est que la page reste atteignable au clavier, donc c'est ça qui est asséré à sa place.
+     * **Deux lignes n'ont pas de littéral — `Tab` et `F11` — et ce ne sont pas des exceptions
+     * tolérées** : personne ne les lie et personne ne doit les lier, ce sont l'ordre de tabulation
+     * et le plein écran du navigateur. Elles ne sont pas dispensées de preuve pour autant, elles en
+     * changent : `assertBrowserBoundKeyStillMeansSomething()` donne à chacune l'assertion qui rend
+     * sa promesse vraie — la page reste atteignable au clavier pour la première, **aucun module ne
+     * lie `'F11'`** pour la seconde. Une troisième ligne sans littéral qu'on ajouterait sans écrire
+     * la sienne fait échouer le `default` de ce `match`, ce qui est le contraire d'une échappoire.
      */
     public function test_every_documented_key_is_bound_by_a_board_module(): void
     {
@@ -243,11 +247,7 @@ final class SessionPlayPageTest extends WebTestCase
 
         foreach (self::DOCUMENTED_KEYS as $key => $needle) {
             if ($needle === null) {
-                // `Tab` : le navigateur la lie, pas nous. Ce qui la rend vraie est qu'il reste
-                // quelque chose à atteindre — le gabarit donne `role` et `tabindex` aux cases
-                // consultables (`_slot_pile.html.twig`), et les retirer ferait de cette ligne
-                // d'aide une promesse vide.
-                self::assertSelectorExists('#board [role="button"][tabindex]');
+                $this->assertBrowserBoundKeyStillMeansSomething($key, $sources);
 
                 continue;
             }
@@ -269,11 +269,21 @@ final class SessionPlayPageTest extends WebTestCase
      * apparaîtrait dans n'importe quel fichier, et un garde qui ne peut pas rougir n'en est pas un.
      * `Maj` n'est pas une touche mais un modificateur, d'où `event.shiftKey`.
      *
+     * **`null` veut dire « le NAVIGATEUR la lie, pas nous »**, et il y a désormais deux lignes dans
+     * ce cas — `Tab` (l'ordre de tabulation) et `F11` (le plein écran). Ce n'est pas une échappoire
+     * pour les touches difficiles à confronter : c'est la moitié de la convention de
+     * `.agent/plateau.md#touches` qui dit qu'une bascule d'affichage se lit dans la rangée
+     * F9 → F10 → F11, dont le dernier cran n'est pas à nous. Une touche que ce dépôt lie vraiment
+     * et qu'on rangerait ici cesserait d'être confrontée, donc `null` se justifie ligne par ligne et
+     * l'assertion qui le remplace est écrite en face (voir le `foreach` ci-dessus).
+     *
      * @var array<string, ?string>
      */
     private const DOCUMENTED_KEYS = [
         'I' => "'KeyI'",
+        'F9' => "'F9'",
         'F10' => "'F10'",
+        'F11' => null,
         'Tab' => null,
         'Entrée' => "'Enter'",
         'Espace' => "'Spacebar'",
@@ -281,6 +291,44 @@ final class SessionPlayPageTest extends WebTestCase
         'Maj' => 'event.shiftKey',
         'Échap' => "'Escape'",
     ];
+
+    /**
+     * Les deux touches que le NAVIGATEUR lie, et ce qui est asséré à la place du littéral.
+     *
+     * Une ligne d'aide sans littéral ne peut pas être confrontée aux modules : il n'y a rien à y
+     * chercher. Elle n'est donc pas dispensée de preuve, elle en change — chacune reçoit
+     * l'assertion qui rend sa promesse vraie, et la lister sans en écrire une serait le contournement
+     * que ce garde existe pour empêcher.
+     *
+     * Elles sont **deux et pas une** depuis le 2026-08-25 : `F11` a rejoint `Tab` avec la rangée
+     * F9 → F10 → F11 (`.agent/plateau.md#touches`), dont le dernier cran est le plein écran du
+     * navigateur. Le refus explicite est ce qui compte ici — une ligne d'aide qui annoncerait `F11`
+     * pendant qu'un module la lie serait un raccourci volé au navigateur, et c'est exactement ce que
+     * l'assertion cherche.
+     */
+    private function assertBrowserBoundKeyStillMeansSomething(string $key, string $sources): void
+    {
+        match ($key) {
+            // `Tab` : ce qui la rend vraie est qu'il reste quelque chose à atteindre — le gabarit
+            // donne `role` et `tabindex` aux cases consultables (`_slot_pile.html.twig`), et les
+            // retirer ferait de cette ligne d'aide une promesse vide.
+            'Tab' => self::assertSelectorExists('#board [role="button"][tabindex]'),
+            // `F11` : ce qui la rend vraie est que PERSONNE ne la lie ici. C'est l'assertion
+            // inverse des autres, et c'est le sens de la ligne d'aide elle-même — « touche du
+            // navigateur, rien n'est lié ici ».
+            'F11' => self::assertStringNotContainsString(
+                "'F11'",
+                $sources,
+                'la modale annonce F11 comme une touche du NAVIGATEUR : un module du plateau qui la '
+                . 'lierait volerait le plein écran, et la ligne d’aide deviendrait fausse',
+            ),
+            default => self::fail(sprintf(
+                'la touche « %s » est listée sans littéral et sans assertion de remplacement : '
+                . 'une ligne d’aide non confrontée est exactement ce que ce garde interdit',
+                $key,
+            )),
+        };
+    }
 
     /** Tout le JavaScript du plateau, concaténé — la moitié « ce qui est lié » du garde. */
     private function boardModules(): string

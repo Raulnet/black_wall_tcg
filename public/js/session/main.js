@@ -76,10 +76,12 @@
  *    - le **retour arrière** (`rollback.js`), seul geste d'écriture de la tranche : il n'efface
  *      rien, il ajoute un état de plus.
  *
- * **ET UN MODULE HORS TRANCHE (2026-08-24, demande de Raulnet)** : `help.js`, les touches du
- * plateau dans une modale de documentation, ouverte par un second bouton de la colonne d'outils. Il
- * n'envoie rien, ne lit aucun état, et ne compose pas son contenu — c'est le seul module de ce
- * dossier qui n'apparaisse pas dans `refresh()`, et c'est ce qui dit qu'il ne décrit pas la partie.
+ * **ET DEUX MODULES HORS TRANCHE, tous deux demandés par Raulnet** : `help.js` (2026-08-24), les
+ * touches du plateau dans une modale de documentation ouverte par un second bouton de la colonne
+ * d'outils, et `hands-toggle.js` (2026-08-25), la touche `F9` qui range les deux mains et le
+ * bandeau du tour. Aucun des deux n'envoie quoi que ce soit ni ne lit d'état — avec
+ * `chrome-toggle.js`, ce sont les trois seuls modules de ce dossier qui n'apparaissent pas dans
+ * `refresh()`, et c'est ce qui dit qu'ils ne décrivent pas la partie.
  *
  * Aucun hôte du gabarit n'est plus inerte. Ce qui reste nommé et non rendu est ailleurs :
  * `?sequence=` — *regarder* un état antérieur — reste un chantier de mode lecture seule
@@ -99,6 +101,7 @@ import { Chrome } from './chrome.js';
 import { CardDrag } from './drag.js';
 import { HelpDialog } from './help.js';
 import { bindChromeToggle } from './chrome-toggle.js';
+import { bindHandsToggle } from './hands-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
 import { UnitMove } from './move.js';
@@ -460,10 +463,19 @@ function start(board, turnHost) {
         document.getElementById('board-state')?.classList.toggle('is-visible', event.target.checked);
     });
 
-    /* F10 range le bandeau — le seul raccourci de cet écran, et du rendu pur : une classe sur
-       `body`, dont `--app-chrome` fait le reste. Il vivait dans `session-play.js` et ne faisait plus
-       rien depuis sa suppression (constaté par Raulnet) ; `keys.js` cesse d'être orphelin avec lui. */
+    /* F10 range le bandeau — du rendu pur : une classe sur `body`, dont `--app-chrome` fait le
+       reste. Il vivait dans `session-play.js` et ne faisait plus rien depuis sa suppression
+       (constaté par Raulnet) ; `keys.js` cesse d'être orphelin avec lui. */
     bindChromeToggle();
+
+    /* `F9` range ce qui RECOUVRE le plateau — les deux mains et le bandeau du tour (2026-08-25,
+       demande de Raulnet). Le second raccourci de rendu pur, et le premier cran d'une rangée qui
+       se lit d'un bout à l'autre : F9 les overlays posés SUR le cadre, F10 le chrome AUTOUR, F11 le
+       plein écran du navigateur — que personne ne lie ici (`hands-toggle.js` `#f9-f10-f11`). Ni
+       canal, ni `resume()`, ni `notice` : il n'envoie rien et ne lit aucun état, donc il
+       n'apparaît pas non plus dans `refresh()`. Le geste a existé sur `Espace` jusqu'au
+       2026-08-16. */
+    bindHandsToggle();
 
     /* Les mains sont mesurées en pixels depuis leurs variables CSS : quand la hauteur du chrome
        change, il faut les replacer. Le `transitionend` du bandeau est le bon moment — avant, la
