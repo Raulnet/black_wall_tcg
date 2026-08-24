@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **355.9** — quelles cibles du plateau une contrainte admet, décrites pour qu'on puisse les
@@ -112,14 +113,14 @@ final readonly class RiftboundTargetView
             // que `#ou` donne : « enemy » est une restriction, pas un périmètre de recherche.
             foreach ($board->players() as $seatIndex => $player) {
                 foreach ($player->base->cards() as $card) {
-                    $candidates[] = [$card, 'base:' . $seatIndex];
+                    $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Base, $seatIndex)];
                 }
             }
         }
 
         foreach ($board->battlefields() as $index => $battlefield) {
             foreach ($battlefield->units->cards() as $card) {
-                $candidates[] = [$card, 'battlefield:' . $index];
+                $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
             }
         }
 

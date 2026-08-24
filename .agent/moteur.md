@@ -1099,6 +1099,16 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
       Finalized. C'est un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()`, servi
       aux deux sièges — « il doit défausser » est public (328), *ce qu'il tient* ne l'est pas.
 
+      **Et une SECONDE le 2026-08-25** (décision Raulnet) : `items[].source` — la carte qui **porte**
+      une capacité (400), `null` quand l'item EST une carte. C'est la même question que `card` posée à
+      l'envers : l'`instanceId` d'un item-capacité désigne sa source, qui **ne bouge pas** (`ChainItem`
+      `#zone`), donc elle n'est pas dans la Zone de la Chain et aucune énumération de ce dossier ne la
+      rencontrait — `RiftboundCardLocator` la **retrouve**, dans la forme de la 7a
+      (`{instanceId, cardId, name, location}`) et pas une troisième. Rien ne fuit **par
+      construction** : la recherche ne visite que des zones dont `ZoneId::isPubliclyVisible()` répond
+      `true`, Trash compris (108.2.d — un Deathknell part d'une carte déjà morte, 808.1.d.3) et main
+      exclue (108.7). Détail du contrat : `.agent/routing.md`.
+
       **Et la surimpression MENTAIT sur la hauteur de la pile jusque-là**, ce que seul son rendu
       complet pouvait montrer : le module filtrait par **sorte**, donc une capacité (400) posée
       au-dessus d'une carte n'apparaissait pas. Le plateau pré-monté `cible-attendue` en porte

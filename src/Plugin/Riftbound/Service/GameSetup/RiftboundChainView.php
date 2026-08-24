@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
@@ -22,6 +23,30 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * telle carte, tel nom et telle image demande de lire le corpus, ce qui est la définition même de
  * ce qui ne doit pas vivre dans le JS. Un item **sans carte** est légitime et arrivera : une
  * capacité activée est un item de plein droit dont aucune carte ne quitte sa zone (400).
+ *
+ * <a id="source"></a>
+ * **Et depuis le 2026-08-25, une capacité dit DE QUI elle vient** (décision Raulnet). L'item de
+ * sorte `ability` porte `card: null` — la phrase ci-dessus, toujours vraie — donc la surimpression
+ * de §12.13 n'avait rien à mettre dans son `.rb-chain__name` et y écrivait la **sorte**. Elle
+ * annonçait « capacité » là où le design écrit un nom, ce que la tranche 8 avait nommé comme sa
+ * quatrième remontée faute d'un champ à lire.
+ *
+ * `source` est ce champ, et c'est la **même** question que `card` posée à l'envers : `ChainItem`
+ * `#zone` dit que l'`instanceId` d'un item-capacité désigne la carte qui la porte, laquelle ne
+ * bouge pas — elle n'est donc pas dans la Zone de la Chain, et aucune énumération ne la
+ * rencontrait. `RiftboundCardLocator` la **retrouve** et la décrit dans la forme de la 7a
+ * (`#forme` : `{instanceId, cardId, name, location}`), avec le `location` en plus que `card` n'a
+ * pas — un item-carte est sur la Chain par définition (354), une source est *quelque part*.
+ *
+ * **`null` quand l'item EST une carte**, et la clef est là quand même comme pour `suspended` :
+ * `card` la décrit déjà, et deux champs pour une même carte seraient deux vérités à tenir
+ * d'accord. Le discriminant est le **`kind`** et surtout pas `sourceAbilityIndex` — `ChainItem`
+ * `#quelle-capacite` a déjà payé cette confusion une fois : le second dit *laquelle* des capacités
+ * de la source, et son `null` ne veut « c'est une carte » que sur un item posé complet.
+ *
+ * **Rien ne fuit, et sans garde à écrire ici** : le locator ne visite que des zones publiques
+ * (`RiftboundCardLocator` `#public`), donc il n'y a pas de branche par siège à oublier — comme
+ * `suspended`, ce champ est servi aux **deux**.
  *
  * <a id="suspendue"></a>
  * **Un item peut RÉSOUDRE ET ATTENDRE, et c'est la vue qui le dit** (⚖️ n°2 de la tranche 8,
@@ -48,6 +73,7 @@ final readonly class RiftboundChainView
 {
     public function __construct(
         private RiftboundHandView $cards,
+        private RiftboundCardLocator $locator,
     ) {
     }
 
@@ -67,6 +93,10 @@ final readonly class RiftboundChainView
         // N lectures d'un fait unique.
         $suspended = $board->suspendedResolution();
 
+        // Les sources en UN lot, pour la raison qui fait décrire une main en une requête : c'est
+        // la boucle qui décide du nombre d'allers en base, pas le nombre d'items du jour.
+        $sources = $this->locator->describeAll($board, $this->abilitySources($chain->items()));
+
         return [
             // 331.1 — dérivé de la Chain et de rien d'autre, comme `Boardgame::turnState()`.
             'closed' => !$chain->isEmpty(),
@@ -78,6 +108,7 @@ final readonly class RiftboundChainView
                     $item,
                     $described[$item->instanceId] ?? null,
                     $suspended,
+                    $sources[$item->instanceId] ?? null,
                 ),
                 $chain->items(),
             ),
@@ -85,12 +116,40 @@ final readonly class RiftboundChainView
     }
 
     /**
+     * Les instances dont il faut retrouver la **source** — celles des items de sorte `ability`, et
+     * elles seules.
+     *
+     * **C'est le `kind` qui décide et jamais `sourceAbilityIndex`**, voir `#source` : 328/400 le
+     * servent et il ne peut pas manquer, là où l'index répond à « laquelle des capacités ».
+     *
+     * @param list<ChainItem> $items
+     *
+     * @return list<string>
+     */
+    private function abilitySources(array $items): array
+    {
+        $sources = [];
+        foreach ($items as $item) {
+            if ($item->kind === ChainItemKind::Ability) {
+                $sources[] = $item->instanceId;
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
      * @param array<string, mixed>|null $card
+     * @param array{instanceId: string, cardId: string|null, name: string|null, location: string|null}|null $source
      *
      * @return array<string, mixed>
      */
-    private function item(ChainItem $item, ?array $card, ?SuspendedResolution $suspended): array
-    {
+    private function item(
+        ChainItem $item,
+        ?array $card,
+        ?SuspendedResolution $suspended,
+        ?array $source,
+    ): array {
         return [
             'instanceId' => $item->instanceId,
             'controller' => $item->controllerIndex,
@@ -106,6 +165,9 @@ final readonly class RiftboundChainView
                 ? ['remaining' => $suspended->remaining]
                 : null,
             'card' => $card,
+            // 400 — la carte qui PORTE cette capacité, `null` quand l'item est lui-même une carte
+            // (`card` la décrit déjà). Voir `#source`.
+            'source' => $source,
         ];
     }
 }

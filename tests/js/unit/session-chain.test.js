@@ -45,6 +45,7 @@ import {
     HEAD,
     chainItems,
     displayOrder,
+    nameOf,
     suspendedOf,
     stateOf,
     unplayActionId,
@@ -58,6 +59,7 @@ function item({
     status = 'pending',
     controller = 0,
     card,
+    source = null,
     suspended = null,
 } = {}) {
     return {
@@ -72,6 +74,9 @@ function item({
         card: card === undefined
             ? { cardId: 'ogn-101-298', instanceId, name: 'Vanguard Sergeant' }
             : card,
+        // 400 — la carte qui PORTE la capacité, `null` quand l'item EST une carte. La clef est là
+        // dans les deux cas, comme `suspended` (`RiftboundChainView` `#source`).
+        source,
     };
 }
 
@@ -120,6 +125,57 @@ test('une CAPACITÉ est rendue depuis la tranche 8 — sans face, mais dans la p
         assert.equal(items[0].card, null);
         assert.ok(!CARD_KINDS.has(items[0].kind), 'elle n’a pas de face');
     }
+});
+
+test('une capacité est NOMMÉE par sa source depuis le 2026-08-25', () => {
+    // Le défaut que ça referme : la tranche 8 écrivait la SORTE dans le `.rb-chain__name` que
+    // §12.13 remplit d'un nom, faute d'un champ à lire. `items[].source` est ce champ
+    // (`RiftboundChainView` `#source`), et le module ne fait que lire un nom de plus.
+    const ability = item({
+        kind: 'ability',
+        card: null,
+        source: {
+            instanceId: 'p0:legend:0',
+            cardId: 'ogs-021-024',
+            name: 'Lady of Luminosity - Starter',
+            location: 'legend_zone:0',
+        },
+    });
+
+    assert.equal(nameOf(ability, 'Capacité'), 'Lady of Luminosity - Starter');
+});
+
+test('un item-carte se nomme par sa carte, et jamais par une source', () => {
+    // Les deux champs ne sont JAMAIS posés ensemble — un item est une carte OU une capacité
+    // (328, 400) —, donc « le premier des deux » n'est pas une préférence : c'est le seul servi.
+    const carded = item();
+
+    assert.equal(carded.source, null, 'le serveur met l’autre à `null`');
+    assert.equal(nameOf(carded, 'Capacité'), 'Vanguard Sergeant');
+});
+
+test('le repli va au `cardId` avant la sorte — un identifiant se CHERCHE', () => {
+    // Le même repli que sur une carte, et pour la même raison : `ogs-021-024` se colle dans une
+    // barre de recherche, « Capacité » ne mène nulle part.
+    const unnamed = item({ kind: 'ability', card: null, source: { cardId: 'ogs-021-024', name: null } });
+
+    assert.equal(nameOf(unnamed, 'Capacité'), 'ogs-021-024');
+});
+
+test('quand rien n’est nommé, le repli est celui de la tranche 8', () => {
+    // L'AVEU du serveur (`RiftboundCardLocator` `#aveu`) : une source introuvable rend trois `null`
+    // et garde son instance. L'écran retombe alors sur ce qu'il affichait avant ce champ — la
+    // sorte — plutôt que de laisser la ligne muette.
+    const lost = item({
+        kind: 'ability',
+        card: null,
+        source: { instanceId: 'p0:nowhere:0', cardId: null, name: null, location: null },
+    });
+
+    assert.equal(nameOf(lost, 'Capacité'), 'Capacité');
+    // Et un item que rien ne décrit du tout se comporte pareil : la fonction ne suppose aucune clef.
+    assert.equal(nameOf({ kind: 'ability' }, 'Capacité'), 'Capacité');
+    assert.equal(nameOf(null), null);
 });
 
 test('un statut inconnu n’est pas rendu — la table des statuts est fermée', () => {

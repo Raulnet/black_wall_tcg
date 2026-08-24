@@ -4698,9 +4698,33 @@ que cette tranche existe pour rendre visible.
   quitté `app.css` — un `git grep rb-diag-fold` ne rend plus que cette puce. Le jour où un tiroir
   repliera à nouveau des lignes, le composant se demande au design (§15.8), il ne se ressuscite
   pas depuis un commentaire ;
-- **le nom d'une capacité dans la surimpression** — §12.13 lui donne un `.rb-chain__name`
-  (« Écho de faille ») que rien ne peut remplir : la projection ne décrit pas la **source** d'une
-  capacité, seulement son `instanceId` et son `sourceAbilityIndex`. La ligne dit sa sorte ;
+- ~~**le nom d'une capacité dans la surimpression**~~ — §12.13 lui donne un `.rb-chain__name`
+  (« Écho de faille ») que rien ne pouvait remplir : la projection ne décrivait pas la **source**
+  d'une capacité, seulement son `instanceId` et son `sourceAbilityIndex`, donc la ligne disait sa
+  **sorte**. **PAYÉ le 2026-08-25 (décision Raulnet), hors tranche et en une petite tranche à
+  part** — `projection.chain.items[].source` sert la carte qui porte la capacité, `null` quand
+  l'item EST une carte (`card` la décrit déjà, et deux champs pour une même carte seraient deux
+  vérités).
+
+  **La forme est celle de la 7a et pas une troisième** : `{instanceId, cardId, name, location}`,
+  les quatre clefs de `RiftboundTargetActions::candidatesOf()`, sans `id` — le navigateur ne
+  compose aucun geste depuis une source, il n'y a rien à envoyer. Un test compare les deux jeux de
+  clefs au lieu de le promettre.
+
+  **Ce que la tranche a trouvé, et qui ne se devinait pas** : la question se pose **à l'envers** de
+  tout le reste de `Service/GameSetup/`. `RiftboundTargetView` et `RiftboundBaseView` énumèrent en
+  avant (« que contient cette zone ? ») ; un item-capacité ne porte qu'un `instanceId` dont la
+  source **ne bouge pas** (`ChainItem` `#zone`), donc elle n'est nulle part dans la Chain et il faut
+  la **retrouver**. D'où `RiftboundCardLocator`, seul service de ce dossier à chercher par
+  identifiant — et d'où sa garde : il ne visite que des zones dont `ZoneId::isPubliclyVisible()`
+  répond `true`, donc il n'y a **pas de masque à oublier**, il n'y a rien à masquer. Le Trash en
+  fait partie et il le fallait (808.1.d.3 : un Deathknell part d'une carte déjà morte) ;
+- **`location` sur une source, alors que `card` n'en a pas** — et ce n'est pas une asymétrie : un
+  item-carte est sur la Chain **par définition** (354), une source est *quelque part*. La grammaire
+  `{zone}:{index}` gagne quatre formes que la 7a n'avait pas (`legend_zone:`, `trash:`,
+  `champion_zone:`, `battlefield_zone:`, plus `chain` **sans index** — 330.1 n'en fait exister
+  qu'une), toutes dérivées de `ZoneId` et jamais d'un littéral. `RiftboundTargetView` compose
+  désormais les siennes par le même `at()` : une grammaire, un producteur ;
 - **un nouveau scénario task-22** — les checkpoints existants suffisent, comme le cadrage l'annonçait
   (et `cible-attendue` s'est révélé plus riche que prévu, voir le point **a**) ;
 - **`projection.battlefields`** — la dette reste vue de ses trois endroits, aucun n'est ici.
@@ -4714,7 +4738,10 @@ que cette tranche existe pour rendre visible.
    `rb-bd-target.css` attend le même correctif depuis la 7a ;
 3. **un item de chaîne doit pouvoir porter une CARTE** — §12.13 le décrit comme une liste de lignes,
    et le ⚖️ de la 5.3 y a mis une face. `rb-bd-chain.css` 4.c empile les deux à la main ;
-4. **un `.rb-chain__name` pour une capacité** — voir « écarté nommément » ;
+4. ~~**un `.rb-chain__name` pour une capacité**~~ — **PAYÉE le 2026-08-25**, et ce n'était pas une
+   remontée au design : le composant existait, c'est la **donnée** qui manquait. Voir « écarté
+   nommément ». Ce qui reste du côté du design est ce que la 7a avait déjà noté — dire ce que la
+   cible va **subir** —, et la surimpression le dit maintenant par le nom de la source ;
 5. **la confrontation à `/design/board-kit.html` est FAITE pour les composants consommés**, et
    c'est la relecture que `.agent/plateau.md` réclamait sans qu'elle ait jamais eu lieu. Les cinq
    sélecteurs employés (`.rb-chain__head`, `__order`, `__item`, `__ord`, `__name`/`__by`, `__state`,

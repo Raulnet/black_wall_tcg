@@ -153,6 +153,25 @@ Deux choses valent d'être retenues :
   cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce qui a le focus. La
   convention qui suit est née de là.
 
+**Hors tranche également, le 2026-08-25 : la surimpression NOMME une capacité.** C'était la
+quatrième remontée de la tranche 8, et elle n'en était pas une — le composant existait
+(`.rb-chain__name`, §12.13), c'est la **donnée** qui manquait, donc l'écran y écrivait la sorte
+(« Capacité »). `projection.chain.items[].source` sert désormais la carte qui **porte** la capacité,
+décrite par le serveur dans la forme de la 7a (`{instanceId, cardId, name, location}`) ;
+`chain.js nameOf()` est la seule ligne qui la lit, à côté de celle de `card`. La **sorte** reste dite
+sur la sous-ligne `.rb-chain__by`, où elle a toujours été : c'est le nom qui manquait, pas la sorte
+qui était de trop.
+
+Deux choses valent d'être retenues :
+
+- **c'est la troisième fois que la même discipline paie** — l'écran n'affiche et ne compare que ce
+  que le serveur **nomme**. Décrire une capacité demande de retrouver sa source dans une zone et de
+  lire le corpus, exactement ce que `.agent/moteur.md` interdit au navigateur depuis la Base et la
+  main ;
+- **zéro ligne de CSS, et aucun geste** : le champ n'a ni attente, ni identifiant à composer, ni
+  `POST` à vérifier. C'est le seul travail `src/` de ce dossier qui n'ouvre **rien** — il rend
+  lisible ce qui était déjà rendu.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

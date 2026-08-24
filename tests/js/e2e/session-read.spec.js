@@ -102,6 +102,20 @@ test('§12.13 — la surimpression dit ce qui résout, et dans quel sens', async
     expect(withCards, 'la pile doit porter au moins une carte et au moins une capacité')
         .toBeLessThan(served.length);
 
+    // **LE NOM D'UNE CAPACITÉ** — la quatrième remontée de la tranche 8, payée le 2026-08-25.
+    // Elle porte `card: null` (aucune carte ne quitte sa zone, 400) et sa ligne écrivait la SORTE
+    // dans le `.rb-chain__name` que §12.13 remplit d'un nom ; `items[].source` sert désormais la
+    // carte qui la porte, décrite par le serveur (`RiftboundChainView` `#source`).
+    const ability = served.find((entry) => entry.kind === 'ability');
+    expect(ability, 'l’état « cible-attendue » doit tenir une capacité').toBeTruthy();
+    expect(ability.source?.name, 'la capacité est nommée par sa source').toBeTruthy();
+    // `ogs-021-024` est une Legend, donc en Legend Zone (107.4) — le siège, lui, n'est pas le sujet.
+    expect(ability.source.location).toMatch(/^legend_zone:[01]$/);
+
+    // Et c'est bien la LIGNE qui la porte, pas seulement le bloc : le nom sert là où le design le
+    // met, là où la tranche 8 y écrivait « Capacité ».
+    expect(await chain.locator('.rb-chain__name').allTextContents()).toContain(ability.source.name);
+
     // **CE QUE LA CIBLE VA SUBIR** — la remontée que la tranche 7a avait laissée ouverte
     // (`.agent/plateau.md#cibler-au-clic`). La carte résolvante est nommée dans la surimpression,
     // et c'est elle qui le dit ; la ligne d'attente, elle, ne porte que le rang.

@@ -60,9 +60,9 @@
  *    l'écran, sinon deux lecteurs de la même partie ne se comprendraient pas ;
  *  - **les CAPACITÉS** (400) sont rendues. Elles portent `card: null` — aucune carte ne quitte sa
  *    zone — donc elles n'ont pas de face, et leur ligne dit ce que la projection sert : la sorte,
- *    le contrôleur, la règle. **À remonter au design** : §12.13 leur donne un `.rb-chain__name`
- *    (« Écho de faille ») que rien ne peut remplir — la projection ne décrit pas la SOURCE d'une
- *    capacité, seulement son `instanceId` et son `sourceAbilityIndex` ;
+ *    le contrôleur, la règle. La tranche notait ici une remontée au design, « §12.13 leur donne un
+ *    `.rb-chain__name` (*Écho de faille*) que rien ne peut remplir » ; **elle est PAYÉE depuis le
+ *    2026-08-25** — voir `#le-nom-dune-capacite` ;
  *  - **le VOILE** (`[data-chain-veil]`) est montré, et il a coûté **une** propriété de CSS — voir
  *    `rb-bd-chain.css`, section 4. La 5.3 l'avait laissé masqué pour une raison exacte : à
  *    `z-index: 29` sur toute l'aire, il prend les clics des runes que le joueur doit précisément
@@ -91,6 +91,23 @@
  * `remaining` est **public** au même titre (422.5 : le « *Discard X* » est imprimé sur la carte que
  * tout le monde voit), là où *ce que le joueur tient* ne l'est pas — c'est le ⚖️ n°1 de la 7b lu
  * dans l'autre sens.
+ *
+ * <a id="le-nom-dune-capacite"></a>
+ * ## Le nom d'une CAPACITÉ — `items[].source` (décision Raulnet, 2026-08-25)
+ *
+ * La tranche 8 rendait la sorte (« Capacité ») dans le `.rb-chain__name` d'un item de capacité,
+ * faute d'un champ à lire : `card` vaut `null` puisque aucune carte ne quitte sa zone (400), et la
+ * projection ne servait que l'`instanceId` de la source et son `sourceAbilityIndex`.
+ *
+ * Elle sert désormais la **source** — la carte qui porte la capacité, décrite par le serveur dans
+ * la forme de la 7a (`{instanceId, cardId, name, location}`, `RiftboundChainView` `#source`). Le
+ * module ne fait donc rien de neuf : il lit un nom de plus, exactement comme il lisait déjà celui
+ * de `card`, et `nameOf()` est la seule ligne qui les rassemble.
+ *
+ * **Les deux champs ne sont jamais posés ensemble** — un item est une carte OU une capacité (328,
+ * 400), et le serveur en met un à `null` — donc « le premier des deux » n'est pas une préférence,
+ * c'est le seul qui existe. La **sorte** reste dite, sur la sous-ligne `.rb-chain__by` où elle a
+ * toujours été (« J2 · capacité ») : c'est le nom qui manquait, pas la sorte qui était de trop.
  *
  * <a id="ce-quil-rend"></a>
  * ## Ce qu'il rend — un item, et ce que §12.13 appelle une ligne
@@ -201,10 +218,10 @@ export const CARD_KINDS = new Set(['spell', 'permanent']);
  * Ce qu'une ligne d'item annonce à gauche de son contrôleur — vocabulaire **fermé**, miroir de
  * `ChainItemKind` une seconde fois.
  *
- * C'est le `.rb-chain__by` de §12.13 (« J2 · Reaction »), et c'est tout ce qu'on peut en dire d'une
- * capacité : la projection ne décrit pas sa SOURCE, seulement son `instanceId` et son
- * `sourceAbilityIndex` (`#la-surimpression-entiere`). Un `kind` hors table s'imprime **brut** —
- * bruyant, jamais silencieux, comme un `awaiting.kind` inconnu.
+ * C'est le `.rb-chain__by` de §12.13 (« J2 · Reaction »), et il reste la **sous-ligne** d'un item de
+ * capacité même depuis que son nom est servi (`#le-nom-dune-capacite`) : le nom dit *quelle carte*,
+ * la sorte dit *ce que c'est*, et les deux réponses sont utiles. Un `kind` hors table s'imprime
+ * **brut** — bruyant, jamais silencieux, comme un `awaiting.kind` inconnu.
  */
 const KINDS = {
     spell: 'sort',
@@ -310,6 +327,30 @@ export function displayOrder(items) {
     return items
         .map((item, index) => ({ item, ordinal: index + 1, next: index === items.length - 1 }))
         .reverse();
+}
+
+/**
+ * De QUELLE carte cet item parle — sa propre carte, ou la **source** de sa capacité.
+ *
+ * Un item est une carte **ou** une capacité (328, 400), donc le serveur pose `card` ou `source` et
+ * met l'autre à `null` : « le premier des deux » n'est pas une préférence d'affichage, c'est le
+ * seul qui existe (`#le-nom-dune-capacite`).
+ *
+ * Le repli va au `cardId` avant la sorte, pour la raison qui le met déjà là sur une carte : un
+ * identifiant de corpus est **cherchable**, un « Capacité » ne l'est pas. Le dernier repli reste la
+ * sorte capitalisée, qui est ce que la tranche 8 affichait pour tout le monde.
+ *
+ * Pure et exportée : c'est un choix de champ, donc exactement ce que `make js-test` éprouve sans
+ * DOM.
+ *
+ * @param   {?{card?: ?{name?: ?string, cardId?: ?string}, source?: ?{name?: ?string, cardId?: ?string}}} item
+ * @param   {?string} fallback ce qu'on écrit quand rien n'est nommé
+ * @returns {?string}
+ */
+export function nameOf(item, fallback = null) {
+    const named = item?.card ?? item?.source ?? null;
+
+    return named?.name ?? named?.cardId ?? fallback;
 }
 
 /**
@@ -671,7 +712,10 @@ export class ChainView {
         }
 
         node.append(
-            span('rb-chain__name', item.card?.name ?? item.card?.cardId ?? capitalise(kind)),
+            // Le nom de la carte, ou celui de la SOURCE quand l'item est une capacité — la sorte
+            // n'est plus le repli que du cas où le serveur ne nomme ni l'une ni l'autre
+            // (`#le-nom-dune-capacite`).
+            span('rb-chain__name', nameOf(item, capitalise(kind))),
             span('rb-chain__by', `${seatName(seats, item.controller)} · ${kind}`),
         );
 
@@ -696,7 +740,10 @@ export class ChainView {
         }
 
         const { word, rule } = stateOf(item);
-        const name = item.card?.name ?? item.card?.cardId ?? 'Carte';
+        // La MÊME lecture que la ligne (`#le-nom-dune-capacite`) : une capacité n'atteint jamais ce
+        // point (`faceOf()` rend `null`, pas de face), mais deux façons de nommer une carte
+        // finiraient par diverger — ici la phrase accessible, là le texte visible.
+        const name = nameOf(item, 'Carte');
 
         if (!withdrawable(item, viewer)) {
             node.removeAttribute('data-unplay');

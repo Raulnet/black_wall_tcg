@@ -294,6 +294,39 @@ s'est **arrêtée pour demander** (419.3, 422.1.a). Quatre choses, et un test ti
 - **il ne porte PAS le `stepIndex`.** C'est un numéro de pas interne, il ne répond à aucune question
   d'affichage, et il vit déjà dans `awaiting.detail`, servi au seul siège qui doit répondre.
 
+**ET UNE TROISIÈME CLEF DEPUIS LE 2026-08-25 — `chain.items[].source`** (décision Raulnet), servie
+elle aussi pour un lecteur qui existait déjà et qui n'avait rien à lire. La surimpression de §12.13
+donne un `.rb-chain__name` à chaque item ; un item de sorte `ability` porte `card: null` — aucune
+carte ne quitte sa zone pour lui (400) — donc l'écran y écrivait la **sorte**, « Capacité », là où le
+design écrit un nom. C'était la quatrième remontée de la tranche 8, et il lui manquait un champ.
+
+`source` est ce champ : **`null` quand l'item EST une carte**, et `{instanceId, cardId, name,
+location}` pour une capacité — la carte qui la porte, décrite par le serveur. Cinq choses, et un
+test tient chacune :
+
+- **c'est la forme de la 7a, pas une troisième.** Les quatre clefs sont exactement celles de
+  `awaiting.detail.candidates` sous `kind: target` (`RiftboundTargetActions::candidatesOf()`), et un
+  test compare les deux jeux de clefs plutôt que de le promettre en prose. **Aucun `id`**, pour la
+  raison qui l'a fait tomber là-bas : le navigateur ne compose aucun geste depuis une source — il
+  n'y a rien à envoyer ;
+- **`location` dit où elle est**, ce que `card` n'a pas besoin de dire : un item-carte est sur la
+  Chain par définition (354), une source est *quelque part*. La grammaire est `{zone}:{index}` avec
+  le vocabulaire fermé de `ZoneId` — `base:0`, `legend_zone:1`, `trash:0`, `battlefield:1` (une unité
+  **à** un lieu, 141.1.a.1), `battlefield_zone:1` (le carton du lieu lui-même, 107.2), et `chain`
+  **sans index** puisque la 330.1 n'en fait exister qu'une ;
+- **la clef est TOUJOURS présente**, `null` compris — comme `suspended`, et pour la même raison :
+  ici « il n'a pas de source » et « la question ne se pose pas » sont la même chose. Deux champs
+  décrivant la même carte seraient deux vérités à tenir d'accord, d'où le `null` sur un item-carte
+  que `card` décrit déjà ;
+- **rien ne fuit, et sans garde à écrire** : la recherche ne visite que des zones dont
+  `ZoneId::isPubliclyVisible()` répond `true` — la main (108.7), les deux decks et une Facedown Zone
+  sont hors d'atteinte par **construction**. Le Trash en fait partie (108.2.d) et il le fallait : un
+  Deathknell part d'une carte déjà morte (808.1.d.3), donc s'arrêter au Board rendrait `null` sur le
+  seul du corpus ;
+- **une source introuvable est un AVEU** — `{instanceId, cardId: null, name: null, location: null}` —
+  et jamais une clef manquante : trois `null` disent « je ne sais pas où elle est » là où une absence
+  se lirait « pas ta question ». Il est servi aux **deux** sièges, comme `suspended`.
+
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
 pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,
