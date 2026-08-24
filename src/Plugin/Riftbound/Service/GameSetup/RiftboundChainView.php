@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
  * La Chain telle qu'un siège la voit — **le champ que la task-02 a laissé à celle-ci**, avec la
@@ -21,6 +22,27 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * telle carte, tel nom et telle image demande de lire le corpus, ce qui est la définition même de
  * ce qui ne doit pas vivre dans le JS. Un item **sans carte** est légitime et arrivera : une
  * capacité activée est un item de plein droit dont aucune carte ne quitte sa zone (400).
+ *
+ * <a id="suspendue"></a>
+ * **Un item peut RÉSOUDRE ET ATTENDRE, et c'est la vue qui le dit** (⚖️ n°2 de la tranche 8,
+ * tranché par Raulnet le 2026-08-24). Depuis la tranche 7b, une résolution s'arrête pour demander
+ * une désignation (419.3, 422.1.a) ; l'item concerné reste **Finalized** — la 329 ne connaît que
+ * deux statuts et il n'était pas question d'en inventer un troisième — mais une surimpression qui
+ * n'afficherait que ce statut dirait « finalisé » d'un item qui attend quelqu'un.
+ *
+ * `suspended` est donc un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()` :
+ * `null` pour tous les items sauf celui qui résout, un objet pour lui. Deux formes et non trois —
+ * la clef est **toujours présente**, parce qu'ici « la question ne se pose pas » et « il n'attend
+ * rien » sont la même chose, à l'inverse du `detail` de la 422.1.a qui, lui, se tait par siège.
+ *
+ * **Il est servi aux DEUX sièges**, et le ⚖️ n°1 de la 7b l'avait déjà tranché dans l'autre sens :
+ * « il doit défausser » est **public** (l'item résout sur la Chain, où le carton est posé face
+ * visible, 328), *ce qu'il tient* ne l'est pas. `remaining` l'est au même titre — le « *Discard X* »
+ * de la 422.5 est imprimé sur la carte que tout le monde voit.
+ *
+ * Ce qu'il ne porte **pas** : le rang de l'instruction (`stepIndex`). Il ne répond à aucune
+ * question d'affichage — c'est un numéro de pas interne — et il vit déjà dans `awaiting.detail`,
+ * servi au seul siège qui doit répondre.
  */
 final readonly class RiftboundChainView
 {
@@ -40,6 +62,11 @@ final readonly class RiftboundChainView
             $described[(string) $card['instanceId']] = $card;
         }
 
+        // Lue UNE fois pour toute la liste : la 419.3 n'en suspend qu'une à la fois
+        // (`Boardgame::suspendResolution()` lève sur une seconde), donc la relire par item ferait
+        // N lectures d'un fait unique.
+        $suspended = $board->suspendedResolution();
+
         return [
             // 331.1 — dérivé de la Chain et de rien d'autre, comme `Boardgame::turnState()`.
             'closed' => !$chain->isEmpty(),
@@ -47,7 +74,11 @@ final readonly class RiftboundChainView
             // résolution est proche, et qu'aucun compte de l'état ne remplace (`Chain` `#passes`).
             'passes' => $chain->passesInSequence(),
             'items' => array_map(
-                fn (ChainItem $item): array => $this->item($item, $described[$item->instanceId] ?? null),
+                fn (ChainItem $item): array => $this->item(
+                    $item,
+                    $described[$item->instanceId] ?? null,
+                    $suspended,
+                ),
                 $chain->items(),
             ),
         ];
@@ -58,7 +89,7 @@ final readonly class RiftboundChainView
      *
      * @return array<string, mixed>
      */
-    private function item(ChainItem $item, ?array $card): array
+    private function item(ChainItem $item, ?array $card, ?SuspendedResolution $suspended): array
     {
         return [
             'instanceId' => $item->instanceId,
@@ -70,6 +101,10 @@ final readonly class RiftboundChainView
             'rule' => $item->kind->rule(),
             // 355 — ce qui a déjà été choisi, et qui ne changera plus (355.15).
             'choices' => $item->choices(),
+            // 419.3 — cet item est-il en train de résoudre ET d'attendre ? Voir `#suspendue`.
+            'suspended' => $suspended?->instanceId === $item->instanceId
+                ? ['remaining' => $suspended->remaining]
+                : null,
             'card' => $card,
         ];
     }

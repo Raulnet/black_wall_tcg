@@ -180,10 +180,18 @@ test('un siège humain voit sa main, lit ce qu’on attend de lui, et le plateau
     // Aucun bouton d'action de jeu dans le CADRE : le seul bouton du bandeau (« Tour suivant ») est
     // du rythme, pas une Command, et la 117 se joue dans sa modale, hors du plateau.
     await expect(page.locator('#board [data-action-id]')).toHaveCount(0);
-    // Les hôtes des tranches suivantes sont servis vides et le restent.
+    // Les hôtes de la Chain et du journal sont servis vides et le restent : la Chain est vide (le
+    // siège n'a rien joué) et le journal ne se lit qu'à l'OUVERTURE du tiroir (`journal.js`
+    // `#a-louverture`), qui n'a pas eu lieu.
     await expect(page.locator('[data-chain]')).toBeHidden();
     await expect(page.locator('[data-journal]')).toBeEmpty();
-    await expect(page.locator('[data-rollback-open]')).toBeDisabled();
+    // **LE BOUTON DE REPRISE S'ALLUME DEPUIS LA TRANCHE 8**, et cette assertion a été RETOURNÉE le
+    // 2026-08-24. Elle disait « il reste éteint », ce qui était vrai tant que rien ne l'allumait ;
+    // il s'allume maintenant dès qu'un point de reprise existe, et c'est le cas ici — la partie a
+    // franchi son Mulligan, donc son premier état n'est plus le courant
+    // (`rollback.js` `#une-fois-allume`). Ce n'est PAS une offre de jeu : reprendre agit sur la
+    // PARTIE et non sur le jeu, et c'est pour ça que la colonne d'outils est un composant à part.
+    await expect(page.locator('[data-rollback-open]')).toBeEnabled();
     // Une carte reste CONSULTABLE, ce qui n'est pas un geste de jeu (UX §14) — mais **plus au
     // clic**, et cette assertion a dû être AMENDÉE par la tranche 4 (décision Raulnet) : sur le
     // plateau un clic est un geste de jeu, et `data-card-preview` faisait ouvrir la modale

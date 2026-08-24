@@ -130,9 +130,17 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
         await expect(chain(page).locator('.rb-chain__state')).toContainText('EN ATTENTE');
         await expect(chain(page).locator('.rb-chain__state .rb-ruleref')).toHaveText('444');
 
-        // Le VOILE reste masqué : à `z-index: 29` sur toute l'aire, il prendrait les clics des runes
-        // que le joueur doit précisément taper (`chain.js` `#ce-quil-rend`).
-        await expect(page.locator('[data-chain-veil]')).toBeHidden();
+        // Le VOILE est MONTRÉ depuis la tranche 8 — il l'était `hidden` jusque-là, parce qu'à
+        // `z-index: 29` sur toute l'aire il prenait les clics des runes que le joueur doit
+        // précisément taper. Le correctif n'est pas un `if` mais `pointer-events: none`
+        // (`rb-bd-chain.css` 4.a) : un voile est une teinte, et une teinte qui vole les clics EST
+        // la modale que §12.13 refuse d'en faire. Les deux moitiés sont vérifiées ici.
+        await expect(page.locator('[data-chain-veil]')).toBeVisible();
+        expect(await page.locator('[data-chain-veil]').evaluate((n) => getComputedStyle(n).pointerEvents))
+            .toBe('none');
+
+        // La TÊTE écrit le sens de résolution en toutes lettres — §12.13 refuse la flèche seule.
+        await expect(chain(page).locator('.rb-chain__order')).toHaveText('résout du haut');
 
         // C4 — le décalage joue à l'ENTRÉE. `animationName` reste posé après la fin des 260 ms :
         // c'est un style calculé, pas un état d'exécution.

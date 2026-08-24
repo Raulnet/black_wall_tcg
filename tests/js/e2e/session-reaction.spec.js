@@ -158,9 +158,9 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
         // défaire (358.5), et le moteur répondrait `nothing_to_withdraw`.
         await expect(chain(page).locator('[data-unplay]')).toHaveCount(0);
 
-        // Le VOILE reste masqué : à `z-index: 29` sur toute l'aire, il prendrait les clics des runes
-        // (`chain.js` `#ce-quil-rend`). La surimpression complète est la tranche 8.
-        await expect(page.locator('[data-chain-veil]')).toBeHidden();
+        // Le VOILE est MONTRÉ depuis la tranche 8, et il ne prend aucun clic — voir
+        // `rb-bd-chain.css` 4.a et le parcours de la carte Pending, qui tient les deux moitiés.
+        await expect(page.locator('[data-chain-veil]')).toBeVisible();
 
         await page.screenshot({ path: `${SHOTS}/reaction-window.png` });
     });
@@ -192,7 +192,10 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
         const projection = await projectionOf(page, sessionId);
         expect(projection.awaiting.kind, 'la 444 devrait attendre le paiement de la Reaction').toBe('pay');
 
-        // DEUX faces dans l'hôte, dans l'ordre servi : le plus ancien en haut, le plus récent en bas.
+        // DEUX faces dans l'hôte. **L'ORDRE D'AFFICHAGE EST INVERSÉ DEPUIS LA TRANCHE 8** : il
+        // était « le plus ancien en haut », il est maintenant « le plus RÉCENT en haut », parce que
+        // la 340.1 résout de là et que la tête l'écrit (« résout du haut »). C'est le seul
+        // changement de lecture de la tranche, et il est daté ici plutôt qu'ajusté en silence.
         await expect(chain(page).locator('.rb-bd__face')).toHaveCount(2);
         // Le MOT suit le STATUT et pas la sorte — les deux items sont des sorts, et ils ne disent
         // pas la même chose. La puce suit avec lui : 359.3 retient le premier le temps de la
@@ -200,10 +203,14 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
         const words = await chain(page).locator('.rb-chain__state').allTextContents();
         expect(words).toHaveLength(2);
         // `startsWith` et non un `\b` : `\w` de JavaScript est l'ASCII, donc `É\b` ne borne rien.
-        expect(words[0].trim().startsWith('FINALISÉ'), words[0]).toBe(true);
-        expect(words[1].trim().startsWith('EN ATTENTE'), words[1]).toBe(true);
+        expect(words[0].trim().startsWith('EN ATTENTE'), words[0]).toBe(true);
+        expect(words[1].trim().startsWith('FINALISÉ'), words[1]).toBe(true);
         expect(await chain(page).locator('.rb-chain__state .rb-ruleref').allTextContents())
-            .toEqual(['359.3', '444']);
+            .toEqual(['444', '359.3']);
+        // L'ORDINAL, lui, reste celui de l'ordre SERVI : le sommet affiché porte « 2 », parce que
+        // c'est le second item DE LA CHAIN. Le numéro dit où l'item est sur la Chain, pas où il est
+        // à l'écran (`chain.js displayOrder()`).
+        expect(await chain(page).locator('.rb-chain__ord').allTextContents()).toEqual(['2', '1']);
 
         // La marque de reprise est sur la SEULE carte Pending — pas sur le sort finalisé.
         const marked = chain(page).locator('[data-unplay]');

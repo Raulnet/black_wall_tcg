@@ -14,8 +14,15 @@
  * |---|---|---|
  * | `2xx` | `accepted` | relire l'état et le rendre |
  * | `422` | `refused` | afficher le code fermé, la phrase et la règle ; ne rien changer |
- * | `409` | `stale` | relire l'état **sans rien annoncer** — l'écran était en retard |
+ * | `409 STALE_SEQUENCE` | `stale` | relire l'état **sans rien annoncer** — l'écran était en retard |
  * | autre / réseau | `failed` | l'écran est cassé, on le dit et on s'arrête |
+ *
+ * **La troisième ligne portait « `409` » tout court jusqu'à la tranche 8**, et c'était vrai tant que
+ * les trois routes de ce module n'avaient qu'un seul `409` à rendre. Le retour arrière en a **trois**
+ * (`.agent/routing.md`) : `STALE_SEQUENCE`, mais aussi `ALREADY_AT_TARGET` (la cible n'est pas
+ * antérieure) et `LIFECYCLE_REFUSED` (le workflow ne sait pas décrire l'état repris). Les deux
+ * derniers demandent une phrase, et le statut seul les aurait fait **disparaître en silence** — le
+ * seul défaut que `toast.js` `#toastfor` interdit. Voir `classify()`.
  *
  * Plus une cinquième qui ne vient pas du serveur : `dropped`, quand une Command est **déjà en
  * vol**. C'est le garde du double envoi, et il est ici plutôt que dans la vue pour une raison de
@@ -103,13 +110,14 @@ const REFUSALS = {
  * codes-ci sont écrits à la main dans `src/Api/`. Les mélanger ferait croire qu'un jour un moteur
  * pourrait refuser `NOT_A_PLAYER`.
  *
- * `STALE_SEQUENCE` n'y figure pas **exprès** : un `409` ne s'affiche jamais, il se resynchronise.
+ * `STALE_SEQUENCE` n'y figure pas **exprès** : ce `409`-là ne s'affiche jamais, il se resynchronise.
  * Lui écrire une phrase serait promettre un message que rien ne montre.
  *
- * Six entrées, qui sont exactement les codes que les TROIS routes de ce module peuvent rendre —
- * `GET /state`, `POST /advance`, `POST /action`. Les deux du retour arrière viendront avec la
- * tranche 8, avec la route qui les produit : une table qui traduirait des refus qu'aucun de ses
- * appels ne provoque serait invérifiable.
+ * **Huit entrées depuis la tranche 8**, et les deux dernières sont arrivées avec la route qui les
+ * produit — c'est le contrat que cette table s'était donné : « une table qui traduirait des refus
+ * qu'aucun de ses appels ne provoque serait invérifiable ». Le retour arrière (`GET`/`POST
+ * /rollback`) est le cinquième appel de ce module, et il rend `ALREADY_AT_TARGET` et
+ * `LIFECYCLE_REFUSED` en plus des six autres.
  */
 const TRANSPORT = {
     UNAUTHENTICATED: 'Il faut un compte pour jouer un siège.',
@@ -121,6 +129,11 @@ const TRANSPORT = {
     // savoir lequel des trois chemins a échoué, sinon la table ne vaut pas mieux qu'un code brut.
     NO_STATE: 'Cette partie n’a pas d’état sur lequel avancer.',
     NO_SNAPSHOT: 'Cette partie n’a aucun état enregistré.',
+    // Les deux `409` NOMMÉS du retour arrière. Ils disent tous deux « ce geste n'a pas eu lieu », et
+    // leurs phrases sont distinctes parce que la conduite l'est : la première demande de choisir un
+    // tour plus ancien, la seconde ne se règle pas depuis l'écran.
+    ALREADY_AT_TARGET: 'Un retour va vers l’arrière : cet état est déjà le courant, ou plus récent.',
+    LIFECYCLE_REFUSED: 'La partie ne sait pas décrire l’état repris — son statut n’a pas suivi.',
 };
 
 /**
@@ -134,7 +147,47 @@ const TRANSPORT = {
  * @returns {Promise<{outcome: string, data?: object, meta?: object, code?: ?string, rule?: ?string,
  *                    message?: string}>}
  */
-export async function readState(url) {
+export function readState(url) {
+    return read(url);
+}
+
+/**
+ * `GET /journal` — **ce qui a décidé**, et le tiroir de mise au point de la tranche 8.
+ *
+ * Une lecture de plus et pas une Command : rien n'est écrit, donc aucun `seq` ne part et aucun
+ * garde du double envoi ne s'applique. Elle est **appelée à l'ouverture du tiroir**, jamais dans la
+ * boucle d'état : un journal n'est pas un état, et §12.12 n'a pas à le rafraîchir.
+ *
+ * @param   {string} url la route, lue dans `[data-journal-url]`
+ * @returns {Promise<{outcome: string, data?: Array<object>, meta?: object, code?: ?string,
+ *                    rule?: ?string, message?: string}>}
+ */
+export function readJournal(url) {
+    return read(url);
+}
+
+/**
+ * `GET /rollback` — **les points de reprise**, le premier état de chaque tour, le courant exclu.
+ *
+ * Des rangs et des numéros de tour, jamais une carte : c'est ce qui permet à cette lecture de ne
+ * demander **aucun siège** là où le `POST` de la même route en exige un (`.agent/routing.md`).
+ *
+ * @param   {string} url la route, lue dans `[data-targets-url]`
+ * @returns {Promise<{outcome: string, data?: {targets: Array<object>}, meta?: object,
+ *                    code?: ?string, rule?: ?string, message?: string}>}
+ */
+export function readRollbackTargets(url) {
+    return read(url);
+}
+
+/**
+ * Le `GET` des trois lectures — **une seule implémentation**, parce qu'elles ne diffèrent que par
+ * leur route.
+ *
+ * Elles empruntent toutes la table de phrases : un `NO_SNAPSHOT` est un code fermé comme les
+ * autres, et deux tables donneraient deux français pour un refus.
+ */
+async function read(url) {
     try {
         const response = await fetch(url, { headers: { Accept: 'application/json' } });
 
@@ -187,6 +240,26 @@ export class CommandChannel {
     }
 
     /**
+     * `POST /rollback` — **reprendre la partie depuis un état antérieur** (tranche 8).
+     *
+     * C'est le seul geste d'écriture de la tranche, et il passe par le **même** canal que les
+     * autres pour la raison qui n'a jamais changé : un seul chemin HTTP, donc un seul garde du
+     * double envoi. `target` est un **rang de snapshot** que `GET /rollback` a listé — le navigateur
+     * ne le compose pas plus qu'il ne compose un `actionId`, il le transporte.
+     *
+     * **Il n'efface rien, il ajoute** (`.agent/database.md`) : la réponse porte le rang qu'on
+     * quitte, celui qu'on reprend, et le rang NEUF que la copie a écrit. L'écran n'en lit aucun —
+     * il recharge `GET /state`, qui reste le seul chemin par lequel un état l'atteint.
+     *
+     * @param {string} url
+     * @param {number} seq
+     * @param {number} target
+     */
+    rollback(url, seq, target) {
+        return this.send(url, { seq, target });
+    }
+
+    /**
      * @param   {string} url  la route, lue dans un `data-*` du gabarit — jamais concaténée ici
      * @param   {object} body `{seq}` ou `{seq, actionId}`
      * @returns {Promise<{outcome: string, data?: object, meta?: object, code?: ?string,
@@ -221,11 +294,24 @@ export class CommandChannel {
 }
 
 /**
- * Le statut HTTP décide, pas la forme du corps.
+ * Le statut HTTP décide, pas la forme du corps — **sauf pour distinguer les trois `409`**.
  *
- * `409` et `422` sont deux situations que rien ne permet de confondre — l'un dit « votre écran est
- * en retard », l'autre « la règle dit non » — et les distinguer sur autre chose que le statut
- * reviendrait à deviner ce que le contrôleur a déjà déclaré.
+ * `409` et `422` restent deux situations que rien ne permet de confondre : l'un dit « votre écran
+ * est en retard », l'autre « la règle dit non ». Ce qui a changé à la tranche 8 est qu'un `409` ne
+ * dit plus une seule chose.
+ *
+ * <a id="trois-409"></a>
+ * **`STALE_SEQUENCE` est le code qui veut dire « votre écran est en retard », et le statut ne le
+ * disait que par coïncidence** — parce que les trois premières routes de ce module n'avaient que
+ * celui-là. Le retour arrière (task-09) en rend deux autres, `ALREADY_AT_TARGET` et
+ * `LIFECYCLE_REFUSED`, qui sont des refus du **geste** : les traiter en `stale` les ferait
+ * disparaître sans un mot (`toast.js` : « un `409` n'est rien »), et le joueur verrait son bouton
+ * ne rien faire.
+ *
+ * Ils rendent donc `refused` — la conduite exacte de leur ligne dans la table du haut : « afficher
+ * le code fermé, la phrase et la règle ; ne rien changer ». **Le vocabulaire de sortie ne bouge
+ * pas** (cinq valeurs), et un `409` **sans code** reste `stale` : c'est la forme que tout `409`
+ * avait avant que celui-ci en nomme deux, donc la lecture prudente est celle qui ne montre rien.
  *
  * Exportée pour le test unitaire : c'est la seule décision de ce module, et elle mérite d'être
  * éprouvée sans passer par `fetch`.
@@ -237,7 +323,7 @@ export function classify(response, payload) {
 
     const error = payload?.error ?? {};
 
-    if (response.status === 409) {
+    if (response.status === 409 && isResync(error.code ?? null)) {
         return { outcome: Outcome.Stale, latestSequence: error.latestSequence ?? null };
     }
 
@@ -247,9 +333,21 @@ export function classify(response, payload) {
         message: phraseFor(error),
     };
 
-    return response.status === 422
+    return response.status === 422 || response.status === 409
         ? { outcome: Outcome.Refused, ...named }
         : { outcome: Outcome.Failed, ...named };
+}
+
+/**
+ * Ce `409` demande-t-il une resynchronisation silencieuse, ou porte-t-il un refus à dire ?
+ *
+ * Voir « [trois 409](#trois-409) ». Le nom est celui du code du contrôleur, recopié tel quel :
+ * inventer un synonyme ici ferait deux vocabulaires pour un même refus.
+ *
+ * @param {?string} code
+ */
+export function isResync(code) {
+    return code === null || code === undefined || code === 'STALE_SEQUENCE';
 }
 
 /**

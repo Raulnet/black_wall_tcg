@@ -42,14 +42,24 @@ import {
     Arming,
     CARD_KINDS,
     Press,
-    cardItems,
+    HEAD,
+    chainItems,
+    displayOrder,
+    suspendedOf,
     stateOf,
     unplayActionId,
     withdrawable,
 } from '../../../public/js/session/chain.js';
 
 /** Un item de Chain tel que `RiftboundChainView::item()` le sert. */
-function item({ instanceId = 'p0:main-3:0', kind = 'permanent', status = 'pending', controller = 0 } = {}) {
+function item({
+    instanceId = 'p0:main-3:0',
+    kind = 'permanent',
+    status = 'pending',
+    controller = 0,
+    card,
+    suspended = null,
+} = {}) {
     return {
         instanceId,
         controller,
@@ -57,7 +67,11 @@ function item({ instanceId = 'p0:main-3:0', kind = 'permanent', status = 'pendin
         status,
         rule: '351.1',
         choices: { location: 'base' },
-        card: { cardId: 'ogn-101-298', instanceId, name: 'Vanguard Sergeant' },
+        // 419.3 — la clef est TOUJOURS présente, `null` pour tous les items sauf celui qui résout.
+        suspended,
+        card: card === undefined
+            ? { cardId: 'ogn-101-298', instanceId, name: 'Vanguard Sergeant' }
+            : card,
     };
 }
 
@@ -85,7 +99,7 @@ test('les deux-points de l’instance ne sont JAMAIS échappés', () => {
 test('une carte est rendue dans les DEUX statuts — un sort comme un permanent', () => {
     for (const kind of ['spell', 'permanent']) {
         for (const status of ['pending', 'finalized']) {
-            assert.equal(cardItems(projection([item({ kind, status })])).length, 1, `${kind}/${status} attendu`);
+            assert.equal(chainItems(projection([item({ kind, status })])).length, 1, `${kind}/${status} attendu`);
         }
     }
     // Le vocabulaire est fermé et miroite `ChainItemKind` : le `token` de la 328.1 n'y est pas,
@@ -93,12 +107,18 @@ test('une carte est rendue dans les DEUX statuts — un sort comme un permanent'
     assert.deepEqual([...CARD_KINDS].sort(), ['permanent', 'spell']);
 });
 
-test('une CAPACITÉ n’est pas rendue — c’est la tranche 8', () => {
-    // 5.1.5 `#au-dessus` : un déclenchement né de la pose peut attendre au-dessus de la carte. La
-    // reprise l'emporte côté moteur (`detail.undone`) sans que le front ait à le savoir. Vrai dans
-    // les deux statuts : une capacité finalisée n'a pas plus de carte à montrer.
+test('une CAPACITÉ est rendue depuis la tranche 8 — sans face, mais dans la pile', () => {
+    // Elle ne l'était pas jusque-là, et c'était un mensonge sur la HAUTEUR de la pile : 5.1.5
+    // `#au-dessus` montre qu'un déclenchement né de la pose peut attendre au-dessus de la carte
+    // (`Yordle Explorer` écoute le jeu d'une autre carte), donc l'omettre affichait deux items pour
+    // trois. Elle porte `card: null` — aucune carte ne quitte sa zone pour elle (400) — et c'est
+    // `CARD_KINDS` qui décide, à l'affichage, qui a une FACE.
     for (const status of ['pending', 'finalized']) {
-        assert.deepEqual(cardItems(projection([item({ kind: 'ability', status })])), []);
+        const items = chainItems(projection([item({ kind: 'ability', status, card: null })]));
+
+        assert.equal(items.length, 1, status);
+        assert.equal(items[0].card, null);
+        assert.ok(!CARD_KINDS.has(items[0].kind), 'elle n’a pas de face');
     }
 });
 
@@ -106,7 +126,7 @@ test('un statut inconnu n’est pas rendu — la table des statuts est fermée',
     // Miroir de `ChainItemStatus` (329), qui n'a que deux valeurs. Une troisième servie un jour
     // serait un mot que cet écran n'a pas, et inventer « ??? » sous une carte serait pire que de
     // ne pas la dessiner : le mot est ce qui PORTE l'état (§17).
-    assert.deepEqual(cardItems(projection([item({ status: 'resolving' })])), []);
+    assert.deepEqual(chainItems(projection([item({ status: 'resolving' })])), []);
 });
 
 test('le MOT et la PUCE suivent le statut, jamais la sorte de l’item', () => {
@@ -138,7 +158,7 @@ test('la carte d’EN FACE est rendue : la Chain est publique (108.1.b)', () => 
     // Le défaut à ne pas écrire est de filtrer sur `viewerSeat` AVANT de rendre : 328 pose le carton
     // face visible, et masquer un item rendrait les Reactions injouables. Le siège décide de la
     // MARQUE, jamais du rendu.
-    const items = cardItems(projection([item({ controller: 1 })], 0));
+    const items = chainItems(projection([item({ controller: 1 })], 0));
 
     assert.equal(items.length, 1);
     assert.equal(items[0].controller, 1);
@@ -146,7 +166,7 @@ test('la carte d’EN FACE est rendue : la Chain est publique (108.1.b)', () => 
 
 test('une Chain vide, absente, ou une projection nulle ne rendent rien — et rien qui lève', () => {
     for (const empty of [null, undefined, {}, { chain: null }, { chain: { items: [] } }]) {
-        assert.deepEqual(cardItems(empty), []);
+        assert.deepEqual(chainItems(empty), []);
     }
 });
 
@@ -155,13 +175,83 @@ test('l’ordre servi est GARDÉ — le front ne trie pas la Chain', () => {
     // serait une seconde définition de « la plus ancienne Pending » (337.1). Le cas réel de 5.4 est
     // celui-ci : un sort finalisé, puis la Reaction Pending qu'on vient de poser par-dessus
     // (338.1.a.4).
-    const items = cardItems(projection([
+    const items = chainItems(projection([
         item({ instanceId: 'a', kind: 'spell', status: 'finalized' }),
         item({ instanceId: 'b', kind: 'spell', status: 'pending' }),
     ]));
 
     assert.deepEqual(items.map((entry) => entry.instanceId), ['a', 'b']);
     assert.deepEqual(items.map((entry) => stateOf(entry).word), ['FINALISÉ', 'EN ATTENTE']);
+});
+
+test('l’AFFICHAGE inverse la pile — la 340.1 résout du plus récent', () => {
+    // C'est le changement de la tranche 8, et il ne touche PAS `chainItems()` : l'ordre servi reste
+    // celui de la Chain, et l'inversion est une étape à part. Le cas est celui de 5.4 — un sort
+    // finalisé, puis la Reaction posée par-dessus (338.1.a.4) : c'est ELLE qui résoudra d'abord,
+    // donc elle est en haut.
+    const rows = displayOrder(chainItems(projection([
+        item({ instanceId: 'a', kind: 'spell', status: 'finalized' }),
+        item({ instanceId: 'b', kind: 'spell', status: 'pending' }),
+    ])));
+
+    assert.deepEqual(rows.map((row) => row.item.instanceId), ['b', 'a']);
+});
+
+test('l’ORDINAL suit l’ordre servi, jamais l’affichage', () => {
+    // Le numéro dit où l'item est SUR LA CHAIN, pas où il est à l'écran : un joueur qui lit « 3 »
+    // et un journal qui cite le troisième item doivent parler du même objet.
+    const rows = displayOrder(chainItems(projection([
+        item({ instanceId: 'a' }),
+        item({ instanceId: 'b' }),
+        item({ instanceId: 'c' }),
+    ])));
+
+    assert.deepEqual(rows.map((row) => [row.item.instanceId, row.ordinal]), [['c', 3], ['b', 2], ['a', 1]]);
+});
+
+test('le SOMMET est le plus récent — `is-next` va au premier affiché', () => {
+    // Section 30.1 : « le sommet est le prochain à résoudre ». Avec l'inversion, c'est le PREMIER
+    // rendu, et le poser sur le dernier dirait exactement le contraire de la 340.1.
+    const rows = displayOrder(chainItems(projection([item({ instanceId: 'a' }), item({ instanceId: 'b' })])));
+
+    assert.deepEqual(rows.map((row) => row.next), [true, false]);
+});
+
+test('une pile d’un seul item : il est le sommet, et son ordinal vaut 1', () => {
+    assert.deepEqual(
+        displayOrder(chainItems(projection([item({ instanceId: 'a' })]))).map((row) => [row.ordinal, row.next]),
+        [[1, true]],
+    );
+});
+
+test('la TÊTE écrit le sens de résolution en toutes lettres', () => {
+    // §12.13 refuse la flèche seule : elle se lit aussi bien « A puis B » que « B nourrit A », et la
+    // 340.1 n'a qu'une réponse. Le mot est donc du vocabulaire et pas de la décoration.
+    assert.equal(HEAD.order, 'résout du haut');
+});
+
+test('l’item SUSPENDU dit combien il reste à désigner — et lui seul', () => {
+    // 419.3 / 422.1.a : la résolution s'est arrêtée pour demander, et l'item reste FINALIZED (la 329
+    // n'a que deux statuts). Le mot du statut ne suffit donc pas — sans cette seconde ligne, la
+    // surimpression dirait « finalisé » d'un item qui attend quelqu'un.
+    assert.deepEqual(
+        suspendedOf(item({ status: 'finalized', suspended: { remaining: 2 } })),
+        { word: 'EN RÉSOLUTION — 2 à désigner', rule: '419.3' },
+    );
+
+    // La règle citée est celle qui permet à une résolution de s'ARRÊTER, jamais celle de la
+    // QUESTION (422.1.a) — celle-là vit dans `awaiting.rule`, servie au seul siège qui doit
+    // répondre (⚖️ n°1 de la 7b).
+    assert.notEqual(suspendedOf(item({ suspended: { remaining: 1 } })).rule, '422.1.a');
+});
+
+test('tous les autres items portent un `null` PRÉSENT — la question ne se pose pas', () => {
+    // Deux formes et non trois : ici « il n'attend rien » et « la question ne se pose pas » sont la
+    // même chose, à l'inverse du `detail` de la 422.1.a, qui se TAIT par siège parce que ses
+    // candidates sont une main (108.7).
+    assert.equal(suspendedOf(item()), null);
+    assert.equal(suspendedOf(item({ suspended: { remaining: null } })), null);
+    assert.equal(suspendedOf(null), null);
 });
 
 test('le premier geste ARME, le second ENVOIE', () => {

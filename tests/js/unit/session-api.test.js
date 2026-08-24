@@ -9,9 +9,11 @@
  *
  * Quatre choses dont l'oubli produirait une faute, et rien d'autre :
  *
- *  - **le STATUT décide**, pas la forme du corps. `409` et `422` sont deux situations que rien ne
- *    permet de confondre — « votre écran est en retard » et « la règle dit non » — et les
- *    distinguer autrement reviendrait à deviner ce que le contrôleur a déjà déclaré ;
+ *  - **le STATUT décide**, pas la forme du corps — **sauf pour distinguer les trois `409`**
+ *    (tranche 8). `409` et `422` restent deux situations que rien ne permet de confondre ; ce qui a
+ *    changé est qu'un `409` ne dit plus une seule chose, et que c'est `STALE_SEQUENCE` — le CODE —
+ *    qui veut dire « votre écran est en retard ». Le statut ne le disait que par coïncidence, parce
+ *    que les trois premières routes de ce module n'avaient que celui-là ;
  *  - **un code inconnu ne se tait pas.** La table peut être en retard sur le moteur ; elle n'a pas
  *    le droit d'afficher `undefined` ni de laisser un refus sans phrase ;
  *  - **le repli bruyant ne se contourne pas par un nom bien choisi** — `constructor` n'est pas une
@@ -23,7 +25,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CommandChannel, Outcome, classify, phraseFor, readState } from '../../../public/js/session/api.js';
+import { CommandChannel, Outcome, classify, isResync, phraseFor, readState } from '../../../public/js/session/api.js';
 
 /** Une réponse `fetch` réduite à ce que `classify()` lit : le statut et `ok`. */
 function response(status) {
@@ -46,6 +48,41 @@ test('un 409 est PÉRIMÉ et jamais un refus — il porte le rang, pas une phras
     // Un `409` ne s'affiche jamais, il se resynchronise : lui écrire une phrase serait promettre un
     // message que rien ne montre.
     assert.equal(result.message, undefined);
+});
+
+test('les DEUX autres 409 du retour arrière s’AFFICHENT — ils ne se resynchronisent pas', () => {
+    // Tranche 8, et c'est le module de reprise qui a rendu la distinction nécessaire : la route en
+    // rend trois (`.agent/routing.md`), et deux d'entre eux sont des refus du GESTE. Traités en
+    // `stale`, ils auraient disparu sans un mot (`toast.js` : « un 409 n'est rien »), et le joueur
+    // aurait vu son bouton ne rien faire.
+    for (const code of ['ALREADY_AT_TARGET', 'LIFECYCLE_REFUSED']) {
+        const result = classify(response(409), { success: false, error: { code } });
+
+        assert.equal(result.outcome, Outcome.Refused, code);
+        assert.equal(result.code, code);
+        assert.ok(result.message.length > 0, `${code} doit avoir une phrase`);
+        assert.ok(!result.message.startsWith('Refus «'), `${code} doit être NOMMÉ dans la table`);
+    }
+});
+
+test('un 409 SANS code reste périmé — la lecture prudente est celle qui ne montre rien', () => {
+    // C'est la forme que tout `409` avait avant que cette route en nomme deux : un code absent ne
+    // peut pas être un refus qu'on saurait dire.
+    assert.equal(classify(response(409), { success: false }).outcome, Outcome.Stale);
+    assert.ok(isResync(null));
+    assert.ok(isResync('STALE_SEQUENCE'));
+    assert.ok(!isResync('ALREADY_AT_TARGET'));
+});
+
+test('le 409 NO_STATE de `/advance` cesse de disparaître, et sa phrase existait déjà', () => {
+    // Défaut trouvé en écrivant la tranche 8 : `POST /advance` rend `409 NO_STATE` quand la partie
+    // n'a aucun état, et le statut seul le faisait avaler comme une resynchronisation. La table
+    // portait pourtant sa phrase depuis la tranche 1 — écrite pour un affichage qui ne pouvait pas
+    // avoir lieu.
+    const result = classify(response(409), { success: false, error: { code: 'NO_STATE' } });
+
+    assert.equal(result.outcome, Outcome.Refused);
+    assert.equal(result.message, 'Cette partie n’a pas d’état sur lequel avancer.');
 });
 
 test('un 422 est un refus de RÈGLE : le code fermé, la règle, et la phrase du code', () => {

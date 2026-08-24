@@ -102,6 +102,39 @@ parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouv
 depuis un plateau monté à la main — mais personne ne l'a encore vu dans un navigateur. Ce qui le
 débloquerait est une carte, pas une ligne de code.
 
+**La tranche 8 (2026-08-24) ferme la reprise du plateau — lire la partie, et y revenir.** C'est la
+dernière, et elle a une propriété qu'aucune autre n'a eue : **tout existait déjà**, côté serveur
+comme côté gabarit. Les quatre hôtes que la suppression du 2026-08-16 avait gardés vides — le
+tiroir de journal, le tiroir du Trash, la colonne d'outils, la surimpression de la Chain — ont
+désormais leur producteur, et **aucun hôte de cet écran n'est plus inerte**. Quatre lecteurs, un
+seul geste d'écriture, deux champs de projection (⚖️ n°1 et n°2, option A), et quatre propriétés de
+CSS dont aucune n'est un composant.
+
+Quatre choses valent d'être retenues :
+
+- **le temps 3 du cycle du plan a enfin son lecteur**, celui que `.agent/plan-de-deck.md` nomme
+  depuis la task-15 : le tiroir de journal rapproche `detail.plan.version` (ce qui a décidé) de
+  `seats[i].plan.version` (ce que le dépôt dérive, ⚖️ n°1) et **signale la dérive**. Il compare
+  **deux chaînes servies** — aucun `.playbook.json` lu, aucune empreinte recalculée : le précédent
+  du surlignage, « ne comparer que des identifiants », appliqué une fois de plus ;
+- **la surimpression MENTAIT sur la hauteur de la pile, et rien ne pouvait le dire.** L'état
+  pré-monté `cible-attendue` tient **deux** items — un sort et une capacité déclenchée posée
+  par-dessus — et l'écran en montrait un : `cardItems()` filtrait par sorte. Le défaut était
+  invisible parce que rien ne l'affichait, et il est tombé au premier passage du parcours neuf ;
+- **le voile de §12.13 volait les clics de tout le plateau**, ce que la 5.3 avait constaté sans le
+  corriger (« à `z-index: 29` sur toute l'aire, il prendrait les clics des runes que le joueur doit
+  précisément taper »). Le correctif n'est pas un `if` mais `pointer-events: none` : `aria-hidden`
+  dit déjà que c'est une teinte, et une teinte qui vole les clics **est** la modale que UX §54
+  refuse. Remontée n°1 de la tranche ;
+- **la discipline « la question ouverte gagne le nœud » sert une TROISIÈME fois** — la case Trash
+  porte deux gestes (ouvrir le tiroir, recevoir un glissé de défausse), et c'est le tiroir qui cède.
+  Posée par la 7a pour le Move, appliquée par la 7b à la main, elle n'est plus un cas mais une règle.
+
+**Ce que la tranche a REFUSÉ de rendre, et c'est le ⚖️ n°3 (Raulnet, 2026-08-24)** : le mode
+lecture seule de `?sequence=`. Reprendre plus tôt ne demande pas de *voir* plus tôt — les cibles
+sont des tours, la modale confirme, et l'état repris s'affiche à la reprise. L'entrée qui le nomme
+est la dernière de ce fichier, et elle y reste.
+
 **La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
 (épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
 au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
@@ -437,6 +470,17 @@ chose et se lirait comme un état.
       deux étages en le disant : la **projection** au rang nommé, l'**écran** à l'état courant —
       les deux coïncident après une reprise et divergent dès qu'un parcours a joué. Ce qui le
       débloque : un mode **lecture seule** de la vue de partie qui rende un état antérieur — la
-      route existe depuis la task-09, seul le front ne la demande pas. À relire avec la tranche 8
-      de la task-19 (journal, retour arrière), dont c'est la moitié « regarder » : reprendre plus
-      tôt commence par pouvoir *voir* plus tôt.
+      route existe depuis la task-09, seul le front ne la demande pas.
+
+      **RELU AVEC LA TRANCHE 8, ET LAISSÉ DEHORS — ⚖️ n°3 tranché par Raulnet le 2026-08-24.** La
+      formule « reprendre plus tôt commence par pouvoir *voir* plus tôt » était jolie et fausse : le
+      retour arrière n'a besoin de rien de tout ça, ses cibles sont des **tours** (des rangs et des
+      numéros, jamais une carte), la modale confirme, et l'état repris s'affiche à la reprise —
+      livré, et sans un lecteur de `?sequence=`. Ce qu'un mode lecture seule coûte réellement est un
+      chantier de **rendu entier** : tout l'écran doit accepter un état non courant, gestes éteints,
+      attente d'époque — exactement ce que le précédent « elle fait trop de choses » découpe. Il
+      viendra seul, ou avec le replay (phase 4).
+
+      **Ce qui a changé de nature au passage** : cette entrée était la moitié « regarder » d'une
+      tranche qui livrait la moitié « revenir » ; elle est maintenant une entrée à part entière,
+      dont plus aucune tranche n'attend rien.

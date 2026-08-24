@@ -136,7 +136,9 @@
             Elle est vide de contenu servi : les points de reprise viennent de
             `GET /api/sessions/{id}/rollback`, comme tout le reste de cet écran. Les deux URL
             sont ici parce qu'une route se construit avec `path()`, jamais en concaténant une
-            chaîne côté navigateur.
+            chaîne côté navigateur. SON BOUTON S'ALLUME DEPUIS LA TRANCHE 8
+            (`public/js/session/rollback.js`), et une fois seulement : un point de reprise ne
+            disparaît jamais, puisque rien n'élague les snapshots.
         #}
         <aside class="rb-bd__tools" data-tools
                data-targets-url="{{ path('api_session_rollback_targets', { id: session.id }) }}"
@@ -241,7 +243,9 @@
         le tiroir d'analyse, et lui en donner un second serait deux tiroirs qui se ressemblent.
 
         Vide à l'ouverture, comme le plateau : son contenu vient de `GET /api/sessions/{id}/journal`
-        et de nulle part ailleurs.
+        et de nulle part ailleurs. REMPLI DEPUIS LA TRANCHE 8 (`public/js/session/journal.js`), et
+        **à l'ouverture du tiroir seulement** : un journal n'est pas un état, donc la boucle de
+        §12.12 n'a pas à le rafraîchir — elle ferait une requête par pas de moteur.
     #}
     <div class="offcanvas offcanvas-end rb-kpi-drawer" tabindex="-1" id="journal"
          aria-labelledby="journalLabel"
@@ -267,7 +271,9 @@
         carte n'est pas quelque chose que le navigateur assemble (task-09).
 
         Un seul tiroir pour les deux sièges : c'est la case cliquée qui dit lequel, et deux tiroirs
-        auraient donné deux composants pour une question qui n'a qu'une réponse à la fois.
+        auraient donné deux composants pour une question qui n'a qu'une réponse à la fois. REMPLI
+        DEPUIS LA TRANCHE 8 (`public/js/session/trash.js`), qui CÈDE la case au glissé de défausse
+        de la 7b tant qu'une question est ouverte — la question ouverte gagne le nœud.
     #}
     <div class="offcanvas offcanvas-end rb-kpi-drawer" tabindex="-1" id="trash"
          aria-labelledby="trashLabel">
@@ -386,9 +392,13 @@
         La TRANCHE 1 (task-19) charge l'état, rend le plateau, et avance d'un tour à la fois. La
         TRANCHE 2 y ajoute le Mulligan (117), donc le premier geste envoyé et le premier refus
         affiché. La TRANCHE 3 ajoute le premier geste du TOUR — finir le sien (305), un bouton et
-        un seul, « passer » et « finir le tour » étant le même mot. Les hôtes du journal, du Trash,
-        du retour arrière et de la Chain restent servis vides et inertes — un hôte vide dit « pas
-        encore », le supprimer dirait « jamais ».
+        un seul, « passer » et « finir le tour » étant le même mot.
+
+        LA TRANCHE 8 (2026-08-24) A DONNÉ LEUR PRODUCTEUR AUX QUATRE DERNIERS HÔTES — le journal,
+        le Trash, le retour arrière et la surimpression de la Chain entière. **Plus un seul hôte de
+        ce gabarit n'est inerte**, et c'est la phrase qui a justifié de tous les garder vides
+        pendant huit tranches : « un hôte vide dit *pas encore*, le supprimer dirait *jamais* ».
+        Pas une balise n'a eu besoin de changer pour ça.
     #}
     <script src="/js/session/main.js" type="module"></script>
 {% endblock %}

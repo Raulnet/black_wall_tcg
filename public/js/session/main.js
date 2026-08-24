@@ -62,10 +62,23 @@
  *    l'autre siège, la main étant une zone privée (108.7, 422.1.a) — voir `discard.js`
  *    `#la-question-est-servie`.
  *
- * Restent inertes, avec leur HTML servi tel quel : le journal, le tiroir du Trash, le retour
- * arrière et **le reste de la Chain** — tête, ordre affiché, capacités et voile (tranche 8, qui
- * étend `chain.js` au lieu d'écrire un second module). Un hôte vide dit « pas encore » ; le
- * supprimer dirait « jamais ».
+ * 12. **Lire la partie, et y revenir** (tranche 8) — les trois derniers hôtes du gabarit cessent
+ *    d'être inertes, et le quatrième (la Chain) s'ouvre en entier :
+ *
+ *    - le **tiroir de journal** (`journal.js`), qui imprime les identifiants de `session_decisions`
+ *      sans en traduire aucun, et qui donne enfin son lecteur au temps 3 du cycle du plan
+ *      (`.agent/plan-de-deck.md`) — la version consignée contre celle que le dépôt dérive ;
+ *    - le **tiroir du Trash** (`trash.js`, 108.2.d), un pour les deux sièges, la case cliquée
+ *      disant lequel ;
+ *    - la **surimpression de la Chain** en entier (`chain.js` `#la-surimpression-entiere`) — la
+ *      tête, « résout du haut », l'ordre inversé (340.1), les capacités, le voile, et l'état
+ *      SUSPENDU de la 7b ;
+ *    - le **retour arrière** (`rollback.js`), seul geste d'écriture de la tranche : il n'efface
+ *      rien, il ajoute un état de plus.
+ *
+ * Aucun hôte du gabarit n'est plus inerte. Ce qui reste nommé et non rendu est ailleurs :
+ * `?sequence=` — *regarder* un état antérieur — reste un chantier de mode lecture seule
+ * (⚖️ n°3 de la tranche 8, `.agent/plateau.md`).
  *
  * ## Les routes viennent du gabarit, jamais d'ici
  *
@@ -85,6 +98,9 @@ import { MulliganModal } from './mulligan.js';
 import { UnitMove } from './move.js';
 import { CardPreview } from './preview.js';
 import { DiscardChoice } from './discard.js';
+import { JournalDrawer } from './journal.js';
+import { Rollback } from './rollback.js';
+import { TrashDrawer } from './trash.js';
 import { RuneGestures } from './runes.js';
 import { TargetChoice } from './target.js';
 import { Toasts } from './toast.js';
@@ -252,6 +268,42 @@ function start(board, turnHost) {
     });
     chain.bind();
 
+    /**
+     * Le tiroir de journal (tranche 8) — ce qui a décidé, et par quoi.
+     *
+     * **Pas de canal** : il ne poste rien. Et pas de `resume()` non plus — un journal n'est pas un
+     * état, donc il se lit à l'ouverture du tiroir et jamais dans la boucle (`journal.js`
+     * `#a-louverture`). La boucle ne lui donne qu'une chose, les plans courants des sièges, pour
+     * que la comparaison de versions reste une comparaison de **deux chaînes servies**.
+     */
+    const journal = new JournalDrawer(document.getElementById('journal'), { notice });
+    journal.bind();
+
+    /**
+     * Le tiroir du Trash (108.2.d) — public pour les deux sièges, et un seul tiroir.
+     *
+     * Il n'envoie rien non plus : il ouvre une zone que la projection sert déjà décrite. Il partage
+     * la case avec le glissé de défausse de la 7b et lui **cède** quand une question est ouverte —
+     * la question ouverte gagne le nœud (`trash.js` `#deux-gestes-une-case`).
+     */
+    const trash = new TrashDrawer(board, document.getElementById('trash'));
+    trash.bind();
+
+    /**
+     * Le retour arrière (tranche 8) — le seul geste d'écriture qui ne soit pas un geste de JEU.
+     *
+     * Le **même** canal que tout le reste, pour la raison qui n'a jamais changé : un seul chemin
+     * HTTP, donc un seul garde du double envoi. Il n'anime rien de ce que la réponse porte — il
+     * appelle `drive()`, et `GET /state` reste le seul chemin par lequel un état atteint l'écran
+     * (`rollback.js` `#apres-la-reprise`).
+     */
+    const rollback = new Rollback(
+        board.querySelector('[data-tools]'),
+        document.getElementById('rollback-modal'),
+        { channel, resume: () => drive(), notice },
+    );
+    rollback.bind();
+
     /* Consulter une carte (UX §14) — la touche `I`, sur celle que le pointeur ou le focus désigne.
        Elle a changé de porte le 2026-08-16 (décision Raulnet) : c'était le clic, et sur un plateau
        où l'on joue au clic la modale s'ouvrait par-dessus le geste. Elle n'envoie rien et ne lit
@@ -311,6 +363,15 @@ function start(board, turnHost) {
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose
         // (`chain.js` `#ce-quil-rend`).
         chain.render(result.data);
+        // Les trois lecteurs de la tranche 8 après le plateau, et pour trois raisons distinctes :
+        // le Trash a besoin des sièges décrits, le retour arrière du rang courant, et le journal
+        // des plans courants — aucun des trois ne touche au plateau, donc leur ordre entre eux est
+        // libre. AUCUN ne fait de requête ici : leurs deux routes se lisent à l'ouverture
+        // (`journal.js` `#a-louverture`, `rollback.js` `#la-liste-a-louverture`), sauf le sondage
+        // qui allume le bouton de reprise et s'arrête au premier point trouvé.
+        trash.render(result.data);
+        rollback.render(result.data);
+        journal.render(result.data);
         chrome.render(result.data, result.meta);
         // La ligne d'attente est rendue APRÈS le plateau, jamais avant : elle décrit un état, donc
         // elle doit décrire celui qui est déjà sous les yeux.

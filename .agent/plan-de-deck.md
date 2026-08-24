@@ -292,15 +292,41 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       plus de cartes. **Le troisième temps a désormais sa donnée** : « Persister le
       `MulliganOutcome` » (ci-dessous) est livré, et une partie jouée dit maintenant quel plan —
       et quelle **version** de ce plan — l'a fait décider, à côté des cartes qu'elle a écartées.
-      L'écart entre le plan dérivé et ce qui a été joué est donc observable ; ce qui manque est
+      L'écart entre le plan dérivé et ce qui a été joué est donc observable ; ce qui manquait était
       **le lecteur**, c'est-à-dire la requête ou l'écran qui rapproche `detail.plan` du playbook
       courant et chiffre la dérive. Un écart documenté **rouvre l'étude** ; on ne retouche jamais
       un résultat pour qu'il colle.
 
-      **L'écran qui manque est nommé et non rendu** (le front est en pause) : le tiroir de journal
-      de la vue de partie sert déjà `detail`, donc une ligne de mulligan pourrait lire « a écarté
-      2, sous le plan *X* version *V* » — et signaler en rouge une version qui n'est plus celle du
-      fichier. La route et le champ existent ; seul l'affichage manque.
+      **LE LECTEUR EXISTE DEPUIS LE 2026-08-24** — tranche 8 de la task-19, ⚖️ n°1. C'est bien le
+      tiroir de journal de la vue de partie, celui que le paragraphe suivant nommait « nommé et non
+      rendu », et il lit exactement ce qui était demandé : « a écarté 2, sous le plan *X* version
+      *V* », plus un avertissement quand cette version n'est plus celle du dépôt.
+
+      **Ce qui manquait n'était pas l'écran mais la SECONDE moitié de la comparaison.** `detail.plan`
+      dit ce qui a décidé ; il fallait ce que le dépôt **dérive aujourd'hui**, et le journal ne
+      pouvait pas le fournir — il est Core, il ne traverse aucun plugin, et « quelle version ce deck
+      dérive maintenant » demande de lire un fichier que seul le plugin connaît. C'est la
+      **projection** qui le sert désormais (`seats[i].plan = {slug, version}`,
+      `RiftboundSeatPlanView`), et le tiroir compare **l'égalité de deux chaînes servies** : une
+      composition, jamais une dérivation. Il ne lit aucun `.playbook.json` et ne recalcule aucune
+      empreinte.
+
+      **Trois issues et non deux**, parce que deux mentiraient : `aligned`, `drifted` — versions
+      différentes, plans différents, **ou** siège qui ne suit plus aucun plan (le cas des quatre
+      decks que le bornage du ⚖️ n°1 a déplacés sous des listes inchangées) — et `unknown`, quand
+      une version manque : un playbook antérieur à la task-15 n'a pas d'empreinte, et affirmer un
+      écart entre une absence et une chaîne serait inventer une mesure.
+
+      **Ce qui reste à faire de cette entrée**, et qui n'est plus un écran : la boucle en
+      **simulation** pour le reste du plan à mesure que le moteur sait jouer plus de cartes, et une
+      mesure agrégée de la dérive sur le corpus — le tiroir montre une partie à la fois, ce qui est
+      ce qu'un outil de mise au point doit faire et pas ce qu'une étude demande.
+
+      **Le champ `RiftboundSeatPlanView` répond à « que dérive le dépôt » et jamais à « qui a
+      décidé »**, et la nuance est écrite dans son docblock : les deux réponses peuvent différer —
+      un playbook dont le critère ne se construit plus laisse le siège se replier (`decided_by` le
+      dit) alors que le fichier existe toujours. Les confondre ferait de la dérive du plan une
+      question qu'on ne pourrait plus poser.
 - [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la

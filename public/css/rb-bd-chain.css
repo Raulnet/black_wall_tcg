@@ -174,15 +174,82 @@
  * À REMONTER AU DESIGN avec les deux blocs ci-dessus : la surimpression de
  * chaîne devrait pouvoir porter une carte, et non seulement une ligne.
  */
-.rb-chain > .rb-bd__face {
+.rb-chain .rb-bd__face {
     align-self: start;
     height: var(--bd-card-h);
 }
 
-/* Le mot du thème (`.rb-chain__state`, section 30.2) est écrit pour vivre dans
-   la grille d'un `.rb-chain__item` : il y prend `grid-column: 2`, inerte ici.
-   Seule la marge de paragraphe de Bootstrap est à retirer — la colonne de
-   `.rb-chain` porte déjà son `gap`. */
-.rb-chain > .rb-chain__state {
-    margin: 0;
+/* LA RÈGLE DE MARGE DU MOT A ÉTÉ RETIRÉE PAR LA TRANCHE 8, et c'est la
+   confrontation à `/design/board-kit.html` qui l'a permis. La 5.3 posait
+   `.rb-chain__state` en `<p>` directement dans `.rb-chain`, faute d'item où le
+   mettre, et devait donc défaire la marge de paragraphe de Bootstrap. L'épreuve
+   le met dans l'item et en `<span>` : il n'a plus de marge à retirer, et son
+   `grid-column: 2` (section 30.2) sert enfin à quelque chose. */
+
+/* ---- 4. La surimpression ENTIÈRE (tranche 8) -----------------------------
+ * Trois propriétés, et chacune est un SYMPTÔME nommé plutôt qu'un composant :
+ * le thème porte tout le vocabulaire (section 30.1/30.2), il lui manque
+ * seulement ce que cette page-ci révèle. Les trois sont à remonter au design.
+ */
+
+/* 4.a — LE VOILE NE DOIT PRENDRE AUCUN CLIC.
+ *
+ * §12.13 : « le voile ne couvre QUE l'aire de jeu » et la chaîne n'est pas une
+ * modale (UX §54). La section 30.1 le pose en `position: absolute; inset: 0;
+ * z-index: 29` et ne dit rien de ses événements de pointeur — il capte donc tout
+ * le plateau. C'est exactement pour ça que la sous-tranche 5.3 avait refusé de le
+ * montrer : une Chain ouverte, c'est très souvent un paiement (444), et un
+ * paiement demande de TAPER SES RUNES, qui sont dessous.
+ *
+ * `aria-hidden="true"` dans le gabarit dit déjà ce qu'il est — une teinte. Une
+ * teinte qui vole les clics EST la modale que §12.13 refuse d'en faire, donc la
+ * propriété manquante est celle-ci et pas un `if` dans le JS.
+ *
+ * À REMONTER AU DESIGN : `.rb-chain-veil { pointer-events: none }` appartient à
+ * la section 30.1. Cette règle doit disparaître à la resynchro qui l'apporte. */
+.rb-chain-veil {
+    pointer-events: none;
+}
+
+/* 4.b — LA SURIMPRESSION RESTE LISIBLE SOUS SON PROPRE VOILE.
+ *
+ * La section 29 atténue le plateau en Closed State :
+ *
+ *     .rb-bd[data-state$="closed"] .rb-bd__face:not([data-playable]) { opacity: .42 }
+ *
+ * Or une Chain non vide FERME l'état (354.1, 331.1) : la surimpression apparaît
+ * donc toujours en même temps que l'atténuation, et sa carte est à 42 % pendant
+ * que le voile assombrit tout ce qui est derrière. Les deux se multiplient — le
+ * piège que l'épreuve `/design/board-kit.html` documente pour l'EMPHASE
+ * (« .5 × .42 = .21, sous le seuil de lisibilité ») —, et le thème le neutralise
+ * là-bas dans les mêmes mots : « l'emphase est plus locale, donc elle gagne ».
+ *
+ * C'est le même raisonnement, appliqué à la surimpression : elle est ce que le
+ * voile désigne. `rb-bd-target.css` a écrit la même règle pour la même raison,
+ * et les deux tomberont avec le même correctif de fond — un producteur pour
+ * `[data-playable]`, qui est une DONNÉE et pas une ligne de JS.
+ *
+ * La spécificité est celle du thème (deux classes + un attribut) et le fichier
+ * est chargé après : la surcharge gagne sans `!important`. */
+.rb-bd[data-state] .rb-chain .rb-bd__face {
+    opacity: 1;
+}
+
+/* 4.c — L'IDENTITÉ D'UN ITEM EST UNE COLONNE, PAS UNE LIGNE.
+ *
+ * `.rb-chain__item` est une grille `auto 1fr` (section 30.1) dont la seconde
+ * colonne porte, dans l'épreuve, un nom et un contrôleur l'un sous l'autre
+ * (`<span>…<br><span>`). La tranche 8 y met en plus la CARTE (le ⚖️ de 5.3), et
+ * un `<br>` ne suffit plus à empiler trois choses dont l'une a une hauteur.
+ *
+ * Deux propriétés, et aucune couleur : la pile, et son écart repris du `gap` de
+ * la surimpression elle-même plutôt que choisi.
+ *
+ * À REMONTER AU DESIGN avec le reste : §12.13 décrit la surimpression comme une
+ * liste de LIGNES, et 5.3 y a mis une carte. */
+.rb-chain__item > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rb-sp-2);
+    min-width: 0;
 }

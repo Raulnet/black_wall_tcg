@@ -45,15 +45,57 @@
  * Finalized** — il n'y a plus rien à défaire (358.5 ; le moteur répondrait `nothing_to_withdraw` à
  * qui contournerait la marque).
  *
- * Ce qui reste à la **tranche 8** : la tête, l'ordre affiché, le voile, les capacités et la
- * transition `is-final`.
+ * <a id="la-surimpression-entiere"></a>
+ * ## LA SURIMPRESSION ENTIÈRE — tranche 8 (2026-08-24)
+ *
+ * Ce module portait le nom de l'HÔTE et non du geste précisément pour que la tranche 8 l'étende au
+ * lieu d'en écrire un second. Cinq choses sont arrivées, et chacune était nommée d'avance :
+ *
+ *  - **la TÊTE** (`.rb-chain__head`) et « résout du haut » **en toutes lettres** — §12.13 refuse la
+ *    flèche seule, « qui se lit aussi bien *A puis B* que *B nourrit A* » ;
+ *  - **l'ORDRE AFFICHÉ est inversé.** `items` est servi du plus ancien au plus récent — l'ordre de
+ *    la Chain — et la 340.1 résout **du plus récent**. Le sommet de la pile est donc le premier
+ *    rendu, et il porte `.is-next` (« le prochain à résoudre », section 30.1). **L'ordinal reste
+ *    celui de l'ordre SERVI** : le numéro dit où l'item est *sur la Chain*, pas où il est à
+ *    l'écran, sinon deux lecteurs de la même partie ne se comprendraient pas ;
+ *  - **les CAPACITÉS** (400) sont rendues. Elles portent `card: null` — aucune carte ne quitte sa
+ *    zone — donc elles n'ont pas de face, et leur ligne dit ce que la projection sert : la sorte,
+ *    le contrôleur, la règle. **À remonter au design** : §12.13 leur donne un `.rb-chain__name`
+ *    (« Écho de faille ») que rien ne peut remplir — la projection ne décrit pas la SOURCE d'une
+ *    capacité, seulement son `instanceId` et son `sourceAbilityIndex` ;
+ *  - **le VOILE** (`[data-chain-veil]`) est montré, et il a coûté **une** propriété de CSS — voir
+ *    `rb-bd-chain.css`, section 4. La 5.3 l'avait laissé masqué pour une raison exacte : à
+ *    `z-index: 29` sur toute l'aire, il prend les clics des runes que le joueur doit précisément
+ *    taper. Le correctif n'est pas un `if` mais `pointer-events: none` — un voile est une teinte
+ *    (`aria-hidden="true"`), et une teinte qui vole les clics **est** la modale que UX §54 refuse ;
+ *  - **l'état SUSPENDU** (419.3) — l'item qui résout et qui attend une désignation, servi par
+ *    `items[].suspended` depuis le ⚖️ n°2 de la tranche 8. Voir `#la-resolution-arretee`.
+ *
+ * Reste dehors, nommée : la transition `is-final`. Le thème l'anime (`@keyframes rb-chain-settle`)
+ * et la 5.4 a déjà décidé qu'un changement de statut **redessine** le nœud (`#la-clef`), donc
+ * l'animation part d'elle-même à l'insertion — il n'y a aucune classe à poser pour ça.
+ *
+ * <a id="la-resolution-arretee"></a>
+ * ## Un item peut être FINALISÉ *et* en train d'attendre
+ *
+ * La 329 ne connaît que deux statuts, et la 7b n'en a pas inventé un troisième : une résolution qui
+ * s'arrête pour demander (419.3, 422.1.a) laisse son item **Finalized**. Une surimpression qui
+ * n'afficherait que le statut dirait donc « finalisé » d'un item qui attend quelqu'un.
+ *
+ * D'où une **seconde** ligne d'état sur cet item-là, et pas un mot qui remplacerait le premier :
+ * les deux faits sont vrais en même temps, et les fondre en ferait perdre un. Elle cite la
+ * **419.3** — la règle qui permet à une résolution de s'arrêter — et non la 422.1.a, qui est celle
+ * de la QUESTION et vit dans `awaiting.rule`, sur la ligne d'attente, servie au seul siège qui doit
+ * répondre.
+ *
+ * `remaining` est **public** au même titre (422.5 : le « *Discard X* » est imprimé sur la carte que
+ * tout le monde voit), là où *ce que le joueur tient* ne l'est pas — c'est le ⚖️ n°1 de la 7b lu
+ * dans l'autre sens.
  *
  * <a id="ce-quil-rend"></a>
- * ## Ce qu'il rend — les items-cartes, et rien d'autre
+ * ## Ce qu'il rend — un item, et ce que §12.13 appelle une ligne
  *
- * Le module porte le nom de l'HÔTE et non du geste, parce que la **tranche 8** l'étend (tête,
- * ordre, capacités, voile, transition `is-final`) au lieu d'en écrire un second. Ce qu'il y met
- * est ce que §12.13 appelle un item, réduit à la seule chose qu'on ait à montrer aujourd'hui :
+ * Ce qu'il y met est ce que §12.13 appelle un item, plus la **face** que le ⚖️ de 5.3 y a mise :
  *
  *  - **la face** vient de `cards.js face(card)`, la même fabrique que la main et le plateau — donc
  *    `data-instance-id`, `data-card-id`, `data-card-name`, et **la touche `I`** (`preview.js`)
@@ -72,14 +114,10 @@
  *    activation à Entrée/Espace que rien ne fournit, la raison que 5.2 a donnée pour les cartes de
  *    la main.
  *
- * **Plusieurs items s'empilent**, dans l'ordre servi et le plus récent en bas — l'ordre de lecture
- * de la liste. `[sort finalisé, Reaction Pending]` est le cas réel : jouer une Reaction dans la
- * fenêtre pose une seconde carte au-dessus de la première (338.1.a.4). La flèche « résout du
- * haut » est la tête de la tranche 8, et c'est elle qui dira le sens de résolution (340.1).
- *
- * Ce qu'il **ne** rend pas, et c'est la tranche 8 : la tête, l'ordre affiché, les capacités
- * (`card: null`), et le **voile** — `[data-chain-veil]` reste masqué, parce qu'à `z-index: 29` sur
- * toute l'aire il prendrait les clics des runes que le joueur doit précisément taper.
+ * **Plusieurs items s'empilent, et le plus RÉCENT est en haut depuis la tranche 8** — la 340.1
+ * résout de là. `[sort finalisé, Reaction Pending]` est le cas réel : jouer une Reaction dans la
+ * fenêtre pose une seconde carte au-dessus de la première (338.1.a.4), et c'est elle qui résoudra
+ * la première. La tête l'écrit en toutes lettres plutôt que de le laisser à une flèche (§12.13).
  *
  * <a id="ce-quil-ne-fait-pas"></a>
  * ## Ce qu'il ne fait pas — et c'est le critère de recette
@@ -135,6 +173,7 @@
 
 import { Outcome } from './api.js';
 import { face, span } from './cards.js';
+import { seatName } from './translate.js';
 
 /**
  * Le préfixe de la reprise — `RiftboundTurnActions::UNPLAY`.
@@ -146,18 +185,43 @@ import { face, span } from './cards.js';
 export const UNPLAY = 'unplay';
 
 /**
- * Les sortes d'item de Chain qui sont une **carte**, et donc les seules que 5.3 rende.
+ * Les sortes d'item de Chain qui sont une **carte** — donc les seules qui portent une FACE.
  *
  * Vocabulaire **fermé**, miroir de `ChainItemKind` : `spell` (328), `permanent` (351.1) et pas
  * `ability` (400). Une capacité déclenchée posée au-dessus de la carte qui attend (le cas
- * `#au-dessus` de 5.1.5) porte `card: null` et n'a rien à dessiner ici — c'est un item de la
- * tranche 8, et la reprise l'emporte côté moteur sans que le front ait à le savoir
- * (`detail.undone`).
+ * `#au-dessus` de 5.1.5) porte `card: null` : depuis la tranche 8 elle **est** rendue, en ligne et
+ * sans illustration, parce qu'aucune carte ne quitte sa zone pour elle.
  *
  * Le `token` de la 328.1 n'y figure pas, pour la raison qui le tient hors de l'enum du moteur :
  * rien n'en produit, et une valeur sans producteur est une promesse que rien ne tient.
  */
 export const CARD_KINDS = new Set(['spell', 'permanent']);
+
+/**
+ * Ce qu'une ligne d'item annonce à gauche de son contrôleur — vocabulaire **fermé**, miroir de
+ * `ChainItemKind` une seconde fois.
+ *
+ * C'est le `.rb-chain__by` de §12.13 (« J2 · Reaction »), et c'est tout ce qu'on peut en dire d'une
+ * capacité : la projection ne décrit pas sa SOURCE, seulement son `instanceId` et son
+ * `sourceAbilityIndex` (`#la-surimpression-entiere`). Un `kind` hors table s'imprime **brut** —
+ * bruyant, jamais silencieux, comme un `awaiting.kind` inconnu.
+ */
+const KINDS = {
+    spell: 'sort',
+    permanent: 'permanent',
+    ability: 'capacité',
+};
+
+/** La tête de la surimpression — §12.13 : l'ordre de résolution s'ÉCRIT, une flèche est ambiguë. */
+export const HEAD = { title: 'Chain', order: 'résout du haut' };
+
+/**
+ * Ce que dit une résolution ARRÊTÉE — voir « [la résolution arrêtée](#la-resolution-arretee) ».
+ *
+ * La règle est la **419.3**, celle qui permet à une résolution de s'arrêter ; la 422.1.a est celle
+ * de la QUESTION, et elle vit sur la ligne d'attente, servie au seul siège qui doit répondre.
+ */
+const SUSPENDED_RULE = '419.3';
 
 /**
  * Ce que porte le mot sous la face, par **statut** — vocabulaire fermé, miroir de
@@ -202,15 +266,17 @@ export function unplayActionId(instanceId) {
 }
 
 /**
- * Les items de la Chain qui sont une **carte**, dans l'ordre où la projection les sert.
+ * Les items de la Chain, dans l'ordre où la projection les sert.
  *
- * Elle s'appelait `pendingCards()` jusqu'à la sous-tranche 5.4 et ne rendait que les Pending ; le
- * ⚖️ de 5.4 y a fait entrer les **Finalized** (`#le-sort-finalise`), donc le nom qui les excluait
- * est devenu faux. Ce qui n'a pas bougé est le filtre par **sorte** : une capacité (400) porte
- * `card: null` et n'a rien à dessiner ici.
+ * Elle s'appelait `pendingCards()` jusqu'à la 5.4 (qui y a fait entrer les **Finalized**), puis
+ * `cardItems()` jusqu'à la tranche 8 — qui a retiré le dernier filtre, celui par **sorte** : une
+ * capacité (400) est un item de plein droit, et ne pas la montrer laissait la surimpression mentir
+ * sur la hauteur de la pile. Les deux noms sont devenus faux l'un après l'autre pour la même
+ * raison, et c'est pourquoi celui-ci ne nomme plus qu'une chose : ce sont les items.
  *
- * **L'ordre servi est GARDÉ** : la 340.1 résout du plus récent, et c'est le serveur qui décide de
- * l'ordre. Un tri d'écran serait une seconde définition de « la plus ancienne Pending » (337.1).
+ * **L'ordre servi est GARDÉ ici** : c'est le serveur qui décide de l'ordre de la Chain, et un tri
+ * d'écran serait une seconde définition de « la plus ancienne Pending » (337.1). L'inversion
+ * d'AFFICHAGE est une étape à part, `displayOrder()`, et elle ne touche pas cette liste.
  *
  * **Aucun filtre sur le spectateur** : la Chain est publique (108.1.b, 328 pose le carton face
  * visible), et masquer un item rendrait les Reactions injouables. Le siège décide de la **marque**,
@@ -219,10 +285,54 @@ export function unplayActionId(instanceId) {
  * @param   {?{chain?: {items?: Array<object>}}} projection
  * @returns {Array<object>}
  */
-export function cardItems(projection) {
-    return (projection?.chain?.items ?? []).filter(
-        (item) => CARD_KINDS.has(item?.kind) && stateOf(item) !== null,
-    );
+export function chainItems(projection) {
+    return (projection?.chain?.items ?? []).filter((item) => stateOf(item) !== null);
+}
+
+/**
+ * La pile telle qu'on la LIT — le plus récent en tête, et l'ordinal de l'ordre SERVI.
+ *
+ * Deux ordres cohabitent, et les confondre est la seule façon de se tromper ici : `items` arrive du
+ * plus ancien au plus récent (l'ordre de la Chain), et la 340.1 résout **du plus récent**. La pile
+ * s'affiche donc à l'envers, et la tête l'écrit — §12.13 refuse la flèche seule.
+ *
+ * **L'ordinal ne suit pas l'affichage.** Il dit où l'item est *sur la Chain*, pas où il est à
+ * l'écran : un joueur qui lit « 3 » et un journal qui cite le troisième item doivent parler du
+ * même objet.
+ *
+ * Pure et exportée : c'est une inversion et un comptage, donc exactement ce que `make js-test`
+ * éprouve sans DOM.
+ *
+ * @param   {Array<object>} items dans l'ordre servi
+ * @returns {Array<{item: object, ordinal: number, next: boolean}>}
+ */
+export function displayOrder(items) {
+    return items
+        .map((item, index) => ({ item, ordinal: index + 1, next: index === items.length - 1 }))
+        .reverse();
+}
+
+/**
+ * Le mot d'une résolution arrêtée, ou `null` quand cet item ne l'est pas.
+ *
+ * `remaining` est **public** (422.5 : le « *Discard X* » est imprimé sur la carte que tout le monde
+ * voit), là où *ce que le joueur tient* ne l'est pas. La clef `suspended` est toujours présente et
+ * vaut `null` pour tous les items sauf un — la 419.3 n'en suspend qu'une à la fois.
+ *
+ * @param   {?{suspended?: ?{remaining?: number}}} item
+ * @returns {?{word: string, rule: string}}
+ */
+export function suspendedOf(item) {
+    const remaining = item?.suspended?.remaining;
+
+    if (typeof remaining !== 'number') {
+        return null;
+    }
+
+    return {
+        word: `EN RÉSOLUTION — ${remaining} à désigner`,
+        rule: SUSPENDED_RULE,
+    };
 }
 
 /**
@@ -402,12 +512,17 @@ export class ChainView {
         // et un armement qui traverserait les états ferait partir une reprise sur un clic isolé.
         this.arming.disarm();
 
-        // 328 pose le carton FACE VISIBLE : un item de sorte carte que la projection ne décrit pas
+        // 328 pose le carton FACE VISIBLE : un item de sorte CARTE que la projection ne décrit pas
         // est un défaut de payload, et en dessiner le dos affirmerait le contraire de la règle. On
         // se tait à l'écran et on crie à la console — jamais l'inverse. Il est écarté SEUL depuis
         // 5.4 : la liste peut en porter plusieurs, et vider l'hôte entier cacherait les items sains
-        // pour le défaut d'un voisin.
-        const items = cardItems(projection).filter((item) => {
+        // pour le défaut d'un voisin. Une CAPACITÉ (400) n'est pas concernée : elle n'a pas de
+        // carte à décrire, puisqu'aucune ne quitte sa zone pour elle.
+        const items = chainItems(projection).filter((item) => {
+            if (!CARD_KINDS.has(item?.kind)) {
+                return true;
+            }
+
             if (item.card?.cardId === undefined || item.card?.cardId === null) {
                 console.error(`[session] item de Chain sans carte décrite : ${item.instanceId}`);
 
@@ -423,65 +538,144 @@ export class ChainView {
             return;
         }
 
-        this.draw(items, viewer);
+        this.draw(items, viewer, projection?.seats ?? []);
     }
 
-    /** L'hôte redevient vide et `hidden` — et le voile n'a jamais été montré (`#ce-quil-rend`). */
+    /** L'hôte redevient vide et `hidden`, et le voile s'éteint avec lui (330.1). */
     clear() {
         this.rendered = null;
         this.host.replaceChildren();
         this.host.hidden = true;
+        this.veil(false);
     }
 
     /**
-     * Les faces, les mots, et la marque du geste — dans l'ordre servi, le plus récent en bas.
+     * La tête, les lignes, et la marque du geste — le plus RÉCENT en haut (340.1).
      *
      * **Les nœuds sont gardés tant que la liste des clefs ne bouge pas** : tant que la même carte
      * attend, ni la face ni le mot ne sont reconstruits, donc un focus clavier survit à un tap de
      * rune — et l'animation d'entrée du C4 ne rejoue pas, ce qui est ce que « déclenché et terminé,
-     * jamais en boucle » veut dire (`rb-bd-fx.css` `#c4`). La clef porte le statut : voir
-     * `#la-clef`.
+     * jamais en boucle » veut dire (`rb-bd-fx.css` `#c4`). La clef porte le statut ET le compte de
+     * désignations restantes : voir `#la-clef`, et `#la-resolution-arretee` pour le second — une
+     * réponse de la 422.1.a fait descendre `remaining` sans rien changer d'autre, et la ligne
+     * doit suivre.
      */
-    draw(items, viewer) {
+    draw(items, viewer, seats) {
         this.host.hidden = false;
+        this.veil(true);
 
-        const keys = items.map((item) => `${item.instanceId}|${item.status}`);
+        const keys = items.map(
+            (item) => `${item.instanceId}|${item.status}|${item.suspended?.remaining ?? ''}`,
+        );
+
         if (this.rendered === null || keys.join('\n') !== this.rendered.join('\n')) {
             this.rendered = keys;
-            this.host.replaceChildren(...items.flatMap((item) => this.entry(item)));
+            this.host.replaceChildren(
+                head(),
+                ...displayOrder(items).map((row) => this.entry(row, seats)),
+            );
         }
 
-        // Les faces sont dans l'ordre où on vient de les poser, donc l'index de l'une est celui de
-        // son item — la fabrique en met exactement une par item.
-        const faces = this.host.querySelectorAll('.rb-bd__face');
-        items.forEach((item, index) => this.mark(faces[index] ?? null, item, viewer));
+        // Les lignes sont dans l'ordre AFFICHÉ, donc on retrouve la face par l'exemplaire et jamais
+        // par un index : depuis la tranche 8, la liste est inversée et une capacité n'a pas de
+        // face — deux raisons pour lesquelles « la n-ième face est celle du n-ième item » a cessé
+        // d'être vrai.
+        for (const item of items) {
+            this.mark(this.faceOf(item.instanceId), item, viewer);
+        }
     }
 
     /**
-     * Un item : sa face, puis son mot. Deux nœuds à plat dans la colonne de `.rb-chain`, qui porte
-     * déjà son `gap` — la ligne de §12.13 (`.rb-chain__item`, un ordinal et un nom) est la
-     * tranche 8.
+     * Le voile de §12.13 — il ne couvre que l'aire de jeu, et il ne prend AUCUN clic.
      *
-     * @param   {object} item
-     * @returns {Array<HTMLElement>}
+     * Voir `#la-surimpression-entiere` : la 5.3 l'avait laissé masqué parce qu'à `z-index: 29` sur
+     * toute l'aire il volait les clics des runes qu'un paiement demande précisément de taper. Le
+     * `pointer-events: none` de `rb-bd-chain.css` a réglé ça une fois pour toutes — ce module se
+     * contente donc de le montrer et de le cacher avec la Chain (330.1).
      */
-    entry(item) {
-        const { word, rule } = stateOf(item);
-        const card = face(item.card);
+    veil(shown) {
+        const node = this.board.querySelector('[data-chain-veil]');
 
-        if (item.status === PENDING) {
-            // C4 — les scanlines portent l'état tant que la carte attend son paiement, et le
-            // décalage joue UNE fois : il part à l'insertion du nœud, et le nœud n'est plus recréé
-            // tant que le statut ne change pas. Un item FINALIZED ne le porte pas : il n'attend
-            // aucun paiement, et le poser dirait deux choses avec un seul signe.
-            card.classList.add('fx-glitch');
+        if (node !== null) {
+            node.hidden = !shown;
+        }
+    }
+
+    /** La face d'un exemplaire dans l'hôte, ou `null` — une capacité n'en a pas. */
+    faceOf(instanceId) {
+        for (const node of this.host.querySelectorAll('.rb-bd__face')) {
+            if (node.dataset.instanceId === instanceId) {
+                return node;
+            }
         }
 
-        const state = document.createElement('p');
-        state.className = 'rb-chain__state';
-        state.append(word, ' ', span('rb-ruleref', rule));
+        return null;
+    }
 
-        return [card, state];
+    /**
+     * Un item : son ordinal, ce qu'il est, et son ou ses mots d'état.
+     *
+     * La grille de `.rb-chain__item` est `auto 1fr` (section 30.1) : l'ordinal en colonne 1,
+     * l'identité en colonne 2, et les lignes d'état s'y rangent dessous — le thème leur pose
+     * `grid-column: 2`, donc elles s'alignent sur l'identité sans qu'on l'écrive ici.
+     *
+     * @param   {{item: object, ordinal: number, next: boolean}} row
+     * @returns {HTMLElement}
+     */
+    entry({ item, ordinal, next }, seats) {
+        const node = document.createElement('div');
+        const status = stateOf(item);
+        const suspended = suspendedOf(item);
+
+        // `is-next` est le SOMMET, donc le plus récent — la 340.1 résout de là. `is-pending` et
+        // `is-final` viennent du STATUT servi et jamais d'une déduction (UX §38).
+        node.className = `rb-chain__item ${item.status === PENDING ? 'is-pending' : 'is-final'}`
+            + (next ? ' is-next' : '');
+
+        node.append(span('rb-chain__ord', String(ordinal)), this.identity(item, seats));
+        node.append(state(status.word, status.rule));
+
+        if (suspended !== null) {
+            // Une SECONDE ligne et pas un mot qui remplacerait le premier : les deux faits sont
+            // vrais en même temps (`#la-resolution-arretee`).
+            node.append(state(suspended.word, suspended.rule));
+        }
+
+        return node;
+    }
+
+    /**
+     * Ce qu'est cet item : sa face quand il en a une, son nom, et son contrôleur.
+     *
+     * La face vient de `cards.js face(card)`, la même fabrique que la main et le plateau — donc
+     * `data-instance-id`, `data-card-id`, `data-card-name` et la touche `I` (`preview.js`) marchent
+     * sans une ligne. Une capacité (400) n'a pas de carte : sa ligne dit sa sorte, ce qui est tout
+     * ce que la projection sait d'elle.
+     */
+    identity(item, seats) {
+        const node = document.createElement('div');
+        const kind = Object.hasOwn(KINDS, item.kind) ? KINDS[item.kind] : item.kind;
+
+        if (CARD_KINDS.has(item.kind)) {
+            const card = face(item.card);
+
+            if (item.status === PENDING) {
+                // C4 — les scanlines portent l'état tant que la carte attend son paiement, et le
+                // décalage joue UNE fois : il part à l'insertion du nœud, et le nœud n'est plus
+                // recréé tant que le statut ne change pas. Un item FINALIZED ne le porte pas : il
+                // n'attend aucun paiement, et le poser dirait deux choses avec un seul signe.
+                card.classList.add('fx-glitch');
+            }
+
+            node.append(card);
+        }
+
+        node.append(
+            span('rb-chain__name', item.card?.name ?? item.card?.cardId ?? capitalise(kind)),
+            span('rb-chain__by', `${seatName(seats, item.controller)} · ${kind}`),
+        );
+
+        return node;
     }
 
     /**
@@ -652,4 +846,39 @@ export class ChainView {
 
         return undefined;
     }
+}
+
+/**
+ * La tête : ce que c'est, et dans quel sens ça résout.
+ *
+ * « résout du haut » est écrit **en toutes lettres** parce que §12.13 refuse la flèche seule : elle
+ * se lit aussi bien « A puis B » que « B nourrit A », et la 340.1 n'a qu'une réponse.
+ */
+function head() {
+    const node = document.createElement('div');
+    node.className = 'rb-chain__head';
+    node.append(span('', HEAD.title), span('rb-chain__order', HEAD.order));
+
+    return node;
+}
+
+/**
+ * Une ligne d'état : le MOT (§17 — la forme ne porte pas seule) et sa puce de règle.
+ *
+ * Un `<span>` et non un `<p>`, et c'est la CONFRONTATION à `/design/board-kit.html` qui l'a
+ * corrigé : l'épreuve met `.rb-chain__state` dans l'item, en `<span>`. La 5.3 en avait fait un
+ * paragraphe direct de `.rb-chain`, faute d'item où le poser — d'où une règle de marge dans
+ * `rb-bd-chain.css` qui n'a plus lieu d'être.
+ */
+function state(word, rule) {
+    const node = document.createElement('span');
+    node.className = 'rb-chain__state';
+    node.append(word, ' ', span('rb-ruleref', rule));
+
+    return node;
+}
+
+/** Le nom de repli d'une capacité : sa sorte, avec une majuscule — jamais son `instanceId`. */
+function capitalise(word) {
+    return word.charAt(0).toUpperCase() + word.slice(1);
 }

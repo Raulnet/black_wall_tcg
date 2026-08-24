@@ -260,6 +260,40 @@ d'`awaiting_target` alors que les deux disent « une question est ouverte ». Le
 l'identifiant** — c'est la doctrine de cette section —, donc un joueur qui le cherche doit tomber
 sur la règle qui le concerne.
 
+**ET DEUX CHAMPS DE PLUS DEPUIS LA TRANCHE 8 (2026-08-24), tous deux servis pour un LECTEUR qui
+existe enfin.** Aucun des deux n'ajoute une attente ni un geste ; ce sont des faits que le front ne
+pouvait pas composer.
+
+**`seats[i].plan = {slug, version}`** (⚖️ n°1) — le plan que ce siège suit **aujourd'hui**, c'est-à-
+dire ce que le dépôt dérive maintenant pour son deck. La clef est **ABSENTE** pour un siège humain
+(il décide lui-même), pour un `behaviour` nommé (`keep`, `unplayable_first_turn` : on lui a donné un
+ordre) et pour un deck sans playbook (10 listes du corpus sur 36). Un `plan: null` se lirait « ce
+siège suit un plan qui n'a pas de nom », ce qui est faux dans les trois cas — même précédent que
+`champion.unplayable`.
+
+**Son unique lecteur est le tiroir de journal**, et c'est le premier que `detail.plan` ait jamais eu
+(`.agent/plan-de-deck.md`, temps 3 du cycle du plan). Il rapproche la version qu'une décision a
+**consignée** de celle que le dépôt **dérive**, et signale l'écart. Deux points à ne pas défaire :
+il compare **l'égalité de deux chaînes servies** — aucun `.playbook.json` n'est lu par cette route,
+aucune empreinte n'est recalculée —, et « le siège ne suit plus aucun plan » compte comme une
+**dérive** et non comme une absence de question : c'est arrivé à quatre decks du corpus quand le
+bornage du ⚖️ n°1 de la task-14 leur a retiré leur chaîne.
+
+**`chain.items[].suspended`** (⚖️ n°2) — `null`, ou `{remaining}` pour l'item dont la résolution
+s'est **arrêtée pour demander** (419.3, 422.1.a). Quatre choses, et un test tient chacune :
+
+- **ce n'est pas un troisième statut.** La 329 n'en connaît que deux, et l'item concerné reste
+  `finalized` : c'est un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()`. Une
+  surimpression qui n'afficherait que le statut dirait « finalisé » d'un item qui attend quelqu'un ;
+- **la clef est TOUJOURS présente**, `null` compris — ici « il n'attend rien » et « la question ne se
+  pose pas » sont la même chose, à l'inverse du `detail` de la 422.1.a, qui se **tait** par siège ;
+- **il est servi aux DEUX sièges**, et c'est le ⚖️ n°1 de la 7b lu dans l'autre sens : « il doit
+  défausser » est public (l'item résout sur la Chain, où le carton est posé face visible, 328),
+  *ce qu'il tient* ne l'est pas. `remaining` l'est au même titre — le « *Discard X* » de la 422.5
+  est imprimé sur la carte que tout le monde voit ;
+- **il ne porte PAS le `stepIndex`.** C'est un numéro de pas interne, il ne répond à aucune question
+  d'affichage, et il vit déjà dans `awaiting.detail`, servi au seul siège qui doit répondre.
+
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
 pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,

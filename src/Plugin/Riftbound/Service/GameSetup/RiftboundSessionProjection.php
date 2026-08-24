@@ -97,6 +97,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         private RiftboundTurnEngine $engine,
         private RiftboundChainView $chainView,
         private RiftboundPlayCardAction $playCard,
+        private RiftboundSeatPlanView $plans,
     ) {
     }
 
@@ -168,7 +169,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // et le navigateur devrait deviner laquelle en tentant.
             'advance' => $this->advanceable($session, $board, $mulliganSeat),
             'seats' => array_map(
-                fn (int $index): array => $this->seat($board, $index, $forSeat, $blocks),
+                fn (int $index): array => $this->seat($session, $board, $index, $forSeat, $blocks),
                 array_keys($board->players()),
             ),
         ];
@@ -700,11 +701,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * ressemblent finiraient par diverger, et le jour où celui-ci se resserrerait sans que
      * l'autre suive, l'IA tricherait sans qu'aucun test ne le dise.
      *
+     * <a id="plan-du-siege"></a>
+     * **Et `plan` depuis la tranche 8** — `{slug, version}` quand ce siège suit le plan dérivé de
+     * son deck, **clef absente** sinon (⚖️ n°1, Raulnet 2026-08-24). C'est le lecteur que
+     * `.agent/plan-de-deck.md` réclame depuis la task-15 : le tiroir de journal rapproche cette
+     * version de celle que la décision a consignée, et signale une dérive. Il **compare deux
+     * chaînes servies** et n'en dérive aucune — voir `RiftboundSeatPlanView`, qui dit aussi
+     * pourquoi la question posée est « que dérive le dépôt » et non « qui a décidé ».
+     *
      * @param array<string, array{layer: string, reason: string, rule: string, detail: string|null}> $blocks
      *
      * @return array<string, mixed>
      */
-    private function seat(Boardgame $board, int $index, ?int $forSeat, array $blocks): array
+    private function seat(GameSession $session, Boardgame $board, int $index, ?int $forSeat, array $blocks): array
     {
         $player = $board->player($index);
         $isSelf = $index === $forSeat;
@@ -712,6 +721,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         return [
             'index' => $index,
             'name' => $player->displayName,
+            // Voir `#plan-du-siege` — un tableau vide, donc une clef qui n'existe pas.
+            ...$this->plans->of($session->getSeat($index)),
             'points' => $player->points(),
             'handCount' => $player->hand->count(),
             'mainDeckCount' => $player->mainDeck->count(),

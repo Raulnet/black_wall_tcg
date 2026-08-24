@@ -4556,3 +4556,190 @@ tôt ».
 - **toute traduction des identifiants du journal en phrases** — un outil de mise au point imprime
   le vocabulaire fermé, et c'est ce qui le garde d'accord avec `riftbound:effects:coverage`, la
   roadmap et l'écran.
+
+---
+
+## Tranche 8 — livrée (2026-08-24) : lire la partie, et y revenir
+
+Dernière tranche de la reprise du plateau. Le cadrage annonçait « tout existe déjà côté serveur et
+côté gabarit, ce qui manque est quatre lecteurs et un seul geste d'écriture » ; c'est ce qui a été
+écrit, plus **deux champs de projection** (les ⚖️ n°1 et n°2, option A tous les deux) et **quatre
+propriétés de CSS** dont aucune n'est un composant.
+
+**Aucun hôte du gabarit n'est plus inerte.** Les quatre que la suppression du 2026-08-16 avait
+gardés vides — le tiroir de journal, le tiroir du Trash, la colonne d'outils, la surimpression de la
+Chain — ont tous leur producteur.
+
+### Ce qui est livré
+
+**1. `seats[i].plan` — le plan que ce siège suit AUJOURD'HUI** (⚖️ n°1).
+`RiftboundSeatPlanView` sert `{slug, version}` pour un siège CPU dont le `behaviour` résout le plan
+dérivé de son deck, et **la clef est absente** sinon — un humain (il décide lui-même), un
+`behaviour` nommé (`keep`, `unplayable_first_turn` : on lui a donné un ordre), un deck sans playbook
+(10 listes sur 36). Il lit le **loader** et non le résolveur, et le docblock dit pourquoi : « que
+dérive le dépôt aujourd'hui » et « qui a décidé » sont deux questions, et le journal répond déjà à
+la seconde.
+
+**2. `chain.items[].suspended` — l'item qui résout ET qui attend** (⚖️ n°2).
+`null` pour tous les items sauf celui que `Boardgame::suspendedResolution()` nomme, `{remaining}`
+pour lui. **Pas un troisième `ChainItemStatus`** : la 329 n'en connaît que deux, c'est un fait de la
+**vue**. Servi aux deux sièges — « il doit défausser » est public (la Chain, 328), *ce qu'il tient*
+ne l'est pas —, et sans le `stepIndex`, qui ne répond à aucune question d'affichage et vit déjà dans
+`awaiting.detail`.
+
+**3. Le tiroir de journal** (`public/js/session/journal.js`).
+Il **imprime** `kind`, `rule`, `actionId`, `decidedBy`, `refusedCode` sans en traduire aucun — la
+doctrine d'`unplayable` —, distingue une ligne refusée (`.rb-diag--error`, du thème §15.8), rend le
+`detail` (mulligan, `paysFor`, `origin`/`returned`/`undone`) et **compte** les `alternatives` sans
+les dérouler. Il se charge à `show.bs.offcanvas` et **jamais dans la boucle d'état** : un journal
+n'est pas un état, et le rafraîchir par pas ferait ~600 requêtes sur une partie complète.
+
+**Le temps 3 du cycle du plan a son lecteur.** `.agent/plan-de-deck.md` le réclamait depuis la
+task-15 mot pour mot : le tiroir rapproche `detail.plan.version` (ce qui a décidé) de
+`seats[i].plan.version` (ce que le dépôt dérive) et signale la dérive. **Il compare deux chaînes
+servies** — aucun `.playbook.json` lu, aucune empreinte recalculée. Trois issues et pas deux :
+`Aligned`, `Drifted` (versions différentes, plans différents, **ou** siège qui ne suit plus aucun
+plan — le cas des quatre decks que le bornage du ⚖️ n°1 de la task-14 a déplacés), et `Unknown`
+quand une version manque (un playbook antérieur à la task-15 n'a pas d'empreinte).
+
+**4. Le tiroir du Trash** (`trash.js`). Un tiroir pour deux sièges, la case cliquée disant lequel,
+le contenu venant de `projection.seats[i].trash` (décrit par le serveur depuis la task-11) et la
+carte du dessus en tête. **Zéro `src/`.** La discipline de la 7a s'applique une troisième fois :
+pendant une attente `choice` du spectateur, la case porte `[data-discard-drop]` et **ce module
+cède** — la question ouverte gagne le nœud. La garde est dans `trash.js` parce que c'est lui qui
+cède, et `discard.js` ne sait rien de ce tiroir.
+
+**5. La surimpression de la Chain, entière** (`chain.js` `#la-surimpression-entiere`). La tête et
+« résout du haut » **en toutes lettres** (§12.13 refuse la flèche seule), l'ordre affiché **inversé**
+(la 340.1 résout du plus récent) avec l'**ordinal de l'ordre servi**, les **capacités** (400, sans
+face — aucune carte ne quitte sa zone pour elles), le **voile**, et une **seconde ligne d'état** sur
+l'item suspendu. Le C4 de la 5.3 et la reprise au clic droit gardent leur place.
+
+**6. Le retour arrière** (`rollback.js`). `GET /rollback` pour les points, la modale conservée pour
+confirmer (SELECT / COMMIT, UX §95), `POST {seq, target}`, puis **rechargement de `GET /state`** :
+rien de la réponse n'est lu, un retour n'a rien à animer. Le bouton s'allume **une fois** et ne
+s'éteint plus — un point de reprise ne disparaît jamais, puisque rien n'élague les snapshots.
+
+### Ce qui a été trouvé en écrivant
+
+**a. La surimpression MENTAIT sur la hauteur de la pile, et personne ne pouvait le voir.** L'état
+pré-monté `cible-attendue` tient **deux** items — le sort `Falling Comet` et une capacité déclenchée
+(`ogs-021-024`) posée par-dessus. `cardItems()` filtrait par sorte, donc l'écran en montrait **un** :
+deux items, une carte affichée, et rien pour dire qu'il en manquait une. Le défaut était invisible
+parce que rien ne l'affichait, et il est tombé au premier passage du parcours neuf.
+
+**b. Un `409` ne dit plus une seule chose, et deux refus disparaissaient en silence.**
+`api.js classify()` traitait **tout** `409` en `stale` (« relire sans rien annoncer »), ce qui était
+exact tant que les trois premières routes du module n'en rendaient qu'un — `STALE_SEQUENCE`. La
+route de reprise en rend deux autres (`ALREADY_AT_TARGET`, `LIFECYCLE_REFUSED`), et le bouton
+n'aurait rien fait, sans un mot. C'est le **code** qui veut dire « votre écran est en retard », et
+le statut ne le disait que par coïncidence. Corrigé, avec un `409` sans code qui reste `stale` — la
+lecture prudente est celle qui ne montre rien.
+
+**Un troisième refus en profitait déjà sans qu'on le sache** : `POST /advance` rend
+`409 NO_STATE`, avalé de la même façon. La table `TRANSPORT` portait pourtant sa phrase **depuis la
+tranche 1**, écrite pour un affichage qui ne pouvait pas avoir lieu.
+
+**c. Le voile de §12.13 volait les clics de tout le plateau.** La section 30.1 le pose en
+`position: absolute; inset: 0; z-index: 29` sans rien dire de ses événements de pointeur ; la 5.3
+l'avait donc laissé masqué, en écrivant pourquoi — un paiement (444) demande de **taper des runes
+qui sont dessous**. Le correctif n'est pas un `if` mais `pointer-events: none` : `aria-hidden="true"`
+dit déjà que c'est une teinte, et une teinte qui vole les clics **est** la modale que UX §54 refuse.
+
+**d. La surimpression était la chose la moins lisible de l'écran.** Une Chain non vide **ferme**
+l'état (354.1, 331.1), donc la section 29 atténue le plateau à 42 % au moment même où la
+surimpression apparaît — et le voile assombrit tout ce qui est derrière. C'est le piège des opacités
+que l'épreuve `/design/board-kit.html` documente pour l'**emphase** (« .5 × .42 = .21, sous le seuil
+de lisibilité »), et il se neutralise dans les mêmes mots : ce qui est plus **local** gagne. Même
+règle que `rb-bd-target.css`, même correctif de fond attendu (un producteur pour `[data-playable]`,
+qui est une **donnée**).
+
+**e. La recette du worktree, une découverte de plus après celle de la 7a.** Le `vendor/` était bien
+copié, mais `Resources/Knowledge/CardAst` **et** `InteractionIndex.json` étaient des **liens
+symboliques** vers l'arbre principal : ils se résolvent sur l'hôte et sont **cassés dans le
+conteneur**, qui ne monte que le worktree. Symptôme : 75 échecs dans `tests/Api` sous
+`no_artifact`, plus les 15 de `DeckChainsControllerTest` que la 7b avait déjà rencontrés. Les deux
+se **copient**, comme `vendor/` et `composer/`.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `make js-test` | 172 | **201** |
+| `make test` | 1 565 / 34 275 | **1 578 / 34 294** |
+| `make js-e2e` (hors `@long`, `[setup]` compris) | 39 | **43** |
+| `make js-e2e-full` | 40 | **44**, en 14 min 54 (dont `@long` 7 min 51) |
+| `make stan` | muet | **muet** |
+| `phpstan-baseline.neon` | — | **inchangé** |
+| `make cs` | 0 / 614 | **0 / 614** |
+| lectures `state.*` dans `public/js/` | 1 (`state.battlefields`) | **1**, aucun site neuf |
+
+Les treize tests PHP neufs se répartissent en trois fichiers : `RiftboundSeatPlanViewTest` (7 —
+la décision, sur un répertoire de playbooks temporaire), `RiftboundChainViewSuspendedTest` (4 — la
+forme servie, et l'absence de paramètre de siège), `RiftboundSessionProjectionSeatPlanTest` (2 — le
+trajet, contre les playbooks réellement dérivés du dépôt). **Aucune assertion sur la VALEUR d'une
+version** : elle bouge dès qu'une re-dérivation déplace un plan, ce qui est exactement le mouvement
+que cette tranche existe pour rendre visible.
+
+**Le test de masquage de la 7b n'a pas bougé d'une assertion**, ce que la recette demandait.
+
+### Écarté nommément
+
+- **le mode lecture seule de `?sequence=`** (⚖️ n°3, option A) — il reste nommé dans
+  `.agent/plateau.md`. Le retour arrière n'en a pas besoin : les cibles sont des tours, la modale
+  confirme, et l'état repris s'affiche à la reprise ;
+- **la transition `is-final` de la section 30.2** — elle n'a rien à poser : la 5.4 a déjà décidé
+  qu'un changement de statut **redessine** le nœud (`chain.js` `#la-clef`), donc l'animation du
+  thème part d'elle-même à l'insertion ;
+- **le repli des gestes de rune dans le journal** — `app.css` porte encore la règle `.rb-diag-fold`
+  écrite pour `session-journal.js`, module supprimé le 2026-08-16. Elle est donc **orpheline**, et
+  la tranche 8 ne l'a pas ressuscitée : replier des lignes est un filtre d'affichage que le cadrage
+  ne demande pas. À trancher — la remettre en service, ou la retirer ;
+- **le nom d'une capacité dans la surimpression** — §12.13 lui donne un `.rb-chain__name`
+  (« Écho de faille ») que rien ne peut remplir : la projection ne décrit pas la **source** d'une
+  capacité, seulement son `instanceId` et son `sourceAbilityIndex`. La ligne dit sa sorte ;
+- **un nouveau scénario task-22** — les checkpoints existants suffisent, comme le cadrage l'annonçait
+  (et `cible-attendue` s'est révélé plus riche que prévu, voir le point **a**) ;
+- **`projection.battlefields`** — la dette reste vue de ses trois endroits, aucun n'est ici.
+
+### Remontées au design
+
+1. **`.rb-chain-veil { pointer-events: none }`** appartient à la section 30.1 — point **c**
+   ci-dessus. `rb-bd-chain.css` 4.a le porte en attendant, et doit disparaître à la resynchro ;
+2. **la neutralisation de l'atténuation Closed sous la surimpression** — point **d**. Le thème le
+   fait déjà pour l'emphase (section 30.3) ; il lui manque le même geste pour la Chain, et
+   `rb-bd-target.css` attend le même correctif depuis la 7a ;
+3. **un item de chaîne doit pouvoir porter une CARTE** — §12.13 le décrit comme une liste de lignes,
+   et le ⚖️ de la 5.3 y a mis une face. `rb-bd-chain.css` 4.c empile les deux à la main ;
+4. **un `.rb-chain__name` pour une capacité** — voir « écarté nommément » ;
+5. **la confrontation à `/design/board-kit.html` est FAITE pour les composants consommés**, et
+   c'est la relecture que `.agent/plateau.md` réclamait sans qu'elle ait jamais eu lieu. Les cinq
+   sélecteurs employés (`.rb-chain__head`, `__order`, `__item`, `__ord`, `__name`/`__by`, `__state`,
+   `.is-next`, `.is-pending`/`.is-final`) sont ceux de l'épreuve, dans la même imbrication, et
+   elle a **corrigé** deux choses plutôt que de les valider : `.rb-chain__state` va **dans** l'item
+   et en `<span>` (la 5.3 en faisait un `<p>` direct de `.rb-chain`, ce qui obligeait à défaire une
+   marge de Bootstrap — la règle a disparu avec le correctif), et l'item porte bien son ordinal.
+   **Un seul écart subsiste** : l'épreuve met le nom et le contrôleur dans un `<span>` avec un
+   `<br>` là où nous employons un bloc, parce que la 5.3 y a ajouté une **carte** (point 3).
+
+### À vérifier au merge
+
+- `make js-e2e-full` **a tourné dans le worktree, et il est VERT** — contrairement aux 7a et 7b,
+  qui l'annonçaient injouable. La pile docker d'un worktree est complète : sa propre base `_e2e`,
+  son propre `e2e-server` sur le réseau compose, son propre volume `node_modules`. Mesuré :
+  **44 verts en 14 min 54**, dont le parcours `@long` seul en **7 min 51** — la partie CPU contre
+  CPU s'est rendue en **45 relances jusqu'à T46, 457,1 s**, exactement le même compte que les
+  mesures de la task-17 (45 relances, T46). C'est la deuxième moitié de la recette de la 7a qui
+  tombe, et il faut le savoir avant de re-déclarer un parcours injouable ;
+- **deux passages sans reconstruction sont verts** : `make js-e2e-full` (44) puis `make js-e2e`
+  (43 en 7 min 06), sans `make db-e2e` entre les deux. C'est ce qui garde les parcours sur plateau
+  pré-monté honnêtes — le premier laisse la partie plus loin, le second y revient ;
+- **une seule instabilité observée**, et elle n'a pas été reproduite : un passage du fichier neuf a
+  vu `projectionOf()` échouer sur le parcours de reprise, puis trois passages consécutifs sont
+  verts. À surveiller ;
+- les deux assertions RETOURNÉES par la tranche, à relire en diff plutôt qu'à croire sur parole :
+  `[data-chain-veil]` passe de `toBeHidden()` à `toBeVisible()` (deux parcours), et
+  `[data-rollback-open]` de `toBeDisabled()` à `toBeEnabled()` (`session-skeleton.spec.js`). Les
+  deux disaient « rien ne l'allume », ce qui était vrai et ne l'est plus ;
+- l'ordre d'affichage de la Chain est **inversé** dans `session-reaction.spec.js` : l'assertion
+  disait « le plus ancien en haut » et dit maintenant l'inverse, avec les ordinaux à côté.
