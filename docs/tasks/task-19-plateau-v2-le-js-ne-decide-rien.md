@@ -4816,3 +4816,86 @@ d'assertions oscille de deux unités d'un passage à l'autre, ce qui **précède
 (`POST /advance` en boucle) sans jamais consulter `advanceable()`, donc ses longueurs et ses issues
 sont indemnes du défaut — ce que le correctif déplace est ce qu'un **écran** en voit, et c'est
 justement ce qu'aucune de ces 30 parties ne mesurait.
+
+---
+
+### Une petite tranche après la 8 (2026-08-24) — l'aide, et une seconde modale sans fondu
+
+Demande de Raulnet, le même jour : **un bouton « info » dans la colonne d'outils, qui ouvre une
+modale listant toutes les touches utilisables**. Ce n'est pas une tranche du plan — la 8 l'a fermé —
+mais c'est le même dossier, et elle a trouvé quelque chose.
+
+**Ce qui est livré** : un second bouton `?` sous ↺ (`[data-help-open]`, **toujours actif** : l'aide
+n'a aucune condition, là où ↺ attend qu'un tour ait été joué), une modale `#help-modal` dont le
+contenu est **statique dans le gabarit**, et `public/js/session/help.js` — trente lignes utiles, le
+plus petit module du dossier et le seul qui n'apparaisse pas dans `refresh()`.
+
+`?` et non `i` parce que la touche `I` est déjà prise, par la chose la plus proche : le détail de la
+carte survolée. Le paragraphe d'en-tête de la modale dit d'ailleurs pourquoi cette touche existe —
+**sur cet écran un clic sur une carte est un geste de jeu** (décision du 2026-08-16, tranche 4).
+
+**Le contenu est statique, et c'est le seul choix de conception de la tranche.** Une liste de
+raccourcis ne décrit pas la partie : elle ne dépend ni d'un siège, ni d'un tour, ni de ce que le
+moteur attend. La composer en JavaScript en ferait une **seconde vérité** à côté des modules qui
+lient réellement les touches — celle qui se trompe le jour où l'un d'eux change de geste, en silence
+et dans le seul endroit censé l'expliquer.
+
+**Le garde est donc ailleurs, et il est le vrai livrable** :
+`SessionPlayPageTest::test_every_documented_key_is_bound_by_a_board_module()` rend la page, relève
+chaque `<kbd>` de la modale et le confronte aux littéraux de touche de `public/js/session/*.js` —
+`'KeyI'`, `'F10'`, `'Enter'`, `'Spacebar'`, `'ContextMenu'`, `event.shiftKey`, `'Escape'`. Les deux
+sens sont tenus : une touche annoncée sans entrée dans la table du test fait échouer la comparaison
+d'ensembles, et une entrée dont le littéral a disparu des modules fait échouer la recherche. Vérifié
+en cassant chacun des deux (`<kbd>Menu</kbd>` → `<kbd>Ctrl</kbd>`, puis `'ContextMenu'` →
+`'ContextMenuGone'`) : les deux rougissent.
+
+`Tab` est la seule ligne sans littéral, et ce n'est pas une exception tolérée : personne ne la lie et
+personne ne doit la lier — c'est l'ordre de tabulation du navigateur. Ce qui la rend vraie est que la
+page reste atteignable au clavier, donc c'est ça qui est asséré à sa place
+(`#board [role="button"][tabindex]`, que `_slot_pile.html.twig` sert).
+
+**Il lit la source des modules, et ce fichier avait abandonné cet idiome le 2026-08-16.** La
+différence est écrite dans son docblock : les quatre méthodes retirées ce jour-là prétendaient
+prouver un **comportement** en cherchant une chaîne dans un fichier, ce qui ne constate rien du
+navigateur. Celui-ci ne prouve aucun comportement — les gestes sont éprouvés par `make js-test` et
+`make js-e2e`, l'aide elle-même par `session-skeleton.spec.js`. Il vérifie la **cohérence de deux
+artefacts du dépôt**, ce qu'aucune exécution ne peut voir : un tableau qui décrit des touches, et les
+touches liées. C'est un renvoi croisé, pas une preuve d'exécution.
+
+<a id="la-seconde-modale-sans-fondu"></a>
+**CE QUE LA TRANCHE A TROUVÉ, ET QUI VALAIT LE PARCOURS : la remontée de la tranche 4 touche une
+seconde modale.** L'aide a d'abord été écrite avec `fade`, comme sa voisine du retour arrière, et le
+premier passage Playwright a échoué sur `Échap` — `#help-modal` restait `visible` pendant les vingt
+secondes du plafond. C'est le symptôme exact que `preview.js` `#louverture-doit-finir` avait mesuré
+en tranche 4 : Bootstrap attend la fin de la transition d'ouverture avant de se déclarer ouvert
+(`_isTransitioning`), cet instant **n'arrive jamais sur cette page**, et `hide()` — donc `Échap` et
+tout `data-bs-dismiss` — sort sans rien fermer.
+
+Le correctif est plus petit ici que là-bas, et la différence est le **réparateur** et non la cause :
+l'aperçu est la modale **partagée** des écrans de carte et de deck, donc son module retire la classe
+au chargement pour ne pas priver les autres écrans du fondu ; `#help-modal` n'existe que dans ce
+gabarit, donc elle s'écrit simplement sans `fade` — pas une ligne de JS.
+
+**Et `#rollback-modal` a le même défaut, MESURÉ** (sonde Playwright écrite pour la question, lue,
+puis jetée) : ouverte, elle rend `{isTransitioning: true, isShown: true, animated: true}`, et elle
+est **toujours visible deux secondes après `Échap`**. Son parcours e2e ne l'avait jamais vu parce
+qu'il la referme au bouton **Reprendre ici**, jamais au clavier. **Ce n'est pas corrigé ici** — la
+tranche 8 est livrée, son geste marche par son bouton, et retirer un `fade` dans le même commit
+qu'une petite tranche d'aide mélangerait deux sujets. Ce qui est acquis est que la remontée au design
+porte désormais sur **trois modales sur trois** et que la cause du blocage n'est toujours pas
+établie.
+
+**Recette** (worktree, pile docker propre, ports 8010/5442) : `make js-check` OK, `make js-test`
+**201** (inchangé — le module est trop mince pour une logique pure à éprouver, et son geste est un
+clic), `make test` **1 581 tests / 34 321 assertions** (1 578 → 1 581, les trois méthodes ajoutées à
+`SessionPlayPageTest`), `SUITE=engine` **801** (798 → 801 : ce fichier est rangé dans `engine` par le
+préfixe `Session` de `tests/Controller`, pas dans `core`), `SUITE=core` 88 inchangé,
+`make test-suites-check` OK (1 581 = 801+195+497+88), `make stan` muet, baseline **inchangée**,
+`make cs` 0/614, `make db-e2e` OK, `make js-e2e ARGS=e2e/session-skeleton.spec.js` **5 verts en
+44,9 s** dont le parcours neuf en **10,1 s**. La suite entière passe donc de 43 à **44** parcours
+(`js-e2e-full` 44 → 45).
+
+**Ce qui n'a PAS été fait, et qui est nommé** : `make js-e2e` complet et `make js-e2e-full` n'ont pas
+été rejoués — seul le fichier touché l'a été. Aucun autre parcours ne lit `#help-modal` ni la colonne
+d'outils au clavier, et le `@long` coûte vingt minutes pour une tranche qui n'ajoute ni un geste de
+jeu ni une lecture d'état (`grep state.` : **aucun site nouveau**).

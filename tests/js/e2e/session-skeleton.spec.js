@@ -327,3 +327,48 @@ test('la main garde ses nœuds d’un pas à l’autre — l’éventail ne se r
     expect(after.count).toBeGreaterThan(0);
     expect(after.survived, 'le nœud de la première carte a été recréé : la main se reconstruit').toBe(true);
 });
+
+/**
+ * L'AIDE — les touches du plateau, dans la seule modale de cet écran qui ne parle pas de la partie
+ * (2026-08-24, demande de Raulnet).
+ *
+ * Elle est éprouvée ici plutôt que dans un fichier à elle pour la raison qui range déjà F10 dans ce
+ * parcours : ce n'est **aucun** geste de jeu — rien n'est envoyé, aucun état n'est lu, et la partie
+ * qu'on ouvre pourrait être n'importe laquelle. C'est du squelette, au sens exact où ce fichier
+ * emploie le mot.
+ *
+ * Trois choses et pas une de plus, chacune parce qu'elle peut casser sans que rien d'autre ne le
+ * dise : le bouton est **actif au chargement** (son voisin ↺ ne l'est pas, et confondre les deux
+ * éteindrait une aide qui n'a aucune condition), la modale **s'ouvre** avec sa première ligne, et
+ * **`Échap` la referme**. La dernière n'est pas gratuite : la modale partagée de l'aperçu a dû
+ * retirer son `fade` sur cette page parce que Bootstrap n'y finissait jamais son ouverture, donc ni
+ * `Échap` ni `hide()` ne la refermaient (`preview.js` `#louverture-doit-finir`). Celle-ci le garde,
+ * comme celle du retour arrière — et c'est cette assertion-là qui le vérifie.
+ *
+ * Ce qu'elle NE vérifie pas ici : que chaque touche annoncée existe. C'est un renvoi croisé entre le
+ * gabarit et les modules, qu'aucune exécution ne peut voir —
+ * `SessionPlayPageTest::test_every_documented_key_is_bound_by_a_board_module()` le tient.
+ */
+test('l’aide s’ouvre depuis la colonne d’outils, et Échap la referme', async ({ page }) => {
+    const sessionId = await startGame(page, { label: 'skeleton help', seed: 4219, controllers: ['cpu', 'cpu'] });
+
+    await page.goto(`/sessions/${sessionId}`);
+    await settle(page);
+
+    // Actif tout de suite : l'aide n'a aucune condition, là où ↺ attend qu'un tour ait été joué.
+    const open = page.locator('[data-help-open]');
+    await expect(open).toBeEnabled();
+
+    const modal = page.locator('#help-modal');
+    await expect(modal).toBeHidden();
+
+    await open.click();
+
+    await expect(modal).toBeVisible();
+    // La ligne `I` — celle qui existe parce que la consultation a changé de porte le 2026-08-16.
+    await expect(modal.locator('kbd', { hasText: /^I$/ }).first()).toBeVisible();
+    await expect(modal).toContainText('détail de la carte survolée ou focalisée');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+});

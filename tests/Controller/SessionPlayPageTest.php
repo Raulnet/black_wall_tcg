@@ -151,6 +151,151 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * Le second outil de la colonne : l'aide, et elle part **active** (2026-08-24).
+     *
+     * C'est exactement l'inverse du bouton voisin, et les deux assertions se lisent ensemble : ↺ est
+     * servi éteint parce que sa commande n'a de cible qu'une fois un tour joué, l'aide n'a aucune
+     * condition — elle ne dépend ni d'un point de reprise, ni d'un siège, ni d'un tour. L'éteindre
+     * au chargement dirait « pas encore » d'une chose qui est vraie tout de suite.
+     */
+    public function test_the_tool_column_carries_an_always_enabled_help_button(): void
+    {
+        $client = $this->client();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-tools] [data-help-open]');
+        self::assertNull(
+            $crawler->filter('[data-help-open]')->attr('disabled'),
+            'l’aide n’a aucune condition : elle ne s’allume pas, elle est allumée',
+        );
+    }
+
+    /**
+     * La modale d'aide est servie **pleine**, et c'est la seule de cet écran dont ce soit vrai.
+     *
+     * Tous les autres hôtes de ce gabarit sont vides parce qu'ils décrivent la partie, et que la
+     * décrire ici obligerait le serveur à le faire deux fois. Celle-ci ne décrit pas la partie mais
+     * ce que l'ÉCRAN promet : aucune de ses lignes ne dépend d'un état, d'un siège ni d'un tour. La
+     * composer en JavaScript en ferait une seconde vérité à côté des modules qui lient les touches
+     * — celle qui se trompe en silence dans le seul endroit censé les expliquer.
+     *
+     * L'assertion porte donc sur le CONTRAIRE de ce que ce fichier vérifie partout ailleurs : un
+     * corps vide serait la régression.
+     */
+    public function test_the_help_modal_is_served_with_its_content(): void
+    {
+        $client = $this->client();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#help-modal .modal-body table');
+
+        $body = html_entity_decode($crawler->filter('#help-modal .modal-body')->text());
+        self::assertStringContainsString('un clic sur une carte est un geste de jeu', $body);
+        self::assertStringContainsString('détail de la carte survolée ou focalisée', $body);
+    }
+
+    /**
+     * **Le garde anti-dérive** : chaque touche annoncée est une touche que ce dépôt lie vraiment.
+     *
+     * Une liste de raccourcis est la seule documentation d'un écran que personne ne relit — elle est
+     * juste le jour où on l'écrit, et elle devient un mensonge au premier module qui change de
+     * geste. Ce test confronte donc les deux moitiés : les `<kbd>` du gabarit d'un côté, les
+     * littéraux de touche des modules de `public/js/session/` de l'autre. Une ligne d'aide dont le
+     * geste a disparu rougit **ici**, dans le commit qui le retire.
+     *
+     * **Il lit la SOURCE des modules, et c'est l'idiome que ce fichier a par ailleurs abandonné.**
+     * L'en-tête raconte pourquoi quatre méthodes sont parties le 2026-08-16 : elles prétendaient
+     * prouver un COMPORTEMENT en cherchant une chaîne dans un fichier, ce qui ne constate rien du
+     * navigateur. Celui-ci ne prouve aucun comportement — les gestes sont éprouvés par
+     * `make js-test` et `make js-e2e`, l'aide elle-même par `session-skeleton.spec.js`. Il vérifie
+     * la COHÉRENCE de deux artefacts du dépôt, ce qu'aucune exécution ne peut voir : un tableau qui
+     * décrit des touches, et les touches liées. C'est un renvoi croisé, pas une preuve d'exécution.
+     *
+     * `Tab` est la seule ligne sans littéral, et elle n'est pas une exception tolérée : personne ne
+     * la lie et personne ne doit la lier — c'est l'ordre de tabulation du navigateur. Ce qui la rend
+     * vraie est que la page reste atteignable au clavier, donc c'est ça qui est asséré à sa place.
+     */
+    public function test_every_documented_key_is_bound_by_a_board_module(): void
+    {
+        $client = $this->client();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+
+        $printed = array_values(array_unique($crawler->filter('#help-modal kbd')->each(
+            static fn (Crawler $node): string => trim($node->text()),
+        )));
+        sort($printed);
+
+        $documented = array_keys(self::DOCUMENTED_KEYS);
+        sort($documented);
+
+        self::assertSame(
+            $documented,
+            $printed,
+            'la table de ce test et les `<kbd>` du gabarit doivent nommer les MÊMES touches — '
+            . 'une touche annoncée sans entrée ici passerait sans être confrontée',
+        );
+
+        $sources = $this->boardModules();
+
+        foreach (self::DOCUMENTED_KEYS as $key => $needle) {
+            if ($needle === null) {
+                // `Tab` : le navigateur la lie, pas nous. Ce qui la rend vraie est qu'il reste
+                // quelque chose à atteindre — le gabarit donne `role` et `tabindex` aux cases
+                // consultables (`_slot_pile.html.twig`), et les retirer ferait de cette ligne
+                // d'aide une promesse vide.
+                self::assertSelectorExists('#board [role="button"][tabindex]');
+
+                continue;
+            }
+
+            self::assertStringContainsString(
+                $needle,
+                $sources,
+                sprintf('la modale annonce « %s », qu’aucun module du plateau ne lie plus', $key),
+            );
+        }
+    }
+
+    /**
+     * Les touches annoncées par la modale, et le littéral qui les lie sous `public/js/session/`.
+     *
+     * Le littéral est écrit avec ses guillemets : c'est ce qui distingue `'Enter'` — le
+     * `KeyboardEvent.key` qu'un module compare — d'un mot croisé au hasard d'un commentaire.
+     * `Espace` est cherchée par `'Spacebar'` plutôt que par `' '` pour la même raison : le second
+     * apparaîtrait dans n'importe quel fichier, et un garde qui ne peut pas rougir n'en est pas un.
+     * `Maj` n'est pas une touche mais un modificateur, d'où `event.shiftKey`.
+     *
+     * @var array<string, ?string>
+     */
+    private const DOCUMENTED_KEYS = [
+        'I' => "'KeyI'",
+        'F10' => "'F10'",
+        'Tab' => null,
+        'Entrée' => "'Enter'",
+        'Espace' => "'Spacebar'",
+        'Menu' => "'ContextMenu'",
+        'Maj' => 'event.shiftKey',
+        'Échap' => "'Escape'",
+    ];
+
+    /** Tout le JavaScript du plateau, concaténé — la moitié « ce qui est lié » du garde. */
+    private function boardModules(): string
+    {
+        $files = glob(\dirname(__DIR__, 2) . '/public/js/session/*.js');
+        self::assertNotFalse($files);
+        self::assertNotEmpty($files, 'aucun module de plateau à confronter : le chemin a bougé');
+
+        return implode("\n", array_map(
+            static fn (string $file): string => (string) file_get_contents($file),
+            $files,
+        ));
+    }
+
+    /**
      * La séquence de phases est servie **vide**, et c'est ce qui garde la décision d'abréviation
      * du bon côté de la frontière.
      *

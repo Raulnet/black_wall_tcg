@@ -76,6 +76,11 @@
  *    - le **retour arrière** (`rollback.js`), seul geste d'écriture de la tranche : il n'efface
  *      rien, il ajoute un état de plus.
  *
+ * **ET UN MODULE HORS TRANCHE (2026-08-24, demande de Raulnet)** : `help.js`, les touches du
+ * plateau dans une modale de documentation, ouverte par un second bouton de la colonne d'outils. Il
+ * n'envoie rien, ne lit aucun état, et ne compose pas son contenu — c'est le seul module de ce
+ * dossier qui n'apparaisse pas dans `refresh()`, et c'est ce qui dit qu'il ne décrit pas la partie.
+ *
  * Aucun hôte du gabarit n'est plus inerte. Ce qui reste nommé et non rendu est ailleurs :
  * `?sequence=` — *regarder* un état antérieur — reste un chantier de mode lecture seule
  * (⚖️ n°3 de la tranche 8, `.agent/plateau.md`).
@@ -92,6 +97,7 @@ import { BoardView } from './board.js';
 import { ChainView } from './chain.js';
 import { Chrome } from './chrome.js';
 import { CardDrag } from './drag.js';
+import { HelpDialog } from './help.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
@@ -303,6 +309,17 @@ function start(board, turnHost) {
         { channel, resume: () => drive(), notice },
     );
     rollback.bind();
+
+    /**
+     * L'aide (2026-08-24) — le second outil de la colonne, et le seul module de ce dossier dont la
+     * boucle d'état ignore l'existence.
+     *
+     * Il n'a ni canal, ni `resume()`, ni `notice` : il n'envoie rien, ne lit aucun état, et ne
+     * compose même pas ce qu'il montre — la liste des touches est écrite dans le gabarit, où elle se
+     * relit dans un diff (`help.js` `#le-contenu-est-statique`). Il n'apparaît donc pas non plus
+     * dans `refresh()`, ce qui est la façon la plus courte de dire qu'il ne décrit pas la partie.
+     */
+    new HelpDialog(board.querySelector('[data-tools]'), document.getElementById('help-modal')).bind();
 
     /* Consulter une carte (UX §14) — la touche `I`, sur celle que le pointeur ou le focus désigne.
        Elle a changé de porte le 2026-08-16 (décision Raulnet) : c'était le clic, et sur un plateau

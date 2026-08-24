@@ -414,6 +414,53 @@ chose et se lirait comme un état.
       (28 px à `--bd-h: 900`). L'alternative — poser la colonne hors du cadre — aurait décentré le
       plateau et cassé le seul invariant du composant.
 
+      **LA COLONNE PORTE UN SECOND OUTIL DEPUIS LE 2026-08-24 (demande de Raulnet) — l'aide, `?`.**
+      Elle ouvre une modale Bootstrap qui liste les touches du plateau (`I`, `F10`, `Tab`,
+      `Entrée`/`Espace`, `Menu`/`Maj+F10`, `Échap`) et rappelle en une phrase pourquoi consulter une
+      carte a sa propre touche : **sur cet écran, un clic sur une carte est un geste de jeu**
+      (décision du 2026-08-16). La remontée au design ne bouge pas d'une ligne — c'est toujours le
+      même composant hors thème, au même endroit, et ce qu'une spécification devra trancher reste
+      l'ordre des deux pistes de chrome, pas leur existence. Ce qui s'ajoute est ce que la remontée
+      doit désormais couvrir : **la colonne accueille plus d'un bouton**, donc elle est une pile et
+      non une commande isolée.
+
+      Quatre choses valent d'être retenues :
+
+      - **`?` et non `i`**, et le motif est local : la touche `I` est déjà prise par la chose la plus
+        proche — le détail de la carte survolée. Deux glyphes homographes pour deux gestes différents
+        à trois centimètres l'un de l'autre est la confusion qu'un caractère de plus évite ;
+      - **le bouton part ACTIF**, à l'inverse de ↺. « Éteinte dit *pas encore*, absente dirait
+        *jamais* » vaut pour une commande dont la cible dépend de la partie ; l'aide n'a aucune
+        condition, donc l'éteindre au chargement mentirait dans l'autre sens ;
+      - **le contenu est STATIQUE, dans le gabarit** : une liste de raccourcis ne décrit pas la
+        partie mais ce que l'écran promet. La composer en JS en ferait une seconde vérité à côté des
+        modules qui lient les touches — celle qui se trompe en silence dans le seul endroit censé les
+        expliquer. `help.js` l'ouvre et ne la compose pas, et c'est le seul module de
+        `public/js/session/` qui n'apparaisse pas dans `refresh()`. Le garde qui l'empêche de mentir
+        est un test de page qui confronte chaque `<kbd>` aux littéraux de touche des modules ;
+      - **elle n'a PAS de raccourci à elle**, et c'est une décision : `bindKey()` écoute
+        `KeyboardEvent.code`, donc une **position** de touche — le `?` d'un clavier français est
+        `Comma`+Maj, celui d'un américain `Slash`. Une ligne « `?` — ouvrir cette aide » serait
+        fausse pour une partie des lecteurs, dans le tableau qui existe précisément pour ne pas
+        mentir sur les touches.
+
+      <a id="modale-sans-fondu"></a>
+      **ET LA REMONTÉE DE LA TRANCHE 4 S'ÉLARGIT — mesurée sur une SECONDE modale de cet écran.**
+      L'aide a été écrite avec `fade`, comme sa voisine du retour arrière, et `Échap` ne la refermait
+      pas : c'est le symptôme exact que `preview.js` `#louverture-doit-finir` avait mesuré en
+      tranche 4 (Bootstrap attend la fin de la transition d'ouverture avant de se déclarer ouvert,
+      cet instant n'arrive jamais ici, donc `hide()` sort tout de suite). Elle s'écrit donc sans
+      `fade` — pas une ligne de JS, à la différence de l'aperçu, qui est la modale **partagée** des
+      écrans de carte et de deck et doit garder son fondu ailleurs.
+
+      **`#rollback-modal` a le même défaut, et c'est MESURÉ et non supposé** (sonde Playwright du
+      2026-08-24, jetée après lecture) : ouverte, elle rend `_isTransitioning: true` / `_isShown:
+      true` / `_isAnimated: true`, et elle est **toujours visible deux secondes après `Échap`**. Son
+      parcours e2e ne l'avait jamais vu parce qu'il la referme au bouton **Reprendre**, jamais au
+      clavier. Ce n'est **pas** corrigé ici — la tranche 8 est livrée et le geste marche par son
+      bouton —, et c'est nommé pour que la remontée porte les deux : la cause du blocage n'est
+      toujours pas établie, et elle touche désormais trois modales sur trois.
+
       <a id="rangee-runes"></a>
       **La STRUCTURE de la rangée des runes est une décision de Raulnet (2026-08-16), et elle est à
       remonter avec le reste.** Les trois compteurs — épuisées, recyclées, tri par domaine —

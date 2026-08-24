@@ -148,6 +148,20 @@
                « pas encore », une commande absente dirait « jamais ». #}
             <button class="rb-bd__tool" type="button" data-rollback-open disabled
                     title="Reprendre la partie au début d'un tour">↺</button>
+            {#
+                L'AIDE (2026-08-24, demande de Raulnet) — le second outil de la colonne.
+
+                TOUJOURS ACTIF, contrairement à ↺ : l'aide n'a aucune condition. Elle ne dépend ni
+                d'un point de reprise, ni d'un tour joué, ni d'un siège — l'éteindre au chargement
+                dirait « pas encore » d'une chose qui est vraie tout de suite.
+
+                `?` ET NON `i`, et le motif est sur cet écran précisément : la touche `I` y est déjà
+                prise, par la chose la plus proche de celle-ci — le détail de la carte survolée. Deux
+                glyphes homographes pour deux gestes différents à trois centimètres l'un de l'autre
+                est exactement la confusion qu'un caractère de plus évite.
+            #}
+            <button class="rb-bd__tool" type="button" data-help-open
+                    title="Les touches du plateau">?</button>
         </aside>
 
         {# La piste est construite en JS : sa longueur est le Victory Score du snapshot
@@ -321,6 +335,105 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
                     <button type="button" class="btn btn-primary" data-rollback-confirm disabled>Reprendre ici</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {#
+        LES TOUCHES DU PLATEAU (2026-08-24, demande de Raulnet) — de la DOCUMENTATION, donc du
+        contenu STATIQUE, et c'est la seule chose à retenir de ce bloc.
+
+        Elle ne décrit pas la partie mais ce que l'ÉCRAN promet : rien de ce qu'elle dit ne dépend
+        d'un état, d'un siège ni d'un tour. Elle se lit donc dans le gabarit et se relit dans un
+        diff — `session/help.js` l'OUVRE et ne la compose pas. La composer en JS aurait fait d'une
+        liste de raccourcis une seconde vérité à côté des modules qui les lient.
+
+        LE GARDE EST AILLEURS, et il est ce qui empêche cette liste de devenir un mensonge :
+        `SessionPlayPageTest::test_every_documented_key_is_bound_by_a_board_module()` confronte
+        chaque `<kbd>` d'ici aux touches réellement liées sous `public/js/session/`. Une ligne
+        d'aide dont le geste a disparu rougit.
+
+        `table-sm` et deux colonnes, rien d'autre : c'est du Bootstrap nu (`.agent/frontend.md`),
+        aucune classe neuve, aucune couleur, aucun `style=""`.
+
+        PAS DE `fade`, ET C'EST UNE MESURE ET NON UN GOÛT. Écrite avec — comme sa voisine du retour
+        arrière —, `Échap` ne la refermait pas, et le parcours Playwright l'a constaté au premier
+        passage : c'est exactement le symptôme que `session/preview.js` `#louverture-doit-finir` a
+        mesuré sur cette page en tranche 4. Bootstrap attend la fin de la transition d'ouverture
+        avant de se déclarer ouvert (`_isTransitioning`), cet instant n'arrive jamais ici, et `hide()`
+        — donc `Échap` et le bouton de titre — sort tout de suite sans rien fermer.
+
+        La différence avec l'aperçu est le RÉPARATEUR, pas la cause : la sienne est la modale
+        PARTAGÉE des écrans de carte et de deck, donc son module retire la classe au chargement pour
+        ne pas priver les autres écrans du fondu. Celle-ci n'existe que dans ce gabarit, donc elle
+        s'écrit simplement sans — pas une ligne de JS. **La remontée de la tranche 4 reste ouverte et
+        elle s'élargit** : la cause du blocage n'est toujours pas établie, et `#rollback-modal`, elle,
+        garde son `fade` et son symptôme (voir `docs/tasks/task-19-…`).
+    #}
+    <div class="modal" id="help-modal" tabindex="-1" aria-labelledby="help-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="help-title">Les touches du plateau</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    {# Le paragraphe qui explique pourquoi la première ligne du tableau existe : la
+                       consultation a changé de porte le 2026-08-16, et une touche qu'on ne dit
+                       nulle part est une fonction qui n'existe pas. #}
+                    <p class="rb-label text-body-secondary">
+                        Sur cet écran, <strong>un clic sur une carte est un geste de jeu</strong> :
+                        il tape une rune, il en pose une, il en désigne une. Consulter une carte a
+                        donc sa propre touche — le pointeur désigne, <kbd>I</kbd> confirme.
+                    </p>
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Touche</th>
+                                <th scope="col">Ce qu'elle fait</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row"><kbd>I</kbd></th>
+                                <td>détail de la carte survolée ou focalisée (ouvre, et referme)</td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><kbd>F10</kbd></th>
+                                <td>replier / déplier le bandeau</td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><kbd>Tab</kbd></th>
+                                <td>parcourir cartes et commandes au clavier</td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><kbd>Entrée</kbd> / <kbd>Espace</kbd></th>
+                                <td>
+                                    activer : taper une rune (164.2.a), jouer / déplacer / cibler /
+                                    défausser une fois armé, ouvrir le Trash
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><kbd>Menu</kbd> / <kbd>Maj</kbd>+<kbd>F10</kbd></th>
+                                <td>
+                                    le clic droit au clavier : recycler une rune (164.2.b), armer
+                                    puis confirmer une reprise (444.2.a)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><kbd>Échap</kbd></th>
+                                <td>renoncer à un armement, fermer une modale</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="rb-label text-body-secondary mb-0">
+                        À la souris : clic gauche pour taper une rune, clic droit pour recycler ou
+                        reprendre, et un glissé pour jouer, déplacer ou défausser.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
                 </div>
             </div>
         </div>
