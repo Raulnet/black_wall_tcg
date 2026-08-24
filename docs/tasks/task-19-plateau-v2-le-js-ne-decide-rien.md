@@ -4694,7 +4694,10 @@ que cette tranche existe pour rendre visible.
 - **le repli des gestes de rune dans le journal** — `app.css` porte encore la règle `.rb-diag-fold`
   écrite pour `session-journal.js`, module supprimé le 2026-08-16. Elle est donc **orpheline**, et
   la tranche 8 ne l'a pas ressuscitée : replier des lignes est un filtre d'affichage que le cadrage
-  ne demande pas. À trancher — la remettre en service, ou la retirer ;
+  ne demande pas. **Tranché (Raulnet, 2026-08-25) : retirée.** La règle et son commentaire ont
+  quitté `app.css` — un `git grep rb-diag-fold` ne rend plus que cette puce. Le jour où un tiroir
+  repliera à nouveau des lignes, le composant se demande au design (§15.8), il ne se ressuscite
+  pas depuis un commentaire ;
 - **le nom d'une capacité dans la surimpression** — §12.13 lui donne un `.rb-chain__name`
   (« Écho de faille ») que rien ne peut remplir : la projection ne décrit pas la **source** d'une
   capacité, seulement son `instanceId` et son `sourceAbilityIndex`. La ligne dit sa sorte ;
