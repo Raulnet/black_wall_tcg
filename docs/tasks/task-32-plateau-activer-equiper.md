@@ -82,7 +82,7 @@ par carte de la main n'a pas d'équivalent pour une **capacité** : c'est un man
 ### ⚖️ n°1 — le geste d'écran pour « activer »
 
 Le clic gauche tape une rune, le clic droit arme la reprise (5.3), le glissé pose / déplace /
-défausse / vise. **Option A** : une **lettre**, `A`, sur la carte survolée ou focalisée — la
+défausse / vise. *(recommandation d'avant l'arbitrage)* **Option A** : une **lettre**, `A`, sur la carte survolée ou focalisée — la
 convention `#touches` (« une lettre désigne un geste sur la carte survolée »), et `I` en est le
 précédent ; un menu Bootstrap (`dropdown`, du thème) s'ouvre sur la carte quand elle a plus d'une
 capacité. **Option B** : un bouton visible sur chaque carte activable — mais l'écran ne sait pas
@@ -90,15 +90,38 @@ laquelle sans ⚖️ n°2, et le thème n'a pas ce composant. **Option C** : le 
 contextuel (reprise + activer) — il change un geste livré. **Recommandation : A**, avec le menu
 uniquement quand il faut choisir un rang, et la souris par `Menu`/`Maj+F10` déjà lié.
 
-### ⚖️ n°2 — servir « quelles capacités sont activables » par carte ?
+**Tranché (Raulnet, 2026-08-25) : C — le clic droit ouvre un MENU CONTEXTUEL sur toute carte que
+le siège tient (main, Base, Battlefield, Legend Zone, Chain), et le menu propose les interactions
+de CETTE carte** : activer (une entrée par capacité), jouer / déplacer vers une Location (Base, un
+Battlefield), défausser quand une question de la 422.1.a est ouverte, reprendre (`unplay:`) sur la
+carte Pending, épuiser / recycler sur une rune — et toujours **Info** (le détail que `I` ouvre).
+« Banish » et tout geste sans producteur n'y figurent pas : le menu ne propose que ce que le
+serveur offre. L'état des lieux qui a décidé : le clic droit ne fait aujourd'hui quelque chose que
+sur une rune (recycler, 164.2.b) et sur la carte Pending (armer la reprise) ; partout ailleurs le
+menu natif du navigateur s'ouvre. Ces deux gestes **entrent dans le menu** (une entrée chacun)
+plutôt que de rester des clics droits implicites — un seul composant, une seule lecture : « clic
+droit = que puis-je faire de cette carte ? ». Le glissé et le clic gauche ne changent pas ; le
+menu est une seconde porte vers les mêmes identifiants, jamais une seconde légalité. Composant :
+le `dropdown` Bootstrap du thème, ouvert à la position du pointeur ; `Menu`/`Maj+F10` l'ouvre au
+clavier sur la carte focalisée. **Conséquence sur le ⚖️ n°2** : un menu qui liste des entrées doit
+savoir lesquelles sont offertes — il est reformulé ci-dessous.
 
-La main a `unplayable` par carte ; une capacité n'a rien. **Option A** : chaque carte décrite du
-Board (et de la Legend Zone) gagne `abilities: [{index, activatable: null | {reason, rule}}]` —
-la forme d'`unplayable`, servie au siège qui regarde, calculée depuis la **même** offre. C'est un
-travail `src/` (projection), petit, et il rend `A` **honnête** : la lettre ne fait rien sur une
-carte sans capacité activable, sans `422`. **Option B** : rien de servi, l'écran tente et lit le
-`422`. **Recommandation : A** — la doctrine est « l'écran n'affiche que ce que le serveur nomme »,
-et un `422` comme seul retour est ce que la 5.5 refusait déjà pour la main.
+### ⚖️ n°2 — d'où le menu sait-il quelles entrées sont OFFERTES ?
+
+Le front compose les identifiants et ne dérive aucune légalité (5.5) ; `legalActions` a été retiré
+et ne revient pas. Mais un menu qui listerait « Activer », « Jouer à la Base », « Déplacer vers
+Battlefield 2 » sans savoir si le serveur les offre ferait lire un `422` à chaque entrée grisée
+qu'on n'a pas pu griser. **Option A** : chaque carte DÉCRITE (main, Base, Battlefields, champion,
+Legend, Chain) gagne `gestures` — la liste des gestes que sa **nature** rend possibles (les
+Locations de pose pour une carte de main, celles du Move pour une unité, une entrée par capacité,
+`unplay` pour une Pending, `exhaust`/`recycle` pour une rune), chacune avec un verdict
+`unavailable: null | {layer, reason, rule}` dans la forme exacte d'`unplayable`. C'est une
+**projection de la même offre** (le précédent de la 7a : `awaiting.detail.candidates`), calculée
+une fois par requête, servie au siège qui regarde, sans `id` composé — le front compose comme
+aujourd'hui. Zéro schéma, un travail de projection PHP. **Option B** : le menu liste toutes les
+entrées structurelles et grise sur `422` — le retour que la 5.5 refusait déjà pour la main.
+**Recommandation : A** — et `unplayable` de la main devient le cas particulier de `gestures`
+(gardé tel quel pour ne pas casser ses lecteurs, dit dans le dossier).
 
 ## Prescrit sans arbitrage
 
