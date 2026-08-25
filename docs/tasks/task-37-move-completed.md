@@ -98,3 +98,180 @@ réelle de Raulnet** où le marchand bouge, défausse par glissé ou menu, et pi
 Le handler d'effet `move` (`unsupported_effect: move`, un sort qui déplace — un second producteur
 du même cri, à brancher sur le même émetteur le jour venu), le Move simultané (144.3), `[Ganking]`
 et `[Ambush]` (task-28, déjà livrés — un Move Ganking émet aussi).
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+Une seule tranche, comme le cadrage l'annonçait. **Zéro schéma, zéro CSS, zéro JS**, et la paire CPU
+vs CPU de référence identique graine par graine. Ce que la tranche n'avait pas prévu tient en une
+phrase et vaut d'être lu d'abord : **`Traveling Merchant` gagne son Move et perd sa jouabilité**, et
+le cycle complet que le point 4 demandait n'est atteignable par aucune carte.
+
+### Livré
+
+**`GameEvent::MoveCompleted` (453), le NEUVIÈME émetteur** — `StandardMove::perform()` le crie
+quand le Move est accompli : après le coût (144.2), après le déplacement (447), après Contested
+(450), et **avant** le Cleanup de la 319.8. Siège = le contrôleur (189), sujet = l'unité,
+`looksBack()` = `false` (141.1.a.1 met les deux Locations sur le Board, donc rien n'a quitté sa zone
+d'écoute).
+
+**L'ORDRE est le point 1 du cadrage, vérifié et nommé.** La 453 se lit dans le sens où elle est
+écrite — « *When a Move action **is complete**, perform a Cleanup* » —, donc le cri est en **tête de
+file**, devant les `permanent_killed` (323.4) et le `became_mighty` (709) que ce Cleanup-là peut
+ajouter. Ce n'est pas un détail d'écriture : la file est drainée en fin de pas et son ordre est celui
+dans lequel les capacités arrivent sur la Chain (383.3.d.1), donc crier après ferait passer un
+« *when I move* » derrière une conséquence de son propre Move.
+
+**LE CAS 2 DE `#grain-action` DISPARAÎT, et c'est le premier cas entier que ce dépôt ferme.**
+`move_completed` en était l'unique porteur, donc sont retirés **dans le même commit** :
+`EventProducer::OwnStandardMove`, `RefusalCode::ListenerEventUnemitted` (le premier code de ce
+vocabulaire jamais retiré), `RiftboundMoveAction::assertMovable()`,
+`InertTrigger::withholdsStandardMove()`, `RiftboundEffectCompiler::standardMoveWithheldFor()` et
+`subjectIsTheSourceItself()`, plus le `continue` de `RiftboundMoveView`. Les deux services perdent
+leur dépendance au compilateur : ni l'un ni l'autre ne lit plus d'artefact.
+
+**Un verdict et ce qui le paie se retirent ensemble**, jamais séparément — c'est la seule règle de
+forme de cette tranche, et `RefusalCodeTest` la tient dans les deux sens (un code sans site rougit,
+un site sans code aussi).
+
+**La DOCTRINE ne bouge pas d'un mot**, et les paragraphes qui la portent sont **gardés, barrés et
+datés** plutôt qu'effacés : `EventProducer` `#le-cas-2-est-vide` conserve la table des trois cas avec
+sa ligne rayée, parce que le raisonnement décidera du prochain événement qui prendrait cette forme.
+
+**Les tests** :
+
+- **`StandardMoveTest`** (16 → **20**) — quatre neufs : le cri et sa **place** (`pendingEvents()`
+  lit sans consommer), un Move `[Ganking]` qui crie comme les autres (810.1.c.1 : la 810 ajoute une
+  origine, pas une sorte de Move), un **gear emporté qui ne crie PAS** (719.3.a, 718.5.c, 434.4.a —
+  il change de Location sans avoir bougé), et le **point 5 du cadrage** : un Move qui ouvre un
+  Showdown crie quand même (383.3.c) et crie **en premier** ;
+- **`GameSessionMoveCompletedTest`** — l'ancien `GameSessionWithheldMoveTest`, **renommé et
+  retourné** : le marchand bouge sur le chemin HTTP, l'autre unité aussi, un siège CPU bouge
+  désormais le marchand (il est premier sur la Base et enfin offert), et **le cri ne réveille rien**
+  — Chain vide, main inchangée, la vacuité affirmée plutôt que supposée ;
+- **`RiftboundMoveViewTest`, `RiftboundEffectCompilerTest`, `UnemittedEventTest`,
+  `RiftboundPlayableCardsTest`** — assertions retournées, avec l'ancienne citée en bloc au-dessus de
+  la neuve. Un test a été **retiré et rendu au typage** (`UnemittedEventTest`
+  `#un-test-rendu-au-typage`) : avec deux `case`, « aucun événement ne porte un verdict que rien ne
+  paie » est vrai par `match` exhaustif, et `make stan` refuse la tautologie — à juste titre.
+
+### Trouvé — ce que le cadrage ne prévoyait pas
+
+**⚠️ LE POINT 4 EST INATTEIGNABLE, et pour DEUX murs dont un seul aurait suffi.** Le cadrage
+prévoyait que les huit deviennent « jouables ET mobiles » ; elles deviennent **mobiles et
+injouables**. `Traveling Merchant` est refusée sur :
+
+1. **`unsupported_trigger: role:none`** — et ce n'est pas une propriété de la carte. Le compilateur
+   lit `trigger.reference.role` ; l'artefact niche souvent le rôle sous
+   `trigger.reference.reference.role`, dans une `TargetPhrase` complète. Mesuré sur tout le corpus :
+   **363 déclenchements portent la forme plate, 179 la forme nichée**, et les 179 sont **uniformes**
+   (`determiner: self`, `filter` vide, `zone: null`, `innerRole: self`). Tant que `move_completed`
+   était inerte, le compilateur ne lisait jamais jusque-là ;
+2. **`unsupported_node: cost_gated`** — sa carte imprime « *discard 1, **then** draw 1* » (une
+   séquence) et la grammaire l'écrit comme un **coût** (« *discard 1 **to** draw 1* »).
+
+**⚠️ Une phrase du dossier était fausse et est démentie** : la task-25 écrivait que le rôle est
+« *absent de l'artefact* ». Il est **niché**, ce qui n'est pas la même chose — et la différence
+décide de ce qu'il faut écrire pour l'ouvrir.
+
+**Une sonde jetable a chiffré le premier mur plutôt que de le supposer** : accepter la forme nichée
+ferait tomber `role:none` de 43 à **15**, pousserait **28 cartes** vers un refus plus profond
+(`unsupported_node` 182 → 196) — et **n'ouvrirait qu'UNE carte**, sans ouvrir le marchand, qui reste
+refusé sous `cost_gated`. La sonde a été **retirée** : c'est une tranche à elle seule, avec sa propre
+mesure.
+
+**⚠️ ET LE CADRAGE COMPTAIT 47 ÉCOUTANTES ; elles sont 44** (42 en `abilities`, 2 en
+`effectTextAbilities`), sur 44 cartes. **Aucune ne compile** : 41 sur `role:none`, 2 sur
+`role:opponent`, et **une seule** passe le contrôle de rôle pour se faire refuser par son effet
+(`unl-133-219`, `cost_gated`). C'est donc un **émetteur écrit et sans auditeur**, exactement comme
+`became_mighty` depuis la task-25.
+
+**⚠️ Un Chosen Champion exécutable est SORTI, ce que le cadrage n'avait pas vu** :
+`Hwei, Brooding Painter` (unl-080-219) est l'une des huit. Les Chosen Champions exécutables passent
+de **3 cartes / 3 noms à 2 / 2**, et les fichiers de test qui l'employaient prennent
+`Nocturne, Horrifying` (ogn-194-298, 4 Energy + 1 Power **Chaos**) — donc leurs runes changent de
+domaine. C'est le **troisième** remplacement de cette constante, chaque fois pour la même raison
+(`EventProducer` `#vacuite`) : une constante de test qui nomme une carte inerte est **périssable par
+construction**.
+
+**Un défaut introduit et rattrapé pendant la tranche, noté parce qu'il valait la relecture** : en
+retirant le bloc `assertMovable()` de `RiftboundDiscretionaryAction::perform()`, la ligne
+`$move = RiftboundTurnActions::parseMove($actionId)` est partie avec lui — donc **plus aucun `move:`
+n'était exécuté**, en PHP 8.4 avec un simple warning. Cinq tests l'ont dit tout de suite
+(`GameSessionShowdownTest` ×4, `GameSessionCpuPlaysTest` ×1), et c'est le genre de régression qu'une
+lecture ne voit pas : la méthode compilait, `$move` valait `null`, et le `match` tombait à côté.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 93 | **85** |
+| refusées | 1 069 | **1 077** |
+| déclencheurs neutralisés | 14 | **6** (`own_standard_move` 8 → **0**) |
+| `unsupported_trigger` | 93 | **112** (`role:none` 24 → **43**) |
+| `unemitted_event` | 113 | **102** (`move_completed` ×11 disparaît) |
+| liste jouable, plateau vide | 29 | **21** |
+| liste jouable, une unité au Battlefield | 35 | **27** |
+| Chosen Champions exécutables | 3 / 3 | **2 / 2** |
+
+**Les deux listes perdent les MÊMES huit cartes, donc leur écart reste à 6** : ce sont des unités qui
+ne ciblent rien, donc elles étaient offertes des deux côtés et sortent des deux côtés.
+
+`make test` 1 905 → **1 909** (35 911 assertions), `test-suites-check` **1 909 = 1119+205+497+88**,
+`js-test` **inchangé à 215**, `js-e2e` **58 verts**, `make db-e2e` remonte les **cinq mêmes plateaux**
+(20/117/15/17/111) sans qu'aucun checkpoint ne rougisse — aucun scénario n'employait le marchand.
+`make stan` muet, `make cs` sans diff, baseline inchangée.
+
+**CPU vs CPU** : `Lux Proving Grounds` / `Garen Proving Grounds` **identique graine par graine**
+(17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas, `draw` 138 /
+`deal_damage` 84 / `kill` 54) — ni l'un ni l'autre ne porte l'une des huit. Une **seconde paire
+choisie pour la carte**, `Zed Champion Deck` (2 × `Traveling Merchant`) contre le même `Garen`, avant
+et après sur le même commit (`git stash push -- src/`) :
+
+| | demi-tours | victoires | cartes | taps | pas |
+|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | **157** | **515** | 6 914 |
+| après | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | **97** | **395** | 6 734 |
+
+**Soixante cartes de moins et AUCUNE issue déplacée** — suite identique graine par graine, mêmes
+gagnants. C'est ce qu'on attend d'une carte qui **sort** de la liste jouable, et c'est la seconde
+remesure de ce dépôt à montrer un retrait après `became_mighty`. Base de mesure supprimée.
+
+### Écarté nommément
+
+- **le POINT 4 et le POINT 6 du cadrage** — le cycle complet en test d'API et le plateau pré-monté
+  `marchand-bouge` avec son `session-merchant.spec.js`. Aucun des deux n'est montable : le marchand
+  n'est plus jouable depuis une main, et sa capacité ne compile pas. C'est le mur de la tranche 2 de
+  la task-32 et celui de la 7b avant `Chemtech Enforcer`, pour la troisième fois. Le montage à la
+  main a été **écarté plutôt que choisi** : il aurait éprouvé un plateau que personne ne joue.
+  Détail : `.agent/plateau.md#marchand-impossible` ;
+- **la forme NICHÉE du `reference.role`** (179 déclenchements) — chiffrée par une sonde jetable, puis
+  retirée : 28 cartes déplacées pour en ouvrir une, et le marchand toujours refusé. Sa propre
+  tranche, avec sa propre mesure ;
+- **le `cost_gated` de « *, then* »** — un trou de **grammaire** avant d'être un trou de moteur, et
+  le corriger déplacerait la sémantique de la carte. `CLAUDE.md` le compte déjà parmi les refus en
+  bloc ;
+- **le scénario rejouable** (`tests/Plugin/Riftbound/Scenario/`), pour la raison de la task-07 : la
+  famille court **sans base de données** et appelle `StandardMove` directement, donc elle ne
+  traverse ni l'offre ni le refus. Ce que la tranche y aurait mesuré — le cri — n'a d'ailleurs aucun
+  auditeur ;
+- **le handler d'effet `move`** (`unsupported_effect: move`, 12 cartes) : un second producteur du
+  même cri, à brancher sur le même émetteur le jour venu. Rien à écrire aujourd'hui, l'émetteur est
+  déjà au bon endroit ;
+- **le Move simultané** (144.3), reconduit — `StandardMove` `#ecarte` ;
+- **la 340.2.a** (le Focus qui tourne pendant un Showdown) : la 346.1 l'exclut nommément quand la
+  Chain s'est ouverte sur un **déclenchement**, ce qui est exactement le cas ici. Rien à écrire —
+  `ChainProcess` le porte — et c'est la conséquence à connaître, nommée dans le test du point 5.
+
+### À vérifier au merge
+
+- **`make js-e2e-full` n'a pas été rejoué** : le parcours `@long` déroule une partie CPU contre CPU
+  et aucun des deux decks de cette paire ne porte l'une des huit cartes, donc il est attendu à
+  l'identique. **C'est une prédiction, pas une mesure** ;
+- **personne n'a vu ce cri dans un navigateur**, et personne ne le peut : aucune carte du corpus ne
+  l'écoute. Ce que Raulnet **peut** constater en partie réelle est la moitié négative — une unité qui
+  ne se jouait pas et ne se joue toujours pas, et sept autres qui bougent enfin ;
+- **la partie réelle de la recette n°6 n'a pas été jouée à la main**, les deux moitiés étant
+  éprouvées par les tests d'API et les plateaux pré-montés existants.

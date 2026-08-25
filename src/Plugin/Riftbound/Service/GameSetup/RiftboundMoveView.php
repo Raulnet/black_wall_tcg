@@ -33,24 +33,30 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * comme une carte qu'aucun paiement ne couvre n'apparaît pas dans `plays`.
  *
  * <a id="retenue"></a>
- * ## Une seconde question de corpus depuis le 2026-08-16
+ * ## La seconde question de corpus a DISPARU le 2026-08-25 (task-37)
  *
- * Elle demandait déjà « cette carte est-elle une unité » ; elle demande maintenant « ce moteur
- * retient-il son Move » (`RiftboundEffectCompiler::withholdsStandardMove()` `#retenue`). Les deux
- * sont des lectures d'artefact, et elles sont ici pour la même raison — un navigateur ne peut pas
- * les faire.
+ * Elle en posait deux depuis le 2026-08-16 — « cette carte est-elle une unité » et « ce moteur
+ * retient-il son Move » —, et la seconde n'a plus d'objet : `move_completed` a son émetteur
+ * (`GameEvent::MoveCompleted` `#le-cas-2`), donc le **cas 2** de `EventProducer` `#grain` n'a plus
+ * aucun exemple et rien n'est retenu. Le paragraphe disait ceci, et il est gardé pour ce qu'il
+ * apprend sur la forme :
  *
- * **L'offre et le refus consultent le même lecteur, et c'est structurel** : ici pour ne pas offrir,
- * `RiftboundMoveAction::assertMovable()` pour refuser par un code nommé à qui contournerait la
- * liste. Deux réponses tirées de deux lectures finiraient par diverger, et la divergence se lirait
- * comme un `ActionNotOffered` anonyme sur une unité que l'écran vient d'allumer.
+ * > **L'offre et le refus consultent le même lecteur, et c'est structurel** : ici pour ne pas
+ * > offrir, `RiftboundMoveAction::assertMovable()` pour refuser par un code nommé à qui
+ * > contournerait la liste. Deux réponses tirées de deux lectures finiraient par diverger, et la
+ * > divergence se lirait comme un `ActionNotOffered` anonyme sur une unité que l'écran vient
+ * > d'allumer.
+ *
+ * Les deux sites sont partis **ensemble**, ce qui est la seule façon de retirer une paire de ce
+ * genre : `assertMovable()` avec `RefusalCode::ListenerEventUnemitted`, et le `continue` ci-dessous.
+ * Cette vue ne lit donc plus le compilateur du tout, et sa dépendance a été retirée — une classe
+ * qui garde un lecteur dont plus rien ne lit la réponse invite à s'en resservir de travers.
  */
 final readonly class RiftboundMoveView
 {
     public function __construct(
         private RiftboundHandView $cards,
         private StandardMove $move,
-        private RiftboundEffectCompiler $compiler,
     ) {
     }
 
@@ -78,13 +84,6 @@ final readonly class RiftboundMoveView
             $unit = $units[$position];
 
             if (!in_array(RiftboundPlayableCards::UNIT_TYPE, $card['types'] ?? [], true)) {
-                continue;
-            }
-
-            // 144 / 453 — la retenue de `#retenue`. Elle est ici et non dans `StandardMove`, à la
-            // même frontière que le type : `Game/` est une fonction pure d'un plateau et ne lit
-            // aucun artefact (`StandardMove` `#pas-le-type`).
-            if ($this->compiler->standardMoveWithheldFor($unit->cardId) !== null) {
                 continue;
             }
 

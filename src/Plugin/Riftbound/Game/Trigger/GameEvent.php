@@ -9,7 +9,13 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Sept émetteurs, et deux lecteurs
+ * ## Neuf émetteurs, et deux lecteurs
+ *
+ * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
+ * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
+ * ajouté `attach` sans relire la phrase. Le compte se fait en une ligne (`grep -c '^    case '`),
+ * et personne ne l'avait faite — la même leçon que `#vacuite` demande pour les affirmations de
+ * vacuité vaut donc aussi pour les dénombrements.
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -18,7 +24,10 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`) **et un
  * `buff_spent` par compteur réellement retiré** (702.2.b, `BuffSpent` `#pas-si-nu`), et le
  * `Cleanup` — une seconde fois, à sa dernière passe — émet un `became_mighty` par Might qui
- * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`). Ils partent
+ * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`), `Attach` émet
+ * un `attach` par carte réellement attachée (434, `Attached` `#pas-si-deja-attache`), et
+ * `StandardMove` émet un `move_completed` par unité qui a fini de bouger (453, `MoveCompleted`
+ * `#avant-le-cleanup`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
  *
@@ -51,15 +60,20 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi six valeurs, et lesquelles
+ * ## Pourquoi neuf valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les six ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les neuf ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
- * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer
- * (`Buff`, 426) et franchir 5 de Might (`Cleanup::observeMight()`, 709). Les 28 autres attendent
+ * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer et
+ * dépenser un Buff (`Buff`, 426 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
+ * attacher (`Attach`, 434) et **finir un Move** (`StandardMove`, 453). Les 25 autres attendent
  * toutes quelque chose de nommé — `conquered` et `combat_won` attendent leurs émetteurs de combat,
  * `might_changed` (710) attendrait un cri à chaque delta et non à un seuil.
+ *
+ * **Le partage 9 / 25 se vérifie sur les artefacts** et non sur cette phrase :
+ * `UnemittedEventTest` compte les identifiants que le corpus écoute et exige qu'ils se
+ * répartissent sans reste entre les deux enums.
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
@@ -294,6 +308,72 @@ enum GameEvent: string
      */
     case Attached = 'attach';
 
+    /**
+     * 453 / 319.8 — une **action de Move est terminée**, et un Cleanup suit.
+     *
+     * ```
+     * 453.   When a Move action is complete, perform a Cleanup.
+     * 319.8. After a Move is completed
+     * 144.2. Exhausting the Unit is the Cost for this action.
+     * ```
+     *
+     * <a id="le-cas-2"></a>
+     * ## Le verdict `OwnStandardMove` a été LEVÉ le 2026-08-25 (task-37), et il emporte le cas 2
+     *
+     * Ce docblock vivait sur `UnemittedEvent::MoveCompleted` et **déménage ici plutôt que d'être
+     * effacé** — le précédent de `CardDiscarded`, `UnitBuffed`, `BuffSpent`, `BecameMighty` et
+     * `Attached`. Il disait ceci, et c'était juste jusqu'à la ligne près :
+     *
+     * > **Le seul événement du corpus dont l'unique producteur soit une action discrétionnaire de
+     * > l'objet lui-même**, et donc le seul qui puisse être retenu :
+     * >
+     * > - le **Standard Move** (144) le produit, et son coût est d'épuiser l'unité qui bouge
+     * >   (144.2) — personne d'autre ne le déclenche ;
+     * > - le handler d'effet `move` n'existe pas (`riftbound:effects:coverage`, motif
+     * >   `unsupported_effect: move`), donc aucun sort ne déplace ;
+     * > - un **Recall** n'est pas un Move (456), ce que la règle prend soin d'écrire — les recalls
+     * >   du Cleanup (323.7) et du Combat (466.1.a.2) ne produisent donc pas ce fait ;
+     * > - le Move simultané de la 144.3 est écarté (`StandardMove` `#ecarte`), et resterait de
+     * >   toute façon le Move de l'unité elle-même.
+     *
+     * **Les quatre lignes restent vraies ; ce qui est mort est la conclusion.** Le fait n'était
+     * retenu que parce que personne ne le criait, et `StandardMove::perform()` le crie désormais.
+     * Le **cas 2** de `EventProducer` `#grain` disparaît donc avec ce `case` — c'était son unique
+     * porteur —, et avec lui `RefusalCode::ListenerEventUnemitted` et la retenue du Standard Move
+     * de `RiftboundMoveView`. `Traveling Merchant` (ogn-185-298), la carte qui avait fait naître la
+     * doctrine du grain en partie 95, **bouge**.
+     *
+     * <a id="avant-le-cleanup"></a>
+     * ## Il part APRÈS le Move et AVANT le Cleanup, et l'ordre est celui de la règle
+     *
+     * La 453 se lit dans l'ordre où elle est écrite : « *When a Move action **is complete**, perform
+     * a Cleanup* » — le Move s'achève, **puis** le Cleanup court. Le cri est donc posé après le
+     * déplacement (447) et après Contested (450), juste avant
+     * `Cleanup::becomesOutstanding()` ; il est ainsi le **premier** de la file, devant les
+     * `permanent_killed` (323.4) et le `became_mighty` (709) que ce Cleanup-là peut ajouter.
+     *
+     * **Ce n'est pas un détail d'écriture** : la file est drainée en fin de pas et son ordre est
+     * celui dans lequel les capacités arrivent sur la Chain (383.3.d.1, `RiftboundTriggerDetector`
+     * `#ordre`). Crier après le Cleanup ferait passer un « *when I move* » derrière un Deathknell né
+     * du même Cleanup, c'est-à-dire derrière une conséquence de son propre Move.
+     *
+     * <a id="ganking-aussi"></a>
+     * **Un Move `[Ganking]` le crie comme les autres** (144.4.c.1, 810.1.b) : la 810 ajoute une
+     * **origine** légale au Standard Move, jamais une seconde sorte de Move — c'est le même
+     * `perform()`, donc le même cri, et un test le tient.
+     *
+     * **Un gear emporté par la 719.3.a ne le crie PAS**, et c'est déjà écrit là où ça se décide
+     * (`StandardMove::perform()`) : la 718.5.c dit qu'il « *cannot be moved separately* » et la
+     * 434.4.a qu'un changement de location d'attache « *is not a Move* ». Le cri suit la liste des
+     * unités qui ont bougé, qui ne le contient pas.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : une unité qui vient de bouger
+     * est toujours sur le Board — la 141.1.a.1 en fait les deux Locations d'un même Board — donc sa
+     * capacité y est active à l'instant du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa
+     * zone d'écoute, ce qui reste le seul cas de la mort.
+     */
+    case MoveCompleted = 'move_completed';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -306,6 +386,7 @@ enum GameEvent: string
             self::BuffSpent => '702.2.b',
             self::BecameMighty => '709',
             self::Attached => '434',
+            self::MoveCompleted => '453',
         };
     }
 

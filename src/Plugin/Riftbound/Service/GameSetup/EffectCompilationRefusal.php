@@ -119,12 +119,18 @@ enum EffectCompilationRefusal: string
      *
      * - **la vacuité** — rien ne défausse, rien ne change une Might, donc la capacité ne peut pas
      *   partir et il n'y a rien à taire ;
-     * - **l'auto-produit** — seul le Move de l'unité elle-même produirait le fait, et c'est ce
-     *   **Move** qui est refusé (`RefusalCode::ListenerEventUnemitted`).
+     * - ~~**l'auto-produit**~~ — seul le Move de l'unité elle-même produirait le fait, et c'est ce
+     *   **Move** qui était refusé (`RefusalCode::ListenerEventUnemitted`). **Retiré le 2026-08-25**
+     *   (task-37) : `move_completed` en était l'unique porteur et il a gagné son émetteur
+     *   (`GameEvent::MoveCompleted` `#le-cas-2`), donc ce cas n'a plus d'exemple et le code de refus
+     *   n'existe plus. La ligne est barrée et non supprimée — le cas reste une **issue possible**,
+     *   c'est son exemple qui a disparu (`EventProducer` `#le-cas-2-est-vide`).
      *
      * Les deux sont comptés à part par `riftbound:effects:coverage` : une inertie est **datée du
      * moteur**, donc elle redevient ce refus-ci le jour où un émetteur ou un handler naît. Mesuré :
-     * 136 cartes → **103**.
+     * 136 cartes → **103** le 2026-08-16, puis **102** le 2026-08-25 — les onze cartes que
+     * `move_completed` retenait au cas 3 sont parties, et huit du cas 2 sont **arrivées** sous un
+     * autre motif (`unsupported_trigger`).
      */
     case UnemittedEvent = 'unemitted_event';
 

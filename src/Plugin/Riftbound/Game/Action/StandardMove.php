@@ -15,6 +15,8 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -45,13 +47,32 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="tout-arrive-au-cleanup"></a>
  * ## Tout ce qui compte arrive APRÈS, au Cleanup
  *
- * Cette classe ne fait que trois choses — épuiser, déplacer, appliquer Contested — puis appelle la
- * 453. Le reste du jeu de position est **constaté** par le Cleanup qui suit, et c'est la
+ * Cette classe ne fait que quatre choses — épuiser, déplacer, appliquer Contested, **crier** — puis
+ * appelle la 453. Le reste du jeu de position est **constaté** par le Cleanup qui suit, et c'est la
  * répartition du règlement, pas une paresse : le staging d'un Showdown (323.8) ou d'un Combat
  * (323.9), le retrait d'un Contested devenu sans objet (323.11), la perte de contrôle d'un
  * Battlefield vidé (323.6) sont tous des **constats**, et le point fixe de la 322 les enchaîne
  * jusqu'à ce que le plateau soit cohérent. Un Move qui les ferait lui-même les ferait une fois
  * pour son propre battlefield, là où le Cleanup les fait pour tous.
+ *
+ * <a id="le-cri"></a>
+ * ## Ce qu'il fait de plus depuis le 2026-08-25 : il CRIE (453, task-37)
+ *
+ * `GameEvent::MoveCompleted` part de `perform()`, après le déplacement et **avant** le Cleanup —
+ * l'ordre de la 453 lue dans le sens où elle est écrite. C'est le neuvième émetteur du moteur, et
+ * il ferme le **cas 2** de `EventProducer` `#grain` : `move_completed` en était l'unique porteur,
+ * donc le Standard Move d'une unité qui écoute son propre Move n'est plus retenu.
+ *
+ * `Traveling Merchant` (ogn-185-298) — « *When I move, discard 1, then draw 1* », la carte qui a
+ * fait naître la doctrine du grain en partie 95 — **bouge**. Le détail du cri et de sa place est sur
+ * `GameEvent::MoveCompleted` `#avant-le-cleanup`.
+ *
+ * **Elle ne défausse ni ne pioche pour autant, et il faut le lire une fois** : le cri part, et
+ * **aucune capacité du corpus ne l'entend**. Les 44 écoutantes de `move_completed` sont toutes
+ * refusées à la compilation — 41 sur la forme NICHÉE de leur `reference.role`, que ce compilateur ne
+ * lit pas, et le marchand en plus sur son effet `cost_gated`. C'est un émetteur écrit et **sans
+ * auditeur**, exactement comme `became_mighty` depuis la task-25, et les deux murs sont chiffrés
+ * dans `.agent/moteur.md#move-completed-sans-auditeur`.
  *
  * <a id="pas-le-type"></a>
  * ## Il ne vérifie PAS que la carte est une Unit, et c'est une frontière, pas un trou
@@ -237,6 +258,18 @@ final class StandardMove
         if ($destination->battlefieldIndex !== null) {
             $game->battlefieldAt($destination->battlefieldIndex)->applyContested($seatIndex);
         }
+
+        // 453 — « *When a Move action **is complete**, perform a Cleanup* ». Le Move s'achève ICI :
+        // le coût est payé (144.2), l'unité est à sa Location (447), Contested est appliqué (450).
+        // Le cri part donc AVANT le Cleanup et non après (`GameEvent::MoveCompleted`
+        // `#avant-le-cleanup`) — il est ainsi le premier de la file, devant les `permanent_killed`
+        // (323.4) et le `became_mighty` (709) que ce Cleanup-là peut ajouter, ce qui est l'ordre
+        // dans lequel les capacités arriveront sur la Chain (383.3.d.1).
+        //
+        // Le siège porté est le **contrôleur** de l'unité (189) et le sujet est l'unité elle-même :
+        // « *when I move* » a besoin de savoir laquelle (383.4.a). Un gear emporté par la 719.3.a
+        // n'y figure pas — voir le `@return` ci-dessus.
+        $game->emit(new EmittedEvent(GameEvent::MoveCompleted, $seatIndex, $instanceId));
 
         // 453 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);

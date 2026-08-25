@@ -45,6 +45,11 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * <a id="deux-controles"></a>
  * ## Deux contrôles et pas un, et ils ne disent pas la même chose
  *
+ * **Ils sont redevenus DEUX le 2026-08-25 (task-37)**, après avoir été trois pendant neuf jours :
+ * `assertMovable()` a été retirée avec le cas 2 qu'elle payait
+ * (`RiftboundMoveAction` `#plus-de-retenue`). Le paragraphe qui la décrivait est gardé plus bas,
+ * parce que le raisonnement des trois questions vaut pour la prochaine qu'on ajouterait.
+ *
  * `assertExecutable()` (340.1) répond « ce moteur sait-il tout exécuter » **avant** l'appartenance :
  * une carte que le moteur ne sait pas jouer n'est pas dans la liste, donc `assertLegal()` la
  * refuserait déjà — mais par `ActionNotOffered`, qui ne dit que « elle n'y était pas ». Le joueur
@@ -52,11 +57,19 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * pas son Rune Pool (`RefusalCode::EffectNotExecutable` `#tout-ou-rien`). `assertLegal()` répond
  * ensuite « était-elle offerte ici ».
  *
- * **`assertMovable()` (144) est le troisième, et il est arrivé le 2026-08-16** avec la décision qui
- * pose un refus sur l'action plutôt que sur la carte (`EventProducer` `#grain`) : une unité dont la
- * capacité écoute son propre Move est jouable *à condition* que son Move soit retenu, et le refus
- * doit nommer l'événement qui n'est pas crié plutôt que de se lire comme un `ActionNotOffered`.
- * Trois contrôles pour trois questions, donc, et aucun ne remplace l'appartenance.
+ * **Le troisième disait ceci, et il est gardé daté plutôt qu'effacé** :
+ *
+ * > **`assertMovable()` (144) est le troisième, et il est arrivé le 2026-08-16** avec la décision
+ * > qui pose un refus sur l'action plutôt que sur la carte (`EventProducer` `#grain`) : une unité
+ * > dont la capacité écoute son propre Move est jouable *à condition* que son Move soit retenu, et
+ * > le refus doit nommer l'événement qui n'est pas crié plutôt que de se lire comme un
+ * > `ActionNotOffered`. Trois contrôles pour trois questions, donc, et aucun ne remplace
+ * > l'appartenance.
+ *
+ * Ce qu'il payait n'existe plus : `move_completed` a son émetteur, donc plus aucun Move n'est
+ * retenu et le contrôle refusait par construction pour tout le monde ou pour personne. **Le
+ * critère qui l'avait fait naître ne bouge pas** — un refus doit nommer *ce* qui manque plutôt que
+ * de se lire « elle n'y était pas » —, et c'est lui qu'il faudra relire le jour d'un quatrième.
  *
  * **Un siège CPU traverse les deux comme un humain**, et c'est voulu : sa politique ne rend qu'un
  * identifiant lu dans la vue, donc les contrôles ne devraient jamais refuser — et le jour où ils
@@ -216,15 +229,10 @@ final readonly class RiftboundDiscretionaryAction
             $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
         }
 
+        // 144 — lu AVANT l'appartenance comme `parsePlay()` au-dessus, parce que c'est le même
+        // identifiant qui sera exécuté plus bas. Il n'y a plus de contrôle à faire entre les deux
+        // depuis que `assertMovable()` a disparu (`#deux-controles`) : `assertLegal()` suffit.
         $move = RiftboundTurnActions::parseMove($actionId);
-
-        if ($move !== null) {
-            // 144 / 453 — le pendant exact du contrôle ci-dessus, et pour la même raison
-            // (`#deux-controles`) : une unité dont le Move est retenu n'est pas dans la liste, donc
-            // `assertLegal()` la refuserait par `ActionNotOffered`. Ce refus-ci nomme l'événement
-            // que ce moteur n'émet pas (`RiftboundMoveAction::assertMovable()` `#avant-lappartenance`).
-            $this->moveAction->assertMovable($board, $move['instanceId']);
-        }
 
         $this->seatOffer->assertLegal($actionId, $offer);
 

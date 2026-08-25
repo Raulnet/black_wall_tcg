@@ -13,7 +13,6 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
-use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use App\Repository\GameRepository;
@@ -23,52 +22,69 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Le Move retenu, dans une vraie partie** — la contrepartie de la décision du 2026-08-16
- * (`EventProducer` `#grain`) : un refus se pose sur la plus petite action qui mentirait.
+ * **Le Move ACCOMPLI, dans une vraie partie** (144, 453) — et ce que ce moteur en crie.
+ *
+ * <a id="il-a-change-de-sens"></a>
+ * ## Ce fichier s'appelait `GameSessionWithheldMoveTest` jusqu'au 2026-08-25 (task-37)
+ *
+ * Il éprouvait la **retenue** du Standard Move — le cas 2 de `EventProducer` `#grain` : la carte
+ * était jouable *parce que* son Move était refusé, faute d'un émetteur pour `move_completed`. Son
+ * docblock disait ceci, et il est gardé parce que le raisonnement est ce qui a fondé la doctrine du
+ * grain :
+ *
+ * > **Le Move retenu, dans une vraie partie** — la contrepartie de la décision du 2026-08-16
+ * > (`EventProducer` `#grain`) : un refus se pose sur la plus petite action qui mentirait.
+ *
+ * `StandardMove` crie l'événement (453, `GameEvent::MoveCompleted` `#le-cas-2`), donc la retenue,
+ * son code de refus (`listener_event_unemitted`) et le verdict qui la portait ont disparu ensemble.
+ * **Le montage n'a pas bougé d'une ligne** et les assertions se sont retournées : c'est la seule
+ * forme qui distingue « la retenue est levée » de « le Move est cassé pour tout le monde ».
+ *
+ * <a id="rien-ne-part"></a>
+ * ## Et il mesure une SECONDE chose, qui est le résultat honnête de la tranche
+ *
+ * Le Move crie, et **aucune capacité ne part** : les 44 écoutantes de `move_completed` du corpus
+ * sont toutes refusées à la compilation (`.agent/moteur.md#move-completed-remesure`), `Traveling
+ * Merchant` la première — sur son `reference.role` puis sur son effet `cost_gated`. C'est un
+ * **émetteur écrit et sans auditeur**, exactement comme `became_mighty` depuis la task-25.
+ *
+ * La vacuité est donc **affirmée** plutôt que supposée : la Chain reste vide et la main ne bouge
+ * pas après le Move. Le jour où une carte atteindra ce cri, ces deux assertions rougiront — ce qui
+ * est précisément ce qu'on attend d'elles.
  *
  * <a id="pourquoi-ici"></a>
  * ## Pourquoi ce fichier et pas un scénario rejouable
  *
  * La famille `tests/Plugin/Riftbound/Scenario/` court **sans base de données** par construction
  * (`GameScenarioRunner` `#cout-declare`) et appelle `StandardMove` directement — elle ne traverse
- * donc ni `RiftboundMoveView`, qui décide de l'offre, ni `RiftboundMoveAction`, qui porte le refus
- * nommé. Y faire passer la retenue aurait demandé de lui donner un lecteur d'artefacts, c'est-à-dire
- * de lui retirer la propriété qui la rend utile.
+ * donc ni `RiftboundMoveView`, qui décide de l'offre, ni `RiftboundDiscretionaryAction`, qui exécute
+ * l'identifiant. Y faire passer ce geste aurait demandé de lui donner un lecteur d'artefacts,
+ * c'est-à-dire de lui retirer la propriété qui la rend utile.
  *
- * Le geste est donc éprouvé là où il se produit vraiment : une session, `GET /state` pour l'offre,
- * `POST /action` pour le refus. C'est **plus** que ce qu'un scénario prouverait, puisque les deux
- * moitiés (ne pas offrir, refuser quand même) y sont mesurées sur le même plateau.
- *
- * <a id="compose"></a>
- * ## Une des deux moitiés a changé d'étage le 2026-08-20, et c'est un coût nommé
- *
- * La sous-tranche 5.5 a retiré `legalActions` de la projection, et **rien ne le remplace pour un
- * Move** : `unplayable` ne décrit que la MAIN, jamais les unités du Board. « Elle n'est offerte à
- * aucun Move » est donc descendu dans `RiftboundMoveViewTest`, sur le service qui décide de
- * l'offre ; ce fichier garde le **refus**, qu'il obtient en composant le `move:` que la vue
- * n'offre pas, et la contre-épreuve — l'autre unité marche vraiment sur le chemin HTTP.
- *
- * Le cadrage de la tranche 6 le dit d'avance : le Move retenu n'aura plus aucune trace à l'écran
- * *avant* le geste, et `listener_event_unemitted` en toast deviendra sa seule voix, jusqu'à un
- * `unplayable` des unités du Board que la projection ne porte pas encore.
+ * Le geste est donc éprouvé là où il se produit vraiment : une session, `GET /state` pour lire, et
+ * `POST /action` pour bouger.
  *
  * <a id="le-couple"></a>
  * ## Deux unités et pas une, toujours
  *
  * `Traveling Merchant` (ogn-185-298, « *When I move, discard 1, then draw 1* ») et `Shipyard
- * Skulker` (ogn-175-298, aucune capacité) sont sur **le même plateau**, et l'essentiel du test est
- * leur différence : sans la seconde, « aucune unité ne bouge » et « cette unité-ci ne bouge pas » se
- * liraient pareil, et un défaut qui aurait supprimé le Standard Move pour tout le monde serait
- * passé. Les quatre derniers cas sont donc écrits en couple, y compris celui du siège CPU.
+ * Skulker` (ogn-175-298, aucune capacité) sont sur **le même plateau**, et le couple a changé de
+ * rôle sans changer de forme : il mesurait leur **différence** — l'une bouge, l'autre pas — et il
+ * mesure désormais leur **égalité**. Une retenue qui reviendrait, par le compilateur ou par une
+ * garde ailleurs, se lirait immédiatement.
  */
-final class GameSessionWithheldMoveTest extends WebTestCase
+final class GameSessionMoveCompletedTest extends WebTestCase
 {
     /**
-     * `Traveling Merchant` — 2 Energy, et la carte qui a fait prendre la décision.
+     * `Traveling Merchant` — 2 Energy, et la carte qui a fait prendre la décision du 2026-08-16.
      *
-     * Elle est jouable **parce que** son Move est refusé : sa capacité écoute `move_completed`
-     * (453), que ce moteur ne crie pas, et son sujet est `self` — donc seul son propre Standard
-     * Move (144) ferait arriver le fait.
+     * Elle était jouable **parce que** son Move était refusé : sa capacité écoute `move_completed`
+     * (453), que ce moteur ne criait pas, et son sujet est `self` — donc seul son propre Standard
+     * Move (144) faisait arriver le fait. **Il le crie depuis le 2026-08-25**, donc elle bouge.
+     *
+     * **Le nom de la constante est GARDÉ**, et ce n'est pas une négligence : c'est la carte dont le
+     * Move était retenu, trouvée injouable par Raulnet en partie 95, et tout ce fichier raconte ce
+     * qui lui est arrivé. La renommer effacerait le seul fil qui relie ces assertions à leur motif.
      */
     private const WITHHELD_UNIT = 'ogn-185-298';
 
@@ -88,19 +104,44 @@ final class GameSessionWithheldMoveTest extends WebTestCase
     private ?User $seatZero = null;
 
     /**
-     * **353 — la carte est jouable, et c'est le point de départ de tout le reste.**
+     * **⚠️ LA CARTE N'EST PLUS JOUABLE DEPUIS LA MAIN, et c'est l'ÉCART central de la task-37.**
      *
-     * Avant le 2026-08-16, `unemitted_event` refusait la carte entière et cette action n'existait
-     * pas : `Traveling Merchant` était injouable en partie 95. Jouer une unité ne ment pourtant sur
-     * rien — elle entre sur le Board, ce que la 359.2.c décrit et que ce moteur fait.
+     * Ce test affirmait l'inverse, et il avait raison pendant neuf jours :
+     *
+     * > **353 — la carte est jouable, et c'est le point de départ de tout le reste.** Avant le
+     * > 2026-08-16, `unemitted_event` refusait la carte entière et cette action n'existait pas :
+     * > `Traveling Merchant` était injouable en partie 95. Jouer une unité ne ment pourtant sur
+     * > rien — elle entre sur le Board, ce que la 359.2.c décrit et que ce moteur fait.
+     *
+     * **Le cadrage de la task prévoyait qu'elle devienne « jouable ET mobile ».** Elle est devenue
+     * **mobile et injouable**, et la cause est mesurée plutôt que devinée : tant que
+     * `move_completed` n'avait pas d'émetteur, sa capacité était **inerte** et le compilateur ne
+     * regardait pas plus loin (cas 2 de `#grain-action`). L'émetteur écrit, le déclencheur cesse
+     * d'être inerte, le compilateur le lit pour de bon — et le refuse sur son `reference.role`.
+     *
+     * C'est le mouvement que `EventProducer` `#vacuite` décrit mot pour mot, appliqué au cas 2 :
+     * « *une capacité inerte redevient bloquante le jour où un émetteur naît* ». Les trois
+     * occurrences précédentes (7b, Buff, `became_mighty`) l'ont fait sur le cas 1 ; celle-ci le fait
+     * sur le cas 2, donc la carte **gagne son Move et perd sa jouabilité** dans le même commit.
+     *
+     * <a id="deux-murs"></a>
+     * **Deux murs et non un, et l'ordre compte** (`.agent/moteur.md#move-completed-remesure`) :
+     *
+     * 1. `unsupported_trigger: role:none` — l'artefact niche son rôle sous `reference.reference.role`
+     *    et le compilateur lit `reference.role`. **179 déclenchements du corpus** portent cette forme,
+     *    donc ce n'est pas une particularité du marchand ;
+     * 2. `unsupported_node: cost_gated` — son effet, que la grammaire lit comme « *discard 1 **to**
+     *    draw 1* » là où la carte imprime « *discard 1, **then** draw 1* ».
+     *
+     * Le second est mesuré et non supposé : une sonde jetable qui accepte la forme nichée déplace 28
+     * cartes vers un refus plus profond, en ouvre **une** seule, et laisse le marchand refusé sous
+     * `cost_gated`. Le premier mur est donc une tranche à lui seul, et il n'aurait pas suffi.
      */
-    public function test_a_unit_whose_trigger_listens_for_its_own_move_is_playable(): void
+    public function test_the_merchant_is_no_longer_playable_from_hand_and_says_why(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->human());
 
-        // « Elle est dans la liste » se lisait sur `legalActions` ; depuis la sous-tranche 5.5 la
-        // carte le dit elle-même — `unplayable: null` **est** l'affirmation d'offre (`#compose`).
         $hand = $this->projection($client, $sessionId)['seats'][0]['hand'];
         $withheld = array_values(array_filter(
             $hand,
@@ -108,17 +149,33 @@ final class GameSessionWithheldMoveTest extends WebTestCase
         ));
 
         self::assertCount(1, $withheld, 'le montage tient bien la carte de la partie 95');
-        self::assertNull($withheld[0]['unplayable'], 'rule 353 : jouer cette unité ne ment sur rien');
+        self::assertSame(
+            [
+                'layer' => 'not_executable',
+                'reason' => 'unsupported_trigger',
+                'rule' => '340.1',
+                'detail' => 'role:none',
+            ],
+            $withheld[0]['unplayable'],
+            'le refus NOMME son mur, et ce n’est pas celui que le cadrage annonçait',
+        );
     }
 
     /**
-     * **Le refus nommé** — `listener_event_unemitted`, avec la règle du fait qui n'est pas crié.
+     * **LE MARCHAND BOUGE** (144.4.a), et c'est le geste que toute cette task existe pour rendre.
      *
-     * C'est ce que la décision exigeait : un `ActionNotOffered` ne dirait que « elle n'y était
-     * pas », là où le joueur qui poste l'action sur une unité parfaitement prête mérite de savoir
-     * que c'est le **moteur** qui ne suit pas, et lequel de ses faits n'a pas d'émetteur.
+     * Ce test s'appelait `test_posting_the_withheld_move_is_refused_by_a_named_code` et attendait un
+     * `422` portant `listener_event_unemitted` :
+     *
+     * > **Le refus nommé** — `listener_event_unemitted`, avec la règle du fait qui n'est pas crié.
+     * > C'est ce que la décision exigeait : un `ActionNotOffered` ne dirait que « elle n'y était
+     * > pas », là où le joueur qui poste l'action sur une unité parfaitement prête mérite de savoir
+     * > que c'est le **moteur** qui ne suit pas, et lequel de ses faits n'a pas d'émetteur.
+     *
+     * Le fait a son émetteur, donc le refus n'a plus de site et le code n'existe plus. La même
+     * requête, sur le même plateau, rend un `200` et l'unité arrive au Battlefield.
      */
-    public function test_posting_the_withheld_move_is_refused_by_a_named_code(): void
+    public function test_the_merchant_now_completes_its_move(): void
     {
         [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true);
         $client->loginUser($this->human());
@@ -128,23 +185,63 @@ final class GameSessionWithheldMoveTest extends WebTestCase
             'actionId' => 'move:p0:'.self::WITHHELD_UNIT.':0:battlefield:0',
         ]);
 
-        self::assertResponseStatusCodeSame(422);
-        $payload = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertResponseIsSuccessful('453 — le Move est crié, donc plus rien ne le retient');
 
-        self::assertFalse($payload['success']);
-        self::assertSame(RefusalCode::ListenerEventUnemitted->value, $payload['error']['code']);
-        self::assertStringContainsString(self::WITHHELD_UNIT, $payload['error']['message'], 'le message dit la carte');
-        self::assertStringContainsString('move_completed', $payload['error']['message'], 'et l’événement');
+        $state = $this->state($client, $sessionId);
+
+        self::assertSame(
+            [self::WITHHELD_UNIT],
+            array_column($state['battlefields'][0]['units']['cards'], 'cardId'),
+            '144.4.a — la carte de la partie 95 est arrivée au Battlefield',
+        );
     }
 
     /**
-     * **L'autre unité bouge vraiment**, et c'est la moitié qu'il ne faut pas croire sur parole.
+     * **Le cri ne réveille RIEN, et c'est le résultat honnête de la tranche** (`#rien-ne-part`).
      *
-     * Le refus ci-dessus porte sur une propriété de **carte** ; si la retenue avait été écrite un
-     * cran trop haut — sur le siège, sur la phase — ce Move-ci échouerait aussi et les trois autres
-     * tests resteraient verts.
+     * `StandardMove` émet `move_completed` (453), `RiftboundTriggerDetector` draine la file à la fin
+     * du pas — et aucune capacité ne part, parce qu'aucune des 44 écoutantes du corpus ne compile.
+     * Deux observables le disent sans lire la file, qui n'est jamais sérialisée
+     * (`Boardgame` `#transitoire`) :
+     *
+     * - **la Chain reste vide** : un déclenchement y poserait un item (383.3) ;
+     * - **la main ne bouge pas** : celle du marchand défausserait puis piocherait (422.1.a, 413).
+     *
+     * C'est une affirmation de **vacuité**, donc elle se re-mesure — `EventProducer` `#vacuite`.
+     * Le jour où une carte atteindra ce cri, ce test rougira, et ce sera la bonne nouvelle.
      */
-    public function test_the_other_unit_still_completes_its_move(): void
+    public function test_the_cry_wakes_nothing_because_no_card_of_the_corpus_compiles_it(): void
+    {
+        [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true);
+        $client->loginUser($this->human());
+
+        $before = $this->projection($client, $sessionId)['seats'][0]['hand'];
+
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $this->projection($client, $sessionId)['seq'],
+            'actionId' => 'move:p0:'.self::WITHHELD_UNIT.':0:battlefield:0',
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame([], $projection['chain']['items'], '383.3 — aucune capacité n’est partie');
+        self::assertCount(
+            count($before),
+            $projection['seats'][0]['hand'],
+            '422.1.a / 413 — ni défausse ni pioche : le marchand ne compile pas',
+        );
+    }
+
+    /**
+     * **L'autre unité bouge aussi**, et c'est la moitié qu'il ne faut pas croire sur parole.
+     *
+     * Ce test mesurait un écart — « elle seule est arrivée » — et mesure désormais une **égalité**.
+     * Sans lui, un défaut qui aurait cassé le Move pour tout le monde laisserait le test ci-dessus
+     * rouge pour une raison qu'on attribuerait au marchand ; sans le précédent, une retenue revenue
+     * ne se verrait pas ici. Les deux se lisent ensemble ou pas du tout (`#le-couple`).
+     */
+    public function test_the_other_unit_completes_its_move_too(): void
     {
         [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true);
         $client->loginUser($this->human());
@@ -157,13 +254,16 @@ final class GameSessionWithheldMoveTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $state = $this->state($client, $sessionId);
-        $units = array_column($state['battlefields'][0]['units']['cards'], 'cardId');
 
-        self::assertSame([self::FREE_UNIT], $units, '144.4.a — elle seule est arrivée au Battlefield');
+        self::assertSame(
+            [self::FREE_UNIT],
+            array_column($state['battlefields'][0]['units']['cards'], 'cardId'),
+            '144.4.a — celle-ci aussi, et un Move par pas (144.3 est écartée)',
+        );
         self::assertContains(
             self::WITHHELD_UNIT,
             array_column($state['players'][0]['base']['cards'], 'cardId'),
-            'et l’autre n’a pas bougé de sa Base',
+            'et l’autre est restée où elle était : personne ne l’a bougée à sa place',
         );
     }
 
@@ -171,14 +271,22 @@ final class GameSessionWithheldMoveTest extends WebTestCase
      * **Un siège CPU ne tente jamais le Move retenu**, et il n'a rien à savoir pour ça.
      *
      * `FirstPlayThenFirstMovePolicy` prend « la première unité offerte » dans la vue que
-     * `RiftboundSeatOffer` construit — donc dans la même liste que l'écran. La retenue tient parce
-     * qu'elle est posée à **l'offre** et non chez chaque décideur : ajouter une politique demain ne
-     * demandera pas d'y repenser, ce qui est exactement pourquoi elle est là et pas ailleurs.
+     * `RiftboundSeatOffer` construit — donc dans la même liste que l'écran. Ce test disait ceci :
      *
-     * L'ordre du plateau met l'unité retenue **en premier** sur la Base : sans ça, « la première
-     * offerte » serait l'autre de toute façon et le test ne mesurerait rien.
+     * > **Un siège CPU ne tente jamais le Move retenu**, et il n'a rien à savoir pour ça. La
+     * > retenue tient parce qu'elle est posée à **l'offre** et non chez chaque décideur : ajouter
+     * > une politique demain ne demandera pas d'y repenser, ce qui est exactement pourquoi elle est
+     * > là et pas ailleurs. L'ordre du plateau met l'unité retenue **en premier** sur la Base :
+     * > sans ça, « la première offerte » serait l'autre de toute façon et le test ne mesurerait
+     * > rien.
+     *
+     * **Le montage n'a pas bougé et l'issue s'est inversée** : le marchand est toujours en premier
+     * sur la Base, il est désormais offert, donc c'est **lui** que la machine bouge. La phrase sur
+     * l'offre reste vraie et devient plus forte — la politique n'a pas eu à apprendre que la retenue
+     * avait disparu, elle lit la même liste et la liste a changé. **Zéro ligne de politique n'a été
+     * touchée par cette task.**
      */
-    public function test_a_cpu_seat_never_attempts_the_withheld_move(): void
+    public function test_a_cpu_seat_now_moves_the_merchant_because_it_is_offered_first(): void
     {
         [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true, cpuSeatZero: true);
         // Faire avancer une partie écrit, donc un compte est exigé et l'appelant doit tenir un
@@ -205,7 +313,11 @@ final class GameSessionWithheldMoveTest extends WebTestCase
             }
         }
 
-        self::assertSame(['move:p0:'.self::FREE_UNIT.':0:battlefield:0'], $moves, 'la machine bouge l’autre');
+        self::assertSame(
+            ['move:p0:'.self::WITHHELD_UNIT.':0:battlefield:0'],
+            $moves,
+            'la machine bouge la PREMIÈRE offerte, et le marchand l’est enfin',
+        );
     }
 
     /**
@@ -278,8 +390,8 @@ final class GameSessionWithheldMoveTest extends WebTestCase
 
         foreach ([0, 1] as $position) {
             $user = (new User())
-                ->setEmail(sprintf('withheld-%d-%d@example.test', $position, random_int(1, 999999999)))
-                ->setUsername(sprintf('withheld-%d-%d', $position, random_int(1, 999999999)))
+                ->setEmail(sprintf('movecompleted-%d-%d@example.test', $position, random_int(1, 999999999)))
+                ->setUsername(sprintf('movecompleted-%d-%d', $position, random_int(1, 999999999)))
                 ->setPassword('x')
             ;
             $entityManager->persist($user);

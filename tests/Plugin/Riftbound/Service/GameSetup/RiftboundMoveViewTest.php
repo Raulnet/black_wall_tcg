@@ -14,7 +14,19 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundMoveView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **144 — quelles unités le moteur OFFRE au Standard Move, et laquelle il retient.**
+ * **144 — quelles unités le moteur OFFRE au Standard Move.**
+ *
+ * <a id="plus-de-retenue"></a>
+ * ## Il n'en retient plus AUCUNE depuis le 2026-08-25 (task-37)
+ *
+ * Le titre disait « *et laquelle il retient* ». `move_completed` (453) a son émetteur
+ * (`GameEvent::MoveCompleted` `#le-cas-2`), donc le **cas 2** de `EventProducer` `#grain` n'a plus
+ * d'exemple : `RiftboundMoveView` ne consulte plus le compilateur du tout, et
+ * `RiftboundMoveAction::assertMovable()` a disparu avec `RefusalCode::ListenerEventUnemitted`.
+ *
+ * **Ce fichier garde son couple et retourne son assertion** : les deux unités sont offertes. C'est
+ * la seule forme qui distingue « la retenue est levée » de « le Move est cassé pour tout le
+ * monde », et c'est pour ça que le montage n'a pas bougé d'une ligne.
  *
  * <a id="promis-puis-ecrit"></a>
  * ## Ce fichier était CITÉ avant d'exister
@@ -35,42 +47,69 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * liraient pareil, et un défaut qui aurait supprimé le Standard Move pour tout le monde serait
  * passé (`.agent/moteur.md#grain-action`, cas 2).
  *
- * **Le refus reste éprouvé sur le chemin HTTP** : ne pas offrir n'interdit rien, et
+ * **Le couple sert toujours, et il sert plus qu'avant** : il mesurait un écart entre les deux
+ * unités, il mesure désormais leur **égalité**. Une retenue qui reviendrait — par le compilateur,
+ * par une garde ailleurs — se lirait immédiatement, ce qu'une assertion sur une seule unité ne
+ * dirait pas.
+ *
+ * **La phrase qui suivait est morte avec son site** : « *le refus reste éprouvé sur le chemin HTTP,
  * `GameSessionWithheldMoveTest` poste le Move retenu pour lire son code nommé
- * (`listener_event_unemitted`). C'est la garde, celle-ci n'est que l'offre.
+ * (`listener_event_unemitted`)* ». Il n'y a plus de code à lire ; ce fichier d'API est devenu celui
+ * du Move **accompli** et de ce qu'il crie.
  */
 final class RiftboundMoveViewTest extends KernelTestCase
 {
-    /** `Traveling Merchant` — sa capacité écoute `move_completed` (453), que rien ne crie. */
+    /**
+     * `Traveling Merchant` — sa capacité écoute `move_completed` (453), **que ce moteur crie depuis
+     * le 2026-08-25**. Le nom de la constante est gardé pour ce qu'il raconte : c'est la carte dont
+     * le Move était retenu, et c'est celle qui bouge maintenant.
+     */
     private const WITHHELD_UNIT = 'ogn-185-298';
 
     /** `Shipyard Skulker` — aucune capacité : le témoin de `#le-couple`. */
     private const FREE_UNIT = 'ogn-175-298';
 
     /**
-     * **Le cas 2 du grain d'action : une seule des deux unités est offerte au Move.**
+     * **Le cas 2 est levé : les DEUX unités sont offertes au Move** (task-37, 2026-08-25).
      *
-     * Les deux sont sur la même Base, prêtes, à la même Main Phase — la seule différence est ce que
-     * leur artefact écoute. Un moteur qui aurait posé la retenue sur le siège ou sur la phase les
-     * retiendrait toutes les deux, et c'est exactement ce que la seconde unité empêche de croire.
+     * Ce test s'appelait `test_only_the_unit_whose_trigger_listens_for_its_own_move_is_withheld` et
+     * disait ceci :
+     *
+     * > **Le cas 2 du grain d'action : une seule des deux unités est offerte au Move.** Les deux
+     * > sont sur la même Base, prêtes, à la même Main Phase — la seule différence est ce que leur
+     * > artefact écoute. Un moteur qui aurait posé la retenue sur le siège ou sur la phase les
+     * > retiendrait toutes les deux, et c'est exactement ce que la seconde unité empêche de croire.
+     *
+     * Le montage n'a pas bougé d'une ligne et l'assertion s'est **retournée** : `move_completed` est
+     * crié (453), donc rien ne retient plus rien. L'ordre de la liste est celui de la Base
+     * (`RiftboundMoveView` `#unite-seulement`), donc le marchand vient en premier — c'est cet ordre
+     * qui décide de « la première unité offerte » du côté des politiques CPU
+     * (`FirstPlayThenFirstMovePolicy` `#aveu`), et le vérifier ici est ce qui rend cette phrase
+     * mesurable ailleurs.
      */
-    public function test_only_the_unit_whose_trigger_listens_for_its_own_move_is_withheld(): void
+    public function test_both_units_are_offered_now_that_the_move_is_cried(): void
     {
         $this->skipWithoutArtifacts();
 
         $moves = $this->view()->of($this->boardWithBothUnits(), 0);
 
         self::assertSame(
-            [self::FREE_UNIT],
+            [self::WITHHELD_UNIT, self::FREE_UNIT],
             array_column($moves, 'cardId'),
-            'rule 144 : celle qui écoute son propre Move n’est offerte à aucune destination',
+            'rule 144 : plus aucune unité n’est retenue, et l’ordre est celui de la Base',
         );
+        foreach ($moves as $move) {
+            self::assertSame(
+                ['battlefield:0'],
+                $move['destinations'],
+                'rule 144.4 : chacune a la sienne, sinon on mesurerait un plateau vide',
+            );
+        }
         self::assertSame(
-            ['battlefield:0'],
-            $moves[0]['destinations'],
-            'rule 144.4 : et l’autre a bien la sienne, sinon on mesurerait un plateau vide',
+            'p0:'.self::WITHHELD_UNIT.':0',
+            $moves[0]['instanceId'],
+            'l’identifiant que l’action nommera — celui de la carte de la partie 95',
         );
-        self::assertSame('p0:'.self::FREE_UNIT.':0', $moves[0]['instanceId'], 'l’identifiant que l’action nommera');
     }
 
     /**

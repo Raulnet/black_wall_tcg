@@ -150,10 +150,16 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 422.1.a
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
-            // 144 / 453 — le Move retenu de la décision du 2026-08-16 : la carte est jouable
-            // *parce que* son Move est refusé (`RefusalCode::ListenerEventUnemitted` `#grain`).
-            // Le seul refus de ce recensement qui protège une CARTE et non un état de partie.
-            'ListenerEventUnemitted',
+            // ⚠️ Cette entrée en portait DEUX jusqu'au 2026-08-25 (task-37), et la première est
+            // partie avec son site : `ListenerEventUnemitted` était « le Move retenu de la décision
+            // du 2026-08-16 — la carte est jouable *parce que* son Move est refusé », le seul refus
+            // de ce recensement qui protégeait une CARTE et non un état de partie. `move_completed`
+            // a son émetteur (`GameEvent::MoveCompleted` `#le-cas-2`), donc `assertMovable()` n'a
+            // plus rien à retenir et le `case` de l'enum est parti avec elle.
+            //
+            // La clef de fichier RESTE, parce que `perform()` porte toujours le refus ci-dessous —
+            // c'est ce que ce test vérifie par un `assertSame` sur la table entière.
+            //
             // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la
             // 144.4 plus haut, qui refuse une Location parfaitement écrite mais interdite à CETTE
             // unité.

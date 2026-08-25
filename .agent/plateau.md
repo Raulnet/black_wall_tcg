@@ -277,6 +277,49 @@ comportement au bord de l'écran.
 producteur — le menu répond à « que puis-je faire de **celle-ci** » et jamais à « **lesquelles**
 puis-je jouer », qui reste la remontée ouverte.
 
+**La task-37 (2026-08-25) ne rend RIEN de neuf à l'écran, et elle RETIRE un toast.** L'émetteur
+`move_completed` (453) fait disparaître le **cas 2** de `.agent/moteur.md#grain-action`, donc le refus
+`listener_event_unemitted` n'a plus de site — et c'était exactement celui dont la tranche 6 disait
+qu'il « *a enfin sa voix, un toast, ce que la 5.5 avait laissé sans porte* ». Le toast reste, son
+motif n'a plus d'occurrence. **Zéro ligne de JS, zéro ligne de CSS.**
+
+Deux choses valent d'être retenues :
+
+- **une unité de plus est saisissable, et l'écran l'apprend sans rien savoir** : le glissé de la
+  tranche 6 lit l'offre, l'offre a changé, donc `Traveling Merchant` et les sept autres se
+  déplacent. C'est la discipline « le JS rend et envoie, il ne décide rien » vérifiée par une
+  **suppression** plutôt que par un ajout ;
+- **une carte de MAIN de plus est grisée**, et elle porte son motif : les huit sortent de la liste
+  jouable (`unplayable = {layer: not_executable, reason: unsupported_trigger, detail: role:none}`).
+  C'est `#pourquoi-pas-jouable` qui s'applique, et le menu contextuel de la task-32 en fait
+  désormais une entrée **grisée avec sa raison** plutôt qu'une absence — la première fois qu'un
+  motif de refus né d'un émetteur se lit à l'écran sans qu'on ait rien écrit pour lui.
+
+<a id="marchand-impossible"></a>
+**⚠️ ET LE PARCOURS DEMANDÉ EST IMPOSSIBLE, mesuré avant d'écrire une ligne de spec.** Le cadrage
+demandait un plateau pré-monté `marchand-bouge` et un `session-merchant.spec.js` : le marchand
+bouge, sa capacité pose la question de la 422.1.a, on y répond par le glissé **et** par le menu, et
+la pioche se constate.
+
+Rien de tout ça n'est montable, et **pour deux raisons dont une seule aurait suffi** :
+
+1. **le marchand n'est plus jouable depuis une main** (`role:none`), donc aucune suite de gestes
+   réels ne le pose sur le Board — et `app:e2e:stage` monte par `GameSessionService` et déroule par
+   le vrai moteur, exactement comme la vue de partie ;
+2. **sa capacité ne compile pas**, donc même posé à la main il ne poserait aucune question :
+   l'émetteur n'a **aucun auditeur** au corpus (`.agent/moteur.md#move-completed-sans-auditeur`).
+
+**C'est le mur de la tranche 2 de la task-32 (`equipement-offert`) et celui de la 7b avant
+`Chemtech Enforcer`**, pour la troisième fois — et il se raconte de la même façon : le geste est
+écrit, éprouvé au moteur (`StandardMoveTest`, quatre tests neufs) et sur le chemin HTTP de bout en
+bout (`GameSessionMoveCompletedTest`, cinq tests), et **personne ne l'a vu dans un navigateur**. Le
+montage à la main a été écarté plutôt que choisi : il aurait éprouvé un plateau que personne ne
+joue, ce que la famille des scénarios pré-montés existe pour éviter.
+
+Ce qui le débloquerait est nommé et n'est pas une ligne de code de cette task : la forme **nichée**
+du `reference.role` (179 déclenchements du corpus, `#le-role-est-niche`), puis le `cost_gated` de la
+grammaire sur « *discard 1, then draw 1* ».
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

@@ -100,7 +100,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | Régime | Cartes | Ce qui garantit qu'elles ne mentent pas |
  * |---|---|---|
  * | **inerte par vacuité** | `Flame Chompers`, `Mask Mother` (« when you discard me »), `Fiora, Worthy` ×2 (« when a unit becomes Mighty ») | rien ne défausse, rien ne change une Might — le fait ne peut pas arriver |
- * | **Move retenu** | les huit « *When I move* », dont `Traveling Merchant` | leur Standard Move est **refusé** (`RefusalCode::ListenerEventUnemitted`) |
+ * | ~~**Move retenu**~~ | les huit « *When I move* », dont `Traveling Merchant` | leur Standard Move était **refusé** (`RefusalCode::ListenerEventUnemitted`) — **fini le 2026-08-25** |
  *
  * **La colonne de gauche est vide aujourd'hui, et c'est la prédiction de la ligne du dessous qui
  * s'est réalisée deux fois** : `Flame Chompers` et `Mask Mother` sont retournées au refus le
@@ -109,14 +109,24 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * gardées telles quelles : ce sont les seules du dépôt dont une **baisse** soit une bonne nouvelle,
  * et effacer la table effacerait ce qu'elle a servi à mesurer.
  *
- * Le second régime est le seul du dépôt où une carte est jouable *parce qu'*une action lui est
- * retirée. `RiftboundMoveViewTest` tient l'autre bout : ces huit unités n'apparaissent dans aucune
- * offre de Move, et les autres bougent toujours.
+ * **ET LA SECONDE LIGNE EST VIDE DEPUIS LE 2026-08-25 (task-37), donc la table entière l'est.** Le
+ * second régime disait ceci, et c'était vrai neuf jours :
  *
- * **Ces douze-là ne sont pas acquises**, et c'est la différence avec les douze premières : un
+ * > Le second régime est le seul du dépôt où une carte est jouable *parce qu'*une action lui est
+ * > retirée. `RiftboundMoveViewTest` tient l'autre bout : ces huit unités n'apparaissent dans aucune
+ * > offre de Move, et les autres bougent toujours.
+ *
+ * `move_completed` (453) a son émetteur, donc le **cas 2** de `EventProducer` `#grain` n'a plus
+ * d'exemple : les huit sortent de cette liste (`#huit-de-moins`), le code de refus est retiré, et
+ * `RiftboundMoveViewTest` affirme désormais l'inverse — **les deux unités sont offertes**.
+ *
+ * **La prédiction s'est donc réalisée TROIS fois, et la troisième a emporté un cas entier.** C'est
+ * ce que la table existe pour montrer, et c'est pourquoi elle est barrée plutôt qu'effacée.
+ *
+ * **Ces douze-là n'étaient pas acquises**, et c'est la différence avec les douze premières : un
  * `no_producer` est daté du moteur (`UnemittedEvent` `#date`). Le jour où la task-18 livre les
- * émetteurs de combat, ou le jour où un handler `discard` existe, ces cartes redeviennent refusées
- * et cette liste raccourcit — ce qui est le comportement voulu, pas une régression.
+ * émetteurs de combat, les cartes qui restent redeviennent refusées et cette liste raccourcit
+ * encore — ce qui est le comportement voulu, pas une régression.
  */
 final class RiftboundPlayableCardsTest extends KernelTestCase
 {
@@ -222,6 +232,31 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `Vault Breaker` (unl-010-219) 1 Energy + 1 Power **Fury**, deux domaines que les runes
      * **Mind** de ce balayage ne produisent pas (164.2.b). C'est le même motif que les six sorts
      * ciblés absents de la seconde liste (`#trois-et-pas-sept`).
+     *
+     * <a id="huit-de-moins"></a>
+     * **ET ELLE A RACCOURCI DE HUIT LE 2026-08-25, de 29 à 21 — la plus grosse baisse jamais
+     * mesurée ici, et la QUATRIÈME occurrence du même mouvement** (task-37). `move_completed` (453)
+     * a son émetteur : `StandardMove` le crie, donc les huit cartes dont le déclencheur écoutait
+     * leur **propre Move** cessent d'être inertes et retournent au refus.
+     *
+     * | Carte | Ce qui la refuse maintenant |
+     * |---|---|
+     * | `Traveling Merchant` (ogn-185-298) | `unsupported_trigger: role:none`, puis son effet `cost_gated` |
+     * | `Apprentice Smith` (sfd-041-221), `Stellacorn Herder` (sfd-048-221) | `unsupported_trigger: role:none` |
+     * | `Treasure Hunter` (sfd-130-221), `Imposing Challenger` (unl-105-219) | idem |
+     * | `Hwei, Brooding Painter` (unl-080-219) | idem — et c'était un **Chosen Champion** exécutable |
+     * | `Pakaa Protector` (ven-033-166), `Shadow Order Disciple` (ven-095-166) | idem |
+     *
+     * **Ce n'est PAS le cas 1 de `#grain-action` cette fois, c'est le cas 2 — et il DISPARAÎT avec
+     * elles.** Les trois baisses précédentes levaient une inertie « gratuite » ; celle-ci lève la
+     * seule inertie qui se **payait** — ces huit cartes étaient jouables *parce que* leur Move était
+     * retenu, et la retenue est partie avec le verdict (`EventProducer` `#le-cas-2-est-vide`). Elles
+     * y gagnent leur Move et y perdent leur place ici : c'est le même échange, vu des deux côtés.
+     *
+     * **Aucune n'entre dans la colonne des jouables avec effet**, et c'est mesuré : les 44
+     * écoutantes de `move_completed` du corpus sont **toutes** refusées, 41 sur leur
+     * `reference.role` et les trois autres sur leur rôle ou leur effet
+     * (`.agent/moteur.md#move-completed-remesure`).
      */
     private const PLAYABLE = [
         'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
@@ -234,24 +269,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
         'ogn-142-298',   // Mountain Drake
         'ogn-175-298',   // Shipyard Skulker
-        'ogn-185-298',   // Traveling Merchant — « when I move… », son Move est RETENU (`#inertes`)
         'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
         'ogn-215-298',   // Petty Officer — `[Assault]` nu
         'ogn-219-298',   // Vanguard Sergeant
-        'sfd-041-221',   // Apprentice Smith — « when I move… », Move retenu
-        'sfd-048-221',   // Stellacorn Herder — « when I move, draw 1 », Move retenu
         'sfd-087-221',   // Premonition — Draw 3
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` NU (810), task-28 tranche 1
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
-        'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
         'unl-002-219',   // Inferna — `[Ambush]` (822) ET `[Assault 2]` (807), task-28 tranche 2
-        'unl-080-219',   // Hwei, Brooding Painter — « when I move… », Move retenu
-        'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
         'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
-        'ven-033-166',   // Pakaa Protector — « when I move… », Move retenu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
-        'ven-095-166',   // Shadow Order Disciple — « when I move… », Move retenu
         'ven-123-166',   // Soulspinner — `[Ambush]` NU, task-28 tranche 2
     ];
 
@@ -306,6 +333,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *   (`Darius, Executioner` ×4, `Garen, Commander`) perdent un « *here* » et lisent donc un
      *   bonus GLOBAL là où la carte le borne à un battlefield — l'élargissement, c'est-à-dire le
      *   côté NON sûr. Détail : `.agent/moteur.md#en-garde-incomplet`.
+     *
+     * <a id="les-memes-huit"></a>
+     * **ET DE 35 À 27 LE 2026-08-25 (task-37) — exactement les MÊMES huit cartes que la liste du
+     * plateau vide** (`PLAYABLE` `#huit-de-moins`), donc **l'écart entre les deux listes ne bouge
+     * pas** : il reste à **6**.
+     *
+     * C'est la lecture qui compte et elle est gratuite : les huit sont des **unités** qui ne ciblent
+     * rien, donc elles étaient offertes des deux côtés et sortent des deux côtés. Un mouvement qui
+     * n'aurait touché qu'une seule des deux listes aurait dit quelque chose du **ciblage** (355.8) ;
+     * celui-ci ne dit rien d'autre que ce que la première liste dit déjà — c'est la même cause, vue
+     * deux fois.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
@@ -323,27 +361,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',
         'ogn-142-298',
         'ogn-175-298',
-        'ogn-185-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
         'ogs-003-024',   // Incinerate
         'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
-        'sfd-041-221',
-        'sfd-048-221',
         'sfd-087-221',
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` nu, comme au plateau vide
         'sfd-100-221',
-        'sfd-130-221',
         'sfd-156-221',
         'unl-002-219',   // Inferna — `[Ambush]` et `[Assault 2]`, comme au plateau vide
         'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
-        'unl-080-219',
-        'unl-105-219',
         'unl-225-219',
-        'ven-033-166',
         'ven-048-166',
-        'ven-095-166',
         'ven-123-166',   // Soulspinner — `[Ambush]` nu, comme au plateau vide
     ];
 
@@ -435,8 +465,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const BI_DOMAIN_CARD = 'ogn-248-298';
 
     /**
-     * `Hwei, Brooding Painter` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4
-     * (419.1.a), et il a changé de carte le 2026-08-24.
+     * `Nocturne, Horrifying` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (419.1.a),
+     * et il a changé de carte pour la TROISIÈME fois, chaque fois pour la même raison.
      *
      * **C'était `Jinx, Rebel` (ogn-202-298), dont le déclencheur écoutait `card_discarded`** : rien
      * ne produisait le fait, donc la capacité était inerte et la carte « exécutable sans rien
@@ -444,17 +474,28 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `discard` (422) et son émetteur ; le déclencheur part désormais, son effet n'est pas
      * exécutable, et la carte est retournée au refus (`#deux-de-moins`).
      *
-     * Celle-ci est inerte sur un autre événement — `move_completed`, le cas 2 : la carte est
-     * jouable et c'est **son Move** qui est retenu. Elle coûte 5 Energy et 1 Power **Mind**, d'où
-     * les runes du montage.
+     * **Puis `Hwei, Brooding Painter` (unl-080-219), le 2026-08-25 (task-37)**, et cette fois par le
+     * **cas 2** : sa capacité écoutait `move_completed`, donc la carte était jouable et c'était
+     * *son Move* qui était retenu. `StandardMove` crie l'événement (453), la retenue disparaît avec
+     * le verdict qui la payait, et la carte retourne au refus (`#huit-de-moins`).
      *
-     * **Mesuré (2026-08-24)** : 295 unités Champion au corpus, **6 cartes / 3 noms** que le
-     * compilateur accepte — 8 / 4 la veille, les deux impressions de `Jinx, Rebel` étant sorties.
-     * Trois de ces six figurent déjà dans {@see self::PLAYABLE} : le balayage met le corpus **en
-     * main**, et la 103.2.a.3 fait de toute copie hors de la zone une carte comme une autre. C'est
+     * **Trois remplacements, une seule doctrine** : `EventProducer` `#vacuite` — « un `NoProducer`
+     * est un constat daté, et une capacité inerte redevient bloquante le jour où un émetteur ou un
+     * handler naît ». Une constante de test qui nomme une carte inerte est donc **périssable par
+     * construction**, et c'est ce qu'il faut savoir avant d'en choisir une quatrième.
+     *
+     * Celle-ci ne l'est PAS : `Nocturne, Horrifying` porte `[Ganking]` (810, appliqué depuis la
+     * task-28) plus un déclencheur inerte sur `card_seen_while_looking`, que rien ne produit et que
+     * rien ne s'apprête à produire — aucune règle ne nomme ce moment (`UnemittedEvent`). Elle coûte
+     * **4 Energy + 1 Power Chaos**, d'où les runes du montage.
+     *
+     * **Mesuré (2026-08-25)** : 295 unités Champion au corpus, **2 cartes / 2 noms** que le
+     * compilateur accepte — 3 / 3 la veille, `Hwei` étant sortie ; l'autre est `Garen, Rugged`
+     * (ogs-007-024, 6 Energy + 1 Power Body). Aucune des deux ne figure dans {@see self::PLAYABLE} :
+     * le balayage n'a que des runes **Mind**, qui ne produisent ni Chaos ni Body (164.2.b). C'est
      * pourquoi les deux listes de corpus ne dépendent pas de la Champion Zone, qui y est vide.
      */
-    private const EXECUTABLE_CHAMPION = 'unl-080-219';
+    private const EXECUTABLE_CHAMPION = 'ogn-194-298';
 
     /**
      * `Lux, Crownguard` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`).
@@ -468,6 +509,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
     private const MIND_RUNE = 'ogn-089-298';
+
+    /**
+     * La rune **Chaos**, arrivée le 2026-08-25 avec `Nocturne, Horrifying` (task-37).
+     *
+     * Elle ne sert qu'au montage de la Champion Zone : les deux listes de corpus restent en **Mind**
+     * pour rester comparables à celles d'avant, et c'est précisément ce qui explique qu'aucun des
+     * deux Chosen Champions exécutables n'y figure (`EXECUTABLE_CHAMPION`).
+     */
+    private const CHAOS_RUNE = 'ogn-166-298';
 
     /**
      * Les cinq unités du corpus que cette tranche joue, avec le coût que l'entité porte.
@@ -930,7 +980,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $board = $this->boardHolding(
             [self::PLAY_EFFECT_UNIT],
             runes: 8,
-            runeCardId: self::MIND_RUNE,
+            // 164.2.b — le champion demande 1 Power **Chaos** depuis le 2026-08-25, et l'unité de
+            // la main ne demande que de l'Energy (6, aucun Power), qu'un épuisement donne quel que
+            // soit le domaine (164.2.a). Une seule couleur suffit donc aux deux.
+            runeCardId: self::CHAOS_RUNE,
             champion: self::EXECUTABLE_CHAMPION,
         );
 

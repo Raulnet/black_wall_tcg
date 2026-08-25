@@ -23,8 +23,32 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * | Verdict | Ce qu'il constate | Ce que le moteur en fait |
  * |---|---|---|
  * | `NoProducer` | aucune action, aucune tâche, aucun handler ne produit ce fait | la capacité est **inerte par vacuité**, la carte redevient jouable |
- * | `OwnStandardMove` | le fait ne vient que du Standard Move de l'unité **elle-même** (144) | la carte est jouable et **son** Move est retenu |
+ * | ~~`OwnStandardMove`~~ | le fait ne vient que du Standard Move de l'unité **elle-même** (144) | la carte était jouable et **son** Move retenu — **retiré le 2026-08-25** |
  * | `EngineFact` | le fait se produit, et personne ne peut décliner ce qui le produit | la carte reste refusée (`UnemittedEvent`) |
+ *
+ * <a id="le-cas-2-est-vide"></a>
+ * ## Le CAS 2 n'a plus d'exemple, et il est barré plutôt qu'effacé (task-37, 2026-08-25)
+ *
+ * `move_completed` (453) était son **unique** porteur — la table le disait, « *il est le seul du
+ * corpus aujourd'hui* » — et il a gagné son émetteur (`GameEvent::MoveCompleted` `#le-cas-2`).
+ * `Traveling Merchant` (ogn-185-298), la carte qui a fait naître cette décision en partie 95,
+ * **bouge** : son Move n'est plus retenu.
+ *
+ * **Sa capacité ne part pas pour autant**, et c'est mesuré plutôt que supposé : le cri n'a **aucun
+ * auditeur** au corpus — les 44 écoutantes de `move_completed` sont refusées à la compilation, 41
+ * sur la forme nichée de leur `reference.role`. Ce que la levée du cas 2 donne est donc un **Move**,
+ * pas un effet (`.agent/moteur.md#move-completed-sans-auditeur`).
+ *
+ * **Ce qui disparaît est le verdict, jamais la DOCTRINE.** « Un refus se pose sur la plus petite
+ * action qui mentirait » est intact, et le cas 2 reste une **issue possible** — le jour où un
+ * événement n'aura pour producteur qu'une action discrétionnaire de son propre objet, il se
+ * réécrira. Le `case` a été retiré et non gardé vide parce qu'un verdict qu'aucun événement ne
+ * porte est une branche que rien n'exerce, ce que `UnemittedEvent` refuse déjà par ailleurs à un
+ * `case` qu'aucune carte n'écoute.
+ *
+ * **La ligne est barrée et non supprimée** parce que le raisonnement de ce tableau est ce qui
+ * décidera du prochain cas : trois issues et non deux, et ce qui les sépare est *qui peut décliner
+ * le geste qui produit le fait*.
  *
  * <a id="vacuite"></a>
  * ## `NoProducer` est un constat daté, pas une propriété de la règle
@@ -57,20 +81,6 @@ enum EventProducer: string
      * change de colonne au lieu de disparaître.
      */
     case NoProducer = 'no_producer';
-
-    /**
-     * **Seul le Standard Move de l'unité elle-même** (144) produirait ce fait.
-     *
-     * C'est le cas 2, et il est le seul du corpus aujourd'hui : le Move est une action
-     * **discrétionnaire** dont le coût est d'épuiser l'unité (144.2), donc la retenir est une
-     * action que le moteur a le droit de ne pas offrir — à la différence d'une désignation de
-     * Defender, qui arrive par l'attaque adverse.
-     *
-     * **Il ne suffit pas à lui seul** : le sujet du déclenchement doit être `self`
-     * (`TriggerSubject::OBJECT_SELF`), sans quoi le Move d'une **autre** unité ferait partir la
-     * capacité et la retenue ne garantirait plus rien.
-     */
-    case OwnStandardMove = 'own_standard_move';
 
     /**
      * **Le fait se produit, et rien ne peut l'empêcher** — la carte reste refusée.

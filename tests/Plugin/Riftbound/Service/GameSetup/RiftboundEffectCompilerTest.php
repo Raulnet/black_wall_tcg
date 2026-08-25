@@ -852,7 +852,6 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertCount(1, $compilation->inertTriggers);
         self::assertSame(UnemittedEvent::UnitStunned, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
-        self::assertFalse($compilation->inertTriggers[0]->withholdsStandardMove(), 'rien à retenir');
     }
 
     /**
@@ -873,15 +872,29 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Cas 2 — le fait ne peut venir que du Move de l'unité elle-même**, donc la carte est jouable
-     * et son Move est retenu.
+     * **Le CAS 2 A DISPARU le 2026-08-25 — un déclenchement sur son propre Move n'est plus inerte,
+     * il PART** (task-37).
      *
-     * C'est le cas motivant (`Traveling Merchant`, ogn-185-298) et le seul du corpus où l'inertie se
-     * **paie** : sans le refus de `RiftboundMoveAction::assertMovable()`, l'unité bougerait et sa
-     * capacité ne partirait pas — exactement le silence que le motif `unemitted_event` existe pour
-     * empêcher.
+     * Ce test remplace `test_a_trigger_on_its_own_move_makes_the_card_playable_and_withholds_its_move`,
+     * qui disait ceci :
+     *
+     * > **Cas 2 — le fait ne peut venir que du Move de l'unité elle-même**, donc la carte est
+     * > jouable et son Move est retenu. C'est le cas motivant (`Traveling Merchant`, ogn-185-298)
+     * > et le seul du corpus où l'inertie se **paie** : sans le refus de
+     * > `RiftboundMoveAction::assertMovable()`, l'unité bougerait et sa capacité ne partirait pas —
+     * > exactement le silence que le motif `unemitted_event` existe pour empêcher.
+     *
+     * `StandardMove` crie `move_completed` (453), donc l'événement est **émis** : la capacité n'est
+     * plus inerte du tout, `inertTriggers` est vide, et elle est enregistrée comme écouteur. C'est
+     * le mouvement que `EventProducer` `#vacuite` annonce pour un `NoProducer` — un émetteur qui
+     * naît **referme** une inertie —, appliqué ici au dernier verdict qui restait.
+     *
+     * **La carte du corpus, elle, ne compile toujours pas**, et c'est mesuré plutôt que supposé :
+     * `Traveling Merchant` est refusée sur son `reference.role` (nesté dans l'artefact) puis sur son
+     * effet `cost_gated`. Cet artefact-ci est monté à la main avec la forme plate et un `draw`,
+     * donc il éprouve **le moteur** et pas le corpus — ce que le fichier fait déjà partout ailleurs.
      */
-    public function test_a_trigger_on_its_own_move_makes_the_card_playable_and_withholds_its_move(): void
+    public function test_a_trigger_on_its_own_move_now_listens_instead_of_being_inert(): void
     {
         $this->artifact('merchant', [$this->triggeredOn(
             'move_completed',
@@ -892,23 +905,35 @@ final class RiftboundEffectCompilerTest extends TestCase
         $compilation = $this->compiler()->compile('merchant');
 
         self::assertTrue($compilation->isExecutable);
-        self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(EventProducer::OwnStandardMove, $compilation->inertTriggers[0]->producer);
+        self::assertSame([], $compilation->inertTriggers, '453 est crié : plus rien à neutraliser');
 
-        $withheld = $this->compiler()->standardMoveWithheldFor('merchant');
-        self::assertNotNull($withheld, 'la contrepartie de sa jouabilité');
-        self::assertSame(UnemittedEvent::MoveCompleted, $withheld->event);
-        self::assertSame('453', $withheld->event->rule());
+        $listeners = $this->compiler()->listeners('merchant');
+        self::assertCount(1, $listeners, 'la capacité écoute pour de bon');
+        self::assertTrue($listeners[0]->listensTo(GameEvent::MoveCompleted));
     }
 
     /**
-     * **Le sujet décide du cas 2** — retenir un Move ne retient que CELUI de cette unité.
+     * **Le Move d'une AUTRE unité fait partir la capacité aussi**, et c'est le renversement le plus
+     * net de cette tranche.
      *
-     * Une capacité qui écoute le Move de n'importe quelle unité partirait quand l'unité d'en face
-     * bouge, et la retenue ne garantirait plus rien : le refus reste sur la carte
-     * (`RiftboundEffectCompiler` `#sujet-self`).
+     * Ce test s'appelait `test_a_trigger_on_anyone_else_s_move_is_still_refused` et disait ceci :
+     *
+     * > **Le sujet décide du cas 2** — retenir un Move ne retient que CELUI de cette unité. Une
+     * > capacité qui écoute le Move de n'importe quelle unité partirait quand l'unité d'en face
+     * > bouge, et la retenue ne garantirait plus rien : le refus reste sur la carte.
+     *
+     * Le raisonnement était juste et **n'a plus d'objet** : il n'y a plus de retenue, donc plus rien
+     * à garantir. Un sujet `any` n'est plus un motif de refus mais une **portée** — la capacité
+     * s'enregistre, et c'est `RiftboundTriggerDetector` qui confronte le sujet à l'événement drainé
+     * (383.2).
+     *
+     * C'est le cas 2 lu à l'envers : **ce qui interdisait la carte l'autorise**.
+     *
+     * **Le corpus n'en profite pas**, et c'est mesuré : ses 44 écoutantes de `move_completed` sont
+     * toutes refusées ailleurs (`.agent/moteur.md#move-completed-remesure`). Cet artefact-ci est
+     * monté à la main, donc il éprouve le **moteur** — ce que ce fichier fait partout.
      */
-    public function test_a_trigger_on_anyone_else_s_move_is_still_refused(): void
+    public function test_a_trigger_on_anyone_else_s_move_now_compiles_and_listens(): void
     {
         $this->artifact('watcher', [$this->triggeredOn(
             'move_completed',
@@ -916,8 +941,11 @@ final class RiftboundEffectCompilerTest extends TestCase
             $this->action('draw', 1),
         )]);
 
-        $this->assertRefused('watcher', EffectCompilationRefusal::UnemittedEvent, 'move_completed');
-        self::assertNull($this->compiler()->standardMoveWithheldFor('watcher'));
+        $compilation = $this->compiler()->compile('watcher');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertSame([], $compilation->inertTriggers);
+        self::assertCount(1, $this->compiler()->listeners('watcher'));
     }
 
     /**
@@ -960,14 +988,6 @@ final class RiftboundEffectCompilerTest extends TestCase
         )]);
 
         $this->assertRefused('newset', EffectCompilationRefusal::UnemittedEvent, 'a_brand_new_event');
-    }
-
-    /** Une unité sans déclenchement ne voit évidemment pas son Move retenu. */
-    public function test_a_plain_unit_keeps_its_standard_move(): void
-    {
-        $this->artifact('vanilla', []);
-
-        self::assertNull($this->compiler()->standardMoveWithheldFor('vanilla'));
     }
 
     /**

@@ -1646,15 +1646,36 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
 | **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `returned`, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **6** capacités |
-| **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
+| ~~**2 — auto-produit**~~ | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte était jouable et **son Move refusé** | **0 depuis le 2026-08-25** |
 | | *(la neuvième du cas 1 est arrivée le 2026-08-25 : `Nocturne, Horrifying` (ogn-194-298) entre avec Ganking, et son `card_seen_while_looking` n'a aucun émetteur — `#ganking-remesure`)* | | |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
 
-**Le cas 2 est le seul où une carte est jouable PARCE QU'une action lui est retirée.** Il a son code
-de refus nommé — `RefusalCode::ListenerEventUnemitted` —, posé à deux endroits qui lisent le même
-verdict : `RiftboundMoveView` n'offre pas le Move, `RiftboundMoveAction::assertMovable()` le refuse
-en nommant la carte et l'événement à qui contournerait la liste. Un siège CPU n'a rien à savoir : sa
-politique choisit dans la liste que l'offre construit.
+<a id="le-cas-2-na-plus-dexemple"></a>
+**⚠️ LE CAS 2 N'A PLUS AUCUN EXEMPLE DEPUIS LE 2026-08-25 (task-37), et la ligne est barrée plutôt
+que retirée.** Son unique porteur était `move_completed` (453), qui a gagné son émetteur
+(`GameEvent::MoveCompleted` `#le-cas-2`) : `EventProducer::OwnStandardMove`,
+`RefusalCode::ListenerEventUnemitted`, `RiftboundMoveAction::assertMovable()` et le `continue` de
+`RiftboundMoveView` sont partis **dans le même commit**, parce qu'un verdict et ce qui le paie ne se
+retirent pas séparément.
+
+Le paragraphe qui décrivait le mécanisme est gardé pour ce qu'il apprend :
+
+> **Le cas 2 est le seul où une carte est jouable PARCE QU'une action lui est retirée.** Il a son
+> code de refus nommé — `RefusalCode::ListenerEventUnemitted` —, posé à deux endroits qui lisent le
+> même verdict : `RiftboundMoveView` n'offre pas le Move, `RiftboundMoveAction::assertMovable()` le
+> refuse en nommant la carte et l'événement à qui contournerait la liste. Un siège CPU n'a rien à
+> savoir : sa politique choisit dans la liste que l'offre construit.
+
+**La DOCTRINE ne bouge pas d'un mot** — un refus se pose sur la plus petite action qui mentirait —
+et le cas 2 reste une **issue possible** : le jour où un événement n'aura pour producteur qu'une
+action discrétionnaire de son propre objet, il se réécrira. Ce qui a disparu est un exemple, pas une
+règle, et `EventProducer` `#le-cas-2-est-vide` garde le raisonnement qui décidera du prochain.
+
+**Ce que la dernière phrase du paragraphe promettait a été VÉRIFIÉ en le retirant** : la politique
+CPU n'a pas eu une ligne à changer. Elle lit la même offre, l'offre a changé, et le siège bouge
+désormais le marchand qu'il évitait — `GameSessionMoveCompletedTest` le constate sur une vraie
+partie. C'est l'argument « la retenue est posée à l'offre et non chez chaque décideur » démontré par
+sa levée plutôt que par sa pose.
 
 **Mesuré (2026-08-16)** : les refus passent de **1 133 à 1 107**, `unemitted_event` de **136 à
 103**, la liste jouable de **12 à 24** sur un plateau vide (15 → 27 avec une unité). Sept cartes ne
@@ -1841,6 +1862,92 @@ fonde (« *Buffs are counters, and thus are **not targeted*** »). Un `EffectSte
 porterait donc aucune unité. Son premier appelant réel sera le **coût** de la 357.2 (12 cartes,
 task-29), et le ⚖️ n°1 de la task-26 a tranché d'écrire le geste maintenant pour qu'il s'y branche
 (`Buff` `#hors-effectexecutor`).
+
+<a id="move-completed-remesure"></a>
+**ET LE HUITIÈME ÉMETTEUR EST NÉ LE 2026-08-25 — task-37, `move_completed` (453), et c'est le SEUL
+qui ferme un CAS entier.** `StandardMove::perform()` crie quand le Move est accompli, donc
+l'événement a quitté `UnemittedEvent` pour `GameEvent` (8 émetteurs → **9**, 26 verdicts → **25**) —
+et avec lui **le cas 2 de `#grain-action`**, dont il était l'unique porteur
+(`#le-cas-2-na-plus-dexemple`).
+
+Les **huit** cartes dont le déclencheur écoutait leur propre Move cessent d'être inertes et
+retournent au refus. C'est le mouvement des trois émetteurs précédents, à une différence près qui
+change tout : elles étaient jouables **contre une retenue**, donc elles gagnent leur Move en perdant
+leur jouabilité — le même échange vu des deux côtés.
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Traveling Merchant` (ogn-185-298) | `unsupported_trigger: role:none`, puis `unsupported_node: cost_gated` |
+| `Apprentice Smith` (sfd-041-221), `Stellacorn Herder` (sfd-048-221) | `unsupported_trigger: role:none` |
+| `Treasure Hunter` (sfd-130-221), `Imposing Challenger` (unl-105-219) | idem |
+| `Hwei, Brooding Painter` (unl-080-219) | idem — et c'était un **Chosen Champion** exécutable |
+| `Pakaa Protector` (ven-033-166), `Shadow Order Disciple` (ven-095-166) | idem |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 93 | **85** |
+| refusées | 1 069 | **1 077** |
+| déclencheurs neutralisés | 14 | **6** (`own_standard_move` 8 → **0**, `no_producer` inchangé à 6) |
+| `unsupported_trigger` | 93 | **112** (`role:none` 24 → **43**) |
+| `unemitted_event` | 113 | **102** (`move_completed` ×11 disparaît) |
+| liste jouable, plateau vide | 29 | **21** |
+| liste jouable, une unité au Battlefield | 35 | **27** |
+| Chosen Champions exécutables | 3 cartes / 3 noms | **2 / 2** |
+
+**Les deux listes perdent les MÊMES huit cartes**, donc leur écart reste à **6** : les huit sont des
+unités qui ne ciblent rien, donc elles étaient offertes des deux côtés et sortent des deux côtés.
+
+<a id="move-completed-sans-auditeur"></a>
+**⚠️ AUCUNE DES 44 ÉCOUTANTES NE COMPILE, et c'est un émetteur écrit et SANS AUDITEUR** — le cas de
+`became_mighty` (task-25) reproduit à l'identique. Le cadrage de la task annonçait « 47 écoutantes »
+et prévoyait que les huit deviennent « jouables ET mobiles » ; les deux moitiés sont fausses, et
+c'est mesuré :
+
+- **elles sont 44 et non 47** (42 en `abilities`, 2 en `effectTextAbilities`), sur 44 cartes ;
+- **41 sont refusées sur `role:none`**, 2 sur `role:opponent` (`ogn-158-298` et son tirage), et
+  **une seule** passe le contrôle de rôle pour se faire refuser par son effet (`unl-133-219`,
+  `cost_gated`).
+
+<a id="le-role-est-niche"></a>
+**LA CAUSE DES 41 EST UNE FORME D'ARTEFACT, pas une propriété de ces cartes**, et elle dément une
+phrase du dossier. La task-25 écrivait que le compilateur refuse `Fiora, Worthy` « *sur le
+`reference.role` du déclenchement, **absent de l'artefact*** ». Il n'est pas absent : il est
+**niché**. Le compilateur lit `trigger.reference.role`, et l'artefact écrit souvent
+`trigger.reference.reference.role` — une `TargetPhrase` complète (`bindingId: trigger_subject`,
+`determiner: self`, `filter: {}`, `zone: null`) dont le rôle est au second étage.
+
+Mesuré sur tout le corpus : **363 déclenchements portent la forme plate, 179 la forme nichée**, et
+les 179 sont **uniformes** (`determiner: self`, `quantity: null`, `filter` vide, `zone: null`,
+`innerRole: self`). Ce n'est donc pas une particularité de `move_completed` — 39 de ses 44
+écoutantes la portent, mais 140 autres déclenchements du corpus aussi, sur d'autres événements.
+
+**Une sonde jetable a chiffré ce que l'accepter coûterait**, plutôt que de le supposer : `role:none`
+tomberait de 43 à **15**, 28 cartes iraient vers un refus **plus profond** (`unsupported_node`
+182 → 196, `conditional` 27 → 32, `cost_gated` 24 → 26, `create_token` 17 → 19) — et **une seule
+carte entrerait** (exécutables 85 → 86, jouables inchangées à 18). La sonde a été **retirée** : elle
+déplace 28 cartes pour en ouvrir une, et surtout elle **n'ouvre pas le marchand**, qui reste refusé
+sous `cost_gated`. C'est une tranche à elle seule, avec sa propre mesure.
+
+<a id="le-marchand-a-deux-murs"></a>
+**`Traveling Merchant` a DEUX murs et non un**, et c'est ce qui rend le point 4 du cadrage
+inatteignable — le cycle complet (Move → Cleanup → Chain → `discard` qui suspend → `choice` →
+`draw`) n'est jouable par aucune carte :
+
+1. **le rôle niché** ci-dessus ;
+2. **son effet est un `cost_gated`.** Sa carte imprime « *When I move, discard 1, **then** draw 1* »
+   — une séquence — et la grammaire l'écrit comme un **coût** (`{kind: cost_gated, cost: discard,
+   then: draw}`), c'est-à-dire « *discard 1 **to** draw 1* ». Le `CLAUDE.md` racine note déjà que les
+   textes en « *, then* » sont des `cost_gated` refusés en bloc. C'est un trou de **grammaire** avant
+   d'être un trou de moteur, et le corriger déplacerait la sémantique de la carte, pas seulement sa
+   compilation.
+
+Le second mur est le plus intéressant des deux : `UnemittedEvent` citait cette carte comme « *When I
+move, **you may** discard 1 to draw 1* » — la lecture optionnelle — là où le corpus normalisé imprime
+« *discard 1, then draw 1* ». **Un des deux textes est faux**, et c'est le docblock qui l'était :
+l'artefact suit la grammaire, la grammaire suit le corpus, et le corpus dit « then ».
 
 **Écarté nommément** :
 
@@ -2562,6 +2669,47 @@ rien ici ne juge le **scoreur**, ni les six lectures, ni le principe. Ce qui est
 vecteur de poids qui n'en est pas un** — celui qui refuse de choisir. Comparer deux profils réglés
 demandera des poids `measured`, donc l'optimiseur génétique de la phase 5 ; ce que la task-31 livre
 est **l'axe sur lequel il les comparera**, et il vient de produire son premier chiffre.
+
+<a id="duree-cpu-37"></a>
+#### Ce que l'émetteur `move_completed` y a changé — remesuré le 2026-08-25 (task-37)
+
+**La paire de référence ne bouge pas d'un chiffre**, pour la raison qui vaut depuis la tranche 2 de
+la task-23 : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des huit cartes que
+la tranche déplace.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-32 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-37 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`) et mêmes effets résolus (`draw` 138, `deal_damage` 84,
+`kill` 54).
+
+**La SECONDE paire est CHOISIE POUR LA CARTE**, et c'est la cinquième fois que ce dossier le fait :
+`Zed Champion Deck` porte **2 `Traveling Merchant`**, l'adversaire reste `Garen Proving Grounds` pour
+ne faire varier qu'une chose. Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Zed Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas |
+|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | **0 / 30** | **157** | **515** | 6 914 |
+| après | 17 / 39 / **20,9** / σ5,7 | **0 / 30** | **97** | **395** | 6 734 |
+
+**Soixante cartes jouées de moins, et AUCUNE issue ne bouge** — la suite des demi-tours est identique
+graine par graine, les trente parties se finissent au même tour avec le même gagnant. C'est
+exactement ce qu'on attend d'une carte qui **sort** de la liste jouable : le marchand n'est plus posé
+(il est refusé, `#move-completed-remesure`), donc soixante poses et cent vingt taps disparaissent —
+et rien d'autre.
+
+**C'est la seconde fois qu'une remesure de ce dossier montre un RETRAIT**, après `became_mighty`
+(`#duree-cpu-25`, huit cartes de moins). La direction est la seule qu'un émetteur puisse donner
+(`#grain-action`), et l'écart est ici plus gros parce que le marchand coûte 2 Energy — donc il était
+posé souvent.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des dix remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
+stratégie. Et rien ici ne peut voir ce que la tranche **ouvre** — un Move qui crie — puisque aucune
+carte du corpus n'écoute ce cri (`#move-completed-sans-auditeur`).
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

@@ -529,6 +529,25 @@ make kpi-coverage
 # ÉCOUTE par sa section 136 — `Sacred Shears`, `permanent_killed` → `draw` ; les quatorze autres
 # sont bloquées par leur événement, par leur effet, ou par les deux. Détail :
 # .agent/moteur.md#effect-text-actif et #une-seule-ecoute.
+# UN ÉMETTEUR DE PLUS ferme un CAS ENTIER, ce qui n'était jamais arrivé : la task-37 (2026-08-25)
+# écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd
+# HUIT cartes et la troisième les gagne. Elles écoutaient leur PROPRE Move et étaient jouables
+# *parce que* ce Move leur était refusé : c'est le CAS 2 de `#grain-action`, dont `move_completed`
+# était l'unique porteur, et il disparaît avec lui — `EventProducer::OwnStandardMove`,
+# `RefusalCode::ListenerEventUnemitted` et `RiftboundMoveAction::assertMovable()` sont retirés dans
+# le même commit. `Traveling Merchant` (ogn-185-298), la carte qui a fait naître la doctrine du grain
+# en partie 95, BOUGE — et cesse d'être jouable depuis une main. Déclencheurs neutralisés 14 → 6
+# (`own_standard_move` 8 → 0), `unsupported_trigger` 93 → 112 (`role:none` 24 → 43),
+# `unemitted_event` 113 → 102, les deux listes de corpus 29 → 21 et 35 → 27 (leur ÉCART reste 6),
+# Chosen Champions exécutables 3/3 → 2/2.
+# ⚠️ AUCUNE des 44 écoutantes ne compile : c'est un émetteur écrit et SANS AUDITEUR, comme
+# `became_mighty` depuis la task-25. 41 sont refusées sur `role:none` — le compilateur lit
+# `trigger.reference.role` là où l'artefact niche souvent `trigger.reference.reference.role`
+# (179 déclenchements du corpus, forme UNIFORME) —, 2 sur `role:opponent`, et une seule passe le
+# rôle pour se faire refuser par son effet. Le cadrage annonçait 47 écoutantes et prévoyait que les
+# huit deviennent « jouables ET mobiles » : les deux moitiés sont fausses, mesurées.
+# Détail carte par carte, la forme nichée et sa sonde chiffrée :
+# .agent/moteur.md#move-completed-remesure, #le-role-est-niche, #le-marchand-a-deux-murs.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée

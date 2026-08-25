@@ -45,6 +45,20 @@ namespace App\Plugin\Riftbound\Game;
  * de site sans code, pas de code sans site. Chaque tranche suivante du chantier ajoute les siens
  * **au moment où elle crée le refus**, dans le même commit.
  *
+ * <a id="un-code-retire"></a>
+ * **ET UN CODE A ÉTÉ RETIRÉ POUR LA PREMIÈRE FOIS LE 2026-08-25 (task-37)** — la même discipline
+ * lue dans l'autre sens, et c'est ce qui la rend vérifiable. `ListenerEventUnemitted` (144 / 453)
+ * refusait le Standard Move d'une unité dont la capacité écoutait son propre Move, faute d'un
+ * émetteur pour `move_completed` ; l'émetteur existe (`GameEvent::MoveCompleted` `#le-cas-2`), donc
+ * son unique site (`RiftboundMoveAction::assertMovable()`) est parti et le code avec lui.
+ *
+ * Son docblock disait « *jusqu'au jour où l'émetteur existe, et ce jour-là c'est la **carte** qui
+ * redevient refusée* ». **La prédiction était à moitié juste, et la mesure l'a corrigée** : c'est
+ * vrai des cartes dont l'effet ne compile pas, et faux de `Traveling Merchant` (ogn-185-298) — son
+ * « *discard 1, then draw 1* » compile en entier depuis la tranche 7b de la task-19 et la tranche 2
+ * de la task-23, donc elle devient jouable **et** mobile. Un émetteur ne referme une carte que si
+ * son effet la retient par ailleurs.
+ *
  * **Un code n'est pas un numéro de règle, et ne le remplace pas.** Le code dit *ce qui* n'allait
  * pas, le `rule` dit *qui* l'a refusé — d'où deux cas qui partagent un code en citant deux règles
  * (`AddedResourcesSpent` vaut pour la 429.1 et la 164.2.b, `NotYourSeat` pour la 117 et la
@@ -142,30 +156,6 @@ enum RefusalCode: string
      * contrôle dans ce moteur, donc c'est le refus de toute Location autre que la Base.
      */
     case IllegalLocation = 'illegal_location';
-
-    /**
-     * 144 / 453 — **cette unité ne peut pas bouger, parce que son Move est ce qui mentirait.**
-     *
-     * <a id="grain"></a>
-     * Le premier code de ce vocabulaire à refuser une action pour préserver une **carte** plutôt
-     * qu'un état de partie, et il vient de la décision du 2026-08-16 (`EventProducer` `#grain`) :
-     * un refus se pose sur la plus petite action qui mentirait, jamais sur la carte entière.
-     *
-     * `Traveling Merchant` (ogn-185-298) lit « *When I move…* ». Jouer l'unité ne ment sur rien —
-     * elle entre sur le Board (359.2.c) — mais la faire bouger produirait le fait de la 453 dont ce
-     * moteur ne crie pas l'événement, et sa capacité ne partirait pas. Le Move est donc retenu, et
-     * c'est **la contrepartie de sa jouabilité**, pas une limitation de plus.
-     *
-     * **Distinct de `WrongTurnPosition` et d'`IllegalLocation`**, les deux autres refus du Standard
-     * Move : ceux-là refusent un moment (144.1) et une destination (144.4), qui changeront au coup
-     * suivant. Celui-ci refuse pour une propriété de la carte, donc pour toujours — jusqu'au jour où
-     * l'émetteur existe, et ce jour-là c'est la **carte** qui redevient refusée (`UnemittedEvent`
-     * `#date`).
-     *
-     * Le message nomme la carte **et** l'événement : sans l'événement, le refus se lirait comme un
-     * défaut ; avec lui, il se lit comme ce qu'il est — un chantier nommé.
-     */
-    case ListenerEventUnemitted = 'listener_event_unemitted';
 
     /**
      * 312.1 — ce siège ne détient pas Priority, donc il ne peut pas la passer.

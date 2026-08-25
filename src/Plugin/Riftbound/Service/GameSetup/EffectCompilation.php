@@ -25,10 +25,19 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
  * Depuis la décision du 2026-08-16 (`EventProducer` `#grain`), une carte dont une capacité
  * déclenchée ne peut pas partir reste exécutable — mais ce n'est pas gratuit, et `inertTriggers`
  * est ce qui empêche de le taire. Il porte les capacités neutralisées, avec l'événement qui
- * n'arrive pas et la raison ; deux lecteurs s'en servent, et ils ne posent pas la même question :
- * `riftbound:effects:coverage` les **compte** (une inertie est datée, elle sera refusée à nouveau),
- * et `RiftboundEffectCompiler::withholdsStandardMove()` y lit la **retenue** qu'une des deux formes
- * d'inertie exige.
+ * n'arrive pas et la raison.
+ *
+ * **Il n'a plus qu'UN lecteur depuis le 2026-08-25 (task-37)** : `riftbound:effects:coverage`, qui
+ * les **compte** — une inertie est datée du moteur, donc elle sera refusée à nouveau
+ * (`EventProducer` `#vacuite`). Le second disait ceci :
+ *
+ * > et `RiftboundEffectCompiler::withholdsStandardMove()` y lit la **retenue** qu'une des deux
+ * > formes d'inertie exige.
+ *
+ * **Deux choses y étaient fausses**, et il vaut de le noter : le nom (la méthode s'appelait
+ * `standardMoveWithheldFor()` — `withholdsStandardMove()` vit sur `InertTrigger`), et désormais le
+ * fond. Il n'y a plus qu'**une** forme d'inertie : `move_completed` a son émetteur, donc le cas 2 de
+ * `EventProducer` `#grain` n'a plus d'exemple et la retenue du Standard Move n'existe plus.
  *
  * Il est vide sur une carte refusée, et sur l'immense majorité des cartes jouables.
  */

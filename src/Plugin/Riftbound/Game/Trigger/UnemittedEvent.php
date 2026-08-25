@@ -19,17 +19,30 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * Cet enum est ce qui rend la distinction calculable : chaque événement y porte le **producteur**
  * que ce moteur lui connaît (`EventProducer`), donc le refus peut se poser sur l'action plutôt que
- * sur la carte. Les trois issues sont documentées sur `EventProducer` `#grain`.
+ * sur la carte. Les issues sont documentées sur `EventProducer` `#grain`.
+ *
+ * **⚠️ Le paragraphe ci-dessus a perdu son exemple le 2026-08-25 (task-37), et il est gardé
+ * entier.** `Traveling Merchant` est la carte qui a fait naître la doctrine du grain, et elle
+ * **bouge** depuis que `move_completed` a son émetteur : ce fichier ne porte donc plus aucun
+ * `OwnStandardMove`, et le cas 2 n'a plus d'exemple au corpus. La doctrine, elle, n'a pas bougé
+ * d'un mot — un refus se pose toujours sur la plus petite action qui mentirait —, et
+ * `EventProducer` `#grain` garde le tableau des trois cas avec la date à laquelle le deuxième s'est
+ * vidé.
  *
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (7, qui ont un émetteur) et cet enum (27, qui n’en ont pas) —
- * `UnemittedEventTableTest` le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
+ * `GameEvent` (9, qui ont un émetteur) et cet enum (25, qui n’en ont pas) — `UnemittedEventTest`
+ * le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
  * historique, ce qui est le comportement sûr (`EventProducer` `#conservateur`).
+ *
+ * **Le nom de ce test était FAUX dans ce docblock jusqu'au 2026-08-25** — il citait un
+ * `UnemittedEventTableTest` qui n'a jamais existé, et le fichier réel s'appelle
+ * `UnemittedEventTest`. Une dérive de nom et non un test manquant : ce qui est décrit ici est bien
+ * ce qu'il fait.
  *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
@@ -179,24 +192,6 @@ enum UnemittedEvent: string
     case MightChanged = 'might_changed';
 
     /**
-     * 453 — une action de Move se termine, et un Cleanup suit.
-     *
-     * <a id="le-cas-2"></a>
-     * **Le seul événement du corpus dont l'unique producteur soit une action discrétionnaire de
-     * l'objet lui-même**, et donc le seul qui puisse être retenu :
-     *
-     * - le **Standard Move** (144) le produit, et son coût est d'épuiser l'unité qui bouge (144.2) —
-     *   personne d'autre ne le déclenche ;
-     * - le handler d'effet `move` n'existe pas (`riftbound:effects:coverage`, motif
-     *   `unsupported_effect: move`), donc aucun sort ne déplace ;
-     * - un **Recall** n'est pas un Move (456), ce que la règle prend soin d'écrire — les recalls du
-     *   Cleanup (323.7) et du Combat (466.1.a.2) ne produisent donc pas ce fait ;
-     * - le Move simultané de la 144.3 est écarté (`StandardMove` `#ecarte`), et resterait de toute
-     *   façon le Move de l'unité elle-même.
-     */
-    case MoveCompleted = 'move_completed';
-
-    /**
      * 416 — des cartes retournent au fond de leur deck.
      *
      * **Deux producteurs, tous deux écrits** : la 164.2.b recycle une rune au fond du Rune Deck
@@ -255,12 +250,18 @@ enum UnemittedEvent: string
      *
      * Le `match` est exhaustif par construction : ajouter un `case` sans lui donner de verdict ne
      * compile pas, ce qui est exactement la garantie qu'on veut d'une table.
+     *
+     * <a id="deux-verdicts-depuis-la-37"></a>
+     * **Il ne rend plus que DEUX verdicts depuis le 2026-08-25 (task-37)**, et c'est la table qui a
+     * rétréci, pas la doctrine : `move_completed` était l'unique porteur d'`OwnStandardMove` — le
+     * **cas 2** de `EventProducer` `#grain` — et il a gagné son émetteur
+     * (`GameEvent::MoveCompleted` `#le-cas-2`). Le cas 2 n'a donc plus aucun exemple, et
+     * l'énumération l'a perdu avec lui : un verdict qu'aucun événement ne porte est une branche que
+     * rien n'exerce, ce que ce fichier refuse par ailleurs à un `case` sans carte qui l'écoute.
      */
     public function producer(): EventProducer
     {
         return match ($this) {
-            self::MoveCompleted => EventProducer::OwnStandardMove,
-
             self::Banish,
             self::BecameEmpowered,
             self::Burn,
@@ -313,7 +314,6 @@ enum UnemittedEvent: string
             self::LeftBoard => '351.1',
             self::MainPhaseStarted => '316',
             self::MightChanged => '710',
-            self::MoveCompleted => '453',
             self::Recycle => '416',
             // Aucune règle ne nomme un « retour en main » : la 454-458 ne couvre que le Recall,
             // qui va toujours à la Base. Le dictionnaire d'événements l'écrit déjà.

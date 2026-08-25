@@ -95,9 +95,12 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
     private const MIND_RUNE = 'ogn-089-298';
 
+    /** Le domaine du Chosen Champion ci-dessous : un Recycle ne donne du Power que de sa couleur (164.2.b). */
+    private const CHAOS_RUNE = 'ogn-166-298';
+
     /**
-     * `Hwei, Brooding Painter` — le Chosen Champion exécutable de la tranche 7b (5 Energy, 1 Power
-     * Mind).
+     * `Nocturne, Horrifying` — l'un des **deux** Chosen Champions exécutables du corpus (4 Energy,
+     * 1 Power Chaos).
      *
      * **Il a remplacé `Jinx, Rebel` (ogn-202-298) le 2026-08-24**, et le remplacement est le
      * résultat de la tranche plutôt qu'un ajustement : Jinx écoutait `card_discarded`, que rien
@@ -106,11 +109,19 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * (`cost_gated`) n'est pas exécutable, donc la carte est retournée au refus. C'est le mouvement
      * que `EventProducer` `#vacuite` annonce mot pour mot.
      *
-     * Hwei est exécutable par la même vacuité, sur un autre événement (`move_completed`, cas 2 de
-     * `#grain-action`), et son domaine est **Mind** : le plateau de ce test n'a donc plus besoin de
-     * runes Chaos.
+     * **Puis `Hwei, Brooding Painter` (unl-080-219) le 2026-08-25**, sorti par le MÊME mouvement une
+     * task plus loin : la task-37 donne son émetteur à `move_completed` (453), donc le « *When I
+     * move…* » de Hwei cesse d'être inerte et son effet n'est pas exécutable. Deux remplacements,
+     * une seule règle — une carte exécutable *par vacuité* le reste jusqu'au jour où l'événement
+     * qu'elle écoute gagne un producteur, et les Champions exécutables passent de **3 cartes /
+     * 3 noms** à **2 / 2**.
+     *
+     * Nocturne est exécutable par la même vacuité, sur un troisième événement
+     * (`card_seen_while_looking`, cas 1 de `#grain-action` — son `[Ganking]` n'est qu'une permission
+     * de Move). Son domaine est **Chaos**, donc le plateau de ce test redemande des runes Chaos, ce
+     * que `boardHolding()` sait faire depuis toujours par son `$runeCardId`.
      */
-    private const EXECUTABLE_CHAMPION = 'unl-080-219';
+    private const EXECUTABLE_CHAMPION = 'ogn-194-298';
 
     /**
      * **813.1.c.1 — le filtre garde les Reactions et rien qu'elles.**
@@ -576,14 +587,21 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      *
      * Le Chosen Champion (419.1.a) est dans le même montage parce qu'il pose la même question
      * depuis l'autre zone : il se joue comme une unité, donc il déplie ses Locations comme une
-     * unité. Le plateau est en runes **Mind**, celles du montage par défaut : `Hwei, Brooding
-     * Painter` demande 1 Power Mind, que le Recycle d'une rune Mind produit (164.2.b).
+     * unité. Le plateau est en runes **Chaos** depuis le 2026-08-25 (task-37, voir
+     * `EXECUTABLE_CHAMPION`) : `Nocturne, Horrifying` demande 1 Power Chaos, que le Recycle d'une
+     * rune Chaos produit (164.2.b). L'unité vanilla, elle, ne demande que de l'Energy, et un
+     * épuisement en donne quel que soit le domaine (164.2.a) — elle est donc indifférente au
+     * changement.
      */
     public function test_the_offer_carries_one_action_per_valid_location_and_none_for_a_spell(): void
     {
         $this->skipWithoutArtifacts();
 
-        $board = $this->boardHolding([self::UNIT], champion: self::EXECUTABLE_CHAMPION);
+        $board = $this->boardHolding(
+            [self::UNIT],
+            champion: self::EXECUTABLE_CHAMPION,
+            runeCardId: self::CHAOS_RUNE,
+        );
         $this->stageTwoBattlefields($board, controlledBySeatZero: 0);
 
         $actions = $this->offer()->legalActions($this->offer()->of($board, 0));
@@ -850,7 +868,9 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * Un plateau à sa Main Phase ouverte, douze runes **Mind** prêtes, et ces cartes en main.
      *
      * `$champion` peuple la Champion Zone (419.1.a) et `$runeCardId` change le domaine des douze
-     * runes — les deux servent au seul test qui sorte du Mind, celui de la forme d'identifiant.
+     * runes — les deux servent au seul test qui sorte du Mind, celui de la forme d'identifiant : son
+     * Chosen Champion demande 1 Power **Chaos** depuis la task-37 (2026-08-25), donc il lui faut ses
+     * propres runes.
      *
      * @param list<string> $cardIds     ce que le siège 0 tient en main
      * @param list<string> $unitsAtBase 141.1.a.1 — des unités posées à SA Base, pour les sorts qui

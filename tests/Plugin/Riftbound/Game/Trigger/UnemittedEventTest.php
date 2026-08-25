@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Trigger;
 
-use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +20,28 @@ use PHPUnit\Framework\TestCase;
  *
  * Il lit **les artefacts du corpus** et non une liste recopiée : c'est la seule façon qu'un set
  * nouveau fasse rougir quelque chose plutôt que de se faufiler.
+ *
+ * <a id="un-test-rendu-au-typage"></a>
+ * ## Un test a été RETIRÉ le 2026-08-25 et rendu à l'analyse statique (task-37)
+ *
+ * `test_only_the_move_carries_the_withheld_action_verdict` verrouillait la paire
+ * « `OwnStandardMove` ↔ `move_completed` » — le **cas 2** de `EventProducer` `#grain`, où une carte
+ * est jouable *contre* une retenue d'action. Il disait ceci :
+ *
+ * > Ce verdict-là rend une carte jouable **contre** une retenue d'action, et la retenue écrite est
+ * > celle du Standard Move (144) et d'elle seule. Un second événement qui le prendrait sans que
+ * > quiconque retienne l'action correspondante ferait exactement le mensonge que la décision
+ * > voulait supprimer — d'où un test qui verrouille la paire.
+ *
+ * `move_completed` a son émetteur, donc le verdict n'a plus de porteur et le `case` est parti
+ * (`EventProducer` `#le-cas-2-est-vide`). **La garantie n'a pas disparu, elle a changé de gardien** :
+ * `EventProducer` n'a plus que deux valeurs et `producer()` est un `match` exhaustif, donc « aucun
+ * événement ne porte un verdict que rien ne paie » est vrai **par typage**. Le réaffirmer ici est une
+ * tautologie que `make stan` refuse, à juste titre — c'est le bénéfice qu'un vocabulaire fermé est
+ * censé rendre, et il vaut mieux qu'un test.
+ *
+ * Le jour où un troisième verdict apparaîtra, c'est le `match` qui parlera le premier — et ce
+ * paragraphe dit ce qu'il faudra relire avec lui : **le site qui le paie**.
  */
 final class UnemittedEventTest extends TestCase
 {
@@ -82,25 +103,20 @@ final class UnemittedEventTest extends TestCase
     }
 
     /**
-     * **`OwnStandardMove` n'est porté que par `move_completed`**, et ce n'est pas une redite du
-     * `match`.
+     * **`move_completed` a CHANGÉ DE CÔTÉ le 2026-08-25**, et c'est le déplacement lui-même qu'on
+     * verrouille — pas une propriété de l'un des deux enums.
      *
-     * Ce verdict-là rend une carte jouable **contre** une retenue d'action, et la retenue écrite est
-     * celle du Standard Move (144) et d'elle seule. Un second événement qui le prendrait sans que
-     * quiconque retienne l'action correspondante ferait exactement le mensonge que la décision
-     * voulait supprimer — d'où un test qui verrouille la paire.
+     * Les deux tests de partition ci-dessus restent verts **par construction** quand un identifiant
+     * migre : l'union ne bouge pas et l'intersection reste vide. Ils ne diraient donc rien d'un
+     * retour en arrière. Celui-ci nomme la carte et le sens du voyage (453,
+     * `GameEvent::MoveCompleted` `#le-cas-2`), donc il rougit si quelqu'un ré-inscrit l'événement
+     * du mauvais côté — ce qui rendrait `Traveling Merchant` immobile une seconde fois.
      */
-    public function test_only_the_move_carries_the_withheld_action_verdict(): void
+    public function test_the_move_is_emitted_and_no_longer_awaits_a_producer(): void
     {
-        $withheld = array_values(array_map(
-            static fn (UnemittedEvent $case): string => $case->value,
-            array_filter(
-                UnemittedEvent::cases(),
-                static fn (UnemittedEvent $case): bool => $case->producer() === EventProducer::OwnStandardMove,
-            ),
-        ));
-
-        self::assertSame([UnemittedEvent::MoveCompleted->value], $withheld);
+        self::assertSame(GameEvent::MoveCompleted, GameEvent::emitted('move_completed'));
+        self::assertNull(UnemittedEvent::of('move_completed'));
+        self::assertSame('453', GameEvent::MoveCompleted->rule());
     }
 
     /** Les valeurs sont en snake_case, comme `GameEvent` et `RefusalCode` : un vocabulaire, une casse. */

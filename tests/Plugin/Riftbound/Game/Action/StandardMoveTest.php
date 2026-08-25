@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -361,6 +362,143 @@ final class StandardMoveTest extends TestCase
 
         $game->setPhase(Phase::Draw);
         self::assertSame([], $this->move()->destinations($game, 0, $this->unitAtBase($game, 0)));
+    }
+
+    /**
+     * **453 — un Move accompli CRIE, et le cri part avant le Cleanup** (task-37, 2026-08-25).
+     *
+     * La 453 se lit dans l'ordre où elle est écrite — « *When a Move action **is complete**, perform
+     * a Cleanup* » —, donc le Move s'achève d'abord et le Cleanup suit. Le cri est posé entre les
+     * deux, ce qui le met **en tête de la file** : c'est l'ordre dans lequel les capacités arriveront
+     * sur la Chain (383.3.d.1, `RiftboundTriggerDetector` `#ordre`), et crier après ferait passer un
+     * « *when I move* » derrière une conséquence de son propre Move.
+     *
+     * **La file se LIT sans se consommer** (`Boardgame::pendingEvents()` `#lire-n-est-pas-consommer`) :
+     * `drainEvents()` est le geste du détecteur et de lui seul, et deux drains feraient partir deux
+     * fois la même capacité. C'est le lecteur que la task-25 avait écrit pour le runner de scénarios.
+     */
+    public function test_a_completed_move_cries_before_the_cleanup_runs(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBase($game, 0);
+
+        $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(0));
+
+        $events = $game->pendingEvents();
+
+        self::assertCount(1, $events, 'un Move, un cri — la 144.3 est écartée');
+        self::assertSame(GameEvent::MoveCompleted, $events[0]->event, 'rule 453');
+        self::assertSame(0, $events[0]->seatIndex, '189 — le contrôleur de l’unité qui a bougé');
+        self::assertSame(
+            $unit->instanceId,
+            $events[0]->sourceInstanceId,
+            '383.4.a — « when I move » a besoin de savoir laquelle',
+        );
+        self::assertFalse(
+            GameEvent::MoveCompleted->looksBack(),
+            '808.1.d.3 — elle est toujours sur le Board (141.1.a.1), rien n’a quitté sa zone d’écoute',
+        );
+    }
+
+    /**
+     * **Un Move `[Ganking]` crie comme les autres** (144.4.c.1, 810.1.b).
+     *
+     * La 810 ajoute une **origine** légale au Standard Move, jamais une seconde sorte de Move —
+     * « *It does not restrict or remove options* » (810.1.c.1). C'est donc le même `perform()`, donc
+     * le même cri, et l'écrire ici est ce qui empêche qu'une seconde porte de Move naisse un jour
+     * sans son annonce.
+     */
+    public function test_a_ganking_move_cries_too(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0, 0);
+
+        $this->move(['a-unit' => ['ganking' => 1]])
+            ->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(1));
+
+        $events = $game->pendingEvents();
+
+        self::assertCount(1, $events, 'rule 453 — un Move de battlefield à battlefield reste un Move');
+        self::assertSame(GameEvent::MoveCompleted, $events[0]->event);
+        self::assertSame($unit->instanceId, $events[0]->sourceInstanceId);
+    }
+
+    /**
+     * **⚠️ UN GEAR EMPORTÉ NE CRIE PAS** (719.3.a), et c'est la borne à ne pas reperdre.
+     *
+     * La 718.5.c dit qu'un attaché « *cannot be moved separately from the Top-Most Card* » et la
+     * 434.4.a qu'un changement de location d'attache « *is not a Move* ». Le gear change donc bien
+     * de Location avec son porteur — `relocate()` l'emporte depuis la task-30 — **sans avoir bougé**,
+     * donc sans que la 453 le concerne.
+     *
+     * Crier pour lui ferait partir un « *when I move* » sur une carte que personne n'a déplacée.
+     * Le cri suit la liste des unités rendues par `perform()`, qui ne le contient pas, et c'est la
+     * **forme** qui le garantit plutôt qu'une garde — `@return` de `perform()` le dit déjà.
+     */
+    public function test_a_carried_gear_does_not_cry_a_move_of_its_own(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBase($game, 0);
+
+        $gear = new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Base);
+        $gear->attachTo($unit->instanceId);
+        $game->player(0)->base->add($gear);
+
+        $moved = $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(0));
+
+        self::assertSame([$unit->instanceId], $moved, '718.5.c — un attaché ne bouge pas de lui-même');
+        self::assertTrue(
+            $game->battlefieldAt(0)->units->contains($gear->instanceId),
+            '719.3.a — il a bien suivi son porteur, ce qui est ce qui rend le silence significatif',
+        );
+
+        $events = $game->pendingEvents();
+
+        self::assertCount(1, $events, '453 — un seul Move accompli, donc un seul cri');
+        self::assertSame($unit->instanceId, $events[0]->sourceInstanceId, 'et c’est le PORTEUR');
+    }
+
+    /**
+     * **Le cri survit à un Move qui ouvre un SHOWDOWN**, et l'ordre des deux est celui du règlement.
+     *
+     * Un Move sur un Battlefield tenu par l'adversaire applique Contested (450), donc le Cleanup de
+     * la 453 y met en scène un Showdown (323.8) puis l'ouvre (323.12). Trois choses, et c'est le
+     * point 5 du cadrage de la task-37 vérifié plutôt que supposé :
+     *
+     * - **le cri est là quand même** — la 383.3.c pose une Triggered Ability sur la Chain « *during
+     *   Closed States **or** Open States on any player's turn* », donc un Showdown ouvert n'empêche
+     *   rien ;
+     * - **il est en TÊTE de la file**, devant tout ce que ce Cleanup a pu ajouter, parce qu'il part
+     *   avant lui (`GameEvent::MoveCompleted` `#avant-le-cleanup`) ;
+     * - **le Focus ne tourne pas sur cette résolution** (346.1) le jour où une carte compilera : la
+     *   Chain se serait ouverte sur un **déclenchement**, et la règle l'exclut nommément. Rien à
+     *   écrire ici — c'est `ChainProcess` qui le porte — mais c'est la conséquence à connaître, et
+     *   elle est nommée plutôt que découverte.
+     */
+    public function test_a_move_that_opens_a_showdown_still_cries_and_cries_first(): void
+    {
+        $game = $this->board();
+        $game->battlefieldAt(0)->setController(1);
+        $defender = $this->unitAtBattlefield($game, 1, 0);
+        $attacker = $this->unitAtBase($game, 0);
+
+        $this->move()->perform($game, 0, $attacker->instanceId, PlayLocation::battlefield(0));
+
+        self::assertSame(0, $game->battlefieldAt(0)->contestedBy(), 'rule 450 — le lieu est contesté');
+
+        $events = $game->pendingEvents();
+
+        self::assertNotSame([], $events, 'rule 453 — un Showdown en scène n’étouffe pas le cri');
+        self::assertSame(
+            GameEvent::MoveCompleted,
+            $events[0]->event,
+            '383.3.d.1 — il est en tête, devant ce que le Cleanup a pu ajouter',
+        );
+        self::assertSame($attacker->instanceId, $events[0]->sourceInstanceId);
+        self::assertTrue(
+            $game->battlefieldAt(0)->units->contains($defender->instanceId),
+            'le défenseur n’a pas bougé, il est le décor du Showdown',
+        );
     }
 
     /**
