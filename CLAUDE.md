@@ -479,6 +479,15 @@ make kpi-coverage
 # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux
 # Battlefields, et les capacités d'un Legend auraient été inatteignables POUR TOUJOURS plutôt que
 # tard. Détail : .agent/moteur.md#activees-couts-remesure et #la-legend-zone-est-sur-le-board.
+# LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE
+# COLONNE — 18 / 71 / 1 091, chaque motif tête pour tête, les deux listes de corpus à 29 et 35. Ce
+# n'est ni un échec ni une surprise : la tranche ne touche ni au compilateur ni à la liste jouable,
+# elle ouvre une OFFRE. Ce qu'elle offre n'a d'ailleurs aucun occupant, et c'est mesuré avant
+# d'écrire — 55 capacités activées portent une permission ([Reaction] 34, [Action] 18, +3 avec
+# [Legion]) sur 56 cartes, et AUCUNE de ces cartes n'est exécutable. La plus grosse famille dit où
+# chercher ensuite : 23 sont refusées sous `unsupported_effect: add_resource`, c'est-à-dire la
+# famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail :
+# .agent/moteur.md#activees-fenetres.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -519,7 +528,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 54,8 s, contre 44,5 s pour tout (63 s à 1 814 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 54,9 s, contre 44,5 s pour tout (63 s à 1 824 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -527,7 +536,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 814 = 1033+196+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 824 = 1043+196+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

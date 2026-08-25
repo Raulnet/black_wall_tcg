@@ -31,6 +31,7 @@ use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -953,6 +954,85 @@ final class PlayCardTest extends TestCase
             self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
             self::assertSame('381', $refusal->rule);
         }
+    }
+
+    /**
+     * **813.1.c.2 — une `[Reaction]` s'active pendant un Closed State, sur le tour de n'importe qui.**
+     *
+     * Le montage réunit les TROIS refus d'un coup : ce n'est pas son tour, une Chain existe, et il
+     * n'y a pas de Showdown. Une capacité nue y tombe trois fois ; celle qui porte la 813 traverse.
+     */
+    public function test_a_reaction_ability_activates_during_a_closed_state_on_any_turn(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(1)->base->add(new CardInstance('p1:src:0', 'a-source', 0, 1, ZoneId::Base));
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Spell));
+
+        self::assertFalse($game->chainIsEmpty(), 'rule 310.2 : la Chain fait un Closed State');
+        self::assertNotSame(1, $game->turnPlayerIndex(), 'rule 381 : ce n’est pas son tour');
+
+        $item = $this->playCard()->activate($game, 1, 'p1:src:0', 0, ActivationPermission::Reaction);
+
+        self::assertSame('p1:src:0', $item->instanceId);
+        self::assertSame(0, $item->sourceAbilityIndex, 'rule 401.1 : l’item désigne la capacité');
+    }
+
+    /**
+     * **338.1.a.2 — une `[Action]` NUE ne s'active PAS sur une Chain**, et c'est ce qu'un booléen
+     * aurait laissé passer (`ActivationPermission` `#pas-un-booleen`).
+     *
+     * La 806 n'ouvre qu'un Showdown ; le Closed State reste à la Reaction, donc le refus dit mot
+     * pour mot ce qui manque — `not_a_reaction`.
+     */
+    public function test_an_action_only_ability_is_refused_while_a_chain_exists(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Spell));
+
+        try {
+            $this->playCard()->activate($game, 0, 'p0:src:0', 0, ActivationPermission::Action);
+            self::fail('rule 338.1.a.2 : un Closed State est réservé à [Reaction]');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::NotAReaction->value, $refusal->refusalCode);
+            self::assertSame('381', $refusal->rule);
+        }
+    }
+
+    /**
+     * **806.1.c.2 — une `[Action]` s'active pendant un Showdown, sur le tour de n'importe qui**,
+     * là où une capacité nue y est refusée par la 145.2/151.2 (le test juste au-dessus).
+     */
+    public function test_an_action_ability_activates_during_a_showdown_on_any_turn(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $game->player(1)->base->add(new CardInstance('p1:src:0', 'a-source', 0, 1, ZoneId::Base));
+        $game->beginShowdown(new Showdown(battlefieldIndex: 0, step: null, attackerIndex: 0, defenderIndex: 1));
+
+        self::assertNotSame(1, $game->turnPlayerIndex(), 'rule 806.1.b : « *even when it is not …* »');
+
+        $item = $this->playCard()->activate($game, 1, 'p1:src:0', 0, ActivationPermission::Action);
+
+        self::assertSame('p1:src:0', $item->instanceId);
+    }
+
+    /**
+     * **806.2 / 813.2 — une permission AJOUTE une fenêtre, elle n'en retire aucune.**
+     *
+     * « *inclusive of all other timings and options available to the ability as written … or **by
+     * default*** » : une `[Action]` reste donc activable en Main Phase, où la 381 suffisait déjà.
+     * C'est ce qui fait que la vérification est un aiguillage et non un court-circuit — et c'est
+     * aussi ce qui permet à `RiftboundActivateAction` de passer TOUJOURS la permission de la
+     * capacité, sans savoir de quelle fenêtre l'appel vient.
+     */
+    public function test_a_permission_keeps_the_default_window_open(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+
+        $item = $this->playCard()->activate($game, 0, 'p0:src:0', 0, ActivationPermission::Action);
+
+        self::assertSame('p0:src:0', $item->instanceId, 'rule 381 : la fenêtre par défaut tient');
     }
 
     /**

@@ -88,6 +88,12 @@ final readonly class RiftboundApplySessionAction
         private RiftboundPaymentAction $paymentAction,
         private RiftboundTriggerDetector $triggers,
         private CombatProcess $combat,
+        // TREIZIÈME dépendance, et `.agent/conventions.md` en veut dix : le dépassement est
+        // reconduit plutôt qu'aggravé en silence. Elle est ici pour la raison de `#une-seule-porte`
+        // — les deux fenêtres appellent le MÊME exécuteur d'activation que la Main Phase, et le
+        // faire transiter par `RiftboundDiscretionaryAction` ferait passer un geste de la 338.1.a
+        // par la classe qui porte le nom de la 410.1.
+        private RiftboundActivateAction $activateAction,
     ) {
     }
 
@@ -414,15 +420,69 @@ final readonly class RiftboundApplySessionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        // `assertLegalReaction()` n'a laissé passer que `pass` (traité plus haut) et un `play:`, donc
-        // `$play` ne peut plus être nul. Une `LogicException` plutôt qu'un refus : ce serait
-        // l'énumération et l'exécution qui auraient cessé d'être d'accord, pas un joueur en tort.
+        // 338.1.a — « *Play a Card **or Activated Ability** that is legally timed* ». La seconde
+        // moitié se dispatche APRÈS l'appartenance, comme en Main Phase et pour la même raison :
+        // `assertLegalReaction()` a déjà vérifié que la 813.1.c.2 l'y autorise.
+        $outcome = $this->activationIn($board, $seat, $actionId, $offer);
+
+        if ($outcome !== null) {
+            return $outcome;
+        }
+
+        // `assertLegalReaction()` n'a laissé passer que `pass` (traité plus haut), un `play:` et un
+        // `activate:` (traité juste au-dessus), donc `$play` ne peut plus être nul. Une
+        // `LogicException` plutôt qu'un refus : ce serait l'énumération et l'exécution qui auraient
+        // cessé d'être d'accord, pas un joueur en tort.
         $play ??= throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.');
 
         // 813.3.a — « *Playing **Units** with Reaction still has the inherent restrictions of
         // playing Units without Reaction* » : la 355.2 s'y applique telle quelle, donc la Location
         // traverse ici comme en Main Phase.
         return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
+    }
+
+    /**
+     * **338.1.a / 347.1 — la seconde moitié de la phrase des deux fenêtres**, dispatchée une fois
+     * pour les deux.
+     *
+     * <a id="une-seule-porte"></a>
+     * ## Un seul appelant pour trois fenêtres, comme `play:`
+     *
+     * La Main Phase passe par `RiftboundDiscretionaryAction`, les deux fenêtres par ici, et les
+     * trois appellent **le même** `RiftboundActivateAction::activate()` — donc le paiement (404),
+     * la fenêtre qui suit (406.4), la résolution et la reprise (404.2) sont écrits une fois. C'est
+     * le ⚖️ n°1 de cette task (« *un seul Process of Play* ») tenu jusqu'au bout : la tranche 3 n'a
+     * pas eu une ligne d'exécution à écrire, seulement une offre à ouvrir.
+     *
+     * Rend `null` quand l'identifiant n'est pas une activation — l'appelant enchaîne alors sur son
+     * `play:`.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, activations?: list<RiftboundActivation>} $offer
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function activationIn(
+        Boardgame $board,
+        int $seat,
+        string $actionId,
+        array $offer,
+    ): ?TurnTaskOutcome {
+        $activate = RiftboundTurnActions::parseActivate($actionId);
+
+        if ($activate === null) {
+            return null;
+        }
+
+        /** @var list<RiftboundActivation> $activations */
+        $activations = $offer['activations'] ?? [];
+
+        return $this->activateAction->activate(
+            $board,
+            $seat,
+            $activate['instanceId'],
+            $activate['abilityIndex'],
+            $activations,
+        );
     }
 
     /**
@@ -494,6 +554,14 @@ final readonly class RiftboundApplySessionAction
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
+
+        // 347.1 — « *Play a Card **or Activated Ability** that is legally timed* », et la 347.1.a
+        // les met toutes deux sur la Chain « *as normal* ».
+        $outcome = $this->activationIn($board, $seat, $actionId, $offer);
+
+        if ($outcome !== null) {
+            return $outcome;
+        }
 
         $play ??= throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.');
 

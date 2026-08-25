@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 
 /**
@@ -64,6 +65,31 @@ use App\Plugin\Riftbound\Game\Play\PaymentSolver;
  * propriété du plateau et non de la source, donc il est posé une fois par `of()` plutôt qu'une fois
  * par capacité ; et `PlayCard::activate()` le revérifie, parce qu'une liste peut être contournée et
  * une règle non (`RiftboundDiscretionaryAction` `#deux-controles`).
+ *
+ * <a id="un-seul-enumerateur"></a>
+ * ## Le moment décide de la PERMISSION exigée, et il n'y a toujours qu'une liste (tranche 3)
+ *
+ * `of()` répondait « *que puis-je déclarer maintenant ?* » en ne connaissant qu'un « maintenant »,
+ * la Main Phase : `openStateOnItsTurn()` rendait `[]` partout ailleurs. Les deux fenêtres de la
+ * tranche 3 en font trois moments, et chacun exige sa permission — que la règle nomme dans une
+ * clause écrite **pour les capacités activées** et non extrapolée de celle des cartes :
+ *
+ * | Le plateau dit | La permission exigée | La règle |
+ * |---|---|---|
+ * | une Chain existe (Closed State) | `[Reaction]` | 338.1.a.2, 813.1.c.2 |
+ * | un Showdown Open | `[Action]` — que `[Reaction]` porte aussi (813.1.b) | 308.1.a, 806.1.c.2 |
+ * | Open State, son tour | **aucune** | 381, 145.2, 151.2 |
+ * | Open State, le tour d'en face | rien n'est activable | 381 |
+ *
+ * **L'ordre des deux premières lignes est une règle et non un style** : un Showdown dont la Chain
+ * n'est pas vide est d'abord un Closed State (310.2, 336), donc le lire dans l'autre sens y
+ * offrirait une `[Action]` nue que la 338.1.a.2 refuse. C'est la lecture que le Smart Pass fait
+ * déjà, dans le même ordre et pour la même raison (`RiftboundSeatOffer` `#smart-pass-showdown`).
+ *
+ * **Ce n'est pas une seconde énumération** — l'argument de `RiftboundSeatOffer` `#filtre` appliqué
+ * ici : les trois fenêtres lisent la MÊME boucle, le même critère de payabilité et les mêmes
+ * sources, et seul un filtre les sépare. Une capacité impayable en Main Phase ne peut donc pas
+ * devenir payable dans une fenêtre, ce qu'une seconde liste aurait fini par laisser arriver.
  */
 final readonly class RiftboundActivations
 {
@@ -81,7 +107,9 @@ final readonly class RiftboundActivations
      */
     public function of(Boardgame $board, int $seatIndex, array $base): array
     {
-        if (!$this->openStateOnItsTurn($board, $seatIndex)) {
+        $window = $this->windowOn($board, $seatIndex);
+
+        if ($window === false) {
             return [];
         }
 
@@ -108,6 +136,13 @@ final readonly class RiftboundActivations
                 );
 
                 if ($options === []) {
+                    continue;
+                }
+
+                // 806.1.c.2 / 813.1.c.2 — voir `#un-seul-enumerateur`. Le moment décide de la
+                // permission EXIGÉE, et la capacité doit la porter : hors de la Main Phase, une
+                // capacité nue n'a aucun chemin jusqu'ici.
+                if ($window !== null && !$activation->carries($window)) {
                     continue;
                 }
 
@@ -237,14 +272,26 @@ final readonly class RiftboundActivations
      * deux lisent la même chose. La différence est qu'ici elles rendent une liste **vide** plutôt
      * qu'une exception — ne rien offrir n'est pas une erreur.
      */
-    private function openStateOnItsTurn(Boardgame $board, int $seatIndex): bool
+    private function windowOn(Boardgame $board, int $seatIndex): ActivationPermission|null|false
     {
-        return $board->turnPlayerIndex() === $seatIndex
-            // 145.2 / 151.2 — « *and not during a Showdown* », la borne que la 381 seule ne pose
-            // pas : un Showdown Open est un Open State (310).
-            && $board->showdown() === null
-            // 381 — « *during an Open State* » ; la 310.2 fait d'une Chain non vide un Closed State.
-            && $board->chainIsEmpty();
+        // 338.1.a.2 — une Chain non vide est un Closed State (310.2), et seule une `[Reaction]`
+        // y est légalement timée. Cette branche vient EN PREMIER, et c'est la lecture que le
+        // Smart Pass fait déjà dans le même ordre (`RiftboundSeatOffer` `#smart-pass-showdown`) :
+        // un Showdown dont la Chain n'est pas vide est d'abord un Closed State (336).
+        if (!$board->chainIsEmpty()) {
+            return ActivationPermission::Reaction;
+        }
+
+        // 308.1.a / 806.1.c.2 — un Showdown Open n'ouvre qu'aux `[Action]` et `[Reaction]`, et la
+        // seconde porte la première (813.1.b), donc `carries()` accepte les deux sous ce mot.
+        if ($board->showdown() !== null) {
+            return ActivationPermission::Action;
+        }
+
+        // 381 — « *on the Controlling Player's Turn and during an Open State* ». Aucune permission
+        // n'est exigée ici : c'est la fenêtre par défaut, et les deux mots-clefs y sont inclusifs
+        // (806.2, 813.2).
+        return $board->turnPlayerIndex() === $seatIndex ? null : false;
     }
 
     /**

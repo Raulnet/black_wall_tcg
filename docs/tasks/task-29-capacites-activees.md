@@ -526,3 +526,215 @@ avant un `CardScorer`**, et c'est la limite à nommer plutôt qu'un défaut à c
 - **personne n'a activé une capacité dans un navigateur.** Le geste est éprouvé de bout en bout sur
   le chemin HTTP, sur une carte du corpus, mais aucun plateau pré-monté ne l'atteint — et aucun ne
   le pourra tant qu'un Legend ou un Gear sera la seule source possible.
+
+## Tranche 3 — livrée
+
+### Livré
+
+**Les DEUX fenêtres offrent une capacité activée**, et le fondement n'a rien eu à extrapoler : la
+338.1.a et la 347.1 écrivent la **même phrase** — « *Play a Card **or Activated Ability** that is
+legally timed* » —, et la 347.1.a la répète depuis l'autre bout (« *The card **or activated
+ability** will start a Chain as normal* »). Les deux mots-clefs permissifs ont chacun une clause
+écrite **pour les capacités**, distincte de celle des cartes :
+
+| Règle | Ce qu'elle dit d'une capacité activée |
+|---|---|
+| 806.1.c.2 | « *This can be activated during **showdowns** on any player's turn* » |
+| 813.1.c.2 | « *This can be activated during **Closed States** on any player's turn* » |
+| 813.1.b | une `[Reaction]` porte « *all abilities and permissions of **Action*** » |
+| 338.1.a.2 | un Closed State est réservé à `[Reaction]` — une `[Action]` nue n'y entre pas |
+| 806.2 / 813.2 | une permission est « *inclusive of all other timings … or **by default*** » |
+
+**`ActivationPermission` remplace le booléen que la tranche 1 avait posé**, et ce n'était pas un
+raffinement : `PlayCard::activate(…, bool $isReaction)` **court-circuitait les trois bornes** du
+moment. Exact pour une Reaction (813.2), **faux pour une Action** — la 806 ne lève que la 381 et la
+145.2/151.2 pendant un Showdown, donc un booléen aurait laissé activer une `[Action]` nue sur une
+Chain non vide, ce que la 338.1.a.2 refuse. Deux booléens auraient été deux vérités à tenir
+d'accord ; un enum en fait une, et chaque `case` cite sa règle.
+
+**Et la vérification est devenue un AIGUILLAGE et non un court-circuit.** Les 806.2 et 813.2 disent
+qu'une permission **ajoute** une fenêtre sans en retirer aucune, donc `assertActivationTiming()`
+teste les deux fenêtres puis **retombe** sur les trois bornes par défaut. Trois conséquences que la
+forme donne gratuitement : une `[Action]` reste activable en Main Phase, une `[Reaction]` sur le
+tour d'en face **hors** de toute fenêtre est refusée par la 381, et une `[Action]` sur une Chain
+tombe sur `not_a_reaction` — le mot exact de ce qui lui manque.
+
+**`RiftboundActivations::of()` résout le MOMENT au lieu de le refuser**, et c'est la découverte de
+forme de la tranche. Elle commençait par `openStateOnItsTurn()` et rendait `[]` partout ailleurs :
+la Main Phase était le seul « maintenant » qu'elle connaissait. `windowOn()` en connaît quatre, et
+l'**ordre des deux premiers est une règle** :
+
+| Le plateau dit | La permission exigée | La règle |
+|---|---|---|
+| une Chain existe | `[Reaction]` | 338.1.a.2, 813.1.c.2 |
+| un Showdown Open | `[Action]`, que `[Reaction]` porte aussi | 308.1.a, 806.1.c.2 |
+| Open State, son tour | **aucune** | 381, 145.2, 151.2 |
+| Open State, le tour d'en face | rien n'est activable | 381 |
+
+Un Showdown dont la Chain n'est pas vide est **d'abord** un Closed State (310.2, 336), donc le lire
+dans l'autre sens y offrirait une `[Action]` nue. C'est la lecture que le Smart Pass fait déjà, dans
+le même ordre et pour la même raison.
+
+**Il n'y a toujours qu'un énumérateur** : les trois fenêtres lisent la même boucle, le même critère
+de payabilité et les mêmes sources — donc une capacité impayable en Main Phase ne peut pas devenir
+payable dans une fenêtre, ce qu'une seconde liste aurait fini par laisser arriver.
+
+**`activateActions()` est le pendant de `playActions()`**, un seul émetteur pour les trois fenêtres.
+Ce qui change d'une à l'autre est le `type` et la **règle citée** — `377` en Main Phase, `338.1.a`
+dans la fenêtre, `347.1` dans le Showdown —, jamais la forme de l'action. La puce `.rb-ruleref` de
+l'écran dit ce qui autorise le clic **ici**, et « 377 » y laisserait croire que la 381 suffit.
+
+**Et l'EXÉCUTION n'a pas demandé une ligne.** `RiftboundApplySessionAction::activationIn()`
+dispatche l'identifiant vers le **même** `RiftboundActivateAction::activate()` que la Main Phase,
+donc le paiement (404), la fenêtre qui suit (406.4), la résolution et la reprise (404.2) restent
+écrits une fois. La permission vient de la **capacité** (`RiftboundActivation::permission()`) et
+jamais de la fenêtre appelante, ce qui est ce qui permet aux trois portes d'appeler la même ligne.
+C'est le ⚖️ n°1 (option A) tenu jusqu'au bout : la tranche 3 n'avait qu'une **offre** à ouvrir.
+
+### Trouvé
+
+**⚠️ LE SMART PASS LISAIT UNE LISTE DE CARTES, et les deux règles disent « *or Activated
+Ability* ».** `smartPasses()` comparait `reactions()` et `showdownPlays()` à `[]` — deux listes de
+cartes de la **main** —, ce qui était exact tant qu'une carte était la seule réponse possible et
+serait devenu faux à la ligne près : le moteur aurait passé pour un joueur qui avait une capacité à
+activer, c'est-à-dire lui aurait retiré un droit **sans laisser de trace**, la 347.2.a comptant
+quand même sa passe.
+
+Il lit désormais la liste **entière** de la fenêtre — la même que la projection sert, que le journal
+consigne en `alternatives` et que `POST /action` vérifie — et passe quand il n'en reste qu'une, la
+passe. Deux choses en découlent, et la seconde est ce qui rend la première sûre : « *une seule
+action* » se lit « *rien à répondre* » **quel que soit le genre de la réponse**, donc une quatrième
+sorte de réponse n'aura pas à repasser ici ; et c'est `#jamais-deux-listes` vérifié une seconde fois
+après la task-24, cette fois par une tranche qui **aurait dû** y toucher et n'a eu qu'à changer ce
+qu'elle lit.
+
+**⚠️ ET LE CADRAGE SE TROMPAIT SUR `Grand Duelist` — MESURÉ.** Il écrivait que « *la 383.3.b fait de
+ce coût le coût de base, donc la tranche 2 la rouvre* ». Les quatre cartes concernées sont refusées
+sous `unsupported_trigger: role:none` — `Grand Duelist` (sfd-205-221, sfd-251-221) et
+`Fiora, Worthy` (sfd-180-221, sfd-180a-221) —, exactement ce que la task-25 avait déjà mesuré et
+publié (`.agent/moteur.md#pas-cost-gated`). Leur coût `exhaust:self` est bien réel et
+`ActivationCost::Exhaust` le servirait ; le compilateur refuse **plus tôt**, sur le sujet du
+déclenchement.
+
+C'est la **seconde fois** que ce même paragraphe est écrit de travers sur ces mêmes cartes : le
+cadrage de la task-25 annonçait `cost_gated` et la mesure a dit `role:none` ; celui de la task-29 a
+recopié la conclusion sans relire la mesure. Ce qui les rouvrira est donc la **grammaire du sujet**
+d'abord, et la 383.3.b **ensuite** — dans cet ordre, et le champ qui les attend existe déjà
+(`ChainItem::$awaitsController`, dont le nom a été choisi généralisable pour ce jour-là).
+
+**⚠️ ET `additional_cost` / `accelerate` NE SONT PAS SERVIS PAR CE MÉCANISME — mesuré aussi.** Le
+cadrage de la tranche 2 disait « *le même mécanisme sert `additional_cost` (×50) et `accelerate`
+(×39) pour les cartes — à mesurer, pas promis* ». Mesuré : **53 cartes** sous `additional_cost` et
+**15** sous `alternate_play_cost`, dont les verbes de coût sont `kill` ×9, `discard` ×6, `exhaust`
+×5, `spend_buff` ×2, `recycle` ×2, `banish` ×1.
+
+**Les verbes se recouvrent et la FORME non**, et c'est ce qui tranche : `ActivationCost` est bâti
+sur « *la source paie avec elle-même* » (`#self`), or une carte jouée **depuis la main** n'est pas
+un objet du Board (108.7) — elle ne peut ni s'épuiser (414), ni mourir (428), ni dépenser un
+compteur (702.2.b). Les cinq `exhaust` et les neuf `kill` visent donc **autre chose**, c'est-à-dire
+la famille `:not_self` que la tranche 2 a écartée nommément, et à laquelle il manque une **Decision
+Request au milieu de l'étape 4** et non un handler. La 356.2 ajoute sa propre question par-dessus
+(un coût additionnel *optionnel* se **décide**, 355.1.a pour `accelerate`). La réponse est donc non,
+et elle est écrite plutôt que laissée en suspens.
+
+### Mesuré
+
+**AUCUNE COLONNE DE COUVERTURE NE BOUGE — 18 / 71 / 1 091**, déclencheurs neutralisés à 17, tous les
+motifs de refus tête pour tête, les deux listes de corpus à 29 et 35. C'est attendu et non subi : la
+tranche ne touche ni au compilateur ni à `RiftboundPlayableCards`.
+
+<a id="tranche-3-sans-carte"></a>
+**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CES DEUX FENÊTRES, et c'est mesuré avant d'écrire comme pour
+la tranche 1.** **55 capacités activées** portent une permission — **34** `[Reaction]`, **18**
+`[Action]`, **3** `[Reaction]` accompagnées d'un `[Legion]` — sur **56 cartes**, et **aucune** de ces
+cartes n'est exécutable :
+
+| Ce qui les refuse | cartes |
+|---|---|
+| `unsupported_effect: add_resource` | **23** |
+| `unsupported_ability: activated:use_restriction` | 12 |
+| `unsupported_ability: replacement` | 3 |
+| `unsupported_trigger: logic` | 2 |
+| `unsupported_node: cost_gated` | 2 |
+| `unemitted_event: conquered` | 2 |
+| `unsupported_ability: activated_cost:power_without_domain` | 2 |
+| `unsupported_ability: activated_cost:disempower` | 2 |
+| `unsupported_keyword: grant_keyword:tank` | 2 |
+| `trigger_subject_unknown: unrecorded/any` | 2 |
+| six motifs à une carte | 6 |
+
+**La plus grosse famille est la plus instructive** : 23 des 56 sont des capacités qui **ajoutent des
+ressources**, c'est-à-dire la famille de la 164.2 généralisée — celle que la 429.2 fait résoudre
+**hors** de la Chain et que ce moteur joue déjà, mais sous un autre chemin (`AddAbilities`). C'est
+donc le corpus qui dit ce qu'une quatrième tranche ouvrirait le plus, et elle n'est pas dans cette
+task.
+
+C'est le **troisième « écrit et inatteignable »** de ce dossier après la tranche 1, et le quatrième
+du dépôt après `discard` (7b) et `buff` (task-23). Le garde est **daté** :
+`RiftboundActivationWindowsTest` `#tranche-3-sans-carte` compte les 56 et affirme le zéro — il
+rougira le jour où une carte s'ouvrira, ce qui est exactement le jour où un scénario rejouable et un
+parcours navigateur deviendront écrivables.
+
+**CPU vs CPU — RIEN, et il n'y a qu'UNE paire**, le même cas que la tranche 1 poussé d'un cran :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| tranche 3 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,30,
+39,17,23,34,44,32,36,41,24,22`), et les trois effets résolus aussi (`draw` 138, `deal_damage` 84,
+`kill` 54). **Aucune seconde paire n'est mesurable** : il n'existe aucune carte à choisir, donc
+aucun deck. Le dire **est** la mesure.
+
+**Ce zéro a les deux causes de la tranche 2 et une troisième**, ce qui le rend le plus surdéterminé
+du dossier : un siège CPU n'active jamais (`#never-activates`), les entrantes de la tranche 2 ne
+sont pas jouables depuis une main, et **aucune capacité du corpus ne porte une permission
+exécutable**. Chacune suffirait.
+
+**`make db-e2e` remonte les quatre plateaux INCHANGÉS** — 117 / 15 / 20 / 111 pas, mêmes
+checkpoints. Aucun geste d'écran n'a changé, donc aucun état pré-monté ne bouge.
+
+**Compteurs** : `make test` 1 814 → **1 824** (35 396 assertions), `test-suites-check`
+1 824 = **1 043**+196+497+88, `make stan` `[OK] No errors`, baseline **inchangée**, `make cs` a
+réaligné un fichier puis `cs-check` à 0.
+
+**Recette** : six tests d'offre (`RiftboundActivationWindowsTest` — les deux émetteurs avec leur
+règle citée, la fenêtre qui grandit de un, l'appartenance refusée, la 813.1.b dans les deux sens, et
+le garde daté du corpus) et quatre tests de timing (`PlayCardTest` — une `[Reaction]` sur une Chain
+et sur le tour d'en face, une `[Action]` nue refusée sur une Chain, une `[Action]` dans un Showdown
+sur le tour d'en face, et la fenêtre par défaut qui reste ouverte à qui porte une permission).
+
+### Écarté nommément
+
+- **aucun scénario rejouable, aucun parcours Playwright, aucun test d'API** — et pour une raison
+  mesurée et non par choix : aucune carte du corpus n'atteint ces fenêtres
+  (`#tranche-3-sans-carte`), donc il n'existe pas de suite de gestes réels à jouer. Ce qui les
+  remplace est nommé plutôt que sous-entendu : dix tests d'offre et de timing, et un garde daté ;
+- **les 23 capacités à `add_resource`**, la plus grosse famille des 56. Elles demandent un handler
+  d'effet et non une fenêtre, et la 429.2 les fait résoudre **hors** de la Chain — donc les offrir
+  ici sans ce handler poserait un item que la règle ne veut pas ;
+- **`useRestriction` (12 des 56)**, reconduit des deux tranches précédentes : la 377.2.b décide *si*
+  le geste est offert, ce qu'aucune ligne de cette task n'évalue ;
+- **la 806.4 et la 813.4** — un mot-clef permissif **accordé sous condition**, y compris pendant que
+  l'item est sur la Chain (806.4.a), avec sa reprise à l'étape 5 (806.4.b). C'est le pendant exact
+  de ce que la task-28 a écrit pour Ambush côté **cartes** (`wouldHaveReaction()`), et il n'a aucun
+  producteur côté capacités : aucune passive exécutable n'en accorde ;
+- **le FOCUS n'est pas revérifié dans `PlayCard::activate()`** pour une activation de Showdown, à la
+  différence de ce que `smartPasses()` fait de son côté. La 347 le donne au détenteur du Focus, et
+  c'est `awaitedSeat()` qui le tient — le même arbitrage que pour `play:` dans cette fenêtre, dont
+  le chemin n'a jamais rien vérifié d'autre non plus. Le noter ici évite de croire que la
+  vérification existe ;
+- **aucune ligne de JS, aucune ligne de CSS, aucun geste d'écran** (⚖️ n°3), et **aucune montée de
+  schéma** : rien de neuf n'est stocké, la permission étant un fait de la carte.
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués.** La paire CPU vs CPU est identique au
+  chiffre près, `make db-e2e` remonte les quatre plateaux inchangés et la tranche n'ajoute aucun
+  geste d'écran, donc le parcours long est attendu **à l'identique** — une prédiction, pas une
+  mesure ;
+- **personne n'a activé une capacité dans une fenêtre, nulle part.** Ni dans un navigateur, ni sur
+  le chemin HTTP, ni dans un scénario : le corpus ne le permet pas. Ce qui le débloquera est une
+  **carte**, et la mesure dit laquelle chercher — une capacité à `add_resource` avec son handler, ou
+  l'une des douze que `useRestriction` retient.

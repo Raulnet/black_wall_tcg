@@ -63,7 +63,18 @@ final readonly class RiftboundActivateAction
         $activation = $this->among($activations, $instanceId, $abilityIndex);
 
         // 401.1 — l'item est posé, rien ne bouge, l'état se ferme.
-        $item = $this->playCard->activate($board, $seatIndex, $instanceId, $abilityIndex);
+        //
+        // La permission vient de la CAPACITÉ et jamais de la fenêtre appelante (`RiftboundActivation`
+        // `#reaction-porte-action`), et c'est ce qui garde un seul appelant pour les trois : le
+        // moment est vérifié contre ce que la capacité porte (806.2, 813.2), donc une même
+        // activation traverse la Main Phase, la 338.1.a et la 347.1 par la même ligne.
+        $item = $this->playCard->activate(
+            $board,
+            $seatIndex,
+            $instanceId,
+            $abilityIndex,
+            $activation->permission(),
+        );
 
         // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
         // une cible unique n'est pas une décision, donc aucun pas n'est inséré. Le même appel que

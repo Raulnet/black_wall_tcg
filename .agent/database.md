@@ -246,6 +246,13 @@ mesurable dans cette table** — les activations offertes sont dans `alternative
 rien à activer » et « il a choisi de ne pas activer » se distinguent après coup, exactement ce que la
 task-12 a donné à `pass_always`.
 
+**Et c'est vrai des DEUX FENÊTRES depuis la tranche 3 (2026-08-25) sans qu'une ligne ait été
+écrite** : `pass_always` (338.1) et `pass_focus_always` (347.2) consignent leurs `alternatives`
+depuis `reactionActions()` et `showdownActions()`, c'est-à-dire les mêmes énumérateurs que l'offre
+sert et que `POST /action` vérifie. Une capacité activée déclinée dans une fenêtre y figure donc
+comme une carte déclinée y figure déjà — le bénéfice de `#jamais-deux-listes`, constaté plutôt
+qu'espéré.
+
 **Le paiement a changé de LIGNE le 2026-08-17, pas de nom** (sous-tranche 5.1.1 de la task-19). La
 politique de paiement — `most_runes_ready` pour le profil par défaut — répondait à la 444 sur un
 item Pending, donc `kind = pay` ; un siège CPU **tape désormais ses runes avant de poser sa carte**

@@ -247,24 +247,29 @@ final readonly class PlayCard
      * (Units) et 151.2 (Gear) ferment cette porte du même mot, « *and not during a Showdown* »,
      * et c'est pour ça que les trois sont lues ici et pas seulement la 381.
      *
-     * L'exception est le mot-clef `[Reaction]` (338.1.a, 347.1), que la tranche 3 ouvrira : d'où le
-     * paramètre, qui reste `false` partout aujourd'hui et court-circuite les trois bornes quand il
-     * ne le sera plus — la forme exacte d'`assertTiming()` pour une carte.
+     * **Les exceptions sont les DEUX mot-clefs permissifs, et elles ne lèvent pas la même chose**
+     * (tranche 3). La 806.1.c.2 et la 813.1.c.2 nomment les capacités activées dans une clause à
+     * elles — « *This can be activated during showdowns / during Closed States on any player's
+     * turn* » —, donc `$permission` dit **laquelle** est invoquée et `assertActivationTiming()`
+     * vérifie que le moment la justifie. Ce n'est pas un court-circuit : un `[Action]` nu reste
+     * refusé sur une Chain non vide (338.1.a.2), ce qu'un booléen aurait laissé passer
+     * (`ActivationPermission` `#pas-un-booleen`).
      *
      * @param int $abilityIndex laquelle des capacités de la source (`ChainItem` `#quelle-capacite`)
      *
      * @throws TurnRuleViolationException 380 (la source n'est pas sur le Board du siège), 381 /
-     *                                    145.2 / 151.2 (le moment)
+     *                                    145.2 / 151.2 (le moment, quand la permission invoquée
+     *                                    n'ouvre aucune des deux fenêtres)
      */
     public function activate(
         Boardgame $game,
         int $seatIndex,
         string $instanceId,
         int $abilityIndex,
-        bool $isReaction = false,
+        ?ActivationPermission $permission = null,
     ): ChainItem {
         $this->sourceOnBoard($game, $seatIndex, $instanceId);
-        $this->assertActivationTiming($game, $seatIndex, $isReaction);
+        $this->assertActivationTiming($game, $seatIndex, $permission);
 
         // 401.1 — « *this Chain Item will not have a card representing it* », donc AUCUNE zone
         // n'est touchée : la source reste où elle est, et c'est ce qui rend l'état Closed lisible
@@ -1176,13 +1181,31 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertActivationTiming(Boardgame $game, int $seatIndex, bool $isReaction): void
-    {
-        // 338.1.a / 347.1 — une capacité `[Reaction]` échappe aux trois, et c'est la tranche 3.
-        if ($isReaction) {
+    private function assertActivationTiming(
+        Boardgame $game,
+        int $seatIndex,
+        ?ActivationPermission $permission,
+    ): void {
+        // 813.1.c.2 — « *This can be activated during **Closed States** on any player's turn* ».
+        // La 310.2 fait d'une Chain non vide un Closed State, et c'est la SEULE des deux
+        // permissions qui l'ouvre : la 338.1.a.2 y réserve la légalité à `[Reaction]`.
+        if ($permission === ActivationPermission::Reaction && !$game->chainIsEmpty()) {
             return;
         }
 
+        // 806.1.c.2 — « *This can be activated during **showdowns** on any player's turn* », que la
+        // 813.1.b accorde aussi à une Reaction. Chain vide exigée : voir juste au-dessus.
+        if ($permission !== null && $game->showdown() !== null && $game->chainIsEmpty()) {
+            return;
+        }
+
+        // 806.2 / 813.2 — « *not restricted to showdowns … **inclusive of all other timings** and
+        // options available to the ability as written … or **by default*** ». Une permission
+        // AJOUTE une fenêtre, elle n'en retire aucune : ce qui suit est donc la fenêtre par
+        // défaut, et elle reste ouverte à une capacité qui porte un mot-clef. C'est ce qui fait
+        // que la vérification est un AIGUILLAGE et jamais un court-circuit — une `[Action]` sur
+        // une Chain non vide tombe ici et se fait refuser en `not_a_reaction`, ce qu'un `return`
+        // anticipé aurait laissé passer.
         if ($game->turnPlayerIndex() !== $seatIndex) {
             throw new TurnRuleViolationException(
                 sprintf('Rule 381: seat %d may only activate abilities on their own turn.', $seatIndex),

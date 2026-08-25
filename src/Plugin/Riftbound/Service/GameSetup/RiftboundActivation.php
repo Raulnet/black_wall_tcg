@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
@@ -56,8 +57,8 @@ final readonly class RiftboundActivation
      *                                    producteur aujourd'hui — la 377.1 exige un effet après le
      *                                    « : » — et le type reste nullable parce que
      *                                    `EffectCompilation` le rend ainsi
-     * @param bool                $isReaction 813.1 — activable dans une fenêtre de la 338.1 (tranche 3)
-     * @param bool                $isAction 806.1 — activable dans un Showdown (347.1, tranche 3)
+     * @param bool                $isReaction 813.1.c.2 — activable dans un **Closed State**, sur le tour de n'importe qui
+     * @param bool                $isAction 806.1.c.2 — activable pendant un **Showdown**, sur le tour de n'importe qui
      * @param list<PaymentOption> $options 404.1 — les façons de payer ce coût sur CE plateau, vide
      *                                     tant que l'offre ne les a pas résolues (`#deux-temps`)
      */
@@ -115,6 +116,43 @@ final readonly class RiftboundActivation
     }
 
     /** 357.1 — la part que le Rune Pool paie, raccourci des trois lecteurs qui ne veulent qu'elle. */
+    /**
+     * **Cette capacité porte-t-elle la permission que le moment EXIGE ?** (806.1.c.2, 813.1.c.2)
+     *
+     * <a id="reaction-porte-action"></a>
+     * La 813.1.b dit que « *Reaction grants the corresponding card or effect **all abilities and
+     * permissions of Action*** », donc une `[Reaction]` répond `true` aux deux — c'est déjà ce que
+     * `RiftboundEffectCompiler::activations()` écrit dans `$isAction`, et cette méthode ne fait que
+     * le rendre lisible sous le nom de la règle plutôt que sous celui d'un booléen.
+     *
+     * L'inverse est faux et c'est ce qui rend les deux fenêtres distinctes : une `[Action]` nue ne
+     * répond pas `true` à `Reaction`, donc elle ne peut pas s'activer sur une Chain (338.1.a.2).
+     */
+    public function carries(ActivationPermission $permission): bool
+    {
+        return match ($permission) {
+            ActivationPermission::Reaction => $this->isReaction,
+            ActivationPermission::Action => $this->isAction,
+        };
+    }
+
+    /**
+     * **La permission à INVOQUER pour activer celle-ci hors de la Main Phase**, celle que
+     * `PlayCard::activate()` reçoit et vérifie contre le moment.
+     *
+     * La plus large en premier : une `[Reaction]` est aussi une Action (813.1.b), et l'invoquer
+     * sous le nom d'Action la ferait refuser sur une Chain non vide alors que la 813.1.c.2 l'y
+     * autorise. `null` quand elle n'en porte aucune — la 381 est alors le seul chemin.
+     */
+    public function permission(): ?ActivationPermission
+    {
+        if ($this->isReaction) {
+            return ActivationPermission::Reaction;
+        }
+
+        return $this->isAction ? ActivationPermission::Action : null;
+    }
+
     public function cost(): CardCost
     {
         return $this->costs->resources;

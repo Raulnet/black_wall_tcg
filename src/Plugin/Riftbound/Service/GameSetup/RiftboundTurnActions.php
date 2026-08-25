@@ -238,18 +238,48 @@ final readonly class RiftboundTurnActions
             }
         }
 
-        // 377 / 381 — **une action par capacité** et pas une par source, pour la raison de
-        // `#activate` : la 377.1 en autorise plusieurs sur un carton, et la 378 laisse le
-        // contrôleur choisir laquelle. En dernier, avec `play:` et `move:`, parce que ce que la
-        // main et le plateau offrent bouge d'un tour à l'autre là où les runes ne bougent pas.
+        // 377 / 381 — voir `#un-seul-emetteur-activate`. En dernier, avec `play:` et `move:`,
+        // parce que ce que la main et le plateau offrent bouge d'un tour à l'autre là où les runes
+        // ne bougent pas.
+        foreach ($this->activateActions($activations, self::TYPE, '377') as $action) {
+            $actions[] = $action;
+        }
+
+        return $actions;
+    }
+
+    /**
+     * **377 — les actions d'activation d'une liste de capacités, une par capacité.**
+     *
+     * <a id="un-seul-emetteur-activate"></a>
+     * ## Un seul émetteur pour les trois fenêtres, comme `playActions()`
+     *
+     * La Main Phase (381), l'étape Execute (338.1.a) et le Showdown (347.1) offrent le **même**
+     * geste : la 399 dit que « *Playing or activating Abilities follows the same steps of playing
+     * cards* », et les 338.1.a / 347.1 écrivent « *Play a Card **or Activated Ability*** » dans la
+     * même phrase. Ce qui change est la **règle citée** et la liste, jamais la forme de l'action —
+     * exactement le contrat que `#un-seul-emetteur` tient déjà pour `play:`.
+     *
+     * **Une action par CAPACITÉ et pas une par source** : la 377.1 en autorise plusieurs sur un
+     * carton, et la 378 laisse le contrôleur choisir laquelle.
+     *
+     * @param list<RiftboundActivation> $activations
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, abilityIndex: int}>
+     */
+    private function activateActions(array $activations, string $type, string $rule): array
+    {
+        $actions = [];
+
         foreach ($activations as $activation) {
             $actions[] = [
                 'id' => self::activateActionId($activation->instanceId, $activation->abilityIndex),
-                'type' => self::TYPE,
-                // La règle du GESTE : la 377 le définit, la 381 dit quand. C'est 377 qui est citée
-                // pour la même raison que `play:` cite 353 et non 444 — la puce `.rb-ruleref` dit
-                // ce que le joueur fait, pas ce qui le bornera ensuite.
-                'rule' => '377',
+                'type' => $type,
+                // La règle du GESTE : la 377 le définit, le moment dit quand. C'est la règle de la
+                // FENÊTRE qui est citée hors de la Main Phase, pour la raison qui fait citer
+                // `338.1.a` à un `play:` de Reaction — la puce `.rb-ruleref` dit ce qui autorise ce
+                // clic ICI, et « 377 » y laisserait croire que la 381 suffit.
+                'rule' => $rule,
                 'instanceId' => $activation->instanceId,
                 'cardId' => $activation->cardId,
                 'abilityIndex' => $activation->abilityIndex,
@@ -444,11 +474,12 @@ final readonly class RiftboundTurnActions
      * plus aurait fait croire à l'écran, au journal et au moteur qu'il y a deux façons de jouer
      * une carte.
      *
-     * @param list<RiftboundPlayableCard> $reactions 813.1.c.1 — celles que l'état Closed autorise
+     * @param list<RiftboundPlayableCard> $reactions   813.1.c.1 — celles que l'état Closed autorise
+     * @param list<RiftboundActivation>   $activations 813.1.c.2 — et les capacités, que la 338.1.a nomme
      *
-     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
-    public function forReactionWindow(array $reactions = []): array
+    public function forReactionWindow(array $reactions = [], array $activations = []): array
     {
         $actions = [[
             'id' => ChainProcess::PASS_PRIORITY,
@@ -460,6 +491,12 @@ final readonly class RiftboundTurnActions
         // affiche ce numéro dans sa puce `.rb-ruleref`, et « 353 » y dirait que la Main Phase
         // autorise ce clic, ce qui est faux en Closed State.
         foreach ($this->playActions($reactions, AwaitingKind::Reaction->value, '338.1.a') as $action) {
+            $actions[] = $action;
+        }
+
+        // 338.1.a — « *Play a Card **or Activated Ability** that is legally timed* », la seconde
+        // moitié d'une phrase que la task-12 n'avait pu tenir qu'à moitié faute de processus.
+        foreach ($this->activateActions($activations, AwaitingKind::Reaction->value, '338.1.a') as $action) {
             $actions[] = $action;
         }
 
@@ -486,11 +523,12 @@ final readonly class RiftboundTurnActions
      * la 347.2 fait tourner le **Focus**, dont la 347.2.a compte les tours pour fermer la fenêtre.
      * Les confondre ferait qu'une passe de Priority pendant un Showdown fermerait le Showdown.
      *
-     * @param list<RiftboundPlayableCard> $actions 308.1.a — celles que le Showdown State autorise
+     * @param list<RiftboundPlayableCard> $actions     308.1.a — celles que le Showdown State autorise
+     * @param list<RiftboundActivation>   $activations 308.1.a — et les capacités, que la 347.1 nomme
      *
-     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
-    public function forShowdown(array $actions = []): array
+    public function forShowdown(array $actions = [], array $activations = []): array
     {
         $offered = [[
             'id' => self::PASS_FOCUS,
@@ -503,17 +541,25 @@ final readonly class RiftboundTurnActions
             $offered[] = $offer;
         }
 
+        // 347.1 — « *Play a Card **or Activated Ability** that is legally timed* », et la 347.1.a
+        // ajoute que « *The card **or activated ability** will start a Chain as normal* ». Les deux
+        // moitiés de la phrase sont enfin offertes.
+        foreach ($this->activateActions($activations, AwaitingKind::Showdown->value, '347.1') as $offer) {
+            $offered[] = $offer;
+        }
+
         return $offered;
     }
 
     /**
      * @param list<RiftboundPlayableCard> $actions
+     * @param list<RiftboundActivation>   $activations
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegalInShowdown(string $actionId, array $actions = []): void
+    public function assertLegalInShowdown(string $actionId, array $actions = [], array $activations = []): void
     {
-        foreach ($this->forShowdown($actions) as $action) {
+        foreach ($this->forShowdown($actions, $activations) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }
@@ -536,12 +582,16 @@ final readonly class RiftboundTurnActions
      * code `not_a_reaction` pour qui contournerait cette liste.
      *
      * @param list<RiftboundPlayableCard> $reactions
+     * @param list<RiftboundActivation>   $activations
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegalInReactionWindow(string $actionId, array $reactions = []): void
-    {
-        foreach ($this->forReactionWindow($reactions) as $action) {
+    public function assertLegalInReactionWindow(
+        string $actionId,
+        array $reactions = [],
+        array $activations = [],
+    ): void {
+        foreach ($this->forReactionWindow($reactions, $activations) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

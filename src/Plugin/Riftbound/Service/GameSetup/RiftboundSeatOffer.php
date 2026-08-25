@@ -234,15 +234,56 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
+     * **347.1 / 806.1.c.2 — les CAPACITÉS que ce siège peut activer pendant un Showdown.**
+     *
+     * <a id="pas-un-second-filtre"></a>
+     * ## Ce n'est pas le pendant de `showdownPlays()`, et c'est ce qu'il faut lire une fois
+     *
+     * `showdownPlays()` **filtre** une liste que le plateau ne borne pas : une carte de la main est
+     * offerte à tout moment, donc la fenêtre décide seule de ce qui en sort. Une capacité, elle,
+     * est déjà bornée par la 380 et par son moment — `RiftboundActivations::of()` a résolu la
+     * permission exigée avant de rendre sa liste (`#un-seul-enumerateur`) —, donc il n'y a **rien à
+     * refiltrer** ici : ce qui arrive dans cette clef est ce que la 347.1 autorise.
+     *
+     * La méthode existe quand même, et pour la raison qui a fait naître cette classe : trois
+     * lecteurs partagent cette liste (l'offre, la validation, le journal), et l'un d'eux qui
+     * lirait `$offer['activations']` en direct cesserait de suivre le jour où une quatrième
+     * fenêtre s'ouvrirait.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function showdownActivations(array $offer): array
+    {
+        return $offer['activations'] ?? [];
+    }
+
+    /**
+     * **338.1.a / 813.1.c.2 — les CAPACITÉS que ce siège peut activer alors que la Chain existe.**
+     *
+     * Même stance que `showdownActivations()` `#pas-un-second-filtre` : la liste arrive déjà bornée
+     * par le moment, et cette méthode est le nom sous lequel les trois lecteurs la demandent.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function reactionActivations(array $offer): array
+    {
+        return $offer['activations'] ?? [];
+    }
+
+    /**
      * **347 / 308.1.a** — les deux gestes du Showdown : jouer une Action, ou passer le Focus.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
-     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
     public function showdownActions(array $offer): array
     {
-        return $this->actions->forShowdown($this->showdownPlays($offer));
+        return $this->actions->forShowdown($this->showdownPlays($offer), $this->showdownActivations($offer));
     }
 
     /**
@@ -252,29 +293,37 @@ final readonly class RiftboundSeatOffer
      */
     public function assertLegalInShowdown(string $actionId, array $offer): void
     {
-        $this->actions->assertLegalInShowdown($actionId, $this->showdownPlays($offer));
+        $this->actions->assertLegalInShowdown(
+            $actionId,
+            $this->showdownPlays($offer),
+            $this->showdownActivations($offer),
+        );
     }
 
     /**
      * **338.1** — les deux gestes de l'étape Execute : jouer une Reaction, ou passer Priority.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, activations?: list<RiftboundActivation>} $offer
      *
-     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
     public function reactionActions(array $offer): array
     {
-        return $this->actions->forReactionWindow($this->reactions($offer));
+        return $this->actions->forReactionWindow($this->reactions($offer), $this->reactionActivations($offer));
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, activations?: list<RiftboundActivation>} $offer
      *
      * @throws SessionActionRefusedException
      */
     public function assertLegalReaction(string $actionId, array $offer): void
     {
-        $this->actions->assertLegalInReactionWindow($actionId, $this->reactions($offer));
+        $this->actions->assertLegalInReactionWindow(
+            $actionId,
+            $this->reactions($offer),
+            $this->reactionActivations($offer),
+        );
     }
 
     /**
@@ -437,12 +486,39 @@ final readonly class RiftboundSeatOffer
         // 309.1 / 337.3 — la fenêtre de la 359.3.c : une Chain qui existe et dont plus rien
         // n'attend d'être finalisé. Elle a le sol (336) même pendant un Showdown, d'où l'ordre.
         if (!$board->chainIsEmpty()) {
-            return $this->reactions($this->of($board, $seatIndex)) === [];
+            return $this->nothingButThePass($this->reactionActions($this->of($board, $seatIndex)));
         }
 
         // 347 — la fenêtre du Showdown, Chain vide, et le siège qui tient le Focus (`#deux-fenetres`).
         return $board->showdown() !== null
             && $board->focusIndex() === $seatIndex
-            && $this->showdownPlays($this->of($board, $seatIndex)) === [];
+            && $this->nothingButThePass($this->showdownActions($this->of($board, $seatIndex)));
+    }
+
+    /**
+     * **La fenêtre n'offre-t-elle QUE sa passe ?** — la question que le Smart Pass pose, écrite une
+     * fois pour les deux fenêtres.
+     *
+     * <a id="la-liste-entiere"></a>
+     * ## Il lisait une liste de CARTES, et les deux règles disent « *or Activated Ability* »
+     *
+     * `smartPasses()` comparait `reactions()` et `showdownPlays()` à `[]`, c'est-à-dire deux listes
+     * de **cartes de la main** — exact tant qu'une carte était la seule réponse possible, et faux
+     * dès la tranche 3 : la 338.1.a et la 347.1 écrivent toutes deux « *Play a **Card or Activated
+     * Ability** that is legally timed* », donc une capacité activable EST une réponse, et passer
+     * pour un joueur qui en a une lui retirerait un droit.
+     *
+     * Il lit désormais la liste **entière** que la fenêtre offre — la même que la projection sert,
+     * que le journal consigne en `alternatives` et que `POST /action` vérifie —, dont le premier
+     * élément est la passe et le seul élément garanti (`forReactionWindow()`, `forShowdown()` la
+     * posent en tête et rendent un `non-empty-list`). « *Une seule action* » se lit donc « *rien à
+     * répondre* », et c'est vrai d'une réponse d'un genre qui n'existe pas encore : c'est ce que le
+     * ⚖️ `#jamais-deux-listes` achète, vérifié ici pour la seconde fois.
+     *
+     * @param non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}> $actions
+     */
+    private function nothingButThePass(array $actions): bool
+    {
+        return count($actions) === 1;
     }
 }
