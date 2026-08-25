@@ -62,12 +62,16 @@ périmètre, refus nommé `conditional:look_back` — la 419.3 (rejeu depuis une
 façon sans producteur ; **Option B** : un instantané de l'objet pris au Kill, porté par le pas —
 donc un état de plus. **Recommandation : A.**
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°2 — une condition qui demande un fait du tour non stocké
 
 « *if you've played an Equipment this turn* » (14 cartes, la Legend d'Azir). **Option A** : ne pas
 l'écrire dans cette task, refus nommé `conditional:event_occurred:{event}` ; **Option B** : un
 journal de tour (`playedThisTurn`) sur `Boardgame`, schéma 1.23. **Recommandation : A** — un
 schéma pour une forme se cadre seul, avec son compte de cartes.
+
+**Tranché (Raulnet, 2026-08-25) : A.**
 
 ## Mesure de fin
 

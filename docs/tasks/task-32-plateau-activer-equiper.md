@@ -123,6 +123,8 @@ entrées structurelles et grise sur `422` — le retour que la 5.5 refusait déj
 **Recommandation : A** — et `unplayable` de la main devient le cas particulier de `gestures`
 (gardé tel quel pour ne pas casser ses lecteurs, dit dans le dossier).
 
+**Tranché (Raulnet, 2026-08-25) : A — `gestures` par carte décrite.**
+
 ## Prescrit sans arbitrage
 
 - Aucune légalité dérivée à l'écran ; aucune ligne de CSS ; toute touche nouvelle dans

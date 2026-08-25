@@ -45,6 +45,8 @@ prendre. **Option A** : ne rien réécrire (un snapshot est immuable, `.agent/da
 alternative fausse est un fait daté) ; le dossier le dit. **Option B** : une migration qui les
 retire — une réécriture de l'histoire. **Recommandation : A.**
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ## Mesure de fin
 
 `make test` +N, Lux/Garen : identique attendu (aucune politique ne prend une annulation ;

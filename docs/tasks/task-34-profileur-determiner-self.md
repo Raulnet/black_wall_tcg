@@ -52,6 +52,8 @@ distribue, donc une montée de version du KPI. **Recommandation : A**, en nomman
 lecteur ne distingue plus « ciblé » de « désigné par l'événement ») dans `limits.md` — une seule
 carte est concernée.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ## Mesure de fin
 
 `remeasure` : N valeurs déplacées, toutes attribuées ; baseline : diff committé et expliqué ;

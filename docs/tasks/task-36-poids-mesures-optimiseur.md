@@ -81,17 +81,23 @@ affirme qu'ils rendent la même suite graine par graine. **Option B** : `game:me
 `--dry-run`. **Recommandation : A** — une seconde façon de jouer un pas est interdite, mais une
 seconde façon de **ne pas écrire** ne l'est pas, tant que le pas est le même.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°2 — Messenger dès maintenant ?
 
 `.agent/ai.md` le prévoit. **Option A** : synchrone (une commande, des heures possibles), Messenger
 quand un run dépassera la session ; **Option B** : `RunOptimizerMessage` + handler dès la tranche 2.
 **Recommandation : A** — une infrastructure sans mesure de son besoin.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°3 — la fonction d'aptitude
 
 Le taux de victoire seul, ou victoire + longueur (une victoire plus courte vaut plus) ?
 **Recommandation : le taux de victoire seul** dans cette task — la longueur est une seconde
 opinion ; elle se mesure et se publie à côté, sans peser.
+
+**Tranché (Raulnet, 2026-08-25) : A.**
 
 ## Mesure de fin
 
