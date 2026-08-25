@@ -191,7 +191,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `deck_cards`           | `deck_id`       | Composition d'un deck                   |
 | `deck_profiles`        | `deck_id`       | Empreinte calculée par DeckAnalyzer      |
 | `ai_profiles`          | `game_id`       | Personnalités IA (agressif, défensif...) |
-| `heuristic_weights`    | `game_id`       | Poids par carte, phase, contexte         |
+| `heuristic_weights`    | `game_id`       | Un poids par LECTURE (`feature`), avec sa provenance |
 | `game_sessions`        | `game_id`       | Parties                                  |
 | `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck, joueur |
 | `game_snapshots`       | `session_id`    | État complet à chaque tour               |
@@ -208,6 +208,53 @@ Les entités et repositories respectent aussi les limites de `.agent/conventions
 (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10
 dépendances par constructeur). Un repository qui accumule trop de requêtes spécialisées
 doit être scindé plutôt qu'étendu indéfiniment.
+
+## `ai_profiles` et `heuristic_weights` — un poids, et d'où il vient
+
+**Les deux tables ont été CRÉÉES le 2026-08-25 (task-31, tranche 2), et pas avant.** Le tableau
+ci-dessus les listait depuis le premier jour, `.agent/architecture.md` les dessinait, et
+`SessionDecision` promettait que « *ces colonnes arriveront avec eux* » — mais il n'existait ni
+entité, ni table, ni migration. Le dossier de la task les croyait « *écrites, sans écrivain* » ; elles
+n'étaient ni l'un ni l'autre.
+
+**Entièrement DÉRIVÉES, la discipline de `game_rules` et pas celle de `card_legality`.**
+`{jeu}:ai:profiles:import` les reconstruit depuis un fichier de code, rien n'y est saisi à la main,
+et l'import **retire** ce que sa source ne déclare plus — un poids qui survivrait à sa déclaration se
+lirait comme un poids courant. Elle est câblée dans `make db`, `make db-test` et `make db-e2e`
+**après** `game:create`, pour la raison qui y met déjà le règlement et les listes de decks : une
+ligne porte un `game_id`.
+
+**`heuristic_weights.provenance` est la colonne qui compte**, et elle n'a d'équivalent nulle part
+ailleurs dans ce schéma. Ce dépôt interdit le seuil choisi (`docs/PROJECT_GUIDELINES.md`,
+`resources/deck-baseline/`) ; il doit donc pouvoir **compter** ceux qu'il porte quand même. Trois
+valeurs, et une seule autorise un verdict :
+
+| Provenance | Ce qu'elle dit | Producteur |
+|---|---|---|
+| `neutral` | **aucun choix n'a été fait** — le profil `uniform`, toutes les lectures à 1 | l'import |
+| `design` | une valeur de **conception**, reprise de `.agent/ai.md`, jamais confrontée à un taux de victoire | l'import |
+| `measured` | réglée contre un taux de victoire | **aucun** — l'optimiseur génétique (phase 5) |
+
+**Mesuré aujourd'hui : 6 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le zéro est affirmé par
+un test plutôt que raconté. Le jour où il bougera, ce test rougira, et ce sera la bonne nouvelle.
+
+**Une ligne par lecture, jamais un JSON de poids** : un blob se relirait aussi bien et ne saurait pas
+répondre à la question ci-dessus. La provenance est par **poids** et non par profil, parce qu'un
+optimiseur qui réglerait deux lectures sur cinq laisserait un profil à moitié mesuré.
+
+**`feature` est un identifiant du PLUGIN**, opaque côté Core comme `session_decisions.kind`, `rule`
+et `decided_by` : la liste fermée vit dans le plugin (six lectures citant chacune sa règle), et un
+enum ici devrait énumérer les lectures de tous les jeux.
+
+**Un profil qui ne pondère pas une lecture n'a PAS de ligne pour elle**, et le Core n'invente aucun
+poids par défaut. « Ce profil n'a rien à dire de cette lecture » est une réponse ; un `1.0` posé à sa
+place en ferait une opinion que personne n'a écrite. Les quatre profils de `.agent/ai.md` ne
+pondèrent ainsi que **deux** des six, parce que ce document ne publie que deux nombres par profil.
+
+**Trois colonnes que `.agent/ai.md` décrit ne sont pas créées** — `attack_threshold`,
+`risk_tolerance`, `preferred_phase` : elles règlent le `BehaviorTree`, qui n'existe pas, donc
+personne ne les lirait. Leurs deux **nombres** entrent quand même, en `heuristic_weights`, posés sur
+les lectures dont ils nomment la posture.
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi
 

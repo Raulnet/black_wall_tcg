@@ -236,3 +236,122 @@ clef étant absente. Le chiffre sur trente parties se lit à la tranche 3.
 - la paire CPU vs CPU de référence n'est pas rejouée dans cette tranche : le profil par défaut n'a
   pas changé, donc elle est attendue identique graine par graine. Elle est **mesurée** à la
   tranche 3, où elle sert de « avant » à la comparaison.
+
+---
+
+## Tranche 2 — livrée (2026-08-25)
+
+### Livré
+
+**Les deux tables, créées** — `ai_profiles` et `heuristic_weights`, avec leurs entités
+(`src/Core/AI/Entity/`), leurs repositories, la migration `Version20260825120000`, et le premier
+écrivain qu'elles aient jamais eu : `riftbound:ai:profiles:import`, câblée dans `make db`,
+`make db-test` et `make db-e2e` **après** `game:create` (un profil porte un `game_id`).
+
+**`WeightProvenance`, la colonne qui compte** — `neutral` / `design` / `measured`. Ce dépôt interdit
+le seuil choisi, donc il doit pouvoir **compter** ceux qu'il porte quand même : l'aveu est dans la
+**donnée** et pas dans un commentaire. Aujourd'hui : **6 poids `neutral`, 8 `design`, 0 `measured`**,
+et un test l'affirme.
+
+**Cinq profils, deux natures** (`DesignedProfiles`) : `uniform` (`neutral`, les six lectures à 1) et
+les quatre de `.agent/ai.md` (`design`). L'import est **idempotent** et **retire** ce que sa source
+ne déclare plus — un poids qui survivrait à sa déclaration se lirait comme un poids courant, le
+défaut que `riftbound:playbook:derive` a déjà payé une fois.
+
+**`SeatWeightsCatalog`**, lu par le résolveur et par l'écran de création, avec deux
+implémentations — le montage de `PrintedCharacteristics` / `DeclaredCharacteristics` repris à
+l'identique : `RiftboundSeatWeights` lit la base et **cache pour la session**,
+`DeclaredSeatWeights` porte ce qu'un test (ou un `GameScenarioRunner` sans base) annonce.
+
+**Une seule liste, aux deux bouts** : ce que le client peut demander vient de `heuristic_weights`,
+donc `assertBehavioursExist()` refuse en **422 à la création** un profil que le résolveur ne saurait
+pas résoudre. Un test parcourt l'offre et vérifie que chaque `best_score:` s'y résout.
+
+### Trouvé
+
+**⚠️ LE CADRAGE ÉTAIT FAUX, ET C'EST LA TRANCHE ENTIÈRE.** « *Fixtures pour les quatre profils* »
+supposait deux tables existantes ; il n'y en avait aucune. Ce qui est livré est donc **deux entités,
+une migration, un import et un chargeur** là où le dossier prévoyait un fichier de fixtures — et le
+constat était déjà écrit à la fin de la tranche 1, ce qui a évité de le découvrir en écrivant.
+
+**⚠️ LES QUATRE PROFILS DE `.agent/ai.md` NE PONDÈRENT QUE DEUX DES SIX LECTURES**, et c'est le
+résultat le plus important de la tranche. Ce tableau publie **trois** valeurs par profil, dont
+**deux seulement sont des nombres** :
+
+| Valeur publiée | Lecture pondérée | Pourquoi celle-là |
+|---|---|---|
+| `attack_threshold` | `in_combat` (464.2.c) | le seuil au-delà duquel le profil engage, posé sur « cet objet est engagé » |
+| `risk_tolerance` | `contested_battlefield` (190.3.a.1) | la tolérance au risque, posée sur le seul lieu où un coup puisse être puni (323.13, 464) |
+| `preferred_phase` | **rien** | « early » / « late » n'est pas un nombre, et en fabriquer un serait le seuil choisi |
+
+**Les quatre autres lectures sont ABSENTES de ces profils**, et l'absence est la réponse : ils n'ont
+rien à dire de la Might, du camp, de l'épuisement ni du coût, parce que le document n'en dit rien.
+La tentation était d'en dériver six par une formule — c'eût été de l'invention habillée en
+dérivation. **Les nombres écrits sont exactement ceux que `.agent/ai.md` publie, et rien d'autre.**
+
+La conséquence est assumée et se mesure : ces quatre profils **jugent peu**, produiront beaucoup
+d'ex æquo, donc beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*`
+déguisé. C'est ce que « de conception » veut dire, et c'est ce que l'optimiseur de la phase 5 aura à
+corriger en écrivant des lignes `measured`.
+
+**Trois colonnes de `.agent/ai.md` ne sont PAS créées** — `attack_threshold`, `risk_tolerance` et
+`preferred_phase` en tant que **colonnes** : elles règlent le `BehaviorTree`, qui n'existe pas, donc
+personne ne les lirait. `risk_tolerance` était la plus tentante parce qu'un second document l'attend
+(`.agent/plan-de-deck.md` lui confie « jusqu'où creuser » au mulligan) ; elle reste dehors pour la
+même raison, et ce qui la débloquerait est nommé — un `--criterion` sur `riftbound:mulligan:oracle`.
+**Leurs deux nombres entrent quand même**, posés sur les lectures dont ils nomment la posture.
+
+**Le cache n'est pas une optimisation.** `RiftboundSeatPolicyResolver` résout un profil à **chaque
+pas** — la mesure de référence en déroule 13 630. Sans mémoire, deux lectures d'une même partie
+pourraient tomber de part et d'autre d'un `riftbound:ai:profiles:import`, et **la partie changerait
+de stratégie en son milieu sans qu'une ligne ne plante**. C'est le raisonnement que
+`.agent/database.md` tient déjà sur les decks.
+
+**Un profil vide rend `null` et jamais un vecteur vide** : les deux se comportent pareil dans la
+somme et disent le contraire. Un vecteur vide noterait tout à zéro, donc l'ordre de l'offre
+trancherait tout — ce serait `first_*` **sous un autre nom, écrit dans `decided_by`**, et une mesure
+ne pourrait plus le distinguer.
+
+**Et l'interface a été imposée par un test unitaire existant** : `RiftboundSeatPolicyResolverTest`
+construit son résolveur au `new`, sans conteneur. Lui passer un lecteur Doctrine l'aurait obligé à
+monter l'ORM pour éprouver un repli de `behaviour`. `SeatWeightsCatalog` + `DeclaredSeatWeights` est
+le montage que `UnitMight` a déjà — et il achète plus qu'un test : la couche qui **décide** ne
+connaît ni Doctrine ni le corpus.
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| `make test` | 1 879 | **1 891** (35 845 assertions) |
+| suite `engine` | 1 098 | **1 104** |
+| suite `cardast` | 196 | **202** |
+| `test-suites-check` | 1 879 | **1 891 = 1 104+202+497+88** |
+| `make stan` | `[OK]` | **`[OK]`**, baseline inchangée |
+| `make cs` | — | 2 fichiers réalignés, `cs-check` à 0 |
+| `make db-e2e` | 117/15/20/111 | **117/15/20/111** |
+
+**Contenu des deux tables** (`riftbound`) : **5 profils**, **14 poids** — 6 `neutral` (uniform ×6),
+8 `design` (4 profils × 2 lectures), **0 `measured`**. Second passage de l'import : mêmes comptes,
+zéro écriture nette.
+
+### Écarté nommément
+
+- **les trois colonnes du `BehaviorTree`**, ci-dessus, chacune avec ce qui la débloque ;
+- **des poids à six lectures pour les profils de conception** : les dériver d'une formule aurait
+  été de l'invention habillée en dérivation. Deux nombres publiés, deux poids écrits ;
+- **`preferred_phase`**, qui n'est pas un nombre ;
+- **la phase de jeu comme feature** (`early`/`mid`/`late`, que `.agent/ai.md` met dans sa formule) :
+  elle se dérive du numéro de tour, donc elle est *lisible* — mais elle ne décrit pas une **option**,
+  elle décrit le moment, donc elle vaudrait pareil pour toutes les alternatives d'une même décision
+  et ne discriminerait rien. Sa place est dans un poids qui **varie** avec le tour, c'est-à-dire dans
+  une couche que ni `HeuristicWeight` ni le scoreur linéaire ne portent ;
+- **l'optimiseur génétique** (phase 5), seul écrivain légitime d'un poids `measured` ;
+- **zéro ligne de CSS, zéro ligne de JS.**
+
+### À vérifier au merge
+
+- **`make db` doit être rejouée** sur la base de développement de Raulnet : la migration crée deux
+  tables, et `best_score:` n'est offert que si `riftbound:ai:profiles:import` a tourné. Les trois
+  cibles (`db`, `db-test`, `db-e2e`) l'enchaînent déjà ;
+- `js-e2e` et `@long` non rejoués : aucune ligne de front ne bouge et les quatre plateaux
+  pré-montés sont au pas près. **Prédiction**, pas mesure.

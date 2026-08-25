@@ -98,6 +98,28 @@ Chaque profil modifie le comportement global de l'arbre :
 | Midrange  | 0.5             | 0.5            | mid             |
 | Combo     | 0.6             | 0.4            | mid/late        |
 
+> **Ces quatre profils sont en BASE depuis le 2026-08-25 (task-31, tranche 2), étiquetés `design`,
+> et ils ne pondèrent que DEUX des six lectures.** Ce tableau publie trois valeurs par profil dont
+> **deux seulement sont des nombres** : `attack_threshold` est posé sur `in_combat` (464.2.c, « à
+> quel point ce profil engage »), `risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul
+> lieu où un coup puisse être puni), et `preferred_phase` sur **rien** — « early » n'est pas un
+> nombre, et en fabriquer un serait le seuil choisi que ce fichier interdit deux sections plus bas.
+>
+> **Les quatre autres lectures leur sont ABSENTES**, et l'absence est la réponse : ce tableau n'en
+> dit rien, donc elles ne contribuent pas. En dériver six par une formule aurait été de l'invention
+> habillée en dérivation.
+>
+> **La conséquence est assumée** : ces profils jugent peu et produiront beaucoup d'ex æquo, donc
+> beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*` déguisé. C'est
+> ce que « de conception » veut dire. **Seul `uniform` est comparable** ; un écart mesuré entre l'un
+> de ces quatre et lui serait l'écart d'un goût, pas d'une stratégie.
+>
+> **Les trois colonnes ci-dessus n'existent PAS en base**, et c'est une décision : elles règlent le
+> `BehaviorTree`, qui n'a aucune implémentation. `risk_tolerance` est la plus tentante — 
+> `.agent/plan-de-deck.md` lui confie « jusqu'où creuser » au mulligan — et reste dehors pour la même
+> raison ; ce qui la débloquerait est un `--criterion` sur `riftbound:mulligan:oracle`. Détail :
+> `src/Core/AI/Entity/AiProfile.php` `#ce-qu-elle-ne-porte-pas`.
+
 ## DeckProfile
 
 Calculé une fois avant la partie par `DeckAnalyzer` (implémenté par chaque plugin).
@@ -115,6 +137,12 @@ La valeur d'une carte n'est JAMAIS statique. Elle dépend de :
 - Le profil IA actif
 
 Ne jamais coder de score en dur dans le code PHP — toujours passer par `HeuristicWeight`.
+
+> **Tenu depuis le 2026-08-25, et vérifiable au grep** : les trois politiques `best_score` ne
+> contiennent aucun littéral numérique, leurs poids sont **injectés** (`SeatWeights`), et la source
+> de ces poids est `heuristic_weights`. Ce que la table ajoute à la règle est la colonne
+> `provenance` : un poids qui n'a pas été réglé contre un taux de victoire le **dit**, plutôt que de
+> se faire passer pour un qui l'aurait été (`.agent/database.md`).
 
 ## Optimiseur génétique (`Core/Optimizer/`)
 

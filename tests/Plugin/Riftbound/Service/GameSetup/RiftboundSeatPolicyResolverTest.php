@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
+use App\Plugin\Riftbound\Game\Decision\Scoring\DeclaredSeatWeights;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
@@ -295,6 +296,10 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             )),
             new MulliganPolicyCatalog(),
             new RiftboundDeckListParser(),
+            // Aucun profil qui note : ces cas éprouvent le repli d'un `behaviour`, pas la notation
+            // (`SeatWeightsCatalog` `#le-precedent`). Un catalogue vide est aussi la réponse exacte
+            // d'une base dont `riftbound:ai:profiles:import` n'a pas tourné.
+            new DeclaredSeatWeights(),
         );
     }
 }

@@ -44,6 +44,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
+	$(MAKE) ai-profiles-import GAME=$(GAME)
 
 ## db-reset: Reset the database (schema + fixtures + cards + decks)
 # Everything is already chained by `db`: fixtures, then `game-create` for the cards, then
@@ -99,6 +100,16 @@ rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plu
 # Idempotent — re-running updates the existing decks instead of duplicating them.
 decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):decks:import
+
+## ai-profiles-import: Rebuild a game's AI profiles and their heuristic weights (usage: make ai-profiles-import GAME=riftbound)
+# Requires `game-create` first: a profile hangs off a game, exactly like the rulebook and the
+# deck lists. Idempotent, and it REMOVES what its source no longer declares — a weight that
+# survived its declaration would read as a current weight, and `RiftboundSeatWeights` could not
+# tell the difference (the defect `riftbound:playbook:derive` already paid for once).
+# The four personalities are DESIGN values from `.agent/ai.md`, never measured, and every row
+# says so in its `provenance` column — see `src/Core/AI/WeightProvenance.php`.
+ai-profiles-import: ## Rebuild a game's AI profiles and their heuristic weights (usage: make ai-profiles-import GAME=riftbound)
+	docker compose exec php php bin/console $(GAME):ai:profiles:import
 
 ## deck-remeasure: Re-measure the deck-analysis values published in the documentation
 # Needs the corpus in the database (`make db`) and the CardAst artifacts on disk
@@ -231,6 +242,9 @@ db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 # parce qu'un écran affiche désormais ce compteur : sans règlement en base, la garde
 # correspondante se saute au lieu de garder.
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):rules:import
+# Les personnalités d'IA : un `behaviour` `best_score:{profil}` n'est offert que si la base porte
+# ses poids, donc sans cette ligne les tests du profil qui NOTE se sauteraient au lieu de garder.
+	docker compose exec -e APP_ENV=test php php bin/console $(GAME):ai:profiles:import
 
 # ---- La base de l'e2e -------------------------------------------------------------------------
 #
@@ -287,6 +301,7 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):game:create
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):rules:import
 	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):decks:import
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console $(GAME):ai:profiles:import
 # Une HUITIÈME étape, et la seule qui joue une partie : les plateaux pré-montés de la task-22.
 # Elle est ici et pas dans `js-e2e` pour la raison qui met les listes de decks ici — les parcours
 # la CONSOMMENT, ils ne la produisent pas. Chaque état est un snapshot que le moteur a écrit en

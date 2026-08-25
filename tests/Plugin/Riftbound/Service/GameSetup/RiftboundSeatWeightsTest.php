@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
+use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
+use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatWeights;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionSetup;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **Un `behaviour` devient un profil qui note** — la moitié « lecture » de la tranche 2, éprouvée
+ * contre la base plutôt que contre une constante.
+ *
+ * <a id="une-seule-liste"></a>
+ * Ce que ce fichier tient et qu'aucun test unitaire ne peut dire : **la liste que le client peut
+ * demander et la liste que le résolveur sait résoudre sont la MÊME**, parce que les deux viennent de
+ * `heuristic_weights`. Deux listes à tenir d'accord auraient fini par diverger — c'est le motif qui
+ * a fait retirer `legalActions` de la projection (`#jamais-deux-listes`), appliqué ici à des profils.
+ */
+final class RiftboundSeatWeightsTest extends KernelTestCase
+{
+    public function test_the_uniform_profile_weighs_every_reading_at_one(): void
+    {
+        $weights = $this->weights()->named(SeatWeights::UNIFORM);
+
+        self::assertInstanceOf(SeatWeights::class, $weights);
+        self::assertSame(ActionFeature::uniform(), $weights->weights);
+        self::assertSame('best_score:uniform', $weights->decidedBy());
+    }
+
+    /**
+     * **Un profil de conception ne pondère que deux lectures**, et les quatre autres sont
+     * **absentes** — le Core n'invente aucun poids par défaut, donc elles ne contribuent pas plutôt
+     * que de contribuer d'une valeur que personne n'a écrite.
+     */
+    public function test_a_design_profile_arrives_with_only_what_the_document_publishes(): void
+    {
+        $weights = $this->weights()->named('defensive');
+
+        self::assertInstanceOf(SeatWeights::class, $weights);
+        self::assertCount(2, $weights->weights);
+        self::assertSame(0.7, $weights->weights[ActionFeature::InCombat->value]);
+        self::assertSame(0.2, $weights->weights[ActionFeature::ContestedBattlefield->value]);
+        self::assertArrayNotHasKey(ActionFeature::Might->value, $weights->weights);
+    }
+
+    /**
+     * **Un profil inconnu rend `null` et jamais un vecteur vide**
+     * ({@see RiftboundSeatWeights} `#absent-n-est-pas-vide`) : un vecteur vide noterait tout à zéro,
+     * donc l'ordre de l'offre trancherait tout — ce serait `first_*` sous un autre nom, écrit dans
+     * `decided_by`, et une mesure ne pourrait plus le distinguer.
+     */
+    public function test_an_unknown_profile_is_null(): void
+    {
+        self::assertNull($this->weights()->named('a_profile_nobody_declared'));
+    }
+
+    /**
+     * **Le résolveur remplace les TROIS genres notés et rien d'autre.** C'est ce qui rend la mesure
+     * de la tranche 3 lisible : le mulligan, le paiement et les deux passes restent ceux de
+     * `deck_plan`, donc l'écart mesuré est imputable au score et pas à une main d'ouverture
+     * différente.
+     */
+    public function test_a_scored_behaviour_swaps_exactly_the_three_scored_genres(): void
+    {
+        $profile = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::SCORED . SeatWeights::UNIFORM,
+            null,
+            0,
+            true,
+        );
+
+        self::assertInstanceOf(BestScoreMainPhasePolicy::class, $profile->mainPhase);
+        self::assertInstanceOf(BestScoreTargetPolicy::class, $profile->target);
+        self::assertInstanceOf(BestScoreChoicePolicy::class, $profile->choice);
+
+        // Les quatre autres genres sont ceux du défaut, à l'identique.
+        self::assertSame('most_runes_ready', $profile->payment->name());
+        self::assertSame('pass_always', $profile->reaction->name());
+        self::assertSame('pass_focus_always', $profile->showdown->name());
+    }
+
+    /**
+     * **⚖️ n°1 — le défaut NE CHANGE PAS.** Il changera sur le chiffre de la tranche 3 ou pas du
+     * tout, et ce test est ce qui le rend vrai plutôt que promis.
+     */
+    public function test_the_default_profile_keeps_its_three_admissions(): void
+    {
+        $profile = $this->resolver()->resolve(RiftboundSeatPolicyResolver::DEFAULT, null, 0, true);
+
+        self::assertInstanceOf(FirstPlayThenFirstMovePolicy::class, $profile->mainPhase);
+        self::assertInstanceOf(FirstLegalTargetPolicy::class, $profile->target);
+        self::assertInstanceOf(FirstCardInHandPolicy::class, $profile->choice);
+    }
+
+    /**
+     * **Ce que le client peut demander est exactement ce que la base porte** (`#une-seule-liste`).
+     * `GameSessionController::assertBehavioursExist()` compare le `behaviour` reçu à cette liste et
+     * refuse en `422` à la CRÉATION — « pendant que le client est encore devant son formulaire ».
+     */
+    public function test_every_offered_behaviour_resolves_and_no_other_does(): void
+    {
+        $offered = [];
+        foreach ($this->sessionSetup()->seatBehaviours() as $behaviour) {
+            $offered[] = $behaviour->id;
+        }
+
+        self::assertContains(RiftboundSeatPolicyResolver::SCORED . SeatWeights::UNIFORM, $offered);
+        self::assertContains(RiftboundSeatPolicyResolver::SCORED . 'aggressive', $offered);
+
+        foreach ($offered as $id) {
+            if (!str_starts_with($id, RiftboundSeatPolicyResolver::SCORED)) {
+                continue;
+            }
+
+            $name = substr($id, strlen(RiftboundSeatPolicyResolver::SCORED));
+            self::assertInstanceOf(
+                SeatWeights::class,
+                $this->weights()->named($name),
+                $id . ' est offert et ne se résout pas',
+            );
+        }
+
+        self::assertNotContains(
+            RiftboundSeatPolicyResolver::SCORED . 'a_profile_nobody_declared',
+            $offered,
+        );
+    }
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        if (!$entityManager->getRepository(Game::class)->findOneBy(['slug' => 'riftbound']) instanceof Game) {
+            self::markTestSkipped('corpus absent : `riftbound:game:create` n’a pas tourné sur cette base');
+        }
+    }
+
+    private function weights(): RiftboundSeatWeights
+    {
+        $weights = self::getContainer()->get(RiftboundSeatWeights::class);
+        \assert($weights instanceof RiftboundSeatWeights);
+
+        return $weights;
+    }
+
+    private function resolver(): RiftboundSeatPolicyResolver
+    {
+        $resolver = self::getContainer()->get(RiftboundSeatPolicyResolver::class);
+        \assert($resolver instanceof RiftboundSeatPolicyResolver);
+
+        return $resolver;
+    }
+
+    private function sessionSetup(): RiftboundSessionSetup
+    {
+        $setup = self::getContainer()->get(RiftboundSessionSetup::class);
+        \assert($setup instanceof RiftboundSessionSetup);
+
+        return $setup;
+    }
+}

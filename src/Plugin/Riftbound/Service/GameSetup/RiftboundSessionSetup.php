@@ -10,7 +10,7 @@ use App\Core\Session\SeatBehaviour;
 use App\Core\Session\StartedSession;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
-use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
 
 /**
  * Le côté Riftbound du démarrage générique : l'adaptateur entre
@@ -36,6 +36,9 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
 
     public function __construct(
         private RiftboundStartGameSession $startGame,
+        // task-31, tranche 2 — ce que le client peut demander vient de `heuristic_weights` et
+        // jamais d'une liste écrite ici (`#une-seule-liste`).
+        private SeatWeightsCatalog $weights,
     ) {
     }
 
@@ -72,18 +75,42 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 'Met de côté les cartes qu\'aucune ressource du premier tour ne permettrait de '
                 .'jouer. Mesuré optimal a posteriori sur 100 % des mains d\'un deck du corpus.',
             ),
-            // task-31 — le PREMIER profil de cette liste qui nomme plus que son mulligan : il
-            // remplace les trois genres notés (410.1, 355.8, 422.1.a) et laisse les autres au
-            // défaut. Il n'est pas le défaut (⚖️ n°1, `RiftboundSeatPolicyResolver` `#pas-le-defaut`).
-            new SeatBehaviour(
-                RiftboundSeatPolicyResolver::SCORED.SeatWeights::UNIFORM,
-                'Best score (uniform)',
-                'Note chaque coup, chaque cible et chaque défausse par ce que le moteur lit déjà du '
-                .'plateau — Might courante, camp, Battlefield contesté, épuisement, Combat, coût — et '
-                .'retient la mieux notée. Tous les poids valent 1 : aucun n\'a été choisi, ce qui est '
-                .'ce qui rend ce profil comparable aux politiques d\'aveu sans rien décider à leur place.',
-            ),
+            // task-31 — les PREMIERS profils de cette liste qui nomment plus que leur mulligan : ils
+            // remplacent les trois genres notés (410.1, 355.8, 422.1.a) et laissent les autres au
+            // défaut. Aucun n'est le défaut (⚖️ n°1, `RiftboundSeatPolicyResolver` `#pas-le-defaut`).
+            //
+            // **Ils viennent de la BASE et non d'une liste écrite ici** (tranche 2) : ce que le
+            // client peut demander est exactement ce que `heuristic_weights` porte, donc un profil
+            // retiré de `DesignedProfiles` cesse d'être offert au passage d'import suivant — il n'y
+            // a pas deux listes à tenir d'accord.
+            ...$this->scoredBehaviours(),
         ];
+    }
+
+    /**
+     * Les profils qui NOTENT, tels que la base les porte (task-31, tranche 2).
+     *
+     * <a id="une-seule-liste"></a>
+     * **La description vient de la ligne elle-même**, et c'est ce qui fait qu'un profil de conception
+     * ne peut pas se présenter comme une mesure : l'aveu est écrit dans `ai_profiles.description`
+     * par l'import, donc l'écran de création le rend sans avoir à le savoir
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\DesignedProfiles} `#deux-natures`).
+     *
+     * @return list<SeatBehaviour>
+     */
+    private function scoredBehaviours(): array
+    {
+        $behaviours = [];
+        foreach ($this->weights->all() as $name => $weights) {
+            $described = $this->weights->describe($name);
+            $behaviours[] = new SeatBehaviour(
+                $weights->decidedBy(),
+                sprintf('Best score — %s', $described['label'] ?? $name),
+                $described['description'] ?? sprintf('Profil « %s ».', $name),
+            );
+        }
+
+        return $behaviours;
     }
 
     public function start(Game $game, array $seats, int $seed, string $matchId): StartedSession

@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
@@ -110,6 +111,9 @@ final readonly class RiftboundSeatPolicyResolver
         private ChainCriteriaFactory $chains,
         private MulliganPolicyCatalog $catalog,
         private RiftboundDeckListParser $decks,
+        // task-31, tranche 2 — les poids viennent de `heuristic_weights`, lus une fois et gardés
+        // pour la session (`RiftboundSeatWeights` `#pourquoi-un-cache`).
+        private SeatWeightsCatalog $weights,
     ) {
     }
 
@@ -226,8 +230,13 @@ final readonly class RiftboundSeatPolicyResolver
      * partie (`GameSessionController::assertBehavioursExist()`, `422`) plutôt qu'au premier pas —
      * « *pendant que le client est encore devant son formulaire* ».
      *
-     * Un seul profil aujourd'hui, et c'est délibéré : `uniform` est le seul jeu de poids qu'on ait
-     * le droit d'écrire sans mesure ({@see SeatWeights} `#uniform-est-le-seul-mesurable`).
+     * **Depuis la tranche 2, la liste vient de `heuristic_weights`** et non plus d'une constante :
+     * `DesignedProfiles` la déclare, `riftbound:ai:profiles:import` l'écrit, et ce résolveur la lit.
+     * `uniform` reste le seul **comparable** — les quatre autres portent des poids de conception,
+     * étiquetés comme tels ({@see \App\Core\AI\WeightProvenance} `#pourquoi-une-colonne`).
+     *
+     * **Une base sans profils rend `null` pour tous**, donc `best_score:` n'est offert que quand
+     * l'import a tourné. C'est exact : un profil qu'aucune ligne ne décrit n'existe pas.
      */
     private function weightsIn(string $behaviour): ?SeatWeights
     {
@@ -235,9 +244,7 @@ final readonly class RiftboundSeatPolicyResolver
             return null;
         }
 
-        return substr($behaviour, strlen(self::SCORED)) === SeatWeights::UNIFORM
-            ? SeatWeights::uniform()
-            : null;
+        return $this->weights->named(substr($behaviour, strlen(self::SCORED)));
     }
 
     /**
