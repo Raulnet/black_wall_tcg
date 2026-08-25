@@ -102,6 +102,27 @@ parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouv
 depuis un plateau monté à la main — mais personne ne l'a encore vu dans un navigateur. Ce qui le
 débloquerait est une carte, pas une ligne de code.
 
+**LA CARTE EST ARRIVÉE LE 2026-08-25** (task-23, tranche 1) : `Chemtech Enforcer` (ogn-003-298)
+porte `[Assault 2]` **et** « *when you play me, discard 1* », et c'est le mot-clef qui la refusait —
+le résolveur de couches l'applique désormais (807). Les deux pièces manquantes sont livrées :
+le plateau pré-monté `defausse-attendue` (graine 2, **15 pas**, la carte posée au premier tour) et
+`tests/js/e2e/session-discard.spec.js`, **quatre** tests. **Le glissé main → Trash a été vu dans un
+navigateur**, ainsi que le chemin sans souris.
+
+Trois choses que ce premier passage a apprises :
+
+- **le scénario affirme le MASQUAGE**, et c'est ce qu'un parcours ne pouvait pas faire seul : un
+  second checkpoint (`defausse-attendue-adverse`) lit la projection du siège **1** et vérifie que
+  `awaiting.detail` y est **absent** pendant que `kind`, `seat` et `rule` y sont servis. Le ⚖️ n°1 de
+  la 7b est donc constaté par la **production** de `make db-e2e`, une fois pour tous les parcours ;
+- **la case Trash porte bien deux gestes, et le tiroir cède** — la discipline « la question ouverte
+  gagne le nœud » vérifiée à l'écran plutôt qu'en lecture ;
+- **deux défauts de MOTEUR tombaient dès qu'un client bouclait sur `POST /advance`** pendant la
+  question, et aucun n'était atteignable depuis un plateau monté à la main. Ils sont nommés dans
+  `.agent/moteur.md#7b-atteint` : la Chain repartait résoudre l'item suspendu (339.1 ne regardait
+  pas la suspension), et le **Smart Pass** prenait la résolution suspendue pour une fenêtre de la
+  359.3.c.
+
 **La tranche 8 (2026-08-24) ferme la reprise du plateau — lire la partie, et y revenir.** C'est la
 dernière, et elle a une propriété qu'aucune autre n'a eue : **tout existait déjà**, côté serveur
 comme côté gabarit. Les quatre hôtes que la suppression du 2026-08-16 avait gardés vides — le

@@ -315,6 +315,16 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       |---|---|---|---|---|
       | avant le correctif | 45 | T46 | 474 | **`in_progress`** — jamais conclue |
       | après | **70** | **T71** | **953** | **`finished`**, `winner_index = 0` |
+      | 2026-08-25, task-23 tranche 1 | **45** | **T46** | — | **`finished`** |
+
+      **La troisième ligne RESSEMBLE à la première et n'a rien de commun avec elle**, et c'est
+      exactement pourquoi l'assertion valait la peine : Assault et Shield font jouer sept cartes de
+      plus au camp qui subissait, donc les parties CPU vs CPU sont deux fois plus courtes
+      (`#duree-cpu-23`) et celle-ci se **termine** à T46 au lieu d'y geler. Sans
+      `lifecycle === 'finished'`, ce retour au même nombre se serait lu comme une régression du
+      correctif — ou pire, ne se serait pas lu du tout. Mesuré : 559,5 s pour ce parcours,
+      `js-e2e-full` en 16 min 50 (52 verts). Le plafond du parcours garde ses quarante minutes : il
+      protège d'un moteur qui tourne en rond, pas d'une partie qui dure.
 
       **C'est le seul chiffre de ce dépôt à avoir été publié faux**, et il l'a été parce que le
       parcours ne demandait jamais à la partie si elle était finie. Il le demande depuis :
@@ -449,6 +459,32 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       produit. Ce que la tranche éprouve à la place est le cycle complet au niveau du moteur
       (`PlayCardTest`) et l'attente entière sur le chemin HTTP, depuis un plateau monté à la main
       (`GameSessionChoiceTest`, qui dit l'écart dans son propre docblock).
+
+      <a id="7b-atteint"></a>
+      **✅ ATTEINT LE 2026-08-25 — tranche 1 de la task-23, et par la carte que le cadrage nommait.**
+      `Chemtech Enforcer` (ogn-003-298) est jouable : ce qui la refusait était bien son `[Assault 2]`
+      et pas son effet, et le `LayersResolver` l'**applique** désormais (807). Son Play Effect pose
+      donc la question — première fois qu'une carte du corpus atteint ce producteur —, et les deux
+      pièces que la 7b avait dû écarter sont livrées avec : le plateau pré-monté
+      `tests/js/e2e/scenarios/defausse-attendue.json` (graine 2, `Jinx Champion Deck Origin`, **15
+      pas** — deux runes tapées et une carte posée au **premier tour**) et le parcours
+      `tests/js/e2e/session-discard.spec.js`, quatre tests. **Le geste a été vu dans un navigateur.**
+
+      **Le scénario porte DEUX checkpoints, et le second est le ⚖️ n°1 de la 7b vérifié de bout en
+      bout** : `defausse-attendue-adverse` affirme que le siège 1 reçoit `awaiting.kind`,
+      `awaiting.seat` et `awaiting.rule` — « il doit défausser » est public (328) — et que
+      `awaiting.detail` est **absent** chez lui (108.7, 422.1.a). C'est la première fois que le
+      masquage d'un `detail` est constaté par une production plutôt que par un test.
+
+      **DEUX DÉFAUTS SONT TOMBÉS AVEC**, et aucun n'était atteignable avant : la 7b avait éprouvé la
+      suspension depuis un plateau monté à la main, où personne ne redemandait un pas au moteur
+      entre la question et la réponse. Les deux se produisaient dès qu'un client bouclait sur
+      `POST /advance` pendant qu'une question était ouverte :
+
+      | Ce qui arrivait | Pourquoi | Où c'est corrigé |
+      |---|---|---|
+      | « *cannot suspend while … already has* » | `readyToResolve()` (339.1) ne regardait pas la suspension : l'item reste Finalized et les passes sont comptées, donc le moteur repartait résoudre le même item | `ChainProcess::readyToResolve()` `#pas-pendant-une-suspension` |
+      | « *seat 0 does not hold Priority (nobody does)* » | le **Smart Pass** prenait une résolution suspendue pour une fenêtre de la 359.3.c et passait pour un siège humain — or 312.1.b n'accorde Priority à personne pendant une résolution | `RiftboundSeatOffer::smartPasses()` `#ni-la-419-3` |
 - [ ] `order_triggers` (382), et les **modes à puces de la 355.3** — l'autre moitié de ce que
       `choice` pourrait un jour poser, et qui reste sans producteur : aucune carte exécutable du
       corpus n'en porte. Le jour où l'une arrivera, c'est le **producteur** qui devra servir la
@@ -494,6 +530,34 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       seconde colonne en retournant au refus, et aucune n'est entrée dans la première — le handler
       `discard` de la tranche 7b n'ouvre aucune carte du corpus (`#7b-sans-carte`, `#7b-remesure`).
 
+      <a id="assault-shield-remesure"></a>
+      **ET 12 ET 65 DEPUIS LE 2026-08-25** — tranche 1 de la task-23, Assault (807) et Shield (814).
+      **Huit** cartes entrent dans la seconde colonne, aucune dans la première : un mot-clef de Might
+      n'exécute rien, il **modifie** une caractéristique, donc la carte qui le porte reste « jouable
+      sans rien exécuter ». C'est le premier mouvement de ce compte depuis le 2026-08-16 dont la
+      cause soit un **applicateur** et non un émetteur, et le seul du dépôt où une carte entre parce
+      qu'un autre composant fait le travail (`RiftboundEffectCompiler` `#appliques`).
+
+      | Ce qui entre | Ce qu'elle imprime |
+      |---|---|
+      | `Chemtech Enforcer` (ogn-003-298) | `[Assault 2]` **et** « *when you play me, discard 1* » — la carte qui rend la 7b atteignable (`#7b-atteint`) |
+      | `Stalwart Poro` (ogn-052-298), `Zephyr Sage` (ogs-005-024) | `[Shield]` nu, donc X = 1 (814.1.b.3) |
+      | `Daring Poro` (ogn-210-298, unl-225-219), `Petty Officer` (ogn-215-298) | `[Assault]` nu |
+      | `Laurent Duelist` (sfd-156-221) | `[Assault 2]` |
+      | `Garen, Rugged` (ogs-007-024) | `[Assault 2]` **et** `[Shield 2]` — le seul du corpus à porter les deux |
+
+      **Vingt et une autres changent de MOTIF sans changer de camp**, et c'est le comportement voulu
+      — un refus plus profond est un refus plus juste : `unsupported_ability` 388 → **397**,
+      `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node` 184 →
+      **186**, `trigger_subject_unknown` 31 → **32**, `unsupported_field` 8 → **9**. La ligne qui
+      descend est celle qu'on visait : `unsupported_keyword` **224 → 195**, et `tank` (815) monte en
+      tête des restes avec ses 20 cartes — le faux frère que `MightKeyword` `#tank` refuse
+      nommément, parce qu'il change l'**assignation** des dégâts (465.2.c) et non le Might.
+
+      **Les Chosen Champions exécutables passent de 6 cartes / 3 noms à 7 / 4** : `Garen, Rugged`
+      entre. Il n'est pas dans les listes ci-dessous pour la raison qui les borne — elles mettent le
+      corpus **en main** et la Champion Zone y est vide.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -503,13 +567,19 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **22** — les dix-neuf unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **25** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+      | vide | **28** — vingt-cinq unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **31** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
 
-      **Les deux lignes ont PERDU deux cartes le 2026-08-24** (elles valaient 24 et 27), et c'est le
-      mouvement que `#grain-action` annonçait comme le seul dont une baisse soit une bonne nouvelle :
-      `Flame Chompers` et `Mask Mother` écoutaient `card_discarded`, la tranche 7b lui a donné un
-      émetteur, et leur déclencheur n'est plus inerte (`#7b-remesure`).
+      **Les deux lignes ont GAGNÉ six cartes le 2026-08-25** (elles valaient 22 et 25) — les six
+      porteurs d'`[Assault X]` ou de `[Shield X]` que le balayage peut payer
+      (`#assault-shield-remesure`). Les **deux** autres cartes ouvertes par la tranche n'y entrent
+      pas et relèvent du même motif que les sorts ci-dessous : `Zephyr Sage` et `Garen, Rugged`
+      coûtent 6 Energy **+ 1 Power** d'un domaine que les runes Mind du balayage ne produisent pas.
+
+      **Les deux lignes avaient PERDU deux cartes le 2026-08-24** (elles valaient 24 et 27), et
+      c'était le mouvement que `#grain-action` annonçait comme le seul dont une baisse soit une bonne
+      nouvelle : `Flame Chompers` et `Mask Mother` écoutaient `card_discarded`, la tranche 7b lui a
+      donné un émetteur, et leur déclencheur n'est plus inerte (`#7b-remesure`).
 
       Les quatre sorts ciblés qui manquent à la seconde ligne relèvent du **paiement** et non du
       ciblage : le balayage n'a que des runes Mind, et ils demandent un Power d'un autre domaine.
@@ -602,6 +672,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         sorties en retournant au refus (`#7b-remesure`), et les tests qui les nommaient prennent
         `Hwei, Brooding Painter` à leur place. Les deux listes de corpus, elles, ne bougent toujours
         pas **pour cette raison-là** — la Champion Zone y est vide.
+
+        **Et de 7 cartes / 4 noms depuis le 2026-08-25** : `Garen, Rugged` (ogs-007-024) entre avec
+        Assault et Shield (`#assault-shield-remesure`). Il est le premier Chosen Champion exécutable
+        d'un deck de la paire de mesure, et c'est une des causes de ce que la remesure CPU vs CPU
+        montre (`#duree-cpu-23`).
 
         **L'ORDRE est un aveu de plus et non une stratégie** : la main d'abord, donc
         `FirstPlayThenFirstMovePolicy` vide sa main avant de jouer son champion. Le nom en portait
@@ -807,6 +882,19 @@ positif est un refus plus **précis** — `Get Excited!` (ogn-008-298) passe de
 `unsupported_effect: discard` à `unsupported_node: stat_ref`, c'est-à-dire que son pas de défausse
 compile désormais et que seule la seconde instruction la retient.
 
+<a id="became-mighty-relu"></a>
+**ET LE COMPTE A ÉTÉ RELU LE 2026-08-25 SANS BOUGER — mais une de ses lignes a changé de sens.**
+La tranche 1 de la task-23 fait APPLIQUER `[Assault X]` et `[Shield X]`, donc une Might **franchit
+désormais 5** au milieu d'un Combat : le fait de la 709 (`became_mighty`, ×4 capacités) se produit
+pour de bon, là où il était impossible la veille. Les quatre capacités restent pourtant **inertes**
+et leurs cartes jouables, parce que le cas 1 juge un **émetteur** et qu'aucun n'existe — ce qu'il
+faudrait est un détecteur de transition, pas un applicateur.
+
+C'est la première fois que la table dit « vacuité » d'un fait qui **arrive**, et c'est exactement la
+lecture que `EventProducer` `#vacuite` demande de refaire à chaque chantier : le jour où un émetteur
+de la 709 naît, ces quatre-là reviennent au refus. Rien n'a été retiré du compte en attendant —
+supprimer une ligne pour rendre le rapport vert est ce que cette section interdit.
+
 **Écarté nommément** :
 
 - **un événement ambigu est rangé au cas 3**, et l'hésitation est écrite : `ability_activated` — les
@@ -995,6 +1083,51 @@ se referme — 3 697 taps moins 553 pas de paiement disparus font exactement les
 paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau complet est dans
 `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, section 5.1.1.
 
+<a id="duree-cpu-23"></a>
+#### Ce qu'Assault et Shield y ont changé — remesuré le 2026-08-25 (task-23, tranche 1)
+
+**Mêmes graines, même paire, même chemin**, et cette fois l'instrument aussi est le même d'une
+mesure à l'autre : `riftbound:game:measure` a remplacé le script de la tranche 0 et a reproduit ses
+chiffres au chiffre près avant de servir ici (`#pourquoi-une-commande`).
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours (min / max / moy. / σ) | victoires | cartes jouées | taps | cibles | résolutions | kill / deal_damage | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant (task-16 → task-23 tranche 0) | 19 / 78 / **62,4** / 17,3 | **29 / 1** | 657 | 3 697 | 21 | 612 | 107 / 199 | 49 |
+| après (tranche 1) | 17 / 52 / **29,2** / 9,6 | **17 / 13** | 399 | 1 918 | 33 | 254 | 50 / 77 | **0** |
+
+**C'est le plus gros déplacement d'issue que ce dépôt ait mesuré**, et il se lit dans une seule
+colonne : `Garen Proving Grounds` porte **3 `Daring Poro` + 2 `Petty Officer` + 2 `Garen, Rugged`**,
+c'est-à-dire sept cartes qu'il ne pouvait pas jouer la veille. Le camp qui subissait depuis la
+task-16 joue enfin, et le 29-1 redevient un 17-13.
+
+**Les parties sont deux fois plus courtes, et la cause n'est pas Assault** : c'est que les deux camps
+posent des unités, donc un Battlefield change de mains au lieu d'être tenu sans opposition. Les
+**49 Burn Out tombent à 0** dans le même mouvement — plus aucune partie ne va assez loin pour épuiser
+un deck. La suite des demi-tours est **plus courte sur 28 graines sur 30**, jamais plus longue, et
+les deux qui ne bougent pas (10 et 29) sont les deux parties les plus courtes de l'ancienne mesure —
+elles finissaient avant qu'aucune de ces cartes ne soit posée.
+
+`68,78,38,64,73,61,77,72,72,19,73,71,63,72,72,76,75,72,77,44,52,19,48,77,71,71,72,67,22,55`
+→ `17,52,30,26,43,20,22,37,24,19,19,19,29,36,42,41,23,20,40,30,37,17,23,34,44,32,36,21,22,20`
+
+**Ce que ça CONFIRME, une troisième fois** : la task-07 écrivait qu'« une paire dont un seul camp
+peut agir ne mesure que la vitesse d'un Conquer non contesté », la task-16 l'a relu un cran plus loin
+(« un seul camp peut *retirer* »), et cette mesure-ci en donne la contraposée — dès que le second
+camp peut agir, l'écart de victoires s'effondre. **Une mesure CPU vs CPU reste d'abord une mesure de
+ce que le corpus laisse jouer.**
+
+**Ce que ça ne dit PAS** : rien ici ne juge `first_play_then_first_move` ni ne mesure la valeur d'un
+`[Assault 2]`. Les 33 choix de cible et les 50 kills disent qu'il s'en produit, jamais qu'ils soient
+bons — et le déplacement mesuré est celui du **nombre de cartes jouables**, pas celui d'une
+stratégie. Comparer deux politiques demandera un `CardScorer`.
+
+**Et il déplace les plateaux pré-montés de la task-22**, ce qui n'était pas prévisible : les deux
+scénarios de la graine 26001 ont dû être **re-dérivés** — le siège CPU pose désormais un `Daring
+Poro` au tour 4, le mène au Battlefield 0, et un Showdown s'ouvre sur le tour adverse. Le siège
+humain y répond par `showdown:pass_focus` là où il passait son tour, et l'état `cible-attendue` offre
+**4 candidates au lieu de 2**. Un checkpoint qui affirme ses valeurs fait rougir `make db-e2e`
+bruyamment, ce qui est exactement l'ordre dans lequel on veut l'apprendre.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -1042,9 +1175,13 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
       `this_turn` en le comptant (`unsupported_node`).
 
       <a id="le-resolveur-existe"></a>
-      **⚠️ `LayersResolver` EXISTE depuis le 2026-08-25 (task-23, tranche 0) et ne débloque
+      **⚠️ `LayersResolver` EXISTE depuis le 2026-08-25 (task-23, tranche 0) et ne débloquait
       RIEN de ce fichier**, ce qu'il faut lire une fois pour ne pas cocher trop tôt les entrées qui
-      le nomment. Il implémente `UnitMight` — la seule implémentation de moteur, les deux lecteurs
+      le nomment. **La tranche 1 lui a donné sa première couche le même jour** — Assault (807) et
+      Shield (814), lus depuis les désignations que le Cleanup pose (323.2) — et **cette
+      entrée-ci n'en fait pas partie** : la 317.2.c attend un effet à DURÉE, donc la tranche 2 et son
+      schéma 1.16. Ce qu'un mot-clef de Might change se lit ailleurs (`#assault-shield-remesure`,
+      `#duree-cpu-23`). Il implémente `UnitMight` — la seule implémentation de moteur, les deux lecteurs
       (Cleanup 323.5, Combat `totalMight()`/`assign()`) n'ont pas changé de signature — et il ne
       connaît que la **couche 0** : ce que la carte imprime, lu par `PrintedCharacteristics`
       (`RiftboundPrintedMight` en partie réelle, `DeclaredCharacteristics` dans un scénario). Le

@@ -146,6 +146,35 @@ final class CombatProcess
      * `null` si le Battlefield n'est plus contesté ou n'a plus deux camps — la 461.2 (« *If Staged
      * Combats stop being Staged before the Steps of Combat are initiated, they are not resolved* »)
      * et le Cleanup entre le staging et l'ouverture rendent ce cas réel.
+     *
+     * <a id="designations-maintenant"></a>
+     * ## Les unités présentes sont désignées MAINTENANT — défaut trouvé par la task-23, tranche 1
+     *
+     * ```
+     * 464.2.c.3.   The attacker and defender gain the Attacker or Defender designation now…
+     *              Units at the Contested Battlefield controlled by the Attacker or Defender gain
+     *              the Attacker or Defender designation now, as appropriate.
+     * 464.2.c.3.a. If a Unit … becomes present at this Battlefield AFTER this moment, it will gain
+     *              the … designation during the Cleanup phase following the action…
+     * ```
+     *
+     * **Ce code lisait la `.a` comme si elle couvrait tout le monde**, et le commentaire de la
+     * task-06 l'écrivait ainsi : « les désignations des unités appartiennent à la 323.2 ». La 323.2
+     * en reste bien le **seul écrivain** — ça, c'était juste, et ça ne change pas — mais rien ne
+     * faisait courir de Cleanup entre l'ouverture du Combat et le Damage Step, si bien que les
+     * unités entraient dans la 465.2 **sans désignation**.
+     *
+     * **C'était invisible jusqu'à Assault (807) et Shield (814)**, et c'est ce qui rend le défaut
+     * intéressant : personne ne lisait ces marqueurs sauf la 323.2 elle-même, qui les repose au
+     * Combat Cleanup de la 466.1. Le résultat était juste **à un moment près** — et la 465.2 dit
+     * « *using their current Might* », donc ce moment-là est précisément celui où un attaquant
+     * frappe plus fort. Mesuré : sans le correctif, un `[Assault 2]` ne s'appliquait qu'à la
+     * **létalité** (le Combat Cleanup a posé la désignation entre-temps) et pas aux dégâts
+     * infligés — un attaquant renforcé qui survit et ne tue rien, sans erreur et sans trace.
+     *
+     * Le correctif est **un Cleanup rendu Outstanding** (319.7 : « *After the status of any number
+     * of Game Objects changes for any reason* ») et non un second écrivain : la 323.2 fait le
+     * travail, à l'instant où la règle le demande.
      */
     public function open(Boardgame $game, int $battlefieldIndex, bool $asCombat): ?Showdown
     {
@@ -165,10 +194,8 @@ final class CombatProcess
             }
 
             // Seules les **désignations de joueurs** sont posées ici (464.2.c.1/c.2). Celles des
-            // UNITÉS appartiennent à la 323.2, qui en est le seul écrivain — et c'est la règle qui
-            // le veut : 464.2.c.3.a fait gagner sa désignation à une unité arrivée plus tard « *during
-            // the Cleanup phase following the action that caused it to become present* ». Deux
-            // écrivains auraient divergé sur exactement ce cas-là.
+            // UNITÉS appartiennent à la 323.2, qui en est le seul écrivain — mais elles sont dues
+            // MAINTENANT (`#designations-maintenant`), d'où le Cleanup rendu Outstanding plus bas.
             $showdown->designate($contester, $defender);
         }
 
@@ -178,6 +205,14 @@ final class CombatProcess
         // **Après `beginShowdown()` et pas avant** : la 313.5 interdit le Focus en Neutral State, et
         // l'état ne cesse d'être Neutral qu'une fois le Showdown posé.
         $game->grantFocus($contester);
+
+        if ($asCombat) {
+            // 464.2.c.3 / 319.7 — voir `#designations-maintenant`. Le Cleanup est le seul écrivain
+            // des désignations d'unités (323.2) et il n'a rien à faire de plus ici : aucune unité
+            // n'a de dégâts, rien n'entre ni ne sort du Board, et le Showdown qui vient de s'ouvrir
+            // rend les 323.8-323.13 sans objet.
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        }
 
         return $showdown;
     }

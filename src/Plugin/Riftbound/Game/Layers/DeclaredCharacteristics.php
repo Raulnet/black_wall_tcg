@@ -33,25 +33,44 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * appelants : le faire à la tranche 1 aurait rouvert les quinze mêmes fichiers de test pour une
  * raison qui n'aurait rien à voir avec ce qu'elle livre.
  *
- * **Elle ne déclare toujours que la Might**, et c'est la discipline de `PrintedCharacteristics`
- * `#mots-clefs` : un champ que personne ne lit ne dit pas s'il est juste. La map de mots-clefs
- * arrive avec le lecteur qui l'interroge, dans le même commit.
+ * **La map de mots-clefs est arrivée à la tranche 1, avec son lecteur** (`PrintedCharacteristics`
+ * `#mots-clefs`) : le résolveur applique `[Assault X]` et `[Shield X]`, donc un scénario qui
+ * éprouve un Combat les déclare comme il déclare une Might, et le résolveur ne sait toujours pas
+ * d'où vient ce qu'il lit. **Un second argument par défaut** — une map vide reste une déclaration,
+ * ici « aucune unité de ce plateau ne porte de mot-clef de Might », ce qui est vrai de tous les
+ * scénarios écrits avant elle.
  */
 final readonly class DeclaredCharacteristics implements PrintedCharacteristics
 {
     /**
-     * @param array<string, int> $mightByCardId le Might imprimé, par `cardId` — la clef est le
-     *                                          `cardId` et non l'`instanceId` parce que deux copies
-     *                                          d'une carte ont le même Might imprimé (119 : deux
-     *                                          Game Objects, une définition)
+     * @param array<string, int>                $mightByCardId    le Might imprimé, par `cardId` — la
+     *                                                            clef est le `cardId` et non
+     *                                                            l'`instanceId` parce que deux copies
+     *                                                            d'une carte ont le même Might
+     *                                                            imprimé (119 : deux Game Objects,
+     *                                                            une définition)
+     * @param array<string, array<string, int>> $keywordsByCardId `cardId => [keywordId => X]`, la
+     *                                                            valeur des mots-clefs imprimés
+     *                                                            (807, 814). Même clef et même
+     *                                                            raison : ce qui est imprimé
+     *                                                            appartient à la définition de
+     *                                                            carte. Une carte absente de la map
+     *                                                            n'en porte aucun, ce qui est
+     *                                                            exactement `null`
      */
     public function __construct(
         private array $mightByCardId = [],
+        private array $keywordsByCardId = [],
     ) {
     }
 
     public function mightOf(CardInstance $card): ?int
     {
         return $this->mightByCardId[$card->cardId] ?? null;
+    }
+
+    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
+    {
+        return $this->keywordsByCardId[$card->cardId][$keyword->value] ?? null;
     }
 }

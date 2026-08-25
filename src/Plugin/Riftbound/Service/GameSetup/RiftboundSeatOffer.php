@@ -354,9 +354,25 @@ final readonly class RiftboundSeatOffer
      *   contrôleur doit répondre même si une seule façon de payer subsiste — et dans ce cas le
      *   moteur ne pose déjà aucune question (`PlayCard` `#un-pas`). D'où la lecture de
      *   `oldestPending()` ci-dessous, qui n'est pas une précaution mais la borne de la règle.
+     *
+     * <a id="ni-la-419-3"></a>
+     * **ET IL NE CONNAÎT PAS DAVANTAGE LA 419.3**, ce qui est la même borne un cran plus profond et
+     * un défaut daté (task-23, tranche 1). Une résolution suspendue (422.1.a) laisse son item
+     * **Finalized** sur la Chain, donc les deux lectures ci-dessus la laissaient passer : le moteur
+     * « passait pour » un joueur à qui personne n'avait offert de fenêtre, et `passPriority()`
+     * levait — 312.1.b n'accorde Priority à personne pendant une résolution.
+     *
+     * Le cas était inatteignable jusqu'au jour où une carte du corpus a produit une suspension
+     * (`Chemtech Enforcer`, ogn-003-298) : la tranche 7b l'avait éprouvée depuis un plateau monté à
+     * la main, où le siège attendu répondait sans qu'on redemande un pas au moteur.
      */
     public function smartPasses(Boardgame $board, int $seatIndex): bool
     {
+        // 419.3 / 340.1 — une résolution suspendue n'est pas une fenêtre (`#ni-la-419-3`).
+        if ($board->suspendedResolution() !== null) {
+            return false;
+        }
+
         // 309.1 puis 337.3 — la fenêtre de la 359.3.c, et elle seule : une Chain qui existe et dont
         // plus rien n'attend d'être finalisé.
         if ($board->chainIsEmpty() || $board->chain()->oldestPending() !== null) {

@@ -83,12 +83,22 @@ enum UnemittedEvent: string
      * being 5 or greater.* »
      *
      * C'est un **changement**, pas un seuil : une unité imprimée à 5 qui entre sur le plateau ne
-     * devient pas Mighty, elle l'est déjà (l'exemple de la 709 le dit). Or rien ici ne change une
-     * Might — pas de buff, pas de modificateur, pas de gear attaché. Le `LayersResolver` existe
-     * depuis la task-23 et **ne change rien** à cette ligne : sa tranche 0 ne connaît que la
-     * couche 0 (`LayersResolver` `#vide`), donc la Might courante est encore l'imprimée partout.
-     * La tranche 2 sera la première où une Might puisse franchir 5, et l'émetteur arrive avec elle
-     * ou se refuse nommément.
+     * devient pas Mighty, elle l'est déjà (l'exemple de la 709 le dit).
+     *
+     * <a id="le-fait-arrive-desormais"></a>
+     * **LE FAIT SE PRODUIT DEPUIS LE 2026-08-25, et cette ligne reste** — c'est le premier cas du
+     * dépôt où « vacuité » cesse d'être vrai sans que la classification bouge. La tranche 1 de la
+     * task-23 fait appliquer `[Assault X]` (807) et `[Shield X]` (814), donc une unité à 3 Might
+     * désignée attaquante avec `[Assault 2]` **franchit** 5 au milieu d'un Combat, et le fait de la
+     * 709 arrive pour de bon.
+     *
+     * Ce qui manque n'est donc plus le **fait** mais l'**émetteur**, et c'est exactement ce que le
+     * cas 1 juge (`EventProducer` `#vacuite`) : il faudrait un détecteur de transition — lire la
+     * Might avant et après chaque changement de désignation — que rien ne porte. Les quatre
+     * capacités qui écoutent restent donc inertes, leurs cartes jouables, et le jour où cet émetteur
+     * naît elles reviennent au refus. La prédiction d'origine (« la tranche 2 sera la première où
+     * une Might puisse franchir 5 ») était fausse d'une tranche, et elle est corrigée plutôt
+     * qu'effacée.
      */
     case BecameMighty = 'became_mighty';
 

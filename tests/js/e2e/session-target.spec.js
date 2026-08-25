@@ -43,8 +43,16 @@ import { ERROR_TOAST, journalOf, projectionOf, resumeStaged, settle } from './_g
 /** L'état que `tests/js/e2e/scenarios/cible-attendue.json` nomme. */
 const TARGET_STATE = 'cible-attendue';
 
-/** 355.10.d.2 — une attente `target` en porte toujours au moins deux, sinon rien n'est demandé. */
-const CANDIDATES = 2;
+/**
+ * 355.10.d.2 — une attente `target` en porte toujours au moins deux, sinon rien n'est demandé.
+ *
+ * **Elle en porte QUATRE depuis la tranche 1 de la task-23** (elle en portait deux) : `[Assault X]`
+ * et `[Shield X]` ne refusent plus une carte, donc le siège CPU du plateau pré-monté joue et déplace
+ * des `Daring Poro` qu'il ne pouvait pas jouer avant. Le nombre est celui de l'état
+ * `cible-attendue`, dont le checkpoint du scénario affirme déjà chaque candidate à la production —
+ * un moteur qui déplacerait la partie fait donc rougir `make db-e2e` avant ce parcours.
+ */
+const CANDIDATES = 4;
 
 test('355.8 — les candidates SERVIES sont marquées, et elles seules', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, TARGET_STATE);

@@ -58,7 +58,7 @@ services:
         alias: App\Plugin\Riftbound\Game\Layers\LayersResolver
 
     App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics:
-        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight
+        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics
 
     # Les playbooks, DÉRIVÉS de l'étude du deck et posés à côté de la liste qu'ils décrivent
     # (`.agent/plan-de-deck.md` « Le cycle du plan »). Le dossier est celui des listes, et il est normal

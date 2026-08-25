@@ -4353,6 +4353,26 @@ un plateau monté à la main (`GameSessionChoiceTest`, qui dit l'écart dans son
 reprise (`advance()`) n'est donc éprouvée qu'au niveau du moteur** — sur HTTP, elle recompilerait un
 effet que le corpus n'a pas.
 
+> **✅ PAYÉ LE 2026-08-25 — task-23, tranche 1.** Le tableau ci-dessus se lisait déjà comme un
+> pronostic : « un modificateur de Might (donc un `LayersResolver`) pour la première ligne ». Le
+> résolveur applique `[Assault X]` (807) et `[Shield X]` (814) depuis ce jour-là, donc
+> `Chemtech Enforcer` (ogn-003-298) est **jouable**, son Play Effect pose la question, et le
+> producteur `choice` est atteint depuis le corpus pour la première fois.
+>
+> Les deux pièces écartées sont livrées telles qu'elles étaient décrites : le plateau pré-monté
+> `tests/js/e2e/scenarios/defausse-attendue.json` (graine 2, `Jinx Champion Deck Origin`, **15 pas**
+> — deux runes tapées et la carte posée au premier tour) et `tests/js/e2e/session-discard.spec.js`,
+> quatre tests. Le scénario porte **deux** checkpoints, et le second vérifie le ⚖️ n°1 de cette
+> tranche à la production : `awaiting.detail` est **absent** pour le siège 1 pendant que `kind`,
+> `seat` et `rule` y sont servis.
+>
+> **Et la reprise sur HTTP a trouvé DEUX défauts que le plateau monté à la main ne pouvait pas
+> voir** — ils se produisaient dès qu'un client bouclait sur `POST /advance` pendant qu'une question
+> était ouverte : la Chain repartait résoudre l'item suspendu (`readyToResolve()` ne regardait pas la
+> suspension) et le **Smart Pass** prenait la suspension pour une fenêtre de la 359.3.c. Les deux
+> sont corrigés dans la tranche 1, avec la règle qui les fonde
+> (`.agent/moteur.md#7b-atteint`).
+
 ### Mesuré
 
 `riftbound:effects:coverage`, dans le commit qui déplace les chiffres :

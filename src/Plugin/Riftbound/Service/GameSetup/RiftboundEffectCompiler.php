@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
@@ -66,6 +67,33 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  *
  * De même `legion` (812.1) est un **Dependent Keyword** — « *If you have played another card this
  * turn, this card gains [Text]* » — donc il conditionne une capacité et ne permet rien.
+ *
+ * <a id="appliques"></a>
+ * ## Les mots-clefs APPLIQUÉS, et pourquoi ce n'est surtout pas la même liste
+ *
+ * Depuis la task-23 (tranche 1, 2026-08-25), `[Assault X]` (807) et `[Shield X]` (814) ne refusent
+ * plus une carte. **Ils ne sont pas entrés dans `IGNORED_KEYWORDS`**, et la distinction est tout
+ * ce qui rend la décision sûre :
+ *
+ * | | ce qui la justifie | ce que ça coûte si on se trompe |
+ * |---|---|---|
+ * | `IGNORED_KEYWORDS` | le mot-clef n'ajoute **rien à la résolution** (`#permissifs`) | des coups légaux en moins, jamais une résolution fausse |
+ * | `MightKeyword` | le mot-clef est **appliqué** par le `LayersResolver` (`#assault-et-shield`) | rien — c'est le moteur qui le porte |
+ *
+ * Assault et Shield changent une caractéristique, donc la 142.4.b, donc **qui meurt**. Les ranger
+ * dans la liste des ignorés aurait fait entrer cinquante cartes du corpus en promettant un
+ * mot-clef que rien n'appliquerait — le mensonge exact que `#tout-ou-rien` refuse. Ce qui les
+ * autorise ici n'est pas leur innocuité, c'est l'existence de leur lecteur.
+ *
+ * **La liste est donc `MightKeyword` et pas un littéral local** : la même énumération dit au
+ * résolveur ce qu'il applique et au compilateur ce qu'il laisse passer, donc les deux ne peuvent
+ * pas diverger d'un caractère (`MightKeyword` `#pourquoi-un-enum`).
+ *
+ * Deux bornes que ça ne franchit pas. Un `grant_keyword` — un nœud `modifier` qui **accorde**
+ * `[Assault 2]` — reste refusé : c'est la couche Ability de la 477.2, elle arrive à la tranche 4,
+ * et le compteur `unsupported_node: modifier` ne bouge pas. Et le refus `:valued` reste entier
+ * pour tout autre mot-clef paramétré (`[Accelerate 2]`, `[Empower 1]`) : une valeur que rien
+ * n'applique dit quelque chose que personne ne fait.
  */
 final readonly class RiftboundEffectCompiler
 {
@@ -972,6 +1000,25 @@ final readonly class RiftboundEffectCompiler
     private function assertIgnorableKeyword(array $ability): void
     {
         $keywordId = is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : 'malformed';
+
+        // 807 / 814 — APPLIQUÉ par le `LayersResolver` et non ignoré (`#appliques`). C'est le seul
+        // endroit du compilateur où une carte passe parce qu'un autre composant fait le travail,
+        // d'où la lecture de l'énumération plutôt que d'un littéral : la liste appartient à celui
+        // qui applique.
+        $applied = MightKeyword::tryFrom($keywordId);
+        if ($applied !== null) {
+            // Un `value` non entier serait un artefact malformé, pas un mot-clef à valeur : le
+            // résolveur lirait `null` et appliquerait 1 (807.1.b.3), c'est-à-dire une valeur que
+            // la carte ne porte pas. Aucun cas au corpus, et le contrôle est ce qui le vérifie.
+            if (($ability['value'] ?? null) !== null && !is_int($ability['value'])) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedKeyword,
+                    $keywordId . ':malformed_value',
+                );
+            }
+
+            return;
+        }
 
         if (!in_array($keywordId, self::IGNORED_KEYWORDS, true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId);

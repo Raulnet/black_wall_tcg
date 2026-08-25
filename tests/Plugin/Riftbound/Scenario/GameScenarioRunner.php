@@ -183,7 +183,7 @@ final class GameScenarioRunner
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
-        $this->might = new LayersResolver(new DeclaredCharacteristics($scenario->might));
+        $this->might = new LayersResolver(new DeclaredCharacteristics($scenario->might, $scenario->keywords));
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;

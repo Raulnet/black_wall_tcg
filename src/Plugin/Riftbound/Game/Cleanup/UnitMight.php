@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * était derrière l'interface s'est dédoublé : la question **de sortie** reste ici (« combien de
  * Might a cet objet »), la question **d'entrée** est partie dans `PrintedCharacteristics`
  * `#couche-zero` (« qu'est-ce que la carte imprime »), avec ses deux sources — le corpus
- * (`RiftboundPrintedMight`) et la map d'un scénario (`DeclaredCharacteristics`).
+ * (`RiftboundPrintedCharacteristics`) et la map d'un scénario (`DeclaredCharacteristics`).
  *
  * L'interface **n'a pas déménagé dans `Game/Layers/`**, et c'est délibéré : elle est la question
  * que la 142.4.b pose au Cleanup, et deux lecteurs la nomment depuis leur propre dossier. Ce qui
@@ -67,7 +67,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * @see \App\Plugin\Riftbound\Game\Layers\LayersResolver           la seule implémentation de moteur
  * @see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics   ce qu'elle interroge (la couche 0)
  * @see \App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics  pour les chemins sans corpus
- * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight pour celui qui l'a
+ * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics pour celui qui l'a
  */
 interface UnitMight
 {

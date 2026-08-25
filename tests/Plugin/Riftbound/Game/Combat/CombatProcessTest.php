@@ -305,8 +305,10 @@ final class CombatProcessTest extends TestCase
         $combat = $this->combat();
 
         $combat->perform($game, CombatTaskId::Open);
-        // 323.2 est le seul écrivain des désignations d'unités : c'est le Cleanup qui les pose.
-        $this->cleanup()->becomesOutstanding($game, \App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger::StateChanged);
+        // 464.2.c.3 — les unités présentes portent leur désignation dès l'ouverture. Ce test
+        // appelait le Cleanup à la main jusqu'à la task-23 (tranche 1) parce que rien ne le faisait
+        // pour lui ; c'est `open()` qui le rend Outstanding désormais
+        // (`CombatProcess` `#designations-maintenant`).
         self::assertContains(Showdown::ATTACKER, $game->battlefieldAt(0)->unitsOf(1)[0]->statusMarkers(), 'rule 323.2.a');
 
         $combat->passFocus($game, 1);
@@ -320,6 +322,78 @@ final class CombatProcessTest extends TestCase
                 self::assertNotContains(Showdown::DEFENDER, $card->statusMarkers(), 'rule 466.7.a');
             }
         }
+    }
+
+    /**
+     * **464.2.c.3 — les unités PRÉSENTES sont désignées à l'ouverture**, et pas au Cleanup suivant.
+     *
+     * ```
+     * 464.2.c.3.   Units at the Contested Battlefield controlled by the Attacker or Defender gain
+     *              the Attacker or Defender designation now, as appropriate.
+     * 464.2.c.3.a. If a Unit … becomes present at this Battlefield AFTER this moment, it will gain
+     *              the … designation during the Cleanup phase following the action…
+     * ```
+     *
+     * Le défaut que ce test verrouille est daté (`CombatProcess` `#designations-maintenant`, task-23
+     * tranche 1) : le moteur lisait la `.a` comme si elle couvrait tout le monde, et rien ne faisait
+     * courir de Cleanup entre l'ouverture et le Damage Step.
+     */
+    public function test_units_present_are_designated_as_the_combat_opens(): void
+    {
+        $game = $this->contestedBoard();
+
+        $this->combat()->perform($game, CombatTaskId::Open);
+
+        $battlefield = $game->battlefieldAt(0);
+        self::assertContains(Showdown::ATTACKER, $battlefield->unitsOf(1)[0]->statusMarkers(), 'rule 464.2.c.3');
+        self::assertContains(Showdown::DEFENDER, $battlefield->unitsOf(0)[0]->statusMarkers(), 'rule 464.2.c.3');
+    }
+
+    /**
+     * **807 / 465.2 — « *using their current Might* », donc `[Assault X]` compte DES DEUX CÔTÉS.**
+     *
+     * C'est la moitié que le défaut ci-dessus rendait fausse en silence : sans désignation au Damage
+     * Step, un attaquant à `[Assault 2]` frappait à sa Might imprimée, et n'était renforcé qu'au
+     * moment où la létalité se constate.
+     *
+     * Le plateau est monté pour que le mot-clef **retourne l'issue**, et il faut le lire aux deux
+     * bouts — `totalMight()` (ce qu'il inflige) et `assign()` (ce qu'il faut pour le tuer) :
+     *
+     * | | sans `[Assault 2]` | avec |
+     * |---|---|---|
+     * | l'attaquant inflige | 3 | **5** |
+     * | le défenseur à 3 Might | 2 reçus, survit | **4 reçus, meurt** |
+     * | l'attaquant reçoit 4, sa Might vaut | 3 → **il meurt** | 5 → **il survit** |
+     */
+    public function test_an_attacker_with_assault_strikes_and_survives_with_its_current_might(): void
+    {
+        $game = $this->contestedBoard();
+        // Un second défenseur à 3 Might : c'est lui qui rend l'écart lisible, et sa présence porte
+        // la somme du camp défenseur à 4 — de quoi tuer un attaquant à 3 et pas un à 5.
+        $game->battlefieldAt(0)->units->add($this->unit(0, 'strong', 1));
+
+        // 807.1.b — « *While I am an attacker, I have +X [M]* ». Le siège 1 attaque (450).
+        $combat = $this->combat(['strong' => ['assault' => 2]]);
+
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        $battlefield = $game->battlefieldAt(0);
+        // 465.2.c.3 / 465.2.c.4 — 5 à répartir : 1 sur le `weak` (son minimum létal), 4 sur le reste.
+        self::assertSame([1, 4], array_map(
+            static fn ($unit): int => $unit->damage(),
+            $battlefield->unitsOf(0),
+        ), 'rule 465.2.a — 3 imprimés + 2 d’Assault');
+        self::assertSame(4, $battlefield->unitsOf(1)[0]->damage(), 'rule 465.2.b — 1 + 3 en retour');
+
+        $combat->perform($game, CombatTaskId::Resolve);
+
+        // 142.4.b — les deux défenseurs sont à leur létal, l'attaquant à 4 sur une Might de 5 ne
+        // l'est pas. Sans le mot-clef, c'est l'inverse exact des trois lignes.
+        self::assertSame([], $battlefield->unitsOf(0), 'les deux défenseurs meurent');
+        self::assertCount(1, $battlefield->unitsOf(1), 'l’attaquant survit');
     }
 
     /** Un Combat complet, de l'ouverture à la fin, tel que le moteur l'enchaînera. */
@@ -371,13 +445,19 @@ final class CombatProcessTest extends TestCase
         );
     }
 
-    private function combat(): CombatProcess
+    /**
+     * Le Combat et son Cleanup partagent **le même** résolveur de couches, et ce n'est pas un
+     * raccourci : en partie réelle il n'y en a qu'un (`config/services.yaml`, alias `UnitMight`).
+     * Deux résolveurs aux tables différentes feraient qu'un attaquant frappe avec son `[Assault X]`
+     * et meure sans — ce qui est exactement le montage faux qu'un test peut produire sans qu'aucune
+     * assertion ne le dise.
+     *
+     * @param array<string, array<string, int>> $keywords 807 / 814, par `cardId`
+     */
+    private function combat(array $keywords = []): CombatProcess
     {
-        return new CombatProcess($this->cleanup(), new LayersResolver(new DeclaredCharacteristics(self::MIGHT)));
-    }
+        $resolver = new LayersResolver(new DeclaredCharacteristics(self::MIGHT, $keywords));
 
-    private function cleanup(): Cleanup
-    {
-        return new Cleanup(new LayersResolver(new DeclaredCharacteristics(self::MIGHT)), new Kill());
+        return new CombatProcess(new Cleanup($resolver, new Kill()), $resolver);
     }
 }

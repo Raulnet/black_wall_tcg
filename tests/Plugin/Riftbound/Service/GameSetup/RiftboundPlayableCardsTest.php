@@ -132,8 +132,27 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * corpus, ce que {@see self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD} mesure de l'autre côté.
      */
     /**
+     * <a id="six-de-plus"></a>
+     * **Elle s'est ALLONGÉE le 2026-08-25, de 22 à 28, et c'est le résultat de la tranche 1 de la
+     * task-23.** `[Assault X]` (807) et `[Shield X]` (814) cessent de refuser une carte, parce
+     * qu'ils sont désormais **appliqués** par le `LayersResolver` : la Might d'une unité désignée
+     * attaquante ou défenseure vaut son imprimée plus X, donc la 142.4.b compare le bon nombre.
+     *
+     * Six cartes entrent — `Chemtech Enforcer`, `Stalwart Poro`, `Daring Poro` ×2, `Petty Officer`,
+     * `Laurent Duelist` —, et deux autres deviennent exécutables **sans** entrer ici : `Zephyr
+     * Sage` et `Garen, Rugged` coûtent 6 Energy + 1 Power d'un domaine que les runes **Mind** de ce
+     * balayage ne produisent pas (`TARGETED_SPELLS` `#trois-et-pas-sept` décrit la même limite du
+     * montage, vue depuis les sorts).
+     *
+     * **`Chemtech Enforcer` est la seule des six à faire quelque chose**, et c'est la carte que la
+     * tranche 7b de la task-19 avait désignée comme son cas canonique en se trompant sur ce qui la
+     * bloquait : son `[Assault 2]` la refusait, pas son effet. Elle porte « *when you play me,
+     * discard 1* », donc elle est le **premier producteur de corpus** de l'attente `choice`
+     * (422.1.a) — écrite et inatteignable depuis le 2026-08-24
+     * (`.agent/moteur.md#7b-sans-carte`).
+     *
      * <a id="deux-de-moins"></a>
-     * **Elle a RACCOURCI le 2026-08-24, de 24 à 22, et c'est le résultat de la tranche 7b.**
+     * **Elle avait RACCOURCI le 2026-08-24, de 24 à 22, et c'était le résultat de la tranche 7b.**
      * `Flame Chompers` (ogn-006-298) et `Mask Mother` (ven-094-166) écoutent `card_discarded` : le
      * fait n'avait aucun producteur, donc leur déclencheur était inerte et la carte jouable par
      * vacuité (cas 1 de `.agent/moteur.md#grain-action`). La 7b a écrit le handler `discard` (422)
@@ -146,7 +165,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * de ce dépôt dont une **baisse** est une bonne nouvelle.
      */
     private const PLAYABLE = [
+        'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
         'ogn-049-298',   // Playful Phantom
+        'ogn-052-298',   // Stalwart Poro — `[Shield]` nu, donc X = 1 (814.1.b.3)
         'ogn-083-298',   // Consult the Past — Draw 2
         'ogn-088-298',   // Mega-Mech
         'ogn-096-298',   // Watchful Sentry — « [Deathknell] — Draw 1 » (808, task-05)
@@ -155,16 +176,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-142-298',   // Mountain Drake
         'ogn-175-298',   // Shipyard Skulker
         'ogn-185-298',   // Traveling Merchant — « when I move… », son Move est RETENU (`#inertes`)
+        'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
+        'ogn-215-298',   // Petty Officer — `[Assault]` nu
         'ogn-219-298',   // Vanguard Sergeant
         'sfd-041-221',   // Apprentice Smith — « when I move… », Move retenu
         'sfd-048-221',   // Stellacorn Herder — « when I move, draw 1 », Move retenu
         'sfd-087-221',   // Premonition — Draw 3
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
+        'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
         'sfd-180-221',   // Fiora, Worthy — « when a unit becomes [Mighty] » (inerte : rien ne change une Might)
         'sfd-180a-221',  // Fiora, Worthy — seconde impression
         'unl-080-219',   // Hwei, Brooding Painter — « when I move… », Move retenu
         'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
+        'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
         'ven-033-166',   // Pakaa Protector — « when I move… », Move retenu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
         'ven-095-166',   // Shadow Order Disciple — « when I move… », Move retenu
@@ -178,7 +203,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * les sept que le corpus compile : voir {@see self::TARGETED_SPELLS} `#trois-et-pas-sept`.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
+        'ogn-003-298',
         'ogn-049-298',
+        'ogn-052-298',
         'ogn-083-298',
         'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
         'ogn-088-298',
@@ -188,6 +215,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-142-298',
         'ogn-175-298',
         'ogn-185-298',
+        'ogn-210-298',
+        'ogn-215-298',
         'ogn-219-298',
         'ogs-003-024',   // Incinerate
         'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
@@ -196,10 +225,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-087-221',
         'sfd-100-221',
         'sfd-130-221',
+        'sfd-156-221',
         'sfd-180-221',
         'sfd-180a-221',
         'unl-080-219',
         'unl-105-219',
+        'unl-225-219',
         'ven-033-166',
         'ven-048-166',
         'ven-095-166',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -190,6 +191,62 @@ final class RiftboundEffectCompilerTest extends TestCase
         ]);
 
         $this->assertRefused('valued', EffectCompilationRefusal::UnsupportedKeyword, 'reaction:valued');
+    }
+
+    /**
+     * **807 / 814 — les deux mots-clefs APPLIQUÉS ne refusent plus une carte** (task-23, tranche 1).
+     *
+     * Ils ne sont **pas** entrés dans `IGNORED_KEYWORDS` et ce test le dit par sa forme : il les
+     * passe avec ET sans valeur, ce qu'aucun mot-clef ignoré ne peut faire — le test voisin
+     * (`test_a_valued_permissive_keyword_is_refused`) montre qu'une valeur y refuse la carte. Ce
+     * qui les autorise ici n'est pas leur innocuité, c'est l'existence de leur lecteur
+     * (`RiftboundEffectCompiler` `#appliques`, `LayersResolver` `#assault-et-shield`).
+     */
+    public function test_the_two_might_keywords_are_applied_rather_than_refused(): void
+    {
+        foreach (MightKeyword::cases() as $keyword) {
+            foreach ([null, 2] as $value) {
+                $cardId = $keyword->value . '-' . var_export($value, true);
+                $this->artifact($cardId, [
+                    ['kind' => 'keyword', 'keywordId' => $keyword->value, 'value' => $value],
+                    $this->spellEffect($this->action('draw', 1)),
+                ]);
+
+                self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
+            }
+        }
+    }
+
+    /**
+     * **Une valeur qui n'est pas un entier reste un refus**, et ce n'est pas de la prudence de
+     * style : le résolveur lirait `null` et appliquerait la valeur implicite de la 807.1.b.3,
+     * c'est-à-dire **1**, sur une carte dont l'artefact ne dit pas ça. Aucun cas au corpus, et le
+     * contrôle est ce qui le vérifie plutôt que de le supposer.
+     */
+    public function test_a_might_keyword_with_a_malformed_value_is_refused(): void
+    {
+        $this->artifact('bad-assault', [
+            ['kind' => 'keyword', 'keywordId' => 'assault', 'value' => 'deux'],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        $this->assertRefused('bad-assault', EffectCompilationRefusal::UnsupportedKeyword, 'assault:malformed_value');
+    }
+
+    /**
+     * **`[Tank]` (815) est le faux frère**, et il reste refusé : il porte lui aussi sur un Combat,
+     * mais il change l'**assignation** des dégâts (465.2.c) et non le Might. Vingt cartes du corpus
+     * le portent, et les laisser entrer par ressemblance aurait été le mensonge que la tranche
+     * évite précisément en fermant la liste sur `MightKeyword`.
+     */
+    public function test_the_neighbouring_combat_keyword_is_still_refused(): void
+    {
+        $this->artifact('tanky', [
+            ['kind' => 'keyword', 'keywordId' => 'tank', 'value' => null],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        $this->assertRefused('tanky', EffectCompilationRefusal::UnsupportedKeyword, 'tank');
     }
 
     /** §51 — une capacité **activée** reste hors périmètre : elle demande qu'un joueur l'active. */

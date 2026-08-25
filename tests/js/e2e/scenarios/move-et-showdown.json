@@ -1,37 +1,127 @@
 {
     "seed": 26001,
-    "decks": ["Lux Proving Grounds", "Garen Proving Grounds"],
+    "decks": [
+        "Lux Proving Grounds",
+        "Garen Proving Grounds"
+    ],
     "seats": [
-        {"controller": "human", "user": "player"},
-        {"controller": "cpu"}
+        {
+            "controller": "human",
+            "user": "player"
+        },
+        {
+            "controller": "cpu"
+        }
     ],
     "script": [
-        {"advance": 40},
-        {"act": {"seat": 0, "action": "declared:none"}},
-        {"advance": 400},
-
-        {"act": {"seat": 0, "action": "pass"}},
-        {"advance": 400},
-        {"act": {"seat": 0, "action": "pass"}},
-        {"advance": 400},
-        {"act": {"seat": 0, "action": "pass"}},
-        {"advance": 400},
-
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:2"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:0"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:1"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:2"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r06:3"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:5"}},
-        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r03:4"}},
-        {"act": {"seat": 0, "action": "play:p0:ogn-088-298:0:base"}},
-        {"advance": 400},
-
-        {"act": {"seat": 0, "action": "pass"}},
-        {"advance": 400},
-        {"act": {"seat": 0, "action": "showdown:pass_focus"}},
-        {"advance": 400},
-
+        {
+            "advance": 40
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "declared:none"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "showdown:pass_focus"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:2"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:2"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-088-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
         {
             "checkpoint": {
                 "name": "move-offert",
@@ -51,10 +141,15 @@
                 }
             }
         },
-
-        {"act": {"seat": 0, "action": "move:p0:ogn-088-298:0:battlefield:0"}},
-        {"advance": 400},
-
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:ogn-088-298:0:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
         {
             "checkpoint": {
                 "name": "showdown-focus",

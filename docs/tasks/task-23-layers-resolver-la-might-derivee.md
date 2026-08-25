@@ -404,3 +404,172 @@ cette tranche, et il est corrigé avec. `make stan` muet, `phpstan-baseline.neon
   `src` et `tests`). C'est une décision de forme de dépôt à confirmer : soit le script y reste, soit
   il repart dans `.local/measure/` — auquel cas la task-23 recommencera à réécrire son instrument à
   chaque tranche, ce que ce fichier reproche par ailleurs.
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+**Assault (807) et Shield (814) : la Might qui dépend d'une désignation.** La première couche du
+résolveur, celle qui ne demande **aucun état** — trois entrées déjà sur le plateau (Might imprimée,
+mot-clef imprimé, désignation posée par le Cleanup 323.2), donc aucune montée de `SCHEMA_VERSION` et
+aucun `ActiveEffect`. C'est la conséquence n°1 du principe qui découpe la task, vérifiée plutôt
+qu'annoncée.
+
+### Livré
+
+| Quoi | Où |
+|---|---|
+| `MightKeyword` — le vocabulaire fermé (807, 814), son marqueur de désignation et sa valeur implicite | `Game/Layers/MightKeyword.php` |
+| `LayersResolver` applique les hausses d'Arithmetic, et **tient la 711** | `Game/Layers/LayersResolver.php` `#assault-et-shield` |
+| `PrintedCharacteristics::keywordValue()` — la seconde question de la couche 0 | `Game/Layers/PrintedCharacteristics.php` `#mots-clefs` |
+| `RiftboundPrintedMight` → **`RiftboundPrintedCharacteristics`**, et il lit DEUX sources | `Service/GameSetup/RiftboundPrintedCharacteristics.php` `#deux-sources` |
+| `DeclaredCharacteristics` gagne sa map de mots-clefs, **avec son lecteur** | `Game/Layers/DeclaredCharacteristics.php` |
+| Le compilateur cesse de refuser `assault` / `shield` **imprimés** — par un ensemble nommé, jamais par `IGNORED_KEYWORDS` | `Service/GameSetup/RiftboundEffectCompiler.php` `#appliques` |
+| **464.2.c.3** — les unités présentes sont désignées à l'ouverture du Combat | `Game/Combat/CombatProcess.php` `#designations-maintenant` |
+| **339.1** — la Chain ne repart pas résoudre un item dont la résolution est suspendue | `Game/Chain/ChainProcess.php` `#pas-pendant-une-suspension` |
+| **419.3** — le Smart Pass ne prend plus une suspension pour une fenêtre | `Service/GameSetup/RiftboundSeatOffer.php` `#ni-la-419-3` |
+| Le plateau pré-monté `defausse-attendue` + son parcours — la 7b enfin atteignable | `tests/js/e2e/scenarios/defausse-attendue.json`, `tests/js/e2e/session-discard.spec.js` |
+| Les deux scénarios de la graine 26001, **re-dérivés** | `tests/js/e2e/scenarios/{cible-attendue,move-et-showdown}.json` |
+
+**`CardInstance` ne porte toujours aucune statistique** et aucun lecteur du Cleanup ni du Combat n'a
+changé de signature : `Cleanup::outstandingBoardState()`, `CombatProcess::totalMight()` et
+`assign()` sont intacts. Ce qui a changé chez eux est **ce que le résolveur leur répond**.
+
+### Trouvé
+
+- **`CombatProcess::open()` lisait la 464.2.c.3.a comme si elle couvrait tout le monde**, et c'est le
+  défaut le plus intéressant de la tranche. La 464.2.c.3 dit que les unités **présentes** au
+  Battlefield contesté gagnent leur désignation « *now* » ; la `.a` ne concerne que celles qui
+  arrivent **après**. Rien ne faisait courir de Cleanup entre l'ouverture du Combat et le Damage
+  Step, donc la 465.2 sommait la Might d'unités **sans désignation**.
+
+  **C'était invisible jusqu'à Assault**, et c'est ce qui en fait un cas d'école : personne ne lisait
+  ces marqueurs sauf la 323.2 elle-même, qui les repose au Combat Cleanup de la 466.1. Le résultat
+  était donc juste **à un moment près** — et la 465.2 dit « *using their current Might* », donc ce
+  moment-là est précisément celui où un attaquant frappe plus fort. Mesuré avant correctif : un
+  `[Assault 2]` ne s'appliquait qu'à la **létalité**, pas aux dégâts infligés, et l'attaquant
+  renforcé survivait sans rien tuer. Le correctif est un **Cleanup rendu Outstanding** (319.7) et
+  non un second écrivain : la 323.2 fait le travail, à l'instant où la règle le demande ;
+
+- **DEUX défauts de la tranche 7b tombaient dès qu'un client bouclait sur `POST /advance`** pendant
+  qu'une question était ouverte, et aucun n'était atteignable avant qu'une carte du corpus ne
+  produise une suspension. La 7b avait éprouvé la suspension depuis un plateau monté à la main, où
+  personne ne redemandait un pas au moteur entre la question et la réponse :
+
+  | Ce qui arrivait | Pourquoi |
+  |---|---|
+  | « *cannot suspend while … already has* » | `readyToResolve()` (339.1) ne regardait pas la suspension : l'item reste Finalized et les passes sont comptées, donc le moteur repartait résoudre le même item |
+  | « *seat 0 does not hold Priority (nobody does)* » | le Smart Pass prenait la résolution suspendue pour une fenêtre de la 359.3.c et passait pour un siège humain — or 312.1.b n'accorde Priority à personne pendant une résolution |
+
+- **`Chemtech Enforcer` était bien le cas canonique, et le cadrage de la 7b s'était trompé sur ce qui
+  la bloquait** — pas son effet, son `[Assault 2]`. La 7b l'avait constaté et daté
+  (`.agent/moteur.md#7b-sans-carte`) ; la tranche 1 le paie. Elle est **la première carte du corpus à
+  atteindre le producteur `choice`**, et son plateau pré-monté la joue au **premier tour** : deux
+  runes tapées, une carte posée, quinze pas ;
+
+- **la 711 est TENUE et non plus vraie par vacuité**, et la garde est écrite bien qu'elle soit
+  aujourd'hui redondante : la 323.2.c retire les désignations partout ailleurs qu'au Battlefield du
+  Combat, donc rien hors du Board n'en porte. Elle répond à la règle et non à ce que le seul écrivain
+  du moment fait ;
+
+- **l'ordre de la 477.3.e est LU alors qu'il ne trie rien.** Assault et Shield ne sont que des
+  hausses ; écrire la boucle « hausses d'abord » maintenant fera de la première baisse (tranche 2)
+  un ajout et non une reprise — le même argument que la task-16 en plaçant le ciblage à l'étape 2 du
+  Process of Play avant de savoir appliquer la 356.2.a.2 ;
+
+- **un test qui monte un Combat doit partager SON résolveur avec son Cleanup**, et le montage faux
+  est silencieux : `CombatProcessTest::combat()` construisait deux résolveurs, donc un attaquant
+  pouvait frapper avec son `[Assault 2]` et mourir sans. En partie réelle il n'y en a qu'un
+  (`config/services.yaml`, alias `UnitMight`) ; le helper le reflète désormais ;
+
+- **`RiftboundPrintedMight` a changé de nom à la tranche qui rend le sien faux.** Il rend deux
+  caractéristiques imprimées et non une, et lit deux sources — la base pour la Might, l'artefact
+  CardAst pour les mots-clefs, parce que c'est le seul endroit où « cette carte porte `[Assault 2]` »
+  est une donnée structurée plutôt qu'une phrase à relire.
+
+### Mesuré
+
+**`riftbound:effects:coverage`** — huit cartes entrent, vingt et une changent de motif :
+
+| | tranche 0 | tranche 1 |
+|---|---|---|
+| jouables avec effet | 12 | **12** |
+| exécutables sans effet | 57 | **65** |
+| refusées | 1 111 | **1 103** |
+| déclencheurs neutralisés | 22 | **22** |
+| `unsupported_keyword` | 224 | **195** (`accelerate` ×39, `deflect` ×37, `ambush` ×21, **`tank` ×20**) |
+| `unsupported_ability` | 388 | **397** |
+| `unemitted_event` | 103 | **108** |
+| `unsupported_node` | 184 | **186** |
+| `unsupported_trigger` | 75 | **78** |
+| `trigger_subject_unknown` | 31 | **32** |
+| `unsupported_field` | 8 | **9** |
+| liste jouable, plateau vide | 22 | **28** |
+| liste jouable, une unité au Battlefield | 25 | **31** |
+| Chosen Champions exécutables | 6 cartes / 3 noms | **7 / 4** (`Garen, Rugged` entre) |
+
+Les huit entrantes : `Chemtech Enforcer`, `Stalwart Poro`, `Daring Poro` ×2, `Petty Officer`,
+`Laurent Duelist`, `Zephyr Sage`, `Garen, Rugged`. Les deux dernières n'entrent pas dans les listes
+jouables du balayage — elles coûtent 6 Energy **+ 1 Power** d'un domaine que ses runes Mind ne
+produisent pas, le même motif que les quatre sorts ciblés absents depuis la task-16.
+
+**La paire CPU vs CPU, 30 parties, graines 1-30, `riftbound:game:measure`, 81,7 s** — et c'est le
+plus gros déplacement d'issue que ce dépôt ait mesuré :
+
+| | tranche 0 | tranche 1 |
+|---|---|---|
+| demi-tours (min / max / moy. / σ) | 19 / 78 / **62,4** / 17,3 | 17 / 52 / **29,2** / 9,6 |
+| terminées | 30/30 | **30/30** |
+| victoires | **29 / 1** | **17 / 13** |
+| cartes jouées | 657 | **399** |
+| taps | 3 697 | **1 918** |
+| choix de cible | 21 | **33** |
+| résolutions | 612 | **254** |
+| kill / deal_damage | 107 / 199 | **50 / 77** |
+| Burn Out | 49 | **0** |
+
+La cause tient en une ligne : `Garen Proving Grounds` porte **sept cartes** qu'il ne pouvait pas
+jouer la veille (3 `Daring Poro`, 2 `Petty Officer`, 2 `Garen, Rugged`). Le camp qui subissait depuis
+la task-16 joue enfin. **28 graines sur 30 raccourcissent, aucune ne s'allonge**, et les deux
+immobiles (10 et 29) sont les deux parties les plus courtes de l'ancienne mesure. Détail et lecture :
+`.agent/moteur.md#duree-cpu-23`.
+
+**Compteurs** : `make test` **1 596 → 1 615** (34 372 → 34 430 assertions), suite `engine` 816 →
+**835** (`test-suites-check` : 1 615 = 835 + 195 + 497 + 88). `js-test` **inchangé à 205** — la
+tranche n'ajoute aucune logique pure au navigateur. `js-e2e` **47 → 51** (le fichier neuf, 4 tests,
+7,5 s), `js-e2e-full` **48 → 52** et il coûte **16 min 50** au lieu de ~27 : le parcours `@long`
+finit sa partie en **45 relances / T46 / 559,5 s** au lieu de 70 / T71 / 1 106 s, pour la même
+raison que la remesure — la partie est deux fois plus courte. Le « 45 / T46 » **ressemble** au faux
+chiffre du 2026-08-16 et n'a rien de commun avec lui : l'assertion `lifecycle === 'finished'` que la
+tranche 8 a posée tient, et c'est elle qui rend le retour au même nombre lisible plutôt
+qu'inquiétant. `make stan` muet, `phpstan-baseline.neon` **inchangé**, `make cs` sans diff après
+passage, `make js-check` vert.
+
+### Écarté nommément
+
+- **`[Tank]` (815)**, le faux frère : il porte sur un Combat mais change l'**assignation** des dégâts
+  (465.2.c) et non le Might. Vingt cartes du corpus le portent, il est désormais **en tête** des
+  refus de mot-clef, et `MightKeyword` `#tank` dit pourquoi il n'y entre pas. `[Deflect]` (809) et
+  `[Accelerate]` (805) sont dans le même cas, chacun pour une autre règle ;
+- **`grant_keyword`** — un `modifier` qui **accorde** `[Assault 2]` reste refusé : c'est la couche
+  Ability de la 477.2, elle arrive à la tranche 4, et `unsupported_node: modifier` ne bouge pas ;
+- **le refus `:valued`** reste entier pour tout autre mot-clef paramétré (`[Accelerate 2]`,
+  `[Empower 1]`) — une valeur que rien n'applique dit quelque chose que personne ne fait. Un `value`
+  non entier sur un mot-clef de Might est refusé sous `:malformed_value` plutôt qu'appliqué à 1 ;
+- **`became_mighty` (709) reste dans `UnemittedEvent`** : Assault et Shield peuvent faire franchir 5
+  à une Might, mais l'événement demande un **détecteur de transition** que rien ne porte — c'est la
+  tranche 2, avec les effets à durée, qui aura la question de plein fouet ;
+- **aucune ligne de CSS**, aucun `SCHEMA_VERSION`, aucune montée de schéma CardAst ;
+- **`Chemtech Enforcer` n'entre PAS dans « jouables avec effet »** et c'est exact : son effet est une
+  capacité **déclenchée**, donc ses pas ne sont pas ceux de sa carte (383.3, `compileAbility()`
+  `#une-capacite`). Le compteur des douze ne bouge pas.
+
+### À vérifier au merge
+
+- ~~**`make js-e2e-full`**~~ — **lancé et vert** : 52/52 en 16 min 50, `@long` compris. Le chiffre
+  publié par `CLAUDE.md` est relevé dans le même commit ;
+- **la base de mesure est SUPPRIMÉE** (`black_wall_tcg_measure_test`), et `make db-e2e` a été rejouée
+  proprement en fin de tranche — quatre scénarios montés, aucune session orpheline ;
+- **les deux scénarios de la graine 26001 ont été re-dérivés à la main**, en observant l'état à
+  chaque pas. Un troisième passage de `make db-e2e` doit les remonter à l'identique ; c'est ce que la
+  fin de tranche a fait, mais un merge qui déplacerait à nouveau le CPU les redéplacerait.

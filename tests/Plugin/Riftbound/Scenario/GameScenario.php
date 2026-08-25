@@ -53,6 +53,21 @@ final readonly class GameScenario
      *                                                              reach Lethal Damage, which is what every
      *                                                              scenario that is not about the Cleanup
      *                                                              wants
+     * @param array<string, array<string, int>>      $keywords      `cardId => [keywordId => X]`, la valeur
+     *                                                              des mots-clefs IMPRIMÉS que le résolveur
+     *                                                              de couches applique — `[Assault X]` (807)
+     *                                                              et `[Shield X]` (814). Déclarés pour la
+     *                                                              raison exacte qui fait déclarer un Might :
+     *                                                              ils viennent du corpus, et ce chemin n'a
+     *                                                              pas de base de données
+     *                                                              (`GameScenarioRunner` `#cout-declare`).
+     *                                                              **Un `X` omis se déclare `1`** ici et non
+     *                                                              par une absence : la 807.1.b.3 est
+     *                                                              résolue par la source, et un scénario qui
+     *                                                              écrirait `null` dirait « ce mot-clef n'est
+     *                                                              pas là ». Vide partout ailleurs, ce qui
+     *                                                              est vrai de tous les scénarios écrits
+     *                                                              avant la task-23
      * @param \Closure(\App\Plugin\Riftbound\Game\Boardgame): void|null $board a state the ENGINE cannot yet
      *                                                              produce, applied once after setup and
      *                                                              before the walk. Marked damage is the
@@ -79,6 +94,7 @@ final readonly class GameScenario
         public array $expectedSteps,
         public array $expectedFacts = [],
         public array $might = [],
+        public array $keywords = [],
         public ?\Closure $board = null,
     ) {
     }

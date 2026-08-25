@@ -327,12 +327,19 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 57 sont exécutables sans rien exécuter,
-# et 1 111 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 65 sont exécutables sans rien exécuter,
+# et 1 103 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
 # refus, 61 → 57 et 1 107 → 1 111).
+# UN APPLICATEUR fait le mouvement inverse, et c'est la seconde façon de déplacer ces chiffres :
+# la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814)
+# par le `LayersResolver`, donc le compilateur cesse de refuser une carte qui les imprime — HUIT
+# cartes entrent (57 → 65, 1 111 → 1 103), `unsupported_keyword` descend de 224 à 195, et vingt et
+# une autres se font refuser plus PROFOND, ce qui est le comportement voulu. Aucune n'entre dans
+# les douze : un mot-clef de Might n'exécute rien, il modifie une caractéristique. Détail carte par
+# carte : .agent/moteur.md#assault-shield-remesure.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
 # non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
@@ -346,7 +353,7 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (22 et 25).
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (28 et 31).
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; il en
 # reste 23, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
@@ -385,7 +392,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout (55 s à 1 596 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 46,8 s, contre 44,5 s pour tout (56 s à 1 615 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -393,7 +400,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 596 = 816+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 615 = 835+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -416,8 +423,8 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     205 tests `node:test` sur la logique PURE, en ~157 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      47 tests Playwright (Chromium, `[setup]` compris), **~7 min** — `js-e2e-full` en compte
-#               48 et coûte **~27 min** depuis le 2026-08-24, voir plus bas. Demande `make start`, `make db-e2e`
+#   js-e2e      51 tests Playwright (Chromium, `[setup]` compris), **~7,5 min** — `js-e2e-full` en compte
+#               52 et coûte **~17 min** depuis le 2026-08-25, voir plus bas. Demande `make start`, `make db-e2e`
 #               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
 #
 # L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —
@@ -464,13 +471,23 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # conclue. Il ne « constatait » donc PAS qu'une partie se termine dans un navigateur ; il le
 # constate depuis, parce qu'il demande `lifecycle === 'finished'`.
 #
-# LE CHIFFRE À JOUR, même graine 4212, correctif en place : **70 relances, jusqu'à T71, en 1 106 s**,
-# 953 snapshots, `finished` / `winner_index = 0`. Le plafond du parcours suit (quinze → quarante
-# minutes, le même ratio) et `make js-e2e-full` passe de ~15 min à **~27 min** — tout l'écart est ce
-# parcours, et `make js-e2e` n'est pas touché d'une seconde puisqu'il l'exclut. Les deux blocs qui
-# suivent comparent des mesures prises AVANT le correctif : ils restent exacts sur ce qu'ils
+# LE CHIFFRE DU 2026-08-24, même graine 4212, correctif en place : **70 relances, jusqu'à T71, en
+# 1 106 s**, 953 snapshots, `finished` / `winner_index = 0`. Le plafond du parcours suit (quinze →
+# quarante minutes, le même ratio) et `make js-e2e-full` passait de ~15 min à ~27 min — tout l'écart
+# est ce parcours, et `make js-e2e` n'est pas touché d'une seconde puisqu'il l'exclut. Les deux blocs
+# qui suivent comparent des mesures prises AVANT le correctif : ils restent exacts sur ce qu'ils
 # comparent (une base, une charge machine) et faux sur ce qu'ils croyaient mesurer (une partie
 # entière).
+#
+# ET IL A REBAISSÉ LE 2026-08-25 — **45 relances, jusqu'à T46, en 559,5 s**, `finished`, pour un
+# `js-e2e-full` de **16 min 50** (52 verts). La cause n'a rien à voir avec le défaut ci-dessus :
+# la tranche 1 de la task-23 fait APPLIQUER `[Assault X]` et `[Shield X]`, donc le camp qui subissait
+# joue enfin sept cartes de plus et les parties CPU vs CPU sont deux fois plus courtes
+# (`.agent/moteur.md#duree-cpu-23`, 62,4 → 29,2 demi-tours sur 30 graines). Le « 45 / T46 » de ce
+# jour-là RESSEMBLE au faux chiffre du 2026-08-16 et n'a rien de commun avec lui : celui-ci porte
+# l'assertion `lifecycle === 'finished'`, et la partie est bien conclue. Le plafond du parcours n'a
+# PAS été rabaissé — il garde ses quarante minutes, parce qu'un plafond protège d'un moteur qui
+# tourne en rond et pas d'une partie qui dure.
 #
 # CE CHIFFRE A ÉTÉ REPRIS SUR 8001, ET LA COMPARAISON EST LE SEUL INTÉRÊT DE L'AVOIR NOTÉ : mêmes
 # **45 relances jusqu'au même T46** — la partie est identique, ce qui est le contrôle qu'on

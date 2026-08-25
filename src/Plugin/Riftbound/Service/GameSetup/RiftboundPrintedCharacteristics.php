@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Ce que la carte **imprime**, lu dans le corpus — la **couche 0** que le `LayersResolver`
+ * interroge en partie réelle.
+ *
+ * <a id="imprime"></a>
+ * ## Imprimé, et le mot était un aveu — il est devenu une description
+ *
+ * La 142.4.b compare les dégâts au Might **courant** de l'unité, celui que les couches 473-480
+ * calculent ; ce que cette classe rend est celui que la carte porte. Elle a répondu aux **deux**
+ * questions sous le même nom tant qu'aucun effet ne modifiait un Might, et son docblock le disait
+ * ainsi : « le jour où l'un des deux arrive, c'est **cette classe** qu'un `LayersResolver`
+ * remplace, sans qu'un appelant du Cleanup change ».
+ *
+ * **C'est fait (task-23, tranche 0, 2026-08-25), et ce n'est pas un remplacement mais un
+ * enveloppement** : elle n'implémente plus `UnitMight` — `LayersResolver` est seul à le faire —
+ * mais `PrintedCharacteristics`, l'entrée du calcul (`#couche-zero`). Aucun appelant du Cleanup ni
+ * du Combat n'a changé, ce que la prédiction annonçait ; le seul changement visible est que la
+ * question posée ici s'appelle enfin par son nom.
+ *
+ * <a id="renommee"></a>
+ * ## Elle s'appelait `RiftboundPrintedMight`, et le nom est devenu faux à la tranche 1
+ *
+ * Elle rend désormais **deux** caractéristiques imprimées et non une : la Might, et la valeur des
+ * mots-clefs qui en ajoutent (807, 814). Un nom qui annonce l'une des deux se lit comme une classe
+ * qu'on peut interroger sur cette seule chose, et ce dépôt refuse ailleurs les noms faux
+ * (`session_decisions`, renommée pour la même raison). Le renommage est payé **à la tranche qui le
+ * rend faux**, pas plus tard.
+ *
+ * <a id="deux-sources"></a>
+ * ## DEUX sources, et la frontière passe entre elles
+ *
+ * La Might vient de la **base** (`cards_riftbound.might`, une colonne du corpus importé) ; la
+ * valeur d'un mot-clef vient de l'**artefact CardAst** (`abilities[].kind === 'keyword'`), parce
+ * que c'est le seul endroit où « *cette carte porte `[Assault 2]`* » est une donnée structurée
+ * plutôt qu'une phrase à relire. C'est la même frontière que `RiftboundEffectCompiler` tient
+ * depuis la task-04 : le CardAst est la source unique de ce qu'une carte **fait**, la base celle
+ * de ce qu'elle **est**.
+ *
+ * Ce n'est pas une source de plus par commodité : lire `[Assault 2]` dans `cards.text` demanderait
+ * une expression régulière sur de la prose, exactement ce que `usage-bound.md#corpus` interdit —
+ * elle avait manqué deux cartes de récursion sur huit la seule fois où on l'a essayée.
+ *
+ * <a id="cache"></a>
+ * ## Un cache par `cardId`, et pourquoi il est sans risque
+ *
+ * Un Cleanup se produit des dizaines de fois par tour et parcourt le Board à chaque fois : sans
+ * mémoire, une partie ferait une requête par unité et par Cleanup. La clef est le `cardId` — la
+ * **définition** de carte, pas l'objet de jeu — donc ce qui est mémorisé est une donnée du corpus,
+ * immuable pendant une requête. Rien de l'état de la partie n'y entre.
+ *
+ * **Une carte introuvable est mémorisée comme telle** (`null`), pour la même raison : un corpus qui
+ * ne connaît pas un `cardId` ne le connaîtra pas davantage au Cleanup suivant. `null` veut dire
+ * « ce n'est pas une Unit » (`UnitMight` `#null`), donc elle est hors de portée du 323.5 — ne pas
+ * savoir décrire un objet n'autorise pas à le tuer.
+ *
+ * **Les mots-clefs ont leur propre mémoire**, et elle porte la table entière d'une carte plutôt
+ * qu'une entrée par mot-clef : l'artefact est ouvert une fois et donne les deux réponses, donc
+ * mémoriser par `(cardId, keywordId)` ferait deux entrées pour une seule lecture de fichier.
+ * `RiftboundCardAstReader` mémorise déjà le décodage du JSON ; ce qui est gardé ici est le
+ * **parcours** des capacités, qu'un Combat refait pour chaque unité et à chaque Step.
+ */
+final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
+{
+    /** @var array<string, int|null> */
+    private array $mightCache = [];
+
+    /** @var array<string, array<string, int>> `cardId => [keywordId => X]`, les mots-clefs portés */
+    private array $keywordCache = [];
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly RiftboundCardAstReader $cardAst,
+    ) {
+    }
+
+    public function mightOf(CardInstance $card): ?int
+    {
+        if (!array_key_exists($card->cardId, $this->mightCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $this->mightCache[$card->cardId] = $found?->getMight();
+        }
+
+        return $this->mightCache[$card->cardId];
+    }
+
+    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
+    {
+        return ($this->keywordCache[$card->cardId] ??= $this->readKeywords($card->cardId))[$keyword->value]
+            ?? null;
+    }
+
+    /**
+     * Les mots-clefs de Might imprimés sur cette carte, avec leur valeur — **807.2 : sommés**.
+     *
+     * Trois lectures, chacune imposée par la règle et non par la forme de l'artefact :
+     *
+     * - seules les capacités `kind: keyword` comptent. Un `grant_keyword` (un `modifier` qui
+     *   accorde `[Assault 2]`) n'est **pas** imprimé — c'est la couche Ability de la 477.2, elle
+     *   arrive à la tranche 4, et la confondre avec l'imprimée ici appliquerait un bonus que rien
+     *   n'a encore accordé ;
+     * - un `value` absent vaut `MightKeyword::IMPLICIT_VALUE` (807.1.b.3), jamais 0 ;
+     * - `effectTextAbilities` est **écarté**, et c'est la 136.2.b/136.2.c : ces capacités
+     *   appartiennent à la carte **attachée** et sont inactives autrement. Un `[Shield 2]` d'Effect
+     *   Text protégerait donc le porteur et pas le gear, ce qu'aucun handler `attach` ne sait
+     *   encore poser. Même choix que `RiftboundEffectCompiler`, qui lit `abilities` **exprès**.
+     *
+     * @return array<string, int>
+     */
+    private function readKeywords(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $values = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'keyword') {
+                continue;
+            }
+
+            $keyword = MightKeyword::tryFrom(is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '');
+            if ($keyword === null) {
+                continue;
+            }
+
+            $value = $ability['value'] ?? null;
+            $values[$keyword->value] = ($values[$keyword->value] ?? 0)
+                + (is_int($value) ? $value : MightKeyword::IMPLICIT_VALUE);
+        }
+
+        return $values;
+    }
+}

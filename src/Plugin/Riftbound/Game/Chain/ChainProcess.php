@@ -153,10 +153,30 @@ final readonly class ChainProcess
      * Compté sur le nombre de sièges plutôt que sur deux, pour la raison que `Boardgame` donne à
      * garder ses joueurs en liste : la 483.1 autorise des Modes à 3 et 4 joueurs, et « tous ont
      * passé » y veut dire trois ou quatre passes.
+     *
+     * <a id="pas-pendant-une-suspension"></a>
+     * ## Une résolution SUSPENDUE l'interdit, et ce garde est daté
+     *
+     * ```
+     * 340.1. …resolve the effects of that item in their entirety…
+     * ```
+     *
+     * Une résolution qui s'est arrêtée pour demander (419.3, 422.1.a) laisse son item **sur la
+     * Chain** et ne touche ni aux passes ni aux Pending : les trois conditions ci-dessus restent
+     * donc vraies, et le moteur repartait résoudre le même item — `Boardgame::suspendResolution()`
+     * levait alors « *cannot suspend while … already has* ». C'est le défaut que la tranche 1 de la
+     * task-23 a trouvé le jour où une carte du corpus a **atteint** ce producteur pour la première
+     * fois (`Chemtech Enforcer`, ogn-003-298), et il était inatteignable avant : la tranche 7b a
+     * éprouvé la suspension depuis un plateau monté à la main, où personne ne redemandait un pas au
+     * moteur entre la question et la réponse.
+     *
+     * Le garde est ici plutôt que chez ses appelants parce que c'est une propriété de la **Chain** :
+     * rien ne se produit à l'intérieur d'une résolution, donc aucune autre ne commence.
      */
     public function readyToResolve(Boardgame $game): bool
     {
         return !$game->chainIsEmpty()
+            && $game->suspendedResolution() === null
             && $game->chain()->oldestPending() === null
             && $game->chain()->passesInSequence() >= count($game->players());
     }

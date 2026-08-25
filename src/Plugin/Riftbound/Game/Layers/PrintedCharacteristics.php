@@ -24,10 +24,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * est imprimé sur cette carte** », c'est-à-dire l'entrée du calcul et non son résultat.
  *
  * Tant que rien ne modifiait un Might, une seule interface suffisait — et
- * `RiftboundPrintedMight` répondait aux deux questions sous le même nom, ce que son propre
+ * `RiftboundPrintedCharacteristics` répondait aux deux questions sous le même nom, ce que son propre
  * `#imprime` avouait (« le mot est un aveu »). La séparation est ce qui permet au résolveur de
  * **ne pas savoir d'où viennent les imprimés** : le corpus en partie réelle
- * (`RiftboundPrintedMight`), une map déclarée dans le simulateur (`DeclaredCharacteristics`), et
+ * (`RiftboundPrintedCharacteristics`), une map déclarée dans le simulateur (`DeclaredCharacteristics`), et
  * la même arithmétique par-dessus les deux.
  *
  * <a id="frontiere"></a>
@@ -39,17 +39,18 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * questions posées à travers elle a changé.
  *
  * <a id="mots-clefs"></a>
- * ## Ce qu'elle ne porte PAS encore, et qui a un nom
+ * ## La seconde question — les mots-clefs imprimés à valeur (task-23, tranche 1)
  *
- * Les **mots-clefs imprimés à valeur** — `[Assault X]` (807), `[Shield X]` (814) — sont des
- * caractéristiques imprimées au même titre que la Might, et la tranche 1 de la task-23 les lira
- * ici. La méthode n'existe pas aujourd'hui parce qu'aucun lecteur ne l'appellerait : une valeur
- * sans producteur **lève** dans ce dépôt (`.agent/moteur.md`), et une implémentation corpus qui
- * rendrait `[]` en attendant affirmerait « cette carte n'a aucun mot-clef », ce que les 28 + 25
- * porteurs du corpus démentent.
+ * `[Assault X]` (807) et `[Shield X]` (814) sont des caractéristiques imprimées **au même titre
+ * que la Might** : la 807.1.b les traduit en « *While I am an attacker, I have +X [M]* », donc
+ * leur valeur est une entrée du même calcul, lue à la même couche 0, et rendue par la même source.
+ * Elles arrivent avec `keywordValue()` et **avec leur lecteur** — la tranche 0 avait
+ * explicitement refusé d'écrire la méthode avant lui, au motif qu'un champ que personne ne lit ne
+ * dit pas s'il est juste.
  *
- * `DeclaredCharacteristics` porte déjà le nom de la question au pluriel, pour que la tranche 1
- * soit un ajout et non un renommage de plus.
+ * La liste de ce qui est demandable ici est **fermée par `MightKeyword`** et pas par une chaîne :
+ * la même énumération dit au compilateur ce qu'il peut cesser de refuser (`MightKeyword`
+ * `#pourquoi-un-enum`), donc les deux ne peuvent pas diverger.
  *
  * @see \App\Plugin\Riftbound\Game\Cleanup\UnitMight la question de sortie (142.4.b)
  * @see LayersResolver                              ce qui va de l'une à l'autre
@@ -65,4 +66,20 @@ interface PrintedCharacteristics
      * dessus.
      */
     public function mightOf(CardInstance $card): ?int;
+
+    /**
+     * La valeur **imprimée** de ce mot-clef sur cette carte, ou `null` si elle ne le porte pas.
+     *
+     * Trois choses que la règle impose et qui ne sont pas des détails d'implémentation :
+     *
+     * - **un `X` omis vaut 1** (807.1.b.3, 814.1.b.3) — donc `null` ne veut jamais dire « il est
+     *   là sans valeur », il veut dire « il n'est pas là ». Vingt-sept cartes du corpus impriment
+     *   le mot-clef nu, ce qui fait de ce cas la moitié la plus fréquente de la lecture ;
+     * - **plusieurs instances se SOMMENT** (807.2), donc la réponse est un total et non la
+     *   première trouvée. Aucune carte du corpus n'imprime deux fois le même mot-clef aujourd'hui,
+     *   et la règle est appliquée quand même : c'est la 807.2 qui décide, pas le corpus du jour ;
+     * - **`0` est une réponse légitime** et se distingue de `null` — un `[Assault 0]` imprimé
+     *   n'existe pas au corpus, mais il porterait bien le mot-clef.
+     */
+    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int;
 }

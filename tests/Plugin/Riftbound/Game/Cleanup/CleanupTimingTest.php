@@ -91,6 +91,12 @@ final class CleanupTimingTest extends TestCase
         // déclencheur de la 319 — la 324 en fait une étape de la Resolution, pas une réaction à un
         // changement d'état.
         'src/Plugin/Riftbound/Game/Combat/CombatProcess.php' => [
+            // 319.7 — 464.2.c.3 : les unités présentes au Battlefield contesté gagnent leur
+            // désignation **maintenant**, et la 323.2 en reste le seul écrivain
+            // (`CombatProcess` `#designations-maintenant`, task-23 tranche 1). Sans ce site, rien ne
+            // faisait courir de Cleanup entre l'ouverture du Combat et le Damage Step, donc la 465.2
+            // sommait la Might d'unités **sans désignation** — invisible jusqu'à `[Assault X]`.
+            'StatusChanged',      // 319.7 — 464.2.c.3, à l'ouverture d'un Combat
             'StateChanged',       // 319.1 — 348.2, le Non-Combat Showdown se ferme
             'StateChanged',       // 319.1 — 466.7, le Combat se termine
         ],

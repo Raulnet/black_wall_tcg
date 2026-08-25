@@ -993,6 +993,126 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **807 — le MÊME Combat, et l'attaquant porte `[Assault 2]` : l'issue s'inverse.**
+     *
+     * <a id="assault"></a>
+     * C'est le premier scénario de cette famille dont un **mot-clef** décide de qui meurt, et il
+     * est écrit comme un couple avec {@see self::aShieldedDefenderSurvivesTheSameCombat()} : les
+     * deux montent le même plateau, changent une seule déclaration, et obtiennent deux fins
+     * opposées.
+     *
+     * Le calcul, à la carte près (465.2, 142.4.b) :
+     *
+     * | | Might imprimée | courante | dégâts reçus | issue |
+     * |---|---|---|---|---|
+     * | attaquant `main-0` | 2 | **4** (`[Assault 2]`, 807.1.b) | 3 | survit — 3 < 4 |
+     * | défenseur | 3 | 3 | **4** | meurt — 4 ≥ 3 |
+     *
+     * **Sans le mot-clef, tout s'inverse** : l'attaquant frapperait à 2 (le défenseur à 3 survit)
+     * et mourrait des 3 qu'il reçoit. C'est exactement le plateau
+     * d'`aDefendedBattlefieldIsFoughtOver` avec un Might de défenseur porté à 3, et la seule chose
+     * qui change entre les deux scénarios est ce que le résolveur applique.
+     *
+     * **Il faut lire le bonus DEUX fois pour que ce soit juste**, et c'est ce qui rend le scénario
+     * intéressant : une fois dans `totalMight()` (ce que l'attaquant inflige) et une fois dans
+     * `assign()` (ce qu'il faut pour le tuer, 465.2.c.3). Un résolveur branché d'un seul côté
+     * rendrait un attaquant qui frappe fort et meurt quand même.
+     */
+    private static function anAssaultingAttackerKillsWhatItCouldNot(): GameScenario
+    {
+        return self::aCombatDecidedByAKeyword(
+            defenderMight: 3,
+            keywords: ['main-0' => ['assault' => 2]],
+            survivors: 1,
+            // 466.5 — le siège 0 reste seul au Battlefield, donc il établit le contrôle et
+            // **Conquiert** (466.5.d) : un point, et la garnison qui le gardera au tour suivant. Les
+            // deux points du siège 1 sont ses Hold des tours 2 et 4 (469.2), acquis avant le Combat.
+            attackerSeat: self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, points: 1, channelled: true),
+            defenderSeat: self::seat(
+                hand: 6,
+                mainDeck: 33,
+                runeDeck: 7,
+                base: 5,
+                trash: 1,
+                points: 2,
+                channelled: true,
+            ),
+            controlledBy: 0,
+        );
+    }
+
+    /**
+     * **814 — le miroir, et il se lit dans l'autre sens : le défenseur SURVIT.**
+     *
+     * | | Might imprimée | courante | dégâts reçus | issue |
+     * |---|---|---|---|---|
+     * | attaquant `main-0` | 2 | 2 | **4** | meurt — 4 ≥ 2 |
+     * | défenseur | 2 | **4** (`[Shield 2]`, 814.1.b) | 2 | survit — 2 < 4 |
+     *
+     * **Sans le mot-clef, les deux mourraient** — c'est `aDefendedBattlefieldIsFoughtOver` mot pour
+     * mot, dont les deux Might égaux font que « deux unités isolées s'entretuent quel que soit
+     * l'écart » (465.2.c.4). Le Shield est ce qui casse cette symétrie, et le Battlefield reste au
+     * siège 1 : **aucun Conquer**, donc aucun point pour personne.
+     */
+    private static function aShieldedDefenderSurvivesTheSameCombat(): GameScenario
+    {
+        return self::aCombatDecidedByAKeyword(
+            defenderMight: 2,
+            keywords: [self::DEFENDER => ['shield' => 2]],
+            survivors: 1,
+            attackerSeat: self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, trash: 1, channelled: true),
+            defenderSeat: self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, points: 2, channelled: true),
+            // 466.5 — le siège 1 est celui qui reste, et il contrôlait déjà : **aucun Conquer**,
+            // donc le siège 0 finit à zéro point là où l'Assault lui en donnait un.
+            controlledBy: 1,
+        );
+    }
+
+    /**
+     * Le montage commun des deux scénarios ci-dessus — **le même plateau, une déclaration de
+     * différence**.
+     *
+     * Il reprend `aDefendedBattlefieldIsFoughtOver` sans le recopier : mêmes intentions, mêmes pas,
+     * même graine, même unité adverse posée à la main (`#unite-posee`). Ce qui varie est la Might
+     * déclarée du défenseur, la table de mots-clefs, et ce que le Combat laisse derrière lui — donc
+     * exactement ce que le résolveur de couches décide.
+     *
+     * @param array<string, array<string, int>> $keywords
+     * @param array<string, mixed>              $attackerSeat
+     * @param array<string, mixed>              $defenderSeat
+     */
+    private static function aCombatDecidedByAKeyword(
+        int $defenderMight,
+        array $keywords,
+        int $survivors,
+        array $attackerSeat,
+        array $defenderSeat,
+        ?int $controlledBy,
+    ): GameScenario {
+        $fought = self::aDefendedBattlefieldIsFoughtOver();
+
+        return new GameScenario(
+            seed: $fought->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $fought->intents,
+            expectedSteps: $fought->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 5,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [0 => $attackerSeat, 1 => $defenderSeat],
+                units: [0 => $survivors],
+                controlledBy: [0 => $controlledBy],
+            ),
+            might: [self::DEFENDER => $defenderMight, 'main-0' => 2],
+            keywords: $keywords,
+            board: $fought->board,
+        );
+    }
+
+    /**
      * Une unité blessée à la Base du siège 0, que rien de ce moteur ne sait produire.
      *
      * Son `cardId` n'est d'aucun deck : ce qu'un scénario du Cleanup éprouve est la 323, pas la
@@ -1032,6 +1152,12 @@ final class ReplayableScenarioTest extends TestCase
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),
         ];
         yield 'a defended battlefield is fought over' => [self::aDefendedBattlefieldIsFoughtOver()];
+        yield 'an attacker with Assault kills what it could not' => [
+            self::anAssaultingAttackerKillsWhatItCouldNot(),
+        ];
+        yield 'a defender with Shield survives the same combat' => [
+            self::aShieldedDefenderSurvivesTheSameCombat(),
+        ];
         yield 'a spell kills a unit outright' => [self::aSpellKillsAUnitOutright()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
