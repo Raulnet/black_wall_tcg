@@ -25,7 +25,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (6, qui ont un émetteur) et cet enum (28, qui n'en ont pas) —
+ * `GameEvent` (7, qui ont un émetteur) et cet enum (27, qui n’en ont pas) —
  * `UnemittedEventTableTest` le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -80,24 +80,6 @@ enum UnemittedEvent: string
 
     /** 315.2 — la Beginning Phase d'un joueur commence, à chaque tour. */
     case BeginningPhaseStarted = 'beginning_phase_started';
-
-    /**
-     * 702.2.b — un compteur de Buff est retiré en étant **dépensé**.
-     *
-     * <a id="buff-spent-relu"></a>
-     * **Le motif a changé le 2026-08-25, et le verdict pas.** Il disait « il n'y a pas de compteur
-     * à dépenser : rien n'en pose » ; la tranche 3 de la task-23 pose des compteurs (426,
-     * `GameEvent::UnitBuffed`), donc l'argument est mort et la ligne reste — ce qui manque
-     * désormais est le **geste** : aucun handler `spend_buff`, et la 702.2.b en fait un retrait que
-     * seul un Game Effect ordonne. Quatre cartes du corpus portent un `spend_buff` en effet, toutes
-     * refusées par ailleurs (`determiner:any`, `reference` de la 355.15), et douze de plus le
-     * portent comme **coût** (357.2, un autre chantier).
-     *
-     * C'est la seconde fois que ce fichier remplace un motif sans déplacer une ligne, et c'est ce
-     * que `EventProducer` `#vacuite` demande de refaire à chaque chantier : un `NoProducer` est daté
-     * du moteur qui le porte, jamais une propriété de la règle.
-     */
-    case BuffSpent = 'buff_spent';
 
     /**
      * 440 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
@@ -291,7 +273,6 @@ enum UnemittedEvent: string
             self::Attach,
             self::Banish,
             self::BecameEmpowered,
-            self::BuffSpent,
             self::Burn,
             self::CardHidden,
             self::CardSeenWhileLooking,
@@ -328,7 +309,6 @@ enum UnemittedEvent: string
             self::Banish => '427',
             self::BecameEmpowered => '441.2.a',
             self::BeginningPhaseStarted => '315.2',
-            self::BuffSpent => '702.2.b',
             self::Burn => '440',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',

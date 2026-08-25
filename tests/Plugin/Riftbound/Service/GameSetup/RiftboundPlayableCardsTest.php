@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
@@ -634,6 +636,49 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
                 $cardId,
             ));
         }
+    }
+
+    /**
+     * **702.2.b — `Fae Dragon` est la SEULE écoutante de `buff_spent`, et elle NE BOUGE PAS. DATÉ.**
+     *
+     * <a id="buff-spent-ne-bouge-rien"></a>
+     * ## L'écart au cadrage de la task-26, mesuré plutôt que supposé
+     *
+     * Le dossier annonçait qu'elle « *retourne au refus* » quand `buff_spent` gagnerait son
+     * émetteur, et la mesure du 2026-08-25 dit qu'**elle n'en est jamais sortie** : elle est refusée
+     * sous `targeting_effect: buff:determiner:up_to` — l'autre capacité de la carte, celle qui
+     * *pose* un compteur (355.13, `RiftboundEffectCompilerTest` `#buff-sans-carte`) — et le
+     * compilateur y bute **avant** d'avoir à juger son déclenchement.
+     *
+     * C'est la différence entre les trois émetteurs précédents et celui-ci : le cas 1 de
+     * `.agent/moteur.md#grain-action` ne rend jouable qu'une carte dont le déclencheur inerte est le
+     * **seul** obstacle. `Fae Dragon` en a deux, donc la levée de l'inertie ne déplace rien — ni
+     * cette carte, ni le compte des refus, ni les deux listes de corpus. Un émetteur peut donc
+     * naître **sans qu'aucun chiffre ne bouge**, et c'est ce que ce test affirme.
+     *
+     * **Ce qui a bougé est ailleurs et se lit d'un cran plus bas** : `buff_spent` a quitté
+     * `UnemittedEvent` pour `GameEvent`, donc `inertTriggers` ne pourrait plus le porter le jour où
+     * l'autre obstacle tomberait. Les deux assertions sont là pour rougir dans ce sens-là.
+     */
+    public function test_the_only_buff_spent_listener_does_not_move(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        // `Fae Dragon` (sfd-101-221) — « *when you spend a buff, create a Gold* », et par ailleurs
+        // « *buff up to 4 friendly units* », qui est ce qui la retient.
+        $compilation = $compiler->compile('sfd-101-221');
+
+        self::assertFalse($compilation->isExecutable);
+        self::assertSame(EffectCompilationRefusal::TargetingEffect, $compilation->refusal);
+        self::assertSame('buff:determiner:up_to', $compilation->detail, '355.13, et non le déclenchement');
+        self::assertSame([], $compilation->inertTriggers, '702.2.b — `buff_spent` a son émetteur');
+
+        // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.
+        self::assertSame(GameEvent::BuffSpent, GameEvent::emitted('buff_spent'));
+        self::assertNull(UnemittedEvent::of('buff_spent'));
     }
 
     /**

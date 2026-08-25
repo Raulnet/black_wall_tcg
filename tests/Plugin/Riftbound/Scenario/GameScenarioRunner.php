@@ -749,6 +749,17 @@ final class GameScenarioRunner
                 $game->pendingEvents(),
                 static fn (EmittedEvent $event): bool => $event->event === GameEvent::BecameMighty,
             )),
+            // 702.2.b — combien de compteurs de Buff ont RÉELLEMENT été dépensés.
+            //
+            // Le second fait de chemin de ce runner, lu de la même file et pour la même raison :
+            // le plateau d'après ne distingue pas « le compteur a été dépensé » de « il n'y en a
+            // jamais eu », et la 702.2.b.1 fait de la seconde dépense un no-op qu'aucun booléen ne
+            // raconte. Compter les CRIS est la seule façon de voir qu'un geste a été suivi d'effet
+            // exactement une fois (`GameEvent::BuffSpent` `#pas-si-nu`).
+            'buffSpent' => count(array_filter(
+                $game->pendingEvents(),
+                static fn (EmittedEvent $event): bool => $event->event === GameEvent::BuffSpent,
+            )),
             'seats' => [
                 0 => self::seatFactsOf($game, 0),
                 1 => self::seatFactsOf($game, 1),

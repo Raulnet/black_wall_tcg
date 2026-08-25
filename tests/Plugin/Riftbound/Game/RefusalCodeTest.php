@@ -47,6 +47,14 @@ final class RefusalCodeTest extends TestCase
             'AddedResourcesSpent',    // 164.2.b
             'CardNotOnBoard',         // 107.1.c
         ],
+        // 426 / 702.2 — les deux gestes du compteur de Buff, et UN SEUL refus pour les deux.
+        // `place()` ne lève jamais (426.2.a laisse un Game Effect buffer n'importe quelle unité,
+        // `Buff` `#pas-de-refus`) ; `spend()` refuse le siège qui ne contrôle pas l'unité, ce que
+        // la 702.2.b.2 écrit en toutes lettres. Une unité SANS compteur n'est pas un refus des
+        // deux côtés — la 426.1.c et la 702.2.b.1 en font une issue silencieuse.
+        'src/Plugin/Riftbound/Game/Action/Buff.php' => [
+            'UnitNotControlled',      // 702.2.b.2
+        ],
         // 422 — la Game Action de la tranche 7b. Un seul refus : la carte nommée n'est pas dans la
         // main de ce siège. La main VIDE n'en est pas un — la 422.4 en fait une instruction
         // ignorée, appliquée au moment où la résolution se suspend (`PlayCard`

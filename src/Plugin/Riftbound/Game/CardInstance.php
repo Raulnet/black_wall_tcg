@@ -296,6 +296,40 @@ final class CardInstance implements \JsonSerializable
     }
 
     /**
+     * **702.2.b** — retirer le compteur « *from a Unit* », et dire si on l'a retiré.
+     *
+     * <a id="le-miroir"></a>
+     * Le miroir exact de `placeBuff()` (`#ce-que-le-retour-dit`), jusqu'au retour booléen et pour
+     * la même raison de règle :
+     *
+     * ```
+     * 702.2.b.   Spending a Buff removes a single Buff counter from a Unit.
+     * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
+     * ```
+     *
+     * La 702.2.b.1 dit « *cannot* » et non « *is illegal* », donc une unité nue n'est pas un refus
+     * mais une issue : rien n'est retiré, et c'est `Buff::spend()` qui en tire l'absence d'annonce.
+     * La symétrie n'est pas cosmétique — les deux gestes de la 702.2 sont les deux seules façons
+     * dont ce booléen change, et un `void` d'un côté ferait chercher ailleurs pourquoi un
+     * déclenchement n'est pas parti.
+     *
+     * **Ce que cette méthode ne vérifie PAS est le CONTRÔLE** (702.2.b.2) : elle ne connaît que
+     * l'objet, et « *units they control* » compare un siège à `controllerIndex()`. C'est un refus,
+     * pas une issue, donc il vit dans la Game Action (`Buff` `#un-refus-et-pas-une-issue`).
+     */
+    public function spendBuff(): bool
+    {
+        if (!$this->buffed) {
+            // 702.2.b.1 — « *cannot be spent from a Unit that does not have a buff* ».
+            return false;
+        }
+
+        $this->buffed = false;
+
+        return true;
+    }
+
+    /**
      * 709 — la Might que le dernier Cleanup a lue sur cet objet, `null` s'il n'y en a pas eu.
      *
      * `null` veut dire **« rien n'a encore été constaté »** et jamais « sa Might est inconnue » :

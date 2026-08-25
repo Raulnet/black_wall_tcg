@@ -976,6 +976,85 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **702.2.b / 703 / 323.5 — le compteur DÉPENSÉ, et l'unité que son absence tue.**
+     *
+     * ```
+     * 702.2.b.   Spending a Buff removes a single Buff counter from a Unit.
+     * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
+     * 703.       Each Buff individually contributes +1 Might to a Unit.
+     * 142.4.b.   … Lethal Damage …
+     * ```
+     *
+     * Le scénario de la task-26, et il est le **contraire exact** de son voisin
+     * `aBuffCounterOutlivesTheTurn` **sur le même plateau, à un geste près** — 3 Might imprimés,
+     * 3 dégâts marqués, un compteur posé. Là-bas la 3b (323.5) voit une Might de 4 et l'unité
+     * survit ; ici le compteur a été dépensé avant la marche, donc la 3b voit 3 contre 3 dégâts et
+     * la 142.4.b est atteinte : l'unité **meurt**, et le Trash le dit.
+     *
+     * | | `aBuffCounterOutlivesTheTurn` | ce scénario |
+     * |---|---|---|
+     * | ce que `board:` fait | pose, pose | pose, **dépense**, dépense |
+     * | Might à la 3b | 4 | **3** |
+     * | issue | vivante, `might` = 4 | **au Trash**, `base` 3 → 2 |
+     *
+     * **C'est la seule façon qu'un scénario ait de voir un compteur DISPARAÎTRE.** Un plateau
+     * d'arrivée sans compteur ne distingue pas « il a été dépensé » de « il n'y en a jamais eu » —
+     * et `might` ne peut rien en dire ici puisque l'unité n'est plus là pour porter une valeur. Ce
+     * qui les sépare est le **cri** : `buffSpent` vaut **1**, ce qui affirme les deux moitiés de la
+     * 702.2.b d'un seul nombre — le premier geste a retiré le compteur, et le second n'a rien
+     * retiré du tout (702.2.b.1, `GameEvent::BuffSpent` `#pas-si-nu`). Un `2` dirait qu'un compteur
+     * unique a été dépensé deux fois, un `0` que rien ne s'est passé.
+     *
+     * **Le geste est posé par `board:` et non exécuté par un sort**, comme celui de son voisin et
+     * pour une raison de plus : `spend_buff` n'est **pas** une `ExecutableEffect` (sa règle n'est
+     * pas une Game Action 4xx et la 704.1 lui refuse une cible, `Buff` `#hors-effectexecutor`),
+     * donc aucune résolution de ce moteur ne peut l'atteindre — le premier appelant sera le coût de
+     * la 357.2. Ce que ce scénario éprouve est donc le **ménage** qui suit, qu'aucun test unitaire
+     * ne voit passer dans un vrai tour.
+     */
+    private static function aSpentBuffStopsHoldingTheUnitAlive(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // 323.5 / 428.2 — la Base a perdu l'unité, et le Trash l'a reçue. Le montage
+                    // est celui du voisin buffé, qui garde ses trois cartes.
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, trash: 1, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 317.2.c — un compteur n'est pas un effet actif, l'en retirer un ne le devient pas.
+                activeEffects: 0,
+                // L'unité est au Trash : la 711 y lit l'imprimée, et le fait ne balaie que les Bases.
+                might: [],
+                // 702.2.b — UN cri pour DEUX appels : le second n'avait plus rien à retirer.
+                buffSpent: 1,
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                // Le plateau du voisin, au geste près : létal SANS le compteur.
+                self::wound($game, damage: 3);
+                $unit = $game->findCard('p0:wounded:0');
+                \assert($unit instanceof CardInstance);
+                (new Buff())->place($game, 0, $unit);
+                (new Buff())->spend($game, 0, $unit);
+                // 702.2.b.1 — la seconde ne retire rien, et `buffSpent: 1` le dit.
+                (new Buff())->spend($game, 0, $unit);
+            },
+        );
+    }
+
+    /**
      * **144 / 450 / 348.2 / 469.1 — l'unité jouée marche sur un Battlefield, et le CONQUIERT.**
      *
      * Le scénario de la task-06 de bout en bout, et il produit ce qu'aucun autre n'a jamais
@@ -1475,6 +1554,7 @@ final class ReplayableScenarioTest extends TestCase
         ];
         yield 'a permanent bonus outlives the turn' => [self::aPermanentBonusOutlivesTheTurn()];
         yield 'a buff counter outlives the turn' => [self::aBuffCounterOutlivesTheTurn()];
+        yield 'a spent buff stops holding the unit alive' => [self::aSpentBuffStopsHoldingTheUnitAlive()];
         yield 'a granted keyword expires at the end of the turn' => [self::aGrantedKeywordExpiresAtTheEndOfTheTurn()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a second unit is played straight to the conquered battlefield' => [
@@ -1591,6 +1671,11 @@ final class ReplayableScenarioTest extends TestCase
         // qui fasse franchir le seuil à ce chemin est un `[Assault X]` activé par sa désignation, et
         // aucun scénario n'en pose une sur une unité assez grosse.
         int $becameMighty = 0,
+        // 702.2.b — combien de compteurs de Buff ont été dépensés pendant la marche. Zéro par
+        // défaut, ce qui est exact de tous les scénarios écrits avant la task-26 : `Buff::spend()`
+        // n'existait pas, et aucun handler d'effet ne l'appelle encore (`Buff`
+        // `#hors-effectexecutor`), donc seul un scénario qui le pose lui-même peut en compter.
+        int $buffSpent = 0,
     ): array {
         return [
             'turn' => $turn,
@@ -1616,6 +1701,7 @@ final class ReplayableScenarioTest extends TestCase
             'activeEffects' => $activeEffects,
             'might' => $might,
             'becameMighty' => $becameMighty,
+            'buffSpent' => $buffSpent,
             'seats' => $seats,
         ];
     }

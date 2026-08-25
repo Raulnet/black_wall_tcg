@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -89,6 +91,82 @@ final readonly class Buff
         // 426 — l'événement porte l'objet buffé pour la raison de tous les autres : un
         // déclenchement qui dit « quand tu ME buffes » a besoin de savoir laquelle (383.4.a).
         $game->emit(new EmittedEvent(GameEvent::UnitBuffed, $seatIndex, $unit->instanceId));
+
+        return true;
+    }
+
+    /**
+     * **702.2.b — DÉPENSER le compteur**, puis crier **si** on l'a retiré.
+     *
+     * ```
+     * 702.2.   Buffs can be added or spent.
+     * 702.2.b. Spending a Buff removes a single Buff counter from a Unit.
+     * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
+     * 702.2.b.2. A player can only spend buffs on units they control.
+     * ```
+     *
+     * <a id="le-miroir-de-place"></a>
+     * ## Le miroir de `place()`, à un refus près
+     *
+     * Tout ce que `#rien-est-un-fait` dit du Buff vaut ici mot pour mot dans l'autre sens : le
+     * booléen **est** un fait de la partie, et `buff_spent` suit ce booléen. Une unité sans
+     * compteur ne fait rien et ne crie rien — la 702.2.b.1 écrit « *cannot* », donc c'est une
+     * instruction qu'on ne peut pas suivre (359.3.e.6) et non une faute.
+     *
+     * <a id="un-refus-et-pas-une-issue"></a>
+     * ## La 702.2.b.2 est un REFUS, et c'est la seule asymétrie des deux gestes
+     *
+     * `place()` ne lève jamais (`#pas-de-refus`) parce que la 426.2.a laisse un Game Effect buffer
+     * n'importe quelle unité — le siège qui exécute et le contrôleur de la cible n'ont aucune
+     * raison de coïncider. La 702.2.b.2 dit l'inverse en toutes lettres : « *only spend buffs on
+     * units **they control*** ». Les deux règles portent sur le même compteur et ne se lisent pas
+     * pareil, donc les uniformiser ferait dépenser le compteur d'en face.
+     *
+     * **Le contrôle est vérifié AVANT le compteur**, et l'ordre décide : une unité adverse **sans**
+     * compteur doit se faire refuser pour ce qu'elle est et non passer pour un no-op de la
+     * 702.2.b.1. Un refus qui dépendrait de la présence du compteur serait un refus qu'un joueur ne
+     * pourrait pas prédire.
+     *
+     * <a id="hors-effectexecutor"></a>
+     * ## Elle n'est appelée par aucun handler d'effet, et c'est mesuré
+     *
+     * `spend_buff` **n'est pas** une `ExecutableEffect` : sa règle est la 702.2.b, qui ne fait pas
+     * partie des « *Types of Actions* » de la 412 (413-444) — le contrat qu'`ExecutableEffectTest`
+     * vérifie sur chaque handler. Et `EffectDictionary.json` lui donne `targeting.required: false`,
+     * ce que la 704.1 fonde (« *Buffs are counters, and thus are **not targeted** by spells and
+     * abilities* », que la 355.10.c.1 redit du côté du ciblage), donc un `EffectStep` de cet
+     * `effectId` ne pourrait porter **aucune** unité et ce handler serait aveugle.
+     *
+     * Ce qui l'appellera est le **coût** de la 357.2 (12 cartes du corpus, `docs/tasks/task-29`),
+     * où le payeur nomme l'unité — le ⚖️ n°1 de la task-26 a tranché d'écrire le geste maintenant
+     * pour que ce coût-là se branche sur une Game Action qui existe. En attendant, ce cri part et
+     * personne ne l'entend, exactement comme le handler `discard` entre la 7b et la task-23.
+     *
+     * @param int $seatIndex le siège qui **exécute** l'action, et qui doit contrôler l'unité
+     *
+     * @return bool `true` si le compteur a été retiré, `false` si l'unité n'en portait pas —
+     *              l'issue que la 702.2.b.1 décrit, et qui n'annonce rien
+     *
+     * @throws TurnRuleViolationException 702.2.b.2 — ce siège ne contrôle pas cette unité
+     */
+    public function spend(Boardgame $game, int $seatIndex, CardInstance $unit): bool
+    {
+        if ($unit->controllerIndex() !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 702.2.b.2: seat %d does not control unit "%s", so it cannot spend its buff.',
+                $seatIndex,
+                $unit->instanceId,
+            ), '702.2.b.2', RefusalCode::UnitNotControlled);
+        }
+
+        if (!$unit->spendBuff()) {
+            return false;
+        }
+
+        // 702.2.b — l'événement porte l'objet dépossédé, pour la raison qui le fait porter à
+        // `unit_buffed` : un déclenchement qui dit « quand tu dépenses un buff » a besoin de
+        // savoir sur laquelle (383.4.a, `EmittedEvent` `#a-quoi`).
+        $game->emit(new EmittedEvent(GameEvent::BuffSpent, $seatIndex, $unit->instanceId));
 
         return true;
     }

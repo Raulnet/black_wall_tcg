@@ -9,22 +9,30 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Six émetteurs, et deux lecteurs
+ * ## Sept émetteurs, et deux lecteurs
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
  * battlefield tenu (469.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
  * 428), `Discard` émet un `card_discarded` par carte qui quitte une main (422.1), `Buff` émet un
- * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`), et le
+ * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`) **et un
+ * `buff_spent` par compteur réellement retiré** (702.2.b, `BuffSpent` `#pas-si-nu`), et le
  * `Cleanup` — une seconde fois, à sa dernière passe — émet un `became_mighty` par Might qui
  * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
  *
- * **Le dernier n'est pas de la même nature que les cinq autres, et il faut le lire une fois** : un
- * geste crie ce qu'il fait, ce détecteur-là crie ce qu'il **constate**. C'est le seul émetteur dont
- * le fait ne suive aucune ligne de code qui le produise — il suit une comparaison, ce que la 709
- * demande en toutes lettres.
+ * **`became_mighty` n'est pas de la même nature que les six autres, et il faut le lire une fois** :
+ * un geste crie ce qu'il fait, ce détecteur-là crie ce qu'il **constate**. C'est le seul émetteur
+ * dont le fait ne suive aucune ligne de code qui le produise — il suit une comparaison, ce que la
+ * 709 demande en toutes lettres.
+ *
+ * **Un producteur réel n'est pas une instruction du corpus qui l'atteint**, et deux valeurs le
+ * montrent : `unit_buffed` est crié par un handler qu'aucune carte ne compile
+ * (`.agent/moteur.md#buff-sans-carte`), et `buff_spent` par une Game Action dont le premier
+ * appelant sera le coût de la 357.2 (`Buff` `#hors-effectexecutor`). La condition d'entrée porte
+ * sur le **moteur**, jamais sur le corpus — c'est `riftbound:effects:coverage` qui mesure l'autre
+ * moitié, et le refus d'une carte qui écouterait est ce que `UnemittedEvent` empêche.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
  * demande « cette capacité écoute-t-elle quelque chose que ce moteur **crie** ? ». Sinon, il pose
@@ -151,6 +159,45 @@ enum GameEvent: string
     case UnitBuffed = 'unit_buffed';
 
     /**
+     * 702.2.b — un **compteur de Buff est dépensé**, donc retiré de l'unité qui le portait.
+     *
+     * ```
+     * 702.2.   Buffs can be added or spent.
+     * 702.2.b. Spending a Buff removes a single Buff counter from a Unit.
+     * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
+     * ```
+     *
+     * <a id="buff-spent-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-08-25 (task-26), et son docblock est déménagé
+     * ici plutôt qu'effacé** — précédent de `CardDiscarded`, d'`UnitBuffed` et de `BecameMighty`.
+     * Il disait ceci, et son motif avait déjà été remplacé une fois :
+     *
+     * > 702.2.b — un compteur de Buff est retiré en étant **dépensé**. Le motif a changé le
+     * > 2026-08-25, et le verdict pas. Il disait « il n'y a pas de compteur à dépenser : rien n'en
+     * > pose » ; la tranche 3 de la task-23 pose des compteurs (426, `GameEvent::UnitBuffed`), donc
+     * > l'argument est mort et la ligne reste — ce qui manque désormais est le **geste** : aucun
+     * > handler `spend_buff`, et la 702.2.b en fait un retrait que seul un Game Effect ordonne.
+     *
+     * Le geste est écrit (`Buff::spend()`), donc l'événement entre. **Ce qui reste vrai de la
+     * seconde moitié du motif** est nommé et n'a pas disparu : `spend_buff` n'est toujours pas une
+     * `ExecutableEffect` — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible
+     * (`Buff` `#hors-effectexecutor`) —, donc **aucune instruction du corpus n'atteint ce cri**. Il
+     * est écrit avec son geste, et son premier appelant réel sera le **coût** de la 357.2.
+     *
+     * <a id="pas-si-nu"></a>
+     * **Il n'est PAS émis quand l'unité ne portait aucun compteur** (702.2.b.1), et c'est la
+     * symétrie exacte d'`UnitBuffed` `#pas-si-deja` : `Buff::spend()` rend un booléen et le cri le
+     * suit. Ce sont les deux seuls événements de ce moteur dont le fait ne se produit pas à chaque
+     * fois qu'on le demande, et les deux le tiennent de la même règle — un compteur unique (702.3)
+     * qu'on ne peut ni doubler ni retirer deux fois.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`), pour la raison d'`UnitBuffed` :
+     * l'unité est toujours sur le Board et n'a pas bougé, donc sa capacité y est active à l'instant
+     * du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute.
+     */
+    case BuffSpent = 'buff_spent';
+
+    /**
      * 709 — une Unit **devient Mighty**, c'est-à-dire que sa Might franchit 5 vers le haut.
      *
      * ```
@@ -207,6 +254,7 @@ enum GameEvent: string
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',
             self::UnitBuffed => '426',
+            self::BuffSpent => '702.2.b',
             self::BecameMighty => '709',
         };
     }

@@ -304,6 +304,25 @@ enum RefusalCode: string
     case SessionHasNoState = 'session_has_no_state';
 
     /**
+     * **702.2.b.2** — « *A player can only spend buffs on units they control.* »
+     *
+     * <a id="pourquoi-un-refus"></a>
+     * Le seul refus que la 702 pose, et il n'a **aucun jumeau du côté du Buff** : la 426.2.a laisse
+     * un Game Effect buffer n'importe quelle unité (`Buff` `#qui-buffe`), là où la 702.2.b.2 borne
+     * la dépense au contrôleur (189). Deux gestes sur le même compteur, deux règles opposées — les
+     * uniformiser ferait dépenser le compteur d'en face.
+     *
+     * **Il est distinct de `NotYourSeat`**, qui répond à « ce n'est pas ton tour de parler »
+     * (117, 316.5.b) : ici le siège **est** celui qu'on attend, c'est l'**objet** qui n'est pas à
+     * lui. Les confondre enverrait un joueur attendre un tour qui ne changera rien.
+     *
+     * **Et il n'est PAS l'issue de la 702.2.b.1** — une unité sans compteur ne refuse rien, elle ne
+     * fait rien (`CardInstance::spendBuff()` `#le-miroir`). Un refus là serait une exception sur
+     * une instruction que la 359.3.e.6 dit d'ignorer.
+     */
+    case UnitNotControlled = 'unit_not_controlled';
+
+    /**
      * 316.5.a — l'identifiant est bien formé mais son verbe n'est pas quelque chose qu'une carte
      * sur le plateau sache faire.
      *

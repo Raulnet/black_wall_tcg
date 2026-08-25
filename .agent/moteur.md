@@ -1203,6 +1203,7 @@ Mesuré, dans le commit qui déplace les chiffres :
 changent toutes de motif vers un refus plus **précis** — leur instruction compile, c'est la **forme
 de leur cible** qui les retient.
 
+
 **Une émission de plus est aussi une émission de MOINS ailleurs, et il faut le savoir** : l'émetteur
 suit le **geste** et non l'instruction. La 426.1.c le dit en toutes lettres (« *If that unit is
 chosen for a game effect that would buff it and it is already buffed, its ability will **not
@@ -1266,6 +1267,54 @@ seconde marche en croyant nommer la première.
 cette tranche n'écrit **aucun handler**. C'est le premier émetteur du dépôt livré seul — la règle
 « un handler arrive avec son cri » (`#grain-action`) demande qu'un cri accompagne son geste, pas
 qu'un cri s'accompagne d'un geste, et ce qui manquait ici était le cri.
+
+<a id="spend-buff-remesure"></a>
+**ET LE PENDANT EST ARRIVÉ LE 2026-08-25 — task-26, `buff_spent` (702.2.b), le SEPTIÈME émetteur.**
+`Buff::spend()` retire le compteur que `place()` pose, et l'événement a quitté `UnemittedEvent` pour
+`GameEvent` (6 émetteurs → **7**, 28 verdicts → **27**). C'est la seconde moitié de la 702.2 —
+« *Buffs can be added **or spent*** » — et le miroir tient jusqu'au booléen : le cri suit le geste,
+donc une unité **sans** compteur ne fait rien et ne crie rien (702.2.b.1, `GameEvent::BuffSpent`
+`#pas-si-nu`).
+
+**ET C'EST LE PREMIER ÉMETTEUR DU DÉPÔT QUI NE DÉPLACE AUCUN CHIFFRE. Mesuré :**
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 59 | **59** |
+| refusées | 1 103 | **1 103** |
+| déclencheurs neutralisés | 16 | **16** (`no_producer` **8**, inchangé) |
+| tous les motifs de refus | — | **inchangés, tête pour tête** |
+| listes de corpus | 26 / 33 | **26 / 33** |
+
+Le rapport `--format=json` est **identique au byte près** avant et après.
+
+<a id="fae-dragon-ne-bouge-pas"></a>
+**⚠️ ÉCART AU CADRAGE, MESURÉ : `Fae Dragon` ne « retourne » PAS au refus, elle n'en est jamais
+sortie.** Le dossier de la task-26 annonçait « refusées +1, déclencheurs neutralisés −1, la ligne
+`no_producer` », par analogie avec les trois émetteurs précédents. La mesure dit autre chose :
+`Fae Dragon` (sfd-101-221) est **la seule** écoutante de `buff_spent` au corpus — un grep sur les
+artefacts, une carte — et elle est refusée depuis la tranche 3 de la task-23 sous
+`targeting_effect: buff:determiner:up_to`, c'est-à-dire par **son autre capacité**, celle qui *pose*
+un compteur (355.13, `#buff-sans-carte`).
+
+Ce n'est pas un détail de comptage, c'est la borne du cas 1 de `#grain-action` : la vacuité ne rend
+jouable qu'une carte dont le déclencheur inerte est le **seul** obstacle. Les trois émetteurs
+précédents tombaient sur des cartes qui n'en avaient qu'un ; celui-ci tombe sur une carte qui en a
+deux, donc lever l'inertie ne déplace rien. **Un émetteur peut naître sans qu'aucun chiffre ne
+bouge**, et c'est la première fois que ce dossier peut l'écrire.
+
+Le garde est daté : `RiftboundPlayableCardsTest` `#buff-spent-ne-bouge-rien` affirme le motif réel,
+l'absence d'`inertTriggers`, et le déménagement de l'événement — il rougira le jour où l'autre
+obstacle de cette carte tombera.
+
+**Et le cri n'a AUCUN appelant de résolution**, ce qui est nommé plutôt que caché : `spend_buff`
+n'est pas une `ExecutableEffect` — sa règle (702.2.b) n'est pas une Game Action du bloc 413-444 que
+la 412 énumère, et `EffectDictionary.json` lui donne `targeting.required: false`, ce que la 704.1
+fonde (« *Buffs are counters, and thus are **not targeted*** »). Un `EffectStep` de cet `effectId` ne
+porterait donc aucune unité. Son premier appelant réel sera le **coût** de la 357.2 (12 cartes,
+task-29), et le ⚖️ n°1 de la task-26 a tranché d'écrire le geste maintenant pour qu'il s'y branche
+(`Buff` `#hors-effectexecutor`).
 
 **Écarté nommément** :
 
@@ -1677,6 +1726,34 @@ capacités qui écoutent `became_mighty` sont refusées à la compilation, donc 
 **personne ne l'entend** — c'est un émetteur écrit et sans auditeur, comme le handler `discard` l'a
 été entre la 7b et la tranche 1. Ce qui le rendrait audible est nommé : la grammaire du sujet
 d'abord (`#pas-cost-gated`), un handler de `cost_gated` ensuite.
+
+<a id="duree-cpu-26"></a>
+#### Ce que `spend_buff` y a changé — remesuré le 2026-08-25 (task-26)
+
+**RIEN, et il n'y a qu'UNE paire cette fois** — c'est ce qui distingue cette remesure des cinq
+précédentes, et c'est mesuré plutôt que choisi.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-25 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| task-26 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+Suite identique **graine par graine** (`17,52,30,26,43,20,22,37,24,19,19,19,29,36,42,41,23,20,40,
+30,37,17,23,34,44,32,36,21,22,20`), 12 013 pas, et les trois effets résolus aussi (`draw` 127,
+`deal_damage` 77, `kill` 50).
+
+**Aucune SECONDE paire n'est mesurable, et c'est un fait du corpus** : les quatre remesures de la
+task-23 et celle de la task-25 en choisissaient une « *pour la carte* » — le deck qui porte
+`Discipline`, celui qui porte `Cleave`, celui qui porte les deux `Fiora`. Ici la carte serait
+`Fae Dragon` (sfd-101-221), la seule écoutante de `buff_spent`, et **aucun des 36 decks du corpus ne
+la porte** (grep sur `Resources/Decks/*.txt`, zéro résultat). Il n'y a donc pas de paire à choisir,
+et le dire est la mesure.
+
+**Ce zéro se lit comme celui de la tranche 3 de la task-23 et non comme celui de la task-24** : il
+n'est pas structurel (une mesure CPU vs CPU verrait très bien un compteur dépensé, c'est un fait de
+plateau et non un clic humain), il est une **preuve de non-régression** — une Game Action de plus
+n'a bougé aucune partie parce que rien ne l'appelle encore. Le premier chiffre qui bougera est celui
+de la task-29, quand le coût de la 357.2 fera dépenser des compteurs pour de bon.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
