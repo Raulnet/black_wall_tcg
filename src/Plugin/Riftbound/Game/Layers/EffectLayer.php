@@ -14,31 +14,58 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * 477.3.     3. Arithmetic
  * ```
  *
- * <a id="une-seule"></a>
- * ## Un seul `case`, et c'est la doctrine du dépôt et non une paresse
+ * <a id="deux-et-pas-trois"></a>
+ * ## Deux `case` et pas trois, et c'est la doctrine du dépôt et non une paresse
  *
  * « Une valeur sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute
- * jamais » (`.agent/moteur.md`) : les deux autres couches sont nommées ci-dessus par le règlement,
- * aucun effet du corpus ne les atteint, et les écrire ici ferait croire à un `LayersResolver` qui
- * les applique. Le compilateur les refuse **par leur nom** (`modifier:layer:trait`,
- * `modifier:layer:ability`), donc leur absence ici est comptée quelque part.
+ * jamais » (`.agent/moteur.md`) : la couche Trait (477.1) est nommée ci-dessus par le règlement,
+ * aucun effet du corpus ne l'atteint, et l'écrire ici ferait croire à un `LayersResolver` qui
+ * l'applique. Le compilateur la refuse **par son nom** (`modifier:layer:trait`, 12 nœuds), donc
+ * son absence ici est comptée quelque part. `set_trait` et `become_copy_of` sont hors périmètre
+ * de la task-23.
  *
- * Elles arrivent chacune avec son producteur : la couche Ability (477.2) à la tranche 4 de la
- * task-23, avec `grant_keyword` et le point fixe de la 476 ; la couche Trait (477.1) n'a pas de
- * tranche — `set_trait` et `become_copy_of` sont hors périmètre de la task.
+ * **L'ORDRE des deux `case` est celui de la 477**, et il n'est pas décoratif : `LayersResolver`
+ * applique la couche Ability **avant** l'Arithmetic parce que la seconde lit ce que la première a
+ * produit (`#pourquoi-ability-d-abord`).
+ *
+ * <a id="pourquoi-ability-d-abord"></a>
+ * ## Pourquoi la 477.2 vient avant la 477.3, et ce que ça débloque
+ *
+ * Un `[Assault 2]` **accordé** (477.2) ne vaut rien tant que personne ne le somme à l'imprimé
+ * (807.2) et ne le confronte à la désignation ; c'est l'Arithmetic qui le fait, donc elle a besoin
+ * du résultat de la couche Ability et jamais l'inverse. Lire les deux dans le désordre rendrait le
+ * même nombre aujourd'hui — le mot-clef accordé est inconditionnel — et deviendrait faux au
+ * premier `while_condition` (`LayersResolver` `#point-fixe`).
  *
  * @see ActiveEffect   ce qui la porte
- * @see LayersResolver ce qui l'applique (`#arithmetique`)
+ * @see LayersResolver ce qui l'applique (`#ability`, `#arithmetique`)
  */
 enum EffectLayer: string
 {
     /**
+     * **477.2** — « *This layer deals with effects that grant, remove, or replace the abilities of
+     * Game Objects.* »
+     *
+     * ```
+     * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and
+     *          abilities are Ability-Altering Effects.
+     * ```
+     *
+     * Ce que ce moteur y applique est **borné aux deux mots-clefs de Might** (807, 814) : accorder
+     * `[Ganking]` ou `[Tank]` demanderait respectivement une permission de Move et une règle
+     * d'assignation, que rien ne porte. Le compilateur les refuse par leur nom
+     * (`grant_keyword:ganking`), donc la couche n'est jamais « à moitié appliquée ».
+     */
+    case Ability = 'ability';
+
+    /**
      * **477.3** — « *This layer deals with the mathematics of increasing and decreasing the numeric
      * values of the traits of Game Objects.* »
      *
-     * C'est la couche où vivent les trois seules choses que ce moteur sache appliquer à une Might :
-     * les mots-clefs `[Assault]`/`[Shield]` (tranche 1, dérivés et jamais stockés), et le `modifier`
-     * à durée de la tranche 2, qui est le premier à demander un état.
+     * C'est la couche où vivent les trois sources que ce moteur somme : les mots-clefs de
+     * désignation (807, 814 — imprimés *ou* accordés par la couche ci-dessus depuis la tranche 4),
+     * le compteur de Buff (703, tranche 3) et les `modifier` à durée de la tranche 2, qui sont les
+     * seuls des trois à demander un état.
      */
     case Arithmetic = 'arithmetic';
 
@@ -46,6 +73,7 @@ enum EffectLayer: string
     public function rule(): string
     {
         return match ($this) {
+            self::Ability => '477.2',
             self::Arithmetic => '477.3',
         };
     }

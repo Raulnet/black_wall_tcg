@@ -173,8 +173,26 @@ final class Boardgame implements \JsonSerializable
      * Object** attaché à l'unité (704) et non un effet à durée, donc il vit sur l'objet, la 705 le
      * retire quand l'unité quitte le jeu, et la 317.2.c ne le regarde pas. Deux natures, deux
      * emplacements, une seule règle de rangement — voir `CardInstance::$buffed` `#frontiere-7-3`.
+     *
+     * 1.18 a ajouté `keyword` sur chaque entrée d'`activeEffects` — le **mot-clef accordé** de la
+     * couche Ability (477.2, task-23 tranche 4, voir `ActiveEffect` `#deux-couches`). Elle est
+     * arrivée avec « *give a unit [Assault 2] this turn* », le premier effet de ce moteur qui
+     * modifie une caractéristique **sans** être un nombre.
+     *
+     * **Une clef de plus sur un élément de liste est une montée de version comme une autre**, même
+     * quand la lecture ancienne est exacte : c'est la version qui dit ce qu'un payload peut porter,
+     * et un 1.17 ne pouvait pas porter d'effet de couche Ability. La clef absente se lit donc « cet
+     * effet est de l'arithmétique » (`keyword: null`), et c'est la lecture **EXACTE** plutôt qu'un
+     * défaut — le compilateur refusait la couche entière sous `modifier:layer:ability`, donc aucun
+     * plateau 1.17 ne pouvait en avoir posé un.
+     *
+     * **Aucune seconde liste**, et c'est la décision de forme : `layer` distingue déjà les deux
+     * couches, et l'ORDRE d'une liste unique est le timestamp de la 480.3 pour **tous** les effets.
+     * Deux listes auraient demandé deux ordres d'arrivée à tenir d'accord l'un avec l'autre.
+     * `ActiveEffect` `#coherence` refuse à la relecture une combinaison couche/opération/mot-clef
+     * qui se contredirait, donc un payload à moitié juste lève au lieu de se lire à moitié.
      */
-    public const SCHEMA_VERSION = '1.17';
+    public const SCHEMA_VERSION = '1.18';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

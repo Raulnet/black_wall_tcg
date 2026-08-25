@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 
 /**
@@ -31,25 +32,41 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
  * d'autre — le calcul, lui, appartient au `LayersResolver`.
  *
  * <a id="ferme"></a>
- * ## Ce qu'elle peut être est fermé par ses trois énumérations
+ * ## Ce qu'elle peut être est fermé par ses quatre énumérations
  *
- * Couche, opération et durée sont des `enum` à cases comptées, chacun refusant ce qu'il ne sait pas
- * porter, et le compilateur nomme le refus (`modifier:layer:ability`,
- * `modifier:duration:while_condition`). L'attribut, lui, n'est **pas** un champ : `might` est le
- * seul que le résolveur sache lire, tout autre fait refuser la carte par son nom
- * (`modifier:attribute:bonus_damage`), donc chaque instruction construite ici en est une de Might
- * par construction — voir `ActiveEffect` `#pas-d-attribut`, qui tient la même absence pour la même
- * raison.
+ * Couche, opération, durée et mot-clef accordé sont des `enum` à cases comptées, chacun refusant ce
+ * qu'il ne sait pas porter, et le compilateur nomme le refus (`modifier:layer:trait`,
+ * `modifier:duration:while_condition`, `grant_keyword:ganking`). L'attribut, lui, n'est **pas** un
+ * champ : `might` est le seul que le résolveur sache lire sur la couche Arithmetic, tout autre fait
+ * refuser la carte par son nom (`modifier:attribute:bonus_damage`), donc chaque instruction
+ * arithmétique construite ici en est une de Might par construction — voir `ActiveEffect`
+ * `#pas-d-attribut`, qui tient la même absence pour la même raison.
+ *
+ * <a id="deux-couches"></a>
+ * ## Deux couches, une classe — et ce n'est pas un fourre-tout
+ *
+ * « *Give a unit +2 [M] this turn* » (477.3) et « *give a unit [Assault 2] this turn* » (477.2)
+ * sont **le même pas** vu du Process of Play : une cible unique (355.8), un nombre, une durée, une
+ * inscription sur le plateau. Ce qui les sépare vit dans le résolveur, pas dans l'instruction — et
+ * en faire deux classes aurait dupliqué le contrôle de cible, le contrôle de durée et le passage
+ * par `EffectStep`, pour distinguer deux choses que `layer` distingue déjà.
  *
  * @see \App\Plugin\Riftbound\Game\Layers\ActiveEffect ce que son exécution laisse sur le plateau
  * @see EffectExecutor                                 `#modifier`, qui l'exécute
  */
 final readonly class ModifierInstruction implements CompiledInstruction
 {
+    /**
+     * @param MightKeyword|null $keyword 477.2 — le mot-clef **accordé**, `null` sur la couche
+     *                                   Arithmetic. La cohérence des trois est vérifiée par
+     *                                   `ActiveEffect` `#coherence`, qui est ce que l'exécution
+     *                                   construit ; la répéter ici doublerait la même garde
+     */
     public function __construct(
         public EffectLayer $layer,
         public ModifierOperation $operation,
         public EffectDuration $duration,
+        public ?MightKeyword $keyword = null,
     ) {
     }
 
@@ -60,18 +77,26 @@ final readonly class ModifierInstruction implements CompiledInstruction
     }
 
     /**
-     * `modifier:might+2:this_turn` — l'opération dans le signe, la durée en toutes lettres.
+     * `modifier:might:increase:this_turn`, `modifier:grant_keyword:assault:this_turn` — ce qui est
+     * modifié, comment, et pour combien de temps.
      *
      * Le montant n'est pas ici : il vit sur `EffectStep::$amount` comme celui d'un `Draw`, et cette
      * classe décrit ce qui ne varie pas d'un pas à l'autre. La colonne « instructions » de
      * `riftbound:effects:coverage` compose donc le libellé complet à partir des deux, comme elle le
      * fait déjà pour tout le reste.
+     *
+     * **Le mot-clef prend la place de l'attribut** sur la couche Ability, et c'est ce que les deux
+     * couches ont à dire de différent : la 477.3 modifie **une caractéristique nommée** (`might`),
+     * la 477.2 en accorde **une nommée autrement** (`assault`). Écrire `might` dans les deux
+     * ferait lire un `[Assault 2]` accordé comme un `+2` inconditionnel.
      */
     public function label(): string
     {
         return sprintf(
-            'modifier:might:%s:%s',
-            $this->operation->value,
+            'modifier:%s:%s',
+            $this->keyword === null
+                ? 'might:' . $this->operation->value
+                : $this->operation->value . ':' . $this->keyword->value,
             $this->duration->value,
         );
     }
@@ -91,7 +116,15 @@ final readonly class ModifierInstruction implements CompiledInstruction
         return false;
     }
 
-    /** Le montant de la 477.3 — toujours présent, toujours constant. */
+    /**
+     * Le montant de la 477.3, ou le **X** du mot-clef de la 807.1.a — toujours présent, toujours
+     * constant.
+     *
+     * Un `[Assault]` nu vaut 1 (807.1.b.3) et non « pas de montant » : l'implicite est résolu par
+     * le compilateur, à la même place que celui d'un mot-clef **imprimé**
+     * (`RiftboundPrintedCharacteristics` `#mots-clefs`), pour que le résolveur ne connaisse que
+     * des entiers.
+     */
     public function takesAmount(): bool
     {
         return true;

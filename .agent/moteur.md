@@ -247,16 +247,26 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **`pass_focus_always`**, dont le nom est un aveu et non une stratégie (`PassFocusAlwaysPolicy`
       `#aveu`). `GameSessionShowdownTest` exerce les deux sur le **même** montage.
 
-      **Ce que la fenêtre n'offre pas, et c'est mesuré** : aucune carte exécutable du corpus ne porte
-      `[Action]` **seul**. Sur une main sans permission, l'offre du Showdown n'y contient donc que le
-      Pass — y compris pour un humain ; la 813.1 y fait en revanche entrer les deux `[Reaction]` du
-      corpus, sous la 347.1, ce que la sous-tranche 5.5 a mis au clair en descendant l'assertion
-      (`RiftboundSeatOfferTest` `#showdown-descendu` — la formulation d'API d'avant lisait la main de
-      SON plateau et se laissait lire comme une propriété du Showdown). Le
+      **Ce que la fenêtre n'offrait pas, et c'était mesuré** : aucune carte exécutable du corpus ne
+      portait `[Action]` **seul**. Sur une main sans permission, l'offre du Showdown n'y contenait
+      donc que le Pass — y compris pour un humain ; la 813.1 y fait en revanche entrer les deux
+      `[Reaction]` du corpus, sous la 347.1, ce que la sous-tranche 5.5 a mis au clair en descendant
+      l'assertion (`RiftboundSeatOfferTest` `#showdown-descendu` — la formulation d'API d'avant
+      lisait la main de SON plateau et se laissait lire comme une propriété du Showdown). Le
       lecteur existe (`RiftboundEffectCompiler::isAction()`, le pendant exact d'`isReaction()`), il
-      n'a simplement pas d'`[Action]` pure à trouver. Le jour où une `[Action]` deviendra exécutable, c'est aussi ce
-      jour-là qu'il faudra étendre le **Smart Pass** (task-12) à cette fenêtre, pour la raison qui
-      l'a fait naître dans l'autre.
+      n'avait simplement pas d'`[Action]` pure à trouver.
+
+      **IL EN A UNE DEPUIS LE 2026-08-25 — `Cleave` (ogn-004-298)**, ouverte par la couche Ability de
+      la tranche 4 de la task-23 (`#grant-keyword-remesure`, `#une-action-enfin`). La branche
+      « vraie » d'`isAction()` est donc exercée par le corpus pour la première fois, et un Showdown
+      peut enfin offrir autre chose que la passe.
+
+      **Le Smart Pass n'a PAS été étendu à cette fenêtre pour autant**, et c'est un écart nommé : la
+      condition que cette entrée posait (« *le jour où une `[Action]` deviendra exécutable, c'est
+      aussi ce jour-là qu'il faudra étendre le Smart Pass (task-12) à cette fenêtre* ») est remplie,
+      le travail ne l'est pas. Il est **possible** aujourd'hui alors qu'il ne l'était pas hier — sans
+      réponse existante, il aurait fait disparaître la fenêtre entière —, donc il s'ajoute au lieu de
+      se reprendre. Ce que ça coûte en attendant est un clic à un siège humain qui n'a rien à jouer.
 
       **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
       était écrite « avant que la première politique de Move existe », et cette politique existe.
@@ -658,6 +668,60 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       Buff. `RiftboundEffectCompilerTest` `#buff-sans-carte` verrouille ces sept formes une par une,
       **daté** : le jour où l'une s'ouvre, ce test rougit.
 
+      <a id="grant-keyword-remesure"></a>
+      **ET 18 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 4 de la task-23, la couche **Ability**
+      (477.2) et le point fixe de la 476. **Une seule carte entre**, huit changent de motif ou de
+      détail, aucune ne sort — le plus petit mouvement de tout ce chantier, et il est mesuré plutôt
+      qu'espéré.
+
+      | | tranche 3 | tranche 4 |
+      |---|---|---|
+      | jouables avec effet | 17 | **18** |
+      | exécutables sans effet | 63 | **63** |
+      | refusées | 1 100 | **1 099** |
+      | déclencheurs neutralisés | 20 | **20** |
+      | `unsupported_node` | 169 | **163** (`modifier:layer:ability` ×9 disparaît) |
+      | `unsupported_keyword` | 195 | **200** (`grant_keyword:*` ×5 entre) |
+      | liste jouable, plateau vide | 28 | **28** |
+      | liste jouable, une unité au Battlefield | 34 | **35** |
+
+      **L'entrante est `Cleave`** (ogn-004-298), « *[Action] — Give a unit [Assault 3] this turn* »,
+      1 Energy. Les **neuf** cartes que `modifier:layer:ability` retenait se répartissent ainsi, et
+      chaque ligne dit ce qui la retient *maintenant* :
+
+      | Carte | Ce qui la refuse après la tranche 4 |
+      |---|---|
+      | `Cleave` (ogn-004-298) | **rien** — elle est jouable |
+      | `Block` (ogn-057-298) | `unsupported_keyword: grant_keyword:tank` (815, une assignation) |
+      | `Vault Breaker` (unl-010-219), `Gem Jammer` (sfd-007-221) | `grant_keyword:ganking` (une permission de Move) |
+      | `Fading Memories` (ogn-180-298), `Turn to Dust` (unl-070-219) | `grant_keyword:temporary` (816, un Kill de fin de tour) |
+      | `Brynhir Thundersong` (ogn-026-298), `Decree of Rage` (ven-015-166) | `modifier:operation:restrict_permission` |
+      | `Decree of Insight` (ven-061-166) | `modifier:operation:ignore_keyword` |
+
+      **Pourquoi UNE seule et pas les trente-six porteuses d'un `[Assault]`/`[Shield]` accordé** :
+      `modifier:layer:ability` ne retenait que **9 cartes**, les autres étant déjà refusées plus
+      haut. Les sept qui portaient pourtant la forme acceptée (cible unique, montant constant,
+      durée connue) restent dehors pour une raison qui n'a rien à voir avec la couche —
+      `additional_cost` pour trois (`Blood Rush`, `Square Up`, `Gust Monk`),
+      `trigger_subject_unknown` pour deux (`Heart of the Tempest` ×2), et un `grant_keyword`
+      d'un autre mot-clef sur la même carte pour les deux dernières.
+
+      <a id="une-action-enfin"></a>
+      **⚠️ ET C'EST LA PREMIÈRE CARTE EXÉCUTABLE DU CORPUS À PORTER `[Action]` SEUL** (806.1), ce que
+      la tranche n'avait pas prévu. `.agent/moteur.md` écrivait sous `showdown` que « *aucune carte
+      exécutable du corpus ne porte `[Action]` seul* » et que « *le lecteur existe
+      (`RiftboundEffectCompiler::isAction()`), il n'a simplement pas d'`[Action]` pure à trouver* » ;
+      il en a une. **Un Showdown offre donc enfin autre chose que la passe du Focus** (347.1), et
+      `RiftboundSeatOfferTest` `#une-action-enfin` le constate sur un plateau réel.
+
+      **Ce que ça déclenche et qui n'est PAS fait ici** : la même entrée disait « *le jour où une
+      `[Action]` deviendra exécutable, c'est aussi ce jour-là qu'il faudra étendre le Smart Pass
+      (task-12) à cette fenêtre* ». La condition est remplie **et le travail n'est pas fait** — c'est
+      une autre tranche, pour la raison exacte qui a fait naître l'ordre dans l'autre fenêtre :
+      étendre le Smart Pass avant qu'une réponse existe aurait fait disparaître la fenêtre entière,
+      et l'étendre maintenant est un ajout. Aujourd'hui un siège humain sans `[Action]` payable voit
+      donc toujours un Showdown qui n'offre que la passe, ce qui est exact mais coûte un clic.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -668,7 +732,12 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       | Plateau | Cartes offertes depuis la main |
       |---|---|
       | vide | **28** — vingt-cinq unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **34** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction` |
+      | une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+
+      **La SECONDE ligne a gagné une carte de plus à la tranche 4** (34 → 35) et la première n'a
+      toujours pas bougé : `Cleave` accorde un mot-clef **à une cible** (355.8), donc elle suit
+      exactement le sort des cinq `modifier` de la tranche 2 — l'écart entre les deux listes passe
+      de 6 à **7**, et c'est la quatrième fois qu'il grandit sans que la 355.8 change d'une ligne.
 
       **La SECONDE ligne a gagné trois cartes le 2026-08-25 au soir** (elle valait 31), et la
       première **n'a pas bougé** : les cinq sorts de la tranche 2 ciblent tous, donc aucun n'est
@@ -1355,13 +1424,51 @@ d'abord une mesure de ce que le corpus laisse jouer. Ici elle vaut comme **preuv
 non-régression** — un handler et un émetteur de plus n'ont bougé aucune partie — et elle ne peut
 rien dire de plus tant qu'une carte n'atteint pas le handler.
 
+<a id="duree-cpu-23-4"></a>
+#### Ce que la couche Ability y a changé — remesuré le 2026-08-25 (task-23, tranche 4)
+
+**La paire de référence ne bouge pas d'un chiffre**, pour la raison qui vaut depuis la tranche 2 :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte `Cleave`, la seule carte que la tranche
+ouvre.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 3 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+| tranche 4 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+
+**La seconde paire est CHOISIE POUR LA CARTE**, et c'est la troisième fois que ce dossier le fait :
+`Zed Look At The Moves` est l'un des **deux** decks du corpus (sur 36) à porter `Cleave` — deux
+exemplaires —, l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+
+| `Zed Look At The Moves` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `grant_keyword` |
+|---|---|---|---|---|---|---|---|
+| avant (tranche 3) | 17 / 39 / **20,9** / 5,7 | **0 / 30** | 188 | 605 | 24 | 14 | 0 |
+| après (tranche 4) | 17 / 39 / **20,9** / 5,7 | **0 / 30** | **205** | **622** | **34** | **31** | **17** |
+
+**Dix-sept résolutions de `modifier:grant_keyword:assault:this_turn` sur trente parties**, et
+**aucune graine ne change de longueur ni de gagnant** — la suite des demi-tours est identique.
+C'est un résultat et non une absence de résultat : `Cleave` est jouée dix-sept fois, dont dix avec
+un vrai choix de cible (les sept autres n'avaient qu'une candidate, 355.10.d.2), et le `[Assault 3]`
+qu'elle accorde ne change une issue que s'il tombe sur une unité qui va **se battre**.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux quatre mesures précédentes :
+`first_legal_target` prend la tête d'une liste et vise volontiers une unité amie **au repos**, donc
+un bonus d'attaquant y est presque toujours perdu. Les dix-sept résolutions disent qu'il s'en
+produit, jamais qu'elles soient bonnes — et c'est précisément le genre de coup qu'un `CardScorer`
+saurait placer, ce que cette tranche rend mesurable pour la suivante.
+
+**Le 0/30 des deux relevés est antérieur à la tranche** et n'est pas son résultat : `Zed Look At The
+Moves` perd ses trente parties avant comme après, ce qui est ce qui rend la comparaison lisible —
+une paire déséquilibrée mesure ce qu'on y ajoute sans que le déséquilibre bouge.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
       écoutent `card_played`, `held` et `permanent_killed` ; `beginning_phase_started` et sa famille
-      attendent leurs émetteurs, et un effet **continu** attend un `LayersResolver` qui applique
-      quelque chose (`#le-resolveur-existe` : il est écrit, et sa tranche 0 est vide). Les deux
-      positions consomment
+      attendent leurs émetteurs, et un effet **continu** attend une **passive exécutable** — le
+      résolveur, lui, applique quatre sources depuis la task-23 (`#le-resolveur-existe`), mais
+      aucune n'est une capacité continue : la 479 en fait l'exemple de la dépendance, et
+      `unsupported_ability: static` en compte 134. Les deux positions consomment
       quand même un snapshot chacune, pour la raison qui n'a pas bougé : un tour qui sauterait
       d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
       doivent aller — c'est désormais une place réellement occupée ailleurs (le Scoring Step émet).
@@ -1430,7 +1537,11 @@ rien dire de plus tant qu'une carte n'atteint pas le handler.
       Shield (807/814) à la 1, le `modifier` arithmétique à durée **et cette 317.2.c** à la 2, les
       Buffs (701-704) à la 3 — **écrits le 2026-08-25**, `LayersResolver` `#buff` : le compteur de
       la 426 vaut +1 (703) et se lit sur l'objet, donc la 317.2.c ne le regarde pas et la 705 le
-      retire quand l'unité quitte le jeu —, `grant_keyword` et le point fixe de la 476 à la 4.
+      retire quand l'unité quitte le jeu —, `grant_keyword` et le point fixe de la 476 à la 4,
+      **écrits le même jour** (`LayersResolver` `#ability`, `#point-fixe`) : la couche 477.2 accorde
+      un mot-clef de Might, l'Arithmetic le **somme** à l'imprimé (807.2), et la boucle de la 476 est
+      bornée par un plafond qui lève. **La task-23 est close** ; ce que le résolveur ne sait toujours
+      pas faire est nommé dans `LayersResolver` `#snapshotting` et n'a aucun producteur.
 
       **La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
       faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f

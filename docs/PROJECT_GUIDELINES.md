@@ -338,9 +338,16 @@ plutôt qu'à moitié modélisés (principe §2.3 : hypothèse non confirmée �
 réglée).
 
 Composants runtime restant à créer :
-`EffectExecutor` (exécution + simulation), `LayersResolver`, `FeatureExtractor`,
-`EvaluationFunction`, `SearchEngine` (Maxn/Expectiminimax + PIMC), `SnapshotStore`,
-`ReplayEngine`.
+`FeatureExtractor`, `EvaluationFunction`, `SearchEngine` (Maxn/Expectiminimax + PIMC),
+`SnapshotStore`, `ReplayEngine`.
+
+**Deux de cette liste sont ÉCRITS depuis, et ils y étaient jusqu'au 2026-08-25** :
+`EffectExecutor` (task-04, rule 340.1 — il résout les instructions d'un Chain Item et sait
+s'arrêter pour poser une question depuis la task-19) et `LayersResolver` (task-23, rules
+473-480 — la Might courante, recalculée à chaque lecture). Ce que le second ne fait **pas**
+est nommé à côté du code plutôt qu'ici (`LayersResolver` `#snapshotting`) : le snapshotting
+de la 477.3.b, la dépendance des 478-479 et la couche Trait de la 477.1 n'ont aucun
+producteur et aucune branche.
 
 ## 11. Questions ouvertes / hypothèses non confirmées
 

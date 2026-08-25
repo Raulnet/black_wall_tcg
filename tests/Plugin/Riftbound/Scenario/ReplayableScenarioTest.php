@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -835,6 +836,73 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **477.2 / 317.2.c — un MOT-CLEF accordé « ce tour » tombe à la 3d comme un `+2`.**
+     *
+     * ```
+     * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and
+     *          abilities are Ability-Altering Effects.
+     * 317.2.c. Insert "3d. All "this turn" effects expire simultaneously."
+     * ```
+     *
+     * Le scénario de la tranche 4 de la task-23, et il tient la seule chose qu'aucun test unitaire
+     * ne voit : la 3d expire par **durée** et jamais par couche. Un ménage qui aurait filtré sur
+     * `EffectLayer::Arithmetic` — la seule couche qui existait quand il a été écrit — laisserait un
+     * `[Assault 3]` accordé au tour 1 s'appliquer pour le reste de la partie, sans erreur et sans
+     * trace. `activeEffects` vaut donc **1 au départ et 0 à l'arrivée**, exactement comme son voisin
+     * arithmétique.
+     *
+     * **La Might ne bouge NI avant NI après**, et c'est ce qui rend le scénario lisible : un
+     * mot-clef de Might ne vaut rien sans sa désignation (807.1.d.1), et le Cleanup en est le seul
+     * écrivain (323.2) — sur un plateau sans Combat, l'unité vaut ses 3 imprimés des deux côtés du
+     * tour. Ce qui se mesure ici est donc l'**expiration** et rien d'autre ; ce que la désignation
+     * ajoute est tenu par `LayersResolverTest`, qui n'a pas besoin d'un tour pour la poser.
+     *
+     * **L'effet est posé par `board:` et non joué**, comme ses deux voisins : cette famille court
+     * sans base de données (`GameScenarioRunner` `#cout-declare`), donc `Cleave` (ogn-004-298) — la
+     * seule carte du corpus qui accorde un mot-clef applicable — est éprouvée là où le corpus
+     * existe (`RiftboundPlayableCardsTest`, `RiftboundEffectCompilerTest`).
+     */
+    private static function aGrantedKeywordExpiresAtTheEndOfTheTurn(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 317.2.c — il était 1 au départ, et la 3d ne regarde pas la couche.
+                activeEffects: 0,
+                // 807.1.d.1 — sans désignation, l'imprimée : le mot-clef n'ajoute rien ici.
+                might: ['p0:wounded:0' => 3],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                self::wound($game, damage: 1);
+                $game->addActiveEffect(new ActiveEffect(
+                    null,
+                    'p0:wounded:0',
+                    EffectLayer::Ability,
+                    ModifierOperation::GrantKeyword,
+                    3,
+                    EffectDuration::ThisTurn,
+                    MightKeyword::Assault,
+                ));
+            },
+        );
+    }
+
+    /**
      * **426 / 703 / 705 — un compteur de BUFF, posé une fois, qui ne tombe PAS à la fin du tour.**
      *
      * ```
@@ -1355,6 +1423,7 @@ final class ReplayableScenarioTest extends TestCase
         ];
         yield 'a permanent bonus outlives the turn' => [self::aPermanentBonusOutlivesTheTurn()];
         yield 'a buff counter outlives the turn' => [self::aBuffCounterOutlivesTheTurn()];
+        yield 'a granted keyword expires at the end of the turn' => [self::aGrantedKeywordExpiresAtTheEndOfTheTurn()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a second unit is played straight to the conquered battlefield' => [
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),

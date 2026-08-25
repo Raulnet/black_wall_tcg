@@ -55,6 +55,14 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     /** `Shipyard Skulker` — une unité vanilla à 3 Energy, sans le moindre mot-clef. */
     private const UNIT = 'ogn-175-298';
 
+    /**
+     * `Cleave` — 1 Energy, `[Action]` **seul**, « *Give a unit [Assault 3] this turn* » (477.2).
+     *
+     * La première carte exécutable du corpus à porter ce mot-clef (task-23, tranche 4), et donc la
+     * première que la 347.1 puisse offrir — voir `#une-action-enfin`.
+     */
+    private const ACTION_SPELL = 'ogn-004-298';
+
     private const MIND_RUNE = 'ogn-089-298';
 
     /**
@@ -141,9 +149,10 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * La seconde moitié corrige ce que la première laissait croire. Le filtre du Showdown est plus
      * LARGE que celui d'un état Closed : la 813.1 fait d'une Reaction une Action qui peut en plus
      * jouer sur la Chain, donc les deux `[Reaction]` du corpus y entrent, sous la **347.1** et non
-     * la 353. Ce qui manque au corpus est une carte exécutable portant `[Action]` **seul** — le
-     * lecteur existe pourtant (`RiftboundEffectCompiler::isAction()`, le pendant exact
-     * d'`isReaction()`), et le jour où une telle carte arrivera, c'est ici qu'on le verra.
+     * la 353.
+     *
+     * **Ce qui manquait au corpus était une carte exécutable portant `[Action]` seul**, et elle est
+     * arrivée le 2026-08-25 : voir {@see self::test_a_showdown_offers_the_first_action_only_card()}.
      */
     public function test_a_showdown_offers_the_focus_pass_then_what_permission_allows(): void
     {
@@ -169,6 +178,50 @@ final class RiftboundSeatOfferTest extends KernelTestCase
             'rule 813.1 : une Reaction est une Action — le sort nu et l’unité restent dehors',
         );
         self::assertSame(['347.2', '347.1', '347.1'], array_column($actions, 'rule'), 'la règle du Showdown, pas la 353');
+    }
+
+    /**
+     * **806.1 / 308.1.a — la PREMIÈRE carte exécutable du corpus à porter `[Action]` seul**, et
+     * c'est ici qu'on le voit, exactement là où le test voisin disait qu'on le verrait.
+     *
+     * <a id="une-action-enfin"></a>
+     * `Cleave` (ogn-004-298) lit « *[Action] — Give a unit [Assault 3] this turn* » : la tranche 4
+     * de la task-23 a écrit la couche Ability (477.2), donc son unique instruction compile, donc la
+     * carte devient exécutable — et son mot-clef, jusque-là simple **permission** sans porteur
+     * exécutable (`RiftboundEffectCompiler` `#permissifs`), a enfin quelque chose à permettre.
+     *
+     * Trois choses que ce test tient et qu'aucun autre ne peut :
+     *
+     * - **la 347.1 s'applique à un `[Action]` comme à une `[Reaction]`**, et le `rule` servi le dit.
+     *   Le lecteur (`isAction()`) existait depuis la task-06 sans jamais rendre `true` sur une carte
+     *   exécutable : c'est la première fois que sa branche « vraie » est exercée par le corpus ;
+     * - **la cible est ce qui la rend offerte**, et le plateau la porte : un `grant_keyword` cible
+     *   (355.8), donc `Cleave` reste injouable sur un plateau vide. L'unité est posée à la **Base**
+     *   parce que sa clause ne porte pas « *at a battlefield* » (355.9.a.1) ;
+     * - **elle n'entre PAS dans la fenêtre de Reactions** : la 813.1 fait d'une Reaction une Action,
+     *   jamais l'inverse, et un état Closed n'autorise que la 338.1.a. Les deux moitiés ensemble
+     *   sont ce qui montre que la ligne tracée est bien le mot-clef.
+     */
+    public function test_a_showdown_offers_the_first_action_only_card(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::ACTION_SPELL], unitsAtBase: [self::UNIT]);
+        $view = $this->offer()->of($board, 0);
+
+        self::assertSame(
+            ['showdown:pass_focus', 'play:p0:' . self::ACTION_SPELL . ':0'],
+            array_column($this->offer()->showdownActions($view), 'id'),
+            'rule 308.1.a — un [Action] est jouable dans un Showdown State',
+        );
+        self::assertSame(['347.2', '347.1'], array_column($this->offer()->showdownActions($view), 'rule'));
+
+        // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, où seule une Reaction entre.
+        self::assertSame(
+            [ChainProcess::PASS_PRIORITY],
+            array_column($this->offer()->reactionActions($view), 'id'),
+            'rule 338.1.a.2 — [Action] ne dit rien d’un état Closed',
+        );
     }
 
     /**
@@ -494,10 +547,17 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * `$champion` peuple la Champion Zone (419.1.a) et `$runeCardId` change le domaine des douze
      * runes — les deux servent au seul test qui sorte du Mind, celui de la forme d'identifiant.
      *
-     * @param list<string> $cardIds
+     * @param list<string> $cardIds     ce que le siège 0 tient en main
+     * @param list<string> $unitsAtBase 141.1.a.1 — des unités posées à SA Base, pour les sorts qui
+     *                                  ciblent (355.8). Le défaut vide est ce que tous les tests
+     *                                  écrits avant la 355.8 supposent : un plateau sans cible
      */
-    private function boardHolding(array $cardIds, ?string $champion = null, string $runeCardId = self::MIND_RUNE): Boardgame
-    {
+    private function boardHolding(
+        array $cardIds,
+        ?string $champion = null,
+        string $runeCardId = self::MIND_RUNE,
+        array $unitsAtBase = [],
+    ): Boardgame {
         $board = Boardgame::newDuel('m-seat-offer', 'Alice', 'Bo', rngSeed: 3);
         $board->markMulliganed(0);
         $board->markMulliganed(1);
@@ -512,6 +572,11 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         for ($i = 0; $i < 12; $i++) {
             $board->player(0)->base->add(
                 new CardInstance(sprintf('p0:rune:%d', $i), $runeCardId, 0, 0, ZoneId::Base),
+            );
+        }
+        foreach ($unitsAtBase as $position => $cardId) {
+            $board->player(0)->base->add(
+                new CardInstance(sprintf('p0:unit:%d', $position), $cardId, 0, 0, ZoneId::Base),
             );
         }
         if ($champion !== null) {

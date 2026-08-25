@@ -31,12 +31,31 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * Elle ne porte **jamais** la Might qui en résulte : le résolveur la recompose, et un nombre rangé
  * ici serait la valeur d'avant le mot-clef, d'avant la désignation, ou d'avant un second effet.
  *
+ * <a id="deux-couches"></a>
+ * ## Elle porte DEUX couches depuis la tranche 4, et une seule liste
+ *
+ * ```
+ * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
+ *          are Ability-Altering Effects.
+ * ```
+ *
+ * « *Give a unit [Assault 2] this turn* » se stocke exactement comme « *+2 [M] this turn* » — même
+ * cible, même durée, même expiration à la 3d, même chute à la 124.1 —, et c'est ce qui rend la
+ * seconde couche gratuite en état : `layer` dit laquelle des deux, `keyword` dit lequel des deux
+ * mots-clefs (807, 814), et `amount` porte son **X**. Une seconde liste sur `Boardgame` aurait
+ * demandé un second ordre d'arrivée, donc un second timestamp à tenir d'accord avec le premier —
+ * or la 480.3 en veut **un** pour tous les effets.
+ *
+ * Ce qui les sépare est ce que le résolveur en fait, et **pas** où ils sont rangés : la couche
+ * Ability produit des mots-clefs que l'Arithmetic somme ensuite (`LayersResolver` `#ability`).
+ *
  * <a id="pas-d-attribut"></a>
  * ## Ce qu'elle ne porte pas, et pourquoi chaque absence est une décision
  *
  * | Absent | Pourquoi |
  * |---|---|
  * | l'**attribut** (`might`) | le compilateur refuse par leur nom tous les autres (`modifier:attribute:bonus_damage`), donc tout effet stocké est un effet de Might **par construction** — un champ à valeur unique se lirait comme une question ouverte |
+ * | une **condition** (« *while I'm Mighty* », 477.2 / 479) | elle se **réévalue**, donc elle demande que quelque chose la relise à chaque lecture ; le compilateur refuse `modifier:duration:while_condition` (6 nœuds). Son absence ici est ce qui fait que le point fixe de la 476 se referme au second passage (`LayersResolver` `#point-fixe`) |
  * | la **limitation** (« *to a min of 1* ») | 477.3.b demande le *snapshotting*, qui n'a aucun producteur : la seule forme du corpus (`amount.kind: range`, 16 nœuds) est refusée sous `modifier:limited` (`LayersResolver` `#snapshotting`) |
  * | un **timestamp** | 480.1.a — « *not rote values* » : c'est une comparaison relative, et l'**ordre de la liste** la porte déjà. Un entier de plus serait une seconde vérité à tenir d'accord avec la première (⚖️ n°1 A, Raulnet 2026-08-25) |
  * | la **Might** résultante | voir `#derive-ou-stocke` |
@@ -70,7 +89,13 @@ final readonly class ActiveEffect implements \JsonSerializable
      *                                      laquelle le résolveur cherche
      * @param int    $amount                positif ou nul — le SENS est porté par `$operation`
      *                                      (`ModifierOperation` `#pas-un-signe`), jamais par le
-     *                                      signe
+     *                                      signe. Sous `grant_keyword` c'est le **X** du mot-clef
+     *                                      (807.1.a), déjà résolu à 1 quand la carte l'omet
+     *                                      (807.1.b.3) — la même valeur que celle qu'un imprimé
+     *                                      rend, pour que la 807.2 puisse les sommer sans savoir
+     *                                      d'où chacune vient
+     * @param MightKeyword|null $keyword    477.2 — le mot-clef **accordé**, et `null` pour les deux
+     *                                      opérations d'Arithmetic. Voir `#coherence`
      */
     public function __construct(
         public ?string $sourceInstanceId,
@@ -79,7 +104,10 @@ final readonly class ActiveEffect implements \JsonSerializable
         public ModifierOperation $operation,
         public int $amount,
         public EffectDuration $duration,
+        public ?MightKeyword $keyword = null,
     ) {
+        $this->assertCoherent();
+
         if ($amount < 0) {
             // 477.3.c — « *Players cannot increase a numeric attribute by a negative amount.* » Un
             // montant négatif rangé sous `increase` serait une baisse déguisée, donc appliquée dans
@@ -92,7 +120,47 @@ final readonly class ActiveEffect implements \JsonSerializable
         }
     }
 
-    /** Le montant tel qu'il s'ajoute à la Might — dérivé de l'opération, jamais stocké. */
+    /**
+     * <a id="coherence"></a>
+     * **Les trois champs de couche ne peuvent pas se contredire**, et c'est vérifié à la
+     * construction plutôt qu'à la lecture.
+     *
+     * Couche, opération et mot-clef disent la même chose sous trois formes : une opération
+     * appartient à une couche (`ModifierOperation::layer()`), et un mot-clef accordé n'a de sens
+     * que sous `grant_keyword`. Un effet incohérent est du **code moteur qui s'est trompé** — un
+     * `grant_keyword` rangé en Arithmetic serait ignoré par les deux boucles du résolveur, sans
+     * erreur et sans trace — d'où une `LogicException`, la distinction que ce dépôt tient partout.
+     *
+     * Elle vaut aussi à la **relecture** d'un snapshot : `fromArray()` passe par ce constructeur,
+     * donc un payload dont le `keyword` et la `layer` divergeraient lève au lieu de se lire à
+     * moitié.
+     */
+    private function assertCoherent(): void
+    {
+        if ($this->operation->layer() !== $this->layer) {
+            throw new \LogicException(sprintf(
+                'Rule 477: operation "%s" belongs to layer "%s", not to "%s".',
+                $this->operation->value,
+                $this->operation->layer()->value,
+                $this->layer->value,
+            ));
+        }
+
+        if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof MightKeyword)) {
+            throw new \LogicException(sprintf(
+                'Rule 477.2: operation "%s" and keyword "%s" do not describe the same effect.',
+                $this->operation->value,
+                $this->keyword instanceof MightKeyword ? $this->keyword->value : 'none',
+            ));
+        }
+    }
+
+    /**
+     * Le montant tel qu'il s'ajoute à la Might — dérivé de l'opération, jamais stocké.
+     *
+     * Elle **lève** sur un effet de la couche Ability (`ModifierOperation` `#pas-que-l-arithmetique`),
+     * et son seul appelant filtre déjà par la couche.
+     */
     public function signedAmount(): int
     {
         return $this->operation->applyTo($this->amount);
@@ -110,6 +178,9 @@ final readonly class ActiveEffect implements \JsonSerializable
             'operation' => $this->operation->value,
             'amount' => $this->amount,
             'duration' => $this->duration->value,
+            // 477.2 — `null` sur un effet d'Arithmetic, ce qui est ce que **tout** effet écrit
+            // avant le schéma 1.18 était : voir `Boardgame::SCHEMA_VERSION`.
+            'keyword' => $this->keyword?->value,
         ];
     }
 
@@ -125,6 +196,10 @@ final readonly class ActiveEffect implements \JsonSerializable
             ModifierOperation::from((string) ($data['operation'] ?? '')),
             (int) ($data['amount'] ?? 0),
             EffectDuration::from((string) ($data['duration'] ?? '')),
+            // Un payload 1.17 n'a pas cette clef, et son absence se lit « cet effet est de
+            // l'arithmétique » — la lecture EXACTE : le compilateur refusait la couche Ability
+            // sous `modifier:layer:ability`, donc rien ne pouvait poser un mot-clef accordé.
+            isset($data['keyword']) ? MightKeyword::from((string) $data['keyword']) : null,
         );
     }
 }

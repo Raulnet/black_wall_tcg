@@ -366,7 +366,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.17** (task-23, tranche 3, 2026-08-25) ; les six précédentes se lisent
+La dernière est la **1.18** (task-23, tranche 4, 2026-08-25) ; les sept précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -481,4 +481,26 @@ touche à la Might reste dehors » mais « ce qui se **dérive** ne se range pas
 Un payload 1.16 se lit **aucun compteur**, et c'est la lecture EXACTE plutôt qu'un défaut : la
 426.2.a réserve le Buff aux Game Effects, l'effet `buff` n'avait aucun handler, et rien d'autre au
 règlement ne pose un compteur — aucun plateau 1.16 ne pouvait donc en porter un.
+
+La **1.18** (task-23, tranche 4, 2026-08-25) a ajouté `keyword` sur chaque entrée d'`activeEffects` —
+le **mot-clef accordé** de la couche Ability (477.2), c'est-à-dire ce qu'un « *give a unit
+[Assault 2] this turn* » laisse sur le plateau. Elle est arrivée avec le premier effet de ce moteur
+qui modifie une caractéristique **sans être un nombre**.
+
+**Elle n'ajoute aucune liste**, et c'est la décision de forme : les deux couches partagent
+`activeEffects`, parce que `layer` dit déjà laquelle des deux est en jeu et que l'**ordre** d'une
+liste unique est le timestamp de la 480.3 pour tous les effets. Deux listes auraient demandé deux
+ordres d'arrivée à tenir d'accord l'un avec l'autre, c'est-à-dire exactement la seconde vérité que
+la 1.16 refusait déjà en n'écrivant aucun entier de timestamp.
+
+**Une clef de plus sur un élément de liste est une montée de version comme une autre**, même quand
+la lecture ancienne est exacte : c'est la version qui dit ce qu'un payload peut **porter**. Un
+payload 1.17 se lit `keyword: null`, donc « tous ses effets actifs sont de l'arithmétique », et
+c'est la lecture EXACTE plutôt qu'un défaut — le compilateur refusait la couche Ability entière sous
+`modifier:layer:ability`, donc rien ne pouvait poser un mot-clef accordé.
+
+**La cohérence des trois champs est vérifiée à la RELECTURE** (`ActiveEffect` `#coherence`) :
+couche, opération et mot-clef disent la même chose sous trois formes, et un payload où ils
+divergeraient lève au lieu de se lire à moitié. Un `grant_keyword` rangé en Arithmetic serait
+ignoré par les deux boucles du résolveur, sans erreur et sans trace.
 

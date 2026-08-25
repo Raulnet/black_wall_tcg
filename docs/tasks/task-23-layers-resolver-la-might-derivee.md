@@ -917,3 +917,262 @@ vert.
 - **`make js-e2e-full`** (le parcours `@long`, ~17 min) n'a pas été relancé : la tranche ne touche
   ni la paire de decks que ce parcours joue ni la boucle du navigateur, et `make js-e2e` complet est
   vert.
+
+---
+
+## Tranche 4 — livrée (2026-08-25)
+
+**`grant_keyword` (couche Ability, 477.2) et le point fixe de la 476.** La dernière tranche, et la
+première dont le résolveur lise **deux** couches dans l'ordre du règlement : la 477.2 dit quels
+mots-clefs un objet **a**, la 477.3 les somme à la désignation qui les rend actifs. C'est aussi la
+seule des cinq dont le mouvement de corpus soit d'**une** carte — et cette carte-là en apporte une
+seconde que personne n'avait prévue.
+
+### Livré
+
+| Quoi | Où |
+|---|---|
+| `EffectLayer::Ability` (477.2) — la seconde couche, et l'ordre des `case` EST celui de la 477 | `Game/Layers/EffectLayer.php` `#pourquoi-ability-d-abord` |
+| `ModifierOperation::GrantKeyword` — une opération qui n'a pas de sous-couche, et dont `applyTo()` LÈVE | `Game/Layers/ModifierOperation.php` `#pas-que-l-arithmetique` |
+| `ActiveEffect::$keyword` — la même liste porte les deux couches, et la cohérence des trois champs est vérifiée à la construction **et à la relecture** | `Game/Layers/ActiveEffect.php` `#deux-couches`, `#coherence` |
+| **`SCHEMA_VERSION` 1.18**, avec sa discipline : un 1.17 se lit « tous ses effets sont de l'arithmétique », exact | `Game/Boardgame.php` |
+| `LayersResolver::abilityLayer()` — imprimé **plus** accordé, sommés (807.2 / 814.2) | `Game/Layers/LayersResolver.php` `#ability` |
+| **476** — le point fixe, borné par un plafond qui lève, et un test qui COMPTE les passages | `Game/Layers/LayersResolver.php` `#point-fixe` |
+| `ModifierInstruction` porte le mot-clef, et son `label()` met le mot-clef à la place de l'attribut | `Game/Effect/ModifierInstruction.php` `#deux-couches` |
+| Le compilateur : une branche par couche, et six mots-clefs refusés **par leur nom** | `Service/GameSetup/RiftboundEffectCompiler.php` `#deux-couches`, `#grant-keyword` |
+| Un scénario rejouable — un mot-clef accordé « ce tour » qui tombe à la 3d | `tests/…/Scenario/ReplayableScenarioTest.php` |
+| Le premier `[Action]` **seul** du corpus, offert par un Showdown | `tests/…/RiftboundSeatOfferTest.php` `#une-action-enfin` |
+
+**`CardInstance` ne porte toujours aucune statistique**, et aucun lecteur du Cleanup ni du Combat n'a
+changé de signature : `Cleanup::outstandingBoardState()`, `CombatProcess::totalMight()` et `assign()`
+sont intacts depuis la tranche 2, qui leur avait donné leur second argument.
+
+### Trouvé
+
+- **La couche Ability tient dans la MÊME liste, et c'est ce qui la rend petite.** « *Give a unit
+  [Assault 2] this turn* » se stocke exactement comme « *+2 [M] this turn* » — même cible, même
+  durée, même expiration à la 3d, même chute à la 124.1. Une seconde liste sur `Boardgame` aurait
+  demandé un **second ordre d'arrivée**, donc un second timestamp à tenir d'accord avec le premier,
+  alors que la 480.3 en veut un pour tous les effets. Ce qui sépare les deux couches est donc ce que
+  le résolveur en fait, pas où elles sont rangées (`ActiveEffect` `#deux-couches`) ;
+
+- **Le point fixe se referme au SECOND passage, et il fallait le COMPTER pour le savoir.** Un
+  `assertSame` sur la Might est vrai d'un passage comme de trois ; c'est une source d'imprimés qui
+  compte ses appels (`RecordingCharacteristics`) qui rend le nombre de passages observable. Deux
+  passages veut dire « le premier a calculé, le second a confirmé » — un troisième dirait que la
+  couche Ability a bougé entre les deux, ce qui est exactement ce que la 476.3 décrit et que rien ne
+  produit : `ActiveEffect` n'a **aucun champ de condition**, et la seule forme du corpus est refusée
+  (`modifier:duration:while_condition`, 6 nœuds). Le test est **daté** et rougira ce jour-là ;
+
+- **Une unité que rien ne modifie sort au PREMIER passage**, donc la boucle ne coûte rien au cas
+  courant : elle part de la Might imprimée, et la comparaison est vraie tout de suite ;
+
+- **⚠️ `Cleave` (ogn-004-298) est la PREMIÈRE carte exécutable du corpus à porter `[Action]` seul**
+  (806.1), et c'est le résultat le plus intéressant de la tranche parce que personne ne le
+  cherchait. `.agent/moteur.md` écrivait depuis la task-06 que « *aucune carte exécutable du corpus
+  ne porte `[Action]` seul* » et que le lecteur (`RiftboundEffectCompiler::isAction()`) « *n'a
+  simplement pas d'`[Action]` pure à trouver* ». Il en a une : un **Showdown** offre enfin autre
+  chose que la passe du Focus (347.1), et la branche « vraie » d'`isAction()` est exercée par le
+  corpus pour la première fois.
+
+  **Le Smart Pass n'a PAS été étendu à cette fenêtre**, et c'est un écart nommé plutôt que subi —
+  voir « Écarté nommément » ;
+
+- **Le refus dit la COUCHE quand c'est la couche qui est fausse, et le MOT-CLEF quand c'est lui.**
+  Un `grant_keyword` posé sur `layer: arithmetic` est refusé `modifier:operation:grant_keyword` (la
+  couche ne sait pas accorder), un `[Ganking]` accordé sur la bonne couche est refusé
+  `grant_keyword:ganking` (le mot-clef n'a pas de lecteur). L'ordre des contrôles est ce qui
+  distingue les deux, et c'est la règle que la 7b avait établie : un refus plus profond est un refus
+  plus juste ;
+
+- **`grantedKeywordId` a changé de camp**, et c'est la seule différence entre les deux branches du
+  compilateur : il est **interdit** sur la couche Arithmetic (rien ne l'y lirait) et il est la
+  **charge utile** de la couche Ability. D'où deux listes de champs non représentés plutôt qu'une
+  seule avec un cas particulier — « ce champ n'a pas de sens ici » et « ce champ est la question »
+  sont deux choses opposées ;
+
+- **L'implicite de la 807.1.b.3 est résolu par le COMPILATEUR**, à la même place que celui d'un
+  mot-clef imprimé : quinze des trente-six nœuds `grant_keyword` de Might du corpus écrivent le
+  mot-clef nu, donc ce n'est pas un cas de bord. Le résolveur ne connaît que des entiers, et il ne
+  sait toujours pas d'où vient celui qu'il lit.
+
+### Mesuré
+
+**`riftbound:effects:coverage`** — **une** carte entre, **huit** changent de motif ou de détail,
+aucune ne sort :
+
+| | tranche 3 | tranche 4 |
+|---|---|---|
+| jouables avec effet | 17 | **18** |
+| exécutables sans effet | 63 | **63** |
+| refusées | 1 100 | **1 099** |
+| déclencheurs neutralisés | 20 | **20** |
+| `unsupported_node` | 169 | **163** (`modifier:layer:ability` ×9 disparaît) |
+| `unsupported_keyword` | 195 | **200** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **35** |
+| Chosen Champions exécutables | 7 / 4 | **7 / 4** |
+
+Les **neuf** cartes que `modifier:layer:ability` retenait, et ce qui les retient maintenant :
+`Cleave` est jouable ; `Block` sous `grant_keyword:tank`, `Vault Breaker` et `Gem Jammer` sous
+`:ganking`, `Fading Memories` et `Turn to Dust` sous `:temporary` ; `Brynhir Thundersong` et
+`Decree of Rage` sous `modifier:operation:restrict_permission`, `Decree of Insight` sous
+`:ignore_keyword`. Détail dans `.agent/moteur.md#grant-keyword-remesure`.
+
+**Pourquoi UNE seule sur les trente-six porteuses d'un `[Assault]`/`[Shield]` accordé** : le motif
+ne comptait que **9 cartes**, les autres étant déjà refusées plus haut. Les sept qui portaient
+pourtant la forme acceptée restent dehors pour une raison étrangère à la couche —
+`unsupported_ability: additional_cost` (`Blood Rush`, `Square Up`, `Gust Monk`),
+`trigger_subject_unknown` (`Heart of the Tempest` ×2), et un second `grant_keyword` d'un autre
+mot-clef sur la même carte pour les deux dernières.
+
+**Les DEUX paires CPU vs CPU, 30 parties, graines 1-30.** La paire de référence est **identique
+graine par graine** — aucun des deux decks ne porte `Cleave` :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 3 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+| tranche 4 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+
+**La seconde paire est choisie POUR la carte**, comme aux tranches 2 et 3 : `Zed Look At The Moves`
+est l'un des deux decks du corpus (sur 36) à porter `Cleave`, en deux exemplaires.
+
+| `Zed Look At The Moves` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `grant_keyword` |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / 5,7 | 0 / 30 | 188 | 605 | 24 | 14 | 0 |
+| après | 17 / 39 / **20,9** / 5,7 | 0 / 30 | **205** | **622** | **34** | **31** | **17** |
+
+**Dix-sept résolutions sur trente parties, et aucune graine ne change** — ni de longueur, ni de
+gagnant. C'est ce qu'on attend d'un `[Assault 3]` posé par une politique qui ne juge rien :
+`first_legal_target` vise la tête d'une liste, donc souvent une unité **au repos**, où un bonus
+d'attaquant ne sert à rien. Dix des dix-sept poses ont posé un vrai choix de cible (les sept autres
+n'avaient qu'une candidate, 355.10.d.2), ce que l'écart 24 → 34 dit exactement.
+
+**Compteurs** : `make test` **1 670 → 1 696** (34 672 → **34 772/34 774** assertions — ce compte-là
+oscille de deux d'un passage à l'autre sur le **même** commit, ce qui a été vérifié en le relançant
+quatre fois, et n'est donc pas un effet de la tranche), suite `engine` 890 → **916**
+(`test-suites-check` : 1 696 = 916 + 195 + 497 + 88). `js-test` **inchangé à 205** et `js-e2e`
+**inchangé à 51/51** (7,3 min) — la tranche n'ajoute aucune logique au navigateur.
+
+**`make js-e2e-full` : 52/52 en 17 min 2**, le parcours `@long` compris — c'est la dernière tranche,
+donc le signal d'avant-merge complet a été payé. Ce parcours rend **45 relances, jusqu'à T46, en
+561,7 s** et `lifecycle === 'finished'` : les mêmes chiffres que la tranche 1 (45 / T46 / 559,5 s),
+ce qui est le contrôle qu'on attendait — il joue la paire `Lux` / `Garen`, qui ne porte pas `Cleave`,
+donc la partie doit être **identique** et elle l'est.
+
+`make db-e2e` remonte les quatre scénarios à l'identique (114 / 15 / 20 / 108 pas). `make stan`
+**muet**, `phpstan-baseline.neon` **inchangé**, `make cs` sans diff après passage, `make js-check`
+vert.
+
+### Écarté nommément
+
+- **Le Smart Pass n'est PAS étendu au Showdown**, alors que la condition posée par `.agent/moteur.md`
+  vient d'être remplie (« *le jour où une `[Action]` deviendra exécutable…* »). Il est **possible**
+  aujourd'hui et ne l'était pas hier — sans réponse existante, il aurait fait disparaître la fenêtre
+  entière, exactement ce que l'ordre des deux moitiés de la task-12 protégeait —, donc c'est un
+  **ajout** et non une reprise, et il tient dans sa propre tranche. Ce que ça coûte en attendant est
+  un clic à un siège humain qui n'a rien à jouer ;
+
+- **`became_mighty` (709) reste dans `UnemittedEvent` pour la troisième fois**, et le motif se
+  renforce une fois de plus : un mot-clef **accordé** est la quatrième source de franchissement du
+  seuil de 5, toujours sans point de passage commun. Ce qui le débloquerait n'a pas changé d'un mot —
+  un détecteur de **transition**, donc un champ de plus dans le snapshot ;
+
+- **Le snapshotting (477.3.b), la dépendance (478-479), la couche Trait (477.1) et le timestamp
+  perdu (480.2)** — les quatre sont sans producteur et n'ont **aucune branche** dans le résolveur.
+  `EffectLayer` n'a toujours que deux `case`, lus par des `match` exhaustifs plutôt que par des
+  comparaisons : le jour où un troisième entre, c'est l'analyse statique qui le dira ;
+
+- **`grant_keyword` de `ganking`, `deflect`, `tank`, `temporary`, `repeat`, `flow`** — 74 des 110
+  nœuds `grant_keyword` du corpus, refusés **par leur nom** et verrouillés un par un par un test
+  daté. Chacun est une autre task : une permission de Move, un surcoût (356.2.a.2), une assignation
+  (465.2.c), un Kill de fin de tour (816), une seconde résolution ;
+
+- **`restrict_permission` (54 nœuds) et `ignore_keyword`** — la 477.2 nomme trois gestes (« *grant,
+  remove, or replace* ») et cette tranche n'en écrit qu'un. Le refus a changé de détail sans changer
+  de camp : `modifier:layer:ability` est devenu `modifier:operation:restrict_permission`, ce qui est
+  un refus plus profond et non un refus de plus ;
+
+- **aucun scénario task-22 ni parcours Playwright neuf**, pour la raison des tranches 2 et 3 : ce
+  qu'un navigateur verrait de cette tranche est une `might` qui monte pendant un Combat, sur la clef
+  que `session-battlefields.spec.js` constate déjà. Le cycle est éprouvé au moteur
+  (`LayersResolverTest`, `EffectExecutorTest`, `RiftboundEffectCompilerTest`), le ménage par un
+  scénario rejouable, et l'offre par `RiftboundSeatOfferTest` sur un plateau réel ;
+
+- **aucune ligne de CSS**, aucune montée de schéma CardAst, aucun `report-gaps` instrumenté.
+
+### À vérifier au merge
+
+- **la base de mesure `black_wall_tcg_measure_test` est SUPPRIMÉE**, et `make db-e2e` a été rejouée
+  proprement en fin de tranche ;
+- ~~**`make js-e2e-full`**~~ — **lancé et vert** : 52/52 en 17 min 2, `@long` compris, et le
+  parcours long reproduit la partie de la tranche 1 au chiffre près (45 relances, T46, 561,7 s).
+
+---
+
+## Bilan de la task — les cinq tranches
+
+**Ce que la task-23 a déplacé, tranche par tranche.** Chaque colonne est une mesure prise le jour de
+la tranche, jamais une valeur recopiée :
+
+| | tranche 0 | tranche 1 | tranche 2 | tranche 3 | tranche 4 |
+|---|---|---|---|---|---|
+| **ce qu'elle livre** | la couture, vide | Assault / Shield (807, 814) | le `modifier` à durée (477.3) + 317.2.c | les Buffs (426, 701-704) | `grant_keyword` (477.2) + point fixe 476 |
+| jouables avec effet | 12 | 12 | **17** | 17 | **18** |
+| exécutables sans effet | 57 | **65** | 65 | **63** | 63 |
+| refusées | 1 111 | **1 103** | **1 098** | **1 100** | **1 099** |
+| déclencheurs neutralisés | 22 | 22 | 22 | **20** | 20 |
+| `unsupported_keyword` | 224 | **195** | 195 | 195 | **200** |
+| `unsupported_node` | 184 | 186 | **169** | 169 | **163** |
+| liste jouable, plateau vide | 22 | **28** | 28 | 28 | 28 |
+| liste jouable, une unité | 25 | **31** | **34** | 34 | **35** |
+| `SCHEMA_VERSION` | 1.15 | 1.15 | **1.16** | **1.17** | **1.18** |
+| `make test` | 1 596 | 1 615 | 1 648 | 1 670 | **1 696** |
+| suite `engine` | 816 | 835 | 868 | 890 | **916** |
+| `js-test` | 205 | 205 | 205 | 205 | 205 |
+| `js-e2e` | 47 | 51 | 51 | 51 | 51 |
+| `js-e2e-full` | non lancé | 52 (16 min 50) | non lancé | non lancé | **52 (17 min 2)** |
+| Lux / Garen, demi-tours | 62,4 | **29,2** | 29,2 | 29,2 | 29,2 |
+| Lux / Garen, victoires | 29 – 1 | **17 – 13** | 17 – 13 | 17 – 13 | 17 – 13 |
+
+**Deux lectures qui ne se voient pas dans le tableau.** La colonne « refusées » **remonte** à la
+tranche 3 (1 098 → 1 100), et c'est le comportement voulu plutôt qu'une régression — un émetteur qui
+naît fait revenir au refus les cartes que sa vacuité rendait jouables, et c'est le seul chiffre de ce
+dépôt dont une hausse soit une bonne nouvelle (`.agent/moteur.md#grain-action`). Et le plus gros
+déplacement d'issue du chantier est celui de la tranche 1, qui n'ouvre pourtant **aucune** carte de
+la première colonne : appliquer un mot-clef imprimé ne fait rien exécuter, ça change qui **meurt**.
+
+### Les critères d'acceptation, un par un
+
+| Critère du cadrage | Tenu par |
+|---|---|
+| `UnitMight` a **une** implémentation de moteur (`LayersResolver`) et une déclarée ; aucun lecteur du Cleanup ni du Combat n'a changé de **rôle** | tranche 0 (la couture) ; les deux lecteurs gagnent un `Boardgame` à la tranche 2, ce que le cadrage annonçait comme le second argument du résolveur |
+| un payload 1.15 se relit sans erreur et sans effet actif | `BoardgameSerializationTest::testABoardWrittenBeforeTheLayersReadsAsNoActiveEffect()`, plus ses trois voisins pour les 1.16, 1.17 et 1.18 |
+| `assault` / `shield` imprimés ne sont plus un motif de refus | tranche 1 — `unsupported_keyword` 224 → 195, `MightKeyword` partagé par le résolveur et le compilateur |
+| `Chemtech Enforcer` est jouable **et** son discard pose une attente `choice` en partie réelle | tranche 1 — le plateau pré-monté `defausse-attendue` et `session-discard.spec.js`, **vus dans un navigateur** |
+| un `+2 [M] this turn` cesse à la sous-étape 3d, et un test le tient au pas près | tranche 2 — le scénario rejouable `a this-turn bonus expires at the end of the turn`, et son jumeau `permanent` qui tient l'autre moitié |
+| une limitation (477.3.b) **lève** ; un test daté le verrouille | tranche 2 — `modifier:limited`, 16 nœuds, `test_a_limited_modifier_is_refused_because_nothing_snapshots()` |
+| `effects:coverage` : `unsupported_keyword` et `unsupported_node: modifier` descendent, chaque carte déplacée sous un motif plus précis ou dans la liste jouable | tranches 1 à 4 — 224 → 200 et le motif `modifier:*` réduit à ses formes nommées ; chaque déplacement est publié carte par carte dans `.agent/moteur.md` |
+| `#grain-action` relu | tranche 3 — le second émetteur du dépôt (`unit_buffed`) : les déclencheurs neutralisés tombent de 22 à 20 et les refus **remontent** de 1 098 à 1 100, ce que la doctrine appelle le seul chiffre dont une hausse soit une bonne nouvelle |
+
+**Un critère a été tenu autrement que le cadrage ne le prévoyait** : « le point fixe (476) est nommé
+et non écrit » disait la spécification, et il est **écrit** — borné, avec un test qui compte ses
+passages. Ce qui reste non écrit est ce que la 476.2 suppose (une couche qui cesse ou commence de
+s'appliquer), et il n'a pas de producteur.
+
+### Ce qui reste hors périmètre, relu à la fin
+
+Chaque ligne était nommée au cadrage ; aucune n'a gagné de producteur entre-temps, et le relire
+maintenant est ce qui empêche de croire que la task les a couvertes.
+
+| Hors périmètre | Où c'est refusé | Ce qui le débloquerait |
+|---|---|---|
+| la **dépendance** (478-479) | aucune branche ; l'exemple de la 479 est une passive | une passive exécutable (`unsupported_ability: static`, 134 cartes) |
+| le **snapshotting** (477.3.b) | `modifier:limited`, 16 nœuds | lire la Might **au moment d'appliquer** et retenir la valeur bornée, donc un champ de plus sur `ActiveEffect` |
+| la couche **Trait** (477.1) | `modifier:layer:trait`, 12 nœuds | `set_trait`, `become_copy_of` — une task à part |
+| les **permissions** (`restrict_permission` 54, `grant_permission` 18, `ignore_keyword`) | `modifier:operation:*` | elles ne touchent pas la Might : une task à part |
+| le **Might Bonus** des Equipment (137, 477.3.d) | `modifier:duration:while_attached` | le handler `attach`, avec l'Effect Text de la task-20 |
+| `became_mighty` (709) | `UnemittedEvent`, 4 capacités inertes | un détecteur de **transition** — quatre sources de franchissement, aucun point de passage commun |
+| `spend_buff` (702.2.b) | `UnemittedEvent::BuffSpent` | un handler, dont la règle n'est pas une Game Action `4xx` |
+| **`En Garde` incomplet** | rien — la carte est jouable | un trou de **grammaire** : l'artefact ne porte que le premier `+1` de « *then an additional +1* », avec zéro diagnostic. Le moteur applique **moins** que la carte, jamais plus (`.agent/moteur.md#en-garde-incomplet`) |
+| toute politique CPU qui **choisit** en lisant une Might | `first_legal_target` reste un aveu | `CardScorer` — et c'est précisément la mesure que cette task rend possible : depuis la tranche 2, un choix de cible **change une caractéristique** au lieu de retirer un objet |

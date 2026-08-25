@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -510,12 +511,50 @@ final class EffectExecutorTest extends TestCase
         self::assertSame([], $game->activeEffects());
     }
 
+    /**
+     * **477.2** — la seconde couche passe par la MÊME ligne d'exécution, et c'est ce que ce test
+     * tient : `EffectExecutor` recopie le mot-clef sans rien en décider (`#modifier`).
+     *
+     * L'assertion qui compte est la dernière : la couche et le mot-clef arrivent **ensemble** sur
+     * l'effet posé. Un exécuteur qui aurait oublié l'un des deux aurait produit un effet que
+     * `ActiveEffect` `#coherence` refuse — donc une résolution qui lève, ce qui est le bon échec,
+     * mais pas celui qu'on veut découvrir en partie.
+     */
+    public function test_a_granted_keyword_puts_an_ability_layer_effect_on_the_board(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->grant(MightKeyword::Assault), 3, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertCount(1, $game->activeEffects());
+        self::assertSame(EffectLayer::Ability, $game->activeEffects()[0]->layer);
+        self::assertSame(ModifierOperation::GrantKeyword, $game->activeEffects()[0]->operation);
+        self::assertSame(MightKeyword::Assault, $game->activeEffects()[0]->keyword);
+        self::assertSame(3, $game->activeEffects()[0]->amount, '807.1.a — le X du mot-clef');
+    }
+
     private function increase(): ModifierInstruction
     {
         return new ModifierInstruction(
             EffectLayer::Arithmetic,
             ModifierOperation::Increase,
             EffectDuration::ThisTurn,
+        );
+    }
+
+    private function grant(MightKeyword $keyword): ModifierInstruction
+    {
+        return new ModifierInstruction(
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            EffectDuration::ThisTurn,
+            $keyword,
         );
     }
 

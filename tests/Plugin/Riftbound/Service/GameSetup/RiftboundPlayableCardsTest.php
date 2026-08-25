@@ -211,6 +211,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * exécute. La 355.8 n'a pas bougé d'une ligne ; ce qui a changé est **ce qu'on peut demander à
      * une cible une fois choisie**.
      *
+     * **Et de 34 à 35 le même soir** (task-23 tranche 4) : la couche **Ability** (477.2) fait entrer
+     * `Cleave` (ogn-004-298), « *Give a unit [Assault 3] this turn* ». La liste du plateau **vide**
+     * ne bouge pas — comme les cinq `modifier` de la tranche 2, ce sort cible, donc il n'a rien à
+     * viser sans unité (`TARGETED_SPELLS` `#une-de-plus`).
+     *
      * <a id="en-garde"></a>
      * **`En Garde` (ogn-046-298) entre avec un artefact INCOMPLET, et c'est nommé plutôt que
      * caché.** Son texte lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M]
@@ -234,6 +239,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
+        'ogn-004-298',   // Cleave — « Give a unit [Assault 3] this turn » (477.2, task-23 tranche 4)
         'ogn-046-298',   // En Garde — « Give a unit +2 [M] this turn » (477.3, task-23 tranche 2)
         'ogn-049-298',
         'ogn-052-298',
@@ -287,10 +293,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * task-23 tranche 2). C'est la seconde fois que cette liste s'allonge sans que la 355.8 bouge
      * d'une ligne — le producteur de cible existait, il manquait une instruction à lui donner.
      *
+     * <a id="une-de-plus"></a>
+     * **Et de six à sept le même soir** (task-23 tranche 4) : `Cleave` (ogn-004-298) accorde
+     * `[Assault 3]`, donc elle **cible** comme les six autres et rejoint la seconde liste seule.
+     * C'est la troisième fois que l'écart grandit sans que la 355.8 change, et cette carte-là ajoute
+     * deux choses qu'aucune des six ne portait : elle est la première du corpus dont l'effet vive
+     * sur la couche **Ability** (477.2), et la première carte exécutable à porter `[Action]`
+     * **seul** (806.1) — donc la première qu'un **Showdown** puisse offrir
+     * (`RiftboundSeatOfferTest` `#une-action-enfin`).
+     *
      * C'est la limite que `#faux-balayage` décrit sous un autre angle : une main entière et un
      * plateau donné ne mesurent que ce que ce plateau-là permet.
      */
     private const TARGETED_SPELLS = [
+        'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
         'ogn-046-298',   // En Garde — `modifier` +2, task-23 tranche 2
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`

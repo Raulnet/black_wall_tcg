@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -1148,25 +1149,37 @@ final class RiftboundEffectCompilerTest extends TestCase
      * @param array<string, mixed> $overrides
      */
     #[DataProvider('unsupportedModifierShapes')]
-    public function test_an_unsupported_modifier_is_refused_by_its_shape(array $overrides, string $detail): void
-    {
+    public function test_an_unsupported_modifier_is_refused_by_its_shape(
+        array $overrides,
+        string $detail,
+        EffectCompilationRefusal $refusal = EffectCompilationRefusal::UnsupportedNode,
+    ): void {
         $this->artifact('mod', [$this->spellEffect(array_merge($this->modifier(2), $overrides))]);
 
-        $this->assertRefused('mod', EffectCompilationRefusal::UnsupportedNode, $detail);
+        $this->assertRefused('mod', $refusal, $detail);
     }
 
     /**
      * Les formes réellement présentes au corpus, une par ligne de la table de
      * `RiftboundEffectCompiler::modifierStep()` `#modifier`.
      *
-     * @return iterable<string, array{array<string, mixed>, string}>
+     * @return iterable<string, array{array<string, mixed>, string, 2?: EffectCompilationRefusal}>
      */
     public static function unsupportedModifierShapes(): iterable
     {
-        // 477.2 — la couche Ability : `grant_keyword`, 191 nœuds, tranche 4.
-        yield 'couche ability' => [
+        // 477.2 — la couche Ability est ÉCRITE (tranche 4), et ce qu'elle refuse est ce qu'elle
+        // accorderait sans savoir l'appliquer : un nœud sans `grantedKeywordId` n'accorde rien.
+        yield 'couche ability sans mot-clef' => [
             ['layer' => 'ability', 'operation' => 'grant_keyword', 'attribute' => null],
-            'modifier:layer:ability',
+            'grant_keyword:none',
+            EffectCompilationRefusal::UnsupportedKeyword,
+        ];
+
+        // 477.2 / 477.3 — accorder un mot-clef n'est pas une arithmétique : le refus dit la COUCHE,
+        // parce que c'est elle qui est fausse, et pas le mot-clef qui serait par ailleurs connu.
+        yield 'grant_keyword sur la couche arithmétique' => [
+            ['operation' => 'grant_keyword', 'grantedKeywordId' => 'assault'],
+            'modifier:operation:grant_keyword',
         ];
 
         // 477.1 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
@@ -1224,6 +1237,140 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('sweep', [$this->spellEffect($node)]);
 
         $this->assertRefused('sweep', EffectCompilationRefusal::TargetingEffect, 'modifier:determiner:each');
+    }
+
+    /**
+     * **477.2 — la forme acceptée d'un `grant_keyword`**, et elle produit le même genre de pas que
+     * son voisin arithmétique.
+     *
+     * Ce que ce test tient et qu'aucun autre ne peut : le mot-clef accordé arrive **sur
+     * l'instruction** (donc dans le `label()` et dans l'`ActiveEffect` que l'exécution posera) et
+     * son X arrive **sur le pas**, à la place exacte où un `+2` met son montant. Les deux couches
+     * partagent la forme du pas, et c'est ce qui rend la seconde gratuite (`ModifierInstruction`
+     * `#deux-couches`).
+     */
+    public function test_a_granted_keyword_compiles_into_an_ability_layer_instruction(): void
+    {
+        $this->artifact('give-assault', [$this->spellEffect($this->grantKeyword('assault', 2))]);
+
+        $compilation = $this->compiler()->compile('give-assault');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame(EffectLayer::Ability, $step->effect->layer);
+        self::assertSame(ModifierOperation::GrantKeyword, $step->effect->operation);
+        self::assertSame(MightKeyword::Assault, $step->effect->keyword);
+        self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
+        self::assertSame(2, $step->amount, '807.1.a — le X vit sur le pas, comme le montant d’un +2');
+        self::assertSame('477.2', $step->effect->rule(), 'la couche Ability, jamais la 477.3');
+        self::assertSame('modifier:grant_keyword:assault:this_turn', $step->effect->label());
+
+        // 355.8 — la cible est demandée exactement comme celle d'un `deal_damage`.
+        self::assertSame([0], array_keys($compilation->effect->targetRequirements()));
+    }
+
+    /**
+     * **807.1.b.3 / 814.1.b.3 — « *If no value is given for X, X is 1* »**, et l'implicite est
+     * résolu par le compilateur.
+     *
+     * Quinze des trente-six nœuds `grant_keyword` de Might du corpus écrivent le mot-clef **nu** :
+     * ce n'est pas un cas de bord mais la moitié la plus fréquente de la lecture, et le laisser
+     * tomber à 0 rendrait ces cartes jouables avec un mot-clef inerte. L'implicite est résolu à la
+     * même place que celui d'un mot-clef **imprimé**, pour que le résolveur ne connaisse que des
+     * entiers.
+     */
+    public function test_a_granted_keyword_without_a_value_is_worth_one(): void
+    {
+        $node = $this->grantKeyword('shield', null);
+        $this->artifact('give-shield', [$this->spellEffect($node)]);
+
+        $compilation = $this->compiler()->compile('give-shield');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertSame(MightKeyword::IMPLICIT_VALUE, $compilation->effect->steps[0]->amount);
+    }
+
+    /**
+     * **Un mot-clef que le résolveur n'applique pas est refusé PAR SON NOM — et ce test est DATÉ
+     * (2026-08-25).**
+     *
+     * Les six sont réellement au corpus (110 nœuds `grant_keyword`, dont 74 hors des deux de Might)
+     * et chacun est une autre task : `ganking` et `flow` sont des permissions de Move, `deflect` un
+     * surcoût (356.2.a.2), `tank` une règle d'assignation (465.2.c), `temporary` un Kill de fin de
+     * tour (816), `repeat` une seconde résolution. Les accepter ferait entrer leurs cartes en
+     * promettant un mot-clef que rien n'appliquerait, et **le jour où l'un d'eux gagnera son
+     * lecteur, cette ligne rougira** — c'est son objet.
+     */
+    #[DataProvider('grantableKeywordsWithoutAReader')]
+    public function test_a_granted_keyword_nothing_applies_is_refused_by_its_name(string $keywordId): void
+    {
+        $this->artifact('grant', [$this->spellEffect($this->grantKeyword($keywordId, 1))]);
+
+        $this->assertRefused('grant', EffectCompilationRefusal::UnsupportedKeyword, 'grant_keyword:' . $keywordId);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function grantableKeywordsWithoutAReader(): iterable
+    {
+        foreach (['ganking', 'deflect', 'tank', 'temporary', 'repeat', 'flow'] as $keywordId) {
+            yield $keywordId => [$keywordId];
+        }
+    }
+
+    /**
+     * **355.10.d** — la cible d'un `grant_keyword` est refusée sous son propre nom, ce qui distingue
+     * « la couche manque » de « la cible manque » dans le rapport de couverture.
+     */
+    public function test_a_granted_keyword_that_affects_everyone_is_refused_as_a_target(): void
+    {
+        $node = $this->grantKeyword('assault', 2);
+        $node['target']['determiner'] = 'each';
+        $this->artifact('grant-sweep', [$this->spellEffect($node)]);
+
+        $this->assertRefused('grant-sweep', EffectCompilationRefusal::TargetingEffect, 'grant_keyword:determiner:each');
+    }
+
+    /**
+     * **477.2 — un `grantedCost` accompagne 101 des 110 nœuds `grant_keyword` du corpus**, et
+     * aucune des deux couches ne le représente.
+     *
+     * Il dit ce que la capacité accordée **coûte** (« *gains "[Add] : …"* »), donc l'accepter
+     * accorderait un mot-clef payant en oubliant qu'il se paie. Le contrôle est le même que celui
+     * de la couche arithmétique, sur une liste à laquelle `grantedKeywordId` ne figure pas — c'est
+     * la seule différence entre les deux, et elle est la charge utile de la couche.
+     */
+    public function test_a_granted_keyword_with_a_cost_is_refused(): void
+    {
+        $node = $this->grantKeyword('assault', 2);
+        $node['grantedCost'] = ['energy' => 1, 'power' => null];
+        $this->artifact('grant-cost', [$this->spellEffect($node)]);
+
+        $this->assertRefused('grant-cost', EffectCompilationRefusal::UnsupportedNode, 'modifier:grantedCost');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function grantKeyword(string $keywordId, ?int $value): array
+    {
+        return [
+            'kind' => 'modifier',
+            'layer' => 'ability',
+            'operation' => 'grant_keyword',
+            'attribute' => null,
+            'amount' => $value === null ? null : ['kind' => 'constant', 'amount' => $value],
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+            'grantedKeywordId' => $keywordId,
+            'grantedCost' => null,
+            'target' => $this->targetNode(),
+        ];
     }
 
     /**

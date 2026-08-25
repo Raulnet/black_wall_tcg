@@ -106,6 +106,11 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
  *
  * **L'ordre d'arrivée EST le timestamp** (480.1.a : « *Timestamps are not rote values* »), donc
  * cette classe n'en écrit aucun : elle ajoute à la fin d'une liste, et la 480.3 se lit dessus.
+ *
+ * **Depuis la tranche 4, la même ligne pose aussi un mot-clef accordé** (477.2, « *give a unit
+ * [Assault 2] this turn* ») : c'est la même écriture, dans la même liste, à la même place — voir
+ * `ActiveEffect` `#deux-couches`. Ce qui change est ce que le `LayersResolver` en fait, et cette
+ * classe n'a donc **rien** à décider de plus.
  */
 final readonly class EffectExecutor
 {
@@ -257,6 +262,10 @@ final readonly class EffectExecutor
             $instruction->operation,
             (int) $step->amount,
             $instruction->duration,
+            // 477.2 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
+            // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
+            // refuse une combinaison que le résolveur ne saurait pas lire.
+            $instruction->keyword,
         ));
     }
 

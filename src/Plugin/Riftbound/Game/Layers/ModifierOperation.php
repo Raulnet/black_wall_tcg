@@ -30,8 +30,22 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * Un montant est donc toujours positif ou nul (`EffectStep` `#coherence` le refuse négatif), et
  * c'est cette énumération, jamais son signe, qui dit dans quel sens il va.
  *
+ * <a id="pas-que-l-arithmetique"></a>
+ * ## Une TROISIÈME opération depuis la tranche 4, et elle n'a pas de sous-couche
+ *
+ * `grant_keyword` (477.2) est l'opération de la couche **Ability**, pas une troisième sous-couche
+ * de la 477.3.e : elle n'ajoute ni ne retranche un nombre, elle donne un mot-clef dont la valeur
+ * X sera *ensuite* sommée par l'Arithmetic (807.2). C'est pour ça qu'`applyTo()` **lève** devant
+ * elle plutôt que de rendre un entier — un signe ici serait une réponse à une question qu'on ne
+ * lui pose pas, et le seul appelant (`ActiveEffect::signedAmount()`) est déjà filtré par la couche
+ * (`LayersResolver` `#arithmetique`).
+ *
+ * L'énumération porte les deux couches parce que `ActiveEffect` porte les deux : une seconde
+ * énumération obligerait ce dernier à un champ nullable de plus, dont la moitié serait toujours
+ * vide — et `EffectLayer` dit déjà laquelle des deux est en jeu.
+ *
  * @see ActiveEffect   ce qui la porte
- * @see LayersResolver l'ordre dans lequel il les lit (`#arithmetique`)
+ * @see LayersResolver l'ordre dans lequel il les lit (`#ability`, `#arithmetique`)
  */
 enum ModifierOperation: string
 {
@@ -41,21 +55,48 @@ enum ModifierOperation: string
     /** 477.3.e.2 — appliquée en dernier, avec toutes les autres baisses. */
     case Decrease = 'decrease';
 
-    /** La sous-couche de la 477.3.e qui la porte. */
+    /**
+     * **477.2.b** — « *Effects that use the words "give", "have", or "has" to describe keywords and
+     * abilities are Ability-Altering Effects.* »
+     *
+     * Elle est la seule des trois à porter un **mot-clef** à côté de son montant, et
+     * `ActiveEffect` `#coherence` refuse les deux moitiés séparées.
+     */
+    case GrantKeyword = 'grant_keyword';
+
+    /** La sous-couche de la 477.3.e qui la porte, ou la couche elle-même quand il n'y en a pas. */
     public function rule(): string
     {
         return match ($this) {
             self::Increase => '477.3.e.1',
             self::Decrease => '477.3.e.2',
+            self::GrantKeyword => '477.2',
         };
     }
 
-    /** Le montant tel qu'il s'ajoute à la Might — un entier signé, dérivé et jamais stocké. */
+    /** La couche à laquelle cette opération appartient — la garde de cohérence d'`ActiveEffect`. */
+    public function layer(): EffectLayer
+    {
+        return match ($this) {
+            self::Increase, self::Decrease => EffectLayer::Arithmetic,
+            self::GrantKeyword => EffectLayer::Ability,
+        };
+    }
+
+    /**
+     * Le montant tel qu'il s'ajoute à la Might — un entier signé, dérivé et jamais stocké.
+     *
+     * Elle **lève** pour `grant_keyword` (`#pas-que-l-arithmetique`) : accorder un mot-clef n'est
+     * pas une arithmétique, et le demander est du code moteur qui s'est trompé de couche.
+     */
     public function applyTo(int $amount): int
     {
         return match ($this) {
             self::Increase => $amount,
             self::Decrease => -$amount,
+            self::GrantKeyword => throw new \LogicException(
+                'Rule 477.2: granting a keyword is not arithmetic — it has no signed amount.',
+            ),
         };
     }
 }

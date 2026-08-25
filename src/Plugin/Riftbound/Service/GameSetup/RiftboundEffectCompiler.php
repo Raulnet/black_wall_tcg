@@ -93,10 +93,14 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  * résolveur ce qu'il applique et au compilateur ce qu'il laisse passer, donc les deux ne peuvent
  * pas diverger d'un caractère (`MightKeyword` `#pourquoi-un-enum`).
  *
- * Deux bornes que ça ne franchit pas. Un `grant_keyword` — un nœud `modifier` qui **accorde**
- * `[Assault 2]` — reste refusé : c'est la couche Ability de la 477.2, elle arrive à la tranche 4,
- * et le compteur `unsupported_node: modifier` ne bouge pas. Et le refus `:valued` reste entier
- * pour tout autre mot-clef paramétré (`[Accelerate 2]`, `[Empower 1]`) : une valeur que rien
+ * **La tranche 4 a ouvert la seconde moitié de la même phrase** : un `grant_keyword` — un nœud
+ * `modifier` qui **accorde** `[Assault 2]` — compile désormais, parce que la couche Ability de la
+ * 477.2 est écrite et que le résolveur somme l'accordé à l'imprimé (807.2). Le mot-clef accordé est
+ * borné par la **même** énumération que l'imprimé (`abilityModifier()` `#grant-keyword`), donc les
+ * deux moitiés ne peuvent pas diverger : ce qu'on peut imprimer est ce qu'on peut accorder.
+ *
+ * Une borne que ça ne franchit toujours pas : le refus `:valued` reste entier pour tout autre
+ * mot-clef paramétré (`[Accelerate 2]`, `[Empower 1]`), imprimé comme accordé — une valeur que rien
  * n'applique dit quelque chose que personne ne fait.
  */
 final readonly class RiftboundEffectCompiler
@@ -216,18 +220,28 @@ final readonly class RiftboundEffectCompiler
     private const LIMITED_AMOUNT = 'range';
 
     /**
-     * Les champs d'un nœud `modifier` qui appartiennent aux DEUX AUTRES couches (477.1, 477.2) et
-     * qu'aucun `EffectStep` ne porte.
+     * Les champs d'un nœud `modifier` qu'aucune des deux couches écrites ne représente — la couche
+     * Trait (477.1) et les autres façons dont la 477.2 altère une capacité (remplacer, accorder un
+     * texte, accorder une permission).
      *
-     * Ils sont contrôlés **après** la couche, donc ils ne devraient jamais parler : un
-     * `grantedKeywordId` vit sur un `layer: ability`, déjà refusé. Le contrôle est écrit quand même,
-     * pour la raison de `#tout-ou-rien` — un nœud `arithmetic` qui en porterait un serait une forme
-     * que la grammaire a produite et que rien n'a lue.
+     * Ils sont contrôlés **après** la couche, donc la plupart ne parlent jamais : un `copySource`
+     * vit sur un `layer: trait`, déjà refusé. Le contrôle est écrit quand même, pour la raison de
+     * `#tout-ou-rien` — un nœud d'une couche écrite qui en porterait un serait une forme que la
+     * grammaire a produite et que rien n'a lue.
      */
     private const MODIFIER_UNREPRESENTED_FIELDS = [
-        'grantedKeywordId', 'grantedCost', 'permissionId', 'grantedAbility',
+        'grantedCost', 'permissionId', 'grantedAbility',
         'copySource', 'copyScope', 'grantedAbilityPool', 'grantedTag', 'permissionFilter',
     ];
+
+    /**
+     * 477.3 — `grantedKeywordId` s'y ajoute pour la seule couche **Arithmetic**, qui n'accorde rien.
+     *
+     * La couche Ability, elle, le **lit** : c'est sa charge utile. Deux listes plutôt qu'une seule
+     * plus un cas particulier, parce que « ce champ n'a pas de sens ici » et « ce champ est la
+     * question » sont deux choses opposées.
+     */
+    private const ARITHMETIC_UNREPRESENTED_FIELDS = ['grantedKeywordId', ...self::MODIFIER_UNREPRESENTED_FIELDS];
 
     /**
      * Les champs d'un nœud `action` que `EffectStep` ne porte pas, et qui doivent donc être nuls
@@ -1147,25 +1161,34 @@ final readonly class RiftboundEffectCompiler
      * exactement que celle d'un `deal_damage`, et pour la même raison : c'est la seule question que
      * le producteur de la 355.8 sache poser.
      *
-     * **Tout le reste est refusé sous `UnsupportedNode` avec un détail qui dit le travail**, jamais
-     * un `default` silencieux. Ce que le corpus porte, et ce que chaque ligne demanderait :
+     * <a id="deux-couches"></a>
+     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (477.2)
      *
-     * | Détail du refus | Nœuds | Ce qui le débloque |
+     * `layer: ability`, `operation: grant_keyword`, `grantedKeywordId` dans `MightKeyword`, la même
+     * durée, la même cible, et un `amount` **facultatif** — un `[Assault]` nu vaut 1 (807.1.b.3).
+     * Elle est traitée par une branche à elle (`abilityModifier()`) parce que ce qu'elle contrôle
+     * n'est pas ce que l'autre contrôle : pas d'attribut, un mot-clef à la place, et l'implicite de
+     * la 807.1.b.3 à résoudre.
+     *
+     * **Tout le reste est refusé avec un détail qui dit le travail**, jamais un `default`
+     * silencieux. Ce que le corpus porte, et ce que chaque ligne demanderait :
+     *
+     * | Détail du refus | Motif | Ce qui le débloque |
      * |---|---|---|
-     * | `modifier:layer:ability` | 191 | la couche 477.2 — `grant_keyword`, le point fixe de la 476 (tranche 4) |
-     * | `modifier:layer:trait` | 12 | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
-     * | `modifier:attribute:…` | 3 | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
-     * | `modifier:limited` | 16 | le **snapshotting** de la 477.3.b — figer la limite au moment de l'application (`LayersResolver` `#snapshotting`) |
-     * | `modifier:amount:stat_ref` | 6 | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
-     * | `modifier:amount:binary` / `:count` | 12 | un montant dérivé du plateau, refusé comme celui d'un `draw` (`amount()`) |
-     * | `modifier:duration:while_condition` | 6 | une durée qui se **réévalue**, donc une relecture à chaque lecture |
-     * | `modifier:duration:until_turn` | 2 | un tour nommé, donc un compteur que rien ne porte |
-     * | `modifier:duration:while_attached` | 2 | le handler `attach` (task à part) |
-     * | `modifier:determiner:each` etc. | — | comptés sous `targeting_effect`, avec les autres cibles |
+     * | `modifier:layer:trait` | `unsupported_node` | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
+     * | `modifier:attribute:…` | `unsupported_node` | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
+     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 477.3.b (`LayersResolver` `#snapshotting`) |
+     * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
+     * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
+     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
+     * | `modifier:duration:until_turn` / `:this_combat` | `unsupported_node` | un tour ou un Combat nommé, donc un compteur que rien ne porte |
+     * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
+     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
+     * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
      *
-     * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `grant_keyword` sur
-     * la couche Ability doit se lire « il manque la 477.2 » et non « il manque un attribut » — un
-     * refus plus profond est un refus plus juste, et c'est ce que la 7b avait établi.
+     * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `become_copy_of` doit
+     * se lire « il manque la 477.1 » et non « il manque un attribut » — un refus plus profond est un
+     * refus plus juste, et c'est ce que la 7b avait établi.
      *
      * @param array<string, mixed> $node
      *
@@ -1179,6 +1202,21 @@ final readonly class RiftboundEffectCompiler
                 'modifier:layer:' . (is_string($node['layer'] ?? null) ? $node['layer'] : 'malformed'),
             );
 
+        return match ($layer) {
+            EffectLayer::Arithmetic => $this->arithmeticModifier($node),
+            EffectLayer::Ability => $this->abilityModifier($node),
+        };
+    }
+
+    /**
+     * **477.3** — « *A unit gets +N [M] [this turn]* » (`#modifier`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function arithmeticModifier(array $node): EffectStep
+    {
         // 477.3.a nomme trois attributs (Might, Energy Cost, Power Cost) ; ce résolveur n'en lit
         // qu'un, et `ActiveEffect` `#pas-d-attribut` explique pourquoi il n'est pas un champ.
         if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
@@ -1188,15 +1226,122 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $operation = ModifierOperation::tryFrom(is_string($node['operation'] ?? null) ? $node['operation'] : 'malformed')
-            ?? throw new EffectNotCompilable(
+        $operation = $this->modifierOperation($node);
+
+        // 477.2 posé sur la couche 477.3 — la grammaire l'écrit, et l'accepter appliquerait un
+        // mot-clef comme s'il était un nombre. Le refus dit la couche, pas le mot-clef.
+        if ($operation === ModifierOperation::GrantKeyword) {
+            throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'modifier:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'malformed'),
+                'modifier:operation:' . $operation->value,
+            );
+        }
+
+        $instruction = new ModifierInstruction(EffectLayer::Arithmetic, $operation, $this->modifierDuration($node));
+
+        $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
+
+        return new EffectStep(
+            $instruction,
+            $this->modifierAmount($node),
+            requirement: $this->requirement($node, 'modifier'),
+        );
+    }
+
+    /**
+     * **477.2** — « *give a unit [Assault 2] this turn* » (`#deux-couches`).
+     *
+     * <a id="grant-keyword"></a>
+     * ## Le mot-clef accordé est borné par `MightKeyword`, et pas par une liste locale
+     *
+     * ```
+     * 477.2.b.   Effects that use the words "give", "have", or "has" … are Ability-Altering Effects.
+     * 807.1.b.3. If no value is given for X, X is 1.
+     * ```
+     *
+     * La même énumération dit au `LayersResolver` ce qu'il applique, au contrôle des mots-clefs
+     * **imprimés** ce qu'il laisse passer (`#appliques`), et ici ce qu'on peut accorder — les trois
+     * ne peuvent donc pas diverger. Accorder `[Ganking]` reste refusé **par son nom** parce qu'une
+     * permission de Move n'a aucun lecteur ; l'accepter ferait entrer la carte en promettant un
+     * mot-clef que rien n'appliquerait, le mensonge exact que `#tout-ou-rien` refuse.
+     *
+     * **L'implicite de la 807.1.b.3 est résolu ICI**, à la même place que celui d'un mot-clef
+     * imprimé (`RiftboundPrintedCharacteristics` `#mots-clefs`) : le résolveur ne connaît que des
+     * entiers, jamais « le mot-clef est là sans valeur ».
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function abilityModifier(array $node): EffectStep
+    {
+        $operation = $this->modifierOperation($node);
+
+        if ($operation !== ModifierOperation::GrantKeyword) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:operation:' . $operation->value,
+            );
+        }
+
+        $granted = is_string($node['grantedKeywordId'] ?? null) ? $node['grantedKeywordId'] : 'none';
+        $keyword = MightKeyword::tryFrom($granted)
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedKeyword,
+                'grant_keyword:' . $granted,
             );
 
-        $instruction = new ModifierInstruction($layer, $operation, $this->modifierDuration($node));
+        // 477.2 n'a pas d'attribut : ce qui est altéré est nommé par `grantedKeywordId`. Un nœud
+        // qui porterait les deux serait une forme que rien n'a lue.
+        if (($node['attribute'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'grant_keyword:attribute:' . (is_string($node['attribute']) ? $node['attribute'] : 'malformed'),
+            );
+        }
 
-        foreach (self::MODIFIER_UNREPRESENTED_FIELDS as $field) {
+        $instruction = new ModifierInstruction(
+            EffectLayer::Ability,
+            $operation,
+            $this->modifierDuration($node),
+            $keyword,
+        );
+
+        $this->assertModifierIsRepresentable($node, self::MODIFIER_UNREPRESENTED_FIELDS);
+
+        return new EffectStep(
+            $instruction,
+            $this->grantedKeywordValue($node),
+            requirement: $this->requirement($node, 'grant_keyword'),
+        );
+    }
+
+    /**
+     * L'opération, ou un refus qui la nomme — commune aux deux couches (`#modifier`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierOperation(array $node): ModifierOperation
+    {
+        $raw = is_string($node['operation'] ?? null) ? $node['operation'] : 'malformed';
+
+        return ModifierOperation::tryFrom($raw)
+            ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:operation:' . $raw);
+    }
+
+    /**
+     * `#tout-ou-rien` — aucun champ que l'`EffectStep` ne porte ne doit être renseigné.
+     *
+     * @param array<string, mixed> $node
+     * @param list<string>         $fields
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertModifierIsRepresentable(array $node, array $fields): void
+    {
+        foreach ($fields as $field) {
             if (($node[$field] ?? null) !== null && ($node[$field] ?? []) !== []) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:' . $field);
             }
@@ -1205,12 +1350,43 @@ final readonly class RiftboundEffectCompiler
         if (($node['_unparsedContext'] ?? []) !== []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, 'modifier');
         }
+    }
 
-        return new EffectStep(
-            $instruction,
-            $this->modifierAmount($node),
-            requirement: $this->requirement($node, 'modifier'),
-        );
+    /**
+     * **807.1.a / 807.1.b.3** — le X du mot-clef accordé, ou 1 quand la carte l'omet.
+     *
+     * Un `amount` absent n'est pas une donnée manquante mais la forme la plus **fréquente** de la
+     * règle : quinze des trente-six nœuds `grant_keyword` de Might du corpus écrivent `[Assault]`
+     * ou `[Shield]` nu. Tout le reste — `binary`, `count`, `stat_ref`, `range` — est une dérivation
+     * du plateau, refusée comme celle d'un `modifier` arithmétique et par le même raisonnement.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function grantedKeywordValue(array $node): int
+    {
+        $amount = $node['amount'] ?? null;
+
+        if ($amount === null) {
+            return MightKeyword::IMPLICIT_VALUE;
+        }
+
+        $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
+
+        if ($kind !== 'constant' || !is_array($amount) || !is_int($amount['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'grant_keyword:amount:' . $kind,
+            );
+        }
+
+        if ($amount['amount'] < 0) {
+            // 477.3.c — un X négatif n'est pas une baisse déguisée, c'est une forme que rien ne lit.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_keyword:amount:negative');
+        }
+
+        return $amount['amount'];
     }
 
     /**

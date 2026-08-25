@@ -401,6 +401,198 @@ final class LayersResolverTest extends TestCase
         new ActiveEffect(null, 'i-x', EffectLayer::Arithmetic, ModifierOperation::Increase, -2, EffectDuration::ThisTurn);
     }
 
+    /**
+     * **477.2 — « *give a unit [Assault 2] this turn* »**, et le mot-clef accordé se comporte
+     * comme un imprimé : il ne vaut rien sans la désignation.
+     *
+     * C'est ce qui distingue la couche Ability d'un `+2` arithmétique et ce qu'aucun autre test ne
+     * peut dire : les deux rendraient 4 sur un attaquant, et un seul rend 2 sur une unité au repos.
+     */
+    public function test_a_granted_keyword_only_applies_under_its_designation(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->granted($unit, MightKeyword::Assault, 2));
+
+        self::assertSame(3, $this->resolver()->of($game, $unit), 'sans désignation, la 807 ne dit rien');
+
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        self::assertSame(5, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **807.2 / 814.2 — « *If an object has multiple instances … the values are summed* »**, et la
+     * règle ne distingue PAS l'imprimé de l'accordé.
+     *
+     * Une unité à `[Assault 2]` imprimé qui reçoit `[Assault 2]` attaque à +4. C'est la décision de
+     * la couche Ability (`LayersResolver` `#ability`) : prendre le plus grand, ou laisser l'accordé
+     * écraser l'imprimé, serait un choix que rien ne fonde.
+     */
+    public function test_a_granted_keyword_sums_with_the_printed_one(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        $game->addActiveEffect($this->granted($unit, MightKeyword::Assault, 2));
+
+        self::assertSame(6, $this->resolver()->of($game, $unit), '2 imprimés + 2 + 2 accordés');
+    }
+
+    /**
+     * **477.2 puis 477.3, dans cet ordre** — un mot-clef accordé et une hausse arithmétique ne se
+     * confondent pas, et la couche Ability n'est jamais sommée deux fois.
+     *
+     * Sans le filtre par couche des deux boucles (`#ability`, `#arithmetique`), le `2` d'un
+     * `grant_keyword` serait ajouté une seconde fois comme une hausse — donc appliqué **sans**
+     * désignation, ce qui rendrait 7 ici et 5 sur l'unité au repos du test précédent.
+     */
+    public function test_a_granted_keyword_is_never_counted_as_arithmetic(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::DEFENDER);
+
+        $game->addActiveEffect($this->granted($unit, MightKeyword::Shield, 2));
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 1));
+
+        self::assertSame(6, $this->resolver()->of($game, $unit), '3 imprimés + 2 de Shield + 1');
+    }
+
+    /**
+     * **711** — un mot-clef accordé ne suit pas plus une unité hors du Board qu'un `+2`.
+     *
+     * La garde est unique et couvre les deux couches, ce qui est l'intérêt de les avoir mises dans
+     * la même liste (`ActiveEffect` `#deux-couches`) : il n'y a pas deux endroits où l'oublier.
+     */
+    public function test_a_granted_keyword_does_not_follow_a_unit_off_the_board(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+        $game->addActiveEffect($this->granted($unit, MightKeyword::Assault, 4));
+
+        self::assertSame(7, $this->resolver()->of($game, $unit));
+
+        $unit->moveTo(ZoneId::Trash);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **476 — le point fixe se referme au SECOND passage, et ce test le COMPTE.**
+     *
+     * ```
+     * 476.   Effects are applied repeatedly until all effects have been applied at least once and
+     *        no changes to the characteristics of Game Objects occur.
+     * 476.3. Example: Fiora, Victorious reads "While I'm Mighty, I have Deflect, Ganking, and
+     *        Shield."
+     * ```
+     *
+     * La boucle est bornée et rien ne prouve « un second passage ne change rien » sans **observer**
+     * les passages : une source d'imprimés qui compte ses appels le fait, un `assertSame` sur la
+     * valeur ne le ferait pas. Deux passages veut dire « le premier a calculé, le second a confirmé
+     * et n'a rien déplacé » — un troisième dirait que la couche Ability a bougé entre les deux.
+     *
+     * **Ce test est DATÉ (2026-08-25) et il rougira le jour où la 476.3 aura un producteur** :
+     * `while_condition` est refusé par le compilateur (`modifier:duration:while_condition`) et
+     * `ActiveEffect` ne porte aucune condition, donc la couche Ability est aujourd'hui une fonction
+     * de la seule liste des effets actifs. Le jour où un « *while I'm Mighty* » entrera, le nombre
+     * de passages montera ici avant que quoi que ce soit d'autre ne le dise.
+     */
+    public function test_a_second_pass_changes_nothing_today(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+        $unit->placeBuff();
+        $game->addActiveEffect($this->granted($unit, MightKeyword::Assault, 3));
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 4));
+
+        $recording = new RecordingCharacteristics($this->printed());
+
+        self::assertSame(12, (new LayersResolver($recording))->of($game, $unit), '2 + (2+3) + 1 + 4');
+        self::assertSame(2, $recording->passes(), '476 — un passage qui calcule, un qui confirme');
+    }
+
+    /** Une unité que rien ne modifie sort au PREMIER passage — le point fixe ne coûte rien. */
+    public function test_an_unmodified_unit_settles_on_the_first_pass(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+
+        $recording = new RecordingCharacteristics($this->printed());
+
+        self::assertSame(3, (new LayersResolver($recording))->of($game, $unit));
+        self::assertSame(1, $recording->passes());
+    }
+
+    /**
+     * **477 — les trois champs de couche ne peuvent pas se contredire** (`ActiveEffect`
+     * `#coherence`), et la garde vaut aussi à la relecture d'un snapshot.
+     */
+    public function test_an_effect_refuses_a_layer_its_operation_does_not_belong_to(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/477/');
+
+        new ActiveEffect(
+            null,
+            'i-x',
+            EffectLayer::Arithmetic,
+            ModifierOperation::GrantKeyword,
+            1,
+            EffectDuration::ThisTurn,
+            MightKeyword::Assault,
+        );
+    }
+
+    /** Et le mot-clef ne peut pas manquer sous `grant_keyword`, ni figurer sans lui. */
+    public function test_an_effect_refuses_a_granted_keyword_without_its_keyword(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/477\.2/');
+
+        new ActiveEffect(null, 'i-x', EffectLayer::Ability, ModifierOperation::GrantKeyword, 1, EffectDuration::ThisTurn);
+    }
+
+    /**
+     * **477.2** — accorder un mot-clef n'est pas une arithmétique, et le demander LÈVE.
+     *
+     * `signedAmount()` n'est appelée que par la boucle d'Arithmetic, qui filtre déjà par la couche ;
+     * ce test tient l'autre moitié de la garde, celle qui rendrait un code moteur égaré bruyant.
+     */
+    public function test_a_granted_keyword_has_no_signed_amount(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/477\.2/');
+
+        (new ActiveEffect(
+            null,
+            'i-x',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            2,
+            EffectDuration::ThisTurn,
+            MightKeyword::Shield,
+        ))->signedAmount();
+    }
+
+    private function granted(CardInstance $target, MightKeyword $keyword, int $value): ActiveEffect
+    {
+        return new ActiveEffect(
+            'i-source',
+            $target->instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            $value,
+            EffectDuration::ThisTurn,
+            $keyword,
+        );
+    }
+
     private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
     {
         return new ActiveEffect(
@@ -420,7 +612,12 @@ final class LayersResolverTest extends TestCase
 
     private function resolver(): LayersResolver
     {
-        return new LayersResolver(new DeclaredCharacteristics(
+        return new LayersResolver($this->printed());
+    }
+
+    private function printed(): DeclaredCharacteristics
+    {
+        return new DeclaredCharacteristics(
             [self::ASSAULT_2 => 2, self::SHIELD_1 => 3, self::PLAIN => 3],
             [
                 self::ASSAULT_2 => [MightKeyword::Assault->value => 2],
@@ -428,7 +625,7 @@ final class LayersResolverTest extends TestCase
                 // ne connaît que des entiers, jamais « le mot-clef est là sans valeur ».
                 self::SHIELD_1 => [MightKeyword::Shield->value => MightKeyword::IMPLICIT_VALUE],
             ],
-        ));
+        );
     }
 
     private function unit(string $cardId, ZoneId $zone): CardInstance

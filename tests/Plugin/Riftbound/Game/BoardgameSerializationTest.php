@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
@@ -284,16 +285,77 @@ final class BoardgameSerializationTest extends TestCase
         self::assertCount(2, $effects);
         self::assertSame('i-spell', $effects[0]->sourceInstanceId);
         self::assertSame('i-unit', $effects[0]->targetInstanceId);
-        // La couche n'est pas affirmée : `EffectLayer` n'a qu'un `case` (477.3), donc l'assertion
-        // serait vraie sans que rien ne l'ait sérialisée. Elle reviendra avec la seconde couche.
+        // 477 — la couche EST affirmée depuis la tranche 4 : `EffectLayer` a deux `case`, donc
+        // l'assertion dit enfin quelque chose que la sérialisation aurait pu perdre.
+        self::assertSame(EffectLayer::Arithmetic, $effects[0]->layer);
         self::assertSame(ModifierOperation::Increase, $effects[0]->operation);
         self::assertSame(2, $effects[0]->amount);
         self::assertSame(EffectDuration::ThisTurn, $effects[0]->duration);
+        self::assertNull($effects[0]->keyword, '477.3 — un effet arithmétique n’accorde aucun mot-clef');
 
         // 480.3 — the second one is still second, and a source may legitimately be absent.
         self::assertNull($effects[1]->sourceInstanceId);
         self::assertSame(ModifierOperation::Decrease, $effects[1]->operation);
         self::assertSame(EffectDuration::Permanent, $effects[1]->duration);
+    }
+
+    /**
+     * Schema 1.18 / rule 477.2 — a **granted keyword** survives the round trip, keyword included.
+     *
+     * The two layers share one list and one arrival order (`ActiveEffect` `#deux-couches`), so what
+     * this test really holds is that `layer`, `operation` and `keyword` come back **together**: a
+     * round trip that dropped the keyword would rebuild an effect `ActiveEffect` `#coherence`
+     * refuses, and one that dropped the layer would file a granted `[Assault 2]` as a `+2` applied
+     * to everyone regardless of designation.
+     */
+    public function testRoundTripKeepsAGrantedKeyword(): void
+    {
+        $game = $this->populatedGame();
+        $game->addActiveEffect(new ActiveEffect(
+            'i-spell',
+            'i-unit',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            2,
+            EffectDuration::ThisTurn,
+            MightKeyword::Assault,
+        ));
+
+        $effects = $this->roundTrip($game)->activeEffects();
+
+        self::assertCount(1, $effects);
+        self::assertSame(EffectLayer::Ability, $effects[0]->layer);
+        self::assertSame(ModifierOperation::GrantKeyword, $effects[0]->operation);
+        self::assertSame(MightKeyword::Assault, $effects[0]->keyword);
+        self::assertSame(2, $effects[0]->amount, '807.1.a — le X du mot-clef vit dans le montant');
+    }
+
+    /**
+     * A stored 1.17 payload carries no `keyword` key on its active effects, and `null` is its EXACT
+     * reading rather than a default: the compiler refused the whole Ability layer under
+     * `modifier:layer:ability` before task-23's fourth slice, so every effect a 1.17 board could
+     * hold was an arithmetic one.
+     */
+    public function testAnActiveEffectWrittenBeforeTheAbilityLayerReadsAsArithmetic(): void
+    {
+        $game = $this->populatedGame();
+        $game->addActiveEffect(new ActiveEffect(
+            'i-spell',
+            'i-unit',
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            2,
+            EffectDuration::ThisTurn,
+        ));
+
+        $payload = $this->payloadOf($game);
+        unset($payload['activeEffects'][0]['keyword']);
+
+        $effects = Boardgame::fromArray($payload)->activeEffects();
+
+        self::assertCount(1, $effects);
+        self::assertSame(EffectLayer::Arithmetic, $effects[0]->layer);
+        self::assertNull($effects[0]->keyword);
     }
 
     /**

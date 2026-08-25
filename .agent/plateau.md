@@ -106,6 +106,20 @@ interdit. Ce que la tranche ajoute à cette remontée est un second producteur �
 sans qu'aucun dégât n'ait été marqué —, donc le composant demandé doit distinguer **blessée** de
 **renforcée**, ce que la seule donnée `damage` ne disait pas.
 
+**La tranche 4 (2026-08-25) ne rend RIEN de neuf non plus, et elle ajoute une DIFFICULTÉ à la même
+remontée.** Un mot-clef accordé (« *Give a unit [Assault 3] this turn* », 477.2) ne change la
+`might` servie **que pendant un Combat**, parce qu'il ne vaut rien sans sa désignation (807.1.d.1) :
+à l'écran, la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown, sans qu'aucun geste
+ne se soit produit entre les deux. Le composant demandé doit donc distinguer un **quatrième** état —
+une Might qui monte parce qu'une désignation la rend active, et qui retombe avec elle. C'est la
+seule chose que cette tranche ajoute côté écran, et elle n'a toujours ni pixel ni classe.
+
+**Ce que la tranche ouvre et qui, lui, se VERRA** : `Cleave` (ogn-004-298) est la première carte
+exécutable du corpus à porter `[Action]` seul, donc la première qu'un **Showdown** puisse offrir
+(347.1). Un joueur qui tient un Showdown y voyait toujours « Passer le Focus » et rien d'autre ; il
+peut désormais y jouer une carte, par le glissé de la 5.2 et sans une ligne de JS de plus — l'offre
+vient du serveur, et l'écran ne fait que la dessiner (`.agent/moteur.md#une-action-enfin`).
+
 **Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
 instruction de défausse (`.agent/moteur.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
 parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouvé en unitaire
