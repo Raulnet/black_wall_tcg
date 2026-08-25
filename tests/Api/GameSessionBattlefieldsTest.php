@@ -119,7 +119,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
     /**
      * **La garnison des DEUX sièges au même endroit** (141.1.a.1), chacune avec son contrôleur,
-     * son épuisement, ses dégâts et sa Might courante.
+     * son épuisement, ses dégâts, sa Might courante et son compteur de Buff.
      *
      * L'ordre du test suit celui de la zone, mais le **côté** d'une unité se lit sur `controller`
      * et jamais sur sa position — c'est ce que `board.js` fait, et une convention de position
@@ -143,12 +143,39 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         self::assertSame(self::MARKED_DAMAGE, $host['damage'], '143.1 — les dégâts marqués');
         self::assertFalse($host['exhausted'], '415.1.a — l’épuisement vit sur l’instance');
         self::assertSame($this->printedMight(self::HOST_UNIT), $host['might'], '`#might-couche-zero`');
+        self::assertFalse($host['buffed'], '426 — aucun compteur sur celle-ci');
 
         $guest = $byCard[self::GUEST_UNIT];
         self::assertSame(1, $guest['controller'], '141.1.a.1 — les deux joueurs au même lieu');
         self::assertSame(0, $guest['damage'], '0 est un FAIT, jamais une absence de réponse');
         self::assertTrue($guest['exhausted']);
-        self::assertSame($this->printedMight(self::GUEST_UNIT), $guest['might'], '`#might-couche-zero`');
+        self::assertTrue($guest['buffed'], '426 / 704 — l’objet posé sur elle');
+    }
+
+    /**
+     * **703 — un compteur de Buff est DÉJÀ dans la `might` servie, et `buffed` ne la répète pas.**
+     *
+     * Les deux clefs répondent à deux questions : « combien de Might » (142.4.b, la valeur que le
+     * Cleanup compare aux dégâts) et « un objet est-il posé sur elle » (704, ce qu'un `spend_buff`
+     * de la 702.2.b et la 705 manipulent). Ce test tient les deux ensemble sur la même unité —
+     * l'imprimée **plus un** —, parce que servir l'une sans l'autre laisserait un écran recomposer
+     * un total que le résolveur a déjà calculé.
+     */
+    public function test_a_buffed_unit_is_served_one_might_above_its_printed_value(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $units = $this->projection($client, $sessionId)['battlefields'][0]['units'];
+
+        $byCard = [];
+        foreach ($units as $unit) {
+            $byCard[(string) $unit['cardId']] = $unit;
+        }
+
+        $printed = $this->printedMight(self::GUEST_UNIT);
+        self::assertNotNull($printed, 'le montage choisit une Unit du corpus');
+        self::assertSame($printed + 1, $byCard[self::GUEST_UNIT]['might'], 'rule 703');
     }
 
     /**
@@ -288,6 +315,9 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
         $guest = $this->instance(1, self::GUEST_UNIT, ZoneId::Battlefield);
         $guest->setExhausted(true);
+        // 426 / 703 — une seule des deux unités porte un compteur, pour que le test distingue
+        // « servi » de « servi à `true` partout ».
+        $guest->placeBuff();
         $battlefield->units->add($guest);
 
         // 190.3.a.1 — l'unité d'en face applique Contested : le siège 1 ne contrôle pas le lieu.

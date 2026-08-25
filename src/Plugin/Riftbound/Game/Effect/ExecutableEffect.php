@@ -12,7 +12,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * ## Ce n'est pas le vocabulaire fermé, c'en est la part écrite
  *
  * Le vocabulaire fermé des effets est `Resources/Knowledge/EffectDictionary.json`, et il compte
- * **41** entrées. Cet enum en porte huit. La différence n'est pas un oubli, c'est la mesure que
+ * **41** entrées. Cet enum en porte neuf. La différence n'est pas un oubli, c'est la mesure que
  * `riftbound:effects:coverage` publie : chaque `effectId` du dictionnaire est *exécutable* ou
  * *écarté nommément*, et un effet sans handler fait **refuser la carte** plutôt que la résoudre à
  * moitié (`RefusalCode::EffectNotExecutable`).
@@ -90,6 +90,31 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Discard = 'discard';
 
     /**
+     * **426 — Buff** : poser un compteur de Buff sur une unité, « *if it does not have one
+     * already* » (426.1.b).
+     *
+     * <a id="pas-un-modificateur"></a>
+     * ## C'est une Game Action, et pas un `modifier` de la 477.3
+     *
+     * Un Buff **vaut** +1 Might (703), donc la tentation est de le ranger avec les effets de couche
+     * que la tranche 2 a écrits. La règle dit l'inverse, et de trois façons : la 426.2 en fait une
+     * **Limited Action** (« *Buffing is a Limited Action* »), la 426.1.b décrit un **geste** — poser
+     * un compteur —, et la 704 fait de ce compteur un **Game Object**. Ce que l'exécution laisse
+     * derrière elle n'est donc pas un effet à durée mais un objet posé sur l'unité, que la 705
+     * retire quand elle quitte le jeu et que la 317.2.c ne regarde pas.
+     *
+     * La conséquence pratique est celle qui compte : ce `case` est ici parce que `buff` est un
+     * `effectId` réel du vocabulaire fermé **et** que sa règle est une Game Action `4xx` — les deux
+     * contrats qu'`ExecutableEffectTest` confronte, et que `modifier` ne pouvait tenir ni l'un ni
+     * l'autre (`CompiledInstruction` `#pourquoi-deux`).
+     *
+     * **Il cible** (`targeting.required: true` au dictionnaire, 426.3 : « *Buff [one or more
+     * units]* »), et il ne prend **aucun nombre** : « *Buff 2* » n'existe pas — la quantité est
+     * portée par la cible, comme pour `Kill`, et la 702.3 borne à un ce qu'une unité peut porter.
+     */
+    case Buff = 'buff';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -114,6 +139,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Heal => '418',
             self::Kill => '428',
             self::Discard => '422',
+            self::Buff => '426',
         };
     }
 
@@ -131,7 +157,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // le dictionnaire dit `targeting.required: false` et `choosesFromHand()` porte l'autre
             // axe.
             self::Draw, self::Channel, self::Discard => false,
-            self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill => true,
+            // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
+            // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
+            self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff => true,
         };
     }
 
@@ -166,7 +194,9 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             // 428.6 — « *Kill [one or more permanents]* » : la quantité est portée par la CIBLE
             // (« kill a unit », « kill all gear »), jamais par un paramètre de l'action.
-            self::Exhaust, self::Ready, self::Kill => false,
+            // 426.1.b / 702.3 — un Buff n'a pas de quantité : on en pose UN, ou aucun. « *Buff two
+            // friendly units* » (426.3) est un nombre de CIBLES, pas un paramètre de l'action.
+            self::Exhaust, self::Ready, self::Kill, self::Buff => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard => true,
         };
@@ -183,7 +213,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard => true,
-            self::Exhaust, self::Ready, self::Heal, self::Kill => false,
+            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff => false,
         };
     }
 

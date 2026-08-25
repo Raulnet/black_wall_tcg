@@ -9,14 +9,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Quatre émetteurs, et deux lecteurs
+ * ## Cinq émetteurs, et deux lecteurs
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
  * battlefield tenu (469.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
- * 428), et `Discard` émet un `card_discarded` par carte qui quitte une main (422.1). Ils partent
- * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
- * la fin de chaque pas.
+ * 428), `Discard` émet un `card_discarded` par carte qui quitte une main (422.1), et `Buff` émet un
+ * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`). Ils
+ * partent dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector`
+ * draine à la fin de chaque pas.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
  * demande « cette capacité écoute-t-elle quelque chose que ce moteur **crie** ? ». Sinon, il pose
@@ -35,14 +36,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi quatre valeurs, et lesquelles
+ * ## Pourquoi cinq valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les quatre ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les cinq ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
- * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), et défausser (`Discard`, 422.1). Les 30 autres
- * attendent toutes quelque chose de nommé — `conquered`, `combat_won` et `move_completed`
- * attendent le combat (task-06), `chosen` attend les cibles (355.8).
+ * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1) et Buffer
+ * (`Buff`, 426). Les 29 autres attendent toutes quelque chose de nommé — `conquered`,
+ * `combat_won` et `move_completed` attendent le combat (task-06), `chosen` attend les cibles
+ * (355.8).
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
@@ -115,6 +117,32 @@ enum GameEvent: string
      */
     case CardDiscarded = 'card_discarded';
 
+    /**
+     * 426 — un **compteur de Buff est posé** sur une Unit, et elle en devient Buffée (702.2.a).
+     *
+     * Le cinquième émetteur du moteur, et le premier dont le fait **ne se produit pas à chaque
+     * fois qu'on le demande** :
+     *
+     * ```
+     * 426.1.c. Units with Buff Counters can still be chosen for actions that Buff units, but will
+     *          not be Buffed as part of the execution. Example: A unit reads "When you buff me,
+     *          ready me." If that unit is chosen for a game effect that would buff it and it is
+     *          already buffed, its ability will not trigger.
+     * ```
+     *
+     * <a id="pas-si-deja"></a>
+     * **Il n'est donc PAS émis quand l'unité portait déjà un compteur**, et c'est la règle qui
+     * l'écrit — pas une optimisation. `Buff::place()` rend un booléen exactement pour ça
+     * (`Buff` `#rien-est-un-fait`) : le cri suit le geste, et un cri inconditionnel ferait partir
+     * la capacité que la 426.1.c donne en exemple pour dire qu'elle ne part pas.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'unité est toujours sur le
+     * Board, elle n'a pas bougé, et sa capacité y est active à l'instant du fait. La 808.1.d.3 ne
+     * vise qu'un objet qui **quitte** sa zone d'écoute avant qu'on lise l'événement, ce qui reste
+     * le seul cas de la mort.
+     */
+    case UnitBuffed = 'unit_buffed';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -123,6 +151,7 @@ enum GameEvent: string
             self::Held => '469.2',
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',
+            self::UnitBuffed => '426',
         };
     }
 

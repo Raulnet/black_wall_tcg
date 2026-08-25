@@ -334,8 +334,8 @@ la projection ne décrivait **pas les battlefields du tout**, donc le plateau li
 **dernière** lecture de `state` du navigateur.
 
 Sa charge utile est une liste ordonnée de `{index, card, controller, contestedBy, units}`, et la
-garnison est une liste de cartes **décrites** portant chacune `controller`, `exhausted`, `damage`
-et `might`. Cinq choses, et un test tient chacune :
+garnison est une liste de cartes **décrites** portant chacune `controller`, `exhausted`, `damage`,
+`might` et — depuis la tranche 3 — `buffed`. Six choses, et un test tient chacune :
 
 - **la carte du lieu et ses unités sont décrites par le MÊME décrivant** que `chain.items[].card` —
   nom, illustration, coût viennent du corpus, que le navigateur n'a pas. Un `index` est **servi** et
@@ -353,11 +353,19 @@ et `might`. Cinq choses, et un test tient chacune :
 - **il est servi IDENTIQUE aux deux sièges**, comme `chain` : 107.1.d met les Battlefields sur le
   Board, zone publique, et la 141.1.a.1 y met les unités des deux joueurs au même endroit. Il n'y a
   pas de branche par siège à oublier parce qu'il n'y a rien à masquer — l'exact contraire du
-  `detail` de la 422.1.a, qui se tait devant un siège parce que ses candidates sont une main.
+  `detail` de la 422.1.a, qui se tait devant un siège parce que ses candidates sont une main ;
+- **`buffed` est servi À CÔTÉ de `might` et ne la répète pas** (426, 703, 704, task-23 tranche 3).
+  Un compteur vaut déjà +1 dans la `might` — le résolveur l'y applique — donc le champ ne sert pas à
+  recomposer un total : il dit qu'un **objet** est posé sur cette unité (704), ce qu'aucun nombre ne
+  dit. Deux unités à Might 4 dont l'une est buffée ne sont pas dans le même état, et c'est cet état
+  que la 702.2.b (dépenser), la 705 (quitter le jeu) et tout déclenchement sur `unit_buffed`
+  manipulent. Un **booléen**, parce que la 702.3 borne le compte à un ; public comme le reste du
+  champ, un compteur étant posé sur le Board (107.1.d).
 
-**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure ni de Might modifiée. Le thème
-n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que `.agent/frontend.md` interdit —
-la donnée est servie, le rendu est une remontée au design (`.agent/plateau.md`).
+**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée ni de
+compteur de Buff. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que
+`.agent/frontend.md` interdit — la donnée est servie, le rendu est une remontée au design
+(`.agent/plateau.md`).
 
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit

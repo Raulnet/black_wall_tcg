@@ -297,6 +297,97 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
+     * **703 — « *Each Buff individually contributes +1 Might to a Unit.* »**
+     *
+     * La troisième source d'Arithmetic (`LayersResolver` `#buff`), et la seule qui ne vienne ni du
+     * corpus ni de la liste des effets actifs : elle est posée **sur l'objet** (704).
+     */
+    public function test_a_buff_counter_adds_one(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $unit->placeBuff();
+
+        self::assertSame(4, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **702.3 / 426.1.b.1 — un SECOND Buff ne s'ajoute pas**, donc la Might ne monte pas deux fois.
+     *
+     * C'est la moitié « couche » de la règle ; l'autre moitié — le déclenchement qui ne part pas —
+     * est tenue par `BuffTest`. Les deux ensemble sont ce que la 426.1.c décrit.
+     */
+    public function test_a_second_buff_does_not_add_a_second_point(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+
+        self::assertTrue($unit->placeBuff());
+        self::assertFalse($unit->placeBuff());
+        self::assertSame(4, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **703 + 807.2 + 477.3** — les TROIS sources d'Arithmetic sur une même unité, sommées.
+     *
+     * 2 imprimés, `[Assault 2]` sous désignation d'attaquant, un compteur de Buff, et un
+     * `+3 [M] this turn` : 2 + 2 + 1 + 3 = 8. Le test existe parce que trois sources qui marchent
+     * séparément peuvent s'écraser l'une l'autre — et parce qu'aucune carte du corpus ne les réunit
+     * aujourd'hui, donc rien d'autre ne le dirait.
+     */
+    public function test_the_three_arithmetic_sources_are_summed(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+        $unit->placeBuff();
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 3));
+
+        self::assertSame(8, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **705 — « *If a Unit leaves play, remove all Buffs from it.* »**
+     *
+     * La 711 rendrait déjà l'imprimée hors du Board, donc ce test dit **plus** que la valeur : il
+     * affirme que le compteur est parti pour de bon, en relisant l'objet une fois revenu. Sans le
+     * retrait de `CardInstance::moveTo()` (`#705-ici`), un `instanceId` qui traverse le Trash
+     * ressusciterait son Buff.
+     */
+    public function test_a_buff_does_not_survive_a_trip_off_the_board(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $unit->placeBuff();
+
+        $unit->moveTo(ZoneId::Trash);
+        self::assertFalse($unit->isBuffed());
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+
+        // 705.1 — et il ne revient pas si l'objet revient : le compteur n'est plus là.
+        $unit->moveTo(ZoneId::Base);
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **Board → Board le GARDE**, et c'est la même condition que pour les dégâts (124.1).
+     *
+     * Une unité qui marche de sa Base à un Battlefield (144) est le **même** objet, donc son
+     * compteur la suit — sans quoi tout Standard Move dissiperait un Buff en silence.
+     */
+    public function test_a_buff_survives_a_move_between_two_board_zones(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $unit->placeBuff();
+
+        $unit->moveTo(ZoneId::Battlefield);
+
+        self::assertTrue($unit->isBuffed());
+        self::assertSame(4, $this->resolver()->of($game, $unit));
+    }
+
+    /**
      * **477.3.c** — un montant porte une magnitude, jamais un signe.
      *
      * `ActiveEffect` refuse un négatif bruyamment plutôt que de le ranger sous `increase`, où il

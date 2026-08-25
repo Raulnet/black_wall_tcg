@@ -416,6 +416,25 @@ chose et se lirait comme un état.
       état, donc servir le numérateur sans le dénominateur serait pire que rien. Les deux chiffres
       sont servis pour cette raison.
 
+      **La remontée a gagné un TROISIÈME état le 2026-08-25 (task-23, tranche 3) : le compteur de
+      Buff.** `projection.battlefields[i].units[]` porte désormais `buffed` (426, 704), et
+      `board.js` le pose sur le nœud en `data-buffed` — **par présence** et jamais à `false`, comme
+      `[data-playable]` dont le thème ne connaît que la forme négative. Aucun pixel ne le dessine,
+      pour la raison inchangée.
+
+      Ce que la spécification doit trancher gagne donc une distinction, et elle n'est pas cosmétique :
+      un compteur est un **objet** posé sur la carte (704) là où une Might modifiée est un
+      **nombre** — la 702.2.b le dépense, la 705 l'emporte, et un déclenchement l'écoute. Une unité
+      à Might 4 « parce qu'elle est buffée » et une unité à Might 4 « parce qu'un sort lui a donné
+      +1 ce tour » se lisent pareil aujourd'hui et ne se jouent pas pareil. **Trois producteurs,
+      trois marques à prévoir** : blessée, renforcée, et porteuse d'un compteur.
+
+      **Rien n'est visible aujourd'hui de toute façon**, et c'est nommé plutôt que caché : aucune
+      carte du corpus ne compile encore une instruction `buff`
+      (`.agent/moteur.md#buff-sans-carte`), donc aucun plateau — pré-monté ou joué — ne peut porter
+      un compteur. `session-battlefields.spec.js` tient la **forme** (la clef est servie, l'attribut
+      est absent) et pas une valeur, ce que son propre docblock dit.
+
       <a id="deplacer-une-unite"></a>
       **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
       geste sur une carte déjà posée, même vocabulaire de cible, un verbe de plus

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Discard;
@@ -571,7 +572,7 @@ final class PlayCardTest extends TestCase
         return new PlayCard(
             new ChainProcess(),
             $this->cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
         );
     }

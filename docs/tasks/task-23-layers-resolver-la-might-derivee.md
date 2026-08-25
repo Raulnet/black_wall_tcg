@@ -759,3 +759,161 @@ tranche n'ajoute aucune logique au navigateur. `make stan` **muet**, `phpstan-ba
   proprement en fin de tranche ;
 - **`make js-e2e-full`** (le parcours `@long`, ~17 min) n'a pas été relancé : la tranche ne touche
   ni le navigateur ni la paire de decks que ce parcours joue, et `make js-e2e` complet est vert.
+
+---
+
+## Tranche 3 — livrée (2026-08-25)
+
+**Les Buffs (426, 701-704) : un compteur, +1 Might, et le second émetteur de ce chantier.** C'est la
+tranche qui livre les **deux moitiés** que `#grain-action` exige — un handler arrive avec son cri —,
+et la première depuis la 7b dont le résultat mesuré soit *un compte qui remonte* : deux cartes
+retournent au refus, aucune n'entre.
+
+### Livré
+
+| Quoi | Où |
+|---|---|
+| `CardInstance::$buffed` — le compteur, un **booléen** (702.3), avec la frontière §7.3 écrite | `Game/CardInstance.php` `#un-booleen`, `#frontiere-7-3` |
+| `placeBuff()` — pose, et **dit si elle a posé** (426.1.c) | `Game/CardInstance.php` `#ce-que-le-retour-dit` |
+| **705** — le compteur tombe quand l'unité quitte le jeu | `Game/CardInstance.php` `#705-ici` |
+| **`SCHEMA_VERSION` 1.17**, avec sa discipline : un 1.16 se lit « aucun compteur », exact | `Game/Boardgame.php` |
+| `LayersResolver` lit la **troisième** source d'Arithmetic (+1, 703) | `Game/Layers/LayersResolver.php` `#buff`, `#trois-sources` |
+| `ExecutableEffect::Buff` — une Game Action `4xx`, et pas un `modifier` | `Game/Effect/ExecutableEffect.php` `#pas-un-modificateur` |
+| Le handler : `EffectExecutor` appelle le geste avec le siège qui exécute | `Game/Effect/EffectExecutor.php` |
+| **`Game/Action/Buff`** — le geste ET son cri, dans la même classe | `Game/Action/Buff.php` `#rien-est-un-fait` |
+| **`GameEvent::UnitBuffed`** (426), cinquième émetteur — il quitte `UnemittedEvent` | `Game/Trigger/GameEvent.php` `#pas-si-deja` |
+| `UnemittedEvent::BuffSpent` garde son verdict et **change de motif** | `Game/Trigger/UnemittedEvent.php` `#buff-spent-relu` |
+| `projection.battlefields[].units[].buffed` | `Service/GameSetup/RiftboundBattlefieldView.php` `#buffed` |
+| `board.js` pose `data-buffed` **par présence** | `public/js/session/board.js` `#la-garnison` |
+| Un scénario rejouable — un Buff posé deux fois qui ne tombe **pas** à la 3d | `tests/…/Scenario/ReplayableScenarioTest.php` |
+
+**`CardInstance` ne porte toujours aucune statistique**, et aucun lecteur du Cleanup ni du Combat n'a
+changé de signature.
+
+### Trouvé
+
+- **« Ne rien faire » est une ISSUE de la règle, et c'est ce qui décide de la forme du handler.** La
+  426.1.c prend soin de séparer *choisir* de *Buffer* — une unité déjà buffée reste une cible légale
+  et n'est pas Buffée —, et elle en donne l'observable : « *A unit reads "When you buff me, ready
+  me." If that unit is chosen … and it is already buffed, its ability **will not trigger**.* » Un
+  émetteur inconditionnel aurait donc produit un plateau **strictement conforme** (le compteur reste
+  unique, 702.3) et une partie fausse. `Buff::place()` rend un booléen et le cri le suit — c'est le
+  premier émetteur de ce moteur dont le fait ne se produit pas à chaque appel ;
+
+- **la 705 est plus précise que la 124.1, et elle range le retrait à un TROISIÈME endroit.** Un
+  `ActiveEffect` tombe au **ménage** (`Cleanup` `#effets-tombes`) parce qu'il vit sur une liste du
+  `Boardgame` qu'une `CardInstance` ne connaît pas (§7.3) ; un compteur vit **sur l'objet**, donc son
+  retrait n'a besoin que de l'objet — `moveTo()`, à côté des dégâts, et sous la condition déjà
+  écrite. Ce n'est pas une incohérence mais deux règles de la même famille rangées chacune au plus
+  près de la donnée qu'elle efface. **Le docblock de `moveTo()` annonçait exactement ce producteur**
+  (« *le reste rejoint les dégâts quand il aura un producteur* ») ;
+
+- **la 705.1 est gratuite**, et c'est ce qui valide la condition : « *Champions do not retain Buffs
+  in the Champion Zone, even if they return there somehow* » — la Champion Zone est hors Board
+  (108.3), donc elle tombe du bon côté de `isOnBoard()` sans un `case` à écrire pour elle ;
+
+- **§7.3 ne dit pas « ce qui touche à la Might reste dehors ».** Il refuse les *statistiques résolues
+  par couches*, et un compteur n'en est pas une : la 704 en fait un **Game Object** posé sur l'unité,
+  donc une **entrée** du calcul de la 477.3, au même titre que `damage` (417.1.b) et `exhausted`
+  (414). La frontière est « ce qui se **dérive** ne se range pas », et l'écrire une fois ici était le
+  travail que le cadrage demandait ;
+
+- **`buff` pouvait être une `ExecutableEffect` là où `modifier` ne le pouvait pas**, et les deux
+  contrats d'`ExecutableEffectTest` disent pourquoi : `buff` est un `effectId` réel du vocabulaire
+  fermé (`EffectDictionary.json`, `targeting.required: true`, aucun paramètre) **et** sa règle est
+  une Game Action `4xx` (426). C'est la tentation qu'il fallait écarter — un Buff *vaut* +1 Might
+  (703), donc le ranger avec les effets de couche paraissait naturel — et trois phrases du règlement
+  l'interdisent : la 426.2 en fait une **Limited Action**, la 426.1.b décrit un **geste**, la 704 en
+  fait un **objet**. Rangé en `ActiveEffect`, il aurait expiré à la 317.2.c et la 702.3 serait
+  devenue intenable ;
+
+- **le compilateur n'a PAS eu une ligne à écrire.** `buff` ayant rejoint `ExecutableEffect`,
+  `step()` lui applique le contrôle de cible existant, et les huit porteuses du corpus se refusent
+  d'elles-mêmes **par la forme de leur cible**, chacune avec son détail. C'est la première fois
+  qu'un handler entre sans que `RiftboundEffectCompiler` bouge, et c'est la preuve que le découpage
+  de la 355.9 tenait.
+
+### Mesuré
+
+**`riftbound:effects:coverage`** — aucune carte n'entre, **deux reviennent au refus**, **huit
+changent de motif** :
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| jouables avec effet | 17 | **17** |
+| exécutables sans effet | 65 | **63** |
+| refusées | 1 098 | **1 100** |
+| déclencheurs neutralisés | 22 | **20** (`no_producer` 14 → **12**) |
+| `unsupported_effect` | 77 | **69** (`buff` ×8 disparaît) |
+| `targeting_effect` | 33 | **42** |
+| `unsupported_trigger` | 78 | **79** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **34** |
+
+Les **deux revenantes** : `Mistfall` (ogn-152-298, désormais `unsupported_trigger:
+filter.controller`) et `Simian Ancestor` (sfd-047-221, `targeting_effect: ready:determiner:self`).
+Les **huit** qui changent de motif et le détail de chacune sont dans `.agent/moteur.md#buff-sans-carte` ;
+la plus proche d'être jouable est `Stand United` (ogn-053-298), dont le `buff` compile et que seule
+la phrase suivante retient (`modifier:determiner:each`).
+
+**Les deux listes de corpus ne bougent NI l'une NI l'autre** (28 / 34) : les deux revenantes n'y
+étaient pas — un Gear à 3 Energy et une unité à 6 Energy + 1 Power d'un domaine que les runes Mind
+du balayage ne produisent pas.
+
+**Les DEUX paires CPU vs CPU sont identiques, graine par graine** :
+
+| Paire | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| `Lux` / `Garen`, tranche 2 → 3 | 17 / 52 / **29,2** / 9,6 → **identique** | 17 / 13 | 399 | 1 918 | 33 | 254 |
+| `Lee Sin` / `Garen`, tranche 2 → 3 | 17 / 29 / **21,5** / 3,3 → **identique** | 18 / 12 | 247 | 917 | 23 | 120 |
+
+La seconde paire a été choisie **exprès** : `Lee Sin Champion Deck` est le seul deck du corpus (sur
+36) à porter `Mistfall`, et il porte 5 exemplaires des huit cartes à `buff`. Le zéro se lit
+précisément — `Mistfall` **atteint une main dans 13 des 30 parties** et n'apparaît **dans aucune
+décision**, ni comme action retenue ni parmi les `alternatives` (deux requêtes sur
+`session_decisions`, 0 et 0). Elle n'était donc pas offerte avant non plus, ce que l'identité des
+deux suites confirme par l'autre bout.
+
+**Compteurs** : `make test` **1 648 → 1 670** (34 597 → 34 672 assertions), suite `engine` 868 →
+**890** (`test-suites-check` : 1 670 = 890 + 195 + 497 + 88). `js-test` **inchangé à 205** — la
+tranche n'ajoute aucune logique pure au navigateur, seulement un `data-*`. `js-e2e` **inchangé à
+51/51** (7,2 min) : deux assertions entrent dans un parcours existant plutôt qu'un fichier neuf.
+`make db-e2e` remonte les quatre scénarios à l'identique (114 / 15 / 20 / 108 pas). `make stan`
+**muet**, `phpstan-baseline.neon` **inchangé**, `make cs` sans diff après passage, `make js-check`
+vert.
+
+### Écarté nommément
+
+- **`spend_buff` (702.2.b) n'a PAS de handler**, et le refus est mesuré plutôt que supposé : quatre
+  cartes du corpus le portent en **effet** (toutes refusées par ailleurs — `determiner:any`,
+  `reference` de la 355.15) et douze de plus le portent comme **coût** (357.2, un autre chantier).
+  Il ne pourrait pas non plus être une `ExecutableEffect` : sa règle est la 702.2.b et non une Game
+  Action `4xx`, ce qu'`ExecutableEffectTest` refuse. `UnemittedEvent::BuffSpent` reste donc
+  `NoProducer`, avec un motif **remplacé** (`#buff-spent-relu`) : il disait « rien n'en pose », ce
+  qui est devenu faux ; il dit maintenant « rien ne le retire » ;
+
+- **`became_mighty` (709) reste dans `UnemittedEvent` pour la seconde fois**, et le motif se
+  renforce : un compteur est la **troisième** source de franchissement du seuil de 5, toujours sans
+  point de passage commun. Ce qui le débloquerait n'a pas changé — un détecteur de transition, donc
+  un champ de plus dans le snapshot ;
+
+- **la 426.1.b.2** (« *Some effects may grant a Game Object permission to be Buffed multiple
+  times* ») — aucune carte exécutable n'accorde cette permission. Le jour où l'une le fera, c'est le
+  **champ** qui devient un entier et la 703 (« *individually* ») est déjà écrite pour ça ;
+
+- **aucun scénario task-22 ni parcours Playwright neuf**, et pour la raison de la 7b avant la
+  tranche 1 : aucune carte du corpus n'atteint le handler, donc aucune suite de gestes réels ne
+  produit un compteur. Ce que la tranche éprouve est le cycle complet au niveau du moteur
+  (`BuffTest`, `EffectExecutorTest`, `LayersResolverTest`), le ménage par un scénario rejouable, et
+  la **forme** du champ servi par deux assertions ajoutées à `session-battlefields.spec.js` (la clef
+  est servie à `false`, l'attribut est absent) ;
+
+- **aucune ligne de CSS**, aucune montée de schéma CardAst, aucun `report-gaps` instrumenté.
+
+### À vérifier au merge
+
+- **la base de mesure `black_wall_tcg_measure_test` est SUPPRIMÉE**, et `make db-e2e` a été rejouée
+  proprement en fin de tranche ;
+- **`make js-e2e-full`** (le parcours `@long`, ~17 min) n'a pas été relancé : la tranche ne touche
+  ni la paire de decks que ce parcours joue ni la boucle du navigateur, et `make js-e2e` complet est
+  vert.

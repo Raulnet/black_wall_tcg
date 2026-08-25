@@ -64,12 +64,30 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * **Le côté d'une unité se lit sur `controller` et jamais sur sa position** dans la liste : c'est
  * ce que `board.js` fait déjà, et une convention de position serait juste jusqu'au premier Combat.
  *
+ * <a id="buffed"></a>
+ * ## `buffed` est servi À CÔTÉ de `might`, et il ne la répète pas
+ *
+ * ```
+ * 703. Each Buff individually contributes +1 Might to a Unit.
+ * 704. Buffs are Game Objects and may be referenced, counted, or affected by other effects.
+ * ```
+ *
+ * Un compteur de Buff vaut déjà +1 dans la `might` ci-dessus — le résolveur l'y applique
+ * (`LayersResolver` `#buff`) — donc le champ ne sert pas à recomposer un total. Il sert à dire
+ * qu'un **objet** est posé sur cette unité (704), ce qu'aucun nombre ne dit : deux unités à Might 4
+ * dont l'une est buffée et l'autre non sont dans deux états différents que la 702.2.b, la 705 et
+ * tout déclenchement qui écoute `unit_buffed` distinguent.
+ *
+ * **Il est PUBLIC comme le reste de ce champ** : un compteur est posé sur le Board (107.1.d), les
+ * deux joueurs le voient sur la table, et la 704.1 rappelle que c'est un objet — pas une
+ * information privée. Aucune branche par siège, comme partout ici (`#public`).
+ *
  * <a id="pas-de-marqueur"></a>
  * ## Ce que la donnée permet et que le thème ne sait pas dessiner — remontée nommée
  *
- * Aucun composant du thème ne marque une unité **blessée** (`damage` non nul) ni une Might
- * modifiée. `damage` est servi quand même, parce que la donnée est ce que cette task rend et que
- * le rendu est une décision de design : l'inventer dans `app.css` est ce que `.agent/frontend.md`
+ * Aucun composant du thème ne marque une unité **blessée** (`damage` non nul), ni une Might
+ * modifiée, ni un compteur de Buff (`buffed`). Les trois sont servis quand même, parce que la
+ * donnée est ce que cette task rend et que le rendu est une décision de design : l'inventer dans `app.css` est ce que `.agent/frontend.md`
  * interdit. C'est la remontée de la tranche 0, et elle est écrite dans `.agent/plateau.md`.
  */
 final readonly class RiftboundBattlefieldView
@@ -167,6 +185,9 @@ final readonly class RiftboundBattlefieldView
                 'damage' => $unit->damage(),
                 // 142.4.b / 473-480 — la Might COURANTE, servie par le résolveur (`#might`).
                 'might' => $this->might->of($board, $unit),
+                // 426 / 703 — le compteur de Buff (`#buffed`). Un booléen, parce que la 702.3 en
+                // borne le compte à un.
+                'buffed' => $unit->isBuffed(),
             ];
         }
 

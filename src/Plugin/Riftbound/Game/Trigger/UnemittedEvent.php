@@ -127,9 +127,20 @@ enum UnemittedEvent: string
     case BeginningPhaseStarted = 'beginning_phase_started';
 
     /**
-     * 702.2.b — un compteur de Buff est retiré en étant dépensé.
+     * 702.2.b — un compteur de Buff est retiré en étant **dépensé**.
      *
-     * Il n'y a pas de compteur à dépenser : rien n'en pose (voir `UnitBuffed`).
+     * <a id="buff-spent-relu"></a>
+     * **Le motif a changé le 2026-08-25, et le verdict pas.** Il disait « il n'y a pas de compteur
+     * à dépenser : rien n'en pose » ; la tranche 3 de la task-23 pose des compteurs (426,
+     * `GameEvent::UnitBuffed`), donc l'argument est mort et la ligne reste — ce qui manque
+     * désormais est le **geste** : aucun handler `spend_buff`, et la 702.2.b en fait un retrait que
+     * seul un Game Effect ordonne. Quatre cartes du corpus portent un `spend_buff` en effet, toutes
+     * refusées par ailleurs (`determiner:any`, `reference` de la 355.15), et douze de plus le
+     * portent comme **coût** (357.2, un autre chantier).
+     *
+     * C'est la seconde fois que ce fichier remplace un motif sans déplacer une ligne, et c'est ce
+     * que `EventProducer` `#vacuite` demande de refaire à chaque chantier : un `NoProducer` est daté
+     * du moteur qui le porte, jamais une propriété de la règle.
      */
     case BuffSpent = 'buff_spent';
 
@@ -274,14 +285,6 @@ enum UnemittedEvent: string
     case ShowdownStarted = 'showdown_started';
 
     /**
-     * 426 — un compteur de Buff est posé sur une unité.
-     *
-     * 426.2.a : Limited Action réservée aux Game Effects, aucun handler `buff` (`unsupported_effect:
-     * buff`, 8 cartes).
-     */
-    case UnitBuffed = 'unit_buffed';
-
-    /**
      * 415 — un Game Object est marqué Ready.
      *
      * 415.3.a le fait arriver **tout seul** à chaque Awakening Phase (`Game/Action/ReadyAll`), et le
@@ -330,7 +333,6 @@ enum UnemittedEvent: string
             self::MightChanged,
             self::Returned,
             self::Reveal,
-            self::UnitBuffed,
             self::UnitStunned => EventProducer::NoProducer,
 
             self::AbilityActivated,
@@ -385,7 +387,6 @@ enum UnemittedEvent: string
             self::Returned => '—',
             self::Reveal => '424',
             self::ShowdownStarted => '344',
-            self::UnitBuffed => '426',
             self::UnitReadied => '415',
             self::UnitStunned => '423',
         };

@@ -311,6 +311,40 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Schema 1.17 / rules 426, 702.3 — the **Buff counter** survives the round trip.
+     *
+     * A boolean and not a count, because 702.3 caps it at one; `placeBuff()` is deliberately NOT
+     * used to rebuild it (`CardInstance::fromArray()` says why: rereading a snapshot is not Buffing
+     * a unit, and 426.1.b.1 would answer `false` on a stored `true`).
+     */
+    public function testRoundTripKeepsTheBuffCounter(): void
+    {
+        $unit = $this->roundTrip($this->populatedGame())->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertTrue($unit->isBuffed());
+    }
+
+    /**
+     * A stored 1.16 payload carries no `buffed` key, and `false` is its EXACT reading rather than a
+     * default: rule 426.2.a makes Buffing a Limited Action that only Game Effects order, the `buff`
+     * effect had no handler before task-23's third slice, and nothing else in the rulebook places a
+     * counter. No 1.16 board could carry one.
+     */
+    public function testABoardWrittenBeforeTheBuffsReadsAsNoCounter(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        foreach (array_keys($payload['players'][0]['base']['cards']) as $position) {
+            unset($payload['players'][0]['base']['cards'][$position]['buffed']);
+        }
+
+        $unit = Boardgame::fromArray($payload)->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertFalse($unit->isBuffed());
+    }
+
+    /**
      * A stored 1.13 payload carries no `origin` at all, and what follows is its EXACT reading
      * rather than a default: the hand was the only origin this engine had, so a card item came
      * from the hand and an ability came from nowhere.
@@ -591,6 +625,9 @@ final class BoardgameSerializationTest extends TestCase
 
         $unit = new CardInstance('i-unit', 'ogn-001-007', 0, 1, ZoneId::Board, exhausted: true, attachedToInstanceId: 'i-gear');
         $unit->addStatusMarker('stunned');
+        // 426 / 702 — schema 1.17: a Buff counter is a field that serializes, so it belongs to
+        // "something in every field" above.
+        $unit->placeBuff();
         $alice->base->add($unit);
 
         $bo = new Player(1, 'Bo', points: 2, xp: 0);

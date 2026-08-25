@@ -9,6 +9,7 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
@@ -834,6 +835,79 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **426 / 703 / 705 — un compteur de BUFF, posé une fois, qui ne tombe PAS à la fin du tour.**
+     *
+     * ```
+     * 426.1.b.1. If the unit already has a Buff Counter on it, it does not get another one.
+     * 703.       Each Buff individually contributes +1 Might to a Unit.
+     * 705.       If a Unit leaves play, remove all Buffs from it.
+     * 317.2.c.   Insert "3d. All "this turn" effects expire simultaneously."
+     * ```
+     *
+     * Le scénario de la tranche 3 de la task-23, et il est le **contraire** de son voisin
+     * `aThisTurnBonusExpiresAtTheEndOfTheTurn` sur le seul plateau qui les distingue — une unité à
+     * 3 Might imprimés et **3 dégâts** marqués :
+     *
+     * | Sous-étape de l'Ending Special Cleanup | Ce qu'elle voit | Effet |
+     * |---|---|---|
+     * | 3b (323.5) | Might **4** (3 + le Buff), 3 dégâts | 3 < 4 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 3 dégâts | effacés (418.1) |
+     * | **3d** (317.2.c) | la liste des effets actifs | **elle est vide** : un compteur n'en est pas un |
+     *
+     * **La Might reste à 4 au tour suivant**, et c'est tout ce que ce scénario dit — mais aucun
+     * autre ne peut le dire : la 317.2.c ne regarde que `Boardgame::$activeEffects`, et confondre
+     * un Buff avec un `ActiveEffect` l'aurait fait expirer en fin de tour sans qu'une ligne ne
+     * plante. `activeEffects` vaut donc **0 au départ comme à l'arrivée**, là où le scénario voisin
+     * en pose 1 pour le voir tomber.
+     *
+     * **La seconde pose ne fait rien** (426.1.b.1) et le plateau le montre par ce qu'il ne montre
+     * pas : la Might est à 4, pas à 5. C'est la moitié « couche » de la 426.1.c ; l'autre — le
+     * déclenchement qui ne part pas — est tenue par `BuffTest`.
+     *
+     * **Le compteur est posé par `board:` et non par un sort joué**, comme la blessure du scénario
+     * voisin : cette famille court **sans base de données** (`GameScenarioRunner` `#cout-declare`),
+     * donc elle ne peut lire aucun artefact — et le corpus ne compile de toute façon aucune
+     * instruction `buff` aujourd'hui (`.agent/moteur.md#buff-sans-carte`). Ce que ce scénario
+     * éprouve est le **ménage**, qu'aucun test unitaire ne voit passer dans un vrai tour.
+     */
+    private static function aBuffCounterOutlivesTheTurn(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 317.2.c — il valait 0 au départ : un compteur n'est PAS un effet actif.
+                activeEffects: 0,
+                // 703 — 3 imprimés + 1, et la 3d n'y a pas touché.
+                might: ['p0:wounded:0' => 4],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                // 3 dégâts contre 3 imprimés : létal SANS le compteur, survivable avec.
+                self::wound($game, damage: 3);
+                $unit = $game->findCard('p0:wounded:0');
+                \assert($unit instanceof CardInstance);
+                (new Buff())->place($game, 0, $unit);
+                // 426.1.b.1 — la seconde ne pose rien, et la Might attendue le dit.
+                (new Buff())->place($game, 0, $unit);
+            },
+        );
+    }
+
+    /**
      * **144 / 450 / 348.2 / 469.1 — l'unité jouée marche sur un Battlefield, et le CONQUIERT.**
      *
      * Le scénario de la task-06 de bout en bout, et il produit ce qu'aucun autre n'a jamais
@@ -1280,6 +1354,7 @@ final class ReplayableScenarioTest extends TestCase
             self::aThisTurnBonusExpiresAtTheEndOfTheTurn(),
         ];
         yield 'a permanent bonus outlives the turn' => [self::aPermanentBonusOutlivesTheTurn()];
+        yield 'a buff counter outlives the turn' => [self::aBuffCounterOutlivesTheTurn()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a second unit is played straight to the conquered battlefield' => [
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),

@@ -465,8 +465,9 @@ function down(kind) {
  * <a id="la-garnison"></a>
  * Les unités d'un côté d'un Battlefield (141.1.a.1).
  *
- * **Deux `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
- * dégâts marqués) et `might` (142.4.b, la Might **courante** que le `LayersResolver` sert). C'est
+ * **Trois `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
+ * dégâts marqués), `might` (142.4.b, la Might **courante** que le `LayersResolver` sert) et
+ * `buffed` (426/704, le compteur posé sur elle, servi depuis la tranche 3 de la task-23). C'est
  * exactement le précédent de `data-instance-id` dans `cards.js` : « posée dès maintenant parce
  * qu'elle décrit l'objet rendu, pas parce qu'un geste la lit ».
  *
@@ -491,6 +492,13 @@ function strip(side, units) {
         }
         if (typeof unit.might === 'number') {
             card.dataset.might = String(unit.might);
+        }
+        // 426 / 704 — l'attribut est posé par PRÉSENCE et jamais à `false` : un compteur est un
+        // objet qui est là ou n'est pas là (702.3), et `data-buffed="false"` sur chaque unité
+        // serait un fait écrit là où il n'y a rien. C'est la même lecture que `[data-playable]`,
+        // dont le thème ne connaît que la forme négative.
+        if (unit.buffed === true) {
+            card.dataset.buffed = '';
         }
 
         return card;

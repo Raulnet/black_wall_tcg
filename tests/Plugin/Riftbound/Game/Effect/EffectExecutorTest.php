@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
@@ -328,6 +329,48 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
+     * **426 — l'instruction pose un compteur sur sa cible, et le fait est crié.**
+     *
+     * Le handler de la tranche 3 de la task-23. Rien de plus n'est vérifié ici — la 426.1.c et
+     * l'absence de cri sur une unité déjà buffée sont tenues par `BuffTest`, là où la Game Action
+     * vit ; ce qui est éprouvé ici est le **branchement** : un `EffectStep` porte l'instruction et
+     * l'exécuteur appelle le bon geste avec le bon siège.
+     */
+    public function test_a_buff_instruction_places_the_counter_and_announces_it(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Buff, targetInstanceId: $unit->instanceId),
+        ]));
+
+        self::assertTrue($unit->isBuffed(), 'rule 426.1.b');
+        $events = $game->drainEvents();
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::UnitBuffed, $events[0]->event);
+        // 426.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
+        self::assertSame(0, $events[0]->seatIndex);
+    }
+
+    /**
+     * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau est ignorée, Buff compris.
+     *
+     * Le pendant exact du Kill ci-dessus, et pour la même raison : un compteur posé sur une carte
+     * qui n'est plus là serait un compteur que la 705 vient d'emporter.
+     */
+    public function test_a_buff_on_a_target_that_left_the_board_is_ignored(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Buff, targetInstanceId: 'p1:gone:0'),
+        ]));
+
+        self::assertSame([], $game->drainEvents(), 'rien n’a été buffé, donc rien n’est annoncé');
+    }
+
+    /**
      * **422.1.a / 419.3 — une instruction qui fait choisir ARRÊTE la résolution**, et rend son rang.
      *
      * C'est la brique de la 419.3 que la tranche 7b pose, et le contrat tient en deux moitiés : ce
@@ -485,7 +528,7 @@ final class EffectExecutorTest extends TestCase
 
     private function executor(): EffectExecutor
     {
-        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill());
+        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff());
     }
 
     private function board(): Boardgame

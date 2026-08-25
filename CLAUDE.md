@@ -327,8 +327,8 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 17 cartes sur 1 180 COMPILENT un effet, 65 sont exécutables sans rien exécuter,
-# et 1 098 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# Aujourd'hui : 17 cartes sur 1 180 COMPILENT un effet, 63 sont exécutables sans rien exécuter,
+# et 1 100 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -348,11 +348,21 @@ make kpi-coverage
 # tête du rapport) et DOUZE cartes se font refuser plus profond, dix d'entre elles sous
 # `targeting_effect` — leur `modifier` compile, c'est leur cible qui les retient. Détail carte par
 # carte, et l'artefact incomplet d'`En Garde` : .agent/moteur.md#modifier-remesure.
+# UN ÉMETTEUR DE PLUS déplace la TROISIÈME colonne dans l'autre sens, et c'est la seconde fois :
+# la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur
+# `unit_buffed` dans le même commit, donc les DEUX capacités qui l'écoutaient cessent d'être inertes
+# et leurs cartes retournent au refus (65 → 63, 1 098 → 1 100, déclencheurs neutralisés 22 → 20).
+# AUCUNE carte n'entre en échange : le handler est écrit et inatteignable depuis le corpus, comme
+# `discard` l'a été entre la 7b et la tranche 1. Les HUIT porteuses d'un `buff` changent de motif
+# vers un refus plus précis (`unsupported_effect` 77 → 69, `targeting_effect` 33 → 42) — leur
+# instruction compile, c'est la FORME de leur cible qui les retient. Détail carte par carte :
+# .agent/moteur.md#buff-sans-carte, et la remesure .agent/moteur.md#buff-remesure.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
 # non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
 # partir ici — rien ne stunne, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
-# sont entrées par là, et 22 y restent depuis que « rien ne défausse » a cessé d'être vrai. Ce
+# sont entrées par là, et 20 y restent depuis que « rien ne défausse » puis « rien ne buffe » ont
+# cessé d'être vrais. Ce
 # compte-là n'a pas à descendre, il a à être RELU : un émetteur ou un handler de plus fait REVENIR
 # ces cartes au refus, et c'est le seul chiffre du dépôt dont une remontée soit une bonne nouvelle.
 # La couverture ne dit PAS tout ce que le moteur sait faire : depuis les Triggered Abilities,
@@ -362,9 +372,10 @@ make kpi-coverage
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
 # `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (28 et 34 — la seconde a
-# gagné trois sorts le 2026-08-25 au soir, les `modifier` de la tranche 2, tous à cible).
+# gagné trois sorts le 2026-08-25 au soir, les `modifier` de la tranche 2, tous à cible ; la
+# tranche 3 ne les bouge NI l'une NI l'autre).
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
-# sont 33 depuis que le `modifier` compile — le compte a REMONTÉ parce que dix cartes y sont
+# sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
 # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
@@ -403,7 +414,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 46,9 s, contre 44,5 s pour tout (56 s à 1 648 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,5 s, contre 44,5 s pour tout (55 s à 1 670 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -411,7 +422,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 648 = 868+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 670 = 890+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -431,7 +442,7 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     205 tests `node:test` sur la logique PURE, en ~157 ms. Les modules de `public/js/`
+#   js-test     205 tests `node:test` sur la logique PURE, en ~152 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
 #   js-e2e      51 tests Playwright (Chromium, `[setup]` compris), **~7,5 min** — `js-e2e-full` en compte

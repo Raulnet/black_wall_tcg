@@ -760,6 +760,127 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **426 — le handler `buff` compile la même forme de cible que les autres**, et rien de plus.
+     *
+     * ```
+     * 426.3. This action is formatted as "Buff [one or more units]." e.g., "Buff a unit."
+     * ```
+     *
+     * Aucun champ de plus n'était à écrire pour lui : `buff` a rejoint `ExecutableEffect`, donc
+     * `step()` lui applique le contrôle de cible existant. Le test le dit dans les deux sens — la
+     * contrainte est bien construite, et **aucun montant** n'est accepté (702.3 borne à un ce
+     * qu'une unité porte, donc « *Buff 2* » n'existe pas).
+     */
+    public function test_a_buff_compiles_on_the_supported_target_shape(): void
+    {
+        $this->artifact('buffer', [$this->spellEffect($this->targeting(
+            $this->action('buff', null),
+            controller: 'friendly',
+        ))]);
+
+        $compilation = $this->compiler()->compile('buffer');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertSame(['unit'], $compilation->effect->targetRequirements()[0]->cardTypeIds);
+        self::assertSame(TargetController::Friendly, $compilation->effect->targetRequirements()[0]->controller);
+        self::assertNull($compilation->effect->steps[0]->amount, '702.3 — un Buff n’a pas de quantité');
+    }
+
+    /**
+     * <a id="buff-sans-carte"></a>
+     * **AUCUNE carte du corpus ne compile un `buff` aujourd'hui, et ce test est DATÉ pour ça.**
+     *
+     * Les huit porteuses sont refusées par la **forme de leur cible** et non par leur effet, ce qui
+     * est le comportement voulu — un refus plus profond est un refus plus juste. Mesuré le
+     * 2026-08-25, carte par carte :
+     *
+     * | Carte | Détail du refus | Ce que la règle demande |
+     * |---|---|---|
+     * | `Fae Dragon`, `Kinkou Monk` | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
+     * | `Navori Fighting Pit` | `buff:filter:namedConditions` | « *a unit **here*** », 355.9.b |
+     * | `Peak Guardian` | `buff:determiner:self` | « *buff **me*** », 355.15 |
+     * | `Pit Rookie` | `buff:filter:excludes` | « *another* friendly unit », 355.9.b |
+     * | `Showstopper` | `buff:zone:base` | « *in your base* », une seconde zone de candidats |
+     * | `Spirit's Refuge` | `triggered:buff` | 355.5.b — une capacité déclenchée qui cible |
+     * | `Stand United` | `modifier:determiner:each` | son **second** pas, pas son Buff |
+     *
+     * `Stand United` est la plus proche : son `buff` compile, et seule la phrase suivante
+     * (« *Buffs give an additional +1 [M] to friendly units this turn* ») la retient. Le producteur
+     * est donc **écrit et inatteignable depuis le corpus**, comme `discard` l'a été entre la
+     * tranche 7b et la tranche 1 de cette task — et ce test rougira le jour où l'une de ces formes
+     * s'ouvrira, ce qui est exactement ce qu'on lui demande.
+     *
+     * @param array<string, mixed> $overrides
+     */
+    #[DataProvider('unsupportedBuffShapes')]
+    public function test_the_corpus_buff_shapes_are_all_refused_today(array $overrides, string $detail): void
+    {
+        $target = array_merge($this->targetNode(), $overrides);
+        $this->artifact('buffer', [$this->spellEffect(
+            array_merge($this->action('buff', null), ['target' => $target]),
+        )]);
+
+        $this->assertRefused('buffer', EffectCompilationRefusal::TargetingEffect, $detail);
+    }
+
+    /**
+     * Les formes que les huit porteuses du corpus prennent réellement, relevées sur les artefacts.
+     *
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unsupportedBuffShapes(): iterable
+    {
+        // `Fae Dragon` (sfd-101-221), `Kinkou Monk` (ogn-141-298).
+        yield 'up to N' => [
+            ['determiner' => 'up_to', 'quantity' => ['kind' => 'constant', 'amount' => 4]],
+            'buff:determiner:up_to',
+        ];
+
+        // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
+        yield 'self' => [['determiner' => 'self'], 'buff:determiner:self'];
+
+        // `Navori Fighting Pit` (ogn-283-298) — « a unit here » (355.9.b).
+        yield 'here' => [
+            ['filter' => [...self::plainFilter(), 'namedConditions' => ['is_at_my_battlefield']]],
+            'buff:filter:namedConditions',
+        ];
+
+        // `Pit Rookie` (ogn-136-298) — « another friendly unit » (355.9.b).
+        yield 'another' => [
+            ['filter' => [...self::plainFilter(), 'excludes' => ['role' => 'self']]],
+            'buff:filter:excludes',
+        ];
+
+        // `Showstopper` (ogn-270-298) — « in your base » : une seconde source de candidats.
+        yield 'in a named zone' => [
+            ['zone' => ['zoneId' => 'base', 'owner' => ['role' => 'controller'], 'location' => null]],
+            'buff:zone:base',
+        ];
+    }
+
+    /**
+     * Le filtre « *a unit* » nu, celui de `targetNode()`, réutilisable dans un provider statique.
+     *
+     * @return array<string, mixed>
+     */
+    private static function plainFilter(): array
+    {
+        return [
+            'cardTypeIds' => ['unit'],
+            'tags' => [],
+            'lacksTags' => [],
+            'controller' => null,
+            'namedConditions' => [],
+            'lacksNamedConditions' => [],
+            'hasKeywordIds' => [],
+            'excludes' => null,
+            'statComparisons' => [],
+            'hasNamedTag' => null,
+        ];
+    }
+
+    /**
      * **355.8** — tout ce que la contrainte ne représente pas reste refusé, et le détail **nomme la
      * forme** plutôt que l'effet.
      *

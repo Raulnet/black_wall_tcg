@@ -19,6 +19,11 @@
  * `data-might`, la Might COURANTE du `LayersResolver` (142.4.b) —, ce que `board.js` `#la-garnison`
  * justifie comme `data-instance-id` l'a été avant elle.
  *
+ * **La tranche 3 y ajoute `buffed` (426, 704), et il vaut `false`** : aucune carte du corpus ne
+ * compile encore une instruction `buff`, donc aucun plateau pré-monté ne peut en porter un. Les
+ * deux assertions ne tiennent donc pas une valeur mais une **forme** — la clef est servie, et
+ * l'attribut est posé par présence.
+ *
  * L'état repris est `showdown-focus` (task-22), le seul plateau pré-monté dont une unité soit
  * réellement **à** un Battlefield : le scénario y joue `move:p0:ogn-088-298:0:battlefield:0`.
  */
@@ -52,6 +57,11 @@ test('la projection DÉCRIT les battlefields, garnison comprise', async ({ page 
     // et vaut la Might imprimée tant que la couche 0 est la seule écrite.
     expect(typeof moved.damage).toBe('number');
     expect(typeof moved.might).toBe('number');
+    // 426 / 704 — le compteur de Buff (task-23, tranche 3). Il vaut `false` ici et il ne peut PAS
+    // valoir autre chose sur un plateau pré-monté : aucune carte du corpus ne compile encore une
+    // instruction `buff` (`.agent/moteur.md#buff-sans-carte`). Ce que l'assertion tient est donc la
+    // PRÉSENCE de la clef — un champ qui cesserait d'être servi rendrait `undefined`, pas `false`.
+    expect(moved.buffed).toBe(false);
 });
 
 test('l’écran dessine cette garnison, et porte sa Might courante', async ({ page }) => {
@@ -68,6 +78,11 @@ test('l’écran dessine cette garnison, et porte sa Might courante', async ({ p
     // jusqu'au nœud, ce qui est ce que la task-23 ajoute au champ.
     await expect(unit).toHaveAttribute('data-might', /^\d+$/);
     await expect(unit).toHaveAttribute('data-damage', /^\d+$/);
+
+    // 426 — l'attribut est posé par PRÉSENCE (`board.js` `#la-garnison`), donc son ABSENCE est ce
+    // qui dit « aucun compteur ». `data-buffed="false"` sur chaque unité serait un fait écrit là
+    // où il n'y a rien, et c'est exactement ce que cette assertion interdit de réintroduire.
+    expect(await unit.getAttribute('data-buffed')).toBeNull();
 
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });

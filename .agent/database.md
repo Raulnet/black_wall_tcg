@@ -366,7 +366,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.16** (task-23, tranche 2, 2026-08-25) ; les cinq précédentes se lisent
+La dernière est la **1.17** (task-23, tranche 3, 2026-08-25) ; les six précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -455,4 +455,30 @@ Un payload 1.15 se lit **aucun effet actif**, et c'est la lecture EXACTE plutôt
 nœud `modifier` ne compilait avant cette tranche, et les deux couches écrites avant elle — Assault
 (807) et Shield (814) — se **dérivent** d'une désignation sans rien poser. Un plateau 1.15 n'avait
 donc, par construction, aucun effet à appliquer.
+
+La **1.17** (task-23, tranche 3, 2026-08-25) a ajouté `buffed` sur chaque `CardInstance` — le
+**compteur de Buff** de la 426, que la 703 fait valoir +1 Might. Elle est arrivée avec le handler
+`buff`, la Game Action que la 426.2 range parmi les Limited Actions.
+
+**Un booléen et non un entier**, parce que la 702.3 borne le compte à un — « *There can only be one
+Buff on a Unit at a time* » — et que la 426.1.b.1 en fait une propriété du **geste** (« *it does not
+get another one* ») plutôt qu'une conséquence arithmétique. Un entier autoriserait un état que la
+règle ne connaît pas. La 426.1.b.2 nomme l'exception (« *Some effects may grant a Game Object
+permission to be Buffed multiple times* ») ; aucune carte exécutable ne l'accorde, et le jour où
+l'une le fera, c'est ce champ qui deviendra un compteur.
+
+**Il vit sur l'objet et non sur `activeEffects`**, et les deux emplacements ne sont pas
+interchangeables. Ce que la 426 pose est un **Game Object** (704) attaché à l'unité, pas un effet à
+durée : la 705 le retire quand elle quitte le jeu, et la 317.2.c — qui vide les `this turn` — ne le
+regarde pas. Le confondre avec un `ActiveEffect` le ferait expirer en fin de tour, et rendrait la
+702.3 intenable (une liste accepte deux entrées identiques).
+
+**Il a le droit d'être sur `CardInstance` là où une Might ne l'a pas** : §7.3 refuse à cette classe
+les *statistiques résolues par couches*, et un compteur n'en est pas une — c'est une **entrée** du
+calcul de la 477.3, comme `damage` (417.1.b) et `exhausted` (414). La frontière n'est pas « ce qui
+touche à la Might reste dehors » mais « ce qui se **dérive** ne se range pas ».
+
+Un payload 1.16 se lit **aucun compteur**, et c'est la lecture EXACTE plutôt qu'un défaut : la
+426.2.a réserve le Buff aux Game Effects, l'effet `buff` n'avait aucun handler, et rien d'autre au
+règlement ne pose un compteur — aucun plateau 1.16 ne pouvait donc en porter un.
 

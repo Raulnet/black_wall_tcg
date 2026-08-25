@@ -159,8 +159,22 @@ final class Boardgame implements \JsonSerializable
      * donc il est porté par le JSON lui-même et il n'y a aucun entier à relire. Une relecture qui
      * réordonnerait la liste changerait l'ordre d'application de la 480.3 ; `fromArray()` la
      * recopie dans l'ordre, ce qu'un test de sérialisation tient.
+     *
+     * 1.17 a ajouté `buffed` sur chaque `CardInstance` — le **compteur de Buff** de la 426, que la
+     * 703 fait valoir +1 Might (task-23 tranche 3, voir `CardInstance::$buffed`). Additive, et
+     * `false` est la lecture **EXACTE** d'un payload 1.16 plutôt qu'un défaut : la 426.2.a fait du
+     * Buff une Limited Action réservée aux Game Effects, l'effet `buff` n'avait aucun handler, et
+     * rien d'autre au règlement ne pose un compteur — aucun plateau 1.16 ne pouvait donc en porter
+     * un.
+     *
+     * **Elle est stockée pour la raison de la 1.16 et par un autre chemin.** Un compteur ne se
+     * redérive de rien (personne ne peut relire un plateau et savoir qu'une unité a été Buffée au
+     * tour 3), mais il ne va pas sur la liste des effets actifs : ce que la 426 pose est un **Game
+     * Object** attaché à l'unité (704) et non un effet à durée, donc il vit sur l'objet, la 705 le
+     * retire quand l'unité quitte le jeu, et la 317.2.c ne le regarde pas. Deux natures, deux
+     * emplacements, une seule règle de rangement — voir `CardInstance::$buffed` `#frontiere-7-3`.
      */
-    public const SCHEMA_VERSION = '1.16';
+    public const SCHEMA_VERSION = '1.17';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
@@ -112,6 +113,7 @@ final readonly class EffectExecutor
         private TurnDraw $draw,
         private Channel $channel,
         private Kill $kill,
+        private Buff $buff,
     ) {
     }
 
@@ -204,6 +206,7 @@ final readonly class EffectExecutor
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
+            ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
             // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le
@@ -310,6 +313,27 @@ final readonly class EffectExecutor
 
         if ($card !== null) {
             $this->kill->byInstruction($game, $card);
+        }
+    }
+
+    /**
+     * **426.1.b — poser un compteur de Buff sur la cible**, ou ne rien faire si elle en a un.
+     *
+     * Une ligne, parce que le geste et son cri vivent dans `Buff` — et le **booléen** qu'il rend
+     * est ignoré ici pour une raison de règle : la 426.1.c dit qu'une unité déjà buffée « *can
+     * still be chosen* », donc ne pas la buffer n'est **pas** un échec de l'instruction. Ce que
+     * l'absence produit est l'absence du déclenchement (`Buff` `#rien-est-un-fait`), pas un refus.
+     *
+     * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`, 359.3.e.2), comme partout
+     * ici : un compteur posé sur une carte qui n'est plus là serait un compteur que la 705 vient
+     * d'emporter.
+     */
+    private function buff(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
+    {
+        $card = $this->onBoard($game, $step, $chosen);
+
+        if ($card !== null) {
+            $this->buff->place($game, $seatIndex, $card);
         }
     }
 

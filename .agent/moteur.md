@@ -608,6 +608,56 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       un `[Assault 2]`, ce qui est **pire** qu'un silence. Les quatre capacités qui écoutent restent
       donc inertes, et le compte des déclencheurs neutralisés ne bouge pas (**22**).
 
+      **La TROISIÈME source est arrivée le 2026-08-25 et le refus tient toujours** : un compteur de
+      Buff fait aussi franchir 5 à une Might (703), donc `became_mighty` a maintenant trois
+      producteurs de fait et toujours aucun point de passage commun. Le compte des quatre capacités
+      inertes ne bouge pas, et ce qui débloquerait l'événement n'a pas changé d'un mot — un
+      détecteur de **transition**, donc un champ de plus dans le snapshot.
+
+      <a id="buff-remesure-offre"></a>
+      **ET 17 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 3 de la task-23, le compteur de **Buff**
+      (426, 701-704). C'est le mouvement du **cas 1** de `#grain-action` pour la seconde fois de ce
+      dépôt : **aucune carte n'entre, deux reviennent au refus, huit changent de motif**.
+
+      | | tranche 2 | tranche 3 |
+      |---|---|---|
+      | jouables avec effet | 17 | **17** |
+      | exécutables sans effet | 65 | **63** |
+      | refusées | 1 098 | **1 100** |
+      | `unsupported_effect` | 77 | **69** |
+      | `targeting_effect` | 33 | **42** |
+      | déclencheurs neutralisés | 22 | **20** |
+      | liste jouable, plateau vide | 28 | **28** |
+      | liste jouable, une unité au Battlefield | 34 | **34** |
+
+      **Les deux listes de corpus ne bougent PAS**, et c'est exact : les deux cartes retournées au
+      refus (`Mistfall`, `Simian Ancestor`) n'y étaient pas — la première est un **Gear** à 3 Energy
+      que le balayage n'offre pas, la seconde une unité à 6 Energy + 1 Power d'un domaine que les
+      runes Mind du balayage ne produisent pas, le même motif que les sorts absents depuis la
+      task-16.
+
+      <a id="buff-sans-carte"></a>
+      **⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE HANDLER AUJOURD'HUI**, exactement comme la 7b avant
+      que la tranche 1 ne lui ouvre `Chemtech Enforcer` (`#7b-sans-carte`, `#7b-atteint`). Les
+      **huit** porteuses d'une instruction `buff` sont refusées par la **forme de leur cible**, et
+      chaque ligne dit son travail :
+
+      | Carte | Détail du refus | Ce que la règle demande |
+      |---|---|---|
+      | `Fae Dragon` (sfd-101-221), `Kinkou Monk` (ogn-141-298) | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
+      | `Navori Fighting Pit` (ogn-283-298) | `buff:filter:namedConditions` | « *a unit **here*** » (355.9.b) |
+      | `Peak Guardian` (ogn-223-298) | `buff:determiner:self` | « *buff **me*** » (355.15) |
+      | `Pit Rookie` (ogn-136-298) | `buff:filter:excludes` | « *another* friendly unit » (355.9.b) |
+      | `Showstopper` (ogn-270-298) | `buff:zone:base` | « *in your base* », une seconde source de candidats |
+      | `Spirit's Refuge` (ogn-063-298) | `triggered:buff` | 355.5.b — une capacité déclenchée qui cible |
+      | `Stand United` (ogn-053-298) | `modifier:determiner:each` | son **second** pas, pas son Buff |
+
+      **`Stand United` est la plus proche** : son `buff` compile pour de bon, et seule la phrase
+      suivante la retient (« *Buffs give an additional +1 [M] to friendly units this turn* », un
+      `modifier` à cible `each`). Ce qui la débloquerait est donc un pas de la 355.10.d et non le
+      Buff. `RiftboundEffectCompilerTest` `#buff-sans-carte` verrouille ces sept formes une par une,
+      **daté** : le jour où l'une s'ouvre, ce test rougit.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -946,6 +996,44 @@ positif est un refus plus **précis** — `Get Excited!` (ogn-008-298) passe de
 `unsupported_effect: discard` à `unsupported_node: stat_ref`, c'est-à-dire que son pas de défausse
 compile désormais et que seule la seconde instruction la retient.
 
+<a id="buff-remesure"></a>
+**ET UN SECOND ÉMETTEUR EST NÉ LE 2026-08-25 — tranche 3 de la task-23, `unit_buffed` (426).** Le
+handler `buff` et son émetteur sont écrits dans le même commit (la règle de cette section), donc
+l'événement a quitté `UnemittedEvent` pour `GameEvent` (4 émetteurs → **5**, 30 verdicts → **29**)
+et les **deux** capacités qui l'écoutaient ont cessé d'être inertes. Leurs cartes sont **retournées
+au refus**, sous un motif plus profond que celui qu'elles n'avaient plus :
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Mistfall` (ogn-152-298) | `unsupported_trigger: filter.controller` |
+| `Simian Ancestor` (sfd-047-221) | `targeting_effect: ready:determiner:self` |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 17 | **17** |
+| exécutables sans effet | 65 | **63** |
+| refusées | 1 098 | **1 100** |
+| déclencheurs neutralisés | 22 | **20** (`no_producer` 14 → **12**) |
+| `unsupported_effect` | 77 | **69** (`buff` ×8 disparaît) |
+| `targeting_effect` | 33 | **42** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **34** |
+
+**Aucune carte n'est entrée en échange**, comme pour la 7b (`#7b-remesure`) : le handler `buff` est
+écrit et **inatteignable depuis le corpus** (`#buff-sans-carte`). Les huit porteuses d'un `buff`
+changent toutes de motif vers un refus plus **précis** — leur instruction compile, c'est la **forme
+de leur cible** qui les retient.
+
+**Une émission de plus est aussi une émission de MOINS ailleurs, et il faut le savoir** : l'émetteur
+suit le **geste** et non l'instruction. La 426.1.c le dit en toutes lettres (« *If that unit is
+chosen for a game effect that would buff it and it is already buffed, its ability will **not
+trigger*** »), donc `Buff::place()` rend un booléen et `unit_buffed` ne part que si le compteur a
+réellement été posé. C'est le premier émetteur de ce moteur dont le fait **ne se produit pas à
+chaque fois qu'on le demande**, et un cri inconditionnel aurait produit un plateau strictement
+conforme (le compteur reste unique) avec une partie fausse.
+
 <a id="became-mighty-relu"></a>
 **ET LE COMPTE A ÉTÉ RELU LE 2026-08-25 SANS BOUGER — mais une de ses lignes a changé de sens.**
 La tranche 1 de la task-23 fait APPLIQUER `[Assault X]` et `[Shield X]`, donc une Might **franchit
@@ -1232,6 +1320,41 @@ qu'elles soient bonnes. Comparer deux politiques demandera un `CardScorer`, et c
 qui rend la comparaison possible : c'est la première fois qu'un choix de cible **change une
 caractéristique** plutôt que de retirer un objet.
 
+<a id="duree-cpu-23-3"></a>
+#### Ce que le compteur de Buff y a changé — remesuré le 2026-08-25 (task-23, tranche 3)
+
+**RIEN, sur les DEUX paires, et le second zéro est celui qui coûte le plus cher à obtenir.**
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| tranche 3 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 29 / **21,5** / 3,3 | 18 / 12 | 247 | 917 | 23 | 120 | 40 |
+| tranche 3 | 17 / 29 / **21,5** / 3,3 | 18 / 12 | 247 | 917 | 23 | 120 | 40 |
+
+Les deux suites de demi-tours sont identiques **graine par graine**, et la première l'était déjà
+attendue : aucun des deux decks de référence ne porte l'une des dix cartes que la tranche déplace.
+
+**La seconde paire, elle, en porte une — et c'est là que la mesure apprend quelque chose.**
+`Lee Sin Champion Deck` est le seul deck du corpus (sur 36) à contenir `Mistfall` (ogn-152-298), la
+carte que l'émetteur `unit_buffed` fait **retourner au refus** ; il porte aussi 5 exemplaires des
+huit cartes à instruction `buff`. Il a donc été mesuré exprès, et le zéro se lit précisément :
+
+- **`Mistfall` atteint une main dans 13 des 30 parties**, et n'apparaît **dans aucune décision** —
+  ni comme action retenue, ni parmi les `alternatives` (deux requêtes sur `session_decisions`, 0 et
+  0). Elle n'était donc **pas offerte avant non plus**, ce que l'identité des deux suites confirme
+  par l'autre bout : une carte jouée puis retirée aurait déplacé au moins une graine ;
+- **les huit cartes à `buff` ne sont pas offertes** puisqu'aucune ne compile (`#buff-sans-carte`),
+  donc elles ne pouvaient rien déplacer.
+
+**Ce que ça dit, et c'est la cinquième fois que ce dossier l'écrit** : une mesure CPU vs CPU est
+d'abord une mesure de ce que le corpus laisse jouer. Ici elle vaut comme **preuve de
+non-régression** — un handler et un émetteur de plus n'ont bougé aucune partie — et elle ne peut
+rien dire de plus tant qu'une carte n'atteint pas le handler.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -1305,7 +1428,9 @@ caractéristique** plutôt que de retirer un objet.
 
       Ce que chaque tranche suivante débloque est nommé dans `docs/tasks/task-23-…md` : Assault et
       Shield (807/814) à la 1, le `modifier` arithmétique à durée **et cette 317.2.c** à la 2, les
-      Buffs (701-704) à la 3, `grant_keyword` et le point fixe de la 476 à la 4.
+      Buffs (701-704) à la 3 — **écrits le 2026-08-25**, `LayersResolver` `#buff` : le compteur de
+      la 426 vaut +1 (703) et se lit sur l'objet, donc la 317.2.c ne le regarde pas et la 705 le
+      retire quand l'unité quitte le jeu —, `grant_keyword` et le point fixe de la 476 à la 4.
 
       **La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
       faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f

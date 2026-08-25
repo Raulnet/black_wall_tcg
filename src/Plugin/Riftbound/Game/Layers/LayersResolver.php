@@ -59,7 +59,8 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * appliquer la 356.2.a.2.
  *
  * Les couches suivantes arrivent chacune avec son producteur et dans cet ordre : les Buffs
- * (701-704, tranche 3), puis `grant_keyword` et le point fixe de la 476 (tranche 4).
+ * (701-704) sont **écrits** depuis la tranche 3 (`#buff`) ; restent `grant_keyword` et le point
+ * fixe de la 476 (tranche 4).
  *
  * <a id="arithmetique"></a>
  * ## Il applique les EFFETS ACTIFS depuis la tranche 2 (2026-08-25)
@@ -79,6 +80,23 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * lues **dans l'ordre de la règle** : les mots-clefs de désignation d'abord (des hausses), puis les
  * effets actifs, hausses avant baisses, chaque sous-couche dans l'ordre de la liste — qui *est* le
  * timestamp de la 480.
+ *
+ * <a id="trois-sources"></a>
+ * ## Elles sont TROIS depuis la tranche 3 (2026-08-25) — le compteur de Buff
+ *
+ * ```
+ * 703.   Each Buff individually contributes +1 Might to a Unit.
+ * 704.   Buffs are Game Objects and may be referenced, counted, or affected by other effects.
+ * ```
+ *
+ * La troisième entrée d'Arithmetic n'est ni un mot-clef imprimé ni un effet à durée : c'est un
+ * **objet posé sur l'unité** (426), qui vaut +1 tant qu'il y est. Il se lit donc sur la
+ * `CardInstance` comme une désignation et **jamais** dans la liste des effets actifs — voir
+ * `#buff` pour les deux fautes de règle que le confondre produirait.
+ *
+ * Les trois sources sont des **hausses** ou des baisses de la même sous-couche, sommées dans
+ * l'ordre de la 477.3.e : le résolveur ne connaît toujours qu'une couche (477.3), et les deux
+ * autres attendent leur producteur.
  *
  * <a id="jamais-negative"></a>
  * ## Ce qu'il rend n'est jamais négatif, et ce qu'il CALCULE peut l'être
@@ -107,7 +125,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * | 473-480 | Ce que ça demanderait | Où c'est refusé |
  * |---|---|---|
  * | **477.3.b** le *snapshotting* d'une limitation (« *-4 [M] to a min of 1* ») | figer la limite **au moment de l'application** et s'en souvenir pour la durée de l'effet, donc un champ de plus sur `ActiveEffect` et une lecture de la Might au moment de poser | le compilateur, sous `modifier:limited` — 16 nœuds du corpus, tous des `amount.kind: range` |
- * | **476** le point fixe | une couche qui dépend d'une autre, donc la couche Ability (477.2) | tranche 4 ; ici les deux sources d'Arithmetic ne s'influencent pas |
+ * | **476** le point fixe | une couche qui dépend d'une autre, donc la couche Ability (477.2) | tranche 4 ; ici les trois sources d'Arithmetic ne s'influencent pas |
  * | **478-479** la dépendance | deux effets d'une même couche dont l'un altère l'autre — l'exemple de la 479 est une **passive** (« *increased to 5 [M]* ») | aucune passive n'est exécutable (`unsupported_ability: static`, 134 cartes) |
  * | **480.2** le timestamp perdu quand un texte devient Inactive | savoir qu'un texte est actif, donc encore des passives | même ligne |
  *
@@ -156,10 +174,18 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * ou en main rend son imprimée quoi qu'elle porte. La garde est **écrite bien qu'elle soit
  * aujourd'hui redondante** — le Cleanup retire les désignations de tout ce qui n'est pas au
  * Battlefield du Combat (323.2.c), donc rien hors du Board n'en porte —, et c'est voulu : elle
- * répond à la règle et non à ce que le seul écrivain du moment fait. La tranche 2 en aura besoin
+ * répond à la règle et non à ce que le seul écrivain du moment fait.
+ *
  * **Elle sert POUR DE BON depuis la tranche 2** : un `+2 [M] this turn` ne suit pas une unité au
  * Trash, et il tombe deux fois plutôt qu'une — ici à la lecture (la garde ci-dessous court-circuite
  * les couches) et au ménage suivant, qui le retire de la liste (124.1, `Cleanup` `#effets-tombes`).
+ *
+ * **Un compteur de Buff, lui, tombe une seule fois et à un troisième endroit** : la 705 (« *If a
+ * Unit leaves play, remove all Buffs from it* ») est plus précise que la 124.1 et vise l'objet, que
+ * `CardInstance::moveTo()` efface au franchissement de la ligne (`#705-ici`). La garde ci-dessous
+ * le couvre déjà à la lecture, donc les deux disent la même chose — mais la 705 est celle qui rend
+ * la 705.1 vraie (un Champion ne retrouve pas son Buff en revenant en Champion Zone), là où une
+ * garde de lecture seule laisserait le compteur attendre son retour.
  * Les deux ne font pas double emploi : la première rend la **valeur** juste à l'instant même où la
  * carte change de zone, la seconde empêche l'effet de ressusciter si l'objet revenait sur le Board
  * — un `instanceId` survit à un changement de zone dans ce moteur, donc rien d'autre ne l'empêche.
@@ -179,10 +205,11 @@ final readonly class LayersResolver implements UnitMight
     /**
      * 142.4.b / 473-480 — la Might **courante** de cet objet, ou `null` si ce n'est pas une Unit.
      *
-     * Aujourd'hui : la couche 0, puis les hausses d'Arithmetic que les désignations activent
-     * (`#assault-et-shield`). `null` reste « ce n'est pas une Unit » et court-circuite tout le
-     * reste — un Gear qui porterait `[Shield 2]` n'a pas de Might à augmenter, et lui en fabriquer
-     * une le rendrait tuable par la 323.5.
+     * Aujourd'hui : la couche 0, puis les **trois** sources d'Arithmetic (`#trois-sources`) — les
+     * désignations (`#assault-et-shield`), le compteur de Buff (`#buff`) et les effets actifs
+     * (`#arithmetique`). `null` reste « ce n'est pas une Unit » et court-circuite tout le reste —
+     * un Gear qui porterait `[Shield 2]` n'a pas de Might à augmenter, et lui en fabriquer une le
+     * rendrait tuable par la 323.5.
      */
     public function of(Boardgame $game, CardInstance $card): ?int
     {
@@ -203,10 +230,45 @@ final readonly class LayersResolver implements UnitMight
         // (`#jamais-negative`).
         $might = $printed
             + $this->keywordIncreases($card)
+            + $this->buffIncrease($card)
             + $this->arithmetic($effects, ModifierOperation::Increase)
             + $this->arithmetic($effects, ModifierOperation::Decrease);
 
         return max(0, $might);
+    }
+
+    /**
+     * **703 — les hausses que le COMPTEUR de Buff apporte**, la troisième source d'Arithmetic.
+     *
+     * ```
+     * 703.   Each Buff individually contributes +1 Might to a Unit.
+     * 702.3. There can only be one Buff on a Unit at a time.
+     * ```
+     *
+     * <a id="buff"></a>
+     * ## Une hausse, donc la sous-couche 477.3.e.1 — et rien de plus à décider
+     *
+     * La 703 dit « *contributes +1 Might* », et la 477.3.a range dans Arithmetic « *the mathematics
+     * of increasing and decreasing the numeric values* ». Un Buff est donc une **hausse**, à la
+     * même sous-couche que les mots-clefs de désignation et que les `increase` des effets actifs —
+     * ce que la 477.3.e.1.a applique en premier. Sa place **parmi** les hausses ne se décide pas,
+     * et c'est la 480.3 qui le dit : l'ordre à l'intérieur d'une sous-couche n'existe que pour des
+     * effets qui **lisent** la valeur qu'ils modifient (une limitation, un doublement), et aucun
+     * n'est exécutable — une somme d'entiers ne dépend pas de son ordre.
+     *
+     * **Ce n'est PAS un `ActiveEffect`**, et confondre les deux ferait deux fautes de règle d'un
+     * coup : la 317.2.c le ferait expirer en fin de tour, alors qu'un compteur reste tant que la
+     * 702.2.b ne le dépense pas ou que la 705 ne l'emporte pas ; et la 426.1.b.1 ne pourrait plus
+     * être tenue, une liste acceptant deux entrées identiques là où la 702.3 en interdit une
+     * seconde. Le compteur vit sur l'objet (`CardInstance::$buffed`) et cette méthode le lit.
+     *
+     * **Un booléen et non un compte** parce que la 702.3 le borne à un ; le jour où la 426.1.b.2
+     * accordera la permission d'en poser plusieurs, c'est le champ qui deviendra un entier et cette
+     * multiplication qui prendra son nombre — la 703 est déjà écrite pour ça (« *individually* »).
+     */
+    private function buffIncrease(CardInstance $card): int
+    {
+        return $card->isBuffed() ? 1 : 0;
     }
 
     /**
