@@ -1649,6 +1649,53 @@ mais dont le rapprochement est une **décision de forme** sur l'étape 14.1 et p
 faire en passant aurait déplacé la mesure de lien de tout le corpus dans le même commit que
 l'entrée de la donnée, et le diff n'aurait plus dit lequel des deux avait bougé quoi.
 
+<a id="derivation-contre-guide-azir-task30"></a>
+#### ✅ TRANCHÉ ET MESURÉ — task-30, tranche 3 (2026-08-25) : le `nominal` était bien douteux
+
+Les deux ⚖️ que la task-20 avait laissés ouverts sont fermés, **et par des réponses opposées** — ce
+qui est le résultat le plus intéressant de l'instruction : la première hypothèse était juste, la
+seconde aussi, et leur conjonction laisse le refus en place sous un **troisième** motif.
+
+**⚖️ n°1 — le `nominal` était faux, et il devient `practical`.** `ChainLink` sait désormais de
+quelle section vient un sujet, et confronte un sujet de la section 136 aux types du **porteur** et
+non à ceux de la carte. Les deux faits sont exactement ceux que l'instruction nommait : la section
+(schéma 2.151) et le filtre `attachTo` de l'`[Equip]` (818.1.b.2 — « *The chosen Unit will become
+the Top-Most Card for the Attach action* »), lu sur la carte plutôt que supposé.
+
+```
+event:move_completed   ≤2   practical(1/2)   ogn-043-298, sfd-177-221  →  sfd-153-221
+```
+
+Mesuré sur les 36 decks : **un seul couple bouge** — couples `nominal` 42 → **41**, `practical`
+280 → **281**, `indeterminate` inchangé à 50. Le second couple d'Azir (`ogn-043-298`) reste
+`nominal`, ce qui est juste : il ne bouge pas d'unité amie.
+
+**⚖️ n°2 — le bout garanti était réel, et c'est lui qui refuse maintenant.** L'instruction
+l'avait prédit mot pour mot (« *elle retomberait de toute façon sur le cas à bout garanti* »), et
+c'est ce qui arrive : `riftbound:playbook:derive --deck="Azir…" --candidates` publie
+**`0/3` copies fournisseur** et le motif **`out_of_hand`** — `Azir, Sovereign` est la **Legend**,
+donc aucune main ne peut la tirer et le critère de mulligan chercherait à l'infini une carte
+qu'aucune pioche ne donne.
+
+**Le refus a donc changé de nature une seconde fois**, et la progression vaut d'être lue :
+
+| Date | Motif | Ce qu'il dit |
+|---|---|---|
+| 2026-08-17 (matin) | *aucune chaîne* | l'index ne voyait pas l'Effect Text |
+| 2026-08-17 (soir, task-20) | `practically_inert` | la chaîne existe, la mesure la démontre inerte |
+| **2026-08-25 (task-30)** | **`out_of_hand`** | **la chaîne est vivante, et son fournisseur n'est pas tirable** |
+
+C'est un refus **plus précis** à chaque fois, et le troisième n'est plus une limite du dépôt : il
+décrit le deck. Un plan de mulligan ne peut pas viser une Legend que le montage pose (107.4.d) —
+ce n'est pas la dérivation qui manque quelque chose, c'est cette chaîne-là qui n'est pas un plan de
+main d'ouverture. **Ce que le guide décrit reste vrai** ; ce que le playbook sait exprimer ne le
+couvre pas, et la ligne à instruire ensuite est celle-là : un critère qui ne cherche que le **bout
+tirable** d'une chaîne dont l'autre est garanti.
+
+**Aucun playbook ne bouge** : `riftbound:playbook:derive` rend *0 écrit, 26 inchangé, 10 sans
+chaîne*, et `remeasure` 429 valeurs / 0 écart. Le corpus reste à **26 playbooks sur 36**, Azir
+compris dans les dix.
+
 <a id="derivation-contre-guide-azir-deux-refus"></a>
 #### Une seconde raison, indépendante, et déjà instruite
 

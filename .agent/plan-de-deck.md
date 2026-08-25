@@ -286,6 +286,25 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       en croisé demande un `keeps_for:…`, donc un playbook. Ce qui a changé est qu'il existe
       désormais une clef à passer à `--chain1`, ce que l'instruction du matin donnait comme
       impossible.
+
+      **✅ LES DEUX ⚖️ SONT FERMÉS — task-30, tranche 3 (2026-08-25), et par des réponses
+      OPPOSÉES.** Le premier disait vrai, le second aussi, et leur conjonction laisse le refus
+      debout sous un **troisième** motif.
+
+      Le `nominal` **était** douteux : `ChainLink` sait désormais de quelle section vient un sujet,
+      et confronte un sujet de la section 136 aux types du **porteur** (136.2.d, 718.3) lus sur le
+      filtre `attachTo` de l'`[Equip]` (818.1.b.2). La chaîne d'Azir passe à `practical(1/2)`, et
+      **un seul couple du corpus bouge** — 42 → 41 nominal, 280 → 281 practical.
+
+      Le bout garanti **était** réel, et c'est lui qui refuse maintenant : `Azir, Sovereign` est la
+      **Legend**, donc `0/3` copies fournisseur au main deck et le motif devient **`out_of_hand`**.
+      L'instruction de la task-20 l'avait prédit mot pour mot.
+
+      **Ce que ça laisse à instruire est nommé et n'est plus une limite du dépôt** : un critère qui
+      ne cherche que le bout **tirable** d'une chaîne dont l'autre est garanti. Aucun playbook ne
+      bouge (0 écrit, 26 inchangé, 10 sans chaîne), `remeasure` 429 / 0 écart, et Azir reste dans
+      les dix sans plan. Détail :
+      `document/deck-analyse/limits.md#derivation-contre-guide-azir-task30`.
 - [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
       existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
       plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer

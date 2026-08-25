@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -85,7 +86,16 @@ final readonly class RiftboundTriggerDetector
         $triggered = [];
 
         foreach ($this->sources($board, $events) as $source) {
-            foreach ($this->effects->listeners($source['cardId']) as $listener) {
+            // 136.2.b / 718.3 — un objet ATTACHÉ écoute par sa section 136 et **jamais** par son
+            // Rules Text, que la 135.4 rend Inactive pendant ce temps. Les deux listes ne
+            // s'additionnent donc pas : c'est l'attache qui dit laquelle est active
+            // (`#lecoute-dun-attache`).
+            $section = $source['section'];
+            $listeners = $section === AbilitySection::EffectText
+                ? $this->effects->effectTextListeners($source['cardId'])
+                : $this->effects->listeners($source['cardId']);
+
+            foreach ($listeners as $listener) {
                 foreach ($events as $event) {
                     if (!$this->matches($board, $source, $listener, $event)) {
                         continue;
@@ -96,6 +106,7 @@ final readonly class RiftboundTriggerDetector
                         controllerIndex: $source['controllerIndex'],
                         kind: ChainItemKind::Ability,
                         sourceAbilityIndex: $listener->abilityIndex,
+                        sourceAbilitySection: $section,
                     ));
 
                     $triggered[] = [
@@ -115,7 +126,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * **La condition est-elle remplie** (383.2) — l'événement, le siège, puis le sujet.
      *
-     * @param array{instanceId: string, cardId: string, controllerIndex: int} $source
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection} $source
      */
     private function matches(
         Boardgame $board,
@@ -140,7 +151,11 @@ final readonly class RiftboundTriggerDetector
         // 383.4.a / 359.3.f.1 — « me » et « here » se comparent tous deux à l'objet auquel le fait
         // est arrivé (`TriggerListener` `#source`). C'est LE contrôle qui empêche `Cloud Drake` de
         // repartir à chaque carte jouée, et `Grove of the God-Willow` de partir deux fois.
-        if ($listener->requiresTheSource() && $event->sourceInstanceId !== $source['instanceId']) {
+        // 136.2.d / 718.3 — « *I* » n'est PAS la carte qui porte le texte quand celui-ci vient de
+        // la section 136 : la capacité est appendue au Rules Text du **porteur**, donc c'est lui
+        // que « me » désigne (`#je-suis-le-porteur`). `selfInstanceId` porte cette identité, et
+        // vaut `instanceId` partout ailleurs.
+        if ($listener->requiresTheSource() && $event->sourceInstanceId !== $source['selfInstanceId']) {
             return false;
         }
 
@@ -212,7 +227,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
      */
     private function sources(Boardgame $board, array $events): array
     {
@@ -238,8 +253,20 @@ final readonly class RiftboundTriggerDetector
 
             foreach ([$player->base, $player->legendZone] as $zone) {
                 foreach ($zone->cards() as $card) {
+                    // 135.4 — « *A card's printed Rules Text is **Inactive** while that card is
+                    // Attached* ». Une carte attachée n'écoute donc PAS par cette liste : elle
+                    // écoute par l'autre, et `attachedEars()` l'y remet (`#lecoute-dun-attache`).
+                    if ($card->attachedToInstanceId() !== null) {
+                        continue;
+                    }
+
                     $sources[] = $this->source($card, $seat);
                 }
+            }
+
+            // 718.3 / 136.2.b — les oreilles que l'ATTACHE réveille (`#lecoute-dun-attache`).
+            foreach ($this->attachedEars($board, $seat) as $ear) {
+                $sources[] = $ear;
             }
 
             // 190.2.b — « Controlled by no one » est un état légal, et un battlefield dans cet
@@ -289,7 +316,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
      */
     private function departed(Boardgame $board, array $events): array
     {
@@ -318,7 +345,59 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
-     * @return array{instanceId: string, cardId: string, controllerIndex: int}
+     * **718.3 / 136.2.b — les oreilles qu'un attachement réveille, pour ce siège.**
+     *
+     * <a id="lecoute-dun-attache"></a>
+     * ## Ce que l'attache fait, et ce qu'elle DÉFAIT
+     *
+     * Une carte attachée échange une liste contre l'autre, elle n'en gagne pas une seconde :
+     * la 135.4 rend son Rules Text **Inactive** pendant ce temps (« *A card's printed Rules Text is
+     * Inactive while that card is Attached* ») et la 136.2.b réveille son Effect Text. `detect()`
+     * choisit donc l'une **ou** l'autre par la section, et jamais les deux.
+     *
+     * **Elles sont indexées sur le siège du PORTEUR** et non sur celui de l'attaché, ce qui est la
+     * conséquence de la 718.3 : la capacité appartient désormais au porteur, donc c'est son
+     * contrôleur que la 383 compare au siège de l'événement. La 718.5.e rend le cas réel — un gear
+     * adverse attaché à une unité amie écoute pour l'ami.
+     *
+     * **Le porteur INTROUVABLE est ignoré**, comme partout ici : un lien qui pend au bout d'un
+     * objet que `findCard()` ne rend plus est un état que le Cleanup coupera (719.5), et faire
+     * écouter « dans le doute » affirmerait un porteur que rien ne décrit.
+     *
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
+     */
+    private function attachedEars(Boardgame $board, int $seat): array
+    {
+        $ears = [];
+
+        // Les MÊMES zones que la boucle du Rules Text, et pas `allZones()` : ce détecteur n'écoute
+        // qu'à la Base, à la Legend Zone et sur le carton d'un Battlefield (`#ou`). Un attaché posé
+        // ailleurs n'écouterait donc pas plus que la carte qui le porte — la limite est HÉRITÉE et
+        // non introduite ici, et l'élargir aux garnisons est le chantier que `#ou` nomme déjà.
+        foreach ([$board->player(0)->base, $board->player(1)->base,
+            $board->player(0)->legendZone, $board->player(1)->legendZone] as $zone) {
+            foreach ($zone->cards() as $card) {
+                $topMostId = $card->attachedToInstanceId();
+                if ($topMostId === null) {
+                    continue;
+                }
+
+                $topMost = $board->findCard($topMostId);
+                if ($topMost === null || $topMost->controllerIndex() !== $seat) {
+                    continue;
+                }
+
+                $ears[] = $this->attachedSource($card, $topMost);
+            }
+        }
+
+        return $ears;
+    }
+
+    /**
+     * Une oreille du Rules Text — la carte écoute pour elle-même.
+     *
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
      */
     private function source(CardInstance $card, int $controllerIndex): array
     {
@@ -326,6 +405,50 @@ final readonly class RiftboundTriggerDetector
             'instanceId' => $card->instanceId,
             'cardId' => $card->cardId,
             'controllerIndex' => $controllerIndex,
+            // 383.4.a — « *me* », c'est elle. Les deux clefs coïncident pour tout ce qui écoute par
+            // son Rules Text, et c'est l'attache qui les sépare (`#je-suis-le-porteur`).
+            'selfInstanceId' => $card->instanceId,
+            'section' => AbilitySection::RulesText,
+        ];
+    }
+
+    /**
+     * **718.3 — une oreille de l'EFFECT TEXT** : la carte porte le texte, le porteur est « *je* ».
+     *
+     * ```
+     * 135.4.   A card's printed Rules Text is Inactive while that card is Attached to another card.
+     * 136.2.c. The abilities in the Effect Text section of a card are appended to the Rules Text of
+     *          the card to which the card with the Effect Text is Attached.
+     * 136.2.d. Effect Text may refer to "this" … Doing so refers to the Attached game object and
+     *          not the Top-Most Card.
+     * 718.3.   While in this state, Abilities in the card's Effect Text are appended to the Rules
+     *          Text of the Top-Most Card.
+     * ```
+     *
+     * <a id="je-suis-le-porteur"></a>
+     * ## Les trois clefs ne désignent pas la même carte, et chacune a sa règle
+     *
+     * - **`cardId` et `instanceId` sont le GEAR** — c'est son artefact qui contient le texte, donc
+     *   c'est lui que la résolution doit relire (`AbilitySection` `#un-rang-ne-suffit-plus`), et
+     *   c'est aussi ce que « *this* » désigne (136.2.d) ;
+     * - **`selfInstanceId` est le PORTEUR** — la capacité est appendue à SON Rules Text (718.3),
+     *   donc « *me* » et « *I* » sont lui. La 136.2.d le dit par la négative en réservant « *this* »
+     *   à l'attaché, et son exemple de `Brutalizer` le dit par l'affirmative : « *If **this** was
+     *   attached to **me** this turn, **I** have an additional +2 [M]* » — deux cartes, une phrase ;
+     * - **`controllerIndex` est celui du PORTEUR**, parce que la 383 fait dépendre le déclenchement
+     *   du contrôleur de la **capacité**, et la 718.3 vient de la donner au porteur. La 718.5.e
+     *   autorise justement les deux contrôleurs à différer, donc le choix est observable.
+     *
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
+     */
+    private function attachedSource(CardInstance $attached, CardInstance $topMost): array
+    {
+        return [
+            'instanceId' => $attached->instanceId,
+            'cardId' => $attached->cardId,
+            'controllerIndex' => $topMost->controllerIndex(),
+            'selfInstanceId' => $topMost->instanceId,
+            'section' => AbilitySection::EffectText,
         ];
     }
 }

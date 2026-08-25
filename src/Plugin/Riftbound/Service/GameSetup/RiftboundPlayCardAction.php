@@ -866,7 +866,7 @@ final readonly class RiftboundPlayCardAction
             ));
 
         $compilation = $isAbility
-            ? $this->effects->compileAbility($card->cardId, (int) $item->sourceAbilityIndex)
+            ? $this->effects->compileAbility($card->cardId, (int) $item->sourceAbilityIndex, $item->sourceAbilitySection)
             : $this->effects->compile($card->cardId);
 
         if (!$compilation->isExecutable) {

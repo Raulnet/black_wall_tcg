@@ -1273,6 +1273,64 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `UnitMight::of()` comme le Battlefield —, et c'est le test d'API de l'équipement qui l'a
       trouvé, pas une lecture.
 
+      <a id="effect-text-actif"></a>
+      **ET L'EFFECT TEXT DEVIENT ACTIF SOUS ATTACHEMENT — task-30, tranche 3 (2026-08-25), et la
+      tranche 2 avait besoin d'elle.** Les trois colonnes ne bougent pas (18 / 93 / 1 069, 14
+      déclencheurs neutralisés, les deux listes de corpus à 29 et 35), et ce qui bouge est une
+      **offre** que ces colonnes ne comptent pas.
+
+      **La tranche 2 avait transformé un silence EXACT en perte silencieuse**, et c'est la trouvaille
+      de celle-ci. Tant que rien ne pouvait attacher, ignorer la section 136 était exact — la 136.2.b
+      la rend inactive, donc il n'y avait rien à honorer, et `EffectTextIsNotCompiledTest` le tenait
+      sur le fichier du compilateur. L'attache a un producteur depuis la tranche 2 : équiper un
+      `Doran's Shield` **réveille** son `[Tank]` (136.2.b), que rien n'applique.
+
+      **Le refus se pose donc sur `[Equip]` et pas sur la carte**, ce qui est le cas 2 de
+      `#grain-action` transposé — « la carte est jouable et son Move est refusé » devient « la carte
+      est jouable et son `[Equip]` est refusé ». Poser le gear sur le Board ne ment sur rien
+      (359.2.c) ; c'est l'attache qui mentirait.
+
+      **Le critère est « chaque capacité de la section ÉCOUTE »**, et il n'y a aucun jugement à
+      porter : une capacité de la section 136 n'a qu'une façon d'agir dans ce moteur (718.3,
+      écouter), donc un `keyword`, un `static` ou un `unresolved` n'est pas honoré — et un
+      `triggered` dont l'événement n'a pas d'émetteur est **inerte**, donc pas un écouteur non plus.
+      Une section **vide** est honorée : les dix Equipment sans Effect Text n'ont rien à honorer
+      (136.2.a).
+
+      Mesuré : **11 Equipment sur 40 gardent leur `[Equip]`** — les dix à section vide plus
+      `Sacred Shears` —, **29 le perdent**. Sur les 25 Equipment **exécutables**, il en reste
+      **trois** d'équipables : `B.F. Sword`, `Doran's Blade` et `Sacred Shears`.
+
+      <a id="une-seule-ecoute"></a>
+      **⚠️ ET UNE SEULE CARTE DU CORPUS ÉCOUTE PAR SA SECTION 136**, mesuré avant d'écrire :
+      `Sacred Shears` (sfd-172-221), `permanent_killed` → `draw`. Les quatorze autres `triggered`
+      d'Effect Text sont bloquées par leur événement (`conquered` ×4, `move_completed` ×2,
+      `gains_*_designation` ×2, `cleanup_started` ×1 — tous sans émetteur) ou par leur effet
+      (`create_token` ×2, `repeat`, `optional`, `conditional` ×2, `banish`, `gain_point`,
+      `cost_gated`, `modifier`), le plus souvent par les deux.
+
+      `Eye of the Herald` — la carte qui a ouvert tout ce chantier côté deck-analyse — reste dehors
+      **par son effet et non par sa section** : son `create_token` n'a pas de handler. C'est le
+      « nommé, pas promis » du cadrage, vérifié.
+
+      **Le rang seul avait cessé d'être une adresse**, et c'est le schéma **1.22** :
+      `ChainItem::$sourceAbilitySection` dit de laquelle des deux listes un `sourceAbilityIndex`
+      parle. `Sacred Shears` est le cas réel — son `abilities[0]` est son `[Equip]`, son
+      `effectTextAbilities[0]` est le déclenchement qui pioche, et résoudre l'un pour l'autre
+      attacherait un gear là où il faut piocher. **La couche de diagnostic avait payé cette leçon à
+      la task-20** (`DiagnosticNode::$section`) ; le moteur ne l'apprend qu'ici, parce qu'il
+      n'atteignait pas la seconde liste avant.
+
+      **Une carte attachée ÉCHANGE une liste contre l'autre**, elle n'en gagne pas une seconde : la
+      135.4 rend son Rules Text **Inactive** pendant ce temps. C'est la moitié qu'un test tient à
+      part (`RiftboundTriggerDetectorTest`), et elle n'était pas gratuite — la première rédaction
+      laissait le gear écouter deux fois.
+
+      **Et « *me* » désigne le PORTEUR** (136.2.d, 718.3), ce qui est la seule chose que le détecteur
+      ne pouvait pas deviner : `selfInstanceId` porte cette identité à côté de l'`instanceId` du gear,
+      et le contrôleur comparé par la 383 est celui du porteur — la 718.5.e rend le cas observable, un
+      gear adverse attaché à une unité amie écoutant pour l'ami.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2424,6 +2482,7 @@ raison de plus.
 | task-29 tranche 3 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
 | task-30 tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
 | task-30 tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-30 tranche 3 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
 
 Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
 30,39,17,23,34,44,32,36,41,24,22`) et mêmes effets résolus (`draw` 138, `deal_damage` 84,
@@ -2437,7 +2496,8 @@ suffirait :
 2. **un Gear n'est pas classé jouable** depuis une main (351.1, `RiftboundPlayableCards::kindOf()`),
    donc les 25 entrantes n'arrivent sur le Board que si un montage les y pose ;
 3. **la tranche 1 ne pose rien du tout** — elle apprend au résolveur à lire un état qu'aucun geste
-   ne produisait encore.
+   ne produisait encore ; et la tranche 3 **retire** une offre (`[Equip]` sur 29 Equipment) qu'aucun
+   siège CPU n'aurait prise de toute façon.
 
 C'est la même phrase qu'aux huit remesures précédentes — « une mesure CPU vs CPU est d'abord une
 mesure de ce que le corpus laisse jouer » — arrivée à son cas limite pour la seconde fois : ici ce

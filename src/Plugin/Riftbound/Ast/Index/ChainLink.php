@@ -78,6 +78,12 @@ final readonly class ChainLink
      */
     public const LEVELS = [self::NOMINAL, self::INDETERMINATE, self::PRACTICAL];
 
+    /** La section `abilities` de l'artefact — le Rules Text, où « *I* » est la carte elle-même. */
+    private const RULES_TEXT = 'rules_text';
+
+    /** La section `effectTextAbilities` (136) — où « *I* » est le PORTEUR (`#je-nest-pas-la-meme-carte`). */
+    private const EFFECT_TEXT = 'effect_text';
+
     public function __construct(
         private ChainCeiling $ceiling,
         private CardTypes $cardTypes,
@@ -102,16 +108,64 @@ final readonly class ChainLink
             return self::INDETERMINATE;
         }
 
-        $types = $this->cardTypes->of($consumerId);
+        // 136.2.d / 718.3 — « *I* » ne désigne pas la même carte dans les deux sections
+        // (`#je-nest-pas-la-meme-carte`). Les deux jeux de types sont calculés une fois, et le
+        // sujet dit lequel le concerne.
+        $own = $this->cardTypes->of($consumerId);
+        $bearer = $this->bearerTypes($consumer);
 
         $best = self::NOMINAL;
-        foreach ($subjects as $subject) {
+        foreach ($subjects as $entry) {
+            $types = $entry['section'] === self::EFFECT_TEXT ? $bearer : $own;
+
             foreach ($produced as $node) {
-                $best = $this->strongest($best, $this->confront($subject, $node, $types));
+                $best = $this->strongest($best, $this->confront($entry['subject'], $node, $types));
             }
         }
 
         return $best;
+    }
+
+    /**
+     * **818.1.b.2 — les types que le porteur d'un Effect Text peut avoir.**
+     *
+     * ```
+     * 818.1.b.2. The chosen Unit will become the Top-Most Card for the Attach action.
+     * 818.1.c.2. Equip is functionally short for "[Cost]: Attach this gear to a unit you control."
+     * ```
+     *
+     * <a id="qui-porte"></a>
+     * La réponse est lue sur la carte elle-même et jamais devinée : c'est le filtre `attachTo` de
+     * sa capacité `[Equip]`, que les quarante Equipment du corpus portent **à l'identique**
+     * (`cardTypeIds: ["unit"]`). Une carte sans `[Equip]` rend `[]`, et `[]` ne démontre rien —
+     * `onItself()` répond alors `practical`, ce qui est la bonne réponse : on ne sait pas à quoi
+     * elle serait attachée, donc on ne peut rien réfuter.
+     *
+     * **Ce n'est pas la 434 en général**, et c'est délibéré : la 434 attache n'importe quelle carte
+     * à n'importe quelle autre, donc rien ne bornerait le porteur. Ce qui borne ici est le mot-clef
+     * qui met la carte en jeu attachée, et il est écrit dans l'artefact.
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return list<string>
+     */
+    private function bearerTypes(array $artifact): array
+    {
+        $abilities = \is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!\is_array($ability) || ($ability['fromKeywordId'] ?? null) !== 'equip') {
+                continue;
+            }
+
+            $types = $this->filterTypes($ability['effect']['attachTo']['filter'] ?? null);
+
+            if ($types !== []) {
+                return $types;
+            }
+        }
+
+        return [];
     }
 
     /** Le plus fort de deux niveaux — jamais une moyenne. */
@@ -228,27 +282,39 @@ final readonly class ChainLink
     }
 
     /**
-     * Les restrictions que cette carte pose sur cet événement — une par capacité qui l'écoute.
+     * Les restrictions que cette carte pose sur cet événement — une par capacité qui l'écoute,
+     * **avec la section d'où elle vient**.
      *
      * @param array<string, mixed> $artifact
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{subject: array<string, mixed>, section: string}>
      */
     private function subjects(array $artifact, string $eventId): array
     {
         $subjects = [];
-        foreach ($this->walk($artifact) as $node) {
-            $trigger = $node['trigger'] ?? null;
-            if (!\is_array($trigger) || !\is_array($trigger['events'] ?? null)) {
-                continue;
-            }
 
-            if (!\in_array($eventId, $trigger['events'], true)) {
-                continue;
-            }
+        // Les DEUX listes de l'artefact, nommées et parcourues séparément — c'est ce qui donne à
+        // chaque sujet sa **section**, et un `abilityIndex` seul avait déjà cessé d'être une
+        // adresse au moment où la 2.151 a séparé les deux (`DiagnosticNode::$section`, task-20).
+        // Le parcours partait de la RACINE avant la task-30 : il voyait donc les deux listes, sans
+        // savoir laquelle. Mesuré au passage : aucun sujet du corpus ne vit ailleurs que dans ces
+        // deux listes, donc ce resserrage n'en perd aucun.
+        foreach ([self::RULES_TEXT => 'abilities', self::EFFECT_TEXT => 'effectTextAbilities'] as $section => $key) {
+            $list = \is_array($artifact[$key] ?? null) ? $artifact[$key] : [];
 
-            if (\is_array($trigger['subject'] ?? null)) {
-                $subjects[] = $trigger['subject'];
+            foreach ($this->walk($list) as $node) {
+                $trigger = $node['trigger'] ?? null;
+                if (!\is_array($trigger) || !\is_array($trigger['events'] ?? null)) {
+                    continue;
+                }
+
+                if (!\in_array($eventId, $trigger['events'], true)) {
+                    continue;
+                }
+
+                if (\is_array($trigger['subject'] ?? null)) {
+                    $subjects[] = ['subject' => $trigger['subject'], 'section' => $section];
+                }
             }
         }
 

@@ -261,7 +261,7 @@ final readonly class RiftboundTargetChoice
 
             return $source === null
                 ? []
-                : $this->effects->compileAbility($source->cardId, $item->sourceAbilityIndex)
+                : $this->effects->compileAbility($source->cardId, $item->sourceAbilityIndex, $item->sourceAbilitySection)
                     ->effect?->targetRequirements() ?? [];
         }
 

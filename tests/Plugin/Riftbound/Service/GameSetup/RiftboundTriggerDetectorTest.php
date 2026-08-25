@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -244,6 +245,141 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame([], $this->detector()->detect($board));
     }
 
+    /**
+     * **718.3 / 136.2.d — « *me* » désigne le PORTEUR, pas le gear qui porte le texte.**
+     *
+     * ```
+     * 718.3.   While in this state, Abilities in the card's Effect Text are appended to the Rules
+     *          Text of the Top-Most Card.
+     * 136.2.d. Effect Text may refer to "this" … Doing so refers to the Attached game object and
+     *          not the Top-Most Card.
+     * ```
+     *
+     * C'est le test qui distingue les deux lectures, et rien d'autre ne peut le faire : l'événement
+     * nomme le **porteur**, donc un détecteur qui comparerait « *me* » au gear ne déclencherait
+     * jamais. L'exemple de `Brutalizer` que la 136.2.d donne dit la même chose dans l'autre sens —
+     * « *If **this** was attached to **me** this turn* », deux cartes dans une phrase.
+     */
+    public function test_an_effect_text_trigger_reads_me_as_the_bearer(): void
+    {
+        $this->effectTextArtifact('gear', $this->trigger('permanent_killed', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        $unit = $this->instance('p0:unit', 'unit');
+        $gear = $this->instance('p0:gear', 'gear');
+        $gear->attachTo('p0:unit');
+        $board->player(0)->base->add($unit);
+        $board->player(0)->base->add($gear);
+
+        // 718.3 — le fait arrive au PORTEUR, et c'est lui que « me » désigne.
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:unit'));
+
+        $triggered = $this->detector()->detect($board);
+
+        self::assertCount(1, $triggered, 'rule 718.3');
+        // 136.2.d — l'item porte le GEAR : c'est son artefact qui contient le texte.
+        self::assertSame('p0:gear', $triggered[0]['instanceId']);
+
+        $item = $board->chain()->items()[0];
+        self::assertSame(AbilitySection::EffectText, $item->sourceAbilitySection, '`#un-rang-ne-suffit-plus`');
+        self::assertSame(0, $item->sourceAbilityIndex);
+    }
+
+    /**
+     * **Le test anti-défaut du précédent** : le fait arrive au GEAR, et rien ne part.
+     *
+     * Sans lui, un détecteur qui comparerait « *me* » à la carte qui porte le texte passerait le
+     * test ci-dessus par accident dès que les deux `instanceId` se confondraient. Ici ils sont
+     * distincts et l'événement vise le mauvais, donc la seule réponse juste est le silence.
+     */
+    public function test_an_effect_text_trigger_does_not_fire_when_the_gear_itself_is_the_object(): void
+    {
+        $this->effectTextArtifact('gear', $this->trigger('permanent_killed', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        $unit = $this->instance('p0:unit', 'unit');
+        $gear = $this->instance('p0:gear', 'gear');
+        $gear->attachTo('p0:unit');
+        $board->player(0)->base->add($unit);
+        $board->player(0)->base->add($gear);
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:gear'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 718.3 : « me » est le porteur');
+        self::assertTrue($board->chainIsEmpty());
+    }
+
+    /**
+     * **136.2.b — la section est INACTIVE hors attachement**, donc un gear détaché n'écoute rien.
+     *
+     * Le même plateau que le premier test, à un `attachTo()` près. C'est la moitié qui rend la
+     * condition vraie : une section qui écouterait toujours ferait d'un gear posé à la Base un
+     * objet qui répond à des faits que la règle ne lui laisse pas entendre.
+     */
+    public function test_a_detached_gear_never_listens_by_its_effect_text(): void
+    {
+        $this->effectTextArtifact('gear', $this->trigger('permanent_killed', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:unit', 'unit'));
+        $board->player(0)->base->add($this->instance('p0:gear', 'gear'));
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:unit'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 136.2.b');
+    }
+
+    /**
+     * **135.4 — une carte attachée n'écoute PAS par son Rules Text**, qui devient Inactive.
+     *
+     * L'attache échange une liste contre l'autre, elle n'en ajoute pas une seconde
+     * (`RiftboundTriggerDetector` `#lecoute-dun-attache`). L'artefact de ce test met la capacité
+     * dans `abilities` et le gear est attaché : la règle veut le silence.
+     */
+    public function test_an_attached_gear_stops_listening_by_its_rules_text(): void
+    {
+        $this->artifact('gear', $this->trigger('permanent_killed', $this->subject('any', 'any')));
+
+        $board = $this->board();
+        $unit = $this->instance('p0:unit', 'unit');
+        $gear = $this->instance('p0:gear', 'gear');
+        $gear->attachTo('p0:unit');
+        $board->player(0)->base->add($unit);
+        $board->player(0)->base->add($gear);
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:unit'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 135.4');
+    }
+
+    /**
+     * **718.5.e / 383 — un gear ADVERSE attaché à une unité amie écoute pour l'AMI.**
+     *
+     * La 718.5.e autorise explicitement les deux contrôleurs à différer, et la 718.3 donne la
+     * capacité au porteur : c'est donc son contrôleur que la 383 compare au siège de l'événement.
+     * Sans ce choix, la capacité écouterait pour le siège d'en face — le seul cas où la question se
+     * pose, et celui que la règle prend la peine de nommer.
+     */
+    public function test_an_enemy_gear_listens_for_the_seat_that_controls_the_bearer(): void
+    {
+        $this->effectTextArtifact('gear', $this->trigger('permanent_killed', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        $unit = $this->instance('p0:unit', 'unit');
+        $gear = new CardInstance('p1:gear', 'gear', 1, 1, ZoneId::Base);
+        $gear->attachTo('p0:unit');
+        $board->player(0)->base->add($unit);
+        $board->player(0)->base->add($gear);
+
+        // Le fait arrive au siège 0 — celui qui contrôle le PORTEUR.
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:unit'));
+
+        $triggered = $this->detector()->detect($board);
+
+        self::assertCount(1, $triggered, 'rule 718.5.e');
+        self::assertSame(0, $triggered[0]['seatIndex'], 'rule 718.3 : le siège du porteur');
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);
@@ -309,6 +445,27 @@ final class RiftboundTriggerDetectorTest extends TestCase
         file_put_contents(
             $this->dir . '/' . $cardId . '.json',
             (string) json_encode(['schemaVersion' => '2.150', 'cardId' => $cardId, 'abilities' => [$subject]]),
+        );
+    }
+
+    /**
+     * Le MÊME artefact, la capacité rangée dans la seconde liste (136, schéma CardAst 2.151).
+     *
+     * `abilities` reste **vide** et c'est ce qui rend les tests lisibles : ce qui écoute ne peut
+     * venir que de la section 136, donc aucune assertion n'a besoin de dire laquelle.
+     *
+     * @param array<string, mixed> $subject
+     */
+    private function effectTextArtifact(string $cardId, array $subject): void
+    {
+        file_put_contents(
+            $this->dir . '/' . $cardId . '.json',
+            (string) json_encode([
+                'schemaVersion' => '2.151',
+                'cardId' => $cardId,
+                'abilities' => [],
+                'effectTextAbilities' => [$subject],
+            ]),
         );
     }
 

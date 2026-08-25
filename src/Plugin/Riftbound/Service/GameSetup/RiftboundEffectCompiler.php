@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -196,6 +197,16 @@ final readonly class RiftboundEffectCompiler
     private const SELF_DETERMINER = 'self';
 
     /**
+     * 818.1 — le mot-clef qui pose l'attache, et le seul dont l'activation réveille la section 136.
+     *
+     * C'est le **seul** endroit de ce fichier qui lise `fromKeywordId` : partout ailleurs, une
+     * capacité activée est jugée sur son coût et son effet (`#cout-standard`). Ici la question
+     * n'est pas ce que la capacité fait mais ce qu'elle **rend actif** (136.2.b), et seul le
+     * mot-clef le dit.
+     */
+    private const EQUIP_KEYWORD = 'equip';
+
+    /**
      * 422.1.a / 422.5 — le seul `determiner` qu'une clause de défausse puisse porter ici.
      *
      * `exactly` et pas `a`, et c'est ce que le corpus écrit : « *Discard 1* » est un nombre exact
@@ -370,10 +381,17 @@ final readonly class RiftboundEffectCompiler
      * `RiftboundPlayCardAction::resolve()` donne déjà : c'est une fonction pure du `cardId`, donc
      * la relire rend la même réponse et ne peut pas se désynchroniser d'un snapshot.
      */
-    public function compileAbility(string $cardId, int $abilityIndex): EffectCompilation
-    {
+    public function compileAbility(
+        string $cardId,
+        int $abilityIndex,
+        AbilitySection $section = AbilitySection::RulesText,
+    ): EffectCompilation {
         $artifact = $this->ast->read($cardId);
-        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : null;
+        // 136 — le rang seul avait cessé d'être une adresse (`AbilitySection`
+        // `#un-rang-ne-suffit-plus`) : les deux listes se numérotent à partir de zéro, donc c'est
+        // la section qui dit laquelle relire.
+        $key = $section === AbilitySection::EffectText ? 'effectTextAbilities' : 'abilities';
+        $abilities = is_array($artifact[$key] ?? null) ? $artifact[$key] : null;
 
         if ($abilities === null) {
             return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, $cardId);
@@ -622,8 +640,103 @@ final readonly class RiftboundEffectCompiler
         }
 
         $artifact = $this->ast->read($cardId);
-        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
+        return $this->listenersIn(is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : []);
+    }
+
+    /**
+     * **136.2.c / 718.3 — ce que l'EFFECT TEXT de cette carte fait écouter à son porteur.**
+     *
+     * ```
+     * 136.2.b. Effect Text is inactive unless the card with the Effect Text is Attached to another
+     *          card.
+     * 136.2.c. The abilities in the Effect Text section of a card are appended to the Rules Text of
+     *          the card to which the card with the Effect Text is Attached.
+     * 718.3.   While in this state, Abilities in the card's Effect Text are appended to the Rules
+     *          Text of the Top-Most Card.
+     * ```
+     *
+     * <a id="ecoute-attachee"></a>
+     * ## La seconde liste écoute, et elle n'écoute que sous ATTACHEMENT
+     *
+     * `listeners()` répond « qu'écoute cette carte » ; celle-ci répond « qu'écoute la carte à
+     * laquelle celle-ci est attachée ». Les deux ne peuvent pas être une seule méthode, et pas
+     * seulement parce que la liste diffère : la 136.2.b rend cette section **inactive** hors
+     * attachement, donc son résultat n'a de sens que pour un objet dont
+     * `CardInstance::attachedToInstanceId()` n'est pas `null` — c'est
+     * `RiftboundTriggerDetector::sources()` qui pose la condition, jamais cette méthode.
+     *
+     * **Le contrôle de carte de `#ecoute` ne s'applique PAS ici**, et c'est la seule différence de
+     * fond entre les deux. `listeners()` refuse une carte à moitié comprise parce qu'elle agirait à
+     * moitié en entrant sur le Board ; un Effect Text, lui, n'agit que par l'attache — et l'attache
+     * est refusée en amont quand la section n'est pas entièrement honorée
+     * (`#effect-text-honore`). Le garde est donc déplacé, pas retiré.
+     *
+     * @return list<TriggerListener>
+     */
+    public function effectTextListeners(string $cardId): array
+    {
+        $artifact = $this->ast->read($cardId);
+
+        return $this->listenersIn(
+            is_array($artifact['effectTextAbilities'] ?? null) ? $artifact['effectTextAbilities'] : [],
+        );
+    }
+
+    /**
+     * **136.2.b / 434 — ce moteur honore-t-il l'INTÉGRALITÉ de l'Effect Text de cette carte ?**
+     *
+     * <a id="effect-text-honore"></a>
+     * ## C'est le `#grain-action` appliqué à l'attache, et il vient réparer la tranche 2
+     *
+     * Tant que rien ne pouvait attacher, ignorer la section 136 était **exact** : la 136.2.b la
+     * rend inactive, donc il n'y avait rien à honorer (`EffectTextIsNotCompiledTest`). La tranche 2
+     * a donné un producteur à l'attache, et cette exactitude est devenue une **perte** — équiper un
+     * `Doran's Shield` accorderait `[Tank]` au porteur, que rien n'applique.
+     *
+     * Le refus se pose donc sur **la plus petite action qui mentirait**, et ce n'est ni la carte
+     * (la poser sur le Board ne ment sur rien, 359.2.c) ni le geste d'attache en général : c'est
+     * l'**activation d'`[Equip]`**. C'est le cas 2 de `.agent/moteur.md#grain-action` transposé —
+     * « la carte est jouable et son Move est refusé » devient « la carte est jouable et son
+     * `[Equip]` est refusé ».
+     *
+     * <a id="le-critere"></a>
+     * ## Le critère est « chaque capacité de la section ÉCOUTE », et il est volontairement strict
+     *
+     * Une capacité de la section 136 n'a qu'une façon d'agir dans ce moteur : **écouter** (718.3).
+     * Le critère est donc « toutes les capacités de la section sont des écouteurs valides », et
+     * tout le reste est refusé sans qu'il y ait un jugement à porter :
+     *
+     * - un `keyword` (`[Tank]`, `[Assault 2]`) n'est pas un écouteur, et surtout aucun lecteur ne
+     *   l'applique — `RiftboundPrintedCharacteristics::readKeywords()` écarte cette section
+     *   **exprès** (136.2.b), donc l'honorer demanderait d'abord un applicateur ;
+     * - un `static` (479) n'a pas de producteur, un `unresolved` est un trou de grammaire ;
+     * - un `triggered` dont l'événement n'a pas d'émetteur est **inerte**, donc pas un écouteur —
+     *   et c'est exactement ce qu'on veut : équiper une carte dont le déclenchement ne partira
+     *   jamais est le mensonge que ce garde existe pour empêcher.
+     *
+     * **Une section VIDE est honorée**, et c'est la moitié qui compte : les dix Equipment sans
+     * Effect Text (150.2 permet un texte vide, 136.2.a le dit) n'ont rien à honorer.
+     */
+    public function effectTextIsHonoured(string $cardId): bool
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['effectTextAbilities'] ?? null)
+            ? $artifact['effectTextAbilities']
+            : [];
+
+        return count($abilities) === count($this->listenersIn($abilities));
+    }
+
+    /**
+     * Les écouteurs d'une **liste** de capacités — la boucle que les deux sections partagent.
+     *
+     * @param array<mixed> $abilities
+     *
+     * @return list<TriggerListener>
+     */
+    private function listenersIn(array $abilities): array
+    {
         $listeners = [];
         foreach ($abilities as $index => $ability) {
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
@@ -1241,8 +1354,27 @@ final readonly class RiftboundEffectCompiler
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
         $activations = [];
 
+        $effectTextIsHonoured = $this->effectTextIsHonoured($cardId);
+
         foreach ($abilities as $index => $ability) {
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'activated') {
+                continue;
+            }
+
+            // 136.2.b / 718.3 — **`[Equip]` n'est pas offert quand l'Effect Text n'est pas
+            // entièrement honoré** (`#effect-text-honore`). L'attache RÉVEILLE la section 136 ; une
+            // activation qui la réveillerait sans que le moteur sache l'appliquer ferait
+            // exactement le silencieusement-faux que `#grain-action` interdit, et ce serait la
+            // tranche 2 qui l'aurait introduit.
+            //
+            // **Le garde vise l'`[Equip]` et pas la carte** : poser le gear sur le Board ne ment
+            // sur rien (359.2.c), et une carte refusée en entier priverait le joueur d'un objet
+            // parfaitement légal. C'est le cas 2 de `#grain-action`, mot pour mot.
+            //
+            // **Il ne vise QUE l'`[Equip]`** : une autre capacité activée du même gear n'attache
+            // rien, donc elle ne réveille rien — la 818.1.a nomme le mot-clef, et c'est lui qui
+            // porte l'attache (818.1.b).
+            if (($ability['fromKeywordId'] ?? null) === self::EQUIP_KEYWORD && !$effectTextIsHonoured) {
                 continue;
             }
 

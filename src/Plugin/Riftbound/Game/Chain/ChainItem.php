@@ -66,6 +66,7 @@ final class ChainItem implements \JsonSerializable
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
+     * @param AbilitySection $sourceAbilitySection de LAQUELLE des deux listes ce rang parle (136, `AbilitySection` `#un-rang-ne-suffit-plus`) — les deux se numérotent à partir de zéro, donc le rang seul est ambigu
      * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
      * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
      */
@@ -78,6 +79,7 @@ final class ChainItem implements \JsonSerializable
         public readonly ?int $sourceAbilityIndex = null,
         public readonly ?ZoneId $origin = null,
         public readonly bool $awaitsController = false,
+        public readonly AbilitySection $sourceAbilitySection = AbilitySection::RulesText,
     ) {
     }
 
@@ -191,7 +193,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string}
      */
     public function jsonSerialize(): array
     {
@@ -214,6 +216,11 @@ final class ChainItem implements \JsonSerializable
             // même chose par ce champ, et l'omettre ferait de son absence une seconde façon de
             // dire `false`.
             'awaitsController' => $this->awaitsController,
+            // 136 — voir `AbilitySection` `#un-rang-ne-suffit-plus`. TOUJOURS écrit, comme
+            // `awaitsController` et pour la même raison : un item-carte et un item de capacité du
+            // Rules Text disent la même chose par ce champ, et l'omettre ferait de son absence une
+            // seconde façon d'écrire `rules_text`.
+            'sourceAbilitySection' => $this->sourceAbilitySection->value,
         ];
     }
 
@@ -262,6 +269,17 @@ final class ChainItem implements \JsonSerializable
             // 401.1, et le coût dans les instructions de la 383.3.b.1, que le compilateur refusait
             // sous `unsupported_node: cost_gated`.
             awaitsController: (bool) ($data['awaitsController'] ?? false),
+            // Absent d'un état 1.21, et `rules_text` en est la lecture EXACTE et non un défaut :
+            // le moteur ne lisait que `abilities` avant la task-30 — `RiftboundEffectCompiler`
+            // `#ecoute` et `EffectTextIsNotCompiledTest` le tenaient l'un et l'autre —, donc TOUT
+            // rang écrit dans un 1.21 parle de cette liste-là.
+            //
+            // **La relecture LÈVE sur une valeur inconnue** (`AbilitySection::from()`), comme
+            // `GrantableKeywords::from()` avant elle : un snapshot écrit par un moteur plus récent
+            // n'est pas lu à moitié.
+            sourceAbilitySection: isset($data['sourceAbilitySection'])
+                ? AbilitySection::from((string) $data['sourceAbilitySection'])
+                : AbilitySection::RulesText,
         );
     }
 }

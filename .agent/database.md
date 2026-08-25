@@ -383,7 +383,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.21** (task-29, 2026-08-25) ; les dix précédentes se lisent
+La dernière est la **1.22** (task-30, 2026-08-25) ; les onze précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -630,3 +630,32 @@ d'`origin` dont le `null` porte un sens : ici « le moteur la finit seul » et �
 pas pour une carte » sont la **même** réponse, donc une clef absente serait une seconde façon
 d'écrire `false`. C'est la stance de `chain.items[].suspended` dans la projection, à l'autre bout de
 la même chaîne.
+
+La **1.22** (task-30, tranche 3, 2026-08-25) a ajouté `sourceAbilitySection` sur chaque
+`ChainItem` — **de LAQUELLE des deux listes de capacités de sa source ce rang parle** (136, voir
+`AbilitySection` `#un-rang-ne-suffit-plus`). Elle est arrivée avec le premier item que ce moteur
+pose depuis la section 136 : l'Effect Text d'une carte **attachée** écoute pour le compte de son
+porteur (718.3), et la 136.2.b le rend inactif autrement.
+
+**Elle est stockée parce qu'un rang seul avait cessé d'être une ADRESSE.** L'artefact porte deux
+listes depuis le schéma CardAst **2.151** (`abilities` et `effectTextAbilities`) et les deux se
+numérotent à partir de zéro, donc `sourceAbilityIndex: 0` désigne deux capacités différentes de la
+même carte. `Sacred Shears` (sfd-172-221) est le cas réel : son `abilities[0]` est son `[Equip]`,
+son `effectTextAbilities[0]` est le déclenchement qui pioche — résoudre l'un pour l'autre
+attacherait un gear là où il faut piocher, **sans erreur et sans trace**.
+
+**C'est la leçon que la couche de DIAGNOSTIC avait déjà payée** : `DiagnosticNode::$section` existe
+depuis la task-20 pour cette raison exacte, et `src/Plugin/Riftbound/CLAUDE.md` l'écrit — « *an
+`abilityIndex` alone stopped being an address* ». Le moteur ne l'apprend qu'ici parce qu'il
+n'atteignait pas la seconde liste avant la task-30. C'est le seul champ de ce payload dont la
+justification vienne d'un **autre** schéma que le sien.
+
+Un payload 1.21 se lit **`rules_text` partout**, et c'est la lecture EXACTE plutôt qu'un défaut : le
+moteur ne lisait que `abilities` — `RiftboundEffectCompiler` `#ecoute` et le test qui s'appelait
+alors `EffectTextIsNotCompiledTest` le tenaient l'un et l'autre —, donc tout rang écrit dans un 1.21
+parle de cette liste-là.
+
+**Le champ est TOUJOURS écrit**, comme `awaitsController` et pour la même raison : un item-carte et
+un item de capacité du Rules Text disent la même chose par ce champ, donc une clef absente serait
+une seconde façon d'écrire `rules_text`. Et la relecture **LÈVE** sur une valeur inconnue
+(`AbilitySection::from()`), la stance de `GrantableKeywords::from()` avant elle.

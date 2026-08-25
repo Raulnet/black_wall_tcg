@@ -443,3 +443,124 @@ supprimée.
   chemin HTTP (`GameSessionEquipTest`, 5 tests) depuis un plateau monté à la main ; aucun plateau
   pré-monté ne le porte, parce qu'un Gear n'est pas jouable depuis une main et qu'un siège CPU
   n'active jamais — les deux gestes qu'il faudrait pour y arriver par une partie réelle.
+
+---
+
+## Tranche 3 — livrée (2026-08-25)
+
+### Livré
+
+- **`RiftboundEffectCompiler::effectTextListeners()`** — la section 136 écoute, **pour le compte du
+  porteur** (718.3). C'est la seconde porte du compilateur vers les capacités d'une carte, et la
+  première qui lise la seconde liste de l'artefact.
+- **`effectTextIsHonoured()` et le refus d'`[Equip]`** — le `#grain-action` appliqué à l'attache, et
+  c'est la moitié qui répare la tranche 2 (voir « Trouvé »). Critère : **chaque** capacité de la
+  section est un écouteur valide ; une section vide est honorée (136.2.a).
+- **`AbilitySection` et le schéma 1.22** — `ChainItem::$sourceAbilitySection` dit de laquelle des
+  deux listes un `sourceAbilityIndex` parle.
+- **Le détecteur lit la source ET son Top-Most** : `selfInstanceId` porte l'identité que « *me* »
+  désigne (136.2.d), le contrôleur comparé par la 383 est celui du porteur (718.3, 718.5.e), et une
+  carte attachée **échange** sa liste plutôt que d'en gagner une seconde (135.4).
+- **`ChainLink` relu avec « *I* = porteur »** — la fermeture des deux ⚖️ que la task-20 avait
+  laissés ouverts, et le motif pour lequel toute cette task a été ouverte.
+
+### Trouvé
+
+- **⚠️ LA TRANCHE 2 AVAIT TRANSFORMÉ UN SILENCE EXACT EN PERTE SILENCIEUSE**, et c'est la trouvaille
+  qui a décidé du contenu de cette tranche. Tant que rien ne pouvait attacher, ignorer la section 136
+  n'était pas une perte : la 136.2.b la rend **inactive**, donc il n'y avait rien à honorer — et
+  `EffectTextIsNotCompiledTest` le tenait sur le fichier du compilateur, avec sa règle. L'attache a
+  un producteur depuis la tranche 2 : équiper un `Doran's Shield` **réveille** son `[Tank]`, que
+  rien n'applique, et le moteur affirmerait donc une unité qui ne l'a pas.
+
+  Le refus se pose sur la plus petite action qui mentirait, et ce n'est **pas** la carte : poser le
+  gear sur le Board ne ment sur rien (359.2.c). C'est l'**activation d'`[Equip]`** — le cas 2 de
+  `#grain-action`, transposé mot pour mot.
+- **Le fichier `EffectTextIsNotCompiledTest` a changé de NOM**, et son propre docblock l'avait
+  annoncé (« *Le jour où l'attachement sera écrit (716-721), c'est justement cette section-là que le
+  compilateur activera sur le porteur* »). Il tenait une propriété plus forte que la règle — « le
+  moteur ne lit **jamais** `effectTextAbilities` », vérifiée par un `assertStringNotContainsString`
+  sur le fichier — qui cesse d'être vraie ici. Renommé
+  `EffectTextIsInactiveUnlessAttachedTest` et **rétréci à ce qui reste vrai** : la section n'entre
+  pas par le Rules Text.
+- **Une carte attachée écoutait DEUX fois** dans la première rédaction — par sa section 136 **et**
+  par son Rules Text. La 135.4 l'interdit (« *A card's printed Rules Text is **Inactive** while that
+  card is Attached* »), donc l'attache **échange** une liste contre l'autre. Trouvé par le test qui
+  l'affirmait, pas par relecture.
+- **⚠️ UNE SEULE CARTE DU CORPUS ÉCOUTE par sa section 136** — `Sacred Shears` (sfd-172-221),
+  `permanent_killed` → `draw` — et c'était mesuré **avant** d'écrire. Les quatorze autres
+  `triggered` d'Effect Text sont bloquées par leur événement (`conquered` ×4, `move_completed` ×2,
+  `gains_*_designation` ×2, `cleanup_started`), par leur effet (`create_token` ×2, `repeat`,
+  `optional`, `conditional` ×2, `banish`, `gain_point`, `cost_gated`, `modifier`), ou par les deux.
+- **Un rang seul avait cessé d'être une adresse**, et `Sacred Shears` est le cas qui le montre :
+  son `abilities[0]` est son `[Equip]`, son `effectTextAbilities[0]` est le déclenchement qui
+  pioche. **La couche de diagnostic avait payé cette leçon à la task-20** (`DiagnosticNode::$section`)
+  et le moteur ne l'apprend qu'ici — c'est le seul champ du payload dont la justification vienne
+  d'un **autre** schéma.
+- **Les deux ⚖️ d'Azir étaient tous les deux justes, et le refus tient quand même.** Le `nominal`
+  était douteux (il devient `practical`) **et** le bout garanti était réel (`0/3` copies, le motif
+  devient `out_of_hand`). Le refus a donc changé de nature une troisième fois, et il ne décrit plus
+  une limite du dépôt mais le deck : un plan de mulligan ne peut pas viser une Legend que le montage
+  pose (107.4.d).
+
+### Mesuré
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| `make test` | 1 852 | **1 858** (35 578 assertions) |
+| `test-suites-check` | 1 852 = 1 071+… | **1 858 = 1 077+196+497+88** |
+| `effects:coverage` | 18 / 93 / 1 069 | **18 / 93 / 1 069** (inchangé) |
+| déclencheurs neutralisés | 14 | **14** |
+| `SCHEMA_VERSION` | 1.21 | **1.22** |
+| `make stan` | `[OK]` | **`[OK]`**, baseline inchangée |
+| `make cs` | 0 | **1 fichier réaligné**, puis `cs-check` à 0 |
+| `deck-analyse:remeasure` | 429 / 0 écart | **429 / 0 écart** |
+| `playbook:derive` | — | **0 écrit, 26 inchangé, 10 sans chaîne** |
+| `make db-e2e` | 117/15/20/111 | **117/15/20/111** |
+
+**L'offre d'`[Equip]`, elle, se mesure à part** — aucune colonne de couverture ne la compte : **11
+Equipment sur 40** gardent leur `[Equip]` (les dix à section vide plus `Sacred Shears`), **29** le
+perdent ; sur les **25 exécutables**, il en reste **trois** d'équipables (`B.F. Sword`,
+`Doran's Blade`, `Sacred Shears`).
+
+**`ChainLink` sur les 36 decks** : un **seul** couple bouge — nominal 42 → **41**, practical
+280 → **281**, indeterminate inchangé à 50 ; les totaux par chaîne ne bougent pas. Azir passe de
+`nominal(2/2)` à **`practical(1/2)`**, et son second couple (`ogn-043-298`) reste `nominal`, ce qui
+est juste — il ne bouge aucune unité amie.
+
+**CPU vs CPU — IDENTIQUE au chiffre près** aux trois tranches (`#duree-cpu-30`). Base de mesure
+supprimée.
+
+### Écarté nommément
+
+- **Les quatorze `triggered` d'Effect Text qui n'écoutent pas**, chacune sous sa cause mesurée
+  ci-dessus. `Eye of the Herald` — la carte qui a ouvert ce chantier côté deck-analyse — reste
+  dehors **par son effet et non par sa section** : `create_token` n'a pas de handler. C'est le
+  « nommé, pas promis » du cadrage, vérifié.
+- **Les `keyword` d'Effect Text** (6 cartes : `assault`, `shield`, `tank`, `deflect`, `ganking`,
+  `hunt`). Les honorer demanderait que `PrintedCharacteristics` lise la section — ce qu'elle écarte
+  **exprès** (136.2.b) — donc un applicateur avant un lecteur. En attendant, leur `[Equip]` est
+  refusé, ce qui est le côté sûr.
+- **Les `static` (4) et les `unresolved` (5)** — la 479 n'a aucun producteur, et cinq des six
+  diagnostics du corpus vivent dans cette section.
+- **Les unités À UN BATTLEFIELD n'écoutent toujours pas**, ni par leur Rules Text ni par une attache.
+  C'est une limite **héritée** de `RiftboundTriggerDetector` `#ou` et non introduite ici :
+  `attachedEars()` balaie exactement les mêmes zones que la boucle du Rules Text, pour ne pas créer
+  une seconde moitié de la même lacune.
+- **La 719.5.a**, **`[Quick-Draw]`** et **`[Weaponmaster]`**, reconduits des deux tranches
+  précédentes.
+- **Zéro ligne de CSS, zéro ligne de JS** (⚖️ n°3), sur les trois tranches.
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués** sur les trois tranches. `make db-e2e`
+  remonte les quatre plateaux au pas près, la paire CPU vs CPU est identique graine par graine, et
+  aucune des trois n'ajoute de geste d'écran — le parcours long est attendu à l'identique.
+  **Prédiction, pas mesure.**
+- **Personne n'a vu un Effect Text se déclencher.** `Sacred Shears` peut le faire — elle est
+  exécutable, son `[Equip]` est offert, et sa section écoute — mais y arriver demande qu'un humain
+  l'équipe puis que le porteur meure, ce qu'aucun plateau pré-monté ne produit et qu'aucun siège CPU
+  ne fera (`#never-activates`). Le cycle est éprouvé par cinq tests de détecteur sur un plateau monté
+  à la main.
+- **`app:deck:baseline` n'a pas été recommitée** : elle ne déplace aucune distribution, seul son
+  `generatedAt` change, et le fichier suivi a été rendu à `git` pour ne pas churner.
