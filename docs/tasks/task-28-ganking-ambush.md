@@ -86,6 +86,8 @@ lisant que le premier, `ActiveEffect` `#coherence` vérifiant qu'une couche Abil
 d'**une** des familles. **Recommandation : B** — `LayersResolver` n'a rien à savoir d'un Move, et un
 `match` exhaustif par famille est ce qui a fait parler l'analyse statique à la tranche 4.
 
+**Tranché (Raulnet, 2026-08-25) : B.**
+
 ### ⚖️ n°2 — `[Reaction]` conditionnel : dans `isReaction()` ou dans un second lecteur ?
 
 La 338.1.a.2 et la 811.6 disent la même chose ; `.agent/moteur.md` a écrit d'avance que la 811.6
@@ -93,6 +95,8 @@ irait « dans `isReaction()` et non dans un second lecteur ». Ambush arrive ava
 la même question. **Option A** : `isReaction(card, board, location)` — un seul lecteur, qui gagne
 deux paramètres. **Option B** : un `wouldHaveReaction()` à côté. **Recommandation : A**, avec le
 test qui tient les deux lectures (imprimé et conditionnel) sur la même unité.
+
+**Tranché (Raulnet, 2026-08-25) : A.**
 
 ## Prescrit sans arbitrage
 

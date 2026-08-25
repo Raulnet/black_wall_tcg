@@ -71,6 +71,8 @@ comptée, correctif remis à un chantier « conditions de plateau » quand le mo
 B sinon** — un schéma qui monte pour une carte est ce que `PROJECT_GUIDELINES` refuse, et le
 compte des autres textes « *if … here* » du corpus est ce qui départage (à mesurer au démarrage).
 
+**Tranché (Raulnet, 2026-08-25) : A si une forme existante ou quasi-existante porte la condition, B sinon — le compte des autres « *if … here* » du corpus départage, mesuré au démarrage.**
+
 ## Prescrit sans arbitrage
 
 - Le site `SILENT_DISCARD` est posé **quelle que soit l'option**, et il reste posé après le

@@ -71,6 +71,8 @@ précédent exact de `discard` entre la 7b et la task-23, et de `buff` à la tra
 (12 cartes, l'entrée n°1 de la 357.2) se branchera sur un geste qui existe. **Option B** : la ranger
 dans la tranche 2 de la task-29, où elle aurait son premier producteur réel. **Recommandation : A.**
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ## Prescrit sans arbitrage
 
 - Aucune carte n'entre ; `Fae Dragon` change de motif. Un test daté le tient.
