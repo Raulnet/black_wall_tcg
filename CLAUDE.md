@@ -453,6 +453,20 @@ make kpi-coverage
 # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible,
 # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail :
 # .agent/moteur.md#spend-buff-remesure et #fae-dragon-ne-bouge-pas.
+# UN PROCESSUS DE PLUS ne déplace AUCUNE colonne et rend pourtant 172 refus lisibles, ce qui est un
+# quatrième mouvement possible : la tranche 1 de la task-29 (2026-08-25) écrit le Process of Play
+# d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus
+# opaque `unsupported_ability: activated` (×172) disparaît en entier au profit de DIX familles
+# nommées — `activated_cost:exhaust` ×58, `activated:use_restriction` ×56, puis `disempower` ×6,
+# `recycle` ×5, `kill` ×4, `cost_modifier` ×4, `power_without_domain` ×3, `discard` ×2,
+# `spend_buff` ×1, `xp` ×1 — et 32 cartes tombent sur un motif PLUS PROFOND
+# (`unsupported_ability` 410 → 378, `unsupported_effect` 69 → 97, `targeting_effect` 45 → 49).
+# AUCUNE carte n'entre, et c'était MESURÉ AVANT d'écrire : sur les 242 capacités activées du corpus,
+# 97 ont un coût standard et deux seulement portent un effet compilable — celles de `Renata Glasc,
+# Mastermind`, que sa troisième capacité `static` refuse. C'est le troisième « écrit et
+# inatteignable » du dépôt après `discard` et `buff`, et la tranche 2 l'ouvrira : `exhaust:self` est
+# le coût de 105 des 106 coûts non standard et rend SEPT cartes exécutables. Détail :
+# .agent/moteur.md#activees-remesure et #tranche-1-sans-carte.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -493,7 +507,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,1 s, contre 44,5 s pour tout (58 s à 1 769 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 51,8 s, contre 44,5 s pour tout (60 s à 1 799 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -501,7 +515,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 769 = 988+196+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 799 = 1018+196+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

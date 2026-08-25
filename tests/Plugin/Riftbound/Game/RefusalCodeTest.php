@@ -85,6 +85,15 @@ final class RefusalCodeTest extends TestCase
             'CostNotPayable',         // 358.2
             'NotInHand',              // 354
             'NotAReaction',           // 338.1.a.2
+            // 380 / 381 / 145.2 / 151.2 (task-29) — les trois refus d'une ACTIVATION, dans l'ordre
+            // de leur portée. Deux d'entre eux réemploient un code posé ailleurs, ce que
+            // `RefusalCode` `#codes` prévoit : le `rule` dit QUI refuse, le code dit CE QUI n'allait
+            // pas. « Cette source n'est pas sur mon Board » est le même défaut d'écran que la
+            // 107.1.c d'`AddAbilities`, et « ce n'est pas mon tour » celui de la 316.5.b.
+            'CardNotOnBoard',         // 380 — la source n'est ni à la Base ni à un Battlefield
+            'NotYourSeat',            // 381 — « *on the Controlling Player's Turn* »
+            'NotDuringShowdown',      // 145.2 / 151.2 — « *and not during a Showdown* »
+            'NotAReaction',           // 381 — « *during an Open State* » (310.2)
             'IllegalLocation',        // 355.2.a
             // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a
             // ci-dessus, et deux règles derrière** : c'est le contrat que `RefusalCode` énonce —
@@ -98,6 +107,12 @@ final class RefusalCodeTest extends TestCase
             'ChainNotEmpty',          // 305
             'NobodyIsAwaited',        // 305
             'NotYourSeat',            // 316.5.b
+        ],
+        // 377 — l'appartenance d'un `activate:{instance}:{index}` à ce que le plateau offrait. Même
+        // stance que les autres `assertLegal*` : la légalité a été établie en construisant la
+        // liste, donc ce refus n'est atteignable qu'en la contournant.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundActivateAction.php' => [
+            'ActionNotOffered',       // 377
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundAddAbilityAction.php' => [
             'CardNotOnBoard',         // 107.1.c

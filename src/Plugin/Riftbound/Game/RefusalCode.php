@@ -223,6 +223,36 @@ enum RefusalCode: string
     case NotAReaction = 'not_a_reaction';
 
     /**
+     * **145.2 / 151.2** — un Showdown est en cours, et une capacité activée ne s'y utilise pas.
+     *
+     * ```
+     * 145.2. The Activated Ability of Units may be executed at any time during the controlling
+     *        player's Main Phase during an Open State, and not during a Showdown.
+     * 151.2. [le même, mot pour mot, pour les Gear]
+     * ```
+     *
+     * <a id="pourquoi-un-code-de-plus"></a>
+     * **Aucun des codes voisins ne dit ça**, et c'est ce qui le fait exister plutôt que de
+     * réemployer l'un d'eux :
+     *
+     * | Code voisin | Ce qu'il refuse | Pourquoi il ne convient pas |
+     * |---|---|---|
+     * | `NotAReaction` | une **Chain** existe (338.1.a.2) | un Showdown **Open** n'a pas de Chain |
+     * | `WrongTurnPosition` | le tour n'est pas à la bonne position (303) | on est bien en Main Phase |
+     * | `NotYourSeat` | c'est le tour d'un autre (381) | c'est bien son tour |
+     *
+     * **La 381 seule ne suffisait pas**, et c'est tout l'objet de ce code : elle borne l'activation
+     * à un **Open State**, or la 310 fait du « Showdown Open » un Open State — donc elle laisserait
+     * passer ce que ces deux règles-ci refusent. Deux règles derrière un code, comme
+     * `NotYourSeat` en a déjà deux : ce qui n'allait pas est le même des deux côtés.
+     *
+     * Ce qu'il **ne** refuse **pas** est le mot-clef : une capacité `[Reaction]` échappe aux trois
+     * bornes de la 381 (338.1.a, 347.1), et c'est le paramètre d'`assertActivationTiming()` qui la
+     * laisse passer avant d'arriver ici.
+     */
+    case NotDuringShowdown = 'not_during_showdown';
+
+    /**
      * **419.1.a** — la carte qu'on veut jouer n'est **ni** dans la main de ce siège **ni** dans sa
      * Champion Zone.
      *

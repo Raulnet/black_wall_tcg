@@ -154,6 +154,16 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > **Une machine ne l'emprunte jamais** : elle tape avant de poser depuis 5.1.1, donc rien ne
       > l'amène devant une carte qu'elle ne veut plus. **Écarté nommément** : la reprise sous
       > l'attente `target` (355.5) — aucune règle ne l'offre, la 444.2.a parle de payer.
+      >
+      > **ET LA TASK-29 NE LUI REND PAS DE PRODUCTEUR CPU, ce qui vaut d'être écrit** : la 404
+      > renvoie à la 357 pour payer, donc une activation pose exactement la même attente `pay` qu'une
+      > carte — mais un siège CPU **n'active jamais** (`FirstPlayThenFirstMovePolicy`
+      > `#never-activates`), donc rien ne l'y amène. Une ligne `kind = pay` reste ce qu'elle est
+      > depuis la 5.1.3 : un tap humain, ou une reprise. Ce qui a changé est ce que l'attente peut
+      > **décrire** — son `detail` sert désormais le reste-à-payer d'une **capacité** (403.1.a, lu du
+      > texte) aussi bien que celui d'une carte (lu des colonnes du corpus), et c'est la seule
+      > branche que le ⚖️ n°1 ait coûtée sur ce chemin
+      > (`RiftboundPlayableCards` `#le-cout-d-une-activation`).
 - [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
@@ -204,6 +214,25 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       étant jouée depuis sa face cachée. Rien ne peuple la `FacedownZone`, donc ce cas ne peut pas se
       produire ; le jour où il le pourra, il s'ajoutera dans `isReaction()` et non dans un second
       lecteur.
+
+      <a id="activees-le-processus"></a>
+      > **⚠️ LE MOTIF DE LA PREMIÈRE MOITIÉ A CHANGÉ LE 2026-08-25 — task-29, tranche 1.** Le
+      > **processus** d'une capacité activée est écrit : la 399 (« *Playing or activating Abilities
+      > follows the same steps of playing cards* ») et les 401-406 rejouent les 354-359 étape pour
+      > étape, donc `PlayCard::activate()` pose l'item et **les quatre étapes suivantes n'ont pas
+      > demandé une branche** — paiement, fenêtre, résolution et reprise lisaient déjà l'item et non
+      > la carte. C'est le ⚖️ n°1 (option A) tenu par la forme.
+      >
+      > **Ce qui manque n'est donc plus le processus mais la FENÊTRE**, et c'est la tranche 3 :
+      > `activate:` n'est offert qu'en Main Phase (381, 145.2, 151.2). `RiftboundActivation` porte
+      > déjà `isReaction` et `isAction`, lus **sur la capacité** et non sur la carte — la 377.1 met
+      > le mot-clef après le « : », donc deux capacités d'une même source n'ont pas la même fenêtre.
+      >
+      > **Et le compte de 162 cartes est périmé DEUX fois** : il valait 170 au cadrage de la
+      > task-29, il en valait **172** à la mesure d'entrée, et il vaut **0** depuis — non pas parce
+      > que les cartes sont entrées (aucune ne l'est, `#activees-remesure`) mais parce que le refus
+      > opaque a été remplacé par **dix familles nommées**, dont `activated_cost:exhaust` ×58 et
+      > `activated:use_restriction` ×56.
 
       <a id="reaction-conditionnelle"></a>
       **✅ LA SECONDE MOITIÉ A UN PRODUCTEUR DEPUIS LE 2026-08-25, et ce n'est PAS la 811.6 —
@@ -960,6 +989,53 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       **Le compte des mots-clefs qui restent est descendu de 200 à 161 en deux tranches**, et les
       quatre têtes sont celles que le hors-périmètre de la task nomme : `accelerate` 39,
       `deflect` 37, `tank` 20, `weaponmaster` 15.
+
+      <a id="activees-remesure"></a>
+      **ET 18 ET 63 LE 2026-08-25 — task-29, tranche 1, les capacités activées (377, 399, 401-406).**
+      **AUCUNE colonne ne bouge**, et c'est le premier mouvement de ce dossier dont la mesure
+      d'entrée l'avait annoncé **avant** la première ligne de code.
+
+      | | task-28 | task-29 tranche 1 |
+      |---|---|---|
+      | jouables avec effet | 18 | **18** |
+      | exécutables sans effet | 63 | **63** |
+      | refusées | 1 099 | **1 099** |
+      | déclencheurs neutralisés | 17 | **17** |
+      | listes de corpus | 29 / 35 | **29 / 35** |
+
+      **Ce qui bouge est la PRÉCISION des refus**, et c'est le seul mouvement de ce genre depuis que
+      la task-04 a remplacé 361 `unsupported_ability: triggered` opaques par des motifs nommés : les
+      **172** `unsupported_ability: activated` deviennent **140 refus nommés sur dix familles**, et
+      **32 cartes** tombent sur un motif plus profond (`unsupported_effect` 69 → **97**, `attach`
+      ×28 arrivant en tête ; `targeting_effect` 45 → **49**). `unsupported_ability` descend de 410 à
+      **378**.
+
+      | Famille | cartes | Ce qu'elle demande |
+      |---|---|---|
+      | `activated_cost:exhaust` | **58** | 357.2 — un coût non standard, et **105 des 106** du corpus sont un `exhaust:self` |
+      | `activated:use_restriction` | **56** | 377.2.b / 383.3.e — une condition qui décide *quand* le geste est offert |
+      | `activated_cost:disempower` | 6 | 357.2 |
+      | `activated_cost:recycle` | 5 | 357.2 |
+      | `activated_cost:kill` | 4 | 357.2 |
+      | `activated:cost_modifier` | 4 | 403.2 / 403.3 — la 356.4 vue depuis l'autre porte |
+      | `activated_cost:power_without_domain` | 3 | 163.2.b — le Power Universal, qu'aucune source ne produit |
+      | `activated_cost:discard` | 2 | 357.2 |
+      | `activated_cost:spend_buff` | 1 | 702.2.b — et c'est le **premier appelant** que `Buff::spend()` attendait |
+      | `activated_cost:xp` | 1 | 163 ne compte que l'Energy et le Power ; `unl-126-219` est seule |
+
+      <a id="tranche-1-sans-carte"></a>
+      **⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE PROCESSUS AUJOURD'HUI**, et c'est un ÉCART AU CADRAGE
+      **mesuré avant d'écrire** plutôt que découvert après. Sur les 242 capacités activées du corpus,
+      **97 ont un coût standard** (Energy / Power seuls) et **deux seulement** portent un effet que ce
+      moteur compile — les deux de `Renata Glasc, Mastermind` (sfd-088-221 et son tirage jumeau). Or
+      cette carte porte une **troisième** capacité `static` (« *Use my abilities only while I'm at a
+      battlefield* », une 377.2.b), donc `#grain-action` la refuse entière.
+
+      C'est le troisième « écrit et inatteignable » de ce dépôt après `discard` (7b,
+      `#7b-sans-carte`) et `buff` (`#buff-sans-carte`), et les deux précédents ont été ouverts par
+      une tranche ultérieure. **Celle-ci le sera par la tranche 2** : `exhaust:self` ouvre **sept**
+      cartes — `Blind Monk` ×2, `Bounty Hunter` ×2 et leurs deux tirages `-star`, `Heart of Dark
+      Ice` — et deux de plus avec `discard` et `kill` (`Poro Snax`, `Sky Cruiser`).
 
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
@@ -2018,6 +2094,31 @@ inconditionnellement. Les trois tests écrits pour la 822.1.b posent tous à un 
 c'est là que la permission se distingue ; **aucun ne pouvait donc voir le cas le plus fréquent**.
 Corrigé dans la même tranche, avec son test (`PlayCardTest`
 `test_ambush_does_not_second_guess_a_play_to_the_base`).
+
+<a id="duree-cpu-29-1"></a>
+#### Ce que les capacités activées y ont changé — remesuré le 2026-08-25 (task-29, tranche 1)
+
+**RIEN, et il n'y a qu'UNE paire** — le même cas que `spend_buff` (`#duree-cpu-26`), pour une raison
+un cran plus forte.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-28 tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 0 |
+| task-29 tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 0 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), 13 630 pas, et les trois effets résolus aussi (`draw` 138,
+`deal_damage` 84, `kill` 54).
+
+**Aucune SECONDE paire n'est mesurable, et ce n'est pas faute d'avoir cherché** : les quatre
+remesures de la task-23 et celles des task-25 et task-28 en choisissaient une « *pour la carte* ».
+Ici il n'y a **aucune carte** — la tranche n'en ouvre pas une seule (`#tranche-1-sans-carte`), donc
+il n'existe pas de deck à choisir. `spend_buff` était le cas voisin (une carte, dans aucun des 36
+decks) ; celui-ci est plus net encore, et le dire **est** la mesure.
+
+**Ce zéro se lit comme une preuve de non-régression** et non comme une limite : un Process of Play de
+plus, un schéma de plus et quatre services de plus n'ont bougé aucune partie. Le premier chiffre qui
+bougera est celui de la tranche 2, quand `exhaust:self` ouvrira sept cartes.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

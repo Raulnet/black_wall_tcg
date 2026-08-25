@@ -311,12 +311,180 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('tanky', EffectCompilationRefusal::UnsupportedKeyword, 'tank');
     }
 
-    /** §51 — une capacité **activée** reste hors périmètre : elle demande qu'un joueur l'active. */
-    public function test_an_ability_kind_out_of_scope_is_refused_by_its_kind(): void
+    /**
+     * **377 / 403.1.a — une capacité activée à coût STANDARD ne refuse plus sa carte** (task-29).
+     *
+     * <a id="activee-acceptee"></a>
+     * Ce test s'appelait `test_an_ability_kind_out_of_scope_is_refused_by_its_kind` et affirmait
+     * l'inverse : « *une capacité **activée** reste hors périmètre : elle demande qu'un joueur
+     * l'active* ». C'est exactement ce que la task-29 écrit — un joueur peut l'activer (378) — donc
+     * la sentinelle a rougi le jour prévu et dit maintenant ce qui reste vrai.
+     *
+     * **Ce qui est vérifié ici est la JOUABILITÉ de la carte et pas ce que la capacité fait** : ses
+     * pas ne rejoignent jamais ceux de la carte (377, elle est répétable et se déclare quand son
+     * contrôleur veut), donc `compile()` rend un effet **nul** sur une carte qui n'a qu'elle. Les
+     * additionner ferait piocher `Renata Glasc` en entrant sur le plateau.
+     */
+    public function test_an_activated_ability_with_a_standard_cost_no_longer_refuses_its_card(): void
     {
-        $this->artifact('act', [['kind' => 'activated', 'cost' => [], 'effect' => null]]);
+        $this->artifact('act', [$this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1))]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated');
+        $compilation = $this->compiler()->compile('act');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNull($compilation->effect, 'ses pas ne sont pas ceux de la carte (377)');
+    }
+
+    /**
+     * **356.7 / 357.2 — un coût NON STANDARD refuse par sa famille**, et c'est ce qui rend chaque
+     * ligne du rapport de couverture actionnable (`RiftboundEffectCompiler` `#cout-standard`).
+     *
+     * Le `detail` nomme la famille et jamais la carte : `riftbound:effects:coverage` groupe par lui,
+     * donc `activated_cost:exhaust` dit « 58 cartes attendent le même travail » là où un
+     * `activated` opaque n'en disait aucune.
+     *
+     * @param array<string, mixed> $cost
+     */
+    #[DataProvider('nonStandardCosts')]
+    public function test_an_activated_ability_with_a_non_standard_cost_is_refused_by_its_family(
+        array $cost,
+        string $detail,
+    ): void {
+        $this->artifact('act', [$this->activated([$cost], $this->action('draw', 1))]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, $detail);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function nonStandardCosts(): iterable
+    {
+        // 105 des 106 coûts `exhaust` du corpus sont un `exhaust:self` — la famille la plus
+        // fréquente, et la première que la tranche 2 ouvrira (task-29, mesure d'entrée).
+        yield 'exhaust (414)' => [['kind' => 'exhaust', 'target' => null], 'activated_cost:exhaust'];
+        yield 'discard (422)' => [['kind' => 'discard', 'target' => null], 'activated_cost:discard'];
+        yield 'spend_buff (702.2.b)' => [['kind' => 'spend_buff', 'target' => null], 'activated_cost:spend_buff'];
+        yield 'kill (428)' => [['kind' => 'kill', 'target' => null], 'activated_cost:kill'];
+        // 163 ne connaît que l'Energy et le Power ; `xp` est une troisième ressource qu'une seule
+        // carte du corpus demande (`unl-126-219`), et la nommer en fait une ligne du rapport.
+        yield 'xp, une ressource que rien ne compte' => [
+            ['kind' => 'resource', 'resource' => 'xp', 'amount' => 3, 'domain' => null],
+            'activated_cost:xp',
+        ];
+        // 163.2.b — le Power Universal, qu'aucune source de ce moteur ne produit.
+        yield 'un Power sans domaine (163.2.b)' => [
+            ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+            'activated_cost:power_without_domain',
+        ];
+    }
+
+    /**
+     * **377.2.b / 383.3.e — une restriction d'usage refuse**, parce qu'elle décide *quand* le geste
+     * est offert et que rien de cette tranche ne l'évalue (`RiftboundEffectCompiler` `#restriction`).
+     *
+     * L'ignorer offrirait une activation que la règle interdit — le sens exact du refus qu'on
+     * cherche à éviter. `Renata Glasc, Mastermind` (sfd-088-221) est la carte du corpus qui la
+     * porte : « *Use my abilities only while I'm at a battlefield* ».
+     */
+    public function test_an_activated_ability_with_a_use_restriction_is_refused(): void
+    {
+        $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
+        $ability['useRestriction'] = ['kind' => 'use_restriction', 'frequency' => 'once_per_turn'];
+        $this->artifact('act', [$ability]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction');
+    }
+
+    /** **403.2 / 403.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */
+    public function test_an_activated_ability_with_a_cost_modifier_is_refused(): void
+    {
+        $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
+        $ability['costModifiers'] = [['kind' => 'cost_modifier', 'appliesTo' => 'ability_activation_cost']];
+        $this->artifact('act', [$ability]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:cost_modifier');
+    }
+
+    /**
+     * **Deux symboles de Power de domaines DIFFÉRENTS ne sont pas portables par `CardCost`.**
+     *
+     * L'artefact nomme le domaine de chaque symbole, donc l'ambiguïté des 41 cartes bi-domaine de
+     * `CardCost` `#domaine` ne se pose pas ici — celle-ci est réelle, et le refus la nomme plutôt
+     * que d'en choisir un.
+     */
+    public function test_an_activated_ability_paid_in_two_domains_is_refused(): void
+    {
+        $this->artifact('act', [$this->activated(
+            [$this->resourceCost('power', 1, 'mind'), $this->resourceCost('power', 1, 'fury')],
+            $this->action('draw', 1),
+        )]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:two_domains');
+    }
+
+    /**
+     * **406.5 — ce qu'UNE capacité activée exécute**, la question que `compile()` ne pose pas.
+     *
+     * `compileAbility()` la portait pour les seules **déclenchées** (383.3) ; la 401.1 lui donne un
+     * second sujet. La branche activée n'appelle PAS `assertNoTarget()`, et c'est la seule ligne où
+     * les deux diffèrent : la 355.5.b vise une déclenchée, dont les cibles seraient choisies par un
+     * moment qui n'a pas de producteur — une activée les choisit à l'étape 2 de son propre process
+     * (402.2), par le même producteur qu'une carte.
+     */
+    public function test_an_activated_ability_compiles_what_it_executes(): void
+    {
+        $this->artifact('act', [$this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 2))]);
+
+        $compilation = $this->compiler()->compileAbility('act', 0);
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(1, $compilation->effect->steps);
+    }
+
+    /**
+     * **378 — les capacités qu'un siège peut DÉCLARER, dans l'ordre de l'artefact.**
+     *
+     * `Renata Glasc, Mastermind` (sfd-088-221) est la carte du corpus qui fonde cette méthode : elle
+     * écrit deux « : » et ses deux capacités font des choses opposées. L'index rendu est celui de
+     * l'artefact, jamais un rang re-numéroté (`RiftboundTurnActions` `#activate`).
+     */
+    public function test_activations_are_listed_with_their_artifact_index(): void
+    {
+        $this->artifact('two', [
+            $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1)),
+            ['kind' => 'keyword', 'keywordId' => 'action', 'value' => null],
+            $this->activated([$this->resourceCost('energy', 4)], $this->action('draw', 3)),
+        ]);
+
+        $activations = $this->compiler()->activations('two', 'p0:base-1:0');
+
+        self::assertCount(2, $activations);
+        self::assertSame(0, $activations[0]->abilityIndex);
+        self::assertSame(2, $activations[1]->abilityIndex, 'le rang de l’artefact, pas un compteur');
+        self::assertSame(1, $activations[0]->cost->energy);
+        self::assertSame(4, $activations[1]->cost->energy);
+        self::assertSame('p0:base-1:0', $activations[0]->instanceId);
+    }
+
+    /**
+     * **Une capacité que ce moteur ne saurait pas activer est SAUTÉE, jamais refusée**
+     * (`RiftboundEffectCompiler` `#activations`).
+     *
+     * `fromAbilities()` a déjà refusé la carte entière dans ce cas, donc une carte qui atteint ce
+     * lecteur les a toutes bonnes ; le `try` est ce qui garde les deux lectures d'accord sans les
+     * faire s'appeler l'une l'autre.
+     */
+    public function test_an_unactivatable_ability_is_skipped_rather_than_refused(): void
+    {
+        $this->artifact('mix', [
+            $this->activated([['kind' => 'exhaust', 'target' => null]], $this->action('draw', 1)),
+            $this->activated([$this->resourceCost('energy', 2)], $this->action('draw', 1)),
+        ]);
+
+        $activations = $this->compiler()->activations('mix', 'p0:base-1:0');
+
+        self::assertCount(1, $activations);
+        self::assertSame(1, $activations[0]->abilityIndex);
     }
 
     /**
@@ -1606,6 +1774,42 @@ final class RiftboundEffectCompilerTest extends TestCase
             'permissiveKeywordIds' => [],
             'effect' => $effect,
             'additionalCost' => null,
+        ];
+    }
+
+    /**
+     * 377.1 — un coût, un « : », un effet. La forme que l'artefact écrit pour une capacité activée.
+     *
+     * @param list<array<string, mixed>> $costs
+     * @param array<string, mixed>       $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function activated(array $costs, array $effect): array
+    {
+        return [
+            'kind' => 'activated',
+            'costs' => $costs,
+            'costModifiers' => [],
+            'permissiveKeywordIds' => [],
+            'effect' => $effect,
+            'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * 403.1.a — **un nœud par symbole**, avec son domaine : c'est ce qui rend le coût d'une capacité
+     * plus précis que celui d'une carte (`RiftboundActivation` `#le-cout-est-lu-du-texte`).
+     *
+     * @return array<string, mixed>
+     */
+    private function resourceCost(string $resource, int $amount, ?string $domain = null): array
+    {
+        return [
+            'kind' => 'resource',
+            'resource' => $resource,
+            'amount' => $amount,
+            'domain' => $domain,
         ];
     }
 

@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+
+/**
+ * **Activer une capacité, côté session** — le pendant exact de {@see RiftboundPlayCardAction} pour
+ * la seconde porte du Process of Play (399).
+ *
+ * <a id="meme-processus"></a>
+ * ## Ce qu'elle NE fait pas, et c'est tout l'intérêt du ⚖️ n°1
+ *
+ * Elle ne finalise pas, ne paie pas, n'ouvre aucune fenêtre et ne résout rien. Une fois l'item posé
+ * par `PlayCard::activate()`, **tout le reste est le chemin d'une carte** :
+ *
+ * | Ce qui suit | Qui le fait | Règle |
+ * |---|---|---|
+ * | attendre le paiement | `RiftboundSeatOffer::of()` rend l'item en `pending` | 337.1, 404 |
+ * | payer, ou reprendre | `RiftboundPaymentAction` (`add:*`, `unplay:`) | 404.1, 404.2 |
+ * | finaliser puis ouvrir la fenêtre | `PlayCard::complete()` → `ChainProcess::finalize()` | 406.1-406.4 |
+ * | résoudre | `RiftboundPlayCardAction::resolve()`, qui lit `sourceAbilityIndex` | 406.5 |
+ *
+ * Aucune de ces quatre lignes n'a demandé une branche : elles lisaient déjà l'item et non la carte.
+ * C'est la mesure de ce que l'option A achète — un `ActivateAbility` parallèle aurait dû les
+ * réécrire toutes les quatre, et la 406.4 est précisément celle qui aurait divergé.
+ *
+ * <a id="un-ou-deux-pas"></a>
+ * ## Un pas, ou deux — le même critère que `play:`
+ *
+ * Le pool couvre le coût (403.1.a) → l'activation s'achève dans le pas qui la déclare, et l'item
+ * reste sur la Chain le temps de la fenêtre. Il ne le couvre pas → l'item reste **Pending**, l'état
+ * est Closed (401.1) et la partie attend `pay`. C'est `RiftboundPlayableCard` `#pool-couvre` mot
+ * pour mot, et surtout pas « une seule façon de payer » — un rang de paiement sous un autre nom.
+ */
+final readonly class RiftboundActivateAction
+{
+    public function __construct(
+        private PlayCard $playCard,
+        private RiftboundTargetChoice $targets,
+    ) {
+    }
+
+    /**
+     * @param list<RiftboundActivation> $activations 377/381 — l'offre déjà construite, jamais recalculée
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function activate(
+        Boardgame $board,
+        int $seatIndex,
+        string $instanceId,
+        int $abilityIndex,
+        array $activations,
+    ): TurnTaskOutcome {
+        $activation = $this->among($activations, $instanceId, $abilityIndex);
+
+        // 401.1 — l'item est posé, rien ne bouge, l'état se ferme.
+        $item = $this->playCard->activate($board, $seatIndex, $instanceId, $abilityIndex);
+
+        // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
+        // une cible unique n'est pas une décision, donc aucun pas n'est inséré. Le même appel que
+        // pour une carte, sur le même item.
+        $this->targets->resolveObviousChoices($board, $item);
+
+        if ($this->targets->outstanding($board) !== null) {
+            return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '377');
+        }
+
+        if (!$activation->coveredByPool()) {
+            return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '377');
+        }
+
+        // 404.1 → 406 — payer achève la déclaration : l'item est finalisé et devient un Finalized
+        // Chain Item (406.2), puis la 406.4 ouvre la fenêtre. `complete()` ne le résout PAS —
+        // `ChainItemKind::Ability` répond `false` à `resolvesOnFinalize()` (337.2 n'y fait
+        // d'exception que pour un `[Add]`, 400.2, qui ne passe pas par ici du tout).
+        $this->playCard->complete($board, $seatIndex, $activation->cost);
+
+        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
+    }
+
+    /**
+     * **404.1 → 406 — le pool couvre enfin, l'activation s'achève.**
+     *
+     * Le pendant exact de `RiftboundPlayCardAction::pay()`, appelé par le même endroit et au même
+     * moment : `RiftboundPaymentAction::tap()` relit le plateau après chaque rune tapée et achève
+     * ce qui est couvert. La seule différence est **d'où vient le coût** — le texte de la capacité
+     * (403.1.a) et non les colonnes du corpus (`RiftboundActivation` `#le-cout-est-lu-du-texte`).
+     */
+    public function pay(Boardgame $board, int $seatIndex, RiftboundActivation $activation): TurnTaskOutcome
+    {
+        $this->playCard->complete($board, $seatIndex, $activation->cost);
+
+        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
+    }
+
+    /**
+     * L'activation offerte que cet identifiant désigne — **appartenance, jamais revalidation**.
+     *
+     * Même stance que `RiftboundTurnActions::assertLegal()` : la légalité a été établie en
+     * construisant la liste. Ce refus n'est atteignable qu'en contournant l'offre, et il rend le
+     * code fermé que l'écran imprime.
+     *
+     * @param list<RiftboundActivation> $activations
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function among(array $activations, string $instanceId, int $abilityIndex): RiftboundActivation
+    {
+        foreach ($activations as $activation) {
+            if ($activation->instanceId === $instanceId && $activation->abilityIndex === $abilityIndex) {
+                return $activation;
+            }
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf('Rule 377: "%s" has no activatable ability #%d right now.', $instanceId, $abilityIndex),
+            '377',
+            RefusalCode::ActionNotOffered,
+        );
+    }
+
+    private function outcome(
+        Boardgame $board,
+        int $seatIndex,
+        RiftboundActivation $activation,
+        bool $paid,
+        string $rule,
+    ): TurnTaskOutcome {
+        $player = $board->player($seatIndex);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::activateActionId($activation->instanceId, $activation->abilityIndex),
+            rule: $rule,
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $activation->cardId,
+                'instanceId' => $activation->instanceId,
+                // **Ce que `play:` n'a pas** : laquelle des capacités de la source, sans quoi deux
+                // lignes de journal de `Renata Glasc` seraient indiscernables (`#activate`).
+                'abilityIndex' => $activation->abilityIndex,
+                'cost' => ['energy' => $activation->cost->energy, 'power' => $activation->cost->power],
+                // **Ce que `play:` a et qui n'a PAS de sens ici** : ni `location` (401.1 ne pose
+                // aucune carte, donc la 355.2 n'a pas de sujet) ni `origin` (la source n'a quitté
+                // aucune zone, 377.3.a.1). Les écrire à `null` prétendrait que la question se pose.
+                'paid' => $paid,
+                'energy' => $player->energy(),
+                'power' => $player->powerPool(),
+            ],
+        );
+    }
+}

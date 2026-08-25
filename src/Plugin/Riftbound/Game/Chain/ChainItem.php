@@ -67,6 +67,7 @@ final class ChainItem implements \JsonSerializable
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
      * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
+     * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
      */
     public function __construct(
         public readonly string $instanceId,
@@ -76,6 +77,7 @@ final class ChainItem implements \JsonSerializable
         private array $choices = [],
         public readonly ?int $sourceAbilityIndex = null,
         public readonly ?ZoneId $origin = null,
+        public readonly bool $awaitsController = false,
     ) {
     }
 
@@ -92,10 +94,35 @@ final class ChainItem implements \JsonSerializable
      * Conséquence, et c'est ce qui la rend nécessaire : `RiftboundTurnEngine::awaitedSeat()` doit
      * répondre « personne » sur un Pending de ce genre, sinon la partie attendrait indéfiniment un
      * siège auquel elle n'a aucune question à poser.
+     *
+     * <a id="capacite-attendue"></a>
+     * ## Une capacité PEUT attendre son contrôleur, et depuis la task-29 elle le fait
+     *
+     * Le paragraphe ci-dessus était exact **et borné à son moteur** : tant que la 383.3 était le
+     * seul chemin d'une capacité vers la Chain, « c'est une capacité » et « le moteur la finit
+     * seul » disaient la même chose. La 401.1 en ouvre un second — « *Add a Pending Item to the
+     * chain representing the Ability that is either being **Activated** or **Triggered*** » — et
+     * les deux moitiés de cette phrase ne posent pas la même question à leur contrôleur :
+     *
+     * | Comment l'item est arrivé | Ce qu'il reste à faire | Règle |
+     * |---|---|---|
+     * | une capacité **déclenchée** sans coût | rien : le moteur finalise | 383.3, 337.1 |
+     * | une capacité **activée** | la payer (404), choisir (402) | 377.3.a, 401.1 |
+     * | une capacité **déclenchée** portant un coût dans ses instructions | la payer | 383.3.b.1 |
+     *
+     * **La troisième ligne est la raison du nom.** Un champ nommé « activée » aurait été exact
+     * aujourd'hui et faux demain : la 383.3.b.1 (« *The cost must be paid in order to finalize the
+     * Triggered Ability* ») fait attendre son contrôleur à une **déclenchée**, et `Grand Duelist`
+     * est la carte du corpus qui la porte. Le champ dit donc ce que la 337.1 demande — *reste-t-il
+     * des étapes de jeu pour son contrôleur ?* — et non par quel chemin l'item est arrivé.
+     *
+     * **Un item-carte n'a pas besoin du champ et ne le lit pas** : la 337.1 s'applique à lui sans
+     * condition, d'où le `||` plutôt qu'un remplacement. Le laisser décider d'un item-carte aurait
+     * fait dépendre la 337.1 d'un booléen qu'un appelant peut oublier.
      */
     public function awaitsItsController(): bool
     {
-        return $this->sourceAbilityIndex === null;
+        return $this->sourceAbilityIndex === null || $this->awaitsController;
     }
 
     /**
@@ -164,7 +191,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool}
      */
     public function jsonSerialize(): array
     {
@@ -182,6 +209,11 @@ final class ChainItem implements \JsonSerializable
             // 419.1.a — voir `#origin`. `null` dit « cet item est une capacité », dont la source
             // n'a quitté aucune zone : là encore une information, pas une absence.
             'origin' => $this->origin?->value,
+            // 401.1 / 337.1 — voir `#capacite-attendue`. Toujours écrit, `false` compris : une
+            // capacité que le moteur finalise seul et une carte qui n'en a pas l'usage disent la
+            // même chose par ce champ, et l'omettre ferait de son absence une seconde façon de
+            // dire `false`.
+            'awaitsController' => $this->awaitsController,
         ];
     }
 
@@ -223,6 +255,13 @@ final class ChainItem implements \JsonSerializable
             origin: array_key_exists('origin', $data)
                 ? (is_string($data['origin']) ? ZoneId::from($data['origin']) : null)
                 : ($kind === ChainItemKind::Ability ? null : ZoneId::Hand),
+            // Absent d'un état 1.20, et `false` en est la lecture EXACTE et non un défaut : la
+            // 383.3 était le seul chemin d'une capacité vers la Chain, donc toute capacité d'un
+            // plateau 1.20 y a été posée par le moteur, sans coût ni choix à rendre. Les deux
+            // producteurs qui rendent ce champ nécessaire sont postérieurs — l'activation de la
+            // 401.1, et le coût dans les instructions de la 383.3.b.1, que le compilateur refusait
+            // sous `unsupported_node: cost_gated`.
+            awaitsController: (bool) ($data['awaitsController'] ?? false),
         );
     }
 }

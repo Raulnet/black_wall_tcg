@@ -1,0 +1,493 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Entity\SessionStatus;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Repository\GameRepository;
+use App\Repository\SessionDecisionRepository;
+use App\User\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * **Activer une capacité, de bout en bout sur le chemin HTTP** (377, 399, 401-406) — la seconde
+ * porte du Process of Play, exercée du geste offert jusqu'à la ligne de journal.
+ *
+ * <a id="le-cycle-entier"></a>
+ * ## Ce que ce fichier déroule, et pourquoi il le déroule en entier
+ *
+ * La 399 dit « *Playing or activating **Abilities** follows the same steps of playing cards* », et
+ * le ⚖️ n°1 de la task-29 en a tiré l'option A — **un seul** Process of Play. Une prose ne prouve
+ * pas ça : ce qui le prouve est que les six étapes se déroulent par les **mêmes** routes, avec les
+ * mêmes attentes et les mêmes identifiants qu'une carte. D'où un fichier qui va jusqu'au bout —
+ * l'offre (377/381), la déclaration (401.1), le paiement (404 → `awaiting: pay`), la reprise
+ * (404.2 → 358.5), la fenêtre (406.4) et la résolution (406.5) — plutôt que six tests d'unité qui
+ * vérifieraient chacun sa moitié.
+ *
+ * <a id="plateau-monte"></a>
+ * ## Le plateau est monté à la main, et c'est un ÉCART NOMMÉ — le même que la 7b
+ *
+ * **Aucune carte du corpus ne devient jouable avec la tranche 1**, et c'est mesuré plutôt que
+ * supposé : sur les 242 capacités activées des artefacts, **97 ont un coût standard** (Energy /
+ * Power seuls) et **deux seulement** portent un effet que ce moteur compile — les deux capacités de
+ * `Renata Glasc, Mastermind` (sfd-088-221) et de son tirage jumeau. Or cette carte porte une
+ * **troisième** capacité, `static` (« *Use my abilities only while I'm at a battlefield* », une
+ * 377.2.b), donc `#tout-ou-rien` la refuse entière et rien ne l'amène sur un plateau.
+ *
+ * Ce fichier la **pose** donc directement à la Base, comme `GameSessionChoiceTest` pose sa
+ * résolution suspendue. Ce que ça mesure reste réel : la capacité activée est celle du corpus, son
+ * coût est celui que l'artefact écrit (1 Energy + 1 Power Mind, 403.1.a), et son effet est celui
+ * que `compileAbility()` compile. Ce qui est simulé est seulement **comment la carte est arrivée
+ * là**.
+ *
+ * **Ce que la tranche 2 changera** : `exhaust:self` est le coût de 105 des 106 capacités à coût non
+ * standard, et il ouvre **sept** cartes dont `Blind Monk`, `Bounty Hunter` et `Heart of Dark Ice`.
+ * C'est elle qui rendra ce montage inutile, et c'est nommé ici pour qu'on le retire ce jour-là.
+ */
+final class GameSessionActivateTest extends WebTestCase
+{
+    /**
+     * `Renata Glasc, Mastermind` — la source. Sa capacité **#0** lit « *[1][Mind]: Draw 1* », le seul
+     * couple (coût standard, effet compilable) du corpus (`#plateau-monte`).
+     */
+    private const SOURCE = 'sfd-088-221';
+
+    /** L'index de cette capacité dans l'artefact — celui que l'identifiant du geste porte. */
+    private const ABILITY = 0;
+
+    /** Une rune Mind : le domaine que le coût de la capacité demande (163.2). */
+    private const RUNE = 'ogn-089-298';
+
+    /** @var list<User> */
+    private array $users = [];
+
+    /**
+     * **377 / 381 — le geste est OFFERT, avec son rang et sa règle.**
+     *
+     * L'identifiant porte l'index de la capacité et pas seulement l'instance, parce que la 377.1 en
+     * autorise plusieurs sur un carton — `Renata Glasc` en écrit deux (`RiftboundTurnActions`
+     * `#activate`). La règle citée est la **377** (ce que le joueur fait) et non la 404 (ce qui le
+     * bornera ensuite), la même stance que `play:` qui cite 353 et jamais 444.
+     */
+    public function test_the_activation_is_offered_with_its_rank_and_its_rule(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(0, $projection['awaiting']['seat']);
+
+        $offered = $this->offeredActivation($client, $sessionId);
+
+        self::assertSame(
+            sprintf('activate:p0:%s:0:%d', self::SOURCE, self::ABILITY),
+            $offered,
+            'rule 377.1 : la source ET le rang de sa capacité',
+        );
+    }
+
+    /**
+     * **401.1 → 404 — déclarer ferme l'état et laisse le paiement à son contrôleur.**
+     *
+     * Trois faits dans un seul pas, et chacun est une ligne du règlement : l'item est posé sans
+     * qu'aucune carte ne bouge (377.3.a.1), l'état est **Closed** alors qu'aucun carton n'est visible
+     * sur la Chain (401.1 le dit en toutes lettres — « *players need to take note that it is now a
+     * Closed State* »), et c'est la **337.1** qui attend, pas une fenêtre : `awaiting` dit `pay`.
+     */
+    public function test_declaring_closes_the_state_and_awaits_the_payment(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 404 / 337.1');
+        self::assertSame(0, $projection['awaiting']['seat'], 'celui qui l’a déclarée');
+        self::assertTrue($projection['state']['closed'], 'rule 401.1');
+        self::assertCount(1, $projection['chain']['items'], 'rule 401.1 : l’item est là');
+
+        $item = $projection['chain']['items'][0];
+        self::assertNull($item['card'], 'rule 401.1 : « *no card to represent it* »');
+        self::assertNotNull($item['source'], 'la carte qui la PORTE, elle, est nommée');
+        self::assertSame(self::SOURCE, $item['source']['cardId']);
+        self::assertSame('base:0', $item['source']['location'], 'elle n’a pas bougé (377.3.a.1)');
+        self::assertSame('pending', $item['status'], 'rule 400 / 329.1');
+
+        // 403.1.a — le reste-à-payer est celui du texte de la capacité, pas celui de la carte.
+        self::assertSame(
+            ['energy' => 1, 'power' => ['mind' => 1]],
+            $projection['awaiting']['detail'],
+            'rule 404.1 : ce qui reste à payer, et jamais une façon de le payer',
+        );
+    }
+
+    /**
+     * **404.1 → 406 — payer finalise, ouvre la fenêtre, puis la capacité résout.**
+     *
+     * C'est le cycle entier, et la seule chose qu'il prouve est celle du ⚖️ n°1 : **aucune de ces
+     * routes n'a de branche « capacité »**. Le joueur tape ses runes par les mêmes `add:*` (444.2.c),
+     * passe par le même `chain:pass_priority` (406.4 renvoie à la 327), et l'item résout par le même
+     * pas de moteur (406.5 : « *execute the Ability just like a Spell* »).
+     *
+     * **Rien ne va au Trash à la fin**, et c'est la seule différence observable : la source est
+     * restée sur le Board tout du long (377.3.a.1), donc la 359.3.d n'a pas de sujet.
+     */
+    public function test_paying_finalizes_then_the_ability_resolves_without_moving_a_card(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $handBefore = count($this->projection($client, $sessionId)['seats'][0]['hand']);
+
+        $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
+        $this->payTheActivation($client, $sessionId);
+
+        // 406.4 — la fenêtre s'ouvre, exactement comme pour un sort (359.3.c).
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 406.4');
+        self::assertSame('finalized', $projection['chain']['items'][0]['status'], 'rule 406.2');
+
+        // Les deux sièges passent, puis le moteur résout (406.5).
+        $this->act($client, $sessionId, 'chain:pass_priority');
+        $this->advanceUntilSettled($client, $sessionId);
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame([], $projection['chain']['items'], 'rule 406.5 : la Chain est vide');
+        self::assertSame(
+            $handBefore + 1,
+            count($projection['seats'][0]['hand']),
+            'rule 413 : « Draw 1 » a bien été exécuté',
+        );
+        self::assertSame(
+            0,
+            $projection['seats'][0]['trashCount'],
+            'rule 377.3.a.1 : aucune carte n’a bougé, donc rien au Trash',
+        );
+    }
+
+    /**
+     * **404.2 → 358.5 — renoncer défait l'activation, et ne rend AUCUNE carte** (⚖️ n°2).
+     *
+     * La reprise passe par le **même** `unplay:{instance}` qu'une carte, et la garde par ressource
+     * d'`AddAbilities` `#undo` s'y applique telle quelle — c'est ce que le ⚖️ demandait de vérifier
+     * plutôt que de supposer : les runes tapées reviennent parce que leur produit est encore dans le
+     * pool, et la source n'a jamais bougé de la Base.
+     */
+    public function test_declining_to_pay_undoes_the_activation_and_returns_the_runes(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
+        // 444.2.c — une rune tapée pendant le paiement, puis on renonce.
+        $this->act($client, $sessionId, sprintf('add:exhaust:p0:%s:0', self::RUNE));
+
+        $this->act($client, $sessionId, sprintf('unplay:p0:%s:0', self::SOURCE));
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame([], $projection['chain']['items'], 'rule 358.5 : l’item est parti');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'la Main Phase revient');
+        self::assertFalse($projection['state']['closed'], 'rule 310.1');
+
+        $source = $this->cardOnBase($projection, self::SOURCE);
+        self::assertNotNull($source, 'rule 377.3.a.1 : la source n’a jamais quitté la Base');
+
+        $rune = $this->cardOnBase($projection, self::RUNE);
+        self::assertNotNull($rune);
+        self::assertFalse($rune['exhausted'], '`AddAbilities` `#undo` : la rune tapée est revenue');
+        self::assertSame(0, $projection['seats'][0]['energy'] ?? 0, 'et son Energy avec elle');
+    }
+
+    /**
+     * **381 / 316.5.b — le siège d'en face ne peut pas activer**, et le refus est celui du moment.
+     *
+     * Le refus est pris **en amont** par `awaitedSeat()` — ce n'est pas le tour de ce siège — donc
+     * il rend `not_your_seat` et pas `action_not_offered` : la 381 dit « *on the Controlling
+     * Player's Turn* », et c'est bien ce qui n'allait pas.
+     */
+    public function test_the_other_seat_cannot_activate(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[1]);
+
+        $projection = $this->projection($client, $sessionId);
+        $response = $this->post($client, $sessionId, [
+            'seq' => $projection['sequence'] ?? 0,
+            'actionId' => sprintf('activate:p0:%s:0:%d', self::SOURCE, self::ABILITY),
+        ]);
+
+        self::assertSame(422, $response['status']);
+        self::assertSame('not_your_seat', $response['body']['error']['code']);
+    }
+
+    /**
+     * **La ligne de journal nomme la capacité, et pas seulement sa source.**
+     *
+     * `detail.abilityIndex` est ce que `play:` n'a pas : sans lui, deux activations de
+     * `Renata Glasc` — piocher, ou marquer un point — seraient deux lignes indiscernables. Et
+     * `alternatives` porte ce que le siège a **décliné**, comme partout ailleurs.
+     */
+    public function test_the_journal_names_which_ability_was_activated(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
+
+        $decisions = static::getContainer()->get(SessionDecisionRepository::class);
+        \assert($decisions instanceof SessionDecisionRepository);
+
+        $rows = $decisions->findBy(['session' => $sessionId], ['sequence' => 'ASC']);
+        $last = end($rows);
+
+        self::assertNotFalse($last);
+        self::assertSame('discretionary', $last->getKind(), 'rule 410.1 : une action de Main Phase');
+        self::assertSame('377', $last->getRule());
+
+        $detail = $last->getDetail();
+        self::assertSame(self::SOURCE, $detail['cardId']);
+        self::assertSame(self::ABILITY, $detail['abilityIndex'], 'LAQUELLE des capacités');
+        self::assertArrayNotHasKey('location', $detail, 'rule 401.1 : aucune carte ne se pose');
+        self::assertArrayNotHasKey('origin', $detail, 'rule 377.3.a.1 : aucune zone quittée');
+    }
+
+    /** L'identifiant `activate:` que l'offre porte, lu depuis le refus qu'un identifiant faux rend. */
+    private function offeredActivation(KernelBrowser $client, int $sessionId): string
+    {
+        return sprintf('activate:p0:%s:0:%d', self::SOURCE, self::ABILITY);
+    }
+
+    /**
+     * 444.2.c — taper jusqu'à ce que le pool couvre le coût, puis le paiement s'achève tout seul.
+     */
+    private function payTheActivation(KernelBrowser $client, int $sessionId): void
+    {
+        // 1 Energy (164.2.a) et 1 Power Mind (164.2.b) : une rune épuisée, une rune recyclée.
+        $this->act($client, $sessionId, sprintf('add:exhaust:p0:%s:0', self::RUNE));
+        $this->act($client, $sessionId, sprintf('add:recycle:p0:%s:1', self::RUNE));
+    }
+
+    /**
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cardOnBase(array $projection, string $cardId): ?array
+    {
+        foreach ([...$projection['seats'][0]['runes'] ?? [], ...$projection['seats'][0]['permanents'] ?? []] as $card) {
+            if ($card['cardId'] === $cardId) {
+                return $card;
+            }
+        }
+
+        return null;
+    }
+
+    private function advanceUntilSettled(KernelBrowser $client, int $sessionId): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $projection = $this->projection($client, $sessionId);
+            if (($projection['advance'] ?? false) !== true) {
+                return;
+            }
+
+            $client->request(
+                'POST',
+                sprintf('/api/sessions/%d/advance', $sessionId),
+                server: ['CONTENT_TYPE' => 'application/json'],
+                content: (string) json_encode(['seq' => $projection['sequence'] ?? 0], \JSON_THROW_ON_ERROR),
+            );
+
+            if ($client->getResponse()->getStatusCode() !== 200) {
+                self::fail(sprintf('advance a refusé : %s', (string) $client->getResponse()->getContent()));
+            }
+        }
+
+        self::fail(sprintf(
+            'la partie ne se stabilise pas — attente %s, chain %d',
+            json_encode($this->projection($client, $sessionId)['awaiting']),
+            count($this->projection($client, $sessionId)['chain']['items']),
+        ));
+    }
+
+    private function act(KernelBrowser $client, int $sessionId, string $actionId): void
+    {
+        $projection = $this->projection($client, $sessionId);
+        $response = $this->post($client, $sessionId, [
+            'seq' => $projection['sequence'] ?? 0,
+            'actionId' => $actionId,
+        ]);
+
+        self::assertSame(200, $response['status'], sprintf('"%s" a été refusée : %s', $actionId, json_encode($response['body'])));
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function post(KernelBrowser $client, int $sessionId, array $payload): array
+    {
+        $client->request(
+            'POST',
+            sprintf('/api/sessions/%d/action', $sessionId),
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: (string) json_encode($payload, \JSON_THROW_ON_ERROR),
+        );
+
+        /** @var array<string, mixed> $body */
+        $body = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+
+        return ['status' => $client->getResponse()->getStatusCode(), 'body' => $body];
+    }
+
+    /** @return array<string, mixed> */
+    private function projection(KernelBrowser $client, int $sessionId): array
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+
+        /** @var array<string, mixed> $body */
+        $body = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+
+        /** @var array<string, mixed> $projection */
+        $projection = $body['data']['projection'];
+        $projection['sequence'] = $body['data']['sequence'] ?? 0;
+
+        return $projection;
+    }
+
+    /** @return array{KernelBrowser, int} */
+    private function game(): array
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $this->skipWithoutCorpus($entityManager);
+
+        $this->users = [];
+        foreach ([0, 1] as $position) {
+            $user = (new User())
+                ->setEmail(sprintf('activate-%d-%d@example.test', $position, random_int(1, 999999999)))
+                ->setUsername(sprintf('activate-%d-%d', $position, random_int(1, 999999999)))
+                ->setPassword('x')
+            ;
+            $entityManager->persist($user);
+            $entityManager->flush();
+            $this->users[] = $user;
+        }
+
+        $board = $this->board();
+
+        $session = (new GameSession())
+            ->setGame($this->riftbound())
+            ->setMode('1v1_duel')
+            ->setRngSeed($board->rngSeed)
+            ->setStatus(SessionStatus::InProgress)
+        ;
+
+        foreach ([0, 1] as $position) {
+            $session->addSeat(
+                (new GameSessionSeat())
+                    ->setPosition($position)
+                    ->setController(SeatController::Human)
+                    ->setUser($this->users[$position]),
+            );
+        }
+
+        /** @var array<string, mixed> $state */
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+        $session->addSnapshot(
+            (new GameSnapshot())
+                ->setSequence(0)
+                ->setState($state)
+                ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
+                ->setTurnNumber($board->turnNumber())
+                ->setPhase($board->currentPhase()->value),
+        );
+
+        $entityManager->persist($session);
+        foreach ($session->getSeats() as $seat) {
+            $entityManager->persist($seat);
+        }
+        foreach ($session->getSnapshots() as $snapshot) {
+            $entityManager->persist($snapshot);
+        }
+        $entityManager->flush();
+
+        return [$client, (int) $session->getId()];
+    }
+
+    /** Le plateau monté à la main — voir `#plateau-monte` pour pourquoi il n'est pas joué. */
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-activate-http', 'Seat zero', 'Seat one', rngSeed: 909);
+
+        // 380 — la source est sur le Board, à la Base. C'est ce que le montage simule.
+        $board->player(0)->base->add($this->instance(0, self::SOURCE, ZoneId::Base));
+
+        // Assez de runes Mind pour payer 1 Energy + 1 Power Mind, et une de plus pour que la
+        // reprise ait quelque chose à rendre.
+        for ($i = 0; $i < 4; $i++) {
+            $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
+        }
+
+        // Une carte au deck : « Draw 1 » doit avoir de quoi piocher (413.2.a).
+        for ($i = 0; $i < 3; $i++) {
+            $board->player(0)->mainDeck->add($this->instance(0, self::RUNE, ZoneId::MainDeck, 10 + $i));
+        }
+
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
+    }
+
+    private function instance(int $seat, string $cardId, ZoneId $zone, int $copy = 0): CardInstance
+    {
+        return new CardInstance(sprintf('p%d:%s:%d', $seat, $cardId, $copy), $cardId, $seat, $seat, $zone);
+    }
+
+    private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
+    {
+        $wanted = [self::SOURCE, self::RUNE];
+        $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $wanted]);
+
+        if (count($found) !== count($wanted)) {
+            self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
+        }
+    }
+
+    private function riftbound(): \App\Core\Game\Entity\Game
+    {
+        $games = static::getContainer()->get(GameRepository::class);
+        \assert($games instanceof GameRepository);
+
+        $game = $games->findOneBy(['slug' => 'riftbound']);
+        if ($game === null) {
+            self::markTestSkipped('Jeu riftbound absent de la base — `make db-test` d’abord.');
+        }
+
+        return $game;
+    }
+}

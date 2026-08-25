@@ -235,8 +235,35 @@ final class Boardgame implements \JsonSerializable
      * `GrantableKeywords::from()`, qui LÈVE sur un identifiant qu'aucune famille ne connaît. Un
      * snapshot écrit par un moteur plus récent n'est donc pas lu à moitié — c'est la stance que le
      * `MightKeyword::from()` qu'il remplace tenait déjà.
+     *
+     * 1.21 a ajouté `awaitsController` sur chaque `ChainItem` — *cet item a-t-il encore des étapes
+     * de jeu pour son contrôleur ?* (337.1, task-29 tranche 1, voir `ChainItem`
+     * `#capacite-attendue`). Elle est arrivée avec le second chemin d'une capacité vers la Chain :
+     * la 401.1 pose un item Pending « *representing the Ability that is either being **Activated**
+     * or **Triggered*** », et une capacité **activée** doit être payée par celui qui l'a déclarée
+     * (404) là où une déclenchée sans coût est finalisée par le moteur (383.3).
+     *
+     * **Elle est stockée parce que rien ne la redérive, et c'est la 1.14 un cran plus loin.** Deux
+     * items de capacité posés sur la Chain sont indiscernables une fois écrits — même `kind`
+     * (400), même `sourceAbilityIndex`, même `origin: null`, la source ne bougeant pas
+     * (377.3.a.1) —, donc *par quel chemin celui-ci est arrivé* n'est lisible nulle part ailleurs.
+     * Une partie reprise sur une activation en attente de paiement aurait vu le moteur la finaliser
+     * **gratuitement** : `RiftboundAdvanceSession::engineStepIsOutstanding()` sonde exactement
+     * `oldestPending()?->awaitsItsController() === false` pour la 337.3.
+     *
+     * Un payload 1.20 se lit `false` partout, et c'est la lecture **EXACTE** plutôt qu'un défaut :
+     * la 383.3 était le seul chemin d'une capacité vers la Chain — rien n'activait, et le seul
+     * coût qu'une déclenchée puisse porter (383.3.b.1) était refusé à la compilation sous
+     * `unsupported_node: cost_gated`. Toute capacité d'un plateau 1.20 était donc, par
+     * construction, une capacité que le moteur finalisait seul.
+     *
+     * **Le champ est TOUJOURS écrit, `false` compris**, à la différence de `sourceAbilityIndex` et
+     * d'`origin` dont le `null` porte un sens : ici « le moteur la finit seul » et « la question ne
+     * se pose pas pour une carte » sont la même réponse, donc une clef absente serait une seconde
+     * façon d'écrire `false`. C'est la stance de `chain.items[].suspended` dans la projection, à
+     * l'autre bout de la même chaîne.
      */
-    public const SCHEMA_VERSION = '1.20';
+    public const SCHEMA_VERSION = '1.21';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

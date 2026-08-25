@@ -79,6 +79,30 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  *
  * Les deux annulations (`add:ready:`, `add:takeback:`) sont dans le même sac pour une raison plus
  * simple encore : elles défont un geste que cette politique n'a jamais fait.
+ *
+ * <a id="never-activates"></a>
+ * ## Elle n'active JAMAIS une capacité (377), et cette absence-ci est un AVEU
+ *
+ * `MainPhaseActionKind::Activate` n'est pas dans l'ordre non plus, et il ne faut surtout pas lire
+ * cette ligne comme la précédente. Le `#sans-add` ci-dessus est **fondé par une règle** — la 316.3
+ * viderait le pool, donc taper d'avance perd une ressource — et il resterait vrai sous n'importe
+ * quelle politique. Celui-ci n'est fondé par rien : la 378 dit « *The controlling player chooses
+ * **when and whether** to activate* », donc activer ou non est exactement le genre de jugement
+ * qu'un `CardScorer` porterait, et qu'aucune ligne de ce moteur ne sait porter.
+ *
+ * **C'est donc `never_activates`**, l'aveu que la task-29 nomme, et il est écrit ici plutôt que dans
+ * une politique à part parce que la Main Phase n'a **qu'un** genre d'attente (`Discretionary`) et
+ * donc **qu'une** politique dans un profil (`ResolvedSeatProfile::policyFor()`). Lui donner son
+ * propre nom aurait demandé un second genre que rien au règlement ne sépare — la 410.1 offre les
+ * quatre gestes au même moment et au même joueur.
+ *
+ * **Ce que l'aveu coûte est MESURABLE, et c'est ce qui le distingue d'un silence** : les
+ * activations offertes sont consignées dans les `alternatives` du journal comme tout le reste, donc
+ * « il n'avait rien à activer » et « il a choisi de ne pas activer » se lisent après coup — le même
+ * bénéfice que la task-12 a donné à `pass_always` en lui donnant enfin des Reactions à décliner.
+ *
+ * Le jour où un `CardScorer` existe, c'est un `case` de plus dans `ORDER` — ou mieux, un choix qui
+ * ne se lit pas dans un ordre déclaré.
  */
 final readonly class FirstPlayThenFirstMovePolicy implements MainPhasePolicy
 {
@@ -86,8 +110,9 @@ final readonly class FirstPlayThenFirstMovePolicy implements MainPhasePolicy
 
     /**
      * Les genres d'action tentés, **dans cet ordre** — voir `#ordre`. Ce qui n'y figure pas n'est
-     * jamais joué (`#sans-add`), et la 305 n'y est pas non plus : ne rien trouver ici *est* la
-     * décision de finir la phase ({@see MainPhasePolicy::choose()} `#null`).
+     * jamais joué (`#sans-add` pour une règle, `#never-activates` pour un aveu), et la 305 n'y est
+     * pas non plus : ne rien trouver ici *est* la décision de finir la phase
+     * ({@see MainPhasePolicy::choose()} `#null`).
      *
      * @var list<MainPhaseActionKind>
      */

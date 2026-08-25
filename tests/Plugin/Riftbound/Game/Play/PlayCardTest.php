@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -853,6 +854,172 @@ final class PlayCardTest extends TestCase
      * Un plateau à un Battlefield que le siège 0 **ne contrôle pas** mais où il a une unité — le
      * montage exact de la 822.1.b, et le seul où la permission se distingue de la 355.2.a.
      */
+    /**
+     * **401.1 — activer pose un item et NE DÉPLACE RIEN** (377.3.a.1).
+     *
+     * C'est la différence tenue par la forme entre les deux portes du Process of Play : `begin()`
+     * retire la carte de sa zone (354), `activate()` laisse la source exactement où elle est. Le
+     * test regarde les deux moitiés — l'item existe, et la Base n'a pas bougé d'une carte.
+     */
+    public function test_activating_puts_an_item_on_the_chain_and_moves_nothing(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $before = $game->player(0)->base->count();
+
+        $item = $this->playCard()->activate($game, 0, 'p0:src:0', 1);
+
+        self::assertSame(ChainItemKind::Ability, $item->kind);
+        self::assertSame(1, $item->sourceAbilityIndex, 'rule 377.1 : laquelle des capacités');
+        self::assertNull($item->origin, 'rule 377.3.a.1 : aucune zone quittée');
+        self::assertTrue($item->isPending(), 'rule 401.1');
+        self::assertSame($before, $game->player(0)->base->count(), 'la source n’a pas bougé');
+        self::assertNotNull($game->player(0)->base->find('p0:src:0'));
+        self::assertNull($game->chain()->zone->find('p0:src:0'), 'rule 401.1 : aucun carton sur la Chain');
+        self::assertSame(TurnState::NeutralClosed, $game->turnState(), 'rule 377.3.a.1');
+    }
+
+    /**
+     * **337.1 — une capacité ACTIVÉE attend son contrôleur**, là où une DÉCLENCHÉE ne l'attend pas.
+     *
+     * C'est la seule chose que le schéma 1.21 ajoute, et c'est celle qui empêche le moteur de
+     * finaliser gratuitement une activation qu'on n'a pas payée : `engineStepIsOutstanding()` sonde
+     * exactement `awaitsItsController() === false` pour la 337.3 (`ChainItem` `#capacite-attendue`).
+     */
+    public function test_an_activated_item_awaits_its_controller_where_a_triggered_one_does_not(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+
+        $activated = $this->playCard()->activate($game, 0, 'p0:src:0', 0);
+        self::assertTrue($activated->awaitsItsController(), 'rule 401.1 : il la déclare, il la paie');
+
+        $triggered = new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        self::assertFalse($triggered->awaitsItsController(), 'rule 383.3 : le moteur la finalise');
+    }
+
+    /**
+     * **380 — la source doit être sur le Board de ce siège**, et la main n'en est pas (108.7).
+     */
+    public function test_activating_a_card_that_is_not_on_the_board_is_refused(): void
+    {
+        $game = $this->board(runes: 3);
+
+        $this->expectException(TurnRuleViolationException::class);
+        $this->expectExceptionMessageMatches('/Rule 380/');
+
+        // `p0:unit:0` est en MAIN — `board()` l'y met — donc la 380 la refuse.
+        $this->playCard()->activate($game, 0, 'p0:unit:0', 0);
+    }
+
+    /**
+     * **145.2 / 151.2 — « *and not during a Showdown* »**, la borne que la 381 seule ne pose pas.
+     *
+     * Un Showdown **Open** est un Open State (310), donc la 381 le laisserait passer : c'est
+     * exactement pourquoi les deux autres règles sont lues, et pourquoi le refus a son propre code
+     * (`RefusalCode::NotDuringShowdown` `#pourquoi-un-code-de-plus`).
+     */
+    public function test_activating_during_a_showdown_is_refused(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $game->beginShowdown(new Showdown(battlefieldIndex: 0, step: null, attackerIndex: 0, defenderIndex: 1));
+
+        self::assertTrue($game->chainIsEmpty(), 'le Showdown est OPEN : la 381 seule laisserait passer');
+
+        try {
+            $this->playCard()->activate($game, 0, 'p0:src:0', 0);
+            self::fail('rules 145.2/151.2 : une activation pendant un Showdown doit être refusée');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::NotDuringShowdown->value, $refusal->refusalCode);
+            self::assertSame('145.2', $refusal->rule);
+        }
+    }
+
+    /** **381 — « *on the Controlling Player's Turn* »**. */
+    public function test_activating_on_another_seats_turn_is_refused(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(1)->base->add(new CardInstance('p1:src:0', 'a-source', 0, 0, ZoneId::Base));
+
+        try {
+            $this->playCard()->activate($game, 1, 'p1:src:0', 0);
+            self::fail('rule 381 : ce n’est pas le tour de ce siège');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
+            self::assertSame('381', $refusal->rule);
+        }
+    }
+
+    /**
+     * **406.1-406.4 — payer FINALISE et ouvre la fenêtre**, sans résoudre.
+     *
+     * `ChainItemKind::Ability` répond `false` à `resolvesOnFinalize()` : la 337.2 n'y fait
+     * d'exception que pour un `[Add]` (400.2), qui ne passe pas par la Chain du tout (429.2). Une
+     * capacité activée *lingers* donc comme un sort, et la 406.4 donne la parole à l'adversaire —
+     * ce que le test lit sur Priority.
+     */
+    public function test_paying_an_activation_finalizes_it_and_opens_the_window(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+        $resolved = $play->complete($game, 0, new CardCost(0, 0));
+
+        self::assertNull($resolved, 'rule 406.2 : elle devient Finalized, elle ne résout pas');
+        self::assertFalse($game->chainIsEmpty(), 'rule 406.4 : l’item attend la fenêtre');
+        self::assertNull($game->chain()->oldestPending(), 'rule 406.1 : plus rien de Pending');
+        self::assertSame(0, $game->priorityIndex(), 'rule 337.4 : le contrôleur du prochain item');
+    }
+
+    /**
+     * **404.2 → 358.5 — une activation se REPREND, et elle ne rend aucune carte** (⚖️ n°2).
+     *
+     * La 444.2.a rend le même droit qu'à une carte : renoncer défait l'acte. Ce qui diffère est ce
+     * qu'il y a à défaire — rien n'a quitté de zone (377.3.a.1), donc la 358.5 n'a qu'un item à
+     * retirer, et la source est là avant comme après (`PlayCard` `#rien-a-rendre`).
+     */
+    public function test_an_activation_can_be_withdrawn_and_returns_no_card(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $before = $game->player(0)->base->count();
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+
+        $withdrawn = $play->withdraw($game, 0, 'p0:src:0');
+
+        self::assertSame('p0:src:0', $withdrawn->card->instanceId, 'la SOURCE, qui n’a pas bougé');
+        self::assertSame(ZoneId::Base, $withdrawn->origin, 'elle est toujours à la Base');
+        self::assertSame($before, $game->player(0)->base->count(), 'rule 377.3.a.1 : rien à rendre');
+        self::assertTrue($game->chainIsEmpty(), 'rule 358.5 : l’item est parti');
+        self::assertSame(TurnState::NeutralOpen, $game->turnState(), 'rule 310.1 : la Main Phase revient');
+    }
+
+    /**
+     * **383.3 — une capacité DÉCLENCHÉE ne se reprend toujours pas**, et c'est la borne du ⚖️ n°2.
+     *
+     * Personne ne l'a jouée, donc il n'y a aucun acte de jeu à défaire. La garde lit
+     * `awaitsController` et non plus le `kind` (`PlayCard` `#reprise-activation`), ce qui est
+     * exactement ce que ce test distingue du précédent.
+     */
+    public function test_a_triggered_ability_still_cannot_be_withdrawn(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $game->pushChainItem(new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        try {
+            $this->playCard()->withdraw($game, 0, 'p0:src:0');
+            self::fail('rule 383.3 : personne ne l’a jouée, il n’y a rien à défaire');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::NothingToWithdraw->value, $refusal->refusalCode);
+        }
+    }
+
     private function boardWithAGarrison(): Boardgame
     {
         $game = $this->board(runes: 3);

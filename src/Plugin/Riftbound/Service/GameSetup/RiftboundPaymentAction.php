@@ -74,6 +74,8 @@ final readonly class RiftboundPaymentAction
         private RiftboundPlayCardAction $playCard,
         private RiftboundPlayableCards $playables,
         private RiftboundBaseView $baseView,
+        private RiftboundActivations $activations,
+        private RiftboundActivateAction $activateAction,
     ) {
     }
 
@@ -279,6 +281,33 @@ final readonly class RiftboundPaymentAction
 
         // `#base-relue` — le plateau a changé, donc l'offre de sources aussi.
         $fresh = $this->baseView->of($board, $seat);
+
+        // <a id="deux-choses-a-achever"></a>
+        // **404 / 444 — deux natures d'item Pending, un seul moment.** Depuis la task-29, ce que ce
+        // paiement achève est soit une CARTE (444, `RiftboundPlayCardAction::pay()`) soit une
+        // CAPACITÉ (404, `RiftboundActivateAction::pay()`), et c'est la seule branche que le ⚖️ n°1
+        // ait coûtée sur ce chemin. Elle existe parce que les deux coûts ne se lisent pas au même
+        // endroit — les colonnes du corpus pour l'une, le texte pour l'autre (403.1.a) — et non
+        // parce que le paiement diffère : il est le même retrait de Rune Pool des deux côtés.
+        $activation = $this->activations->pendingOn($board, $seat, $fresh);
+
+        if ($activation !== null) {
+            if (!$activation->coveredByPool()) {
+                return $tapped;
+            }
+
+            $played = $this->activateAction->pay($board, $seat, $activation);
+
+            return new TurnTaskOutcome(
+                actionId: $tapped->actionId,
+                rule: $tapped->rule,
+                seatIndex: $tapped->seatIndex,
+                phase: $played->phase,
+                step: $played->step,
+                detail: [...$tapped->detail, 'played' => $played->detail],
+            );
+        }
+
         $pending = $this->playables->pending($board, $seat, $fresh);
 
         if ($pending === null || !$pending->coveredByPool()) {

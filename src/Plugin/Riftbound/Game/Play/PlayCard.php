@@ -196,6 +196,87 @@ final readonly class PlayCard
     }
 
     /**
+     * **401.1 — déclarer l'activation d'une capacité**, la SECONDE porte du même Process of Play.
+     *
+     * <a id="un-seul-processus"></a>
+     * ## Pourquoi ce n'est pas un `ActivateAbility` à côté (⚖️ n°1 de la task-29, option A)
+     *
+     * La 399 le dit en une phrase et c'est tout l'argument : « *Playing or activating **Abilities**
+     * follows the same steps of playing cards.* » Les 401-406 rejouent les 354-359 étape pour
+     * étape — poser un Pending Item (401.1 / 354), faire les choix (402 / 355), déterminer le coût
+     * (403 / 356), payer (404 / 357), vérifier la légalité (405 / 358), finaliser (406 / 359) — et
+     * la 377.3.b.1 renvoie explicitement à la 398 pour l'exécuter.
+     *
+     * Un second processus aurait donc dû recopier six étapes pour n'en changer qu'une, et il aurait
+     * divergé **là où ça se voit** : les fenêtres. La 406.4 (« *Other players have an opportunity
+     * to play Reactions before the resolution of spells and abilities* ») est la 359.3.c mot pour
+     * mot, et la task-12 a déjà payé une fois pour n'avoir qu'un seul énumérateur.
+     *
+     * <a id="rien-ne-bouge"></a>
+     * ## Ce que cette méthode fait de MOINS que `begin()`, et chaque ligne est une règle
+     *
+     * | `begin()` | `activate()` | Règle |
+     * |---|---|---|
+     * | la carte quitte sa zone pour la Chain | **rien ne bouge** | 377.3.a.1, 401.1 |
+     * | l'item porte l'`origin` de la carte | `origin: null` | 419.1.a n'a pas de sujet |
+     * | l'item porte une Location (355.2) | aucune | la source est déjà quelque part |
+     * | `card_played` est émis (419.1) | **rien n'est émis** | 377.2.a |
+     *
+     * **La dernière ligne est la plus facile à écrire de travers.** La 419.1 fait de « poser la
+     * carte sur la Chain » le moment où elle est jouée, donc l'événement part ici ; la 377.2.a dit
+     * l'inverse pour une capacité — « *If "using" or "playing" an Activated Ability is part of a
+     * trigger condition, that condition is fulfilled when the Activated Ability **resolves*** ».
+     * Émettre à la déclaration ferait partir un déclencheur sur une activation qu'une reprise
+     * (404.2 → 358.5) vient d'annuler. Aucun émetteur n'est écrit ici pour autant :
+     * `ability_activated` reste dans `UnemittedEvent`, et sa place est la résolution.
+     *
+     * <a id="timing"></a>
+     * ## Le timing est CELUI DE LA CAPACITÉ et pas celui d'une carte
+     *
+     * La 381 borne les deux moitiés — « *All Activated Abilities can only be activated on the
+     * _Controlling Player's Turn_ and during an **Open State*** » — et elle ne suffit pas : un
+     * Showdown Open est un Open State (310), donc la 381 seule y laisserait activer. Les 145.2
+     * (Units) et 151.2 (Gear) ferment cette porte du même mot, « *and not during a Showdown* »,
+     * et c'est pour ça que les trois sont lues ici et pas seulement la 381.
+     *
+     * L'exception est le mot-clef `[Reaction]` (338.1.a, 347.1), que la tranche 3 ouvrira : d'où le
+     * paramètre, qui reste `false` partout aujourd'hui et court-circuite les trois bornes quand il
+     * ne le sera plus — la forme exacte d'`assertTiming()` pour une carte.
+     *
+     * @param int $abilityIndex laquelle des capacités de la source (`ChainItem` `#quelle-capacite`)
+     *
+     * @throws TurnRuleViolationException 380 (la source n'est pas sur le Board du siège), 381 /
+     *                                    145.2 / 151.2 (le moment)
+     */
+    public function activate(
+        Boardgame $game,
+        int $seatIndex,
+        string $instanceId,
+        int $abilityIndex,
+        bool $isReaction = false,
+    ): ChainItem {
+        $this->sourceOnBoard($game, $seatIndex, $instanceId);
+        $this->assertActivationTiming($game, $seatIndex, $isReaction);
+
+        // 401.1 — « *this Chain Item will not have a card representing it* », donc AUCUNE zone
+        // n'est touchée : la source reste où elle est, et c'est ce qui rend l'état Closed lisible
+        // sans carton (« *players need to take note that it is now a Closed State* », 377.3.a.1).
+        $item = new ChainItem(
+            $instanceId,
+            $seatIndex,
+            ChainItemKind::Ability,
+            sourceAbilityIndex: $abilityIndex,
+            awaitsController: true,
+        );
+        $game->pushChainItem($item);
+
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return $item;
+    }
+
+    /**
      * **Étapes 4, 5 et 6** (357, 358, 359), puis la 337.2 pour un permanent — la carte est
      * **Played**.
      *
@@ -325,30 +406,42 @@ final readonly class PlayCard
         // `#avant` — tout ce qui suit est vérifié avant la moindre mutation.
         $item = $this->withdrawable($game, $seatIndex, $instanceId);
         $above = $this->abilitiesAbove($game, $item);
-        $origin = $item->origin ?? throw new \LogicException(sprintf(
+        $isActivation = $item->kind === ChainItemKind::Ability;
+        $origin = $isActivation ? null : ($item->origin ?? throw new \LogicException(sprintf(
             'Rule 419.1.a: chain item "%s" is a card and must name the zone it came from.',
             $instanceId,
-        ));
-        $zone = $this->originZone($game, $seatIndex, $origin);
+        )));
+        $zone = $origin === null ? null : $this->originZone($game, $seatIndex, $origin);
 
         foreach ([...$above, $item] as $undone) {
             $game->removeChainItem($undone);
         }
 
-        $card = $game->chain()->zone->remove($instanceId)
-            ?? throw new \LogicException(sprintf(
-                'Rule 328: card "%s" is not on the Chain it was played to.',
-                $instanceId,
-            ));
+        // <a id="rien-a-rendre"></a>
+        // **Une activation reprise ne rend AUCUNE carte**, et c'est la symétrie exacte de ce que
+        // son `activate()` n'a pas fait : rien n'a quitté sa zone (377.3.a.1), donc la 358.5
+        // (« *the actions taken in this process are undone* ») n'a qu'un item à retirer. Le seul
+        // acte réversible qui reste est le paiement, et il vit à côté — `RiftboundPaymentAction`
+        // rend les runes sous la garde par ressource d'`AddAbilities` `#undo`, la même pour une
+        // carte et pour une capacité (⚖️ n°2).
+        $card = $isActivation
+            ? $this->sourceOnBoard($game, $seatIndex, $instanceId)
+            : ($game->chain()->zone->remove($instanceId)
+                ?? throw new \LogicException(sprintf(
+                    'Rule 328: card "%s" is not on the Chain it was played to.',
+                    $instanceId,
+                )));
 
-        $card->moveTo($origin);
-        $zone->add($card);
+        if ($origin !== null && $zone !== null) {
+            $card->moveTo($origin);
+            $zone->add($card);
+        }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
         // 340.2 / 310.1 — la Chain a peut-être rouvert l'état.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
-        return new WithdrawnPlay($card, $origin, $above);
+        return new WithdrawnPlay($card, $origin ?? $card->zone(), $above);
     }
 
     /**
@@ -613,8 +706,15 @@ final readonly class PlayCard
             || $item->controllerIndex !== $seatIndex
             || $item->instanceId !== $instanceId
             // 383.3 — une capacité déclenchée n'a aucun acte de jeu à défaire : personne ne l'a
-            // jouée, et sa source n'a quitté aucune zone (`ChainItem` `#zone`).
-            || $item->kind === ChainItemKind::Ability
+            // jouée, donc il n'y a rien qu'un joueur puisse reprendre.
+            //
+            // <a id="reprise-activation"></a>
+            // **La borne est `awaitsController` et non plus `kind`** (task-29, ⚖️ n°2) : depuis la
+            // 401.1, une capacité peut avoir été DÉCLARÉE par un joueur (377.3.a), et la 404.2 lui
+            // rend alors le même droit qu'à une carte — renoncer défait l'acte (358.5). Lire le
+            // `kind` ici refuserait la reprise d'une activation au motif que c'est une capacité,
+            // c'est-à-dire au motif exact qui la rend reprenable.
+            || ($item->kind === ChainItemKind::Ability && !$item->awaitsController)
         ) {
             throw new TurnRuleViolationException(
                 sprintf(
@@ -885,6 +985,95 @@ final readonly class PlayCard
             '338.1.a.2',
             RefusalCode::NotAReaction,
         );
+    }
+
+    /**
+     * **380 — « *Can primarily be activated while on the Board* »**, et le siège doit la contrôler.
+     *
+     * <a id="deux-zones-de-source"></a>
+     * Deux zones et non une, à la différence d'`AddAbilities::onBoard()` qui ne regarde que la
+     * Base : la 146.1 donne à une Unit une **Location** qui est « *the Base or Battlefield it
+     * currently occupies* », et la 145.2 n'y met aucune condition de lieu. `Renata Glasc,
+     * Mastermind` le dit depuis la carte — « *Use my abilities only while I'm at a battlefield* » —
+     * donc une source qu'on ne chercherait qu'à la Base serait introuvable au moment exact où son
+     * texte l'autorise.
+     *
+     * La main est hors d'atteinte **par construction** et pas par une garde : elle n'est pas une
+     * zone du Board (107.1, 108.7), donc une capacité activée d'une carte en main ne peut pas être
+     * trouvée ici. C'est la 380 tenue par la forme de la recherche.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function sourceOnBoard(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $card = $game->player($seatIndex)->base->find($instanceId);
+
+        if ($card !== null) {
+            return $card;
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->unitsOf($seatIndex) as $unit) {
+                if ($unit->instanceId === $instanceId) {
+                    return $unit;
+                }
+            }
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf(
+                'Rule 380: seat %d controls no Game Object "%s" on the Board to activate.',
+                $seatIndex,
+                $instanceId,
+            ),
+            '380',
+            RefusalCode::CardNotOnBoard,
+        );
+    }
+
+    /**
+     * **381 + 145.2 / 151.2** — le moment d'une activation, en trois bornes que le règlement écrit
+     * séparément (`#timing`).
+     *
+     * L'ordre des trois refus est celui de leur PORTÉE et non du hasard : le tour d'abord (une
+     * activation hors de son tour n'a rien à voir avec l'état), le Showdown ensuite (la borne que
+     * la 381 seule ne pose pas), l'état Closed en dernier. Chacun cite la règle qui refuse.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertActivationTiming(Boardgame $game, int $seatIndex, bool $isReaction): void
+    {
+        // 338.1.a / 347.1 — une capacité `[Reaction]` échappe aux trois, et c'est la tranche 3.
+        if ($isReaction) {
+            return;
+        }
+
+        if ($game->turnPlayerIndex() !== $seatIndex) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 381: seat %d may only activate abilities on their own turn.', $seatIndex),
+                '381',
+                RefusalCode::NotYourSeat,
+            );
+        }
+
+        // 145.2 / 151.2 — « *and not during a Showdown* ». La 381 ne suffit pas : un Showdown Open
+        // est un Open State (310), donc elle laisserait passer ce que ces deux-là refusent.
+        if ($game->showdown() !== null) {
+            throw new TurnRuleViolationException(
+                'Rules 145.2/151.2: an Activated Ability cannot be used during a Showdown.',
+                '145.2',
+                RefusalCode::NotDuringShowdown,
+            );
+        }
+
+        // 381 — « *during an Open State* » : la 310.2 fait d'une Chain non vide un Closed State.
+        if (!$game->chainIsEmpty()) {
+            throw new TurnRuleViolationException(
+                'Rule 381: an Activated Ability can only be activated during an Open State.',
+                '381',
+                RefusalCode::NotAReaction,
+            );
+        }
     }
 
     /**

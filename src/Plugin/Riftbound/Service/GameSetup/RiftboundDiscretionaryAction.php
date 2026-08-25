@@ -80,6 +80,7 @@ final readonly class RiftboundDiscretionaryAction
         private RiftboundPlayCardAction $playCard,
         private RiftboundMoveAction $moveAction,
         private RiftboundAddAbilityAction $addAbility,
+        private RiftboundActivateAction $activateAction,
         private RiftboundTurnEngine $engine,
         private MainPhaseViewFactory $views,
     ) {
@@ -94,7 +95,7 @@ final readonly class RiftboundDiscretionaryAction
      * les séparer laisserait une politique choisir dans une liste qu'un autre service traduit — la
      * divergence exacte que `#lordre` interdit.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      */
     public function view(int $seat, array $offer): MainPhaseView
     {
@@ -145,7 +146,7 @@ final readonly class RiftboundDiscretionaryAction
      * avant les recyclages, donc les taps sortent dans cet ordre-là — recycler d'abord retirerait
      * une rune qu'un épuisement suivant attendait.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      * @param string $actionId ce que la politique de Main Phase a choisi ; tout ce qui n'est pas un
      *                         `play:` rend `null` — un Move (144) et la 305 ne paient rien
      */
@@ -203,7 +204,7 @@ final readonly class RiftboundDiscretionaryAction
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @throws TurnRuleViolationException|SessionActionRefusedException
      */
@@ -239,6 +240,25 @@ final readonly class RiftboundDiscretionaryAction
 
         if ($move !== null) {
             return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
+        }
+
+        // 377 / 381 — la QUATRIÈME forme de cette Main Phase, et elle se teste ici plutôt qu'avec
+        // les `add:` pour une raison de règle : la 429.2 fait résoudre un `[Add]` hors de la Chain,
+        // celle-ci y pose un item (401.1). Ce sont deux gestes que rien ne rapproche à part le mot
+        // « activer », et `RiftboundTurnActions` `#activate` dit pourquoi le préfixe diffère.
+        $activate = RiftboundTurnActions::parseActivate($actionId);
+
+        if ($activate !== null) {
+            /** @var list<RiftboundActivation> $activations */
+            $activations = $offer['activations'] ?? [];
+
+            return $this->activateAction->activate(
+                $board,
+                $seat,
+                $activate['instanceId'],
+                $activate['abilityIndex'],
+                $activations,
+            );
         }
 
         $add = RiftboundTurnActions::parse($actionId);

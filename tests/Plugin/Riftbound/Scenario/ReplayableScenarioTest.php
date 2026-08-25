@@ -338,6 +338,90 @@ final class ReplayableScenarioTest extends TestCase
      * (`RiftboundPaymentActionTest`), la couche session étant la seule à savoir ce qu'une carte
      * ajoute.
      */
+    /**
+     * **377 / 401.1 → 406 — une capacité activée pose son item, ouvre la fenêtre, et NE DÉPLACE
+     * RIEN.**
+     *
+     * <a id="scenario-activation"></a>
+     * C'est le seul scénario de cette famille dont la carte du geste **ne bouge pas d'une zone**, et
+     * c'est ce qu'il éprouve : l'unité posée au tour 3 est encore à la Base au tour 5, la Chain a
+     * porté un item de plus, et **rien n'est allé au Trash** (406.5, à l'inverse d'un sort que la
+     * 359.3.d y envoie).
+     *
+     * **Il éprouve aussi ce que la Chain fait autour**, et c'est ce qu'un test unitaire ne voit pas :
+     * la 406.4 ouvre la même fenêtre qu'un sort, donc les **deux** sièges passent Priority avant que
+     * l'item ne résolve, et la suite des pas le montre — trois pas là où une unité n'en demande
+     * qu'un (337.2). Une activation traitée comme un permanent aurait sauté ces deux passes, et
+     * seule une suite de pas déclarée le dit.
+     *
+     * La source, le rang et le coût sont **déclarés** — voir `GameScenarioRunner`
+     * `#activation-declaree` pour la raison, qui est celle de `#cout-declare`.
+     */
+    private static function anAbilityIsActivatedAndResolves(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // T3 — l'unité arrive sur le Board : sans elle, la 380 n'aurait aucune source.
+                ['seat' => 0, 'action' => 'play', 'energy' => 3],
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // T5 — et elle active sa capacité #0, qui ne coûte rien de plus.
+                ['seat' => 0, 'action' => 'activate', 'instance' => 'p0:main-0:7', 'ability' => 0],
+                // 406.4 — la fenêtre s'ouvre comme celle d'un sort, et les deux sièges la ferment.
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7:base',
+                'T3 s0 [main] pass',
+                'T3 s0 [ending/ending_step] ending:effects',
+                'T3 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(4, 1),
+                'T4 s1 [main] pass',
+                'T4 s1 [ending/ending_step] ending:effects',
+                'T4 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(5, 0),
+                'T5 s0 [main] activate:p0:main-0:7:0',
+                // 406.4 / 327 — la fenêtre, et ses deux passes. C'est ici qu'une activation se
+                // distingue d'un permanent, qui n'en aurait ouvert aucune (337.2).
+                'T5 s0 [main] chain:pass_priority',
+                'T5 s1 [main] chain:pass_priority',
+                'T5 s0 [main] chain:resolve_ability',
+            ],
+            expectedFacts: self::facts(
+                turn: 5,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // 377.3.a.1 — l'unité est TOUJOURS à la Base (7 cartes contre 5 en face, et
+                    // c'est elle l'écart), et le Trash est VIDE : une capacité qui résout ne
+                    // déplace aucune carte, à l'inverse d'un sort que la 359.3.d y envoie.
+                    //
+                    // **Aucune carte épuisée**, et c'est la 415.3.a plutôt qu'un oubli : les trois
+                    // runes qui ont payé au tour 3 et l'unité qui est entrée épuisée (359.2.c) se
+                    // sont toutes redressées à l'Awakening du tour 5.
+                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 7, channelled: true),
+                    1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
+                ],
+            ),
+        );
+    }
+
     private static function aPosedCardIsWithdrawn(): GameScenario
     {
         return new GameScenario(
@@ -1708,6 +1792,9 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a posed card is withdrawn back to the hand' => [self::aPosedCardIsWithdrawn()];
         yield 'a posed champion is withdrawn back to its zone' => [self::aPosedChampionIsWithdrawnToItsZone()];
         yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
+        yield 'an activated ability posts its own item and resolves' => [
+            self::anAbilityIsActivatedAndResolves(),
+        ];
         yield 'a lethally damaged unit dies at the first cleanup' => [
             self::aLethallyDamagedUnitDiesAtTheFirstCleanup(),
         ];

@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
-use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -99,11 +97,11 @@ final readonly class RiftboundPlayableCards
 
     public function __construct(
         private RiftboundHandView $hands,
-        private RiftboundBaseView $baseView,
         private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
         private RiftboundTargetChoice $targets,
         private AmbushPermission $ambush,
+        private RiftboundPaymentSources $paymentSources,
     ) {
     }
 
@@ -444,12 +442,12 @@ final readonly class RiftboundPlayableCards
     /**
      * Tout ce que ce plateau peut activer pour payer (357.1.a).
      *
-     * **Deux sources par rune**, et c'est la 164.2 : l'épuiser rend de l'Energy, la recycler rend
-     * du Power de son domaine, et rien n'interdit les deux à la suite (`PaymentSource`
-     * `#deux-par-rune`). Une rune déjà épuisée ne garde que la seconde.
-     *
-     * Les runes **flottantes** n'y sont pas : elles sont au fond du Rune Deck (416.1.b) et ne sont
-     * plus sur le plateau. Reprendre l'une d'elles est une annulation d'interface, pas une source.
+     * <a id="sources-partagees"></a>
+     * **Le corps a déménagé dans `RiftboundPaymentSources` (task-29)** et cette méthode n'est plus
+     * qu'un renvoi : la 377 a donné à cette énumération un **second** lecteur — quelles capacités
+     * activées du plateau sont payables (403, 404) — et deux copies d'une même liste finissent par
+     * se contredire. Rien n'a changé de comportement ; voir `RiftboundPaymentSources`
+     * `#pourquoi-extrait`.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
@@ -457,44 +455,7 @@ final readonly class RiftboundPlayableCards
      */
     private function sourcesOn(array $base): array
     {
-        $sources = [];
-
-        // 429.2 — tout ce qui donne quelque chose quand on l'épuise : une rune par la règle, un
-        // Gear par son texte. La vue a déjà résolu lequel, et on ne le refait pas.
-        foreach ($base['adds'] as $card) {
-            $adds = $this->addsOf($card);
-            if ($adds === null || ($card['exhausted'] ?? false) === true) {
-                continue;
-            }
-
-            $sources[] = new PaymentSource(
-                instanceId: (string) $card['instanceId'],
-                cardId: (string) $card['cardId'],
-                mode: PaymentMode::Exhaust,
-                adds: $adds,
-                domain: $this->baseView->domainOf($card),
-            );
-        }
-
-        // 164.2.b — le Recycle, qui n'appartient qu'aux runes, épuisées ou non.
-        foreach ($base['runes'] as $rune) {
-            $domain = $this->baseView->domainOf($rune);
-            if ($domain === null) {
-                // 164.2.b.1 — sans domaine connu, ce Power n'a pas de couleur : ne pas l'offrir est
-                // le même refus que `RefusalCode::RuneDomainUnknown`, pris en amont.
-                continue;
-            }
-
-            $sources[] = new PaymentSource(
-                instanceId: (string) $rune['instanceId'],
-                cardId: (string) $rune['cardId'],
-                mode: PaymentMode::Recycle,
-                adds: AddAbility::recycledRunePower($domain),
-                domain: $domain,
-            );
-        }
-
-        return $sources;
+        return $this->paymentSources->on($base);
     }
 
     /**
@@ -516,6 +477,30 @@ final readonly class RiftboundPlayableCards
         $item = $board->chain()->oldestPending();
 
         if ($item === null || $item->controllerIndex !== $seatIndex) {
+            return null;
+        }
+
+        // <a id="le-cout-d-une-activation"></a>
+        // **403.1.a — le coût d'une capacité est dans son TEXTE**, donc il ne se lit pas du même
+        // endroit que celui d'une carte (`RiftboundActivation` `#le-cout-est-lu-du-texte`). Sans
+        // cette branche, l'attente `pay` d'une activation servirait `detail: null` — « je ne sais
+        // pas ce qu'il reste à payer » — sur la seule attente dont c'est toute la charge utile.
+        //
+        // La source est cherchée **sur le plateau** et non dans la zone de la Chain : elle n'y est
+        // pas, puisque la 377.3.a.1 ne l'a fait bouger de nulle part.
+        if ($item->sourceAbilityIndex !== null) {
+            $source = $board->findCard($item->instanceId);
+
+            if ($source === null) {
+                return null;
+            }
+
+            foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
+                if ($activation->abilityIndex === $item->sourceAbilityIndex) {
+                    return $activation->cost;
+                }
+            }
+
             return null;
         }
 
@@ -546,16 +531,6 @@ final readonly class RiftboundPlayableCards
             is_int($card['power'] ?? null) ? $card['power'] : null,
             array_values(array_map(strval(...), $card['domains'] ?? [])),
         );
-    }
-
-    /**
-     * @param array<string, mixed> $card
-     */
-    private function addsOf(array $card): ?AddAbility
-    {
-        $adds = is_array($card['adds'] ?? null) ? $card['adds'] : null;
-
-        return $adds === null ? null : new AddAbility($adds['resource'], $adds['domain'], $adds['amount']);
     }
 
     /**

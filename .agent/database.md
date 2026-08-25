@@ -236,6 +236,16 @@ Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politi
 qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
 lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.
 
+**Un aveu de plus depuis la task-29, et il n'a PAS de valeur à lui dans cette colonne** :
+`never_activates` — un siège CPU n'active jamais une capacité (377), parce que la 378 dit
+« *when and whether* » et que ce jugement demande un `CardScorer`. Il ne s'écrit nulle part ici
+parce que la Main Phase n'a qu'un genre d'attente (`Discretionary`) et donc qu'une politique par
+profil : la ligne porte `first_play_then_first_move` comme avant, et l'aveu vit dans le docblock de
+cette politique (`FirstPlayThenFirstMovePolicy` `#never-activates`). **Ce qu'il coûte reste
+mesurable dans cette table** — les activations offertes sont dans `alternatives`, donc « il n'avait
+rien à activer » et « il a choisi de ne pas activer » se distinguent après coup, exactement ce que la
+task-12 a donné à `pass_always`.
+
 **Le paiement a changé de LIGNE le 2026-08-17, pas de nom** (sous-tranche 5.1.1 de la task-19). La
 politique de paiement — `most_runes_ready` pour le profil par défaut — répondait à la 444 sur un
 item Pending, donc `kind = pay` ; un siège CPU **tape désormais ses runes avant de poser sa carte**
@@ -366,7 +376,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.20** (task-28, 2026-08-25) ; les neuf précédentes se lisent
+La dernière est la **1.21** (task-29, 2026-08-25) ; les dix précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -560,3 +570,35 @@ lu à moitié — la stance que le `MightKeyword::from()` qu'il remplace tenait 
 prévoyait qu'une montée possible, une forme de plus de `PlayLocation` dans un `ChainItem`. Celle-là
 n'a pas eu lieu ; c'est le vocabulaire d'un champ **déjà présent** qui s'élargit, ce que le cadrage
 n'avait pas envisagé et que la discipline de cette section impose quand même.
+
+La **1.21** (task-29, tranche 1, 2026-08-25) a ajouté `awaitsController` sur chaque `ChainItem` —
+*cet item a-t-il encore des étapes de jeu pour son contrôleur ?* (337.1, voir `ChainItem`
+`#capacite-attendue`). Elle est arrivée avec le **second chemin** d'une capacité vers la Chain : la
+401.1 pose un Pending Item « *representing the Ability that is either being **Activated** or
+**Triggered*** », et une capacité **activée** doit être payée par celui qui l'a déclarée (404) là où
+une déclenchée sans coût est finalisée par le moteur (383.3).
+
+**Elle est stockée parce que rien ne la redérive**, et c'est la 1.14 un cran plus loin. Deux items de
+capacité posés sur la Chain sont **indiscernables** une fois écrits — même `kind` (400), même
+`sourceAbilityIndex`, même `origin: null`, la source ne bougeant pas (377.3.a.1) —, donc *par quel
+chemin celui-ci est arrivé* n'est lisible nulle part ailleurs. Une partie reprise sur une activation
+en attente de paiement aurait vu le moteur la finaliser **gratuitement** :
+`RiftboundAdvanceSession::engineStepIsOutstanding()` sonde exactement
+`oldestPending()?->awaitsItsController() === false` pour la 337.3.
+
+**Le nom est généralisable, et c'est une décision** : un champ nommé « activée » aurait été exact
+aujourd'hui et faux demain — la 383.3.b.1 (« *The cost must be paid in order to finalize the
+Triggered Ability* ») fait attendre son contrôleur à une **déclenchée** portant un coût dans ses
+instructions, et `Grand Duelist` est la carte du corpus qui la porte. Le champ dit donc ce que la
+337.1 demande, et non par quelle porte l'item est entré.
+
+Un payload 1.20 se lit **`false` partout**, et c'est la lecture EXACTE plutôt qu'un défaut : la 383.3
+était le seul chemin d'une capacité vers la Chain — rien n'activait, et le seul coût qu'une
+déclenchée puisse porter était refusé à la compilation sous `unsupported_node: cost_gated`. Toute
+capacité d'un plateau 1.20 était donc, par construction, une capacité que le moteur finalisait seul.
+
+**Le champ est TOUJOURS écrit, `false` compris**, à la différence de `sourceAbilityIndex` et
+d'`origin` dont le `null` porte un sens : ici « le moteur la finit seul » et « la question ne se pose
+pas pour une carte » sont la **même** réponse, donc une clef absente serait une seconde façon
+d'écrire `false`. C'est la stance de `chain.items[].suspended` dans la projection, à l'autre bout de
+la même chaîne.

@@ -241,9 +241,30 @@ final readonly class RiftboundTargetChoice
     private function requirementsOf(Boardgame $board, ChainItem $item): array
     {
         // 328 — le carton d'une carte jouée attend dans la zone de la Chain ; la source d'une
-        // capacité, elle, n'a pas bougé (`ChainItem` `#zone`). Une capacité déclenchée ne cible
-        // jamais dans ce moteur — le compilateur la refuse (`RiftboundEffectCompiler`
-        // `#cible-capacite`) — donc seule la première branche a une entrée aujourd'hui.
+        // capacité, elle, n'a pas bougé (`ChainItem` `#zone`).
+        //
+        // <a id="deux-compilations"></a>
+        // **Les deux branches ont une entrée depuis la task-29**, et l'ancien commentaire n'est plus
+        // vrai : il disait « *seule la première branche a une entrée aujourd'hui* » parce qu'une
+        // capacité **déclenchée** qui cible refuse sa carte (`RiftboundEffectCompiler`
+        // `#cible-capacite`, 355.5.b). La 402.2 ouvre l'autre porte — une capacité **activée** fait
+        // ses choix à l'étape 2 de son propre process, par son contrôleur, exactement comme une
+        // carte — donc son item cible pour de bon.
+        //
+        // La chercher dans la seule Zone de la Chain la rendait introuvable, et le défaut aurait
+        // été **silencieux** : `[]` se lit « cette capacité ne cible rien », donc elle aurait résolu
+        // en visant `null` et n'aurait affecté personne (359.3.e.6), avec l'air de fonctionner.
+        // C'est la lecture que `RiftboundPlayCardAction::resolving()` fait déjà en résolvant, et
+        // les deux doivent la faire pareil.
+        if ($item->sourceAbilityIndex !== null) {
+            $source = $board->findCard($item->instanceId);
+
+            return $source === null
+                ? []
+                : $this->effects->compileAbility($source->cardId, $item->sourceAbilityIndex)
+                    ->effect?->targetRequirements() ?? [];
+        }
+
         $card = $board->chain()->zone->find($item->instanceId);
 
         if ($card === null) {

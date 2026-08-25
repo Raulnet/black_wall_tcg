@@ -137,6 +137,30 @@ final class GameScenarioRunner
     private const MOVE = 'move';
 
     /**
+     * **377 / 401.1** — activer une capacité de la source **nommée**, à son rang **déclaré**.
+     *
+     * <a id="activation-declaree"></a>
+     * ## Trois choses déclarées, et chacune pour la raison de `#cout-declare`
+     *
+     * Elle nomme sa source (`instance`), le rang de sa capacité (`ability`) et son coût (`energy`),
+     * là où `play` prend la première carte de la main. Les trois viennent du même endroit — le
+     * **corpus**, que ce chemin ne lit pas :
+     *
+     * | Ce que le scénario déclare | Ce que la partie réelle lit | Règle |
+     * |---|---|---|
+     * | quelle source | l'offre, qui balaie le Board | 380 |
+     * | quel rang | l'artefact, qui numérote les « : » | 377.1 |
+     * | quel coût | l'artefact, avant le « : » | 403.1.a |
+     *
+     * **Ce qui reste honnête à éprouver est la STRUCTURE** : l'item posé sans qu'aucune carte ne
+     * bouge (377.3.a.1), la fenêtre de la 406.4 qui s'ouvre comme celle d'un sort, et la résolution
+     * qui ne met rien au Trash (406.5). Ce que ça ne peut pas éprouver est l'**offre** — quelles
+     * capacités le corpus rend activables —, et cette moitié vit dans `GameSessionActivateTest`,
+     * qui a une base de données.
+     */
+    private const ACTIVATE = 'activate';
+
+    /**
      * Le Might que le scénario déclare (142.4.b) — la seule chose que ce chemin lise du corpus et
      * ne puisse pas lire, exactement comme un Total Cost (`#cout-declare`).
      *
@@ -304,7 +328,7 @@ final class GameScenarioRunner
      * choosing a target each add an arm here, and the `default` refuses loudly rather than letting
      * a scenario declare an intent nothing carries out.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string, from?: string} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string, from?: string, instance?: string, ability?: int} $intent
      */
     private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
     {
@@ -315,6 +339,7 @@ final class GameScenarioRunner
             self::POSE => $this->pose($game, $intent),
             self::UNPLAY => $this->withdraw($game, $intent),
             self::MOVE => $this->standardMove($game, $intent),
+            self::ACTIVATE => $this->activate($game, $intent),
             // 338.1.b — the other half of the Reactions window, and the one that closes it.
             ChainProcess::PASS_PRIORITY => $this->passPriority($game, $intent['seat']),
             // 347.2 — la troisième passe du moteur, et la seule qui compte pour fermer un Showdown.
@@ -456,9 +481,17 @@ final class GameScenarioRunner
             new EffectStep(ExecutableEffect::Kill, targetInstanceId: $kill),
         ]));
 
+        // <a id="deux-resolutions"></a>
+        // **406.5 / 359.3.d — deux identifiants, comme sur le chemin de session.** Une capacité
+        // résout « *just like a Spell* » et sa carte source ne bouge pourtant pas (377.3.a.1), donc
+        // le pas ne dit pas la même chose : `RiftboundPlayCardAction::resolve()` distingue déjà les
+        // deux, et un scénario qui ne les distinguerait pas ne pourrait pas voir qu'une activation
+        // s'est résolue **sans** envoyer de carte au Trash.
+        $isAbility = $item->sourceAbilityIndex !== null;
+
         return new TurnTaskOutcome(
-            actionId: 'chain:resolve',
-            rule: '359.3.d',
+            actionId: $isAbility ? 'chain:resolve_ability' : 'chain:resolve',
+            rule: $isAbility ? '406.5' : '359.3.d',
             seatIndex: $item->controllerIndex,
             phase: $game->currentPhase(),
             step: $game->currentStep(),
@@ -628,6 +661,40 @@ final class GameScenarioRunner
             actionId: sprintf('%s:%s:%s', self::PLAY, $card->instanceId, $location->id()),
             // 354 et pas 359.2.c : rien n'est arrivé nulle part, la carte attend son coût.
             rule: '354',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
+    }
+
+    /**
+     * **377 / 401.1 → 404 — activer, et payer dans le même pas.**
+     *
+     * Le pendant de `play()` pour la seconde porte du Process of Play (399), et il tient en deux
+     * appels parce que c'est exactement ce que la partie réelle fait quand le pool couvre : poser
+     * l'item (401.1), puis `complete()` le finalise (406.2) et la 406.4 ouvre la fenêtre.
+     *
+     * **Aucune carte ne bouge**, ni à l'aller ni à la résolution, et c'est ce que le scénario
+     * constate depuis l'état plutôt que depuis l'appel — voir `#activation-declaree`.
+     *
+     * @param array{seat: int, action: string, instance?: string, ability?: int, energy?: int} $intent
+     */
+    private function activate(Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        $seat = $intent['seat'];
+        $instanceId = $intent['instance'] ?? throw new \RuntimeException(
+            'Rule 380: an activation names the source it comes from.',
+        );
+        $abilityIndex = $intent['ability'] ?? 0;
+
+        $play = $this->playCard();
+        $play->activate($game, $seat, $instanceId, $abilityIndex);
+        $play->complete($game, $seat, new CardCost($intent['energy'] ?? 0, 0));
+
+        return new TurnTaskOutcome(
+            actionId: sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex),
+            // 406.2 et pas 377 : ce que ce pas a fait est finaliser, l'item étant déjà déclaré.
+            rule: '406.2',
             seatIndex: $seat,
             phase: $game->currentPhase(),
             step: $game->currentStep(),

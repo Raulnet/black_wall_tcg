@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\PaymentOption;
+
+/**
+ * Une capacité activée qu'un siège peut déclarer (376-381, 401-406) — **ce que l'offre en sait**.
+ *
+ * C'est le pendant exact de {@see RiftboundPlayableCard} pour la seconde porte du Process of Play
+ * (399), et les deux portent les mêmes trois choses : de quoi composer l'identifiant du geste, ce
+ * qu'il coûte, et ce qu'il exécutera. La différence tient en un champ — un `abilityIndex` au lieu
+ * d'une `PlayLocation` — parce que la 401.1 ne pose aucune carte et n'a donc aucune Location à
+ * choisir, là où la 355.2 en offre une par Battlefield contrôlé.
+ *
+ * <a id="pourquoi-l-index"></a>
+ * ## Pourquoi l'index de la capacité et pas la capacité elle-même
+ *
+ * `sourceAbilityIndex` est ce que le `ChainItem` retient (`ChainItem` `#quelle-capacite`), donc
+ * c'est ce que la résolution relira pour recompiler. Une carte du corpus en porte jusqu'à deux —
+ * `Renata Glasc, Mastermind` (sfd-088-221) écrit « *[1][Mind]: Draw 1* » et « *[4][Mind][Mind]
+ * [Mind][Mind], Exhaust: Score 1 point* » — donc « quelle capacité » est une vraie question, et
+ * l'identifiant du geste doit la porter : `activate:{instance}:{index}`.
+ *
+ * <a id="le-cout-est-lu-du-texte"></a>
+ * ## Ce coût vient du CardAst, à l'INVERSE de celui d'une carte
+ *
+ * `CardCost` `#source` explique pourquoi le coût d'une **carte** se lit dans les colonnes du corpus
+ * normalisé et jamais dans son artefact : ce n'est pas du texte, c'est une donnée imprimée. Le coût
+ * d'une capacité activée est le contraire — la 377.1 le met **dans le texte**, « *recognized by the
+ * presence of a ":" in the text of the card, preceded by a cost* », et la 403.1.a le redit du côté
+ * du Process of Play. Les deux règles de rangement disent donc la même chose : le coût se lit là où
+ * il est écrit.
+ *
+ * **Et il est plus précis que celui d'une carte**, ce qui n'était pas prévisible : l'artefact écrit
+ * un nœud par symbole avec **son** domaine (`{resource: power, amount: 1, domain: mind}`), là où le
+ * corpus normalisé donne un total de Power et la liste des domaines de la carte sans dire comment
+ * il se répartit. L'ambiguïté des 41 cartes bi-domaine de `CardCost` `#domaine` ne se pose donc pas
+ * ici — ce qui ne veut pas dire qu'elle ne peut pas apparaître autrement : une capacité dont les
+ * symboles nomment **deux** domaines différents reste irreprésentable par `CardCost`, et
+ * `RiftboundActivations` la refuse nommément plutôt que d'en choisir un.
+ */
+final readonly class RiftboundActivation
+{
+    /**
+     * @param string              $instanceId la SOURCE — la carte qui porte la capacité, qui ne bouge pas (377.3.a.1)
+     * @param int                 $abilityIndex laquelle de ses capacités (`#pourquoi-l-index`)
+     * @param CardCost            $cost 403.1.a — le coût écrit avant le « : » (`#le-cout-est-lu-du-texte`)
+     * @param CompiledEffect|null $effect ce qu'elle exécute en résolvant (406.5) ; `null` n'a aucun
+     *                                    producteur aujourd'hui — la 377.1 exige un effet après le
+     *                                    « : » — et le type reste nullable parce que
+     *                                    `EffectCompilation` le rend ainsi
+     * @param bool                $isReaction 813.1 — activable dans une fenêtre de la 338.1 (tranche 3)
+     * @param bool                $isAction 806.1 — activable dans un Showdown (347.1, tranche 3)
+     * @param list<PaymentOption> $options 404.1 — les façons de payer ce coût sur CE plateau, vide
+     *                                     tant que l'offre ne les a pas résolues (`#deux-temps`)
+     */
+    public function __construct(
+        public string $instanceId,
+        public string $cardId,
+        public int $abilityIndex,
+        public CardCost $cost,
+        public ?CompiledEffect $effect = null,
+        public bool $isReaction = false,
+        public bool $isAction = false,
+        public array $options = [],
+    ) {
+    }
+
+    /**
+     * <a id="deux-temps"></a>
+     * **Ce que le corpus sait, puis ce que le plateau ajoute.** `RiftboundEffectCompiler::
+     * activations()` construit cet objet depuis l'artefact seul — coût, effet, permissions — parce
+     * que ce sont des faits de la **carte**, vrais dans toute partie. Les façons de payer sont un
+     * fait du **plateau**, que seule `RiftboundActivations::of()` connaît.
+     *
+     * Les deux temps sont séparés pour la raison qui sépare déjà `compile()` de `verdicts()` : une
+     * compilation est une fonction pure d'un `cardId` et se mémorise, une payabilité change à
+     * chaque rune tapée. Les fondre ferait relire le corpus à chaque requête.
+     *
+     * @param non-empty-list<PaymentOption> $options
+     */
+    public function withOptions(array $options): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->cost,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $options,
+        );
+    }
+
+    /**
+     * **Le Rune Pool couvre-t-il déjà ce coût ?** (404.1)
+     *
+     * Le pendant exact de `RiftboundPlayableCard::coveredByPool()`, et le même critère pour la même
+     * raison : c'est lui qui décide si l'activation s'achève dans son pas ou si la partie s'arrête
+     * pour demander (`RiftboundActivateAction` `#un-ou-deux-pas`). `PaymentSolver` classe ses
+     * options de la moins chère à la plus chère, donc une première option **vide** veut dire « rien
+     * à taper ».
+     */
+    public function coveredByPool(): bool
+    {
+        return isset($this->options[0]) && $this->options[0]->isEmpty();
+    }
+}

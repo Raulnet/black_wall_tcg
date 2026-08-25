@@ -38,4 +38,15 @@ enum MainPhaseActionKind: string
 
     /** 144 — le Standard Move d'une unité vers une Location. */
     case Move = 'move';
+
+    /**
+     * 377 / 381 — activer une capacité d'une carte du Board, qui pose son propre item (401.1).
+     *
+     * **Distincte d'`Add`, et c'est une frontière de règle et non de vocabulaire** : la 429.2 fait
+     * résoudre une capacité `[Add]` **hors** de la Chain et sans qu'aucune fenêtre ne s'ouvre,
+     * celle-ci y pose un Pending Item et ouvre la fenêtre de la 406.4. Une politique qui les
+     * confondrait prendrait pour un remplissage de Rune Pool un geste que l'adversaire peut
+     * contrer.
+     */
+    case Activate = 'activate';
 }

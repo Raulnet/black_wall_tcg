@@ -547,6 +547,71 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * **Schema 1.21 — `awaitsController` fait l'aller-retour, `false` compris.**
+     *
+     * Le champ est TOUJOURS écrit, à la différence de `sourceAbilityIndex` et d'`origin` dont le
+     * `null` porte un sens : ici « le moteur la finit seul » et « la question ne se pose pas pour
+     * une carte » sont la même réponse, donc une clef absente serait une seconde façon d'écrire
+     * `false` (`Boardgame::SCHEMA_VERSION`).
+     */
+    public function testAnActivatedAbilityKeepsItsAwaitedFlagAcrossARoundTrip(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            'i-activated',
+            1,
+            ChainItemKind::Ability,
+            sourceAbilityIndex: 0,
+            awaitsController: true,
+        ));
+
+        $rebuilt = Boardgame::fromArray($this->payloadOf($game));
+        $items = $rebuilt->chain()->items();
+        $last = $items[count($items) - 1];
+
+        self::assertTrue($last->awaitsController, 'rule 401.1 : un joueur l’a déclarée');
+        self::assertTrue($last->awaitsItsController(), 'rule 337.1 : il la paie');
+
+        // Et les items déjà là — des cartes et une capacité déclenchée — n'ont pas changé de sens.
+        foreach (array_slice($items, 0, -1) as $item) {
+            self::assertFalse($item->awaitsController);
+        }
+    }
+
+    /**
+     * **Un payload 1.20 se lit `false` partout, et c'est la lecture EXACTE.**
+     *
+     * La 383.3 était le seul chemin d'une capacité vers la Chain — rien n'activait, et le seul coût
+     * qu'une déclenchée puisse porter (383.3.b.1) était refusé sous `unsupported_node: cost_gated`.
+     * Toute capacité d'un plateau 1.20 était donc, par construction, une capacité que le moteur
+     * finalisait seul.
+     */
+    public function testAChainItemWrittenBeforeTheAwaitedFlagReadsAsEngineFinalized(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem('i-triggered', 1, ChainItemKind::Ability, sourceAbilityIndex: 3));
+
+        $payload = $this->payloadOf($game);
+        foreach (array_keys($payload['chain']['items']) as $position) {
+            unset($payload['chain']['items'][$position]['awaitsController']);
+        }
+
+        $rebuilt = Boardgame::fromArray($payload);
+        $items = $rebuilt->chain()->items();
+
+        self::assertNotSame([], $items);
+        foreach ($items as $item) {
+            self::assertFalse($item->awaitsController);
+            // 337.1 reste inconditionnelle pour un item-CARTE : le champ ne la décide pas, d'où le
+            // `||` de `awaitsItsController()` plutôt qu'un remplacement.
+            self::assertSame(
+                $item->sourceAbilityIndex === null,
+                $item->awaitsItsController(),
+            );
+        }
+    }
+
+    /**
      * Schema 1.11 — a floating rune carries **the state it left the board in**, and the round trip
      * has to keep it.
      *

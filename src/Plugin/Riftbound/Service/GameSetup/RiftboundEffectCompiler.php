@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -18,6 +19,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -363,11 +365,29 @@ final readonly class RiftboundEffectCompiler
         }
 
         $ability = $abilities[$abilityIndex] ?? null;
-        if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+        $kind = is_array($ability) ? ($ability['kind'] ?? null) : null;
+
+        if ($kind !== 'triggered' && $kind !== 'activated') {
             return EffectCompilation::refused(
                 EffectCompilationRefusal::UnsupportedAbility,
                 sprintf('%s#%d', $cardId, $abilityIndex),
             );
+        }
+
+        // 406.5 — « *execute the Ability just like a Spell* ». Une capacité ACTIVÉE n'a ni
+        // condition à évaluer (383.2.c) ni sujet à comparer : c'est son contrôleur qui a décidé
+        // qu'elle partait (378), donc les deux contrôles de la branche déclenchée n'ont pas de
+        // sujet ici. Ses cibles, elles, sont choisies à l'étape 2 de SON process (402.2) et par
+        // le même producteur que celles d'une carte — d'où l'absence d'`assertNoTarget()`, qui est
+        // la seule ligne où les deux branches diffèrent (`#cible-capacite` ne vise que la 355.5.b).
+        if ($kind === 'activated') {
+            try {
+                $steps = $this->flatten($ability['effect'] ?? null);
+            } catch (EffectNotCompilable $refusal) {
+                return EffectCompilation::refused($refusal->refusal, $refusal->detail);
+            }
+
+            return EffectCompilation::executable($steps === [] ? null : new CompiledEffect($steps));
         }
 
         try {
@@ -713,6 +733,22 @@ final readonly class RiftboundEffectCompiler
                 // le mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui
                 // ne partirait jamais — exactement le silence que `#tout-ou-rien` refuse.
                 $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
+
+                continue;
+            }
+
+            if ($kind === 'activated') {
+                // 377 / 401-406 — une capacité activée ne s'exécute PAS quand sa carte résout : son
+                // contrôleur la déclare quand il veut (378), elle pose son propre item (401.1) et
+                // elle est **répétable** (377). Ses pas ne rejoignent donc jamais ceux de la carte,
+                // exactement comme ceux d'une déclenchée (`compileAbility()` `#une-capacite`) — les
+                // additionner ferait piocher `Renata Glasc` en entrant sur le plateau.
+                //
+                // Ce qui est vérifié ici est donc la seule chose dont la JOUABILITÉ de la carte
+                // dépende : que ce moteur saurait l'activer si on le lui demandait. Sans ce
+                // contrôle la carte serait jouable en promettant une capacité qu'aucune offre ne
+                // proposerait — le silence que `#tout-ou-rien` refuse.
+                $this->assertActivatable($ability);
 
                 continue;
             }
@@ -1157,6 +1193,210 @@ final readonly class RiftboundEffectCompiler
         if (($ability['value'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
         }
+    }
+
+    /**
+     * **376-381 / 401-406 — les capacités activées que ce moteur sait DÉCLARER**, source par source.
+     *
+     * <a id="activations"></a>
+     * ## Un troisième lecteur, et il répond à la question que les deux autres ne posent pas
+     *
+     * `compile()` dit ce qu'une **carte** exécute en résolvant, `compileAbility()` ce qu'**une** de
+     * ses capacités exécute quand son item résout. Aucun des deux ne dit *ce qu'un joueur peut
+     * déclarer maintenant*, et c'est ce que l'offre demande : la 378 (« *The controlling player
+     * chooses when and whether to activate* ») fait de chaque capacité activée un geste distinct,
+     * avec son coût (403.1.a) et son rang.
+     *
+     * **Elle rend une liste et jamais une seule**, à la différence de `RiftboundActivatedAdds`
+     * `#thesis`, qui rend la première trouvée : là-bas la 429.2 fait résoudre l'`[Add]` hors Chain
+     * et aucune carte du corpus n'en porte deux, ici `Renata Glasc, Mastermind` en porte deux qui
+     * font des choses opposées (piocher, marquer un point). Choisir pour le joueur serait la
+     * décision que la 378 lui réserve.
+     *
+     * **Une capacité que ce moteur ne saurait pas activer est SAUTÉE, jamais refusée**, et c'est la
+     * seule stance possible ici : `fromAbilities()` a déjà refusé la carte entière si l'une d'elles
+     * n'est pas activable (`assertActivatable()`), donc une carte qui atteint ce lecteur les a
+     * toutes bonnes. Le `try` est ce qui garde les deux lectures d'accord sans les faire s'appeler.
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function activations(string $cardId, string $instanceId): array
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $activations = [];
+
+        foreach ($abilities as $index => $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'activated') {
+                continue;
+            }
+
+            try {
+                $cost = $this->activationCost($ability);
+                $steps = $this->flatten($ability['effect'] ?? null);
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+
+            $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
+                ? array_map(strval(...), $ability['permissiveKeywordIds'])
+                : [];
+
+            $activations[] = new RiftboundActivation(
+                $instanceId,
+                $cardId,
+                (int) $index,
+                $cost,
+                $steps === [] ? null : new CompiledEffect($steps),
+                // 813.1 / 806.1 — la permission se lit sur la CAPACITÉ et non sur la carte, à la
+                // différence d'`isReaction()`/`isAction()` : la 377.1 met le mot-clef après le
+                // « : », donc deux capacités d'une même source n'ont pas la même fenêtre. Les deux
+                // restent `false` en pratique jusqu'à la tranche 3, qui les lit.
+                in_array(self::REACTION_KEYWORD, $permissive, true),
+                in_array(self::ACTION_KEYWORD, $permissive, true)
+                    || in_array(self::REACTION_KEYWORD, $permissive, true),
+            );
+        }
+
+        return $activations;
+    }
+
+    /**
+     * **Ce moteur saurait-il activer cette capacité ?** — le contrôle qui décide de la jouabilité
+     * de sa carte, et le seul endroit où la tranche 1 se borne.
+     *
+     * <a id="cout-standard"></a>
+     * ## La borne est le COÛT, et elle est mesurée
+     *
+     * La 356.7 nomme les deux familles — « *Costs may be Energy costs, Power costs, or non-standard
+     * costs* » — et la 357.1 ne sait payer que la première (« *In total, pay the combined Energy
+     * cost (if any) and Power cost (if any)* »), la 357.2 renvoyant les autres à un « *in any
+     * order* » qu'aucun producteur ne sert. Un coût non standard est donc refusé **par son nom**,
+     * ce qui fait de chaque famille une ligne du rapport de couverture plutôt qu'un refus opaque.
+     *
+     * Mesuré sur les 242 capacités activées du corpus (task-29, mesure d'entrée) : 97 n'ont qu'un
+     * coût de ressources, 106 un `exhaust` (dont **105** un `exhaust:self`), et les 39 autres se
+     * partagent `disempower`, `discard`, `kill`, `spend_buff`, `recycle`, `banish` et un
+     * `cost_choice`.
+     *
+     * <a id="restriction"></a>
+     * ## Deux champs de plus, refusés parce qu'ils changent QUAND
+     *
+     * `useRestriction` porte la 377.2.b (« *If an Activated Ability has a condition on "using" or
+     * "playing" it, that condition must be true in order to activate the ability* ») et la 383.3.e
+     * (« *once each turn* »). Les deux décident si le geste est offert, ce qu'aucune ligne de cette
+     * tranche n'évalue — l'ignorer offrirait une activation que la règle interdit, ce qui est
+     * exactement le sens du refus qu'on cherche à éviter. 50 des 97 restrictions du corpus tiennent
+     * d'ailleurs sur des capacités `empower`, refusées par leur effet de toute façon.
+     *
+     * `costModifiers` est la 403.2/403.3 (remises et augmentations), la 356.4 vue depuis l'autre
+     * porte : 7 capacités du corpus en portent, toutes visant `ability_activation_cost`.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertActivatable(array $ability): void
+    {
+        $this->activationCost($ability);
+        $this->flatten($ability['effect'] ?? null);
+    }
+
+    /**
+     * **403.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationCost(array $ability): CardCost
+    {
+        if (($ability['useRestriction'] ?? null) !== null) {
+            // 377.2.b / 383.3.e — voir `#restriction`.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction',
+            );
+        }
+
+        if (($ability['costModifiers'] ?? []) !== []) {
+            // 403.2 / 403.3 — voir `#restriction`.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:cost_modifier',
+            );
+        }
+
+        $energy = 0;
+        $power = 0;
+        $domains = [];
+
+        foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
+            $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
+
+            if ($kind !== 'resource') {
+                // 356.7 / 357.2 — voir `#cout-standard`. Le refus nomme la FAMILLE et pas la
+                // carte, donc `riftbound:effects:coverage` groupe par ce qui reste à écrire.
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'activated_cost:' . (is_string($kind) ? $kind : 'malformed'),
+                );
+            }
+
+            $amount = is_int($cost['amount'] ?? null) ? $cost['amount'] : null;
+            $resource = is_string($cost['resource'] ?? null) ? $cost['resource'] : null;
+
+            if ($amount === null || $amount < 0 || $resource === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'activated_cost:malformed',
+                );
+            }
+
+            if ($resource !== AddAbility::ENERGY && $resource !== AddAbility::POWER) {
+                // 163 ne connaît que l'Energy et le Power ; `xp` en est une troisième que ce
+                // moteur ne compte nulle part (`unl-126-219` la demande, seule du corpus). La
+                // nommer plutôt que de la dire malformée est ce qui en fait une ligne du rapport.
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'activated_cost:' . $resource,
+                );
+            }
+
+            if ($resource === AddAbility::ENERGY) {
+                $energy += $amount;
+
+                continue;
+            }
+
+            $power += $amount;
+            $domain = $cost['domain'] ?? null;
+
+            if (!is_string($domain)) {
+                // 163.2 — un Power sans domaine serait un Power Universal (163.2.b), qu'aucune
+                // source de ce moteur ne produit (`PaymentSolver` l'écarte de ses sources).
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'activated_cost:power_without_domain',
+                );
+            }
+
+            if (!in_array($domain, $domains, true)) {
+                $domains[] = $domain;
+            }
+        }
+
+        if (count($domains) > 1) {
+            // `RiftboundActivation` `#le-cout-est-lu-du-texte` — l'artefact nomme le domaine de
+            // chaque symbole, donc l'ambiguïté des 41 cartes bi-domaine ne se pose pas ; deux
+            // domaines RÉELLEMENT différents, si, et `CardCost` ne sait pas les porter.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:two_domains',
+            );
+        }
+
+        return new CardCost($energy, $power, $domains);
     }
 
     /**

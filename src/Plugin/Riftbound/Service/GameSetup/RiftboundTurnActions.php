@@ -128,6 +128,31 @@ final readonly class RiftboundTurnActions
     public const MOVE = 'move';
 
     /**
+     * Le préfixe de « **activer** cette capacité » (377, 401.1).
+     *
+     * <a id="activate"></a>
+     * ## Un quatrième préfixe, et il ne pouvait être aucun des trois autres
+     *
+     * | Confusion possible | Ce qui l'interdit |
+     * |---|---|
+     * | `add:` | la 429.2 fait résoudre une capacité `[Add]` **hors** de la Chain ; celle-ci y pose un item (401.1) et ouvre une fenêtre (406.4) |
+     * | `play:` | la 353 fait passer une carte de la main à la Chain ; ici **rien ne bouge** (377.3.a.1) et la source reste sur le Board (380) |
+     * | `move:` | la 144 déplace un objet sans toucher la Chain |
+     *
+     * **Il porte un INDEX là où `play:` et `move:` portent une destination**, et c'est la même
+     * raison lue à l'envers : ces deux-là déplient un choix que la règle offre (355.2, 144.4), et
+     * celui-ci déplie une **ambiguïté** que la carte porte — la 377.1 autorise plusieurs « : » sur
+     * un même carton, et `Renata Glasc, Mastermind` en écrit deux. Sans l'index, deux gestes
+     * distincts auraient le même identifiant, donc la même ligne de journal.
+     *
+     * **L'index est celui de l'artefact** (`ChainItem` `#quelle-capacite`), donc le même entier que
+     * `sourceAbilityIndex` retiendra. Il n'est pas re-numéroté pour l'écran : un rang qui
+     * ne compterait que les capacités *activables* changerait de valeur le jour où la tranche
+     * suivante en ouvre une, et un journal ancien se relirait sur la mauvaise.
+     */
+    public const ACTIVATE = 'activate';
+
+    /**
      * 347.2 — passer le **Focus** pendant un Showdown.
      *
      * Trois passes distinctes dans ce moteur, et les confondre serait une faute de règle : `pass`
@@ -164,11 +189,16 @@ final readonly class RiftboundTurnActions
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<RiftboundPlayableCard> $plays 353 — les cartes de la main dont un paiement existe
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves 144 — les unités qui peuvent bouger, et vers où
+     * @param list<RiftboundActivation> $activations 377/381 — les capacités activées du Board dont un paiement existe
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, abilityIndex?: int}>
      */
-    public function forMainPhase(array $base = self::NOTHING, array $plays = [], array $moves = []): array
-    {
+    public function forMainPhase(
+        array $base = self::NOTHING,
+        array $plays = [],
+        array $moves = [],
+        array $activations = [],
+    ): array {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
             'type' => self::TYPE,
@@ -206,6 +236,24 @@ final readonly class RiftboundTurnActions
                     'destination' => $destination,
                 ];
             }
+        }
+
+        // 377 / 381 — **une action par capacité** et pas une par source, pour la raison de
+        // `#activate` : la 377.1 en autorise plusieurs sur un carton, et la 378 laisse le
+        // contrôleur choisir laquelle. En dernier, avec `play:` et `move:`, parce que ce que la
+        // main et le plateau offrent bouge d'un tour à l'autre là où les runes ne bougent pas.
+        foreach ($activations as $activation) {
+            $actions[] = [
+                'id' => self::activateActionId($activation->instanceId, $activation->abilityIndex),
+                'type' => self::TYPE,
+                // La règle du GESTE : la 377 le définit, la 381 dit quand. C'est 377 qui est citée
+                // pour la même raison que `play:` cite 353 et non 444 — la puce `.rb-ruleref` dit
+                // ce que le joueur fait, pas ce qui le bornera ensuite.
+                'rule' => '377',
+                'instanceId' => $activation->instanceId,
+                'cardId' => $activation->cardId,
+                'abilityIndex' => $activation->abilityIndex,
+            ];
         }
 
         return $actions;
@@ -574,6 +622,53 @@ final readonly class RiftboundTurnActions
         return sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination);
     }
 
+    /** Voir `#activate` — la source, puis le rang de sa capacité dans l'artefact. */
+    public static function activateActionId(string $instanceId, int $abilityIndex): string
+    {
+        return sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex);
+    }
+
+    /**
+     * La source et le rang qu'un `activate:` désigne, ou `null` si ce n'en est pas un.
+     *
+     * <a id="queue-obligatoire"></a>
+     * **La découpe se fait par la DROITE comme les deux autres (`#decoupe`), et c'est la plus
+     * simple des trois parce que sa queue est OBLIGATOIRE.** `parseMove()` doit essayer deux
+     * longueurs (une Location fait un segment ou deux) et `parsePlay()` doit accepter de n'en
+     * trouver aucune ; un rang de capacité fait **toujours** exactement un segment, donc le dernier
+     * est l'index et tout ce qui précède est l'instance.
+     *
+     * **Cette forme lève l'ambiguïté que `parsePlay()` doit écarter par une invariante.** Une
+     * instance finit elle aussi par un nombre (`p0:base-1:0`), donc « le dernier segment est un
+     * entier » ne distinguerait pas les deux si la queue était optionnelle : `activate:p0:base-1:0`
+     * se lirait aussi bien « instance `p0:base-1:0` sans rang » que « instance `p0:base-1`, rang
+     * 0 ». Rendre le rang obligatoire est ce qui rend la question sans objet — il n'y a pas de
+     * capacité sans rang, la 377.1 en numérotant autant qu'il y a de « : ».
+     *
+     * @return array{instanceId: string, abilityIndex: int}|null
+     */
+    public static function parseActivate(string $actionId): ?array
+    {
+        $prefix = self::ACTIVATE.':';
+        if (!str_starts_with($actionId, $prefix)) {
+            return null;
+        }
+
+        $segments = explode(':', substr($actionId, strlen($prefix)));
+        // `explode` rend toujours au moins un élément, donc `array_pop` ne peut pas rendre `null`.
+        $index = (string) array_pop($segments);
+
+        // Il faut un rang ET une instance : `activate:0` ne désigne aucune source.
+        if ($segments === [] || !ctype_digit($index)) {
+            return null;
+        }
+
+        return [
+            'instanceId' => implode(':', $segments),
+            'abilityIndex' => (int) $index,
+        ];
+    }
+
     /**
      * L'unité et la destination qu'un `move:` désigne, ou `null` si ce n'en est pas un.
      *
@@ -746,6 +841,7 @@ final readonly class RiftboundTurnActions
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<RiftboundPlayableCard> $plays
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves
+     * @param list<RiftboundActivation> $activations
      *
      * @throws SessionActionRefusedException
      */
@@ -754,8 +850,9 @@ final readonly class RiftboundTurnActions
         array $base = self::NOTHING,
         array $plays = [],
         array $moves = [],
+        array $activations = [],
     ): void {
-        foreach ($this->forMainPhase($base, $plays, $moves) as $action) {
+        foreach ($this->forMainPhase($base, $plays, $moves, $activations) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

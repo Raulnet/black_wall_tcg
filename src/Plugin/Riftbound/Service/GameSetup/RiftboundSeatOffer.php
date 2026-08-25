@@ -8,7 +8,6 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
-use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
@@ -68,6 +67,7 @@ final readonly class RiftboundSeatOffer
         private RiftboundPlayableCards $playables,
         private RiftboundTurnActions $actions,
         private RiftboundMoveView $moves,
+        private RiftboundActivations $activations,
     ) {
     }
 
@@ -100,7 +100,7 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, pending: ChainItem|null}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, pending: ChainItem|null}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -112,6 +112,9 @@ final readonly class RiftboundSeatOffer
             'plays' => $verdicts['plays'],
             'unplayable' => $verdicts['unplayable'],
             'moves' => $this->moves->of($board, $seatIndex),
+            // 377/381 — la SIXIÈME clef, et le second geste de ce fait unique à porter un coût :
+            // les capacités du Board que ce siège peut déclarer (`RiftboundActivations`).
+            'activations' => $this->activations->of($board, $seatIndex, $base),
             'pending' => $this->pendingOf($board, $seatIndex),
         ];
     }
@@ -127,11 +130,18 @@ final readonly class RiftboundSeatOffer
             return null;
         }
 
-        return $pending->kind === ChainItemKind::Ability ? null : $pending;
+        // <a id="pending-activation"></a>
+        // **La borne est `awaitsItsController()` et non plus le `kind`** (task-29) : depuis la
+        // 401.1 une capacité peut avoir été DÉCLARÉE par ce siège, et elle lui doit alors les
+        // mêmes étapes qu'une carte — payer (404) ou renoncer (404.2 → 358.5). Lire le `kind`
+        // ici lui retirerait sa porte de paiement au motif que c'est une capacité, c'est-à-dire
+        // au motif exact qui la lui donne. Une DÉCLENCHÉE reste dehors, et pour la raison
+        // inchangée : le moteur la finalise seul (383.3), personne n'a rien à lui répondre.
+        return $pending->awaitsItsController() ? $pending : null;
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
      */
@@ -141,12 +151,14 @@ final readonly class RiftboundSeatOffer
         $base = $offer['base'];
         /** @var list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves */
         $moves = $offer['moves'] ?? [];
+        /** @var list<RiftboundActivation> $activations */
+        $activations = $offer['activations'] ?? [];
 
-        return $this->actions->forMainPhase($base, $offer['plays'], $moves);
+        return $this->actions->forMainPhase($base, $offer['plays'], $moves, $activations);
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @throws SessionActionRefusedException
      */
@@ -156,8 +168,10 @@ final readonly class RiftboundSeatOffer
         $base = $offer['base'];
         /** @var list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves */
         $moves = $offer['moves'] ?? [];
+        /** @var list<RiftboundActivation> $activations */
+        $activations = $offer['activations'] ?? [];
 
-        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves);
+        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves, $activations);
     }
 
     /**
@@ -207,7 +221,7 @@ final readonly class RiftboundSeatOffer
      * Closed, ce qui est exactement ce que la 813.1 décrit — une Reaction est une Action qui peut
      * en plus jouer sur la Chain.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @return list<RiftboundPlayableCard>
      */
@@ -222,7 +236,7 @@ final readonly class RiftboundSeatOffer
     /**
      * **347 / 308.1.a** — les deux gestes du Showdown : jouer une Action, ou passer le Focus.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
@@ -232,7 +246,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      *
      * @throws SessionActionRefusedException
      */

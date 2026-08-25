@@ -105,6 +105,13 @@ final class CleanupTimingTest extends TestCase
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
             'PendingItemAdded',   // 319.3 — la carte arrive sur la Chain (354)
             'StateChanged',       // 319.1 — et l'état se ferme (354.1)
+            // 401.1 (task-29) — `activate()` pose le MÊME couple, et c'est ce qui rend l'option A
+            // du ⚖️ n°1 lisible ici : une capacité activée ferme l'état exactement comme une carte
+            // (« *players need to take note that it is now a Closed State* », 377.3.a.1), sans
+            // qu'aucun carton ne bouge. Ni 319.5 ni 319.6 ne l'accompagnent — rien ne quitte de
+            // zone et rien n'entre sur le plateau.
+            'PendingItemAdded',   // 319.3 — l'item de la capacité arrive sur la Chain (401.1)
+            'StateChanged',       // 319.1 — et l'état se ferme (377.3.a.1)
             'ItemFinalized',      // 319.4 — 359.1 / 329.3
             'StateChanged',       // 319.1 — un sort *lingers*, la fenêtre s'ouvre (359.3.c)
             'ItemRemoved',        // 319.5 — 337.2, l'unité quitte la Chain
