@@ -327,6 +327,38 @@ test tient chacune :
   et jamais une clef manquante : trois `null` disent « je ne sais pas où elle est » là où une absence
   se lirait « pas ta question ». Il est servi aux **deux** sièges, comme `suspended`.
 
+**ET UN CHAMP DE ZONE DEPUIS LE 2026-08-25 — `projection.battlefields`** (task-23, tranche 0,
+⚖️ n°3 tranché par Raulnet). C'est la dette que `.agent/moteur.md` nommait depuis le 2026-08-16 :
+la projection ne décrivait **pas les battlefields du tout**, donc le plateau lisait le snapshot
+**brut** pour dessiner les unités présentes, faute d'autre source. Elle est payée, et c'était la
+**dernière** lecture de `state` du navigateur.
+
+Sa charge utile est une liste ordonnée de `{index, card, controller, contestedBy, units}`, et la
+garnison est une liste de cartes **décrites** portant chacune `controller`, `exhausted`, `damage`
+et `might`. Cinq choses, et un test tient chacune :
+
+- **la carte du lieu et ses unités sont décrites par le MÊME décrivant** que `chain.items[].card` —
+  nom, illustration, coût viennent du corpus, que le navigateur n'a pas. Un `index` est **servi** et
+  non compté par l'écran : c'est le rang que `PlayLocation` écrit (`battlefield:2`) ;
+- **`might` est la Might COURANTE** (142.4.b, 473-480), servie par le `LayersResolver` et **jamais
+  recalculée par l'écran**. Elle vaut l'imprimée tant que la couche 0 est la seule écrite, et c'est
+  exactement ce que la tranche 0 veut prouver ; le jour où un `[Assault 2]` s'applique, l'écran
+  affiche la valeur **que le Cleanup compare aux dégâts** et pas une valeur relue du corpus ;
+- **`damage` et `might` valent `null` sur la carte du LIEU** — la 142.4.b ne parle que des Units et
+  la 143.1 ne marque de dégâts que sur elles. `damage: 0` sur un lieu affirmerait qu'il peut être
+  blessé ; sur une unité, en revanche, `0` est un **fait** et jamais une absence de réponse ;
+- **`contestedBy` est l'index du siège et pas un booléen** : la 464.2.c.1 en fait l'**Attacker**
+  d'un Combat, donc c'est le nom qui compte. `controller` vaut `null` quand personne ne contrôle,
+  ce que la 190.2.b appelle un état légal ;
+- **il est servi IDENTIQUE aux deux sièges**, comme `chain` : 107.1.d met les Battlefields sur le
+  Board, zone publique, et la 141.1.a.1 y met les unités des deux joueurs au même endroit. Il n'y a
+  pas de branche par siège à oublier parce qu'il n'y a rien à masquer — l'exact contraire du
+  `detail` de la 422.1.a, qui se tait devant un siège parce que ses candidates sont une main.
+
+**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure ni de Might modifiée. Le thème
+n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que `.agent/frontend.md` interdit —
+la donnée est servie, le rendu est une remontée au design (`.agent/plateau.md`).
+
 **Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
 Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
 pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,

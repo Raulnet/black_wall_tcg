@@ -11,7 +11,8 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -212,6 +213,6 @@ final class AddAbilitiesTest extends TestCase
      */
     private function abilities(): AddAbilities
     {
-        return new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
+        return new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()));
     }
 }

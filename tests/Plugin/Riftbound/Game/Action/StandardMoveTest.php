@@ -13,7 +13,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -266,7 +267,7 @@ final class StandardMoveTest extends TestCase
     {
         // Aucun Might déclaré : aucune unité de ces plateaux ne peut atteindre des dégâts létaux,
         // ce qui est ce que veut un test qui ne parle pas du Kill.
-        return new StandardMove(new Cleanup(new DeclaredMight([]), new Kill()));
+        return new StandardMove(new Cleanup(new LayersResolver(new DeclaredCharacteristics([])), new Kill()));
     }
 
     private function board(): Boardgame

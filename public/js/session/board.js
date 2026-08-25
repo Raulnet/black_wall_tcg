@@ -19,12 +19,20 @@
  * précédent : les piles, la Legend, le Chosen Champion, les runes, la Base, la main et le score
  * sortent tous de `projection.seats[]`, et le tour de `projection.turn`.
  *
- * **Il reste UNE lecture de `state`, et elle est nommée : les Battlefields.** `projection` ne les
- * décrit pas du tout — ni le champ, ni sa garnison, ni son contrôleur — donc le choix est entre
- * cette lecture et des bandes vides, c'est-à-dire une unité qui disparaît de l'écran au bout du
- * geste qui l'y a mise. Ce n'est pas une fuite (107.1.d fait des Battlefields une zone publique),
- * c'est une dépendance, et son correctif est déjà nommé dans la roadmap : `projection.battlefields`.
- * Le jour où il existera, c'est cette lecture-ci qu'il faudra reprendre en premier.
+ * **IL NE RESTE PLUS AUCUNE LECTURE DE `state` — la dernière est tombée le 2026-08-25** (task-23,
+ * tranche 0, ⚖️ n°3). Elle était nommée ici depuis le 2026-08-16 : `projection` ne décrivait pas
+ * les Battlefields du tout — ni le champ, ni sa garnison, ni son contrôleur — donc le choix était
+ * entre lire le snapshot brut et des bandes vides, c'est-à-dire une unité qui disparaît de l'écran
+ * au bout du geste qui l'y a mise. Ce n'était pas une fuite (107.1.d fait des Battlefields une
+ * zone publique), c'était une dépendance, et son correctif était nommé : `projection.battlefields`.
+ * Il existe, et c'est cette lecture-ci qui a été reprise en premier, comme annoncé.
+ *
+ * **Ce que le champ apporte en plus de ce que `state` donnait** : la garnison est **décrite** par
+ * le serveur (nom, illustration, coût — le corpus, que le navigateur n'a pas), et chaque unité
+ * porte son `damage` et sa `might` **courante** (142.4.b, servie par le `LayersResolver` et jamais
+ * recalculée ici). Aucun des deux n'est dessiné aujourd'hui — le thème n'a pas de marqueur de
+ * blessure, et l'inventer est ce que `.agent/frontend.md` interdit : c'est la remontée au design
+ * de la tranche 0, et la donnée est là pour le jour où elle sera tranchée.
  */
 
 import { PlayerHand } from '../hand.js';
@@ -86,7 +94,7 @@ export class BoardView {
 
         // Le nombre de champs de bataille est une donnée de la partie, pas une constante du
         // gabarit : le thème masque le troisième sur `data-battlefields="2"`.
-        const battlefields = data.state?.battlefields ?? [];
+        const battlefields = projection.battlefields ?? [];
         this.board.dataset.battlefields = String(battlefields.length);
 
         this.rail(projection.victoryScore ?? 8, seats);
@@ -163,9 +171,19 @@ export class BoardView {
             node.dataset.gab = '*';
             // L'INDEX, celui-là même que `PlayLocation` écrit (`battlefield:2`). Il décrit la case,
             // il n'ouvre aucun geste : c'est le moteur qui nommera les destinations légales.
-            node.dataset.battlefield = String(index);
+            // SERVI par la projection depuis la task-23, et non plus compté ici — un écran qui
+            // numérote ses propres lignes redérive ce que le moteur nomme.
+            node.dataset.battlefield = String(battlefield.index ?? index);
             if (index === 2) {
                 node.classList.add('rb-bd__bf--optional');
+            }
+
+            // Le NOM du lieu, servi par la projection et posé sur la case pour le seul lecteur
+            // qui en a besoin : `move.js destinationLabel()`, qui annonçait « Battlefield 2 »
+            // faute de pouvoir le nommer (`.agent/plateau.md#deplacer-une-unite`). Il décrit la
+            // case, il n'ouvre aucun geste — comme `data-battlefield` juste au-dessus.
+            if (battlefield.card?.name) {
+                node.dataset.battlefieldName = battlefield.card.name;
             }
 
             const card = document.createElement('span');
@@ -174,9 +192,13 @@ export class BoardView {
                 card.append(image(battlefield.card.cardId));
             }
 
-            const units = battlefield.units?.cards ?? [];
-            const top = strip('p2', units.filter((unit) => unit.controllerIndex !== 0));
-            const bottom = strip('p1', units.filter((unit) => unit.controllerIndex === 0));
+            // `projection.battlefields[i].units` est une LISTE de cartes décrites, là où
+            // `state` servait une `Zone` sérialisée (`{cards: […]}`) d'instances nues. La clef
+            // du contrôleur change avec elle — `controller`, le mot que `chain.items[]` emploie
+            // déjà — parce que c'est le serveur qui décrit, pas le snapshot qui se sérialise.
+            const units = battlefield.units ?? [];
+            const top = strip('p2', units.filter((unit) => unit.controller !== 0));
+            const bottom = strip('p1', units.filter((unit) => unit.controller === 0));
             node.append(last ? top : card, last ? bottom : top, last ? card : bottom);
 
             return node;
@@ -439,11 +461,40 @@ function down(kind) {
  * Le côté vient du **contrôleur** de chaque unité et jamais de sa position dans la liste : la
  * 141.1.a.1 met les unités des deux joueurs au MÊME Battlefield (voir `battlefields()`).
  */
+/**
+ * <a id="la-garnison"></a>
+ * Les unités d'un côté d'un Battlefield (141.1.a.1).
+ *
+ * **Deux `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
+ * dégâts marqués) et `might` (142.4.b, la Might **courante** que le `LayersResolver` sert). C'est
+ * exactement le précédent de `data-instance-id` dans `cards.js` : « posée dès maintenant parce
+ * qu'elle décrit l'objet rendu, pas parce qu'un geste la lit ».
+ *
+ * **Rien n'est DESSINÉ avec**, et c'est une décision : le thème n'a aucun composant pour marquer
+ * une unité blessée ni une Might modifiée, et l'inventer dans `app.css` est ce que
+ * `.agent/frontend.md` interdit. C'est la remontée au design de la task-23 (tranche 0) ; ce que
+ * l'écran porte en attendant est la donnée, qu'un parcours peut lire et qu'un composant pourra
+ * accrocher sans une ligne de JS de plus.
+ *
+ * `might` peut être absente — le serveur rend `null` quand le corpus ne connaît pas la carte
+ * (`UnitMight` `#null`), et un `0` inventé se lirait « elle meurt au premier dégât ».
+ */
 function strip(side, units) {
     const node = document.createElement('div');
     node.className = `rb-bd__strip rb-bd__strip--${side}`;
     node.dataset.strip = side;
-    node.replaceChildren(...units.map((unit) => face(unit, { variant: 'fill' })));
+    node.replaceChildren(...units.map((unit) => {
+        const card = face(unit, { variant: 'fill' });
+
+        if (typeof unit.damage === 'number') {
+            card.dataset.damage = String(unit.damage);
+        }
+        if (typeof unit.might === 'number') {
+            card.dataset.might = String(unit.might);
+        }
+
+        return card;
+    }));
 
     return node;
 }

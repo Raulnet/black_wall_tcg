@@ -43,11 +43,21 @@ services:
     # Ce que le Cleanup compare aux dégâts marqués pour savoir si une unité meurt (142.4.b, 323.5).
     # L'interface vit dans `Game/`, l'implémentation qui lit le corpus vit dans `Service/` : la
     # dépendance pointe vers l'intérieur, et le moteur ne connaît jamais Doctrine.
-    # C'est l'emplacement du futur `LayersResolver` (473-480) — le Might de la 142.4.b est le Might
-    # COURANT, pas l'imprimé — donc c'est ici qu'on changera d'implémentation, et nulle part
-    # ailleurs. Un alias explicite plutôt qu'un autowiring : le jour où il y en a deux, le défaut ne
-    # doit pas basculer par effet de bord.
+    #
+    # DEUX alias depuis la task-23 (tranche 0, 2026-08-25), et ce sont deux QUESTIONS distinctes que
+    # la ligne précédente confondait sous un seul nom :
+    #
+    #  - `UnitMight` demande le Might COURANT (142.4.b) et c'est `LayersResolver` qui répond — la
+    #    seule implémentation de moteur, celle qui rejouera les trois couches de la 477 ;
+    #  - `PrintedCharacteristics` demande ce que la CARTE imprime, l'entrée du calcul, et c'est le
+    #    corpus qui répond. Un scénario sans base y branche `DeclaredCharacteristics` à la place.
+    #
+    # Des alias explicites plutôt qu'un autowiring, pour la raison d'avant : le jour où il y en a
+    # deux, le défaut ne doit pas basculer par effet de bord.
     App\Plugin\Riftbound\Game\Cleanup\UnitMight:
+        alias: App\Plugin\Riftbound\Game\Layers\LayersResolver
+
+    App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight
 
     # Les playbooks, DÉRIVÉS de l'étude du deck et posés à côté de la liste qu'ils décrivent

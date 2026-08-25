@@ -162,18 +162,29 @@ export function moveAction(target, instanceId) {
 /**
  * Le libellé d'une destination — ce qu'un lecteur d'écran annonce sur la Location armée.
  *
- * Le nom du Battlefield n'y figure pas, et c'est un aveu plutôt qu'un oubli : la projection ne
- * décrit **pas les battlefields** (`board.js` `#projection-dabord`), donc l'écran n'a que le rang
- * que `PlayLocation` écrit. Le jour où `projection.battlefields` existera, c'est ici que le nom
- * viendra.
+ * **Le nom du Battlefield y figure depuis le 2026-08-25**, et il a coûté une tranche moteur : ce
+ * docblock disait « c'est un aveu plutôt qu'un oubli — la projection ne décrit pas les
+ * battlefields, donc l'écran n'a que le rang que `PlayLocation` écrit ». `projection.battlefields`
+ * existe (task-23, ⚖️ n°3), `board.js` pose le nom **servi** sur la case, et c'est bien ici que le
+ * nom est venu, comme annoncé.
+ *
+ * Le rang reste écrit à côté, et ce n'est pas une redondance : c'est lui que `move:` porte
+ * (`battlefield:2`), donc un joueur qui lit un refus doit pouvoir relier les deux. `null` quand
+ * aucun nom n'est servi — une case dont le corpus ne connaît pas la carte garde son rang seul,
+ * plutôt qu'un identifiant recopié en guise de nom.
  *
  * @param   {?{kind?: string, index?: number}} target
+ * @param   {?string} name le nom SERVI du Battlefield, ou `null`
  * @returns {string}
  */
-export function destinationLabel(target) {
-    return target?.kind === DropKind.Battlefield
-        ? `Battlefield ${Number(target.index) + 1}`
-        : 'Base';
+export function destinationLabel(target, name = null) {
+    if (target?.kind !== DropKind.Battlefield) {
+        return 'Base';
+    }
+
+    const rank = `Battlefield ${Number(target.index) + 1}`;
+
+    return typeof name === 'string' && name !== '' ? `${name} (${rank})` : rank;
 }
 
 export class UnitMove {
@@ -459,7 +470,8 @@ export class UnitMove {
             host.setAttribute('role', 'button');
             host.setAttribute(
                 'aria-label',
-                `Déplacer ${card.dataset.cardName ?? 'l’unité'} vers ${destinationLabel(target)} (144.4)`,
+                `Déplacer ${card.dataset.cardName ?? 'l’unité'} vers `
+                    + `${destinationLabel(target, host.dataset.battlefieldName ?? null)} (144.4)`,
             );
             first ??= host;
         }

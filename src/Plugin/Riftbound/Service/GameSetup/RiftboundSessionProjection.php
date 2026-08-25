@@ -98,6 +98,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         private RiftboundChainView $chainView,
         private RiftboundPlayCardAction $playCard,
         private RiftboundSeatPlanView $plans,
+        // ONZIÈME dépendance, et `.agent/conventions.md` en fixe dix — le dépassement est
+        // ponctuel et justifié ici plutôt que résolu par un découpage artificiel : cette classe
+        // n'accumule pas une responsabilité de plus, elle sert un champ de plus, et chacune de
+        // ces onze vues répond à une question du payload que la suivante ne sait pas poser.
+        // Ce qui la découperait vraiment est un regroupement des vues de ZONE (Base, Chain,
+        // Battlefields), et ce n'est pas le travail d'une tranche qui livre un résolveur.
+        private RiftboundBattlefieldView $battlefields,
     ) {
     }
 
@@ -157,6 +164,12 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
             // `RiftboundChainView` `#public`.
             'chain' => $this->chainView->of($board),
+            // 107.1.d / 141.1.a.1 / 190 — les Battlefields, leur contrôleur, qui les conteste et
+            // la garnison présente. Servi depuis la task-23 (⚖️ n°3, tranche 0) : c'est la dette
+            // que `.agent/moteur.md` nommait depuis le 2026-08-16, le plateau lisant
+            // `state.battlefields` faute d'autre source. Public et identique aux deux sièges
+            // (`RiftboundBattlefieldView` `#public`), comme `chain`.
+            'battlefields' => $this->battlefields->of($board),
             'awaiting' => $awaiting,
             // **Pas de `legalActions` ici, et l'absence est le contrat** (`#plus-de-legalactions`).
             // La clef n'est ni nulle ni vide : elle n'existe pas, parce qu'un `[]` se lit « rien

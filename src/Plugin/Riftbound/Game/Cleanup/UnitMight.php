@@ -29,6 +29,22 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * jour où il existe, il implémente cette interface et les modificateurs entrent par là sans qu'un
  * seul appelant du Cleanup change.
  *
+ * <a id="il-existe"></a>
+ * ## Il existe depuis le 2026-08-25, et la phrase ci-dessus a tenu mot pour mot
+ *
+ * `LayersResolver` (task-23, tranche 0) est la **seule** implémentation de moteur de cette
+ * interface, et ni `Cleanup::outstandingBoardState()` ni `CombatProcess::totalMight()`/`assign()`
+ * n'ont changé d'une ligne — c'était la prédiction, et c'est la recette de la tranche. Ce qui
+ * était derrière l'interface s'est dédoublé : la question **de sortie** reste ici (« combien de
+ * Might a cet objet »), la question **d'entrée** est partie dans `PrintedCharacteristics`
+ * `#couche-zero` (« qu'est-ce que la carte imprime »), avec ses deux sources — le corpus
+ * (`RiftboundPrintedMight`) et la map d'un scénario (`DeclaredCharacteristics`).
+ *
+ * L'interface **n'a pas déménagé dans `Game/Layers/`**, et c'est délibéré : elle est la question
+ * que la 142.4.b pose au Cleanup, et deux lecteurs la nomment depuis leur propre dossier. Ce qui
+ * la déplacerait serait un troisième lecteur qui ne soit ni le Cleanup ni le Combat, pas un
+ * rangement.
+ *
  * <a id="frontiere"></a>
  * ## Ce que ça dit de la frontière `Game/` ↔ `Service/`
  *
@@ -48,7 +64,9 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * `RiftboundTriggerDetector` `#introuvable` : ne pas savoir décrire un objet n'autorise pas à agir
  * dessus.
  *
- * @see DeclaredMight     pour les chemins qui n'ont pas de corpus (le simulateur, les scénarios)
+ * @see \App\Plugin\Riftbound\Game\Layers\LayersResolver           la seule implémentation de moteur
+ * @see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics   ce qu'elle interroge (la couche 0)
+ * @see \App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics  pour les chemins sans corpus
  * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight pour celui qui l'a
  */
 interface UnitMight

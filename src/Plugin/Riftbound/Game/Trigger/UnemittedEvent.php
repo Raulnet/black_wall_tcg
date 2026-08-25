@@ -84,7 +84,11 @@ enum UnemittedEvent: string
      *
      * C'est un **changement**, pas un seuil : une unité imprimée à 5 qui entre sur le plateau ne
      * devient pas Mighty, elle l'est déjà (l'exemple de la 709 le dit). Or rien ici ne change une
-     * Might — pas de buff, pas de modificateur, pas de gear attaché (`RiftboundPrintedMight`).
+     * Might — pas de buff, pas de modificateur, pas de gear attaché. Le `LayersResolver` existe
+     * depuis la task-23 et **ne change rien** à cette ligne : sa tranche 0 ne connaît que la
+     * couche 0 (`LayersResolver` `#vide`), donc la Might courante est encore l'imprimée partout.
+     * La tranche 2 sera la première où une Might puisse franchir 5, et l'émetteur arrive avec elle
+     * ou se refuse nommément.
      */
     case BecameMighty = 'became_mighty';
 

@@ -64,7 +64,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * positivement. **Ce n'est pas théorique** : le premier jet du scénario rejouable a fait marcher
  * une rune sur un battlefield, parce que son chemin n'a pas de base et n'était donc protégé par
  * rien. Un appelant qui court sans corpus doit nommer l'unité qu'il bouge, exactement comme il
- * déclare un Might (`DeclaredMight`).
+ * déclare un Might (`DeclaredCharacteristics`, lu par le `LayersResolver`).
  *
  * <a id="ecarte"></a>
  * ## Écarté nommément

@@ -367,7 +367,7 @@ make effects-coverage
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout (54 s à 1 592 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 35,7 s, contre 44,5 s pour tout (55 s à 1 596 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -375,7 +375,7 @@ make effects-coverage
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 592 = 812+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 596 = 816+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -398,8 +398,8 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     205 tests `node:test` sur la logique PURE, en ~157 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      43 tests Playwright (Chromium, `[setup]` compris), **~7 min** — `js-e2e-full` en compte
-#               44 et coûte **~27 min** depuis le 2026-08-24, voir plus bas. Demande `make start`, `make db-e2e`
+#   js-e2e      47 tests Playwright (Chromium, `[setup]` compris), **~7 min** — `js-e2e-full` en compte
+#               48 et coûte **~27 min** depuis le 2026-08-24, voir plus bas. Demande `make start`, `make db-e2e`
 #               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
 #
 # L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —

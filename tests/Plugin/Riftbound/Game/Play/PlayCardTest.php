@@ -21,11 +21,12 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -581,7 +582,7 @@ final class PlayCardTest extends TestCase
      */
     private function cleanup(): Cleanup
     {
-        return $this->cleanup ??= new Cleanup(new DeclaredMight(), new Kill());
+        return $this->cleanup ??= new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
     }
 
     /** Un plateau à sa Main Phase ouverte, avec `$runes` runes prêtes et `$hand` unités en main. */

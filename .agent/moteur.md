@@ -999,7 +999,8 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
       écoutent `card_played`, `held` et `permanent_killed` ; `beginning_phase_started` et sa famille
-      attendent leurs émetteurs, et un effet **continu** attend un `LayersResolver`. Les deux
+      attendent leurs émetteurs, et un effet **continu** attend un `LayersResolver` qui applique
+      quelque chose (`#le-resolveur-existe` : il est écrit, et sa tranche 0 est vide). Les deux
       positions consomment
       quand même un snapshot chacune, pour la raison qui n'a pas bougé : un tour qui sauterait
       d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
@@ -1039,6 +1040,21 @@ paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau co
       **La 317.2.c attend un producteur** : un effet à durée suppose un `LayersResolver` (473-480)
       qui sache porter « jusqu'à la fin du tour », et le compilateur refuse aujourd'hui le nœud
       `this_turn` en le comptant (`unsupported_node`).
+
+      <a id="le-resolveur-existe"></a>
+      **⚠️ `LayersResolver` EXISTE depuis le 2026-08-25 (task-23, tranche 0) et ne débloque
+      RIEN de ce fichier**, ce qu'il faut lire une fois pour ne pas cocher trop tôt les entrées qui
+      le nomment. Il implémente `UnitMight` — la seule implémentation de moteur, les deux lecteurs
+      (Cleanup 323.5, Combat `totalMight()`/`assign()`) n'ont pas changé de signature — et il ne
+      connaît que la **couche 0** : ce que la carte imprime, lu par `PrintedCharacteristics`
+      (`RiftboundPrintedMight` en partie réelle, `DeclaredCharacteristics` dans un scénario). Le
+      livrable de cette tranche est la **couture**, et sa preuve est que rien ne bouge : `make test`
+      à l'identique, scénarios task-08 à l'identique, `effects:coverage` à l'identique (12 / 57 /
+      1 111), et la paire CPU vs CPU de `#duree-cpu-16` reproduite au chiffre près.
+
+      Ce que chaque tranche suivante débloque est nommé dans `docs/tasks/task-23-…md` : Assault et
+      Shield (807/814) à la 1, le `modifier` arithmétique à durée **et cette 317.2.c** à la 2, les
+      Buffs (701-704) à la 3, `grant_keyword` et le point fixe de la 476 à la 4.
 
       **La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
       faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f
@@ -1416,6 +1432,26 @@ différents.
       une dépendance de plus, et le vrai correctif est nommé : **`projection.battlefields`**, qui
       servirait le champ, sa garnison et son contrôleur. Il n'existe pas, et le jour où on le fera,
       c'est cette lecture-ci qu'il faudra reprendre en premier.
+
+      <a id="plus-aucune-lecture-de-state"></a>
+      **PAYÉ LE 2026-08-25, ET C'ÉTAIT LA DERNIÈRE — `public/js/` ne lit plus `state` du tout**
+      (task-23, tranche 0, ⚖️ n°3 tranché par Raulnet). `projection.battlefields` sert le champ,
+      son contrôleur, **qui le conteste** (190.3.a.1 / 464.2.c.1 — l'index et pas un booléen) et sa
+      garnison **décrite**, chaque unité avec son `controller`, son `exhausted`, son `damage`
+      (143.1) et sa `might` **courante** (142.4.b, servie par le `LayersResolver`). La lecture
+      ci-dessus a bien été la première reprise, comme annoncé.
+
+      **Ce qui restait de la liste « à reprendre » est tombé AVEC, sans qu'on l'ait cherché** :
+      `state.players`, `state.turnPlayerIndex` et `state.firstPlayerIndex` n'avaient déjà plus de
+      lecteur depuis la reprise du plateau (le JS de 2026-08-16 est parti en entier), donc le grep
+      `state.` sur `public/js/` ne rend plus que des lectures de `projection.state` — les deux axes
+      de la 310, qui portent le même mot et ne sont pas le snapshot.
+
+      **La parade `ROLE_ADMIN` reste à trois lignes**, et c'est ce que la discipline protégeait :
+      plus aucun écran ne dépend de `state` pour ce que `projection` sait dire. Le champ **est**
+      servi aux deux sièges et rien n'y est masqué — 107.1.d, une zone publique — donc il ne change
+      rien au raisonnement de masquage ; ce qu'il change est qu'il n'y a plus de lecteur à reprendre
+      le jour où la parade se pose.
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).

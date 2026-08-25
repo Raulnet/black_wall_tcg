@@ -345,6 +345,14 @@ chose et se lirait comme un état.
         rendu spectaculaire — la carte se serait évaporée au bout du geste qu'on venait de faire.
         `buildBattlefields()` les peuple, en lisant `controllerIndex` et jamais une convention de
         position : la 141.1.a.1 met les unités des deux joueurs au même endroit ;
+
+        <a id="battlefields-servis"></a>
+        **Elle les peuple depuis `projection.battlefields` DEPUIS LE 2026-08-25** (task-23,
+        tranche 0, ⚖️ n°3) et non plus depuis `state.battlefields` : la clef du contrôleur change
+        avec la source (`units[].controller` au lieu de `units.cards[].controllerIndex`), et la
+        garnison arrive **décrite** par le serveur. C'était la dernière lecture du snapshot brut de
+        cet écran, et le grep `state.` sur `public/js/` ne rend plus que `projection.state` — les
+        deux axes de la 310, qui portent le même mot et ne sont pas le snapshot ;
       - **le thème avait posé `.is-dragging` D'AVANCE**, dans `rb-bd-hand.css`, sous un commentaire
         qui disait « pour que le glisser-déposer n'ait pas à réécrire la géométrie quand il
         arrivera ». Il est arrivé, et il l'emploie tel quel — la seule marque des trois qui n'ait
@@ -358,6 +366,23 @@ chose et se lirait comme un état.
       (`.fx-drop`, RFT-UX-004), mais une case de Battlefield est un `.rb-bd__bf` et n'en est pas
       un ; et il n'a aucun **état de survol** pour dire *laquelle* de ces cases recevra la carte.
       Les deux vivent dans `rb-bd-drop.css` en attendant.
+
+      <a id="unite-blessee"></a>
+      **UNE TROISIÈME REMONTÉE, née de la task-23 (tranche 0, 2026-08-25) : rien ne dessine une
+      unité BLESSÉE, ni une Might modifiée.** La donnée est là — `projection.battlefields[i].
+      units[]` porte `damage` (143.1) et `might`, la Might **courante** que le `LayersResolver`
+      sert (142.4.b) — et l'écran la pose sur le nœud en `data-damage` / `data-might`
+      (`board.js` `#la-garnison`, le précédent de `data-instance-id` : elle décrit l'objet rendu,
+      aucun geste ne la lit). **Aucun pixel ne la rend**, et c'est délibéré : le thème n'a aucun
+      composant pour ça, et l'inventer dans `app.css` est ce que `.agent/frontend.md` interdit.
+
+      Le cas qui l'a fait naître est daté et vaut d'être lu : Raulnet joue *Incinerate* (« Deal 2 »)
+      sur *Flame Chompers* (Might 3) en session 2 du 2026-08-25. **Le cycle est juste de bout en
+      bout** — ciblage, fenêtre, résolution, `damage: 2`, guérison en fin de tour (317.2.b) — et
+      **rien ne se voit**. Ce qu'une spécification doit trancher est donc un couple et pas un
+      chiffre : une unité à 2 dégâts sur 3 de Might et une unité à 2 sur 5 ne sont pas dans le même
+      état, donc servir le numérateur sans le dénominateur serait pire que rien. Les deux chiffres
+      sont servis pour cette raison.
 
       <a id="deplacer-une-unite"></a>
       **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
@@ -373,11 +398,21 @@ chose et se lirait comme un état.
         `aria-label` (« Déplacer *X* vers Battlefield 2 (144.4) ») : un lecteur d'écran l'entend, un
         œil ne le lit pas. C'est l'affordance de destination que la task-06 avait déjà réclamée pour
         `move:` et que la 5.2 a payée pour `play:` sans la rendre visible ;
-      - **le libellé ne peut pas nommer le Battlefield**, seulement son rang — `projection` ne
-        décrit pas les battlefields du tout, donc l'écran n'a que l'index de `PlayLocation`. C'est
-        la dette `projection.battlefields` vue depuis un **troisième** endroit (les deux autres
-        étant le dessin des garnisons et l'emphase du Showdown), et le jour où elle sera payée, le
-        nom du lieu remonte dans `move.js destinationLabel()`.
+      - ~~**le libellé ne peut pas nommer le Battlefield**, seulement son rang~~ — `projection` ne
+        décrivait pas les battlefields du tout, donc l'écran n'avait que l'index de `PlayLocation`.
+        C'était la dette `projection.battlefields` vue depuis un **troisième** endroit (les deux
+        autres étant le dessin des garnisons et l'emphase du Showdown).
+
+        **PAYÉE le 2026-08-25** (task-23, tranche 0) : `board.js` pose le nom **servi** sur la case
+        et `move.js destinationLabel()` le lit — « *Ionia* (Battlefield 1) ». Le rang reste écrit à
+        côté, et ce n'est pas une redondance : c'est lui que `move:` porte (`battlefield:1`), donc
+        un joueur qui lit un refus doit pouvoir relier la phrase à l'identifiant. Une case dont le
+        corpus ne connaît pas la carte garde son rang **seul**, plutôt qu'un identifiant recopié en
+        guise de nom.
+
+        **Ce qui reste de cette entrée est la PREMIÈRE puce** : le libellé n'est toujours annoncé
+        que par `aria-label`, donc un lecteur d'écran l'entend et un œil ne le lit pas.
+        L'affordance de destination reste sans composant.
 
       <a id="cibler-au-clic"></a>
       **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le

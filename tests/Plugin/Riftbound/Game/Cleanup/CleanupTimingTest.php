@@ -22,8 +22,9 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -469,7 +470,7 @@ final class CleanupTimingTest extends TestCase
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight(['doomed' => 1]), new Kill());
+        return new Cleanup(new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])), new Kill());
     }
 
     /** Les quatre gestes de la 164.2, avec le Cleanup qu'ils rendent Outstanding (`#menage`). */

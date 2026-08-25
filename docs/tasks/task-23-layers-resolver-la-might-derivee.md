@@ -270,3 +270,137 @@ déclarer aussi.
 - `Mighty` comme condition (`while_condition` 6) et son événement (709) ;
 - toute politique CPU qui **choisit** en lisant une Might — `first_legal_target` reste un aveu, et
   c'est précisément la mesure que cette task rend possible pour la suivante (`CardScorer`).
+
+---
+
+## Tranche 0 — livrée (2026-08-25)
+
+**Le résolveur vide, la preuve de la couture, et `projection.battlefields`.** Rien ne bouge dans le
+jeu, et c'est le livrable : le seul contrôle capable de dire qu'un branchement n'a rien changé est
+que trente parties reproduisent leurs chiffres au chiffre près.
+
+### Livré
+
+| Quoi | Où |
+|---|---|
+| `PrintedCharacteristics` — la **couche 0**, « qu'est-ce que la carte imprime » | `Game/Layers/PrintedCharacteristics.php` |
+| `LayersResolver` — la seule implémentation de moteur d'`UnitMight`, `#vide` | `Game/Layers/LayersResolver.php` |
+| `DeclaredMight` → **`DeclaredCharacteristics`** (⚖️ n°4 A), source déclarée | `Game/Layers/DeclaredCharacteristics.php` |
+| `RiftboundPrintedMight` cesse d'implémenter `UnitMight` et implémente la couche 0 | `Service/GameSetup/RiftboundPrintedMight.php` |
+| Deux alias au lieu d'un — `UnitMight` → résolveur, `PrintedCharacteristics` → corpus | `config/services.yaml` |
+| `projection.battlefields` (⚖️ n°3 A) — champ, contrôleur, `contestedBy`, garnison décrite avec `damage` et `might` | `Service/GameSetup/RiftboundBattlefieldView.php` |
+| `board.js` lit `projection.battlefields` ; `move.js` **nomme** le lieu | `public/js/session/board.js`, `move.js` |
+| Le script de remesure, **suivi** pour la première fois | `scripts/measure-cpu-vs-cpu.php` |
+
+**Aucun lecteur du Cleanup ni du Combat n'a changé de signature**, ce qui était le critère
+d'acceptation n°1 : `Cleanup::outstandingBoardState()` et `CombatProcess::totalMight()`/`assign()`
+sont intacts, et le seul diff de `Cleanup`/`CombatProcess` est… aucun.
+
+### Trouvé
+
+- **`UnitMight` posait DEUX questions sous un seul nom**, et le docblock de
+  `RiftboundPrintedMight` l'avouait déjà (« Imprimé, et le mot est un aveu »). Les séparer est ce
+  qui permet au résolveur de **ne pas savoir d'où viennent les imprimés** — corpus en partie
+  réelle, map déclarée dans un scénario — et c'est la condition du ⚖️ n°4. La question de sortie
+  reste dans `Game/Cleanup/` (c'est celle que la 142.4.b pose au Cleanup) ; l'interface **n'a pas
+  déménagé**, et ce qui la déplacerait serait un troisième lecteur, pas un rangement ;
+- **les scénarios rejouables traversent désormais le résolveur**, ce qui n'était pas acquis :
+  `GameScenarioRunner` construisait un `DeclaredMight` et le passait tel quel au `Cleanup`. Il
+  construit maintenant `new LayersResolver(new DeclaredCharacteristics($scenario->might))`, donc la
+  famille éprouvera les couches de la tranche 1 sans une ligne de plus — un runner resté sur la map
+  nue n'aurait jamais vu un `[Assault 2]` ;
+- **`DeclaredCharacteristics` ne déclare toujours QUE la Might** (écart mineur au cadrage, assumé) :
+  la map de mots-clefs arrivera avec le lecteur qui l'interroge, tranche 1. Un champ que personne ne
+  lit ne dit pas s'il est juste, et une implémentation corpus qui rendrait `[]` en attendant
+  affirmerait « cette carte n'a aucun mot-clef » — ce que les 28 + 25 porteurs du corpus démentent.
+  **Le renommage, lui, est payé maintenant** : le faire à la tranche 1 aurait rouvert les treize
+  mêmes fichiers de test pour une raison étrangère à ce qu'elle livre ;
+- **la clef `might` d'une carte décrite change de sens selon la zone, et c'est la règle qui le
+  veut** : `RiftboundHandView` sert la Might imprimée, ce qui est **exact** en main (711 — hors du
+  Board, on lit l'imprimée) ; `RiftboundBattlefieldView` l'écrase par celle du résolveur. Une clef,
+  une question, deux réponses parce que la règle en donne deux ;
+- **la 711 est vraie par VACUITÉ aujourd'hui**, et c'est nommé plutôt que promis : le résolveur ne
+  connaît que la couche 0, donc aucune garde ne l'obtient. La tranche 2 sera la première à devoir la
+  tenir réellement, et elle nommera dans la foulée le look-back de la 359.3.e.13 ;
+- **le champ `projection.battlefields` a fait tomber la DERNIÈRE lecture de `state` du navigateur**,
+  et les trois autres qu'`.agent/moteur.md` listait (`state.players`, `state.turnPlayerIndex`,
+  `state.firstPlayerIndex`) n'avaient déjà plus de lecteur depuis la suppression du JS du plateau.
+  Le grep `state.` sur `public/js/` ne rend plus que des `projection.state` — les deux axes de la
+  310, qui portent le même mot et ne sont pas le snapshot ;
+- **`RiftboundSessionProjection` a onze dépendances**, une de plus que `.agent/conventions.md`
+  n'en autorise. Le dépassement est **justifié sur place** plutôt que résolu par un découpage
+  artificiel : la classe ne gagne pas une responsabilité, elle sert un champ. Ce qui la découperait
+  vraiment est un regroupement des vues de **zone** (Base, Chain, Battlefields), et ce n'est pas le
+  travail d'une tranche qui livre un résolveur.
+
+### Mesuré
+
+**La paire `Lux Proving Grounds` / `Garen Proving Grounds`, 30 parties, graines 1-30, base jetable
+`black_wall_tcg_measure_test`, vrai chemin (`RiftboundStartGameSession` + `advance()` en boucle),
+198,5 s.** Chaque colonne est celle que `#duree-cpu-16` et la 5.1.1 de la task-19 publient :
+
+| | publié (task-16 / 19) | tranche 0 |
+|---|---|---|
+| demi-tours (min / max / moy. / σ) | 19 / 78 / **62,4** / 17,3 | 19 / 78 / **62,4** / 17,3 |
+| terminées | 30/30 | **30/30** |
+| victoires | 29 / 1 | **29 / 1** |
+| cartes jouées (pas `play:`) | 657 | **657** |
+| taps (`add:`) | 3 697 | **3 697** |
+| choix de cible | 21 | **21** |
+| résolutions | 612 | **612** |
+| résolutions à effet `kill` / `deal_damage` | 107 / 199 | **107 / 199** |
+| Burn Out | 49 | **49** |
+| snapshots | 24 463 | **24 433 pas + 30 snapshots 0 = 24 463** |
+
+**Aucune colonne ne bouge, et la suite des demi-tours est identique graine par graine** :
+`68,78,38,64,73,61,77,72,72,19,73,71,63,72,72,76,75,72,77,44,52,19,48,77,71,71,72,67,22,55`. C'est
+la preuve de la couture — la décision est la même, et sa forme aussi.
+
+**La baseline de la task, `riftbound:effects:coverage`** : la sortie complète est **identique au
+byte** avant et après (`diff` vide). Pour mémoire, c'est le point de départ des quatre tranches
+suivantes :
+
+| | tranche 0 |
+|---|---|
+| jouables avec effet | 12 |
+| exécutables sans effet | 57 |
+| refusées | 1 111 |
+| déclencheurs neutralisés | 22 |
+| `unsupported_keyword` | 224 (`accelerate` ×39, `deflect` ×37, `shield` ×22, `ambush` ×21) |
+| `unsupported_node` | 184 (`choose` ×39, **`modifier` ×34**, `conditional` ×23, `cost_gated` ×22) |
+| `unsupported_ability: static` | 131 |
+
+**Compteurs** : `make test` **1 592 → 1 596** tests (34 346 → 34 372 assertions), suite `engine`
+812 → **816** (`test-suites-check` : 1 596 = 816 + 195 + 497 + 88). `js-test` **inchangé à 205**
+(le test de `destinationLabel()` gagne des assertions, pas un cas). `js-e2e` **45 → 47**
+(le fichier neuf, 1,9 s) — le `43` que `CLAUDE.md` publiait était **déjà périmé de deux** avant
+cette tranche, et il est corrigé avec. `make stan` muet, `phpstan-baseline.neon` **inchangé**,
+`make cs` sans diff après passage.
+
+### Écarté nommément
+
+- **la map de mots-clefs de `DeclaredCharacteristics`** — voir « Trouvé », elle arrive avec son
+  lecteur (tranche 1) ;
+- **le rendu d'une unité blessée** : la donnée est servie (`damage`, `might`) et posée sur le nœud
+  en `data-*`, aucun pixel ne la dessine. Le thème n'a pas de composant, et l'inventer dans
+  `app.css` est ce que `.agent/frontend.md` interdit — remontée écrite dans
+  `.agent/plateau.md#unite-blessee`, avec le cas *Incinerate* qui l'a fait naître ;
+- **l'affordance de destination d'un Move** reste sans composant : la tranche a payé le **nom** du
+  Battlefield (`move.js destinationLabel()`), pas le fait qu'un œil le lise — c'est toujours
+  `aria-label` seul ;
+- **`became_mighty` (709) reste dans `UnemittedEvent`** : le résolveur ne fait franchir aucun seuil,
+  la couche 0 étant la seule écrite. Son docblock est daté plutôt que réécrit ;
+- **aucune ligne de CSS**, et aucun `Boardgame::SCHEMA_VERSION` : la tranche 0 n'a besoin d'aucun
+  état (c'est la conséquence n°1 du principe qui découpe la task), donc le schéma reste **1.15**.
+
+### À vérifier au merge
+
+- **`make js-e2e-full`** n'a pas été lancé depuis le worktree (le parcours `@long` coûte ~27 min
+  depuis le 2026-08-24) ; `make js-e2e` complet est vert (47/47, 7,1 min), le parcours neuf compris ;
+- **la base de mesure `black_wall_tcg_measure_test` est laissée en place** sur le Postgres du
+  worktree : elle porte 30 parties et ~24 000 snapshots, et se supprime par
+  `doctrine:database:drop --force` avec le `DATABASE_URL` du script ;
+- **`scripts/` est un dossier NEUF à la racine**, hors `make stan` et `make cs` (leurs `paths` sont
+  `src` et `tests`). C'est une décision de forme de dépôt à confirmer : soit le script y reste, soit
+  il repart dans `.local/measure/` — auquel cas la task-23 recommencera à réécrire son instrument à
+  chaque tranche, ce que ce fichier reproche par ailleurs.

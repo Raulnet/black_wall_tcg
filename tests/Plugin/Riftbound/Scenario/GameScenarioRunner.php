@@ -24,13 +24,15 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -135,8 +137,14 @@ final class GameScenarioRunner
      *
      * Réassigné par `run()` et lu par les deux fabriques, parce que le Cleanup du moteur de tour et
      * celui du Process of Play doivent parler du même plateau.
+     *
+     * **C'est le RÉSOLVEUR qui est rangé ici depuis la task-23 (tranche 0)**, et la déclaration du
+     * scénario n'est plus que sa source (`PrintedCharacteristics` `#couche-zero`). Le scénario
+     * traverse donc le même `LayersResolver` que la partie réelle, ce qui est ce qui rend cette
+     * famille utile le jour où une couche s'applique : un runner qui aurait gardé la map nue
+     * n'aurait jamais vu un `[Assault 2]` ni un `+2 [M] this turn`.
      */
-    private DeclaredMight $might;
+    private UnitMight $might;
 
     /**
      * **318-324 — le Cleanup, UNE instance pour tout le scénario** (sous-tranche 5.1.1 de la
@@ -175,7 +183,7 @@ final class GameScenarioRunner
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
-        $this->might = new DeclaredMight($scenario->might);
+        $this->might = new LayersResolver(new DeclaredCharacteristics($scenario->might));
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;

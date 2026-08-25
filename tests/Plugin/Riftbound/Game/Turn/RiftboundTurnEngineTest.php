@@ -20,7 +20,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -518,7 +519,7 @@ final class RiftboundTurnEngineTest extends TestCase
 
     private function engine(): RiftboundTurnEngine
     {
-        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
+        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
 
         return new RiftboundTurnEngine(
             new ReadyAll(),

@@ -12,9 +12,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Le plateau est construit à la main plutôt que monté par `RiftboundGameSetup` : ce qui est
  * éprouvé ici est la 323, pas le Setup Process, et une unité à Lethal Damage n'arrive sur aucun
  * plateau que ce moteur sache produire aujourd'hui (rien n'inflige de dégâts en partie réelle tant
- * que la 355.8 n'a pas de producteur). Le corpus, lui, est déclaré (`DeclaredMight`), exactement
+ * que la 355.8 n'a pas de producteur). Le corpus, lui, est déclaré (`DeclaredCharacteristics`), exactement
  * comme `GameScenarioRunner` déclare un Total Cost — voir `UnitMight` `#pourquoi-une-couture`.
  */
 final class CleanupTest extends TestCase
@@ -116,7 +117,7 @@ final class CleanupTest extends TestCase
         $intact = $this->unitInBase($game, 0, 'zero-might', damage: 0);
         $hurt = $this->unitInBase($game, 0, 'zero-might', damage: 1);
 
-        $report = (new Cleanup(new DeclaredMight(['zero-might' => 0]), new Kill()))
+        $report = (new Cleanup(new LayersResolver(new DeclaredCharacteristics(['zero-might' => 0])), new Kill()))
             ->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         self::assertSame([$hurt->instanceId], $report->killed);
@@ -135,7 +136,7 @@ final class CleanupTest extends TestCase
         $game = $this->board();
         $rune = $this->unitInBase($game, 0, 'a-rune', damage: 99);
 
-        $report = (new Cleanup(new DeclaredMight(), new Kill()))->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+        $report = (new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()))->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         self::assertSame([], $report->killed);
         self::assertTrue($game->player(0)->base->contains($rune->instanceId));
@@ -250,7 +251,7 @@ final class CleanupTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Rule 322');
 
-        (new Cleanup(new DeclaredMight(['a-battlefield' => 1]), new Kill()))
+        (new Cleanup(new LayersResolver(new DeclaredCharacteristics(['a-battlefield' => 1])), new Kill()))
             ->becomesOutstanding($game, CleanupTrigger::BoardChanged);
     }
 
@@ -371,7 +372,7 @@ final class CleanupTest extends TestCase
     /** Le Might des deux cartes que ces tests emploient, déclaré comme le corpus l'imprime. */
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight([self::SENTRY => 1, self::BIG => 3]), new Kill());
+        return new Cleanup(new LayersResolver(new DeclaredCharacteristics([self::SENTRY => 1, self::BIG => 3])), new Kill());
     }
 
     private function board(): Boardgame

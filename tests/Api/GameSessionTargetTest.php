@@ -18,8 +18,9 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -788,7 +789,7 @@ final class GameSessionTargetTest extends WebTestCase
         // Construit à la main plutôt que pris au conteneur : ce montage court **avant**
         // `createClient()`, et amorcer le noyau plus tôt le ferait lever. Le `Cleanup` qu'il
         // demande est inerte ici — la Base ne porte que des runes, qu'aucune règle ne condamne.
-        $adds = new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
+        $adds = new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()));
 
         foreach ($board->player($seat)->base->cards() as $rune) {
             if ($power > 0 && $powerDomain !== null) {

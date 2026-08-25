@@ -16,7 +16,8 @@ use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -172,7 +173,7 @@ final class GameConcludesThroughCleanupTest extends TestCase
     {
         // Aucun Might déclaré : ce test est sur la conclusion, pas sur les morts, et un plateau
         // sans unité n'en a aucune à peser (`UnitMight` `#null`).
-        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
+        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
 
         return new RiftboundTurnEngine(
             new ReadyAll(),

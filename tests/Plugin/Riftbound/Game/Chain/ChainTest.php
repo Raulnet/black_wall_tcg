@@ -14,7 +14,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -225,6 +226,6 @@ final class ChainTest extends TestCase
      */
     private function abilities(): AddAbilities
     {
-        return new AddAbilities(new Cleanup(new DeclaredMight(), new Kill()));
+        return new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()));
     }
 }

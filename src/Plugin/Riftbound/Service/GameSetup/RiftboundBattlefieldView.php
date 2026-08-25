@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+
+/**
+ * Les Battlefields tels qu'un siège les voit — le champ, son contrôleur, qui le conteste, et la
+ * **garnison** présente, chaque unité avec ses dégâts marqués et sa Might **courante**.
+ *
+ * <a id="la-dette"></a>
+ * ## La dette que ce champ paie, vue de trois endroits
+ *
+ * `projection` ne décrivait pas les battlefields **du tout**, et `.agent/moteur.md` (fin de « le
+ * masquage s'arrête à `projection` ») nommait la conséquence depuis le 2026-08-16 : le plateau
+ * lisait `state.battlefields[i].units` — le snapshot **brut** — pour dessiner les unités
+ * présentes, faute d'autre source. Ce n'était pas une fuite (107.1.d fait des Battlefields une
+ * zone publique), c'était une dépendance, et deux autres endroits l'ont rencontrée depuis :
+ * `move.js destinationLabel()` ne peut nommer un lieu que par son rang, et l'emphase d'un
+ * Showdown n'a rien à lire.
+ *
+ * ⚖️ n°3 de la task-23 (Raulnet, 2026-08-25), option A : le champ arrive à la **tranche 0**, parce
+ * que sans lui rien de ce que cette task change ne serait visible dans un navigateur — la Might
+ * dérivée se vérifierait en base, ce qui est exactement la situation d'`Incinerate` en session 2.
+ *
+ * <a id="might"></a>
+ * ## `might` est SERVIE et jamais recalculée par l'écran
+ *
+ * Elle vient du `UnitMight` du moteur — donc du `LayersResolver`, donc de la couche 0 aujourd'hui
+ * et des trois couches de la 477 demain. C'est la raison d'être du champ : le jour où un
+ * `[Assault 2]` ou un `+2 [M] this turn` s'applique, l'écran affiche la valeur **que le Cleanup
+ * compare aux dégâts** (142.4.b), et pas une valeur imprimée qu'il aurait relue du corpus.
+ *
+ * La clef `might` d'une carte décrite est donc **écrasée** ici, et ce n'est pas une seconde
+ * vérité : `RiftboundHandView` sert la Might imprimée, ce qui est **exact** en main puisque la
+ * 711 dit qu'un objet hors du Board porte sa Might imprimée. Une clef, une question — « combien de
+ * Might a cet objet » —, deux réponses parce que la règle en donne deux selon l'endroit.
+ *
+ * <a id="pas-une-unite"></a>
+ * ## `damage` et `might` valent `null` sur ce qui n'est pas une Unit
+ *
+ * Le carton du Battlefield lui-même en est un : la 142.4.b ne parle que des **Units**, et rien
+ * d'autre ne porte de dégâts marqués (143.1) ni ne meurt au 323.5. `damage: 0` sur un lieu
+ * affirmerait qu'il peut être blessé ; `null` dit que la question ne se pose pas, exactement le
+ * sens qu'`UnitMight` `#null` donne déjà à son `null`.
+ *
+ * Une unité de la garnison, elle, porte toujours un `damage` entier — 0 est un **fait** — et une
+ * `might` qui peut être `null` si le corpus ne connaît pas la carte, ce qui est le même aveu que
+ * le moteur applique en refusant de la tuer.
+ *
+ * <a id="public"></a>
+ * ## Aucun masquage, et c'est structurel
+ *
+ * 107.1.d met les Battlefields et ce qui s'y trouve sur le **Board**, zone publique ; la 141.1.a.1
+ * y met les unités des deux joueurs au même endroit. Le champ est donc servi **identique aux deux
+ * sièges**, comme `chain` (328) — il n'y a pas de branche par siège à oublier parce qu'il n'y a
+ * rien à cacher. `controller` et `contestedBy` suivent : la 190.2.b et la 190.3 décrivent l'état
+ * d'un lieu que les deux joueurs regardent.
+ *
+ * **Le côté d'une unité se lit sur `controller` et jamais sur sa position** dans la liste : c'est
+ * ce que `board.js` fait déjà, et une convention de position serait juste jusqu'au premier Combat.
+ *
+ * <a id="pas-de-marqueur"></a>
+ * ## Ce que la donnée permet et que le thème ne sait pas dessiner — remontée nommée
+ *
+ * Aucun composant du thème ne marque une unité **blessée** (`damage` non nul) ni une Might
+ * modifiée. `damage` est servi quand même, parce que la donnée est ce que cette task rend et que
+ * le rendu est une décision de design : l'inventer dans `app.css` est ce que `.agent/frontend.md`
+ * interdit. C'est la remontée de la tranche 0, et elle est écrite dans `.agent/plateau.md`.
+ */
+final readonly class RiftboundBattlefieldView
+{
+    public function __construct(
+        private RiftboundHandView $cards,
+        private UnitMight $might,
+    ) {
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function of(Boardgame $board): array
+    {
+        $battlefields = $board->battlefields();
+
+        // Un seul lot pour TOUS les lieux et toute leur garnison — le motif que
+        // `RiftboundHandView::resolve()` impose partout : c'est la boucle qui décide du nombre
+        // d'allers en base, pas le nombre de battlefields du jour.
+        $instances = [];
+        foreach ($battlefields as $battlefield) {
+            $instances[] = $battlefield->card;
+            foreach ($battlefield->units->cards() as $unit) {
+                $instances[] = $unit;
+            }
+        }
+
+        $described = [];
+        foreach ($this->cards->describe($instances) as $position => $card) {
+            $described[$instances[$position]->instanceId] = $card;
+        }
+
+        $out = [];
+        foreach ($battlefields as $index => $battlefield) {
+            $out[] = [
+                // Le rang, celui-là même que `PlayLocation` écrit (`battlefield:2`) et que
+                // `RiftboundCardLocator::at()` compose. Servi plutôt que déduit de la position
+                // dans le tableau : un écran qui compterait ses propres lignes redériverait ce
+                // que le moteur nomme.
+                'index' => $index,
+                'card' => $this->describeCard($battlefield, $described),
+                // 190.2.b — `null` est un état légal, « contrôlé par personne ».
+                'controller' => $battlefield->controllerIndex(),
+                // 190.3.a.1 / 464.2.c.1 — QUI conteste, et pas seulement « c'est contesté » : la
+                // règle en fait l'Attacker d'un Combat, donc l'index est ce qui compte.
+                'contestedBy' => $battlefield->contestedBy(),
+                'units' => $this->describeUnits($battlefield, $described),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Le carton du lieu — décrit comme une carte, avec les deux `null` de `#pas-une-unite`.
+     *
+     * @param array<string, array<string, mixed>> $described
+     *
+     * @return array<string, mixed>
+     */
+    private function describeCard(Battlefield $battlefield, array $described): array
+    {
+        $card = $described[$battlefield->card->instanceId] ?? [];
+
+        return [
+            ...$card,
+            'damage' => null,
+            'might' => null,
+        ];
+    }
+
+    /**
+     * 141.1.a.1 — les Units présentes ici, chacune avec ce qui bouge d'un état au suivant.
+     *
+     * @param array<string, array<string, mixed>> $described
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function describeUnits(Battlefield $battlefield, array $described): array
+    {
+        $units = [];
+
+        foreach ($battlefield->units->cards() as $unit) {
+            $units[] = [
+                ...($described[$unit->instanceId] ?? []),
+                // 141.1.a.1 / 190 — à qui elle appartient, ce qui décide du côté du plateau où
+                // l'écran la dessine. Jamais sa position dans cette liste (`#public`).
+                'controller' => $unit->controllerIndex(),
+                // 415.1.a — l'épuisement vit sur l'INSTANCE et non sur la carte, comme dans
+                // `RiftboundBaseView::describe()`. Sans lui, une unité épuisée à un Battlefield
+                // se dessinerait droite.
+                'exhausted' => $unit->isExhausted(),
+                // 143.1 — les dégâts marqués. 0 est un fait, pas une absence de réponse.
+                'damage' => $unit->damage(),
+                // 142.4.b / 473-480 — la Might COURANTE, servie par le résolveur (`#might`).
+                'might' => $this->might->of($unit),
+            ];
+        }
+
+        return $units;
+    }
+}

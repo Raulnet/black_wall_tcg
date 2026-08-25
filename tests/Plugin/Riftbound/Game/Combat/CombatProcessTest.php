@@ -10,11 +10,12 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
-use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -372,11 +373,11 @@ final class CombatProcessTest extends TestCase
 
     private function combat(): CombatProcess
     {
-        return new CombatProcess($this->cleanup(), new DeclaredMight(self::MIGHT));
+        return new CombatProcess($this->cleanup(), new LayersResolver(new DeclaredCharacteristics(self::MIGHT)));
     }
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight(self::MIGHT), new Kill());
+        return new Cleanup(new LayersResolver(new DeclaredCharacteristics(self::MIGHT)), new Kill());
     }
 }

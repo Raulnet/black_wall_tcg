@@ -93,13 +93,24 @@ test('la chaîne complète : un hôte marqué et une unité donnent l’identifi
     assert.equal(moveAction(targetOf(host(DropKind.Arena)), INSTANCE), null);
 });
 
-test('la destination se DIT, et son libellé avoue ce que la projection ne sert pas', () => {
-    // Le rang et non le nom : `projection` ne décrit pas les battlefields du tout (`board.js`
-    // `#projection-dabord`), donc l'écran n'a que l'index de `PlayLocation`. Le jour où
-    // `projection.battlefields` existera, c'est ce libellé qui gagnera le nom du champ.
+test('la destination se DIT, et le nom du champ y est entré avec projection.battlefields', () => {
+    // Le rang SEUL était un aveu daté : `projection` ne décrivait pas les battlefields, donc
+    // l'écran n'avait que l'index de `PlayLocation`. `projection.battlefields` existe depuis la
+    // task-23 (⚖️ n°3), et le nom vient exactement là où l'aveu disait qu'il viendrait.
     assert.equal(destinationLabel({ kind: DropKind.Base }), 'Base');
     assert.equal(destinationLabel({ kind: DropKind.Battlefield, index: 0 }), 'Battlefield 1');
     assert.equal(destinationLabel({ kind: DropKind.Battlefield, index: 2 }), 'Battlefield 3');
+    // Le nom SERVI, et le rang gardé à côté : c'est lui que `move:` porte (`battlefield:1`), donc
+    // un joueur qui lit un refus doit pouvoir relier la phrase à l'identifiant.
+    assert.equal(
+        destinationLabel({ kind: DropKind.Battlefield, index: 0 }, 'Ionia'),
+        'Ionia (Battlefield 1)',
+    );
+    // Rien de servi → le rang seul, jamais un identifiant recopié en guise de nom.
+    assert.equal(destinationLabel({ kind: DropKind.Battlefield, index: 1 }, ''), 'Battlefield 2');
+    assert.equal(destinationLabel({ kind: DropKind.Battlefield, index: 1 }, null), 'Battlefield 2');
+    // Le nom n'atteint jamais une Base : elle n'en a pas, et la 355.2.a la nomme par le siège.
+    assert.equal(destinationLabel({ kind: DropKind.Base }, 'Ionia'), 'Base');
     // Un libellé lisible plutôt qu'une levée : il n'entre dans aucun identifiant, donc s'y tromper
     // ne peut pas produire une action fausse — seulement une phrase moins précise.
     assert.equal(destinationLabel(null), 'Base');
