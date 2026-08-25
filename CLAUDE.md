@@ -354,6 +354,24 @@ php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
 make effects-coverage
 
+# La REMESURE CPU contre CPU, reproductible (`.agent/moteur.md#duree-cpu-16`) — N parties montées
+# et déroulées par le VRAI chemin (`RiftboundStartGameSession` puis `advance()` en boucle, un
+# snapshot par pas), graines 1..N, et un tableau de ce qui s'y est produit : demi-tours, victoires,
+# cartes jouées, taps, cibles, choix, résolutions par effet, Burn Out, et la suite des longueurs
+# GRAINE PAR GRAINE — c'est elle, et pas la moyenne, qui dit si deux relevés décrivent la même
+# partie. Chaque tranche de la task-23 la rejoue et publie l'écart : une issue qui bouge est le
+# résultat, pas un défaut.
+# ELLE ÉCRIT ~24 000 SNAPSHOTS POUR 30 PARTIES, donc jamais dans une base qu'on garde : on lui
+# passe une base jetable par `DATABASE_URL`, montée comme `db-test` PLUS `riftbound:decks:import`
+# (la mesure résout ses decks par leur NOM). Les six lignes qui la montent sont dans le docblock de
+# la commande. Ni la commande ni la cible ne la SUPPRIMENT — geste explicite, comme `db-test`.
+# Elle a remplacé le `scripts/measure-cpu-vs-cpu.php` de la tranche 0 (task-23, tranche 1) : une
+# commande passe par `make stan`/`make cs`, et elle échappe au piège du conteneur compilé qu'un
+# script bootant le kernel à la main a payé une fois (task-19, 5.1.1).
+php bin/console riftbound:game:measure
+php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+make game-measure
+
 # Tests — always through `make`, which runs them INSIDE the php container.
 # The host PHP has no `pdo_pgsql`: `php bin/phpunit` from here reports
 # `596 tests, 19089 assertions, 38 errors` — every one of them a `could not find driver`

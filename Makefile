@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -134,6 +134,15 @@ kpi-coverage: ## List the mechanics of the 3 closed vocabularies the KPI never s
 # never delete a reason to make the report green. ARGS=--refusal=targeting_effect lists one group.
 effects-coverage: ## Measure which cards the engine can play, with every refusal named and counted
 	docker compose exec php php bin/console riftbound:effects:coverage $(ARGS)
+
+## game-measure: N CPU vs CPU matches on the real path — the reproducible re-measure
+# `.agent/moteur.md#duree-cpu-16`. It writes ~24 000 snapshots for 30 matches, so it must NEVER
+# run against a database anyone keeps: pass a disposable one by DATABASE_URL, mounted like
+# db-test PLUS `riftbound:decks:import` (the measure resolves its decks by NAME). The command's
+# docblock carries the six lines that build it. Neither this target nor the command drops that
+# database — an explicit gesture, same reasoning as db-test and db-e2e.
+game-measure: ## Run N CPU vs CPU matches and report what happened in them (ARGS=--runs=30)
+	docker compose exec php php bin/console riftbound:game:measure $(ARGS)
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a

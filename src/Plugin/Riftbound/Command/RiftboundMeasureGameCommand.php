@@ -1,0 +1,360 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Command;
+
+use App\Core\Deck\Entity\Deck;
+use App\Core\Game\Entity\Game;
+use App\Core\Session\SeatRequest;
+use App\Core\Session\Service\GameSessionPlayService;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
+use App\Repository\DeckRepository;
+use App\Repository\GameRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * `php bin/console riftbound:game:measure` — **la remesure CPU contre CPU**, reproductible
+ * (`.agent/moteur.md#duree-cpu-16`).
+ *
+ * <a id="pourquoi-une-commande"></a>
+ * ## Pourquoi c'est une COMMANDE, et pas un script à la racine
+ *
+ * La mesure des tasks 07, 16 et 19 a été prise par un script qui vivait hors du dépôt
+ * (`.local/measure/`, gitignoré) — donc réécrit à chaque fois, et chaque tranche qui devait
+ * « reproduire à l'identique » commençait par reconstruire son outil. C'est exactement le motif que
+ * ce dépôt reproche partout ailleurs : « un fichier hors dépôt ne survit à rien »
+ * (`.agent/roadmap.md`). La task-23 en a besoin à **chacune** de ses cinq tranches, et une mesure
+ * dont l'outil change entre deux points n'en est pas une.
+ *
+ * La tranche 0 l'a donc suivi, sous `scripts/measure-cpu-vs-cpu.php`, en laissant la forme à
+ * confirmer. **Elle l'est (Fable, tranche 1) : ce sera une commande**, pour trois raisons dont
+ * seule la première était prévisible.
+ *
+ * 1. **`make stan` et `make cs` la couvrent.** Leurs `paths` sont `src` et `tests` : un script à la
+ *    racine est du PHP que rien ne relit, et l'instrument d'une mesure est précisément ce qu'on ne
+ *    veut pas voir dériver en silence ;
+ * 2. **le piège du cache compilé disparaît en mode debug.** Un script qui boote le kernel à la main
+ *    en `debug: false` lit le conteneur **compilé** de `var/cache/{env}` : ajouter une dépendance à
+ *    un service du moteur le rend périmé, et le script meurt en `ArgumentCountError` là où PHPUnit,
+ *    qui reconstruit son cache, passe (task-19, 5.1.1 — le défaut est daté). `bin/console` boote en
+ *    debug par défaut et reconstruit donc tout seul. **Le piège revient tel quel sous `APP_DEBUG=0`,
+ *    que `#memoire` impose** : il faut alors un `cache:clear` avec *les mêmes* `APP_ENV`/`APP_DEBUG`,
+ *    sans quoi la commande n'est même pas « définie » ;
+ * 3. **`riftbound:mulligan:measure` est le précédent**, et deux mesures du même chantier n'ont
+ *    aucune raison de s'invoquer de deux façons.
+ *
+ * <a id="memoire"></a>
+ * ## `APP_DEBUG=0` est OBLIGATOIRE, et c'est une découverte de la tranche 1
+ *
+ * Trente parties déroulées en debug épuisent les 512 Mo du conteneur avant la dixième : le
+ * `DebugStack` de Doctrine et les gestionnaires Monolog gardent chaque requête et chaque ligne de
+ * journal de la session en mémoire, et un `EntityManager::clear()` ne les touche pas — ils ne sont
+ * pas dans l'identity map. Le script de la tranche 0 n'y tombait pas parce qu'il bootait
+ * `new Kernel('test', false)`, c'est-à-dire debug **éteint**, sans que ce soit écrit nulle part.
+ * C'est donc la même contrainte qu'avant, simplement nommée :
+ *
+ * ```sh
+ * docker compose exec -T -e APP_ENV=test -e APP_DEBUG=0 -e "DATABASE_URL=$MDB" php \
+ *     php bin/console cache:clear
+ * docker compose exec -T -e APP_ENV=test -e APP_DEBUG=0 -e "DATABASE_URL=$MDB" php \
+ *     php bin/console riftbound:game:measure
+ * ```
+ *
+ * <a id="ce-quelle-mesure"></a>
+ * ## Ce qu'elle mesure, et par quel chemin
+ *
+ * Le **vrai** chemin, celui qu'un navigateur emprunte : `RiftboundStartGameSession` monte la
+ * manche, puis `GameSessionPlayService::advance()` en boucle jusqu'à ce qu'aucun pas ne revienne.
+ * Chaque pas écrit son snapshot, la conclusion passe par le workflow — rien n'est simulé à côté.
+ * C'est ce qui rend les chiffres comparables à ceux qu'une partie jouée produit, et c'est pour ça
+ * qu'elle n'appelle **pas** `RiftboundGameSetup` seul (le chemin dry-run du simulateur, qui n'écrit
+ * rien et ne joue aucun tour — celui de `riftbound:mulligan:measure`).
+ *
+ * <a id="base-jetable"></a>
+ * ## Elle écrit BEAUCOUP, donc jamais dans une base qu'on garde
+ *
+ * Trente parties écrivent ~24 000 snapshots et ~8 000 décisions. La base se passe par
+ * l'environnement, et le nom employé depuis la task-19 est `black_wall_tcg_measure`, qu'`APP_ENV=test`
+ * suffixe en `_test` (`config/packages/doctrine.yaml`). Elle se monte comme la base de test **plus**
+ * `riftbound:decks:import` : la mesure résout ses decks par leur **nom**, et `db-test` ne les
+ * importe pas.
+ *
+ * ```sh
+ * MDB='postgresql://black_wall_tcg:black_wall_tcg@database:5432/black_wall_tcg_measure?serverVersion=16&charset=utf8'
+ * for c in "doctrine:database:drop --force --if-exists" "doctrine:database:create --if-not-exists" \
+ *          "doctrine:migrations:migrate" "hautelook:fixtures:load" "riftbound:game:create" \
+ *          "riftbound:decks:import"; do
+ *     docker compose exec -T -e APP_ENV=test -e "DATABASE_URL=$MDB" php php bin/console $c --no-interaction
+ * done
+ * ```
+ *
+ * Puis `#memoire` pour les deux lignes qui mesurent, et la même base **se supprime à la main** —
+ * `doctrine:database:drop --force` avec ce `DATABASE_URL`.
+ *
+ * **Elle ne monte pas cette base elle-même, et ne la supprime pas non plus.** Le geste est
+ * explicite comme `make db-test` et `make db-e2e` : une commande qui déciderait seule d'effacer une
+ * base est une commande qu'un `DATABASE_URL` mal placé transforme en accident.
+ *
+ * <a id="ce-quelle-ne-juge-pas"></a>
+ * ## Ce que ces chiffres ne disent PAS
+ *
+ * Rien ici ne juge une politique. `first_legal_target` vise la première unité de la liste, y compris
+ * une amie ; les kills comptés mesurent qu'il s'en produit, jamais qu'ils soient bons. Et une mesure
+ * CPU contre CPU reste d'abord une mesure de **ce que le corpus laisse jouer**
+ * (`.agent/moteur.md#duree-cpu-16`) : changer de paire change la question.
+ */
+#[AsCommand(
+    name: 'riftbound:game:measure',
+    description: 'Runs N CPU vs CPU matches on the real path and reports what happened in them',
+)]
+final class RiftboundMeasureGameCommand extends Command
+{
+    private const GAME_SLUG = 'riftbound';
+
+    /** La paire de `#duree-cpu-16` — les deux camps agissent, et un seul porte du retrait. */
+    private const DEFAULT_DECK_ONE = 'Lux Proving Grounds';
+
+    private const DEFAULT_DECK_TWO = 'Garen Proving Grounds';
+
+    private const DEFAULT_RUNS = 30;
+
+    /**
+     * Un tour est huit positions et n'en demande qu'une : au-delà, c'est un moteur qui tourne en
+     * rond et non une partie longue. Le plafond **lève** plutôt que de rendre un chiffre — même
+     * discipline que le point fixe de la 322.
+     */
+    private const MAX_STEPS = 20000;
+
+    public function __construct(
+        private readonly GameRepository $gameRepository,
+        private readonly DeckRepository $deckRepository,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly RiftboundStartGameSession $start,
+        private readonly GameSessionPlayService $play,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('deck1', null, InputOption::VALUE_REQUIRED, 'Seat 0\'s deck, by name', self::DEFAULT_DECK_ONE);
+        $this->addOption('deck2', null, InputOption::VALUE_REQUIRED, 'Seat 1\'s deck, by name', self::DEFAULT_DECK_TWO);
+        // Les graines 1..N, dans cet ordre : c'est ce qui rend deux relevés comparables tête pour
+        // tête, et c'est pourquoi il n'y a pas d'option pour la première.
+        $this->addOption('runs', null, InputOption::VALUE_REQUIRED, 'How many matches — seeds 1..N', (string) self::DEFAULT_RUNS);
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+
+        $game = $this->gameRepository->findOneBy(['slug' => self::GAME_SLUG]);
+        if (!$game instanceof Game) {
+            $io->error(sprintf('Aucun jeu « %s » en base — voir `#base-jetable`.', self::GAME_SLUG));
+
+            return Command::FAILURE;
+        }
+
+        $deckOneName = (string) $input->getOption('deck1');
+        $deckTwoName = (string) $input->getOption('deck2');
+        $runs = max(1, (int) $input->getOption('runs'));
+
+        if ($this->deck($game, $deckOneName) === null || $this->deck($game, $deckTwoName) === null) {
+            $io->error(sprintf('Deck introuvable : « %s » ou « %s ».', $deckOneName, $deckTwoName));
+
+            return Command::FAILURE;
+        }
+
+        $tally = $this->runMatches($io, $game, $deckOneName, $deckTwoName, $runs);
+        if ($tally === null) {
+            return Command::FAILURE;
+        }
+
+        $this->report($io, $deckOneName, $deckTwoName, $runs, $tally);
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * @return array<string, mixed>|null `null` quand une partie a buté sur le plafond (`MAX_STEPS`)
+     */
+    private function runMatches(
+        SymfonyStyle $io,
+        Game $game,
+        string $deckOneName,
+        string $deckTwoName,
+        int $runs,
+    ): ?array {
+        $behaviour = RiftboundSeatPolicyResolver::DEFAULT;
+        $startedAt = microtime(true);
+        $turns = [];
+        $wins = [0, 0, 'none' => 0];
+        $counts = ['finished' => 0, 'steps' => 0, 'plays' => 0, 'taps' => 0, 'targets' => 0,
+            'choices' => 0, 'resolutions' => 0, 'burnOuts' => 0];
+        $byEffect = [];
+
+        for ($seed = 1; $seed <= $runs; ++$seed) {
+            $deckOne = $this->deck($game, $deckOneName);
+            $deckTwo = $this->deck($game, $deckTwoName);
+            if ($deckOne === null || $deckTwo === null) {
+                $io->error('Un deck a disparu entre deux parties.');
+
+                return null;
+            }
+
+            $session = $this->start->start(
+                $game,
+                [
+                    0 => SeatRequest::cpu(0, $behaviour, $deckOne, 'Seat zero'),
+                    1 => SeatRequest::cpu(1, $behaviour, $deckTwo, 'Seat one'),
+                ],
+                $seed,
+                sprintf('measure:%d:%d', (int) $startedAt, $seed),
+            )->session;
+
+            // La boucle du navigateur, sans le navigateur : un pas, puis on redemande.
+            $guard = 0;
+            while (($step = $this->play->advance($session)) !== null) {
+                ++$counts['steps'];
+                if (++$guard > self::MAX_STEPS) {
+                    $io->error(sprintf('Graine %d : %d pas sans fin de partie.', $seed, self::MAX_STEPS));
+
+                    return null;
+                }
+
+                $this->tallyStep($step->actionId, $step->detail, $counts, $byEffect);
+            }
+
+            $this->entityManager->refresh($session);
+            $snapshots = $session->getSnapshots();
+            $last = $snapshots[count($snapshots) - 1] ?? null;
+            $turns[] = $last?->getTurnNumber() ?? 0;
+
+            if ($session->getStatus()->value === 'finished') {
+                ++$counts['finished'];
+            }
+
+            $winner = $session->getWinnerIndex();
+            if ($winner === null) {
+                ++$wins['none'];
+            } else {
+                ++$wins[$winner];
+            }
+
+            // Trente parties tiennent ~24 000 snapshots en mémoire si on ne détache rien, et la
+            // mesure finit par mesurer le ramasse-miettes. Les decks sont donc relus à chaque tour
+            // de boucle, en tête.
+            $this->entityManager->clear();
+            $game = $this->gameRepository->findOneBy(['slug' => self::GAME_SLUG]) ?? $game;
+        }
+
+        ksort($byEffect);
+
+        return [
+            'seconds' => microtime(true) - $startedAt,
+            'turns' => $turns,
+            'wins' => $wins,
+            'counts' => $counts,
+            'byEffect' => $byEffect,
+        ];
+    }
+
+    /**
+     * Un pas, rangé sous ce qu'il a fait. Les préfixes sont ceux des identifiants d'action que le
+     * moteur offre — `play:`, `add:`, `target:`, `choice:` — et jamais une relecture du plateau.
+     *
+     * @param array<string, mixed> $detail
+     * @param array<string, int>   $counts
+     * @param array<string, int>   $byEffect
+     */
+    private function tallyStep(string $actionId, array $detail, array &$counts, array &$byEffect): void
+    {
+        if (str_starts_with($actionId, 'play:')) {
+            ++$counts['plays'];
+        } elseif (str_starts_with($actionId, 'add:')) {
+            ++$counts['taps'];
+        } elseif (str_starts_with($actionId, 'target:')) {
+            ++$counts['targets'];
+        } elseif (str_starts_with($actionId, 'choice:')) {
+            ++$counts['choices'];
+        } elseif ($actionId === 'chain:resolve' || $actionId === 'chain:resolve_ability') {
+            ++$counts['resolutions'];
+            // `detail.steps` porte les identifiants d'effet que cette résolution a exécutés
+            // (`RiftboundPlayCardAction::resolve()`), donc « combien de résolutions tuent » se
+            // compte ici et nulle part ailleurs.
+            $steps = is_array($detail['steps'] ?? null) ? $detail['steps'] : [];
+            foreach ($steps as $effect) {
+                $key = is_string($effect) ? $effect : 'malformed';
+                $byEffect[$key] = ($byEffect[$key] ?? 0) + 1;
+            }
+        }
+
+        // 431.2 — les Burn Out d'une pioche, comptés là où `TurnDraw` les rend : une liste
+        // `burnOuts`, une entrée par recyclage forcé. Un pas de pioche peut en porter plusieurs.
+        $burnOuts = is_array($detail['burnOuts'] ?? null) ? $detail['burnOuts'] : [];
+        $counts['burnOuts'] += count($burnOuts);
+    }
+
+    /** @param array<string, mixed> $tally */
+    private function report(SymfonyStyle $io, string $deckOne, string $deckTwo, int $runs, array $tally): void
+    {
+        /** @var list<int> $turns */
+        $turns = $tally['turns'];
+        if ($turns === []) {
+            // `--runs` est borné à 1 en entrée, donc c'est inatteignable — et ça LÈVE plutôt que
+            // de rendre une moyenne sur zéro partie, qui serait un chiffre inventé.
+            throw new \LogicException('Aucune partie mesurée.');
+        }
+        /** @var array<string, int> $counts */
+        $counts = $tally['counts'];
+        /** @var array<int|string, int> $wins */
+        $wins = $tally['wins'];
+        /** @var array<string, int> $byEffect */
+        $byEffect = $tally['byEffect'];
+
+        $mean = array_sum($turns) / count($turns);
+        $variance = array_sum(array_map(static fn (int $t): float => ($t - $mean) ** 2, $turns)) / count($turns);
+
+        $io->title('Remesure CPU contre CPU');
+        $io->definitionList(
+            ['Paire' => sprintf('%s / %s', $deckOne, $deckTwo)],
+            ['Parties' => sprintf('%d (graines 1..%d), %.1f s', $runs, $runs, $tally['seconds'])],
+            ['Demi-tours' => sprintf('%d / %d / %.1f / σ %.1f', min($turns), max($turns), $mean, sqrt($variance))],
+            ['Terminées' => sprintf('%d/%d', $counts['finished'], $runs)],
+            ['Victoires' => sprintf('%d / %d (sans gagnant : %d)', $wins[0], $wins[1], $wins['none'])],
+            ['Pas au total' => (string) $counts['steps']],
+            ['Cartes jouées' => (string) $counts['plays']],
+            ['Taps (add:)' => (string) $counts['taps']],
+            ['Choix de cible' => (string) $counts['targets']],
+            ['Choix (422.1.a)' => (string) $counts['choices']],
+            ['Résolutions' => (string) $counts['resolutions']],
+            ['Burn Out' => (string) $counts['burnOuts']],
+        );
+
+        $rows = [];
+        foreach ($byEffect as $effect => $count) {
+            $rows[] = [$effect, $count];
+        }
+        if ($rows !== []) {
+            $io->table(['effet résolu', 'fois'], $rows);
+        }
+
+        // La suite brute, graine par graine : c'est elle et non la moyenne qui dit si DEUX relevés
+        // décrivent la même partie — une moyenne inchangée peut cacher deux graines qui se sont
+        // échangé leur longueur.
+        $io->writeln('Par graine : '.implode(',', $turns));
+    }
+
+    private function deck(Game $game, string $name): ?Deck
+    {
+        return $this->deckRepository->findOneBy(['game' => $game, 'name' => $name]);
+    }
+}
