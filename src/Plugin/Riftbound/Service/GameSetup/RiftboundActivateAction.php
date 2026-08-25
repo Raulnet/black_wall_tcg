@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -81,7 +82,12 @@ final readonly class RiftboundActivateAction
         // Chain Item (406.2), puis la 406.4 ouvre la fenêtre. `complete()` ne le résout PAS —
         // `ChainItemKind::Ability` répond `false` à `resolvesOnFinalize()` (337.2 n'y fait
         // d'exception que pour un `[Add]`, 400.2, qui ne passe pas par ici du tout).
-        $this->playCard->complete($board, $seatIndex, $activation->cost);
+        $this->playCard->complete(
+            $board,
+            $seatIndex,
+            $activation->cost(),
+            nonStandardCosts: $activation->nonStandardCosts(),
+        );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
     }
@@ -96,7 +102,12 @@ final readonly class RiftboundActivateAction
      */
     public function pay(Boardgame $board, int $seatIndex, RiftboundActivation $activation): TurnTaskOutcome
     {
-        $this->playCard->complete($board, $seatIndex, $activation->cost);
+        $this->playCard->complete(
+            $board,
+            $seatIndex,
+            $activation->cost(),
+            nonStandardCosts: $activation->nonStandardCosts(),
+        );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
     }
@@ -148,7 +159,16 @@ final readonly class RiftboundActivateAction
                 // **Ce que `play:` n'a pas** : laquelle des capacités de la source, sans quoi deux
                 // lignes de journal de `Renata Glasc` seraient indiscernables (`#activate`).
                 'abilityIndex' => $activation->abilityIndex,
-                'cost' => ['energy' => $activation->cost->energy, 'power' => $activation->cost->power],
+                'cost' => ['energy' => $activation->cost()->energy, 'power' => $activation->cost()->power],
+                // 357.2 — ce que la source a payé AVEC ELLE-MÊME. La clef est **absente** quand il
+                // n'y en a aucun : une liste vide se lirait « on a regardé et il n'y avait rien »,
+                // alors que la question ne se pose pas pour une capacité à coût de ressources seul.
+                ...($activation->nonStandardCosts() === [] ? [] : [
+                    'paidWith' => array_map(
+                        static fn (ActivationCost $cost): string => $cost->value,
+                        $activation->nonStandardCosts(),
+                    ),
+                ]),
                 // **Ce que `play:` a et qui n'a PAS de sens ici** : ni `location` (401.1 ne pose
                 // aucune carte, donc la 355.2 n'a pas de sujet) ni `origin` (la source n'a quitté
                 // aucune zone, 377.3.a.1). Les écrire à `null` prétendrait que la question se pose.

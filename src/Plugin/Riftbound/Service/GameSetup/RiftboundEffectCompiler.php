@@ -18,6 +18,8 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -184,6 +186,14 @@ final readonly class RiftboundEffectCompiler
      * tous (`#filtre`). Un `each` ou un `the` dirait autre chose de la quantité.
      */
     private const SUPPORTED_DETERMINER = 'a';
+
+    /**
+     * 355.15 / 414.5 — le déterminant qui désigne **l'objet dont on lit le texte**.
+     *
+     * C'est le seul que la 357.2 sache payer ici (`ActivationCost` `#self`) : une source paie avec
+     * elle-même sans qu'on ait rien à lui demander.
+     */
+    private const SELF_DETERMINER = 'self';
 
     /**
      * 422.1.a / 422.5 — le seul `determiner` qu'une clause de défausse puisse porter ici.
@@ -1232,7 +1242,7 @@ final readonly class RiftboundEffectCompiler
             }
 
             try {
-                $cost = $this->activationCost($ability);
+                $costs = $this->activationCost($ability);
                 $steps = $this->flatten($ability['effect'] ?? null);
             } catch (EffectNotCompilable) {
                 continue;
@@ -1246,7 +1256,7 @@ final readonly class RiftboundEffectCompiler
                 $instanceId,
                 $cardId,
                 (int) $index,
-                $cost,
+                $costs,
                 $steps === [] ? null : new CompiledEffect($steps),
                 // 813.1 / 806.1 — la permission se lit sur la CAPACITÉ et non sur la carte, à la
                 // différence d'`isReaction()`/`isAction()` : la 377.1 met le mot-clef après le
@@ -1309,7 +1319,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function activationCost(array $ability): CardCost
+    private function activationCost(array $ability): ActivationCosts
     {
         if (($ability['useRestriction'] ?? null) !== null) {
             // 377.2.b / 383.3.e — voir `#restriction`.
@@ -1330,17 +1340,17 @@ final readonly class RiftboundEffectCompiler
         $energy = 0;
         $power = 0;
         $domains = [];
+        $nonStandard = [];
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
 
             if ($kind !== 'resource') {
-                // 356.7 / 357.2 — voir `#cout-standard`. Le refus nomme la FAMILLE et pas la
-                // carte, donc `riftbound:effects:coverage` groupe par ce qui reste à écrire.
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::UnsupportedAbility,
-                    'activated_cost:' . (is_string($kind) ? $kind : 'malformed'),
-                );
+                // 357.2 — voir `#cout-non-standard`. Le refus nomme la FAMILLE et pas la carte,
+                // donc `riftbound:effects:coverage` groupe par ce qui reste à écrire.
+                $nonStandard[] = $this->nonStandardCost(is_array($cost) ? $cost : [], is_string($kind) ? $kind : 'malformed');
+
+                continue;
             }
 
             $amount = is_int($cost['amount'] ?? null) ? $cost['amount'] : null;
@@ -1396,7 +1406,57 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new CardCost($energy, $power, $domains);
+        return new ActivationCosts(new CardCost($energy, $power, $domains), $nonStandard);
+    }
+
+    /**
+     * **357.2 — un coût non standard que la source paie AVEC ELLE-MÊME**, ou le refus qui le nomme.
+     *
+     * <a id="cout-non-standard"></a>
+     * ## Deux refus distincts, et l'écart entre les deux est la mesure du travail restant
+     *
+     * | Ce qui est refusé | Détail rendu | Ce qu'il faudrait |
+     * |---|---|---|
+     * | une famille sans action | `activated_cost:disempower` | un geste que rien n'écrit |
+     * | une famille écrite, mais qui vise ailleurs | `activated_cost:discard:not_self` | une **Decision Request au milieu de l'étape 4** |
+     *
+     * Le second est le plus important à distinguer, parce qu'il ne se lit pas comme le premier : le
+     * geste existe (`Discard` est écrite depuis la 7b), et ce qui manque est de **demander quoi**.
+     * Les confondre ferait croire qu'un handler de plus ouvrirait les quinze cartes concernées.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function nonStandardCost(array $cost, string $kind): ActivationCost
+    {
+        $paid = ActivationCost::tryFrom($kind);
+
+        if ($paid === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:' . $kind,
+            );
+        }
+
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : null;
+
+        // `ActivationCost` `#self` — la source paie avec elle-même, donc il n'y a rien à demander.
+        // Tout le reste (« *discard a gear* », « *kill a friendly unit* ») pose une question que
+        // l'étape 4 ne sait pas poser.
+        if (
+            $target === null
+            || ($target['determiner'] ?? null) !== self::SELF_DETERMINER
+            || ($target['filter'] ?? []) !== []
+            || ($target['zone'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:' . $kind . ':not_self',
+            );
+        }
+
+        return $paid;
     }
 
     /**

@@ -1037,6 +1037,55 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       cartes — `Blind Monk` ×2, `Bounty Hunter` ×2 et leurs deux tirages `-star`, `Heart of Dark
       Ice` — et deux de plus avec `discard` et `kill` (`Poro Snax`, `Sky Cruiser`).
 
+      <a id="activees-couts-remesure"></a>
+      **ET 18 ET 71 LE 2026-08-25 — task-29, tranche 2, les coûts NON STANDARD de la 357.2.**
+      **HUIT cartes entrent**, et les deux listes de corpus ne bougent PAS — ce qui n'est pas une
+      contradiction mais la distinction que ce fichier énonce depuis la task-16 : cette commande
+      compte des **compilations**, les deux listes comptent ce qu'une **main** peut offrir.
+
+      | | tranche 1 | tranche 2 |
+      |---|---|---|
+      | jouables avec effet | 18 | **18** |
+      | exécutables sans effet | 63 | **71** |
+      | refusées | 1 099 | **1 091** |
+      | déclencheurs neutralisés | 17 | **17** |
+      | `unsupported_ability` | 378 | **318** (`activated_cost:exhaust` ×58 disparaît en entier) |
+      | listes de corpus | 29 / 35 | **29 / 35** |
+
+      **Les huit sont des LEGENDS et des GEAR**, et c'est ce qui explique les listes immobiles :
+      `Blind Monk` (ogn-257-298, ogn-304-298 + `-star`) et `Bounty Hunter` (ogn-267-298,
+      ogn-309-298 + `-star`) sont des **Legends**, `Poro Snax` (sfd-046-221) et `Heart of Dark Ice`
+      (sfd-052-221) des **Gear**. Aucune n'arrive par une main — les premières par la 107.4.d, les
+      secondes parce que `RiftboundPlayableCards::kindOf()` ne classe pas encore les Gear (351.1).
+
+      <a id="la-legend-zone-est-sur-le-board"></a>
+      **⚠️ ET C'EST CETTE MESURE QUI A TROUVÉ UNE ZONE MANQUANTE** : la 107 est « *The Board* » et la
+      108 « *Non-Board Zones* » — la **107.4** y met la **Legend Zone**, et la 107.4.c dit que le
+      Champion Legend qui s'y trouve « *is a Game Object* ». La tranche 1 ne cherchait ses sources
+      qu'à la Base et aux Battlefields, donc la 380 (« *while on the Board* ») était appliquée à deux
+      zones sur trois.
+
+      **Ce n'est pas un retard, c'était une impasse** : un Legend n'arrive JAMAIS par une main — le
+      montage le pose (104) et rien ne l'en sort (107.4.d) —, donc ses capacités activées auraient
+      été écrites et **inatteignables pour toujours**, sans qu'aucun test de main ne rougisse. Les
+      deux lecteurs sont corrigés ensemble, l'offre et le refus (`RiftboundMoveView` `#retenue`).
+
+      <a id="trois-fois-le-meme-defaut"></a>
+      **⚠️ ET LE MÊME DÉFAUT S'EST PRÉSENTÉ TROIS FOIS SUR CE CHANTIER** — « un lecteur qui suppose
+      que l'item pendant est une **carte** » — et il ne s'annonce pas de la même façon, ce qui est le
+      renseignement :
+
+      | Où | Comment il se manifeste |
+      |---|---|
+      | `RiftboundTargetChoice::requirementsOf()` | **silencieux** — `[]` se lit « elle ne cible rien », donc résolution en visant `null` (359.3.e.6) |
+      | `RiftboundSessionProjection::targetDetail()` | **bruyant** — « *no card in the Chain zone* » |
+      | `RiftboundPlayCardAction::chooseTarget()` | **bruyant** — « *stopped being playable mid-choice* » |
+
+      Les deux derniers ont été trouvés **par le premier test sur une carte réelle** et pas par
+      lecture ; le premier, corrigé en tranche 1 « avant d'en avoir besoin », aurait tenu
+      indéfiniment sans rien dire. C'est l'argument de `docs/CARDAST.md` transposé au moteur : un
+      défaut bruyant se trouve, un défaut silencieux se cherche.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2119,6 +2168,40 @@ decks) ; celui-ci est plus net encore, et le dire **est** la mesure.
 **Ce zéro se lit comme une preuve de non-régression** et non comme une limite : un Process of Play de
 plus, un schéma de plus et quatre services de plus n'ont bougé aucune partie. Le premier chiffre qui
 bougera est celui de la tranche 2, quand `exhaust:self` ouvrira sept cartes.
+
+<a id="duree-cpu-29-2"></a>
+#### Ce que les coûts non standard y ont changé — remesuré le 2026-08-25 (task-29, tranche 2)
+
+**RIEN, sur les DEUX paires — et ce zéro a DEUX causes indépendantes**, ce qui le distingue de tous
+les précédents de ce dossier.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+
+**La seconde paire est CHOISIE POUR LES CARTES** — `Ornn Poro Attack Force` porte **3 `Poro Snax` +
+2 `Heart of Dark Ice`** —, et son « avant » est pris sur le commit de la tranche 1, `src/` remisé :
+
+| `Ornn Poro Attack Force` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps |
+|---|---|---|---|---|
+| avant | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+| après | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+
+Suites identiques **graine par graine** des deux côtés.
+
+**Les deux causes, et chacune suffirait :**
+
+1. **un siège CPU n'active jamais** — `FirstPlayThenFirstMovePolicy` `#never-activates`, l'aveu de
+   la tranche 1. Aucune offre d'activation ne peut donc être prise, quelle qu'elle soit ;
+2. **et même s'il le faisait**, les huit entrantes ne sont pas jouables depuis une main
+   (`#activees-couts-remesure`), donc elles n'arrivent sur le Board que si le montage les y met.
+
+**Une mesure CPU vs CPU ne pourra rien dire de cette task avant un `CardScorer`**, et c'est une
+limite à nommer plutôt qu'un défaut à corriger : la 378 dit « *when and whether* », donc décider
+d'activer EST le jugement que ce moteur ne sait pas porter. C'est la même phrase que les six
+remesures précédentes — « une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse
+jouer » — poussée jusqu'à son cas limite : ici ce n'est plus le corpus qui borne, c'est la politique.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

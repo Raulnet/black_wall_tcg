@@ -425,11 +425,23 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ?? throw new \LogicException('Rule 355.8: the target decision vanished between two reads of the same board.');
 
         $instanceId = $detail['sourceInstanceId'];
-        // 328 — le carton d'une carte jouée attend dans la zone de la Chain, et c'est le seul
-        // endroit où le chercher (`RiftboundPlayCardAction` `#la-source-est-sur-la-chain`).
+        // 328 — le carton d'une carte jouée attend dans la zone de la Chain.
+        //
+        // <a id="deux-endroits-ou-chercher"></a>
+        // **Mais la source d'une CAPACITÉ n'y est pas**, et c'est la seconde fois que ce dossier
+        // paie la même lecture (task-29, tranche 2) : la 377.3.a.1 ne fait bouger la source de
+        // nulle part, donc elle est sur le Board — la même correction que
+        // `RiftboundTargetChoice` `#deux-compilations`, et la même que `chain.items[].source` a
+        // demandée au `RiftboundCardLocator`.
+        //
+        // Le défaut était **bruyant** et non silencieux, ce qui l'a rendu trouvable au premier
+        // test sur une carte réelle : `Bounty Hunter` cible, sa source est à la Base, et la
+        // projection levait. Un `?? null` l'aurait rendu muet, donc l'ordre de lecture compte —
+        // la Chain d'abord (une carte y attend vraiment), le Board ensuite.
         $card = $board->chain()->zone->find($instanceId)
+            ?? $board->findCard($instanceId)
             ?? throw new \LogicException(sprintf(
-                'Rule 328: the Chain item "%s" awaits a target with no card in the Chain zone.',
+                'Rule 328/377.3.a.1: the Chain item "%s" awaits a target with no card on the Chain nor the Board.',
                 $instanceId,
             ));
 

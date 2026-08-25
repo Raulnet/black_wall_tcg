@@ -467,6 +467,18 @@ make kpi-coverage
 # inatteignable » du dépôt après `discard` et `buff`, et la tranche 2 l'ouvrira : `exhaust:self` est
 # le coût de 105 des 106 coûts non standard et rend SEPT cartes exécutables. Détail :
 # .agent/moteur.md#activees-remesure et #tranche-1-sans-carte.
+# LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29
+# (2026-08-25) en ouvre HUIT : `exhaust:self` (105 des 106 coûts `exhaust` du corpus), `kill:self` et
+# `spend_buff:self` sont payés par la SOURCE, donc sans rien demander à personne — 18 / 71 / 1 091,
+# `activated_cost:exhaust` ×58 disparaît en entier, `unsupported_ability` 378 → 318.
+# ⚠️ LES DEUX LISTES DE CORPUS NE BOUGENT PAS pour autant, et ce n'est pas une contradiction : les
+# huit entrantes sont deux LEGENDS et deux GEAR (plus leurs tirages), donc aucune n'arrive par une
+# main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable (351.1).
+# C'est la distinction que ce bloc énonce depuis la task-16, vérifiée par une tranche qui la rend
+# spectaculaire. ET C'EST CETTE MESURE QUI A TROUVÉ UNE ZONE MANQUANTE : la Legend Zone est sur le
+# BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux
+# Battlefields, et les capacités d'un Legend auraient été inatteignables POUR TOUJOURS plutôt que
+# tard. Détail : .agent/moteur.md#activees-couts-remesure et #la-legend-zone-est-sur-le-board.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -507,7 +519,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 51,8 s, contre 44,5 s pour tout (60 s à 1 799 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 54,8 s, contre 44,5 s pour tout (63 s à 1 814 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -515,7 +527,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 799 = 1018+196+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 814 = 1033+196+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

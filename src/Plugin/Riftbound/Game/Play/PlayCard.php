@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -138,6 +140,12 @@ final readonly class PlayCard
         private EffectExecutor $effects,
         private Discard $discardAction,
         private AmbushPermission $ambush,
+        // 357.2 — les deux gestes que la 356.7 range hors des ressources et que ce moteur sait
+        // faire. Ils sont injectés plutôt qu'écrits ici pour la raison qui fait déjà passer le
+        // Cleanup par `Kill` : une mort annoncée (428.1.a.1.b) et un compteur retiré (702.2.b) ont
+        // chacun UNE implémentation, et un second site divergerait sur son cri.
+        private Kill $kill,
+        private Buff $buff,
     ) {
     }
 
@@ -300,17 +308,22 @@ final readonly class PlayCard
      * pose (444.2.c, 357.1.a), et la 444.1 dit ce qu'il reste ici : « *Paying a resource is the act
      * of removing that resource from your Rune Pool* ».
      *
+     * @param list<ActivationCost> $nonStandardCosts 357.2 — ce que la SOURCE paie avec elle-même,
+     *                                               vide pour une carte (`#deux-familles`)
+     *
      * @return CardInstance|null l'instance telle qu'elle est arrivée sur le plateau — le journal a
      *                           besoin de la carte, pas d'un booléen — ou `null` pour un sort, qui
      *                           n'a encore rien résolu
      *
-     * @throws TurnRuleViolationException 358.2 — le Rune Pool ne couvre pas le coût
+     * @throws TurnRuleViolationException 358.2 — le Rune Pool ne couvre pas le coût, ou 414.4 /
+     *                                    702.2.b.1 — un coût non standard ne peut pas être complété
      */
     public function complete(
         Boardgame $game,
         int $seatIndex,
         CardCost $cost,
         bool $ambushes = false,
+        array $nonStandardCosts = [],
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -321,8 +334,13 @@ final readonly class PlayCard
         $this->assertAmbushStillGrants($game, $item, $ambushes);
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
+        // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette
+        // raison-là exactement : un `exhaust` réussi suivi d'un `spend_buff` refusé laisserait la
+        // source épuisée pour rien (`#deux-familles`).
         $this->assertCovers($game, $seatIndex, $cost);
+        $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
         $this->pay($game, $seatIndex, $cost);
+        $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
         // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2.
         $this->chain->finalize($game);
@@ -974,6 +992,102 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
+    /**
+     * **357.2 / 358.2 — les coûts non standard peuvent-ils tous être payés ?**
+     *
+     * <a id="deux-familles"></a>
+     * ## Vérifier les DEUX familles avant d'en payer une seule
+     *
+     * C'est `#avant` appliqué à la 356.7 : la 358.2 demande que *tous* les coûts aient été payés, et
+     * ce moteur ne sait pas défaire un paiement à moitié fait. Épuiser la source puis découvrir
+     * qu'elle n'a pas de compteur à dépenser la laisserait épuisée **pour rien** — le seul état
+     * intermédiaire illégal que cette classe refuse de produire.
+     *
+     * **Chaque coût cite la règle qui le rend incomplétable**, et elles ne disent pas la même
+     * chose : la 414.4 (« *the Action must be able to be completed for the cost to be paid* ») pour
+     * un épuisement, la 702.2.b.1 pour un compteur absent. `Kill` n'a pas de garde — un objet sur le
+     * Board peut toujours mourir (428.1.a.1).
+     *
+     * **Aucun de ces refus n'est atteignable depuis l'offre** : `RiftboundActivations`
+     * `#completable` pose exactement les mêmes questions avant d'offrir la capacité. Ils sont écrits
+     * pour qui contournerait la liste, comme les deux gardes de `assertLocation()` `#deux-gardes`.
+     *
+     * @param list<ActivationCost> $costs
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertNonStandardCostsPayable(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        array $costs,
+    ): void {
+        if ($costs === []) {
+            return;
+        }
+
+        $source = $this->sourceOnBoard($game, $seatIndex, $item->instanceId);
+
+        foreach ($costs as $cost) {
+            $payable = match ($cost) {
+                // 414.4 / 414.1.b — un objet déjà épuisé ne peut pas l'être une seconde fois.
+                ActivationCost::Exhaust => !$source->isExhausted(),
+                // 702.2.b.1 — « *A buff cannot be spent from a Unit that does not have a buff.* »
+                ActivationCost::SpendBuff => $source->isBuffed(),
+                // 428.1.a.1 — rien n'empêche un objet du Board de mourir.
+                ActivationCost::Kill => true,
+            };
+
+            if (!$payable) {
+                throw new TurnRuleViolationException(
+                    sprintf(
+                        'Rule %s: "%s" cannot pay the %s cost of this ability.',
+                        $cost->rule(),
+                        $item->instanceId,
+                        $cost->value,
+                    ),
+                    $cost->rule(),
+                    RefusalCode::CostNotPayable,
+                );
+            }
+        }
+    }
+
+    /**
+     * **357.2 — payer les coûts non standard, « *in any order* ».**
+     *
+     * L'ordre du texte est suivi et il ne décide de rien : les trois coûts visent la **source** et
+     * sont indépendants (`ActivationCosts` `#in-any-order`). `Kill` est le seul qui retire l'objet
+     * du Board, et il peut donc arriver n'importe où dans la liste sans gêner les deux autres —
+     * `Poro Snax` (sfd-046-221) écrit d'ailleurs « *Exhaust, Kill this* » dans cet ordre-là.
+     *
+     * **La 428.1.a.1 passe par `Kill::byInstruction()`** et jamais par un `moveTo()` écrit ici :
+     * c'est la même implémentation que le Kill d'un sort et que celui du Cleanup, avec l'annonce de
+     * la 428.1.a.1.b sans laquelle un Deathknell ne partirait jamais.
+     *
+     * @param list<ActivationCost> $costs
+     */
+    private function payNonStandard(Boardgame $game, int $seatIndex, ChainItem $item, array $costs): void
+    {
+        if ($costs === []) {
+            return;
+        }
+
+        $source = $this->sourceOnBoard($game, $seatIndex, $item->instanceId);
+
+        foreach ($costs as $cost) {
+            match ($cost) {
+                ActivationCost::Exhaust => $source->setExhausted(true),
+                ActivationCost::SpendBuff => $this->buff->spend($game, $seatIndex, $source),
+                ActivationCost::Kill => $this->kill->byInstruction($game, $source),
+            };
+        }
+
+        // 319.7 / 319.6 — un statut a changé, et un Kill a pu vider une Location.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+    }
+
     private function assertTiming(Boardgame $game, bool $isReaction): void
     {
         if ($game->chainIsEmpty() || $isReaction) {
@@ -991,12 +1105,23 @@ final readonly class PlayCard
      * **380 — « *Can primarily be activated while on the Board* »**, et le siège doit la contrôler.
      *
      * <a id="deux-zones-de-source"></a>
-     * Deux zones et non une, à la différence d'`AddAbilities::onBoard()` qui ne regarde que la
-     * Base : la 146.1 donne à une Unit une **Location** qui est « *the Base or Battlefield it
-     * currently occupies* », et la 145.2 n'y met aucune condition de lieu. `Renata Glasc,
-     * Mastermind` le dit depuis la carte — « *Use my abilities only while I'm at a battlefield* » —
-     * donc une source qu'on ne chercherait qu'à la Base serait introuvable au moment exact où son
-     * texte l'autorise.
+     * **TROIS zones** et non une, à la différence d'`AddAbilities::onBoard()` qui ne regarde que la
+     * Base :
+     *
+     * | Zone | Règle | Ce qui l'y met |
+     * |---|---|---|
+     * | la Base | 107.1.c | la 359.2.c, au bout du Process of Play |
+     * | un Battlefield | 107.1.d / 141.1.a.1 | le Standard Move (144), ou la 355.2.a |
+     * | la **Legend Zone** | 107.4 / 107.4.c | le montage (104), et rien d'autre n'en sort (107.4.d) |
+     *
+     * La 146.1 donne à une Unit une **Location** qui est « *the Base or Battlefield it currently
+     * occupies* », et la 145.2 n'y met aucune condition de lieu. `Renata Glasc, Mastermind` le dit
+     * depuis la carte — « *Use my abilities only while I'm at a battlefield* » — donc une source
+     * qu'on ne chercherait qu'à la Base serait introuvable au moment exact où son texte l'autorise.
+     *
+     * **La troisième a été trouvée par la MESURE** (`RiftboundActivations` `#la-troisieme-zone`) :
+     * sur les huit cartes qu'`exhaust:self` ouvre, deux sont des Legends, et un Legend n'arrive
+     * jamais par une main.
      *
      * La main est hors d'atteinte **par construction** et pas par une garde : elle n'est pas une
      * zone du Board (107.1, 108.7), donc une capacité activée d'une carte en main ne peut pas être
@@ -1006,7 +1131,8 @@ final readonly class PlayCard
      */
     private function sourceOnBoard(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
     {
-        $card = $game->player($seatIndex)->base->find($instanceId);
+        $player = $game->player($seatIndex);
+        $card = $player->base->find($instanceId);
 
         if ($card !== null) {
             return $card;
@@ -1018,6 +1144,15 @@ final readonly class PlayCard
                     return $unit;
                 }
             }
+        }
+
+        // 107.4 — la TROISIÈME zone du Board, et la seule dont un objet ne sorte jamais (107.4.d).
+        // Elle est lue ici comme dans l'offre parce que `RiftboundMoveView` `#retenue` l'exige : une
+        // liste peut être contournée, une règle non, mais les deux doivent regarder le même Board.
+        $legend = $player->legendZone->find($instanceId);
+
+        if ($legend !== null) {
+            return $legend;
         }
 
         throw new TurnRuleViolationException(

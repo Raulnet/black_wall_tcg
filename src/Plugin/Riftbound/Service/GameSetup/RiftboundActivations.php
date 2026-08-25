@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 
 /**
@@ -27,11 +28,18 @@ use App\Plugin\Riftbound\Game\Play\PaymentSolver;
  * <a id="deux-zones"></a>
  * ## Où il cherche, et pourquoi ce n'est pas la Base seule
  *
- * La 380 dit « *while on the Board* », et le Board de la 107.1 porte **deux** endroits où un objet
- * d'un siège peut se trouver : sa Base (107.1.c) et les Battlefields (107.1.d), la 141.1.a.1 y
- * mettant les unités des deux joueurs au même endroit. La 146.1 en fait la **Location** d'une
- * unité, « *the Base or Battlefield it currently occupies* », et la 145.2 n'y met aucune condition
- * de lieu.
+ * La 380 dit « *while on the Board* », et le Board du 107 porte **trois** endroits où un objet d'un
+ * siège peut se trouver : sa Base (107.1.c), les Battlefields (107.1.d) — la 141.1.a.1 y mettant les
+ * unités des deux joueurs au même endroit — et sa **Legend Zone** (107.4), dont la 107.4.c dit que
+ * le Champion Legend qui s'y trouve « *is a Game Object* ». La 146.1 fait de la Base et du
+ * Battlefield la **Location** d'une unité, et la 145.2 n'y met aucune condition de lieu.
+ *
+ * <a id="la-troisieme-zone"></a>
+ * **La Legend Zone a été trouvée par la MESURE et non par la lecture** (task-29, tranche 2) : les
+ * deux premières suffisaient tant qu'aucune carte n'entrait, et les huit qu'`exhaust:self` ouvre
+ * sont **deux Legends** et **deux Gear** (plus leurs tirages). Un Legend n'arrive jamais par une
+ * main — le montage le pose —, donc l'oublier n'aurait pas retardé ses capacités, il les aurait
+ * rendues inatteignables **pour toujours**, sans qu'aucun test ne rougisse.
  *
  * `Renata Glasc, Mastermind` (sfd-088-221) le dit depuis la carte — « *Use my abilities only while
  * I'm at a battlefield* » —, ce qui est la démonstration par l'autre bout : une recherche bornée à
@@ -83,10 +91,17 @@ final readonly class RiftboundActivations
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
             foreach ($this->effects->activations($card->cardId, $card->instanceId) as $activation) {
+                // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
+                // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
+                // (414.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
+                if (!$this->nonStandardCostsPayable($card, $activation)) {
+                    continue;
+                }
+
                 // 403/404 — voir `#payable`. Une capacité impayable n'est pas offerte, exactement
                 // comme une carte de la main dont le coût ne se couvre pas.
                 $options = $this->solver->options(
-                    $activation->cost,
+                    $activation->cost(),
                     $sources,
                     $player->energy(),
                     $player->powerPool(),
@@ -147,7 +162,7 @@ final readonly class RiftboundActivations
             }
 
             $options = $this->solver->options(
-                $activation->cost,
+                $activation->cost(),
                 $sources,
                 $player->energy(),
                 $player->powerPool(),
@@ -156,10 +171,62 @@ final readonly class RiftboundActivations
             // Les options peuvent être VIDES ici sans que ce soit une erreur : le joueur a déclaré
             // trop tôt et n'a plus de quoi payer. C'est ce que la 444.2.a lui laisse défaire, donc
             // l'activation est rendue quand même — avec `coveredByPool()` à `false`.
+            //
+            // **Les coûts non standard ne sont PAS revérifiés ici**, et c'est délibéré : ils sont
+            // payés dans le même pas que la finalisation (357.2 → 406), donc rien ne peut les
+            // rendre incomplétables entre la déclaration et le paiement. Les revérifier ferait
+            // disparaître l'item Pending d'un joueur qui a encore le droit d'y renoncer (444.2.a).
             return $options === [] ? $activation : $activation->withOptions($options);
         }
 
         return null;
+    }
+
+    /**
+     * **357.2 / 414.4 — ce que la SOURCE peut payer avec elle-même, sur ce plateau-ci.**
+     *
+     * <a id="completable"></a>
+     * ## Un coût non standard se compare à un ÉTAT, pas à un nombre
+     *
+     * C'est ce qui le distingue d'un coût de ressources, et c'est écrit dans la règle :
+     *
+     * ```
+     * 414.4.     When Exhausting is listed as a Cost, then the Action must be able to be completed
+     *            for the cost to be paid.
+     * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
+     * ```
+     *
+     * Le Rune Pool se compare à un total et se remplit en tapant une rune de plus ; une source déjà
+     * épuisée, elle, **ne le sera pas davantage ce tour-ci** (415.1 ne redresse qu'à l'Awakening).
+     * Les deux ne se lisent donc pas pareil du côté de l'offre : un coût de ressources impayé laisse
+     * la capacité **offerte** tant qu'un tap peut le couvrir (`#payable` passe par `PaymentSolver`),
+     * un coût non standard incomplétable la **retire**.
+     *
+     * **C'est la même question que `PlayCard::assertNonStandardCostsPayable()` `#deux-familles`,
+     * posée par l'offre plutôt que par la règle** — `RiftboundMoveView` `#retenue` demande que les
+     * deux lisent la même chose, et la différence est qu'ici elle rend un booléen là où l'autre
+     * lève.
+     *
+     * **Une conséquence observable et voulue** : une capacité à `exhaust:self` n'est offerte
+     * **qu'une fois par tour** (414.1.b), ce qui est exactement la répétabilité que la 377 décrit —
+     * « *repeatable effects with a cost* », le coût étant ce qui la borne.
+     */
+    private function nonStandardCostsPayable(CardInstance $source, RiftboundActivation $activation): bool
+    {
+        foreach ($activation->nonStandardCosts() as $cost) {
+            $payable = match ($cost) {
+                ActivationCost::Exhaust => !$source->isExhausted(),
+                ActivationCost::SpendBuff => $source->isBuffed(),
+                // 428.1.a.1 — un objet du Board peut toujours mourir.
+                ActivationCost::Kill => true,
+            };
+
+            if (!$payable) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -187,12 +254,23 @@ final readonly class RiftboundActivations
      */
     private function sourcesOnBoard(Boardgame $board, int $seatIndex): array
     {
-        $sources = $board->player($seatIndex)->base->cards();
+        $player = $board->player($seatIndex);
+        $sources = $player->base->cards();
 
         foreach ($board->battlefields() as $battlefield) {
             foreach ($battlefield->unitsOf($seatIndex) as $unit) {
                 $sources[] = $unit;
             }
+        }
+
+        // 107.4 — **le Champion Legend est sur le Board**, et c'est un Game Object (107.4.c). La
+        // 380 (« *while on the Board* ») le vise donc au même titre qu'un permanent de la Base, et
+        // c'est la SEULE des trois zones qui n'ait pas d'autre porte : un Legend n'est jamais joué
+        // depuis une main (`RiftboundPlayableCards` `#jouable` ne le classe pas), donc oublier
+        // cette ligne rendrait ses capacités activées **inatteignables pour toujours** plutôt que
+        // tard.
+        foreach ($player->legendZone->cards() as $legend) {
+            $sources[] = $legend;
         }
 
         return $sources;

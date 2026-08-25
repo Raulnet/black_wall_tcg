@@ -360,3 +360,169 @@ carte ». Le dire est la mesure. La première paire mesurable arrivera avec la t
   l'identique** — c'est une prédiction et non une mesure ;
 - le test d'API monte son plateau à la main : **personne n'a activé une capacité dans un
   navigateur**, et personne ne le peut avant la tranche 2.
+
+---
+
+## Tranche 2 — livrée
+
+### Livré
+
+**Les coûts NON STANDARD de la 357.2**, dans la seule forme qui ne pose aucune question : ceux que
+la **source paie avec elle-même**. `ActivationCost` porte les trois que ce moteur sait faire —
+`exhaust` (414), `kill` (428.1.a.1) et `spend_buff` (702.2.b) — et la frontière est **mesurée** :
+sur les 165 coûts non standard des capacités activées du corpus, **150 visent `self`**.
+
+**Le critère n'est PAS la famille mais QUI PAIE**, et c'est ce qui rend le refus lisible en deux
+lignes distinctes :
+
+| Refus | Détail | Ce qu'il faudrait |
+|---|---|---|
+| une famille sans action | `activated_cost:disempower` | un geste que rien n'écrit |
+| une famille écrite qui vise ailleurs | `activated_cost:kill:not_self` | une **Decision Request au milieu de l'étape 4** |
+
+Les confondre ferait croire qu'un handler de plus ouvrirait les quinze cartes concernées, alors que
+ce qui leur manque est de **demander quoi** — et l'étape 4 n'a aucun producteur pour ça (la 355.8
+est avant le paiement, la 422.1.a pendant une *résolution*).
+
+**Les DEUX familles sont vérifiées avant qu'une seule soit payée** (`PlayCard` `#deux-familles`),
+et c'est `#avant` appliqué à la 356.7 : épuiser la source puis découvrir qu'elle n'a pas de compteur
+la laisserait épuisée **pour rien**. Chaque coût cite la règle qui le rend incomplétable — la 414.4
+(« *the Action must be able to be completed for the cost to be paid* ») et la 702.2.b.1 — et `Kill`
+n'a pas de garde, un objet du Board pouvant toujours mourir.
+
+**`Buff::spend()` a enfin un appelant**, ce que la task-26 avait annoncé mot pour mot : « *son
+premier appelant sera le COÛT de la 357.2* ».
+
+**`awaiting.detail` gagne `paidWith`**, et c'est la clef que la sous-tranche 5.1.3 avait promise —
+« *la 357.2 posera un `discard` ou un `kill` de coût additionnel **à côté** de ces deux clefs, sans
+réécrire ce qui est servi* ». `energy` et `power` n'ont pas bougé d'un caractère ; la clef est
+**absente** quand il n'y a rien d'autre à payer (`RiftboundPlayCardAction` `#la-clef-annoncee`).
+Un détail au passage : ce n'est pas un coût **additionnel** (356.2) mais le coût de base d'une
+capacité (403.1.a), ce que le cadrage n'avait pas distingué.
+
+**`activated_cost:exhaust` disparaît EN ENTIER** du rapport (58 → 0), et une capacité à `exhaust:self`
+n'est offerte **qu'une fois par tour** — 414.1.b la refuse une seconde fois, et la 415.1 ne redresse
+qu'à l'Awakening. C'est exactement la répétabilité que la 377 décrit (« *repeatable effects **with a
+cost*** ») : le coût est ce qui la borne, et rien d'autre ne le fait.
+
+### Trouvé
+
+**⚠️ LA LEGEND ZONE EST SUR LE BOARD, et la tranche 1 ne la regardait pas.** La 107 est « *The
+Board* » et la 108 « *Non-Board Zones* » : la **107.4** y met la Legend Zone, et la 107.4.c dit que
+le Champion Legend qui s'y trouve « *is a Game Object* ». La 380 (« *while on the Board* ») le vise
+donc au même titre qu'un permanent de la Base.
+
+**C'est la MESURE qui l'a trouvé, pas une relecture** : sur les huit cartes qu'`exhaust:self` ouvre,
+**deux sont des Legends** (`Blind Monk`, `Bounty Hunter`, plus leurs tirages) et **deux des Gear**
+(`Poro Snax`, `Heart of Dark Ice`). Un Legend n'arrive **jamais** par une main — le montage le pose
+(104) et rien ne l'en sort (107.4.d) —, donc l'oublier n'aurait pas *retardé* ses capacités : il les
+aurait rendues **inatteignables pour toujours**, sans qu'aucun test de main ne rougisse. Les deux
+lecteurs sont corrigés ensemble, l'offre et le refus (`RiftboundMoveView` `#retenue`).
+
+**⚠️ ET LE MÊME DÉFAUT S'EST PRÉSENTÉ TROIS FOIS SUR CE CHANTIER** — « un lecteur qui suppose que
+l'item pendant est une carte » — et il ne s'annonce pas de la même façon :
+
+| Où | Comment il s'est manifesté |
+|---|---|
+| `RiftboundTargetChoice::requirementsOf()` (tranche 1) | **silencieux** — `[]` se lit « elle ne cible rien », donc résolution en visant `null` |
+| `RiftboundSessionProjection::targetDetail()` (tranche 2) | **bruyant** — `LogicException` « *no card in the Chain zone* » |
+| `RiftboundPlayCardAction::chooseTarget()` (tranche 2) | **bruyant** — « *stopped being playable mid-choice* » au moment où le joueur désigne |
+
+Les deux derniers ont été trouvés **par le premier test sur une carte réelle**, et pas par lecture :
+`Bounty Hunter` cible, sa source est sur le Board, et les deux chemins la cherchaient sur la Chain.
+Le premier, lui, aurait tenu indéfiniment sans rien dire — c'est ce qui justifie de l'avoir corrigé
+en tranche 1 « avant d'en avoir besoin ».
+
+**Poro Snax porte sa capacité activée au rang 1 et non 0** (le rang 0 est son Play Effect
+déclenché), ce qui est exactement ce que `RiftboundTurnActions` `#activate` dit de l'index : celui
+de l'**artefact**, jamais un rang re-numéroté sur les seules activables. Un rang recalculé aurait
+changé de valeur à chaque tranche.
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 63 | **71** |
+| refusées | 1 099 | **1 091** |
+| déclencheurs neutralisés | 17 | **17** |
+| liste jouable, plateau vide | 29 | **29** |
+| liste jouable, une unité au Battlefield | 35 | **35** |
+
+**HUIT cartes entrent** — `Blind Monk` (ogn-257-298, ogn-304-298 et son `-star`), `Bounty Hunter`
+(ogn-267-298, ogn-309-298 et son `-star`), `Poro Snax` (sfd-046-221) et `Heart of Dark Ice`
+(sfd-052-221) — et **les deux listes de corpus ne bougent PAS**. Ce n'est pas une contradiction,
+c'est la distinction que `CLAUDE.md` énonce déjà : cette commande compte des **compilations**, les
+deux listes comptent ce qu'une **main** peut offrir. Les huit sont des Legends et des Gear, donc
+aucune n'arrive par une main — les Legends par la 107.4.d, les Gear parce que
+`RiftboundPlayableCards::kindOf()` ne les classe pas encore (351.1).
+
+| motif | tranche 1 | tranche 2 |
+|---|---|---|
+| `unsupported_ability` | 378 | **318** (`activated_cost:exhaust` ×58 disparaît en entier) |
+| `unsupported_effect` | 97 | **129** (`attach` ×29, `add_resource` ×23 arrivent) |
+| `unsupported_node` | 167 | **182** |
+| `targeting_effect` | 49 | **52** |
+
+Les refus d'activation qui restent : `activated:use_restriction` ×56, `disempower` ×6, `recycle` ×5,
+`cost_modifier` ×4, `power_without_domain` ×3, `discard` ×2, `kill:not_self` ×2,
+`exhaust:not_self` ×1, `xp` ×1.
+
+**CPU vs CPU — DEUX paires, et les DEUX sont identiques au chiffre près.**
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+
+**La seconde paire est CHOISIE POUR LES CARTES** — `Ornn Poro Attack Force` porte **3 `Poro Snax` +
+2 `Heart of Dark Ice`**, les deux Gear que la tranche ouvre — et son « avant » est pris sur le commit
+de la tranche 1, `src/` remisé :
+
+| `Ornn Poro Attack Force` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps |
+|---|---|---|---|---|
+| avant (tranche 1) | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+| après (tranche 2) | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+
+Suites identiques **graine par graine** dans les deux cas.
+
+**Ce zéro a DEUX causes indépendantes, et il fallait les deux pour l'expliquer** — c'est ce qui le
+distingue des zéros précédents de ce dossier :
+
+1. **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`), donc aucune
+   offre d'activation ne peut être prise, quelle qu'elle soit ;
+2. **et même s'il le faisait**, les huit entrantes ne sont pas jouables depuis une main, donc elles
+   n'arrivent sur le Board que si le montage les y met — ce qui n'est le cas que des Legends.
+
+Chacune suffirait ; les deux tiennent. **Une mesure CPU vs CPU ne pourra rien dire de cette task
+avant un `CardScorer`**, et c'est la limite à nommer plutôt qu'un défaut à corriger.
+
+`make db-e2e` remonte les quatre plateaux **inchangés** (117 / 15 / 20 / 111). Compteurs :
+`make test` 1 799 → **1 814** (35 361 assertions), `test-suites-check` 1 814 = 1 033 + 196 + 497 + 88,
+`make stan` `[OK] No errors`, baseline inchangée, `cs` a réaligné un fichier puis `cs-check` à 0.
+
+### Écarté nommément
+
+- **les coûts qui visent AUTRE CHOSE que la source** — 15 des 165, sous `:not_self`. Ils demandent
+  une **Decision Request au milieu de l'étape 4**, que rien ne pose : `Sky Cruiser` (« *discard a
+  gear* ») est la plus proche, et c'est une attente de plus et non un handler ;
+- **`disempower` (11) et `banish` (1)**, refusés par **vacuité d'action** et non par périmètre : le
+  jour où l'un gagne son geste, il gagne son `case` dans `ActivationCost` ;
+- **`useRestriction` (97) et `costModifiers` (7)**, reconduits de la tranche 1 : la 377.2.b décide
+  *si* le geste est offert, ce qu'aucune ligne de cette task n'évalue ;
+- **le `[Equip]` de la 818** (task-30) et **`deflect` (356.2.a.2)**, un surcoût **de cible** que la
+  355.8 devrait porter — le hors-périmètre du cadrage, inchangé ;
+- **les Gear ne sont toujours pas jouables depuis une main** (351.1), donc `Poro Snax` et
+  `Heart of Dark Ice` entrent au compilateur sans entrer dans une partie. C'est un chantier à part
+  et il est nommé ici parce que la mesure l'a rendu visible ;
+- **aucune ligne de JS, aucune ligne de CSS, aucun parcours Playwright**, et aucun geste d'écran
+  (⚖️ n°3).
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués.** Les deux paires CPU vs CPU sont
+  identiques au chiffre près et la tranche n'ajoute aucun geste d'écran, donc le parcours long est
+  attendu **à l'identique** — prédiction, pas mesure ;
+- **personne n'a activé une capacité dans un navigateur.** Le geste est éprouvé de bout en bout sur
+  le chemin HTTP, sur une carte du corpus, mais aucun plateau pré-monté ne l'atteint — et aucun ne
+  le pourra tant qu'un Legend ou un Gear sera la seule source possible.

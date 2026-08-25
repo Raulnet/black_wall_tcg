@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
@@ -49,7 +51,7 @@ final readonly class RiftboundActivation
     /**
      * @param string              $instanceId la SOURCE — la carte qui porte la capacité, qui ne bouge pas (377.3.a.1)
      * @param int                 $abilityIndex laquelle de ses capacités (`#pourquoi-l-index`)
-     * @param CardCost            $cost 403.1.a — le coût écrit avant le « : » (`#le-cout-est-lu-du-texte`)
+     * @param ActivationCosts     $costs 403.1.a — le coût écrit avant le « : » (`#le-cout-est-lu-du-texte`), dans ses DEUX familles (356.7)
      * @param CompiledEffect|null $effect ce qu'elle exécute en résolvant (406.5) ; `null` n'a aucun
      *                                    producteur aujourd'hui — la 377.1 exige un effet après le
      *                                    « : » — et le type reste nullable parce que
@@ -63,7 +65,7 @@ final readonly class RiftboundActivation
         public string $instanceId,
         public string $cardId,
         public int $abilityIndex,
-        public CardCost $cost,
+        public ActivationCosts $costs,
         public ?CompiledEffect $effect = null,
         public bool $isReaction = false,
         public bool $isAction = false,
@@ -90,7 +92,7 @@ final readonly class RiftboundActivation
             $this->instanceId,
             $this->cardId,
             $this->abilityIndex,
-            $this->cost,
+            $this->costs,
             $this->effect,
             $this->isReaction,
             $this->isAction,
@@ -110,5 +112,21 @@ final readonly class RiftboundActivation
     public function coveredByPool(): bool
     {
         return isset($this->options[0]) && $this->options[0]->isEmpty();
+    }
+
+    /** 357.1 — la part que le Rune Pool paie, raccourci des trois lecteurs qui ne veulent qu'elle. */
+    public function cost(): CardCost
+    {
+        return $this->costs->resources;
+    }
+
+    /**
+     * **357.2 — les coûts que la source paie avec elle-même**, dans l'ordre du texte.
+     *
+     * @return list<ActivationCost>
+     */
+    public function nonStandardCosts(): array
+    {
+        return $this->costs->nonStandard;
     }
 }

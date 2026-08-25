@@ -422,6 +422,83 @@ final class ReplayableScenarioTest extends TestCase
         );
     }
 
+    /**
+     * **357.2 / 414 — un coût `exhaust:self` est payé par la SOURCE, et il la borne au tour.**
+     *
+     * <a id="scenario-exhaust"></a>
+     * Le jumeau du scénario ci-dessus, à un coût près, et c'est le coût qui est le sujet : l'unité
+     * activée est **épuisée** à l'état final là où elle ne l'était pas sans lui. C'est ce que la
+     * 414.5 fait dire au symbole (« *Exhaust me* ») et ce que la 377 borne — « *repeatable effects
+     * **with a cost*** », le coût étant ce qui empêche de recommencer avant l'Awakening (415.1).
+     *
+     * **Ce qu'un test unitaire ne montre pas et qu'un scénario montre** : l'unité activée au tour 5
+     * est celle qui a été **jouée** au tour 3 et **redressée** au tour 5 par la 415.3.a. La suite
+     * des pas porte donc les deux moitiés du cycle, ce qui est précisément ce que cette famille
+     * existe pour attraper (`GameScenarioRunner` `#activation-declaree`).
+     */
+    private static function anAbilityIsPaidByExhaustingItsSource(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'play', 'energy' => 3],
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // T5 — la même activation qu'au scénario voisin, mais payée par un `exhaust:self`.
+                [
+                    'seat' => 0,
+                    'action' => 'activate',
+                    'instance' => 'p0:main-0:7',
+                    'ability' => 0,
+                    'pays' => ['exhaust'],
+                ],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7:base',
+                'T3 s0 [main] pass',
+                'T3 s0 [ending/ending_step] ending:effects',
+                'T3 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(4, 1),
+                'T4 s1 [main] pass',
+                'T4 s1 [ending/ending_step] ending:effects',
+                'T4 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(5, 0),
+                'T5 s0 [main] activate:p0:main-0:7:0',
+                'T5 s0 [main] chain:pass_priority',
+                'T5 s1 [main] chain:pass_priority',
+                'T5 s0 [main] chain:resolve_ability',
+            ],
+            expectedFacts: self::facts(
+                turn: 5,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // **UNE carte épuisée**, et c'est tout l'écart avec le scénario voisin, qui en
+                    // compte zéro : la source a payé son propre coût (414.5). Tout le reste est
+                    // identique — même main, même Base, même Trash vide (377.3.a.1).
+                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 7, exhausted: 1, channelled: true),
+                    1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
+                ],
+            ),
+        );
+    }
+
     private static function aPosedCardIsWithdrawn(): GameScenario
     {
         return new GameScenario(
@@ -1794,6 +1871,9 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
         yield 'an activated ability posts its own item and resolves' => [
             self::anAbilityIsActivatedAndResolves(),
+        ];
+        yield 'an activated ability is paid by exhausting its source' => [
+            self::anAbilityIsPaidByExhaustingItsSource(),
         ];
         yield 'a lethally damaged unit dies at the first cleanup' => [
             self::aLethallyDamagedUnitDiesAtTheFirstCleanup(),

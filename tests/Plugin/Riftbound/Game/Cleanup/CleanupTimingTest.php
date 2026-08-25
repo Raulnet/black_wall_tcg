@@ -125,6 +125,13 @@ final class CleanupTimingTest extends TestCase
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
             'ItemRemoved',        // 319.5 — le sort quitte la Chain
             'StateChanged',       // 319.1 — 340.2 de nouveau
+            // 357.2 (task-29, tranche 2) — un coût NON STANDARD payé. Deux déclencheurs et pas un :
+            // un `exhaust` ou un `spend_buff` change un STATUT (319.7), un `kill` retire l'objet du
+            // Board (319.6). Ils sont posés ensemble parce que la liste est payée d'un bloc, et
+            // qu'un Cleanup de plus est absorbé par le point fixe de la 322 — poser le seul qui
+            // s'applique demanderait de relire les coûts une troisième fois.
+            'StatusChanged',      // 319.7 — 414 / 702.2.b
+            'BoardChanged',       // 319.6 — 428.1.a.1, un Kill a pu vider une Location
             // Le `StatusChanged` de `pay()` a été RETIRÉ le 2026-08-17 : la 319.7 d'une rune
             // activée appartient à `AddAbilities`, qui la pose pour les deux chemins
             // (`PlayCard` `#menage-ailleurs`). Un site déplacé, jamais un site perdu.
@@ -504,6 +511,9 @@ final class CleanupTimingTest extends TestCase
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
             new AmbushPermission(),
+            // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
+            new Kill(),
+            new Buff(),
         );
     }
 

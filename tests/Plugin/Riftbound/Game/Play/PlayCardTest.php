@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -577,6 +578,9 @@ final class PlayCardTest extends TestCase
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
             new AmbushPermission(),
+            // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
+            new Kill(),
+            new Buff(),
         );
     }
 
@@ -1018,6 +1022,144 @@ final class PlayCardTest extends TestCase
         } catch (TurnRuleViolationException $refusal) {
             self::assertSame(RefusalCode::NothingToWithdraw->value, $refusal->refusalCode);
         }
+    }
+
+    /**
+     * **357.2 / 414 — un coût `exhaust:self` est PAYÉ, et la source en porte la marque.**
+     *
+     * C'est la seconde famille de la 356.7 et le premier geste de ce moteur qui paie autre chose
+     * que du Rune Pool. La 414.5 en fait le sens du symbole — « *the Exhaust symbol represents the
+     * cost "Exhaust this" or "Exhaust me"* » — donc c'est bien la SOURCE qui est marquée, et jamais
+     * une carte qu'on aurait choisie.
+     */
+    public function test_an_exhaust_cost_marks_the_source(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+        $play->complete($game, 0, new CardCost(0, 0), nonStandardCosts: [ActivationCost::Exhaust]);
+
+        self::assertTrue($source->isExhausted(), 'rule 414.5 : « *Exhaust me* »');
+        self::assertNotNull($game->player(0)->base->find('p0:src:0'), 'elle reste sur le Board');
+        self::assertNull($game->chain()->oldestPending(), 'rule 406.2 : l’item est finalisé');
+    }
+
+    /**
+     * **414.4 — une source DÉJÀ épuisée ne peut pas payer**, et le refus arrive avant toute mutation.
+     *
+     * « *When Exhausting is listed as a Cost, then the Action must be able to be completed for the
+     * cost to be paid.* » C'est ce qui borne la répétabilité que la 377 annonce (« *repeatable
+     * effects with a cost* ») : le coût est ce qui empêche d'activer deux fois dans le même tour,
+     * puisque la 415.1 ne redresse qu'à l'Awakening.
+     */
+    public function test_an_already_exhausted_source_cannot_pay_an_exhaust_cost(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $source->setExhausted(true);
+        $game->player(0)->base->add($source);
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+
+        try {
+            $play->complete($game, 0, new CardCost(0, 0), nonStandardCosts: [ActivationCost::Exhaust]);
+            self::fail('rule 414.4 : le coût ne peut pas être complété');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
+            self::assertSame('414.4', $refusal->rule);
+        }
+
+        self::assertNotNull($game->chain()->oldestPending(), 'rien n’a été finalisé');
+    }
+
+    /**
+     * **428.1.a.1 — « *Kill this* » tue la source pour payer sa propre capacité**, et elle part au
+     * Trash.
+     *
+     * `Poro Snax` (sfd-046-221) est la carte du corpus qui l'écrit : « *[1][Calm], Exhaust, Kill
+     * this: Draw 1* ». Les deux coûts se paient dans l'ordre du texte et aucun ne gêne l'autre —
+     * c'est ce que `ActivationCosts` `#in-any-order` dit, vérifié ici plutôt que promis.
+     */
+    public function test_a_kill_cost_sends_the_source_to_the_trash(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+        $play->complete(
+            $game,
+            0,
+            new CardCost(0, 0),
+            nonStandardCosts: [ActivationCost::Exhaust, ActivationCost::Kill],
+        );
+
+        self::assertNull($game->player(0)->base->find('p0:src:0'), 'rule 428.2 : elle a quitté la Base');
+        self::assertNotNull($game->player(0)->trash->find('p0:src:0'), 'rule 428.2 : au Trash de son propriétaire');
+        self::assertNull($game->chain()->oldestPending(), 'rule 406.2 : la capacité est finalisée quand même');
+    }
+
+    /**
+     * **702.2.b.1 — un compteur qu'on n'a pas ne se dépense pas**, et c'est le second coût dont la
+     * règle nomme l'échec.
+     *
+     * C'est aussi le **premier appelant** de `Buff::spend()`, écrit par la task-26 et sans usage
+     * jusqu'ici — sa propre note annonçait « *son premier appelant sera le COÛT de la 357.2* ».
+     */
+    public function test_a_spend_buff_cost_needs_a_counter(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+
+        try {
+            $play->complete($game, 0, new CardCost(0, 0), nonStandardCosts: [ActivationCost::SpendBuff]);
+            self::fail('rule 702.2.b.1 : aucun compteur à dépenser');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
+            self::assertSame('702.2.b.1', $refusal->rule);
+        }
+    }
+
+    /**
+     * **358.2 / `#deux-familles` — les DEUX familles sont vérifiées avant qu'une seule soit payée.**
+     *
+     * C'est `#avant` appliqué à la 356.7, et le seul état intermédiaire illégal que cette classe
+     * refuse de produire : épuiser la source puis découvrir qu'elle n'a pas de compteur la
+     * laisserait épuisée **pour rien**. Le test le constate sur la source elle-même, ce qu'aucune
+     * assertion sur le refus ne dirait.
+     */
+    public function test_no_cost_is_paid_when_one_of_them_cannot_be(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+
+        $play = $this->playCard();
+        $play->activate($game, 0, 'p0:src:0', 0);
+
+        try {
+            // Le premier est payable, le second non : rien ne doit être payé.
+            $play->complete(
+                $game,
+                0,
+                new CardCost(0, 0),
+                nonStandardCosts: [ActivationCost::Exhaust, ActivationCost::SpendBuff],
+            );
+            self::fail('rule 702.2.b.1');
+        } catch (TurnRuleViolationException) {
+            // attendu
+        }
+
+        self::assertFalse($source->isExhausted(), 'rule 358.2 : aucun coût n’a été payé');
     }
 
     private function boardWithAGarrison(): Boardgame

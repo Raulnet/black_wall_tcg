@@ -84,6 +84,13 @@ final class RefusalCodeTest extends TestCase
             'NothingToWithdraw',
             'CostNotPayable',         // 358.2
             'NotInHand',              // 354
+            // 357.2 / 414.4 / 702.2.b.1 (task-29, tranche 2) — un coût NON STANDARD incomplétable.
+            // Le même code que la 358.2 juste au-dessus, et c'est le contrat de `RefusalCode` : le
+            // `rule` dit QUI refuse — la règle du coût, `ActivationCost::rule()` — et le code dit
+            // CE QUI n'allait pas, « ce coût ne peut pas être payé ». Un joueur n'a pas à
+            // distinguer un Rune Pool trop court d'une source déjà épuisée : dans les deux cas le
+            // geste attend autre chose.
+            'CostNotPayable',         // 414.4 / 702.2.b.1
             'NotAReaction',           // 338.1.a.2
             // 380 / 381 / 145.2 / 151.2 (task-29) — les trois refus d'une ACTIVATION, dans l'ordre
             // de leur portée. Deux d'entre eux réemploient un code posé ailleurs, ce que

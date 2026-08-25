@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -497,7 +498,7 @@ final readonly class RiftboundPlayableCards
 
             foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
                 if ($activation->abilityIndex === $item->sourceAbilityIndex) {
-                    return $activation->cost;
+                    return $activation->cost();
                 }
             }
 
@@ -513,6 +514,42 @@ final readonly class RiftboundPlayableCards
         $described = $this->hands->describe([$card])[0] ?? null;
 
         return $described === null ? null : $this->costOf($described);
+    }
+
+    /**
+     * **357.2 — ce que la source du Pending Chain Item paie AVEC ELLE-MÊME**, en identifiants.
+     *
+     * <a id="paidwith"></a>
+     * Le pendant de `pendingCost()` pour la seconde famille de la 356.7, et il rend une **liste de
+     * chaînes** plutôt que des `ActivationCost` : son unique lecteur est `awaiting.detail`, donc ce
+     * qui en sort est du payload. Vide pour une carte, dont le coût n'a que des ressources.
+     *
+     * @return list<string>
+     */
+    public function pendingNonStandardCosts(Boardgame $board, int $seatIndex): array
+    {
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null || $item->controllerIndex !== $seatIndex || $item->sourceAbilityIndex === null) {
+            return [];
+        }
+
+        $source = $board->findCard($item->instanceId);
+
+        if ($source === null) {
+            return [];
+        }
+
+        foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
+            if ($activation->abilityIndex === $item->sourceAbilityIndex) {
+                return array_map(
+                    static fn (ActivationCost $cost): string => $cost->value,
+                    $activation->nonStandardCosts(),
+                );
+            }
+        }
+
+        return [];
     }
 
     /**

@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -328,7 +329,7 @@ final class GameScenarioRunner
      * choosing a target each add an arm here, and the `default` refuses loudly rather than letting
      * a scenario declare an intent nothing carries out.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string, from?: string, instance?: string, ability?: int} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string, from?: string, instance?: string, ability?: int, pays?: list<string>} $intent
      */
     private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
     {
@@ -677,7 +678,7 @@ final class GameScenarioRunner
      * **Aucune carte ne bouge**, ni à l'aller ni à la résolution, et c'est ce que le scénario
      * constate depuis l'état plutôt que depuis l'appel — voir `#activation-declaree`.
      *
-     * @param array{seat: int, action: string, instance?: string, ability?: int, energy?: int} $intent
+     * @param array{seat: int, action: string, instance?: string, ability?: int, energy?: int, pays?: list<string>} $intent
      */
     private function activate(Boardgame $game, array $intent): TurnTaskOutcome
     {
@@ -689,7 +690,19 @@ final class GameScenarioRunner
 
         $play = $this->playCard();
         $play->activate($game, $seat, $instanceId, $abilityIndex);
-        $play->complete($game, $seat, new CardCost($intent['energy'] ?? 0, 0));
+        $play->complete(
+            $game,
+            $seat,
+            new CardCost($intent['energy'] ?? 0, 0),
+            // 357.2 — le scénario DÉCLARE ses coûts non standard, comme il déclare son Energy et
+            // pour la même raison (`#activation-declaree`) : ils viennent de l'artefact, que ce
+            // chemin ne lit pas. Ils sont nommés par leur identifiant fermé, jamais par une forme
+            // libre — `ActivationCost::from()` lève sur un mot inconnu.
+            nonStandardCosts: array_map(
+                static fn (string $cost): ActivationCost => ActivationCost::from($cost),
+                $intent['pays'] ?? [],
+            ),
+        );
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex),
@@ -737,6 +750,9 @@ final class GameScenarioRunner
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
             new AmbushPermission(),
+            // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
+            new Kill(),
+            new Buff(),
         );
     }
 

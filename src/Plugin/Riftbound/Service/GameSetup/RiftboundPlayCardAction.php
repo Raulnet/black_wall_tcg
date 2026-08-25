@@ -78,6 +78,9 @@ final readonly class RiftboundPlayCardAction
         private RiftboundTargetActions $targetActions,
         private RiftboundDiscardChoice $discardChoice,
         private RiftboundChoiceActions $choiceActions,
+        // 402.2 (task-29, tranche 2) — l'item pendant peut être une capacité (`#carte-ou-capacite`).
+        private RiftboundActivations $activations,
+        private RiftboundActivateAction $activateAction,
     ) {
     }
 
@@ -243,10 +246,36 @@ final readonly class RiftboundPlayCardAction
         // qu'on ne demande pas (`RiftboundTargetChoice` `#une-reponse`).
         $this->targets->resolveObviousChoices($board, $item);
 
+        $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
+
+        // <a id="carte-ou-capacite"></a>
+        // **402.2 — l'item pendant est une CARTE ou une CAPACITÉ**, et depuis la task-29 il faut le
+        // demander avant de le relire. C'est la troisième fois que le même défaut se présente sur
+        // ce chemin (`RiftboundTargetChoice` `#deux-compilations`, `RiftboundSessionProjection`
+        // `#deux-endroits-ou-chercher`), et il ne s'annonce pas de la même façon partout : ici il
+        // LEVAIT — `pending()` ne connaît que la main, donc une activation qui cible faisait
+        // « *stopped being playable mid-choice* » au moment où le joueur désignait.
+        $activation = $this->activations->pendingOn($board, $seatIndex, $base);
+
+        if ($activation !== null) {
+            if ($this->targets->outstanding($board) !== null || !$activation->coveredByPool()) {
+                return $outcome;
+            }
+
+            $played = $this->activateAction->pay($board, $seatIndex, $activation);
+
+            return new TurnTaskOutcome(
+                actionId: $outcome->actionId,
+                rule: $outcome->rule,
+                seatIndex: $outcome->seatIndex,
+                phase: $played->phase,
+                step: $played->step,
+                detail: [...$outcome->detail, 'played' => $played->detail],
+            );
+        }
+
         $playable = $this->playables->pending($board, $seatIndex, $base)
             ?? throw new \LogicException('Rule 337.1: the Pending Chain Item stopped being playable mid-choice.');
-
-        $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
 
         if ($this->targets->outstanding($board) !== null || !$playable->coveredByPool()) {
             return $outcome;
@@ -413,7 +442,7 @@ final readonly class RiftboundPlayCardAction
      * relecture du coût imprimé ici : la 356 le rendra modifiable (remises, coûts additionnels), et
      * une seconde lecture divergerait ce jour-là sans que rien ne le dise.
      *
-     * @return array{energy: int, power: array<string, int>}|null
+     * @return array{energy: int, power: array<string, int>, paidWith?: list<string>}|null
      */
     public function remainingCost(Boardgame $board, int $seatIndex): ?array
     {
@@ -424,15 +453,37 @@ final readonly class RiftboundPlayCardAction
         }
 
         $player = $board->player($seatIndex);
+        $nonStandard = $this->playables->pendingNonStandardCosts($board, $seatIndex);
         // 163.2 / `CardCost` `#domaine` — un coût illisible n'est jamais offert, donc jamais
         // Pending. `powerDomain()` lève plutôt que de deviner, et c'est ce qu'on veut ici.
         $domain = $cost->powerDomain();
         $duePower = $domain === null ? 0 : $cost->power - ($player->powerPool()[$domain] ?? 0);
 
-        return [
+        $remaining = [
             'energy' => max(0, $cost->energy - $player->energy()),
             'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
+            // <a id="la-clef-annoncee"></a>
+            // **357.2 — la troisième clef, et la sous-tranche 5.1.3 l'avait annoncée mot pour mot** :
+            // « *la 357.2 posera un `discard` ou un `kill` de coût additionnel **à côté** de ces
+            // deux clefs, sans réécrire ce qui est servi* ». C'est ce qui arrive, à un détail près
+            // que la mesure a imposé — ce n'est pas un coût **additionnel** (356.2) mais le coût de
+            // base d'une capacité (403.1.a), et les deux clefs existantes n'ont pas bougé d'un
+            // caractère.
+            //
+            // **Elle est ABSENTE quand il n'y en a aucun**, et jamais `[]` : un tableau vide se
+            // lirait « on a regardé et il n'y a rien à payer d'autre », ce qui est une réponse ;
+            // la question ne se pose pas pour une carte, dont le coût n'a que des ressources. C'est
+            // la stance du `detail` de la 422.1.a, appliquée à une clef plutôt qu'à un siège.
+            //
+            // **Ce sont des identifiants du moteur et jamais une phrase** (`ActivationCost`), comme
+            // partout dans ce payload : l'écran imprime le mot, il ne le traduit pas.
         ];
+
+        if ($nonStandard !== []) {
+            $remaining['paidWith'] = $nonStandard;
+        }
+
+        return $remaining;
     }
 
     /**

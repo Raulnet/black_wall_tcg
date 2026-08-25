@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -358,12 +359,26 @@ final class RiftboundEffectCompilerTest extends TestCase
     /** @return iterable<string, array{array<string, mixed>, string}> */
     public static function nonStandardCosts(): iterable
     {
-        // 105 des 106 coûts `exhaust` du corpus sont un `exhaust:self` — la famille la plus
-        // fréquente, et la première que la tranche 2 ouvrira (task-29, mesure d'entrée).
-        yield 'exhaust (414)' => [['kind' => 'exhaust', 'target' => null], 'activated_cost:exhaust'];
-        yield 'discard (422)' => [['kind' => 'discard', 'target' => null], 'activated_cost:discard'];
-        yield 'spend_buff (702.2.b)' => [['kind' => 'spend_buff', 'target' => null], 'activated_cost:spend_buff'];
-        yield 'kill (428)' => [['kind' => 'kill', 'target' => null], 'activated_cost:kill'];
+        // **Une famille qu'aucune action n'écrit** — le refus dit son nom, et rien d'autre.
+        yield 'discard (422), qu’aucun coût ne sait poser' => [
+            ['kind' => 'discard', 'target' => null],
+            'activated_cost:discard',
+        ];
+        yield 'disempower, sans handler' => [
+            ['kind' => 'disempower', 'target' => self::selfTarget()],
+            'activated_cost:disempower',
+        ];
+        // **Une famille ÉCRITE, mais qui vise ailleurs que la source** — et c'est le refus qu'il
+        // ne faut pas confondre avec le précédent (`RiftboundEffectCompiler` `#cout-non-standard`) :
+        // le geste existe, ce qui manque est de DEMANDER QUOI.
+        yield 'exhaust d’une AUTRE unité (357.2)' => [
+            ['kind' => 'exhaust', 'target' => self::filteredTarget()],
+            'activated_cost:exhaust:not_self',
+        ];
+        yield 'kill d’une AUTRE unité (357.2)' => [
+            ['kind' => 'kill', 'target' => null],
+            'activated_cost:kill:not_self',
+        ];
         // 163 ne connaît que l'Energy et le Power ; `xp` est une troisième ressource qu'une seule
         // carte du corpus demande (`unl-126-219`), et la nommer en fait une ligne du rapport.
         yield 'xp, une ressource que rien ne compte' => [
@@ -375,6 +390,54 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
             'activated_cost:power_without_domain',
         ];
+    }
+
+    /**
+     * **357.2 — les trois coûts que la SOURCE paie avec elle-même sont acceptés** (task-29,
+     * tranche 2).
+     *
+     * <a id="couts-self"></a>
+     * Le critère n'est pas la famille mais **qui paie** : `exhaust`, `kill` et `spend_buff` visant
+     * `self` ne posent aucune question, donc l'étape 4 les paie sans rien demander
+     * (`ActivationCost` `#self`). Les trois sont portés par la même capacité ici, ce qui vérifie
+     * aussi le « *in any order* » de la 357.2 — l'ordre du texte est gardé et ne décide de rien.
+     */
+    public function test_the_three_self_costs_are_accepted_in_the_order_of_the_text(): void
+    {
+        $this->artifact('act', [$this->activated([
+            $this->resourceCost('energy', 1),
+            ['kind' => 'exhaust', 'target' => self::selfTarget()],
+            ['kind' => 'spend_buff', 'target' => self::selfTarget()],
+            ['kind' => 'kill', 'target' => self::selfTarget()],
+        ], $this->action('draw', 1))]);
+
+        $activations = $this->compiler()->activations('act', 'p0:base-1:0');
+
+        self::assertCount(1, $activations);
+        self::assertSame(1, $activations[0]->cost()->energy, '357.1 — la part du Rune Pool');
+        self::assertSame(
+            [ActivationCost::Exhaust, ActivationCost::SpendBuff, ActivationCost::Kill],
+            $activations[0]->nonStandardCosts(),
+            '357.2 — dans l’ordre du texte',
+        );
+    }
+
+    /**
+     * **Un coût `self` d'une famille SANS ACTION refuse quand même**, et le détail le dit.
+     *
+     * `disempower` (11 occurrences au corpus) vise bien `self`, donc le contrôle de forme le
+     * laisserait passer — c'est l'absence de geste qui le refuse, et le refus le nomme sans
+     * `:not_self`. Les deux moitiés du contrôle sont donc distinctes, et ce test est ce qui les
+     * empêche de se confondre.
+     */
+    public function test_a_self_cost_of_a_family_with_no_action_is_still_refused(): void
+    {
+        $this->artifact('act', [$this->activated(
+            [['kind' => 'disempower', 'target' => self::selfTarget()]],
+            $this->action('draw', 1),
+        )]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:disempower');
     }
 
     /**
@@ -461,8 +524,8 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertCount(2, $activations);
         self::assertSame(0, $activations[0]->abilityIndex);
         self::assertSame(2, $activations[1]->abilityIndex, 'le rang de l’artefact, pas un compteur');
-        self::assertSame(1, $activations[0]->cost->energy);
-        self::assertSame(4, $activations[1]->cost->energy);
+        self::assertSame(1, $activations[0]->cost()->energy);
+        self::assertSame(4, $activations[1]->cost()->energy);
         self::assertSame('p0:base-1:0', $activations[0]->instanceId);
     }
 
@@ -477,7 +540,8 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_unactivatable_ability_is_skipped_rather_than_refused(): void
     {
         $this->artifact('mix', [
-            $this->activated([['kind' => 'exhaust', 'target' => null]], $this->action('draw', 1)),
+            // `disempower` n'a aucune action : la capacité est sautée, pas refusée.
+            $this->activated([['kind' => 'disempower', 'target' => self::selfTarget()]], $this->action('draw', 1)),
             $this->activated([$this->resourceCost('energy', 2)], $this->action('draw', 1)),
         ]);
 
@@ -1794,6 +1858,40 @@ final class RiftboundEffectCompilerTest extends TestCase
             'permissiveKeywordIds' => [],
             'effect' => $effect,
             'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * 355.15 / 414.5 — la cible qui désigne **l'objet dont on lit le texte** (`ActivationCost`
+     * `#self`).
+     *
+     * @return array<string, mixed>
+     */
+    private static function selfTarget(): array
+    {
+        return [
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+        ];
+    }
+
+    /**
+     * Une cible qui désigne **autre chose que la source** — donc une question que l'étape 4 ne sait
+     * pas poser (`RiftboundEffectCompiler` `#cout-non-standard`).
+     *
+     * @return array<string, mixed>
+     */
+    private static function filteredTarget(): array
+    {
+        return [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['unit']],
+            'zone' => null,
         ];
     }
 
