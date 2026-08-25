@@ -349,8 +349,22 @@ make kpi-coverage
 # 33 → 32 (plateau vide inchangé à 26). `RiftboundEffectCompiler` n'a pas bougé d'une ligne, et
 # c'est le résultat correct : le moteur cessait de jouer une carte à moitié. Détail :
 # .agent/moteur.md#en-garde-repare.
-# Aujourd'hui : 17 cartes sur 1 180 COMPILENT un effet, 59 sont exécutables sans rien exécuter,
-# et 1 104 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UN APPLICATEUR DE PLUS, et c'est le second du dépôt : la tranche 1 de la task-28 (2026-08-25) fait
+# APPLIQUER Ganking (810) par `StandardMove`, donc le compilateur cesse de refuser une carte qui le
+# porte ou l'accorde — `unsupported_keyword` 200 → 182, 18 jouables / 61 exécutables / 1 101
+# refusées. TROIS cartes seulement quittent le refus sur les 26 qui l'impriment et les 29 qui
+# l'accordent : les quinze autres sont refusées PLUS PROFOND, chacune par sa propre capacité. Un
+# mot-clef qui refusait une carte n'était pas son seul obstacle, c'était le premier rencontré —
+# détail carte par carte : .agent/moteur.md#ganking-remesure.
+# LA MÊME TRANCHE A TROUVÉ UN DÉFAUT PLUS VIEUX QU'ELLE, et c'est ce qui déplace les parties :
+# `ReadyAll` n'appliquait la 415.3.a qu'aux zones du joueur et JAMAIS à sa garnison, donc depuis la
+# task-06 une unité qui atteignait un Battlefield restait épuisée pour le reste de la partie et ne
+# pouvait plus jamais bouger. Personne ne l'avait vu parce que rien n'avait besoin qu'une unité bouge
+# DEUX fois — Ganking est le premier mécanisme qui rende un second Move utile. Corrigé dans la même
+# tranche (sans lui la permission serait écrite et inatteignable), mesuré à part :
+# .agent/moteur.md#duree-cpu-28-1.
+# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 61 sont exécutables sans rien exécuter,
+# et 1 101 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -393,7 +407,7 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (26 et 32 — la SECONDE a
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (27 et 33 — la SECONDE a
 # perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
 # perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
 # rend au refus ; la seconde a
@@ -474,7 +488,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,1 s, contre 44,5 s pour tout (58 s à 1 727 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,1 s, contre 44,5 s pour tout (58 s à 1 752 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -482,7 +496,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 727 = 947+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 752 = 971+196+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

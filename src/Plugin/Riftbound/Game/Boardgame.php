@@ -212,8 +212,31 @@ final class Boardgame implements \JsonSerializable
      * Un payload 1.18 se lit `null` partout, et c'est la lecture **EXACTE** plutôt qu'un défaut :
      * aucun Cleanup n'avait jamais rien constaté, puisque rien ne constatait. La relecture est donc
      * une **première observation**, qui par la 709 ne crie pas — une unité déjà à 6 n'a pas changé.
+     *
+     * 1.20 n'a ajouté **aucune clef** — elle a élargi le VOCABULAIRE de `activeEffects[].keyword`
+     * (task-28, tranche 1, 2026-08-25). La couche Ability sait désormais accorder un mot-clef de
+     * **permission de Move** (810, `MoveKeyword`) à côté des deux de Might (807, 814), donc ce champ
+     * peut porter `"ganking"` là où un payload 1.19 ne pouvait porter que `"assault"`, `"shield"`
+     * ou `null`.
+     *
+     * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
+     * c'est le même argument qu'à la 1.18, appliqué un cran plus bas : ce n'est pas la lecture
+     * ancienne qui décide, c'est **ce qu'un payload peut porter**. Un 1.19 se lit « *tous ses
+     * mots-clefs accordés sont de Might* », ce qui est la lecture EXACTE — le compilateur refusait
+     * `grant_keyword:ganking` par son nom, donc rien ne pouvait en poser un.
+     *
+     * ⚠️ **ÉCART AU CADRAGE, nommé** : le dossier de la task-28 annonçait « zéro schéma attendu »,
+     * en ne prévoyant qu'une montée possible — une forme de plus de `PlayLocation` dans un
+     * `ChainItem`. Celle-ci n'a pas eu lieu ; c'est le vocabulaire d'un champ **déjà présent** qui
+     * s'élargit, ce que le cadrage n'avait pas envisagé et que la discipline de ce docblock impose
+     * quand même.
+     *
+     * **La relecture reste stricte dans l'autre sens** : `ActiveEffect::fromArray()` passe par
+     * `GrantableKeywords::from()`, qui LÈVE sur un identifiant qu'aucune famille ne connaît. Un
+     * snapshot écrit par un moteur plus récent n'est donc pas lu à moitié — c'est la stance que le
+     * `MightKeyword::from()` qu'il remplace tenait déjà.
      */
-    public const SCHEMA_VERSION = '1.19';
+    public const SCHEMA_VERSION = '1.20';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

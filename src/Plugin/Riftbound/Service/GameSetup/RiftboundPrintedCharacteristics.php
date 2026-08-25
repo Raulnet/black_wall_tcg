@@ -6,7 +6,9 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
@@ -105,7 +107,25 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
-     * Les mots-clefs de Might imprimés sur cette carte, avec leur valeur — **807.2 : sommés**.
+     * **Le même cache, interrogé par la présence** (`PrintedCharacteristics` `#presence`) — un
+     * mot-clef redondant (810.2) n'a pas de X, donc la valeur rangée sous sa clef n'est jamais lue.
+     *
+     * Une seule lecture d'artefact pour les deux questions, et c'est ce qui les empêche de
+     * diverger : un `[Ganking]` que `readKeywords()` retiendrait sans que celle-ci le voie serait
+     * une permission perdue en silence.
+     */
+    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool
+    {
+        return array_key_exists(
+            $keyword->value,
+            $this->keywordCache[$card->cardId] ??= $this->readKeywords($card->cardId),
+        );
+    }
+
+    /**
+     * Les mots-clefs **accordables** imprimés sur cette carte, avec leur valeur quand elle en a une
+     * — **807.2 : sommés** pour la famille de Might, **810.2 : redondants** pour les autres, dont
+     * seule la présence de la clef est lue (`hasKeyword()`).
      *
      * Trois lectures, chacune imposée par la règle et non par la forme de l'artefact :
      *
@@ -132,7 +152,14 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
-            $keyword = MightKeyword::tryFrom(is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '');
+            // Toutes les familles, et pas la seule de Might : la 810.3 fait de Ganking une
+            // **caractéristique** au même titre (`PrintedCharacteristics` `#810-3`), donc il se lit
+            // à la même couche 0 et depuis la même boucle. `hasKeyword()` n'en regarde que la
+            // clef ; `keywordValue()` n'est appelée qu'avec un `MightKeyword`, donc la valeur
+            // rangée pour une famille redondante n'a aucun lecteur.
+            $keyword = GrantableKeywords::tryFrom(
+                is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '',
+            );
             if ($keyword === null) {
                 continue;
             }

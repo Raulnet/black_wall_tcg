@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -76,9 +78,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *   observable le jour où un déclenchement compte les Moves, ou quand la 465.2 fera d'une arrivée
  *   groupée un Combat plutôt que deux — ce qui le débloque est un identifiant d'action portant
  *   plusieurs instances, pas une règle qui manque ;
- * - **144.4.c — Ganking**, le seul Move Battlefield → Battlefield. Le mot-clef (810) n'est pas
- *   compilé, donc `destinations()` ne l'offre jamais : le moteur offre moins que la règle, ce qui
- *   est sûr, plutôt que d'offrir un déplacement qu'aucune carte n'autorise ;
+ * - ~~**144.4.c — Ganking**~~ — **écrit (task-28, tranche 1, 2026-08-25)**, et l'entrée disait
+ *   vrai : ce qui manquait était le mot-clef compilé, rien d'autre. `destinations()` l'offre
+ *   désormais quand `KeywordsResolver::has()` répond oui — imprimé (26 cartes du corpus) ou accordé
+ *   par la couche Ability (810.2 : les deux sont la même permission). Voir `#ganking` ;
  * - **447.2.a / 447.2.b / 449.2 — les Invalid Destinations des modes à plus de deux joueurs.**
  *   Hors périmètre par `GameMode` : en Duel, « deux autres joueurs » n'existe pas. Ce n'est pas un
  *   oubli mais une condition vide, et `GameMode::Duel1v1` est ce qui la garde vide ;
@@ -89,6 +92,7 @@ final class StandardMove
 {
     public function __construct(
         private readonly Cleanup $cleanup,
+        private readonly KeywordsResolver $keywords,
     ) {
     }
 
@@ -119,8 +123,10 @@ final class StandardMove
      * **144.4** — où cette unité peut aller, dans l'ordre stable que l'énumération d'actions lit.
      *
      * ```
-     * 144.4.a. Units may move from their Base to a Battlefield.
-     * 144.4.b. Units may move from a Battlefield to their Base.
+     * 144.4.a.   Units may move from their Base to a Battlefield.
+     * 144.4.b.   Units may move from a Battlefield to their Base.
+     * 144.4.c.1. Units with Ganking may use their Standard Move to Move from Battlefield to
+     *            Battlefield.
      * ```
      *
      * **Une liste vide n'est pas une erreur** : une unité épuisée n'a pas de quoi payer la 144.2 et
@@ -149,10 +155,14 @@ final class StandardMove
             return [];
         }
 
-        // 144.4.b — d'un Battlefield vers sa Base, et rien d'autre : le Battlefield → Battlefield
-        // est le privilège de Ganking (144.4.c), écarté ci-dessus.
+        // 144.4.b — d'un Battlefield vers sa Base, **plus** les autres Battlefields si l'unité a
+        // Ganking (144.4.c.1). L'ordre place la Base en premier et il compte : c'est celui dans
+        // lequel les actions sont énumérées, donc celui que « la première offerte » désigne du côté
+        // des politiques CPU (`FirstPlayThenFirstMovePolicy` `#aveu`). Ganking n'y **ajoute** que
+        // des destinations, ce que la 810.1.c.1 garantit en toutes lettres — « *It does not restrict
+        // or remove options from the Unit's Standard Move.* »
         if (!$origin->isBase()) {
-            return [PlayLocation::base()];
+            return [PlayLocation::base(), ...$this->gankingDestinations($game, $seatIndex, $unit, $origin)];
         }
 
         // 144.4.a — de sa Base vers n'importe quel Battlefield.
@@ -227,6 +237,55 @@ final class StandardMove
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
         return [$instanceId];
+    }
+
+    /**
+     * **144.4.c.1 — les Battlefields qu'un `[Ganking]` ajoute**, et `[]` pour tous les autres.
+     *
+     * ```
+     * 144.4.c.1. Units with Ganking may use their Standard Move to Move from Battlefield to
+     *            Battlefield.
+     * 810.1.b.   It is functionally short for "I may move to a battlefield from another
+     *            battlefield with a standard move."
+     * ```
+     *
+     * <a id="ganking"></a>
+     * ## Trois choses que cette méthode fait exprès de ne pas faire
+     *
+     * - **elle ne demande pas si la carte est une Unit.** La 810.1.a met Ganking sur des Units, et
+     *   ce moteur ne lit pas le type ici (`#pas-le-type`) : le garde vit dans `RiftboundMoveView`,
+     *   qui n'offre un Move qu'à une unité. Le redemander ici aurait été une seconde lecture d'une
+     *   classification de corpus, à l'endroit précis qui refuse d'en faire ;
+     * - **elle n'exclut PAS l'origine par une garde**, elle la retire par une comparaison
+     *   d'index. « *from another battlefield* » (810.1.b) : bouger vers l'endroit où l'on est déjà
+     *   n'est pas un Move, et la 446.3.a (« *There is no state for Permanents between locations* »)
+     *   ne laisse aucune place à un aller-retour sur place — qui coûterait un épuisement (144.2)
+     *   pour rien ;
+     * - **elle applique la 447.2 comme les autres**, par le même `isValidDestination()`. Ganking
+     *   ajoute une **origine** légale, jamais une destination illégale : la 810.1.c.1 dit
+     *   « *It does not restrict or remove options* », et l'inverse serait tout aussi faux — un
+     *   mot-clef qui ferait sauter une restriction de destination dirait plus que la carte.
+     *
+     * @return list<PlayLocation>
+     */
+    private function gankingDestinations(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $unit,
+        PlayLocation $origin,
+    ): array {
+        if (!$this->keywords->has($game, $unit, MoveKeyword::Ganking)) {
+            return [];
+        }
+
+        $destinations = [];
+        foreach ($game->battlefields() as $index => $battlefield) {
+            if ($index !== $origin->battlefieldIndex && $this->isValidDestination($game, $seatIndex, $battlefield)) {
+                $destinations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $destinations;
     }
 
     /**

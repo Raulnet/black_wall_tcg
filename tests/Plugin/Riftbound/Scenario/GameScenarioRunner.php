@@ -33,6 +33,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -160,6 +161,18 @@ final class GameScenarioRunner
      *
      * Remis à `null` par `run()` avec le Might, parce qu'ils décrivent le même plateau.
      */
+    /**
+     * Le lecteur des mots-clefs de permission (810), construit sur la **même**
+     * `DeclaredCharacteristics` que le Might.
+     *
+     * <a id="une-seule-declaration"></a>
+     * **Une seule source déclarée pour les deux lecteurs**, et c'est ce qui empêche un scénario de
+     * déclarer un `[Ganking]` que le Move verrait et que rien d'autre ne verrait. C'est la raison
+     * qui a fait de `DeclaredCharacteristics` un pluriel (`#pluriel`) : ce qu'un scénario déclare
+     * est ce que la CARTE imprime, pas ce qu'un lecteur en fait.
+     */
+    private KeywordsResolver $keywords;
+
     private ?Cleanup $cleanup = null;
 
     /**
@@ -186,7 +199,9 @@ final class GameScenarioRunner
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
-        $this->might = new LayersResolver(new DeclaredCharacteristics($scenario->might, $scenario->keywords));
+        $printed = new DeclaredCharacteristics($scenario->might, $scenario->keywords);
+        $this->might = new LayersResolver($printed);
+        $this->keywords = new KeywordsResolver($printed);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;
@@ -340,7 +355,7 @@ final class GameScenarioRunner
         );
         $destination = PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
 
-        (new StandardMove($this->cleanup()))->perform($game, $seat, $instanceId, $destination);
+        (new StandardMove($this->cleanup(), $this->keywords))->perform($game, $seat, $instanceId, $destination);
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination->id()),

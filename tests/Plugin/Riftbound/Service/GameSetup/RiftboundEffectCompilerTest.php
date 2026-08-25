@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -1299,12 +1300,18 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Un mot-clef que le résolveur n'applique pas est refusé PAR SON NOM — et ce test est DATÉ
      * (2026-08-25).**
      *
-     * Les six sont réellement au corpus (110 nœuds `grant_keyword`, dont 74 hors des deux de Might)
-     * et chacun est une autre task : `ganking` et `flow` sont des permissions de Move, `deflect` un
+     * Ils sont réellement au corpus (110 nœuds `grant_keyword`, dont 74 hors des deux de Might)
+     * et chacun est une autre task : `flow` est une permission de jeu depuis une zone, `deflect` un
      * surcoût (356.2.a.2), `tank` une règle d'assignation (465.2.c), `temporary` un Kill de fin de
      * tour (816), `repeat` une seconde résolution. Les accepter ferait entrer leurs cartes en
      * promettant un mot-clef que rien n'appliquerait, et **le jour où l'un d'eux gagnera son
      * lecteur, cette ligne rougira** — c'est son objet.
+     *
+     * **⚠️ ET C'EST ARRIVÉ, le 2026-08-25 : `ganking` a quitté cette liste** (task-28, tranche 1).
+     * Il y figurait sous le motif « une permission de Move », et cette permission a désormais son
+     * lecteur — `KeywordsResolver` la lit, `StandardMove` l'applique à la 144.4.c.1. Le garde a donc
+     * fait exactement ce que son docblock annonçait, un jour après avoir été écrit, et la ligne
+     * suivante le remplace par la vérification opposée.
      */
     #[DataProvider('grantableKeywordsWithoutAReader')]
     public function test_a_granted_keyword_nothing_applies_is_refused_by_its_name(string $keywordId): void
@@ -1319,9 +1326,92 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function grantableKeywordsWithoutAReader(): iterable
     {
-        foreach (['ganking', 'deflect', 'tank', 'temporary', 'repeat', 'flow'] as $keywordId) {
+        foreach (['deflect', 'tank', 'temporary', 'repeat', 'flow'] as $keywordId) {
             yield $keywordId => [$keywordId];
         }
+    }
+
+    /**
+     * **810 / 477.2 — un `[Ganking]` ACCORDÉ compile, et il ne porte aucun X.**
+     *
+     * C'est la seconde moitié de la tranche 1 de la task-28, et la seule qui fasse entrer des
+     * cartes : `Vault Breaker` (unl-010-219) et `Gem Jammer` (sfd-007-221) portent exactement ce
+     * nœud, et rien d'autre ne les retenait.
+     *
+     * Trois assertions, et chacune est une façon de se tromper :
+     *
+     * - le mot-clef est un **`MoveKeyword`** et pas une chaîne, donc `LayersResolver::abilityLayer()`
+     *   ne peut pas l'additionner à une Might — il compare par `===` contre `MightKeyword::cases()` ;
+     * - le montant est **0** et non `MightKeyword::IMPLICIT_VALUE` : la 810.2 dit « *redundant* »,
+     *   donc il n'y a pas de X à impliquer, et un `1` s'y lirait comme celui de la 807.1.b.3 ;
+     * - le libellé nomme la famille dans l'identifiant du pas, comme celui d'un `[Assault]`.
+     */
+    public function test_a_granted_move_keyword_compiles_without_a_value(): void
+    {
+        $this->artifact('give-ganking', [$this->spellEffect($this->grantKeyword('ganking', null))]);
+
+        $compilation = $this->compiler()->compile('give-ganking');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame(MoveKeyword::Ganking, $step->effect->keyword);
+        self::assertSame(EffectLayer::Ability, $step->effect->layer);
+        self::assertSame(0, $step->amount, '810.2 — un mot-clef redondant n’a pas de X');
+        self::assertSame('modifier:grant_keyword:ganking:this_turn', $step->effect->label());
+    }
+
+    /**
+     * **810.2 — un `[Ganking X]` accordé est refusé, et le refus dit la famille.**
+     *
+     * « *Multiple instances of Ganking are redundant* » : deux sources n'en donnent pas deux fois la
+     * permission, donc un montant est une forme que rien ne lit. **Aucun des 29 nœuds
+     * `grant_keyword:ganking` du corpus n'en porte** — le contrôle garde la règle plutôt qu'un cas,
+     * et il est le pendant exact du `:valued` que la 807.1.b.3 impose de l'autre côté.
+     */
+    public function test_a_granted_move_keyword_with_a_value_is_refused(): void
+    {
+        $this->artifact('give-ganking-2', [$this->spellEffect($this->grantKeyword('ganking', 2))]);
+
+        $this->assertRefused(
+            'give-ganking-2',
+            EffectCompilationRefusal::UnsupportedNode,
+            'grant_keyword:ganking:valued',
+        );
+    }
+
+    /**
+     * **810 — un `[Ganking]` IMPRIMÉ ne refuse plus la carte**, et c'est ce qui fait entrer les
+     * seize du corpus que ce mot-clef retenait.
+     *
+     * Il n'entre **pas** dans `IGNORED_KEYWORDS` et la distinction est celle d'`#appliques` : un
+     * mot-clef ignoré est un mot-clef dont ne rien faire ne rend aucune résolution fausse ; celui-ci
+     * est **appliqué** — `StandardMove` en tire une destination de plus (144.4.c.1). Ce qui
+     * l'autorise ici n'est pas son innocuité, c'est l'existence de son lecteur.
+     */
+    public function test_a_printed_move_keyword_no_longer_refuses_the_card(): void
+    {
+        $this->artifact('ganker', [['kind' => 'keyword', 'keywordId' => 'ganking', 'value' => null]]);
+
+        $compilation = $this->compiler()->compile('ganker');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNull($compilation->effect, '810.1.c — une permission n’exécute rien');
+    }
+
+    /**
+     * **810.2 — un `[Ganking 2]` IMPRIMÉ est refusé**, comme son pendant accordé.
+     *
+     * Aucune des 26 cartes du corpus qui l'impriment n'en porte, et le contrôle est ce qui le
+     * vérifie plutôt que de le supposer : une valeur sur un mot-clef redondant dit quelque chose que
+     * personne n'applique, ce qui est exactement ce que le `:valued` des mots-clefs ignorés refuse.
+     */
+    public function test_a_printed_move_keyword_with_a_value_is_refused(): void
+    {
+        $this->artifact('ganker-2', [['kind' => 'keyword', 'keywordId' => 'ganking', 'value' => 2]]);
+
+        $this->assertRefused('ganker-2', EffectCompilationRefusal::UnsupportedKeyword, 'ganking:valued');
     }
 
     /**

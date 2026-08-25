@@ -25,6 +25,36 @@ use App\Plugin\Riftbound\Game\Zone;
  * optimisation — it is what makes the returned list mean "what this actually changed", which is
  * what a snapshot's reader and the turn's narration both need. Readying everything blindly would
  * report a full board every turn and say nothing.
+ *
+ * <a id="les-unites-manquaient"></a>
+ * ## ⚠️ Les unités À un Battlefield manquaient à cette liste — défaut trouvé le 2026-08-25
+ *
+ * ```
+ * 415.3.a. A player Readies all non-spell Game Objects they Control during the Awakening Phase on
+ *          their turn.
+ * ```
+ *
+ * Le paragraphe ci-dessus énumérait « les zones **du joueur** plus les Battlefields qu'il
+ * contrôle », et cette énumération est **incomplète depuis la task-06** : une unité qui marche sur
+ * un Battlefield quitte la Base (141.1.a.1, `Battlefield::$units`), donc elle sortait de la seule
+ * boucle qui l'aurait redressée. Le Battlefield **card** se redressait, sa garnison non.
+ *
+ * **La conséquence était totale et invisible : une unité qui atteignait un Battlefield restait
+ * épuisée pour le reste de la partie.** Elle ne pouvait plus jamais bouger (144.2 n'a plus de coût
+ * à payer, donc `StandardMove::destinations()` rend `[]`), ni servir de coût à quoi que ce soit.
+ *
+ * **Pourquoi personne ne l'avait vu, et c'est le renseignement** : rien n'avait besoin qu'une unité
+ * bouge **deux fois**. La 144.4 n'offrait qu'un aller (Base → Battlefield) et un retour, et un
+ * retour n'a jamais eu d'intérêt pour une politique CPU qui vient de conquérir. Ganking (810,
+ * task-28) est le premier mécanisme qui rende un **second** Move utile, et c'est en écrivant son
+ * scénario que le refus est apparu — sur un déplacement vers la Base, c'est-à-dire sur la 144.4.b
+ * et pas sur la permission qu'on ajoutait.
+ *
+ * **Le correctif est dans la tranche qui l'a trouvé**, et pas repoussé : sans lui, Ganking serait
+ * écrit et inatteignable en partie réelle — une unité à un Battlefield n'ayant aucune destination,
+ * la 144.4.c.1 n'aurait jamais eu de sujet. Ce que ça déplace est mesuré à part
+ * (`.agent/moteur.md#duree-cpu-28-1`) : **aucun des deux decks de la paire de référence ne porte
+ * Ganking**, donc tout écart y est imputable à cette correction seule.
  */
 final class ReadyAll
 {
@@ -49,6 +79,14 @@ final class ReadyAll
         foreach ($game->battlefields() as $battlefield) {
             if ($battlefield->controllerIndex() === $playerIndex) {
                 $readied = [...$readied, ...$this->ready($battlefield->card)];
+            }
+
+            // 415.3.a — « *A player Readies **all non-spell Game Objects they Control*** ». Une
+            // unité **à** un Battlefield en est un (141.1.a.1, 107.1.d), et c'est le CONTRÔLE qui
+            // décide et non le lieu : elle se redresse même sur un Battlefield que l'adversaire
+            // tient, ce qui est le cas normal d'un attaquant repoussé. Voir `#les-unites-manquaient`.
+            foreach ($battlefield->unitsOf($playerIndex) as $unit) {
+                $readied = [...$readied, ...$this->ready($unit)];
             }
         }
 

@@ -82,4 +82,32 @@ interface PrintedCharacteristics
      *   n'existe pas au corpus, mais il porterait bien le mot-clef.
      */
     public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int;
+
+    /**
+     * **Ce mot-clef est-il imprimé sur cette carte ?** — la troisième question, et la première dont
+     * la réponse ne soit pas un nombre.
+     *
+     * <a id="presence"></a>
+     * ## Un booléen, parce que la famille le dit — 810.2 contre 807.2
+     *
+     * `keywordValue()` répond pour la famille que la 807.2 fait **sommer** ; celle-ci répond pour
+     * celles que la 810.2 (et la 822.2) déclarent **redondantes** : « *Multiple instances … are
+     * redundant* ». Deux sources de Ganking n'en donnent pas deux fois la permission, donc il n'y a
+     * aucun X à rendre — et un `?int` qui vaudrait toujours 1 aurait été un nombre qui ne dit rien.
+     *
+     * Les deux méthodes plutôt qu'une, et la signature comme garde : `MightKeyword` d'un côté,
+     * `MoveKeyword` de l'autre. C'est le ⚖️ n°1 de la task-28 (option B) lu depuis la couche 0 —
+     * la **famille** décide du régime, pas un prédicat que chaque appelant devrait penser à
+     * interroger (`GrantableKeyword` `#pas-de-predicat`).
+     *
+     * <a id="810-3"></a>
+     * **La 810.3 est ce qui autorise la question ici** : « *Ganking, and whether or not a unit has
+     * Ganking, **is a characteristic of the Unit*** ». Un mot-clef de permission est donc une
+     * caractéristique imprimée au même titre que la Might, lue à la même couche 0 et rendue par la
+     * même source — la 822.4 dit exactement la même chose d'Ambush.
+     *
+     * `false` pour une carte que la source ne connaît pas, même stance que le `null` de
+     * `mightOf()` : ne pas savoir décrire un objet n'autorise pas à lui accorder une permission.
+     */
+    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool;
 }

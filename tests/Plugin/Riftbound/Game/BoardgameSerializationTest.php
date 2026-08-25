@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Player;
@@ -328,6 +329,44 @@ final class BoardgameSerializationTest extends TestCase
         self::assertSame(ModifierOperation::GrantKeyword, $effects[0]->operation);
         self::assertSame(MightKeyword::Assault, $effects[0]->keyword);
         self::assertSame(2, $effects[0]->amount, '807.1.a — le X du mot-clef vit dans le montant');
+    }
+
+    /**
+     * Schema 1.20 / rule 810 — a granted keyword of **another family** survives the same trip, and
+     * comes back as itself.
+     *
+     * ```
+     * 810.2. Multiple instances of Ganking are redundant.
+     * ```
+     *
+     * The 1.20 bump is a **vocabulary** one and adds no key: `keyword` could carry `"assault"`,
+     * `"shield"` or `null`, and it can now carry `"ganking"`. What must hold on the way back is the
+     * FAMILY — `MoveKeyword::Ganking` and not `MightKeyword::Assault` — because that identity is
+     * the only thing keeping a Move permission out of a Might sum (`LayersResolver` reads
+     * `MightKeyword::cases()` and compares with `===`).
+     *
+     * The `amount: 0` is asserted for the same reason: a redundant keyword carries no X, and
+     * `ActiveEffect` `#coherence` refuses to rebuild one that does — so a round trip that turned
+     * 0 into 1 would throw here rather than quietly invent a value.
+     */
+    public function testRoundTripKeepsAGrantedKeywordOfAnotherFamily(): void
+    {
+        $game = $this->populatedGame();
+        $game->addActiveEffect(new ActiveEffect(
+            'i-spell',
+            'i-unit',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            0,
+            EffectDuration::ThisTurn,
+            MoveKeyword::Ganking,
+        ));
+
+        $effects = $this->roundTrip($game)->activeEffects();
+
+        self::assertCount(1, $effects);
+        self::assertSame(MoveKeyword::Ganking, $effects[0]->keyword);
+        self::assertSame(0, $effects[0]->amount, '810.2 — un mot-clef redondant n’a pas de X');
     }
 
     /**

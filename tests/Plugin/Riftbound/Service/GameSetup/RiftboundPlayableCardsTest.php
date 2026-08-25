@@ -205,6 +205,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * figuré ici et n'en sortent donc pas : ce sont des **Legends**, que le montage pose et
      * qu'aucune main ne tient (`RiftboundEffectCompiler::listeners()` `#ecouter-n-est-pas-jouer`).
      */
+    /**
+     * <a id="ganking-une-seule"></a>
+     * **Elle a gagné UNE carte le 2026-08-25** — `Laurent Bladekeeper` (sfd-096-221), et c'est la
+     * tranche 1 de la task-28 : `[Ganking]` (810) cesse de refuser une carte parce que
+     * `StandardMove` l'applique enfin (144.4.c.1).
+     *
+     * **UNE sur les seize que le mot-clef retenait**, et c'est le renseignement. Trois cartes
+     * seulement quittent le refus au corpus entier — les quinze autres sont refusées **plus
+     * profond**, chacune par sa propre capacité (`unsupported_ability: activated`, `static`,
+     * `replacement`, `unsupported_trigger: filters`, `unemitted_event: conquered`…). Un mot-clef qui
+     * refusait une carte n'était pas son seul obstacle : c'était simplement le premier rencontré.
+     *
+     * Des deux autres entrantes, **aucune n'est ici**, et le motif est le **paiement** et jamais le
+     * mot-clef : `Nocturne, Horrifying` (ogn-194-298) coûte 4 Energy + 1 Power **Chaos** et
+     * `Vault Breaker` (unl-010-219) 1 Energy + 1 Power **Fury**, deux domaines que les runes
+     * **Mind** de ce balayage ne produisent pas (164.2.b). C'est le même motif que les six sorts
+     * ciblés absents de la seconde liste (`#trois-et-pas-sept`).
+     */
     private const PLAYABLE = [
         'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
         'ogn-049-298',   // Playful Phantom
@@ -223,6 +241,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-041-221',   // Apprentice Smith — « when I move… », Move retenu
         'sfd-048-221',   // Stellacorn Herder — « when I move, draw 1 », Move retenu
         'sfd-087-221',   // Premonition — Draw 3
+        'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` NU (810), task-28 tranche 1
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
@@ -311,6 +330,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-041-221',
         'sfd-048-221',
         'sfd-087-221',
+        'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` nu, comme au plateau vide
         'sfd-100-221',
         'sfd-130-221',
         'sfd-156-221',

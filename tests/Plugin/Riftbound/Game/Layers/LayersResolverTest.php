@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -420,6 +421,70 @@ final class LayersResolverTest extends TestCase
         $unit->addStatusMarker(Showdown::ATTACKER);
 
         self::assertSame(5, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **⚖️ n°1 de la task-28 (option B) VÉRIFIÉ : un mot-clef d'une AUTRE famille ne touche pas la
+     * Might**, même posé sur la même liste, même sous la même couche, même sur la même unité.
+     *
+     * ```
+     * 810.1.c. It is a passive ability that adds permissions to the Unit's Standard Move.
+     * ```
+     *
+     * Un `[Ganking]` accordé (810) est un `ActiveEffect` de couche **Ability** comme un `[Assault]`
+     * accordé — même `operation`, même `duration`, même cible, même liste, même ordre. Ce qui les
+     * sépare est leur **type**, et c'est toute la décision : `abilityLayer()` boucle sur
+     * `MightKeyword::cases()` et compare par `===`, donc aucune garde n'est écrite nulle part et
+     * l'effet ne peut pas entrer dans une somme.
+     *
+     * **Le test est posé avec la désignation d'attaquant**, ce qui est le seul montage où une
+     * confusion produirait un chiffre : sans elle, la 807.1.d.1 rendrait 3 dans les deux cas et le
+     * test serait vert pour la mauvaise raison.
+     *
+     * Il rougirait si le résolveur se mettait à lire `GrantableKeyword` au lieu de `MightKeyword` —
+     * c'est-à-dire au moment précis où l'option A reviendrait par la fenêtre.
+     */
+    public function test_a_granted_move_keyword_never_reaches_the_might(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        $game->addActiveEffect(new ActiveEffect(
+            'i-source',
+            $unit->instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            0,
+            EffectDuration::ThisTurn,
+            MoveKeyword::Ganking,
+        ));
+
+        self::assertSame(3, $this->resolver()->of($game, $unit), '810.1.c — une permission, pas un Might');
+    }
+
+    /**
+     * **810.2 — un mot-clef redondant refuse de porter un X**, et le refus est une `LogicException`.
+     *
+     * `ActiveEffect` `#coherence` compare la **famille** au montant : un `MoveKeyword` à 2 serait
+     * une valeur qu'un lecteur pourrait sommer, c'est-à-dire la 807.2 appliquée à une règle qui dit
+     * l'inverse. C'est du code moteur qui s'est trompé et jamais un joueur qui a mal cliqué, d'où
+     * la distinction que ce dépôt tient partout.
+     */
+    public function test_a_redundant_keyword_cannot_carry_a_value(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Rule 810');
+
+        new ActiveEffect(
+            null,
+            'i-x',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            2,
+            EffectDuration::ThisTurn,
+            MoveKeyword::Ganking,
+        );
     }
 
     /**

@@ -13,8 +13,14 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -240,13 +246,107 @@ final class StandardMoveTest extends TestCase
         $unit = $this->unitAtBattlefield($game, 0, 0);
 
         try {
-            // 144.4.c — Battlefield vers Battlefield est le privilège de Ganking, non compilé.
+            // 144.4.c.1 — Battlefield vers Battlefield est le privilège de Ganking, que CETTE unité
+            // n'a pas : `DeclaredCharacteristics([])` n'en déclare aucun.
             $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(1));
             self::fail('la 144.4 devait refuser');
         } catch (TurnRuleViolationException $refusal) {
             self::assertSame(RefusalCode::IllegalLocation->value, $refusal->refusalCode);
             self::assertSame('144.4', $refusal->rule);
         }
+    }
+
+    /**
+     * **144.4.c.1 / 810 — une unité à `[Ganking]` IMPRIMÉ va d'un Battlefield à l'autre.**
+     *
+     * Le pendant exact du test ci-dessus, sur le **même** plateau et à un mot-clef déclaré près :
+     * c'est ce qui rend la permission observable plutôt que promise — deux montages différents
+     * auraient laissé un doute sur ce qui a changé.
+     *
+     * Trois assertions, et la troisième est celle qu'on oublie :
+     *
+     * - la Base reste offerte (144.4.b), parce que la 810.1.c.1 dit « *It does not restrict or
+     *   remove options from the Unit's Standard Move* » — Ganking **ajoute**, et un mot-clef qui
+     *   remplacerait la liste rendrait une unité incapable de rentrer chez elle ;
+     * - le Battlefield d'ORIGINE n'y est pas : « *from **another** battlefield* » (810.1.b), et
+     *   bouger sur place coûterait un épuisement (144.2) pour rien ;
+     * - l'ordre est stable, la Base d'abord — c'est celui que les politiques CPU lisent.
+     */
+    public function test_a_printed_ganking_unit_moves_from_battlefield_to_battlefield(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0, 0);
+        $move = $this->move(['a-unit' => ['ganking' => 1]]);
+
+        self::assertSame(
+            [PlayLocation::base()->id(), PlayLocation::battlefield(1)->id()],
+            array_map(static fn (PlayLocation $l): string => $l->id(), $move->destinations($game, 0, $unit)),
+        );
+
+        $move->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(1));
+
+        self::assertTrue($game->battlefieldAt(1)->units->contains($unit->instanceId));
+        self::assertFalse($game->battlefieldAt(0)->units->contains($unit->instanceId), '446.3.a');
+    }
+
+    /**
+     * **810 / 477.2 — un `[Ganking]` ACCORDÉ ouvre la même porte qu'un imprimé.**
+     *
+     * La 810.2 (« *Multiple instances … are redundant* ») ne distingue pas les deux origines, et
+     * `KeywordsResolver` non plus : c'est le seul lecteur, donc l'offre et le refus ne peuvent pas
+     * répondre différemment. C'est ce qui rend `Vault Breaker` (unl-010-219) réellement jouable —
+     * son « *give a unit [Assault 2] and [Ganking] this turn* » pose exactement cet effet.
+     *
+     * **Le montant est 0 et le test l'affirme** : un mot-clef redondant n'a pas de X (810.2), et
+     * `ActiveEffect` `#coherence` refuserait de le construire autrement.
+     */
+    public function test_a_granted_ganking_opens_the_same_destination(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0, 0);
+        $move = $this->move();
+
+        self::assertSame([PlayLocation::base()->id()], array_map(
+            static fn (PlayLocation $l): string => $l->id(),
+            $move->destinations($game, 0, $unit),
+        ));
+
+        $game->addActiveEffect(new ActiveEffect(
+            null,
+            $unit->instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            0,
+            EffectDuration::ThisTurn,
+            MoveKeyword::Ganking,
+        ));
+
+        self::assertSame(
+            [PlayLocation::base()->id(), PlayLocation::battlefield(1)->id()],
+            array_map(static fn (PlayLocation $l): string => $l->id(), $move->destinations($game, 0, $unit)),
+        );
+    }
+
+    /**
+     * **810.1.c.1 — Ganking n'ouvre RIEN depuis la Base**, et la nuance est celle de la 144.4.a.
+     *
+     * « *from another **battlefield*** » (810.1.b) : une unité qui part de sa Base a déjà tous les
+     * Battlefields par la 144.4.a, donc le mot-clef ne lui ajoute rien. Le test existe parce que la
+     * faute naturelle est l'inverse — brancher Ganking sur la liste entière et lui faire offrir une
+     * destination en double, qu'un journal aurait consignée deux fois.
+     */
+    public function test_ganking_adds_nothing_to_a_move_from_the_base(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBase($game, 0);
+
+        self::assertSame(
+            [PlayLocation::battlefield(0)->id(), PlayLocation::battlefield(1)->id()],
+            array_map(
+                static fn (PlayLocation $l): string => $l->id(),
+                $this->move(['a-unit' => ['ganking' => 1]])->destinations($game, 0, $unit),
+            ),
+        );
     }
 
     /**
@@ -263,11 +363,24 @@ final class StandardMoveTest extends TestCase
         self::assertSame([], $this->move()->destinations($game, 0, $this->unitAtBase($game, 0)));
     }
 
-    private function move(): StandardMove
+    /**
+     * @param array<string, array<string, int>> $keywords `cardId => [keywordId => X]`, les mots-clefs
+     *                                                    IMPRIMÉS que ce plateau déclare (810.3)
+     */
+    private function move(array $keywords = []): StandardMove
     {
         // Aucun Might déclaré : aucune unité de ces plateaux ne peut atteindre des dégâts létaux,
         // ce qui est ce que veut un test qui ne parle pas du Kill.
-        return new StandardMove(new Cleanup(new LayersResolver(new DeclaredCharacteristics([])), new Kill()));
+        //
+        // Les DEUX lecteurs partagent la même déclaration, et c'est la propriété qui compte : un
+        // `[Ganking]` déclaré est vu par le Move et par personne d'autre, parce que le résolveur de
+        // Might ne connaît que `MightKeyword` (⚖️ n°1 de la task-28, option B).
+        $printed = new DeclaredCharacteristics([], $keywords);
+
+        return new StandardMove(
+            new Cleanup(new LayersResolver($printed), new Kill()),
+            new KeywordsResolver($printed),
+        );
     }
 
     private function board(): Boardgame

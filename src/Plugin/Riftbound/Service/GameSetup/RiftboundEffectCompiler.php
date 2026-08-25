@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -1045,12 +1047,12 @@ final readonly class RiftboundEffectCompiler
     {
         $keywordId = is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : 'malformed';
 
-        // 807 / 814 — APPLIQUÉ par le `LayersResolver` et non ignoré (`#appliques`). C'est le seul
-        // endroit du compilateur où une carte passe parce qu'un autre composant fait le travail,
-        // d'où la lecture de l'énumération plutôt que d'un littéral : la liste appartient à celui
-        // qui applique.
-        $applied = MightKeyword::tryFrom($keywordId);
-        if ($applied !== null) {
+        // 807 / 814 / 810 — APPLIQUÉ par un lecteur du moteur et non ignoré (`#appliques`). C'est le
+        // seul endroit du compilateur où une carte passe parce qu'un autre composant fait le
+        // travail, d'où la lecture du registre plutôt que d'un littéral : la liste appartient à ceux
+        // qui appliquent (`GrantableKeywords` `#une-seule-liste`).
+        $applied = GrantableKeywords::tryFrom($keywordId);
+        if ($applied instanceof MightKeyword) {
             // Un `value` non entier serait un artefact malformé, pas un mot-clef à valeur : le
             // résolveur lirait `null` et appliquerait 1 (807.1.b.3), c'est-à-dire une valeur que
             // la carte ne porte pas. Aucun cas au corpus, et le contrôle est ce qui le vérifie.
@@ -1059,6 +1061,18 @@ final readonly class RiftboundEffectCompiler
                     EffectCompilationRefusal::UnsupportedKeyword,
                     $keywordId . ':malformed_value',
                 );
+            }
+
+            return;
+        }
+
+        if ($applied !== null) {
+            // 810.2 — une famille **redondante** n'a pas de X, donc un `value` imprimé dirait
+            // quelque chose que rien n'applique : `[Ganking 2]` ne donne pas deux permissions. Aucun
+            // des 26 nœuds `ganking` du corpus n'en porte, mesuré et non supposé — le contrôle garde
+            // la règle plutôt qu'un cas, exactement comme le `:valued` des mots-clefs ignorés.
+            if (($ability['value'] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
             }
 
             return;
@@ -1285,7 +1299,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         $granted = is_string($node['grantedKeywordId'] ?? null) ? $node['grantedKeywordId'] : 'none';
-        $keyword = MightKeyword::tryFrom($granted)
+        $keyword = GrantableKeywords::tryFrom($granted)
             ?? throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedKeyword,
                 'grant_keyword:' . $granted,
@@ -1311,7 +1325,7 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(
             $instruction,
-            $this->grantedKeywordValue($node),
+            $this->grantedKeywordValue($node, $keyword),
             requirement: $this->requirement($node, 'grant_keyword'),
         );
     }
@@ -1364,9 +1378,24 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function grantedKeywordValue(array $node): int
+    private function grantedKeywordValue(array $node, GrantableKeyword $keyword): int
     {
         $amount = $node['amount'] ?? null;
+
+        // 810.2 / 822.2 — une famille **redondante** n'a pas de X. Un `amount`, quel qu'il soit, est
+        // donc une forme que rien ne lit : `ActiveEffect` `#coherence` refuserait de la stocker, et
+        // la stocker à 0 en silence aurait perdu ce que la carte porte. Aucun des 29 nœuds
+        // `grant_keyword:ganking` du corpus n'en a un — mesuré, et le refus garde la règle.
+        if (!$keyword instanceof MightKeyword) {
+            if ($amount !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'grant_keyword:' . $keyword->value . ':valued',
+                );
+            }
+
+            return 0;
+        }
 
         if ($amount === null) {
             return MightKeyword::IMPLICIT_VALUE;

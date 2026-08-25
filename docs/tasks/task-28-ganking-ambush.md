@@ -23,6 +23,32 @@ lire une permission **conditionnelle** avant d'offrir une capacité.
 *(À citer mot pour mot depuis le règlement au démarrage ; les numéros sont ceux de la lecture du
 plan et doivent être re-vérifiés.)*
 
+### ⚠️ Re-vérification au `grep` (2026-08-25) — deux numéros de ce bloc sont FAUX
+
+L'avertissement ci-dessus a servi, et c'est la seconde fois qu'un cadrage cite une règle qu'il n'a
+pas relue (la première est la task-26). Le texte réel, `grep -nE "^(810|822)\." sur
+`document/RiftboundCoreRules_en_EN.md` :
+
+| Le cadrage écrivait | Le règlement écrit | Ce qui change |
+|---|---|---|
+| `810.1.c.1` = la permission de Move | **« *It does not restrict or remove options from the Unit's Standard Move.* »** | La permission est ailleurs : **810.1.b** (« *I may move to a battlefield from another battlefield with a standard move* ») et **144.4.c.1**. La vraie 810.1.c.1 est une **garantie de non-restriction** — meilleure que ce qu'on lui prêtait : c'est elle qui autorise à écrire Ganking comme une branche qui **s'ajoute** aux 144.4.a/b |
+| `822.1.c` = « Ambush only adds options; it never restricts » | **« *It is a passive ability that adds options to locations that are valid for a Unit to be played to during the Make Relevant Choices step* »** (renvoi à la **349**) | Le « never restricts » est la formule de la **810.1.c.1**, recopiée d'une famille à l'autre. Ce que la vraie 822.1.c apporte est le **moment** : la Make Relevant Choices step, donc la 355.2 |
+
+**Une règle MANQUAIT au bloc, et c'est celle qui fonde la tranche 2** : la **355.2.b** — « *Some
+Game Effects may grant players permission to play Units to locations that are not normally Valid.
+Such locations become Valid for the purposes of Playing the Unit.* » C'est l'entrée par laquelle
+une troisième forme de `PlayLocation` est légale, et `PlayLocation` `#ecarte` la nommait déjà comme
+écartée faute de producteur.
+
+**Deux autres relevés, exacts ceux-là** : la 822.1.b dit bien les **deux** moitiés (« *I may be
+played to a battlefield where you control Units* » **et** « *I have [Reaction] as long as I'm being
+played to a battlefield where you control Units* » — le « *as long as* » est ce qui rend la
+permission conditionnelle à la Location), et la 822.3 dit « *If there are **no units at the location
+chosen** before Finalization completes for any reason* », c'est-à-dire un état et non un départ.
+**822.1.d** n'était pas au bloc et vaut d'être connue : Ambush apparaît aussi comme **verbe** sur
+une carte, ce qui **étend** ou **restreint** la permission par le texte (`Rengar, Trophy Hunter`) —
+hors périmètre, et nommé plutôt que découvert en tranche 2.
+
 Deux mots-clefs **passifs** qui n'ajoutent que des options. Ils sont refusés aujourd'hui sous
 `unsupported_keyword` (`ambush` ×21 imprimé) et sous leur nom **accordé** (`grant_keyword:ganking`
 — `Vault Breaker` unl-010-219, `Gem Jammer` sfd-007-221, depuis la tranche 4 de la task-23).
@@ -117,3 +143,135 @@ entrantes nommées, deux scénarios task-08, `js-e2e` vert sans une ligne de JS.
 `accelerate` (×39, un coût additionnel optionnel — task-29), `deflect` (×37, un surcoût de cible
 356.2.a.2 — task-29), `tank` (×20, une assignation 465.2.c — chantier Combat), `temporary` (816,
 un Kill de fin de tour — Cleanup), `hunt` (823), `[Hidden]` et la `FacedownZone` (811).
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+### Livré
+
+- **`GrantableKeyword`** — l'interface (`extends \BackedEnum`, plus `rule()`) qui réunit les familles
+  sans les mélanger, et **`GrantableKeywords`**, le registre qui les nomme. C'est le ⚖️ n°1 (option
+  B) écrit : `MightKeyword` et `MoveKeyword` restent **deux** énumérations, et ce qui les départage
+  est la **famille** plutôt qu'un prédicat. La 807.2 somme, la 810.2 non ; un lecteur qui veut sommer
+  demande un `MightKeyword` dans sa signature, et le compilateur PHP fait le reste.
+- **`MoveKeyword::Ganking`** (810) et **`KeywordsResolver`**, le lecteur unique « cet objet a-t-il ce
+  mot-clef ? » — l'imprimé (`PrintedCharacteristics::hasKeyword()`, un **booléen** parce que la
+  810.2 dit « *redundant* ») **plus** l'accordé (`Boardgame::activeEffectsOn()`). Un seul lecteur,
+  donc l'offre et le refus ne peuvent pas diverger.
+- **`StandardMove::gankingDestinations()`** — la 144.4.c.1. Elle **s'ajoute** aux 144.4.a/b, exclut
+  le Battlefield d'origine (« *from **another** battlefield* », 810.1.b) et passe par le même
+  `isValidDestination()` que les autres. **Aucun site de refus neuf** : `perform()` revérifie déjà
+  l'appartenance à `destinations()` et refuse en citant la 144.4 (`IllegalLocation`), donc le refus
+  symétrique que le cadrage demandait était déjà écrit et lit le même lecteur.
+- **Le compilateur cesse de refuser `ganking`**, imprimé comme accordé, en lisant le **registre** et
+  non un littéral. Il refuse en revanche un `[Ganking X]` des deux côtés (`ganking:valued`,
+  `grant_keyword:ganking:valued`) : 810.2 — un mot-clef redondant n'a pas de X. Aucun des 26 nœuds
+  imprimés ni des 29 accordés du corpus n'en porte, **mesuré** et non supposé.
+- **Schéma 1.19 → 1.20** — un **écart au cadrage**, nommé et justifié dans `Boardgame::
+  SCHEMA_VERSION` et `.agent/database.md`. Aucune clef n'est ajoutée : c'est le **vocabulaire** de
+  `activeEffects[].keyword` qui s'élargit, et « ce qu'un payload peut porter » est ce que la version
+  dit (l'argument de la 1.18, un cran plus bas).
+- **Un scénario rejouable** (`a ganking unit walks from one battlefield to another`), qui reprend
+  `aUnitWalksOntoABattlefield` **à un mot-clef près** — même graine, mêmes decks, mêmes intents
+  jusqu'au tour 5. L'autre moitié (le refus sans Ganking) est tenue par
+  `StandardMoveTest::test_an_unoffered_destination_is_refused_with_its_code`, sur le même montage et
+  avec le code de refus de la 144.4.
+
+### ⚠️ Trouvé — et c'est plus gros que la tranche
+
+**`ReadyAll` n'appliquait pas la 415.3.a aux unités À un Battlefield.** « *A player Readies **all
+non-spell Game Objects they Control*** » : la classe balayait la Base, la Legend Zone, la Champion
+Zone et le **carton** des Battlefields contrôlés — jamais leur garnison. Depuis la task-06, **une
+unité qui atteignait un Battlefield restait donc épuisée pour le reste de la partie** et ne pouvait
+plus jamais bouger.
+
+**Pourquoi personne ne l'avait vu** : rien n'avait besoin qu'une unité bouge **deux** fois. La 144.4
+n'offrait qu'un aller et un retour, et un retour n'a jamais eu d'intérêt pour une politique qui vient
+de conquérir. Ganking est le premier mécanisme qui rende un second Move utile — et le refus est
+apparu sur un déplacement vers la **Base**, c'est-à-dire sur la 144.4.b et pas sur la permission
+qu'on ajoutait.
+
+**Corrigé dans cette tranche**, parce que sans lui Ganking serait écrit et inatteignable en partie
+réelle : une unité à un Battlefield n'ayant aucune destination, la 144.4.c.1 n'aurait jamais eu de
+sujet. Le correctif a son propre fichier de test (`ReadyAllTest`, trois cas, dont « *c'est le
+contrôle qui décide et jamais le lieu* »).
+
+### Les deux ⚖️, vérifiés plutôt que promis
+
+**⚖️ n°1 (B) achète une propriété observable** : `LayersResolver` **n'a pas changé d'une ligne** en
+gagnant une seconde famille, parce que `abilityLayer()` boucle sur `MightKeyword::cases()` et compare
+par `===`. Un `MoveKeyword` accordé ne peut donc pas entrer dans une somme de Might — pas par une
+garde, par le **type**. `LayersResolverTest::test_a_granted_move_keyword_never_reaches_the_might()`
+le pose avec la désignation d'attaquant, le seul montage où une confusion produirait un chiffre.
+
+**⚖️ n°2 n'est pas de cette tranche** — il porte sur `isReaction()`, donc sur Ambush.
+
+### Mesuré
+
+| | task-27 | task-28 tranche 1 |
+|---|---|---|
+| jouables avec effet | 17 | **18** |
+| exécutables sans effet | 59 | **61** |
+| refusées | 1 104 | **1 101** |
+| déclencheurs neutralisés | 16 | **17** |
+| `unsupported_keyword` | 200 | **182** |
+| liste jouable, plateau vide | 26 | **27** |
+| liste jouable, une unité au Battlefield | 32 | **33** |
+| `make test` | 1 728 | **1 752** (35 082 assertions) |
+| `test-suites-check` | 947+196+497+88 | **971+196+497+88** |
+
+**Trois cartes quittent le refus** — `Vault Breaker` (unl-010-219, jouable avec effet),
+`Laurent Bladekeeper` (sfd-096-221) et `Nocturne, Horrifying` (ogn-194-298, par le cas 1 de
+`#grain-action`) — et **quinze changent de motif**, chacune vers un refus plus profond. Détail carte
+par carte : `.agent/moteur.md#ganking-remesure`.
+
+**⚠️ ÉCART AU CADRAGE : `Gem Jammer` (sfd-007-221) n'entre PAS.** Le dossier la nommait avec
+`Vault Breaker` comme l'une des deux entrantes ; son `grant_keyword` compile bien, et c'est sa
+**capacité déclenchée qui cible** qui la retient (355.5.b,
+`targeting_effect: triggered:modifier:grant_keyword:ganking:this_turn`). Le cadrage comptait deux
+entrantes là où il y en a une.
+
+**CPU vs CPU, deux paires et deux questions.** `Lux Proving Grounds` / `Garen Proving Grounds` ne
+porte **aucune** carte à Ganking, donc tout écart y est imputable au correctif de la 415.3.a :
+29,2 → **32,1** demi-tours, 17-13 → **20-10**, 399 → **427** cartes, 12 013 → **13 630** pas. Les
+parties **rallongent**, ce qui est le sens qu'on attend d'une garnison qui peut à nouveau partir — un
+Conquer cesse d'être définitif par accident. `Vi Champion Deck` (2 `Vault Breaker`) contre le même
+`Garen` isole l'autre moitié : **27 résolutions de `modifier:grant_keyword:ganking:this_turn`**, et
+la suite des demi-tours est **identique graine par graine** avant comme après. Détail et lecture :
+`.agent/moteur.md#duree-cpu-28-1` et `#duree-cpu-28-2`. Base de mesure supprimée.
+
+**`make db-e2e` a ROUGI, bruyamment, et c'est ce qu'on lui demandait.** Le plateau pré-monté
+`cible-attendue` offrait **4 candidates** à la 355.8 ; il en offre **3**, dans un autre ordre, parce
+que le siège CPU peut désormais faire repartir une unité (un `Daring Poro` a quitté le Battlefield 0).
+Le checkpoint est **re-dérivé** — huit clefs corrigées, et une neuvième ajoutée qui dit l'absence
+(`candidates.3.instanceId: null`, c'est-à-dire « il y en a exactement trois »). Les comptes de pas
+suivent : `cible-attendue` 114 → **117**, `move-et-showdown` 108 → **111**, les deux autres
+inchangés (15, 20). Aucun autre checkpoint ne bouge.
+
+`make stan` `[OK] No errors` après correction de six erreurs introduites — dont un `@property-read
+string $value` sur l'interface, qui **déclare** ce que `\BackedEnum` laisse ouvert plutôt que de
+semer des `(string)` inexpliqués. `phpstan-baseline.neon` inchangée. `cs` a réaligné trois fichiers
+de test.
+
+### Écarté nommément
+
+- **Ambush**, qui est la tranche 2 — et avec lui le ⚖️ n°2.
+- **La 810.1.d et la 810.3 comme *référence*** : « *whether or not a unit has Ganking … may be
+  checked or referenced by other Game Effects* ». Aucun effet compilable ne le demande ; le lecteur
+  existe (`KeywordsResolver::has()`) et il n'a qu'un appelant.
+- **Le Move simultané (144.3)**, reconduit tel quel — Ganking n'y change rien.
+- **Les quatre motifs de `unsupported_keyword` qui restent** — `accelerate` 39, `deflect` 37,
+  `ambush` 21, `tank` 20 — dont trois sont déjà au hors-périmètre ci-dessus.
+- **Aucun parcours Playwright neuf, aucune ligne de JS, aucune ligne de CSS** : ce que la tranche
+  ajoute est une **case de plus** sous une unité déjà glissable (le glissé de la tranche 6 lit
+  `moves[].destinations`, qui vient du serveur). `js-e2e` n'a pas été rejoué.
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués.** Le second déroule une partie CPU contre
+  CPU, et le correctif de la 415.3.a **change ces parties** (29,2 → 32,1 demi-tours sur la paire de
+  référence) : son nombre de relances va donc bouger, et c'est une **prédiction et non une mesure**.
+  C'est le seul point de cette tranche qui demande un passage navigateur avant de conclure.
+- **Les plateaux pré-montés re-dérivés** : `make db-e2e` remonte les quatre, mais les parcours qui
+  les consomment (`session-move.spec.js`, `session-discard.spec.js`) n'ont pas été rejoués.

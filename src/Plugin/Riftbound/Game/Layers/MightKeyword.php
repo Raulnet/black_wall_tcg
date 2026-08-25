@@ -73,11 +73,24 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * fait d'être choisi (356.2.a.2), `[Accelerate]` (805) est un coût additionnel (355.1.a). Aucun
  * n'est une caractéristique, tous restent refusés sous leur propre nom.
  *
+ * <a id="plus-la-seule-famille"></a>
+ * ## Elle n'est plus la seule famille depuis la task-28, et elle n'a pas bougé d'une ligne
+ *
+ * `MoveKeyword` (810) l'a rejointe sous `GrantableKeyword`, et le ⚖️ n°1 de cette task (option B,
+ * Raulnet 2026-08-25) a tranché qu'elles resteraient **deux énumérations**. La conséquence se lit
+ * ici : cette liste continue de dire ce que le `LayersResolver` somme, et rien d'autre — un
+ * `[Ganking]` accordé ne peut pas entrer dans une somme de Might, parce que `abilityLayer()`
+ * compare par `===` contre `MightKeyword::cases()` et qu'aucun `MoveKeyword` n'y répond.
+ *
+ * La distinction que la 807.2 (« *the values are summed* ») et la 810.2 (« *are redundant* »)
+ * portent est donc celle de la **famille** et jamais celle d'un prédicat — voir `GrantableKeyword`
+ * `#pas-de-predicat` pour le raisonnement complet, et pourquoi c'est ce qui rend le type suffisant.
+ *
  * @see LayersResolver              qui les applique (`#assault-et-shield`)
  * @see PrintedCharacteristics      d’où vient leur valeur X imprimée (`#mots-clefs`)
  * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler ce qu’il autorise à accorder
  */
-enum MightKeyword: string
+enum MightKeyword: string implements GrantableKeyword
 {
     /** 807 — « *While I am an attacker, I have +X [M]* ». */
     case Assault = 'assault';

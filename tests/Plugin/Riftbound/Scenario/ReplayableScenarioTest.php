@@ -1170,6 +1170,92 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **144.4.c.1 / 810 — une unité à `[Ganking]` va d'un Battlefield à l'AUTRE.**
+     *
+     * ```
+     * 144.4.c.1. Units with Ganking may use their Standard Move to Move from Battlefield to
+     *            Battlefield.
+     * 810.1.b.   It is functionally short for "I may move to a battlefield from another battlefield
+     *            with a standard move."
+     * ```
+     *
+     * <a id="ganking-derive"></a>
+     * ## Il reprend `aUnitWalksOntoABattlefield` à un mot-clef près, et c'est le sujet
+     *
+     * Même graine, mêmes decks, mêmes intents jusqu'au tour 5 : seul `keywords` change. Le
+     * déplacement du tour 7 est donc **exactement** celui que le scénario d'origine ne pouvait pas
+     * faire — `StandardMoveTest::test_an_unoffered_destination_is_refused_with_its_code` en tient
+     * l'autre moitié, sur le même montage et avec le code de refus de la 144.4. Deux scénarios qui
+     * auraient différé par leur plateau n'auraient rien prouvé de la permission.
+     *
+     * Ce qu'il verrouille et qu'aucun test unitaire ne voit :
+     *
+     * - **le mot-clef survit au tour**, parce qu'il est IMPRIMÉ : le Move a lieu au tour 7, deux
+     *   tours après la pose, et la 317.2.c n'a rien à en retirer (une couche 0 n'expire pas) ;
+     * - **le Cleanup du départ constate la perte de contrôle** : la 190.4.c retire au siège 0 le
+     *   Battlefield 0 qu'aucune unité n'occupe plus (323.6), et les faits finaux le montrent par
+     *   `controlledBy: [1 => 0]` — le contrôle a **changé de Battlefield**, il n'a pas disparu ;
+     * - **le point du tour 7 est un Hold et non un Conquer** : la 469.2 se paie au Beginning Phase,
+     *   donc AVANT le Move de la Main Phase, sur un Battlefield encore tenu. Un moteur qui
+     *   déplacerait d'abord ne le donnerait pas, et c'est l'ordre du tour qui décide.
+     */
+    private static function aGankingUnitWalksFromBattlefieldToBattlefield(): GameScenario
+    {
+        $conquest = self::aUnitWalksOntoABattlefield();
+
+        return new GameScenario(
+            seed: $conquest->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ...$conquest->intents,
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // 144.4.c.1 — la destination que Ganking ajoute, et la seule que ce scénario
+                // exerce : l'unité est AU Battlefield 0 depuis le tour 5.
+                ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:1'],
+                // 450 → 323.8 → 323.12 — l'arrivée conteste, donc un Showdown s'ouvre, comme au
+                // tour 5. Rien de Ganking n'y change quoi que ce soit : la 810.1.c.1 n'ajoute
+                // qu'une Destination, jamais un régime de Move.
+                ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
+                ['seat' => 1, 'action' => RiftboundTurnActions::PASS_FOCUS],
+            ],
+            expectedSteps: [
+                ...$conquest->expectedSteps,
+                'T5 s0 [main] pass',
+                'T5 s0 [ending/ending_step] ending:effects',
+                'T5 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(6, 1),
+                'T6 s1 [main] pass',
+                'T6 s1 [ending/ending_step] ending:effects',
+                'T6 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(7, 0),
+                'T7 s0 [main] move:p0:main-0:7:battlefield:1',
+                'T7 s0 [main] combat:open',
+                'T7 s0 [main] showdown:pass_focus',
+                'T7 s1 [main] showdown:pass_focus',
+                'T7 s0 [main] combat:close',
+            ],
+            expectedFacts: self::facts(
+                turn: 7,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 7, mainDeck: 31, runeDeck: 4, base: 8, points: 3, channelled: true),
+                    1 => self::seat(hand: 7, mainDeck: 32, runeDeck: 5, base: 7, channelled: true),
+                ],
+                units: [1 => 1],
+                controlledBy: [1 => 0],
+            ),
+            // 810.3 / 810.2 — le mot-clef est déclaré comme une caractéristique IMPRIMÉE, à côté
+            // d'un Might, et sa valeur ne veut rien dire : seule la présence de la clef est lue
+            // (`DeclaredCharacteristics::hasKeyword()`).
+            keywords: ['main-0' => ['ganking' => 1]],
+        );
+    }
+
+    /**
      * **355.2.a — une seconde unité est jouée DIRECTEMENT au Battlefield conquis.**
      *
      * <a id="pourquoi-apres-un-conquer"></a>
@@ -1557,6 +1643,9 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a spent buff stops holding the unit alive' => [self::aSpentBuffStopsHoldingTheUnitAlive()];
         yield 'a granted keyword expires at the end of the turn' => [self::aGrantedKeywordExpiresAtTheEndOfTheTurn()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
+        yield 'a ganking unit walks from one battlefield to another' => [
+            self::aGankingUnitWalksFromBattlefieldToBattlefield(),
+        ];
         yield 'a second unit is played straight to the conquered battlefield' => [
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),
         ];

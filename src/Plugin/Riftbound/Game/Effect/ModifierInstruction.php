@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
-use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 
 /**
@@ -57,7 +57,7 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 final readonly class ModifierInstruction implements CompiledInstruction
 {
     /**
-     * @param MightKeyword|null $keyword 477.2 — le mot-clef **accordé**, `null` sur la couche
+     * @param GrantableKeyword|null $keyword 477.2 — le mot-clef **accordé**, `null` sur la couche
      *                                   Arithmetic. La cohérence des trois est vérifiée par
      *                                   `ActiveEffect` `#coherence`, qui est ce que l'exécution
      *                                   construit ; la répéter ici doublerait la même garde
@@ -66,7 +66,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public EffectLayer $layer,
         public ModifierOperation $operation,
         public EffectDuration $duration,
-        public ?MightKeyword $keyword = null,
+        public ?GrantableKeyword $keyword = null,
     ) {
     }
 

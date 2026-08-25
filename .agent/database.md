@@ -366,7 +366,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.19** (task-25, 2026-08-25) ; les huit précédentes se lisent
+La dernière est la **1.20** (task-28, 2026-08-25) ; les neuf précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -532,3 +532,31 @@ Un payload 1.18 se lit `null` partout, et c'est la lecture **EXACTE** plutôt qu
 Cleanup n'avait jamais rien constaté, puisque rien ne constatait. Une relecture est donc une
 **première observation**, que la 709 rend silencieuse — une unité déjà à 6 n'a pas *changé*.
 
+
+La **1.20** (task-28, tranche 1, 2026-08-25) n'a ajouté **aucune clef** : elle a élargi le
+**vocabulaire** d'`activeEffects[].keyword`. La couche Ability (477.2) sait désormais accorder un
+mot-clef de **permission de Move** — `[Ganking]`, 810 — à côté des deux de Might, donc ce champ peut
+porter `"ganking"` là où un payload 1.19 ne pouvait porter que `"assault"`, `"shield"` ou `null`.
+
+**Une valeur de plus dans un champ existant est une montée de version comme une autre**, et c'est
+l'argument de la 1.18 appliqué un cran plus bas : ce n'est pas la lecture ancienne qui décide, c'est
+**ce qu'un payload peut porter**. Un 1.19 se lit « *tous ses mots-clefs accordés sont de Might* », ce
+qui est la lecture EXACTE et non un défaut — le compilateur refusait `grant_keyword:ganking` par son
+nom, donc rien ne pouvait en poser un.
+
+**Le type d'un mot-clef accordé est ce qui l'empêche d'être compté deux fois.** `ActiveEffect::
+$keyword` porte un `GrantableKeyword`, dont chaque famille répond à une règle opposée — la 807.2
+somme (« *the values are summed* »), la 810.2 non (« *are redundant* »). Le `LayersResolver` boucle
+sur `MightKeyword::cases()` et compare par `===`, donc un `MoveKeyword` accordé **ne peut pas** entrer
+dans une somme de Might : c'est le type qui l'interdit, pas une garde (⚖️ n°1 de la task-28,
+option B). `ActiveEffect` `#coherence` en tire la conséquence arithmétique à la relecture — un
+mot-clef redondant porte un `amount` de **0**, et tout autre montant lève.
+
+**La relecture reste stricte** : `fromArray()` passe par `GrantableKeywords::from()`, qui LÈVE sur un
+identifiant qu'aucune famille ne connaît. Un snapshot écrit par un moteur plus récent n'est donc pas
+lu à moitié — la stance que le `MightKeyword::from()` qu'il remplace tenait déjà.
+
+**⚠️ ÉCART AU CADRAGE, nommé** : le dossier de la task-28 annonçait « zéro schéma attendu » et ne
+prévoyait qu'une montée possible, une forme de plus de `PlayLocation` dans un `ChainItem`. Celle-là
+n'a pas eu lieu ; c'est le vocabulaire d'un champ **déjà présent** qui s'élargit, ce que le cadrage
+n'avait pas envisagé et que la discipline de cette section impose quand même.

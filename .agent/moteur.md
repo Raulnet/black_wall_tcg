@@ -860,6 +860,53 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       elle n'y était pas et n'en sort pas. L'écart entre les deux listes reste **7**, inchangé : rien
       de ce que la tranche déplace ne cible.
 
+      <a id="ganking-remesure"></a>
+      **ET 18 ET 61 DEPUIS LE 2026-08-25** — tranche 1 de la task-28, **Ganking** (810). C'est le
+      SECOND mouvement du dépôt dont la cause soit un **applicateur** (`#assault-shield-remesure`
+      était le premier) : `StandardMove` applique la 144.4.c.1, donc le compilateur cesse de refuser
+      une carte qui porte ou accorde ce mot-clef.
+
+      | | task-27 | task-28 tranche 1 |
+      |---|---|---|
+      | jouables avec effet | 17 | **18** |
+      | exécutables sans effet | 59 | **61** |
+      | refusées | 1 104 | **1 101** |
+      | déclencheurs neutralisés | 16 | **17** |
+      | `unsupported_keyword` | 200 | **182** (`ganking` ×16 et `grant_keyword:ganking` ×2 disparaissent) |
+      | liste jouable, plateau vide | 26 | **27** |
+      | liste jouable, une unité au Battlefield | 32 | **33** |
+
+      **TROIS cartes seulement quittent le refus, sur les vingt-six qui impriment `[Ganking]` et les
+      vingt-neuf qui l'accordent** — et c'est le renseignement de la tranche :
+
+      | Carte | Où elle va | Ce qu'elle porte |
+      |---|---|---|
+      | `Vault Breaker` (unl-010-219) | **jouable avec effet** | « *Give a unit [Assault 2] **and** [Ganking] this turn* » — la seule carte du corpus dont une résolution pose **deux familles** de mots-clefs |
+      | `Laurent Bladekeeper` (sfd-096-221) | **exécutable sans effet** | `[Ganking]` nu et rien d'autre |
+      | `Nocturne, Horrifying` (ogn-194-298) | **exécutable sans effet**, par le cas 1 de `#grain-action` | `[Ganking]` plus un déclencheur sur `card_seen_while_looking`, que rien n'émet — d'où le +1 des déclencheurs neutralisés |
+
+      **QUINZE cartes changent de motif** vers un refus plus profond, et chacune dit son travail :
+      `Vi, Destructive` (ogn-036-298) et son second tirage (ven-167-166) sous
+      `unsupported_ability: activated`, `Kai'Sa, Evolutionary` (ogn-112-298 et son ×a) sous
+      `unemitted_event: conquered`, `Kayn, Unleashed` (ogn-189-298, ogn-189-000) sous
+      `unsupported_ability: static`, `Yasuo, Windrider` (ogn-205-298, ogn-205a-298, sfd-235-221,
+      sfd-235-star-221) et `Revna the Lorekeeper` (unl-005-219) sous `unsupported_trigger: filters`,
+      `Yi, Honed` (ogs-009-024) sous `unsupported_ability: replacement`, `Pyke, Dockside Butcher`
+      (unl-028-219, unl-028a-219) sous `unsupported_ability: additional_cost`.
+
+      **⚠️ `Gem Jammer` (sfd-007-221) n'entre PAS, contrairement à ce que le cadrage annonçait.**
+      Le dossier la nommait à côté de `Vault Breaker` comme l'une des deux cartes que
+      `grant_keyword:ganking` retenait, et les deux l'étaient bien — mais son `grant_keyword`
+      compile désormais et **sa capacité déclenchée qui cible** la retient (355.5.b) :
+      `targeting_effect: triggered:modifier:grant_keyword:ganking:this_turn`. Ce que sa ligne dit
+      maintenant est plus juste qu'avant, ce qui est le comportement voulu — et le cadrage comptait
+      deux entrantes là où il y en a une.
+
+      **Un mot-clef qui refusait une carte n'était pas son seul obstacle**, c'était le premier
+      rencontré : c'est la leçon que ces quinze lignes ajoutent au dossier, et elle vaut pour les
+      quatre motifs de `unsupported_keyword` qui restent (`accelerate` 39, `deflect` 37,
+      `ambush` 21, `tank` 20).
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -869,8 +916,16 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **26** — vingt-trois unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **33** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+      | vide | **27** — vingt-quatre unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **33** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+
+      **Les DEUX lignes ont gagné `Laurent Bladekeeper` (sfd-096-221) le 2026-08-25** avec Ganking
+      (task-28, tranche 1), et l'écart entre elles **retombe donc de 7 à 6** : une unité à `[Ganking]`
+      nu ne cible rien, donc elle entre des deux côtés. Les deux autres cartes que la tranche ouvre
+      n'y sont ni l'une ni l'autre, et le motif est le **paiement** — `Nocturne, Horrifying`
+      (4 Energy + 1 Power **Chaos**) et `Vault Breaker` (1 Energy + 1 Power **Fury**) demandent un
+      domaine que les runes **Mind** de ce balayage ne produisent pas (164.2.b), le même motif que
+      les six sorts ciblés absents (`#trois-et-pas-sept`).
 
       **Les deux lignes ont PERDU deux cartes le 2026-08-25 au soir** (elles valaient 28 et 35) : les
       deux `Fiora, Worthy` sont retournées au refus avec l'émetteur `became_mighty`
@@ -1160,8 +1215,9 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
-| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `attach` 434.2.a, `returned`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **8** capacités |
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `attach` 434.2.a, `returned`, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **9** capacités |
 | **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
+| | *(la neuvième du cas 1 est arrivée le 2026-08-25 : `Nocturne, Horrifying` (ogn-194-298) entre avec Ganking, et son `card_seen_while_looking` n'a aucun émetteur — `#ganking-remesure`)* | | |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
 
 **Le cas 2 est le seul où une carte est jouable PARCE QU'une action lui est retirée.** Il a son code
@@ -1794,6 +1850,68 @@ n'est pas structurel (une mesure CPU vs CPU verrait très bien un compteur dépe
 plateau et non un clic humain), il est une **preuve de non-régression** — une Game Action de plus
 n'a bougé aucune partie parce que rien ne l'appelle encore. Le premier chiffre qui bougera est celui
 de la task-29, quand le coût de la 357.2 fera dépenser des compteurs pour de bon.
+
+<a id="duree-cpu-28-1"></a>
+#### Ce que Ganking y a changé — et surtout ce que le CORRECTIF de la 415.3.a y a changé (task-28, tranche 1, 2026-08-25)
+
+**C'est la première remesure de ce dossier dont le mouvement ne vienne PAS de la tranche annoncée**,
+et l'attribution est propre par construction plutôt que par un calcul : **aucun des deux decks de la
+paire de référence ne porte de carte à Ganking** (mesuré, `Resources/Decks/*.txt` croisé aux
+artefacts), donc tout écart y est imputable au seul correctif de `ReadyAll` `#les-unites-manquaient`.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out | pas |
+|---|---|---|---|---|---|---|---|---|
+| task-27 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 | 12 013 |
+| task-28 tranche 1 | 17 / 50 / **32,1** / 9,5 | **20 / 10** | **427** | **2 047** | **26** | **276** | 0 | **13 630** |
+
+`draw` 127 → **138**, `deal_damage` 77 → **84**, `kill` 50 → **54**. La suite par graine change sur
+la plupart des trente :
+
+`17,52,30,26,43,20,22,37,24,19,19,19,29,36,42,41,23,20,40,30,37,17,23,34,44,32,36,21,22,20`
+→ `22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,30,39,17,23,34,44,32,36,41,24,22`
+
+**Les parties RALLONGENT (29,2 → 32,1), et c'est le sens qu'on attend d'une unité qui peut à nouveau
+partir.** Jusqu'au 2026-08-25, une unité qui atteignait un Battlefield y restait épuisée pour
+toujours (415.3.a n'était appliquée qu'aux zones du joueur, pas à sa garnison) : un Conquer était
+donc **définitif par accident**, la garnison ne pouvant plus bouger d'un pouce. Elle se redresse
+maintenant à chaque Awakening, donc elle peut rentrer, repartir, contester ailleurs — et un
+Battlefield change de mains plus souvent, ce qui repousse la 472.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux six mesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est un **coup rendu légal**, jamais une stratégie —
+et le 20-10 qui remplace le 17-13 est ce qu'une politique arbitraire fait d'une liberté de plus.
+
+<a id="duree-cpu-28-2"></a>
+#### Ce que Ganking fait, sur une paire CHOISIE pour la carte
+
+`Vi Champion Deck` porte **2 `Vault Breaker`** (unl-010-219, « *Give a unit [Assault 2] and
+[Ganking] this turn* »), la seule carte que la tranche fasse entrer dans la colonne des jouables ;
+l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+
+| `Vi Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `grant_keyword:ganking` |
+|---|---|---|---|---|---|---|---|
+| avant (task-27) | 17 / 39 / **20,9** / 5,7 | 0 / 30 | 97 | 395 | **0** | **0** | 0 |
+| après (tranche 1) | 17 / 39 / **20,9** / 5,7 | 0 / 30 | **124** | **449** | **20** | **27** | **27** |
+
+**Vingt-sept résolutions, et la suite des demi-tours est IDENTIQUE graine par graine** — mêmes
+longueurs, mêmes gagnants. C'est un résultat et non une absence : `Vault Breaker` est jouée
+vingt-sept fois, accorde `[Ganking]` vingt-sept fois, et **ne change aucune issue**.
+
+**Le zéro se lit précisément** : la politique `first_legal_target` vise la tête d'une liste, donc
+souvent une unité **à la Base** — où Ganking n'ajoute rien (la 144.4.a offre déjà tous les
+Battlefields, `StandardMove` `#ganking`). Une permission de Move ne vaut que pour une unité qui est
+déjà **au** Battlefield et qui a une raison d'en changer, ce qu'aucune politique de ce moteur ne
+sait viser. C'est exactement le genre de coup qu'un `CardScorer` saurait placer.
+
+**Cette paire montre aussi que le correctif de la 415.3.a n'y déplace rien** : l'« avant » est pris
+sur `main`, donc sans Ganking **et** sans le correctif, et la suite par graine est déjà celle
+d'après. Les deux paires se complètent — l'une isole le correctif, l'autre isole Ganking.
+
+**Une note de forme : les DEUX pas de `Vault Breaker` se comptent** (`grant_keyword:assault` 27,
+`grant_keyword:ganking` 27). C'est la première carte du corpus dont une seule résolution pose des
+effets de **deux familles** de mots-clefs (⚖️ n°1, option B), et c'est ce qui la rend intéressante
+au-delà de son compte : le résolveur de Might voit le premier et jamais le second, sur la même
+unité, dans la même liste, au même instant.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

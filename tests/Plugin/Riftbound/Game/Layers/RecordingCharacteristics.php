@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
@@ -38,6 +39,20 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         ++$this->keywordCalls;
 
         return $this->inner->keywordValue($card, $keyword);
+    }
+
+    /**
+     * **Elle délègue et ne compte PAS** — le point fixe de la 476 est celui de la Might, et un
+     * mot-clef de permission (810) n'y entre pas : `LayersResolver` ne l'interroge jamais, donc un
+     * appel compté ici fausserait `passes()` sans rien mesurer de plus.
+     *
+     * C'est la propriété que le ⚖️ n°1 de la task-28 achète et que ce compteur vérifie par
+     * l'absurde : si le résolveur se mettait à lire une seconde famille, `passes()` deviendrait
+     * faux et le test du point fixe rougirait.
+     */
+    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool
+    {
+        return $this->inner->hasKeyword($card, $keyword);
     }
 
     /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */

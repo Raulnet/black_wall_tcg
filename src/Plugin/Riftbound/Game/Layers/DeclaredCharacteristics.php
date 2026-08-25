@@ -73,4 +73,22 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     {
         return $this->keywordsByCardId[$card->cardId][$keyword->value] ?? null;
     }
+
+    /**
+     * **La MÊME map, lue par la présence de sa clef** (`PrintedCharacteristics` `#presence`).
+     *
+     * Un mot-clef redondant (810.2) n'a pas de X, donc la valeur rangée sous sa clef ne veut rien
+     * dire et n'est jamais lue — seule sa **présence** est la déclaration. Un scénario écrit donc
+     * `['ganking' => 1]` comme il écrirait `['ganking' => 0]`, et les deux disent « cette carte
+     * porte Ganking ».
+     *
+     * **Une seconde map aurait été le piège** : deux endroits où déclarer un mot-clef imprimé, donc
+     * un scénario qui en remplit un et pas l'autre, et une permission qui apparaît d'un côté du
+     * moteur sans l'autre. Une map, deux lectures — la même discipline que `ActiveEffect`
+     * `#deux-couches` applique à une liste d'effets.
+     */
+    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool
+    {
+        return array_key_exists($keyword->value, $this->keywordsByCardId[$card->cardId] ?? []);
+    }
 }

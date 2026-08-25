@@ -49,6 +49,25 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * Ce qui les sépare est ce que le résolveur en fait, et **pas** où ils sont rangés : la couche
  * Ability produit des mots-clefs que l'Arithmetic somme ensuite (`LayersResolver` `#ability`).
  *
+ * <a id="familles"></a>
+ * ## Et DEUX familles de mots-clefs depuis la task-28, dans le même champ
+ *
+ * ```
+ * 807.2. If an object has multiple instances of Assault, the values are summed.
+ * 810.2. Multiple instances of Ganking are redundant.
+ * ```
+ *
+ * `keyword` porte désormais un `GrantableKeyword` et non un `MightKeyword` : la couche Ability
+ * accorde aussi une **permission de Move** (810), que `StandardMove` lit et que le `LayersResolver`
+ * ne voit jamais — il compare par `===` contre `MightKeyword::cases()`, donc un `MoveKeyword` ne
+ * peut pas entrer dans une somme de Might (⚖️ n°1 de la task-28, option B).
+ *
+ * **Le champ ne se dédouble pas**, et c'est le même argument que `#deux-couches` un cran plus bas :
+ * une seconde liste — ou un second champ — demanderait un second ordre d'arrivée à tenir d'accord
+ * avec le premier, alors que la 480.3 en veut **un** pour tous les effets. Ce qui distingue les
+ * familles est leur **type**, et `#coherence` en tire la seule conséquence arithmétique qui compte :
+ * un mot-clef redondant n'a pas de X, donc son `amount` est 0.
+ *
  * <a id="pas-d-attribut"></a>
  * ## Ce qu'elle ne porte pas, et pourquoi chaque absence est une décision
  *
@@ -93,8 +112,11 @@ final readonly class ActiveEffect implements \JsonSerializable
      *                                      (807.1.a), déjà résolu à 1 quand la carte l'omet
      *                                      (807.1.b.3) — la même valeur que celle qu'un imprimé
      *                                      rend, pour que la 807.2 puisse les sommer sans savoir
-     *                                      d'où chacune vient
-     * @param MightKeyword|null $keyword    477.2 — le mot-clef **accordé**, et `null` pour les deux
+     *                                      d'où chacune vient. **`0` sur une famille redondante**
+     *                                      (810.2, `#familles`) : un mot-clef sans X n'a pas de
+     *                                      grandeur, et `1` s'y lirait comme l'implicite de la
+     *                                      807.1.b.3
+     * @param GrantableKeyword|null $keyword 477.2 — le mot-clef **accordé**, et `null` pour les deux
      *                                      opérations d'Arithmetic. Voir `#coherence`
      */
     public function __construct(
@@ -104,7 +126,7 @@ final readonly class ActiveEffect implements \JsonSerializable
         public ModifierOperation $operation,
         public int $amount,
         public EffectDuration $duration,
-        public ?MightKeyword $keyword = null,
+        public ?GrantableKeyword $keyword = null,
     ) {
         $this->assertCoherent();
 
@@ -134,6 +156,12 @@ final readonly class ActiveEffect implements \JsonSerializable
      * Elle vaut aussi à la **relecture** d'un snapshot : `fromArray()` passe par ce constructeur,
      * donc un payload dont le `keyword` et la `layer` divergeraient lève au lieu de se lire à
      * moitié.
+     *
+     * **Un quatrième contrôle depuis la task-28**, et c'est celui que le ⚖️ n°1 (option B) demandait
+     * nommément : la **famille** du mot-clef accordé doit s'accorder avec son montant. Un
+     * `MoveKeyword` porte une permission et jamais un X (810.2), donc un `amount` non nul y serait
+     * une valeur qu'un lecteur pourrait sommer — la 807.2 appliquée à une règle qui dit l'inverse.
+     * Le critère est le **type** et pas un prédicat, ce qui est toute la différence entre B et A.
      */
     private function assertCoherent(): void
     {
@@ -146,11 +174,28 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
-        if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof MightKeyword)) {
+        if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof GrantableKeyword)) {
             throw new \LogicException(sprintf(
                 'Rule 477.2: operation "%s" and keyword "%s" do not describe the same effect.',
                 $this->operation->value,
-                $this->keyword instanceof MightKeyword ? $this->keyword->value : 'none',
+                $this->keyword instanceof GrantableKeyword ? $this->keyword->value : 'none',
+            ));
+        }
+
+        // 810.2 / 822.2 — un mot-clef d'une famille **redondante** n'a pas de X, donc aucune
+        // grandeur à porter. `0` le dit ; n'importe quelle autre valeur serait un X qu'un lecteur
+        // pourrait sommer, c'est-à-dire la 807.2 appliquée à une règle qui dit l'inverse. La
+        // famille est le seul critère (`GrantableKeyword` `#pas-de-predicat`) : ce qui n'est pas un
+        // `MightKeyword` est redondant par construction.
+        if ($this->keyword instanceof GrantableKeyword
+            && !$this->keyword instanceof MightKeyword
+            && $this->amount !== 0
+        ) {
+            throw new \LogicException(sprintf(
+                'Rule %s: "%s" is a redundant keyword and carries no X, but this effect holds %d.',
+                $this->keyword->rule(),
+                $this->keyword->value,
+                $this->amount,
             ));
         }
     }
@@ -199,7 +244,7 @@ final readonly class ActiveEffect implements \JsonSerializable
             // Un payload 1.17 n'a pas cette clef, et son absence se lit « cet effet est de
             // l'arithmétique » — la lecture EXACTE : le compilateur refusait la couche Ability
             // sous `modifier:layer:ability`, donc rien ne pouvait poser un mot-clef accordé.
-            isset($data['keyword']) ? MightKeyword::from((string) $data['keyword']) : null,
+            isset($data['keyword']) ? GrantableKeywords::from((string) $data['keyword']) : null,
         );
     }
 }

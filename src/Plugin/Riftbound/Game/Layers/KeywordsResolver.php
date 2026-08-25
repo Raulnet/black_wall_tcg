@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+
+/**
+ * **« Cet objet a-t-il ce mot-clef ? »** — la question de la 810.3 et de la 822.4, posée une fois
+ * pour les deux moitiés qu'elle a toujours eues : ce que la carte **imprime**, et ce qu'un effet lui
+ * **accorde** (477.2).
+ *
+ * ```
+ * 477.2.   Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+ * 810.2.   Multiple instances of Ganking are redundant.
+ * 810.3.   Ganking, and whether or not a unit has Ganking, is a characteristic of the Unit.
+ * ```
+ *
+ * <a id="pourquoi-pas-le-layersresolver"></a>
+ * ## Pourquoi ce n'est pas une méthode du `LayersResolver`
+ *
+ * Parce que ce dernier répond à « **combien** de Might », et que la 477.3 est ce qui rend cette
+ * question chère : trois sous-couches, un point fixe (476), un ordre (480.3). Un mot-clef de
+ * permission n'a rien de tout ça — la 810.2 le dit en un mot, « *redundant* » —, donc lui faire
+ * traverser cet appareil aurait fait payer un calcul de caractéristique à une lecture qui n'en est
+ * pas une.
+ *
+ * Les deux classes lisent **les mêmes deux sources** (`PrintedCharacteristics` et
+ * `Boardgame::activeEffectsOn()`) et ce n'est pas une duplication : `LayersResolver::abilityLayer()`
+ * **somme** (807.2), celle-ci **constate** (810.2). Ce sont deux règles opposées sur la même donnée,
+ * et les écrire ensemble aurait demandé le prédicat que le ⚖️ n°1 a refusé
+ * (`GrantableKeyword` `#pas-de-predicat`).
+ *
+ * <a id="frontiere"></a>
+ * ## Elle vit dans `Game/` et ne lit pourtant aucun corpus
+ *
+ * L'imprimé arrive par `PrintedCharacteristics`, l'interface que la task-23 a posée exactement pour
+ * ça — le corpus en partie réelle (`RiftboundPrintedCharacteristics`), une map déclarée dans un
+ * scénario (`DeclaredCharacteristics`). C'est ce qui permet à `StandardMove` de gagner la 144.4.c.1
+ * **sans** cesser d'être la fonction pure d'un plateau que `#pas-le-type` décrit : la dépendance
+ * pointe vers l'intérieur, comme celle de `Cleanup` vers `UnitMight`.
+ *
+ * <a id="un-seul-lecteur"></a>
+ * ## Un seul lecteur, parce que l'offre et le refus doivent dire la même chose
+ *
+ * `StandardMove::destinations()` construit l'offre et `StandardMove::perform()` la revérifie
+ * (`offers()`), donc les deux passent **ici**. C'est la discipline que `RiftboundMoveView`
+ * `#retenue` énonce pour la retenue de Move — « *deux réponses tirées de deux lectures finiraient
+ * par diverger* » — appliquée à la permission plutôt qu'au refus.
+ *
+ * @see MoveKeyword       810 — la première famille qui passe par ici
+ * @see GrantableKeywords le registre des familles
+ */
+final readonly class KeywordsResolver
+{
+    public function __construct(
+        private PrintedCharacteristics $printed,
+    ) {
+    }
+
+    /**
+     * **810.2 / 822.2 — un booléen, jamais un compte.**
+     *
+     * « *Multiple instances … are redundant* » : imprimé, accordé, ou les deux, la réponse est la
+     * même. C'est l'exact contraire de la 807.2 (« *the values are summed* »), et c'est pourquoi
+     * cette méthode ne prend **pas** un `MightKeyword` — le type dit lequel des deux régimes
+     * s'applique, et un lecteur qui veut sommer doit passer par `LayersResolver`.
+     *
+     * L'accordé est cherché **par cible** dans les effets actifs du plateau, exactement comme
+     * `LayersResolver::abilityLayer()` cherche le sien : c'est la même liste, dans le même ordre,
+     * et la 3d (317.2.c) les en retire au même moment.
+     */
+    public function has(Boardgame $game, CardInstance $card, MoveKeyword $keyword): bool
+    {
+        if ($this->printed->hasKeyword($card, $keyword)) {
+            return true;
+        }
+
+        foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === $keyword) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
