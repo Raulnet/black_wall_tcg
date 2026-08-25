@@ -85,6 +85,8 @@ la finalisation, consignée comme une décision (alternatives : payer / décline
 **Recommandation : B** — la question de Raulnet est le marchand ; « décliner » est une attente de
 plus avec sa politique, à cadrer avec son compte de cartes.
 
+**Tranché (Raulnet, 2026-08-25) : B.**
+
 ## Mesure de fin
 
 `Traveling Merchant` **jouable et mobile**, son cycle vu dans un navigateur ; `role:none` 43 → ~15 ;
