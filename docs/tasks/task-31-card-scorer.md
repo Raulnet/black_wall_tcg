@@ -355,3 +355,136 @@ zéro écriture nette.
   cibles (`db`, `db-test`, `db-e2e`) l'enchaînent déjà ;
 - `js-e2e` et `@long` non rejoués : aucune ligne de front ne bouge et les quatre plateaux
   pré-montés sont au pas près. **Prédiction**, pas mesure.
+
+---
+
+## Tranche 3 — livrée (2026-08-25)
+
+### Livré
+
+**`riftbound:game:measure --behaviour1=… --behaviour2=…`** — un profil **par siège**, parce
+qu'opposer deux profils demande que les deux colonnes diffèrent : c'est la discipline des quatre
+blocs de `riftbound:mulligan:measure`, faire varier une chose à la fois. Le défaut reste
+`deck_plan` des deux côtés, donc une ligne de commande sans ces options mesure **exactement** ce
+qu'elle mesurait avant — ce que les huit remesures déjà publiées exigent pour rester comparables.
+
+Le relevé affiche les deux profils **toujours**, même identiques : un tableau qui les tairait quand
+ils se ressemblent serait illisible à côté d'un tableau qui les nomme.
+
+**Un profil inconnu échoue AVANT la première partie**, et **avant** la résolution des decks : un
+profil se vérifie contre une liste fermée en mémoire, un deck demande deux requêtes, donc une ligne
+de commande qui porte les deux fautes se plaint de la moins chère à trouver. La liste est celle de
+l'écran de création, donc une mesure ne peut pas jouer un profil qu'une partie réelle refuserait.
+
+### LA MESURE
+
+**L'instrument est vérifié d'abord** : `deck_plan / deck_plan` sur `Lux Proving Grounds` /
+`Garen Proving Grounds` reproduit la task-30 **au chiffre près** — 17/50/**32,1**/σ9,5, **20-10**,
+427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas, `draw` 138 / `deal_damage` 84 /
+`kill` 54, et la suite graine par graine identique. Deux relevés d'un même outil, donc.
+
+#### Paire de référence — `Lux Proving Grounds` / `Garen Proving Grounds`
+
+| Profils (siège 0 / siège 1) | demi-tours | victoires | cartes | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 50 / **32,1** / σ9,5 | **20 / 10** | 427 | 26 | 276 | 13 630 |
+| **`best_score:uniform`** / `deck_plan` | 17 / 52 / **27,7** / σ9,4 | **13 / 17** | **290** | 14 | 126 | 11 651 |
+| `deck_plan` / **`best_score:uniform`** | 17 / 55 / **32,2** / σ9,6 | **18 / 12** | 425 | — | 272 | — |
+
+`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,30,39,17,23,34,44,32,36,41,24,22`
+→ `19,43,19,25,31,52,20,24,36,19,27,19,41,19,44,38,20,35,21,36,33,20,36,17,19,23,21,26,19,29`
+
+#### `Lee Sin Champion Deck` / `Garen Proving Grounds` — la paire du `+2 [M]` gaspillé
+
+| Profils | demi-tours | victoires | cartes | cibles | `modifier` résolus |
+|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 26 / **21,8** / σ2,9 | **21 / 9** | 246 | 23 | 40 |
+| **`best_score:uniform`** / `deck_plan` | 17 / 28 / **22,1** / σ3,9 | **15 / 15** | 242 | 23 | 40 |
+
+#### `Zed Look At The Moves` / `Garen Proving Grounds` — la paire de `Cleave`
+
+| Profils | demi-tours | victoires | cartes | cibles | `grant_keyword` résolus |
+|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 39 / **20,9** / σ5,7 | **0 / 30** | 205 | 34 | 17 |
+| **`best_score:uniform`** / `deck_plan` | 17 / 42 / **22,6** / σ7,6 | **0 / 30** | **223** | **42** | **22** |
+
+### Le résultat : `best_score:uniform` fait PIRE, et il est publié tel quel
+
+**Sur la paire de référence, le siège qui note perd sept parties** — 20-10 devient 13-17. Sur
+`Lee Sin`, il en perd six (21-9 → 15-15). Sur `Zed`, il ne gagne toujours rien (0-30) mais **survit
+plus longtemps** et joue **plus** (205 → 223 cartes, 34 → 42 cibles, 17 → 22 `Cleave` résolus).
+
+Le dossier prévoyait ce cas : « *le résultat peut être **pas mieux** — c'est une mesure, et elle se
+publie telle quelle* ». **⚖️ n°1 (option A) est donc confirmé par le chiffre et non par prudence :
+`deck_plan` garde `first_play_then_first_move`.**
+
+<a id="pourquoi-pire"></a>
+**POURQUOI, et c'est la trouvaille de la tranche.** La colonne « cartes jouées » le dit : **427 →
+290**. `FirstPlayThenFirstMovePolicy` déclare `ORDER = [Play, Move]` — jouer avant bouger — et son
+docblock donne le motif de règle : « *un Move suppose une unité posée, et rien d'autre que la 353 ne
+l'y met* ». `best_score` **n'a aucun ordre de genre** : un `move:` et un `play:` concourent au même
+score, et sous des poids uniformes une unité **déjà sur le plateau** l'emporte presque toujours —
+elle porte `might` **et** `energy_cost` comme la carte en main, **plus** `contested_battlefield`
+quand elle marche vers un lieu disputé. Le siège qui note **bouge au lieu de poser**, donc il
+développe moins.
+
+Ce n'est pas un défaut du scoreur : c'est ce que `uniform` **est**. Ces six lectures sont pesées au
+même rang faute d'une mesure qui dise laquelle compte, et « ne préférer aucune » n'est pas « bien
+jouer ». **L'ordre de genre codé en dur de la politique d'aveu s'avère porter une connaissance du
+jeu que le vecteur uniforme n'a pas** — et c'est exactement le genre de chose qu'aucune lecture de
+code n'aurait établi.
+
+<a id="pas-un-effet-de-siege"></a>
+**Et ce n'est pas un effet de siège**, ce que le troisième relevé contrôle : le même profil **sur le
+siège 1** fait passer ce siège de 10 à 12 victoires — il **gagne** deux parties. L'écart n'est donc
+pas « noter est mauvais » mais « noter coûte à qui a des cartes qui comptent » : `Lux Proving
+Grounds` porte le retrait (`deal_damage`, `kill`), donc en poser moins se paie cher ; `Garen` en a
+peu, donc réordonner lui coûte peu et le poids de `contested_battlefield` lui rapporte.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des huit remesures précédentes, retournée pour la
+première fois : rien ici ne juge le **scoreur**, ni les six lectures, ni le principe. Ce qui est
+mesuré est **un vecteur de poids qui n'en est pas un** — celui qui refuse de choisir. Comparer deux
+profils réglés demandera des poids `measured`, donc l'optimiseur de la phase 5 ; ce que la task-31
+livre est **l'axe sur lequel il les comparera**, et il vient de produire son premier chiffre.
+
+### Mesuré
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| `make test` | 1 891 | **1 894** (35 852 assertions) |
+| suite `cardast` | 202 | **205** |
+| `test-suites-check` | 1 891 | **1 894 = 1 104+205+497+88** |
+| `make stan` | `[OK]` | **`[OK]`**, baseline inchangée |
+| `make cs` | — | 0 fichier à corriger |
+| `riftbound:effects:coverage` | 18 / 93 / 1 069 | **18 / 93 / 1 069**, 14 déclencheurs neutralisés |
+| `make db-e2e` | 117/15/20/111 | **117/15/20/111** |
+
+Base de mesure **supprimée** (`black_wall_tcg_measure_test`), geste explicite comme le veut
+`#base-jetable`.
+
+### Écarté nommément
+
+- **changer le défaut** : ⚖️ n°1 option A, et la mesure le confirme plutôt que de le contredire ;
+- **corriger `uniform` pour qu'il gagne** — lui donner un poids de genre, normaliser les grandeurs,
+  pénaliser le Move. Chacun serait un **seuil choisi** posé pour améliorer un chiffre, c'est-à-dire
+  le contraire exact de ce que ce profil existe pour être ;
+- **les quatre profils de conception mesurés** : ils ne pondèrent que deux lectures (tranche 2),
+  donc un écart contre `uniform` serait l'écart d'un goût. Les mesurer aurait produit trois tableaux
+  de plus et zéro renseignement ;
+- **une seconde politique de cible comparée isolément** : la mesure oppose des **profils**, pas des
+  genres, parce que `session_decisions.decided_by` porte un profil par décision et non un genre.
+  Isoler un genre demanderait un `behaviour` composite, que le ⚖️ de la task-07 refuse ;
+- **le `BehaviorTree`, `SearchEngine`, l'optimiseur génétique**, hors périmètre du dossier ;
+- **zéro ligne de CSS, zéro ligne de JS**, sur les trois tranches.
+
+### À vérifier au merge
+
+- **`make db` doit être rejouée** : la migration de la tranche 2 crée deux tables, et `best_score:`
+  n'est offert que si `riftbound:ai:profiles:import` a tourné ;
+- `js-e2e` et le parcours `@long` n'ont été rejoués sur **aucune** des trois tranches. Les quatre
+  plateaux pré-montés sont au pas près (117/15/20/111), aucune ligne de front ne bouge, et le profil
+  par défaut est inchangé — donc le parcours long est attendu à l'identique. **C'est une prédiction,
+  pas une mesure** ;
+- **personne n'a joué une partie réelle sous `best_score:uniform` dans un navigateur.** Le profil est
+  offert à la création, `GameSessionScoredSeatTest` le déroule sur le chemin HTTP, et 90 parties CPU
+  vs CPU l'ont joué — mais aucun humain ne s'y est mesuré.

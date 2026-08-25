@@ -2504,6 +2504,65 @@ mesure de ce que le corpus laisse jouer » — arrivée à son cas limite pour l
 n'est ni le corpus ni la politique seuls, c'est **les deux plus la classification des Gear**. Le
 premier chiffre qui bougera demandera un `CardScorer` **et** un Gear jouable.
 
+<a id="duree-cpu-31"></a>
+#### La PREMIÈRE comparaison de deux politiques — mesurée le 2026-08-25 (task-31)
+
+**Huit remesures de suite ont fini sur la même phrase** — « *rien ici ne juge la politique ;
+comparer deux politiques demandera un `CardScorer`* » (`#duree-cpu-16`, `#duree-cpu-23-2`,
+`#duree-cpu-23-4`…). Elle cesse d'être vraie ici : `riftbound:game:measure` porte
+`--behaviour1/--behaviour2`, donc un relevé oppose enfin **deux profils sur les mêmes graines**.
+
+**L'instrument est vérifié d'abord** : `deck_plan / deck_plan` reproduit la task-30 au chiffre près
+(17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas, suite
+graine par graine identique). Deux relevés d'un même outil, donc, et non deux outils.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | cibles | résolutions |
+|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 50 / **32,1** / σ9,5 | **20 / 10** | 427 | 26 | 276 |
+| **`best_score:uniform`** / `deck_plan` | 17 / 52 / **27,7** / σ9,4 | **13 / 17** | **290** | 14 | 126 |
+| `deck_plan` / **`best_score:uniform`** | 17 / 55 / **32,2** / σ9,6 | **18 / 12** | 425 | — | 272 |
+
+**LE SIÈGE QUI NOTE PERD SEPT PARTIES**, et le résultat est publié tel quel : le dossier prévoyait
+« *le résultat peut être **pas mieux*** ». ⚖️ n°1 (option A) est donc confirmé **par le chiffre** et
+non par prudence — `deck_plan` garde `first_play_then_first_move`, `first_legal_target` et
+`first_card_in_hand`.
+
+Deux autres paires, choisies pour les cartes que les remesures précédentes nommaient :
+
+| Paire | `deck_plan` | `best_score:uniform` au siège 0 |
+|---|---|---|
+| `Lee Sin Champion Deck` / `Garen` (le `+2 [M]` de `Discipline`) | 21,8 / **21-9** / 246 cartes | 22,1 / **15-15** / 242 cartes |
+| `Zed Look At The Moves` / `Garen` (le `[Assault 3]` de `Cleave`) | 20,9 / **0-30** / 205 cartes / 34 cibles / 17 `grant_keyword` | 22,6 / **0-30** / **223** cartes / **42** cibles / **22** |
+
+<a id="pourquoi-le-score-fait-pire"></a>
+**POURQUOI, et c'est la trouvaille de la task.** La colonne « cartes jouées » le dit : **427 → 290**.
+`FirstPlayThenFirstMovePolicy` déclare `ORDER = [Play, Move]` — jouer avant bouger — avec un motif de
+règle (« *un Move suppose une unité posée, et rien d'autre que la 353 ne l'y met* », 141.1.a.1,
+359.2.c). `best_score` **n'a aucun ordre de genre** : un `move:` et un `play:` concourent au même
+score, et sous des poids uniformes une unité **déjà sur le plateau** l'emporte presque toujours —
+elle porte `might` **et** `energy_cost` comme la carte en main, **plus** `contested_battlefield`
+quand elle marche vers un lieu disputé. Le siège qui note **bouge au lieu de poser**, donc il
+développe moins.
+
+**Ce n'est pas un défaut du scoreur, c'est ce que `uniform` EST** : six lectures au même rang faute
+d'une mesure qui dise laquelle compte, et « ne préférer aucune » n'est pas « bien jouer ». Ce que la
+mesure établit est plus intéressant que le score lui-même — **l'ordre de genre codé en dur de la
+politique d'aveu portait une connaissance du jeu que le vecteur uniforme n'a pas**, et aucune lecture
+de code ne l'aurait montré.
+
+<a id="pas-un-effet-de-siege"></a>
+**Et ce n'est PAS un effet de siège**, ce que la troisième ligne contrôle : le même profil **sur le
+siège 1** fait passer ce siège de 10 à 12 victoires — il **gagne** deux parties. L'écart n'est donc
+pas « noter est mauvais » mais « noter coûte à qui a des cartes qui comptent » : `Lux Proving
+Grounds` porte le retrait (`deal_damage`, `kill`), donc en poser moins se paie cher ; `Garen` en a
+peu, donc réordonner lui coûte peu et le poids de `contested_battlefield` lui rapporte.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des huit remesures retournée pour la première fois :
+rien ici ne juge le **scoreur**, ni les six lectures, ni le principe. Ce qui est mesuré est **un
+vecteur de poids qui n'en est pas un** — celui qui refuse de choisir. Comparer deux profils réglés
+demandera des poids `measured`, donc l'optimiseur génétique de la phase 5 ; ce que la task-31 livre
+est **l'axe sur lequel il les comparera**, et il vient de produire son premier chiffre.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes

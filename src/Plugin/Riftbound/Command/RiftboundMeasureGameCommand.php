@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\Service\GameSessionPlayService;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -87,11 +88,16 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `riftbound:decks:import` : la mesure résout ses decks par leur **nom**, et `db-test` ne les
  * importe pas.
  *
+ * **Et depuis la task-31, `riftbound:ai:profiles:import` en plus** : un `--behaviour` `best_score:…`
+ * n'est offert que si la base porte ses poids (`heuristic_weights`), donc sans cette ligne la
+ * comparaison de deux profils échoue avant la première partie — bruyamment, ce qui est le bon
+ * moment pour l'apprendre.
+ *
  * ```sh
  * MDB='postgresql://black_wall_tcg:black_wall_tcg@database:5432/black_wall_tcg_measure?serverVersion=16&charset=utf8'
  * for c in "doctrine:database:drop --force --if-exists" "doctrine:database:create --if-not-exists" \
  *          "doctrine:migrations:migrate" "hautelook:fixtures:load" "riftbound:game:create" \
- *          "riftbound:decks:import"; do
+ *          "riftbound:decks:import" "riftbound:ai:profiles:import"; do
  *     docker compose exec -T -e APP_ENV=test -e "DATABASE_URL=$MDB" php php bin/console $c --no-interaction
  * done
  * ```
@@ -139,6 +145,10 @@ final class RiftboundMeasureGameCommand extends Command
         private readonly EntityManagerInterface $entityManager,
         private readonly RiftboundStartGameSession $start,
         private readonly GameSessionPlayService $play,
+        // La liste fermée des `behaviour` que ce plugin offre — la MÊME que celle de l'écran de
+        // création (`#deux-profils`), pour qu'une mesure ne puisse pas jouer un profil qu'une partie
+        // réelle refuserait.
+        private readonly RiftboundSessionSetup $setup,
     ) {
         parent::__construct();
     }
@@ -150,6 +160,18 @@ final class RiftboundMeasureGameCommand extends Command
         // Les graines 1..N, dans cet ordre : c'est ce qui rend deux relevés comparables tête pour
         // tête, et c'est pourquoi il n'y a pas d'option pour la première.
         $this->addOption('runs', null, InputOption::VALUE_REQUIRED, 'How many matches — seeds 1..N', (string) self::DEFAULT_RUNS);
+        // <a id="deux-profils"></a>
+        // **Le `behaviour` de CHAQUE siège, séparément** (task-31, tranche 3) — c'est ce qui fait de
+        // cette commande une comparaison plutôt qu'un relevé. Le défaut reste le profil par défaut
+        // du plugin des deux côtés, donc une ligne de commande sans ces options mesure exactement ce
+        // qu'elle mesurait avant, ce que les huit remesures publiées exigent pour rester comparables.
+        //
+        // **Un par siège et non un pour la paire** : opposer deux profils demande que les deux
+        // colonnes diffèrent, et c'est le seul montage où un écart soit imputable — la même
+        // discipline que `riftbound:mulligan:measure`, dont les quatre blocs font varier une chose à
+        // la fois.
+        $this->addOption('behaviour1', null, InputOption::VALUE_REQUIRED, "Seat 0's profile", RiftboundSeatPolicyResolver::DEFAULT);
+        $this->addOption('behaviour2', null, InputOption::VALUE_REQUIRED, "Seat 1's profile", RiftboundSeatPolicyResolver::DEFAULT);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -166,6 +188,28 @@ final class RiftboundMeasureGameCommand extends Command
         $deckOneName = (string) $input->getOption('deck1');
         $deckTwoName = (string) $input->getOption('deck2');
         $runs = max(1, (int) $input->getOption('runs'));
+        $behaviours = [(string) $input->getOption('behaviour1'), (string) $input->getOption('behaviour2')];
+
+        // Un profil inconnu échoue AVANT la première partie, pas au premier pas de la trentième :
+        // c'est la stance de `GameSessionController::assertBehavioursExist()`, transposée à une
+        // ligne de commande — « pendant que le client est encore devant son formulaire ».
+        //
+        // **Avant la résolution des decks**, et l'ordre est celui du coût : un profil se vérifie
+        // contre une liste fermée en mémoire, un deck demande deux requêtes. Une ligne de commande
+        // qui porte les deux fautes doit se plaindre de la moins chère à trouver.
+        $known = array_map(static fn ($offered): string => $offered->id, $this->setup->seatBehaviours());
+        foreach ($behaviours as $seat => $behaviour) {
+            if (!in_array($behaviour, $known, true)) {
+                $io->error(sprintf(
+                    'Siège %d : comportement « %s » inconnu. Disponibles : %s.',
+                    $seat,
+                    $behaviour,
+                    implode(', ', $known),
+                ));
+
+                return Command::FAILURE;
+            }
+        }
 
         if ($this->deck($game, $deckOneName) === null || $this->deck($game, $deckTwoName) === null) {
             $io->error(sprintf('Deck introuvable : « %s » ou « %s ».', $deckOneName, $deckTwoName));
@@ -173,17 +217,19 @@ final class RiftboundMeasureGameCommand extends Command
             return Command::FAILURE;
         }
 
-        $tally = $this->runMatches($io, $game, $deckOneName, $deckTwoName, $runs);
+        $tally = $this->runMatches($io, $game, $deckOneName, $deckTwoName, $runs, $behaviours);
         if ($tally === null) {
             return Command::FAILURE;
         }
 
-        $this->report($io, $deckOneName, $deckTwoName, $runs, $tally);
+        $this->report($io, $deckOneName, $deckTwoName, $runs, $tally, $behaviours);
 
         return Command::SUCCESS;
     }
 
     /**
+     * @param array{0: string, 1: string} $behaviours le profil de chaque siège (`#deux-profils`)
+     *
      * @return array<string, mixed>|null `null` quand une partie a buté sur le plafond (`MAX_STEPS`)
      */
     private function runMatches(
@@ -192,8 +238,8 @@ final class RiftboundMeasureGameCommand extends Command
         string $deckOneName,
         string $deckTwoName,
         int $runs,
+        array $behaviours,
     ): ?array {
-        $behaviour = RiftboundSeatPolicyResolver::DEFAULT;
         $startedAt = microtime(true);
         $turns = [];
         $wins = [0, 0, 'none' => 0];
@@ -213,8 +259,8 @@ final class RiftboundMeasureGameCommand extends Command
             $session = $this->start->start(
                 $game,
                 [
-                    0 => SeatRequest::cpu(0, $behaviour, $deckOne, 'Seat zero'),
-                    1 => SeatRequest::cpu(1, $behaviour, $deckTwo, 'Seat one'),
+                    0 => SeatRequest::cpu(0, $behaviours[0], $deckOne, 'Seat zero'),
+                    1 => SeatRequest::cpu(1, $behaviours[1], $deckTwo, 'Seat one'),
                 ],
                 $seed,
                 sprintf('measure:%d:%d', (int) $startedAt, $seed),
@@ -303,9 +349,18 @@ final class RiftboundMeasureGameCommand extends Command
         $counts['burnOuts'] += count($burnOuts);
     }
 
-    /** @param array<string, mixed> $tally */
-    private function report(SymfonyStyle $io, string $deckOne, string $deckTwo, int $runs, array $tally): void
-    {
+    /**
+     * @param array<string, mixed>        $tally
+     * @param array{0: string, 1: string} $behaviours
+     */
+    private function report(
+        SymfonyStyle $io,
+        string $deckOne,
+        string $deckTwo,
+        int $runs,
+        array $tally,
+        array $behaviours,
+    ): void {
         /** @var list<int> $turns */
         $turns = $tally['turns'];
         if ($turns === []) {
@@ -326,6 +381,10 @@ final class RiftboundMeasureGameCommand extends Command
         $io->title('Remesure CPU contre CPU');
         $io->definitionList(
             ['Paire' => sprintf('%s / %s', $deckOne, $deckTwo)],
+            // Toujours affichés, même identiques : un relevé qui tairait les profils quand ils se
+            // ressemblent serait illisible à côté d'un relevé qui les nomme, et c'est justement les
+            // deux qu'une comparaison rapproche.
+            ['Profils' => sprintf('%s / %s', $behaviours[0], $behaviours[1])],
             ['Parties' => sprintf('%d (graines 1..%d), %.1f s', $runs, $runs, $tally['seconds'])],
             ['Demi-tours' => sprintf('%d / %d / %.1f / σ %.1f', min($turns), max($turns), $mean, sqrt($variance))],
             ['Terminées' => sprintf('%d/%d', $counts['finished'], $runs)],

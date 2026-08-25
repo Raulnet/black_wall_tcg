@@ -305,6 +305,24 @@ php bin/console riftbound:playbook:derive
 php bin/console riftbound:playbook:derive --candidates          # de quoi trancher, jamais le verdict
 php bin/console riftbound:playbook:derive --deck="Zed Lex 1" --dry-run
 
+# Les PERSONNALITÉS d'IA et leurs poids — `ai_profiles` et `heuristic_weights`, les deux tables que
+# `.agent/database.md` listait depuis le premier jour et qui n'existaient PAS avant la task-31
+# (ni entité, ni table, ni migration). Entièrement DÉRIVÉES, la discipline de `game_rules` : la
+# source est un fichier de code, la commande est idempotente, elle RETIRE ce qui n'est plus déclaré,
+# et rien ne s'y saisit à la main. Câblée dans `make db`, `make db-test` et `make db-e2e` APRÈS
+# `game:create`, parce qu'une ligne porte un `game_id`.
+# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les six
+# lectures à 1, c'est-à-dire l'ABSENCE de choix — le seul profil comparable), les quatre de
+# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des six lectures, parce que ce tableau
+# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les quatre autres
+# lectures leur sont absentes, et l'absence est la réponse.
+# `heuristic_weights.provenance` est la colonne qui compte, et elle n'a d'équivalent nulle part
+# ailleurs dans ce schéma : ce dépôt interdit le seuil choisi, donc il doit pouvoir COMPTER ceux
+# qu'il porte quand même. Mesuré : 6 poids `neutral`, 8 `design`, ZÉRO `measured` — et le zéro est
+# affirmé par un test, que seul l'optimiseur génétique (phase 5) fera rougir.
+php bin/console riftbound:ai:profiles:import
+make ai-profiles-import                                       # GAME=riftbound par défaut
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 
@@ -534,8 +552,25 @@ make effects-coverage
 # Elle a remplacé le `scripts/measure-cpu-vs-cpu.php` de la tranche 0 (task-23, tranche 1) : une
 # commande passe par `make stan`/`make cs`, et elle échappe au piège du conteneur compilé qu'un
 # script bootant le kernel à la main a payé une fois (task-19, 5.1.1).
+# ELLE OPPOSE DEUX PROFILS depuis le 2026-08-25 (task-31) : `--behaviour1/--behaviour2` donnent à
+# chaque siège le sien, donc un relevé est enfin une COMPARAISON et non un constat. Le défaut reste
+# le profil par défaut du plugin des deux côtés, donc une ligne sans ces options mesure exactement
+# ce qu'elle mesurait avant — ce que les huit remesures déjà publiées exigent pour rester
+# comparables. Un profil inconnu échoue AVANT la première partie, et avant même la résolution des
+# decks : un profil se vérifie contre une liste fermée en mémoire, un deck demande deux requêtes.
+# ⚠️ SON PREMIER RÉSULTAT EST QUE LE SCORE FAIT PIRE, et il est publié tel quel : sur la paire de
+# référence, `best_score:uniform` fait passer le siège 0 de 20-10 à 13-17, et la cause se lit dans
+# une seule colonne — 427 cartes jouées contre 290. `first_play_then_first_move` déclare un ORDRE
+# de genres (jouer avant bouger) que le vecteur uniforme n'a pas, donc le siège qui note bouge au
+# lieu de poser et développe moins. Ce n'est pas un défaut du scoreur : c'est ce qu'« aucun poids
+# choisi » veut dire. Détail, contrôle de siège et les deux autres paires :
+# .agent/moteur.md#duree-cpu-31 et #pourquoi-le-score-fait-pire.
+# La base jetable prend une étape de plus depuis la task-31 — `riftbound:ai:profiles:import` —,
+# sans quoi un `--behaviour` `best_score:…` échoue avant la première partie. Les sept lignes qui la
+# montent sont dans le docblock de la commande.
 php bin/console riftbound:game:measure
 php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+php bin/console riftbound:game:measure --behaviour1=best_score:uniform --behaviour2=deck_plan
 make game-measure
 
 # Tests — always through `make`, which runs them INSIDE the php container.
@@ -559,7 +594,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 858 = 1077+196+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 894 = 1104+205+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
