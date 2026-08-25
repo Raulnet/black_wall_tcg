@@ -86,6 +86,12 @@ final class RefusalCodeTest extends TestCase
             'NotInHand',              // 354
             'NotAReaction',           // 338.1.a.2
             'IllegalLocation',        // 355.2.a
+            // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a
+            // ci-dessus, et deux règles derrière** : c'est le contrat que `RefusalCode` énonce —
+            // le `rule` dit QUI refuse, le code dit CE QUI n'allait pas, et « cette Location n'est
+            // pas offerte » est le même défaut aux deux moments. Un code neuf aurait obligé l'écran
+            // à traduire deux fois la même phrase.
+            'IllegalLocation',        // 822.3
         ],
         'src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php' => [
             'WrongTurnPosition',      // 303

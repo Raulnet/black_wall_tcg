@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -501,7 +502,7 @@ final class GameScenarioRunner
      * **419.1.a — la zone d'origine est DÉCLARÉE** (`from`, voir `#origine-declaree`), et le refus
      * qui l'accompagne est le même dans les deux cas : une zone vide n'a aucune carte à jouer.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string, from?: string} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string, from?: string, ambushes?: bool} $intent
      */
     private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
@@ -546,9 +547,14 @@ final class GameScenarioRunner
             $kind,
             $location ?? PlayLocation::base(),
             isReaction: $isSpell,
+            // 822.1.a — déclaré par le scénario comme le Might et le coût le sont (`#cout-declare`) :
+            // `PlayCard` ne lit aucun corpus, donc c'est l'appelant qui dit si la carte porte
+            // `[Ambush]`. Un scénario qui ment ici ne se ment qu'à lui-même — la permission est
+            // vérifiée par `AmbushPermission`, qui ne lit que le plateau.
+            ambushes: (bool) ($intent['ambushes'] ?? false),
         );
         $this->tapForCost($game, $seat, $cost, $ready);
-        $play->complete($game, $seat, $cost);
+        $play->complete($game, $seat, $cost, (bool) ($intent['ambushes'] ?? false));
 
         return new TurnTaskOutcome(
             actionId: $location === null
@@ -663,6 +669,7 @@ final class GameScenarioRunner
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
+            new AmbushPermission(),
         );
     }
 

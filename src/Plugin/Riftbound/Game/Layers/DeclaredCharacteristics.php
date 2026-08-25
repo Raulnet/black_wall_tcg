@@ -87,7 +87,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      * moteur sans l'autre. Une map, deux lectures — la même discipline que `ActiveEffect`
      * `#deux-couches` applique à une liste d'effets.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
     {
         return array_key_exists($keyword->value, $this->keywordsByCardId[$card->cardId] ?? []);
     }

@@ -51,6 +51,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * par diverger* » — appliquée à la permission plutôt qu'au refus.
  *
  * @see MoveKeyword       810 — la première famille qui passe par ici
+ * @see PlayKeyword       822 — la seconde, arrivée à la tranche 2
  * @see GrantableKeywords le registre des familles
  */
 final readonly class KeywordsResolver
@@ -72,7 +73,7 @@ final readonly class KeywordsResolver
      * `LayersResolver::abilityLayer()` cherche le sien : c'est la même liste, dans le même ordre,
      * et la 3d (317.2.c) les en retire au même moment.
      */
-    public function has(Boardgame $game, CardInstance $card, MoveKeyword $keyword): bool
+    public function has(Boardgame $game, CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
     {
         if ($this->printed->hasKeyword($card, $keyword)) {
             return true;

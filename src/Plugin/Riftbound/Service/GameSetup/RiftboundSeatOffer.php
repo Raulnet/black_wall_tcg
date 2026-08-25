@@ -173,16 +173,28 @@ final readonly class RiftboundSeatOffer
      * La 813.3.a le confirme depuis l'autre bout pour ce qui n'est pas offert : « *Playing **Units**
      * with Reaction still has the inherent restrictions of playing Units without Reaction* ».
      *
+     * <a id="ambush"></a>
+     * **C'est un filtre qui RESTREINT parfois, depuis la task-28 (tranche 2).** Une unité `[Ambush]`
+     * n'a `[Reaction]` que « *as long as I'm being played to a battlefield where you control Units* »
+     * (822.1.b), donc elle entre dans la fenêtre avec **moins** de Locations qu'en Main Phase. Le
+     * choix vit sur la carte offerte (`RiftboundPlayableCard::forReactionWindow()` `#ambush`) et non
+     * ici, pour la raison qui a fait naître cette classe : trois lecteurs partagent cette liste, et
+     * un quatrième qui la recalculerait divergerait sur exactement le clic qu'un joueur remarque.
+     *
+     * **Ce n'est toujours pas une seconde énumération** : `forReactionWindow()` rend la **même**
+     * carte ou une copie dont les Locations sont un sous-ensemble des siennes, jamais une carte que
+     * la Main Phase n'offrirait pas.
+     *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
      * @return list<RiftboundPlayableCard>
      */
     public function reactions(array $offer): array
     {
-        return array_values(array_filter(
+        return array_values(array_filter(array_map(
+            static fn (RiftboundPlayableCard $play): ?RiftboundPlayableCard => $play->forReactionWindow(),
             $offer['plays'],
-            static fn (RiftboundPlayableCard $play): bool => $play->isReaction,
-        ));
+        )));
     }
 
     /**

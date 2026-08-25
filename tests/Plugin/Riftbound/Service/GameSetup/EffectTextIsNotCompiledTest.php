@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use PHPUnit\Framework\TestCase;
@@ -43,7 +44,7 @@ final class EffectTextIsNotCompiledTest extends TestCase
             self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate` d\'abord.');
         }
 
-        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts));
+        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts), new AmbushPermission());
 
         // `Eye of the Herald` porte, dans sa section 136, un déclenchement `move_completed` dont
         // l'effet (`create_token`) est du vocabulaire que le compilateur connaît. Si la section

@@ -137,6 +137,7 @@ final readonly class PlayCard
         private Cleanup $cleanup,
         private EffectExecutor $effects,
         private Discard $discardAction,
+        private AmbushPermission $ambush,
     ) {
     }
 
@@ -164,10 +165,11 @@ final readonly class PlayCard
         ChainItemKind $kind,
         PlayLocation $location,
         bool $isReaction = false,
+        bool $ambushes = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId);
         $this->assertTiming($game, $isReaction);
-        $this->assertLocation($game, $seatIndex, $location);
+        $this->assertLocation($game, $seatIndex, $location, $ambushes);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
@@ -223,10 +225,19 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException 358.2 — le Rune Pool ne couvre pas le coût
      */
-    public function complete(Boardgame $game, int $seatIndex, CardCost $cost): ?CardInstance
-    {
+    public function complete(
+        Boardgame $game,
+        int $seatIndex,
+        CardCost $cost,
+        bool $ambushes = false,
+    ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
+
+        // 822.3 — « *before Finalization completes* », donc AVANT le paiement comme avant la
+        // finalisation : ce moteur ne sait pas défaire un paiement à moitié fait (`#avant`), et
+        // dépenser des runes pour une pose que la règle refuse serait exactement ça.
+        $this->assertAmbushStillGrants($game, $item, $ambushes);
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
         $this->assertCovers($game, $seatIndex, $cost);
@@ -893,8 +904,12 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertLocation(Boardgame $game, int $seatIndex, PlayLocation $location): void
-    {
+    private function assertLocation(
+        Boardgame $game,
+        int $seatIndex,
+        PlayLocation $location,
+        bool $ambushes,
+    ): void {
         if ($location->isBase()) {
             return;
         }
@@ -905,10 +920,93 @@ final readonly class PlayCard
             return;
         }
 
+        // 355.2.b / 822.1.b — la permission qu'un mot-clef ajoute : « *Such locations become Valid
+        // for the purposes of Playing the Unit.* » Elle est demandée APRÈS le contrôle de la
+        // 355.2.a et jamais à sa place, ce que la 822.1.c exige (« *adds options to locations that
+        // are valid* ») — un mot-clef qui remplacerait la liste retirerait la Base à qui le porte.
+        if ($ambushes && $this->ambush->grants($game, $seatIndex, $location)) {
+            return;
+        }
+
         throw new TurnRuleViolationException(sprintf(
             'Rule 355.2.a: seat %d does not control %s, so a Unit cannot enter there.',
             $seatIndex,
             $battlefield === null ? 'that Battlefield' : sprintf('Battlefield "%s"', $battlefield->card->cardId),
         ), '355.2.a', RefusalCode::IllegalLocation);
+    }
+
+    /**
+     * **822.3 — la Location d'Ambush est relue AVANT que la finalisation ne s'achève.**
+     *
+     * ```
+     * 822.3.   If there are no units at the location chosen before Finalization completes for any
+     *          reason, then it is no longer a valid location by Ambush's reasoning and cannot be
+     *          played there.
+     * 822.3.a. Other effects and permissions may still enable this Unit to be able to be played to
+     *          the selected location, but Ambush's permission will not be valid.
+     * ```
+     *
+     * <a id="822-3"></a>
+     * ## Ce n'est pas un DÉTECTEUR de départ, c'est la même question posée plus tard
+     *
+     * « *for any reason* » : la règle ne demande pas de guetter un Move, elle demande que la
+     * permission soit **encore vraie** à la finalisation. Un guetteur d'événement se serait tu sur
+     * les autres façons de vider un Battlefield — un Kill (428), un Recall (457), la 323.5 d'un
+     * Cleanup —, et c'est pourquoi le contrôle passe par le **même** `AmbushPermission::grants()`
+     * que l'offre et que `assertLocation()` (`AmbushPermission` `#un-seul-lecteur`).
+     *
+     * **La 822.3.a est ce qui décide de la FORME du refus** : « *Other effects and permissions may
+     * still enable this Unit* ». Ce n'est donc pas « cette Location est morte » mais « *Ambush* ne
+     * la donne plus » — le contrôle redemande donc la 355.2.a d'abord, et une unité posée sur un
+     * Battlefield qu'on a conquis entre-temps est finalisée sans encombre.
+     *
+     * **Le moment compte, et il est nommé** : entre l'annonce (355.2, l'étape 2) et la finalisation
+     * (358), il y a le Total Cost (356) et le paiement (357, 444) — c'est-à-dire un intervalle où un
+     * humain peut taper des runes pendant qu'un Cleanup vide le Battlefield. C'est **le seul** endroit
+     * du Process of Play où une Location choisie peut cesser d'être valide, et la 822.3 est la seule
+     * règle qui le dise.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertAmbushStillGrants(Boardgame $game, ChainItem $item, bool $ambushes): void
+    {
+        if (!$ambushes) {
+            return;
+        }
+
+        $location = PlayLocation::fromId(is_string($item->choice('location'))
+            ? $item->choice('location')
+            : PlayLocation::BASE);
+
+        // 355.2.a — **la Base est toujours valide, et Ambush n'y est pour rien.** La 822.3 ne parle
+        // que d'une Location « *valid by Ambush's reasoning* » ; une unité qui porte le mot-clef et
+        // qu'on pose chez soi n'en emprunte aucune, donc il n'y a rien à revérifier.
+        //
+        // **Cette ligne manquait, et c'est la MESURE qui l'a trouvée** (2026-08-25) : la première
+        // partie CPU vs CPU d'un deck à `[Ambush]` s'est arrêtée sur « *no longer controls Units at
+        // "base"* », parce que la politique pose à la Base (`RiftboundPlayableCard` `#locations` :
+        // la Base est première) et qu'aucun test n'avait joué une unité Ambush ailleurs qu'à un
+        // Battlefield. C'est le pendant exact de la première ligne d'`assertLocation()`.
+        if ($location->isBase()) {
+            return;
+        }
+
+        $battlefield = $game->battlefields()[$location->battlefieldIndex] ?? null;
+
+        // 822.3.a — la 355.2.a ensuite : si le siège contrôle ce Battlefield, Ambush n'a plus rien
+        // à autoriser et la 822.3 ne le concerne pas.
+        if ($battlefield !== null && $battlefield->controllerIndex() === $item->controllerIndex) {
+            return;
+        }
+
+        if ($this->ambush->grants($game, $item->controllerIndex, $location)) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(sprintf(
+            'Rule 822.3: seat %d no longer controls Units at "%s", so Ambush no longer makes it a valid Location.',
+            $item->controllerIndex,
+            $location->id(),
+        ), '822.3', RefusalCode::IllegalLocation);
     }
 }

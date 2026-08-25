@@ -109,5 +109,5 @@ interface PrintedCharacteristics
      * `false` pour une carte que la source ne connaît pas, même stance que le `null` de
      * `mightOf()` : ne pas savoir décrire un objet n'autorise pas à lui accorder une permission.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword $keyword): bool;
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool;
 }

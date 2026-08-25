@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
@@ -12,10 +15,13 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -141,6 +147,56 @@ final class RiftboundEffectCompilerTest extends TestCase
             $compiler->compile('react')->effect,
             '813.3 : la permission ne change rien à ce qui s’exécute',
         );
+    }
+
+    /**
+     * **⚖️ n°2 de la task-28 (option A) — le MÊME lecteur répond aux deux moitiés de la 338.1.a.2.**
+     *
+     * ```
+     * 338.1.a.2. …or one that will have Reaction when played under appropriate circumstances.
+     * 822.1.b.   …"I have [Reaction] as long as I'm being played to a battlefield where you control
+     *            Units."
+     * ```
+     *
+     * Le test tient les **quatre** cases de la table de vérité sur **un seul plateau**, ce qui est
+     * ce qui rend la condition observable — deux montages différents auraient laissé un doute sur ce
+     * qui a changé :
+     *
+     * | | à la Base | au Battlefield où le siège a une unité |
+     * |---|---|---|
+     * | imprime `[Reaction]` | **oui** (813.1.c.1 ne connaît aucune condition) | **oui** |
+     * | porte `[Ambush]` | **non** — la 822.1.b dit « *a battlefield* » | **oui** |
+     *
+     * La ligne du haut est celle qu'on casserait en écrivant la condition à la place de la lecture
+     * nue plutôt qu'après elle ; celle du bas à droite est ce que la tranche ajoute.
+     */
+    public function test_ambush_grants_reaction_only_at_the_location_that_earns_it(): void
+    {
+        $this->artifact('ambusher', [['kind' => 'keyword', 'keywordId' => 'ambush', 'value' => null]]);
+        $this->artifact('react', [['kind' => 'keyword', 'keywordId' => 'reaction', 'value' => null]]);
+
+        $game = Boardgame::newDuel('m-amb', 'Alice', 'Bo', rngSeed: 2);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->units->add(new CardInstance('p0:u', 'a-unit', 0, 0, ZoneId::Battlefield));
+
+        $compiler = $this->compiler();
+        $here = PlayLocation::battlefield(0);
+
+        self::assertTrue($compiler->wouldHaveReaction('ambusher', $game, 0, $here), '822.1.b');
+        self::assertFalse(
+            $compiler->wouldHaveReaction('ambusher', $game, 0, PlayLocation::base()),
+            '822.1.b — « a battlefield », donc pas chez soi',
+        );
+        self::assertFalse(
+            $compiler->wouldHaveReaction('ambusher', $game, 1, $here),
+            '822.1.b — « where YOU control Units » : le siège 1 n’en a aucune là',
+        );
+
+        // 813.1.c.1 — un `[Reaction]` imprimé n'a aucune condition, et la surcharge ne le rogne pas.
+        self::assertTrue($compiler->wouldHaveReaction('react', $game, 0, PlayLocation::base()));
+        self::assertTrue($compiler->wouldHaveReaction('react', $game, 0, null), 'un sort n’a aucune Location');
     }
 
     /**
@@ -1401,6 +1457,38 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **822 — un `[Ambush]` IMPRIMÉ ne refuse plus la carte**, et il n'exécute toujours rien.
+     *
+     * Il entre par la même porte que Ganking (`#appliques`) et pour la même raison : ce qui
+     * l'autorise n'est pas son innocuité mais l'existence de son lecteur — `AmbushPermission`, que
+     * l'offre, le Process of Play et la fenêtre de la 338.1 interrogent tous les trois.
+     */
+    public function test_a_printed_play_keyword_no_longer_refuses_the_card(): void
+    {
+        $this->artifact('ambusher', [['kind' => 'keyword', 'keywordId' => 'ambush', 'value' => null]]);
+
+        $compilation = $this->compiler()->compile('ambusher');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNull($compilation->effect, '822.1.c — une permission n’exécute rien');
+        self::assertTrue($this->compiler()->carriesAmbush('ambusher'));
+    }
+
+    /**
+     * **822.2 — un `[Ambush 2]` imprimé est refusé**, comme un `[Ganking 2]`.
+     *
+     * « *Multiple instances of Ambush are redundant* » : il n'y a pas de X à porter, donc une valeur
+     * dit quelque chose que rien n'applique. Aucune des 23 cartes du corpus qui l'impriment n'en
+     * porte — mesuré, et le contrôle garde la règle plutôt que le corpus du jour.
+     */
+    public function test_a_printed_play_keyword_with_a_value_is_refused(): void
+    {
+        $this->artifact('ambusher-2', [['kind' => 'keyword', 'keywordId' => 'ambush', 'value' => 2]]);
+
+        $this->assertRefused('ambusher-2', EffectCompilationRefusal::UnsupportedKeyword, 'ambush:valued');
+    }
+
+    /**
      * **810.2 — un `[Ganking 2]` IMPRIMÉ est refusé**, comme son pendant accordé.
      *
      * Aucune des 26 cartes du corpus qui l'impriment n'en porte, et le contrôle est ce qui le
@@ -1492,7 +1580,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     private function compiler(): RiftboundEffectCompiler
     {
-        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir));
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission());
     }
 
     /**

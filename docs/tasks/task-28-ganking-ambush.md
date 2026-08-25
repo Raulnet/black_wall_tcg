@@ -275,3 +275,118 @@ de test.
   C'est le seul point de cette tranche qui demande un passage navigateur avant de conclure.
 - **Les plateaux pré-montés re-dérivés** : `make db-e2e` remonte les quatre, mais les parcours qui
   les consomment (`session-move.spec.js`, `session-discard.spec.js`) n'ont pas été rejoués.
+
+---
+
+## Tranche 2 — livrée (2026-08-25)
+
+### Livré
+
+- **`PlayKeyword::Ambush`** (822), la troisième famille de `GrantableKeyword` — ajoutée au registre
+  et **reçue par les trois lecteurs sans qu'on y pense**, ce qui est la propriété que
+  `GrantableKeywords` `#une-seule-liste` existe pour avoir.
+- **`AmbushPermission`** — les **deux** moitiés de la 822.1.b lues au même endroit :
+  `locationsFor()` (la Location de plus, 355.2.b) et `grants()` (la condition du `[Reaction]`).
+  Quatre appelants, une seule lecture, et c'est **ce qui rend la 822.3 gratuite** : la règle ne
+  demande pas de détecter un départ (« *for any reason* »), elle demande de **reposer la question**.
+  Un guetteur de `move_completed` se serait tu sur un Kill, un Recall ou la 323.5 d'un Cleanup.
+- **⚖️ n°2 (option A) — `wouldHaveReaction(cardId, board, seat, location)`**, une **surcharge du
+  même lecteur** et jamais un second. `.agent/moteur.md` avait écrit d'avance que la seconde moitié
+  de la 338.1.a.2 « *s'ajouterait dans `isReaction()` et non dans un second lecteur* », en pensant à
+  la 811.6 ; **Ambush arrive le premier** et pose la même question. La prédiction était juste sur la
+  forme, fausse sur la carte, et elle est datée sur place.
+- **La fenêtre de la 338.1 RESTREINT désormais les Locations** : une unité Ambush y entre avec
+  celles que la 822.1.b nomme, et pas sa Base. `RiftboundPlayableCard::forReactionWindow()`
+  `#ambush` porte la restriction — sans elle, l'écran offrirait un `play:…:base` que le Process of
+  Play refuserait aussitôt, c'est-à-dire « la carte cliquable et refusée » que `RiftboundSeatOffer`
+  `#filtre` existe pour empêcher.
+- **La 822.3 à la finalisation**, refusée sous `IllegalLocation` en citant la **822.3** — le même
+  code que la 355.2.a et deux règles derrière, ce que `RefusalCode` prévoit explicitement (« *le
+  `rule` dit QUI refuse, le code dit CE QUI n'allait pas* »). Le contrôle est posé **avant le
+  paiement** (`#avant`), et un test l'affirme sur le Rune Pool.
+- **Un scénario rejouable** (`an ambush unit is played where its friends already stand`), jumeau de
+  `aSecondUnitIsPlayedStraightToTheConqueredBattlefield` : **même pas, même plateau final, autre
+  permission**. C'est la 355.2.b rendue lisible d'un coup d'œil.
+
+### ⚠️ AUCUN schéma ne monte, et c'est mesuré plutôt que décidé
+
+Le cadrage prévoyait « *une troisième forme de `PlayLocation`* » et la montée qu'elle aurait coûtée.
+**Elle n'existe pas** : `battlefield:2` **est** `battlefield:2`, et ce que la 822.1.b change n'est
+pas l'identité de la Location mais la **permission** qui la rend valide — ce que la 355.2.b dit mot
+pour mot (« *Such locations become Valid* »). Un `ChainItem` sérialise donc la même chaîne qu'avant.
+
+**Le booléen `ambushes` ne va pas dans le `ChainItem` non plus**, et c'est la seconde moitié du même
+raisonnement : il est passé à `begin()` et à `complete()` comme `isReaction` l'est déjà, parce que
+`PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus. Le ranger dans l'état aurait
+monté le schéma pour un fait que seul le pas courant regarde.
+
+**Et la moitié « accordée » d'Ambush n'a AUCUN producteur** : zéro nœud `grant_keyword:ambush` sur
+les 1 180 artefacts (`PlayKeyword` `#rien-ne-l-accorde`). Aucun snapshot ne peut donc porter
+`keyword: "ambush"`, ce qui est la raison mesurée pour laquelle la 1.20 de la tranche 1 suffit.
+
+### ⚠️ Trouvé — et seule la MESURE pouvait le trouver
+
+**La 822.3 refusait une unité Ambush posée à sa BASE.** La règle ne parle que d'une Location
+« *valid by **Ambush's reasoning*** » ; la Base l'est par la 355.2.a, inconditionnellement, et une
+unité qui rentre chez elle n'emprunte rien au mot-clef. Le premier jet vérifiait la garnison quand
+même.
+
+**Aucun test ne pouvait le voir**, et c'est la leçon : les trois écrits pour la 822.1.b posent tous
+à un Battlefield, puisque c'est là que la permission se distingue. La première partie CPU vs CPU
+d'un deck à `[Ambush]` s'est arrêtée à la **première pose** — la politique prend la première
+Location offerte, et la Base est première. Corrigé dans la même tranche, avec son test
+(`#ambush-a-la-base`).
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 61 | **63** |
+| refusées | 1 101 | **1 099** |
+| déclencheurs neutralisés | 17 | **17** |
+| `unsupported_keyword` | 182 | **161** |
+| liste jouable, plateau vide | 27 | **29** |
+| liste jouable, une unité au Battlefield | 33 | **35** |
+| `make test` | 1 752 | **1 769** (35 138 assertions) |
+| `test-suites-check` | 971+196+497+88 | **988+196+497+88** |
+
+**Deux cartes entrent sur les 21 que le mot-clef retenait** — `Inferna` (unl-002-219, `[Ambush]`
+**et** `[Assault 2]`, la première du corpus dont deux familles cohabitent à l'imprimé) et
+`Soulspinner` (ven-123-166, `[Ambush]` nu) — et **19 sont refusées plus profond**, sur six motifs.
+C'est **exactement la forme** du mouvement de Ganking, et c'est ce que la task apprend en deux fois :
+un mot-clef qui refusait une carte n'était pas son seul obstacle. Détail :
+`.agent/moteur.md#ambush-remesure`.
+
+**CPU vs CPU.** La paire de référence ne bouge **pas d'un chiffre** (32,1 / σ9,5, 20-10, 427 cartes,
+suite identique graine par graine) — ni `Lux` ni `Garen` ne porte `[Ambush]`. La seconde paire est
+la **même qu'à la tranche 1** (`Vi Champion Deck`, qui porte les 2 `Vault Breaker` de Ganking **et**
+3 `Inferna`), donc le delta est celui d'Ambush seul : **20,9 → 19,2** demi-tours, **0-30 → 5-25**,
+124 → **153** cartes jouées. C'est le mouvement le plus net d'un mot-clef de permission depuis
+Assault et Shield, et sa cause tient en une carte à **2 Energy** qui n'était refusée que par son
+mot-clef. Base de mesure supprimée. `make db-e2e` remonte les quatre plateaux **inchangés**
+(117/15/20/111).
+
+### Écarté nommément
+
+- **822.1.d — Ambush comme VERBE.** « *Ambush can also appear as a verb on a card* », et les deux
+  exemples de la règle vont dans des sens **opposés** (`Rengar, Trophy Hunter` étend la permission,
+  l'autre la restreint). C'est un texte de carte qui modifie le mot-clef, pas une variante de
+  celui-ci, et rien de ce que ce moteur compile ne le produit.
+- **La 811.6** — la seconde carte que `wouldHaveReaction()` attend. Rien ne peuple la
+  `FacedownZone`, donc elle s'ajoutera dans le **même** lecteur, ce que le ⚖️ n°2 vient de rendre
+  possible.
+- **Les quatre motifs de `unsupported_keyword` qui restent** : `accelerate` 39, `deflect` 37,
+  `tank` 20, `weaponmaster` 15 — les trois premiers sont au hors-périmètre du dossier.
+- **Aucun parcours Playwright neuf, aucune ligne de JS, aucune ligne de CSS.** Ce que la tranche
+  ajoute est une **case de plus** sous une carte de main déjà glissable, et l'écran la dessine parce
+  que le serveur l'offre (`play:{instance}:{location}` est la grammaire de la 5.2, inchangée).
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués**, et l'avertissement de la tranche 1
+  vaut pour les deux : le correctif de la 415.3.a **change** les parties CPU vs CPU, donc le nombre
+  de relances du parcours long va bouger. Ambush, lui, ne touche ni `Lux` ni `Garen`, donc il n'y
+  ajoute rien — mais aucune des deux affirmations n'a été mesurée dans un navigateur.
+- **Les plateaux pré-montés** remontent aux mêmes comptes, mais les parcours qui les consomment
+  (`session-move.spec.js`, `session-discard.spec.js`) n'ont pas été rejoués.

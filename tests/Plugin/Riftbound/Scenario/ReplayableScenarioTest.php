@@ -1170,6 +1170,85 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **822.1.b / 355.2.b — une unité `[Ambush]` est jouée là où ses camarades sont déjà.**
+     *
+     * ```
+     * 822.1.b. …"I may be played to a battlefield where you control Units."
+     * 355.2.b. Some Game Effects may grant players permission to play Units to locations that are
+     *          not normally Valid. Such locations become Valid for the purposes of Playing the Unit.
+     * ```
+     *
+     * <a id="ambush-derive"></a>
+     * ## Il reprend `aUnitWalksOntoABattlefield` à un booléen près
+     *
+     * Même graine, mêmes decks, mêmes intents jusqu'au tour 5 : au tour 7, une seconde unité est
+     * jouée **directement** au Battlefield 0. C'est mot pour mot ce que
+     * `aSecondUnitIsPlayedStraightToTheConqueredBattlefield` fait déjà — et par une **autre règle**,
+     * ce qui est tout l'intérêt de les avoir côte à côte :
+     *
+     * | Scénario | La Location est valide parce que… |
+     * |---|---|
+     * | `…StraightToTheConqueredBattlefield` | le siège **contrôle** le Battlefield (355.2.a), gagné par le Conquer du tour 5 |
+     * | celui-ci | le siège y a des **unités** (822.1.b), ce qui est vrai depuis le Move du tour 5 |
+     *
+     * Les deux produisent le **même pas** (`play:…:battlefield:0`) et le même plateau final : c'est
+     * la permission qui diffère, pas la destination, et c'est exactement ce que la 355.2.b décrit.
+     *
+     * **Ce que ce scénario a de plus que son voisin** : il resterait vert si le Conquer échouait,
+     * puisqu'il ne dépend pas du contrôle. Ce qu'il a de moins : il ne prouve pas la 822.3, dont
+     * l'intervalle (entre l'annonce et la finalisation) n'existe pas ici — la famille tape ses runes
+     * dans le même pas. Cette moitié-là est tenue par `PlayCardTest`, sur un plateau monté à la main.
+     */
+    private static function anAmbushUnitIsPlayedWhereItsFriendsStand(): GameScenario
+    {
+        $conquest = self::aUnitWalksOntoABattlefield();
+
+        return new GameScenario(
+            seed: $conquest->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ...$conquest->intents,
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // 822.1.b — la Location que la garnison du tour 5 ouvre, et non le contrôle : le
+                // scénario le déclare comme il déclare un coût (`GameScenarioRunner` `#cout-declare`).
+                [
+                    'seat' => 0,
+                    'action' => 'play',
+                    'energy' => 3,
+                    'location' => 'battlefield:0',
+                    'ambushes' => true,
+                ],
+            ],
+            expectedSteps: [
+                ...$conquest->expectedSteps,
+                'T5 s0 [main] pass',
+                'T5 s0 [ending/ending_step] ending:effects',
+                'T5 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(6, 1),
+                'T6 s1 [main] pass',
+                'T6 s1 [ending/ending_step] ending:effects',
+                'T6 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(7, 0),
+                'T7 s0 [main] play:p0:main-0:8:battlefield:0',
+            ],
+            expectedFacts: self::facts(
+                turn: 7,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 6, mainDeck: 31, runeDeck: 4, base: 8, exhausted: 3, points: 2, channelled: true),
+                    1 => self::seat(hand: 7, mainDeck: 32, runeDeck: 5, base: 7, channelled: true),
+                ],
+                units: [0 => 2],
+                controlledBy: [0 => 0],
+            ),
+        );
+    }
+
+    /**
      * **144.4.c.1 / 810 — une unité à `[Ganking]` va d'un Battlefield à l'AUTRE.**
      *
      * ```
@@ -1645,6 +1724,9 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a ganking unit walks from one battlefield to another' => [
             self::aGankingUnitWalksFromBattlefieldToBattlefield(),
+        ];
+        yield 'an ambush unit is played where its friends already stand' => [
+            self::anAmbushUnitIsPlayedWhereItsFriendsStand(),
         ];
         yield 'a second unit is played straight to the conquered battlefield' => [
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),

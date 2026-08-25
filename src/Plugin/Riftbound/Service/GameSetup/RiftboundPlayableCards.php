@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -102,6 +103,7 @@ final readonly class RiftboundPlayableCards
         private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
         private RiftboundTargetChoice $targets,
+        private AmbushPermission $ambush,
     ) {
     }
 
@@ -260,6 +262,8 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
+            $locations = $this->locationsFor($board, $seatIndex, $card);
+
             $playable[] = new RiftboundPlayableCard(
                 instanceId: (string) $card['instanceId'],
                 cardId: (string) $card['cardId'],
@@ -279,7 +283,15 @@ final readonly class RiftboundPlayableCards
                 // 355.2 — porté par la carte offerte comme le coût, et pour la même raison :
                 // l'énumération, le Process of Play et le journal posent tous les trois la question
                 // (`RiftboundPlayableCard` `#locations`).
-                locations: $this->locationsFor($board, $seatIndex, $card),
+                locations: $locations,
+                // 822.1.b — les Locations où CETTE carte aurait `[Reaction]`, et vide partout
+                // ailleurs. Portée à côté de `locations` et jamais recalculée par un lecteur, pour
+                // la raison qui met déjà `isReaction` ici : la fenêtre de la 338.1, le Process of
+                // Play et le journal posent la même question, et deux réponses divergeraient sur
+                // exactement le clic qu'un joueur remarque.
+                reactionLocations: $this->reactionLocationsFor($board, $seatIndex, $card, $locations),
+                // 822.1.a — ce que `PlayCard` recevra pour appliquer la 355.2.b et relire la 822.3.
+                carriesAmbush: $this->ambushes($board, $seatIndex, $card),
             );
         }
 
@@ -354,7 +366,79 @@ final readonly class RiftboundPlayableCards
             }
         }
 
+        // 355.2.b / 822.1.b — les Locations qu'un mot-clef rend valides, en plus et jamais à la
+        // place : « *Such locations become Valid for the purposes of Playing the Unit.* » La 822.1.c
+        // le redit du côté du mot-clef — « *adds options to locations that are valid* ».
+        //
+        // **Le dédoublonnage est nécessaire et il est fait par identifiant** : les deux ensembles se
+        // recoupent sans s'inclure (on peut contrôler un Battlefield où l'on a des unités), et une
+        // Location offerte deux fois produirait deux actions au même identifiant — donc une ligne de
+        // journal en double sur un `alternatives` qui compte ce parmi quoi le siège a choisi.
+        if ($this->ambushes($board, $seatIndex, $card)) {
+            foreach ($this->ambush->locationsFor($board, $seatIndex) as $location) {
+                if (!in_array($location->id(), array_map(
+                    static fn (PlayLocation $known): string => $known->id(),
+                    $locations,
+                ), true)) {
+                    $locations[] = $location;
+                }
+            }
+        }
+
         return $locations;
+    }
+
+    /**
+     * **822.1.b** — parmi les Locations offertes, celles qui donneraient `[Reaction]` à cette carte.
+     *
+     * <a id="reaction-par-location"></a>
+     * ## Vide pour tout le reste, et **vide aussi pour une carte qui IMPRIME `[Reaction]`**
+     *
+     * La seconde moitié est la subtilité : une carte imprimée `[Reaction]` l'a **partout** (813.1.c.1
+     * ne connaît aucune condition), donc son `isReaction` suffit et la lister ici ferait deux façons
+     * de dire la même chose. Ce champ répond à une question que `isReaction` ne peut pas poser —
+     * « *à quelles Locations, et à celles-là seulement* » —, et il est vide quand la question ne se
+     * pose pas.
+     *
+     * **Un sort n'en a aucune** parce qu'il n'a aucune Location (`#pour-les-unites`), ce qui tombe
+     * juste sans une garde : la 822.1.a met Ambush sur des Units.
+     *
+     * @param array<string, mixed> $card
+     * @param list<PlayLocation>   $locations les Locations déjà offertes, dont ceci est un SOUS-ENSEMBLE
+     *
+     * @return list<PlayLocation>
+     */
+    private function reactionLocationsFor(Boardgame $board, int $seatIndex, array $card, array $locations): array
+    {
+        if ($this->effects->isReaction((string) $card['cardId']) || !$this->ambushes($board, $seatIndex, $card)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $locations,
+            fn (PlayLocation $location): bool => $this->ambush->grants($board, $seatIndex, $location),
+        ));
+    }
+
+    /**
+     * **822.1.a / 822.4** — cette carte porte-t-elle Ambush ?
+     *
+     * <a id="par-le-cardid"></a>
+     * La question est posée au **corpus** et pas au plateau, à la différence de
+     * `KeywordsResolver::has()` : la carte est encore **en main** (ou en Champion Zone) au moment où
+     * l'offre se construit, donc aucun effet actif ne peut la viser — la 477.2 modifie des Game
+     * Objects du Board, et une carte en main n'en est pas un (400, 108.7).
+     *
+     * C'est ce qui rend la lecture ici plus simple qu'ailleurs, et c'est **une borne plutôt qu'un
+     * raccourci** : le jour où un effet accorderait Ambush à une carte de la main, c'est cette
+     * méthode qui devrait passer par le résolveur — et rien du corpus ne le fait
+     * (`PlayKeyword` `#rien-ne-l-accorde` : zéro nœud `grant_keyword:ambush` sur 1 180 artefacts).
+     *
+     * @param array<string, mixed> $card
+     */
+    private function ambushes(Boardgame $board, int $seatIndex, array $card): bool
+    {
+        return $this->effects->carriesAmbush((string) $card['cardId']);
     }
 
     /**

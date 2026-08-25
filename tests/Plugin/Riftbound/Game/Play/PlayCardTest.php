@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -574,6 +575,7 @@ final class PlayCardTest extends TestCase
             $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff()),
             new Discard(),
+            new AmbushPermission(),
         );
     }
 
@@ -716,6 +718,152 @@ final class PlayCardTest extends TestCase
             ),
             'le journal doit pouvoir nommer ce qui a été défait en plus',
         );
+    }
+
+    /**
+     * **822.1.b / 355.2.b — une unité `[Ambush]` entre à un Battlefield qu'elle ne contrôle PAS.**
+     *
+     * C'est la permission que la 355.2.b décrit (« *Such locations become Valid* ») : sans le
+     * mot-clef, la même pose au même endroit est refusée par la 355.2.a, et ce test tient les deux
+     * moitiés sur le même plateau — l'appel qui passe et celui qui refuse ne diffèrent que par le
+     * booléen.
+     */
+    public function test_an_ambush_unit_enters_a_battlefield_it_does_not_control(): void
+    {
+        $game = $this->boardWithAGarrison();
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->begin(
+            $game,
+            0,
+            'p0:unit:0',
+            ChainItemKind::Permanent,
+            PlayLocation::battlefield(0),
+        ));
+
+        self::assertSame(RefusalCode::IllegalLocation->value, $refusal->refusalCode, 'rule 355.2.a');
+
+        $item = $this->playCard()->begin(
+            $game,
+            0,
+            'p0:unit:0',
+            ChainItemKind::Permanent,
+            PlayLocation::battlefield(0),
+            ambushes: true,
+        );
+
+        self::assertSame('battlefield:0', $item->choice('location'), 'rule 822.1.b');
+    }
+
+    /**
+     * **822.3 — la garnison part entre l'annonce et la finalisation, et la pose est REFUSÉE.**
+     *
+     * ```
+     * 822.3. If there are no units at the location chosen before Finalization completes for any
+     *        reason, then it is no longer a valid location by Ambush's reasoning.
+     * ```
+     *
+     * L'intervalle est réel et il est nommé : entre `begin()` (355.2, l'étape 2) et `complete()`
+     * (358) il y a le Total Cost (356) et le paiement (357, 444), c'est-à-dire des pas pendant
+     * lesquels un joueur tape ses runes. Le test vide le Battlefield **là**, ce qu'aucun autre
+     * montage ne peut faire.
+     *
+     * **Le refus arrive AVANT le paiement**, et l'assertion sur le Rune Pool est ce qui le tient :
+     * `#avant` interdit de défaire un paiement à moitié fait, donc dépenser puis refuser serait le
+     * défaut exact que cette classe évite partout ailleurs.
+     */
+    public function test_ambush_is_refused_when_the_garrison_leaves_before_finalization(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::battlefield(0), ambushes: true);
+        $this->fillPool($game, 3);
+
+        // 822.3 « *for any reason* » — ici un simple retrait, qui vaut un Kill, un Recall ou la
+        // 323.5 d'un Cleanup : la règle regarde l'ÉTAT et jamais la cause.
+        $game->battlefieldAt(0)->units->remove('p0:garrison:0');
+
+        $refusal = $this->refusalOf(
+            fn () => $play->complete($game, 0, new CardCost(3, 0), ambushes: true),
+        );
+
+        self::assertSame(RefusalCode::IllegalLocation->value, $refusal->refusalCode);
+        self::assertSame('822.3', $refusal->rule);
+        self::assertSame(3, $game->player(0)->energy(), 'rule 358.2 — rien n’a été payé');
+    }
+
+    /**
+     * **822.3.a — « *Other effects and permissions may still enable this Unit* »**, donc un
+     * Battlefield **conquis** entre-temps finalise sans encombre.
+     *
+     * La 355.2.a est redemandée avant la 822.3, et c'est ce que la 822.3.a impose : ce n'est pas
+     * « cette Location est morte » mais « *Ambush* ne la donne plus ». Le test est le jumeau du
+     * précédent à une ligne près — le contrôle établi pendant l'intervalle — et il montre que le
+     * refus porte bien sur la **permission** et non sur la destination.
+     */
+    public function test_a_battlefield_taken_in_the_meantime_finalizes_anyway(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::battlefield(0), ambushes: true);
+        $this->fillPool($game, 3);
+
+        $game->battlefieldAt(0)->units->remove('p0:garrison:0');
+        $game->battlefieldAt(0)->setController(0);
+
+        $card = $play->complete($game, 0, new CardCost(3, 0), ambushes: true);
+
+        self::assertNotNull($card, 'rule 822.3.a');
+        self::assertTrue($game->battlefieldAt(0)->units->contains('p0:unit:0'), 'rule 359.2.c');
+    }
+
+    /**
+     * **822.3 ne concerne PAS une pose à la Base**, et ce test est né d'un défaut que seule la
+     * mesure a trouvé (2026-08-25).
+     *
+     * La 822.3 ne parle que d'une Location « *valid by **Ambush's reasoning*** » ; la Base est
+     * valide par la 355.2.a, inconditionnellement, et une unité qui porte le mot-clef ne lui
+     * emprunte rien en rentrant chez elle. Le premier jet vérifiait la garnison quand même, donc
+     * **toute** unité Ambush posée à sa Base était refusée.
+     *
+     * **Aucun test ne pouvait le voir, et c'est la leçon** : les trois écrits pour la 822.1.b posent
+     * tous à un Battlefield, puisque c'est là que la permission se distingue. La première partie
+     * CPU vs CPU d'un deck à `[Ambush]` s'est arrêtée à la première pose — la politique prend la
+     * première Location offerte, et la Base est première (`RiftboundPlayableCard` `#locations`).
+     */
+    public function test_ambush_does_not_second_guess_a_play_to_the_base(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base(), ambushes: true);
+        $this->fillPool($game, 3);
+
+        // La garnison s'en va : la 822.3 s'y intéresserait si la Location venait d'Ambush.
+        $game->battlefieldAt(0)->units->remove('p0:garrison:0');
+
+        $card = $play->complete($game, 0, new CardCost(3, 0), ambushes: true);
+
+        self::assertNotNull($card, 'rule 355.2.a — la Base ne doit rien à Ambush');
+        self::assertSame(ZoneId::Base, $card->zone());
+    }
+
+    /**
+     * Un plateau à un Battlefield que le siège 0 **ne contrôle pas** mais où il a une unité — le
+     * montage exact de la 822.1.b, et le seul où la permission se distingue de la 355.2.a.
+     */
+    private function boardWithAGarrison(): Boardgame
+    {
+        $game = $this->board(runes: 3);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 1, 1, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', 'a-unit', 0, 0, ZoneId::Battlefield),
+        );
+
+        return $game;
     }
 
     private function board(int $runes, int $hand = 1): Boardgame

@@ -142,6 +142,12 @@ final readonly class RiftboundPlayCardAction
             // qui est exactement le refus que `PlayCard::assertTiming()` doit pouvoir prononcer.
             // En Neutral Open la valeur ne change rien : la 338.1.a.2 ne s'y applique pas.
             $playable->isReaction,
+            // 822.1.b / 355.2.b — la permission de Location que le mot-clef ajoute, portée par la
+            // carte offerte comme `isReaction` juste au-dessus et pour la même raison : `PlayCard`
+            // est une fonction pure d'un plateau et ne lit aucun corpus (`#pas-le-type` du Move dit
+            // la même frontière). C'est aussi ce qui évite de la ranger dans le `ChainItem`, donc
+            // une montée de schéma pour un booléen que seul le pas courant regarde.
+            $playable->carriesAmbush,
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
@@ -842,7 +848,7 @@ final readonly class RiftboundPlayCardAction
         // porte n'existent plus après `complete()`.
         $origin = $board->chain()->oldestPending()?->origin;
 
-        $this->playCard->complete($board, $seatIndex, $playable->cost);
+        $this->playCard->complete($board, $seatIndex, $playable->cost, $playable->carriesAmbush);
 
         return $this->outcome($board, $seatIndex, $playable, true, '359.2.c', $destination, $origin);
     }

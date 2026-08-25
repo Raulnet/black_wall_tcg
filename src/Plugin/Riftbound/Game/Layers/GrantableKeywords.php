@@ -53,6 +53,7 @@ final class GrantableKeywords
     private const FAMILIES = [
         MightKeyword::class,
         MoveKeyword::class,
+        PlayKeyword::class,
     ];
 
     /**

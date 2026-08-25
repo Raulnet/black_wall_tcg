@@ -204,6 +204,24 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       étant jouée depuis sa face cachée. Rien ne peuple la `FacedownZone`, donc ce cas ne peut pas se
       produire ; le jour où il le pourra, il s'ajoutera dans `isReaction()` et non dans un second
       lecteur.
+
+      <a id="reaction-conditionnelle"></a>
+      **✅ LA SECONDE MOITIÉ A UN PRODUCTEUR DEPUIS LE 2026-08-25, et ce n'est PAS la 811.6 —
+      task-28, tranche 2.** La prédiction ci-dessus était juste sur la **forme** et fausse sur la
+      **carte** : c'est **Ambush** (822.1.b) qui arrive le premier, et il pose exactement la même
+      question — « *I have [Reaction] **as long as** I'm being played to a battlefield where you
+      control Units* ». Le `[Reaction]` n'est donc pas une propriété de la carte mais du **couple
+      carte + Location choisie**.
+
+      Le ⚖️ n°2 (option A, Raulnet) a tenu la prédiction à la lettre : `wouldHaveReaction()` est une
+      **surcharge du même lecteur** et jamais un second — la lecture nue d'abord (813.1.c.1 ne
+      connaît aucune condition), la circonstance ensuite. La 811.6 s'y ajoutera de la même façon le
+      jour où la `FacedownZone` sera peuplée, et l'entrée ci-dessus reste donc vraie telle quelle.
+
+      **Ce que la fenêtre offre en plus est une Location et non une carte** : une unité Ambush entre
+      dans la 338.1 avec **moins** de destinations qu'en Main Phase — celles que la 822.1.b nomme, et
+      pas sa Base. `RiftboundPlayableCard::forReactionWindow()` `#ambush` porte la restriction, parce
+      que l'oublier offrirait un `play:…:base` que le Process of Play refuserait aussitôt.
 - [x] **Le Smart Pass** (UX §45-46, arbitrage Raulnet du 2026-08-14) — **écrit par la task-12, et il
       ne pouvait pas l'être avant.** Quand la fenêtre s'ouvre sur un siège **humain** dont aucune
       carte `[Reaction]` n'est payable, le moteur passe pour lui : des alternatives vides ne sont pas
@@ -907,6 +925,42 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       quatre motifs de `unsupported_keyword` qui restent (`accelerate` 39, `deflect` 37,
       `ambush` 21, `tank` 20).
 
+      <a id="ambush-remesure"></a>
+      **ET 18 ET 63 DEPUIS LE 2026-08-25** — tranche 2 de la task-28, **Ambush** (822). Le
+      mouvement a **exactement la même forme** que celui de Ganking, ce qui est le renseignement de
+      la task entière : deux cartes entrent sur les vingt et une que le mot-clef retenait, et
+      dix-neuf sont refusées plus profond.
+
+      | | task-28 tranche 1 | tranche 2 |
+      |---|---|---|
+      | jouables avec effet | 18 | **18** |
+      | exécutables sans effet | 61 | **63** |
+      | refusées | 1 101 | **1 099** |
+      | déclencheurs neutralisés | 17 | **17** |
+      | `unsupported_keyword` | 182 | **161** (`ambush` ×21 disparaît en entier) |
+      | liste jouable, plateau vide | 27 | **29** |
+      | liste jouable, une unité au Battlefield | 33 | **35** |
+
+      **Les deux entrantes** : `Inferna` (unl-002-219, 2 Energy Fury) porte `[Ambush]` **et**
+      `[Assault 2]` — la première carte du corpus dont deux familles de mots-clefs cohabitent à
+      l'imprimé, l'une appliquée par le `LayersResolver` et l'autre par `AmbushPermission` — et
+      `Soulspinner` (ven-123-166, 3 Energy Order) porte `[Ambush]` **nu**. Les deux entrent dans les
+      **deux** listes de corpus, à la différence des entrantes de la tranche 1 : leur coût est en
+      Energy seule, que les runes Mind du balayage produisent (164.2.a).
+
+      **Les dix-neuf autres** se répartissent sur six motifs, et chacun dit son travail :
+      `unsupported_ability: static` (`unl-060-219` ×2, `unl-120-219` ×2, `ven-179-166`),
+      `unsupported_trigger: filters` (`unl-149-219` ×2, `ven-183-166`) et `: logic`
+      (`unl-143-219` ×2), `unemitted_event: gains_attacker_designation` (`unl-176-219` ×2) et
+      `: combat_won` (`unl-114-219`), `unsupported_node: marked_damage` (`ven-017-166`,
+      `ven-186-166`) et `: optional` (`unl-021-219`), `targeting_effect:
+      grant_keyword:determiner:each` (`unl-012-219`, `unl-071-219`), et
+      `unsupported_ability: additional_cost` (`unl-166-219`).
+
+      **Le compte des mots-clefs qui restent est descendu de 200 à 161 en deux tranches**, et les
+      quatre têtes sont celles que le hors-périmètre de la task nomme : `accelerate` 39,
+      `deflect` 37, `tank` 20, `weaponmaster` 15.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -916,8 +970,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **27** — vingt-quatre unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **33** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+      | vide | **29** — vingt-six unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+
+      **Les deux lignes ont gagné `Inferna` et `Soulspinner` le 2026-08-25** avec Ambush (task-28,
+      tranche 2), et l'écart entre elles **reste 6** : une unité à `[Ambush]` ne cible rien, donc
+      elle entre des deux côtés — exactement comme `Laurent Bladekeeper` la tranche d'avant. C'est
+      la troisième fois de suite qu'un mot-clef de **permission** grandit les deux listes sans
+      toucher à leur différence, et c'est ce qui distingue une permission d'un ciblage.
 
       **Les DEUX lignes ont gagné `Laurent Bladekeeper` (sfd-096-221) le 2026-08-25** avec Ganking
       (task-28, tranche 1), et l'écart entre elles **retombe donc de 7 à 6** : une unité à `[Ganking]`
@@ -1912,6 +1972,52 @@ d'après. Les deux paires se complètent — l'une isole le correctif, l'autre i
 effets de **deux familles** de mots-clefs (⚖️ n°1, option B), et c'est ce qui la rend intéressante
 au-delà de son compte : le résolveur de Might voit le premier et jamais le second, sur la même
 unité, dans la même liste, au même instant.
+
+<a id="duree-cpu-28-2b"></a>
+#### Ce qu'Ambush y a changé — remesuré le 2026-08-25 (task-28, tranche 2)
+
+**La paire de référence ne bouge pas d'un chiffre**, et la raison est celle qui vaut depuis la
+tranche 2 de la task-23 : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte de carte à
+`[Ambush]`.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+
+Suite identique **graine par graine**, et les trois effets résolus aussi (`draw` 138,
+`deal_damage` 84, `kill` 54).
+
+**La SECONDE paire est la MÊME qu'à la tranche 1**, et c'est ce qui rend l'attribution propre :
+`Vi Champion Deck` porte les 2 `Vault Breaker` de Ganking **et** 3 `Inferna` d'Ambush, donc le
+delta d'une tranche à l'autre est celui d'Ambush seul.
+
+| `Vi Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 39 / **20,9** / 5,7 | **0 / 30** | 124 | 449 | 20 | 27 |
+| tranche 2 | 17 / 34 / **19,2** / 3,3 | **5 / 25** | **153** | **477** | 24 | 26 |
+
+**C'est le mouvement le plus net d'un mot-clef de permission depuis Assault et Shield** : `Vi
+Champion Deck` gagne **cinq** parties là où il en perdait trente, et joue vingt-neuf cartes de plus.
+La cause tient en une carte — `Inferna` coûte **2 Energy** et n'était refusée que par son
+`[Ambush]` —, donc un deck qui n'avait presque rien à poser au premier tour en a désormais trois
+exemplaires.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux sept mesures précédentes : rien ici ne juge
+`first_play_then_first_move`, et surtout rien ne mesure la **permission**. Ce qui bouge est le
+**nombre de cartes jouables** ; la Location d'Ambush, elle, n'est presque jamais prise — la politique
+joue la première offerte et la Base est première (`RiftboundPlayableCard` `#locations`). Un
+`CardScorer` est ce qui rendrait la permission mesurable.
+
+<a id="ambush-a-la-base"></a>
+**⚠️ ET C'EST CETTE MESURE QUI A TROUVÉ UN DÉFAUT QU'AUCUN TEST NE POUVAIT VOIR.** La première
+partie s'est arrêtée sur « *Rule 822.3: seat 0 no longer controls Units at "base"* » : le contrôle
+de la 822.3 s'appliquait à **toute** unité Ambush, y compris posée à sa Base — or la 822.3 ne parle
+que d'une Location « *valid by **Ambush's reasoning*** », et la Base l'est par la 355.2.a,
+inconditionnellement. Les trois tests écrits pour la 822.1.b posent tous à un Battlefield, puisque
+c'est là que la permission se distingue ; **aucun ne pouvait donc voir le cas le plus fréquent**.
+Corrigé dans la même tranche, avec son test (`PlayCardTest`
+`test_ambush_does_not_second_guess_a_play_to_the_base`).
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

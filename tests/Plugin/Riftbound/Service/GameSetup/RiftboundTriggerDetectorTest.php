@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -263,7 +264,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     private function detector(array $corpus = []): RiftboundTriggerDetector
     {
         return new RiftboundTriggerDetector(
-            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir)),
+            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission()),
             new RiftboundHandView($this->entityManager($corpus)),
         );
     }

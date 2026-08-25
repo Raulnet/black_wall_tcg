@@ -25,6 +25,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * |---|---|---|
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
+ * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
  *
  * **Ce que B achète, et qui se vérifie plutôt que se promet** : `LayersResolver::abilityLayer()`
  * boucle sur `MightKeyword::cases()` et compare l'effet par `===`, donc un `MoveKeyword` accordé
@@ -61,6 +62,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * @see GrantableKeywords le registre qui nomme les familles, et le seul endroit qui les liste
  * @see MightKeyword      807 / 814 — la famille cumulative
  * @see MoveKeyword       810 — la famille redondante des permissions de Move
+ * @see PlayKeyword       822 — celle des permissions de pose, dont un `[Reaction]` conditionnel
  */
 interface GrantableKeyword extends \BackedEnum
 {

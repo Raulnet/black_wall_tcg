@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -15,6 +16,9 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
@@ -260,6 +264,7 @@ final readonly class RiftboundEffectCompiler
 
     public function __construct(
         private RiftboundCardAstReader $ast,
+        private AmbushPermission $ambush,
     ) {
     }
 
@@ -411,6 +416,70 @@ final readonly class RiftboundEffectCompiler
     public function isReaction(string $cardId): bool
     {
         return $this->carriesKeyword($cardId, self::REACTION_KEYWORD);
+    }
+
+    /**
+     * **338.1.a.2 / 822.1.b — « *one that WILL HAVE Reaction when played under appropriate
+     * circumstances* »**, et la circonstance est la **Location choisie**.
+     *
+     * <a id="reaction-conditionnelle"></a>
+     * ## Le ⚖️ n°2 de la task-28 (option A, Raulnet 2026-08-25) : le MÊME lecteur, pas un second
+     *
+     * `.agent/moteur.md` avait écrit d'avance que la seconde moitié de la 338.1.a.2 « *s'ajouterait
+     * dans `isReaction()` et non dans un second lecteur* », en pensant à la 811.6 (une carte cachée
+     * jouée depuis sa face cachée). **Ambush arrive le premier**, et pose exactement la même
+     * question : la 822.1.b dit « *I have [Reaction] **as long as** I'm being played to a
+     * battlefield where you control Units* », donc `[Reaction]` n'est pas une propriété de la carte
+     * mais du **couple carte + Location**.
+     *
+     * C'est une surcharge de la lecture nue et jamais son remplacement : une carte qui **imprime**
+     * `[Reaction]` l'a partout, y compris à sa Base, et la 813.1.c.1 ne connaît aucune condition.
+     * L'ordre du `||` le dit — l'imprimé d'abord, la circonstance ensuite.
+     *
+     * <a id="pourquoi-une-location"></a>
+     * ## Pourquoi la Location est un paramètre et pas une question au plateau
+     *
+     * Parce que la 822.1.b parle de « *being played TO* » : la circonstance n'est pas un état du
+     * plateau mais un **choix que le joueur vient de faire** (355.2, l'étape 2 du Process of Play).
+     * Une méthode qui aurait demandé « cette carte aurait-elle `[Reaction]` quelque part » aurait
+     * répondu oui pour une pose à la Base, c'est-à-dire accordé une permission que la règle
+     * conditionne.
+     *
+     * `null` veut donc dire « aucune Location n'est choisie » — un sort, un Gear — et rend la lecture
+     * nue, ce qui est exact : la 822.1 met Ambush sur des **Units** (822.1.a).
+     */
+    public function wouldHaveReaction(
+        string $cardId,
+        Boardgame $board,
+        int $seatIndex,
+        ?PlayLocation $location,
+    ): bool {
+        if ($this->isReaction($cardId)) {
+            return true;
+        }
+
+        return $location !== null
+            && $this->carriesAmbush($cardId)
+            && $this->ambush->grants($board, $seatIndex, $location);
+    }
+
+    /**
+     * **822.1.a / 822.4** — cette carte porte-t-elle `[Ambush]` ?
+     *
+     * Le quatrième lecteur de mots-clefs de cette classe, et le second qui ne parle pas d'une
+     * permission de **timing** mais d'une permission de **Location** (355.2.b). Il est ici pour la
+     * raison qui y met déjà `isReaction()` et `carriesDeflect()` : lire un artefact est le travail
+     * de cette classe, et un second lecteur de mots-clefs finirait par ne pas répondre comme
+     * celui-ci.
+     *
+     * **Il ne lit que l'IMPRIMÉ**, à la différence de `KeywordsResolver::has()`, et c'est une borne
+     * mesurée plutôt qu'un raccourci : **aucun nœud `grant_keyword:ambush` n'existe au corpus**
+     * (`PlayKeyword` `#rien-ne-l-accorde`), et une carte encore en main n'est de toute façon pas un
+     * Game Object que la 477.2 pourrait viser (400, 108.7).
+     */
+    public function carriesAmbush(string $cardId): bool
+    {
+        return $this->carriesKeyword($cardId, PlayKeyword::Ambush->value);
     }
 
     /**

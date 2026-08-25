@@ -42,6 +42,14 @@ final readonly class RiftboundPlayableCard
      *                         connaître l'emboîtement
      * @param list<PlayLocation> $locations 355.2 — les Locations valides pour CETTE carte sur CE
      *                                      plateau, dans l'ordre stable de `#locations`
+     * @param list<PlayLocation> $reactionLocations 822.1.b — le SOUS-ENSEMBLE de `locations` où
+     *                                      cette carte aurait `[Reaction]`, et `[]` partout ailleurs
+     *                                      (`#ambush`)
+     * @param bool $carriesAmbush 822.1.a — la carte imprime `[Ambush]`. Porté ici plutôt que
+     *                                      redemandé au corpus par chaque lecteur, exactement comme
+     *                                      `isReaction` : c'est ce que `PlayCard` reçoit pour
+     *                                      appliquer la 355.2.b sans lire d'artefact, et pour relire
+     *                                      la 822.3 à la finalisation
      */
     public function __construct(
         public string $instanceId,
@@ -54,7 +62,58 @@ final readonly class RiftboundPlayableCard
         public bool $isReaction = false,
         public bool $isAction = false,
         public array $locations = [],
+        public array $reactionLocations = [],
+        public bool $carriesAmbush = false,
     ) {
+    }
+
+    /**
+     * **338.1 / 822.1.b — la même carte telle que la FENÊTRE de Reactions l'offre**, ou `null` si
+     * elle n'y a pas sa place.
+     *
+     * <a id="ambush"></a>
+     * ## Deux façons d'entrer dans la fenêtre, et une seule des deux restreint les Locations
+     *
+     * | La carte | Ce qu'elle rend | Pourquoi |
+     * |---|---|---|
+     * | imprime `[Reaction]` (813.1.c.1) | **elle-même**, Locations intactes | la permission ne connaît aucune condition — une Reaction se joue à sa Base comme ailleurs |
+     * | porte `[Ambush]` (822.1.b) | une copie **restreinte** à `reactionLocations` | « *I have [Reaction] **as long as** I'm being played to a battlefield where you control Units* » — la poser ailleurs, c'est ne pas avoir la permission |
+     * | ni l'un ni l'autre | `null` | 338.1.a.2 |
+     *
+     * **La restriction est ce que la seconde ligne coûte, et l'oublier serait le défaut.** Sans elle,
+     * la fenêtre offrirait `play:{instance}:base` à une unité Ambush — un geste que le Process of
+     * Play refuserait aussitôt (338.1.a.2), c'est-à-dire exactement la « carte cliquable et refusée »
+     * que `RiftboundSeatOffer` `#filtre` existe pour empêcher.
+     *
+     * **Une copie plutôt qu'un champ lu par l'énumérateur** : `RiftboundTurnActions::playActions()`
+     * lit `locations()` et rien d'autre, donc les trois fenêtres (Main Phase, Reactions, Showdown)
+     * partagent un seul énumérateur. Lui apprendre à choisir entre deux listes selon le moment aurait
+     * remis la règle du timing dans le passage qui n'en connaît aucune.
+     */
+    public function forReactionWindow(): ?self
+    {
+        if ($this->isReaction) {
+            return $this;
+        }
+
+        if ($this->reactionLocations === []) {
+            return null;
+        }
+
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->card,
+            $this->cost,
+            $this->kind,
+            $this->options,
+            $this->effect,
+            isReaction: true,
+            isAction: $this->isAction,
+            locations: $this->reactionLocations,
+            reactionLocations: $this->reactionLocations,
+            carriesAmbush: $this->carriesAmbush,
+        );
     }
 
     /**

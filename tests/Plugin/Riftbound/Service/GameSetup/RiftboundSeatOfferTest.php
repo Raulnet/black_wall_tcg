@@ -57,6 +57,15 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     private const UNIT = 'ogn-175-298';
 
     /**
+     * `Soulspinner` — 3 Energy, `[Ambush]` **seul** (822), et rien d'autre.
+     *
+     * L'une des deux cartes que la tranche 2 de la task-28 fait entrer, et la seule dont le
+     * mot-clef soit nu : `Inferna` (unl-002-219) porte aussi `[Assault 2]`, ce qui ferait mesurer
+     * deux choses à la fois dans un fichier qui parle de permissions.
+     */
+    private const AMBUSH_UNIT = 'ven-123-166';
+
+    /**
      * `Cleave` — 1 Energy, `[Action]` **seul**, « *Give a unit [Assault 3] this turn* » (477.2).
      *
      * La première carte exécutable du corpus à porter ce mot-clef (task-23, tranche 4), et donc la
@@ -626,6 +635,135 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * La 190.4.c interdit un Battlefield contrôlé que **plus aucune** unité n'occupe : un montage
      * qui l'oublierait décrirait un plateau qu'aucune partie ne produit (task-06, tranche 1).
      */
+    /**
+     * **822.1.b — une unité `[Ambush]` entre dans la fenêtre de la 338.1, et SEULEMENT par la
+     * Location qui lui en donne le droit.**
+     *
+     * ```
+     * 822.1.b. …"I have [Reaction] as long as I'm being played to a battlefield where you control
+     *          Units."
+     * ```
+     *
+     * C'est la conséquence entière du ⚖️ n°2 vue d'en haut, et le montage la rend lisible : le
+     * plateau porte **deux** Battlefields, tous deux garnis par le siège 0, dont **un seul** qu'il
+     * contrôle. La Main Phase offre donc trois Locations et la fenêtre de Reactions **deux** — les
+     * battlefields, et pas la Base.
+     *
+     * **La Base est ce que ce test existe pour voir disparaître.** Sans la restriction, le siège se
+     * verrait offrir `play:…:base` en état Closed, un geste que `PlayCard::assertTiming()`
+     * refuserait aussitôt (338.1.a.2) : c'est « la carte cliquable et refusée » que
+     * `RiftboundSeatOffer` `#filtre` existe pour empêcher, appliquée à une **Location** plutôt qu'à
+     * une carte.
+     *
+     * **Les deux ensembles se RECOUPENT sans s'inclure, et le montage le montre** : `battlefield:1`
+     * est offert deux fois par la règle (355.2.a le contrôle, 822.1.b la garnison) et **une seule**
+     * fois dans la liste — le dédoublonnage de `locationsFor()` —, tandis que `battlefield:0` n'a que
+     * la seconde. Une Location offerte deux fois produirait deux actions au même identifiant, donc
+     * une ligne d'`alternatives` en double dans le journal.
+     */
+    public function test_an_ambush_unit_enters_the_reaction_window_by_that_location_only(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::AMBUSH_UNIT, self::UNIT]);
+        $this->stageTwoBattlefields($board, controlledBySeatZero: 1);
+        // 822.1.b — une garnison au SECOND Battlefield, que le siège 0 ne contrôle pas : c'est là
+        // que la permission s'ajoute, et nulle part ailleurs.
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:1', self::UNIT, 0, 0, ZoneId::Battlefield),
+        );
+
+        $offer = $this->offer()->of($board, 0);
+        $ambusher = $offer['plays'][0];
+
+        self::assertSame(self::AMBUSH_UNIT, $ambusher->cardId);
+        self::assertSame(
+            ['base', 'battlefield:1', 'battlefield:0'],
+            array_map(static fn (object $l): string => $l->id(), $ambusher->locations()),
+            '355.2.a puis 355.2.b — le contrôle d’abord, la permission ensuite',
+        );
+
+        $reactions = $this->offer()->reactions($offer);
+
+        self::assertSame(
+            [self::AMBUSH_UNIT],
+            array_map(static fn (object $play): string => $play->cardId, $reactions),
+            '822.1.b — l’unité vanilla n’a aucune permission',
+        );
+        self::assertSame(
+            ['battlefield:1', 'battlefield:0'],
+            array_map(static fn (object $l): string => $l->id(), $reactions[0]->locations()),
+            '822.1.b — les DEUX Battlefields garnis, et surtout PAS la Base',
+        );
+    }
+
+    /**
+     * **Sans garnison, Ambush n'ouvre RIEN** — et c'est le même plateau à une unité près.
+     *
+     * La 822.1.b conditionne la permission à « *where you control Units* » : un siège qui n'en a
+     * nulle part n'a ni Location de plus (355.2.b) ni `[Reaction]` (338.1.a.2). Le contraste est
+     * posé sur le montage du test précédent moins sa garnison, ce qui est ce qui rend la condition
+     * observable plutôt que promise.
+     */
+    public function test_ambush_opens_nothing_without_a_garrison(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::AMBUSH_UNIT]);
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+
+        $offer = $this->offer()->of($board, 0);
+
+        self::assertSame(
+            ['base'],
+            array_map(static fn (object $l): string => $l->id(), $offer['plays'][0]->locations()),
+        );
+        self::assertSame([], $this->offer()->reactions($offer), '338.1.a.2');
+    }
+
+    /**
+     * **⚖️ n°2 — le SMART PASS ne change pas d'une ligne, et ce test est ce qui le vérifie.**
+     *
+     * Le cadrage de la tranche 2 le demandait mot pour mot : « *il lit `reactionActions()` /
+     * `showdownPlays()`, qui gagnent des cartes* ». La preuve est qu'il **cesse de passer** sur un
+     * plateau où la seule réponse possible est une unité Ambush — donc que `smartPasses()` a vu la
+     * carte arriver dans la fenêtre sans qu'une ligne le concernant ne bouge.
+     *
+     * Les deux moitiés sur le même montage, à une garnison près :
+     *
+     * | Le siège a des unités à un Battlefield | `smartPasses()` |
+     * |---|---|
+     * | oui | **non** — la 822.1.b lui donne une réponse |
+     * | non | **oui** — des alternatives vides ne sont pas une décision |
+     *
+     * **Rien de ce qui suit n'est un test du Smart Pass lui-même** (il en a trois autres) : ce qui
+     * est éprouvé est que sa question — « *l'offre de cette fenêtre est-elle vide ?* » — reçoit une
+     * réponse neuve sans avoir été reformulée.
+     */
+    public function test_the_smart_pass_stops_firing_when_an_ambush_unit_can_answer(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::AMBUSH_UNIT]);
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $this->closeTheState($board);
+
+        self::assertTrue($this->offer()->smartPasses($board, 0), 'aucune garnison, aucune réponse');
+
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', self::UNIT, 0, 0, ZoneId::Battlefield),
+        );
+
+        self::assertFalse(
+            $this->offer()->smartPasses($board, 0),
+            '822.1.b — une réponse existe, donc l’arrêt est total (task-12)',
+        );
+    }
+
     private function stageTwoBattlefields(Boardgame $board, int $controlledBySeatZero): void
     {
         $board->setBattlefields([

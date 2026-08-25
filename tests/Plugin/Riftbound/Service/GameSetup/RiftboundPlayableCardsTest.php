@@ -245,12 +245,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
+        'unl-002-219',   // Inferna — `[Ambush]` (822) ET `[Assault 2]` (807), task-28 tranche 2
         'unl-080-219',   // Hwei, Brooding Painter — « when I move… », Move retenu
         'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
         'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
         'ven-033-166',   // Pakaa Protector — « when I move… », Move retenu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
         'ven-095-166',   // Shadow Order Disciple — « when I move… », Move retenu
+        'ven-123-166',   // Soulspinner — `[Ambush]` NU, task-28 tranche 2
     ];
 
     /**
@@ -334,6 +336,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',
         'sfd-130-221',
         'sfd-156-221',
+        'unl-002-219',   // Inferna — `[Ambush]` et `[Assault 2]`, comme au plateau vide
         'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
         'unl-080-219',
         'unl-105-219',
@@ -341,6 +344,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-033-166',
         'ven-048-166',
         'ven-095-166',
+        'ven-123-166',   // Soulspinner — `[Ambush]` nu, comme au plateau vide
     ];
 
     /**
