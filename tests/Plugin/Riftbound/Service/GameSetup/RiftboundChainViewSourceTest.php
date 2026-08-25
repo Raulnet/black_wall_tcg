@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -12,6 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundCardLocator;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChainView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionProjection;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -272,6 +275,48 @@ final class RiftboundChainViewSourceTest extends KernelTestCase
     }
 
     /** @return array{closed: bool, passes: int, items: list<array<string, mixed>>} */
+    /**
+     * <a id="pas-de-gestes-sur-une-source"></a>
+     * **La forme tient jusque dans la PROJECTION, `gestures` compris** (task-32).
+     *
+     * Les deux tests ci-dessus interrogent `RiftboundChainView` directement, donc ils ne voient pas
+     * ce que la projection ajoute après elle. C'est exactement le trou par lequel la task-32 a
+     * failli passer : sa passe unique pose `gestures` sur **toute carte décrite qui porte une
+     * instance**, et une `source` en porte une — le champ y serait donc arrivé, faisant cinq clefs
+     * ici contre quatre pour une candidate de la 355.8, sans qu'aucun des deux tests ne rougisse.
+     *
+     * La raison de l'exclusion est celle qui a déjà retiré l'`id` : **on ne compose aucun geste
+     * depuis une source**, il n'y a rien à envoyer. La carte qui porte la capacité est décrite
+     * ailleurs dans le même payload — `seats[i].legend` pour un Champion Legend — et c'est là que
+     * ses gestes vivent, une seule fois.
+     */
+    public function test_the_projection_adds_no_gestures_to_a_source(): void
+    {
+        $projection = static::getContainer()->get(RiftboundSessionProjection::class);
+        \assert($projection instanceof RiftboundSessionProjection);
+
+        $board = $this->boardWithLadyAbility();
+
+        /** @var array<string, mixed> $state */
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+        $snapshot = (new GameSnapshot())->setSequence(0)->setState($state);
+
+        $served = $projection->project(new GameSession(), $snapshot, 0)['chain']['items'][0];
+
+        self::assertSame(
+            ['instanceId', 'cardId', 'name', 'location'],
+            array_keys($served['source']),
+            'quatre clefs jusque dans la réponse HTTP, et « gestures » n’en est pas une',
+        );
+
+        // L'item, lui, en porte bien un : c'est une surface de carte, et la reprise (444.2.a) s'y
+        // offre quand la règle le permet.
+        self::assertArrayHasKey('gestures', $served);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private function view(Boardgame $board): array
     {
         $view = static::getContainer()->get(RiftboundChainView::class);

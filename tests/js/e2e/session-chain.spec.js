@@ -158,47 +158,59 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
     });
 
     /**
-     * **2. UN clic droit arme et n'envoie RIEN — et c'est le journal qui le prouve.**
+     * **2. UN clic droit OUVRE LE MENU et n'envoie RIEN — et c'est le journal qui le prouve.**
      *
-     * L'écran ne suffirait pas : un état inchangé se lit aussi bien « rien n'est parti » que
-     * « quelque chose est parti et a été refusé », et un toast d'erreur survit au geste suivant
-     * (§14.2). `session_decisions` ne porte, lui, que ce qui est réellement parti — c'est le
-     * renseignement payé par la sous-tranche 5.2 (`_game.js` `journalOf()`).
+     * <a id="larmement-est-devenu-un-menu"></a>
+     * Ce test éprouvait l'ARMEMENT jusqu'au 2026-08-25 : un clic droit posait `data-unplay-armed`,
+     * un second envoyait. La parade répondait à un problème réel — le double clic droit n'existe
+     * pas dans le navigateur, et une reprise partie sur un clic isolé d'un pavé tactile aurait été
+     * refusée pour une raison que personne n'aurait reliée à son geste.
+     *
+     * Le ⚖️ n°1 de la task-32 la remplace par plus simple : le clic droit ouvre un **menu**, et
+     * « Reprendre la carte » y est une entrée qu'on **lit avant de cliquer**. Un pavé tactile
+     * bavard ouvre alors le menu deux fois au lieu d'envoyer deux reprises — la protection est
+     * devenue structurelle au lieu d'être une machine d'état.
+     *
+     * **Ce que le test vérifie n'a pas changé** : ouvrir n'envoie rien, et seul le journal peut le
+     * dire. Un état inchangé se lit aussi bien « rien n'est parti » que « quelque chose est parti
+     * et a été refusé », et un toast d'erreur survit au geste suivant (§14.2).
      */
-    test('un clic droit ARME, un clic gauche ailleurs désarme, et rien n’est parti', async () => {
+    test('un clic droit OUVRE le menu, un clic gauche ailleurs le referme, et rien n’est parti', async () => {
         const face = pendingFace(page);
 
         await face.click({ button: 'right' });
-        await expect(face).toHaveAttribute('data-unplay-armed', '');
-        // La phrase suit la marque : §17 veut que le mot porte, et « clic droit à nouveau » est ce
-        // qui distingue un état armé d'une carte simplement survolée.
-        await expect(face).toHaveAttribute('title', /clic droit à nouveau/i);
 
-        // Un clic gauche N'IMPORTE OÙ désarme — ici sur le bandeau, hors du plateau, ce qui éprouve
+        const menu = page.locator('[data-context-menu]');
+        await expect(menu).toBeVisible();
+        // 444.2.a — l'entrée porte son nom et sa règle, là où l'armement ne portait qu'une marque.
+        await expect(menu.locator('[data-menu-kind="unplay"]')).toHaveText('Reprendre la carte');
+        await expect(menu.locator('[data-menu-kind="unplay"]')).toHaveAttribute('title', 'Règle 444.2.a');
+
+        // Un clic gauche N'IMPORTE OÙ referme — ici sur le bandeau, hors du plateau, ce qui éprouve
         // au passage que l'écoute est bien posée sur `document` et pas sur `#board`.
         await page.locator('[data-status]').click();
-        await expect(face).not.toHaveAttribute('data-unplay-armed', '');
+        await expect(menu).toHaveCount(0);
 
         // Rien n'est parti, et la carte est toujours là.
         await expect(chain(page)).toBeVisible();
-        expect(await unplays(page, sessionId), 'un seul clic droit ne doit RIEN envoyer').toHaveLength(0);
+        expect(await unplays(page, sessionId), 'ouvrir un menu ne doit RIEN envoyer').toHaveLength(0);
         // Ni refus, ni panne : un geste qui n'a pas eu lieu n'a rien à dire au joueur (UX §22).
         await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
     });
 
     /**
-     * **3. Deux clics droits reprennent la carte — 444.2.a → 358.5.**
+     * **3. L'entrée du menu reprend la carte — 444.2.a → 358.5.**
      *
      * L'état d'après une reprise est celui d'avant la pose : la carte est rendue à `origin` (la
      * main, ici — 419.1.a), la Chain est vide, l'attente redevient celle de la Main Phase. Le
      * journal raconte le pas, parce que c'en est un : sans cette ligne, rien ne dirait qu'une carte
      * a été posée puis reprise.
      */
-    test('deux clics droits la reprennent : elle revient en main, et le journal le raconte', async () => {
+    test('l’entrée « Reprendre la carte » la reprend : elle revient en main, et le journal le raconte', async () => {
         const face = pendingFace(page);
 
         await face.click({ button: 'right' });
-        await face.click({ button: 'right' });
+        await page.locator('[data-context-menu] [data-menu-kind="unplay"]').click();
         await settle(page);
 
         await expect(chain(page)).toBeHidden();
@@ -254,7 +266,7 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
 
         const face = pendingFace(page);
         await face.click({ button: 'right' });
-        await face.click({ button: 'right' });
+        await page.locator('[data-context-menu] [data-menu-kind="unplay"]').click();
         await settle(page);
 
         // La rune est REDRESSÉE — aucune règle ne redresse à la demande (315.1.b le fait à l'Awaken
@@ -269,14 +281,20 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
     });
 
     /**
-     * **5. Au clavier : la touche Menu contextuel, deux fois.**
+     * **5. Au clavier : la touche Menu contextuel ouvre le MÊME menu.**
      *
      * Ce n'est pas une lettre choisie pour sa mnémonique — le geste souris EST un clic droit, donc
-     * son nom au clavier est la touche qui ouvre un menu contextuel (`runes.js` `#le-clavier`, la
-     * même règle que le Recycle d'une rune). Une carte de plateau est un `<div>`, donc elle ne
+     * son nom au clavier est la touche qui ouvre un menu contextuel (`.agent/plateau.md#touches`,
+     * point 3 : `Menu` garde son sens natif). Une carte de plateau est un `<div>`, donc elle ne
      * serait pas focalisable sans le `tabindex` que la marque pose.
+     *
+     * **Elle ouvrait un ARMEMENT jusqu'au 2026-08-25** et ouvre désormais le menu, comme le clic
+     * droit : la souris et le clavier atteignent le même composant, ce qui est la seule façon de
+     * garantir qu'aucun geste n'existe pour l'un et pas pour l'autre. C'est aussi ce qui a permis
+     * de retirer l'idiome `ContextMenu || (shiftKey && F10)` de `runes.js` et de `chain.js`, où il
+     * était recopié deux fois : il vit une seule fois, dans `context-menu.js`.
      */
-    test('au clavier : la touche Menu contextuel arme, puis reprend', async () => {
+    test('au clavier : la touche Menu contextuel ouvre le menu, et son entrée reprend', async () => {
         await pose(page, offered.instanceId);
 
         const face = pendingFace(page);
@@ -284,9 +302,11 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
         await expect(face).toBeFocused();
 
         await face.press('ContextMenu');
-        await expect(face).toHaveAttribute('data-unplay-armed', '');
 
-        await face.press('ContextMenu');
+        const menu = page.locator('[data-context-menu]');
+        await expect(menu).toBeVisible();
+
+        await menu.locator('[data-menu-kind="unplay"]').click();
         await settle(page);
 
         await expect(chain(page)).toBeHidden();

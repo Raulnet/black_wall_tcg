@@ -1,0 +1,24 @@
+{
+    "seed": 32001,
+    "decks": ["Lee Sin Champion Deck", "Garen Proving Grounds"],
+    "seats": [
+        {"controller": "human", "user": "player"},
+        {"controller": "cpu"}
+    ],
+    "script": [
+        {"advance": 40},
+        {"act": {"seat": 0, "action": "declared:none"}},
+        {"advance": 400},
+        {
+            "checkpoint": {
+                "name": "capacite-offerte",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "awaiting.kind": "discretionary",
+                    "awaiting.seat": 0
+                }
+            }
+        }
+    ]
+}

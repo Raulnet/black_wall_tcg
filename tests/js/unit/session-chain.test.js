@@ -39,9 +39,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    Arming,
     CARD_KINDS,
-    Press,
     HEAD,
     chainItems,
     displayOrder,
@@ -310,51 +308,21 @@ test('tous les autres items portent un `null` PRÉSENT — la question ne se pos
     assert.equal(suspendedOf(null), null);
 });
 
-test('le premier geste ARME, le second ENVOIE', () => {
-    const arming = new Arming();
-
-    assert.equal(arming.press('p0:main-3:0'), Press.Arm);
-    assert.ok(arming.armed('p0:main-3:0'));
-    assert.equal(arming.press('p0:main-3:0'), Press.Send);
-});
-
-test('l’armement TOMBE avec l’envoi — un troisième geste réarme, il ne renvoie pas', () => {
-    // Sans ça, un pavé tactile bavard enverrait deux reprises dont la seconde serait refusée pour
-    // une raison que personne ne relierait à son geste.
-    const arming = new Arming();
-
-    arming.press('p0:main-3:0');
-    arming.press('p0:main-3:0');
-
-    assert.ok(!arming.armed('p0:main-3:0'));
-    assert.equal(arming.press('p0:main-3:0'), Press.Arm);
-});
-
-test('tout autre geste DÉSARME — un clic gauche, `Échap`, ou un état neuf', () => {
-    const arming = new Arming();
-
-    arming.press('p0:main-3:0');
-    arming.disarm();
-
-    assert.ok(!arming.armed('p0:main-3:0'));
-    // Le geste suivant recommence : la question n'est plus la même, donc l'armement ne traverse pas.
-    assert.equal(arming.press('p0:main-3:0'), Press.Arm);
-});
-
-test('armer une AUTRE carte désarme la première — un seul armement à la fois', () => {
-    const arming = new Arming();
-
-    arming.press('p0:main-3:0');
-
-    assert.equal(arming.press('p0:main-7:0'), Press.Arm);
-    assert.ok(!arming.armed('p0:main-3:0'));
-    assert.ok(arming.armed('p0:main-7:0'));
-});
-
-test('rien n’est armé au départ, et `null` n’est pas un exemplaire', () => {
-    const arming = new Arming();
-
-    assert.ok(!arming.armed(null));
-    assert.ok(!arming.armed(undefined));
-    assert.ok(!arming.armed('p0:main-3:0'));
-});
+/*
+ * **LES SIX TESTS DE L'ARMEMENT ONT ÉTÉ RETIRÉS LE 2026-08-25 (task-32), avec ce qu'ils
+ * éprouvaient.**
+ *
+ * `Arming` répondait à un problème réel — le double clic droit n'existe pas dans le navigateur, et
+ * une reprise partie sur un clic isolé d'un pavé tactile bavard aurait été refusée pour une raison
+ * que personne n'aurait reliée à son geste (`chain.js` `#armer-puis-confirmer`). La parade était
+ * « armer puis confirmer », et ces six tests la tenaient.
+ *
+ * Le ⚖️ n°1 de la task-32 la remplace par quelque chose de plus simple et de plus lisible : le clic
+ * droit ouvre un MENU, et « Reprendre la carte » y est une entrée qu'on lit avant de cliquer. Un
+ * pavé tactile bavard ouvre alors le menu deux fois au lieu d'envoyer deux reprises, ce qui n'a
+ * aucune conséquence — la protection est devenue structurelle au lieu d'être une machine d'état.
+ *
+ * **Ce n'est donc pas une couverture perdue, c'est une mécanique qui n'existe plus.** Ce qui
+ * protège désormais le même geste se lit dans `session-context-menu.test.js` (l'entrée composée,
+ * son identifiant, son état grisé) et dans `session-unplay.spec.js` (le geste dans un navigateur).
+ */

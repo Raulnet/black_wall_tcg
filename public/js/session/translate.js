@@ -79,6 +79,9 @@ export function awaitingLine(awaiting, nameOf, { warn = defaultWarn } = {}) {
 export const REMAINING_LABEL = 'reste à payer';
 export const NOTHING_DUE = 'rien';
 
+/** 357.2 — ce que la source paie d'elle-même, à côté de ce qui reste dû. */
+export const PAID_WITH_LABEL = 'payé par la source';
+
 /**
  * <a id="reste-a-payer"></a>
  * Ce qu'il RESTE à payer, tel que l'attente `pay` le sert — et jamais recalculé.
@@ -94,18 +97,34 @@ export const NOTHING_DUE = 'rien';
  * paie sans insérer de pas), donc le voir à l'écran doit rester possible — une ligne muette se
  * lirait comme un rendu qui a échoué.
  *
- * **La forme est OUVERTE par le bas et fermée par le haut** : la 357.2 (« *any non-standard Cost …
- * in any order* ») posera un jour un `discard` ou un `kill` **à côté** de ces deux clefs, et cette
- * fonction les ignorera silencieusement jusqu'à ce qu'on les écrive — ce qui est le bon défaut,
- * puisque le serveur ne les sert pas encore.
+ * <a id="paid-with"></a>
+ * **CE JOUR EST ARRIVÉ (task-32).** Le paragraphe qui suit annonçait, depuis la 5.1.3, que « *la
+ * 357.2 posera un jour un `discard` ou un `kill` à côté de ces deux clefs, et cette fonction les
+ * ignorera silencieusement jusqu'à ce qu'on les écrive* ». La task-29 (tranche 2) a servi
+ * `paidWith`, et cette fonction l'écrit — c'est la prédiction tenue, à la clef près.
+ *
+ * **Ce n'est PAS un troisième reste à payer, et le libellé le dit** : `energy` et `power` sont ce
+ * que le joueur doit encore trouver, `paidWith` ce que la **source** paie d'elle-même (357.2 — un
+ * `exhaust`, un `kill`, un `spend_buff`, tous visant la source). Les mêler ferait chercher une rune
+ * pour un coût qu'aucune rune ne paie. D'où deux clauses dans la même phrase plutôt qu'une liste
+ * commune, et `paidWith` **hors de `parts`** : `chrome.js` y dessine des symboles de domaine, et un
+ * `exhaust` n'en a pas.
+ *
+ * **Les identifiants sont IMPRIMÉS et jamais traduits**, la doctrine de tout ce fichier : `exhaust`
+ * est le mot du moteur, celui que `riftbound:effects:coverage` compte et qu'un joueur peut
+ * chercher. Lui inventer un synonyme d'écran romprait le seul lien entre ce qu'il lit et ce que le
+ * dépôt mesure.
+ *
+ * La forme reste **ouverte par le bas** : une quatrième clef s'ajouterait de la même façon, sans
+ * réécrire ce qui est servi.
  *
  * Elle rend `parts` **et** `text` parce que les deux ont un lecteur : `chrome.js` dessine les
  * parties avec le symbole de leur domaine (`cards.js domainSymbol()`, `aria-hidden`), et le `text`
  * est ce que le même nœud porte en toutes lettres pour le survol et pour un lecteur d'écran — le
  * même partage que la rangée des runes (`board.js tallyOfDomain()`).
  *
- * @param   {?{energy?: number, power?: Object<string, number>}} detail
- * @returns {{label: string, parts: Array<{kind: string, domain: ?string, amount: number, text: string}>, text: string}}
+ * @param   {?{energy?: number, power?: Object<string, number>, paidWith?: Array<string>}} detail
+ * @returns {{label: string, parts: Array<{kind: string, domain: ?string, amount: number, text: string}>, paidWith: Array<string>, text: string}}
  */
 export function remainingCostLine(detail) {
     const parts = [];
@@ -125,10 +144,17 @@ export function remainingCostLine(detail) {
         }
     }
 
+    // 357.2 — ce que la SOURCE paie, et pas ce que le joueur doit. La clef est ABSENTE quand il n'y
+    // en a aucun (jamais `[]`, `.agent/routing.md`), donc son absence n'écrit rien du tout.
+    const paidWith = Array.isArray(detail?.paidWith) ? detail.paidWith.map(String) : [];
+    const due = parts.length === 0 ? NOTHING_DUE : parts.map((part) => part.text).join(' · ');
+    const paid = paidWith.length === 0 ? '' : ` · ${PAID_WITH_LABEL} : ${paidWith.join(' · ')}`;
+
     return {
         label: REMAINING_LABEL,
         parts,
-        text: `${REMAINING_LABEL} : ${parts.length === 0 ? NOTHING_DUE : parts.map((part) => part.text).join(' · ')}`,
+        paidWith,
+        text: `${REMAINING_LABEL} : ${due}${paid}`,
     };
 }
 

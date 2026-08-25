@@ -294,7 +294,55 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $client->loginUser($this->userAt(1));
         $opposite = $this->projection($client, $sessionId)['battlefields'];
 
-        self::assertSame($seen, $opposite, '107.1.d — rien à masquer, donc rien à oublier de masquer');
+        // <a id="gestures-est-la-seule-difference"></a>
+        // **La DESCRIPTION reste identique, et `gestures` est la seule clef qui ne le soit pas
+        // (task-32).** L'assertion était un `assertSame` sur le champ entier jusqu'au 2026-08-25,
+        // et ce qu'elle protégeait est intact : 107.1.d met les Battlefields sur le Board, donc il
+        // n'y a **rien à masquer** — carte, contrôleur, `contestedBy`, garnison, Might, dégâts,
+        // compteurs et attachés sortent identiques aux deux sièges.
+        //
+        // `gestures` n'est pas un masquage, c'est **l'autre question** : « que peux-TU faire de
+        // cette carte » n'a pas la même réponse des deux côtés d'une zone publique, et c'est la
+        // règle qui le veut — la 144 ne laisse bouger que ses propres unités. Le comparer aurait
+        // demandé qu'un joueur puisse déplacer celles d'en face.
+        //
+        // Le test est donc plus PRÉCIS qu'avant plutôt qu'affaibli : il nomme la seule clef
+        // dépendante du spectateur, donc une seconde qui apparaîtrait le ferait rougir.
+        self::assertSame(
+            $this->withoutGestures($seen),
+            $this->withoutGestures($opposite),
+            '107.1.d — rien à masquer, donc rien à oublier de masquer',
+        );
+
+        self::assertNotSame(
+            $seen,
+            $opposite,
+            '144 — `gestures` répond au spectateur, donc il diffère : seul un siège peut bouger ses unités',
+        );
+    }
+
+    /**
+     * Le champ privé de sa seule clef dépendante du spectateur — voir
+     * `#gestures-est-la-seule-difference`.
+     *
+     * @param array<int|string, mixed> $battlefields
+     *
+     * @return array<int|string, mixed>
+     */
+    private function withoutGestures(array $battlefields): array
+    {
+        $stripped = [];
+
+        foreach ($battlefields as $key => $value) {
+            if ($key === 'gestures') {
+                continue;
+            }
+
+            /** @var mixed $value */
+            $stripped[$key] = is_array($value) ? $this->withoutGestures($value) : $value;
+        }
+
+        return $stripped;
     }
 
     /**

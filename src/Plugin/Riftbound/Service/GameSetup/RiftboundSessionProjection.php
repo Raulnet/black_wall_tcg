@@ -105,6 +105,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // Ce qui la découperait vraiment est un regroupement des vues de ZONE (Base, Chain,
         // Battlefields), et ce n'est pas le travail d'une tranche qui livre un résolveur.
         private RiftboundBattlefieldView $battlefields,
+        // DOUZIÈME (task-32), et le dépassement se justifie une fois de plus par la même phrase :
+        // celle-ci ne construit aucune vue de zone, elle **projette l'offre** que `project()` tenait
+        // déjà en main. La ranger dans l'une des onze aurait mis « ce qu'un siège peut faire » dans
+        // un service qui décrit un endroit — et il aurait fallu l'y remettre pour les six autres.
+        private RiftboundSeatGestures $gestures,
     ) {
     }
 
@@ -133,6 +138,108 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         $offered = $this->offeredActions($board, $mulliganSeat, $forSeat, $offer);
         $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $offered, $forSeat);
 
+        $payload = $this->payload($session, $snapshot, $board, $mulliganSeat, $awaiting, $blocks, $forSeat);
+        $gestures = $this->gestures->of($offered, $blocks);
+
+        // <a id="pas-dans-awaiting"></a>
+        // **Les TROIS surfaces de cartes, et `awaiting` n'en est pas une.** Le `detail` d'une
+        // attente est une projection **délibérément minimale** de l'offre — quatre clefs sous
+        // `target` (7a), cinq sous `choice` (7b), verrouillées par un test chacune parce que « ce
+        // que l'attente doit dire, jamais une façon d'y répondre » est un contrat et pas un
+        // cadrage. Une candidate y porte l'instance d'un objet du Board que `battlefields` décrit
+        // déjà : y poser `gestures` en ferait une **seconde copie** du même fait, à tenir d'accord
+        // avec la première, pour aucune question de plus.
+        foreach (['seats', 'battlefields', 'chain'] as $surface) {
+            /** @var array<string, mixed> $subtree */
+            $subtree = $payload[$surface];
+            $payload[$surface] = $this->pose($subtree, $gestures);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * <a id="un-seul-poseur"></a>
+     * **`gestures` est posé à UN SEUL endroit, sur toute carte décrite qui porte une instance.**
+     *
+     * Le champ traverse sept surfaces — la main, la Base, les runes flottantes, la garnison d'un
+     * Battlefield, le Chosen Champion, le Champion Legend, la carte d'un item de Chain — et les
+     * quatre vues qui les construisent sont des services distincts. Le poser dans chacune aurait
+     * demandé quatre signatures de plus et **une surface de plus l'aurait oublié en silence** : une
+     * carte sans `gestures` se lit « rien à faire de celle-ci », qui est une réponse, et une
+     * réponse fausse.
+     *
+     * Une passe unique sur le payload assemblé le rend structurellement impossible. C'est le
+     * raisonnement d'`annotate()` généralisé, et le même que `#jamais-deux-listes` côté offre :
+     * quand deux endroits doivent dire la même chose, on n'en écrit qu'un.
+     *
+     * **La clef est TOUJOURS présente, `[]` compris**, et c'est ce qui la distingue d'`unplayable` :
+     * ce dernier est un **verdict** que le moteur ne calcule que pour le spectateur, donc son
+     * absence dit « pas ta question » (`#champion-unplayable`). `gestures` est un **fait sur le
+     * spectateur** — « voici ce que TU peux faire de cette carte » — et la réponse pour la carte
+     * d'en face est « rien », qui est un `[]` et non un silence. C'est la stance
+     * d'`units[].attachments` (`.agent/routing.md`), où « rien n'est attaché » et « la question ne
+     * se pose pas » sont la même chose.
+     *
+     * Elle reconnaît une carte décrite à sa clef `instanceId`, qui est ce que `RiftboundHandView`
+     * garantit sur toute carte qu'il décrit et que rien d'autre ne porte dans ce payload. Un
+     * `instanceId` sert déjà de porte à trois modules du navigateur, donc c'est la même définition
+     * des deux côtés.
+     *
+     * @param array<string, mixed>                      $node
+     * @param array<string, list<array<string, mixed>>> $gestures
+     *
+     * @return array<string, mixed>
+     */
+    private function pose(array $node, array $gestures): array
+    {
+        if (is_string($node['instanceId'] ?? null)) {
+            $node['gestures'] = $gestures[$node['instanceId']] ?? [];
+        }
+
+        foreach ($node as $key => $value) {
+            // <a id="pas-dans-source"></a>
+            // **`source` est une PROVENANCE et non une surface de carte**, et `.agent/routing.md`
+            // l'écrit déjà de son absence d'`id` : « *le navigateur ne compose aucun geste depuis
+            // une source — il n'y a rien à envoyer* ». Elle dit d'où vient une capacité (400) pour
+            // qu'un écran puisse la NOMMER, et sa forme est verrouillée à quatre clefs, les mêmes
+            // que celles d'une candidate de la 7a — un test compare les deux jeux plutôt que de le
+            // promettre en prose.
+            //
+            // La carte elle-même est décrite ailleurs dans le même payload, avec ses gestes : le
+            // Champion Legend qui porte l'activation est dans `seats[i].legend`, et c'est là que le
+            // menu s'ouvre. Poser le champ ici en ferait une seconde copie ET casserait la forme.
+            if ($key === 'source') {
+                continue;
+            }
+
+            if (is_array($value)) {
+                /** @var array<string, mixed> $value */
+                $node[$key] = $this->pose($value, $gestures);
+            }
+        }
+
+        return $node;
+    }
+
+    /**
+     * Le payload lui-même — extrait de `project()` pour que la passe de `gestures` ait quelque
+     * chose à traverser, et pour qu'aucune de ses cinquante lignes ne bouge d'un caractère.
+     *
+     * @param array<string, mixed>                                                             $awaiting
+     * @param array<string, array{layer: string, reason: string, rule: string, detail: string|null}> $blocks
+     *
+     * @return array<string, mixed>
+     */
+    private function payload(
+        GameSession $session,
+        GameSnapshot $snapshot,
+        Boardgame $board,
+        ?int $mulliganSeat,
+        array $awaiting,
+        array $blocks,
+        ?int $forSeat,
+    ): array {
         return [
             'seq' => $snapshot->getSequence(),
             'lifecycle' => $session->getStatus()->value,
@@ -761,10 +868,30 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // ne peuvent donc pas fuir : elles sont attachées aux cartes décrites, et rien ne
             // décrit celles d'en face (108.7, 128).
             'hand' => $isSelf ? $this->annotate($this->hands->describe($player->hand->cards()), $blocks) : null,
-            'legend' => $this->firstCardId($player->legendZone->cards()),
-            // 108.3.e — une carte DÉCRITE et pour les deux sièges : voir `#champion`. `legend`
-            // reste un identifiant de corpus, et l'asymétrie est celle de la 108.3.d — seul le
-            // Chosen Champion se joue depuis sa zone.
+            // <a id="legend-decrite"></a>
+            // **107.4 — une carte DÉCRITE depuis la task-32, là où elle était un identifiant de
+            // corpus nu.** L'asymétrie que ce champ portait — « seul le Chosen Champion se joue
+            // depuis sa zone » (108.3.d) — reste vraie de *jouer* et a cessé de l'être de *faire* :
+            // la 107.4 met la Legend Zone sur le **Board**, la 107.4.c fait du Champion Legend un
+            // Game Object, et la 380 y vise ses capacités activées comme celles d'un permanent de
+            // la Base. La task-29 (tranche 2) a ouvert cette porte côté moteur
+            // (`RiftboundActivations` `#deux-zones`) ; la projection la laissait fermée côté écran.
+            //
+            // **Ce que ça coûtait est plus grave qu'un retard** : un identifiant de corpus n'a pas
+            // d'`instanceId`, donc `cards.js face()` ne pose aucun `data-instance-id` sur ce nœud
+            // et **aucun geste ne peut s'y accrocher**. Un Legend n'arrivant jamais par une main
+            // (107.4.d), ses capacités seraient restées inatteignables **pour toujours** — le
+            // défaut exact que la task-29 avait trouvé côté offre, à l'autre bout de la même
+            // chaîne. C'est aussi, mesuré, la SEULE activation qu'une partie réelle atteigne
+            // aujourd'hui : les huit cartes qu'`exhaust:self` a ouvertes sont deux Legends et deux
+            // Gear, et les Gear ne sont pas encore jouables (351.1).
+            //
+            // Le précédent est celui du champion, mot pour mot (5.1.4 de la task-19) : « l'écran a
+            // besoin de ce qu'il a pour n'importe quelle carte **jouable** » y devient « pour
+            // n'importe quelle carte qui **porte un geste** ». `board.js single()` lisait déjà les
+            // deux formes sans rien en déduire, donc la richesse arrive sans une ligne de JS.
+            'legend' => $this->hands->describe($player->legendZone->cards())[0] ?? null,
+            // 108.3.e — une carte DÉCRITE et pour les deux sièges : voir `#champion`.
             'champion' => $this->champion($player, $isSelf, $blocks),
             // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
             // Ils valent 0 tant qu'aucun effet ne recycle, et ils le valent honnêtement.
@@ -876,13 +1003,5 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $isSelf ? $this->annotate([$card], $blocks)[0] : $card;
-    }
-
-    /**
-     * @param list<CardInstance> $cards
-     */
-    private function firstCardId(array $cards): ?string
-    {
-        return $cards === [] ? null : $cards[0]->cardId;
     }
 }

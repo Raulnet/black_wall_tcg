@@ -142,3 +142,139 @@ réelle jouée par Raulnet** où il active une capacité et équipe une unité �
 
 Les capacités dans une fenêtre de Reactions / Showdown (aucune exécutable au corpus), le rendu des
 quatre états (design), le mode MANUAL du §46, `[Quick-Draw]` (819).
+
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+### Livré
+
+**`gestures`, par carte décrite** (⚖️ n°2, option A) — `RiftboundSeatGestures`, une **projection de
+l'offre** que `POST /action` vérifie, calculée une fois par requête et posée par une **passe
+unique** sur le payload assemblé (`RiftboundSessionProjection` `#un-seul-poseur`). Une entrée porte
+`kind`, `rule`, de quoi composer (`destination`, `abilityIndex`, `stepIndex`) et
+`unavailable: null | {layer, reason, rule, detail}` — **jamais d'`id` tout fait**, le précédent de
+la 7a. Zéro schéma.
+
+**Le menu contextuel** (⚖️ n°1, option C) — `public/js/session/context-menu.js`, un `dropdown`
+Bootstrap ouvert au pointeur, au clic droit et à `Menu`/`Maj+F10`, sur **toute carte portant une
+instance**. Ses entrées viennent de `gestures` ; un verdict les **grise** avec le motif du moteur au
+lieu de les retirer. **Info** est la seule qui ne vienne pas du serveur — elle n'est pas un geste de
+jeu, et sa présence fait qu'un clic droit ne tombe jamais sur un menu vide.
+
+**Les deux clics droits implicites sont devenus des entrées.** `runes.js` perd son `contextmenu` et
+sa branche `ContextMenu`, `chain.js` perd les siens **et son `Arming`** : le recyclage (164.2.b) et
+la reprise (444.2.a) se lisent désormais avant de se faire. L'idiome
+`ContextMenu || (shiftKey && F10)`, recopié deux fois faute d'un `bindKey()` qui sache exprimer un
+modificateur, vit maintenant **une seule fois**.
+
+**Le glissé n'a rien perdu** (précision de Raulnet) — poser, déplacer, défausser et le chemin
+clavier sont intacts. `session-discard.spec.js` `#deux-portes-un-geste` le vérifie par l'assertion
+qui compte : les deux chemins écrivent **la même ligne de journal**, `choice:{rang}:{instance}`.
+
+**`paidWith` est RENDU** (357.2) — `translate.js` `#paid-with` écrit « *payé par la source :
+exhaust* » à côté du reste-à-payer, en identifiants du moteur et jamais traduits. Le docblock de
+`remainingCostLine()` l'annonçait depuis la 5.1.3 (« *la 357.2 posera un jour un `discard` ou un
+`kill` à côté de ces deux clefs* ») ; **le parcours e2e a trouvé que ce jour n'était pas venu**, et
+c'était un livrable de cette tranche que le cadrage listait sans que rien ne l'écrive.
+
+### Trouvé
+
+**⚠️ `legend` ÉTAIT UN IDENTIFIANT DE CORPUS NU, et ça rendait ses capacités inatteignables POUR
+TOUJOURS.** C'est la trouvaille de la tranche, et elle n'était pas prévue.
+
+La 107.4 met la Legend Zone sur le **Board**, la 107.4.c en fait un Game Object, et la 380 y vise
+ses capacités activées — la task-29 (tranche 2) avait corrigé l'**offre** pour cette raison exacte,
+en écrivant que l'oublier « *les aurait rendues inatteignables pour toujours plutôt que tard* ».
+La **projection**, elle, servait toujours un `?string` : donc aucun `data-instance-id` sur ce nœud,
+donc aucun geste ne pouvait s'y accrocher. Le même défaut, à l'autre bout de la même chaîne.
+
+**Et c'est la SEULE activation qu'une partie réelle atteigne aujourd'hui** : sur les huit cartes
+qu'`exhaust:self` a ouvertes, deux sont des Legends et deux des Gear, et les Gear ne sont pas encore
+jouables depuis une main (351.1). Sans ce changement, la tranche n'avait **aucun** parcours possible.
+
+`legend` est donc une carte décrite, comme `champion` l'est depuis la 5.1.4 — et pour une raison
+différente, ce qui vaut d'être noté : le champion a été décrit parce qu'on le **joue** (419.1.a),
+la Legend l'est parce qu'on l'**active**. `board.js single()` lisait déjà les deux formes sans rien
+en déduire, donc **zéro ligne de JS** a bougé pour ça.
+
+L'assertion qui disait le contraire est **gardée, démentie et datée** plutôt que remplacée :
+c'est une affirmation de vacuité qui a expiré (`RiftboundSessionProjectionPublicZonesTest`
+`#legend-decrite`), le genre que `EventProducer` `#vacuite` demande de re-mesurer.
+
+**⚠️ `gestures` REND `battlefields` DÉPENDANT DU SPECTATEUR**, et c'est une conséquence du ⚖️ n°2
+qu'il faut lire. `.agent/routing.md` écrivait que le champ est « servi IDENTIQUE aux deux sièges »
+parce qu'il n'y a rien à masquer (107.1.d) — c'est toujours vrai de la **description** (carte,
+contrôleur, `contestedBy`, garnison, Might, dégâts, compteurs, attachés) et faux du nouveau champ :
+« que peux-**tu** faire de cette carte » n'a pas la même réponse des deux côtés, et c'est la 144 qui
+le veut. Les deux tests concernés sont **plus précis** qu'avant plutôt qu'affaiblis — ils comparent
+la description et nomment `gestures` comme la seule clef dépendante du spectateur.
+
+**⚠️ ET LA PASSE A FAILLI CASSER `chain.items[].source`.** Une `source` porte un `instanceId`, donc
+le champ y serait arrivé — cinq clefs là où une candidate de la 355.8 en a quatre, alors que
+`.agent/routing.md` promet « *la forme de la 7a, pas une troisième* » et qu'un test compare les deux
+jeux. Il ne l'aurait pas vu : il interroge `RiftboundChainView` **directement**, donc il ne voit pas
+ce que la projection ajoute après elle. La raison de l'exclusion est celle qui a déjà retiré l'`id` —
+**on ne compose aucun geste depuis une source** — et un test neuf tient la forme *jusque dans la
+projection* (`RiftboundChainViewSourceTest` `#pas-de-gestes-sur-une-source`).
+
+**⚠️ LE MENU DÉBORDAIT SOUS LE PLI, et c'est la MAIN qui l'a montré.** Mesuré au premier passage
+e2e : une carte de main du siège du bas est à `y ≈ 741` sur une fenêtre de 1080, donc le menu
+descendait hors de l'écran et ses entrées basses étaient **inatteignables** — dans la zone où « que
+puis-je faire de cette carte ? » se pose le plus. Le repli est celui d'un menu de système
+(`context-menu.js` `#au-bord-de-lecran`), calculé après l'insertion et borné par la seule fenêtre :
+aucun nombre choisi.
+
+**Un gear ATTACHÉ offre encore son `[Equip]`** — constaté par un test qui comparait les deux sièges,
+et laissé tel quel : c'est la réponse du moteur (377, 380) et non une décision d'écran.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `make test` | 1 894 | **1 903** (35 889 assertions) |
+| `test-suites-check` | 1 894 | **1 903 = 1113+205+497+88** |
+| `js-test` | 205 | **215** |
+| `js-e2e` | 51 | **58** (7,9 min) |
+| `make db-e2e` | 4 plateaux (117/15/20/111) | **5** — plus `capacite-offerte` (**20 pas**) |
+| `effects:coverage` | 18 / 93 / 1 069 | **inchangé au chiffre près** |
+| `stan` / `cs` | muets | **muets**, baseline inchangée |
+
+`js-test` : +10 pour le menu et `paidWith`, **−6** pour les six tests d'`Arming`, retirés avec la
+mécanique qu'ils éprouvaient (et non avec la couverture — le geste est tenu par
+`session-context-menu.test.js` et par le navigateur).
+
+`js-e2e` : +5 (`session-activate.spec.js`) et +1 (`#deux-portes-un-geste`). **Quatre parcours
+existants ont dû être réécrits** — ils exerçaient les deux clics droits implicites — et le fait
+qu'ils aient rougi est exactement ce qu'on attendait d'eux.
+
+### Écarté nommément
+
+- **le geste sans verdict est ABSENT, jamais grisé sans motif.** Il n'existe de verdicts que pour la
+  main et le Chosen Champion ; une rune hors Main Phase, une unité hors de sa fenêtre de Move n'en
+  ont aucun, donc leur entrée n'apparaît pas plutôt que d'apparaître sous un motif fabriqué. Ce qui
+  le débloquerait est l'`unplayable` des unités du Board, la remontée que `.agent/plateau.md` nomme
+  depuis la tranche 6 ;
+- **`choice` ne passe pas par `gestures`** — les candidates d'une défausse sont une **main** (108.7),
+  donc masquées par siège dans `awaiting.detail`. Le menu lit cette entrée-là où le serveur la sert :
+  deux sources parce qu'il y a deux masquages ;
+- **`awaiting` n'est pas traversé par la passe** — son `detail` est une projection délibérément
+  minimale, verrouillée par un test sous chacun des deux genres ;
+- **une ligne de CSS**, et elle est un SYMPTÔME : `.rb-bd-menu` porte `position`, `z-index` et
+  `margin`, rien d'autre. Le thème n'a pas de composant « menu ancré à un point » — sa seule liste
+  flottante est le `dropdown` de navbar, que Popper ancre sous un bouton. **Remontée au design**,
+  avec les trois questions qu'un dropdown de navbar ne pose pas : largeur, ombre, comportement au
+  bord de l'écran ;
+- **aucun raccourci nouveau** : `Menu`/`Maj+F10` et `Échap` gardent leur sens natif
+  (`.agent/plateau.md#touches`, point 3), donc aucune touche n'entre dans `#help-modal` — ses trois
+  lignes sont **réécrites** pour dire ce que le clic droit fait désormais, et le garde
+  `test_every_documented_key_is_bound_by_a_board_module()` reste vert.
+
+### À vérifier au merge
+
+- **`make js-e2e-full`** (le parcours `@long`) n'a pas été rejoué. Il déroule une partie CPU contre
+  CPU, où aucun menu ne s'ouvre — attendu à l'identique, mais c'est une **prédiction** ;
+- **personne n'a joué la partie réelle** de la recette : activer une capacité et équiper une unité à
+  la main, dans le navigateur de Raulnet. Les deux moitiés sont éprouvées par des plateaux
+  pré-montés, qui **sont** cette partie rejouée.

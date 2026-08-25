@@ -34,6 +34,7 @@
 
 import {
     NOTHING_DUE,
+    PAID_WITH_LABEL,
     awaitingLine,
     discardLine,
     phaseSegments,
@@ -295,6 +296,12 @@ function remaining(awaiting) {
         // lettres : c'est le repli que `cards.js` `#symbolise` laisse à l'appelant.
         node.append(part.text);
     });
+
+    // 357.2 — la seconde clause, celle que la source paie d'elle-même. En toutes lettres et jamais
+    // en symboles : un `exhaust` n'est pas un domaine, et `SYMBOLISED` n'en a aucun tracé.
+    if (line.paidWith.length > 0) {
+        node.append(` · ${PAID_WITH_LABEL} : ${line.paidWith.join(' · ')}`);
+    }
 
     return node;
 }

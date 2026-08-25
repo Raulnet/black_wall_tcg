@@ -845,3 +845,32 @@ body:has(#board) {
    jusque-là la ferait flotter au milieu du plateau pour un état transitoire ; le
    cas est nommé plutôt que réglé au jugé. */
 .rb-toasts--game { --bd-hand-h: 178px; }
+
+/* LE MENU CONTEXTUEL DU PLATEAU (task-32) — trois propriétés, et pas un composant.
+
+   Ce que le thème A : `.dropdown-menu` et `.dropdown-item` de Bootstrap 5.3, qui portent la liste,
+   ses entrées, leur survol et leur état désactivé. Rien de tout ça n'est réécrit ici — le menu
+   emploie les classes telles quelles, comme la tranche 6 a employé `.fx-source` et `.fx-drop`.
+
+   Ce que le thème N'A PAS : un menu ancré à un POINT. Sa seule liste flottante est le `dropdown`
+   de la navbar (§8), ancré sous un bouton par Popper, qui calcule sa position à partir de l'élément
+   déclencheur. Un clic droit n'a pas d'élément déclencheur : ses deux coordonnées sont celles du
+   pointeur, et rien d'autre ne peut les donner. D'où `position: fixed`, dont `left`/`top` sont
+   posés en JS à l'ouverture — les seules valeurs de ce fichier qui ne puissent pas être écrites
+   d'avance, puisqu'elles n'existent qu'au moment du geste.
+
+   `z-index` : au-dessus du voile de la Chain (29, §12.13) et des deux mains, qui sont des overlays
+   hors du cadre. Un menu qui passerait dessous serait ouvert et inatteignable.
+
+   Aucune couleur, aucune taille, aucune fonte : le contrôle
+   `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css` ne remonte rien d'ici.
+
+   À REMONTER AU DESIGN : un composant « menu contextuel » ancré à un point, avec ce que le thème
+   dirait de sa largeur, de son ombre et de son comportement au bord de l'écran — les trois
+   questions qu'un dropdown de navbar ne pose pas. C'est la seule ligne de CSS de cette task, et
+   elle est un SYMPTÔME comme celle de la 7a (`rb-bd-target.css`) : elle tombera avec le composant. */
+.rb-bd-menu {
+    position: fixed;
+    z-index: 40;
+    margin: 0;
+}

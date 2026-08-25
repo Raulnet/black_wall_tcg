@@ -225,8 +225,10 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
 
         /* ---- et on la reprend, ce qui rouvre la fenêtre telle qu'elle était ------------------- */
 
+        // Le clic droit ouvre le menu, et « Reprendre la carte » y est l'entrée de la 444.2.a —
+        // l'armement a été remplacé par un composant qu'on lit (task-32, ⚖️ n°1).
         await marked.click({ button: 'right' });
-        await marked.click({ button: 'right' });
+        await page.locator('[data-context-menu] [data-menu-kind="unplay"]').click();
         await settle(page);
 
         await expect(chain(page).locator('.rb-bd__face')).toHaveCount(1);

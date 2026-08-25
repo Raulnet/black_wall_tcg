@@ -90,9 +90,15 @@ test('les deux capacités de la 164.2 se jouent au pointeur, et leurs deux annul
     await expect(page.locator(EXHAUSTED)).toHaveText(`0/${runes}`);
     await settle(page);
 
-    /* ---- (c) clic droit : elle est recyclée, et elle reste VISIBLE ---------------------------- */
+    /* ---- (c) le MENU : elle est recyclée, et elle reste VISIBLE ------------------------------- */
 
+    // **Le clic droit envoyait un `add:recycle:` IMPLICITE jusqu'au 2026-08-25** — un geste réel
+    // que rien à l'écran n'annonçait, et le seul des quatre verbes de la 164.2 à ne pas avoir de
+    // porte visible. Le ⚖️ n°1 de la task-32 en fait une ENTRÉE nommée, avec sa règle : le clic
+    // droit ouvre le menu, et c'est l'entrée qui recycle. Le geste et son identifiant sont les
+    // mêmes ; ce qui change est qu'on le lit avant de le faire.
     await rune.click({ button: 'right' });
+    await page.locator('[data-context-menu] [data-menu-kind="recycle"]').click();
 
     // Elle quitte la Base (416.1.b la met au fond du Rune Deck) et se dessine à sa place, atténuée :
     // elle compte encore dans le dénominateur, donc ne pas la montrer laisserait un nombre que rien
@@ -221,8 +227,11 @@ test('la 164.2 se joue au clavier, et le focus survit au geste', async ({ page }
     await settle(page);
 
     // La touche Menu contextuel est le nom que le clavier donne au clic droit — ce n'est pas une
-    // lettre choisie pour sa mnémonique (`runes.js` `#le-clavier`).
+    // lettre choisie pour sa mnémonique (`.agent/plateau.md#touches`, point 3). Elle ouvre le MÊME
+    // menu que la souris depuis la task-32 : les deux chemins atteignent un seul composant, ce qui
+    // est la seule façon de garantir qu'aucun geste n'existe pour l'un et pas pour l'autre.
     await page.keyboard.press('ContextMenu');
+    await page.locator('[data-context-menu] [data-menu-kind="recycle"]').click();
 
     await expect(page.locator(`[data-runes="p1"] [data-instance-id="${id}"][data-floating]`)).toBeVisible();
     await settle(page);

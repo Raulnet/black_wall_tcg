@@ -594,7 +594,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 894 = 1104+205+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 903 = 1113+205+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -614,11 +614,15 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     205 tests `node:test` sur la logique PURE, en ~152 ms. Les modules de `public/js/`
+#   js-test     215 tests `node:test` sur la logique PURE, en ~220 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      51 tests Playwright (Chromium, `[setup]` compris), **~7,5 min** — `js-e2e-full` en compte
-#               52 et coûte **~17 min** depuis le 2026-08-25, voir plus bas. Demande `make start`, `make db-e2e`
+#   js-e2e      58 tests Playwright (Chromium, `[setup]` compris), **~7,9 min** — `js-e2e-full` en compte
+#               59 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#               Les SEPT derniers sont ceux de la task-32 : cinq pour le menu contextuel et
+#               l'activation d'une capacité (`session-activate.spec.js`, le premier `activate:`
+#               jamais envoyé depuis un navigateur), un pour la preuve que le glissé et le menu
+#               écrivent la même ligne de journal, et le solde d'un parcours de runes réécrit. Demande `make start`, `make db-e2e`
 #               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
 #
 # L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —

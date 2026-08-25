@@ -262,8 +262,11 @@ const PENDING = 'pending';
 
 /** Ce que le survol dit d'une carte Pending reprenable, avant et après l'armement. */
 const HINT = {
-    idle: 'En attente de paiement (444) — clic droit (ou touche Menu contextuel) pour la reprendre',
-    armed: 'Clic droit à nouveau pour reprendre la carte et ses runes (444.2.a)',
+    // **Une seule phrase depuis la task-32** : le clic droit n'arme plus, il OUVRE le menu, où
+    // « Reprendre la carte » est une entrée nommée avec sa règle. Il n'y a donc plus d'état
+    // intermédiaire à annoncer — `armed` disait « recliquez pour confirmer », ce que le menu
+    // remplace par une entrée qu'on lit avant de cliquer.
+    idle: 'En attente de paiement (444) — clic droit (ou touche Menu contextuel) pour les gestes de cette carte',
 };
 
 /**
@@ -414,61 +417,6 @@ export function withdrawable(item, viewerSeat) {
         && item.controller === viewerSeat;
 }
 
-/**
- * Ce qu'un geste de reprise produit — vocabulaire **fermé**, deux valeurs pour deux conduites.
- */
-export const Press = {
-    /** Le premier geste : la carte est armée, rien ne part. */
-    Arm: 'arm',
-    /** Le second sur la MÊME carte : la Command part. */
-    Send: 'send',
-};
-
-/**
- * L'armement — voir « [armer puis confirmer](#armer-puis-confirmer) ».
- *
- * Une classe pure, sans DOM et sans horloge : c'est ce qui la rend éprouvable par `make js-test`,
- * et c'est aussi ce qui garantit qu'aucune constante de temps ne s'y glisse un jour.
- */
-export class Arming {
-    constructor() {
-        /** L'exemplaire armé, ou `null`. Un seul à la fois : armer ailleurs désarme ici. */
-        this.instanceId = null;
-    }
-
-    /**
-     * Le geste a eu lieu sur cet exemplaire : arme-t-on, ou envoie-t-on ?
-     *
-     * L'armement **tombe** avec l'envoi : la Command part une fois, et un troisième clic droit
-     * réarme au lieu de renvoyer — sans quoi un pavé tactile bavard enverrait deux reprises dont
-     * la seconde serait refusée pour une raison que personne ne relierait à son geste.
-     *
-     * @param   {string} instanceId
-     * @returns {string} une valeur de `Press`
-     */
-    press(instanceId) {
-        if (this.instanceId === instanceId) {
-            this.instanceId = null;
-
-            return Press.Send;
-        }
-
-        this.instanceId = instanceId;
-
-        return Press.Arm;
-    }
-
-    /** Tout autre geste : un clic gauche, `Échap`, ou un état neuf. */
-    disarm() {
-        this.instanceId = null;
-    }
-
-    /** @param {?string} instanceId */
-    armed(instanceId) {
-        return this.instanceId !== null && this.instanceId === instanceId;
-    }
-}
-
 export class ChainView {
     /**
      * @param {HTMLElement} board   `#board`, d'où l'hôte est atteint par `data-*` — jamais par une
@@ -495,7 +443,6 @@ export class ChainView {
         this.actionUrl = actionUrl;
         this.resume = resume;
         this.notify = notice;
-        this.arming = new Arming();
         /* Les clefs des items actuellement dessinés, dans l'ordre, ou `null` — la réconciliation :
            tant que la MÊME liste attend, les nœuds sont GARDÉS et le focus clavier survit aux taps
            de rune (`board.js` `#flux-reconcilie`, la leçon de la tranche 4).
@@ -524,9 +471,10 @@ export class ChainView {
      * les gestes de rune.
      */
     bind() {
-        this.board.addEventListener('contextmenu', (event) => this.onContextMenu(event));
-        document.addEventListener('click', () => this.setArmed(null));
-        document.addEventListener('keydown', (event) => this.onKeyDown(event));
+        // **Plus aucune écoute (task-32).** Le clic droit et la touche `Menu` armaient ici une
+        // reprise ; ils ouvrent désormais le menu contextuel, où `unplay:` est une entrée nommée
+        // (`context-menu.js`). Ce module redevient ce que son nom dit : il REND la surimpression de
+        // la Chain, il n'écoute plus rien.
     }
 
     /**
@@ -548,10 +496,6 @@ export class ChainView {
         if (this.host === null) {
             return;
         }
-
-        // Un état neuf DÉSARME : le `seq` a bougé, donc la question n'est peut-être plus la même,
-        // et un armement qui traverserait les états ferait partir une reprise sur un clic isolé.
-        this.arming.disarm();
 
         // 328 pose le carton FACE VISIBLE : un item de sorte CARTE que la projection ne décrit pas
         // est un défaut de payload, et en dessiner le dos affirmerait le contraire de la règle. On
@@ -755,113 +699,20 @@ export class ChainView {
             return;
         }
 
+        // `data-unplay` reste POSÉ bien que ce module ne le lise plus (task-32) : il dit qu'une
+        // reprise est ouverte sur cette face, et c'est ce que le parcours e2e interroge pour savoir
+        // que la carte Pending est bien celle du contrôleur. L'identifiant qu'il porte est composé
+        // par la même fonction que le menu appelle, donc les deux ne peuvent pas diverger.
         node.dataset.unplay = unplayActionId(item.instanceId);
         // Focalisable SANS `role` — voir « [le clavier](#le-clavier) ». `role="button"` promettrait
-        // une activation à Entrée/Espace que rien ne fournit.
+        // une activation à Entrée/Espace que rien ne fournit ; `Menu` y ouvre le menu contextuel,
+        // qui porte l'entrée « Reprendre la carte » (444.2.a).
         node.tabIndex = 0;
-        this.paint(node, false, name);
-    }
-
-    /** Ce qu'un armement change à l'écran : un attribut, un `title`, une phrase accessible. */
-    paint(node, armed, name) {
-        const hint = armed ? HINT.armed : HINT.idle;
-
-        node.toggleAttribute('data-unplay-armed', armed);
-        node.title = hint;
-        node.setAttribute('aria-label', `${name} — ${hint}`);
+        node.title = HINT.idle;
+        node.setAttribute('aria-label', `${name} — ${HINT.idle}`);
     }
 
     /* ---- Les gestes ---------------------------------------------------------- */
-
-    /**
-     * Le clic droit arme, puis envoie — et **le menu contextuel n'est coupé que sur cette face**.
-     */
-    onContextMenu(event) {
-        const node = this.faceUnder(event.target);
-        if (node === null) {
-            return undefined;
-        }
-
-        event.preventDefault();
-
-        return this.press(node);
-    }
-
-    /**
-     * Le clavier : la touche Menu contextuel (ou `Shift+F10`) sur la face focalisée, `Échap`
-     * partout.
-     *
-     * `Échap` est écouté sans regarder la cible : désarmer n'est pas un geste de jeu, et un joueur
-     * qui appuie sur `Échap` après avoir cliqué ailleurs doit voir la marque tomber.
-     */
-    onKeyDown(event) {
-        if (event.key === 'Escape') {
-            this.setArmed(null);
-
-            return undefined;
-        }
-
-        const node = event.target?.matches?.('[data-unplay]') === true ? event.target : null;
-        if (node === null) {
-            return undefined;
-        }
-
-        // `Shift+F10` est le synonyme que les navigateurs donnent à la touche Menu contextuel, et
-        // c'est le seul chemin d'un clavier qui n'a pas cette touche.
-        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) {
-            return undefined;
-        }
-
-        event.preventDefault();
-
-        return this.press(node);
-    }
-
-    /** La face reprenable sous le pointeur, ou `null`. La marque est la seule porte. */
-    faceUnder(target) {
-        return target?.closest?.('[data-unplay]') ?? null;
-    }
-
-    /**
-     * Un geste sur la face : armer, ou envoyer.
-     *
-     * L'exemplaire vient de `data-instance-id`, que la fabrique a posé — l'identifiant d'action,
-     * lui, est déjà composé dans `data-unplay` et part tel quel : le composer deux fois donnerait
-     * deux endroits où la grammaire du moteur est écrite.
-     */
-    press(node) {
-        const instanceId = node.dataset.instanceId ?? null;
-        if (instanceId === null) {
-            return undefined;
-        }
-
-        if (this.arming.press(instanceId) === Press.Arm) {
-            this.setArmed(node);
-
-            return undefined;
-        }
-
-        this.setArmed(null);
-
-        return this.send(node.dataset.unplay ?? null);
-    }
-
-    /**
-     * Poser ou retirer la marque d'armement — `null` désarme, quelle que soit la carte.
-     *
-     * Elle passe par le DOM courant et non par un nœud retenu : entre deux gestes, un état a pu
-     * remplacer la face, et repeindre un nœud détaché ne dirait rien à personne.
-     */
-    setArmed(node) {
-        if (node === null) {
-            this.arming.disarm();
-        }
-
-        for (const face_ of this.board.querySelectorAll('[data-unplay]')) {
-            const armed = face_ === node;
-            this.paint(face_, armed, face_.dataset.cardName ?? face_.dataset.cardId ?? 'Carte');
-        }
-    }
 
     /**
      * `POST /api/sessions/{id}/action` avec `{seq, actionId}`, et les quatre conduites d'`api.js`.

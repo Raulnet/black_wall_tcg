@@ -237,6 +237,46 @@ Deux choses valent d'être retenues :
   consignée, celle du siège CPU. C'est le premier parcours de ce dossier dont l'assertion porte sur
   quelque chose qui **n'a pas eu lieu**.
 
+**La task-32 (2026-08-25) donne au plateau son PREMIER menu — le clic droit (⚖️ n°1, option C).**
+« Que puis-je faire de cette carte ? » est enfin une question qu'on peut poser à l'écran, sur toute
+carte portant une instance : la main, la Base, une garnison, le Chosen Champion, le Champion Legend,
+la carte Pending de la Chain, une rune. `public/js/session/context-menu.js`, une seule ligne de CSS,
+et **aucune touche nouvelle** — `Menu`/`Maj+F10` gardent leur sens natif.
+
+Cinq choses valent d'être retenues :
+
+- **il n'énumère rien lui-même.** Les entrées viennent de `gestures`, servi par carte décrite, qui
+  est une projection de l'offre que `POST /action` vérifie (`.agent/routing.md`). C'est le seul
+  champ que la reprise du plateau ait fait revenir depuis le retrait de `legalActions`, et il ne le
+  contredit pas : le front **compose** toujours l'identifiant, et ne reçoit jamais d'`id` tout fait ;
+- **une SECONDE porte, jamais un remplacement** (précision de Raulnet). Le glissé de la 5.2, celui
+  de la tranche 6 et celui de la 7b sont intacts, et un parcours vérifie que les deux chemins
+  écrivent **la même ligne de journal** (`session-discard.spec.js` `#deux-portes-un-geste`) ;
+- **les deux clics droits IMPLICITES sont devenus des entrées** : recycler une rune (164.2.b) et
+  reprendre une carte Pending (444.2.a) se lisent désormais avant de se faire. `Arming` — « armer
+  puis confirmer » — disparaît avec ce qu'il protégeait : ouvrir un menu deux fois n'envoie rien,
+  donc la garde est devenue structurelle au lieu d'être une machine d'état ;
+- **un refus est GRISÉ avec son motif**, et c'est la première réponse à `#pourquoi-pas-jouable` qui
+  se voie : la donnée était servie depuis le 2026-08-16 et son seul lecteur était un `console.info`.
+  Le motif reste l'identifiant fermé du moteur, imprimé et jamais traduit ;
+- **le menu se replie au bord de l'écran**, et c'est la MAIN qui l'a imposé : mesuré au premier
+  passage e2e, une carte de main du siège du bas ouvre un menu qui descendait sous le pli, avec ses
+  entrées basses inatteignables — dans la zone même où la question se pose le plus (UX §15).
+
+**À REMONTER AU DESIGN — un composant « menu contextuel » ancré à un POINT.** Le thème porte la
+liste (`.dropdown-menu`), ses entrées (`.dropdown-item`) et leur état désactivé, tous employés tels
+quels ; ce qu'il n'a pas est l'**ancrage** : sa seule liste flottante est le `dropdown` de la navbar
+(§8), que Popper accroche sous un bouton. Un clic droit n'a pas de bouton. `.rb-bd-menu` porte donc
+trois propriétés dans `app.css` — `position`, `z-index`, `margin` — et rien d'autre ; c'est un
+**symptôme** comme la ligne de la 7a, et il tombera avec le composant. Les trois questions qu'un
+dropdown de navbar ne pose pas et qu'une spécification devra trancher : la largeur, l'ombre, et le
+comportement au bord de l'écran.
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés, et la marque positive `[data-playable]` n'a toujours pas de
+producteur — le menu répond à « que puis-je faire de **celle-ci** » et jamais à « **lesquelles**
+puis-je jouer », qui reste la remontée ouverte.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 
@@ -254,7 +294,10 @@ contredire. La règle vaut pour **toutes les tranches à venir**, et elle tient 
    écran, ce qu'une lettre fait dépend de ce que le pointeur désigne, et ce qu'une touche de
    fonction fait n'en dépend jamais. Les mélanger rendrait les deux illisibles ;
 3. **`Entrée`, `Espace`, `Menu` et `Échap` gardent leur sens natif** — activer, activer, clic droit,
-   renoncer. Ce sont les touches que le navigateur et le système ont déjà chargées de sens, et leur
+   renoncer. **Et « clic droit » a un sens unique depuis la task-32 : OUVRIR LE MENU de la carte
+   désignée.** C'est la contrepartie du point 2 pour la souris — une lettre dépend de ce que le
+   pointeur désigne, le clic droit aussi, et il n'envoie plus jamais un geste implicite. Les deux
+   qu'il envoyait (recycler une rune, armer une reprise) sont des **entrées** de ce menu ; Ce sont les touches que le navigateur et le système ont déjà chargées de sens, et leur
    en donner un second selon le contexte est ce qui rend un raccourci inutilisable. C'est pour ça
    que `Espace` a cédé la place à `F9` ;
 4. **Toute touche nouvelle entre dans `#help-modal` DANS LE MÊME COMMIT**, et se lie par

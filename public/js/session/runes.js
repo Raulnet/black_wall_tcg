@@ -294,7 +294,6 @@ export class RuneGestures {
      */
     bind() {
         this.board.addEventListener('click', (event) => this.onClick(event));
-        this.board.addEventListener('contextmenu', (event) => this.onContextMenu(event));
         this.board.addEventListener('keydown', (event) => this.onKeyDown(event));
     }
 
@@ -437,23 +436,6 @@ export class RuneGestures {
     }
 
     /**
-     * Le clic droit recycle — et **le menu contextuel n'est coupé que sur une rune**.
-     *
-     * Le couper partout sur la page prendrait à l'utilisateur son inspecteur et ses raccourcis pour
-     * rien, sur un écran où l'immense majorité des pixels n'a aucun geste.
-     */
-    onContextMenu(event) {
-        const face = this.faceUnder(event.target);
-        if (face === null) {
-            return undefined;
-        }
-
-        event.preventDefault();
-
-        return this.send(this.actionOn(Gesture.Recycle, face));
-    }
-
-    /**
      * Le clavier — voir « [le clavier](#le-clavier) » pour le choix des touches.
      *
      * C'est le seul `keydown` de ce dossier, et il ne contredit pas la règle des tranches 2 et 3
@@ -486,14 +468,14 @@ export class RuneGestures {
             return this.send(this.actionOn(Gesture.Tap, target));
         }
 
-        // `Shift+F10` est le synonyme que les navigateurs donnent à la touche Menu contextuel, et
-        // c'est le seul chemin d'un clavier qui n'a pas cette touche.
-        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-            event.preventDefault();
-
-            return this.send(this.actionOn(Gesture.Recycle, target));
-        }
-
+        // **Le RECYCLAGE a quitté ce module le 2026-08-25 (task-32).** Le clic droit et la touche
+        // `Menu` y envoyaient un `add:recycle:` implicite : un geste réel que rien à l'écran
+        // n'annonçait, et le seul des quatre verbes de la 164.2 à ne pas avoir de porte visible.
+        // Il est devenu une ENTRÉE du menu contextuel (`context-menu.js`), avec son nom et sa
+        // règle écrits à côté. Rien n'est retiré au joueur — un geste caché est devenu un geste lu.
+        //
+        // Ce module garde ce qui lui appartient : le clic gauche qui tape (164.2.a) et son
+        // annulation, deux gestes dont la porte n'a jamais été ambiguë.
         return undefined;
     }
 

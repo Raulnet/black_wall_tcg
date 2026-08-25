@@ -108,8 +108,10 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
      * besoin de l'**instance** que l'action nommera, du nom et de l'illustration — comme pour
      * n'importe quelle carte jouable.
      *
-     * `legend` ne bouge pas : un seul champ change de forme, celui qui en avait la raison
-     * (108.3.d — seul le Chosen Champion se joue depuis sa zone).
+     * **`legend` a suivi le 2026-08-25 (task-32), et deux ans de raison séparent les deux
+     * mouvements** : le champion a été décrit parce qu'on le *joue* (419.1.a), la Legend l'est
+     * parce qu'on l'*active* (107.4, 380). Voir `#legend-decrite` plus bas — l'assertion qui disait
+     * le contraire est gardée, démentie et datée, plutôt que remplacée en silence.
      */
     public function test_the_chosen_champion_is_a_described_card_for_both_seats(): void
     {
@@ -136,11 +138,25 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
         self::assertIsArray($seats[1]['champion'], '108.3.e — celui d’en face aussi, il est public');
         self::assertSame('p1:champ-1', $seats[1]['champion']['instanceId']);
 
+        // <a id="legend-decrite"></a>
+        // **107.4 — la Legend est DÉCRITE depuis la task-32, et cette assertion disait le
+        // contraire jusqu'au 2026-08-25.** Elle affirmait « un identifiant de corpus : elle ne se
+        // joue pas », en citant la 108.3.d. La règle citée n'a pas bougé et reste vraie de
+        // *jouer* — ce qui a bougé est que *jouer* a cessé d'être la seule chose qu'on fasse d'une
+        // carte : la 107.4 met la Legend Zone sur le Board, la 107.4.c en fait un Game Object, et
+        // la 380 y vise ses capacités activées depuis la task-29.
+        //
+        // C'est une **affirmation de vacuité qui a expiré**, exactement le genre que
+        // `EventProducer` `#vacuite` demande de re-mesurer à chaque chantier : « elle ne se joue
+        // pas » restait vrai pendant que « on ne peut rien en faire » devenait faux.
+        self::assertIsArray($seats[1]['legend'], '107.4 — décrite, comme le champion');
+        self::assertSame('p1:legend-1', $seats[1]['legend']['instanceId']);
         self::assertSame(
             $card->getOriginId(),
-            $seats[1]['legend'],
-            '108.3.d — la Legend reste un identifiant de corpus : elle ne se joue pas',
+            $seats[1]['legend']['cardId'],
+            'l’identifiant de corpus est toujours là, il n’est simplement plus seul',
         );
+        self::assertSame($card->getName(), $seats[1]['legend']['name'], 'décrite par le serveur');
     }
 
     /**
@@ -199,6 +215,41 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
             $this->project($board)['victoryScore'],
             'la valeur du plateau, pas une constante recopiée',
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    /**
+     * <a id="gestures-toujours-servi"></a>
+     * **`gestures` est TOUJOURS servi sur une carte décrite, `[]` compris** (task-32, ⚖️ n°2).
+     *
+     * C'est ce qui le distingue d'`unplayable`, deux lignes plus haut dans le même payload, et la
+     * nuance décide de ce qu'un écran a le droit d'en conclure :
+     *
+     * | Champ | Absent veut dire | `null` / `[]` veut dire |
+     * |---|---|---|
+     * | `unplayable` | « pas ta question » — le verdict n'est calculé que pour le spectateur | le moteur l'offre |
+     * | `gestures` | *n'arrive jamais* | « tu ne peux rien faire de cette carte » |
+     *
+     * Un `gestures` absent se lirait « rien à faire de celle-ci », qui est une **réponse** — et une
+     * réponse fausse dès qu'une surface oublie de le poser. Le servir partout est ce qui rend
+     * l'oubli impossible plutôt qu'improbable (`RiftboundSessionProjection` `#un-seul-poseur`).
+     */
+    public function test_gestures_is_served_on_every_described_card_including_the_ones_with_nothing_to_do(): void
+    {
+        $card = $this->aCard();
+
+        $board = Boardgame::newDuel('m-gestures', 'Alice', 'Bo', rngSeed: 11);
+        $board->player(0)->trash->add($this->instance($card->getOriginId(), 'trash-0'));
+        $board->player(1)->trash->add($this->instance($card->getOriginId(), 'trash-1', owner: 1));
+
+        $seats = $this->project($board)['seats'];
+
+        // Le Trash est public et sort pour les deux sièges (108.2.d) ; rien ne s'y joue, donc les
+        // deux listes sont vides — et elles EXISTENT, ce qui est tout l'objet de ce test.
+        self::assertSame([], $seats[0]['trash'][0]['gestures'], 'servie même vide, sur la sienne');
+        self::assertSame([], $seats[1]['trash'][0]['gestures'], 'et sur celle d’en face');
     }
 
     /**

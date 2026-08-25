@@ -420,6 +420,66 @@ s'équipant le plus souvent chez elle. Les deux Locations du Board servent donc 
 réponse, celle que le Cleanup compare aux dégâts (142.4.b) ; `null` reste `null` pour ce qui n'est
 pas une Unit.
 
+**ET UNE CLEF SUR CHAQUE CARTE DÉCRITE DEPUIS LE 2026-08-25 — `gestures`** (task-32, ⚖️ n°2 tranché
+par Raulnet, option A). C'est **ce que le siège qui regarde peut faire de CETTE carte** : une liste
+d'entrées portant `kind`, `rule`, de quoi composer l'identifiant (`destination`, `abilityIndex`,
+`stepIndex`) et un verdict `unavailable: null | {layer, reason, rule, detail}`.
+
+Elle existe parce qu'un **menu** doit énumérer là où un glissé n'a rien à énumérer : lister
+« Activer », « Jouer à la Base », « Déplacer vers Battlefield 2 » sans savoir lesquels le serveur
+offre ferait lire un `422` à chaque entrée qu'on n'a pas su griser. Sept choses, et un test tient
+chacune :
+
+- **c'est une PROJECTION de la même offre**, celle que `POST /action` vérifie et que le journal
+  consigne en `alternatives` — calculée une fois par requête, jamais une seconde énumération. Le
+  test la compare à l'émetteur réel plutôt que de le promettre en prose ;
+- **aucune entrée ne porte d'`id`.** Le navigateur compose `activate:{instance}:{index}` comme il
+  compose déjà `play:`, `move:` et `add:` — c'est le précédent de la 7a mot pour mot, et servir
+  l'identifiant tout fait ramènerait `legalActions` sous un autre nom ;
+- **`unavailable` est la forme exacte d'`unplayable`**, parce que c'est le **même producteur** :
+  deux vocabulaires pour un même verdict seraient deux choses à tenir d'accord, et le client
+  *imprime* l'identifiant sans le traduire ;
+- **un geste sans verdict est ABSENT, jamais grisé sans motif.** Il n'existe de verdicts que pour la
+  main et le Chosen Champion (quatre couches) ; une rune hors Main Phase n'en a aucun, donc son
+  entrée n'apparaît pas plutôt que d'apparaître sous une raison fabriquée ;
+- **la clef est TOUJOURS présente, `[]` compris**, et c'est ce qui la distingue d'`unplayable` :
+  ce dernier est un verdict que le moteur ne calcule que pour le spectateur, donc son absence dit
+  « pas ta question » ; `gestures` est un **fait sur le spectateur**, et la réponse pour la carte
+  d'en face est « rien », qui est un `[]` et non un silence ;
+- **⚠️ elle rend `battlefields` DÉPENDANT DU SPECTATEUR**, ce que la puce « servi IDENTIQUE aux deux
+  sièges » ci-dessus disait de tout le champ. La **description** reste identique — il n'y a
+  toujours rien à masquer (107.1.d) — et seule cette clef diffère, parce que « que peux-**tu** faire
+  de cette carte » n'a pas la même réponse des deux côtés : la 144 ne laisse bouger que ses propres
+  unités. Les deux tests concernés comparent désormais la description et **nomment** `gestures`
+  comme la seule clef dépendante du siège, ce qui les rend plus précis qu'avant ;
+- **`chain.items[].source` ne la porte PAS**, et c'est la raison qui lui a déjà retiré l'`id` : on ne
+  compose aucun geste depuis une source, il n'y a rien à envoyer. Sa forme reste à **quatre** clefs,
+  celles de la 7a, et un test la tient désormais *jusque dans la projection* — les deux tests
+  précédents interrogeaient `RiftboundChainView` directement et n'auraient pas vu la différence.
+
+**`awaiting.detail` ne la porte pas non plus** : c'est une projection délibérément minimale de
+l'offre pour UNE question, verrouillée clef par clef. Une candidate y désigne un objet que
+`battlefields` décrit déjà, avec ses gestes — l'y poser en ferait une seconde copie.
+
+**Et `choice` (422.1.a) n'y figure jamais**, ce qui n'est pas un oubli : les candidates d'une
+défausse sont la **main** du choisissant (108.7), donc elles voyagent par `awaiting.detail`, masquées
+par siège. Le navigateur lit cette entrée-là où le serveur la sert réellement — deux sources parce
+qu'il y a deux masquages.
+
+**ET `seats[i].legend` EST UNE CARTE DÉCRITE DEPUIS LE 2026-08-25** (task-32), là où cette section
+écrivait « *`legend`, lui, reste un identifiant de corpus : une Legend ne se joue pas, et l'asymétrie
+est celle de la règle* ». **La règle citée n'a pas bougé et reste vraie de *jouer*** ; ce qui a
+changé est que *jouer* a cessé d'être la seule chose qu'on fasse d'une carte — la 107.4 met la Legend
+Zone sur le **Board**, la 107.4.c en fait un Game Object, et la 380 y vise ses capacités activées
+depuis la task-29.
+
+**Ce que l'ancienne forme coûtait est plus grave qu'un retard** : un identifiant de corpus n'a pas
+d'`instanceId`, donc aucun `data-instance-id` n'atterrissait sur ce nœud et **aucun geste ne pouvait
+s'y accrocher**. Un Legend n'arrivant jamais par une main (107.4.d), ses capacités seraient restées
+inatteignables **pour toujours** — le défaut exact que la task-29 avait trouvé côté offre, à l'autre
+bout de la même chaîne. C'est aussi, mesuré, la seule activation qu'une partie réelle atteigne
+aujourd'hui. La clef `unplayable`, elle, n'y est **pas** posée : une Legend ne se joue toujours pas.
+
 **Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée, de
 compteur de Buff ni de gear attaché. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que
 `.agent/frontend.md` interdit — la donnée est servie, le rendu est une remontée au design

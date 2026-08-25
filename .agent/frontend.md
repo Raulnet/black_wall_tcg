@@ -43,6 +43,19 @@ Un besoin qui ne se règle pas par une surcharge (un composant manquant, une rè
 franchement fausse) se remonte à la spécification pour être corrigé à la source, pas
 contourné dans `app.css`.
 
+**Un cas limite qui revient, et sa forme licite** : un composant que le thème n'a pas du tout mais
+dont il porte déjà les **morceaux**. `.rb-bd-menu` (task-32, le menu contextuel du plateau) en est
+l'exemple courant — la liste, ses entrées et leur état désactivé sont ceux de Bootstrap, employés
+tels quels ; seul l'**ancrage à un point** manque, parce que la seule liste flottante du thème est
+un `dropdown` de navbar que Popper accroche sous un bouton. La surcharge se borne donc aux trois
+propriétés que rien d'autre ne peut donner (`position`, `z-index`, `margin`), chacune commentée, et
+la remontée au design est écrite **avec** elle plutôt qu'à sa place. La règle qui décide : on
+surcharge ce qui n'existe nulle part, jamais ce que le thème dirait autrement.
+
+**Les coordonnées d'un élément flottant, elles, se posent en JS** et ce n'est pas le `style=""`
+inline que les templates interdisent : la position d'un menu au pointeur n'existe qu'au moment du
+geste, donc aucune feuille de style ne peut l'écrire d'avance.
+
 ## Pas de chaîne d'assets
 
 Le projet n'a **aucun build front** : ni AssetMapper/`importmap.php`, ni Webpack Encore,

@@ -151,6 +151,62 @@ test('422.1.a — le chemin sans souris : Entrée sur une candidate suffit', asy
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 
+/**
+ * <a id="deux-portes-un-geste"></a>
+ * **LE GLISSÉ ET LE MENU MÈNENT AU MÊME GESTE** — précision de Raulnet du 2026-08-25 (task-32).
+ *
+ * C'est la borne du menu contextuel, et elle vaut d'être vérifiée plutôt que promise : le menu est
+ * une **seconde porte** vers l'identifiant que le glissé compose déjà, jamais un remplacement. Rien
+ * n'a été retiré à `discard.js` — la carte reste saisissable, la case Trash reste une cible, et le
+ * chemin clavier du test précédent est intact.
+ *
+ * L'assertion qui compte est celle de l'IDENTIFIANT : les deux chemins écrivent la même ligne de
+ * journal, `choice:{rang}:{instance}`. S'ils divergeaient, le journal porterait deux gestes pour un
+ * seul, et une mesure qui compte les défausses les compterait deux fois sans le dire.
+ *
+ * Les deux moitiés sont jouées sur DEUX reprises du même plateau pré-monté, et pas l'une après
+ * l'autre : une défausse close la question (422.1), donc la seconde n'aurait plus de candidate.
+ */
+test('422.1.a — le glissé et le MENU écrivent la même ligne de journal', async ({ page }) => {
+    // Première porte : le glissé de la 7b, inchangé.
+    const dragged = await resumeStaged(page, DISCARD_STATE);
+    const draggedDetail = await discardDetail(page, dragged.sessionId);
+    const draggedCard = draggedDetail.candidates[0];
+
+    await handCard(page, draggedCard.instanceId).dragTo(
+        page.locator('#board [data-discard-drop]'),
+        { timeout: 15_000 },
+    );
+    await settle(page);
+
+    const byDrag = (await journalOf(page, dragged.sessionId)).filter(
+        (row) => row.actionId === `choice:${draggedDetail.stepIndex}:${draggedCard.instanceId}`,
+    );
+    expect(byDrag.length, 'le glissé part toujours').toBeGreaterThan(0);
+
+    // Seconde porte : le menu, sur le MÊME état repris et la MÊME carte.
+    const menued = await resumeStaged(page, DISCARD_STATE);
+    const menuedDetail = await discardDetail(page, menued.sessionId);
+    const menuedCard = menuedDetail.candidates[0];
+
+    expect(menuedCard.instanceId, 'la reprise rend le même plateau').toBe(draggedCard.instanceId);
+
+    await handCard(page, menuedCard.instanceId).click({ button: 'right' });
+    await page.locator('[data-context-menu] [data-menu-kind="discard"]').click();
+    await settle(page);
+
+    const byMenu = (await journalOf(page, menued.sessionId)).filter(
+        (row) => row.actionId === `choice:${menuedDetail.stepIndex}:${menuedCard.instanceId}`,
+    );
+    expect(byMenu.length, 'le menu part aussi').toBeGreaterThan(0);
+
+    // **Le même identifiant, à la lettre** — c'est toute l'assertion.
+    expect(byMenu[0].actionId).toBe(byDrag[0].actionId);
+    expect(byMenu[0].outcome).toBe(byDrag[0].outcome);
+
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
+});
+
 /* ---- Repères -------------------------------------------------------------- */
 
 /**

@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+/**
+ * **Ce qu'un siège peut faire de CETTE carte — `gestures`, par carte décrite (⚖️ n°2 de la
+ * task-32, option A, Raulnet 2026-08-25).**
+ *
+ * <a id="pourquoi"></a>
+ * ## Pourquoi un champ de plus, alors que `legalActions` a été retiré
+ *
+ * Le front ne dérive aucune légalité et compose lui-même l'identifiant qu'il envoie
+ * (`.agent/moteur.md#plus-de-legalactions`). Ça suffit à un **glissé** : on prend une carte, on la
+ * pose sur une case, et l'identifiant se compose de ce qu'on dessine déjà — une instance et une
+ * Location. Ça ne suffit pas à un **menu**, qui doit *énumérer* : lister « Activer », « Jouer à la
+ * Base », « Déplacer vers Battlefield 2 » sans savoir lesquels le serveur offre ferait lire un
+ * `422` à chaque entrée qu'on n'a pas su griser.
+ *
+ * `gestures` répond à cette question-là et à aucune autre. Ce n'est **pas** le retour de
+ * `legalActions` sous un autre nom, et trois choses l'en distinguent :
+ *
+ * - **aucun identifiant composé n'est servi.** Une entrée porte le `kind` du geste et ce qu'il faut
+ *   pour le composer (`destination`, `abilityIndex`), jamais son `id`. Le navigateur compose comme
+ *   il compose déjà `play:`, `move:` et `add:` — c'est le précédent exact de la 7a, dont les
+ *   candidates ne portent pas d'`id` non plus (`.agent/routing.md`) ;
+ * - **c'est une PROJECTION de la même offre**, calculée une fois par requête depuis la liste que
+ *   `POST /action` vérifie. Il n'y a donc pas deux énumérations à tenir d'accord — la garde est
+ *   structurelle, pas verbale ;
+ * - **elle est par CARTE et non globale.** Une liste globale d'actions se lit « voici tout ce qui
+ *   est ouvert » ; celle-ci répond à « que puis-je faire de cette carte-ci », qui est exactement la
+ *   question qu'un clic droit pose.
+ *
+ * <a id="unavailable"></a>
+ * ## `unavailable` — et pourquoi ce n'est pas une seconde forme d'`unplayable`
+ *
+ * Une entrée porte `unavailable: null` quand le moteur l'offre, et le verdict d'`UnplayableHandCard`
+ * sinon — `{layer, reason, rule, detail}`, **la forme exacte** que la main sert déjà, parce que
+ * c'est le même producteur. Deux formes pour un même verdict seraient deux vocabulaires à tenir
+ * d'accord, et le client **imprime l'identifiant** sans le traduire : il doit tomber sur le même mot
+ * que `riftbound:effects:coverage` (`.agent/routing.md`).
+ *
+ * <a id="jamais-un-verdict-invente"></a>
+ * ## Un geste sans verdict est ABSENT, jamais servi avec une raison inventée
+ *
+ * C'est la borne de ce service, et elle est plus importante que ce qu'il contient. Un geste figure
+ * ici pour l'une de deux raisons seulement : **le moteur l'offre** (`unavailable: null`), ou **le
+ * moteur a produit un verdict** qui dit pourquoi il ne l'offre pas. Il n'existe aujourd'hui de
+ * verdicts que pour les cartes de main et le Chosen Champion (`RiftboundPlayableCards::verdicts()`,
+ * quatre couches) ; une rune hors de la Main Phase, une unité hors de sa fenêtre de Move n'en ont
+ * aucun, donc leur geste **n'apparaît pas** au lieu d'apparaître grisé sous un motif fabriqué.
+ *
+ * Un menu qui listerait « Recycler » grisé sans savoir pourquoi dirait quelque chose que personne
+ * n'a mesuré, ce que ce dépôt refuse partout ailleurs (`.agent/plan-de-deck.md`, « aucun seuil
+ * choisi »). Le jour où les unités du Board auront leur `unplayable` — la remontée que
+ * `.agent/plateau.md` nomme depuis la tranche 6 —, ces gestes-là gagneront leur verdict ici sans
+ * qu'une ligne de forme change.
+ *
+ * <a id="deux-questions-hors-offre"></a>
+ * ## Les DEUX gestes que ce service ne porte pas, et où le navigateur les lit
+ *
+ * `target` (355.8) figure ici parce que l'offre le porte. **`choice` (422.1.a) n'y figure pas**, et
+ * l'asymétrie n'est pas la nôtre : c'est celle du moteur. Les candidates d'une défausse sont la
+ * **main** du choisissant (108.7), donc elles voyagent par `awaiting.detail`, **masquées par siège**,
+ * et jamais par une offre que les deux sièges liraient. Le menu lit donc cette entrée-là où le
+ * serveur la sert réellement, comme `discard.js` le fait déjà — deux sources parce qu'il y a deux
+ * masquages, et non par commodité.
+ *
+ * @see RiftboundSessionProjection::project() pour le seul appelant, et `#un-seul-poseur`
+ */
+final readonly class RiftboundSeatGestures
+{
+    /**
+     * <a id="vocabulaire"></a>
+     * **Le vocabulaire fermé des gestes, dérivé du VERBE de l'identifiant.**
+     *
+     * La clef est le préfixe que `RiftboundTurnActions` compose, la valeur le `kind` servi. Deux
+     * choses la rendent sûre : elle se lit dans le **sens de l'émission** (un identifiant existe
+     * déjà, on le nomme), et un identifiant porteur d'`instanceId` dont le verbe n'y figure pas
+     * **lève** — un `default` silencieux ferait disparaître un geste d'un menu sans que rien ne le
+     * dise, ce qui est exactement le défaut qu'un menu existe pour éviter.
+     *
+     * `add:` se décline en quatre parce que la 164.2 en compte deux et que leurs annulations en
+     * sont deux autres (`AddAbilities` `#undo`) : « épuiser » et « redresser » ne sont pas le même
+     * mot à l'écran, et les confondre ferait proposer une action pour son contraire.
+     */
+    private const KINDS = [
+        'play' => 'play',
+        'move' => 'move',
+        'activate' => 'activate',
+        'unplay' => 'unplay',
+        'target' => 'target',
+        'add:exhaust' => 'exhaust',
+        'add:ready' => 'ready',
+        'add:recycle' => 'recycle',
+        'add:takeback' => 'takeback',
+    ];
+
+    /**
+     * **La table `instanceId => gestes`, dans la forme que la projection posera.**
+     *
+     * L'ordre des entrées d'une carte est celui de l'offre, et il est **stable** : `RiftboundTurnActions`
+     * range `pass` en tête puis les gestes de plateau, les gestes de main en queue. Un menu dont
+     * les entrées changeraient de place d'un état à l'autre ferait cliquer à côté, donc l'ordre
+     * n'est ni trié ni recomposé ici.
+     *
+     * @param list<array<string, mixed>>                 $offeredActions l'offre du moteur pour ce siège, telle que `POST /action` la vérifie
+     * @param array<string, array<string, mixed>>        $blocks         les verdicts par instance (`RiftboundSessionProjection::handBlocks()`)
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public function of(array $offeredActions, array $blocks): array
+    {
+        $gestures = [];
+
+        foreach ($offeredActions as $action) {
+            $instanceId = $action['instanceId'] ?? null;
+            if (!is_string($instanceId)) {
+                // `pass` (305), `chain:pass_priority` (339), `showdown:pass_focus` (347.2) et les
+                // `declared:` de la 117 : des gestes de PARTIE et non de carte. Ils n'ont pas
+                // d'instance parce qu'ils n'en visent aucune, et le bouton unique les porte déjà
+                // (`.agent/plateau.md`, les trois verbes).
+                continue;
+            }
+
+            $gestures[$instanceId][] = $this->offered($action);
+        }
+
+        foreach ($blocks as $instanceId => $verdict) {
+            if ($this->carries($gestures[$instanceId] ?? [], 'play')) {
+                // Le moteur l'offre : le verdict porte sur un AUTRE moment (une Location refusée,
+                // une fenêtre passée) et le servir ici ferait lire « refusé » à côté de « offert »
+                // sur la même carte.
+                continue;
+            }
+
+            $gestures[$instanceId][] = [
+                'kind' => 'play',
+                // 353 — la règle du geste et non celle du refus, que `unavailable.rule` porte déjà.
+                // Les deux diffèrent presque toujours : « ce que ce clic ferait » et « ce qui
+                // l'interdit » sont deux questions, et le menu les affiche à deux endroits.
+                'rule' => '353',
+                'unavailable' => $verdict,
+            ];
+        }
+
+        return $gestures;
+    }
+
+    /**
+     * Un geste **offert** — `unavailable: null`, et ce que le navigateur doit composer.
+     *
+     * `destination` et `abilityIndex` sont recopiés de l'offre **quand elle les porte**, jamais
+     * fabriqués : une carte de main sans Location (un sort, 355.2 ne visant que les Units) n'en a
+     * pas, et lui en poser une ferait composer un `play:{i}:base` que le Process of Play refuserait.
+     *
+     * @param array<string, mixed> $action
+     *
+     * @return array<string, mixed>
+     */
+    private function offered(array $action): array
+    {
+        $gesture = [
+            'kind' => $this->kindOf((string) $action['id']),
+            'rule' => (string) $action['rule'],
+            'unavailable' => null,
+        ];
+
+        if (is_string($action['destination'] ?? null)) {
+            $gesture['destination'] = $action['destination'];
+        }
+
+        if (is_int($action['abilityIndex'] ?? null)) {
+            $gesture['abilityIndex'] = $action['abilityIndex'];
+        }
+
+        if (is_int($action['stepIndex'] ?? null)) {
+            // 355.8 — le rang de l'instruction qui demande. Il n'est pas composable depuis ce que
+            // l'écran dessine (`.agent/moteur.md`, le coût nommé de la 5.5), donc il est SERVI.
+            $gesture['stepIndex'] = $action['stepIndex'];
+        }
+
+        return $gesture;
+    }
+
+    /**
+     * Le `kind` d'un identifiant, par son verbe — voir `#vocabulaire`.
+     *
+     * La comparaison se fait du préfixe le plus LONG au plus court, parce que `add:exhaust` et
+     * `add:ready` partagent leurs quatre premiers caractères : trier par longueur décroissante rend
+     * la table indépendante de son ordre d'écriture.
+     */
+    private function kindOf(string $actionId): string
+    {
+        $prefixes = array_keys(self::KINDS);
+        usort($prefixes, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($actionId, $prefix.':')) {
+                return self::KINDS[$prefix];
+            }
+        }
+
+        throw new \LogicException(sprintf(
+            'Riftbound: action "%s" carries an instanceId but no known gesture verb '
+            .'(RiftboundSeatGestures::KINDS). Name it there rather than letting a card gesture '
+            .'vanish from the context menu in silence.',
+            $actionId,
+        ));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $gestures
+     */
+    private function carries(array $gestures, string $kind): bool
+    {
+        foreach ($gestures as $gesture) {
+            if (($gesture['kind'] ?? null) === $kind) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

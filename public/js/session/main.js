@@ -97,6 +97,7 @@
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
 import { ChainView } from './chain.js';
+import { ContextMenu } from './context-menu.js';
 import { Chrome } from './chrome.js';
 import { CardDrag } from './drag.js';
 import { HelpDialog } from './help.js';
@@ -266,8 +267,11 @@ function start(board, turnHost) {
      * Le **même** canal une fois de plus, et pour la raison des runes et du glissé : une reprise
      * n'a aucun bouton à éteindre, donc le garde du double envoi doit vivre là où tout passe
      * (`api.js` `#quatre-reponses`). Elle est d'autant plus exposée qu'elle se déclenche au clic
-     * DROIT, qu'un pavé tactile répète volontiers — d'où l'armement explicite de `chain.js`
-     * `#armer-puis-confirmer`, qui est l'autre moitié de la même prudence.
+     * DROIT, qu'un pavé tactile répète volontiers.
+     *
+     * **Elle n'envoie plus rien depuis la task-32** : la reprise est devenue une entrée du menu
+     * contextuel, donc ce module REND la surimpression et rien d'autre. Le canal lui reste passé
+     * pour que l'ajout d'un geste de Chain n'ait pas à rouvrir cette ligne.
      */
     const chain = new ChainView(board, {
         channel,
@@ -276,6 +280,26 @@ function start(board, turnHost) {
         notice,
     });
     chain.bind();
+
+    /**
+     * Le MENU CONTEXTUEL (task-32, ⚖️ n°1 option C) — « que puis-je faire de cette carte ? ».
+     *
+     * Le **même** canal que les six autres, et pour la raison qui vaut depuis les runes : ce menu
+     * n'a aucun bouton à éteindre, donc le garde du double envoi vit là où tout passe.
+     *
+     * Il est instancié APRÈS les six modules de geste et rendu APRÈS eux dans `refresh()`, pour la
+     * raison qui ordonne déjà `target` après `move` et `discard` après `drag` : il lit ce que le
+     * serveur sert, pas ce que le DOM porte, mais son `render()` **ferme** le menu ouvert — et le
+     * fermer avant que les autres n'aient reposé leurs marques laisserait un menu ancré sur un nœud
+     * que le rendu suivant remplace.
+     */
+    const menu = new ContextMenu(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    menu.bind();
 
     /**
      * Le tiroir de journal (tranche 8) — ce qui a décidé, et par quoi.
@@ -383,6 +407,7 @@ function start(board, turnHost) {
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose
         // (`chain.js` `#ce-quil-rend`).
         chain.render(result.data);
+        menu.render(result.data);
         // Les trois lecteurs de la tranche 8 après le plateau, et pour trois raisons distinctes :
         // le Trash a besoin des sièges décrits, le retour arrière du rang courant, et le journal
         // des plans courants — aucun des trois ne touche au plateau, donc leur ordre entre eux est

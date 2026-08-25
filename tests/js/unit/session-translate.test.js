@@ -25,6 +25,7 @@ import assert from 'node:assert/strict';
 import {
     AWAITING_KINDS,
     NOTHING_DUE,
+    PAID_WITH_LABEL,
     REMAINING_LABEL,
     awaitingLine,
     boardState,
@@ -202,4 +203,51 @@ test('le siège 0 est EN BAS, quel que soit celui qu’on tient', () => {
     // de position avait produit : un humain assis en 1 voyait sa propre main en dos.
     assert.equal(sideOf(0), 'p1');
     assert.equal(sideOf(1), 'p2');
+});
+
+
+/*
+ * 357.2 — `paidWith`, la troisième clef de l'attente `pay` (task-29 tranche 2, rendue par la
+ * task-32). Le docblock de `remainingCostLine()` l'annonçait depuis la 5.1.3 : « *la 357.2 posera
+ * un jour un `discard` ou un `kill` à côté de ces deux clefs* ». Ces quatre tests sont ce jour-là.
+ */
+
+test('357.2 — ce que la SOURCE paie s’écrit à côté de ce qui reste DÛ, jamais mêlé', () => {
+    // Les mêler ferait chercher une rune pour un coût qu'aucune rune ne paie : `exhaust` vise la
+    // source (414), pas le Rune Pool.
+    const line = remainingCostLine({ energy: 1, power: {}, paidWith: ['exhaust'] });
+
+    assert.deepEqual(line.paidWith, ['exhaust']);
+    assert.equal(line.text, `${REMAINING_LABEL} : 1 Energy · ${PAID_WITH_LABEL} : exhaust`);
+
+    // Et il reste HORS de `parts` : `chrome.js` y dessine des symboles de domaine, et un `exhaust`
+    // n'en a aucun.
+    assert.deepEqual(line.parts.map((part) => part.kind), ['energy']);
+});
+
+test('357.2 — les identifiants sont IMPRIMÉS, jamais traduits', () => {
+    // La doctrine de tout ce fichier : `exhaust` est le mot du moteur, celui que
+    // `riftbound:effects:coverage` compte et qu'un joueur peut chercher. Un synonyme d'écran
+    // romprait le seul lien entre ce qu'il lit et ce que le dépôt mesure.
+    const line = remainingCostLine({ energy: 0, power: {}, paidWith: ['exhaust', 'kill', 'spend_buff'] });
+
+    assert.equal(line.text, `${REMAINING_LABEL} : ${NOTHING_DUE} · ${PAID_WITH_LABEL} : exhaust · kill · spend_buff`);
+});
+
+test('la clef ABSENTE n’écrit rien — un coût de carte n’en a aucun', () => {
+    // Elle est absente et jamais `[]` côté serveur (`.agent/routing.md`), donc son absence est la
+    // réponse : la question ne se pose pas pour une carte, dont le coût n'a que des ressources.
+    const line = remainingCostLine({ energy: 1, power: {} });
+
+    assert.deepEqual(line.paidWith, []);
+    assert.equal(line.text, `${REMAINING_LABEL} : 1 Energy`);
+    assert.ok(!line.text.includes(PAID_WITH_LABEL));
+});
+
+test('un `paidWith` que le serveur cesserait de servir ne casse pas la phrase', () => {
+    // Même prudence que le `toCount()` d'à côté : un champ mal formé vaut « rien de ce côté-là » et
+    // non `undefined` dans une ligne qu'un lecteur d'écran annonce.
+    for (const broken of [{ paidWith: null }, { paidWith: 'exhaust' }, {}]) {
+        assert.deepEqual(remainingCostLine(broken).paidWith, []);
+    }
 });

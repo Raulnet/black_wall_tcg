@@ -216,7 +216,44 @@ final class GameSessionEquipTest extends WebTestCase
         $opposite = $this->cardOnBase($this->projection($client, $sessionId), self::UNIT);
 
         self::assertNotNull($seen);
-        self::assertSame($seen['attachments'], $opposite['attachments'] ?? null, '107.1.d');
+
+        // **La DESCRIPTION de l'attache est identique, `gestures` ne l'est pas (task-32).** Ce que
+        // ce test protège est intact — nom, contrôleur, épuisement et `mightBonus` sortent pareil
+        // des deux côtés, donc aucune branche par siège ne s'est glissée dans la description.
+        //
+        // `gestures` répond à l'autre question, et sa différence est **mesurée plutôt que
+        // supposée** : le gear attaché offre encore son `activate:` (son `[Equip]`, rang 0) à son
+        // contrôleur et rien à l'adversaire (377, 380 — « *while on the Board* », et la 718.5.e
+        // autorise justement un attaché dont le contrôleur diffère de celui du porteur). Comparer
+        // la clef aurait demandé qu'un joueur puisse activer les capacités d'en face.
+        self::assertSame(
+            $this->withoutGestures($seen['attachments']),
+            $this->withoutGestures($opposite['attachments'] ?? []),
+            '107.1.d',
+        );
+    }
+
+    /**
+     * L'attache privée de sa seule clef dépendante du spectateur.
+     *
+     * @param array<int|string, mixed> $attachments
+     *
+     * @return array<int|string, mixed>
+     */
+    private function withoutGestures(array $attachments): array
+    {
+        $stripped = [];
+
+        foreach ($attachments as $key => $value) {
+            if ($key === 'gestures') {
+                continue;
+            }
+
+            /** @var mixed $value */
+            $stripped[$key] = is_array($value) ? $this->withoutGestures($value) : $value;
+        }
+
+        return $stripped;
     }
 
     /**
