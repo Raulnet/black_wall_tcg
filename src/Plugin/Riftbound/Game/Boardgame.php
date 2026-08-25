@@ -290,8 +290,34 @@ final class Boardgame implements \JsonSerializable
      * item-carte et un item de capacité du Rules Text disent la même chose par ce champ, donc une
      * clef absente serait une seconde façon d'écrire `rules_text`. Et la relecture **LÈVE** sur une
      * valeur inconnue (`AbilitySection::from()`), la stance de `GrantableKeywords::from()`.
+     *
+     * 1.23 a ajouté `stage` sur `suspended` — **à quel moment du parcours d'un Chain Item la
+     * question a été posée** (task-39, voir {@see SuspensionStage} `#pourquoi-un-champ`). Elle est
+     * arrivée avec le second arrêt que ce moteur sache produire : la 383.3.b fait du coût écrit en
+     * tête d'une capacité déclenchée son **coût de base**, et la 383.3.b.1 exige qu'il soit payé
+     * *pour la finaliser* — donc un `discard 1` (422.1.a) qui pose sa question alors que l'item est
+     * encore **Pending**, avant que quoi que ce soit ait résolu.
+     *
+     * **Elle est stockée parce que rien ne la redérive, et c'est la 1.21 relue mot pour mot.** Les
+     * deux arrêts écrivent le même objet — même item, même siège, même compte de désignations dues,
+     * et le `stepIndex` est un entier dans les deux cas —, donc *lequel des deux est ouvert* n'est
+     * lisible nulle part ailleurs. Une partie reprise sur un coût de base l'aurait vue **reprendre
+     * une résolution qui n'a jamais commencé** : `PlayCard::resumeResolution()` repart au rang
+     * `stepIndex + 1` du `then`, c'est-à-dire qu'elle aurait fait piocher `Traveling Merchant`
+     * **sans que sa capacité soit finalisée**, en sautant la fenêtre de la 359.3.c.
+     *
+     * Un payload 1.22 se lit `resolution`, et c'est la lecture **EXACTE** plutôt qu'un défaut :
+     * l'unique producteur d'une suspension avant cette tranche était `PlayCard::executeFrom()`
+     * (419.3, task-19 tranche 7b), et le coût de base de la 383.3.b n'existait pas — toute capacité
+     * déclenchée du corpus qui en portait un était refusée sous `unsupported_node: cost_gated`.
+     * Tout arrêt d'un plateau 1.22 est donc, par construction, l'arrêt d'une résolution.
+     *
+     * **La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), la stance de
+     * `AbilitySection::from()` et de `GrantableKeywords::from()` : un arrêt d'une troisième sorte
+     * ne doit pas se lire comme une résolution, sans quoi le moteur reprendrait une exécution que
+     * personne n'a commencée.
      */
-    public const SCHEMA_VERSION = '1.22';
+    public const SCHEMA_VERSION = '1.23';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

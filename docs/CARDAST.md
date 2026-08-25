@@ -179,8 +179,20 @@ d'abord qu'on vérifie que le schéma ne sait vraiment pas le dire.
 
 - `AstAssembler::SCHEMA_VERSION` et le `schemaVersion` de `CardAst.schema.json` doivent bouger
   **ensemble** — ils ont divergé par le passé.
+  **Ils avaient RE-divergé, et la task-39 l'a trouvé en montant à 2.152** : `AstAssembler` portait
+  déjà `2.151` et l'`enum` du schéma aussi, mais rien ne l'aurait dit si l'un des deux était resté
+  en arrière — `NoopJsonSchemaValidator` ne valide rien. Les deux passent à **2.152** dans le même
+  commit, et c'est la seule chose qui rende cette ligne vraie plutôt que pieuse.
 - Un champ **requis** oblige à synchroniser **tous** les sites de construction du nœud
   (`grep "'kind' => '…'"`), sinon les sorties existantes deviennent silencieusement invalides.
+  **La 2.152 en est le cas d'école, et il a fallu le champ REQUIS** : `CostGatedEffectNode.optional`
+  dit si le texte imprime « *you may* » avant le coût, et la 383.3 en fait la différence entre deux
+  capacités **différentes** — un coût obligatoire à payer pour finaliser (383.3.b.1) contre un choix
+  de son contrôleur (383.3.a). Le parseur consommait ce « you may » et le **jetait**, au motif qu'un
+  cost gate serait « intrinsèquement optionnel » : vrai d'un coût de jeu, faux d'une déclenchée.
+  `Grand Duelist` et `Traveling Merchant` produisaient donc le même nœud au byte près. Optionnel, le
+  champ se serait lu « pas optionnel » par défaut sur **71 nœuds sur 80** — c'est-à-dire faux pour
+  la majorité —, donc les **six** sites ont été synchronisés.
   Le nœud conditionnel en a neuf : `replacesPrevious` a donc été ajouté **optionnel**, émis
   seulement quand il vaut `true`, sur le modèle de `TriggeredAbilityNode.useRestriction`.
 - Tout changement doit être **ancré dans une règle**, numéro **et** mécanisme. Un docblock qui

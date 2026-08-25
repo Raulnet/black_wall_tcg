@@ -59,7 +59,12 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.151';
+    // 2.152 (task-39) — `CostGatedEffectNode.optional`, le « *you may* » de la 383.3.a que le
+    // parseur consommait et jetait. Requis et non défaut : 71 des 80 `cost_gated` en tête d'une
+    // capacité déclenchée le portent, donc une absence lue « obligatoire » mentirait sur la
+    // majorité. C'est la première fois qu'un champ de ce schéma sépare deux règles et non deux
+    // formes — la 383.3.a (décliner) de la 383.3.b (payer pour finaliser).
+    private const SCHEMA_VERSION = '2.152';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

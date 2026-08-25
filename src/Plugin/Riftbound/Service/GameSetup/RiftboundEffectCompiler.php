@@ -388,12 +388,20 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            $steps = $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
+            // 383.3.b — le coût de base est SÉPARÉ de ce qui s'exécute, parce que les deux ne se
+            // produisent ni au même moment ni sous la même règle (`#cout-de-base`). L'appelant le
+            // paie à la finalisation (337.1) ; les pas rendus ici sont ceux de la résolution.
+            [$baseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+            $steps = $this->assertNoTarget($this->flatten($effectNode));
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
 
-        return EffectCompilation::executable($steps === [] ? null : new CompiledEffect($steps));
+        return EffectCompilation::executable(
+            $steps === [] ? null : new CompiledEffect($steps),
+            [],
+            $baseCost,
+        );
     }
 
     /**
@@ -705,7 +713,13 @@ final readonly class RiftboundEffectCompiler
                     continue;
                 }
 
-                $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
+                // 383.3.b — le coût de base est retiré avant l'aplatissement, exactement comme dans
+                // `compileAbility()` (`#cout-de-base`). Sans ça, une capacité qui en porte un ne
+                // serait **jamais inscrite** : son `cost_gated` ferait lever `flatten()`, donc la
+                // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
+                // silence exact que `#tout-ou-rien` refuse.
+                [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+                $this->assertNoTarget($this->flatten($effectNode));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
                 // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
@@ -811,7 +825,11 @@ final readonly class RiftboundEffectCompiler
                 // qu'ils gardent deux choses différentes : là-bas l'écoute, ici la jouabilité. Ne
                 // le mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui
                 // ne partirait jamais — exactement le silence que `#tout-ou-rien` refuse.
-                $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
+                // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
+                // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
+                // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
+                [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+                $this->assertNoTarget($this->flatten($effectNode));
 
                 continue;
             }
@@ -908,7 +926,7 @@ final readonly class RiftboundEffectCompiler
             return $this->inertOrRefused($unemitted, $listened, $abilityIndex);
         }
 
-        $role = $trigger['reference']['role'] ?? null;
+        $role = $this->triggerRole($trigger['reference'] ?? null);
         if (!in_array($role, self::MATCHABLE_ROLES, true)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
@@ -917,6 +935,200 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened, (string) $role);
+    }
+
+    /**
+     * **383.3.b — le COÛT DE BASE d'une capacité déclenchée**, séparé de ce qu'elle exécute.
+     *
+     * <a id="cout-de-base"></a>
+     * ## La règle, et pourquoi la grammaire avait raison
+     *
+     * ```
+     * 383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
+     *            effect or immediately following the "you may"/"they may" that appears as the first
+     *            part of the effect, that cost is treated as the base cost of the Triggered Ability.
+     * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+     * ```
+     *
+     * `Traveling Merchant` lit « *When I move, discard 1, then draw 1* » et son artefact écrit un
+     * `cost_gated{cost: discard 1, then: draw 1}`. La task-37 y avait vu un trou de grammaire — une
+     * `sequence` écrite comme un coût — et **c'était la lecture qui était fausse** : la 383.3.b fait
+     * du `discard 1` le coût de base de la capacité, et l'exemple qu'elle donne elle-même
+     * (`Ekko, Recurrent`, « *Recycle me to ready your runes* ») est mot pour mot la même forme.
+     * Démenti daté du 2026-08-25.
+     *
+     * **Les deux moitiés ne se produisent ni au même moment ni sous la même règle**, d'où la
+     * séparation plutôt qu'un premier pas de plus (`EffectCompilation` `#cout-de-base`) : le coût se
+     * paie à la finalisation (337.1), l'effet s'exécute à la résolution (340.1), et la fenêtre de la
+     * 359.3.c s'ouvre **entre les deux**.
+     *
+     * <a id="cout-de-base-optional"></a>
+     * ## `optional` refuse les sept dixièmes du motif, et c'est un ⚖️ tranché
+     *
+     * La 383.3.a donne à un « *you may* » en tête d'effet un sens que ce moteur ne sait pas encore
+     * poser : « *the controller of its source will choose whether or not to perform the Triggered
+     * Ability during finalization* », donc une attente de plus (décliner) avec sa politique CPU.
+     * **⚖️ n°1 de la task-39, tranché B par Raulnet le 2026-08-25 : hors périmètre**, refusé sous
+     * `cost_gated:optional` et compté.
+     *
+     * Le champ qui le dit est neuf (`CardAst` **2.152**) et il a fallu l'écrire pour cette tranche :
+     * la grammaire consommait le « you may » et le **jetait**, au motif qu'« un cost gate est
+     * intrinsèquement optionnel ». Vrai d'un coût de jeu et d'une capacité activée, **faux** d'une
+     * déclenchée, où la 383.3.b.1 rend le coût obligatoire. `Grand Duelist` (« *you may exhaust me
+     * to channel 1* ») et `Traveling Merchant` produisaient jusque-là le **même nœud**, et les
+     * confondre aurait épuisé une unité que son contrôleur n'a jamais accepté d'épuiser.
+     *
+     * Mesuré au corpus : sur les **80** `cost_gated` en tête d'une capacité déclenchée, **71** sont
+     * optionnels et **9** obligatoires — 8 `discard` et le `recycle` d'`Ekko, Recurrent`.
+     *
+     * <a id="cout-de-base-discard"></a>
+     * ## Un seul genre de coût passe, et c'est MESURÉ et non choisi
+     *
+     * Des 9 obligatoires, **8 sont un `discard`** — la question de la 422.1.a, que ce moteur sait
+     * poser depuis la tranche 7b de la task-19. Le neuvième est un `recycle`, qu'aucune action
+     * n'écrit. Les coûts que {@see ActivationCost} sait payer (`exhaust`, `kill`, `spend_buff`)
+     * n'apparaissent ici **que** sur des capacités optionnelles, donc les câbler serait du code sans
+     * entrée — ce que la task-04 a déjà payé une fois en écrivant puis retirant une machinerie que
+     * rien n'atteignait. Ils sont refusés par leur nom et comptés, et gagneront leur branche le jour
+     * où le ⚖️ n°1 s'ouvrira.
+     *
+     * @param mixed $node l'effet de la capacité déclenchée, tel que l'artefact l'écrit
+     *
+     * @return array{0: CompiledEffect|null, 1: mixed} le coût de base, et ce qu'il reste à exécuter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function triggeredBaseCost(mixed $node): array
+    {
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'cost_gated') {
+            return [null, $node];
+        }
+
+        // 383.3.a — voir `#cout-de-base-optional`. Un artefact d'avant le schéma 2.152 n'écrit pas
+        // le champ, et « absent » n'est PAS « obligatoire » : le refuser distinctement évite qu'un
+        // corpus non régénéré fasse payer un coût que la carte laissait décliner.
+        $optional = $node['optional'] ?? null;
+        if (!is_bool($optional)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:unrecorded');
+        }
+
+        if ($optional) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional');
+        }
+
+        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — une seconde branche que la
+        // 383.3.b ne décrit pas, et qu'aucun coût obligatoire du corpus ne porte.
+        if (($node['else'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:else');
+        }
+
+        // 356.7 — un coût composite (« *pay [E]1 AND exhaust me* ») demanderait de payer deux
+        // gestes dans un ordre que la 357.2 laisse libre, et aucun coût obligatoire n'en est un.
+        $cost = $node['cost'] ?? null;
+        if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
+        }
+
+        if ($cost['kind'] !== ExecutableEffect::Discard->value) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:' . $cost['kind'],
+            );
+        }
+
+        return [new CompiledEffect([$this->discardCostStep($cost)]), $node['then'] ?? null];
+    }
+
+    /**
+     * **422.5 / 422.1.a** — le `discard N` d'un coût de base, en un pas exécutable.
+     *
+     * <a id="cout-de-base-sans-selecteur"></a>
+     * Un nœud de **coût** ne porte pas de clause de sélection là où un nœud d'**effet** en porte
+     * une (`assertPlainHandSelection()` `#defausse-nue`), et l'absence est la bonne forme : la
+     * 422.1.a désigne le choisissant sans qu'aucun texte ait à le dire — « *the player who is
+     * performing the action chooses which cards to send to their Trash* » —, et c'est le contrôleur
+     * de la capacité (337.1). Il n'y a donc rien à vérifier ici que le nombre, et **rien à
+     * fabriquer** : synthétiser la clause qu'un effet aurait portée reviendrait à inventer une
+     * restriction que la carte n'imprime pas.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function discardCostStep(array $cost): EffectStep
+    {
+        $amount = $cost['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:discard:amount:' . (is_array($amount) ? (string) ($amount['kind'] ?? 'malformed') : 'none'),
+            );
+        }
+
+        $value = $amount['amount'] ?? null;
+        if (!is_int($value) || $value < 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:discard:amount:invalid');
+        }
+
+        // 355.9 — un coût de défausse ne vise personne : `EffectStep` le vérifie lui-même
+        // (`#coherence`), `discard` ne demandant pas de cible mais une désignation en main.
+        return new EffectStep(ExecutableEffect::Discard, amount: $value);
+    }
+
+    /**
+     * **De QUI le déclenchement parle** — le rôle, sous ses DEUX formes d'artefact.
+     *
+     * <a id="role-niche"></a>
+     * ## Une lecture de FORME, et non une exception par nom
+     *
+     * `TriggerNode.reference` est une `TargetPhrase`, et la grammaire l'écrit de deux façons selon
+     * ce que la phrase déclenchante lui a donné à décrire :
+     *
+     * | Forme | Ce que porte `reference` | Corpus |
+     * |---|---|---|
+     * | **plate** | `role` directement (« *when **you** play a card* ») | **363** déclenchements |
+     * | **nichée** | une `TargetPhrase` complète dont le `reference` interne porte le `role` | **179** |
+     *
+     * Les 179 sont **uniformes**, ce qui est ce qui rend la lecture sûre : `determiner: self`,
+     * `filter` vide, `zone: null`, et un `reference` interne qui ne porte **que** `role: self`. Une
+     * `TargetPhrase` qui ne restreint rien et ne désigne qu'un rôle **est** ce rôle — c'est la même
+     * phrase écrite d'un cran plus profond, pas une seconde question.
+     *
+     * **Ce qui serait faux est d'aplatir sans vérifier.** Un `determiner` autre que `self`, un
+     * filtre non vide ou une zone diraient quelque chose que le rôle seul ne dit pas, et les lire
+     * comme un rôle nu jetterait une restriction en silence — le défaut exact que
+     * `TriggerNode.subject` a coûté à la task-04 (`#sujet`). La forme entière est donc exigée, et
+     * une forme nichée qui porterait autre chose retombe sur `role:none`, son refus d'aujourd'hui.
+     *
+     * **Elle est restée invisible jusqu'ici parce que rien n'allait la lire** : `move_completed`
+     * était inerte, donc le compilateur s'arrêtait avant. La task-37 l'a chiffrée avec une sonde
+     * jetable et l'a écartée ; c'est cette tranche qui la paie. La task-25 écrivait que le rôle est
+     * « *absent de l'artefact* » — **démenti daté du 2026-08-25** : il est **niché**, ce qui n'est
+     * pas la même chose, et la différence décide de ce qu'il faut écrire pour l'ouvrir.
+     */
+    private function triggerRole(mixed $reference): mixed
+    {
+        if (!is_array($reference)) {
+            return null;
+        }
+
+        if (isset($reference['role'])) {
+            return $reference['role'];
+        }
+
+        $inner = $reference['reference'] ?? null;
+        if (!is_array($inner)) {
+            return null;
+        }
+
+        // La forme nichée n'est aplatie que si l'enveloppe ne restreint RIEN — voir `#role-niche`.
+        $describesNothingElse = ($reference['determiner'] ?? null) === self::SELF_DETERMINER
+            && ($reference['filter'] ?? []) === []
+            && ($reference['zone'] ?? null) === null
+            && ($reference['quantity'] ?? null) === null;
+
+        return $describesNothingElse ? ($inner['role'] ?? null) : null;
     }
 
     /**

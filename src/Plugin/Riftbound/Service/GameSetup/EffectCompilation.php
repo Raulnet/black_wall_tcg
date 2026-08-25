@@ -40,6 +40,26 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
  * `EventProducer` `#grain` n'a plus d'exemple et la retenue du Standard Move n'existe plus.
  *
  * Il est vide sur une carte refusée, et sur l'immense majorité des cartes jouables.
+ *
+ * <a id="cout-de-base"></a>
+ * ## `baseCost` — ce qu'il faut payer AVANT que la capacité existe sur la Chain (383.3.b)
+ *
+ * ```
+ * 383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
+ *            effect …, that cost is treated as the base cost of the Triggered Ability.
+ * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+ * ```
+ *
+ * Il est **séparé** de `$effect` et non son premier pas, parce que les deux ne se produisent ni au
+ * même moment ni sous la même règle : le coût se paie à la **finalisation** (337.1), l'effet
+ * s'exécute à la **résolution** (340.1), et la fenêtre de la 359.3.c s'ouvre **entre les deux**. Les
+ * réunir en une liste de pas ferait payer le coût après que l'adversaire a eu son opportunité de
+ * répondre, et surtout ferait exécuter l'effet d'une capacité dont le coût est **impayable** — que
+ * la 383.3.b.1 retire de la Chain.
+ *
+ * Il est `null` pour tout le reste, `$effect` portant alors le texte entier : une capacité
+ * **activée** paie ses coûts par un autre chemin (404, {@see ActivationCost}), et une carte n'a
+ * pas de coût de base au sens de la 383.3.
  */
 final readonly class EffectCompilation
 {
@@ -53,6 +73,7 @@ final readonly class EffectCompilation
         public ?EffectCompilationRefusal $refusal,
         public ?string $detail,
         public array $inertTriggers = [],
+        public ?CompiledEffect $baseCost = null,
     ) {
     }
 
@@ -61,10 +82,15 @@ final readonly class EffectCompilation
      *                                           ce qui est le cas d'une unité sans capacité, dont la
      *                                           « résolution » est d'entrer sur le plateau (359.2.c)
      * @param list<InertTrigger>  $inertTriggers voir `#inerte`
+     * @param CompiledEffect|null $baseCost      383.3.b — le **coût de base** d'une capacité
+     *                                           déclenchée, `null` partout ailleurs (`#cout-de-base`)
      */
-    public static function executable(?CompiledEffect $effect, array $inertTriggers = []): self
-    {
-        return new self(true, $effect, null, null, $inertTriggers);
+    public static function executable(
+        ?CompiledEffect $effect,
+        array $inertTriggers = [],
+        ?CompiledEffect $baseCost = null,
+    ): self {
+        return new self(true, $effect, null, null, $inertTriggers, $baseCost);
     }
 
     /**

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.151"
+                "2.152"
             ]
         },
         "cardId": {
@@ -2509,11 +2509,16 @@
             "required": [
                 "kind",
                 "cost",
-                "then"
+                "then",
+                "optional"
             ],
             "properties": {
                 "kind": {
                     "const": "cost_gated"
+                },
+                "optional": {
+                    "type": "boolean",
+                    "$comment": "Added (schema 2.152) because rule 383.3 makes this the difference between two DIFFERENT abilities, and until now the artifact could not tell them apart. Whether the printed text says 'you may' before the cost. TRUE for the overwhelming majority ('you may exhaust me to channel 1' - Grand Duelist sfd-205-221), FALSE for a cost stated as a bare instruction ('When I move, discard 1, then draw 1' - Traveling Merchant ogn-185-298). REQUIRED rather than defaulted: an absent field would read as 'not optional', which is the FALSE half, and 71 of the 80 head-of-triggered nodes in the corpus are the true half - a wrong default would mis-state most of them silently. This node's own $comment used to say a cost gate is 'inherently optional (paying the cost is the may)', and EffectWrapperParser dropped the parsed 'you may' on that reasoning. It holds for a Play cost or an Activated ability, where declining to activate is always available; it does NOT hold for a TRIGGERED ability, where 383.3.b makes the leading cost the ability's BASE COST and 383.3.b.1 makes paying it MANDATORY to finalize unless 383.3.a's 'you may' says otherwise. A consumer that treats every cost_gated as optional would let a player decline a mandatory discard; one that treats every cost_gated as mandatory would exhaust a unit its controller never agreed to exhaust. Both are silent, and the field is what separates them."
                 },
                 "cost": {
                     "anyOf": [
@@ -2556,7 +2561,7 @@
                     "$comment": "Added (schema 2.126) for Altar of Blood (unl-206-219, the only corpus card with this shape): 'If a unit here would die during combat, ITS CONTROLLER may pay [Rainbow][Rainbow][Rainbow] to heal it, exhaust it, and recall it instead.' Null in the overwhelming common case, meaning the IMPLICIT default every other corpus 'you may pay X to Y' cost_gated node already assumes without a field of its own: the ability's own controller. Set only when the text names a DIFFERENT payer than that default - here 'its controller' (role='controller_of_binding', pointing at the would-die subject's own bindingId), since the dying unit triggering this replacement is not necessarily controlled by this battlefield's own controller."
                 }
             },
-            "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<optional cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<optional cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction)."
+            "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction) - which is also why a 'you may' seen HERE is recorded in this node's own 'optional' field rather than by wrapping this node in an OptionalEffectNode: the two nodes answer different questions and stacking them would give one clause two places to state the same fact. Both surface forms were described as '<OPTIONAL cost>' until schema 2.152; they are not always optional, and 'optional' now says which."
         },
         "ActionEffectNode": {
             "type": "object",

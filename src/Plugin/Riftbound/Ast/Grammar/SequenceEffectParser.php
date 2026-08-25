@@ -332,7 +332,7 @@ final class SequenceEffectParser
                         $thenEffect = $andPair !== null
                             ? (count($andPair) === 1 ? $andPair[0] : ['kind' => 'sequence', 'steps' => $andPair])
                             : $this->wrapperParser->parse($thenTokens);
-                        $step = ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $thenEffect];
+                        $step = ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $thenEffect, 'optional' => $this->leadsWithYouMay($sentence)];
                         $consumed = 2;
                         // "you may exhaust a friendly unit. If you do, draw
                         // 2. OTHERWISE, draw 1." (Meditation, the only
@@ -6772,6 +6772,24 @@ final class SequenceEffectParser
         }
 
         return [];
+    }
+
+    /**
+     * Le « *you may* » que `stripLeadingYouMay()` retire — lu, et non déduit de la longueur.
+     *
+     * Il existe parce que la 383.3.a en fait une **règle** et non une tournure : sur une capacité
+     * déclenchée, « you may » en tête décide si son contrôleur peut la décliner à la finalisation,
+     * là où son absence rend son coût de base obligatoire (383.3.b.1). Les deux moitiés doivent
+     * donc répondre à la même question sur la même phrase, d'où un prédicat à côté du découpeur
+     * plutôt qu'un second découpage qui pourrait en diverger.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function leadsWithYouMay(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return ($words[0] ?? null) === 'you' && ($words[1] ?? null) === 'may';
     }
 
     /**

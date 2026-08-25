@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -1818,6 +1819,254 @@ final class RiftboundEffectCompilerTest extends TestCase
             'grantedKeywordId' => null,
             'target' => $this->targetNode(),
         ];
+    }
+
+    /**
+     * <a id="role-niche"></a>
+     * **383 — le rôle sous ses DEUX formes d'artefact**, et la seconde est ce qui a tenu
+     * `Traveling Merchant` dehors (task-37, `#le-role-est-niche`).
+     *
+     * Mesuré au corpus le 2026-08-25 : **363 déclenchements portent la forme plate, 179 la forme
+     * nichée**, et les 179 sont uniformes. Ce test tient les deux sur le **même** événement et le
+     * même effet, donc la seule chose qui les distingue est la profondeur du rôle.
+     */
+    public function test_a_trigger_role_is_read_flat_or_nested(): void
+    {
+        $flat = $this->triggeredOn('card_played', TriggerSubject::self(), $this->action('draw', 1));
+
+        $nested = $flat;
+        $nested['trigger']['reference'] = [
+            'bindingId' => 'trigger_subject',
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'self'],
+        ];
+
+        $this->artifact('plat', [$flat]);
+        $this->artifact('niche', [$nested]);
+
+        self::assertCount(1, $this->compiler()->listeners('plat'));
+        self::assertCount(1, $this->compiler()->listeners('niche'));
+    }
+
+    /**
+     * **L'enveloppe nichée doit ne RIEN restreindre**, sinon l'aplatir jetterait une restriction en
+     * silence — le défaut exact que `TriggerNode.subject` a coûté à la task-04.
+     *
+     * DATÉ : les 179 formes nichées du corpus portent toutes `determiner: self`, un filtre vide et
+     * `zone: null`. Le jour où l'une porterait autre chose, ce test dit ce qui se passe — elle
+     * retombe sur `role:none`, son refus d'avant la task-39, plutôt que d'être lue de travers.
+     */
+    public function test_a_nested_role_that_restricts_is_not_flattened(): void
+    {
+        $ability = $this->triggeredOn('card_played', TriggerSubject::self(), $this->action('draw', 1));
+        $ability['trigger']['reference'] = [
+            'bindingId' => 'trigger_subject',
+            // `a` et non `self` : l'enveloppe désigne « une » carte et pas « moi ».
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'self'],
+        ];
+
+        $this->artifact('niche-restreint', [$ability]);
+
+        $this->assertRefused('niche-restreint', EffectCompilationRefusal::UnsupportedTrigger, 'role:none');
+    }
+
+    /**
+     * <a id="cout-de-base"></a>
+     * **383.3.b / 383.3.b.1 — le coût de base est SÉPARÉ de ce que la capacité exécute.**
+     *
+     * La forme exacte de `Traveling Merchant` (ogn-185-298), « *When I move, discard 1, then draw
+     * 1* » : un `cost_gated` **non optionnel** dont le coût est une défausse et le `then` un tirage.
+     * Ce que le test tient est la **séparation** — un pas de coût, un pas d'effet, et jamais deux
+     * pas dans la même liste : les réunir ferait payer le coût après la fenêtre de la 359.3.c.
+     */
+    public function test_a_mandatory_cost_gated_trigger_splits_its_base_cost_from_its_effect(): void
+    {
+        $this->artifact('marchand', [$this->triggeredOn(
+            'move_completed',
+            TriggerSubject::self(),
+            $this->costGated($this->discardCost(1), $this->action('draw', 1), optional: false),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('marchand', 0);
+
+        self::assertTrue($ability->isExecutable);
+
+        self::assertNotNull($ability->baseCost);
+        self::assertCount(1, $ability->baseCost->steps);
+        self::assertSame(ExecutableEffect::Discard, $ability->baseCost->steps[0]->effect);
+        self::assertSame(1, $ability->baseCost->steps[0]->amount);
+
+        self::assertNotNull($ability->effect);
+        self::assertCount(1, $ability->effect->steps);
+        self::assertSame(ExecutableEffect::Draw, $ability->effect->steps[0]->effect);
+    }
+
+    /** 422.5 — « *Discard X* » : le nombre vient de l'instruction. `Undercover Agent` en défausse 2. */
+    public function test_a_base_cost_carries_the_number_the_card_prints(): void
+    {
+        $this->artifact('agent', [$this->triggeredOn(
+            'permanent_killed',
+            TriggerSubject::self(),
+            $this->costGated($this->discardCost(2), $this->action('draw', 2), optional: false),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('agent', 0);
+
+        self::assertNotNull($ability->baseCost);
+        self::assertSame(2, $ability->baseCost->steps[0]->amount);
+    }
+
+    /**
+     * **383.3.a — un « *you may* » reste HORS PÉRIMÈTRE**, ⚖️ n°1 de la task-39 tranché B par
+     * Raulnet le 2026-08-25.
+     *
+     * Le refus se lit `cost_gated:optional`, et il n'existe que depuis le schéma CardAst **2.152** :
+     * avant lui, `Grand Duelist` (« *you may exhaust me to channel 1* ») et `Traveling Merchant`
+     * (« *discard 1, then draw 1* ») produisaient le **même** nœud. Mesuré : 71 des 80 `cost_gated`
+     * en tête d'une déclenchée sont optionnels.
+     */
+    public function test_an_optional_base_cost_is_refused_by_name(): void
+    {
+        $this->artifact('grand-duelist', [$this->triggeredOn(
+            'became_mighty',
+            TriggerSubject::self(),
+            $this->costGated($this->discardCost(1), $this->action('draw', 1), optional: true),
+        )]);
+
+        $this->assertRefused('grand-duelist', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional');
+    }
+
+    /**
+     * **Un artefact d'avant la 2.152 n'écrit pas le champ**, et « absent » n'est PAS
+     * « obligatoire » : le refuser distinctement évite qu'un corpus non régénéré fasse payer un
+     * coût que la carte laissait décliner.
+     */
+    public function test_a_cost_gated_without_the_optional_field_is_refused_as_unrecorded(): void
+    {
+        $effect = $this->costGated($this->discardCost(1), $this->action('draw', 1), optional: false);
+        unset($effect['optional']);
+
+        $this->artifact('vieux', [$this->triggeredOn('move_completed', TriggerSubject::self(), $effect)]);
+
+        $this->assertRefused('vieux', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:unrecorded');
+    }
+
+    /**
+     * <a id="couts-refuses"></a>
+     * **Les autres genres de coût sont refusés PAR LEUR NOM**, et c'est mesuré plutôt que choisi :
+     * des 9 `cost_gated` obligatoires du corpus, **8 sont un `discard`** et le neuvième est le
+     * `recycle` d'`Ekko, Recurrent` — l'exemple que la 383.3.b donne elle-même.
+     *
+     * Les coûts que {@see ActivationCost} sait payer (`exhaust`, `kill`, `spend_buff`) n'y
+     * apparaissent que sur des capacités **optionnelles**, donc les câbler serait du code sans
+     * entrée. DATÉ : le jour où le ⚖️ n°1 s'ouvre, ces lignes deviennent des branches.
+     *
+     * @param string $kind le `kind` du nœud de coût, tel que l'artefact l'écrit
+     */
+    #[DataProvider('provideUnsupportedBaseCosts')]
+    public function test_a_base_cost_this_engine_cannot_pay_is_refused_by_its_name(string $kind): void
+    {
+        $this->artifact('cout-' . $kind, [$this->triggeredOn(
+            'move_completed',
+            TriggerSubject::self(),
+            $this->costGated(['kind' => $kind], $this->action('draw', 1), optional: false),
+        )]);
+
+        $this->assertRefused('cout-' . $kind, EffectCompilationRefusal::UnsupportedNode, 'cost_gated:' . $kind);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideUnsupportedBaseCosts(): iterable
+    {
+        yield 'recycle — Ekko, Recurrent, le seul obligatoire du corpus' => ['recycle'];
+        yield 'resource — « pay [E]1 to … », 30 noeuds, tous optionnels' => ['resource'];
+        yield 'exhaust — payé par ActivationCost pour une ACTIVÉE, jamais ici' => ['exhaust'];
+        yield 'kill' => ['kill'];
+        yield 'spend_buff' => ['spend_buff'];
+        yield 'banish — aucune action ne l\'écrit' => ['banish'];
+        yield 'disempower — idem' => ['disempower'];
+        yield 'burn' => ['burn'];
+    }
+
+    /**
+     * 356.7 — un coût **composite** (« *pay [E]1 AND exhaust me* ») demanderait de payer deux
+     * gestes dans un ordre que la 357.2 laisse libre. Aucun coût obligatoire du corpus n'en est un.
+     */
+    public function test_a_composite_base_cost_is_refused(): void
+    {
+        $this->artifact('composite', [$this->triggeredOn(
+            'move_completed',
+            TriggerSubject::self(),
+            $this->costGated(
+                [['kind' => 'resource'], ['kind' => 'exhaust']],
+                $this->action('draw', 1),
+                optional: false,
+            ),
+        )]);
+
+        $this->assertRefused('composite', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
+    }
+
+    /** « *<cost>. If you do, X. **Otherwise**, Y* » — une seconde branche que la 383.3.b ne décrit pas. */
+    public function test_a_base_cost_with_an_otherwise_branch_is_refused(): void
+    {
+        $effect = $this->costGated($this->discardCost(1), $this->action('draw', 1), optional: false);
+        $effect['else'] = $this->action('draw', 2);
+
+        $this->artifact('sinon', [$this->triggeredOn('move_completed', TriggerSubject::self(), $effect)]);
+
+        $this->assertRefused('sinon', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:else');
+    }
+
+    /** Un montant qui n'est pas une constante — la défausse ne saurait pas combien demander. */
+    public function test_a_base_cost_with_a_derived_amount_is_refused(): void
+    {
+        $this->artifact('derive', [$this->triggeredOn(
+            'move_completed',
+            TriggerSubject::self(),
+            $this->costGated(
+                ['kind' => 'discard', 'amount' => ['kind' => 'stat_ref', 'stat' => 'might']],
+                $this->action('draw', 1),
+                optional: false,
+            ),
+        )]);
+
+        $this->assertRefused(
+            'derive',
+            EffectCompilationRefusal::UnsupportedNode,
+            'cost_gated:discard:amount:stat_ref',
+        );
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $cost
+     * @param array<string, mixed>                            $then
+     *
+     * @return array<string, mixed>
+     */
+    private function costGated(array $cost, array $then, bool $optional): array
+    {
+        return ['kind' => 'cost_gated', 'cost' => $cost, 'then' => $then, 'optional' => $optional];
+    }
+
+    /**
+     * 422.5 — la forme qu'un nœud de COÛT écrit pour une défausse : un nombre, et **aucune clause
+     * de sélection** (`RiftboundEffectCompiler` `#cout-de-base-sans-selecteur`).
+     *
+     * @return array<string, mixed>
+     */
+    private function discardCost(int $amount): array
+    {
+        return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => $amount]];
     }
 
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

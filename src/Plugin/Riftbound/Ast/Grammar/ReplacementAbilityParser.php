@@ -269,6 +269,9 @@ final class ReplacementAbilityParser
             'condition' => null,
             'replacement' => [
                 'kind' => 'cost_gated',
+                // 383.3.a — « *its controller **may** pay …* » : le « may » est dans le motif de
+                // carte que cette branche reconnaît, donc `true` en dur et jamais un défaut.
+                'optional' => true,
                 'cost' => [
                     ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
                     ['kind' => 'exhaust', 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null]],
@@ -431,6 +434,9 @@ final class ReplacementAbilityParser
             'condition' => null,
             'replacement' => [
                 'kind' => 'cost_gated',
+                // 383.3.a — « *its controller **may** pay …* » : le « may » est dans le motif de
+                // carte que cette branche reconnaît, donc `true` en dur et jamais un défaut.
+                'optional' => true,
                 'cost' => [$rainbowCost, $rainbowCost, $rainbowCost],
                 'then' => ['kind' => 'sequence', 'steps' => [
                     $action('heal'),

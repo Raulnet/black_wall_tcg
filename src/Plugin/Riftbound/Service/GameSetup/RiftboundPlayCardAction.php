@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\WithdrawnPlay;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -681,9 +682,43 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand rien n'est à reprendre : soit aucune résolution n'est suspendue, soit il
      * reste une désignation due et c'est un siège qu'on attend.
      */
+    /**
+     * **337.3 / 383.3.b.1 — reste-t-il une capacité que le MOTEUR finalise seul ?**
+     *
+     * La sonde PURE que {@see RiftboundAdvanceSession::engineStepIsOutstanding()} lit, et qui
+     * remplace le `oldestPending()?->awaitsItsController() === false` qu'elle portait en ligne. Ce
+     * qu'elle ajoute est la seconde moitié de la 337.1 depuis la task-39 : un coût de base **non
+     * payé** fait attendre le siège, donc le moteur n'a rien à faire tant qu'il l'est.
+     *
+     * **Elle ne touche pas au plateau**, ce que le docblock de la sonde exige de toutes : ouvrir la
+     * question est le travail de `pendingAbility()`, ici on ne fait que constater qu'elle est
+     * ouverte. C'est pour cette raison que la condition est relue là-bas plutôt que l'appel lui-même
+     * (`ChainItem` `#devoir`).
+     */
+    public function finalizableAbility(Boardgame $board): bool
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended?->stage === SuspensionStage::BaseCost && !$suspended->isAnswered()) {
+            return false;
+        }
+
+        return $board->chain()->oldestPending()?->awaitsItsController() === false;
+    }
+
     public function resumableResolution(Boardgame $board): bool
     {
-        return $board->suspendedResolution()?->isAnswered() === true;
+        $suspended = $board->suspendedResolution();
+
+        // 383.3.b.1 — un coût de base répondu ne REPREND rien : il rend la capacité finalisable, et
+        // c'est `pendingAbility()` qui enchaîne ({@see SuspensionStage} `#pourquoi-un-champ`).
+        // Sans cette borne, `resumeResolution()` repartirait au rang `stepIndex + 1` du `then`,
+        // c'est-à-dire qu'elle ferait piocher le marchand SANS que sa capacité soit sur la Chain.
+        if ($suspended?->stage === SuspensionStage::BaseCost) {
+            return false;
+        }
+
+        return $suspended?->isAnswered() === true;
     }
 
     /**
@@ -755,13 +790,57 @@ final readonly class RiftboundPlayCardAction
      * 359.3.c s'ouvre. Une machine y répond `pass_always`, un humain y voit `chain:pass_priority`.
      *
      * Rend `null` quand il n'y a rien à finaliser : la question de la 337.4, pas une erreur.
+     *
+     * <a id="cout-de-base"></a>
+     * ## 383.3.b.1 — ET ELLE PEUT S'ARRÊTER POUR DEMANDER (task-39)
+     *
+     * Une capacité déclenchée qui porte un **coût de base** ne se finalise pas gratuitement : la
+     * 383.3.b.1 exige qu'il soit payé *pour* la finaliser. Le pas se coupe donc en trois, dans
+     * l'ordre où le contrôleur les traverse :
+     *
+     * | Ce que le plateau porte | Ce que fait ce pas |
+     * |---|---|
+     * | rien, et l'item porte un coût | **ouvrir** la question (422.1.a), l'item reste Pending |
+     * | une question ouverte et sans réponse | `null` — c'est le SIÈGE qu'on attend, pas le moteur |
+     * | une question à laquelle on a répondu | fermer, puis finaliser comme d'habitude |
+     *
+     * **Ouvrir est un pas de moteur et non une décision** : personne n'a choisi, la 383.3.b.1
+     * impose, donc aucune ligne de `session_decisions` — le régime d'une tâche imposée
+     * (`.agent/database.md`). Ce que le siège répond ensuite, lui, est une décision et se consigne.
+     *
+     * **Le coût est RECOMPILÉ depuis le corpus**, jamais relu du snapshot : c'est une fonction pure
+     * du `cardId`, l'argument que `resolve()` donne déjà pour l'effet. Ce que le plateau porte est
+     * le seul morceau qu'aucun calcul ne retrouve — combien de désignations restent dues.
      */
     public function pendingAbility(Boardgame $board): ?TurnTaskOutcome
     {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended !== null && $suspended->stage === SuspensionStage::BaseCost) {
+            // Le siège doit encore désigner : `awaitedSeat()` le rend, et le moteur n'a rien à faire.
+            if (!$suspended->isAnswered()) {
+                return null;
+            }
+
+            // 383.3.b.1 — payé, donc finalisable. La question se referme AVANT la finalisation :
+            // `finalize()` peut faire résoudre (337.2) et une résolution refuse de se suspendre
+            // tant qu'une autre question est ouverte.
+            $board->clearSuspendedResolution();
+        }
+
         $item = $board->chain()->oldestPending();
 
         if ($item === null || $item->awaitsItsController()) {
             return null;
+        }
+
+        if ($suspended === null) {
+            // Rend un pas quand la 383.3.b.1 a quelque chose à dire — la question ouverte, ou la
+            // capacité retirée faute de pouvoir payer —, `null` quand la capacité n'a pas de coût.
+            $baseCost = $this->baseCostStep($board, $item);
+            if ($baseCost !== null) {
+                return $baseCost;
+            }
         }
 
         $this->chain->finalize($board);
@@ -885,6 +964,67 @@ final readonly class RiftboundPlayCardAction
         }
 
         return [$item, $card, $compilation];
+    }
+
+    /**
+     * **383.3.b / 383.3.b.1 — le coût de base de CET item, s'il en a un**, et ce que ce moteur en
+     * fait tout de suite.
+     *
+     * Rend `null` quand la capacité n'en porte aucun — le cas de toutes celles écrites avant la
+     * task-39 —, et sinon un pas qui dit **laquelle des deux issues** s'est produite :
+     *
+     * | Issue | `actionId` | Ce que le plateau porte après |
+     * |---|---|---|
+     * | le coût est payable | `chain:await_base_cost` | l'item est encore Pending, une question est ouverte |
+     * | la main ne peut pas le payer | `chain:base_cost_unpaid` | l'item a quitté la Chain, rien n'a résolu |
+     *
+     * **Un item-carte n'a pas de coût de base**, et la garde est le `sourceAbilityIndex` : la
+     * 383.3.b ne parle que d'une Triggered Ability, et une carte paie son coût par la 444.
+     *
+     * **Une capacité ACTIVÉE n'y passe pas non plus** et le contrôle n'est pas ici : elle attend
+     * son contrôleur (`ChainItem::awaitsItsController()`), donc l'appelant a déjà rendu `null`
+     * avant d'arriver. Ses coûts non standard sont ceux de la 357.2 ({@see ActivationCost}), payés
+     * par la source au moment où on la déclare.
+     */
+    private function baseCostStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
+    {
+        if ($item->sourceAbilityIndex === null) {
+            return null;
+        }
+
+        $card = $board->findCard($item->instanceId);
+        if ($card === null) {
+            return null;
+        }
+
+        $compilation = $this->effects->compileAbility(
+            $card->cardId,
+            $item->sourceAbilityIndex,
+            $item->sourceAbilitySection,
+        );
+
+        if ($compilation->baseCost === null) {
+            return null;
+        }
+
+        $due = (int) $compilation->baseCost->steps[0]->amount;
+        $opened = $this->playCard->openBaseCost($board, $item, $compilation->baseCost);
+
+        return new TurnTaskOutcome(
+            actionId: $opened ? 'chain:await_base_cost' : 'chain:base_cost_unpaid',
+            rule: '383.3.b.1',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $card->cardId,
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                // Ce que la capacité demande, et non ce que la main peut donner : c'est le second
+                // qui décide de l'issue, et le premier qui explique pourquoi (422.5).
+                'due' => $due,
+            ],
+        );
     }
 
     /**

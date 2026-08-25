@@ -104,60 +104,45 @@ final class GameSessionMoveCompletedTest extends WebTestCase
     private ?User $seatZero = null;
 
     /**
-     * **⚠️ LA CARTE N'EST PLUS JOUABLE DEPUIS LA MAIN, et c'est l'ÉCART central de la task-37.**
+     * **LA CARTE EST JOUABLE, et les DEUX murs de la task-37 sont tombés (task-39).**
      *
-     * Ce test affirmait l'inverse, et il avait raison pendant neuf jours :
+     * Ce test affirmait l'inverse, et il avait raison une journée. Il disait :
      *
-     * > **353 — la carte est jouable, et c'est le point de départ de tout le reste.** Avant le
-     * > 2026-08-16, `unemitted_event` refusait la carte entière et cette action n'existait pas :
-     * > `Traveling Merchant` était injouable en partie 95. Jouer une unité ne ment pourtant sur
-     * > rien — elle entre sur le Board, ce que la 359.2.c décrit et que ce moteur fait.
+     * > **⚠️ LA CARTE N'EST PLUS JOUABLE DEPUIS LA MAIN, et c'est l'ÉCART central de la
+     * > task-37.** Le cadrage prévoyait qu'elle devienne « jouable ET mobile ». Elle est devenue
+     * > **mobile et injouable** […] `unsupported_trigger: role:none` […] puis
+     * > `unsupported_node: cost_gated`.
      *
-     * **Le cadrage de la task prévoyait qu'elle devienne « jouable ET mobile ».** Elle est devenue
-     * **mobile et injouable**, et la cause est mesurée plutôt que devinée : tant que
-     * `move_completed` n'avait pas d'émetteur, sa capacité était **inerte** et le compilateur ne
-     * regardait pas plus loin (cas 2 de `#grain-action`). L'émetteur écrit, le déclencheur cesse
-     * d'être inerte, le compilateur le lit pour de bon — et le refuse sur son `reference.role`.
+     * Les deux murs sont tombés ensemble parce qu'ils devaient tomber ensemble — la sonde de la
+     * task-37 l'avait chiffré : accepter le rôle **niché** seul déplaçait 28 cartes, en ouvrait
+     * une, et laissait le marchand refusé sous `cost_gated`.
      *
-     * C'est le mouvement que `EventProducer` `#vacuite` décrit mot pour mot, appliqué au cas 2 :
-     * « *une capacité inerte redevient bloquante le jour où un émetteur naît* ». Les trois
-     * occurrences précédentes (7b, Buff, `became_mighty`) l'ont fait sur le cas 1 ; celle-ci le fait
-     * sur le cas 2, donc la carte **gagne son Move et perd sa jouabilité** dans le même commit.
+     * | Mur | Ce qui l'a levé |
+     * |---|---|
+     * | `role:none` | le rôle sous `reference.reference.role` est lu comme un rôle — 179 déclenchements du corpus portent cette forme (`RiftboundEffectCompiler` `#role-niche`) |
+     * | `cost_gated` | la 383.3.b en fait le **coût de base** de la capacité, et le schéma CardAst 2.152 dit enfin s'il est optionnel (`#cout-de-base`) |
      *
-     * <a id="deux-murs"></a>
-     * **Deux murs et non un, et l'ordre compte** (`.agent/moteur.md#move-completed-remesure`) :
-     *
-     * 1. `unsupported_trigger: role:none` — l'artefact niche son rôle sous `reference.reference.role`
-     *    et le compilateur lit `reference.role`. **179 déclenchements du corpus** portent cette forme,
-     *    donc ce n'est pas une particularité du marchand ;
-     * 2. `unsupported_node: cost_gated` — son effet, que la grammaire lit comme « *discard 1 **to**
-     *    draw 1* » là où la carte imprime « *discard 1, **then** draw 1* ».
-     *
-     * Le second est mesuré et non supposé : une sonde jetable qui accepte la forme nichée déplace 28
-     * cartes vers un refus plus profond, en ouvre **une** seule, et laisse le marchand refusé sous
-     * `cost_gated`. Le premier mur est donc une tranche à lui seul, et il n'aurait pas suffi.
+     * **Et la grammaire avait raison contre la task-37**, ce qui est la correction de fond : elle
+     * écrivait « *le corpus imprime « discard 1, **then** draw 1 », donc la grammaire se trompe en
+     * en faisant un coût* ». La 383.3.b dit le contraire — un coût écrit au début de l'effet d'une
+     * capacité déclenchée **est** son coût de base — et elle donne `Ekko, Recurrent` en exemple,
+     * qui est exactement la même forme.
      */
-    public function test_the_merchant_is_no_longer_playable_from_hand_and_says_why(): void
+    public function test_the_merchant_is_playable_from_hand_again(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->human());
 
         $hand = $this->projection($client, $sessionId)['seats'][0]['hand'];
-        $withheld = array_values(array_filter(
+        $merchant = array_values(array_filter(
             $hand,
             static fn (array $card): bool => $card['cardId'] === self::WITHHELD_UNIT,
         ));
 
-        self::assertCount(1, $withheld, 'le montage tient bien la carte de la partie 95');
-        self::assertSame(
-            [
-                'layer' => 'not_executable',
-                'reason' => 'unsupported_trigger',
-                'rule' => '340.1',
-                'detail' => 'role:none',
-            ],
-            $withheld[0]['unplayable'],
-            'le refus NOMME son mur, et ce n’est pas celui que le cadrage annonçait',
+        self::assertCount(1, $merchant, 'le montage tient bien la carte de la partie 95');
+        self::assertNull(
+            $merchant[0]['unplayable'],
+            'le moteur l’offre : plus aucun mur ne la retient (383.3.b, rôle niché)',
         );
     }
 
@@ -197,25 +182,35 @@ final class GameSessionMoveCompletedTest extends WebTestCase
     }
 
     /**
-     * **Le cri ne réveille RIEN, et c'est le résultat honnête de la tranche** (`#rien-ne-part`).
+     * **LE CRI RÉVEILLE LE MARCHAND** (453 → 383.3), et cette assertion s'est retournée en un jour.
      *
-     * `StandardMove` émet `move_completed` (453), `RiftboundTriggerDetector` draine la file à la fin
-     * du pas — et aucune capacité ne part, parce qu'aucune des 44 écoutantes du corpus ne compile.
-     * Deux observables le disent sans lire la file, qui n'est jamais sérialisée
-     * (`Boardgame` `#transitoire`) :
+     * Elle affirmait une **vacuité**, et elle annonçait elle-même sa propre péremption :
      *
-     * - **la Chain reste vide** : un déclenchement y poserait un item (383.3) ;
-     * - **la main ne bouge pas** : celle du marchand défausserait puis piocherait (422.1.a, 413).
+     * > **Le cri ne réveille RIEN, et c'est le résultat honnête de la tranche.** […] aucune
+     * > capacité ne part, parce qu'aucune des 44 écoutantes du corpus ne compile. […] C'est une
+     * > affirmation de **vacuité**, donc elle se re-mesure — `EventProducer` `#vacuite`. **Le jour
+     * > où une carte atteindra ce cri, ce test rougira, et ce sera la bonne nouvelle.**
      *
-     * C'est une affirmation de **vacuité**, donc elle se re-mesure — `EventProducer` `#vacuite`.
-     * Le jour où une carte atteindra ce cri, ce test rougira, et ce sera la bonne nouvelle.
+     * Ce jour est le lendemain, et le test a rougi exactement comme annoncé. C'est la meilleure
+     * illustration du contrat de `#vacuite` qu'ait ce dépôt : la vacuité était **vraie**, elle était
+     * **datée**, et sa levée a été constatée par un test plutôt que par une relecture.
+     *
+     * <a id="deux-choses-a-la-fois"></a>
+     * **Le montage de ce fichier a la main VIDE**, ce qui en fait le cas limite de la 383.3.b.1 :
+     * la capacité part, son coût de base est **impayable**, donc elle quitte la Chain sans résoudre
+     * et rien n'est pioché. Les deux moitiés se lisent ensemble ici — le cri a bien réveillé
+     * quelque chose (l'item est là), et ce quelque chose n'a rien produit (la main ne bouge pas).
+     *
+     * Le cycle **payé** est éprouvé ailleurs, sur un plateau qui tient des cartes en main :
+     * {@see GameSessionBaseCostTest} `#le-cycle`.
      */
-    public function test_the_cry_wakes_nothing_because_no_card_of_the_corpus_compiles_it(): void
+    public function test_the_cry_now_wakes_the_merchant(): void
     {
         [$client, $sessionId] = $this->game(unitsAreOnTheBoard: true);
         $client->loginUser($this->human());
 
         $before = $this->projection($client, $sessionId)['seats'][0]['hand'];
+        self::assertCount(0, $before, 'ce montage a la main vide — voir `#deux-choses-a-la-fois`');
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $this->projection($client, $sessionId)['seq'],
@@ -225,11 +220,15 @@ final class GameSessionMoveCompletedTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame([], $projection['chain']['items'], '383.3 — aucune capacité n’est partie');
+        self::assertCount(
+            1,
+            $projection['chain']['items'],
+            '383.3 — la capacité du marchand est partie, et c’est le cri qui l’a réveillée',
+        );
         self::assertCount(
             count($before),
             $projection['seats'][0]['hand'],
-            '422.1.a / 413 — ni défausse ni pioche : le marchand ne compile pas',
+            '383.3.b.1 — main vide, donc coût impayable : ni défausse ni pioche',
         );
     }
 

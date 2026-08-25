@@ -665,6 +665,51 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       |---|---|---|
       | « *cannot suspend while … already has* » | `readyToResolve()` (339.1) ne regardait pas la suspension : l'item reste Finalized et les passes sont comptées, donc le moteur repartait résoudre le même item | `ChainProcess::readyToResolve()` `#pas-pendant-une-suspension` |
       | « *seat 0 does not hold Priority (nobody does)* » | le **Smart Pass** prenait une résolution suspendue pour une fenêtre de la 359.3.c et passait pour un siège humain — or 312.1.b n'accorde Priority à personne pendant une résolution | `RiftboundSeatOffer::smartPasses()` `#ni-la-419-3` |
+
+      <a id="le-cout-de-base"></a>
+      **ET ELLE A UN SECOND PRODUCTEUR DEPUIS LE 2026-08-26 — le COÛT DE BASE d'une capacité
+      déclenchée** (383.3.b, task-39), qui est le premier à poser la question **avant** qu'une
+      résolution ait commencé.
+
+      ```
+      383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
+                 effect …, that cost is treated as the base cost of the Triggered Ability.
+      383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+      ```
+
+      `Traveling Merchant` (« *When I move, discard 1, then draw 1* ») en est la carte : son
+      `discard 1` n'est pas la première instruction de son effet, c'est le **coût** qu'il faut payer
+      pour que sa capacité existe sur la Chain. L'item reste donc **Pending** pendant la question,
+      là où une résolution suspendue laisse le sien **Finalized** — et c'est la seule chose que les
+      deux arrêts ne partagent pas.
+
+      **Rien d'autre n'a bougé, et c'est le résultat de forme** : même règle citée (422.1.a), même
+      siège attendu (le contrôleur), même `detail` masqué (108.7), même action `choice:` — donc le
+      glissé main → Trash de la 7b et le menu de la task-32 y répondent **sans une ligne de JS**.
+
+      Quatre choses, et chacune est une façon de se tromper :
+
+      - **la 422.4 et la 383.3.b.1 ne disent PAS la même chose sur une main trop petite**, et c'est
+        l'écart à ne pas perdre : la 422.4 fait *ignorer* une instruction de défausse qu'une main ne
+        peut pas honorer — donc la suite s'exécute —, la 383.3.b.1 fait **échouer la finalisation**.
+        Un marchand qui bouge la main vide ne pioche pas : sa capacité quitte la Chain sans avoir
+        résolu. La borne est un `min()` là-bas et une **comparaison** ici ;
+      - **le plateau porte LEQUEL des deux arrêts est ouvert** — schéma **1.23**, `SuspensionStage`.
+        Sans lui, une partie reprise sur un coût de base reprendrait une résolution qui n'a jamais
+        commencé, c'est-à-dire ferait piocher le marchand **sans que sa capacité soit finalisée** ;
+      - **un coût de base ne se compte pas dans `awaitsController`**, et c'est pour ça que
+        `ChainItem` n'a pas bougé : le champ dit qu'un joueur a des **étapes de jeu** à accomplir
+        (404, une activation qu'il a déclarée et qu'il peut reprendre par la 358.5) ; personne n'a
+        « joué » une capacité déclenchée, donc il n'y a rien à défaire. Ce qui fait attendre le
+        siège est la **suspension**, que `awaitedSeat()` lit déjà en premier ;
+      - **le Smart Pass ne répond pas à sa place** : `smartPasses()` refuse toute suspension **et**
+        tout item Pending, donc les deux gardes de `#ni-la-419-3` couvrent ce cas sans ligne neuve.
+
+      **Mesuré** : quatre cartes entrent (`Traveling Merchant`, `Undercover Agent`,
+      `Evershade Stalker`, `Doran's Ring`), et un siège CPU paie le coût **40 fois sur 30 parties**
+      avec `first_card_in_hand` (`#duree-cpu-39`). Les autres genres de coût sont refusés par leur
+      nom, et les « *you may* » de la 383.3.a restent **hors périmètre** (⚖️ n°1, option B) sous
+      `cost_gated:optional` — 71 nœuds sur 80.
 - [ ] `order_triggers` (382), et les **modes à puces de la 355.3** — l'autre moitié de ce que
       `choice` pourrait un jour poser, et qui reste sans producteur : aucune carte exécutable du
       corpus n'en porte. Le jour où l'une arrivera, c'est le **producteur** qui devra servir la
@@ -1343,6 +1388,13 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       | vide | **29** — vingt-six unités et les trois sorts qui piochent |
       | une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
 
+      > **CES DEUX CHIFFRES SONT DATÉS DU 2026-08-25 AU MATIN, et ils ont bougé deux fois depuis.**
+      > La task-37 les a fait **descendre** à **21 / 27** en rendant le marchand et ses sept
+      > compagnes injouables (`#move-completed-remesure`), puis la task-39 les a fait **remonter** à
+      > **24 / 30** le 2026-08-26. Les trois entrantes de la 39 sont `Traveling Merchant`,
+      > `Evershade Stalker` et `Stellacorn Herder` ; l'**écart reste 6** dans les trois relevés,
+      > parce qu'aucune des cartes qui bougent ne cible quoi que ce soit.
+
       **Les deux lignes ont gagné `Inferna` et `Soulspinner` le 2026-08-25** avec Ambush (task-28,
       tranche 2), et l'écart entre elles **reste 6** : une unité à `[Ambush]` ne cible rien, donc
       elle entre des deux côtés — exactement comme `Laurent Bladekeeper` la tranche d'avant. C'est
@@ -1895,12 +1947,53 @@ Mesuré, dans le commit qui déplace les chiffres :
 | `unemitted_event` | 113 | **102** (`move_completed` ×11 disparaît) |
 | liste jouable, plateau vide | 29 | **21** |
 | liste jouable, une unité au Battlefield | 35 | **27** |
+
+<a id="cout-de-base-remesure"></a>
+**ET 18 / 89 / 1 073 DEPUIS LE 2026-08-26** — task-39, le coût de base d'une capacité déclenchée
+(383.3.b) et le rôle **niché** du déclencheur. **Quatre cartes entrent, aucune ne sort**, et c'est
+la lecture à l'envers de la table ci-dessus : ce que la 37 avait retiré, la 39 le rend.
+
+| | task-37 | task-39 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 85 | **89** |
+| refusées | 1 077 | **1 073** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_trigger` | 112 | **84** (`role:none` 43 → **15**) |
+| `unsupported_node` | 182 | **190** (`cost_gated` 26 → **12**, plus `cost_gated:optional` **8**) |
+| liste jouable, plateau vide | 21 | **24** |
+| liste jouable, une unité au Battlefield | 27 | **30** |
+
+| Ce qui entre | Ce qu'elle imprime | Ce qui la refusait |
+|---|---|---|
+| `Traveling Merchant` (ogn-185-298) | « *When I move, discard 1, then draw 1* » | `role:none`, **puis** `cost_gated` |
+| `Undercover Agent` (ogn-178-298) | « *[Deathknell] — Discard 2, then draw 2* » | `cost_gated` |
+| `Evershade Stalker` (unl-123-219) | « *When you play me, discard 1, then draw 1* » | `cost_gated` |
+| `Doran's Ring` (sfd-124-221) | la même chose, en **section 136** (`effectTextAbilities`) | `cost_gated` |
+| `Stellacorn Herder` (sfd-048-221) | — | `role:none` **seul** — elle n'entre que dans les deux listes de corpus |
+
+**`unsupported_node` MONTE et c'est le comportement voulu** : les 28 cartes que le rôle niché
+débloque se font refuser **plus profond**, ce qu'un refus plus juste doit faire. Et le `cost_gated`
+se **scinde** — 12 qui ne sont pas en tête d'une déclenchée (donc `flatten()` les refuse comme
+avant), 8 qui le sont et portent un « *you may* » (383.3.a, hors périmètre par le ⚖️ n°1 de la
+task-39, option B).
 | Chosen Champions exécutables | 3 cartes / 3 noms | **2 / 2** |
 
 **Les deux listes perdent les MÊMES huit cartes**, donc leur écart reste à **6** : les huit sont des
 unités qui ne ciblent rien, donc elles étaient offertes des deux côtés et sortent des deux côtés.
 
 <a id="move-completed-sans-auditeur"></a>
+> **✅ FERMÉ LE 2026-08-26 (task-39) : l'émetteur a ses auditeurs.** Le paragraphe ci-dessous reste
+> écrit parce qu'il a chiffré les deux murs et que la sonde qu'il décrit est ce qui a rendu la
+> task-39 cadrable. Ce qui a changé : le **rôle niché** est lu (`role:none` 43 → **15**), et le
+> `cost_gated` du marchand est lu comme le **coût de base** de la 383.3.b — donc `Traveling
+> Merchant` compile, écoute, et son cycle a été vu dans un navigateur (`#le-cout-de-base`).
+>
+> **Un TROISIÈME mur est tombé avec eux, et il n'était dans aucun cadrage** : le détecteur
+> n'écoutait pas la **garnison** d'un Battlefield (`RiftboundTriggerDetector`
+> `#la-garnison-ecoute`). Une unité qui vient de marcher sur un lieu quittait `base` et cessait
+> d'écouter — invisible tant qu'aucun événement n'avait pour objet une unité qui vient d'arriver là.
+
 **⚠️ AUCUNE DES 44 ÉCOUTANTES NE COMPILE, et c'est un émetteur écrit et SANS AUDITEUR** — le cas de
 `became_mighty` (task-25) reproduit à l'identique. Le cadrage de la task annonçait « 47 écoutantes »
 et prévoyait que les huit deviennent « jouables ET mobiles » ; les deux moitiés sont fausses, et
@@ -1930,6 +2023,14 @@ tomberait de 43 à **15**, 28 cartes iraient vers un refus **plus profond** (`un
 carte entrerait** (exécutables 85 → 86, jouables inchangées à 18). La sonde a été **retirée** : elle
 déplace 28 cartes pour en ouvrir une, et surtout elle **n'ouvre pas le marchand**, qui reste refusé
 sous `cost_gated`. C'est une tranche à elle seule, avec sa propre mesure.
+
+> **ÉCRITE LE 2026-08-26 (task-39), et la sonde avait raison au chiffre près** : `role:none` 43 →
+> **15**, `unsupported_node` 182 → 196 par le seul rôle niché, **une** carte gagnée
+> (`Stellacorn Herder`, sfd-048-221). La forme nichée est aplatie **seulement si l'enveloppe ne
+> restreint rien** — `determiner: self`, filtre vide, `zone: null` —, sans quoi l'aplatir jetterait
+> une restriction en silence ; une enveloppe qui porterait autre chose retombe sur `role:none`, son
+> refus d'avant. Un test daté tient les deux formes et le refus
+> (`RiftboundEffectCompilerTest` `#role-niche`).
 
 <a id="le-marchand-a-deux-murs"></a>
 **`Traveling Merchant` a DEUX murs et non un**, et c'est ce qui rend le point 4 du cadrage
@@ -2710,6 +2811,45 @@ posé souvent.
 `first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
 stratégie. Et rien ici ne peut voir ce que la tranche **ouvre** — un Move qui crie — puisque aucune
 carte du corpus n'écoute ce cri (`#move-completed-sans-auditeur`).
+
+<a id="duree-cpu-39"></a>
+#### Ce que le coût de base y a changé — remesuré le 2026-08-26 (task-39)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des quatre cartes que la tranche
+ouvre.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-37 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-39 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine**, mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill`
+54), 0 Burn Out.
+
+**La seconde paire est celle de la task-37, reprise pour la lire à l'envers** : `Zed Champion Deck`
+(2 × `Traveling Merchant`) contre le même `Garen`, avant et après sur le même commit
+(`git stash` sur `src/`).
+
+| | demi-tours | victoires | cartes | taps | pas | choix 422.1.a | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | **97** | 395 | 6 734 | **0** | **0** |
+| après | 17 / 39 / **22,3** / σ6,8 | 0 / 30 | **128** | 483 | 7 661 | **40** | **40** (`draw` 40) |
+
+**LE COMPTE DE CARTES REMONTE, et c'est la première fois de ce dossier.** La task-37 avait mesuré
+157 → 97 en **retirant** sa jouabilité au marchand (`#duree-cpu-37`), et écrivait que c'était « le
+contraire de ce qui était demandé » ; il repasse à 128. Il ne revient pas à 157, et ce n'est pas un
+manque : le marchand **bouge** désormais et sa capacité **part**, donc les parties divergent au lieu
+de rejouer les mêmes — six graines sur trente changent de longueur, vingt-quatre sont identiques.
+
+**Les 40 réponses `choice` sont la mesure qui compte** : c'est un siège **CPU** qui paie le coût de
+base, par `first_card_in_hand`, et les 40 `draw` disent que le `then` a résolu derrière. Le cycle
+complet de la 383.3.b tourne donc quarante fois sans qu'aucun humain n'intervienne.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des onze remesures précédentes : rien ici ne juge
+`first_card_in_hand`, qui jette la tête de la main. Les 40 réponses disent qu'il s'en produit,
+jamais qu'elles soient bonnes — et **aucune graine ne change de gagnant** (0-30 avant comme après,
+un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible).
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

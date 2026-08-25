@@ -626,6 +626,75 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="cout-de-base"></a>
+     * **383.3.b.1 — le COÛT DE BASE d'une capacité déclenchée, ouvert à son contrôleur.**
+     *
+     * ```
+     * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+     * 422.1.a.   The player who is performing the action chooses which cards to send to their
+     *            Trash, and may use Private Information to do so.
+     * 422.4.     … a player must Discard as many cards as possible from their hand.
+     * ```
+     *
+     * Rend `true` quand la question est ouverte et que le plateau la porte, `false` quand il n'y
+     * avait rien à demander — la capacité se finalise alors comme n'importe quelle autre.
+     *
+     * <a id="impayable"></a>
+     * ## Une main trop petite RETIRE la capacité, elle ne la rabote pas
+     *
+     * C'est la seule chose que ce coût fait autrement qu'une défausse de résolution, et la
+     * différence est une règle et non une nuance : la 422.4 fait **ignorer** une instruction de
+     * défausse qu'une main ne peut pas honorer, la 383.3.b.1 fait **échouer la finalisation** d'un
+     * coût qu'on ne peut pas payer. Un marchand qui bouge la main vide ne pioche donc pas — sa
+     * capacité quitte la Chain sans avoir résolu, et rien ne s'exécute.
+     *
+     * La borne est `min()` chez la 422.4 et une **comparaison** ici, ce qui est exactement l'écart
+     * entre « payer ce qu'on peut » et « payer ou renoncer ».
+     *
+     * @throws \LogicException si une autre suspension est déjà ouverte — la 321 et la 337.1
+     *                         l'excluent ({@see SuspensionStage} `#jamais-les-deux`)
+     */
+    public function openBaseCost(Boardgame $game, ChainItem $item, CompiledEffect $baseCost): bool
+    {
+        if ($game->suspendedResolution() !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 383.3.b.1: chain item "%s" cannot open its base cost while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        // Une seule instruction, et le compilateur le garantit : la 383.3.b ne parle que du coût
+        // « *at the beginning of the effect* » (`RiftboundEffectCompiler` `#cout-de-base`).
+        $due = (int) $baseCost->steps[0]->amount;
+
+        if ($due <= 0) {
+            return false;
+        }
+
+        if ($game->player($item->controllerIndex)->hand->count() < $due) {
+            // 383.3.b.1 — voir `#impayable`. L'item quitte la Chain **sans être finalisé** : la 329
+            // n'a que deux statuts, donc un item qui ne peut pas passer le premier n'y reste pas.
+            $game->removeChainItem($item);
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            // Le rang du nœud de COÛT, c'est-à-dire 0 : la 383.3.b n'en décrit qu'un
+            // ({@see SuspensionStage::BaseCost}).
+            0,
+            $due,
+            SuspensionStage::BaseCost,
+        ));
+
+        return true;
+    }
+
+    /**
      * **422.1.a — le contrôleur désigne UNE carte de sa main, et elle part au Trash.**
      *
      * <a id="une-carte-a-la-fois"></a>

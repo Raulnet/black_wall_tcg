@@ -466,7 +466,7 @@ final class EffectWrapperParser
                     if ($reversedGive !== null) {
                         $costResult[0]['target'] = $reversedGive['killTarget'];
 
-                        return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $reversedGive['effect']];
+                        return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $reversedGive['effect'], 'optional' => $isOptional];
                     }
                 }
 
@@ -500,10 +500,15 @@ final class EffectWrapperParser
                     $effect['source'] = $source;
                 }
 
-                // A cost-gated effect is inherently optional (paying the cost is
-                // the "may") - "you may" is consumed above but not double-wrapped
-                // here, since CostGatedEffectNode already carries that meaning.
-                return ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $effect];
+                // "you may" is consumed above and RECORDED here (schema 2.152), no longer
+                // dropped. It used to be dropped on the reasoning that "a cost-gated effect is
+                // inherently optional (paying the cost is the may)" - true of a Play cost and of
+                // an Activated ability, where declining to act is always available, and FALSE of
+                // a Triggered ability: rule 383.3.b makes a leading cost the ability's BASE COST
+                // and 383.3.b.1 makes paying it mandatory to finalize, unless 383.3.a's "you may"
+                // says otherwise. Grand Duelist ("you may exhaust me to channel 1") and Traveling
+                // Merchant ("discard 1, then draw 1") produced the SAME node until this field.
+                return ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $effect, 'optional' => $isOptional];
             }
         }
 
@@ -1611,6 +1616,10 @@ final class EffectWrapperParser
         return [
             'kind' => 'cost_gated',
             'cost' => $cost,
+            // 383.3.a — cette forme est celle de « *you may play me for [E]1* » : le « may » est
+            // dans la grammaire même du motif (voir `tryParsePlayForCost`), donc `true` en dur
+            // plutôt que lu, et jamais un défaut.
+            'optional' => true,
             'then' => [
                 'kind' => 'action', 'effectId' => 'play', 'amount' => null,
                 'target' => TargetNodeFactory::forReference(['role' => 'self']),

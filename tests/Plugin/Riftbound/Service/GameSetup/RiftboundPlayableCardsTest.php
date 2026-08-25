@@ -269,14 +269,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
         'ogn-142-298',   // Mountain Drake
         'ogn-175-298',   // Shipyard Skulker
+        'ogn-185-298',   // Traveling Merchant — « when I move, discard 1, then draw 1 » (383.3.b), task-39
         'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
         'ogn-215-298',   // Petty Officer — `[Assault]` nu
         'ogn-219-298',   // Vanguard Sergeant
+        'sfd-048-221',   // Stellacorn Herder — le rôle NICHÉ du déclenchement (383), task-39
         'sfd-087-221',   // Premonition — Draw 3
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` NU (810), task-28 tranche 1
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
         'unl-002-219',   // Inferna — `[Ambush]` (822) ET `[Assault 2]` (807), task-28 tranche 2
+        'unl-123-219',   // Evershade Stalker — « when you play me, discard 1, then draw 1 », task-39
         'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
         'ven-123-166',   // Soulspinner — `[Ambush]` NU, task-28 tranche 2
@@ -361,17 +364,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',
         'ogn-142-298',
         'ogn-175-298',
+        'ogn-185-298',   // Traveling Merchant — comme au plateau vide, elle ne cible rien
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
         'ogs-003-024',   // Incinerate
         'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
+        'sfd-048-221',   // Stellacorn Herder — comme au plateau vide
         'sfd-087-221',
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` nu, comme au plateau vide
         'sfd-100-221',
         'sfd-156-221',
         'unl-002-219',   // Inferna — `[Ambush]` et `[Assault 2]`, comme au plateau vide
         'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
+        'unl-123-219',   // Evershade Stalker — comme au plateau vide
         'unl-225-219',
         'ven-048-166',
         'ven-123-166',   // Soulspinner — `[Ambush]` nu, comme au plateau vide

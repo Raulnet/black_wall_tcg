@@ -72,19 +72,29 @@ final readonly class SuspendedResolution implements \JsonSerializable
      * @param int    $stepIndex  le rang de l'instruction qui a posé la question ; tout ce qui
      *                           précède est **déjà exécuté** (`CompiledEffect` `#par-rang`)
      * @param int    $remaining  combien de désignations restent dues à ce rang (`#combien`)
+     * @param SuspensionStage $stage à quel MOMENT la question a été posée — la résolution (419.3)
+     *                               ou le coût de base d'une déclenchée (383.3.b.1). Voir
+     *                               {@see SuspensionStage} `#pourquoi-un-champ`
      */
     public function __construct(
         public string $instanceId,
         public int $seatIndex,
         public int $stepIndex,
         public int $remaining,
+        public SuspensionStage $stage = SuspensionStage::Resolution,
     ) {
     }
 
     /** La même attente, une désignation de moins — 422.1.a répond carte par carte. */
     public function answered(): self
     {
-        return new self($this->instanceId, $this->seatIndex, $this->stepIndex, max(0, $this->remaining - 1));
+        return new self(
+            $this->instanceId,
+            $this->seatIndex,
+            $this->stepIndex,
+            max(0, $this->remaining - 1),
+            $this->stage,
+        );
     }
 
     /**
@@ -99,7 +109,7 @@ final readonly class SuspendedResolution implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, seatIndex: int, stepIndex: int, remaining: int}
+     * @return array{instanceId: string, seatIndex: int, stepIndex: int, remaining: int, stage: string}
      */
     public function jsonSerialize(): array
     {
@@ -108,6 +118,7 @@ final readonly class SuspendedResolution implements \JsonSerializable
             'seatIndex' => $this->seatIndex,
             'stepIndex' => $this->stepIndex,
             'remaining' => $this->remaining,
+            'stage' => $this->stage->value,
         ];
     }
 
@@ -121,6 +132,11 @@ final readonly class SuspendedResolution implements \JsonSerializable
             seatIndex: (int) $data['seatIndex'],
             stepIndex: (int) $data['stepIndex'],
             remaining: (int) $data['remaining'],
+            // Un payload 1.22 se lit `resolution`, et c'est la lecture EXACTE plutôt qu'un défaut :
+            // le seul arrêt que ce moteur savait produire avant le schéma 1.23 était celui d'une
+            // résolution — aucune capacité déclenchée ne portait de coût de base, la 383.3.b étant
+            // refusée à la compilation sous `cost_gated`.
+            stage: SuspensionStage::from((string) ($data['stage'] ?? SuspensionStage::Resolution->value)),
         );
     }
 }

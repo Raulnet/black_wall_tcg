@@ -47,6 +47,27 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
  * ajouter demanderait de savoir *depuis quelle zone* une capacité écoute, ce que l'artefact ne dit
  * pas encore.
  *
+ * <a id="la-garnison-ecoute"></a>
+ * ## ⚠️ « et les battlefields » ne voulait dire que LE CARTON, et c'était un défaut (task-39)
+ *
+ * Le paragraphe ci-dessus est vrai depuis la task-04 et son implémentation ne l'était qu'à moitié :
+ * la boucle ne prenait que `$battlefield->card`, c'est-à-dire le **lieu**, et jamais les unités qui
+ * s'y trouvent. Une unité qui marche sur un Battlefield quitte donc `$player->base` et **cesse
+ * d'écouter** — alors que la 141.1.a.1 en fait l'une des deux Locations d'une unité sur le Board et
+ * que la 107.1.d y met le Board tout entier.
+ *
+ * **Personne ne pouvait le voir avant le 2026-08-25** : les cinq écoutantes du corpus écoutaient
+ * `card_played`, `held` et `permanent_killed` — trois faits qu'aucune ne pouvait recevoir *depuis*
+ * un Battlefield. `move_completed` (453, task-37) est le premier événement dont l'objet est, par
+ * définition, une unité qui vient d'arriver là ; `Traveling Merchant` est la première carte à
+ * l'écouter, et sa capacité ne partait pas.
+ *
+ * **La garnison est lue par SON contrôleur et non par celui du lieu.** La 141.1.a.1 met les unités
+ * des deux joueurs au même endroit et la 189 fait du contrôle une propriété de l'objet, donc lire
+ * la garnison sous le siège qui contrôle le Battlefield ferait écouter une unité pour le compte de
+ * son adversaire — et taire celles d'un lieu que personne ne contrôle (190.2.b), qui est le cas le
+ * plus fréquent.
+ *
  * <a id="ordre"></a>
  * ## L'ordre des départs, et l'écart assumé
  *
@@ -275,6 +296,21 @@ final readonly class RiftboundTriggerDetector
             foreach ($board->battlefields() as $battlefield) {
                 if ($battlefield->controllerIndex() === $seat) {
                     $sources[] = $this->source($battlefield->card, $seat);
+                }
+
+                // 141.1.a.1 / 107.1.d — **LA GARNISON ÉCOUTE AUSSI** (`#la-garnison-ecoute`). Une
+                // unité *à* un Battlefield est sur le Board au même titre qu'à sa Base, donc ses
+                // capacités y sont actives (383.2.c.1). Elle est lue par SON contrôleur et non par
+                // celui du lieu : la 141.1.a.1 met les unités des deux joueurs au même endroit, et
+                // la 189 fait du contrôle une propriété de l'objet.
+                foreach ($battlefield->unitsOf($seat) as $unit) {
+                    // 135.4 — même exclusion qu'à la Base : un attaché n'écoute pas par son Rules
+                    // Text, il écoute par sa section 136 et `attachedEars()` l'y remet.
+                    if ($unit->attachedToInstanceId() !== null) {
+                        continue;
+                    }
+
+                    $sources[] = $this->source($unit, $seat);
                 }
             }
         }

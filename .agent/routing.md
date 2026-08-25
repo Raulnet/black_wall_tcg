@@ -275,6 +275,17 @@ cardId, name}, …]}`. Quatre choses, et un test tient chacune :
 - **aucune candidate ne porte d'`id`**, comme pour une cible : le navigateur compose
   `choice:{stepIndex}:{instanceId}`, et `POST /action` vérifie l'appartenance à l'offre.
 
+**ET CETTE ATTENTE A UNE SECONDE SOURCE DEPUIS LE 2026-08-26, sans qu'un seul champ change**
+(task-39) : le **coût de base** d'une capacité déclenchée (383.3.b, 383.3.b.1). La forme servie est
+la **même** — `{stepIndex, remaining, source, candidates}`, masquée de la même façon — parce que
+c'est la même question, posée au même siège, par la même règle 422.1.a. Ce qui diffère est
+invisible du client et le reste : l'item est **Pending** au lieu de `finalized`, et sa résolution
+n'a pas commencé. Le navigateur n'a donc **rien à distinguer**, et c'est ce qui a permis à cette
+tranche de ne pas écrire une ligne de JS.
+
+**Le `stepIndex` y vaut 0**, le rang du nœud de coût : la 383.3.b ne parle que du coût « *at the
+beginning of the effect* », et le corpus n'en écrit qu'un par capacité.
+
 **Le vocabulaire d'`unplayable` gagne un motif avec elle** : `awaiting_choice` (422.1.a), distinct
 d'`awaiting_target` alors que les deux disent « une question est ouverte ». Le client **imprime
 l'identifiant** — c'est la doctrine de cette section —, donc un joueur qui le cherche doit tomber

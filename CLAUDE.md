@@ -386,8 +386,20 @@ make kpi-coverage
 # 18 jouables / 63 exécutables / 1 099 refusées. DEUX cartes entrent sur les 21 que le mot-clef
 # retenait — `Inferna` (unl-002-219, `[Ambush]` ET `[Assault 2]`) et `Soulspinner` (ven-123-166,
 # `[Ambush]` nu) — et 19 sont refusées plus profond. Détail : .agent/moteur.md#ambush-remesure.
-# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 63 sont exécutables sans rien exécuter,
-# et 1 099 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UN COÛT DE BASE fait entrer des cartes sans qu'aucun handler ne naisse, et c'est la task-39
+# (2026-08-26) : la 383.3.b fait du coût écrit en TÊTE d'une capacité déclenchée le coût de la
+# CAPACITÉ, payé pour la finaliser (383.3.b.1) et non exécuté à la résolution. `Traveling Merchant`
+# (« when I move, discard 1, then draw 1 ») entre par là, avec `Undercover Agent`,
+# `Evershade Stalker` et `Doran's Ring` — 85 → 89 exécutables, 1 077 → 1 073 refusées. Le rôle
+# NICHÉ du déclencheur tombe dans la même tranche (`role:none` 43 → 15, 179 déclenchements du
+# corpus portaient cette forme), et `unsupported_node` MONTE de 182 à 190 parce que 28 cartes se
+# font refuser plus profond — le comportement voulu. Les « you may » de la 383.3.a restent HORS
+# PÉRIMÈTRE sous `cost_gated:optional` (71 nœuds sur 80, ⚖️ n°1 option B). Ça a demandé de toucher
+# la GRAMMAIRE : le parseur consommait le « you may » et le jetait, donc `Grand Duelist` et le
+# marchand produisaient le MÊME nœud — CardAst 2.152 ajoute `CostGatedEffectNode.optional`, requis.
+# Détail : .agent/moteur.md#cout-de-base-remesure.
+# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 89 sont exécutables sans rien exécuter,
+# et 1 073 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -636,8 +648,11 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     215 tests `node:test` sur la logique PURE, en ~220 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      58 tests Playwright (Chromium, `[setup]` compris), **~7,9 min** — `js-e2e-full` en compte
-#               59 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#   js-e2e      61 tests Playwright (Chromium, `[setup]` compris), **~9,9 min** — `js-e2e-full` en compte
+#               62 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#               Les TROIS derniers sont ceux de la task-39 (`session-merchant.spec.js`) : le Move
+#               d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux
+#               portes qui y répondent — le glissé main → Trash et le menu contextuel.
 #               Les SEPT derniers sont ceux de la task-32 : cinq pour le menu contextuel et
 #               l'activation d'une capacité (`session-activate.spec.js`, le premier `activate:`
 #               jamais envoyé depuis un navigateur), un pour la preuve que le glissé et le menu

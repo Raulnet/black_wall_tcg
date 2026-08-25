@@ -229,8 +229,10 @@ final readonly class RiftboundAdvanceSession
         // (L'ordre n'a aucune conséquence sur ce booléen ; il est celui du dispatcheur pour que
         // les deux listes se relisent l'une contre l'autre.)
         return $this->playCard->resumableResolution($board)
-            // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`).
-            || $board->chain()->oldestPending()?->awaitsItsController() === false
+            // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`),
+            // et **son coût de base est payé** (383.3.b.1) : tant qu'il ne l'est pas, c'est le SIÈGE
+            // qu'on attend et non le moteur (`RiftboundPlayCardAction` `#cout-de-base`).
+            || $this->playCard->finalizableAbility($board)
             // 339.1/340 — tout le monde a passé, la Chain doit résoudre.
             || $this->playCard->readyToResolve($board)
             // 335 / 348 — un Showdown ou un Combat en cours gèle le tour, donc ses Steps ont le

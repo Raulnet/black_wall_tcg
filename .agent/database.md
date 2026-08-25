@@ -621,6 +621,38 @@ couche, opération et mot-clef disent la même chose sous trois formes, et un pa
 divergeraient lève au lieu de se lire à moitié. Un `grant_keyword` rangé en Arithmetic serait
 ignoré par les deux boucles du résolveur, sans erreur et sans trace.
 
+La **1.23** (task-39, 2026-08-26) a ajouté `stage` sur `suspended` — **à quel moment du parcours
+d'un Chain Item la question a été posée**. Elle est arrivée avec le second arrêt que ce moteur
+sache produire : la 383.3.b fait du coût écrit en tête d'une capacité déclenchée son **coût de
+base**, et la 383.3.b.1 exige qu'il soit payé *pour la finaliser* — donc un `discard 1` (422.1.a)
+qui pose sa question alors que l'item est encore **Pending**, avant que quoi que ce soit ait résolu.
+
+**Elle est stockée parce que rien ne la redérive**, et c'est la 1.21 relue mot pour mot : les deux
+arrêts écrivent le **même objet** — même item, même siège, même compte de désignations dues, et un
+`stepIndex` entier dans les deux cas —, donc *lequel des deux est ouvert* n'est lisible nulle part
+ailleurs. Une partie reprise sur un coût de base l'aurait vue **reprendre une résolution qui n'a
+jamais commencé** : `PlayCard::resumeResolution()` repart au rang `stepIndex + 1` de l'effet,
+c'est-à-dire qu'elle aurait fait piocher `Traveling Merchant` **sans que sa capacité soit
+finalisée**, en sautant la fenêtre de la 359.3.c.
+
+**Elle n'ajoute AUCUN champ à `ChainItem`, et c'est une décision** : `awaitsController` (1.21) dit
+qu'un joueur a des **étapes de jeu** à accomplir sur cet item — une activation qu'il a déclarée
+(404) et qu'il peut donc reprendre par la 358.5. Personne n'a « joué » une capacité déclenchée, donc
+il n'y a rien à défaire, et le lui faire porter aurait rendu **reprenable** une capacité que la
+383.3 pose toute seule. Ce qui fait attendre le siège est la **suspension**, que
+`RiftboundTurnEngine::awaitedSeat()` lit déjà avant la Chain.
+
+Un payload 1.22 se lit `resolution`, et c'est la lecture **EXACTE** plutôt qu'un défaut : l'unique
+producteur d'une suspension avant cette tranche était `PlayCard::executeFrom()` (419.3, task-19
+tranche 7b), et le coût de base de la 383.3.b n'existait pas — toute capacité déclenchée qui en
+portait un était refusée sous `unsupported_node: cost_gated`. Tout arrêt d'un plateau 1.22 est donc,
+par construction, l'arrêt d'une résolution.
+
+**La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), la stance
+d'`AbilitySection::from()` et de `GrantableKeywords::from()` : un arrêt d'une troisième sorte ne
+doit pas se lire comme une résolution, sans quoi le moteur reprendrait une exécution que personne
+n'a commencée.
+
 La **1.19** (task-25, 2026-08-25) a ajouté `lastObservedMight` sur chaque `CardInstance` — la
 **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir `CardInstance::$lastObservedMight`).
 Elle est arrivée avec le premier détecteur de **transition** de ce moteur : la 709 ne décrit pas un

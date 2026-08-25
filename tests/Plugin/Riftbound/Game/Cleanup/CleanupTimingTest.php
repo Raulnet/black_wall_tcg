@@ -126,6 +126,13 @@ final class CleanupTimingTest extends TestCase
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
             'ItemRemoved',        // 319.5 — le sort quitte la Chain
             'StateChanged',       // 319.1 — 340.2 de nouveau
+            // 383.3.b.1 (task-39) — un coût de base IMPAYABLE. La capacité n'est pas finalisée et
+            // quitte la Chain, donc les deux mêmes déclencheurs que la reprise de la 358.5 : l'item
+            // s'en va (319.5) et l'état a pu rouvrir (319.1). Aucun 319.6 — rien n'a résolu, donc
+            // rien n'est arrivé sur le Board ; et aucun 319.4, puisque c'est la finalisation même
+            // qui n'a pas eu lieu.
+            'ItemRemoved',        // 319.5 — 383.3.b.1, la capacité quitte la Chain sans finaliser
+            'StateChanged',       // 319.1 — 310.1, l'état a peut-être rouvert
             // 357.2 (task-29, tranche 2) — un coût NON STANDARD payé. Deux déclencheurs et pas un :
             // un `exhaust` ou un `spend_buff` change un STATUT (319.7), un `kill` retire l'objet du
             // Board (319.6). Ils sont posés ensemble parce que la liste est payée d'un bloc, et
