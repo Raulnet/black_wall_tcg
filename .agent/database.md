@@ -296,6 +296,38 @@ et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui
 `alternatives` porte donc les actions offertes sans leur score, ce qui est déjà ce qui manquait
 pour lire une décision (« il a gardé sa main » ne dit pas s'il pouvait faire autrement).
 
+**⚠️ CE PARAGRAPHE A CESSÉ D'ÊTRE VRAI LE 2026-08-25 — task-31, ⚖️ n°2 (Raulnet, option A).** Les
+deux champs ont un producteur, et ils vivent dans `detail` : `detail.scores` porte **une entrée par
+alternative**, clefée par identifiant d'action, de la forme `{score: float, decisive: string|null}`.
+Le Core continue de **stocker sans lire** — les noms de features y sont des identifiants du plugin,
+comme `kind`, `rule` et `decided_by`.
+
+Quatre choses, et un test tient chacune :
+
+- **la clef est ABSENTE quand la politique ne note pas**, jamais `{}` : un tableau vide se lirait
+  « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse. C'est la stance
+  du `detail` de la 422.1.a et du `paidWith` de la 357.2 (`.agent/routing.md`), appliquée à une clef.
+  **Le profil par défaut n'écrit donc rien du tout** — `deck_plan` garde ses politiques d'aveu (⚖️ n°1),
+  et une partie jouée avant cette task se relit à l'octet près ;
+- **`decisive` est nullable, et son `null` est un aveu** : aucune lecture n'a pesé — l'option n'en
+  porte aucune (un `pass`, 305), ou le profil n'en pondère aucune. Un nom rendu là affirmerait une
+  raison que le calcul n'a pas ;
+- **le geste consigné EST celui de meilleur score**, parce que `choose()` et `explain()` sont deux
+  appels de la même fonction pure sur les mêmes candidates. Un journal qui expliquerait un coup que la
+  politique n'a pas joué serait faux exactement là où on regarde ;
+- **les features ne sont PAS recopiées à côté des scores.** Elles vivent déjà dans `alternatives` du
+  même journal, et les porter deux fois ferait deux vérités à tenir d'accord pour aucune question de
+  plus — le motif qui a écarté le critère du bloc `plan` (⚖️ B de la task-15).
+
+**Mesuré** : sur une partie CPU vs CPU à dix décisions consignées, le `scores` le plus large fait
+**366 octets**, soit ~+0,4 Ko par décision notée et **zéro** pour un profil qui ne note pas. Le ⚖️
+demandait le coût publié ; le voici, et il se recompte
+(`GameSessionScoredSeatTest::test_the_scores_stay_a_few_hundred_bytes_per_decision`).
+
+**Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
+seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
+la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.
+
 **Un refus est une ligne comme une autre**, distingué par `outcome` (`accepted` / `refused`) et
 accompagné de `refused_reason`, le message de la règle mot pour mot. Une action illégale ne
 laissait rien derrière elle tant qu'un `422` la portait seul, si bien que le journal ne racontait

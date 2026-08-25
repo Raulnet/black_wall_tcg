@@ -10,6 +10,7 @@ use App\Core\Session\SeatBehaviour;
 use App\Core\Session\StartedSession;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 
 /**
  * Le côté Riftbound du démarrage générique : l'adaptateur entre
@@ -70,6 +71,17 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 'Unplayable first turn',
                 'Met de côté les cartes qu\'aucune ressource du premier tour ne permettrait de '
                 .'jouer. Mesuré optimal a posteriori sur 100 % des mains d\'un deck du corpus.',
+            ),
+            // task-31 — le PREMIER profil de cette liste qui nomme plus que son mulligan : il
+            // remplace les trois genres notés (410.1, 355.8, 422.1.a) et laisse les autres au
+            // défaut. Il n'est pas le défaut (⚖️ n°1, `RiftboundSeatPolicyResolver` `#pas-le-defaut`).
+            new SeatBehaviour(
+                RiftboundSeatPolicyResolver::SCORED.SeatWeights::UNIFORM,
+                'Best score (uniform)',
+                'Note chaque coup, chaque cible et chaque défausse par ce que le moteur lit déjà du '
+                .'plateau — Might courante, camp, Battlefield contesté, épuisement, Combat, coût — et '
+                .'retient la mieux notée. Tous les poids valent 1 : aucun n\'a été choisi, ce qui est '
+                .'ce qui rend ce profil comparable aux politiques d\'aveu sans rien décider à leur place.',
             ),
         ];
     }

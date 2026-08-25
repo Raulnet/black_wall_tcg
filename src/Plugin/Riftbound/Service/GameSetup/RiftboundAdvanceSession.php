@@ -16,6 +16,8 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
+use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
@@ -611,10 +613,11 @@ final readonly class RiftboundAdvanceSession
         $base = $offer['base'];
 
         $actions = $this->playCard->pendingTargets($board);
-        $view = $this->playCard->targetViewFor($board, $seat)
+        $view = $this->playCard->targetViewFor($board, $seat, $profile->target instanceof ScoringPolicy)
             ?? throw new \LogicException('Rule 355.8: a target step was entered with nothing to choose.');
 
         $outcome = $this->playCard->chooseTarget($board, $seat, $profile->target->choose($view), $base);
+        $scores = $this->scoresOf($profile->target, $view->candidates());
 
         // Le drain habituel : rien n'émet en choisissant une cible aujourd'hui, et un pas qui ne
         // draine pas la file laisse mourir en silence ce que son travail émettra un jour.
@@ -629,7 +632,7 @@ final readonly class RiftboundAdvanceSession
             actionId: $outcome->actionId,
             decidedBy: $profile->target->name(),
             alternatives: $actions,
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...$scores],
         ));
         $this->writer->commit($session, $board);
 
@@ -640,7 +643,9 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $profile->target->name(),
-            detail: $triggered === [] ? $outcome->detail : [...$outcome->detail, 'triggered' => $triggered],
+            detail: $triggered === []
+                ? [...$outcome->detail, ...$scores]
+                : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
         );
     }
 
@@ -668,10 +673,11 @@ final readonly class RiftboundAdvanceSession
         ResolvedSeatProfile $profile,
     ): AdvancedStep {
         $alternatives = $this->playCard->pendingChoices($board);
-        $view = $this->playCard->choiceViewFor($board)
+        $view = $this->playCard->choiceViewFor($board, $profile->choice instanceof ScoringPolicy)
             ?? throw new \LogicException('Rule 422.1.a: a discard step was entered with nothing to choose.');
 
         $outcome = $this->playCard->chooseDiscard($board, $seat, $profile->choice->choose($view));
+        $scores = $this->scoresOf($profile->choice, $view->candidates());
 
         // 422.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
         // écrit d'avance : c'est le premier de ce moteur dont on sait qu'il a une file à vider.
@@ -686,7 +692,7 @@ final readonly class RiftboundAdvanceSession
             actionId: $outcome->actionId,
             decidedBy: $profile->choice->name(),
             alternatives: $alternatives,
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...$scores],
         ));
         $this->writer->commit($session, $board);
 
@@ -697,7 +703,9 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $profile->choice->name(),
-            detail: $triggered === [] ? $outcome->detail : [...$outcome->detail, 'triggered' => $triggered],
+            detail: $triggered === []
+                ? [...$outcome->detail, ...$scores]
+                : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
         );
     }
 
@@ -824,7 +832,11 @@ final readonly class RiftboundAdvanceSession
         $offer = $this->seatOffer->of($board, $seat);
         $alternatives = $this->seatOffer->legalActions($offer);
 
-        $chosen = $profile->mainPhase->choose($this->discretionaryAction->view($seat, $offer));
+        // Le plateau n'entre dans la vue que si la politique NOTE (`#scores-au-journal`).
+        $notes = $profile->mainPhase instanceof ScoringPolicy;
+        $view = $this->discretionaryAction->view($seat, $offer, $notes ? $board : null);
+
+        $chosen = $profile->mainPhase->choose($view);
 
         // 357.1.a / 444.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
@@ -859,7 +871,43 @@ final readonly class RiftboundAdvanceSession
             ? $this->engine->pass($board, $seat)
             : $this->discretionaryAction->perform($board, $seat, $chosen, $offer);
 
-        return $this->discretionaryStep($session, $board, $seat, $outcome, $decidedBy, $alternatives);
+        return $this->discretionaryStep(
+            $session,
+            $board,
+            $seat,
+            $outcome,
+            $decidedBy,
+            $alternatives,
+            $this->scoresOf($profile->mainPhase, $view->candidates()),
+        );
+    }
+
+    /**
+     * <a id="scores-au-journal"></a>
+     * **⚖️ n°2 (Raulnet, 2026-08-25) — les scores de chaque alternative entrent dans
+     * `session_decisions.detail`.**
+     *
+     * `.agent/ai.md` les promet depuis le premier jour (« *toutes les alternatives évaluées et leur
+     * score* », « *quel modificateur a été déterminant* ») et `.agent/database.md` écrivait qu'elles
+     * n'avaient « *pas de producteur* ». Elles en ont un, et il est ici — un seul site, pour les
+     * trois genres notés.
+     *
+     * **La clef est ABSENTE quand la politique ne note pas**, jamais un tableau vide : un `scores: {}`
+     * se lirait « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse.
+     * C'est la stance du `detail` de la 422.1.a et du `paidWith` de la 357.2, appliquée une fois de
+     * plus (`.agent/routing.md`).
+     *
+     * **Ce sont les MÊMES candidates que celles tendues à `choose()`**, donc le score consigné est
+     * celui qui a décidé — {@see ScoringPolicy} `#pourquoi-pas-un-etat` dit pourquoi la politique ne
+     * les mémorise pas, et pourquoi c'est l'appelant qui les repasse.
+     *
+     * @param list<\App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate> $candidates
+     *
+     * @return array<string, mixed>
+     */
+    private function scoresOf(NamedPolicy $policy, array $candidates): array
+    {
+        return $policy instanceof ScoringPolicy ? ['scores' => $policy->explain($candidates)] : [];
     }
 
     /**

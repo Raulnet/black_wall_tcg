@@ -97,9 +97,9 @@ final readonly class RiftboundDiscretionaryAction
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
      */
-    public function view(int $seat, array $offer): MainPhaseView
+    public function view(int $seat, array $offer, ?Boardgame $scoredOn = null): MainPhaseView
     {
-        return $this->views->build($seat, $this->seatOffer->legalActions($offer));
+        return $this->views->build($seat, $this->seatOffer->legalActions($offer), $scoredOn);
     }
 
     /**

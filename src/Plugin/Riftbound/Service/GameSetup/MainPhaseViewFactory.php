@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseActionKind;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
@@ -37,14 +38,41 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
 final readonly class MainPhaseViewFactory
 {
     /**
+     * Les deux verbes qui **défont** un `[Add]` plutôt que d'en activer un : `add:ready:` reprend
+     * l'Energy d'une rune épuisée (429.1), `add:takeback:` reprend le Power d'une rune recyclée
+     * (164.2.b). Les deux sont refusés dès que la ressource a servi, donc aucun n'est un coup.
+     */
+    private const UNDO = ['ready', 'takeback'];
+
+    public function __construct(
+        private RiftboundActionFeatures $features,
+    ) {
+    }
+
+    /**
      * @param list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}> $actions
      *        ce que `RiftboundSeatOffer::legalActions()` a énuméré, dans son ordre
+     * <a id="scored-on"></a>
+     * **`$scoredOn` dit s'il faut LIRE le plateau, et son absence est le cas normal.** Les six
+     * lectures d'`ActionFeature` coûtent une requête de corpus par offre (163.1,
+     * `RiftboundActionFeatures` `#une-requete`), et une politique qui ne note pas n'a aucune raison
+     * de la payer — la mesure de référence CPU vs CPU déroule 13 630 pas, donc la facturer à
+     * `first_play_then_first_move` fausserait la comparaison que la task-31 existe pour produire.
+     * Le plateau n'entre donc que lorsque le profil du siège note, et l'appelant le sait
+     * (`RiftboundAdvanceSession` `#scores-au-journal`).
      */
-    public function build(int $seatIndex, array $actions): MainPhaseView
+    public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null): MainPhaseView
     {
+        $features = $scoredOn === null ? [] : $this->features->forOffers($scoredOn, $seatIndex, $actions);
+
         $offered = [];
         foreach ($actions as $action) {
-            $offered[] = new OfferedAction($action['id'], $this->kindOf($action['id']), $action['rule']);
+            $offered[] = new OfferedAction(
+                $action['id'],
+                $this->kindOf($action['id']),
+                $action['rule'],
+                $features[$action['id']] ?? [],
+            );
         }
 
         return new MainPhaseView($seatIndex, $offered);
@@ -67,6 +95,12 @@ final readonly class MainPhaseViewFactory
             // ordres différents finiraient par classer une action d'un côté et l'exécuter de
             // l'autre, ce que le docblock `#lordre` de cette classe-là exige déjà.
             RiftboundTurnActions::parseActivate($actionId) !== null => MainPhaseActionKind::Activate,
+            // 429.1 / 164.2.b — l'ANNULATION d'un `[Add]` avant son activation, parce que les deux
+            // partagent le préfixe et pas la nature (`MainPhaseActionKind::Undo`
+            // `#pourquoi-pas-add`). Le verbe vient du parseur qui possède le format, jamais d'un
+            // `substr` (`#prefixe`).
+            in_array(RiftboundTurnActions::parse($actionId)['verb'] ?? null, self::UNDO, true)
+                => MainPhaseActionKind::Undo,
             RiftboundTurnActions::parse($actionId) !== null => MainPhaseActionKind::Add,
             default => MainPhaseActionKind::Pass,
         };

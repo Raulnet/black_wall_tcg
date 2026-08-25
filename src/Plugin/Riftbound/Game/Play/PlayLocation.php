@@ -103,6 +103,20 @@ final readonly class PlayLocation
         return $this->battlefieldIndex === null;
     }
 
+    /**
+     * Le rang du Battlefield visé, ou `null` pour la Base (355.2.a.1).
+     *
+     * Ajouté par la task-31 pour un lecteur qui avait besoin du **nombre** et non de la chaîne :
+     * `RiftboundActionFeatures` demande au plateau si ce Battlefield est contesté (190.3.a.1), donc
+     * il lui faut l'index que `battlefieldAt()` prend. Le redériver d'un `explode()` sur `id()`
+     * aurait fait une seconde lecture du format que cette classe possède — la faute que
+     * `RiftboundTurnActions` `#decoupe` documente déjà.
+     */
+    public function battlefieldIndex(): ?int
+    {
+        return $this->battlefieldIndex;
+    }
+
     public function id(): string
     {
         return $this->battlefieldIndex === null

@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
+
+/**
+ * **Ce que le moteur LIT d'une action offerte** — le seul endroit du dépôt qui transforme un
+ * plateau en vecteur de nombres, et la frontière que la task-31 tient.
+ *
+ * <a id="pourquoi-ici"></a>
+ * ## Pourquoi ce fichier est sous `Service/` et pas sous `Game/Decision/`
+ *
+ * `PolicyViewIsolationTest` refuse qu'une politique reçoive un `Boardgame`, un `Player` ou une
+ * `Zone` — « *un siège qui tient la graine rejoue tous les mélanges à venir* ». Une feature est
+ * pourtant, par définition, une lecture du plateau. Les deux se concilient en séparant **lire** de
+ * **juger** : la lecture se fait ici, où le plateau est légitimement accessible, et la politique ne
+ * reçoit que des nombres déjà lus.
+ *
+ * C'est le montage exact de `MainPhaseViewFactory` `#pas-un-masque`, un cran plus loin : cette
+ * classe-ci ne masque rien non plus, elle **traduit** ce que l'offre a déjà énuméré. Une machine ne
+ * voit donc toujours pas une carte de plus qu'un joueur — elle voit les mêmes actions, décrites par
+ * six lectures que le moteur fait déjà pour d'autres raisons.
+ *
+ * <a id="une-requete"></a>
+ * ## Une requête pour toute l'offre, jamais une par action
+ *
+ * `energy_cost` (163.1) est la seule lecture qui vienne du **corpus** et non du plateau, donc la
+ * seule qui coûte une requête. Elle est batchée par `RiftboundHandView::describe()`, le motif que
+ * ce dépôt impose partout (« *une requête pour toute la main, jamais une par carte* ») — sans quoi
+ * une mesure de trente parties CPU vs CPU en ferait des dizaines de milliers.
+ *
+ * <a id="absente-jamais-zero"></a>
+ * ## Une lecture qui n'avait pas lieu d'être est ABSENTE
+ *
+ * `ActionFeature` `#absente` en fait une règle et cette classe l'applique : un `pass` (305) ne
+ * touche aucun objet et rend `[]`, une rune n'a pas de Might et n'en porte pas la clef, une carte de
+ * main n'est à aucun Battlefield. Un `0.0` posé partout aurait dit « on a regardé et il n'y avait
+ * rien », ce qui est faux — et le journal, qui recopie ce vecteur, aurait menti avec lui.
+ */
+final readonly class RiftboundActionFeatures
+{
+    public function __construct(
+        private UnitMight $might,
+        private RiftboundHandView $hands,
+    ) {
+    }
+
+    /**
+     * Les lectures de chaque option offerte, clefées par **identifiant d'action**.
+     *
+     * Le format d'entrée est celui que `RiftboundSeatOffer::legalActions()`,
+     * `RiftboundTargetActions::offered()` et `RiftboundChoiceActions::offered()` produisent déjà :
+     * les trois portent `id` et, quand l'action touche un objet, `instanceId`. C'est ce qui permet
+     * d'écrire cette méthode **une fois** pour les trois genres — la même propriété qui donne à
+     * `ScoredCandidate` `#le-denominateur-commun` un seul type.
+     *
+     * @param list<array<string, mixed>> $offers
+     *
+     * @return array<string, array<string, float>>
+     */
+    public function forOffers(Boardgame $board, int $seatIndex, array $offers): array
+    {
+        $instances = $this->instancesIn($board, $offers);
+        $energy = $this->energyOf($instances);
+
+        $features = [];
+        foreach ($offers as $offer) {
+            $id = $offer['id'] ?? null;
+            $instanceId = $offer['instanceId'] ?? null;
+            if (!is_string($id)) {
+                continue;
+            }
+
+            $card = is_string($instanceId) ? ($instances[$instanceId] ?? null) : null;
+
+            // 305 — un `pass` ne touche aucun objet : rien à lire, donc rien d'écrit
+            // (`#absente-jamais-zero`).
+            $features[$id] = $card === null
+                ? []
+                : $this->ofCard($board, $seatIndex, $card, $energy, $offer['destination'] ?? null);
+        }
+
+        return $features;
+    }
+
+    /**
+     * Les six lectures d'un objet, celles qui s'appliquent seulement.
+     *
+     * @param array<string, float> $energy      le coût imprimé par identifiant de corpus
+     * @param mixed                $destination la Location que cette action vise, quand elle en
+     *                                          nomme une (355.2.a pour un `play:`, 144.4 pour un
+     *                                          `move:`)
+     *
+     * @return array<string, float>
+     */
+    private function ofCard(
+        Boardgame $board,
+        int $seatIndex,
+        CardInstance $card,
+        array $energy,
+        mixed $destination,
+    ): array {
+        $features = [];
+
+        // 142.4.b — la Might COURANTE, servie par le résolveur de couches et jamais relue du
+        // corpus : `null` dit « ce n'est pas une Unit », donc la clef n'est pas posée.
+        $might = $this->might->of($board, $card);
+        if ($might !== null) {
+            $features[ActionFeature::Might->value] = (float) $might;
+        }
+
+        // 355.9.b / 141.1.a.1 — à qui c'est. La lecture EST faite pour une carte à soi, donc la
+        // clef est posée à `0.0` : c'est le contraire d'une absence (`#absente-jamais-zero`).
+        $features[ActionFeature::EnemyControlled->value] = $card->controllerIndex() === $seatIndex ? 0.0 : 1.0;
+
+        // 414.1 — épuisé, une lecture directe de l'objet.
+        $features[ActionFeature::Exhausted->value] = $card->isExhausted() ? 1.0 : 0.0;
+
+        // 464.2.c — la désignation que le Cleanup pose (323.2) et que la 466.7.a retire. C'est ce
+        // qui rend un `[Assault X]` actif (807.1.d.1).
+        $markers = $card->statusMarkers();
+        $designated = in_array(Showdown::ATTACKER, $markers, true)
+            || in_array(Showdown::DEFENDER, $markers, true);
+        $features[ActionFeature::InCombat->value] = $designated ? 1.0 : 0.0;
+
+        // 190.3.a.1 — la DESTINATION quand l'action en nomme une, sinon là où l'objet se trouve.
+        // L'ordre compte : un `move:` vers un Battlefield contesté se lit sur sa cible et non sur
+        // son point de départ, sans quoi la feature décrirait le passé du coup.
+        $contested = $this->contested($board, $card, $destination);
+        if ($contested !== null) {
+            $features[ActionFeature::ContestedBattlefield->value] = $contested;
+        }
+
+        // 163.1 — le coût imprimé, la seule lecture qui vienne du corpus (`#une-requete`).
+        if (isset($energy[$card->cardId])) {
+            $features[ActionFeature::EnergyCost->value] = $energy[$card->cardId];
+        }
+
+        return $features;
+    }
+
+    /**
+     * 190.3.a.1 — ce Battlefield est-il contesté, ou `null` quand la question ne se pose pas (la
+     * Base, une carte hors du Board).
+     */
+    private function contested(Boardgame $board, CardInstance $card, mixed $destination): ?float
+    {
+        $index = is_string($destination)
+            ? PlayLocation::fromId($destination)->battlefieldIndex()
+            : $this->battlefieldOf($board, $card);
+
+        if ($index === null) {
+            return null;
+        }
+
+        return $board->battlefieldAt($index)->isContested() ? 1.0 : 0.0;
+    }
+
+    /** À quel Battlefield cette carte se trouve (141.1.a.1), ou `null` si elle n'y est pas. */
+    private function battlefieldOf(Boardgame $board, CardInstance $card): ?int
+    {
+        foreach ($board->battlefields() as $index => $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                if ($unit->instanceId === $card->instanceId) {
+                    return $index;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Les instances que cette offre nomme, retrouvées **une fois** chacune.
+     *
+     * @param list<array<string, mixed>> $offers
+     *
+     * @return array<string, CardInstance>
+     */
+    private function instancesIn(Boardgame $board, array $offers): array
+    {
+        $found = [];
+        foreach ($offers as $offer) {
+            $instanceId = $offer['instanceId'] ?? null;
+            if (!is_string($instanceId) || isset($found[$instanceId])) {
+                continue;
+            }
+
+            $card = $board->findCard($instanceId);
+            if ($card !== null) {
+                $found[$instanceId] = $card;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * 163.1 — le coût en Energy de chaque carte concernée, en **une** requête (`#une-requete`).
+     *
+     * Une carte que le corpus ne connaît pas n'entre pas : `describe()` rend `energy: null`, et
+     * poser `0.0` affirmerait qu'elle est gratuite.
+     *
+     * @param array<string, CardInstance> $instances
+     *
+     * @return array<string, float> par identifiant de corpus
+     */
+    private function energyOf(array $instances): array
+    {
+        if ($instances === []) {
+            return [];
+        }
+
+        $energy = [];
+        foreach ($this->hands->describe(array_values($instances)) as $described) {
+            $cardId = $described['cardId'] ?? null;
+            $printed = $described['energy'] ?? null;
+            if (is_string($cardId) && is_int($printed)) {
+                $energy[$cardId] = (float) $printed;
+            }
+        }
+
+        return $energy;
+    }
+}

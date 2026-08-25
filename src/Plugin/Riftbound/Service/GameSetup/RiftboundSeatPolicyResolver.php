@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Core\AI\Scoring\LinearFeatureScorer;
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -15,7 +18,10 @@ use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
@@ -84,6 +90,21 @@ final readonly class RiftboundSeatPolicyResolver
      */
     public const DEFAULT = 'deck_plan';
 
+    /**
+     * Le préfixe d'un profil qui **note** — `best_score:uniform` aujourd'hui (task-31).
+     *
+     * <a id="pas-le-defaut"></a>
+     * **Ce n'est PAS le défaut, et ⚖️ n°1 (Raulnet, 2026-08-25, option A) l'a tranché ainsi** :
+     * `deck_plan` garde `first_play_then_first_move` tant qu'aucune mesure ne dit que le score fait
+     * mieux. Ce dépôt change un défaut sur un chiffre, jamais sur une intuition — et le chiffre est
+     * ce que `riftbound:game:measure --behaviour1/2` produit.
+     *
+     * **Un profil et non une politique de mulligan**, à la différence de `keep` et
+     * d'`unplayable_first_turn` : il nomme trois genres à la fois (410.1, 355.8, 422.1.a), donc il
+     * est intercepté **avant** `MulliganPolicyCatalog::fromSpec()`, qui ne saurait qu'en faire.
+     */
+    public const SCORED = 'best_score:';
+
     public function __construct(
         private DeckPlaybookLoader $playbooks,
         private ChainCriteriaFactory $chains,
@@ -100,6 +121,14 @@ final readonly class RiftboundSeatPolicyResolver
      */
     public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatProfile
     {
+        $weights = $this->weightsIn($behaviour);
+        if ($weights !== null) {
+            // Le mulligan reste celui de `deck_plan`, et c'est ce qui rend la mesure lisible : un
+            // profil qui note fait varier **les trois genres notés** et rien d'autre, donc l'écart
+            // mesuré est imputable au score et pas à une main d'ouverture différente.
+            return $this->scored($weights, $deck, $onThePlay);
+        }
+
         if ($behaviour !== self::DEFAULT) {
             // Tout le reste est une politique nommée, et une seule classe décide de ce qu'un nom
             // veut dire — sans quoi une mesure stockée et une ligne de commande pourraient ne pas
@@ -187,6 +216,56 @@ final readonly class RiftboundSeatPolicyResolver
         }
 
         return null;
+    }
+
+    /**
+     * Les poids que ce `behaviour` nomme, ou `null` s'il ne nomme aucun profil de notation.
+     *
+     * **La liste est fermée**, comme celle des politiques de mulligan : un `best_score:` suivi d'un
+     * nom inconnu n'est pas un repli silencieux mais un refus, et il tombe à la **création** de la
+     * partie (`GameSessionController::assertBehavioursExist()`, `422`) plutôt qu'au premier pas —
+     * « *pendant que le client est encore devant son formulaire* ».
+     *
+     * Un seul profil aujourd'hui, et c'est délibéré : `uniform` est le seul jeu de poids qu'on ait
+     * le droit d'écrire sans mesure ({@see SeatWeights} `#uniform-est-le-seul-mesurable`).
+     */
+    private function weightsIn(string $behaviour): ?SeatWeights
+    {
+        if (!str_starts_with($behaviour, self::SCORED)) {
+            return null;
+        }
+
+        return substr($behaviour, strlen(self::SCORED)) === SeatWeights::UNIFORM
+            ? SeatWeights::uniform()
+            : null;
+    }
+
+    /**
+     * Le profil de `deck_plan` **avec les trois genres notés remplacés**.
+     *
+     * Le scoreur est construit au `new` à côté des politiques, sous la doctrine que `profile()`
+     * écrit déjà : `LinearFeatureScorer` est sans état et sans dépendance
+     * ({@see LinearFeatureScorer} `#sans-etat`), donc l'injecter donnerait à `services.yaml` un
+     * pouvoir sur ce qu'une partie mesurée a joué. Les **poids**, eux, sont bien injectés dans
+     * chaque politique — c'est ce que `.agent/ai.md` exige, et aucune des trois ne contient un
+     * nombre.
+     */
+    private function scored(SeatWeights $weights, ?Deck $deck, bool $onThePlay): ResolvedSeatProfile
+    {
+        $base = $this->fromPlan($deck, $onThePlay) ?? $this->profile(new UnplayableFirstTurnPolicy());
+        $scoring = new ActionScoring(new LinearFeatureScorer(), $weights);
+
+        return new ResolvedSeatProfile(
+            mulligan: $base->mulligan,
+            mainPhase: new BestScoreMainPhasePolicy($scoring, $weights),
+            payment: $base->payment,
+            reaction: $base->reaction,
+            showdown: $base->showdown,
+            target: new BestScoreTargetPolicy($scoring, $weights),
+            choice: new BestScoreChoicePolicy($scoring, $weights),
+            planSlug: $base->planSlug,
+            planVersion: $base->planVersion,
+        );
     }
 
     /**

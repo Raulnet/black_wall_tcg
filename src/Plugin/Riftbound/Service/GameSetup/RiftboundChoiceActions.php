@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Choice\OfferedDiscard;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
@@ -43,6 +44,11 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  */
 final readonly class RiftboundChoiceActions
 {
+    public function __construct(
+        private RiftboundActionFeatures $features,
+    ) {
+    }
+
     public const TYPE = AwaitingKind::Choice->value;
 
     /** Le préfixe de « je désigne cette carte-ci pour cette instruction-là » (422.1.a). */
@@ -88,14 +94,26 @@ final readonly class RiftboundChoiceActions
      * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}> $actions
      *
      * @return list<OfferedDiscard>
+     *
+     * <a id="scored-on"></a>
+     * **`$scoredOn` dit s'il faut LIRE le plateau, et son absence est le cas normal.** Les six
+     * lectures d'`ActionFeature` coûtent une requête de corpus par offre (163.1,
+     * `RiftboundActionFeatures` `#une-requete`), et une politique qui ne note pas n'a aucune raison
+     * de la payer — la mesure de référence CPU vs CPU déroule 13 630 pas, donc la facturer à
+     * `first_play_then_first_move` fausserait la comparaison que la task-31 existe pour produire.
+     * Le plateau n'entre donc que lorsque le profil du siège note, et l'appelant le sait
+     * (`RiftboundAdvanceSession` `#scores-au-journal`).
      */
-    public function offered(array $actions): array
+    public function offered(array $actions, ?Boardgame $scoredOn = null, int $seatIndex = 0): array
     {
+        $features = $scoredOn === null ? [] : $this->features->forOffers($scoredOn, $seatIndex, $actions);
+
         return array_map(
             static fn (array $action): OfferedDiscard => new OfferedDiscard(
                 $action['id'],
                 $action['stepIndex'],
                 $action['rule'],
+                $features[$action['id']] ?? [],
             ),
             $actions,
         );

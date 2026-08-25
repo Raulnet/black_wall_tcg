@@ -30,8 +30,32 @@ enum MainPhaseActionKind: string
     /** 305 — ne rien faire, et finir la phase. La seule qui n'ait pas de carte. */
     case Pass = 'pass';
 
-    /** 429.2 / 164.2 — activer une capacité `[Add]` d'une carte du plateau, ou l'annuler. */
+    /** 429.2 / 164.2 — activer une capacité `[Add]` d'une carte du plateau. */
     case Add = 'add';
+
+    /**
+     * L'**ANNULATION** d'un `[Add]` que ce siège vient de faire — `add:ready:` (429.1) et
+     * `add:takeback:` (164.2.b).
+     *
+     * <a id="pourquoi-pas-add"></a>
+     * ## Pourquoi ce n'est pas un `Add`, alors que l'identifiant en porte le préfixe
+     *
+     * Les deux ne sont pas le même geste vu dans deux sens : un `[Add]` **produit** une ressource,
+     * une annulation **reprend** ce qu'on vient de produire, et elle n'est possible que tant que
+     * rien ne l'a dépensé — la 429.1 et la 164.2.b le refusent nommément sinon
+     * (`AddAbilities::readyBack()`). Ce n'est donc pas une action de jeu mais une **correction de
+     * geste**, l'affordance qu'un joueur qui a mal cliqué doit trouver.
+     *
+     * Le distinguer est ce qui empêche une politique qui note d'osciller : reprendre sa propre
+     * rune n'est un coup dans aucune partie, et c'est la découverte de la task-31 — le score la
+     * choisissait, puis le moteur la refusait, et le siège rejouait la même
+     * ({@see MainPhaseView::candidates()} `#pas-une-annulation`).
+     *
+     * **Aucune politique existante ne change de comportement** : `FirstPlayThenFirstMovePolicy`
+     * n'ordonne que `Play` et `Move`, et l'offre du moteur n'a pas bougé d'une entrée — seule sa
+     * **traduction** en vocabulaire de décision distingue désormais les deux.
+     */
+    case Undo = 'undo';
 
     /** 353 — jouer une carte de la main. */
     case Play = 'play';

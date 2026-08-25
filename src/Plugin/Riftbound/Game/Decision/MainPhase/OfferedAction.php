@@ -21,6 +21,18 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  * `CardScorer` et `HeuristicWeight` derrière lui (`.agent/ai.md`), et rien de tout cela n'existe.
  * Le jour où ce sera le cas, c'est ce champ-là qu'il faudra ajouter — et l'ajouter sera un geste
  * visible, là où le laisser passer d'avance aurait rendu le manque invisible.
+ *
+ * <a id="le-geste-visible"></a>
+ * **CE JOUR EST LE 2026-08-25, et le geste est `features` (task-31).** Le paragraphe ci-dessus est
+ * gardé tel quel parce qu'il est la condition qui vient d'être remplie — et ce qui entre n'est
+ * **pas** `instanceId` : un identifiant d'instance ferait de la politique un second lecteur du
+ * plateau, alors que `PolicyViewIsolationTest` lui interdit de le recevoir. Ce qui entre est le
+ * résultat de la lecture, un vecteur de nombres déjà calculé par `RiftboundActionFeatures` sous
+ * `Service/GameSetup/`, là où le plateau est légitimement accessible.
+ *
+ * **La frontière tient donc mieux qu'avec le champ annoncé** : la politique note ce qu'on lui a lu,
+ * elle ne lit rien elle-même, et le vocabulaire des lectures est fermé
+ * ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature}).
  */
 final readonly class OfferedAction
 {
@@ -28,6 +40,14 @@ final readonly class OfferedAction
         public string $id,
         public MainPhaseActionKind $kind,
         public string $rule,
+        /**
+         * Ce que le moteur a lu de cette action (`#le-geste-visible`) — vide pour un `pass` (305),
+         * qui ne touche aucun objet, et vide partout tant qu'aucun profil ne note
+         * ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature} `#absente`).
+         *
+         * @var array<string, float>
+         */
+        public array $features = [],
     ) {
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
 
+use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
+
 /**
  * Ce qu'un siège peut consulter pour décider de sa Main Phase (410.1) — **et rien d'autre**.
  *
@@ -77,4 +79,48 @@ final readonly class MainPhaseView
     {
         return count($this->actions);
     }
+
+    /**
+     * Les options telles qu'un scoreur les voit — identifiant et lectures, rien d'autre.
+     *
+     * <a id="pas-une-annulation"></a>
+     * **Une ANNULATION n'est pas une option à noter**, et c'est la seule chose que cette méthode
+     * retire ({@see MainPhaseActionKind::Undo} `#pourquoi-pas-add`). Reprendre une rune qu'on vient
+     * de taper n'est un coup dans aucune partie, et le moteur le refuse dès que la ressource a
+     * servi (429.1) — un score qui la classerait ferait rejouer indéfiniment un geste refusé, ce
+     * que la task-31 a mesuré sur une partie réelle avant de l'écrire.
+     *
+     * **Le retrait est ici et pas dans les politiques**, pour que `choose()` et `explain()` voient
+     * la même liste : une politique qui filtrerait de son côté expliquerait un classement dont
+     * l'appelant n'aurait pas les mêmes candidates
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy} `#pourquoi-pas-un-etat`).
+     *
+     * **L'offre, elle, n'a rien perdu** : `$actions` porte toujours l'annulation, le journal la
+     * consigne dans ses `alternatives`, et un joueur la trouve à l'écran.
+     *
+     * **Dans l'ordre de l'offre**, qui est celui de l'énumération du moteur : c'est lui qui
+     * départage les ex æquo ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring}
+     * `#egalite`), donc le réordonner ici ferait perdre l'information qui tranche.
+     *
+     * Elle vit sur la vue et non sur la politique pour que `choose()` et `explain()` reçoivent
+     * **la même** liste, ce qui est ce qui rend impossible un journal expliquant un geste que la
+     * politique n'a pas fait ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy}
+     * `#pourquoi-pas-un-etat`).
+     *
+     * @return list<ScoredCandidate>
+     */
+    public function candidates(): array
+    {
+        $candidates = [];
+        foreach ($this->actions as $offered) {
+            if ($offered->kind === MainPhaseActionKind::Undo) {
+                continue;
+            }
+
+            $candidates[] = new ScoredCandidate($offered->id, $offered->features);
+        }
+
+        return $candidates;
+    }
+
 }

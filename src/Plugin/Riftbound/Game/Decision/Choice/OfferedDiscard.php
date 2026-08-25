@@ -27,6 +27,15 @@ final readonly class OfferedDiscard
         public string $id,
         public int $stepIndex,
         public string $rule = '422.1.a',
+        /**
+         * Ce que le moteur a lu de cette carte de main (task-31) — au plus `energy_cost` (163.1),
+         * les cinq autres lectures portant sur des objets du Board qu'une main ne contient pas
+         * ({@see \App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy}
+         * `#l-aveu-du-genre`).
+         *
+         * @var array<string, float>
+         */
+        public array $features = [],
     ) {
     }
 }

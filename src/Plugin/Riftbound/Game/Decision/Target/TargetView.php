@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Target;
 
+use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
+
 /**
  * Ce qu'un siège peut consulter pour choisir une cible (355.8) — **et rien d'autre**.
  *
@@ -91,4 +93,29 @@ final readonly class TargetView
     {
         return count($this->targets);
     }
+
+    /**
+     * Les options telles qu'un scoreur les voit — identifiant et lectures, rien d'autre.
+     *
+     * **Dans l'ordre de l'offre**, qui est celui de l'énumération du moteur : c'est lui qui
+     * départage les ex æquo ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring}
+     * `#egalite`), donc le réordonner ici ferait perdre l'information qui tranche.
+     *
+     * Elle vit sur la vue et non sur la politique pour que `choose()` et `explain()` reçoivent
+     * **la même** liste, ce qui est ce qui rend impossible un journal expliquant un geste que la
+     * politique n'a pas fait ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy}
+     * `#pourquoi-pas-un-etat`).
+     *
+     * @return list<ScoredCandidate>
+     */
+    public function candidates(): array
+    {
+        $candidates = [];
+        foreach ($this->targets as $offered) {
+            $candidates[] = new ScoredCandidate($offered->id, $offered->features);
+        }
+
+        return $candidates;
+    }
+
 }

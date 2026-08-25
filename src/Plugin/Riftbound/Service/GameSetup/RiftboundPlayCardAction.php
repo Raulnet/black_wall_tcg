@@ -364,7 +364,7 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand aucune cible n'est attendue, plutôt qu'une `TargetView` vide que son propre
      * constructeur refuserait (355.8).
      */
-    public function targetViewFor(Boardgame $board, int $seatIndex): ?TargetView
+    public function targetViewFor(Boardgame $board, int $seatIndex, bool $scored = false): ?TargetView
     {
         $actions = $this->pendingTargets($board);
 
@@ -375,7 +375,9 @@ final readonly class RiftboundPlayCardAction
         return new TargetView(
             $seatIndex,
             $actions[0]['stepIndex'],
-            $this->targetActions->offered($actions),
+            // Le plateau n'entre que si le profil NOTE — `RiftboundTargetActions::offered()`
+            // `#scored-on` dit ce que lire coûte, et une politique d'aveu ne le paie pas.
+            $this->targetActions->offered($actions, $scored ? $board : null, $seatIndex),
         );
     }
 
@@ -599,7 +601,7 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand aucune défausse n'est attendue, plutôt qu'une `ChoiceView` vide que son
      * propre constructeur refuserait (422.4).
      */
-    public function choiceViewFor(Boardgame $board): ?ChoiceView
+    public function choiceViewFor(Boardgame $board, bool $scored = false): ?ChoiceView
     {
         $outstanding = $this->discardChoice->outstanding($board);
 
@@ -611,7 +613,11 @@ final readonly class RiftboundPlayCardAction
             $outstanding['suspended']->seatIndex,
             $outstanding['suspended']->stepIndex,
             $outstanding['suspended']->remaining,
-            $this->choiceActions->offered($outstanding['actions']),
+            $this->choiceActions->offered(
+                $outstanding['actions'],
+                $scored ? $board : null,
+                $outstanding['suspended']->seatIndex,
+            ),
         );
     }
 
