@@ -248,7 +248,32 @@ perte a été réparée, jamais parce qu'on a cessé de la compter — et un sit
 l'on corrige à moitié (`InEffectConditionParser::existenceQualifier`) est ce qui empêche une
 réponse partielle de se lire comme une réponse complète.
 
-**Il en compte trois depuis le schéma 2.150**, et le troisième est le plus cher jamais tarifé :
+**Il en compte QUATRE depuis le 2026-08-25 (task-27), et le quatrième est le second plus cher :**
+`ModifierGrantParser::trailingClause`, **13 cartes**. Il tarife ce qui suit le montant d'un grant
+arithmétique et que personne ne lit — `tryParseArithmetic` n'a de branche que pour
+« *to a minimum/maximum of N* » et « *for each …* », et rendait son nœud en jetant tout le reste.
+
+**Il est né d'une carte et en a trouvé treize autres**, ce qui est le mode de découverte que le
+tableau ci-dessus décrit déjà deux fois. La task-27 le posait pour `En Garde` (ogn-046-298), dont le
+« *, then an additional +1 [M] this turn if it is the only unit you control there* » disparaissait
+en entier ; instrumenté, il en comptait **14**, réparties sur **dix idiomes** sans rapport les uns
+avec les autres — un « *here* », un « *instead* », un « *while …* », un « *for each …* », un « *and
+can't be dealt damage…* ». La carte visée était donc **une ligne sur quatorze**.
+
+**La direction de la perte n'est pas la même partout, et c'est ce qui compte le plus.** `En Garde`
+faisait appliquer MOINS que la carte — le côté sûr. Les cinq du « *here* » (`Darius, Executioner`
+×4, `Garen, Commander`) font l'inverse : « *Other friendly units have +1 [M] **here*** » est écrit
+`zone: null`, donc un bonus GLOBAL là où la carte le borne à un battlefield. **Un site peut tarifer
+des pertes de sens opposé**, et un compte seul ne le dirait pas.
+
+**Trois cartes ont été ÉCARTÉES du tarif, et le refus est aussi une mesure** : « *(including me)* »
+(`Rumble, Scrapper` ×2, `Aurok General`) lève une ambiguïté de lecture que le modèle porte déjà par
+l'ABSENCE d'`excludes`. Les compter aurait fait dire 17 à un site qui en coûte 14 — et un tarif faux
+est exactement ce que ce journal existe pour ne pas produire. Le site est descendu à **13** dans le
+même commit, `En Garde` étant réparée : c'est le contrat d'un site tenu jusqu'au bout — posé quelle
+que soit l'issue, et il ne compte plus que ce qu'il coûte encore.
+
+**Les trois autres depuis le schéma 2.150**, dont le plus cher jamais tarifé :
 `TriggerClauseParser::subjectRestriction`, **93 cartes**. Il ne mesure pas une régression, il
 rend visible une perte qui existait depuis toujours et qu'aucun des trois rapports ne pouvait
 voir — le sujet d'un déclenchement. `TriggerClauseParser` laissait bien le reste de la clause

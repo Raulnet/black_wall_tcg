@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
@@ -34,6 +35,21 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
  */
 final class ModifierGrantParser
 {
+    /**
+     * Identifiant LITTÉRAL et fixe du premier `+N` d'une phrase « *…, then an additional…* »,
+     * pour que la seconde instruction puisse le désigner. Jamais tiré de `$nextBindingId` :
+     * ce compteur court sur toute la génération du corpus, donc en consommer un de plus
+     * renumérote les bindings de chaque carte analysée ensuite — 245 artefacts réécrits pour
+     * deux changements réels, la fois où ça a été fait (`docs/CARDAST.md` §4 et §7).
+     */
+    private const ADDITIONAL_GRANT_BINDING = 'additional_grant_target_1';
+
+    /**
+     * « *it is the only unit you control there* » — la forme canonique EXACTE, relevée sur la
+     * sortie du tokenizer et non retapée depuis la carte.
+     */
+    private const ONLY_UNIT_YOU_CONTROL_THERE = ['it', 'is', 'the', 'only', 'unit', 'you', 'control', 'there'];
+
     /**
      * The standard strip-all-punctuation filter every caller applies to a
      * sentence, EXCEPT that a '-' sign sitting immediately before a Number
@@ -68,6 +84,8 @@ final class ModifierGrantParser
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
         private readonly TargetPhraseParser $targetParser,
+        /** Null hors du générateur ; voir AstDiscardJournal. */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -157,10 +175,35 @@ final class ModifierGrantParser
             }
         }
 
+        // "…+1 [M] this turn, THEN AN ADDITIONAL +1 [M] this turn IF IT IS THE ONLY UNIT YOU
+        // CONTROL THERE." (`En Garde` ogn-046-298) — une SECONDE instruction, liée à la
+        // première (359.3.e.14 : « *it* » désigne l'objet que l'instruction précédente a
+        // affecté), sous une condition que le règlement NOMME (740.2.a). Coupée ici, comme les
+        // deux traînes ci-dessus et pour la même raison : `tryParseArithmetic` n'a aucun
+        // concept de queue et rendait le nœud du premier `+1` en jetant tout le reste.
+        $additionalGrant = null;
+        if ($trailingKeywordGrant === null && $entryStateEffectId === null) {
+            $additionalGrant = $this->tryStripAdditionalConditionalGrant($arithmeticTokens);
+            if ($additionalGrant !== null) {
+                $arithmeticTokens = $additionalGrant['head'];
+                // Le premier `+1` doit être NOMMABLE pour que le second puisse le désigner :
+                // sans binding, « *it* » et « *there* » n'ont pas d'antécédent et la seconde
+                // instruction porterait une référence qui ne résoudrait jamais. Identifiant
+                // LITTÉRAL et non tiré du compteur partagé — `docs/CARDAST.md` §4 : ce
+                // compteur court sur toute la génération, donc en consommer un de plus
+                // renumérote les bindings de toutes les cartes analysées ensuite.
+                $target['bindingId'] = self::ADDITIONAL_GRANT_BINDING;
+            }
+        }
+
         $arithmetic = $this->tryParseArithmetic($arithmeticTokens, $target, $duration['duration']);
         if ($arithmetic !== null) {
             if ($entryStateEffectId !== null) {
                 return [$arithmetic, ['kind' => 'entry_state', 'effectId' => $entryStateEffectId]];
+            }
+
+            if ($additionalGrant !== null) {
+                return [$arithmetic, $this->buildAdditionalConditionalGrant($additionalGrant)];
             }
 
             return $trailingKeywordGrant !== null ? [$arithmetic, $trailingKeywordGrant] : [$arithmetic];
@@ -176,6 +219,203 @@ final class ModifierGrantParser
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
             'reason' => 'grant did not match a recognized arithmetic or keyword-grant shape',
         ]];
+    }
+
+    /**
+     * « *, then an additional +N [M] this turn if it is the only unit you control there* »
+     * — la seconde moitié d'`En Garde` (ogn-046-298), coupée du reste de la phrase.
+     *
+     * **La clause est ELLIPTIQUE, et c'est ce qui la rendait invisible.** Elle n'a ni sujet ni
+     * verbe : « *[give it] an additional +1 [M]* » ne répète que le cadre d'arguments, la
+     * forme que `docs/CARDAST.md` §6 nomme comme le trou principal de la coordination. Les
+     * deux découpeurs généraux la refusent donc chacun pour une raison propre —
+     * `SequenceEffectParser::splitVerbClausesAfterSubject()` exige un sujet en tête (l'impératif
+     * « *Give* » n'en a pas) **et** une Action ou un Modifier en tête de chaque clause suivante
+     * (celle-ci ouvre sur « *an* »). Rien ne restait pour la lire, et `tryParseArithmetic` la
+     * consommait en silence : artefact structurellement parfait, `_unparsedContext` vide, les
+     * trois rapports muets. Le site `ModifierGrantParser::trailingClause` la tarife désormais,
+     * et cette méthode est ce qui la fait sortir du tarif.
+     *
+     * **Elle est reconnue ICI et pas dans `InEffectConditionParser`, délibérément.** La
+     * condition passerait volontiers par lui — c'est la maison de ses six sœurs (`alone`) —
+     * mais `SequenceEffectParser::tryParseTrailingIf()` interroge ce parseur sur le « *if* »
+     * final de la phrase ENTIÈRE, avant que cette classe ne voie quoi que ce soit. Lui
+     * apprendre la condition sans la coupure produirait un artefact plus faux qu'aujourd'hui :
+     * un `conditional` enveloppant tout le « *Give …* », donc le PREMIER `+1` rendu
+     * conditionnel, et le second toujours perdu. La coupure et la condition doivent donc
+     * naître au même endroit et dans le même commit ; c'est ici.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{head: list<LexicalToken>, amount: int, attribute: string, duration: array{kind: string, condition: null}}|null
+     */
+    private function tryStripAdditionalConditionalGrant(array $tokens): ?array
+    {
+        $words = [];
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $words[] = ['index' => $i, 'canon' => mb_strtolower($token->canonical ?? $token->raw), 'token' => $token];
+        }
+
+        // « an » se canonicalise en « a » — vérifié au tokenizer et jamais supposé (la règle
+        // n°1 de `docs/CARDAST.md` §2, payée trois fois par ce dépôt).
+        $start = null;
+        foreach ($words as $k => $word) {
+            if ($word['canon'] === 'then'
+                && ($words[$k + 1]['canon'] ?? null) === 'a'
+                && ($words[$k + 2]['canon'] ?? null) === 'additional'
+            ) {
+                $start = $k;
+                break;
+            }
+        }
+
+        if ($start === null) {
+            return null;
+        }
+
+        $tail = array_slice($words, $start + 3);
+        if (($tail[0]['token']->type ?? null) !== LexicalTokenType::Number) {
+            return null;
+        }
+        $amount = $tail[0]['token']->numericValue ?? 1;
+
+        $attributeToken = $tail[1]['token'] ?? null;
+        if ($attributeToken === null) {
+            return null;
+        }
+        // Le Might s'écrit aussi bien en Stat qu'en SYMBOLE (`:rb_might:`), et n'accepter que
+        // le premier est le défaut que `tryParseArithmetic` a déjà payé une fois.
+        $isStat = $attributeToken->type === LexicalTokenType::Stat;
+        $isSymbolStat = $attributeToken->type === LexicalTokenType::Symbol && $attributeToken->canonical === 'might';
+        if (!$isStat && !$isSymbolStat) {
+            return null;
+        }
+        // Un Stat sans forme canonique ne nomme aucun attribut : refuser plutôt que d'écrire
+        // `attribute: null`, que le schéma ne connaît pas sur un `modifier` arithmétique.
+        $attribute = $attributeToken->canonical;
+        if ($attribute === null) {
+            return null;
+        }
+
+        $position = 2;
+        // `extractTrailingDuration()` a retiré la PREMIÈRE « this turn » — celle du premier
+        // `+1`. La seconde est encore là, et elle appartient à cette instruction-ci.
+        $duration = ['kind' => 'permanent', 'condition' => null];
+        if (($tail[$position]['token']->type ?? null) === LexicalTokenType::Duration
+            && ($tail[$position]['canon'] ?? null) === 'this turn'
+        ) {
+            $duration = ['kind' => 'this_turn', 'condition' => null];
+            ++$position;
+        }
+
+        if (($tail[$position]['canon'] ?? null) !== 'if') {
+            return null;
+        }
+
+        $conditionWords = array_map(static fn (array $w): string => $w['canon'], array_slice($tail, $position + 1));
+        if ($conditionWords !== self::ONLY_UNIT_YOU_CONTROL_THERE) {
+            return null;
+        }
+
+        return [
+            'head' => array_slice($tokens, 0, $words[$start]['index']),
+            'amount' => $amount,
+            'attribute' => $attribute,
+            'duration' => $duration,
+        ];
+    }
+
+    /**
+     * Le second `+1` d'`En Garde`, sous sa condition.
+     *
+     * **La condition est fondée sur une règle qui NOMME le terme** : la 740.2.a, « *A unit is
+     * **alone** when there are no other friendly units at the same location* ». « *le seul que
+     * vous contrôliez là* » et « *alone* » sont donc la même phrase, ce qui vaut d'être écrit
+     * parce que c'est ce qui autorise à la représenter : sans elle, lire « *the only unit you
+     * control there* » comme une absence d'autres unités amies serait une interprétation.
+     *
+     * **Aucun champ de schéma ne monte, et c'est le résultat de la mesure qui a tranché le
+     * ⚖️ n°1.** La forme est celle que les SIX matcheurs `alone` d'`InEffectConditionParser` et
+     * de `StaticAbilityParser` construisent déjà — une `existence` NIÉE sur les unités amies,
+     * `excludes` retirant l'unité concernée — et le lieu est celui qu'`Heroic Charge`
+     * (unl-155-219) écrit pour « *at its location* » : `location_of_binding`, la place qu'un
+     * AUTRE objet occupe, et non un battlefield que la phrase aurait nommé.
+     *
+     * **Deux approximations sont reconduites plutôt que découvertes**, toutes deux héritées de
+     * l'idiome existant, et les nommer est moins cher que les reperdre :
+     *
+     *   - `zoneId: 'battlefield'` alors qu'une Location peut être une **Base** (141.1.a.1).
+     *     `Heroic Charge` porte exactement le même écart depuis la 2.135 ; s'en écarter ici
+     *     inventerait une seconde façon d'écrire « là où il est » pour une carte, ce que ce
+     *     dépôt refuse. Le jour où un `ZoneId` de Location générique existera, les deux sites
+     *     se corrigent ensemble ;
+     *   - le `controller` du filtre est `friendly`, c'est-à-dire relatif au contrôleur de
+     *     l'effet. La 740.1.a le fonde (« *Two Game Objects are friendly if they share a
+     *     controller* ») et l'unité visée est elle-même « *a friendly unit* », donc « *you* »
+     *     et « *friendly* » désignent bien le même joueur ici.
+     *
+     * @param array{head: list<LexicalToken>, amount: int, attribute: string, duration: array{kind: string, condition: null}} $grant
+     *
+     * @return array<string, mixed>
+     */
+    private function buildAdditionalConditionalGrant(array $grant): array
+    {
+        $grantedTo = TargetNodeFactory::forReference([
+            'role' => 'target_binding',
+            'targetBindingId' => self::ADDITIONAL_GRANT_BINDING,
+        ]);
+
+        return [
+            'kind' => 'conditional',
+            'condition' => [
+                'kind' => 'existence',
+                'negated' => true,
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'each',
+                    'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'],
+                        'tags' => [],
+                        'lacksTags' => [],
+                        'controller' => 'friendly',
+                        'namedConditions' => [],
+                        'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [],
+                        'excludes' => [
+                            'role' => 'target_binding',
+                            'targetBindingId' => self::ADDITIONAL_GRANT_BINDING,
+                        ],
+                        'statComparisons' => [],
+                        'hasNamedTag' => null,
+                    ],
+                    'zone' => [
+                        'zoneId' => 'battlefield',
+                        'owner' => null,
+                        'location' => TargetNodeFactory::forReference([
+                            'role' => 'location_of_binding',
+                            'targetBindingId' => self::ADDITIONAL_GRANT_BINDING,
+                        ]),
+                    ],
+                    'reference' => null,
+                ],
+            ],
+            'then' => [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => 'increase',
+                'target' => $grantedTo,
+                'attribute' => $grant['attribute'],
+                'amount' => ['kind' => 'constant', 'amount' => $grant['amount']],
+                'grantedKeywordId' => null,
+                'duration' => $grant['duration'],
+            ],
+            // `else` est REQUIS par le schéma et vaut `null` : la carte ne dit rien du cas
+            // contraire, et un `else` absent serait un payload invalide plutôt qu'un silence.
+            'else' => null,
+        ];
     }
 
     /**
@@ -352,6 +592,43 @@ final class ModifierGrantParser
                 'grantedKeywordId' => null,
                 'duration' => $duration,
             ];
+        }
+
+        // Ce qui suit le montant et que RIEN n'a lu ci-dessus est perdu sans laisser de trace :
+        // le nœud est structurellement parfait, `_unparsedContext` reste vide, et les trois
+        // rapports se taisent — le piège que `docs/CARDAST.md` §2 décrit en toutes lettres. Le
+        // cas qui a fait écrire ce site est `En Garde` (ogn-046-298), « *Give a friendly unit
+        // +1 [M] this turn, **then an additional +1 [M] this turn if it is the only unit you
+        // control there***  » : la seconde moitié de la phrase — une SECONDE instruction liée
+        // (359.3.e.14, « *it* » désigne l'unité de la première) sous une condition que le
+        // règlement nomme (740.2.a, « *A unit is **alone** when there are no other friendly
+        // units at the same location* ») — disparaît en entier. Le moteur applique donc MOINS
+        // que la carte, ce qui est le côté sûr, et rien ne le disait.
+        //
+        // La garde est « personne n'a lu » et non « il reste des mots » : les deux branches
+        // au-dessus (`to a minimum/maximum of N`, `for each …`) consomment leur propre queue,
+        // donc les compter ici confondrait une représentation partielle avec une perte
+        // totale — ce que `DynamicCostReductionParser::countedSet` avait déjà appris en
+        // gonflant deux sites du même texte.
+        //
+        // `(including me)` est écarté pour la raison INVERSE, et c'est le seul cas mesuré où
+        // la queue ne coûte rien : la parenthèse lève une ambiguïté de LECTURE (« *your Mechs*
+        // vous compte-t-il ? »), et le modèle répond déjà oui par l'ABSENCE d'`excludes` sur
+        // le filtre. Trois cartes la portent (`Rumble, Scrapper` ×2, `Aurok General`) ; les
+        // compter ferait dire au site qu'il perd 17 cartes là où il en perd 14, et un tarif
+        // faux est exactement ce que ce journal existe pour ne pas produire. La forme
+        // canonique est VÉRIFIÉE au tokenizer (`including me`, pas `include me`) et non
+        // devinée — la règle n°1 de `docs/CARDAST.md` §2.
+        $tailIsIncludingMe = $restWords === ['including', 'me'];
+
+        if ($restWords !== [] && !$tailIsIncludingMe
+            && $minimum === null && $maximum === null && $forEachScale === null
+        ) {
+            $this->discardJournal?->record(
+                'ModifierGrantParser::trailingClause',
+                'a clause after the arithmetic grant is consumed without being represented, so the modifier reads as if the card said only its first half',
+                implode(' ', $restWords),
+            );
         }
 
         $amountValue = $minimum !== null || $maximum !== null

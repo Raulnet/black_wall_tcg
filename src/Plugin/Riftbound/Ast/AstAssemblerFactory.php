@@ -98,7 +98,7 @@ final class AstAssemblerFactory
             $discardJournal,
             $tagLookup,
         );
-        $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
+        $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser, $discardJournal);
         // Built before the cost-reduction parser, which now takes it: a reduction can carry a
         // TRAILING "if <condition>" that only this class can read. No cycle - it depends on
         // the target parser alone.

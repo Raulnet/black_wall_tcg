@@ -149,6 +149,17 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   grammar found ~300 trigger restrictions being dropped with ALL THREE reports silent —
 #   the parser put the rest of the clause in `_unparsedContext`, and the assembler never
 #   wrote that field into the artifact report-unparsed reads.
+#   A FOURTH site since 2026-08-25 (task-27): ModifierGrantParser::trailingClause, 13 cards,
+#   the second most expensive. It prices whatever follows an arithmetic grant's amount and
+#   that nothing reads. It was posted for ONE card — `En Garde`, whose "then an additional
+#   +1 [M] this turn if …" vanished whole — and instrumenting it found FOURTEEN, across TEN
+#   unrelated idioms; the card it was posted for was one line in fourteen, and is repaired in
+#   the same commit (hence 13). Two things it teaches, both new: a site can price losses that
+#   point in OPPOSITE directions — `En Garde` applied LESS than its card, while five others
+#   ("Other friendly units have +1 Might HERE") apply MORE, the unsafe way — and three cards
+#   were deliberately EXCLUDED from the tariff ("(including me)", whose meaning the model
+#   already carries), because a site that over-reports by three is exactly the kind of wrong
+#   number this journal exists to prevent.
 #   See document/deck-analyse/roadmap.md#etape-11-onze.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal
@@ -327,8 +338,19 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 59 sont exécutables sans rien exécuter,
-# et 1 103 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UNE CARTE SORT SANS QU'AUCUN MOTEUR NE BOUGE, et c'est la TROISIÈME façon de déplacer ces
+# chiffres après l'émetteur et l'applicateur — un ARTEFACT réparé (task-27, 2026-08-25).
+# `En Garde` (ogn-046-298) était jouable depuis la tranche 2 de la task-23 avec un artefact
+# INCOMPLET : son « then an additional +1 [M] this turn if it is the only unit you control there »
+# n'était nulle part, avec zéro diagnostic. La grammaire porte désormais les deux instructions (une
+# `sequence` dont le second pas est un `conditional`, sans qu'aucun champ de schéma monte), et le
+# compilateur refuse tout `conditional` — donc la carte RETOURNE au refus : 18 → 17 jouables,
+# 1 103 → 1 104 refusées, `unsupported_node: conditional` 26 → 27, liste jouable avec une unité
+# 33 → 32 (plateau vide inchangé à 26). `RiftboundEffectCompiler` n'a pas bougé d'une ligne, et
+# c'est le résultat correct : le moteur cessait de jouer une carte à moitié. Détail :
+# .agent/moteur.md#en-garde-repare.
+# Aujourd'hui : 17 cartes sur 1 180 COMPILENT un effet, 59 sont exécutables sans rien exécuter,
+# et 1 104 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -371,7 +393,8 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (26 et 33 — les DEUX ont
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (26 et 32 — la SECONDE a
+# perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
 # perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
 # rend au refus ; la seconde a
 # gagné trois sorts le 2026-08-25 au soir, les `modifier` de la tranche 2, tous à cible, puis un

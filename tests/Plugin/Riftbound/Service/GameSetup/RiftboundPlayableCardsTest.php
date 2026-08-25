@@ -255,30 +255,42 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * viser sans unité (`TARGETED_SPELLS` `#une-de-plus`).
      *
      * <a id="en-garde"></a>
-     * **`En Garde` (ogn-046-298) entre avec un artefact INCOMPLET, et c'est nommé plutôt que
-     * caché.** Son texte lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M]
-     * this turn if it is the only unit you control there*** » ; l'artefact ne porte que le premier
-     * `+1`, avec **zéro diagnostic** et un `_unparsedContext` vide — le piège que `docs/CARDAST.md`
-     * décrit en toutes lettres (« *structurellement valide, sémantiquement faux* », invisible aux
-     * trois rapports). Le compilateur ne peut pas le voir : il lit l'artefact, pas le texte.
+     * **ET DE 35 À 34 LE LENDEMAIN (task-27, 2026-08-25) : `En Garde` (ogn-046-298) SORT, et
+     * c'est le résultat correct.** Elle était entrée à la tranche 2 avec un artefact INCOMPLET —
+     * son texte lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M] this turn
+     * if it is the only unit you control there*** » et l'artefact ne portait que le premier `+1`,
+     * avec **zéro diagnostic** et un `_unparsedContext` vide, le piège que `docs/CARDAST.md` décrit
+     * en toutes lettres. Le moteur jouait donc une carte à moitié.
+     *
+     * La grammaire porte désormais les deux instructions (`ModifierGrantParser`
+     * `#tryStripAdditionalConditionalGrant`) : une `sequence` dont le second pas est un
+     * `conditional`. **Et le compilateur refuse tout `conditional`**, donc la carte redevient
+     * refusée sous `unsupported_node: conditional` (26 → 27 nœuds). C'est la seule direction qu'un
+     * artefact RÉPARÉ puisse donner ici, et elle vaut mieux que l'inverse : le moteur cesse de
+     * promettre un texte qu'il n'exécute pas.
      *
      * Trois choses, dans l'ordre où elles comptent :
      *
-     * - **c'est un trou de GRAMMAIRE, pas de moteur**, et le corriger est un travail de pipeline
-     *   (un site de `report-gaps`, puis une régénération) — pas une exclusion par nom ici, que ce
-     *   dépôt refuse partout (`ExecutableEffect` `#pas-le-vocabulaire`) ;
-     * - **le moteur applique MOINS que la carte, jamais plus**, et c'est le côté sûr — le même
-     *   arbitrage que `[Hidden]` (`.agent/moteur.md` : « aujourd'hui le moteur offre *moins* que la
-     *   règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce
-     *   qui serait faux ») ;
-     * - **elle est SEULE dans ce cas**, mesuré : une seule carte du corpus porte « *then an
-     *   additional* », et les cinq autres textes en « *, then* » sont des `cost_gated` refusés en
-     *   bloc, donc rien n'y est perdu en silence.
+     * - **c'était un trou de GRAMMAIRE, pas de moteur**, et il a été corrigé côté pipeline —
+     *   pas par une exclusion par nom ici, que ce dépôt refuse partout
+     *   (`ExecutableEffect` `#pas-le-vocabulaire`). `RiftboundEffectCompiler` n'a pas bougé
+     *   d'une ligne ;
+     * - **le moteur appliquait MOINS que la carte, jamais plus**, donc l'écart était du côté
+     *   sûr — c'est ce qui a permis de le laisser ouvert une tranche sans rien casser ;
+     * - **elle n'était PAS seule, et le cadrage se trompait**. La phrase « *une seule carte du
+     *   corpus porte « then an additional », donc rien d'autre n'y est perdu en silence* » lisait
+     *   un IDIOME là où la perte était STRUCTURELLE : le site
+     *   `ModifierGrantParser::trailingClause`, posé pour la mesurer, en compte **14** au moment
+     *   où il naît (dix idiomes distincts), et **13** après ce correctif. Cinq d'entre elles
+     *   (`Darius, Executioner` ×4, `Garen, Commander`) perdent un « *here* » et lisent donc un
+     *   bonus GLOBAL là où la carte le borne à un battlefield — l'élargissement, c'est-à-dire le
+     *   côté NON sûr. Détail : `.agent/moteur.md#en-garde-incomplet`.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
         'ogn-004-298',   // Cleave — « Give a unit [Assault 3] this turn » (477.2, task-23 tranche 4)
-        'ogn-046-298',   // En Garde — « Give a unit +2 [M] this turn » (477.3, task-23 tranche 2)
+        // `ogn-046-298` En Garde est SORTIE à la task-27 : son second `+1` conditionnel est
+        // enfin représenté, et le compilateur refuse le `conditional` — voir `#en-garde`.
         'ogn-049-298',
         'ogn-052-298',
         'ogn-058-298',   // Discipline — « Give a unit +2 [M] this turn. Draw 1. » (359.3.d, deux pas)
@@ -343,7 +355,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
-        'ogn-046-298',   // En Garde — `modifier` +2, task-23 tranche 2
+        // `ogn-046-298` En Garde a quitté cette liste avec la précédente (task-27) : elle
+        // CIBLE toujours, elle n'est simplement plus offerte du tout.
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`
         'ogs-003-024',   // Incinerate — `deal_damage`

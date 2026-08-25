@@ -21,10 +21,20 @@ use PHPUnit\Framework\TestCase;
  *
  * Il reste **trois cartes**, et le tarif de `docs/CARDAST.md` dit qu'un site à trois cartes
  * peut rester. Ce qu'il ne peut pas, c'est rester **silencieux** : aucune des trois ne laisse
- * de `_unparsedContext`, de diagnostic ni d'entrée au journal, si bien que l'artefact affirme
- * tranquillement quelque chose de faux. `Crimson Pigeons` a « +2 Might **while I'm attacking
- * with another unit** » et son artefact écrit un +2 permanent inconditionnel : la carte est à
- * +0 la plupart du temps.
+ * de `_unparsedContext` ni de diagnostic, si bien que l'artefact affirme tranquillement
+ * quelque chose de faux. `Crimson Pigeons` a « +2 Might **while I'm attacking with another
+ * unit** » et son artefact écrit un +2 permanent inconditionnel : la carte est à +0 la plupart
+ * du temps.
+ *
+ * > **⚠️ « ni d'entrée au journal » a CESSÉ D'ÊTRE VRAI le 2026-08-25 (task-27), et c'est le
+ * > reproche de ce docblock qui a été entendu.** Le site `ModifierGrantParser::trailingClause`
+ * > tarife désormais exactement cette perte — une queue de phrase consommée après le montant
+ * > sans être représentée — et **deux des trois cartes de ce fichier y figurent** :
+ * > `Crimson Pigeons` (« *while i'm attacking with another unit* ») et `Friendship` (« *for
+ * > each of the following tags…* »). La troisième, `Rage Amplifier`, n'y est pas : son
+ * > « *instead* » est une SECONDE statique et non une queue de grant, donc elle se perd
+ * > ailleurs. Les listes ci-dessous ne bougent pas d'un identifiant — tarifer une perte n'est
+ * > pas la réparer, et c'est précisément la distinction que `docs/CARDAST.md` §3 pose.
  *
  * **La liste est comparée en entier, jamais carte par carte.** Une quatrième arrivée avec une
  * extension est couverte sans que personne y pense, et une correction de grammaire qui en
@@ -96,6 +106,79 @@ final class RiftboundMightModifierFidelityTest extends TestCase
         }
 
         self::assertSame(self::LOST_SCALE, $found, 'La liste des échelles de Might perdues a changé.');
+    }
+
+    /**
+     * La **quatrième** carte de cette famille, celle qui en est SORTIE (task-27, 2026-08-25).
+     *
+     * `En Garde` (ogn-046-298) lit « *Give a friendly unit +1 [M] this turn, **then an
+     * additional +1 [M] this turn if it is the only unit you control there*** » et son artefact
+     * ne portait que le premier `+1` — zéro diagnostic, `_unparsedContext` vide, les trois
+     * rapports muets. Elle appartenait donc à ce fichier par sa nature ; elle n'y entre pas,
+     * parce que la même tranche qui l'a tarifée l'a réparée.
+     *
+     * **Ce test affirme les DEUX moitiés du lien, et pas seulement le compte des pas.** Un
+     * `sequence` à deux entrées serait satisfait par deux `+1` sans rapport l'un avec l'autre ;
+     * ce que la 359.3.e.14 impose est que la seconde instruction DÉSIGNE l'objet de la
+     * première (« *it* »), et la 740.2.a que la condition porte sur le lieu de CE même objet
+     * (« *there* »). Les trois références sont donc comparées au `bindingId` du premier pas
+     * plutôt qu'à un littéral : un identifiant recopié à la main passerait un test qui ne
+     * vérifierait rien (`docs/CARDAST.md` §4, corollaire pour les tests).
+     */
+    public function test_en_garde_carries_its_second_linked_instruction(): void
+    {
+        $directory = \dirname(__DIR__, 4) . self::ARTIFACTS;
+        $file = $directory . '/ogn-046-298.json';
+        if (!is_file($file)) {
+            self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate`.');
+        }
+
+        $artifact = json_decode((string) file_get_contents($file), true);
+        self::assertIsArray($artifact);
+
+        $effect = null;
+        foreach ($artifact['abilities'] ?? [] as $ability) {
+            if (\is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect') {
+                $effect = $ability['effect'] ?? null;
+            }
+        }
+
+        self::assertIsArray($effect);
+        self::assertSame('sequence', $effect['kind'] ?? null, "Les deux instructions d'En Garde ne sont plus une séquence.");
+        self::assertCount(2, $effect['steps'] ?? [], 'En Garde a perdu (ou gagné) une instruction.');
+
+        [$first, $second] = $effect['steps'];
+
+        // Le premier `+1` doit être NOMMABLE, sinon « it » et « there » n'ont pas d'antécédent.
+        $binding = $first['target']['bindingId'] ?? null;
+        self::assertIsString($binding);
+        self::assertNotSame('', $binding);
+        self::assertSame('modifier', $first['kind'] ?? null);
+        self::assertSame(1, $first['amount']['amount'] ?? null);
+
+        self::assertSame('conditional', $second['kind'] ?? null);
+        // `array_key_exists` et non `?? null` : une référence pendante EST un null, donc la
+        // forme coalescente ne distingue pas « la clef vaut null » de « la clef est absente »
+        // — et c'est exactement ce qu'on veut séparer ici (`docs/CARDAST.md` §6).
+        self::assertArrayHasKey('else', $second, '`else` est REQUIS par le schéma, même à null.');
+        self::assertNull($second['else'], "La carte ne dit rien du cas contraire : `else` vaut null.");
+
+        // « it » — la seconde instruction porte sur l'unité que la première a buffée (359.3.e.14).
+        self::assertSame(1, $second['then']['amount']['amount'] ?? null);
+        self::assertSame($binding, $second['then']['target']['reference']['targetBindingId'] ?? null);
+
+        // « the only unit you control » — aucune AUTRE unité amie (740.2.a).
+        $condition = $second['condition'] ?? [];
+        self::assertSame('existence', $condition['kind'] ?? null);
+        self::assertTrue($condition['negated'] ?? false, 'La condition doit être NIÉE : « seule » veut dire « aucune autre ».');
+        self::assertSame('friendly', $condition['target']['filter']['controller'] ?? null);
+        self::assertSame($binding, $condition['target']['filter']['excludes']['targetBindingId'] ?? null);
+
+        // « there » — au lieu qu'occupe cette unité-là, et non un battlefield que la phrase
+        // aurait nommé : `location_of_binding`, l'idiome d'`Heroic Charge` pour « at its location ».
+        $location = $condition['target']['zone']['location']['reference'] ?? [];
+        self::assertSame('location_of_binding', $location['role'] ?? null);
+        self::assertSame($binding, $location['targetBindingId'] ?? null);
     }
 
     /**
