@@ -382,8 +382,38 @@ garnison est une liste de cartes **décrites** portant chacune `controller`, `ex
   manipulent. Un **booléen**, parce que la 702.3 borne le compte à un ; public comme le reste du
   champ, un compteur étant posé sur le Board (107.1.d).
 
-**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée ni de
-compteur de Buff. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que
+**ET UNE CLEF DE PLUS DEPUIS LE 2026-08-25 — `units[].attachments`** (task-30, tranche 1). C'est
+la liste des cartes **attachées** à cette unité (718, 719), décrites, servie aux deux sièges comme
+le reste du champ. La **même clef** est servie sur chaque carte de `seats[i].base` — une unité peut
+entrer à sa Base (355.2.a.1) et y être équipée, donc la question s'y pose à l'identique.
+
+Six choses, et un test tient chacune :
+
+- **un attaché n'est PAS une ligne de la garnison.** La 719.3 le met « *at the same location* » que
+  son porteur, donc il est réellement dans la zone du Battlefield — et la 434.1.b le décrit posé
+  **sous** lui (« *nothing else from the card or cards Attached* » n'est visible). La projection le
+  **retire** donc de `units` et le niche ici : trois cartes dans la zone, deux unités servies. Sans
+  ce démêlage l'écran dessinerait un gear en garnison, avec un `might` et un `damage` à `null`
+  qu'aucun composant ne sait rendre ;
+- **la clef est TOUJOURS présente**, `[]` compris — ici « rien n'est attaché » et « la question ne
+  se pose pas » sont la même chose, comme pour `chain.items[].suspended` ;
+- **il porte `mightBonus` et pas seulement une `might`** (137). Un Equipment est un Gear (150.4),
+  donc sa `might` à lui vaut `null` ; ce qu'il **donne** est un nombre déjà compté dans la `might`
+  du porteur, servi pour dire d'où vient l'écart et jamais pour être additionné par l'écran. C'est
+  le précédent de `buffed`, mot pour mot — « le compteur vaut déjà +1 dans la `might`, donc le champ
+  dit qu'un objet est posé » ;
+- **`controller` et `exhausted` sont les SIENS.** La 718.5.e autorise un attaché dont le contrôleur
+  diffère de celui du porteur, la 718.5.f garantit qu'un changement de contrôle de l'un ne touche
+  pas l'autre, et la 719.4 fait des deux états d'épuisement deux états distincts. Les déduire du
+  porteur serait faux dans le seul cas où la question se pose ;
+- **rien ne fuit, et sans garde à écrire** : 107.1.d met les Battlefields sur le Board et la 434.1.b
+  pose l'attache face visible, donc il n'y a pas de branche par siège à oublier ;
+- **aucune carte du corpus n'en produit encore** (le handler `attach` arrive à la tranche 2), donc
+  ce que les tests tiennent aujourd'hui est la **forme** — la clef servie, et un plateau monté à la
+  main qui montre le démêlage.
+
+**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée, de
+compteur de Buff ni de gear attaché. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que
 `.agent/frontend.md` interdit — la donnée est servie, le rendu est une remontée au design
 (`.agent/plateau.md`).
 

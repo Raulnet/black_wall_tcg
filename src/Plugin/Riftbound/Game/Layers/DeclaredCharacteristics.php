@@ -57,10 +57,25 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                            carte. Une carte absente de la map
      *                                                            n'en porte aucun, ce qui est
      *                                                            exactement `null`
+     * @param array<string, int>                $mightBonusByCardId le Might Bonus imprimé (137), par
+     *                                                            `cardId`. **Une TROISIÈME map et
+     *                                                            non une clef de la première** :
+     *                                                            `mightByCardId` répond « combien de
+     *                                                            Might a cette carte » et une carte
+     *                                                            à Might Bonus n'en a le plus
+     *                                                            souvent aucune (un Equipment est un
+     *                                                            Gear, 150.4), donc les ranger
+     *                                                            ensemble demanderait de déclarer
+     *                                                            `null` pour dire « pas une Unit »
+     *                                                            à côté d'un bonus réel. Une carte
+     *                                                            absente n'a pas de Might Bonus, ce
+     *                                                            qui est exactement `null` — et le
+     *                                                            `+0` de la 137.2 se déclare `0`
      */
     public function __construct(
         private array $mightByCardId = [],
         private array $keywordsByCardId = [],
+        private array $mightBonusByCardId = [],
     ) {
     }
 
@@ -72,6 +87,19 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
     {
         return $this->keywordsByCardId[$card->cardId][$keyword->value] ?? null;
+    }
+
+    /**
+     * 137 — le Might Bonus déclaré, `null` pour une carte que le scénario n'a pas nommée.
+     *
+     * La distinction `null` / `0` de `PrintedCharacteristics` `#bonus` est portée par la **présence
+     * de la clef** et non par sa valeur, comme partout dans cette classe : un scénario qui écrit
+     * `['gear' => 0]` déclare le `+0` que la 137.2 autorise, un scénario qui n'écrit rien déclare
+     * une carte sans Might Bonus.
+     */
+    public function mightBonusOf(CardInstance $card): ?int
+    {
+        return $this->mightBonusByCardId[$card->cardId] ?? null;
     }
 
     /**

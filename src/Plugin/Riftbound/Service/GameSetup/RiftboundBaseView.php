@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * La Base d'un siège, lue comme le plateau la montre : les runes d'un côté, les permanents de
@@ -37,6 +38,7 @@ final readonly class RiftboundBaseView
     public function __construct(
         private RiftboundHandView $cards,
         private RiftboundActivatedAdds $adds,
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -47,7 +49,7 @@ final readonly class RiftboundBaseView
     {
         $player = $board->player($seatIndex);
 
-        $onBoard = $this->describe($player->base->cards());
+        $onBoard = $this->describe($this->topMostOnly($player->base->cards()), $board);
         $runes = [];
         $permanents = [];
         foreach ($onBoard as $card) {
@@ -69,6 +71,40 @@ final readonly class RiftboundBaseView
             // liste que les actions légales lisent, jamais `runes`.
             'adds' => array_values(array_filter($onBoard, fn (array $card): bool => isset($card['adds']))),
         ];
+    }
+
+    /**
+     * 718 / 719 — les cartes attachées à celle-ci, décrites, la **forme de la 7a** plus le Might
+     * Bonus (`RiftboundBattlefieldView` `#attachments`, `#pas-de-might`).
+     *
+     * Un lot par carte porteuse et non un lot global, à la différence de la garnison : un porteur à
+     * la Base est rare et la boucle appelante décrit déjà l'essentiel en un aller — décrire ici
+     * n'ouvre le corpus que pour ce qui est réellement attaché.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function describeAttachments(Boardgame $board, CardInstance $card): array
+    {
+        $attached = $board->attachedTo($card->instanceId);
+        if ($attached === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->cards->describe($attached) as $position => $described) {
+            $out[] = [
+                ...$described,
+                'instanceId' => $attached[$position]->instanceId,
+                // 718.5.e / 718.5.f — le contrôleur de l'attaché, jamais celui du porteur.
+                'controller' => $attached[$position]->controllerIndex(),
+                // 719.4 — deux états d'épuisement distincts.
+                'exhausted' => $attached[$position]->isExhausted(),
+                // 137 — ce qu'il ajoute à la Might du porteur (`#pas-de-might`).
+                'mightBonus' => $this->printed->mightBonusOf($attached[$position]),
+            ];
+        }
+
+        return $out;
     }
 
     /** @param array<string, mixed> $card une entrée déjà décrite */
@@ -105,7 +141,7 @@ final readonly class RiftboundBaseView
      */
     private function describeFloating(Boardgame $board, int $seatIndex): array
     {
-        $described = $this->describe($this->floating($board, $seatIndex));
+        $described = $this->describe($this->floating($board, $seatIndex), $board);
 
         foreach ($described as $position => $card) {
             $described[$position]['exhausted'] = $board->floatingRuneWasExhausted(
@@ -163,11 +199,37 @@ final readonly class RiftboundBaseView
     }
 
     /**
+     * **434.1.b / 719.3 — ce que la Base montre, sans les cartes ATTACHÉES.**
+     *
+     * <a id="attaches-a-la-base"></a>
+     * Une unité peut entrer à sa Base (355.2.a.1) et y être équipée : la 719.3 met alors le gear
+     * **à la même Location**, donc il est dans cette zone. La 434.1.b le décrit posé **sous** son
+     * porteur (« *nothing else from the card or cards Attached* » n'est visible), donc le rendre à
+     * plat dessinerait deux cartes côte à côte là où il n'y en a qu'une.
+     *
+     * C'est le geste que `RiftboundBattlefieldView` `#attachments` fait pour la garnison, appliqué
+     * à la seconde Location du Board — et il vaut **aussi pour les runes** sans qu'il y ait de cas
+     * à écrire : `isRune()` classe ce qui reste, donc une rune attachée (rien n'en attache
+     * aujourd'hui) sortirait de la liste par la même ligne.
+     *
+     * @param list<CardInstance> $instances
+     *
+     * @return list<CardInstance>
+     */
+    private function topMostOnly(array $instances): array
+    {
+        return array_values(array_filter(
+            $instances,
+            static fn (CardInstance $card): bool => $card->attachedToInstanceId() === null,
+        ));
+    }
+
+    /**
      * @param list<CardInstance> $instances
      *
      * @return list<array<string, mixed>>
      */
-    private function describe(array $instances): array
+    private function describe(array $instances, Boardgame $board): array
     {
         $described = $this->cards->describe($instances);
 
@@ -177,6 +239,10 @@ final readonly class RiftboundBaseView
             // décrivant position par position.
             $described[$position]['exhausted'] = $instances[$position]->isExhausted();
             $described[$position]['instanceId'] = $instances[$position]->instanceId;
+            // 718 / 719 — ce qui lui est attaché, décrit (`#attaches-a-la-base`). Toujours servi,
+            // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
+            // même chose, comme pour `chain.items[].suspended`.
+            $described[$position]['attachments'] = $this->describeAttachments($board, $instances[$position]);
 
             $adds = $this->addsOf($card);
             if ($adds !== null) {

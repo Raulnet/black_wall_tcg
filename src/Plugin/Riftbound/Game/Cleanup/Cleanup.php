@@ -256,6 +256,7 @@ final class Cleanup
         $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
+        $this->detachFromAbsentTopMost($game);                // 323.3 (fin) — 719.5
 
         $healed = $pools = [];
         // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
@@ -649,6 +650,67 @@ final class Cleanup
 
         foreach (array_keys($absent) as $instanceId) {
             $game->dropActiveEffectsOn($instanceId);
+        }
+    }
+
+    /**
+     * **719.5** — les cartes attachées à un Top-Most qui a quitté le Board se **Détachent**.
+     *
+     * ```
+     * 719.5. When a Top-Most Card changes zones from a board zone to a non-board zone, all Attached
+     *        cards Detach from it, remaining in their current zones.
+     * ```
+     *
+     * <a id="detaches"></a>
+     * ## La jumelle exacte de `#effets-tombes`, à un mot près
+     *
+     * Même partage, même siège, même raison : la moitié qui porte sur l'objet lui-même vit dans
+     * `CardInstance::moveTo()` (`#detache`) et celle qui porte sur les **autres** objets vit ici,
+     * parce qu'une `CardInstance` ne connaît pas le plateau (§7.3). Et la même garantie de la 319 :
+     * un Cleanup suit chaque Move, résolution et transition, donc aucun Top-Most ne franchit la
+     * ligne sans que ses attachés soient vus.
+     *
+     * **Le mot qui diffère est « *remaining* »** : la 124.1 **efface** ce qu'elle trouve, la 719.5
+     * ne fait que **couper le lien**. Un gear dont l'unité vient de mourir reste exactement où il
+     * était, sur le Board, détaché — et c'est la 323.7 qui décidera plus tard de le rappeler à sa
+     * Base, puisqu'il est devenu un « *Unattached non-Unit Gear at a Battlefield* ». Les deux
+     * étapes se lisent donc dans cet ordre et pas dans l'autre : détacher avant la 323.7 est ce qui
+     * fait qu'un gear orphelin rentre chez lui **dans la même passe**, au lieu d'attendre
+     * l'itération suivante du point fixe de la 322.
+     *
+     * **Placée juste après la 124.1**, à côté du Kill de la 3b qu'elle suit : ce que le ménage vient
+     * de tuer est précisément ce dont les attachés doivent se détacher. Elle est **idempotente**,
+     * donc elle n'entre pas dans le rapport et ne peut pas relancer la boucle du point fixe.
+     *
+     * **Un Top-Most INTROUVABLE compte comme absent**, et c'est délibéré : un `instanceId` que
+     * `findCard()` ne rend plus est une carte qui a quitté toutes les zones, donc l'attache pend
+     * dans le vide. La lire comme « toujours attaché » ferait survivre un Might Bonus à une carte
+     * que plus rien ne décrit.
+     */
+    private function detachFromAbsentTopMost(Boardgame $game): void
+    {
+        $absent = [];
+
+        foreach ($game->allZones() as $zone) {
+            foreach ($zone->cards() as $card) {
+                $topMostId = $card->attachedToInstanceId();
+                if ($topMostId === null) {
+                    continue;
+                }
+
+                $topMost = $game->findCard($topMostId);
+
+                if ($topMost !== null && $topMost->zone()->isOnBoard()) {
+                    continue;
+                }
+
+                $absent[$topMostId] = true;
+            }
+        }
+
+        foreach (array_keys($absent) as $instanceId) {
+            // 719.5 — « *remaining in their current zones* » : on coupe le lien et rien d'autre.
+            $game->detachAllFrom($instanceId);
         }
     }
 

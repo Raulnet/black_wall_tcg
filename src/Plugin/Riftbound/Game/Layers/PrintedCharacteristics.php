@@ -110,4 +110,38 @@ interface PrintedCharacteristics
      * `mightOf()` : ne pas savoir décrire un objet n'autorise pas à lui accorder une permission.
      */
     public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool;
+
+    /**
+     * **137 — le Might Bonus imprimé sur cette carte**, ou `null` si elle n'en porte pas.
+     *
+     * ```
+     * 137.1. Some cards have a Might Bonus in their lower right corner, expressed as an operator
+     *        plus an integer.
+     * 137.2. A card's Might Bonus can be +0.
+     * ```
+     *
+     * <a id="bonus"></a>
+     * ## `null` et `0` ne disent pas la même chose, et la 137.2 l'impose
+     *
+     * `null` veut dire **« cette carte n'a pas de Might Bonus »** — la lecture d'une unité, d'un
+     * sort, d'un Gear non-Equipment ; `0` veut dire « elle en a un, et il vaut zéro », ce que la
+     * 137.2 nomme explicitement comme une valeur légale. Les confondre ne changerait aucune somme
+     * aujourd'hui et rendrait la 150.2 invérifiable — un Equipment **a** un Might Bonus par
+     * définition, donc son absence est une donnée de corpus manquante et pas un `+0`.
+     *
+     * **Un `int` signé et non un naturel** : la 137.1 dit « *an operator plus an integer* », donc
+     * l'opérateur peut être une soustraction. C'est ce qui fait que le résolveur le range par son
+     * **signe** entre les deux sous-couches de la 477.3.e et non en bloc dans les hausses
+     * (`LayersResolver` `#might-bonus`).
+     *
+     * **Elle est posée sur la COUCHE 0 et pas sur une couche de la 477**, pour la raison qui y met
+     * déjà `keywordValue()` : la 137.3 en fait une caractéristique de la carte **qui le porte**,
+     * lue avant qu'aucun effet ne s'applique. Ce que l'attache en fait — le modulateur de la Might
+     * d'une **autre** carte (137.3.a) — est une question du résolveur, qui sait quels objets sont
+     * attachés à quoi ; cette source-ci ne sait que ce qui est imprimé.
+     *
+     * `null` pour une carte que la source ne connaît pas, même stance que `mightOf()` : ne pas
+     * savoir décrire un objet n'autorise pas à en tirer un bonus.
+     */
+    public function mightBonusOf(CardInstance $card): ?int;
 }

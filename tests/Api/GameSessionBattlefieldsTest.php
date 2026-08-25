@@ -58,6 +58,18 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     /** Les dégâts marqués sur l'unité du siège 0 (143.1) — non létaux, donc le Cleanup la laisse. */
     private const MARKED_DAMAGE = 1;
 
+    /**
+     * `B.F. Sword` — un Equipment du corpus (150.2), Might Bonus **+3** et aucun Effect Text.
+     *
+     * Choisie pour ce qu'elle N'A pas : son `effectTextAbilities` est vide, donc ce test décrit une
+     * attache et rien d'autre — une Equipment à capacité y ferait passer la tranche 3 pour un
+     * effet de la tranche 1.
+     */
+    private const GEAR = 'sfd-161-221';
+
+    /** 137 — le Might Bonus imprimé de la carte ci-dessus, relu en base plutôt que recopié. */
+    private const GEAR_BONUS = 3;
+
     /** @var list<int> */
     private array $sessionIds = [];
 
@@ -142,7 +154,13 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         self::assertSame(0, $host['controller']);
         self::assertSame(self::MARKED_DAMAGE, $host['damage'], '143.1 — les dégâts marqués');
         self::assertFalse($host['exhausted'], '415.1.a — l’épuisement vit sur l’instance');
-        self::assertSame($this->printedMight(self::HOST_UNIT), $host['might'], '`#might-couche-zero`');
+        // 137.3 / 718.4 — l'imprimée PLUS le Might Bonus de son gear : la valeur servie est celle
+        // que le Cleanup compare aux dégâts (142.4.b), jamais celle du corpus.
+        self::assertSame(
+            $this->printedMight(self::HOST_UNIT) + self::GEAR_BONUS,
+            $host['might'],
+            '137.3 — le bonus de l’attaché est dans la Might servie',
+        );
         self::assertFalse($host['buffed'], '426 — aucun compteur sur celle-ci');
 
         $guest = $byCard[self::GUEST_UNIT];
@@ -176,6 +194,86 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $printed = $this->printedMight(self::GUEST_UNIT);
         self::assertNotNull($printed, 'le montage choisit une Unit du corpus');
         self::assertSame($printed + 1, $byCard[self::GUEST_UNIT]['might'], 'rule 703');
+    }
+
+    /**
+     * **434.1.b / 719.3 — un gear attaché n'est pas une TROISIÈME unité, il est NICHÉ.**
+     *
+     * ```
+     * 719.3.   A Top-Most Card and all cards Attached to it are at the same location.
+     * 434.1.b. …physically laying the Top-Most card on top of the other or others such that all
+     *          Effect Texts and Might Bonuses are showing, but nothing else.
+     * ```
+     *
+     * Le montage pose **trois** cartes dans la zone du Battlefield et la projection en sert
+     * **deux** : c'est la 719.3 qui met le gear là et la 434.1.b qui interdit de le dessiner à
+     * côté. Sans ce démêlage, l'écran montrerait un gear posé en garnison comme une unité — avec un
+     * `might: null` et un `damage: null` qu'aucun composant ne sait rendre.
+     *
+     * `attachments: []` sur l'unité d'en face est la seconde moitié : la clef est **toujours
+     * servie**, donc « rien n'est attaché » se distingue de « la question ne se pose pas » — le
+     * même contrat que `chain.items[].suspended`.
+     */
+    public function test_an_attached_gear_is_nested_rather_than_served_as_a_unit(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $units = $this->projection($client, $sessionId)['battlefields'][0]['units'];
+
+        self::assertCount(2, $units, '719.3 — trois cartes dans la zone, deux unités servies');
+
+        $byCard = [];
+        foreach ($units as $unit) {
+            $byCard[(string) $unit['cardId']] = $unit;
+        }
+
+        self::assertArrayNotHasKey(self::GEAR, $byCard, '434.1.b — le gear n’est pas une garnison');
+        self::assertCount(1, $byCard[self::HOST_UNIT]['attachments']);
+        self::assertSame([], $byCard[self::GUEST_UNIT]['attachments'], 'servie même vide');
+    }
+
+    /**
+     * **137 — un attaché porte son `mightBonus`, et sa `might` à lui vaut `null`.**
+     *
+     * Les deux clefs ne parlent pas du même objet, et c'est tout ce qu'il faut retenir : `might`
+     * est celle de **cette carte-ci** — `null`, puisqu'un Equipment est un Gear (150.4) et que la
+     * 718.5 lui laisse ses Types en étant attaché —, `mightBonus` est ce qu'elle **donne** au
+     * porteur (137.3). Le second est déjà compté dans la `might` du porteur, donc il est servi pour
+     * dire d'où vient l'écart et jamais pour être additionné par l'écran
+     * (`RiftboundBattlefieldView` `#pas-de-might`). C'est le précédent de `buffed`, mot pour mot.
+     *
+     * La clef `might` n'est pas écrasée ici, à la différence de la carte du **lieu**
+     * (`#pas-une-unite`) : un lieu ne peut pas avoir de Might, un attaché le pourrait — la 434 ne
+     * borne pas ce qu'on attache, et une carte à Might attachée garderait la sienne (718.5.a).
+     *
+     * **`controller` et `exhausted` sont les siens** (718.5.e, 719.4) : la 718.5.e autorise un
+     * attaché dont le contrôleur diffère de celui du porteur, et la 719.4 fait des deux états
+     * d'épuisement deux états distincts. Les déduire du porteur serait faux dans le seul cas où la
+     * question se pose.
+     */
+    public function test_an_attached_gear_carries_its_might_bonus_and_no_might(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $units = $this->projection($client, $sessionId)['battlefields'][0]['units'];
+
+        $host = null;
+        foreach ($units as $unit) {
+            if ($unit['cardId'] === self::HOST_UNIT) {
+                $host = $unit;
+            }
+        }
+
+        self::assertNotNull($host);
+        $gear = $host['attachments'][0];
+
+        self::assertSame(self::GEAR, $gear['cardId'], 'décrit par le même décrivant que le reste');
+        self::assertSame(self::GEAR_BONUS, $gear['mightBonus'], '137 — ce qu’il ajoute au porteur');
+        self::assertNull($gear['might'], '150.4 — un Gear n’a pas de Might à lui');
+        self::assertSame(0, $gear['controller'], '718.5.e — le sien, jamais celui du porteur');
+        self::assertFalse($gear['exhausted'], '719.4 — deux états d’épuisement distincts');
     }
 
     /**
@@ -313,6 +411,14 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $host->markDamage(self::MARKED_DAMAGE);
         $battlefield->units->add($host);
 
+        // 718 / 719.3 — l'Equipment est ATTACHÉ à l'unité du siège 0, donc il est *à* la même
+        // Location : il vit dans la même zone qu'elle. C'est ce que la projection doit démêler
+        // (`RiftboundBattlefieldView` `#attachments`), et le monter à la main est le seul moyen —
+        // le handler `attach` (434) n'arrive qu'à la tranche 2.
+        $gear = $this->instance(0, self::GEAR, ZoneId::Battlefield);
+        $gear->attachTo($host->instanceId);
+        $battlefield->units->add($gear);
+
         $guest = $this->instance(1, self::GUEST_UNIT, ZoneId::Battlefield);
         $guest->setExhausted(true);
         // 426 / 703 — une seule des deux unités porte un compteur, pour que le test distingue
@@ -340,9 +446,9 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
         $found = $entityManager->getRepository(CardRiftbound::class)
-            ->findBy(['originId' => [self::BATTLEFIELD, self::HOST_UNIT, self::GUEST_UNIT]]);
+            ->findBy(['originId' => [self::BATTLEFIELD, self::HOST_UNIT, self::GUEST_UNIT, self::GEAR]]);
 
-        if (count($found) !== 3) {
+        if (count($found) !== 4) {
             self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
         }
     }

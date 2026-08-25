@@ -68,6 +68,18 @@ final readonly class GameScenario
      *                                                              pas là ». Vide partout ailleurs, ce qui
      *                                                              est vrai de tous les scénarios écrits
      *                                                              avant la task-23
+     * @param array<string, int>                    $mightBonus    `cardId => Might Bonus imprimé` (137),
+     *                                                              déclaré pour la raison exacte des deux
+     *                                                              maps ci-dessus : il vient du corpus, et
+     *                                                              ce chemin n'a pas de base de données.
+     *                                                              **Le `+0` de la 137.2 se déclare `0`** et
+     *                                                              une carte absente n'a pas de Might Bonus
+     *                                                              (`PrintedCharacteristics` `#bonus`) —
+     *                                                              la distinction est portée par la présence
+     *                                                              de la clef, comme celle des mots-clefs.
+     *                                                              Vide partout ailleurs, ce qui est vrai de
+     *                                                              tous les scénarios écrits avant la
+     *                                                              task-30
      * @param \Closure(\App\Plugin\Riftbound\Game\Boardgame): void|null $board a state the ENGINE cannot yet
      *                                                              produce, applied once after setup and
      *                                                              before the walk. Marked damage is the
@@ -95,6 +107,7 @@ final readonly class GameScenario
         public array $expectedFacts = [],
         public array $might = [],
         public array $keywords = [],
+        public array $mightBonus = [],
         public ?\Closure $board = null,
     ) {
     }

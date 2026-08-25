@@ -47,6 +47,15 @@ final class LayersResolverTest extends TestCase
 
     private const PLAIN = 'plain-unit';
 
+    /** 150.2 — un Equipment : un Might Bonus de +3, et aucune Might à lui (150.4). */
+    private const GEAR_3 = 'a-plus-three-gear';
+
+    /** 137.2 — « *A card's Might Bonus can be +0.* » Un bonus RÉEL qui vaut zéro. */
+    private const GEAR_0 = 'a-plus-zero-gear';
+
+    /** 137.1 — « *an operator plus an integer* » : l'opérateur peut être une soustraction. */
+    private const GEAR_MINUS_2 = 'a-minus-two-gear';
+
     /** 142.4.b — sans désignation, la Might courante est l'imprimée. */
     public function test_an_undesignated_unit_reads_its_printed_might(): void
     {
@@ -658,6 +667,158 @@ final class LayersResolverTest extends TestCase
         );
     }
 
+    /**
+     * **137.3 / 718.4 / 434.1.d — le Might Bonus d'un attaché monte la Might du porteur.**
+     *
+     * ```
+     * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might by
+     *          the value listed.
+     * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
+     * ```
+     *
+     * La quatrième source d'Arithmetic (`LayersResolver` `#quatre-sources`), et la seule qui ne se
+     * lise pas sur l'objet dont on calcule la Might : 3 imprimés + 3 de bonus = 6.
+     */
+    public function test_an_attached_might_bonus_raises_the_top_most_might(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $this->attach($game, self::GEAR_3, $unit);
+
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **⚖️ n°1 de la task-30 — le résolveur lit une SOURCE et jamais un effet.**
+     *
+     * C'est l'assertion qui distingue les deux options de l'arbitrage, et elle ne peut pas se
+     * déduire de la valeur : un `ActiveEffect` posé à l'attache rendrait **exactement le même 6**.
+     * Ce qu'elle affirme est que la liste de la 473-480 est restée **vide** — donc que rien n'a été
+     * stocké, donc qu'il n'y a rien à retirer au détachement, donc que la 137.3.a (« *stops
+     * applying as soon as …* ») est tenue par construction et non par un nettoyeur.
+     *
+     * C'est le même geste que `CardInstanceTest` `#jamais-lue-par-le-resolveur` : on affirme une
+     * ABSENCE, parce que c'est elle qui porte la décision.
+     */
+    public function test_the_might_bonus_stores_no_active_effect(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $this->attach($game, self::GEAR_3, $unit);
+
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+        self::assertSame([], $game->activeEffects());
+    }
+
+    /**
+     * **137.3.a — « *stops applying as soon as the card … is no longer Attached* ».**
+     *
+     * Le gear ne bouge pas d'un pouce : il reste dans la même zone, avec le même `cardId` et le
+     * même Might Bonus imprimé. Seul le **lien** est coupé, et la Might retombe à l'imprimée dans
+     * la lecture suivante — ce qu'un effet stocké n'aurait pas fait sans qu'on pense à le retirer.
+     */
+    public function test_a_detached_gear_stops_applying_immediately(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $gear = $this->attach($game, self::GEAR_3, $unit);
+
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+
+        $gear->attachTo(null);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **434.1.d — « *the Might Bonus of ALL cards Attached to it* »**, donc une somme.
+     *
+     * La 434.1.b.1 prévoit explicitement plusieurs cartes attachées et ajoute que « *the order of
+     * the Attached cards has no bearing on the application of effects* » : une somme est la seule
+     * lecture qui ne dépende pas de l'ordre, là où « le premier trouvé » en dépendrait.
+     */
+    public function test_two_attached_gears_are_summed(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $this->attach($game, self::GEAR_3, $unit);
+        $this->attach($game, self::GEAR_0, $unit);
+
+        // 3 + 3 + 0 — et le `+0` traverse sans rien faire, ce qui est exact (137.2).
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **137.1 / 477.3.e — un Might Bonus NÉGATIF est une baisse et passe par la seconde
+     * sous-couche.**
+     *
+     * Aucun Might Bonus négatif n'existe au corpus (les 40 Equipment vont de `+0` à `+4`), et le
+     * rangement par signe est écrit quand même : la 137.1 dit « *an operator plus an integer* »,
+     * donc la forme est représentable, et la 477.3.e veut les hausses avant les baisses. Le total
+     * serait le même aujourd'hui — c'est l'**ordre** que ce test verrouille, pour le jour où une
+     * limitation lira la valeur entre les deux (477.3.b).
+     */
+    public function test_a_negative_might_bonus_lowers_the_might(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Base);
+        $this->attach($game, self::GEAR_MINUS_2, $unit);
+
+        self::assertSame(1, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **137.3.b — « *If the card … has no Might value, the Might Bonus is ignored.* »**
+     *
+     * Le porteur est ici un GEAR, donc `mightOf()` rend `null` et `of()` court-circuite avant
+     * d'atteindre la quatrième source. La règle est tenue par la **structure** et non par une
+     * garde (`LayersResolver` `#137-3-b`) — ce test est ce qui l'affirme, puisqu'un `null` rendu
+     * pour une autre raison se lirait pareil.
+     */
+    public function test_a_bonus_attached_to_something_without_might_is_ignored(): void
+    {
+        $game = $this->board();
+        $carrier = $this->unit(self::GEAR_0, ZoneId::Base);
+        $this->attach($game, self::GEAR_3, $carrier);
+
+        self::assertNull($this->resolver()->of($game, $carrier));
+    }
+
+    /**
+     * **719 / 718.5.d — le bonus va au porteur NOMMÉ et à personne d'autre.**
+     *
+     * Le pendant exact de `test_an_effect_on_another_unit_is_not_read()` pour la quatrième source :
+     * deux unités sur le même plateau, un seul gear, et la voisine reste à son imprimée. Sans lui,
+     * une lecture qui sommerait tous les gears de la zone passerait tous les autres tests.
+     */
+    public function test_a_bonus_does_not_reach_a_neighbouring_unit(): void
+    {
+        $game = $this->board();
+        $carrier = $this->unit(self::PLAIN, ZoneId::Base);
+        $bystander = new CardInstance('i-bystander', self::PLAIN, 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($bystander);
+        $this->attach($game, self::GEAR_3, $carrier);
+
+        self::assertSame(6, $this->resolver()->of($game, $carrier));
+        self::assertSame(3, $this->resolver()->of($game, $bystander));
+    }
+
+    /**
+     * **711 / 359.3.e.12 — hors du Board, on lit l'imprimée**, gear attaché ou non.
+     *
+     * La garde existait déjà pour les trois autres sources ; celle-ci vérifie qu'elle couvre aussi
+     * la quatrième. Un porteur au Trash dont le gear serait encore lié — l'état exact qu'un Cleanup
+     * n'a pas encore constaté (`Cleanup` `#detaches`) — ne doit pas porter son bonus.
+     */
+    public function test_off_board_the_bonus_is_not_applied(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Trash);
+        $this->attach($game, self::GEAR_3, $unit);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
     private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
     {
         return new ActiveEffect(
@@ -690,11 +851,31 @@ final class LayersResolverTest extends TestCase
                 // ne connaît que des entiers, jamais « le mot-clef est là sans valeur ».
                 self::SHIELD_1 => [MightKeyword::Shield->value => MightKeyword::IMPLICIT_VALUE],
             ],
+            // 137 — les Might Bonus imprimés. Les trois gears n'ont AUCUNE Might dans la première
+            // map, et c'est la 150.4 : un Equipment reste un Gear, donc `mightOf()` rend `null` et
+            // le résolveur le court-circuite (`LayersResolver` `#137-3-b`).
+            [self::GEAR_3 => 3, self::GEAR_0 => 0, self::GEAR_MINUS_2 => -2],
         );
     }
 
     private function unit(string $cardId, ZoneId $zone): CardInstance
     {
         return new CardInstance('i-' . $cardId, $cardId, 0, 0, $zone);
+    }
+
+    /**
+     * Un gear posé **dans une zone** du plateau et attaché à cette unité.
+     *
+     * Il est ajouté à la Base pour une raison de mécanique et non de règle : `attachedTo()` balaie
+     * les zones (`Boardgame` `#attaches`), donc un gear qui ne serait dans aucune ne serait jamais
+     * trouvé — à la différence de l'unité porteuse des autres tests, que `of()` lit directement.
+     */
+    private function attach(Boardgame $game, string $gearCardId, CardInstance $topMost): CardInstance
+    {
+        $gear = new CardInstance('i-' . $gearCardId, $gearCardId, 0, 0, ZoneId::Base);
+        $gear->attachTo($topMost->instanceId);
+        $game->player(0)->base->add($gear);
+
+        return $gear;
     }
 }

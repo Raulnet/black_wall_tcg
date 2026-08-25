@@ -80,6 +80,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, int|null> */
     private array $mightCache = [];
 
+    /** @var array<string, int|null> `cardId => Might Bonus imprimé`, `null` quand il n'y en a pas (137.2) */
+    private array $mightBonusCache = [];
+
     /** @var array<string, array<string, int>> `cardId => [keywordId => X]`, les mots-clefs portés */
     private array $keywordCache = [];
 
@@ -99,6 +102,31 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->mightCache[$card->cardId];
+    }
+
+    /**
+     * 137 — le Might Bonus imprimé, lu sur la MÊME entité que la Might et mémorisé à part.
+     *
+     * Un second cache plutôt qu'un tuple dans le premier, et c'est le motif de `keywordCache` :
+     * les deux questions n'ont pas les mêmes appelants — le Cleanup lit une Might à chaque passage,
+     * un Might Bonus n'est lu que pour les objets attachés — donc les mémoriser ensemble ferait
+     * porter à `mightOf()` une valeur que presque personne ne demande.
+     *
+     * **`null` couvre les deux absences et la 137.2 dit pourquoi c'est sans risque** : une carte
+     * introuvable et une carte sans Might Bonus rendent toutes deux `null`, et aucune des deux ne
+     * doit moduler quoi que ce soit. Seul `0` — le `+0` que la 137.2 autorise — se distingue, et il
+     * est stocké tel quel.
+     */
+    public function mightBonusOf(CardInstance $card): ?int
+    {
+        if (!array_key_exists($card->cardId, $this->mightBonusCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $this->mightBonusCache[$card->cardId] = $found?->getMightBonus();
+        }
+
+        return $this->mightBonusCache[$card->cardId];
     }
 
     public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int

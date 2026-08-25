@@ -1153,6 +1153,46 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       indéfiniment sans rien dire. C'est l'argument de `docs/CARDAST.md` transposé au moteur : un
       défaut bruyant se trouve, un défaut silencieux se cherche.
 
+      <a id="might-bonus"></a>
+      **UNE QUATRIÈME SOURCE D'ARITHMETIC DEPUIS LA TASK-30 (tranche 1, 2026-08-25) — le Might
+      Bonus d'une carte ATTACHÉE (137, 718.4, 434.1.d), et elle ne déplace AUCUNE colonne.**
+      C'est la première entrée du calcul de la 477.3 qui ne se lise pas sur l'objet dont on demande
+      la Might : elle se lit sur les cartes qui lui sont attachées (`Boardgame::attachedTo()`), donc
+      c'est la seule qui ait besoin du plateau.
+
+      **Le régime est celui du Buff et pas celui d'un effet** — ⚖️ n°1 de la task-30 (Raulnet,
+      option A) : une **source** recalculée à chaque lecture, jamais un `ActiveEffect` posé à
+      l'attache. La 137.3.a ne laisse pas vraiment le choix, « *stops applying **as soon as** the
+      card … is no longer Attached* » : la durée d'un Might Bonus n'est pas une durée, c'est
+      l'**attache elle-même**. Stocké, il aurait fallu le retirer, et un chemin de détachement
+      oublié l'aurait fait survivre à son gear. L'assertion qui distingue les deux options n'est
+      donc pas la valeur — un effet stocké rendrait le même 6 — mais l'**absence** : un test affirme
+      que `activeEffects` reste vide (`LayersResolverTest`).
+
+      **AUCUN SCHÉMA NE MONTE, et c'est mesuré plutôt que décidé** : `CardInstance::$attachedToInstanceId`
+      **existait déjà**, sérialisé dans les deux sens depuis longtemps, et n'avait **aucun
+      écrivain** — le grep que le docblock d'`UnemittedEvent::Attach` promettait. La tranche a donc
+      trouvé son champ écrit et sa version inchangée à **1.21** ; ce qu'elle ajoute est un
+      **lecteur** et deux règles de ménage, pas une donnée.
+
+      **La 719.5 est écrite en DEUX endroits, et le partage est celui de la 124.1 mot pour mot** :
+      la moitié qui porte sur l'objet lui-même vit dans `CardInstance::moveTo()` (un attaché qui
+      quitte le Board cesse d'être attaché — fondé sur la 719.3, « *at the same location* », puisque
+      le règlement ne dit rien en propre de ce cas-là), et celle qui porte sur les **autres** objets
+      vit au Cleanup (`Cleanup::detachFromAbsentTopMost()`), parce qu'une `CardInstance` ne connaît
+      pas le plateau (§7.3). Le mot qui les distingue de la 124.1 est « *remaining* » : la 124.1
+      **efface**, la 719.5 ne fait que **couper le lien** — un gear dont l'unité meurt reste
+      exactement où il était.
+
+      **Et un Move emporte les attachés** (719.3.a), dans `StandardMove::relocate()`. Le pas rendu
+      ne nomme que l'unité : la 718.5.c dit qu'un attaché « *cannot be moved separately* » et la
+      434.4.a que le changement de location d'une attache « *is not a Move* », donc l'inscrire ferait
+      crier `move_completed` (453) pour une carte que personne n'a bougée.
+
+      **Couverture INCHANGÉE au chiffre près** — 18 jouables / 71 exécutables / 1 091 refusées, 17
+      déclencheurs neutralisés, les deux listes de corpus à 29 et 35 : la tranche ne touche ni au
+      compilateur ni à l'offre, elle apprend au résolveur à lire un état que rien ne pose encore.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un

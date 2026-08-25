@@ -6,7 +6,9 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * Les Battlefields tels qu'un siège les voit — le champ, son contrôleur, qui le conteste, et la
@@ -95,6 +97,7 @@ final readonly class RiftboundBattlefieldView
     public function __construct(
         private RiftboundHandView $cards,
         private UnitMight $might,
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -172,6 +175,12 @@ final readonly class RiftboundBattlefieldView
         $units = [];
 
         foreach ($battlefield->units->cards() as $unit) {
+            // 434.1.b / 719.3 — une carte ATTACHÉE est au même endroit que son porteur, donc elle
+            // est dans cette zone ; elle n'est pas une ligne de plus (`#attachments`).
+            if ($unit->attachedToInstanceId() !== null) {
+                continue;
+            }
+
             $units[] = [
                 ...($described[$unit->instanceId] ?? []),
                 // 141.1.a.1 / 190 — à qui elle appartient, ce qui décide du côté du plateau où
@@ -188,9 +197,82 @@ final readonly class RiftboundBattlefieldView
                 // 426 / 703 — le compteur de Buff (`#buffed`). Un booléen, parce que la 702.3 en
                 // borne le compte à un.
                 'buffed' => $unit->isBuffed(),
+                // 718 / 719 — ce qui lui est ATTACHÉ, décrit (`#attachments`).
+                'attachments' => $this->describeAttachments($board, $unit, $described),
             ];
         }
 
         return $units;
+    }
+
+    /**
+     * **718 / 719 — les cartes ATTACHÉES à cette unité**, décrites comme tout le reste.
+     *
+     * ```
+     * 719.   A Top-Most Card is a card that has one or more cards linked to it through Attaching.
+     * 434.1.b. …physically laying the Top-Most card on top of the other or others such that all
+     *          Effect Texts and Might Bonuses are showing, but nothing else.
+     * 718.5.e. Attached cards may have different Controllers from their Top-Most card.
+     * ```
+     *
+     * <a id="attachments"></a>
+     * ## Une carte attachée n'est PAS une ligne de plus de la garnison
+     *
+     * La 719.3 la met à la **même Location** que son porteur, donc elle est bel et bien dans
+     * `$battlefield->units` — et un écran qui lirait cette zone à plat dessinerait deux cartes
+     * côte à côte là où la 434.1.b en décrit une posée **sur** l'autre. `describeUnits()` la retire
+     * donc de la liste et la range ici : une seule carte est rendue, avec ce qu'elle porte.
+     *
+     * C'est le même geste que `RiftboundCardLocator` fait pour une source de capacité — le serveur
+     * dit **où** est une carte plutôt que de laisser le navigateur le déduire d'une zone.
+     *
+     * <a id="pas-de-might"></a>
+     * ## Elle porte `mightBonus` et **pas** `might`, et la 137.3.b dit pourquoi
+     *
+     * Un Equipment est un Gear (150.4), donc il n'a **aucune** Might (`UnitMight` `#null`) et
+     * `might` y vaudrait `null` sur toutes les lignes — une clef qui répète la même absence. Ce
+     * qu'il a est un **Might Bonus** (137), c'est-à-dire le nombre que le porteur a déjà dans sa
+     * `might` : servi ici pour dire **d'où** vient l'écart, jamais pour être additionné par
+     * l'écran. C'est le précédent de `buffed`, mot pour mot — « le compteur vaut déjà +1 dans la
+     * `might`, donc le champ dit qu'un objet est posé ».
+     *
+     * `null` reste « cette carte n'a pas de Might Bonus » et se distingue du `+0` de la 137.2
+     * (`PrintedCharacteristics` `#bonus`) : un Gear non-Equipment attaché est un état que la 434
+     * autorise, et lui prêter un `0` affirmerait qu'il en a un.
+     *
+     * **`controller` est servi et il n'est pas décoratif** : la 718.5.e autorise un attaché dont le
+     * contrôleur diffère de celui du porteur, et la 718.5.f garantit qu'un changement de contrôle
+     * de l'un ne touche pas l'autre. Le déduire du porteur serait faux dans le seul cas où la
+     * question se pose.
+     *
+     * **Servi aux DEUX sièges**, comme le reste du champ : 107.1.d met les Battlefields sur le
+     * Board, et la 434.1.b pose l'attache face visible. Il n'y a pas de branche par siège à
+     * oublier parce qu'il n'y a rien à masquer.
+     *
+     * @param array<string, array<string, mixed>> $described
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function describeAttachments(Boardgame $board, CardInstance $unit, array $described): array
+    {
+        $attachments = [];
+
+        foreach ($board->attachedTo($unit->instanceId) as $attached) {
+            $attachments[] = [
+                // Déjà dans le lot : la 719.3 met l'attaché à la même Location, donc il est dans
+                // `$battlefield->units` et `of()` l'a décrit avec le reste — aucun aller de plus.
+                ...($described[$attached->instanceId] ?? []),
+                // 718.5.e — le sien, jamais celui du porteur (`#attachments`).
+                'controller' => $attached->controllerIndex(),
+                // 415.1.a / 719.4 — « *The Exhausted and Ready state of the Top-Most card does not
+                // affect nor change the status of the Attached cards* » : deux états distincts.
+                'exhausted' => $attached->isExhausted(),
+                // 137 — ce qu'il ajoute à la `might` du porteur, jamais une Might à lui
+                // (`#pas-de-might`).
+                'mightBonus' => $this->printed->mightBonusOf($attached),
+            ];
+        }
+
+        return $attachments;
     }
 }

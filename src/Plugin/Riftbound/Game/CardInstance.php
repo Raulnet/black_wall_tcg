@@ -201,6 +201,33 @@ final class CardInstance implements \JsonSerializable
      * l'objet : deux règles de la même famille, deux sièges, chacun le plus proche de la donnée
      * qu'il efface. Les deux sont sûres pour la même raison — la 319 rend un Cleanup Outstanding
      * après chaque Move, résolution et transition, donc rien ne franchit la ligne sans être vu.
+     *
+     * <a id="detache"></a>
+     * ## L'ATTACHE tombe ici, et c'est la 719.3 qui l'exige — pas la 719.5
+     *
+     * ```
+     * 719.3. A Top-Most Card and all cards Attached to it are at the same location.
+     * 719.5. When a Top-Most Card changes zones from a board zone to a non-board zone, all Attached
+     *        cards Detach from it, remaining in their current zones.
+     * ```
+     *
+     * **La 719.5 décrit l'autre moitié et pas celle-ci**, et la distinction décide de qui fait
+     * quoi. Elle parle du **Top-Most** qui s'en va ; ce que cette ligne traite est l'**attaché**
+     * qui s'en va, cas dont le règlement ne dit rien en propre. Le fondement est donc la 719.3 lue
+     * par l'absurde : les deux cartes sont « *at the same location* », et une carte au Trash n'est
+     * à la location de personne — un lien qui survivrait ferait d'un gear mort le modulateur d'une
+     * unité vivante (137.3.a), c'est-à-dire un bonus qu'aucune carte en jeu n'explique.
+     *
+     * **La moitié 719.5 vit sur le `Boardgame`** (`#719-5-ici`), et c'est le partage de
+     * `#deux-sieges` mot pour mot : ce qui porte sur cet objet est ici, ce qui porte sur les
+     * **autres** objets est là-bas, parce qu'une `CardInstance` ne connaît pas le plateau (§7.3).
+     * Écrire les deux ici aurait demandé de passer le plateau à l'objet le plus fin du moteur ;
+     * écrire les deux là-bas aurait laissé un attaché mort pendre au bout d'un lien jusqu'au
+     * ménage suivant.
+     *
+     * **Base ↔ Battlefield garde l'attache**, comme elle garde les dégâts et le compteur : c'est le
+     * même objet qui marche, et la 719.3.a veut précisément qu'un gear suive son porteur d'une
+     * Location à l'autre — ce que `StandardMove::relocate()` fait en déplaçant les deux.
      */
     public function moveTo(ZoneId $zone): void
     {
@@ -210,6 +237,8 @@ final class CardInstance implements \JsonSerializable
             $this->buffed = false;
             // 124.1 / 709 — un nouvel objet n'a rien constaté (`$lastObservedMight` `#elle-tombe`).
             $this->lastObservedMight = null;
+            // 719.3 — voir `#detache`.
+            $this->attachedToInstanceId = null;
         }
 
         $this->zone = $zone;
@@ -354,11 +383,37 @@ final class CardInstance implements \JsonSerializable
         $this->lastObservedMight = $might;
     }
 
+    /**
+     * 718 — le Top-Most Card auquel cet objet est **Attaché**, ou `null` s'il ne l'est pas.
+     *
+     * ```
+     * 718.5.d. A card may be Attached only to a single Top-Most card at a time.
+     * ```
+     *
+     * **Un `?string` sur l'ATTACHÉ plutôt qu'une liste sur le porteur**, parce que la 718.5.d borne
+     * le lien de ce côté-là : la forme du champ EST la règle, et une liste sur le porteur aurait
+     * laissé écrire une carte attachée à deux endroits. Voir `Boardgame` `#attaches` pour la
+     * dérivation inverse (« qu'est-ce qui m'est attaché ») et pourquoi elle n'est pas stockée.
+     */
     public function attachedToInstanceId(): ?string
     {
         return $this->attachedToInstanceId;
     }
 
+    /**
+     * 434 — attacher cet objet à un Top-Most Card, ou l'en détacher avec `null`.
+     *
+     * **La 434.1.f est gratuite et c'est le bénéfice de la forme** : « *Attaching a card to a new
+     * Top-Most Card will cause it to Detach from the card to which it is currently Attached.* »
+     * Réécrire le champ **est** ce détachement, donc il n'y a pas deux gestes à tenir d'accord.
+     *
+     * **Ce qu'elle ne fait PAS, et la 434.5 le demande** : elle ne touche à aucun autre état.
+     * « *Attaching a card to another card does not modify either card's state except in making
+     * those cards Attached and the Top-Most Card* » — l'exemple de la règle est explicite, « *an
+     * exhausted equipment being attached to a unit does not ready the equipment* ». Le changement
+     * de **location** de la 434.4 est le seul geste qui l'accompagne, et il vit chez l'appelant
+     * (`Attach`), parce qu'une zone n'est pas une propriété que cet objet sait déplacer seul.
+     */
     public function attachTo(?string $instanceId): void
     {
         $this->attachedToInstanceId = $instanceId;

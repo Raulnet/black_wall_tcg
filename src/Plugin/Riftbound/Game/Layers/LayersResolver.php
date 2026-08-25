@@ -130,6 +130,26 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * **Ability** (`#ability`) plutôt que du seul corpus, parce qu'un mot-clef peut être **accordé**.
  * La couche Trait (477.1), elle, attend toujours son producteur.
  *
+ * <a id="quatre-sources"></a>
+ * ## Elles sont QUATRE depuis la task-30 (2026-08-25) — le Might Bonus d'un attaché
+ *
+ * ```
+ * 137.3.   A card's Might Bonus modulates the Might of the card to which the card that has the
+ *          Might Bonus is Attached.
+ * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
+ * ```
+ *
+ * La quatrième est la première à ne PAS se lire sur l'objet dont on calcule la Might : elle se lit
+ * sur les cartes qui lui sont **attachées** (`Boardgame::attachedTo()`), donc c'est la seule source
+ * qui ait besoin du plateau. Le régime, lui, est celui du Buff — une source recalculée à chaque
+ * lecture, jamais un effet stocké —, et `#might-bonus` dit pourquoi le ⚖️ n°1 de la task-30 a
+ * tranché ainsi.
+ *
+ * **C'est aussi la première dont le signe puisse être négatif** (137.1, « *an operator plus an
+ * integer* »), donc la première qui traverse réellement les deux sous-couches de la 477.3.e.
+ * Aucun Might Bonus négatif n'existe au corpus et le rangement par signe est écrit quand même,
+ * `#bonus-signe`.
+ *
  * <a id="jamais-negative"></a>
  * ## Ce qu'il rend n'est jamais négatif, et ce qu'il CALCULE peut l'être
  *
@@ -248,11 +268,13 @@ final readonly class LayersResolver implements UnitMight
     /**
      * 142.4.b / 473-480 — la Might **courante** de cet objet, ou `null` si ce n'est pas une Unit.
      *
-     * Aujourd'hui : la couche 0, la couche **Ability** (477.2, `#ability`), puis les **trois**
-     * sources d'Arithmetic (`#trois-sources`) — les désignations (`#assault-et-shield`), le
-     * compteur de Buff (`#buff`) et les effets actifs (`#arithmetique`). `null` reste « ce n'est
-     * pas une Unit » et court-circuite tout le reste — un Gear qui porterait `[Shield 2]` n'a pas
-     * de Might à augmenter, et lui en fabriquer une le rendrait tuable par la 323.5.
+     * Aujourd'hui : la couche 0, la couche **Ability** (477.2, `#ability`), puis les **quatre**
+     * sources d'Arithmetic (`#trois-sources`, `#quatre-sources`) — les désignations
+     * (`#assault-et-shield`), le compteur de Buff (`#buff`), le Might Bonus des cartes attachées
+     * (`#might-bonus`) et les effets actifs (`#arithmetique`). `null` reste « ce n'est pas une
+     * Unit » et court-circuite tout le reste — un Gear qui porterait `[Shield 2]` n'a pas de Might
+     * à augmenter, et lui en fabriquer une le rendrait tuable par la 323.5. **C'est aussi ce qui
+     * tient la 137.3.b sans une garde** (`#137-3-b`).
      */
     public function of(Boardgame $game, CardInstance $card): ?int
     {
@@ -272,7 +294,7 @@ final readonly class LayersResolver implements UnitMight
         // 476 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
         // modifie sort au premier passage sans rien recalculer.
         for ($pass = 1; $pass <= self::MAX_PASSES; ++$pass) {
-            $next = $this->applyLayers($card, $printed, $effects);
+            $next = $this->applyLayers($game, $card, $printed, $effects);
 
             if ($next === $might) {
                 return max(0, $next);
@@ -298,7 +320,7 @@ final readonly class LayersResolver implements UnitMight
      *
      * @param list<ActiveEffect> $effects
      */
-    private function applyLayers(CardInstance $card, int $printed, array $effects): int
+    private function applyLayers(Boardgame $game, CardInstance $card, int $printed, array $effects): int
     {
         // 477.2
         $keywords = $this->abilityLayer($card, $effects);
@@ -309,8 +331,102 @@ final readonly class LayersResolver implements UnitMight
         return $printed
             + $this->keywordIncreases($card, $keywords)
             + $this->buffIncrease($card)
+            + $this->mightBonus($game, $card, ModifierOperation::Increase)
             + $this->arithmetic($effects, ModifierOperation::Increase)
+            + $this->mightBonus($game, $card, ModifierOperation::Decrease)
             + $this->arithmetic($effects, ModifierOperation::Decrease);
+    }
+
+    /**
+     * **137.3 / 718.4 — ce que les cartes ATTACHÉES à cet objet lui ajoutent**, la quatrième source
+     * de l'Arithmetic.
+     *
+     * ```
+     * 137.3.   A card's Might Bonus modulates the Might of the card to which the card that has the
+     *          Might Bonus is Attached.
+     * 137.3.a. The Might Bonus is applied while Attached and stops applying as soon as the card
+     *          with the Might Bonus is no longer Attached.
+     * 137.3.b. If the card to which a card with a Might Bonus is Attached has no Might value, the
+     *          Might Bonus is ignored.
+     * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might by
+     *          the value listed.
+     * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of ALL cards Attached.
+     * ```
+     *
+     * <a id="might-bonus"></a>
+     * ## Une SOURCE, et surtout pas un `ActiveEffect` — ⚖️ n°1 de la task-30 (Raulnet, option A)
+     *
+     * Il aurait pu être posé sur `activeEffects` à l'attache et retiré au détachement ; ce serait
+     * écrire **deux fois la même vérité**, l'attache et l'effet, exactement le défaut que la 1.16
+     * refusait en n'écrivant aucun timestamp. La 137.3.a le dit d'ailleurs sans laisser de choix :
+     * le bonus « *stops applying **as soon as** the card … is no longer Attached* », donc sa durée
+     * n'est pas une durée mais **l'attache elle-même**. Un effet stocké aurait eu à être retiré par
+     * quelqu'un, et le jour où ce quelqu'un aurait manqué un chemin de détachement, le bonus aurait
+     * survécu à son gear.
+     *
+     * C'est donc le même régime que le compteur de Buff (`#buff`) : une **source lue sur l'objet**,
+     * recalculée à chaque lecture, dont rien n'a à être nettoyé. La seule différence est l'endroit
+     * où elle est lue — le Buff est sur l'unité, le Might Bonus est sur les cartes **attachées** à
+     * elle —, et c'est ce qui oblige cette méthode à prendre le `Boardgame` quand `buffIncrease()`
+     * n'a besoin que de la carte.
+     *
+     * <a id="137-3-b"></a>
+     * ## La 137.3.b est tenue par la STRUCTURE et non par une garde
+     *
+     * « *If the card … has no Might value, the Might Bonus is ignored.* » `of()` rend `null` et
+     * court-circuite tout le calcul dès que la Might imprimée est `null`, donc un Gear équipé —
+     * ou un Battlefield, si quelque chose pouvait s'y attacher — n'atteint jamais cette méthode. Y
+     * écrire un `if` de plus aurait donné une seconde réponse à la même question.
+     *
+     * <a id="bonus-signe"></a>
+     * ## Il est rangé par son SIGNE entre les deux sous-couches de la 477.3.e
+     *
+     * La 137.1 dit « *an operator plus an integer* », donc un Might Bonus peut être une soustraction
+     * — et la 477.3.e applique « *increases … before decreases* ». Le sommer en bloc dans les
+     * hausses donnerait le même total aujourd'hui (aucun Might Bonus négatif au corpus) et serait
+     * faux le jour d'une limitation qui lit la valeur entre les deux (477.3.b, `#snapshotting`).
+     * Même argument que la tranche 1 de la task-23 a fait valoir pour Assault et Shield, qui ne
+     * sont que des hausses et sont appliqués dans l'ordre quand même.
+     *
+     * **Le `+0` de la 137.2 traverse sans rien faire**, ce qui est exact : il est rangé du côté des
+     * hausses (`0 >= 0`) et y ajoute zéro. Il n'a pas de branche à lui parce qu'il n'a pas de
+     * comportement à lui — c'est un bonus qui vaut zéro, pas une absence de bonus (`null`).
+     *
+     * **Elle somme TOUS les attachés** (434.1.d, « *of all cards Attached to it* ») et ne s'arrête
+     * pas au premier : la 434.1.b.1 prévoit explicitement plusieurs cartes attachées et dit que
+     * « *the order of the Attached cards has no bearing on the application of effects* », donc une
+     * somme est la seule lecture qui ne dépende pas de l'ordre.
+     */
+    private function mightBonus(Boardgame $game, CardInstance $card, ModifierOperation $operation): int
+    {
+        $total = 0;
+
+        foreach ($game->attachedTo($card->instanceId) as $attached) {
+            $bonus = $this->printed->mightBonusOf($attached);
+
+            // 137.2 — `null` est « pas de Might Bonus », `0` en est un qui vaut zéro
+            // (`PrintedCharacteristics` `#bonus`). Seul le premier est ignoré.
+            if ($bonus === null) {
+                continue;
+            }
+
+            $applies = match ($operation) {
+                ModifierOperation::Increase => $bonus >= 0,
+                ModifierOperation::Decrease => $bonus < 0,
+                // 137.1 — un Might Bonus est « *an operator plus an integer* », donc un NOMBRE :
+                // il n'accorde jamais de mot-clef, et il n'est pas non plus lu par la couche
+                // Ability. Un `match` exhaustif plutôt qu'un `default` pour la raison
+                // d'`arithmetic()` : le jour où `ModifierOperation` gagne un quatrième `case`,
+                // c'est ici que l'analyse statique le dira.
+                ModifierOperation::GrantKeyword => false,
+            };
+
+            if ($applies) {
+                $total += $bonus;
+            }
+        }
+
+        return $total;
     }
 
     /**

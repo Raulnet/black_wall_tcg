@@ -690,6 +690,94 @@ final class Boardgame implements \JsonSerializable
         return null;
     }
 
+    /**
+     * **719 — les cartes ATTACHÉES à cet objet**, dans l'ordre où les zones les rendent.
+     *
+     * ```
+     * 719.   A Top-Most Card is a card that has one or more cards linked to it through the process
+     *        of Attaching.
+     * 719.2. This card ceases being a Top-Most Card when there are no longer any cards Attached.
+     * ```
+     *
+     * <a id="attaches"></a>
+     * ## « Top-Most » est DÉRIVÉ et jamais stocké, comme Open/Closed
+     *
+     * La 719.2 fait de « être Top-Most » une conséquence exacte de « quelque chose lui est
+     * attaché », donc un second champ le disant serait une vérité à tenir d'accord avec la
+     * première — le défaut que `TurnState` (310) évite déjà en dérivant l'état de la Chain. Un
+     * objet est Top-Most **si et seulement si** cette liste n'est pas vide, et il n'y a pas de
+     * méthode pour le demander : aucun appelant n'a la question, et un prédicat qui n'aurait qu'à
+     * comparer cette liste à `[]` serait une seconde façon de poser la même.
+     *
+     * **Le lien est porté par l'ATTACHÉ et pas par le porteur** (`CardInstance::attachTo()`), et la
+     * 718.5.d est ce qui l'autorise : « *A card may be Attached only to a single Top-Most card at a
+     * time.* » Un `?string` sur l'attaché exprime donc exactement la règle, là où une liste sur le
+     * porteur laisserait écrire une carte attachée deux fois. C'est aussi ce qui rend la 434.1.f
+     * (« *Attaching a card to a new Top-Most Card will cause it to Detach from the current* »)
+     * gratuite : réécrire le champ EST le détachement.
+     *
+     * **Elle balaie les mêmes zones que `findCard()`**, donc y compris hors du Board. C'est
+     * délibéré et ce n'est pas une fuite : `allZones()` est la recherche que tout ce dossier
+     * utilise, et un attaché qui aurait franchi la ligne sans être détaché est un défaut qu'on veut
+     * VOIR plutôt que masquer par une garde de zone — le ménage de la 719.5 s'en charge, et un
+     * appelant qui lirait `[]` là où un lien pend ne saurait pas qu'il y en avait un.
+     *
+     * @return list<CardInstance>
+     */
+    public function attachedTo(string $instanceId): array
+    {
+        $attached = [];
+
+        foreach ($this->allZones() as $zone) {
+            foreach ($zone->cards() as $card) {
+                if ($card->attachedToInstanceId() === $instanceId) {
+                    $attached[] = $card;
+                }
+            }
+        }
+
+        return $attached;
+    }
+
+    /**
+     * **719.5 — tout ce qui était attaché à cet objet se DÉTACHE**, et reste où il est.
+     *
+     * ```
+     * 719.5. When a Top-Most Card changes zones from a board zone to a non-board zone, all Attached
+     *        cards Detach from it, remaining in their current zones.
+     * ```
+     *
+     * <a id="719-5-ici"></a>
+     * ## Pourquoi ici, et pas dans `CardInstance::moveTo()`
+     *
+     * C'est **le même partage** que la 124.1, et pour la même raison structurelle : la moitié qui
+     * porte sur l'objet lui-même vit dans `moveTo()` (un attaché qui quitte le Board cesse d'être
+     * attaché, `CardInstance` `#detache`), la moitié qui porte sur les **autres** objets vit ici,
+     * parce qu'une `CardInstance` ne connaît pas le plateau (§7.3). `dropActiveEffectsOn()` a écrit
+     * ce partage en premier ; celle-ci le recopie sans l'inventer.
+     *
+     * L'appelant est le **Cleanup** (`Cleanup::detachFromAbsentTopMost()`), et la 319 est ce qui le
+     * rend suffisant : elle rend un Cleanup Outstanding après chaque Move, résolution et
+     * transition, donc aucun objet ne franchit la ligne sans qu'un ménage suive.
+     *
+     * **« *remaining in their current zones* » est tenu en ne faisant RIEN d'autre** : la méthode
+     * n'appelle ni `moveTo()` ni `Zone::remove()`. Un gear dont l'unité meurt reste exactement là
+     * où il était — sur le Board, détaché —, ce qui est la moitié de la règle qu'un détachement
+     * « propre » aurait perdue en le renvoyant quelque part.
+     *
+     * **La 719.5.a est ÉCARTÉE et nommée** : « *The player that controls the Top-Most Card …
+     * decides the order these cards Detach in* ». Elle ne devient observable qu'avec deux attachés
+     * **et** un déclenchement sur le détachement ; aucun `effectId` de détachement n'a de handler
+     * et aucune carte du corpus n'écoute ce fait, donc l'ordre ne décide de rien. Le jour où l'un
+     * des deux arrive, c'est une Decision Request et non une boucle à réordonner.
+     */
+    public function detachAllFrom(string $instanceId): void
+    {
+        foreach ($this->attachedTo($instanceId) as $card) {
+            $card->attachTo(null);
+        }
+    }
+
     public function turnNumber(): int
     {
         return $this->turnNumber;

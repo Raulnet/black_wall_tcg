@@ -462,6 +462,26 @@ chose et se lirait comme un état.
       +1 ce tour » se lisent pareil aujourd'hui et ne se jouent pas pareil. **Trois producteurs,
       trois marques à prévoir** : blessée, renforcée, et porteuse d'un compteur.
 
+      **UN QUATRIÈME ÉTAT DEPUIS LA TASK-30 (tranche 1, 2026-08-25) : ÉQUIPÉE.**
+      `projection.battlefields[i].units[].attachments` porte les cartes **attachées** à l'unité
+      (718, 719), et la même clef est servie sur chaque carte de `seats[i].base`. Aucun pixel ne les
+      dessine, pour la raison inchangée.
+
+      Ce que la spécification doit trancher gagne donc une distinction **de nature** et non
+      d'intensité, et c'est la plus grosse des quatre : les trois premières sont des **nombres ou un
+      booléen posés sur la carte**, celle-ci est une ou plusieurs **autres cartes** posées dessous.
+      La 434.1.b décrit le geste physique en toutes lettres — « *physically laying the Top-Most card
+      on top of the other or others such that all **Effect Texts** and **Might Bonuses** are
+      showing, but nothing else* » —, donc ce que le design doit dessiner n'est pas une pastille
+      mais un **empilement** dont deux bandes seulement dépassent. La 434.1.b.1 ajoute qu'il peut y
+      en avoir plusieurs et que leur ordre ne veut rien dire.
+
+      **La donnée est servie pour ça** : chaque attaché arrive décrit, avec son `mightBonus` (le
+      nombre qui explique l'écart de la `might` du porteur) et son propre `controller` — la 718.5.e
+      autorise un gear adverse attaché à une unité amie, ce qu'aucune des trois autres marques ne
+      pouvait produire. **Quatre producteurs, quatre marques à prévoir** : blessée, renforcée,
+      porteuse d'un compteur, et équipée.
+
       **Rien n'est visible aujourd'hui de toute façon**, et c'est nommé plutôt que caché : aucune
       carte du corpus ne compile encore une instruction `buff`
       (`.agent/moteur.md#buff-sans-carte`), donc aucun plateau — pré-monté ou joué — ne peut porter

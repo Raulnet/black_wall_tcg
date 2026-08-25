@@ -67,6 +67,12 @@ final class ReplayableScenarioTest extends TestCase
     /** L'unité blessée des deux scénarios du Cleanup — un `cardId` d'aucun deck, voir `wound()`. */
     private const WOUNDED = 'a-wounded-unit';
 
+    /** L'unité porteuse des scénarios d'attache (718), Might imprimé 3. */
+    private const EQUIPPED = 'an-equipped-unit';
+
+    /** L'Equipment qu'on lui attache (150.2), Might Bonus +3 et aucune Might à lui (150.4). */
+    private const GEAR = 'an-equipment';
+
     /** L'unité que le siège 1 tient déjà au Battlefield 0 — voir `#unite-posee`. */
     private const DEFENDER = 'a-defending-unit';
 
@@ -1846,11 +1852,258 @@ final class ReplayableScenarioTest extends TestCase
      * Son `cardId` n'est d'aucun deck : ce qu'un scénario du Cleanup éprouve est la 323, pas la
      * résolution du corpus, et une carte inventée rend le Might déclaré lisible à côté d'elle.
      */
+    /**
+     * **718 / 719 — une unité du siège 0 avec un Equipment ATTACHÉ, à sa Base.**
+     *
+     * Deux cartes inventées comme `wound()` en invente une, et pour la raison qu'elle donne : ce
+     * qu'un scénario d'attache éprouve est la 137/719, pas la résolution du corpus. La 434.2.a
+     * réserve l'Attach aux Game Effects et le handler n'arrive qu'à la tranche 2 — ce plateau est
+     * donc **le seul moyen** d'observer les conséquences de l'attache avant que le geste existe,
+     * exactement ce que `GameScenario::$board` est fait pour porter.
+     *
+     * Le lien est écrit dans le sens de la 718.5.d — porté par l'**attaché** —, et les deux cartes
+     * sont posées à la même Location, ce que la 719.3 exige.
+     */
+    private static function equipped(Boardgame $game, int $damage = 0): void
+    {
+        $unit = new CardInstance('p0:equipped:0', self::EQUIPPED, 0, 0, ZoneId::Base);
+        $unit->markDamage($damage);
+        $game->player(0)->base->add($unit);
+
+        $gear = new CardInstance('p0:gear:0', self::GEAR, 0, 0, ZoneId::Base);
+        $gear->attachTo('p0:equipped:0');
+        $game->player(0)->base->add($gear);
+    }
+
     private static function wound(Boardgame $game, int $damage): void
     {
         $card = new CardInstance('p0:wounded:0', self::WOUNDED, 0, 0, ZoneId::Base);
         $card->markDamage($damage);
         $game->player(0)->base->add($card);
+    }
+
+    /**
+     * **137.3 / 718.4 — un Might Bonus attaché fait monter la Might, et il ne tombe PAS au tour
+     * suivant.**
+     *
+     * ```
+     * 137.3.a. The Might Bonus is applied while Attached and stops applying as soon as the card
+     *          with the Might Bonus is no longer Attached.
+     * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might.
+     * ```
+     *
+     * <a id="pas-une-duree"></a>
+     * ## Il se lit contre `aThisTurnBonusExpiresAtTheEndOfTheTurn`, et c'est tout son intérêt
+     *
+     * Même montage à un mot près : une unité à **3** imprimés, **4** dégâts marqués, et de quoi la
+     * porter à 6. Le scénario du `this turn` la voit revenir à 3 au tour 2 (317.2.c a vidé la
+     * liste) ; celui-ci la garde à **6**, parce qu'un Might Bonus n'est pas un effet à durée mais
+     * une conséquence de l'attache — la 137.3.a le fait cesser « *as soon as the card … is no
+     * longer Attached* » et jamais à la 3d. C'est le ⚖️ n°1 de la task-30 vérifié par une
+     * partie plutôt que par un test unitaire : rangé en `ActiveEffect`, ce bonus serait tombé ici.
+     *
+     * La survie de l'unité est la seconde moitié de la démonstration : 4 dégâts sur 3 imprimés sont
+     * létaux (142.4.b), et la 3b ne la tue pas — donc le résolveur a bien lu le gear **avant** que
+     * le Cleanup ne compare. Les dégâts sont ensuite effacés par la 3c (317.2.b), d'où `damage: 0`.
+     */
+    private static function anAttachedMightBonusRaisesTheMight(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // `base: 4` — les deux runes du montage, plus l'unité et son gear.
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 4, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 473-480 — aucun effet stocké, et la Might monte quand même : c'est exactement ce
+                // que le ⚖️ n°1 achète (`LayersResolver` `#might-bonus`).
+                activeEffects: 0,
+                // 3 imprimés + 3 de Might Bonus. Le gear n'y figure pas : il n'a pas de Might
+                // (150.4), donc `UnitMight::of()` rend `null` et `mightFactsOf()` l'écarte.
+                might: ['p0:equipped:0' => 6],
+                attachedTo: ['p0:gear:0' => 'p0:equipped:0'],
+            ),
+            might: [self::EQUIPPED => 3],
+            mightBonus: [self::GEAR => 3],
+            board: static function (Boardgame $game): void {
+                // 4 dégâts contre 3 imprimés : létal SANS le gear, survivable avec.
+                self::equipped($game, damage: 4);
+            },
+        );
+    }
+
+    /**
+     * **719.5 — l'unité meurt, le gear se DÉTACHE et reste où il est.**
+     *
+     * ```
+     * 719.5. When a Top-Most Card changes zones from a board zone to a non-board zone, all Attached
+     *        cards Detach from it, remaining in their current zones.
+     * ```
+     *
+     * <a id="reste-ou-il-est"></a>
+     * ## Deux faits, et il en faut deux — un seul se lirait de travers
+     *
+     * `attachedTo` devient **vide** (le lien est coupé) et `base` vaut **3** au lieu de 4 : l'unité
+     * est partie au Trash, le gear est resté. Un détachement qui aurait « rangé » le gear ailleurs
+     * — au Trash avec son porteur, ou à une autre zone — donnerait la même table d'attaches et un
+     * compte différent, donc c'est le compte qui porte la moitié « *remaining in their current
+     * zones* » de la règle.
+     *
+     * **6 dégâts et non 4**, pour que le Kill ait lieu *malgré* le bonus : la 142.4.b compare la
+     * Might COURANTE (6), donc une unité équipée demande plus de dégâts pour mourir. Le scénario
+     * ci-dessus tient l'autre bout de la même comparaison.
+     *
+     * **Le détachement a lieu au CLEANUP** (`Cleanup` `#detaches`) et pas dans `moveTo()`, parce
+     * que la moitié qui porte sur les *autres* objets a besoin du plateau (§7.3). Ce
+     * scénario est ce qui le vérifie de bout en bout : rien dans la mort de l'unité ne dit au gear
+     * qu'il doit se détacher, c'est le ménage qui le constate.
+     */
+    private static function aDeadTopMostLeavesItsGearDetached(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // `base: 3` — les deux runes et le GEAR, qui n'a pas bougé (719.5) ; `trash: 1`
+                    // — l'unité, tuée par la 323.5.
+                    0 => self::seat(
+                        hand: 5,
+                        mainDeck: 34,
+                        runeDeck: 10,
+                        base: 3,
+                        trash: 1,
+                        damage: 0,
+                        channelled: true,
+                    ),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                activeEffects: 0,
+                // L'unité n'est plus là ; le gear n'a pas de Might. La table est donc vide, et
+                // c'est `attachedTo` qui porte le fait.
+                might: [],
+                // 719.5 — le lien est coupé.
+                attachedTo: [],
+            ),
+            might: [self::EQUIPPED => 3],
+            mightBonus: [self::GEAR => 3],
+            board: static function (Boardgame $game): void {
+                // 6 dégâts contre 6 de Might courante : létal MALGRÉ le gear (142.4.b).
+                self::equipped($game, damage: 6);
+            },
+        );
+    }
+
+    /**
+     * **719.3.a — un Standard Move emporte le gear attaché.**
+     *
+     * ```
+     * 719.3.   A Top-Most Card and all cards Attached to it are at the same location.
+     * 719.3.a. When the Top-Most Card changes locations, all Attached cards change locations.
+     * 718.5.c. Attached cards cannot be moved separately from the Top-Most Card.
+     * ```
+     *
+     * <a id="le-gear-suit"></a>
+     * ## `units: [0 => 2]` est le fait, et il dit deux choses d'un coup
+     *
+     * Deux cartes sont **à** ce Battlefield pour un seul Move : l'unité et son gear. C'est la 719.3
+     * rendue visible par un compte — la même façon dont la 1.12 s'est rendue visible —, et c'est
+     * aussi ce qui distingue un gear **porté** d'un gear laissé derrière : `base` tombe de 4 à 2,
+     * donc les deux cartes ont quitté la Base ensemble.
+     *
+     * **Le pas rendu ne nomme QUE l'unité** (`move:p0:equipped:0:battlefield:0`), et c'est écrit :
+     * la 718.5.c dit qu'un attaché « *cannot be moved separately* », donc il n'a pas fait de Move —
+     * il a changé de Location. L'inscrire dans le retour de `perform()` ferait crier
+     * `move_completed` pour lui (453) et déclencherait une capacité que personne n'a bougée
+     * (`StandardMove::perform()`).
+     *
+     * Le reste de la suite est celui d'`aUnitWalksOntoABattlefield` : le Move conteste (450), le
+     * Cleanup met un Showdown en Staged (323.8, 323.12), les deux sieges passent le Focus (347.2.a)
+     * et le contrôle s'établit — donc un point (348.2.a.1, 469.1). Il n'est pas rejoué pour
+     * lui-même, il est ce qui rend le Move réel plutôt que simulé.
+     */
+    private static function aMoveCarriesTheAttachedGear(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                // L'unité est posée par le montage, donc elle est PRÊTE dès le premier tour — un
+                // Move n'a pas à attendre l'Awaken de la 415.2 comme dans
+                // `aUnitWalksOntoABattlefield`, où l'unité entre épuisée (359.2.c).
+                ['seat' => 0, 'action' => 'move', 'unit' => 'p0:equipped:0', 'location' => 'battlefield:0'],
+                ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
+                ['seat' => 1, 'action' => RiftboundTurnActions::PASS_FOCUS],
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] move:p0:equipped:0:battlefield:0',
+                'T1 s0 [main] combat:open',
+                'T1 s0 [main] showdown:pass_focus',
+                'T1 s1 [main] showdown:pass_focus',
+                'T1 s0 [main] combat:close',
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // `points: 2` et non 1, et les deux points ne viennent pas de la même règle :
+                    // le Conquer du tour 1 (348.2.a.1, 469.1), puis le **Hold** du Scoring Step du
+                    // tour 3 (469.2) — le siège contrôle toujours le Battlefield, donc il marque
+                    // de nouveau. `aUnitWalksOntoABattlefield` n'en montre qu'un parce qu'il
+                    // s'arrête juste après `combat:close`, avant tout Scoring Step suivant.
+                    //
+                    // **`base: 4`** : les deux runes du montage plus les deux channelées du tour 3
+                    // — l'unité et son gear sont partis au Battlefield ensemble.
+                    0 => self::seat(hand: 6, mainDeck: 33, runeDeck: 8, base: 4, points: 2, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 719.3.a — DEUX cartes à ce Battlefield pour un seul Move (`#le-gear-suit`).
+                units: [0 => 2],
+                controlledBy: [0 => 0],
+                // Le lien a survécu au déplacement : Base et Battlefield sont deux zones du Board,
+                // donc la condition de `CardInstance::moveTo()` (`#detache`) ne se déclenche pas.
+                attachedTo: ['p0:gear:0' => 'p0:equipped:0'],
+            ),
+            might: [self::EQUIPPED => 3],
+            mightBonus: [self::GEAR => 3],
+            board: static function (Boardgame $game): void {
+                self::equipped($game);
+            },
+        );
     }
 
     /**
@@ -1881,6 +2134,13 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a sub-lethal wound is healed at the end of the turn' => [
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
+        yield 'an attached Might Bonus raises the Might and outlives the turn' => [
+            self::anAttachedMightBonusRaisesTheMight(),
+        ];
+        yield 'a dead Top-Most leaves its gear on the board, detached' => [
+            self::aDeadTopMostLeavesItsGearDetached(),
+        ];
+        yield 'a Standard Move carries the attached gear' => [self::aMoveCarriesTheAttachedGear()];
         yield 'a this-turn bonus expires at the end of the turn' => [
             self::aThisTurnBonusExpiresAtTheEndOfTheTurn(),
         ];
@@ -1979,6 +2239,15 @@ final class ReplayableScenarioTest extends TestCase
      * @param array<int, int|null>             $controlledBy 190.2 — position => siège qui contrôle
      * @param array<string, int>               $might        473-480 — instance => Might courante
      *
+     * @param array<int, string>          $battlefields
+     * @param array<int, array<string, mixed>> $seats
+     * @param array<int, int|null>        $contestedBy
+     * @param array<int, int>             $units
+     * @param array<int, bool>            $combatStaged
+     * @param array<int, int|null>        $controlledBy
+     * @param array<string, int>          $might
+     * @param array<string, string>       $attachedTo
+     *
      * @return array<string, mixed>
      */
     private static function facts(
@@ -2014,6 +2283,12 @@ final class ReplayableScenarioTest extends TestCase
         // n'existait pas, et aucun handler d'effet ne l'appelle encore (`Buff`
         // `#hors-effectexecutor`), donc seul un scénario qui le pose lui-même peut en compter.
         int $buffSpent = 0,
+        // 718 / 719 — les liens d'attache du Board, `attaché => Top-Most`. Vide par défaut, ce qui
+        // est exact de tous les scénarios écrits avant la task-30 : `CardInstance::attachTo()`
+        // n'avait aucun appelant, donc aucun plateau ne pouvait porter d'attache. Seuls les liens
+        // RÉELS y figurent — un détachement se lit par la disparition d'une clef, et le fait que le
+        // gear soit RESTÉ (719.5) par le compte de `base` qui ne bouge pas.
+        array $attachedTo = [],
     ): array {
         return [
             'turn' => $turn,
@@ -2040,6 +2315,7 @@ final class ReplayableScenarioTest extends TestCase
             'might' => $might,
             'becameMighty' => $becameMighty,
             'buffSpent' => $buffSpent,
+            'attachedTo' => $attachedTo,
             'seats' => $seats,
         ];
     }

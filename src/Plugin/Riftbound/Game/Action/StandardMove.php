@@ -186,7 +186,12 @@ final class StandardMove
      *
      * @return list<string> les instanceId déplacés — un seul aujourd'hui (`#ecarte`, 144.3), mais
      *                      rendu en liste parce que c'est ce que la règle décrit et ce qu'un
-     *                      journal doit pouvoir porter sans changer de forme
+     *                      journal doit pouvoir porter sans changer de forme. **Un gear porté par
+     *                      la 719.3.a n'y figure PAS** : il change de Location sans avoir fait de
+     *                      Move — la 718.5.c dit qu'il « *cannot be moved separately* » et la
+     *                      434.4.a rappelle qu'un changement de location d'attache « *is not a
+     *                      Move* ». L'y ajouter ferait crier `move_completed` pour lui (453) et
+     *                      déclencherait une capacité que personne n'a bougée
      *
      * @throws TurnRuleViolationException
      */
@@ -344,17 +349,55 @@ final class StandardMove
      */
     private function relocate(Boardgame $game, CardInstance $unit, PlayLocation $destination): void
     {
-        $this->zoneHolding($game, $unit)?->remove($unit->instanceId);
+        // 719.3.a — « *When the Top-Most Card changes locations, all Attached cards change
+        // locations with it.* » La liste est prise AVANT le déplacement : `attachedTo()` retrouve
+        // les attachés par leur lien et non par leur zone, mais les déplacer après avoir bougé le
+        // porteur ferait dépendre l'ordre de la boucle de zones — un détail qui n'a pas à décider
+        // d'un résultat. Voir `#719-3-a`.
+        $carried = $game->attachedTo($unit->instanceId);
+
+        foreach ([$unit, ...$carried] as $card) {
+            $this->place($game, $card, $destination, $unit->controllerIndex());
+        }
+    }
+
+    /**
+     * **447 / 719.3** — poser une carte à sa nouvelle Location, porteur comme attaché.
+     *
+     * <a id="719-3-a"></a>
+     * ## Les attachés suivent, et deux choses les distinguent du porteur
+     *
+     * - **la zone du Battlefield reçoit les deux** (`$battlefield->units`), et c'est ce que la
+     *   719.3 impose : « *A Top-Most Card and all cards Attached to it are at the same location.* »
+     *   Un gear rangé ailleurs pendant que son unité marche aurait rompu la règle à chaque Move ;
+     * - **la Base est celle du contrôleur du PORTEUR** et pas celle du gear. La 718.5.e est
+     *   explicite — « *Attached cards may have different Controllers from their Top-Most card* » —
+     *   et la 719.3 parle de **location**, pas de contrôle : renvoyer un gear adverse à sa propre
+     *   Base le séparerait de l'unité à laquelle il reste attaché. Le contrôle, lui, ne bouge pas
+     *   (718.5.f), et rien ici ne le touche.
+     *
+     * **L'attache elle-même survit sans qu'on la retienne** : Base et Battlefield sont toutes deux
+     * des zones du Board, donc la condition de `CardInstance::moveTo()` (`#detache`) ne se
+     * déclenche pas et le lien reste écrit. C'est le même mécanisme qui garde les dégâts et le
+     * compteur de Buff d'une unité qui marche.
+     */
+    private function place(
+        Boardgame $game,
+        CardInstance $card,
+        PlayLocation $destination,
+        int $controllerIndex,
+    ): void {
+        $this->zoneHolding($game, $card)?->remove($card->instanceId);
 
         if ($destination->battlefieldIndex === null) {
-            $unit->moveTo(ZoneId::Base);
-            $game->player($unit->controllerIndex())->base->add($unit);
+            $card->moveTo(ZoneId::Base);
+            $game->player($controllerIndex)->base->add($card);
 
             return;
         }
 
-        $unit->moveTo(ZoneId::Battlefield);
-        $game->battlefieldAt($destination->battlefieldIndex)->units->add($unit);
+        $card->moveTo(ZoneId::Battlefield);
+        $game->battlefieldAt($destination->battlefieldIndex)->units->add($card);
     }
 
     private function zoneHolding(Boardgame $game, CardInstance $unit): ?Zone

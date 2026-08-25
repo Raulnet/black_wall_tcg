@@ -110,3 +110,229 @@ remesurée à chaque tranche.
 `create_token` (×14), `[Quick-Draw]` (819), `[Weaponmaster]` (725, 821), le rendu (⚖️ n°3), la
 correction de `ChainLink` **avant** la tranche 3 (elle déplacerait la mesure de lien de tout le
 corpus dans un commit qui fait autre chose).
+
+---
+
+## La mesure d'entrée — prise le 2026-08-25, sur `main` à `790c2d8`, AVANT la première ligne
+
+Elle est publiée ici parce que trois chiffres du cadrage étaient approximatifs et qu'un
+quatrième était **faux**. Tout est mesuré sur les artefacts et le corpus normalisé, jamais lu
+d'un document.
+
+### Les 40 Equipment, et les trois signaux qui coïncident exactement
+
+Le discriminant est `classification.tags ∋ "Equipment"` dans `cards.normalized.json` — il n'existe
+aucun `cardType` `equipment`, les 40 sont des `gear` (sur 115 au corpus). Deux autres signaux
+donnent **la même population, 40/40, sans une exception dans un sens ni dans l'autre** : un
+`mightBonus` non nul, et un artefact portant `abilities[].fromKeywordId = "equip"`. La 150.2 et la
+150.3 sont donc vraies du corpus à la carte près.
+
+### `mightBonus` — 40 cartes, et AUCUN négatif
+
+| Valeur | Cartes |
+|---|---|
+| `0` | **6** (`Serrated Dirk`, `Recurve Bow`, `Svellsongur`, `Cloth Armor`, `Eye of the Herald`, `Shady Spectacles`) |
+| `+1` | 12 |
+| `+2` | 14 |
+| `+3` | 6 |
+| `+4` | 2 (`Blade of the Ruined King`, `Blighted Battleaxe`) |
+| absent | 1 140 (aucune carte non-Equipment n'en porte) |
+
+**Les six `0` sont des zéros ÉCRITS**, ce qui confirme la 137.2 (« *A card's Might Bonus can be
++0.* ») sur des cartes réelles — d'où la distinction `null` / `0` que
+`PrintedCharacteristics::mightBonusOf()` `#bonus` tient, et qui n'aurait rien changé à une somme.
+**Aucun négatif** : le rangement par signe de la 477.3.e est écrit quand même (`LayersResolver`
+`#bonus-signe`), la 137.1 disant « *an operator plus an integer* ».
+
+### `effectTextAbilities` — 30 Equipment sur 40
+
+| | Cartes |
+|---|---|
+| Equipment avec ≥ 1 capacité d'Effect Text | **30** |
+| Equipment avec `[]` | **10** — les 9 sans `effectText`, **plus `ven-137` Shady Spectacles** |
+| Non-Equipment avec ≥ 1 | **0** |
+
+`Shady Spectacles` est le seul écart : elle porte un `effectText` (un rappel entre parenthèses,
+« *(I am a copy of the chosen unit.)* ») et produit **zéro** ability avec **zéro** diagnostic.
+
+Par forme du nœud racine : **`triggered` 15**, **`keyword` 6**, **`static` 4**, **`unresolved` 5**.
+Sur les 15 déclenchées, **quatre** portent un effet dont le handler est **déjà écrit** —
+`deal_damage` (`Recurve Bow`, `Forgefire Cape`), `draw` (`Sacred Shears`), `buff` (`Warmog's
+Armor`), `channel` (`Boneshiver`) — et les onze autres tombent sur `create_token`, `repeat`,
+`cost_gated`, `optional`, `conditional`, `banish`, `gain_point`.
+
+⚠️ **`create_token` n'est PAS ×14**, contrairement à ce que la spécification de cette task écrit
+plus haut : le nœud apparaît sur **deux** capacités d'Effect Text (`Cull`, `Eye of the Herald`).
+Le ×14 est un compte d'une autre population et il n'a pas été retrouvé ; la phrase du hors-périmètre
+est corrigée par ce paragraphe et gardée telle quelle au-dessus, selon la discipline qui garde
+l'erreur comme renseignement.
+
+### `[Equip]` (818) — une forme UNIQUE sur les 40
+
+Le littéral `"equip"` n'apparaît qu'à un chemin dans tout le corpus : `abilities[N].fromKeywordId`.
+Jamais dans `keywordId`, jamais dans `permissiveKeywordIds`. C'est une capacité **activée**
+(`kind: activated`) dont l'effet est `effectId: "attach"`, `target: {determiner: self}` et
+`attachTo: {determiner: "a", filter: {cardTypeIds: ["unit"], controller: "friendly"}}` —
+**identique sur les 40, sans une variation**. La 818.1.c.2 est donc représentée mot pour mot
+(« *[Cost]: Attach this gear to a unit you control* ») et la 818.1.b.1 aussi (« *Equip's choice is
+a Target* »).
+
+| Forme du coût | n |
+|---|---|
+| 1 Power d'un domaine nommé | 25 |
+| 1 Power `domain: null` (arc-en-ciel, 163.2.b) | 4 |
+| 1 Energy + 1 Power | 6 |
+| 3 Energy + 1 Power `null` | 1 (`Hextech Gauntlets`) |
+| 1 Power + `recycle` 2 depuis le Trash | 1 (`Last Rites`) |
+| 1 Power + `kill` une unité amie | 1 (`Blade of the Ruined King`) |
+| 1 **XP** | 1 (`Shepherd's Heirloom`) |
+
+`[Quick-Draw]` (819) : **6 cartes**, dont 4 imprimées (toutes Equipment) et 2 accordées
+(`Jax, Unmatched`, « *Each Equipment in your hand has [Quick-Draw]* »).
+
+### Les écoutantes d'`attach` — 5 artefacts, **DEUX noms** et non trois
+
+⚠️ Le cadrage écrit « ×3 écoutantes » et `UnemittedEvent::Attach` aussi. La mesure donne **5
+artefacts pour 2 noms de carte** :
+
+| Artefacts | Carte | Ce que le déclencheur fait | Où elle est aujourd'hui |
+|---|---|---|---|
+| `sfd-049-221`, `sfd-224-221`, `sfd-224-star-221` | **Aphelios, Exalted** | `choice` à 3 modes | **exécutable** par inertie (`no_producer`) |
+| `sfd-119-221`, `sfd-119a-221` | **Jax, Unrelenting** | `cost_gated` 1 Energy → `draw` 1 | refusée (`unsupported_keyword: weaponmaster`) |
+
+Le « ×3 » est donc un compte d'**artefacts d'une seule des deux cartes**. **Conséquence à retenir
+pour la tranche 2** : les trois `Aphelios, Exalted` **retourneront au refus** le jour où `attach`
+gagne son émetteur — c'est le cas 1 de `#grain-action`, et il fera descendre les exécutables de 71.
+
+Les cartes portant un **effet** `attach` sont **48** : les 40 Equipment plus 8 non-Equipment
+(`Angle Shot`, `Rell, Magnetic`, `Azir, Ascendant` ×2, `Akshan, Mischievous`, `Relentless Pursuit`,
+`Grandmaster at Arms`, `Forge of the Fluft`).
+
+### Ce qui refuse les 40 Equipment aujourd'hui
+
+**0 jouable avec effet, 0 exécutable sans effet, 40 refusées.**
+
+| Motif | Détail | n |
+|---|---|---|
+| `unsupported_effect` | **`attach`** | **28** |
+| `unsupported_effect` | `gain_xp` | 1 (`Shepherd's Heirloom`) |
+| `unsupported_keyword` | `quick_draw` | 4 |
+| `unsupported_keyword` | `unique` | 3 |
+| `unsupported_ability` | `activated_cost:recycle` | 1 (`Last Rites`) |
+| `unsupported_ability` | `activated_cost:kill:not_self` | 1 (`Blade of the Ruined King`) |
+| `unsupported_ability` | `activated:cost_modifier` | 1 (`Hextech Gauntlets`) |
+| `trigger_subject_unknown` | `unrecorded/any` | 1 (`Edge of Night`) |
+
+**29 des 40 sont bloquées par leur `[Equip]` lui-même** ; les 11 autres le sont ailleurs, et aucune
+n'attend la tranche 2. `attach` est la **tête** du motif `unsupported_effect` sur tout le corpus —
+29 cartes, devant `add_resource` 23, `return` 21, `move` 12 — la 29ᵉ étant `Grandmaster at Arms`,
+une Legend.
+
+### Les trois chiffres globaux, avant la première ligne
+
+**18 jouables avec effet / 71 exécutables sans effet / 1 091 refusées**, 17 déclencheurs
+neutralisés (`no_producer` 9, `own_standard_move` 8).
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+### Livré
+
+- **`Boardgame::attachedTo()`** — les cartes attachées à un objet, **dérivées** de leur propre lien
+  et jamais stockées sur le porteur : la 718.5.d (« *A card may be Attached only to a single
+  Top-Most card at a time* ») borne le lien du côté de l'attaché, donc un `?string` sur lui **est**
+  la règle là où une liste sur le porteur aurait laissé écrire une carte attachée deux fois. La
+  434.1.f (« *Attaching a card to a new Top-Most Card will cause it to Detach* ») en devient
+  gratuite : réécrire le champ **est** le détachement.
+- **La 719.5 en deux endroits**, le partage de la 124.1 mot pour mot — `CardInstance::moveTo()`
+  pour l'objet lui-même, `Cleanup::detachFromAbsentTopMost()` pour les autres, parce qu'une
+  `CardInstance` ne connaît pas le plateau (§7.3). Le second est le **jumeau exact** de
+  `dropEffectsOnAbsentObjects()`, jusqu'à sa forme (collecter les absents, puis couper) et à sa
+  place (juste après le Kill de la 3b). Il est posé **avant la 323.7**, et l'ordre décide : un gear
+  orphelin devient un « *Unattached non-Unit Gear at a Battlefield* » et rentre à sa Base **dans la
+  même passe** au lieu d'attendre l'itération suivante du point fixe de la 322.
+- **La 719.3.a dans `StandardMove::relocate()`** — un Move emporte les attachés, à la Location du
+  **porteur** (718.5.e autorise un contrôleur différent, et la 719.3 parle de location, pas de
+  contrôle). Le pas rendu ne nomme que l'unité : la 718.5.c dit « *cannot be moved separately* » et
+  la 434.4.a que ce changement de location « *is not a Move* ».
+- **Le Might Bonus comme QUATRIÈME source de l'Arithmetic** (⚖️ n°1, option A) —
+  `PrintedCharacteristics::mightBonusOf()` à la couche 0, lu par `LayersResolver::mightBonus()`.
+  Première source du résolveur qui ne se lise pas sur l'objet dont on calcule la Might, donc la
+  seule qui ait besoin du plateau ; rangée par **signe** entre les deux sous-couches de la 477.3.e.
+  Le point fixe de la 476 n'a pas bougé d'une ligne.
+- **`attachments` dans la projection**, sur la garnison d'un Battlefield **et** sur la Base — un
+  attaché est retiré de la liste plate et niché sous son porteur (434.1.b, 719.3), avec son
+  `mightBonus`, son `controller` et son `exhausted` propres.
+- **Trois scénarios rejouables déclaratifs** et un fait de plus dans le runner (`attachedTo`).
+
+### Trouvé
+
+- **`CardInstance::$attachedToInstanceId` existait, sérialisé, sans aucun écrivain** — le grep que
+  le docblock d'`UnemittedEvent::Attach` promettait. **Aucun schéma ne monte** : la version dit ce
+  qu'un payload peut *porter*, et un 1.21 le pouvait déjà. La tranche est plus petite que le plan ne
+  le croyait, exactement là où le cadrage l'avait prévu.
+- **La 719.5 ne dit RIEN du cas qu'on croyait qu'elle disait.** Elle parle du **Top-Most** qui s'en
+  va (« *all Attached cards Detach from it, remaining in their current zones* ») ; l'**attaché** qui
+  s'en va n'a aucune règle en propre. Le fondement écrit dans `moveTo()` est donc la **719.3** lue
+  par l'absurde — les deux cartes sont « *at the same location* », et une carte au Trash n'est à la
+  location de personne. Écart au cadrage, qui disait « la 719.5 dans `moveTo()` ».
+- **La moitié « détacher les autres » ne PEUT pas vivre dans `moveTo()`** (§7.3), donc le cadrage
+  demandait quelque chose de structurellement impossible. Le partage retenu est celui que la 124.1
+  avait déjà écrit, et il a l'avantage de nommer le mot qui les distingue : la 124.1 **efface**, la
+  719.5 ne fait que **couper le lien**.
+- **Le `+0` de la 137.2 existe sur six cartes réelles**, donc la distinction `null` / `0` n'est pas
+  théorique — même si elle ne change aucune somme aujourd'hui.
+- **`RiftboundBaseView` avait le même défaut que la garnison**, et personne ne l'avait vu parce que
+  rien n'attachait : une unité peut entrer à sa Base (355.2.a.1) et y être équipée, donc le gear s'y
+  serait dessiné comme une carte de plus.
+
+### Mesuré
+
+| | avant (`790c2d8`) | après |
+|---|---|---|
+| `make test` | 1 824 | **1 840** (35 499 assertions) |
+| `test-suites-check` | 1 824 = 1 043+196+497+88 | **1 840 = 1 059+196+497+88** |
+| scénarios rejouables | 56 | **59** |
+| `effects:coverage` | 18 / 71 / 1 091 | **18 / 71 / 1 091** (inchangé, chaque motif tête pour tête) |
+| déclencheurs neutralisés | 17 | **17** |
+| `make stan` | `[OK] No errors` | **`[OK] No errors`**, baseline inchangée |
+| `make cs` | — | **0 fichier réaligné** |
+| `deck-analyse:remeasure` | — | **429 valeurs, 0 écart** |
+| `make db-e2e` | 117/15/20/111 | **117/15/20/111** |
+
+**CPU vs CPU — IDENTIQUE au chiffre près**, `Lux Proving Grounds` / `Garen Proving Grounds` :
+17/50/**32,1**/σ9,5, **20-10**, 30/30 terminées, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions
+(`draw` 138, `deal_damage` 84, `kill` 54), 0 Burn Out, 13 630 pas en 100,7 s, et la suite des
+demi-tours identique **graine par graine**. Aucune seconde paire n'est mesurable et la raison est
+la plus forte du dossier : **aucune carte du corpus ne peut attacher**, le handler arrivant à la
+tranche 2 — un plateau CPU ne peut donc par construction rien porter de ce que cette tranche lit.
+Base de mesure supprimée.
+
+### Écarté nommément
+
+- **La 719.5.a** — « *The player that controls the Top-Most Card … decides the order these cards
+  Detach in* ». Elle ne devient observable qu'avec **deux** attachés **et** un déclenchement sur le
+  détachement : aucun `effectId` de détachement n'a de handler et aucune carte du corpus n'écoute
+  ce fait, donc l'ordre ne décide de rien. Le jour où l'un des deux arrive, c'est une Decision
+  Request et pas une boucle à réordonner.
+- **`Boardgame::isTopMost()`**, écrite puis **retirée** dans la même tranche : aucun appelant, et un
+  prédicat qui n'aurait qu'à comparer `attachedTo()` à `[]` est une seconde façon de poser la même
+  question. La dérivation est documentée, la méthode non.
+- **Le handler `attach` et l'émetteur `attached`** — tranche 2, et par contrat ils arriveront dans
+  le même commit (`#grain-action`).
+- **Les `effectTextAbilities`** — tranche 3. `RiftboundPrintedCharacteristics::readKeywords()` les
+  écarte toujours **exprès** (136.2.b), et son docblock le disait déjà : un `[Shield 2]` d'Effect
+  Text protégerait le gear et non le porteur.
+- **Zéro ligne de CSS, zéro ligne de JS** (⚖️ n°3) : la donnée est servie, le pixel est une
+  remontée au design (`.agent/plateau.md#unite-blessee`, quatrième état).
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués.** `make db-e2e` remonte les quatre
+  plateaux au pas près (117/15/20/111), la paire CPU vs CPU est identique graine par graine et la
+  tranche n'ajoute aucun geste d'écran — le parcours long est donc attendu à l'identique. **C'est
+  une prédiction, pas une mesure.**
+- **Personne n'a vu un gear attaché dans un navigateur**, et personne ne le peut : aucune carte du
+  corpus n'attache. Ce que les tests tiennent est la **forme** du champ plus un plateau monté à la
+  main.

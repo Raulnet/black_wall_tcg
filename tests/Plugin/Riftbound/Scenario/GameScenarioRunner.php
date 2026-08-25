@@ -225,7 +225,7 @@ final class GameScenarioRunner
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
-        $printed = new DeclaredCharacteristics($scenario->might, $scenario->keywords);
+        $printed = new DeclaredCharacteristics($scenario->might, $scenario->keywords, $scenario->mightBonus);
         $this->might = new LayersResolver($printed);
         $this->keywords = new KeywordsResolver($printed);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
@@ -838,6 +838,16 @@ final class GameScenarioRunner
             // figure pas — `null` veut dire « ce n'est pas une Unit » (`UnitMight` `#null`), donc
             // l'inscrire ferait d'une rune une unité à Might inconnue.
             'might' => $this->mightFactsOf($game),
+            // 718 / 719.5 — à QUOI chaque carte du Board est attachée, `null` quand elle ne l'est
+            // pas et absente quand elle n'est sur aucune zone de Board.
+            //
+            // Un scénario d'attache a besoin des DEUX moitiés que ni `might` ni les comptes de zone
+            // ne donnent : que le lien existe (le Might Bonus, lui, se lit dans `might`, mais un
+            // bonus de 0 le rendrait invisible) et surtout qu'il a été COUPÉ. La 719.5 dit
+            // « *remaining in their current zones* », donc un gear détaché ne change ni de zone ni
+            // de compte — l'état d'après un détachement ressemble trait pour trait à l'état
+            // d'avant, sauf ici.
+            'attachedTo' => $this->attachmentFactsOf($game),
             // 709 — combien de fois une Might a franchi 5 vers le haut pendant la marche.
             //
             // C'est le SEUL fait de ce runner qui ne décrive pas l'état final mais ce qui s'est
@@ -897,6 +907,57 @@ final class GameScenarioRunner
         }
 
         return $might;
+    }
+
+    /**
+     * 718 / 719 — le lien d'attache de chaque carte des zones de **Board**, par `instanceId`.
+     *
+     * Les deux Locations de la 141.1.a.1 sont balayées — les Bases et les Battlefields —, à la
+     * différence de `mightFactsOf()` qui s'arrête aux Bases : ici la clef est l'`instanceId` d'une
+     * carte et pas celui d'une unité, donc rien n'est ambigu quand deux sièges rangent leurs
+     * cartes au même endroit.
+     *
+     * **Seuls les liens RÉELS y figurent**, et c'est ce qui garde le fait lisible : inscrire
+     * `null` pour tout ce qui traîne sur un Board écrirait sept runes par scénario dans les
+     * vingt-sept qui ne parlent pas d'attache, pour dire à chaque fois qu'il ne se passe rien.
+     * C'est la discipline de `seatFactsOf()` appliquée ici — « *zone sizes rather than zone
+     * contents* » : on nomme ce qui a bougé.
+     *
+     * **La 719.5 reste lisible, et par la COMBINAISON de deux faits** — c'est même ce qui la rend
+     * plus forte qu'une table complète. Un gear dont l'unité meurt sort d'ici (le lien est coupé)
+     * **et** reste dans le compte de `base` (« *remaining in their current zones* ») ; un gear qui
+     * serait parti au Trash sortirait d'ici **aussi** mais ferait bouger `base` et `trash`. Les
+     * deux issues se distinguent donc, et un détachement qui « rangerait » le gear quelque part
+     * rougirait sur le compte plutôt que de passer pour un détachement propre.
+     *
+     * @return array<string, string>
+     */
+    private function attachmentFactsOf(Boardgame $game): array
+    {
+        $attached = [];
+
+        // Les DEUX Locations de la 141.1.a.1, à la différence de `mightFactsOf()` qui s'arrête aux
+        // Bases : la clef est ici l'`instanceId` d'une carte quelconque et non celui d'une unité,
+        // donc rien n'est ambigu quand deux sièges rangent leurs cartes au même Battlefield.
+        $zones = [];
+        foreach ($game->players() as $player) {
+            $zones[] = $player->base;
+        }
+        foreach ($game->battlefields() as $battlefield) {
+            $zones[] = $battlefield->units;
+        }
+
+        foreach ($zones as $zone) {
+            foreach ($zone->cards() as $card) {
+                $topMostId = $card->attachedToInstanceId();
+
+                if ($topMostId !== null) {
+                    $attached[$card->instanceId] = $topMostId;
+                }
+            }
+        }
+
+        return $attached;
     }
 
     /**

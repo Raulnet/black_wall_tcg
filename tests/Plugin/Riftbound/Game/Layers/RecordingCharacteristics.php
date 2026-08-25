@@ -56,6 +56,21 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->hasKeyword($card, $keyword);
     }
 
+    /**
+     * **Elle délègue et ne compte PAS non plus**, et la raison est arithmétique : `applyLayers()`
+     * lit le Might Bonus **deux fois par passage** — une fois par sous-couche de la 477.3.e
+     * (`LayersResolver` `#bonus-signe`) — et une fois par carte attachée. Le quotient de
+     * `passes()` cesserait donc d'être un entier dès qu'un plateau porte une attache.
+     *
+     * C'est la même propriété que `hasKeyword()` achète par l'autre bout : ce compteur mesure le
+     * nombre de tours de la 476, donc il ne doit compter qu'une question posée **exactement une
+     * fois par tour**. `keywordValue()` est la seule.
+     */
+    public function mightBonusOf(CardInstance $card): ?int
+    {
+        return $this->inner->mightBonusOf($card);
+    }
+
     /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */
     public function passes(): int
     {
