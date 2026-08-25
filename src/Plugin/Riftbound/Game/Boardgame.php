@@ -191,8 +191,29 @@ final class Boardgame implements \JsonSerializable
      * Deux listes auraient demandé deux ordres d'arrivée à tenir d'accord l'un avec l'autre.
      * `ActiveEffect` `#coherence` refuse à la relecture une combinaison couche/opération/mot-clef
      * qui se contredirait, donc un payload à moitié juste lève au lieu de se lire à moitié.
+     *
+     * 1.19 a ajouté `lastObservedMight` sur chaque `CardInstance` — la **Might que le dernier
+     * Cleanup a constatée** sur cet objet (709, task-25, voir `CardInstance::$lastObservedMight`).
+     * Elle est arrivée avec le premier détecteur de **transition** de ce moteur : la 709 ne parle
+     * pas d'un seuil mais d'un changement (« *at the moment its Might **changes** from being less
+     * than 5* »), et un moteur qui DÉRIVE la Might n'a rien à comparer s'il ne retient rien.
+     *
+     * **Elle est stockée parce que rien ne la redérive**, et c'est le principe de la 1.16 appliqué
+     * à une question qui n'est même pas une caractéristique : les quatre entrées du calcul sont sur
+     * le plateau, la Might courante s'en recalcule à chaque lecture, mais *ce qu'elle valait au
+     * Cleanup précédent* n'est écrit nulle part — une partie reprise crierait donc au prochain
+     * Cleanup pour une unité qui n'a pas bougé, ou se tairait sur celle qui vient de franchir 5.
+     *
+     * **Ce n'est pas une statistique résolue par couches**, et c'est ce qui l'autorise sur
+     * l'instance : c'est une **mémoire**, du même genre que le `scoredThisTurn` de la 1.13 — un
+     * fait du passé qu'aucune lecture du plateau ne retrouve. Le résolveur ne la lit jamais, et un
+     * test le tient sur les fichiers (`CardInstance::$lastObservedMight` `#un-seul-lecteur`).
+     *
+     * Un payload 1.18 se lit `null` partout, et c'est la lecture **EXACTE** plutôt qu'un défaut :
+     * aucun Cleanup n'avait jamais rien constaté, puisque rien ne constatait. La relecture est donc
+     * une **première observation**, qui par la 709 ne crie pas — une unité déjà à 6 n'a pas changé.
      */
-    public const SCHEMA_VERSION = '1.18';
+    public const SCHEMA_VERSION = '1.19';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -997,6 +1018,26 @@ final class Boardgame implements \JsonSerializable
     public function hasPendingEvents(): bool
     {
         return $this->events !== [];
+    }
+
+    /**
+     * Ce qui attend, **sans le consommer** — le pendant lisant de `hasPendingEvents()`.
+     *
+     * <a id="lire-n-est-pas-consommer"></a>
+     * **Lire n'est pas consommer, et c'est toute la différence avec `drainEvents()`** : celui-là est
+     * le geste du détecteur et de lui seul, une fois par pas, parce que deux drains feraient partir
+     * deux fois la même capacité. Compter ce qui attend n'en fait partir aucune.
+     *
+     * Ses lecteurs sont ceux de `hasPendingEvents()` — un test, et le runner de scénarios rejouables
+     * qui n'a **aucun** détecteur à faire tourner (il court sans base de données,
+     * `GameScenarioRunner` `#cout-declare`), donc pour qui la file est la seule trace qu'un
+     * événement a été crié.
+     *
+     * @return list<EmittedEvent> dans l'ordre d'émission, comme `drainEvents()`
+     */
+    public function pendingEvents(): array
+    {
+        return $this->events;
     }
 
     /**

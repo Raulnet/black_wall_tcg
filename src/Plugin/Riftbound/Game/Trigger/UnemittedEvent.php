@@ -25,7 +25,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (4, qui ont un émetteur) et cet enum (30, qui n'en ont pas) —
+ * `GameEvent` (6, qui ont un émetteur) et cet enum (28, qui n'en ont pas) —
  * `UnemittedEventTableTest` le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -77,51 +77,6 @@ enum UnemittedEvent: string
      * 441.3.a : Limited Action réservée aux Game Effects, et aucun handler `empower` n'existe.
      */
     case BecameEmpowered = 'became_empowered';
-
-    /**
-     * 709 — « *A Unit "becomes Mighty" at the moment its Might **changes** from being less than 5 to
-     * being 5 or greater.* »
-     *
-     * C'est un **changement**, pas un seuil : une unité imprimée à 5 qui entre sur le plateau ne
-     * devient pas Mighty, elle l'est déjà (l'exemple de la 709 le dit).
-     *
-     * <a id="le-fait-arrive-desormais"></a>
-     * **LE FAIT SE PRODUIT DEPUIS LE 2026-08-25, et cette ligne reste** — c'est le premier cas du
-     * dépôt où « vacuité » cesse d'être vrai sans que la classification bouge. La tranche 1 de la
-     * task-23 fait appliquer `[Assault X]` (807) et `[Shield X]` (814), donc une unité à 3 Might
-     * désignée attaquante avec `[Assault 2]` **franchit** 5 au milieu d'un Combat, et le fait de la
-     * 709 arrive pour de bon.
-     *
-     * Ce qui manque n'est donc plus le **fait** mais l'**émetteur**, et c'est exactement ce que le
-     * cas 1 juge (`EventProducer` `#vacuite`) : il faudrait un détecteur de transition — lire la
-     * Might avant et après chaque changement de désignation — que rien ne porte. Les quatre
-     * capacités qui écoutent restent donc inertes, leurs cartes jouables, et le jour où cet émetteur
-     * naît elles reviennent au refus. La prédiction d'origine (« la tranche 2 sera la première où
-     * une Might puisse franchir 5 ») était fausse d'une tranche, et elle est corrigée plutôt
-     * qu'effacée.
-     *
-     * <a id="became-mighty-relu"></a>
-     * **RELU À LA TRANCHE 2 (2026-08-25), et le refus est RECONDUIT avec son motif.** Un second
-     * producteur du fait est né — le `modifier` arithmétique à durée : « *A unit with a base Might
-     * of 3 … "A unit gets +3 [M] this turn." As that spell resolves, its Might changes from 3 to 6,
-     * and it becomes **Mighty*** » (710, l'exemple du règlement mot pour mot). La règle de
-     * `#grain-action` cas 3 s'applique donc pleinement : un handler sans son cri ment.
-     *
-     * **Le cri n'est pas écrit, et c'est parce qu'il serait PARTIEL.** La 709 dit « *at the moment
-     * its Might changes* », et ce moteur fait changer une Might depuis **deux** endroits qui n'ont
-     * aucun point de passage commun — la résolution d'un `modifier` (`EffectExecutor`) et la pose
-     * d'une désignation par le Cleanup (323.2) — auxquels s'ajouteront un compteur de Buff
-     * (tranche 3) et un mot-clef accordé (tranche 4). Un détecteur écrit dans le seul handler de
-     * cette tranche crierait pour un sort et se tairait pour un `[Assault 2]`, ce qui est **pire**
-     * qu'un silence : une carte qui écoute partirait une fois sur deux, et rien ne dirait laquelle.
-     *
-     * Ce qui le débloque est nommé : un point de passage unique qui compare la Might **avant et
-     * après** chaque changement d'état — le Cleanup est le seul candidat, la 319 en rendant un
-     * Outstanding après chaque Move, résolution et transition —, ce qui demande de **retenir** qui
-     * était Mighty, donc un champ de plus dans le snapshot. Il arrive avec les quatre producteurs,
-     * pas avec le deuxième.
-     */
-    case BecameMighty = 'became_mighty';
 
     /** 315.2 — la Beginning Phase d'un joueur commence, à chaque tour. */
     case BeginningPhaseStarted = 'beginning_phase_started';
@@ -232,10 +187,21 @@ enum UnemittedEvent: string
     case MainPhaseStarted = 'main_phase_started';
 
     /**
-     * La Might d'un objet change (couche arithmétique).
+     * 710 — la Might d'un objet **change**, quel que soit le sens et quelle que soit la valeur.
      *
-     * Même vacuité que `BecameMighty`, dont la 709 fait la décomposition (« un changement + un test
-     * de seuil ») : rien ici ne modifie une Might.
+     * <a id="might-changed-relu"></a>
+     * **Son motif a été REMPLACÉ le 2026-08-25 (task-25) et son verdict tenu**, ce qui est la
+     * troisième fois que ce fichier le fait. Il disait « même vacuité que `BecameMighty` … rien ici
+     * ne modifie une Might » : les deux moitiés sont mortes le même jour — quatre choses modifient
+     * une Might depuis la task-23, et `became_mighty` a son émetteur depuis cette tranche-ci.
+     *
+     * Ce qui reste vrai est plus étroit, et c'est ce qui distingue les deux règles :
+     * `Cleanup::observeMight()` compare une Might à celle du Cleanup précédent et ne crie qu'au
+     * **franchissement de 5 vers le haut** (709). Un `might_changed` demanderait de crier à chaque
+     * delta, dans les deux sens, et rien ne le fait — l'y adosser ferait passer pour un changement
+     * ce qui n'est qu'un seuil, et se tairait sur toutes les variations qui ne le traversent pas.
+     * Le fait ARRIVE, donc, et personne ne le crie : c'est la même lecture que celle que
+     * `became_mighty` a portée pendant trois tranches, un cran plus bas.
      */
     case MightChanged = 'might_changed';
 
@@ -325,7 +291,6 @@ enum UnemittedEvent: string
             self::Attach,
             self::Banish,
             self::BecameEmpowered,
-            self::BecameMighty,
             self::BuffSpent,
             self::Burn,
             self::CardHidden,
@@ -362,7 +327,6 @@ enum UnemittedEvent: string
             self::Attach => '434',
             self::Banish => '427',
             self::BecameEmpowered => '441.2.a',
-            self::BecameMighty => '709',
             self::BeginningPhaseStarted => '315.2',
             self::BuffSpent => '702.2.b',
             self::Burn => '440',

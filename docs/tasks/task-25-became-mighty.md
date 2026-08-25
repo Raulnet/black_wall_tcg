@@ -223,3 +223,225 @@ projection, donc rien ne bouge à l'écran ; le passage est un contrôle de non-
 - **un événement « cesse d'être Mighty »** — aucune carte du corpus ne l'écoute ;
 - **`statComparisons` sur Might** dans un filtre de cible (« *a unit with 5+ [M]* ») — un refus de
   ciblage, pas un événement.
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+Une seule tranche, comme le cadrage l'annonçait. **Zéro CSS, zéro JS, zéro ligne de
+`RiftboundEffectCompiler`**, et la paire CPU vs CPU de référence identique graine par graine. Ce que
+la tranche n'avait pas prévu tient en une ligne et vaut d'être lu : **le motif sous lequel les quatre
+cartes retournent au refus n'est pas `cost_gated`.**
+
+### Livré
+
+**`CardInstance::$lastObservedMight` (`?int`) `#une-memoire`** — la dernière Might qu'un Cleanup a
+constatée sur cet objet, sérialisée sous `lastObservedMight`, **schéma 1.19**. Elle tombe à `null`
+dans `moveTo()` avec les dégâts (417.1.b) et le compteur de Buff (705), sous la condition qui y est
+déjà écrite : la 124.1 fait d'une carte qui franchit la ligne Board / Non-Board un **nouvel** objet,
+qui n'a rien constaté — et hors du Board une Might vaut l'imprimée (711), donc la comparaison
+suivante serait fausse.
+
+**Ce qui l'autorise sur l'instance malgré §7.3 est qu'elle n'est pas une dérivation** (⚖️ n°2,
+option A) : elle ne répond pas à « combien de Might a cette unité » — le `LayersResolver` seul y
+répond, et il le recalcule à chaque lecture — mais à « combien un Cleanup en a lu la dernière
+fois ». C'est un fait du **passé**, de la même nature que le `scoredThisTurn` de la 1.13, et le seul
+champ de cette classe dont l'absence rendrait une règle **inapplicable** plutôt que plus lente.
+L'exclusivité est vérifiée sur les fichiers : aucun `.php` de `Game/Layers/` ne nomme
+`lastObservedMight` ni `noteMight` (`BecameMightyTest` `#jamais-lue-par-le-resolveur`), la même forme
+de garde que la 321 sur `EffectExecutor` — deux sources pour la même valeur, dont une périmée d'un
+Cleanup, divergeraient en **silence** puisqu'elles coïncident la plupart du temps.
+
+**`Cleanup::observeMight()` `#pourquoi-ici` — la quinzième passe, après les quatorze de la 323.**
+Elle balaie les objets du Board, écarte ceux dont `UnitMight::of()` rend `null` (709/710 : seules les
+Units), lit la Might courante, écrit la mémoire **dans tous les cas**, et crie
+`GameEvent::BecameMighty` quand — et seulement quand — la mémoire précédente existait, valait moins
+de 5, et la courante vaut 5 ou plus. Le siège porté est le **contrôleur** de l'unité (189), ce que
+les quatre capacités filtrent (« *a unit you control* », « *one of your units* ») et la seule réponse
+qu'un détecteur de transition puisse donner : il sait que la valeur a monté, jamais qui l'a fait
+monter.
+
+**Sa PLACE est prescrite et les deux raisons pointent en sens opposés**, ce qui est ce qui ferme la
+position : la **323.2** pose les désignations qui activent un `[Assault X]` (807.1.d.1), donc une
+Might lue avant elle serait celle d'avant le Combat ; la **3d (317.2.c)** retire les `this turn`,
+donc une mémoire écrite avant elle porterait une valeur que le tour suivant a déjà perdue. Une seule
+place satisfait les deux : la dernière.
+
+**Elle ne fait pas boucler le point fixe de la 322, et la garde est structurelle** — pas une
+condition. Rien de ce qu'elle fait n'entre dans `CleanupReport`, donc `changedAnything()` ne la voit
+pas ; et même si elle y entrait, la seconde passe relirait la **même** valeur contre une mémoire qui
+vaut désormais cette valeur. Un test le montre sur un plateau qui reboucle vraiment
+(`assertGreaterThan(1, $report->iterations)`), pas sur un plateau où la question ne se pose pas.
+
+**`GameEvent::BecameMighty` entre (5 émetteurs → 6), `UnemittedEvent::BecameMighty` sort
+(29 verdicts → 28).** Le docblock `#became-mighty-relu` est **déménagé** sur le `case` de `GameEvent`
+avec sa date de levée plutôt qu'effacé — le précédent de `CardDiscarded` et d'`UnitBuffed`, et
+l'erreur est ici le renseignement : c'est la seule ligne du dépôt dont la table ait dit « vacuité »
+d'un fait qui **arrive**, et le raisonnement qui a fait attendre trois tranches plutôt qu'écrire un
+cri partiel est celui qui avait raison. `looksBack()` rend `false` : la 710 borne le fait aux
+« *Units on the board* », donc rien n'a quitté sa zone d'écoute.
+
+**C'est le SIXIÈME émetteur et le premier qui ne suive aucun geste.** Les cinq autres partent d'un
+endroit qui *fait* quelque chose ; celui-ci part d'une **comparaison**. C'est aussi le premier livré
+**seul** — sans handler, sans carte qui entre : la règle « un handler arrive avec son cri » demande
+qu'un geste s'accompagne de son annonce, pas l'inverse, et ce qui manquait ici était l'annonce.
+
+**`Boardgame::pendingEvents()`** — trois lignes, le pendant **lisant** de `hasPendingEvents()`. Lire
+n'est pas consommer : `drainEvents()` reste le geste du détecteur et de lui seul (deux drains
+feraient partir deux fois la même capacité), et compter ce qui attend n'en fait partir aucune. Ses
+lecteurs sont ceux de `hasPendingEvents()` — un test, et le runner de scénarios rejouables, qui n'a
+**aucun** détecteur à faire tourner et pour qui la file est la seule trace d'un cri.
+
+**Les tests** :
+
+- **`BecameMightyTest`** (10 tests, fichier neuf) — les **deux exemples de la 709 mot pour mot**
+  (« 4 puis +1 » crie, « 5 puis +1 » ne crie pas : sans le second, un détecteur qui lirait
+  `might >= 5` serait vert), le re-franchissement après expiration, le point fixe qui ne crie pas
+  deux fois, le **Combat** (désignée → crie, Step suivant → silence, fin de Combat → silence, second
+  Combat → crie de nouveau), le filtre des Units, le siège porté, et les deux moitiés de la 124.1 —
+  Board → Trash oublie, Base → Battlefield **garde** (c'est la même unité qui marche, 141.1.a.1) ;
+- **un scénario rejouable** (`ReplayableScenarioTest`, 46 tests) : « *an attacker crosses five Might
+  when it is designated* », et le runner rend un fait `becameMighty` de plus. C'est le seul
+  franchissement qu'un scénario puisse produire **pendant** sa marche — voir « Écarté nommément » ;
+- **un test daté sur les quatre cartes** (`RiftboundPlayableCardsTest`) : refusées, sous
+  `unsupported_trigger: role:none`, et **aucun `inertTrigger`** — un déclencheur de la 709 ne peut
+  plus être inerte, il a son émetteur ;
+- **trois tests de sérialisation** (`BoardgameSerializationTest`) : le champ voyage, un payload 1.18
+  se lit `null`, et quitter le Board l'efface.
+
+### Trouvé — ce que le cadrage ne prévoyait pas
+
+**⚠️ Le motif de refus n'est pas `cost_gated`, et les deux comptes le disent ensemble.** Le cadrage
+annonçait `unsupported_node: cost_gated` (un paiement optionnel en résolution pour `Fiora, Worthy`,
+un `exhaust:self` pour `Grand Duelist`). C'est vrai de leur **effet** ; ce n'est pas ce que le
+compilateur rapporte. Il refuse **plus tôt** — sur le `reference.role` du déclenchement, absent de
+l'artefact — et la mesure le confirme des deux côtés : `unsupported_trigger` 79 → **83**
+(`role:none` 20 → **24**), `unsupported_node` **inchangé à 163** et `cost_gated` inchangé à ×22.
+
+Ce n'est pas une nuance de rangement. Un refus sur le **rôle** dit qu'on ne sait pas à quoi « *it* »
+renvoie une fois le déclenchement parti (383) : ces cartes se rouvriront donc d'abord par la
+grammaire du sujet, et **ensuite** seulement par un handler de `cost_gated`. Le cadrage nommait la
+seconde marche en croyant nommer la première, et le hors-périmètre qu'il écrit (« le handler
+`cost_gated` ») reste juste — il est simplement une marche plus loin qu'annoncé.
+
+**Un piège de test qui serait passé vert à l'envers.** La première rédaction du test de Combat posait
+`Showdown::ATTACKER` à la main : la 323.2 est le **seul** écrivain des désignations (464.2.c.3.a) et
+elle *retire* toute désignation qu'aucun Combat ne justifie, donc le marqueur était effacé à la
+deuxième sous-étape avant d'être lu à la dernière. Le test rougissait — pour la bonne raison —, et le
+correctif est un vrai `Showdown` de Combat sur le plateau, c'est-à-dire le seul chemin par lequel ça
+arrive en partie. C'est la démonstration que la place de la sous-étape (`#la-derniere-passe`) n'est
+pas une préférence : le franchissement se produit **à l'intérieur** d'un Cleanup, entre sa deuxième
+sous-étape et sa dernière.
+
+**Le compte du cas 1 de `#grain-action` était déjà périmé de deux**, et personne ne l'avait relu : le
+tableau annonçait « 14 capacités » là où `riftbound:effects:coverage` en comptait 12 avant cette
+tranche (la tranche 3 de la task-23 en avait retiré deux avec `unit_buffed` sans corriger la ligne).
+Il est remis à la mesure — **8** — plutôt qu'ajusté de quatre.
+
+**`might_changed` (710) a vu son motif remplacé, pour la troisième fois de ce fichier.** Il disait
+« *même vacuité que `BecameMighty` … rien ici ne modifie une Might* » : les deux moitiés sont mortes
+le même jour — quatre choses modifient une Might depuis la task-23, et `became_mighty` a son émetteur
+depuis cette tranche. Le **verdict** tient et il est plus étroit : `observeMight()` ne crie qu'au
+franchissement de 5 vers le haut, là où un `might_changed` demanderait un cri à chaque delta, dans
+les deux sens. L'y adosser ferait passer un seuil pour un changement et se tairait sur toutes les
+variations qui ne le traversent pas.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `make test` | 1 702 (34 832 assertions) | **1 718** (34 928 assertions) |
+| suite `engine` | 922 | **938** |
+| `test-suites-check` | 1 702 = 922+195+497+88 | **1 718 = 938+195+497+88** |
+| `make stan` | muet | **muet**, baseline inchangée (0 ligne) |
+| `make cs` | 0 diff | **0 diff** (633 fichiers) |
+| `make db-e2e` | 114 / 15 / 20 / 108 pas | **114 / 15 / 20 / 108** — inchangés |
+
+**`riftbound:effects:coverage`** :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 63 | **59** |
+| refusées | 1 099 | **1 103** |
+| déclencheurs neutralisés | 20 | **16** (`no_producer` 12 → **8**) |
+| `unsupported_trigger` | 79 | **83** (`role:none` 20 → **24**) |
+| `unsupported_node` | 163 | **163** (`cost_gated` ×22 inchangé) |
+| liste jouable, plateau vide | 28 | **26** |
+| liste jouable, une unité au Battlefield | 35 | **33** |
+| Chosen Champions exécutables | 7 cartes / 4 noms | **5 / 3** |
+
+Les trois premières lignes de compte sont **exactement** celles que le cadrage annonçait ; seul le
+motif de refus diffère (`#pas-cost-gated`).
+
+**`riftbound:game:measure`**, base jetable montée puis **supprimée**, 30 graines chacune :
+
+- **`Lux Proving Grounds` / `Garen Proving Grounds` — identique graine par graine.** 17 / 52 /
+  **29,2** / σ 9,6, 17-13, 30/30 terminées, 399 cartes, 1 918 taps, 33 cibles, 254 résolutions
+  (`draw` 127, `deal_damage` 77, `kill` 50), 0 Burn Out, 12 013 pas en 86,8 s. Aucun des deux decks
+  ne porte l'une des deux cartes déplacées ;
+- **`Fiora Champion Deck` / `Garen Proving Grounds` — choisie POUR la carte**, ce deck portant les
+  **deux** écoutantes de la 709 (`Fiora, Worthy` au main deck, `Fiora, Grand Duelist` en Legend) :
+
+| | avant | après |
+|---|---|---|
+| demi-tours | 17 / 43 / **22,9** / σ 6,0 | 17 / 43 / **23,1** / σ 6,1 |
+| victoires | **4 / 26** | **3 / 27** |
+| cartes jouées | 176 | **168** |
+| taps | 711 | **691** |
+| choix de cible | 18 | **19** |
+| résolutions | 37 (`kill` 17, `modifier` 20) | **38** (`kill` 17, `modifier` 21) |
+
+**Huit cartes jouées de moins, et c'est exactement ce que la tranche RETIRE** : `Fiora, Worthy`
+cesse d'être offerte, donc les huit poses de trente parties n'ont plus lieu. **Une seule graine
+change de longueur** (la 8 : 23 → 28) et **une seule partie change de gagnant**, ce qui est ce qu'on
+attend d'une unité à 3 Energy qu'un siège ne pose plus. C'est la première remesure de ce dossier
+dont le déplacement aille dans le sens du **retrait**, ce qui est la seule direction qu'un émetteur
+puisse donner.
+
+**Ce qu'aucune paire ne peut voir** : le déclenchement lui-même. Les quatre capacités sont refusées à
+la compilation, donc l'événement part et **personne ne l'entend** — un émetteur écrit et sans
+auditeur, exactement comme le handler `discard` entre la 7b et la tranche 1 de la task-23.
+
+### Écarté nommément
+
+- **le scénario rejouable ne porte PAS les trois cas du `+1 this turn`** que le cadrage décrivait, et
+  c'est structurel plutôt qu'un choix : `GameScenario::$board` s'applique **avant** la marche, donc
+  une unité qu'il porterait déjà à 5 serait lue à 5 par le premier Cleanup — une **première
+  observation**, qui par la 709 ne crie pas. Et rien d'autre ne fait monter une Might sur ce chemin :
+  un `modifier` viendrait d'une carte, donc du corpus, que ce runner ne lit pas
+  (`GameScenarioRunner` `#cout-declare`). Le scénario porte donc la transition par le **Combat** —
+  la seule qu'une marche sans corpus produise —, et les trois cas du `+1` sont tenus par
+  `BecameMightyTest`, où le Cleanup s'appelle à la main. C'est nommé dans le scénario lui-même
+  (`#pourquoi-par-le-combat`) ;
+- **`[Assault 3]` et non `[Assault 2]` dans ce scénario**, pour une raison qui n'est pas le
+  franchissement : l'attaquant imprime 2, donc `[Assault 2]` le porte à 4 (sous le seuil). Le Combat
+  se décide à l'identique dans les deux cas — 4 comme 5 dépassent les 3 du défenseur, 3 ne suffit ni
+  contre l'un ni contre l'autre —, donc **tous les autres faits sont ceux du scénario voisin, ligne
+  pour ligne** et le seul écart est le cri ;
+- **le rapport de Cleanup ne porte pas la transition.** L'y mettre et la compter dans
+  `changedAnything()` ferait rejouer la séquence pour observer la même valeur ; l'y mettre sans la
+  compter donnerait un champ que `changedAnything()` ignore — deux vérités à tenir. **L'événement
+  EST la trace**, comme `card_played` l'est pour la 353 ;
+- **aucun `might_changed`** (710), pour la raison ci-dessus ; **aucun « cesse d'être Mighty »**,
+  qu'aucune carte du corpus n'écoute ; **« *is Mighty* » comme condition** (708, la passive de la
+  476.3) reste `unsupported_ability: static` ;
+- **aucun scénario task-22 ni parcours Playwright neuf** : le champ n'est pas servi par la
+  projection, aucune carte du corpus n'atteint le déclenchement, et ce qu'un navigateur verrait est
+  exactement ce qu'il voyait la veille ;
+- **`RiftboundEffectCompiler` n'a pas bougé d'une ligne**, ce que le cadrage exigeait au point 4 :
+  c'est la table `GameEvent`/`UnemittedEvent` qui se recalcule.
+
+### À vérifier au merge
+
+- **`make js-e2e` n'a pas été rejoué** (~7,5 min) : rien de cette tranche n'atteint le navigateur —
+  aucun champ de projection, aucune ligne de `public/js/` — et `make db-e2e` remonte les quatre
+  plateaux pré-montés aux mêmes comptes de pas (114 / 15 / 20 / 108), ce qui est la moitié qui
+  pouvait bouger. C'est une prédiction, pas une mesure ;
+- **le parcours `@long` n'a pas été rejoué** non plus : il déroule une partie CPU contre CPU sur
+  `Lux` / `Garen`, dont la mesure est identique graine par graine, donc les mêmes 45 relances
+  jusqu'à T46 sont attendues — même raisonnement, même statut de prédiction ;
+- **l'environnement de ce worktree a demandé trois artefacts dérivés que `make db-test` ne produit
+  pas** : `riftbound:ast:generate`, `riftbound:index:build` et `make db`. Sans le second, quinze
+  tests de `DeckChainsControllerTest` échouent d'une façon qui ressemble à une régression et n'en est
+  pas — à savoir avant de conclure quoi que ce soit d'un `make test` rouge sur une base fraîche.

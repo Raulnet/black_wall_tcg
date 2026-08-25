@@ -83,6 +83,49 @@ final class CardInstance implements \JsonSerializable
      */
     private bool $buffed = false;
 
+    /**
+     * **709 — la dernière Might que le Cleanup a CONSTATÉE sur cet objet**, `null` tant qu'aucun ne
+     * l'a lue.
+     *
+     * ```
+     * 709. A Unit "becomes Mighty" at the moment its Might changes from being less than 5 to being
+     *      5 or greater.
+     * ```
+     *
+     * <a id="une-memoire"></a>
+     * ## Une mémoire, jamais une dérivation — et c'est ce qui la rend admissible ici
+     *
+     * §7.3 refuse à cette classe les **statistiques résolues par couches**, et la Might en est une.
+     * Ce champ n'en est pas une : il ne répond pas à « combien de Might a cette unité » — le
+     * `LayersResolver` seul répond à ça, et il le recalcule à chaque lecture — mais à « combien un
+     * Cleanup en a lu la dernière fois ». C'est un **fait du passé** qu'aucune lecture du plateau
+     * ne retrouve, de la même nature que le `scoredThisTurn` de la 470 (schéma 1.13) : le plateau
+     * courant dit ce qu'une unité vaut, jamais ce qu'elle valait.
+     *
+     * La 709 en fait une donnée nécessaire plutôt qu'un cache, et c'est ce qui la distingue d'une
+     * optimisation : elle décrit un **changement**, et un moteur qui DÉRIVE la Might n'a par
+     * construction rien à comparer. C'est le seul champ de cette classe dont l'absence rendrait une
+     * règle inapplicable au lieu de la rendre plus lente.
+     *
+     * <a id="un-seul-lecteur"></a>
+     * ## Un seul lecteur, et l'exclusivité est vérifiée
+     *
+     * `Cleanup::observeMight()` l'écrit et le compare ; **rien d'autre ne le lit**, et surtout pas
+     * `LayersResolver` ni `UnitMight` — un résolveur qui s'en servirait aurait deux sources pour la
+     * même valeur, dont une périmée d'un Cleanup. `CardInstanceTest` `#jamais-lue-par-le-resolveur`
+     * le tient sur les fichiers eux-mêmes plutôt que sur une promesse.
+     *
+     * <a id="elle-tombe"></a>
+     * ## Elle tombe à `null` en changeant de zone (124.1)
+     *
+     * Une carte qui franchit la ligne Board / Non-Board est un **nouvel** objet, donc il n'a rien
+     * constaté ; et hors du Board une Might vaut l'imprimée (711, 359.3.e.12), ce qui rendrait la
+     * comparaison suivante fausse — une unité revenue en jeu « redeviendrait » Mighty sans avoir
+     * changé. Elle rejoint donc les dégâts (417.1.b) et le compteur de Buff (705) dans `moveTo()`,
+     * sous la condition qui y est déjà écrite.
+     */
+    private ?int $lastObservedMight = null;
+
     public function __construct(
         public readonly string $instanceId,
         public readonly string $cardId,
@@ -165,6 +208,8 @@ final class CardInstance implements \JsonSerializable
             $this->damage = 0;
             // 705 — voir `#705-ici`.
             $this->buffed = false;
+            // 124.1 / 709 — un nouvel objet n'a rien constaté (`$lastObservedMight` `#elle-tombe`).
+            $this->lastObservedMight = null;
         }
 
         $this->zone = $zone;
@@ -250,6 +295,31 @@ final class CardInstance implements \JsonSerializable
         return $this->buffed = true;
     }
 
+    /**
+     * 709 — la Might que le dernier Cleanup a lue sur cet objet, `null` s'il n'y en a pas eu.
+     *
+     * `null` veut dire **« rien n'a encore été constaté »** et jamais « sa Might est inconnue » :
+     * c'est ce qui fait qu'une première observation ne crie pas (`Cleanup::observeMight()`
+     * `#la-premiere-ne-crie-pas`).
+     */
+    public function lastObservedMight(): ?int
+    {
+        return $this->lastObservedMight;
+    }
+
+    /**
+     * 709 — retenir la Might qu'un Cleanup vient de lire, pour que le suivant puisse la comparer.
+     *
+     * **Elle s'écrit à chaque passage, y compris quand elle baisse**, et c'est la 709 lue en
+     * entier : le seuil ne se franchit que « *from being less than 5* », donc une unité redescendue
+     * sous 5 doit pouvoir crier de nouveau en le repassant. Ne mémoriser que les hausses ferait
+     * d'un franchissement unique un état permanent.
+     */
+    public function noteMight(int $might): void
+    {
+        $this->lastObservedMight = $might;
+    }
+
     public function attachedToInstanceId(): ?string
     {
         return $this->attachedToInstanceId;
@@ -295,6 +365,9 @@ final class CardInstance implements \JsonSerializable
             'damage' => $this->damage,
             // 702 — le compteur de la 426, un booléen parce que la 702.3 en borne le compte à un.
             'buffed' => $this->buffed,
+            // 709 — la Might CONSTATÉE au dernier Cleanup, `null` s'il n'y en a pas eu. Un fait du
+            // passé, jamais une caractéristique (`$lastObservedMight` `#une-memoire`).
+            'lastObservedMight' => $this->lastObservedMight,
         ];
     }
 
@@ -325,6 +398,14 @@ final class CardInstance implements \JsonSerializable
         // où l'état stocké dit `true`. Un payload 1.16 n'a pas la clef et se lit « aucun compteur »,
         // ce qui est la lecture EXACTE — rien ne posait de Buff avant la tranche 3 de la task-23.
         $instance->buffed = (bool) ($data['buffed'] ?? false);
+
+        // Écrit directement plutôt que par `noteMight()`, pour la raison des deux lignes
+        // au-dessus : relire un snapshot n'est pas constater une Might. Un payload 1.18 n'a pas la
+        // clef et se lit `null`, ce qui est la lecture EXACTE — aucun Cleanup n'avait jamais rien
+        // constaté, puisque rien ne constatait —, et cette relecture-là est donc une PREMIÈRE
+        // observation, qui ne crie pas (`Cleanup::observeMight()` `#la-premiere-ne-crie-pas`).
+        $stored = $data['lastObservedMight'] ?? null;
+        $instance->lastObservedMight = $stored === null ? null : (int) $stored;
 
         return $instance;
     }

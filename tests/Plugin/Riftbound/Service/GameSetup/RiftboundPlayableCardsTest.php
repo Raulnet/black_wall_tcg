@@ -14,7 +14,9 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
@@ -98,6 +100,13 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | **inerte par vacuité** | `Flame Chompers`, `Mask Mother` (« when you discard me »), `Fiora, Worthy` ×2 (« when a unit becomes Mighty ») | rien ne défausse, rien ne change une Might — le fait ne peut pas arriver |
  * | **Move retenu** | les huit « *When I move* », dont `Traveling Merchant` | leur Standard Move est **refusé** (`RefusalCode::ListenerEventUnemitted`) |
  *
+ * **La colonne de gauche est vide aujourd'hui, et c'est la prédiction de la ligne du dessous qui
+ * s'est réalisée deux fois** : `Flame Chompers` et `Mask Mother` sont retournées au refus le
+ * 2026-08-24 (l'émetteur `card_discarded` de la 7b), les deux `Fiora, Worthy` le 2026-08-25
+ * (l'émetteur `became_mighty` de la task-25, `#became-mighty-referme`). Les deux lignes sont
+ * gardées telles quelles : ce sont les seules du dépôt dont une **baisse** soit une bonne nouvelle,
+ * et effacer la table effacerait ce qu'elle a servi à mesurer.
+ *
  * Le second régime est le seul du dépôt où une carte est jouable *parce qu'*une action lui est
  * retirée. `RiftboundMoveViewTest` tient l'autre bout : ces huit unités n'apparaissent dans aucune
  * offre de Move, et les autres bougent toujours.
@@ -109,6 +118,22 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RiftboundPlayableCardsTest extends KernelTestCase
 {
+    /**
+     * **709 — les quatre capacités du corpus qui écoutent `became_mighty`**, deux cartes en deux
+     * impressions chacune.
+     *
+     * `Fiora, Worthy` est une **Unit Champion** (donc une main peut la tenir, et elle sortait de
+     * `PLAYABLE` en même temps que cette liste est née) ; `Grand Duelist` est une **Legend**, que le
+     * montage pose et qu'aucune main ne tient — d'où deux cartes qui bougent et quatre capacités qui
+     * se referment.
+     */
+    private const BECAME_MIGHTY_LISTENERS = [
+        'sfd-180-221',   // Fiora, Worthy — « when a unit you control becomes [Mighty], you may pay… »
+        'sfd-180a-221',  // Fiora, Worthy — seconde impression
+        'sfd-205-221',   // Grand Duelist — « when one of your units becomes [Mighty], you may exhaust me… »
+        'sfd-251-221',   // Grand Duelist — seconde impression
+    ];
+
     /** Voir `#liste` — la mesure, pas une déclaration. */
     private const VANILLA_UNITS = [
         'ogn-175-298' => 3,
@@ -164,6 +189,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * C'est le mouvement que `EventProducer` `#vacuite` annonce mot pour mot — « une capacité
      * inerte redevient bloquante le jour où un émetteur ou un handler naît » — et le seul chiffre
      * de ce dépôt dont une **baisse** est une bonne nouvelle.
+     *
+     * <a id="deux-de-moins-encore"></a>
+     * **Et elle a RACCOURCI une seconde fois le 2026-08-25, de 28 à 26** (task-25) — même mouvement,
+     * même raison, troisième occurrence. Les deux `Fiora, Worthy` (sfd-180-221, sfd-180a-221)
+     * écoutent `became_mighty` (709) : le fait arrivait depuis la task-23 et personne ne le criait,
+     * donc leur déclencheur était inerte et la carte jouable par vacuité. `Cleanup::observeMight()`
+     * le crie désormais, le déclencheur part, et son effet — un paiement optionnel en résolution
+     * (`unsupported_node: cost_gated`, la 419.3 de `Death from Below`) — n'est pas exécutable :
+     * les deux cartes sont **retournées au refus**.
+     *
+     * Les deux autres écoutantes de la 709, `Grand Duelist` (sfd-205-221, sfd-251-221), n'ont jamais
+     * figuré ici et n'en sortent donc pas : ce sont des **Legends**, que le montage pose et
+     * qu'aucune main ne tient (`RiftboundEffectCompiler::listeners()` `#ecouter-n-est-pas-jouer`).
      */
     private const PLAYABLE = [
         'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
@@ -186,8 +224,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
         'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
-        'sfd-180-221',   // Fiora, Worthy — « when a unit becomes [Mighty] » (inerte : rien ne change une Might)
-        'sfd-180a-221',  // Fiora, Worthy — seconde impression
         'unl-080-219',   // Hwei, Brooding Painter — « when I move… », Move retenu
         'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
         'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
@@ -264,8 +300,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',
         'sfd-130-221',
         'sfd-156-221',
-        'sfd-180-221',
-        'sfd-180a-221',
         'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
         'unl-080-219',
         'unl-105-219',
@@ -551,6 +585,55 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             array_values(array_diff(self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD, self::PLAYABLE)),
             '355.8 — les sorts que la présence d’une unité rend jouables',
         );
+    }
+
+    /**
+     * **709 — les QUATRE capacités qui écoutent `became_mighty` sont refusées, et ce test est
+     * DATÉ.**
+     *
+     * <a id="became-mighty-referme"></a>
+     * Elles étaient **inertes** jusqu'au 2026-08-25 — le fait arrivait depuis la task-23 et personne
+     * ne le criait, donc le cas 1 de `.agent/moteur.md#grain-action` rendait leurs cartes jouables
+     * par vacuité. `Cleanup::observeMight()` (task-25) est l'émetteur qui referme la porte : le
+     * déclenchement part pour de bon, donc la carte doit tenir sa promesse, donc elle est refusée.
+     *
+     * <a id="ecart-au-cadrage"></a>
+     * ## Le MOTIF n'est pas celui que le cadrage annonçait, et il est mesuré plutôt que supposé
+     *
+     * La task-25 prévoyait `unsupported_node: cost_gated` — un paiement optionnel en résolution
+     * pour `Fiora, Worthy` (« *you may pay :rb_rune_order: to ready it* »), un `exhaust:self` pour
+     * `Grand Duelist`. C'est vrai de leur **effet**, et ce n'est pas ce que le compilateur rapporte :
+     * il refuse **plus tôt**, sur le `reference.role` du déclenchement, qui est absent de l'artefact
+     * (`unsupported_trigger: role:none`). Le compte le confirme des deux côtés — `role:none` passe
+     * de 20 à 24 capacités, `cost_gated` ne bouge pas (×22).
+     *
+     * Ce n'est pas une nuance de rangement : un refus sur le **rôle** dit qu'on ne sait pas à quoi
+     * « *it* » renvoie une fois le déclenchement parti (383, `RiftboundEffectCompiler` `#role-self`),
+     * donc ces cartes se rouvriront d'abord par la grammaire du sujet et **ensuite** seulement par
+     * un handler de `cost_gated`. Le cadrage nommait la seconde marche en croyant nommer la
+     * première.
+     *
+     * **`RiftboundEffectCompiler` n'a pas bougé d'une ligne pour ça** — c'est la table
+     * `GameEvent`/`UnemittedEvent` qui se recalcule, exactement ce que la task-25 exigeait.
+     */
+    public function test_the_four_became_mighty_listeners_are_refused_again(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        foreach (self::BECAME_MIGHTY_LISTENERS as $cardId) {
+            $compilation = $compiler->compile($cardId);
+
+            self::assertFalse($compilation->isExecutable, $cardId);
+            self::assertSame(EffectCompilationRefusal::UnsupportedTrigger, $compilation->refusal, $cardId);
+            self::assertSame('role:none', $compilation->detail, $cardId);
+            self::assertSame([], $compilation->inertTriggers, sprintf(
+                '%s : un déclencheur de la 709 ne peut plus être inerte, il a son émetteur',
+                $cardId,
+            ));
+        }
     }
 
     /**

@@ -407,6 +407,59 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Schema 1.19 / rule 709 — the **Might a Cleanup last observed** survives the round trip.
+     *
+     * It is the one field of `CardInstance` whose loss would not corrupt a board but would corrupt
+     * the *next* Cleanup: a resumed game with no memory reads every unit for the first time, so a
+     * unit already at 6 stays silent (correct) and one that crossed 5 in the lost step never
+     * shouts (not). Written straight on reread rather than through `noteMight()`, for the reason
+     * `CardInstance::fromArray()` gives: rereading a snapshot is not observing a Might.
+     */
+    public function testRoundTripKeepsTheLastObservedMight(): void
+    {
+        $unit = $this->roundTrip($this->populatedGame())->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertSame(4, $unit->lastObservedMight());
+    }
+
+    /**
+     * A stored 1.18 payload carries no `lastObservedMight` key, and `null` is its EXACT reading
+     * rather than a default: nothing observed a Might before task-25, so no 1.18 board could carry
+     * one. Rereading such a board is therefore a FIRST observation, which rule 709 makes silent —
+     * a unit that was already Mighty has not *become* Mighty.
+     */
+    public function testABoardWrittenBeforeTheTransitionDetectorObservedNothing(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        foreach (array_keys($payload['players'][0]['base']['cards']) as $position) {
+            unset($payload['players'][0]['base']['cards'][$position]['lastObservedMight']);
+        }
+
+        $unit = Boardgame::fromArray($payload)->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertNull($unit->lastObservedMight());
+    }
+
+    /**
+     * 124.1 / 709 — leaving the Board forgets it, exactly as it forgets damage and the Buff.
+     *
+     * Asserted here rather than only in `BecameMightyTest` because this is the file that owns the
+     * *shape* of a `CardInstance`: a field that serializes and never resets would come back from a
+     * snapshot describing an object that no longer exists.
+     */
+    public function testLeavingTheBoardClearsTheLastObservedMight(): void
+    {
+        $unit = new CardInstance('i-forgets', 'ogn-001-007', 0, 0, ZoneId::Board);
+        $unit->noteMight(6);
+
+        $unit->moveTo(ZoneId::Trash);
+
+        self::assertNull($unit->lastObservedMight());
+    }
+
+    /**
      * A stored 1.13 payload carries no `origin` at all, and what follows is its EXACT reading
      * rather than a default: the hand was the only origin this engine had, so a card item came
      * from the hand and an ability came from nowhere.
@@ -690,6 +743,9 @@ final class BoardgameSerializationTest extends TestCase
         // 426 / 702 — schema 1.17: a Buff counter is a field that serializes, so it belongs to
         // "something in every field" above.
         $unit->placeBuff();
+        // 709 — schema 1.19: the Might a Cleanup last observed. Written straight rather than by a
+        // Cleanup, for the reason the Buff above is: this game is a payload, not a match.
+        $unit->noteMight(4);
         $alice->base->add($unit);
 
         $bo = new Player(1, 'Bo', points: 2, xp: 0);

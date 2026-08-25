@@ -1359,6 +1359,7 @@ final class ReplayableScenarioTest extends TestCase
         array $attackerSeat,
         array $defenderSeat,
         ?int $controlledBy,
+        int $becameMighty = 0,
     ): GameScenario {
         $fought = self::aDefendedBattlefieldIsFoughtOver();
 
@@ -1376,10 +1377,61 @@ final class ReplayableScenarioTest extends TestCase
                 seats: [0 => $attackerSeat, 1 => $defenderSeat],
                 units: [0 => $survivors],
                 controlledBy: [0 => $controlledBy],
+                becameMighty: $becameMighty,
             ),
             might: [self::DEFENDER => $defenderMight, 'main-0' => 2],
             keywords: $keywords,
             board: $fought->board,
+        );
+    }
+
+    /**
+     * **709 — une unité franchit 5 en étant DÉSIGNÉE, et le scénario le voit.**
+     *
+     * <a id="pourquoi-par-le-combat"></a>
+     * ## Le seul franchissement qu'un scénario puisse produire PENDANT sa marche
+     *
+     * `GameScenario::$board` s'applique **avant** le premier pas, donc une unité qu'il porterait
+     * déjà à 5 serait lue à 5 par le premier Cleanup : une **première observation**, qui par la 709
+     * ne crie pas (`Cleanup::observeMight()` `#la-premiere-ne-crie-pas`). Et rien d'autre ne fait
+     * monter une Might sur ce chemin — un `modifier` viendrait d'une carte, donc du corpus, que ce
+     * runner ne lit pas (`GameScenarioRunner` `#cout-declare`).
+     *
+     * Reste la désignation, et elle est parfaite pour ça : la 323.2 la pose **au milieu** d'un
+     * Cleanup, à sa deuxième sous-étape, et `observeMight()` la lit à la dernière. C'est donc la
+     * transition la plus serrée que ce moteur produise, et un scénario la déroule ici de bout en
+     * bout — Move, Contested, Showdown, Combat, désignation, cri.
+     *
+     * <a id="assault-3-et-pas-2"></a>
+     * ## `[Assault 3]` et non `[Assault 2]`, pour une raison qui n'est pas le franchissement
+     *
+     * L'attaquant imprime 2 de Might, donc `[Assault 2]` le porte à **4** — sous le seuil — et
+     * `[Assault 3]` à 5. Le Combat, lui, se décide à l'identique dans les deux cas : 4 comme 5
+     * dépassent les 3 du défenseur, et 3 ne suffit ni contre 4 ni contre 5. **Tous les autres faits
+     * sont donc ceux du scénario voisin, ligne pour ligne** — mêmes pas, mêmes sièges, même
+     * Conquer — et le seul écart est le cri. C'est ce qui rend ce scénario lisible : ce qu'il ajoute
+     * est isolé par construction, pas par une lecture attentive.
+     */
+    private static function anAttackerCrossesFiveMightWhenDesignated(): GameScenario
+    {
+        return self::aCombatDecidedByAKeyword(
+            defenderMight: 3,
+            keywords: ['main-0' => ['assault' => 3]],
+            survivors: 1,
+            attackerSeat: self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, points: 1, channelled: true),
+            defenderSeat: self::seat(
+                hand: 6,
+                mainDeck: 33,
+                runeDeck: 7,
+                base: 5,
+                trash: 1,
+                points: 2,
+                channelled: true,
+            ),
+            controlledBy: 0,
+            // Une seule fois : la désignation tombe à la fin du Combat (466.7.a) et la Might
+            // redescend à 2, ce qu'aucun événement ne dit — la 709 ne parle que des montées.
+            becameMighty: 1,
         );
     }
 
@@ -1434,6 +1486,9 @@ final class ReplayableScenarioTest extends TestCase
         ];
         yield 'a defender with Shield survives the same combat' => [
             self::aShieldedDefenderSurvivesTheSameCombat(),
+        ];
+        yield 'an attacker crosses five Might when it is designated' => [
+            self::anAttackerCrossesFiveMightWhenDesignated(),
         ];
         yield 'a spell kills a unit outright' => [self::aSpellKillsAUnitOutright()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
@@ -1531,6 +1586,11 @@ final class ReplayableScenarioTest extends TestCase
         // unité de Base n'a de Might déclaré dans les scénarios qui n'en parlent pas.
         int $activeEffects = 0,
         array $might = [],
+        // 709 — combien de Might ont franchi 5 vers le haut pendant la marche. Zéro par défaut, ce
+        // qui est exact de tous les scénarios écrits avant la task-25 : le seul producteur du corpus
+        // qui fasse franchir le seuil à ce chemin est un `[Assault X]` activé par sa désignation, et
+        // aucun scénario n'en pose une sur une unité assez grosse.
+        int $becameMighty = 0,
     ): array {
         return [
             'turn' => $turn,
@@ -1555,6 +1615,7 @@ final class ReplayableScenarioTest extends TestCase
             ),
             'activeEffects' => $activeEffects,
             'might' => $might,
+            'becameMighty' => $becameMighty,
             'seats' => $seats,
         ];
     }

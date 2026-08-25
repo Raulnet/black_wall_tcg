@@ -9,6 +9,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -48,6 +50,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 323.11 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.11.a |
  * | 323.12 / 323.13 | 9. / 10. | **vides et elles doivent le rester** — la condition est dérivable, `RiftboundTurnEngine` la lit (`beginStagedShowdown()` `#ne-fait-rien-et-cest-la-regle`) |
  * | 323.14 | 10a. | **écrite (task-06)** — un Showdown devient un Combat Showdown |
+ *
+ * **Une quinzième passe suit les quatorze, et elle n'a pas de numéro dans la 323** :
+ * `observeMight()` (709, task-25), le détecteur de transition qui crie `became_mighty`. Elle est
+ * ici parce que la 319 fait du Cleanup le seul point de passage de tout changement d'état, et
+ * **après** tout le reste parce que la 323.2 et la 3d encadrent la valeur qu'elle lit
+ * (`observeMight()` `#la-derniere-passe`). Elle ne constate rien au sens de la 322 : elle
+ * **compare**, et son rapport est un événement.
  *
  * <a id="deux-exclusions"></a>
  * ## Les deux exclusions mutuelles sont dans la STRUCTURE, pas en garde-fous épars
@@ -105,6 +114,16 @@ final class Cleanup
      * une partie de Duel n'en pose pas trente-deux d'un coup.
      */
     public const MAX_ITERATIONS = 32;
+
+    /**
+     * **708 — le seuil qui rend une Unit Mighty**, « *5 or greater* ».
+     *
+     * Une constante et non un littéral parce que la 708 et la 709 le lisent toutes les deux —
+     * l'une pour un état, l'autre pour un franchissement — et que `observeMight()` en a besoin des
+     * deux côtés de sa comparaison. Ce n'est **pas** un seuil choisi au sens de
+     * `resources/deck-baseline/` : c'est un nombre que le règlement imprime.
+     */
+    private const MIGHTY = 5;
 
     /**
      * 320 — un Cleanup court-il déjà ?
@@ -262,6 +281,7 @@ final class Cleanup
         $this->beginStagedShowdown($game);                    // 323.12
         $this->beginStagedCombat($game);                      // 323.13
         $this->showdownBecomesCombat($game);                  // 323.14
+        $this->observeMight($game);                           // 709 — la dernière passe
 
         return new CleanupReport(
             $invokedBy,
@@ -1002,6 +1022,125 @@ final class Cleanup
 
         if ($game->battlefieldAt($showdown->battlefieldIndex)->combatIsStaged()) {
             $showdown->becomesCombat();
+        }
+    }
+
+    /**
+     * **709 — les Might qui viennent de franchir 5 vers le haut**, et le seul détecteur de
+     * TRANSITION de ce moteur.
+     *
+     * ```
+     * 708. A Unit "is Mighty" as long as its Might is 5 or greater.
+     * 709. A Unit "becomes Mighty" at the moment its Might changes from being less than 5 to
+     *      being 5 or greater.
+     * 710. Units on the board are evaluated according to their current Might.
+     * ```
+     *
+     * <a id="pourquoi-ici"></a>
+     * ## Pourquoi au Cleanup, et pas dans les quatre producteurs (⚖️ n°1, Raulnet 2026-08-25)
+     *
+     * Quatre choses font changer une Might depuis la task-23 — une désignation posée par la 323.2
+     * qui active un `[Assault X]` (807.1.d.1), la résolution d'un `modifier` (477.3), la pose d'un
+     * compteur de Buff (703) et un mot-clef accordé (477.2) —, et **elles n'ont aucun point de
+     * passage commun**. C'est le motif exact pour lequel le refus a été reconduit trois fois
+     * (`GameEvent::BecameMighty` `#became-mighty-relu`) : un cri écrit dans un seul handler
+     * partirait pour un sort et se tairait pour un `[Assault 2]`.
+     *
+     * Le Cleanup est le seul candidat, et c'est la 319 qui le dit : il devient Outstanding **après
+     * chaque Move, chaque résolution et chaque transition**, donc rien ne change sur le plateau
+     * sans qu'un Cleanup suive. Il est aussi le seul endroit qui puisse comparer, un moteur qui
+     * DÉRIVE la Might (473-480) n'ayant par construction rien d'autre à confronter que ce qu'il a
+     * lu la fois d'avant.
+     *
+     * **L'objection instruite et sa réponse** : le fait se produit *avant* le Cleanup, donc la
+     * capacité se pose un cran plus tard que la lettre de la 709. Sans effet observable — la 340.1
+     * interdit qu'une capacité s'intercale dans une résolution, la 383.3 la pose sur la Chain
+     * **après**, et la 319.5/319.7 rend un Cleanup Outstanding dans le même pas, avant que le
+     * détecteur ne draine. La séquence observable est identique à la lettre.
+     *
+     * <a id="la-derniere-passe"></a>
+     * ## Sa PLACE est prescrite : après tout le reste
+     *
+     * Deux raisons de règle, et elles pointent dans deux directions opposées — c'est ce qui ferme
+     * la position :
+     *
+     * - la **323.2** pose les désignations qui rendent un `[Assault X]` actif, donc une Might lue
+     *   avant elle serait celle d'avant le Combat, et le franchissement passerait inaperçu jusqu'au
+     *   Cleanup suivant ;
+     * - la **3d (317.2.c)** retire les `this turn`, donc une mémoire écrite avant elle porterait une
+     *   valeur que le tour suivant a déjà perdue, et l'unité « redeviendrait » Mighty en n'ayant
+     *   rien fait.
+     *
+     * <a id="ne-fait-pas-boucler"></a>
+     * ## Elle ne fait PAS boucler le point fixe de la 322, et pour deux raisons
+     *
+     * D'abord parce que rien de ce qu'elle fait n'entre dans le rapport : `changedAnything()` lit
+     * six listes, et une transition n'en remplit aucune. Ensuite parce que même si elle y entrait,
+     * la **seconde passe relirait la même valeur** contre une mémoire qui vaut désormais cette
+     * valeur — donc elle ne crierait pas. La garde contre un double cri est donc structurelle et
+     * non conditionnelle, ce qui est exactement ce que la 322 demande d'une sous-étape.
+     *
+     * **Un événement en file n'est pas « quelque chose de constaté » au sens de la 322** : il est
+     * consommé à la fin du **pas** par `RiftboundTriggerDetector`, jamais à la fin du Cleanup.
+     *
+     * <a id="la-premiere-ne-crie-pas"></a>
+     * ## Une première observation écrit et ne crie pas
+     *
+     * `null` veut dire « aucun Cleanup n'a rien lu sur cet objet », donc il n'y a **rien qui ait
+     * changé** : une unité qui entre sur le Board à 6 de Might imprimés ne « devient » pas Mighty,
+     * elle l'est déjà (708), et la 709 ne parle que d'un changement. Un plateau relu depuis un
+     * payload 1.18 tombe dans le même cas, et la lecture y est tout aussi exacte.
+     *
+     * Le coût est nommé et accepté : un objet posé à 4 puis porté à 5 **dans le même pas, avant
+     * tout Cleanup**, ne serait pas vu. Ce cas n'existe pas — la 319 impose un Cleanup après la
+     * résolution qui l'a posé, donc sa Might de 4 est toujours constatée d'abord.
+     *
+     * <a id="jamais-sur-une-baisse"></a>
+     * ## Une baisse ne crie jamais, et la mémoire s'écrit quand même
+     *
+     * Aucune carte du corpus n'écoute « cesse d'être Mighty », et la 710 se contente de constater
+     * (« *it will no longer be Mighty* »). Mais la mémoire suit la baisse, sans quoi une unité
+     * retombée à 3 puis remontée à 5 ne crierait pas une seconde fois — ce que la 709 demande, son
+     * seuil ne se franchissant que « *from being less than 5* ».
+     *
+     * <a id="seulement-les-units"></a>
+     * ## Seulement des Units, seulement sur le Board
+     *
+     * La 709 ne parle que des Units et la 710 les borne au Board. Le filtre n'est pas une liste de
+     * types écrite ici : `UnitMight::of()` rend `null` pour tout ce qui n'est pas une Unit
+     * (`UnitMight` `#null`), et `onBoard()` porte la lecture de la 106-108. Un Gear, un
+     * Battlefield, une Legend n'ont donc rien à traverser.
+     *
+     * **Le siège de l'événement est le CONTRÔLEUR de l'unité** (189), parce que c'est ce que les
+     * quatre capacités filtrent — « *a unit **you control** becomes [Mighty]* », « *one of **your**
+     * units* ». Prendre celui qui a causé le changement ferait partir la capacité du mauvais côté
+     * quand un sort adverse buffe une unité amie, et il n'y a de toute façon personne à prendre :
+     * un détecteur de transition ne sait pas *qui* a fait monter la valeur, seulement qu'elle a
+     * monté.
+     */
+    private function observeMight(Boardgame $game): void
+    {
+        foreach ($this->onBoard($game) as $card) {
+            $might = $this->might->of($game, $card);
+
+            // 709/710 — `null` dit « ce n'est pas une Unit », donc il n'y a pas de seuil à franchir.
+            if ($might === null) {
+                continue;
+            }
+
+            $observed = $card->lastObservedMight();
+            $card->noteMight($might);
+
+            // `#la-premiere-ne-crie-pas` — rien n'a changé si rien n'avait été lu.
+            if ($observed === null) {
+                continue;
+            }
+
+            if ($observed >= self::MIGHTY || $might < self::MIGHTY) {
+                continue;
+            }
+
+            $game->emit(new EmittedEvent(GameEvent::BecameMighty, $card->controllerIndex(), $card->instanceId));
         }
     }
 

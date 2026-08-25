@@ -680,6 +680,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       inertes ne bouge pas, et ce qui débloquerait l'événement n'a pas changé d'un mot — un
       détecteur de **transition**, donc un champ de plus dans le snapshot.
 
+      **✅ LE REFUS EST LEVÉ LE LENDEMAIN — task-25**, et sa condition était écrite ici mot pour
+      mot : « *il arrive avec les quatre producteurs, pas avec le deuxième* ». La quatrième source
+      (le mot-clef accordé de la tranche 4) est arrivée, le point de passage unique est le Cleanup,
+      et le champ de plus dans le snapshot est `CardInstance::$lastObservedMight` (schéma **1.19**).
+      Les trois paragraphes ci-dessus sont gardés tels quels : ils sont le raisonnement qui a fait
+      attendre trois tranches plutôt que d'écrire un cri partiel, et c'est ce raisonnement qui a
+      raison. Détail : `#became-mighty-remesure`.
+
       <a id="buff-remesure-offre"></a>
       **ET 17 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 3 de la task-23, le compteur de **Buff**
       (426, 701-704). C'est le mouvement du **cas 1** de `#grain-action` pour la seconde fois de ce
@@ -790,6 +798,28 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       Showdown : le moteur passe pour lui, sans ligne de journal, et ce qui disparaît est l'attente
       et jamais l'événement (la 347.2.a compte toujours ses deux passes).
 
+      <a id="became-mighty-remesure-offre"></a>
+      **ET 18 ET 59 DEPUIS LE 2026-08-25 — task-25, `became_mighty` (709).** C'est le mouvement du
+      **cas 1** de `#grain-action` pour la troisième fois, et le plus net des trois : **aucune carte
+      n'entre, quatre capacités reviennent au refus, aucune ne change de motif**.
+
+      | | task-23 tranche 4 | task-25 |
+      |---|---|---|
+      | jouables avec effet | 18 | **18** |
+      | exécutables sans effet | 63 | **59** |
+      | refusées | 1 099 | **1 103** |
+      | déclencheurs neutralisés | 20 | **16** |
+      | `unsupported_trigger` | 79 | **83** |
+      | liste jouable, plateau vide | 28 | **26** |
+      | liste jouable, une unité au Battlefield | 35 | **33** |
+      | Chosen Champions exécutables | 7 / 4 | **5 / 3** |
+
+      **Les deux listes de corpus perdent les mêmes deux cartes**, et c'est ce qui les rend lisibles :
+      `Fiora, Worthy` ×2 est une Unit Champion à 3 Energy que le balayage offrait, donc elle sort des
+      deux ; `Grand Duelist` ×2 est une **Legend**, que le montage pose et qu'aucune main ne tient —
+      elle n'y était pas et n'en sort pas. L'écart entre les deux listes reste **7**, inchangé : rien
+      de ce que la tranche déplace ne cible.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -799,8 +829,13 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **28** — vingt-cinq unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+      | vide | **26** — vingt-trois unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **33** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+
+      **Les deux lignes ont PERDU deux cartes le 2026-08-25 au soir** (elles valaient 28 et 35) : les
+      deux `Fiora, Worthy` sont retournées au refus avec l'émetteur `became_mighty`
+      (`#became-mighty-remesure`). L'écart entre les deux lignes, lui, reste **7** — rien de ce que
+      la task-25 déplace ne cible.
 
       **La SECONDE ligne a gagné une carte de plus à la tranche 4** (34 → 35) et la première n'a
       toujours pas bougé : `Cleave` accorde un mot-clef **à une cible** (355.8), donc elle suit
@@ -928,6 +963,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         Assault et Shield (`#assault-shield-remesure`). Il est le premier Chosen Champion exécutable
         d'un deck de la paire de mesure, et c'est une des causes de ce que la remesure CPU vs CPU
         montre (`#duree-cpu-23`).
+
+        **Puis de 5 cartes / 3 noms le même soir** (task-25) : les deux `Fiora, Worthy` sortent avec
+        l'émetteur `became_mighty` (`#became-mighty-remesure`). C'est la seconde fois que ce compte
+        **baisse**, et pour la même raison que la première — un déclencheur qui cesse d'être inerte
+        rend sa carte au refus.
 
         **L'ORDRE est un aveu de plus et non une stratégie** : la main d'abord, donc
         `FirstPlayThenFirstMovePolicy` vide sa main avant de jouer son champion. Le nom en portait
@@ -1080,7 +1120,7 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
-| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `buff` 426.2.a, `attach` 434.2.a… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **14** capacités |
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `attach` 434.2.a, `returned`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **8** capacités |
 | **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
 
@@ -1183,6 +1223,49 @@ C'est la première fois que la table dit « vacuité » d'un fait qui **arrive**
 lecture que `EventProducer` `#vacuite` demande de refaire à chaque chantier : le jour où un émetteur
 de la 709 naît, ces quatre-là reviennent au refus. Rien n'a été retiré du compte en attendant —
 supprimer une ligne pour rendre le rapport vert est ce que cette section interdit.
+
+<a id="became-mighty-remesure"></a>
+**CE JOUR EST LE LENDEMAIN — task-25, 2026-08-25, et c'est le TROISIÈME émetteur qui fait remonter
+ce compte.** `Cleanup::observeMight()` crie `became_mighty` (709), donc l'événement a quitté
+`UnemittedEvent` pour `GameEvent` (5 émetteurs → **6**, 29 verdicts → **28**) et les **quatre**
+capacités qui l'écoutaient ont cessé d'être inertes. Leurs cartes sont **retournées au refus** :
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Fiora, Worthy` (sfd-180-221 et sfd-180a-221) | `unsupported_trigger: role:none` |
+| `Grand Duelist` (sfd-205-221 et sfd-251-221) | `unsupported_trigger: role:none` |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 63 | **59** |
+| refusées | 1 099 | **1 103** |
+| déclencheurs neutralisés | 20 | **16** (`no_producer` 12 → **8**) |
+| `unsupported_trigger` | 79 | **83** (`role:none` 20 → **24**) |
+| `unsupported_node` | 163 | **163** — `cost_gated` ne bouge pas (×22) |
+| liste jouable, plateau vide | 28 | **26** |
+| liste jouable, une unité au Battlefield | 35 | **33** |
+| Chosen Champions exécutables | 7 cartes / 4 noms | **5 / 3** |
+
+<a id="pas-cost-gated"></a>
+**⚠️ LE MOTIF N'EST PAS CELUI QUE LE CADRAGE ANNONÇAIT, et c'est un écart mesuré.** La task-25
+prévoyait `unsupported_node: cost_gated` — un paiement optionnel en résolution pour `Fiora, Worthy`,
+un `exhaust:self` pour `Grand Duelist`. C'est vrai de leur **effet**, et ce n'est pas ce que le
+compilateur rapporte : il refuse **plus tôt**, sur le `reference.role` du déclenchement, que
+l'artefact ne porte pas. Les deux comptes le confirment ensemble — `role:none` gagne exactement 4
+capacités et `cost_gated` n'en gagne aucune.
+
+Ce n'est pas une nuance de rangement : un refus sur le **rôle** dit qu'on ne sait pas à quoi « *it* »
+renvoie une fois le déclenchement parti (383), donc ces cartes se rouvriront d'abord par la
+grammaire du sujet et **ensuite** seulement par un handler de `cost_gated`. Le cadrage nommait la
+seconde marche en croyant nommer la première.
+
+**Aucune carte n'entre en échange**, comme pour la 7b et pour le Buff, et pour une raison de plus :
+cette tranche n'écrit **aucun handler**. C'est le premier émetteur du dépôt livré seul — la règle
+« un handler arrive avec son cri » (`#grain-action`) demande qu'un cri accompagne son geste, pas
+qu'un cri s'accompagne d'un geste, et ce qui manquait ici était le cri.
 
 **Écarté nommément** :
 
@@ -1553,6 +1636,47 @@ journal, et c'est exactement ce qu'on veut voir ne pas bouger.
 **humaines**, et le seul chiffre disponible est celui que la task-24 cite du corpus — 60 Combats sur
 30 parties, deux passes chacun, plus les Showdowns sans Step. La mesure de ce que ça vaut demande un
 joueur, pas une graine.
+
+<a id="duree-cpu-25"></a>
+#### Ce que `became_mighty` y a changé — remesuré le 2026-08-25 (task-25)
+
+**La paire de référence ne bouge pas d'un chiffre**, pour la raison qui vaut depuis la tranche 2 de
+la task-23 : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des deux cartes que
+la tranche déplace.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-24 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| task-25 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+Suite identique **graine par graine**, et les trois effets résolus aussi (`draw` 127,
+`deal_damage` 77, `kill` 50).
+
+**La seconde paire est CHOISIE POUR LA CARTE**, et c'est la quatrième fois que ce dossier le fait :
+`Fiora Champion Deck` porte les **deux** écoutantes de la 709 — `Fiora, Worthy` au main deck et
+`Fiora, Grand Duelist` en Legend —, l'adversaire reste `Garen Proving Grounds` pour ne faire varier
+qu'une chose.
+
+| `Fiora Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| avant (task-24) | 17 / 43 / **22,9** / 6,0 | **4 / 26** | 176 | 711 | 18 | 37 | 20 |
+| après (task-25) | 17 / 43 / **23,1** / 6,1 | **3 / 27** | **168** | **691** | 19 | 38 | 21 |
+
+**Huit cartes jouées de moins, et c'est exactement ce que la tranche RETIRE** : `Fiora, Worthy`
+cesse d'être offerte, donc les huit fois où la politique la posait sur trente parties n'ont plus
+lieu. **Une seule graine change de longueur** (la 8 : 23 → 28) et **une seule partie change de
+gagnant**, ce qui est ce qu'on attend d'une unité à 3 Energy qu'un siège ne pose plus.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux cinq mesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Le déplacement mesuré est celui du **nombre de cartes jouables**, et
+il va dans le sens du **retrait** — ce qui est la seule direction qu'un émetteur puisse donner
+(`#grain-action`).
+
+**Et ce qu'aucune de ces deux paires ne peut voir** : le déclenchement lui-même. Les quatre
+capacités qui écoutent `became_mighty` sont refusées à la compilation, donc l'événement part et
+**personne ne l'entend** — c'est un émetteur écrit et sans auditeur, comme le handler `discard` l'a
+été entre la 7b et la tranche 1. Ce qui le rendrait audible est nommé : la grammaire du sujet
+d'abord (`#pas-cost-gated`), un handler de `cost_gated` ensuite.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

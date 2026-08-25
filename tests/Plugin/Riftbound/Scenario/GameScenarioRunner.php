@@ -37,6 +37,8 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -731,6 +733,22 @@ final class GameScenarioRunner
             // figure pas — `null` veut dire « ce n'est pas une Unit » (`UnitMight` `#null`), donc
             // l'inscrire ferait d'une rune une unité à Might inconnue.
             'might' => $this->mightFactsOf($game),
+            // 709 — combien de fois une Might a franchi 5 vers le haut pendant la marche.
+            //
+            // C'est le SEUL fait de ce runner qui ne décrive pas l'état final mais ce qui s'est
+            // produit en chemin, et il n'y a pas d'autre endroit où le mettre : un franchissement
+            // ne laisse aucune trace sur le plateau — la 709 décrit un changement, et l'état
+            // d'après ressemble à un état où rien ne s'est passé.
+            //
+            // La file est lisible ici parce que **rien ne la draine sur ce chemin** : le détecteur
+            // vit dans `Service/` et demande une base de données (`#cout-declare`), donc un
+            // scénario ne pose jamais l'item que l'événement provoquerait. On COMPTE sans
+            // consommer (`Boardgame::pendingEvents()` `#lire-n-est-pas-consommer`), pour la raison
+            // qui vaut partout ailleurs dans cette méthode : lire des faits ne doit rien changer.
+            'becameMighty' => count(array_filter(
+                $game->pendingEvents(),
+                static fn (EmittedEvent $event): bool => $event->event === GameEvent::BecameMighty,
+            )),
             'seats' => [
                 0 => self::seatFactsOf($game, 0),
                 1 => self::seatFactsOf($game, 1),

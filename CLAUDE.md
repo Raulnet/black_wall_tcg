@@ -327,8 +327,8 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 63 sont exécutables sans rien exécuter,
-# et 1 099 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 59 sont exécutables sans rien exécuter,
+# et 1 103 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -371,7 +371,9 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (28 et 35 — la seconde a
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (26 et 33 — les DEUX ont
+# perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
+# rend au refus ; la seconde a
 # gagné trois sorts le 2026-08-25 au soir, les `modifier` de la tranche 2, tous à cible, puis un
 # quatrième avec la couche Ability de la tranche 4 ; la tranche 3 ne les bouge NI l'une NI l'autre).
 # UNE COUCHE DE PLUS déplace la PREMIÈRE colonne d'un cran, et c'est la dernière tranche de la
@@ -385,6 +387,18 @@ make kpi-coverage
 # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un
 # Showdown puisse offrir. Détail carte par carte : .agent/moteur.md#grant-keyword-remesure, et la
 # conséquence sur le Smart Pass : .agent/moteur.md#une-action-enfin.
+# UN TROISIÈME ÉMETTEUR fait remonter la TROISIÈME colonne, et c'est le seul du dépôt livré SEUL —
+# sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le
+# premier détecteur de TRANSITION du moteur. Il ne suit aucun geste : le Cleanup compare la Might
+# courante de chaque unité du Board à celle qu'il avait lue la fois d'avant (schéma 1.19,
+# `CardInstance::$lastObservedMight`) et crie au franchissement de 5 vers le haut. Les QUATRE
+# capacités qui l'écoutaient — `Fiora, Worthy` ×2, `Grand Duelist` ×2 — cessent d'être inertes et
+# leurs cartes RETOURNENT au refus (63 → 59, 1 099 → 1 103, déclencheurs neutralisés 20 → 16,
+# `no_producer` 12 → 8). Le refus avait été reconduit TROIS fois avec le même motif — un cri écrit
+# dans un seul des quatre producteurs se tairait pour les trois autres — et sa condition de levée
+# (« il arrive avec les quatre producteurs ») était écrite avec lui. Le motif de refus mesuré n'est
+# PAS celui que le cadrage annonçait (`unsupported_trigger: role:none` et non `cost_gated`, `role:none`
+# 20 → 24) : détail carte par carte, .agent/moteur.md#became-mighty-remesure et #pas-cost-gated.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -425,7 +439,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,1 s, contre 44,5 s pour tout (56 s à 1 696 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 47,1 s, contre 44,5 s pour tout (58 s à 1 718 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -433,7 +447,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 696 = 916+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 718 = 938+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

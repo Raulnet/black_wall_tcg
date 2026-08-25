@@ -9,15 +9,22 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Cinq émetteurs, et deux lecteurs
+ * ## Six émetteurs, et deux lecteurs
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
  * battlefield tenu (469.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
- * 428), `Discard` émet un `card_discarded` par carte qui quitte une main (422.1), et `Buff` émet un
- * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`). Ils
- * partent dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector`
- * draine à la fin de chaque pas.
+ * 428), `Discard` émet un `card_discarded` par carte qui quitte une main (422.1), `Buff` émet un
+ * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`), et le
+ * `Cleanup` — une seconde fois, à sa dernière passe — émet un `became_mighty` par Might qui
+ * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`). Ils partent
+ * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
+ * la fin de chaque pas.
+ *
+ * **Le dernier n'est pas de la même nature que les cinq autres, et il faut le lire une fois** : un
+ * geste crie ce qu'il fait, ce détecteur-là crie ce qu'il **constate**. C'est le seul émetteur dont
+ * le fait ne suive aucune ligne de code qui le produise — il suit une comparaison, ce que la 709
+ * demande en toutes lettres.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
  * demande « cette capacité écoute-t-elle quelque chose que ce moteur **crie** ? ». Sinon, il pose
@@ -36,15 +43,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi cinq valeurs, et lesquelles
+ * ## Pourquoi six valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les cinq ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les six ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
- * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1) et Buffer
- * (`Buff`, 426). Les 29 autres attendent toutes quelque chose de nommé — `conquered`,
- * `combat_won` et `move_completed` attendent le combat (task-06), `chosen` attend les cibles
- * (355.8).
+ * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer
+ * (`Buff`, 426) et franchir 5 de Might (`Cleanup::observeMight()`, 709). Les 28 autres attendent
+ * toutes quelque chose de nommé — `conquered` et `combat_won` attendent leurs émetteurs de combat,
+ * `might_changed` (710) attendrait un cri à chaque delta et non à un seuil.
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
@@ -143,6 +150,54 @@ enum GameEvent: string
      */
     case UnitBuffed = 'unit_buffed';
 
+    /**
+     * 709 — une Unit **devient Mighty**, c'est-à-dire que sa Might franchit 5 vers le haut.
+     *
+     * ```
+     * 708. A Unit "is Mighty" as long as its Might is 5 or greater.
+     * 709. A Unit "becomes Mighty" at the moment its Might changes from being less than 5 to
+     *      being 5 or greater. Example: A Unit with Might 4 that gets +1 [M] becomes Mighty.
+     *      Example: A Unit with Might 5 that gets +1 [M] does not become Mighty, because it was
+     *      already Mighty.
+     * ```
+     *
+     * <a id="premier-detecteur-de-transition"></a>
+     * ## Le sixième émetteur, et le premier qui ne suive AUCUN geste
+     *
+     * Les cinq précédents partent d'un endroit qui *fait* quelque chose — poser une carte, tenir un
+     * battlefield, tuer, défausser, buffer. Celui-ci part d'une **comparaison** :
+     * `Cleanup::observeMight()` lit la Might courante de chaque Unit du Board et la confronte à
+     * celle qu'il avait lue la fois d'avant (`CardInstance::$lastObservedMight`). C'est ce que la
+     * 709 demande — « *at the moment its Might **changes*** » — et un moteur qui DÉRIVE la Might
+     * (473-480) n'a par construction rien d'autre à comparer.
+     *
+     * <a id="became-mighty-relu"></a>
+     * ## Le refus qu'il lève, gardé avec sa date
+     *
+     * Ce paragraphe vivait sur `UnemittedEvent::BecameMighty` et **déménage ici plutôt que d'être
+     * effacé** (le précédent de `CardDiscarded` et d'`UnitBuffed`) : l'erreur est le renseignement,
+     * et c'est la seule ligne du dépôt dont la table ait dit « vacuité » d'un fait qui **arrive**.
+     *
+     * Le fait a acquis QUATRE producteurs le 2026-08-25, un par tranche de la task-23 — une
+     * désignation posée par le Cleanup qui active un `[Assault X]` (323.2, 807.1.d.1), la
+     * résolution d'un `modifier` arithmétique (477.3, et la 710 en donne l'exemple mot pour mot),
+     * la pose d'un compteur de Buff (703) et un mot-clef accordé (477.2). Le refus a été reconduit
+     * **trois fois** avec le même motif, qui était juste : « *un détecteur écrit dans le seul
+     * handler de cette tranche crierait pour un sort et se tairait pour un `[Assault 2]`, ce qui
+     * est pire qu'un silence* ». Sa condition de levée était écrite avec lui — « *il arrive avec
+     * les quatre producteurs, pas avec le deuxième* » — et elle est remplie : la task-25 (2026-08-25)
+     * écrit le point de passage unique que le motif réclamait, et les quatre capacités qui
+     * l'écoutent (`Fiora, Worthy` ×2, `Grand Duelist` ×2) **retournent au refus**.
+     *
+     * <a id="il-ne-regarde-pas-en-arriere"></a>
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : la 710 borne le fait aux
+     * « *Units on the board* », donc l'unité est sur le Board à l'instant où on le constate et sa
+     * capacité y est active. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute avant
+     * qu'on lise l'événement, ce qui reste le seul cas de la mort — et une unité qui meurt au même
+     * Cleanup a vu sa Might tomber avec elle, jamais monter.
+     */
+    case BecameMighty = 'became_mighty';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -152,6 +207,7 @@ enum GameEvent: string
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',
             self::UnitBuffed => '426',
+            self::BecameMighty => '709',
         };
     }
 
