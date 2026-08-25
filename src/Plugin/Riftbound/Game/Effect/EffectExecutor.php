@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 
 /**
  * **340.1 / 359.3.d** — exécuter les effets de jeu d'un Chain Item qui résout. Le no-op que
@@ -91,6 +92,19 @@ use App\Plugin\Riftbound\Game\CardInstance;
  *
  * Le refus, lui, a lieu **avant** : une carte dont un effet n'est pas exécutable n'est pas jouable
  * du tout (`RefusalCode::EffectNotExecutable`), plutôt que jouable et résolue à moitié.
+ *
+ * <a id="modifier"></a>
+ * ## Une instruction qui ne fait rien AU plateau, et laisse pourtant quelque chose
+ *
+ * Depuis la tranche 2 de la task-23, un pas peut porter un {@see ModifierInstruction} au lieu d'une
+ * Game Action (`CompiledInstruction` `#pourquoi-deux`). Ce qu'il exécute est d'une autre nature :
+ * un `Draw` change le plateau une fois et n'a rien à laisser derrière lui, un « *+2 [M] this turn* »
+ * doit **encore s'appliquer** à chaque lecture suivante. Son exécution est donc l'écriture d'un
+ * `ActiveEffect` sur le `Boardgame`, et le calcul appartient au `LayersResolver` — jamais un nombre
+ * posé sur l'instance, que §7.3 refuse et que la 477 rendrait faux au premier second effet.
+ *
+ * **L'ordre d'arrivée EST le timestamp** (480.1.a : « *Timestamps are not rote values* »), donc
+ * cette classe n'en écrit aucun : elle ajoute à la fin d'une liste, et la 480.3 se lit dessus.
  */
 final readonly class EffectExecutor
 {
@@ -112,6 +126,11 @@ final readonly class EffectExecutor
      * @param int $fromStep le rang où reprendre. `0` pour une résolution qui commence ; le rang
      *                      **suivant** celui d'une question répondue pour une reprise — les pas
      *                      d'avant ont déjà été exécutés et les rejouer les doublerait
+     * @param string|null $sourceInstanceId l'objet dont ces instructions viennent — la carte du
+     *                                      Chain Item qui résout, ou la source d'une capacité. Il
+     *                                      ne sert qu'aux effets qui SURVIVENT à leur exécution
+     *                                      (`#modifier`, `ActiveEffect` `#source`) ; les sept Game
+     *                                      Actions ne le regardent jamais
      *
      * @return int|null le rang de l'instruction qui a posé une question (`#suspendre`), ou `null`
      *                  quand tout a été exécuté
@@ -122,6 +141,7 @@ final readonly class EffectExecutor
         CompiledEffect $effect,
         array $targets = [],
         int $fromStep = 0,
+        ?string $sourceInstanceId = null,
     ): ?int {
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
@@ -135,15 +155,42 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            $this->perform($game, $seatIndex, $step, $targets[$index] ?? null);
+            $this->perform($game, $seatIndex, $step, $targets[$index] ?? null, $sourceInstanceId);
         }
 
         return null;
     }
 
-    private function perform(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
-    {
-        match ($step->effect) {
+    private function perform(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
+        // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
+        // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.
+        if ($step->effect instanceof ModifierInstruction) {
+            $this->modify($game, $step, $step->effect, $chosen, $sourceInstanceId);
+
+            return;
+        }
+
+        // `CompiledInstruction` a DEUX implémentations et pas trois (`#pourquoi-deux`) : celle
+        // au-dessus, et le vocabulaire fermé des Game Actions. Une troisième serait du code moteur
+        // qui s'est trompé, jamais un joueur qui a mal cliqué — d'où la `LogicException`, la
+        // distinction que ce dépôt tient partout.
+        $effect = $step->effect;
+
+        if (!$effect instanceof ExecutableEffect) {
+            throw new \LogicException(sprintf(
+                'Rule 340.1: instruction "%s" is neither a Game Action nor a layered effect.',
+                $effect->label(),
+            ));
+        }
+
+        match ($effect) {
             // 413 — 413.4 avec son Burn Out, que `TurnDraw` séquence pour n'importe quel siège.
             ExecutableEffect::Draw => $this->draw->forSeat($game, $seatIndex, (int) $step->amount),
 
@@ -167,6 +214,47 @@ final readonly class EffectExecutor
                 'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
             ),
         };
+    }
+
+    /**
+     * **477.3 / 710** — l'effet commence à s'appliquer à sa cible, et il y restera.
+     *
+     * ```
+     * 710. Units on the board are evaluated according to their current Might. Example: A unit with
+     *      a base Might of 3 is targeted by a spell that reads "A unit gets +3 [M] this turn." As
+     *      that spell resolves, its Might changes from 3 to 6, and it becomes Mighty. When that
+     *      effect expires at the end of the turn, it will no longer be Mighty.
+     * ```
+     *
+     * Rien n'est calculé ici, et c'est le point : la 710 décrit une Might qui **change de valeur**
+     * au fil de la partie, donc l'écrire au moment de la résolution serait figer le nombre qu'elle
+     * décrit comme variable. Ce qui est écrit est l'effet ; ce qui le lit est le `LayersResolver`.
+     *
+     * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`, 359.3.e.2/359.3.e.6) —
+     * poser un effet sur une carte qui n'est plus là serait poser un effet que la 124.1 fait
+     * tomber au ménage suivant, en le laissant croire appliqué entre-temps.
+     */
+    private function modify(
+        Boardgame $game,
+        EffectStep $step,
+        ModifierInstruction $instruction,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $target = $this->onBoard($game, $step, $chosen);
+
+        if ($target === null) {
+            return;
+        }
+
+        $game->addActiveEffect(new ActiveEffect(
+            $sourceInstanceId,
+            $target->instanceId,
+            $instruction->layer,
+            $instruction->operation,
+            (int) $step->amount,
+            $instruction->duration,
+        ));
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -202,10 +203,41 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * task-04 et étaient inatteignables faute d'un producteur pour la 355.8. Pourquoi trois et non
      * les sept que le corpus compile : voir {@see self::TARGETED_SPELLS} `#trois-et-pas-sept`.
      */
+    /**
+     * <a id="trois-modifier"></a>
+     * **Elle a gagné TROIS sorts le 2026-08-25** — `En Garde`, `Discipline` et `Moonlight
+     * Affliction` — et c'est la tranche 2 de la task-23 : un `modifier` arithmétique à durée
+     * (« *Give a unit +2 [M] this turn* », 477.3) est désormais une instruction que ce moteur
+     * exécute. La 355.8 n'a pas bougé d'une ligne ; ce qui a changé est **ce qu'on peut demander à
+     * une cible une fois choisie**.
+     *
+     * <a id="en-garde"></a>
+     * **`En Garde` (ogn-046-298) entre avec un artefact INCOMPLET, et c'est nommé plutôt que
+     * caché.** Son texte lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M]
+     * this turn if it is the only unit you control there*** » ; l'artefact ne porte que le premier
+     * `+1`, avec **zéro diagnostic** et un `_unparsedContext` vide — le piège que `docs/CARDAST.md`
+     * décrit en toutes lettres (« *structurellement valide, sémantiquement faux* », invisible aux
+     * trois rapports). Le compilateur ne peut pas le voir : il lit l'artefact, pas le texte.
+     *
+     * Trois choses, dans l'ordre où elles comptent :
+     *
+     * - **c'est un trou de GRAMMAIRE, pas de moteur**, et le corriger est un travail de pipeline
+     *   (un site de `report-gaps`, puis une régénération) — pas une exclusion par nom ici, que ce
+     *   dépôt refuse partout (`ExecutableEffect` `#pas-le-vocabulaire`) ;
+     * - **le moteur applique MOINS que la carte, jamais plus**, et c'est le côté sûr — le même
+     *   arbitrage que `[Hidden]` (`.agent/moteur.md` : « aujourd'hui le moteur offre *moins* que la
+     *   règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce
+     *   qui serait faux ») ;
+     * - **elle est SEULE dans ce cas**, mesuré : une seule carte du corpus porte « *then an
+     *   additional* », et les cinq autres textes en « *, then* » sont des `cost_gated` refusés en
+     *   bloc, donc rien n'y est perdu en silence.
+     */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
+        'ogn-046-298',   // En Garde — « Give a unit +2 [M] this turn » (477.3, task-23 tranche 2)
         'ogn-049-298',
         'ogn-052-298',
+        'ogn-058-298',   // Discipline — « Give a unit +2 [M] this turn. Draw 1. » (359.3.d, deux pas)
         'ogn-083-298',
         'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
         'ogn-088-298',
@@ -228,6 +260,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-156-221',
         'sfd-180-221',
         'sfd-180a-221',
+        'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
         'unl-080-219',
         'unl-105-219',
         'unl-225-219',
@@ -241,20 +274,42 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * plateau-ci**.
      *
      * <a id="trois-et-pas-sept"></a>
-     * **Trois et non les sept que le corpus compile**, et la différence est un fait du montage et
-     * non une limite du ciblage : les quatre autres (`Hextech Ray`, `Void Seeker`, `Falling Star`,
-     * `Icathian Rain`) demandent du Power d'un domaine que les runes **Mind** de ce balayage ne
-     * produisent pas (164.2.b). Leur absence relève du paiement (444), pas de la 355.8, et
-     * `riftbound:effects:coverage` les compte bien parmi les dix cartes compilées avec un effet.
+     * **Six et non les douze que le corpus compile**, et la différence est un fait du montage et
+     * non une limite du ciblage : les six autres (`Hextech Ray`, `Void Seeker`, `Falling Star`,
+     * `Icathian Rain`, `Primal Strength`, `Punch First`) demandent du Power d'un domaine que les
+     * runes **Mind** de ce balayage ne produisent pas (164.2.b). Leur absence relève du paiement
+     * (444), pas de la 355.8, et `riftbound:effects:coverage` les compte bien parmi les cartes
+     * compilées avec un effet.
+     *
+     * <a id="trois-de-plus"></a>
+     * **Elle est passée de trois à six le 2026-08-25**, et les trois entrantes ne ciblent pas pour
+     * blesser : `En Garde`, `Discipline` et `Moonlight Affliction` posent un effet à durée (477.3,
+     * task-23 tranche 2). C'est la seconde fois que cette liste s'allonge sans que la 355.8 bouge
+     * d'une ligne — le producteur de cible existait, il manquait une instruction à lui donner.
      *
      * C'est la limite que `#faux-balayage` décrit sous un autre angle : une main entière et un
      * plateau donné ne mesurent que ce que ce plateau-là permet.
      */
     private const TARGETED_SPELLS = [
-        'ogn-085-298',
-        'ogs-003-024',
-        'ogs-022-024',
+        'ogn-046-298',   // En Garde — `modifier` +2, task-23 tranche 2
+        'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
+        'ogn-085-298',   // Falling Comet — `deal_damage`
+        'ogs-003-024',   // Incinerate — `deal_damage`
+        'ogs-022-024',   // Final Spark — `deal_damage`
+        'unl-066-219',   // Moonlight Affliction — `modifier` -1
     ];
+
+    /**
+     * **355.10.b** — ceux de {@see self::TARGETED_SPELLS} dont la clause porte « *at a
+     * battlefield* », et eux seuls.
+     *
+     * Deux sur six, et c'est ce que la 355.10.b appelle une **restriction** : `Falling Comet` et
+     * `Incinerate` l'impriment, `Final Spark` et les trois `modifier` de la tranche 2 disent « *a
+     * unit* » tout court, donc la 355.9.a.1 leur donne tout le Board. La liste est ici plutôt que
+     * dérivée d'un `array_diff` sur un témoin unique, parce que la proportion s'est inversée le
+     * 2026-08-25 : cinq sur six restreignaient, deux sur six restreignent.
+     */
+    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogs-003-024'];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
     private const PLAY_EFFECT_UNIT = 'ven-048-166';
@@ -400,7 +455,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertNotNull($playable[0]->effect, 'elle exécute quelque chose');
         self::assertSame(
             [ExecutableEffect::Draw],
-            array_map(static fn (object $s): ExecutableEffect => $s->effect, $playable[0]->effect->steps),
+            array_map(static fn (object $s): CompiledInstruction => $s->effect, $playable[0]->effect->steps),
         );
     }
 
@@ -442,10 +497,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * publier ; deux listes disent la vérité entière, et leur **différence** est la mesure.
      *
      * <a id="ou-est-l-unite"></a>
-     * **L'unité est posée à un BATTLEFIELD, et l'écrire à la Base donnerait une autre liste** — six
+     * **L'unité est posée à un BATTLEFIELD, et l'écrire à la Base donnerait une autre liste** — deux
      * sorts de moins. La 355.10.b fait de « at a battlefield » une **restriction** sur la cible, et
-     * deux des trois sorts ouverts ici la portent : sur une unité qui n'est qu'à la Base, ils n'ont
-     * toujours aucune cible légale. C'est mesuré par
+     * deux des six sorts ouverts ici la portent : sur une unité qui n'est qu'à la Base, ils n'ont
+     * toujours aucune cible légale (`AT_A_BATTLEFIELD_SPELLS`). C'est mesuré par
      * {@see self::test_a_base_unit_does_not_satisfy_an_at_a_battlefield_clause()}, et c'est aussi
      * pourquoi cette tranche n'aurait rien ouvert avant la task-06 : rien ne pouvait tenir une
      * unité à un Battlefield.
@@ -493,8 +548,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * La moitié qui manque à `#ou-est-l-unite`, et elle vaut son test : sans elle, rien ne dirait
      * que la liste plus courte vient de la règle plutôt que d'un balayage qui aurait oublié une
      * zone. `Final Spark` (« Deal 3 to a unit », sans restriction) est le témoin — il s'ouvre dans
-     * les deux cas, donc les six autres se taisent bien pour une raison de règle et pas parce que la
-     * Base ne serait pas fouillée.
+     * les deux cas, donc les deux autres se taisent bien pour une raison de règle et pas parce que
+     * la Base ne serait pas fouillée. **Le témoin a de la compagnie depuis le 2026-08-25** : les
+     * trois `modifier` de la tranche 2 s'ouvrent eux aussi sur une unité de Base, et le test
+     * l'affirme dans les deux sens plutôt que dans un seul.
      */
     public function test_a_base_unit_does_not_satisfy_an_at_a_battlefield_clause(): void
     {
@@ -514,9 +571,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // restriction de zone.
         self::assertContains('ogs-022-024', $found, 'Final Spark : « Deal 3 to a unit », sans zone');
 
-        // 355.10.b — et elle ne compte pas pour les six autres, qui exigent un battlefield.
-        foreach (array_diff(self::TARGETED_SPELLS, ['ogs-022-024']) as $atABattlefield) {
+        // 355.10.b — et elle ne compte PAS pour ceux qui exigent un battlefield.
+        foreach (self::AT_A_BATTLEFIELD_SPELLS as $atABattlefield) {
             self::assertNotContains($atABattlefield, $found, $atABattlefield . ' : « at a battlefield »');
+        }
+
+        // 355.9.a.1 — et elle compte pour les autres, ce qui est l'autre moitié de la mesure : les
+        // trois `modifier` de la tranche 2 disent « *a unit* » sans zone, donc une unité à la Base
+        // est une cible légale. Sans cette moitié, le test dirait « la Base ne satisfait rien ».
+        foreach (array_diff(self::TARGETED_SPELLS, self::AT_A_BATTLEFIELD_SPELLS) as $anywhere) {
+            self::assertContains($anywhere, $found, $anywhere . ' : « a unit », sans zone');
         }
     }
 

@@ -404,8 +404,8 @@ final class CombatProcess
             $assigned = [
                 // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
                 // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
-                ...$this->assign($this->totalMight($attackers), $defenders),
-                ...$this->assign($this->totalMight($defenders), $attackers),
+                ...$this->assign($game, $this->totalMight($game, $attackers), $defenders),
+                ...$this->assign($game, $this->totalMight($game, $defenders), $attackers),
             ];
 
             // 465.2.d — et seulement maintenant (`#apres`).
@@ -601,13 +601,18 @@ final class CombatProcess
      * Combat Damage Step* », et une unité sans Might connu est le même cas de figure — elle est
      * présente, elle ne frappe pas.
      *
+     * **Le `max(0, …)` est redondant depuis la task-23 et il reste** : le résolveur borne déjà sa
+     * réponse (`LayersResolver` `#jamais-negative`), et cette ligne lit la même 143.2.b par son
+     * autre bout — celui du `null`, qui n'est pas un Might négatif mais une unité que le corpus ne
+     * décrit pas. Les deux disent la même chose et se justifient séparément.
+     *
      * @param list<CardInstance> $units
      */
-    private function totalMight(array $units): int
+    private function totalMight(Boardgame $game, array $units): int
     {
         $total = 0;
         foreach ($units as $unit) {
-            $total += max(0, $this->might->of($unit) ?? 0);
+            $total += max(0, $this->might->of($game, $unit) ?? 0);
         }
 
         return $total;
@@ -632,7 +637,7 @@ final class CombatProcess
      *
      * @return list<array{0: CardInstance, 1: int}>
      */
-    private function assign(int $amount, array $targets): array
+    private function assign(Boardgame $game, int $amount, array $targets): array
     {
         $assigned = [];
 
@@ -643,7 +648,7 @@ final class CombatProcess
 
             // 142.4.b — le létal est « non-zero and >= Might », donc il en faut au moins 1 même
             // face à une unité à 0 Might, et il en faut d'autant moins qu'elle est déjà blessée.
-            $needed = max(1, ($this->might->of($target) ?? 0) - $target->damage());
+            $needed = max(1, ($this->might->of($game, $target) ?? 0) - $target->damage());
             $last = $position === count($targets) - 1;
 
             // 465.2.c.4 — pas plus que le minimum létal… « *unless no further units remain* ».

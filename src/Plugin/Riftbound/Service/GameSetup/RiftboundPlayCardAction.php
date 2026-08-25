@@ -763,7 +763,7 @@ final readonly class RiftboundPlayCardAction
                 'steps' => $compilation->effect === null
                     ? []
                     : array_map(
-                        static fn ($step): string => $step->effect->value,
+                        static fn ($step): string => $step->effect->label(),
                         $compilation->effect->steps,
                     ),
                 // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était

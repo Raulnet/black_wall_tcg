@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use Random\Engine\Mt19937;
@@ -136,8 +138,29 @@ final class Boardgame implements \JsonSerializable
      * suspended resolution, since the only instruction that suspends is a Discard and the
      * `discard` handler did not exist. A resolution that had started had, by construction, already
      * finished.
+     *
+     * 1.16 a ajouté `activeEffects` — **les effets de jeu qui s'appliquent encore** (473-480, la
+     * liste que le `LayersResolver` relit à chaque lecture d'une Might). Elle est arrivée avec le
+     * premier `modifier` à durée que ce moteur sache exécuter (« *A unit gets +2 [M] this turn* »,
+     * task-23 tranche 2).
+     *
+     * **Elle est stockée parce que rien ne la redérive**, ce qui est la seconde moitié du principe
+     * qui découpe la task-23 : une caractéristique se dérive, un effet se stocke. Les autres
+     * entrées du calcul sont déjà sur le plateau — la Might imprimée, un mot-clef imprimé, une
+     * désignation posée par la 323.2 — mais un « +2 ce tour » joué au tour 4 n'est écrit nulle part
+     * ailleurs, et une partie reprise le perdrait sans qu'une ligne ne plante.
+     *
+     * Un état 1.15 se lit **aucun effet actif**, et c'est la lecture EXACTE plutôt qu'un défaut :
+     * les deux seules couches écrites avant elle sont `[Assault]` et `[Shield]` (807, 814), qui se
+     * dérivent d'une désignation et ne posent rien ; aucun `modifier` ne compilait, donc aucun
+     * plateau 1.15 ne pouvait porter un effet à appliquer.
+     *
+     * **L'ORDRE de la liste est le timestamp** (480.1.a — « *Timestamps are not rote values* »),
+     * donc il est porté par le JSON lui-même et il n'y a aucun entier à relire. Une relecture qui
+     * réordonnerait la liste changerait l'ordre d'application de la 480.3 ; `fromArray()` la
+     * recopie dans l'ordre, ce qu'un test de sérialisation tient.
      */
-    public const SCHEMA_VERSION = '1.15';
+    public const SCHEMA_VERSION = '1.16';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -356,6 +379,30 @@ final class Boardgame implements \JsonSerializable
      * forbids a Cleanup. `suspendResolution()` refuses a second one rather than nesting.
      */
     private ?SuspendedResolution $suspended = null;
+
+    /**
+     * **473-480 — les effets de jeu qui s'appliquent encore**, du plus ancien au plus récent.
+     *
+     * <a id="effets-actifs"></a>
+     * **L'ordre EST le timestamp**, et c'est le ⚖️ n°1 de la task-23 (Raulnet, 2026-08-25) :
+     *
+     * ```
+     * 480.1.a. Timestamps are not rote values.
+     * 480.1.b. Timestamps are relative comparisons between effects and when they began applying.
+     * 480.3.   Effects are applied such that the earliest Timestamp within each Layer and Sublayer
+     *          applies first…
+     * ```
+     *
+     * Une comparaison relative est exactement ce qu'une liste ordonnée porte, donc un entier de
+     * plus serait une seconde vérité à tenir d'accord avec la première. `addActiveEffect()` ajoute
+     * à la fin, `LayersResolver` lit dans l'ordre, et personne n'a de compteur à faire avancer.
+     *
+     * **Rien n'y range de Might** : la valeur se recalcule à chaque lecture (`LayersResolver`
+     * `#pure`), et `CardInstance` refuse de porter une statistique résolue par couches (§7.3).
+     *
+     * @var list<ActiveEffect>
+     */
+    private array $activeEffects = [];
 
     /**
      * **470** — « *A player may only Score, from either method, once per Battlefield per turn.* »
@@ -682,6 +729,99 @@ final class Boardgame implements \JsonSerializable
         // never carries a Focus the rules say nobody holds. The guard stays: two places telling the
         // same truth is what keeps 313.5 true for a board built by `fromArray()` too.
         $this->priority->loseFocus();
+    }
+
+    /**
+     * **480.1 — un effet commence à s'appliquer**, et il prend le dernier rang de la liste.
+     *
+     * C'est là, et uniquement là, que le timestamp de la 480 se fabrique : « *When an effect begins
+     * applying, it establishes a time…* », et la 480.1.a en fait une comparaison relative. Ajouter
+     * à la fin d'une liste ordonnée **est** cette comparaison — voir la propriété
+     * `#effets-actifs`.
+     */
+    public function addActiveEffect(ActiveEffect $effect): void
+    {
+        $this->activeEffects[] = $effect;
+    }
+
+    /**
+     * Tous les effets qui s'appliquent encore, du plus ancien au plus récent (480.3).
+     *
+     * @return list<ActiveEffect>
+     */
+    public function activeEffects(): array
+    {
+        return $this->activeEffects;
+    }
+
+    /**
+     * Ceux qui visent cet objet, dans le même ordre — la question que le `LayersResolver` pose.
+     *
+     * **Un filtre et pas un index** : le nombre d'effets actifs d'une partie de ce moteur se compte
+     * sur les doigts (aucune carte du corpus n'en pose plus d'un par résolution), et un index par
+     * cible serait une seconde structure à tenir d'accord avec la liste — celle-là même dont
+     * l'ordre porte la règle.
+     *
+     * @return list<ActiveEffect>
+     */
+    public function activeEffectsOn(string $instanceId): array
+    {
+        return array_values(array_filter(
+            $this->activeEffects,
+            static fn (ActiveEffect $effect): bool => $effect->targetInstanceId === $instanceId,
+        ));
+    }
+
+    /**
+     * **317.2.c — « *All "this turn" effects expire simultaneously.* »**
+     *
+     * « Simultanément » est tenu par la forme : un seul `array_filter` retire toute la durée d'un
+     * coup, donc aucun effet ne peut être lu dans un plateau où un autre de la même durée aurait
+     * déjà disparu. Un retrait un par un rendrait le même plateau final et serait une seconde façon
+     * de lire la règle — celle qui deviendrait fausse au premier effet qui en observe un autre.
+     *
+     * @return list<ActiveEffect> ceux qui sont partis, pour la narration du pas
+     */
+    public function expireActiveEffects(EffectDuration $duration): array
+    {
+        $expired = [];
+        $kept = [];
+
+        foreach ($this->activeEffects as $effect) {
+            if ($effect->duration === $duration) {
+                $expired[] = $effect;
+
+                continue;
+            }
+
+            $kept[] = $effect;
+        }
+
+        $this->activeEffects = $kept;
+
+        return $expired;
+    }
+
+    /**
+     * **124.1** — cet objet a franchi la ligne Board / Non-Board, donc plus rien ne le modifie.
+     *
+     * ```
+     * 124.1. Whenever a Game Object changes zones to or from a Non-Board Zone, all Temporary
+     *        Modifications of all kinds cease to be tracked on it in all capacities.
+     * ```
+     *
+     * C'est la même règle que `CardInstance::moveTo()` applique aux dégâts, et son docblock
+     * annonçait celle-ci mot pour mot (« *le reste rejoint les dégâts quand il aura un
+     * producteur* ») : un effet actif est ce producteur. Elle est appelée **du Cleanup** et non de
+     * `moveTo()`, parce qu'une `CardInstance` ne connaît pas le plateau (§7.3) — voir
+     * `Cleanup` `#effets-tombes` pour pourquoi le ménage est le bon endroit et non un pis-aller.
+     */
+    public function dropActiveEffectsOn(string $instanceId): void
+    {
+        $this->activeEffects = array_values(array_filter(
+            $this->activeEffects,
+            static fn (ActiveEffect $effect): bool => $effect->targetInstanceId !== $instanceId,
+        ));
     }
 
     /**
@@ -1360,6 +1500,9 @@ final class Boardgame implements \JsonSerializable
             'suspended' => $this->suspended,
             // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
+            // 473-480 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
+            // de la 480.1.a. Voir la propriété `#effets-actifs`.
+            'activeEffects' => $this->activeEffects,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -1411,6 +1554,15 @@ final class Boardgame implements \JsonSerializable
             ? Showdown::fromArray($data['showdown'])
             : null;
         $game->scoredThisTurn = array_values(array_map(intval(...), $data['scoredThisTurn'] ?? []));
+        // Absent d'un état 1.15, et « aucun effet actif » en est la lecture EXACTE plutôt qu'un
+        // défaut : aucun `modifier` ne compilait avant la tranche 2 de la task-23, et les deux
+        // couches écrites avant elle (`[Assault]` 807, `[Shield]` 814) se DÉRIVENT d'une
+        // désignation sans rien poser. L'ordre est recopié tel quel — c'est le timestamp (480.1.a).
+        foreach ($data['activeEffects'] ?? [] as $effect) {
+            if (is_array($effect)) {
+                $game->activeEffects[] = ActiveEffect::fromArray($effect);
+            }
+        }
         // Absent d'un état 1.14, et `null` en est la lecture EXACTE plutôt qu'un défaut : la seule
         // instruction qui suspende une résolution est une défausse (422.1.a), et le handler
         // `discard` n'existait pas — une résolution commencée était donc, par construction, déjà

@@ -4,17 +4,27 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Les couches, sans base et sans plateau** — le résolveur est une fonction pure de `(une carte,
- * une source d'imprimés)`, donc son test l'est aussi.
+ * **Les couches, sans base de données** — le résolveur est une fonction pure de `(un plateau, une
+ * carte, une source d'imprimés)`, donc son test l'est aussi.
+ *
+ * Le `Boardgame` est entré ici avec la tranche 2 : un effet à durée est un fait de la **partie**
+ * (`UnitMight` `#le-plateau-entre`), donc il ne peut pas venir d'ailleurs. Il reste construit à la
+ * main et sans corpus — `Boardgame::newDuel()` suffit, les effets actifs n'ayant besoin d'aucune
+ * zone.
  *
  * `DeclaredCharacteristics` est la source ici, comme dans les scénarios rejouables : ce qui est
  * éprouvé est l'**arithmétique** de la 477.3 et sa condition (la désignation de la 323.2), jamais
@@ -39,9 +49,10 @@ final class LayersResolverTest extends TestCase
     /** 142.4.b — sans désignation, la Might courante est l'imprimée. */
     public function test_an_undesignated_unit_reads_its_printed_might(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
 
-        self::assertSame(2, $this->resolver()->of($unit));
+        self::assertSame(2, $this->resolver()->of($game, $unit));
     }
 
     /**
@@ -52,10 +63,11 @@ final class LayersResolverTest extends TestCase
      */
     public function test_an_attacker_with_assault_gains_its_printed_value(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::ATTACKER);
 
-        self::assertSame(4, $this->resolver()->of($unit));
+        self::assertSame(4, $this->resolver()->of($game, $unit));
     }
 
     /**
@@ -66,43 +78,47 @@ final class LayersResolverTest extends TestCase
      */
     public function test_the_bonus_falls_with_the_designation(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::ATTACKER);
         $unit->removeStatusMarker(Showdown::ATTACKER);
 
-        self::assertSame(2, $this->resolver()->of($unit));
+        self::assertSame(2, $this->resolver()->of($game, $unit));
     }
 
     /** 807 — Assault ne dit rien d'un DÉFENSEUR, et le miroir est vrai (814). */
     public function test_assault_does_not_apply_to_a_defender(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::DEFENDER);
 
-        self::assertSame(2, $this->resolver()->of($unit), 'un attaquant renforcé ne défend pas mieux');
+        self::assertSame(2, $this->resolver()->of($game, $unit), 'un attaquant renforcé ne défend pas mieux');
 
         $shielded = $this->unit(self::SHIELD_1, ZoneId::Battlefield);
         $shielded->addStatusMarker(Showdown::ATTACKER);
 
-        self::assertSame(3, $this->resolver()->of($shielded), 'et réciproquement');
+        self::assertSame(3, $this->resolver()->of($game, $shielded), 'et réciproquement');
     }
 
     /** **814.1.b** — le miroir, avec un X **omis** qui vaut 1 (814.1.b.3). */
     public function test_a_defender_with_a_bare_shield_gains_one(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::SHIELD_1, ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::DEFENDER);
 
-        self::assertSame(4, $this->resolver()->of($unit));
+        self::assertSame(4, $this->resolver()->of($game, $unit));
     }
 
     /** Une unité qui ne porte aucun mot-clef n'est pas modifiée par une désignation. */
     public function test_a_designation_alone_changes_nothing(): void
     {
+        $game = $this->board();
         $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::ATTACKER);
 
-        self::assertSame(3, $this->resolver()->of($unit));
+        self::assertSame(3, $this->resolver()->of($game, $unit));
     }
 
     /**
@@ -114,11 +130,12 @@ final class LayersResolverTest extends TestCase
      */
     public function test_off_board_the_printed_might_is_read(): void
     {
+        $game = $this->board();
         foreach ([ZoneId::Trash, ZoneId::Hand, ZoneId::ChampionZone] as $zone) {
             $unit = $this->unit(self::ASSAULT_2, $zone);
             $unit->addStatusMarker(Showdown::ATTACKER);
 
-            self::assertSame(2, $this->resolver()->of($unit), $zone->value);
+            self::assertSame(2, $this->resolver()->of($game, $unit), $zone->value);
         }
     }
 
@@ -130,6 +147,7 @@ final class LayersResolverTest extends TestCase
      */
     public function test_a_card_without_a_printed_might_stays_null(): void
     {
+        $game = $this->board();
         $gear = $this->unit('a-gear', ZoneId::Battlefield);
         $gear->addStatusMarker(Showdown::DEFENDER);
 
@@ -137,7 +155,7 @@ final class LayersResolverTest extends TestCase
             'a-gear' => [MightKeyword::Shield->value => 2],
         ]));
 
-        self::assertNull($resolver->of($gear));
+        self::assertNull($resolver->of($game, $gear));
     }
 
     /**
@@ -150,6 +168,7 @@ final class LayersResolverTest extends TestCase
      */
     public function test_both_keywords_are_summed_when_both_designations_are_held(): void
     {
+        $game = $this->board();
         $unit = $this->unit('both', ZoneId::Battlefield);
         $unit->addStatusMarker(Showdown::ATTACKER);
         $unit->addStatusMarker(Showdown::DEFENDER);
@@ -158,7 +177,7 @@ final class LayersResolverTest extends TestCase
             'both' => [MightKeyword::Assault->value => 2, MightKeyword::Shield->value => 3],
         ]));
 
-        self::assertSame(6, $resolver->of($unit));
+        self::assertSame(6, $resolver->of($game, $unit));
     }
 
     /**
@@ -171,12 +190,141 @@ final class LayersResolverTest extends TestCase
      */
     public function test_the_same_instance_read_twice_follows_the_board(): void
     {
+        $game = $this->board();
         $resolver = $this->resolver();
         $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
 
-        self::assertSame(2, $resolver->of($unit));
+        self::assertSame(2, $resolver->of($game, $unit));
         $unit->addStatusMarker(Showdown::ATTACKER);
-        self::assertSame(4, $resolver->of($unit));
+        self::assertSame(4, $resolver->of($game, $unit));
+    }
+
+    /**
+     * **477.3 / 710** — un effet actif s'ajoute à la Might courante, et l'exemple est celui de la
+     * règle : « *A unit with a base Might of 3 is targeted by a spell that reads "A unit gets +3
+     * [M] this turn." As that spell resolves, its Might changes from 3 to 6, and it becomes
+     * Mighty.* »
+     */
+    public function test_an_active_increase_raises_the_current_might(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 3));
+
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **477.3.e** — les deux sous-couches se composent, et les mots-clefs sont dans la première.
+     *
+     * `[Assault 2]` (807) est une hausse au même titre qu'un `modifier`, donc un attaquant à 2
+     * imprimés sous `+3` en vaut 7 : c'est la lecture que la 432.1.a donne de son propre côté
+     * (« *Since Shield applies, its current Might is 5* … *the +5 Might from Last Stand does* »).
+     */
+    public function test_a_keyword_and_an_active_effect_are_summed(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 3));
+
+        self::assertSame(7, $this->resolver()->of($game, $unit));
+    }
+
+    /** **477.3.e.2** — une baisse s'applique aussi, et elle n'est jamais rangée comme une hausse. */
+    public function test_an_active_decrease_lowers_the_current_might(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Decrease, 2));
+
+        self::assertSame(1, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **143.2.b / 143.2.b.1** — la valeur rendue est bornée à 0, le calcul ne l'est pas.
+     *
+     * Une unité à 3 imprimés sous `-5` rend **0** et non `-2` : c'est ce que ses deux lecteurs
+     * demandent (la 142.4.b qui compare aux dégâts, la 465.2 qui somme). Et le `+2` posé ensuite la
+     * ramène à **0** et non à 2 — le bornage est à la sortie, jamais entre deux effets, sans quoi
+     * `-5` puis `+2` rendraient 2 là où la règle rend 0.
+     */
+    public function test_the_answer_is_never_negative_and_the_calculation_is(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Decrease, 5));
+        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.b — traité comme 0');
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 2));
+        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.b.1 — la valeur réelle est -3, +2 = -1');
+    }
+
+    /**
+     * **711 / 124.1** — hors du Board, l'imprimée, quoi que la liste porte encore.
+     *
+     * « *It doesn't matter if there were effects raising or lowering its might while it was on the
+     * board* » (711). La lecture est juste **avant** que le ménage n'ait retiré l'effet, ce qui est
+     * la moitié de la règle que le résolveur tient tout seul (`#hors-board`).
+     */
+    public function test_an_active_effect_does_not_follow_a_unit_off_the_board(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 3));
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+
+        $unit->moveTo(ZoneId::Trash);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /** Un effet qui vise quelqu'un d'autre ne change rien ici — la clef est la CIBLE. */
+    public function test_an_effect_on_another_unit_is_not_read(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
+        $other = $this->unit(self::ASSAULT_2, ZoneId::Battlefield);
+
+        $game->addActiveEffect($this->effect($other, ModifierOperation::Increase, 4));
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **477.3.c** — un montant porte une magnitude, jamais un signe.
+     *
+     * `ActiveEffect` refuse un négatif bruyamment plutôt que de le ranger sous `increase`, où il
+     * serait une baisse appliquée dans la mauvaise sous-couche de la 477.3.e.
+     */
+    public function test_an_effect_refuses_a_negative_magnitude(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/477\.3\.c/');
+
+        new ActiveEffect(null, 'i-x', EffectLayer::Arithmetic, ModifierOperation::Increase, -2, EffectDuration::ThisTurn);
+    }
+
+    private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
+    {
+        return new ActiveEffect(
+            'i-source',
+            $target->instanceId,
+            EffectLayer::Arithmetic,
+            $operation,
+            $amount,
+            EffectDuration::ThisTurn,
+        );
+    }
+
+    private function board(): Boardgame
+    {
+        return Boardgame::newDuel('m-layers', 'Alice', 'Bo', rngSeed: 4242, firstPlayerIndex: 0);
     }
 
     private function resolver(): LayersResolver

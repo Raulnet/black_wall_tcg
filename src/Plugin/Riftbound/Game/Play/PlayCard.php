@@ -461,7 +461,17 @@ final readonly class PlayCard
         $step = $fromStep;
 
         while (true) {
-            $suspendedAt = $this->effects->execute($game, $item->controllerIndex, $effect, $targets, $step);
+            // `$item->instanceId` est la SOURCE : la carte du Chain Item, ou celle dont la
+            // capacité résout (383.3, la source ne bouge pas). Seuls les effets qui survivent à
+            // leur exécution la regardent (`ActiveEffect` `#source`).
+            $suspendedAt = $this->effects->execute(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $targets,
+                $step,
+                $item->instanceId,
+            );
 
             if ($suspendedAt === null) {
                 return false;

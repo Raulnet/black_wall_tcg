@@ -204,7 +204,7 @@ final class GameScenarioRunner
 
         return new ScenarioRun(
             $this->walk($game, $scenario->intents),
-            self::factsOf($game),
+            $this->factsOf($game),
             json_encode($game, JSON_THROW_ON_ERROR),
         );
     }
@@ -694,7 +694,7 @@ final class GameScenarioRunner
      *
      * @return array<string, mixed>
      */
-    private static function factsOf(Boardgame $game): array
+    private function factsOf(Boardgame $game): array
     {
         return [
             'turn' => $game->turnNumber(),
@@ -718,11 +718,50 @@ final class GameScenarioRunner
                 ],
                 $game->battlefields(),
             ),
+            // 473-480 — combien d'effets s'appliquent encore. Un COMPTE et non la liste : ce qu'un
+            // scénario observe est qu'un `this turn` a cessé (317.2.c) ou qu'un `permanent` est
+            // resté, et le contenu de l'effet appartient au payload comme le reste.
+            'activeEffects' => count($game->activeEffects()),
+            // 142.4.b / 473-480 — la Might COURANTE de chaque unité de Base, par instance.
+            //
+            // C'est le seul fait par lequel un scénario puisse voir une **couche** s'appliquer puis
+            // tomber : les comptes de zone ne bougent pas quand un `+2 [M] this turn` expire, et
+            // `damage` ne dit que l'autre moitié de la 142.4.b. Une carte sans Might déclaré n'y
+            // figure pas — `null` veut dire « ce n'est pas une Unit » (`UnitMight` `#null`), donc
+            // l'inscrire ferait d'une rune une unité à Might inconnue.
+            'might' => $this->mightFactsOf($game),
             'seats' => [
                 0 => self::seatFactsOf($game, 0),
                 1 => self::seatFactsOf($game, 1),
             ],
         ];
+    }
+
+    /**
+     * La Might courante des unités de Base des deux sièges, clefée par `instanceId`.
+     *
+     * Les Battlefields ne sont pas balayés, et ce n'est pas un oubli : aucun scénario de la famille
+     * ne pose de couche sur une unité qui s'y trouve, et les y chercher rendrait la clef ambiguë
+     * (deux sièges y rangent leurs unités au même endroit, 141.1.a.1). Le jour où un scénario en
+     * aura besoin, il ajoutera la boucle plutôt qu'une seconde table.
+     *
+     * @return array<string, int>
+     */
+    private function mightFactsOf(Boardgame $game): array
+    {
+        $might = [];
+
+        foreach ($game->players() as $player) {
+            foreach ($player->base->cards() as $card) {
+                $value = $this->might->of($game, $card);
+
+                if ($value !== null) {
+                    $might[$card->instanceId] = $value;
+                }
+            }
+        }
+
+        return $might;
     }
 
     /**

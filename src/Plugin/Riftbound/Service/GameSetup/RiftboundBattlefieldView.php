@@ -117,7 +117,7 @@ final readonly class RiftboundBattlefieldView
                 // 190.3.a.1 / 464.2.c.1 — QUI conteste, et pas seulement « c'est contesté » : la
                 // règle en fait l'Attacker d'un Combat, donc l'index est ce qui compte.
                 'contestedBy' => $battlefield->contestedBy(),
-                'units' => $this->describeUnits($battlefield, $described),
+                'units' => $this->describeUnits($board, $battlefield, $described),
             ];
         }
 
@@ -149,7 +149,7 @@ final readonly class RiftboundBattlefieldView
      *
      * @return list<array<string, mixed>>
      */
-    private function describeUnits(Battlefield $battlefield, array $described): array
+    private function describeUnits(Boardgame $board, Battlefield $battlefield, array $described): array
     {
         $units = [];
 
@@ -166,7 +166,7 @@ final readonly class RiftboundBattlefieldView
                 // 143.1 — les dégâts marqués. 0 est un fait, pas une absence de réponse.
                 'damage' => $unit->damage(),
                 // 142.4.b / 473-480 — la Might COURANTE, servie par le résolveur (`#might`).
-                'might' => $this->might->of($unit),
+                'might' => $this->might->of($board, $unit),
             ];
         }
 

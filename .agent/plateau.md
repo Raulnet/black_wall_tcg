@@ -95,6 +95,17 @@ main vers la case Trash —, et c'est le premier geste de ce dossier qui répond
   une carte de **main**, qui est un overlay hors du cadre — la marque tient parce qu'elle ne dépend
   que de la classe, mais le design n'a jamais été consulté sur ce cas-là.
 
+**La tranche 2 de la task-23 (2026-08-25) ne rend RIEN de neuf à l'écran, et c'est nommé** : elle
+fait exécuter au moteur un `modifier` arithmétique à durée (« *Give a unit +2 [M] this turn* »,
+477.3), donc la **Might servie change** — `projection.battlefields[].units[].might` descend et
+remonte —, et c'est tout ce qu'un navigateur en voit. La clef est celle que la tranche 0 a payée et
+que `session-battlefields.spec.js` constate déjà ; le nœud la porte en `data-might`, et **aucun
+pixel ne la dessine**. La remontée reste celle de `#unite-blessee` : le thème n'a pas de composant
+pour un chiffre posé sur une carte, et l'inventer dans `app.css` est ce que `.agent/frontend.md`
+interdit. Ce que la tranche ajoute à cette remontée est un second producteur — une Might qui bouge
+sans qu'aucun dégât n'ait été marqué —, donc le composant demandé doit distinguer **blessée** de
+**renforcée**, ce que la seule donnée `damage` ne disait pas.
+
 **Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
 instruction de défausse (`.agent/moteur.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
 parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouvé en unitaire

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -235,6 +236,7 @@ final class Cleanup
         $lethal = $this->outstandingBoardState($game);        // 323.3
         $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
+        $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
 
         $healed = $pools = [];
         // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
@@ -405,7 +407,7 @@ final class Cleanup
         $lethal = [];
 
         foreach ($this->onBoard($game) as $card) {
-            $might = $this->might->of($card);
+            $might = $this->might->of($game, $card);
 
             if ($might !== null && $card->damage() >= 1 && $card->damage() >= $might) {
                 $lethal[] = $card;
@@ -546,13 +548,88 @@ final class Cleanup
     /**
      * **3d / 317.2.c** — « *All "this turn" effects expire simultaneously.* »
      *
-     * Vide, et pour la raison qui n'a pas bougé : **rien n'en crée**. Un effet à durée suppose un
-     * `LayersResolver` (473-480) qui sache porter « jusqu'à la fin du tour », et le compilateur
-     * refuse aujourd'hui le nœud `this_turn` en le comptant (`unsupported_node`). Nommée plutôt
-     * qu'omise pour la raison de `#les-quatorze`.
+     * <a id="apres-le-soin"></a>
+     * ## Elle a un corps depuis le 2026-08-25, et sa PLACE décide d'un comportement
+     *
+     * Elle était nommée et vide parce que rien n'en créait ; la tranche 2 de la task-23 lui donne
+     * son producteur — le `modifier` arithmétique à durée (473-480, `ActiveEffect`) — et le geste
+     * tient en une ligne, parce que « simultanément » est porté par la forme
+     * (`Boardgame::expireActiveEffects()`).
+     *
+     * **Ce qui compte est son rang dans la numérotation**, et la question qu'il tranche est réelle :
+     * une unité de 3 Might imprimés, sous un `+2 [M] this turn`, avec **4 dégâts** marqués —
+     * meurt-elle à la fin du tour ?
+     *
+     * | Sous-étape | Ce qu'elle voit | Effet |
+     * |---|---|---|
+     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 4 dégâts | tous effacés (418.1) |
+     * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à 3 |
+     *
+     * Elle **survit**, et la raison est que le règlement expire **après** avoir tué et soigné. Le
+     * seul ordre qui la tuerait est 3d avant 3b, que la numérotation exclut — et la 322 ne rattrape
+     * rien, puisque le 3c a effacé les dégâts avant que l'effet ne tombe. Le même plateau au milieu
+     * d'un tour est le cas symétrique et il tient tout seul : un Cleanup ordinaire n'insère aucune
+     * 3d (317.2.c est une insertion de l'**Ending** Special Cleanup), donc l'unité reste à 5 Might
+     * tant que le tour dure. Un test le tient au pas près.
+     *
+     * **Elle ne rend rien**, à la différence de la 3c et de la 3e : un effet expiré ne se raconte
+     * pas dans le rapport parce qu'il ne se raconte pas non plus dans le journal — ce qu'un joueur
+     * observe est la Might qui redescend, et le résolveur la lui rend sans qu'on ait à l'écrire.
      */
     private function expireThisTurnEffects(Boardgame $game): void
     {
+        $game->expireActiveEffects(EffectDuration::ThisTurn);
+    }
+
+    /**
+     * **124.1 / 323.3** — un objet qui n'est plus sur le Board ne porte plus rien.
+     *
+     * ```
+     * 124.1.     Whenever a Game Object changes zones to or from a Non-Board Zone, all Temporary
+     *            Modifications of all kinds cease to be tracked on it in all capacities.
+     * 359.3.e.12 …
+     * ```
+     *
+     * <a id="effets-tombes"></a>
+     * ## Pourquoi ici, et pas dans `CardInstance::moveTo()`
+     *
+     * C'est **la même règle** que `moveTo()` applique aux dégâts, et son docblock annonçait
+     * celle-ci : « *Only damage is cleared … the rest joins it when it gets a producer.* » Un effet
+     * actif est ce producteur. Ce qui l'empêche d'y vivre est que la 124.1 porte sur une liste du
+     * **plateau** et qu'une `CardInstance` ne le connaît pas (§7.3) — lui passer le `Boardgame`
+     * pour ça donnerait à l'objet le plus fin du moteur une dépendance sur le plus gros.
+     *
+     * Le ménage est le bon siège et non un pis-aller : la 319 le rend Outstanding après **chaque**
+     * Move, résolution et transition, donc aucun objet ne peut franchir la ligne sans qu'un Cleanup
+     * suive. Un seul site de retrait au lieu d'un par appelant de `moveTo()`, et la même garantie.
+     *
+     * **Elle ne change rien à la VALEUR lue entre-temps** : le résolveur rend l'imprimée dès que
+     * l'objet quitte le Board (711, `LayersResolver` `#hors-board`), donc ce retrait-ci ne corrige
+     * pas une lecture fausse — il empêche un effet de **ressusciter** si l'objet revenait, un
+     * `instanceId` survivant à un changement de zone dans ce moteur.
+     *
+     * **Placée juste après le Kill de la 3b**, pour que ce que le ménage vient de tuer soit nettoyé
+     * dans la même passe plutôt qu'à l'itération suivante de la 322. Elle est **idempotente**, donc
+     * elle n'entre pas dans le rapport et ne peut pas relancer la boucle du point fixe.
+     */
+    private function dropEffectsOnAbsentObjects(Boardgame $game): void
+    {
+        $absent = [];
+
+        foreach ($game->activeEffects() as $effect) {
+            $card = $game->findCard($effect->targetInstanceId);
+
+            if ($card !== null && $card->zone()->isOnBoard()) {
+                continue;
+            }
+
+            $absent[$effect->targetInstanceId] = true;
+        }
+
+        foreach (array_keys($absent) as $instanceId) {
+            $game->dropActiveEffectsOn($instanceId);
+        }
     }
 
     /**

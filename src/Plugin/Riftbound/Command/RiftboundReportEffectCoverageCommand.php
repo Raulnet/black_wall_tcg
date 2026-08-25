@@ -172,7 +172,7 @@ final class RiftboundReportEffectCoverageCommand extends Command
                 'name' => (string) ($card['name'] ?? $cardId),
                 'type' => implode('+', array_column($card['classification']['cardTypes'] ?? [], 'id')),
                 'steps' => array_map(
-                    static fn (object $step): string => $step->effect->value,
+                    static fn (object $step): string => $step->effect->label(),
                     $compilation->effect->steps,
                 ),
             ];

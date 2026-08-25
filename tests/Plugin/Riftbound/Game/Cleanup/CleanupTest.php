@@ -14,8 +14,12 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -213,7 +217,7 @@ final class CleanupTest extends TestCase
             {
             }
 
-            public function of(CardInstance $card): ?int
+            public function of(Boardgame $game, CardInstance $card): ?int
             {
                 $this->nested ??= $this->cleanup
                     ?->becomesOutstanding($this->game, CleanupTrigger::StateChanged)
@@ -295,6 +299,108 @@ final class CleanupTest extends TestCase
     }
 
     /**
+     * **317.2.c (3d)** — un effet « ce tour » expire, et **rien d'autre** ne le retire.
+     *
+     * L'exemple est celui de la 710 : « *When that effect expires at the end of the turn, it will
+     * no longer be Mighty.* » Un effet `permanent` posé au même endroit reste, ce qui est la moitié
+     * du test sans laquelle « la 3d vide la liste » se lirait aussi bien.
+     */
+    public function test_the_end_of_turn_cleanup_expires_this_turn_effects_and_only_those(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 0);
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 2, EffectDuration::ThisTurn));
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 1, EffectDuration::Permanent));
+
+        self::assertSame(6, $this->might()->of($game, $unit), '3 imprimés, +2 ce tour, +1 permanent');
+
+        $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
+
+        self::assertCount(1, $game->activeEffects(), 'rule 317.2.c');
+        self::assertSame(EffectDuration::Permanent, $game->activeEffects()[0]->duration);
+        self::assertSame(4, $this->might()->of($game, $unit));
+    }
+
+    /**
+     * **317.2.c APRÈS 317.2.b, et c'est ce que la numérotation décide** — une unité blessée sous un
+     * bonus qui va expirer **survit** à la fin du tour.
+     *
+     * Trois Might imprimés, `+2 [M] this turn`, **4 dégâts** marqués. La question est réelle et son
+     * issue dépend entièrement de l'ordre des insertions de la 317.2 :
+     *
+     * | Sous-étape | Ce qu'elle voit | Effet |
+     * |---|---|---|
+     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5, la 142.4.b n'est pas atteinte |
+     * | 3c (317.2.b) | 4 dégâts | effacés (418.1) |
+     * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à 3 |
+     *
+     * Le seul ordre qui la tuerait est 3d avant 3b, que le règlement exclut ; et la 322 ne rattrape
+     * rien, le 3c ayant effacé les dégâts avant que l'effet ne tombe. C'est le pendant exact de
+     * {@see self::test_the_end_of_turn_cleanup_kills_before_it_heals()}, une insertion plus loin.
+     */
+    public function test_a_wounded_unit_under_an_expiring_bonus_survives_the_end_of_the_turn(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 4);
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 2, EffectDuration::ThisTurn));
+
+        $report = $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
+
+        self::assertSame([], $report->killed, '3b — 4 dégâts contre 5 Might');
+        self::assertSame([$unit->instanceId], $report->healed, '3c');
+        self::assertSame(ZoneId::Base, $unit->zone());
+        self::assertSame(0, $unit->damage());
+        self::assertSame(3, $this->might()->of($game, $unit), '3d — le bonus est parti');
+    }
+
+    /**
+     * **Le MÊME plateau au milieu d'un tour ne perd rien**, et c'est l'autre moitié : la 3d est une
+     * **insertion** de l'Ending Special Cleanup (317.2.c), pas une sous-étape de la 323.
+     *
+     * Sans ce test, « la 3d expire les effets » se lirait comme « un Cleanup expire les effets »,
+     * et un `+2 [M] this turn` disparaîtrait au premier ménage — c'est-à-dire aussitôt, la 319 en
+     * rendant un Outstanding après chaque résolution.
+     */
+    public function test_an_ordinary_cleanup_expires_nothing(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 0);
+        $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 2, EffectDuration::ThisTurn));
+
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+
+        self::assertCount(1, $game->activeEffects());
+        self::assertSame(5, $this->might()->of($game, $unit));
+    }
+
+    /**
+     * **124.1** — ce que le ménage tue cesse de porter ses Temporary Modifications, effet actif
+     * compris.
+     *
+     * La lecture était déjà juste sans ce retrait (la 711 rend l'imprimée dès que l'objet quitte le
+     * Board) ; ce qu'il empêche est la **résurrection** — un `instanceId` survit à un changement de
+     * zone dans ce moteur, donc un effet laissé dans la liste se rallumerait si l'objet revenait.
+     */
+    public function test_a_killed_unit_stops_carrying_its_active_effects(): void
+    {
+        $game = $this->board();
+        // 4 dégâts contre 3 imprimés **+1 permanent** : la 142.4.b est atteinte tout juste, et le
+        // détour par l'effet est ce qui rend le montage lisible — 3 dégâts ne suffiraient plus.
+        $doomed = $this->unitInBase($game, 0, self::BIG, damage: 4);
+        $survivor = $this->unitInBase($game, 1, self::BIG, damage: 0);
+        $game->addActiveEffect($this->effect($doomed, ModifierOperation::Increase, 1, EffectDuration::Permanent));
+        $game->addActiveEffect($this->effect($survivor, ModifierOperation::Increase, 1, EffectDuration::Permanent));
+
+        $report = $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+
+        self::assertSame([$doomed->instanceId], $report->killed);
+        self::assertSame([$survivor->instanceId], array_map(
+            static fn (ActiveEffect $effect): string => $effect->targetInstanceId,
+            $game->activeEffects(),
+        ));
+    }
+
+    /**
      * **324.2** — « *a normal Cleanup is invoked, not another iteration of the Special Cleanup* ».
      *
      * Le tour de boucle supplémentaire que le soin (3c) provoque est un Cleanup **ordinaire** :
@@ -373,6 +479,27 @@ final class CleanupTest extends TestCase
     private function cleanup(): Cleanup
     {
         return new Cleanup(new LayersResolver(new DeclaredCharacteristics([self::SENTRY => 1, self::BIG => 3])), new Kill());
+    }
+
+    private function might(): LayersResolver
+    {
+        return new LayersResolver(new DeclaredCharacteristics([self::SENTRY => 1, self::BIG => 3]));
+    }
+
+    private function effect(
+        CardInstance $target,
+        ModifierOperation $operation,
+        int $amount,
+        EffectDuration $duration,
+    ): ActiveEffect {
+        return new ActiveEffect(
+            'i-source',
+            $target->instanceId,
+            EffectLayer::Arithmetic,
+            $operation,
+            $amount,
+            $duration,
+        );
     }
 
     private function board(): Boardgame

@@ -327,8 +327,8 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 65 sont exécutables sans rien exécuter,
-# et 1 103 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# Aujourd'hui : 17 cartes sur 1 180 COMPILENT un effet, 65 sont exécutables sans rien exécuter,
+# et 1 098 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -340,6 +340,14 @@ make kpi-coverage
 # une autres se font refuser plus PROFOND, ce qui est le comportement voulu. Aucune n'entre dans
 # les douze : un mot-clef de Might n'exécute rien, il modifie une caractéristique. Détail carte par
 # carte : .agent/moteur.md#assault-shield-remesure.
+# UN HANDLER DE PLUS déplace la PREMIÈRE colonne, ce qui n'était plus arrivé depuis la task-16 :
+# la tranche 2 de la task-23 (2026-08-25) compile le nœud `modifier` arithmétique à durée
+# (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) —
+# `En Garde`, `Discipline`, `Primal Strength`, `Punch First` et `Moonlight Affliction`, la première
+# BAISSE de Might de ce moteur. `unsupported_node` descend de 186 à 169 (`modifier` ×34 quitte la
+# tête du rapport) et DOUZE cartes se font refuser plus profond, dix d'entre elles sous
+# `targeting_effect` — leur `modifier` compile, c'est leur cible qui les retient. Détail carte par
+# carte, et l'artefact incomplet d'`En Garde` : .agent/moteur.md#modifier-remesure.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
 # non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
@@ -353,9 +361,12 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (28 et 31).
-# `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; il en
-# reste 23, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (28 et 34 — la seconde a
+# gagné trois sorts le 2026-08-25 au soir, les `modifier` de la tranche 2, tous à cible).
+# `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
+# sont 33 depuis que le `modifier` compile — le compte a REMONTÉ parce que dix cartes y sont
+# ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
+# par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
 php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
@@ -392,7 +403,7 @@ make game-measure
 # `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
 # `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
 # playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
-# `cardast` 2,0 s, `deck` 6,4 s, `engine` 46,8 s, contre 44,5 s pour tout (56 s à 1 615 tests).
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 46,9 s, contre 44,5 s pour tout (56 s à 1 648 tests).
 # `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
 # ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
 # dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
@@ -400,7 +411,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 615 = 835+195+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 648 = 868+195+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

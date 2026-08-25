@@ -37,7 +37,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * `DealDamage` pose, et parce qu'un handler écrit au moment où sa Game Action est écrite est un
  * handler dont personne n'a à retrouver la règle plus tard.
  */
-enum ExecutableEffect: string
+enum ExecutableEffect: string implements CompiledInstruction
 {
     /** 413 — « *Drawing a card takes a single card from a zone and adds it to the player's Hand.* » */
     case Draw = 'draw';
@@ -88,6 +88,19 @@ enum ExecutableEffect: string
      * poser la question au mauvais moment et devant tout le monde.
      */
     case Discard = 'discard';
+
+    /**
+     * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
+     *
+     * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
+     * couverture et les refus l'imprimaient déjà en lisant `->value` directement, et cette méthode
+     * n'a fait que leur donner un nom commun avec l'autre implémentation
+     * (`ModifierInstruction` `#pas-un-effet`).
+     */
+    public function label(): string
+    {
+        return $this->value;
+    }
 
     /** Le numéro de la Game Action (408-444) que ce handler effectue. */
     public function rule(): string

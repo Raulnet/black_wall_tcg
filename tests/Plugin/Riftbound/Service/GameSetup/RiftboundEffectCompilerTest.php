@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -72,7 +76,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNotNull($compilation->effect);
         self::assertSame(
             [ExecutableEffect::Channel, ExecutableEffect::Draw],
-            array_map(static fn (object $s): ExecutableEffect => $s->effect, $compilation->effect->steps),
+            array_map(static fn (object $s): CompiledInstruction => $s->effect, $compilation->effect->steps),
         );
     }
 
@@ -491,7 +495,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNotNull($ability->effect);
         self::assertSame(
             [ExecutableEffect::Draw],
-            array_map(static fn (object $s): ExecutableEffect => $s->effect, $ability->effect->steps),
+            array_map(static fn (object $s): CompiledInstruction => $s->effect, $ability->effect->steps),
         );
     }
 
@@ -940,6 +944,182 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_missing_artifact_refuses_the_card(): void
     {
         $this->assertRefused('jamais-genere', EffectCompilationRefusal::NoArtifact, 'jamais-genere');
+    }
+
+    /**
+     * **477.3 — la forme acceptée d'un `modifier`**, et elle produit un pas qui cible comme un
+     * autre.
+     *
+     * Ce que ce test tient et qu'aucun autre ne peut : un `modifier` n'est pas une Game Action
+     * (`CompiledInstruction` `#pourquoi-deux`), donc son pas porte une `ModifierInstruction` et non
+     * une `ExecutableEffect` — et il porte quand même son nombre et sa `TargetRequirement`, parce
+     * que la 355 ne fait aucune différence entre les deux natures d'instruction.
+     */
+    public function test_an_arithmetic_modifier_compiles_into_a_layered_instruction(): void
+    {
+        $this->artifact('buffspell', [$this->spellEffect($this->modifier(2))]);
+
+        $compilation = $this->compiler()->compile('buffspell');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        // La couche n'est pas affirmée : `EffectLayer` n'a qu'un `case` (477.3), donc l'assertion
+        // serait vraie de n'importe quel `modifier` compilé. Elle reviendra avec la seconde couche.
+        self::assertSame(ModifierOperation::Increase, $step->effect->operation);
+        self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
+        self::assertSame(2, $step->amount, '477.3 — le montant vit sur le pas, comme celui d’un Draw');
+        self::assertSame('477.3', $step->effect->rule(), 'une couche, jamais une Game Action');
+        self::assertSame('modifier:might:increase:this_turn', $step->effect->label());
+
+        // 355.8 — la cible est demandée exactement comme celle d'un `deal_damage`.
+        self::assertSame([0], array_keys($compilation->effect->targetRequirements()));
+    }
+
+    /**
+     * **477.3.b — une LIMITATION lève, et ce test est DATÉ (2026-08-25).**
+     *
+     * ```
+     * 477.3.b. When an arithmetic effect … has a limitation that applies, it is limited at the time
+     *          of its application, and is "remembered" at that limited level for the duration of its
+     *          effect. This process is called "snapshotting." Example: If an effect gives a unit
+     *          "-4 [M] to a min of 1 this turn" choosing a unit with 2 [M], then the effect will
+     *          generate -1 [M] this turn.
+     * ```
+     *
+     * Le corpus écrit « *to a min of 1* » comme un `amount` de forme `range`, et **seize** nœuds en
+     * portent. Les accepter en ignorant la borne donnerait un `-4` là où la règle donne `-1` : la
+     * carte tuerait une unité qui devait vivre, sans erreur et sans trace.
+     *
+     * **Le jour où le snapshotting sera écrit, ce test rougira**, et c'est son objet : il verrouille
+     * un refus, pas un comportement. Ce qu'il faudra alors est nommé dans
+     * `RiftboundEffectCompiler::modifierAmount()` `#limitation` — lire la Might au moment
+     * d'appliquer, et retenir la valeur bornée pour la durée de l'effet, donc un champ de plus sur
+     * `ActiveEffect`.
+     */
+    public function test_a_limited_modifier_is_refused_because_nothing_snapshots(): void
+    {
+        $limited = array_merge($this->modifier(4), [
+            'operation' => 'decrease',
+            'amount' => [
+                'kind' => 'range',
+                'amount' => ['kind' => 'constant', 'amount' => 4],
+                'minimum' => ['kind' => 'constant', 'amount' => 1],
+                'maximum' => null,
+            ],
+        ]);
+        $this->artifact('mindecrease', [$this->spellEffect($limited)]);
+
+        $this->assertRefused('mindecrease', EffectCompilationRefusal::UnsupportedNode, 'modifier:limited');
+    }
+
+    /**
+     * **Tout ce que le résolveur ne sait pas appliquer est refusé PAR SON NOM**, jamais par un
+     * `default` silencieux.
+     *
+     * L'ordre des contrôles porte du sens et ce test le mesure : un `grant_keyword` sur la couche
+     * Ability se lit « il manque la 477.2 » et non « il manque un attribut ». Un refus plus profond
+     * est un refus plus juste, ce que la tranche 7b avait établi.
+     *
+     * @param array<string, mixed> $overrides
+     */
+    #[DataProvider('unsupportedModifierShapes')]
+    public function test_an_unsupported_modifier_is_refused_by_its_shape(array $overrides, string $detail): void
+    {
+        $this->artifact('mod', [$this->spellEffect(array_merge($this->modifier(2), $overrides))]);
+
+        $this->assertRefused('mod', EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * Les formes réellement présentes au corpus, une par ligne de la table de
+     * `RiftboundEffectCompiler::modifierStep()` `#modifier`.
+     *
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unsupportedModifierShapes(): iterable
+    {
+        // 477.2 — la couche Ability : `grant_keyword`, 191 nœuds, tranche 4.
+        yield 'couche ability' => [
+            ['layer' => 'ability', 'operation' => 'grant_keyword', 'attribute' => null],
+            'modifier:layer:ability',
+        ];
+
+        // 477.1 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
+        yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'modifier:layer:trait'];
+
+        // 713 — le Bonus Damage est une propriété d'une action Deal, pas une caractéristique.
+        yield 'attribut bonus_damage' => [['attribute' => 'bonus_damage'], 'modifier:attribute:bonus_damage'];
+
+        // 477.3.a nomme le Might, l'Energy Cost et le Power Cost ; ce moteur n'en lit qu'un.
+        yield 'attribut absent' => [['attribute' => null], 'modifier:attribute:none'];
+
+        // Un montant dérivé du plateau ou d'un autre objet — même refus que celui d'un `draw`.
+        yield 'montant stat_ref' => [
+            ['amount' => ['kind' => 'stat_ref', 'attribute' => 'might']],
+            'modifier:amount:stat_ref',
+        ];
+
+        // 477 — une durée qui se réévalue, donc une relecture à chaque lecture de la Might.
+        yield 'durée conditionnelle' => [
+            ['duration' => ['kind' => 'while_condition', 'condition' => null]],
+            'modifier:duration:while_condition',
+        ];
+
+        // Un tour nommé (« until turn 3 »), donc un compteur que rien ne porte.
+        yield 'durée until_turn' => [
+            ['duration' => ['kind' => 'until_turn', 'condition' => null, 'ordinal' => 3]],
+            'modifier:duration:until_turn',
+        ];
+
+        // 136 / 477.3.d — le Might Bonus d'un Equipment, derrière le handler `attach`.
+        yield 'durée while_attached' => [
+            ['duration' => ['kind' => 'while_attached', 'condition' => null]],
+            'modifier:duration:while_attached',
+        ];
+
+        // Une durée connue mais conditionnée : la 477 n'écrit pas de « ce tour, si … ».
+        yield 'durée this_turn conditionnée' => [
+            ['duration' => ['kind' => 'this_turn', 'condition' => ['kind' => 'named']]],
+            'modifier:duration:conditional',
+        ];
+
+        // 477.2 — un mot-clef accordé, même posé sur la couche arithmétique : rien ne l'applique.
+        yield 'mot-clef accordé' => [['grantedKeywordId' => 'assault'], 'modifier:grantedKeywordId'];
+    }
+
+    /**
+     * **355.10.d** — un `modifier` qui vise « *each enemy unit* » est refusé comme une cible, et
+     * c'est le motif juste : le travail qui l'ouvrirait est un pas **sans** cible qui balaie une
+     * zone, pas une couche de plus.
+     */
+    public function test_a_modifier_that_affects_everyone_is_refused_as_a_target(): void
+    {
+        $node = $this->modifier(2);
+        $node['target']['determiner'] = 'each';
+        $this->artifact('sweep', [$this->spellEffect($node)]);
+
+        $this->assertRefused('sweep', EffectCompilationRefusal::TargetingEffect, 'modifier:determiner:each');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function modifier(int $amount): array
+    {
+        return [
+            'kind' => 'modifier',
+            'layer' => 'arithmetic',
+            'operation' => 'increase',
+            'attribute' => 'might',
+            'amount' => ['kind' => 'constant', 'amount' => $amount],
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+            'grantedKeywordId' => null,
+            'target' => $this->targetNode(),
+        ];
     }
 
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

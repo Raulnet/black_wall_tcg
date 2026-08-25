@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Cleanup;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
@@ -45,6 +46,21 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * la déplacerait serait un troisième lecteur qui ne soit ni le Cleanup ni le Combat, pas un
  * rangement.
  *
+ * <a id="le-plateau-entre"></a>
+ * ## Elle prend le PLATEAU depuis le 2026-08-25, et c'était inévitable
+ *
+ * La tranche 2 de la task-23 fait entrer les effets à durée (« *A unit gets +2 [M] this turn* »),
+ * et le ⚖️ n°1 les range sur `Boardgame::$activeEffects` — parce qu'un effet « *units you control
+ * here* » n'a pas **une** cible et que §7.3 refuse que l'instance porte ce qui se résout par
+ * couches. La Might courante d'un objet dépend donc de l'état de la partie, et une signature qui ne
+ * prendrait qu'une `CardInstance` ne pourrait plus y répondre.
+ *
+ * Le cadrage l'avait écrit avant la première ligne de code — « *le résolveur est une fonction pure
+ * de (Boardgame, lecteur d'imprimés)* » —, donc ce n'est pas une reprise mais l'arrivée du second
+ * argument annoncé. **Aucun lecteur n'a changé de rôle** : les quatre appels du dépôt avaient déjà
+ * un `Boardgame` sous la main, le Cleanup parce qu'il en constate un, le Combat parce qu'il en
+ * déroule un, la projection parce qu'elle en décrit un.
+ *
  * <a id="frontiere"></a>
  * ## Ce que ça dit de la frontière `Game/` ↔ `Service/`
  *
@@ -73,6 +89,8 @@ interface UnitMight
 {
     /**
      * 142.4.b / 473-480 — le Might de cet objet, ou `null` si ce n'est pas une Unit (`#null`).
+     *
+     * @param Boardgame $game l'état d'où sortent les effets qui s'appliquent (`#le-plateau-entre`)
      */
-    public function of(CardInstance $card): ?int;
+    public function of(Boardgame $game, CardInstance $card): ?int;
 }

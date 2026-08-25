@@ -558,6 +558,56 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       entre. Il n'est pas dans les listes ci-dessous pour la raison qui les borne — elles mettent le
       corpus **en main** et la Champion Zone y est vide.
 
+      <a id="modifier-remesure"></a>
+      **ET 17 ET 65 DEPUIS LE 2026-08-25 AU SOIR** — tranche 2 de la task-23, le `modifier`
+      arithmétique à durée (477.3). C'est la **première** fois depuis la task-16 que la colonne de
+      gauche bouge, et le mouvement est propre : **cinq cartes entrent, aucune ne sort, douze
+      changent de motif**, et `unsupported_node` descend de **186 à 169** — `modifier` (×34) quitte
+      la tête du rapport.
+
+      | Ce qui entre | Ce qu'elle exécute | Ce qui la refusait |
+      |---|---|---|
+      | `En Garde` (ogn-046-298) | `modifier:might:increase:this_turn` | `unsupported_node: modifier` |
+      | `Discipline` (ogn-058-298) | le même, **puis** `draw` (359.3.d, deux pas dans l'ordre du texte) | idem |
+      | `Primal Strength` (ogn-154-298) | `+7 [M] this turn` | idem |
+      | `Punch First` (sfd-097-221) | `+5 [M] this turn` | idem |
+      | `Moonlight Affliction` (unl-066-219) | `-10 [M] this turn` — la **première baisse** de ce moteur (477.3.e.2) | idem |
+
+      **Douze cartes changent de motif**, toutes vers un refus plus profond : dix passent sous
+      `targeting_effect` (leur `modifier` compile désormais, et c'est leur **cible** qui les retient
+      — `determiner:each` de la 355.10.d, `determiner:self`) et deux sous `unsupported_effect`. Les
+      compteurs : `targeting_effect` 23 → **33**, `unsupported_effect` 75 → **77**,
+      `unsupported_node` 186 → **169**, refusées 1 103 → **1 098**.
+
+      <a id="en-garde-incomplet"></a>
+      **⚠️ UNE DES CINQ ENTRE AVEC UN ARTEFACT INCOMPLET, et c'est nommé plutôt que caché.**
+      `En Garde` lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M] this turn
+      if it is the only unit you control there*** » ; son artefact ne porte **que le premier `+1`**,
+      avec zéro diagnostic et un `_unparsedContext` vide — le piège que `docs/CARDAST.md` décrit en
+      toutes lettres (« structurellement valide, sémantiquement faux », invisible aux trois
+      rapports). Le compilateur ne peut pas le voir : il lit l'artefact, pas le texte.
+
+      Trois choses, dans l'ordre où elles comptent :
+
+      - **c'est un trou de GRAMMAIRE et non de moteur.** Le corriger est un travail de pipeline (un
+        site de `report-gaps`, puis une régénération), pas une exclusion par nom dans le
+        compilateur — ce dépôt en refuse partout ;
+      - **le moteur applique MOINS que la carte, jamais plus**, et c'est le côté sûr : le même
+        arbitrage que `[Hidden]` plus haut dans ce fichier (« aujourd'hui le moteur offre *moins*
+        que la règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses
+        restrictions, ce qui serait faux ») ;
+      - **elle est SEULE dans ce cas**, mesuré : une seule carte du corpus porte « *then an
+        additional* », et les cinq autres textes en « *, then* » sont des `cost_gated` refusés en
+        bloc, donc rien n'y est perdu en silence.
+
+      **`became_mighty` (709) reste dans `UnemittedEvent`, et le refus est RECONDUIT avec son
+      motif** (`UnemittedEvent` `#became-mighty-relu`). Le fait se produit désormais depuis **deux**
+      endroits sans point de passage commun — la résolution d'un `modifier` et la pose d'une
+      désignation par le Cleanup 323.2 — et deux autres suivront (le Buff, le mot-clef accordé). Un
+      détecteur écrit dans le seul handler de cette tranche crierait pour un sort et se tairait pour
+      un `[Assault 2]`, ce qui est **pire** qu'un silence. Les quatre capacités qui écoutent restent
+      donc inertes, et le compte des déclencheurs neutralisés ne bouge pas (**22**).
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -568,7 +618,21 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       | Plateau | Cartes offertes depuis la main |
       |---|---|
       | vide | **28** — vingt-cinq unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **31** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+      | une unité à un Battlefield | **34** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `En Garde`, `Discipline`, `Moonlight Affliction` |
+
+      **La SECONDE ligne a gagné trois cartes le 2026-08-25 au soir** (elle valait 31), et la
+      première **n'a pas bougé** : les cinq sorts de la tranche 2 ciblent tous, donc aucun n'est
+      jouable sur un plateau vide. C'est la troisième fois que l'écart entre les deux lignes est la
+      mesure, et la première où il grandit sans qu'une règle de ciblage change — ce qui a changé est
+      **ce qu'on peut demander à une cible une fois choisie**.
+
+      **L'écart est passé de 3 à 6, et sa composition dit une autre chose** : deux des six sorts
+      seulement portent « *at a battlefield* » (355.10.b) — `Falling Comet` et `Incinerate`. Les
+      quatre autres disent « *a unit* » tout court, donc une unité à la **Base** leur suffit
+      (355.9.a.1), ce que `RiftboundPlayableCardsTest` affirme désormais dans les deux sens. Les
+      deux `modifier` restants (`Primal Strength`, `Punch First`) sont absents pour le motif du
+      **paiement** et non du ciblage : ils demandent un Power d'un domaine que les runes Mind du
+      balayage ne produisent pas.
 
       **Les deux lignes ont GAGNÉ six cartes le 2026-08-25** (elles valaient 22 et 25) — les six
       porteurs d'`[Assault X]` ou de `[Shield X]` que le balayage peut payer
@@ -1128,6 +1192,46 @@ humain y répond par `showdown:pass_focus` là où il passait son tour, et l'ét
 **4 candidates au lieu de 2**. Un checkpoint qui affirme ses valeurs fait rougir `make db-e2e`
 bruyamment, ce qui est exactement l'ordre dans lequel on veut l'apprendre.
 
+<a id="duree-cpu-23-2"></a>
+#### Ce que le `modifier` à durée y a changé — remesuré le 2026-08-25 (task-23, tranche 2)
+
+**La paire de référence ne bouge PAS D'UN CHIFFRE**, et c'est le résultat plutôt qu'une absence de
+résultat :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| tranche 2 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+La suite des demi-tours est identique **graine par graine**, et la raison est vérifiable en une
+ligne : **aucun des deux decks ne porte l'une des cinq cartes que la tranche ouvre**. C'est la
+quatrième fois que ce dossier écrit la même phrase — « une mesure CPU vs CPU est d'abord une mesure
+de ce que le corpus laisse jouer » —, et la première fois qu'elle se lit comme une **preuve de
+non-régression** plutôt que comme une limite : une tranche qui ajoute une instruction ne doit rien
+déplacer là où l'instruction n'est jamais exécutée.
+
+**Une SECONDE paire a donc été mesurée, sur son propre axe**, et c'est elle qui montre ce que la
+tranche fait. `Lee Sin Champion Deck` porte 3 `Discipline` (« *Give a unit +2 [M] this turn. Draw
+1.* ») ; l'adversaire est le même `Garen Proving Grounds`, pour ne faire varier qu'une chose :
+
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| avant (tranche 1) | 17 / 30 / **21,3** / 3,2 | **17 / 13** | 199 | 810 | **0** | 75 | 0 |
+| après (tranche 2) | 17 / 29 / **21,5** / 3,3 | **18 / 12** | 247 | 917 | **23** | 120 | **40** |
+
+**Quarante résolutions de `modifier` sur trente parties**, et l'écart est petit partout ailleurs :
+**deux graines sur trente** changent de longueur (1 : 30 → 28, 2 : 20 → 29), les vingt-huit autres
+sont identiques, et **une seule partie change de gagnant**. C'est ce qu'on attend d'un `+2 [M] this
+turn` posé par une politique qui ne juge rien : il ne change une issue que lorsqu'il tombe sur une
+unité qui va se battre, ce qui est rare quand personne ne le vise pour ça.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux trois mesures précédentes : rien ici ne
+juge `first_legal_target`, qui prend la tête d'une liste et **vise volontiers une unité amie** —
+ici, c'est même le seul cas où le `+2` sert. Les 40 résolutions disent qu'il s'en produit, jamais
+qu'elles soient bonnes. Comparer deux politiques demandera un `CardScorer`, et cette tranche est ce
+qui rend la comparaison possible : c'est la première fois qu'un choix de cible **change une
+caractéristique** plutôt que de retirer un objet.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -1166,13 +1270,23 @@ bruyamment, ce qui est exactement l'ordre dans lequel on veut l'apprendre.
       c'est le défaut qui aurait été trouvé cette semaine plutôt qu'écrit d'avance. Le scénario
       rejouable `a sub-lethal wound is healed at the end of the turn` la tient toujours de bout en
       bout.
-- [ ] **317.2.c et 317.2.f** — expirer les effets « ce tour », reboucler sur FEPR. Les deux quarts
-      restants de l'Expiration Step, nommés dans `Cleanup::expireThisTurnEffects()` et dans le
-      docblock d'`ExpireTurn`.
+- [x] **317.2.c — ÉCRITE (task-23, tranche 2, 2026-08-25).** « *All "this turn" effects expire
+      simultaneously.* » Son producteur est arrivé : le `modifier` arithmétique à durée
+      (`ActiveEffect`, schéma **1.16**), et `Cleanup::expireThisTurnEffects()` a un corps d'une
+      ligne — « simultanément » est tenu par la **forme** (un seul retrait pour toute la durée), pas
+      par une boucle qui dirait la même chose.
 
-      **La 317.2.c attend un producteur** : un effet à durée suppose un `LayersResolver` (473-480)
-      qui sache porter « jusqu'à la fin du tour », et le compilateur refuse aujourd'hui le nœud
-      `this_turn` en le comptant (`unsupported_node`).
+      **Sa PLACE décide d'un comportement, et c'est la troisième fois que la numérotation du
+      règlement le fait dans cette routine.** Une unité de 3 Might imprimés, sous un `+2 [M] this
+      turn`, avec **4 dégâts** marqués : la 3b (323.5) la voit à Might 5 et ne la tue pas, la 3c
+      (317.2.b) efface ses dégâts, et la 3d la ramène à 3 sur un plateau où plus rien ne la
+      menace — elle **survit**. Le seul ordre qui la tuerait est 3d avant 3b, que le règlement
+      exclut, et la 322 ne rattrape rien puisque le 3c est passé. Un scénario rejouable le tient au
+      pas près (`a this-turn bonus expires at the end of the turn`), et son jumeau `permanent`
+      tient l'autre moitié — sans lui, « la 3d vide la liste » se lirait aussi bien.
+
+- [ ] **317.2.f** — reboucler sur FEPR. Le quart restant de l'Expiration Step, nommé dans le
+      docblock d'`ExpireTurn`.
 
       <a id="le-resolveur-existe"></a>
       **⚠️ `LayersResolver` EXISTE depuis le 2026-08-25 (task-23, tranche 0) et ne débloquait

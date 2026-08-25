@@ -8,7 +8,11 @@ use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
@@ -198,6 +202,32 @@ final readonly class RiftboundEffectCompiler
      * moteur **évalue** (`#filtre`). Tout autre champ non vide fait refuser la carte.
      */
     private const EVALUATED_FILTER_FIELDS = ['cardTypeIds', 'statComparisons'];
+
+    /**
+     * 477.3.a — le seul attribut que ce résolveur sache modifier. Les deux autres que la règle
+     * nomme (Energy Cost, Power Cost) et le `bonus_damage` de la 713 sont refusés par leur nom.
+     */
+    private const MIGHT_ATTRIBUTE = 'might';
+
+    /**
+     * 477.3.b — la forme sous laquelle le corpus écrit une **limitation** (« *to a min of 1* ») :
+     * un `amount` de type `range` avec un `minimum`. Voir `modifierAmount()` `#limitation`.
+     */
+    private const LIMITED_AMOUNT = 'range';
+
+    /**
+     * Les champs d'un nœud `modifier` qui appartiennent aux DEUX AUTRES couches (477.1, 477.2) et
+     * qu'aucun `EffectStep` ne porte.
+     *
+     * Ils sont contrôlés **après** la couche, donc ils ne devraient jamais parler : un
+     * `grantedKeywordId` vit sur un `layer: ability`, déjà refusé. Le contrôle est écrit quand même,
+     * pour la raison de `#tout-ou-rien` — un nœud `arithmetic` qui en porterait un serait une forme
+     * que la grammaire a produite et que rien n'a lue.
+     */
+    private const MODIFIER_UNREPRESENTED_FIELDS = [
+        'grantedKeywordId', 'grantedCost', 'permissionId', 'grantedAbility',
+        'copySource', 'copyScope', 'grantedAbilityPool', 'grantedTag', 'permissionFilter',
+    ];
 
     /**
      * Les champs d'un nœud `action` que `EffectStep` ne porte pas, et qui doivent donc être nuls
@@ -537,7 +567,7 @@ final readonly class RiftboundEffectCompiler
             if ($step->requirement !== null) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::TargetingEffect,
-                    'triggered:' . $step->effect->value,
+                    'triggered:' . $step->effect->label(),
                 );
             }
         }
@@ -1085,11 +1115,180 @@ final readonly class RiftboundEffectCompiler
             return $steps;
         }
 
+        // 473-480 — un nœud `modifier` n'est PAS une Game Action : il ne fait rien au plateau, il
+        // pose un effet qui s'y appliquera (`ModifierInstruction` `#pas-un-effet`). D'où une
+        // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
+        // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
+        if ($kind === 'modifier') {
+            return [$this->modifierStep($node)];
+        }
+
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
         return [$this->step($node)];
+    }
+
+    /**
+     * **Un nœud `modifier` → un `EffectStep` de couche**, ou un refus qui NOMME ce qui a bloqué.
+     *
+     * <a id="modifier"></a>
+     * ## Une seule forme passe, et elle est « *A unit gets +N [M] [this turn]* »
+     *
+     * ```
+     * 477.3.a. This layer deals with the mathematics of increasing and decreasing the numeric
+     *          values of the traits of Game Objects. Might Energy Cost Power Cost
+     * 710.     Units on the board are evaluated according to their current Might.
+     * ```
+     *
+     * `layer: arithmetic`, `attribute: might`, `operation: increase|decrease`, `amount` **constant**,
+     * `duration: this_turn|permanent`, et une cible **unique** au sens de la 355.9 — la même forme
+     * exactement que celle d'un `deal_damage`, et pour la même raison : c'est la seule question que
+     * le producteur de la 355.8 sache poser.
+     *
+     * **Tout le reste est refusé sous `UnsupportedNode` avec un détail qui dit le travail**, jamais
+     * un `default` silencieux. Ce que le corpus porte, et ce que chaque ligne demanderait :
+     *
+     * | Détail du refus | Nœuds | Ce qui le débloque |
+     * |---|---|---|
+     * | `modifier:layer:ability` | 191 | la couche 477.2 — `grant_keyword`, le point fixe de la 476 (tranche 4) |
+     * | `modifier:layer:trait` | 12 | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
+     * | `modifier:attribute:…` | 3 | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
+     * | `modifier:limited` | 16 | le **snapshotting** de la 477.3.b — figer la limite au moment de l'application (`LayersResolver` `#snapshotting`) |
+     * | `modifier:amount:stat_ref` | 6 | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
+     * | `modifier:amount:binary` / `:count` | 12 | un montant dérivé du plateau, refusé comme celui d'un `draw` (`amount()`) |
+     * | `modifier:duration:while_condition` | 6 | une durée qui se **réévalue**, donc une relecture à chaque lecture |
+     * | `modifier:duration:until_turn` | 2 | un tour nommé, donc un compteur que rien ne porte |
+     * | `modifier:duration:while_attached` | 2 | le handler `attach` (task à part) |
+     * | `modifier:determiner:each` etc. | — | comptés sous `targeting_effect`, avec les autres cibles |
+     *
+     * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `grant_keyword` sur
+     * la couche Ability doit se lire « il manque la 477.2 » et non « il manque un attribut » — un
+     * refus plus profond est un refus plus juste, et c'est ce que la 7b avait établi.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierStep(array $node): EffectStep
+    {
+        $layer = EffectLayer::tryFrom(is_string($node['layer'] ?? null) ? $node['layer'] : 'malformed')
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:layer:' . (is_string($node['layer'] ?? null) ? $node['layer'] : 'malformed'),
+            );
+
+        // 477.3.a nomme trois attributs (Might, Energy Cost, Power Cost) ; ce résolveur n'en lit
+        // qu'un, et `ActiveEffect` `#pas-d-attribut` explique pourquoi il n'est pas un champ.
+        if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:attribute:' . (is_string($node['attribute'] ?? null) ? $node['attribute'] : 'none'),
+            );
+        }
+
+        $operation = ModifierOperation::tryFrom(is_string($node['operation'] ?? null) ? $node['operation'] : 'malformed')
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'malformed'),
+            );
+
+        $instruction = new ModifierInstruction($layer, $operation, $this->modifierDuration($node));
+
+        foreach (self::MODIFIER_UNREPRESENTED_FIELDS as $field) {
+            if (($node[$field] ?? null) !== null && ($node[$field] ?? []) !== []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:' . $field);
+            }
+        }
+
+        if (($node['_unparsedContext'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, 'modifier');
+        }
+
+        return new EffectStep(
+            $instruction,
+            $this->modifierAmount($node),
+            requirement: $this->requirement($node, 'modifier'),
+        );
+    }
+
+    /**
+     * **317.2.c** — la durée, ou un refus qui dit laquelle manque (`#modifier`).
+     *
+     * Une `condition` non nulle sur une durée par ailleurs connue est refusée elle aussi : la
+     * 477 ne connaît pas de « *this turn, si …* », donc une durée conditionnelle est une forme que
+     * la grammaire a produite et que rien ne sait relire.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierDuration(array $node): EffectDuration
+    {
+        $duration = is_array($node['duration'] ?? null) ? $node['duration'] : [];
+        $kind = is_string($duration['kind'] ?? null) ? $duration['kind'] : 'malformed';
+
+        $known = EffectDuration::tryFrom($kind)
+            ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:duration:' . $kind);
+
+        if (($duration['condition'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:duration:conditional');
+        }
+
+        return $known;
+    }
+
+    /**
+     * Le montant, **constant et non borné** — et c'est ici que la 477.3.b se refuse.
+     *
+     * <a id="limitation"></a>
+     * ## `amount.kind: range` EST la limitation de la 477.3.b, et elle lève
+     *
+     * ```
+     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     *          limitation that applies, it is limited at the time of its application, and is
+     *          "remembered" at that limited level for the duration of its effect. This process is
+     *          called "snapshotting." Example: If an effect gives a unit "-4 [M] to a min of 1 this
+     *          turn" choosing a unit with 2 [M], then the effect will generate -1 [M] this turn.
+     * ```
+     *
+     * Le corpus écrit « *to a min of 1* » comme un `amount` de forme `range` avec un `minimum`, et
+     * **seize** nœuds en portent — tous des baisses. Les accepter en ignorant la borne donnerait un
+     * -4 là où la règle donne -1 : la carte serait jouable et tuerait une unité qui devait vivre,
+     * ce qui est exactement le mensonge silencieux que `#tout-ou-rien` refuse.
+     *
+     * Le snapshotting demanderait deux choses qu'aucune autre règle ne demande — lire la Might **au
+     * moment d'appliquer**, et retenir la valeur bornée pour toute la durée de l'effet, donc un
+     * champ de plus sur `ActiveEffect`. Aucune n'est écrite, et le refus est **daté** :
+     * `RiftboundEffectCompilerTest` le verrouille sur une carte réelle plutôt que sur une forme
+     * inventée, pour que le jour où le snapshotting arrive, un test rougisse.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierAmount(array $node): int
+    {
+        $amount = $node['amount'] ?? null;
+        $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
+
+        if ($kind === self::LIMITED_AMOUNT) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:limited');
+        }
+
+        if ($kind !== 'constant' || !is_array($amount) || !is_int($amount['amount'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:amount:' . $kind);
+        }
+
+        if ($amount['amount'] < 0) {
+            // 477.3.c — « *Players cannot increase a numeric attribute by a negative amount.* » Le
+            // sens vit dans `operation`, jamais dans le signe (`ModifierOperation` `#pas-un-signe`),
+            // donc un montant négatif ici est une forme que rien ne sait lire.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:amount:negative');
+        }
+
+        return $amount['amount'];
     }
 
     /**

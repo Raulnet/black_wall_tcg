@@ -40,6 +40,16 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * | `targetInstanceId` | un appelant **interne** (le Combat, le Cleanup) | la cible est déjà connue |
  * | `requirement` | `RiftboundEffectCompiler`, depuis l'artefact | la cible sera **choisie** (355.5) |
  *
+ * <a id="deux-instructions"></a>
+ * ## Deux natures d'instruction, une seule forme de pas
+ *
+ * `$effect` n'est plus une `ExecutableEffect` depuis la tranche 2 de la task-23 mais une
+ * {@see CompiledInstruction} : une **Game Action** (408-444) ou un effet de **couche** (473-480).
+ * La forme du pas ne change pas d'un iota — un nombre, une cible, et les mêmes contrôles de
+ * cohérence —, parce que ce qui varie entre les deux est ce qu'elles font, pas ce qu'on leur
+ * passe. Voir `CompiledInstruction` `#pourquoi-deux` pour pourquoi une seule énumération ne
+ * pouvait pas les porter.
+ *
  * Un pas qui cible en porte donc **exactement un des deux**, jamais les deux ni aucun. La raison
  * tient en une phrase : une compilation est une fonction pure d'un `cardId`, un choix est un fait
  * de partie — voir `TargetRequirement` `#pourquoi-pas-l-instance`. Le rapprochement se fait à la
@@ -56,7 +66,7 @@ final readonly class EffectStep
      *                                            reste à choisir — voir `#deux-cibles`
      */
     public function __construct(
-        public ExecutableEffect $effect,
+        public CompiledInstruction $effect,
         public ?int $amount = null,
         public ?string $targetInstanceId = null,
         public ?TargetRequirement $requirement = null,
@@ -76,7 +86,7 @@ final readonly class EffectStep
                 'Rule %s: effect "%s" acts on a target, so it needs exactly one of an instance or a '
                 . 'requirement, and %d were given.',
                 $this->effect->rule(),
-                $this->effect->value,
+                $this->effect->label(),
                 $named,
             ));
         }
@@ -85,7 +95,7 @@ final readonly class EffectStep
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" takes no target, yet one was given.',
                 $this->effect->rule(),
-                $this->effect->value,
+                $this->effect->label(),
             ));
         }
 
@@ -93,7 +103,7 @@ final readonly class EffectStep
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" needs an amount and none was given.',
                 $this->effect->rule(),
-                $this->effect->value,
+                $this->effect->label(),
             ));
         }
 
@@ -101,7 +111,7 @@ final readonly class EffectStep
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" takes no amount, yet %d was given.',
                 $this->effect->rule(),
-                $this->effect->value,
+                $this->effect->label(),
                 $this->amount,
             ));
         }
@@ -110,7 +120,7 @@ final readonly class EffectStep
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" was given a negative amount (%d).',
                 $this->effect->rule(),
-                $this->effect->value,
+                $this->effect->label(),
                 $this->amount,
             ));
         }

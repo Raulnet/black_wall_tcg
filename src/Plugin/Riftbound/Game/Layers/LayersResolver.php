@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 
@@ -57,9 +58,75 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * task-16 a fait valoir en plaçant le ciblage à l'étape 2 du Process of Play avant de savoir
  * appliquer la 356.2.a.2.
  *
- * Les couches suivantes arrivent chacune avec son producteur et dans cet ordre : le `modifier`
- * arithmétique à durée (tranche 2, `Boardgame::$activeEffects` et schéma 1.16), les Buffs
+ * Les couches suivantes arrivent chacune avec son producteur et dans cet ordre : les Buffs
  * (701-704, tranche 3), puis `grant_keyword` et le point fixe de la 476 (tranche 4).
+ *
+ * <a id="arithmetique"></a>
+ * ## Il applique les EFFETS ACTIFS depuis la tranche 2 (2026-08-25)
+ *
+ * ```
+ * 477.3.e.1.a. Positive values, or increases, to Might are applied first.
+ * 477.3.e.2.a. Negative values, or decreases, to Might are applied last.
+ * 480.3.       Effects are applied such that the earliest Timestamp within each Layer and Sublayer
+ *              applies first, followed by other Effects in that Layer and Sublayer in
+ *              chronological order.
+ * 710.         Units on the board are evaluated according to their current Might.
+ * ```
+ *
+ * C'est la première couche de ce résolveur qui demande un **état** : un « *+2 [M] this turn* » joué
+ * au tour 4 n'est écrit nulle part sur le plateau, donc il entre dans le snapshot
+ * (`Boardgame` `#effets-actifs`, schéma **1.16**). Les deux sources d'Arithmetic sont désormais
+ * lues **dans l'ordre de la règle** : les mots-clefs de désignation d'abord (des hausses), puis les
+ * effets actifs, hausses avant baisses, chaque sous-couche dans l'ordre de la liste — qui *est* le
+ * timestamp de la 480.
+ *
+ * <a id="jamais-negative"></a>
+ * ## Ce qu'il rend n'est jamais négatif, et ce qu'il CALCULE peut l'être
+ *
+ * ```
+ * 143.2.b.   If a unit's Might is ever less than 0, it is treated as 0 when referenced by spells
+ *            and abilities, and when summing Might to be assigned as damage in the Combat Damage
+ *            Step.
+ * 143.2.b.1. Although the unit's Might is treated as 0, it is not 0. Effects that calculate Might
+ *            increases and decreases use the actual value of the unit's Might.
+ * ```
+ *
+ * Les deux lignes disent deux choses opposées et il faut les deux : la valeur **rendue** est bornée
+ * à 0 (ses deux lecteurs sont exactement les deux cas que la 143.2.b nomme — la 142.4.b qui compare
+ * aux dégâts, et la 465.2 qui somme), et le **calcul interne** ne l'est pas. Le bornage est donc
+ * appliqué une seule fois, à la sortie, jamais entre deux effets : borner en cours de route ferait
+ * qu'un `-4` puis un `+2` rendraient 2 là où la règle rend 0, et c'est précisément ce que la
+ * 143.2.b.1 interdit.
+ *
+ * La 142.4.b garde son cas de bord et il tombe juste : « *a non-zero amount greater than or equal
+ * to that Unit's Might* » — une unité à 0 Might meurt d'un seul point de dégât, jamais de zéro.
+ *
+ * <a id="snapshotting"></a>
+ * ## Ce qu'il ne sait pas faire, et qui n'a aucun producteur
+ *
+ * | 473-480 | Ce que ça demanderait | Où c'est refusé |
+ * |---|---|---|
+ * | **477.3.b** le *snapshotting* d'une limitation (« *-4 [M] to a min of 1* ») | figer la limite **au moment de l'application** et s'en souvenir pour la durée de l'effet, donc un champ de plus sur `ActiveEffect` et une lecture de la Might au moment de poser | le compilateur, sous `modifier:limited` — 16 nœuds du corpus, tous des `amount.kind: range` |
+ * | **476** le point fixe | une couche qui dépend d'une autre, donc la couche Ability (477.2) | tranche 4 ; ici les deux sources d'Arithmetic ne s'influencent pas |
+ * | **478-479** la dépendance | deux effets d'une même couche dont l'un altère l'autre — l'exemple de la 479 est une **passive** (« *increased to 5 [M]* ») | aucune passive n'est exécutable (`unsupported_ability: static`, 134 cartes) |
+ * | **480.2** le timestamp perdu quand un texte devient Inactive | savoir qu'un texte est actif, donc encore des passives | même ligne |
+ *
+ * Aucune de ces quatre n'est approximée : elles n'ont pas de branche ici, et la seule des quatre
+ * dont le corpus porte une forme est refusée **par son nom** au moment de compiler.
+ *
+ * <a id="look-back"></a>
+ * ## Le *look-back* de la 359.3.e.13 est NOMMÉ et non résolu
+ *
+ * `Death from Below` (unl-186-219) lit « *Kill a unit at a battlefield. Then, if it **had** 3 [M]
+ * or less…* ». Le passé du verbe est la 359.3.e.13 : la Might à lire est celle **au moment du
+ * Kill**, or à l'instant où la seconde instruction s'exécute l'unité est au Trash, donc la 711
+ * rend son imprimée et la 124.1 a fait tomber ses effets actifs. Une lecture de plus ne peut donc
+ * pas répondre : il faudrait que le pas qui tue **retienne** la valeur qu'il a lue.
+ *
+ * Ce n'est pas un manque de cette tranche mais une conséquence exacte de ce qu'elle écrit, et la
+ * carte reste refusée pour deux autres raisons (`unsupported_node: conditional`, `optional`). Ce
+ * qui le débloquerait est une table de valeurs retenues par la résolution, à côté des cibles figées
+ * que le `ChainItem` porte déjà — jamais une exception à la 711.
  *
  * <a id="pure"></a>
  * ## Une fonction pure, et surtout pas un cache
@@ -90,9 +157,13 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * aujourd'hui redondante** — le Cleanup retire les désignations de tout ce qui n'est pas au
  * Battlefield du Combat (323.2.c), donc rien hors du Board n'en porte —, et c'est voulu : elle
  * répond à la règle et non à ce que le seul écrivain du moment fait. La tranche 2 en aura besoin
- * pour de bon, quand un `+2 [M] this turn` ne devra pas suivre une unité au Trash ; elle nommera
- * dans la foulée le look-back de la 359.3.e.13 (`Death from Below`, « *it had 3 [M] or less* »),
- * qui lit la Might **au moment du Kill** et que l'effet tombé avec l'unité ne permettra plus.
+ * **Elle sert POUR DE BON depuis la tranche 2** : un `+2 [M] this turn` ne suit pas une unité au
+ * Trash, et il tombe deux fois plutôt qu'une — ici à la lecture (la garde ci-dessous court-circuite
+ * les couches) et au ménage suivant, qui le retire de la liste (124.1, `Cleanup` `#effets-tombes`).
+ * Les deux ne font pas double emploi : la première rend la **valeur** juste à l'instant même où la
+ * carte change de zone, la seconde empêche l'effet de ressusciter si l'objet revenait sur le Board
+ * — un `instanceId` survit à un changement de zone dans ce moteur, donc rien d'autre ne l'empêche.
+ * Le look-back de la 359.3.e.13 est nommé plus bas (`#look-back`).
  *
  * @see PrintedCharacteristics ce qu'il enveloppe — la couche 0
  * @see MightKeyword           le vocabulaire fermé qu'il applique (807, 814)
@@ -113,7 +184,7 @@ final readonly class LayersResolver implements UnitMight
      * reste — un Gear qui porterait `[Shield 2]` n'a pas de Might à augmenter, et lui en fabriquer
      * une le rendrait tuable par la 323.5.
      */
-    public function of(CardInstance $card): ?int
+    public function of(Boardgame $game, CardInstance $card): ?int
     {
         $printed = $this->printed->mightOf($card);
         if ($printed === null) {
@@ -125,11 +196,54 @@ final readonly class LayersResolver implements UnitMight
             return $printed;
         }
 
-        return $printed + $this->arithmeticIncreases($card);
+        $effects = $game->activeEffectsOn($card->instanceId);
+
+        // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
+        // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
+        // (`#jamais-negative`).
+        $might = $printed
+            + $this->keywordIncreases($card)
+            + $this->arithmetic($effects, ModifierOperation::Increase)
+            + $this->arithmetic($effects, ModifierOperation::Decrease);
+
+        return max(0, $might);
     }
 
     /**
-     * **477.3.e — les hausses d'Arithmetic**, et pour l'instant elles n'ont qu'une source.
+     * **477.3.e / 480.3** — la somme d'une sous-couche, dans l'ordre où les effets sont arrivés.
+     *
+     * L'ordre ne change rien à une somme d'entiers, et il est suivi quand même : c'est celui que la
+     * 480.3 impose, et il deviendra observable au premier effet qui **lise** la valeur qu'il
+     * modifie — une limitation (477.3.b, `#snapshotting`), un doublement (`double_attribute`). La
+     * boucle est écrite maintenant pour que ce jour-là soit un ajout et non une reprise.
+     *
+     * @param list<ActiveEffect> $effects
+     */
+    private function arithmetic(array $effects, ModifierOperation $operation): int
+    {
+        $total = 0;
+
+        foreach ($effects as $effect) {
+            // 477 — chaque couche a sa boucle, et il n'y en a qu'une d'écrite. Un `match`
+            // exhaustif plutôt qu'un `!==` : le jour où `EffectLayer` gagne un `case`, c'est **ici**
+            // que l'analyse statique le dira, là où une comparaison l'aurait laissé passer en le
+            // rangeant silencieusement du mauvais côté.
+            $applies = match ($effect->layer) {
+                EffectLayer::Arithmetic => $effect->operation === $operation,
+            };
+
+            if (!$applies) {
+                continue;
+            }
+
+            $total += $effect->signedAmount();
+        }
+
+        return $total;
+    }
+
+    /**
+     * **477.3.e.1 — les hausses que les MOTS-CLEFS apportent**, la première des deux sources.
      *
      * Les mots-clefs de Might sont parcourus dans l'ordre de leur énumération et **sommés**, ce
      * que la 807.2 impose (« *the values are summed* ») et qui vaut aussi entre les deux : un
@@ -137,7 +251,7 @@ final readonly class LayersResolver implements UnitMight
      * seule désignation par unité (323.2) — mais additionner est ce que la règle dirait s'il
      * existait, là où prendre le premier trouvé serait un choix que rien ne fonde.
      */
-    private function arithmeticIncreases(CardInstance $card): int
+    private function keywordIncreases(CardInstance $card): int
     {
         $increase = 0;
         $markers = $card->statusMarkers();

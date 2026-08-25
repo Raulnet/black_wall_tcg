@@ -13,6 +13,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\GameMode;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Player;
@@ -245,6 +249,65 @@ final class BoardgameSerializationTest extends TestCase
         unset($payload['suspended']);
 
         self::assertNull(Boardgame::fromArray($payload)->suspendedResolution());
+    }
+
+    /**
+     * Schema 1.16 / rules 473-480 — the **active effects** survive the round trip, in order.
+     *
+     * The order is the whole of the timestamp (480.1.a: "Timestamps are not rote values"), so a
+     * round trip that kept the effects and shuffled them would keep every field and lose the rule.
+     * Nothing else in this payload carries a meaning in its ordering, which is why this assertion
+     * names the list rather than its members.
+     */
+    public function testRoundTripKeepsTheActiveEffectsInOrder(): void
+    {
+        $game = $this->populatedGame();
+        $game->addActiveEffect(new ActiveEffect(
+            'i-spell',
+            'i-unit',
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            2,
+            EffectDuration::ThisTurn,
+        ));
+        $game->addActiveEffect(new ActiveEffect(
+            null,
+            'i-unit',
+            EffectLayer::Arithmetic,
+            ModifierOperation::Decrease,
+            1,
+            EffectDuration::Permanent,
+        ));
+
+        $effects = $this->roundTrip($game)->activeEffects();
+
+        self::assertCount(2, $effects);
+        self::assertSame('i-spell', $effects[0]->sourceInstanceId);
+        self::assertSame('i-unit', $effects[0]->targetInstanceId);
+        // La couche n'est pas affirmée : `EffectLayer` n'a qu'un `case` (477.3), donc l'assertion
+        // serait vraie sans que rien ne l'ait sérialisée. Elle reviendra avec la seconde couche.
+        self::assertSame(ModifierOperation::Increase, $effects[0]->operation);
+        self::assertSame(2, $effects[0]->amount);
+        self::assertSame(EffectDuration::ThisTurn, $effects[0]->duration);
+
+        // 480.3 — the second one is still second, and a source may legitimately be absent.
+        self::assertNull($effects[1]->sourceInstanceId);
+        self::assertSame(ModifierOperation::Decrease, $effects[1]->operation);
+        self::assertSame(EffectDuration::Permanent, $effects[1]->duration);
+    }
+
+    /**
+     * A stored 1.15 payload carries no `activeEffects` key, and "none" is its EXACT reading rather
+     * than a default: no `modifier` node compiled before task-23's second slice, and the two layers
+     * written before it — Assault (807) and Shield (814) — are DERIVED from a designation and store
+     * nothing at all. A 1.15 board therefore had no effect to apply.
+     */
+    public function testABoardWrittenBeforeTheLayersReadsAsNoActiveEffect(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        unset($payload['activeEffects']);
+
+        self::assertSame([], Boardgame::fromArray($payload)->activeEffects());
     }
 
     /**

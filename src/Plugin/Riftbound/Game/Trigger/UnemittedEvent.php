@@ -99,6 +99,27 @@ enum UnemittedEvent: string
      * naît elles reviennent au refus. La prédiction d'origine (« la tranche 2 sera la première où
      * une Might puisse franchir 5 ») était fausse d'une tranche, et elle est corrigée plutôt
      * qu'effacée.
+     *
+     * <a id="became-mighty-relu"></a>
+     * **RELU À LA TRANCHE 2 (2026-08-25), et le refus est RECONDUIT avec son motif.** Un second
+     * producteur du fait est né — le `modifier` arithmétique à durée : « *A unit with a base Might
+     * of 3 … "A unit gets +3 [M] this turn." As that spell resolves, its Might changes from 3 to 6,
+     * and it becomes **Mighty*** » (710, l'exemple du règlement mot pour mot). La règle de
+     * `#grain-action` cas 3 s'applique donc pleinement : un handler sans son cri ment.
+     *
+     * **Le cri n'est pas écrit, et c'est parce qu'il serait PARTIEL.** La 709 dit « *at the moment
+     * its Might changes* », et ce moteur fait changer une Might depuis **deux** endroits qui n'ont
+     * aucun point de passage commun — la résolution d'un `modifier` (`EffectExecutor`) et la pose
+     * d'une désignation par le Cleanup (323.2) — auxquels s'ajouteront un compteur de Buff
+     * (tranche 3) et un mot-clef accordé (tranche 4). Un détecteur écrit dans le seul handler de
+     * cette tranche crierait pour un sort et se tairait pour un `[Assault 2]`, ce qui est **pire**
+     * qu'un silence : une carte qui écoute partirait une fois sur deux, et rien ne dirait laquelle.
+     *
+     * Ce qui le débloque est nommé : un point de passage unique qui compare la Might **avant et
+     * après** chaque changement d'état — le Cleanup est le seul candidat, la 319 en rendant un
+     * Outstanding après chaque Move, résolution et transition —, ce qui demande de **retenir** qui
+     * était Mighty, donc un champ de plus dans le snapshot. Il arrive avec les quatre producteurs,
+     * pas avec le deuxième.
      */
     case BecameMighty = 'became_mighty';
 

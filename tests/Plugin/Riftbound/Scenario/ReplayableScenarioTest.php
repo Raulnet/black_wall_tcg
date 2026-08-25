@@ -14,6 +14,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
@@ -696,10 +700,135 @@ final class ReplayableScenarioTest extends TestCase
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
+                // 473-480 — aucune couche ne s'applique ici : la Might courante est l'imprimée, et
+                // le fait est déclaré parce que l'unité survit à la Base (une morte n'y figure pas).
+                might: ['p0:wounded:0' => 3],
             ),
             might: [self::WOUNDED => 3],
             board: static function (Boardgame $game): void {
                 self::wound($game, damage: 2);
+            },
+        );
+    }
+
+    /**
+     * **317.2.c (3d) — un `+2 [M] this turn` EXPIRE à la fin du tour, et pas avant.**
+     *
+     * ```
+     * 710.     Units on the board are evaluated according to their current Might. Example: A unit
+     *          with a base Might of 3 is targeted by a spell that reads "A unit gets +3 [M] this
+     *          turn." … When that effect expires at the end of the turn, it will no longer be
+     *          Mighty.
+     * 317.2.c. Insert "3d. All 'this turn' effects expire simultaneously."
+     * ```
+     *
+     * Le scénario de la tranche 2 de la task-23, et il tient les deux moitiés d'une même
+     * numérotation sur un seul plateau — **une unité à 3 Might imprimés, 4 dégâts marqués, sous un
+     * `+2 [M] this turn`** :
+     *
+     * | Sous-étape de l'Ending Special Cleanup | Ce qu'elle voit | Effet |
+     * |---|---|---|
+     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 4 dégâts | effacés (418.1) |
+     * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à **3** |
+     *
+     * **Sans la couche, cette unité serait morte** — 4 dégâts contre 3 Might imprimés est
+     * exactement le montage de `aLethallyDamagedUnitDiesAtTheFirstCleanup`, un point de dégât plus
+     * loin. C'est ce qui rend les trois faits finaux une démonstration plutôt qu'une trace : la Base
+     * du siège 0 porte **trois** cartes (les deux runes et l'unité), `damage: 0`, et la Might
+     * **est revenue à 3** alors que le `1` de `activeEffects` posé au départ est retombé à `0`.
+     *
+     * **Le seul ordre qui la tuerait est 3d avant 3b**, et la numérotation du règlement l'exclut.
+     * La 322 ne rattrape rien non plus : le 3c a effacé les dégâts avant que l'effet ne tombe, donc
+     * l'itération suivante voit une unité intacte. C'est le pendant exact de
+     * `asubLethalWoundIsHealedAtTheEndOfTheTurn`, une insertion plus loin.
+     *
+     * **L'effet est posé par `board:` et non joué**, comme la blessure du scénario voisin : cette
+     * famille court **sans base de données** (`GameScenarioRunner` `#cout-declare`), donc elle ne
+     * peut lire aucun artefact — les cinq sorts que la tranche ouvre sont éprouvés là où le corpus
+     * existe (`RiftboundPlayableCardsTest`, `RiftboundEffectCompilerTest`). Ce que ce scénario
+     * éprouve est le **ménage**, qu'aucun test unitaire ne voit passer dans un vrai tour.
+     */
+    private static function aThisTurnBonusExpiresAtTheEndOfTheTurn(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 317.2.c — il était 1 au départ, et la 3d l'a vidé.
+                activeEffects: 0,
+                // 473-480 — la Might imprimée, retrouvée : la couche est tombée avec l'effet.
+                might: ['p0:wounded:0' => 3],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                // 4 dégâts contre 3 imprimés : létal SANS l'effet, survivable avec.
+                self::wound($game, damage: 4);
+                $game->addActiveEffect(new ActiveEffect(
+                    null,
+                    'p0:wounded:0',
+                    EffectLayer::Arithmetic,
+                    ModifierOperation::Increase,
+                    2,
+                    EffectDuration::ThisTurn,
+                ));
+            },
+        );
+    }
+
+    /**
+     * **La MÊME chose sur une durée `permanent`** — elle ne tombe pas, et la 3d n'y touche pas.
+     *
+     * Sans elle, « la 3d vide la liste » se lirait aussi bien que « la 3d expire ce qui a été
+     * déclaré `this turn` », et les deux sont vraies du scénario ci-dessus. Ici l'effet survit au
+     * tour, donc `activeEffects` vaut **1** et la Might reste à **5** au deuxième tour.
+     */
+    private static function aPermanentBonusOutlivesTheTurn(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                activeEffects: 1,
+                might: ['p0:wounded:0' => 5],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                self::wound($game, damage: 4);
+                $game->addActiveEffect(new ActiveEffect(
+                    null,
+                    'p0:wounded:0',
+                    EffectLayer::Arithmetic,
+                    ModifierOperation::Increase,
+                    2,
+                    EffectDuration::Permanent,
+                ));
             },
         );
     }
@@ -1147,6 +1276,10 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a sub-lethal wound is healed at the end of the turn' => [
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
+        yield 'a this-turn bonus expires at the end of the turn' => [
+            self::aThisTurnBonusExpiresAtTheEndOfTheTurn(),
+        ];
+        yield 'a permanent bonus outlives the turn' => [self::aPermanentBonusOutlivesTheTurn()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a second unit is played straight to the conquered battlefield' => [
             self::aSecondUnitIsPlayedStraightToTheConqueredBattlefield(),
@@ -1227,6 +1360,7 @@ final class ReplayableScenarioTest extends TestCase
      * @param array<int, int>                  $units        141.1.a.1 — position => combien d'unités y sont
      * @param array<int, bool>                 $combatStaged 461 — position => deux camps y sont-ils
      * @param array<int, int|null>             $controlledBy 190.2 — position => siège qui contrôle
+     * @param array<string, int>               $might        473-480 — instance => Might courante
      *
      * @return array<string, mixed>
      */
@@ -1248,6 +1382,11 @@ final class ReplayableScenarioTest extends TestCase
         // Conquer (469.1) ou un Hold (469.2) ne l'a pas donné, et jusqu'à la task-06 aucun des deux
         // ne pouvait se produire.
         array $controlledBy = [],
+        // 473-480 — combien d'effets s'appliquent encore, et la Might courante des unités de Base.
+        // Zéro et vide par défaut : rien n'en posait avant la tranche 2 de la task-23, et aucune
+        // unité de Base n'a de Might déclaré dans les scénarios qui n'en parlent pas.
+        int $activeEffects = 0,
+        array $might = [],
     ): array {
         return [
             'turn' => $turn,
@@ -1270,6 +1409,8 @@ final class ReplayableScenarioTest extends TestCase
                 array_keys($battlefields),
                 $battlefields,
             ),
+            'activeEffects' => $activeEffects,
+            'might' => $might,
             'seats' => $seats,
         ];
     }

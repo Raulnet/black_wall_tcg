@@ -573,3 +573,189 @@ passage, `make js-check` vert.
 - **les deux scénarios de la graine 26001 ont été re-dérivés à la main**, en observant l'état à
   chaque pas. Un troisième passage de `make db-e2e` doit les remonter à l'identique ; c'est ce que la
   fin de tranche a fait, mais un merge qui déplacerait à nouveau le CPU les redéplacerait.
+
+---
+
+## Tranche 2 — livrée (2026-08-25)
+
+**Le `modifier` arithmétique à durée, la liste des effets actifs (schéma 1.16) et la 317.2.c.**
+C'est la tranche qui paie la **seconde moitié** du principe qui découpe la task : « une
+caractéristique se dérive, un effet se stocke ». La tranche 1 n'avait que la première — Assault et
+Shield se dérivent de trois choses déjà sur le plateau ; ici, un « *+2 [M] this turn* » joué au tour
+4 n'est écrit nulle part ailleurs, donc il entre dans le snapshot.
+
+### Livré
+
+| Quoi | Où |
+|---|---|
+| `ActiveEffect` — l'effet qui s'applique encore, et **rien de plus** (⚖️ n°1 A) | `Game/Layers/ActiveEffect.php` |
+| `EffectLayer` (477), `ModifierOperation` (477.3.e), `EffectDuration` (317.2.c) — trois vocabulaires fermés | `Game/Layers/` |
+| `Boardgame::$activeEffects`, liste **ordonnée** — l'ordre EST le timestamp (480.1.a) | `Game/Boardgame.php` `#effets-actifs` |
+| **`SCHEMA_VERSION` 1.16**, avec sa discipline : un 1.15 se lit « aucun effet actif », exact | `Game/Boardgame.php` |
+| `CompiledInstruction` — un pas porte une Game Action **ou** un effet de couche | `Game/Effect/CompiledInstruction.php` `#pourquoi-deux` |
+| `ModifierInstruction` — « une unité gagne +2 [M] ce tour » | `Game/Effect/ModifierInstruction.php` |
+| Le handler : `EffectExecutor` **pose** l'effet au lieu de l'exécuter | `Game/Effect/EffectExecutor.php` `#modifier` |
+| `LayersResolver` applique les deux sous-couches de la 477.3.e, et **borne à 0** (143.2.b) | `Game/Layers/LayersResolver.php` `#arithmetique`, `#jamais-negative` |
+| **317.2.c** — la 3d a un corps, et sa place décide d'un comportement | `Game/Cleanup/Cleanup.php` `#apres-le-soin` |
+| **124.1** — ce qui quitte le Board cesse de porter ses effets | `Game/Cleanup/Cleanup.php` `#effets-tombes` |
+| Le compilateur accepte une forme et refuse les neuf autres **par leur nom** | `Service/GameSetup/RiftboundEffectCompiler.php` `#modifier`, `#limitation` |
+| Deux scénarios rejouables — un `this turn` qui expire, un `permanent` qui reste | `tests/…/Scenario/ReplayableScenarioTest.php` |
+
+### Trouvé
+
+- **`UnitMight::of()` prend le PLATEAU depuis cette tranche**, et c'était inévitable plutôt qu'un
+  choix : le ⚖️ n°1 range les effets sur `Boardgame`, donc la Might courante d'un objet dépend de
+  l'état de la partie et une signature qui ne prendrait qu'une `CardInstance` ne peut plus y
+  répondre. **Le cadrage l'avait écrit avant la première ligne de code** (« le résolveur est une
+  fonction pure de `(Boardgame, lecteur d'imprimés)` »), donc c'est l'arrivée du second argument
+  annoncé et non une reprise. Les **quatre** appels du dépôt avaient déjà un `Boardgame` sous la
+  main ; `CombatProcess::totalMight()`/`assign()` gagnent un paramètre, ce que le critère
+  d'acceptation n°1 de la tranche 0 (« aucun lecteur n'a changé de **rôle** ») laisse intact ;
+
+- **`modifier` ne pouvait PAS être une `ExecutableEffect`**, et le test qui l'interdit existait
+  déjà : `ExecutableEffectTest` confronte chaque `case` à `EffectDictionary.json` (41 entrées, où
+  `modifier` n'existe pas — c'est un `kind` de nœud, pas un `effectId`) **et** exige que sa règle
+  soit une Game Action `4xx`, alors que celle d'un modificateur est la 477.3. D'où
+  `CompiledInstruction`, une interface à **deux** implémentations fermées ;
+
+- **La 143.2.b et la 143.2.b.1 disent deux choses opposées, et il faut les deux.** « *If a unit's
+  Might is ever less than 0, it is treated as 0…* » borne ce que le résolveur **rend** ; « *Although
+  the unit's Might is treated as 0, it is not 0. Effects that calculate Might increases and
+  decreases use the actual value* » interdit de borner **entre deux effets**. Le `max(0, …)` est
+  donc appliqué une seule fois, à la sortie : borner en cours de route ferait qu'un `-5` puis un
+  `+2` rendraient 2 là où la règle rend 0, ce qu'un test tient dans les deux sens ;
+
+- **La limitation de la 477.3.b EST représentable au corpus, et c'est une découverte** : le cadrage
+  la nommait sans savoir sous quelle forme elle arriverait, et c'est `amount.kind: range` avec un
+  `minimum` — **seize** nœuds, tous des baisses (« *-4 [M] to a min of 1* »). Elle est donc refusée
+  sur une forme réelle et non sur une hypothèse, sous `modifier:limited`, avec un test **daté** qui
+  rougira le jour où le snapshotting sera écrit ;
+
+- **L'effet tombe à DEUX endroits, et ce n'est pas un doublon.** À la **lecture**, la garde 711 du
+  résolveur rend l'imprimée dès que l'objet quitte le Board — c'est ce qui rend la *valeur* juste à
+  l'instant même. Au **ménage**, la 124.1 le retire de la liste — c'est ce qui empêche la
+  **résurrection**, un `instanceId` survivant à un changement de zone dans ce moteur. Le siège est
+  le Cleanup et non `CardInstance::moveTo()`, dont le docblock annonçait pourtant cette règle mot
+  pour mot (« *le reste rejoint les dégâts quand il aura un producteur* ») : une `CardInstance` ne
+  connaît pas le plateau (§7.3), et la 319 garantit qu'aucun objet ne franchit la ligne sans qu'un
+  Cleanup suive — un seul site de retrait au lieu d'un par appelant, pour la même garantie ;
+
+- **`became_mighty` (709) est RECONDUIT dans `UnemittedEvent`, avec son motif** — voir « Écarté
+  nommément » ;
+
+- **`En Garde` entre avec un artefact incomplet**, et c'est le seul écart au cadrage qui ne soit pas
+  une décision — voir « Écarté nommément ».
+
+### Mesuré
+
+**`riftbound:effects:coverage`** — cinq cartes entrent, douze changent de motif, **aucune ne sort** :
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| jouables avec effet | 12 | **17** |
+| exécutables sans effet | 65 | **65** |
+| refusées | 1 103 | **1 098** |
+| déclencheurs neutralisés | 22 | **22** |
+| `unsupported_node` | 186 | **169** (`modifier` ×34 quitte la tête) |
+| `targeting_effect` | 23 | **33** |
+| `unsupported_effect` | 75 | **77** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 31 | **34** |
+
+Les cinq entrantes : `En Garde` (ogn-046-298), `Discipline` (ogn-058-298), `Primal Strength`
+(ogn-154-298), `Punch First` (sfd-097-221), `Moonlight Affliction` (unl-066-219) — la dernière est
+la **première baisse de Might** de ce moteur. `Discipline` est la seule à porter deux pas
+(`modifier` puis `draw`, 359.3.d). Les douze qui changent de motif vont toutes vers un refus plus
+**profond** : dix sous `targeting_effect` (leur `modifier` compile, c'est leur cible qui les
+retient), deux sous `unsupported_effect`.
+
+**La liste du plateau vide ne bouge pas**, et c'est exact : les cinq sorts **ciblent** tous, donc
+aucun n'est jouable sans unité. L'écart entre les deux listes passe de 3 à 6, et sa composition dit
+autre chose : deux des six seulement portent « *at a battlefield* » (355.10.b), les quatre autres se
+contentent d'une unité à la **Base** (355.9.a.1) — ce que le test affirme désormais dans les deux
+sens plutôt que dans un seul.
+
+**La paire CPU vs CPU de référence ne bouge PAS D'UN CHIFFRE**, et c'est le résultat :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| tranche 2 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+Suite des demi-tours identique **graine par graine** — et la raison se vérifie en une ligne :
+**aucun des deux decks ne porte l'une des cinq cartes**. C'est une preuve de non-régression plutôt
+qu'une limite.
+
+**Une SECONDE paire mesure ce que la tranche fait**, sur son propre axe : `Lee Sin Champion Deck`
+porte 3 `Discipline`, l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **21,3** / 3,2 | **17 / 13** | 199 | 810 | **0** | 75 | 0 |
+| après | 17 / 29 / **21,5** / 3,3 | **18 / 12** | 247 | 917 | **23** | 120 | **40** |
+
+**Quarante résolutions de `modifier` sur trente parties**, pour **deux graines** qui changent de
+longueur (1 : 30 → 28, 2 : 20 → 29) et **une seule partie** qui change de gagnant. C'est ce qu'on
+attend d'un `+2 [M] this turn` posé par une politique qui ne juge rien — `first_legal_target` prend
+la tête d'une liste et vise volontiers une unité amie, ce qui est ici le seul cas où le bonus sert.
+Rien de ces chiffres ne juge cette politique ; ils disent qu'il s'en produit.
+
+**Compteurs** : `make test` **1 615 → 1 648** (34 430 → 34 597 assertions), suite `engine` 835 →
+**868** (`test-suites-check` : 1 648 = 868 + 195 + 497 + 88). `js-test` **inchangé à 205** — la
+tranche n'ajoute aucune logique au navigateur. `make stan` **muet**, `phpstan-baseline.neon`
+**inchangé**, `make cs` sans diff après passage, `make js-check` vert.
+
+### Écarté nommément
+
+- **`became_mighty` (709) reste dans `UnemittedEvent`, et le refus est reconduit avec son motif.**
+  Le fait se produit désormais pour de bon — la 710 en donne l'exemple mot pour mot — mais il vient
+  de **deux** endroits sans point de passage commun (la résolution d'un `modifier`, la pose d'une
+  désignation par le Cleanup 323.2), et deux autres suivront (le Buff, le mot-clef accordé). Un
+  détecteur écrit dans le seul handler de cette tranche crierait pour un sort et se tairait pour un
+  `[Assault 2]` : une carte qui écoute partirait une fois sur deux, et rien ne dirait laquelle —
+  **pire** qu'un silence, et non ce que `#grain-action` cas 3 demande. Ce qui le débloque est nommé
+  (`UnemittedEvent` `#became-mighty-relu`) : un point de passage unique qui compare la Might avant
+  et après chaque changement d'état, donc un champ de plus dans le snapshot. Les quatre capacités
+  qui écoutent restent inertes, et les 22 déclencheurs neutralisés ne bougent pas ;
+
+- **⚠️ `En Garde` (ogn-046-298) entre avec un artefact INCOMPLET.** Son texte lit « *Give a friendly
+  unit +1 [M] this turn, **then an additional +1 [M] this turn if it is the only unit you control
+  there*** » ; l'artefact ne porte **que le premier `+1`**, avec zéro diagnostic et un
+  `_unparsedContext` vide — le piège que `docs/CARDAST.md` décrit (« structurellement valide,
+  sémantiquement faux », invisible aux trois rapports). Le compilateur ne peut pas le voir : il lit
+  l'artefact, pas le texte. Trois choses : c'est un trou de **grammaire** dont le correctif est un
+  site de `report-gaps` puis une régénération, jamais une exclusion par nom ici ; le moteur applique
+  **moins** que la carte et jamais plus, le côté sûr — le même arbitrage que `[Hidden]` ; et elle
+  est **seule** dans ce cas, mesuré (une seule carte du corpus porte « *then an additional* », et
+  les cinq autres textes en « *, then* » sont des `cost_gated` refusés en bloc) ;
+
+- **le snapshotting (477.3.b), la dépendance (478-479), le point fixe (476) et le timestamp perdu
+  (480.2)** — les quatre sont sans producteur, aucun n'a de branche dans le résolveur, et la seule
+  des quatre dont le corpus porte une forme est refusée par son nom (`modifier:limited`). Le tableau
+  complet est dans `LayersResolver` `#snapshotting` ;
+
+- **le look-back de la 359.3.e.13** est **nommé et non résolu** (`LayersResolver` `#look-back`) :
+  `Death from Below` lit « *if it **had** 3 [M] or less* », donc la Might au moment du Kill, que ni
+  la 711 ni la liste vidée par la 124.1 ne peuvent plus rendre. Ce n'est pas un manque de la tranche
+  mais une conséquence exacte de ce qu'elle écrit ; ce qui le débloquerait est une table de valeurs
+  retenues par la résolution, à côté des cibles figées que le `ChainItem` porte déjà ;
+
+- **la couche Trait (477.1) et la couche Ability (477.2)** restent refusées par leur nom
+  (`modifier:layer:trait`, `modifier:layer:ability`) : `EffectLayer` n'a **qu'un** `case`, et le
+  résolveur le lit par un `match` exhaustif plutôt que par une comparaison — le jour où l'enum
+  gagne un `case`, c'est l'analyse statique qui le dira ;
+
+- **aucun scénario task-22 ni parcours Playwright neuf.** Les cinq sorts ouverts sont éprouvés là où
+  le corpus existe (`RiftboundPlayableCardsTest`, `RiftboundEffectCompilerTest`) et le ménage l'est
+  par deux scénarios rejouables ; un plateau pré-monté n'aurait rien montré de plus qu'une Might qui
+  change dans `projection.battlefields`, ce que le parcours `session-battlefields.spec.js` de la
+  tranche 0 constate déjà sur la même clef ;
+
+- **aucune ligne de CSS**, aucune montée de schéma CardAst, aucun `report-gaps` instrumenté.
+
+### À vérifier au merge
+
+- **la base de mesure `black_wall_tcg_measure_test` est SUPPRIMÉE**, et `make db-e2e` a été rejouée
+  proprement en fin de tranche ;
+- **`make js-e2e-full`** (le parcours `@long`, ~17 min) n'a pas été relancé : la tranche ne touche
+  ni le navigateur ni la paire de decks que ce parcours joue, et `make js-e2e` complet est vert.

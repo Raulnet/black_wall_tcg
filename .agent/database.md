@@ -366,7 +366,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.15** (task-19, tranche 7b, 2026-08-24) ; les quatre précédentes se lisent
+La dernière est la **1.16** (task-23, tranche 2, 2026-08-25) ; les cinq précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -425,4 +425,34 @@ résolution — et « jusqu'où » est exactement ce qu'une partie reprise doit 
 d'avant la question se rejoueraient. Un payload 1.14 se lit `null`, et c'est la lecture **exacte**
 et non un défaut : la seule instruction qui suspende est un Discard, et le handler n'existait pas —
 une résolution commencée était donc, par construction, déjà finie.
+
+La **1.16** (task-23, tranche 2, 2026-08-25) a ajouté `activeEffects` — **les effets de jeu qui
+s'appliquent encore** (473-480), c'est-à-dire la liste que le `LayersResolver` relit à chaque fois
+qu'on lui demande la Might d'un objet. Elle est arrivée avec le premier `modifier` à durée que ce
+moteur sache exécuter (« *Give a unit +2 [M] this turn* », 477.3).
+
+**Elle est stockée parce que rien ne la redérive**, et c'est la seconde moitié du principe qui
+découpe cette task : *une caractéristique se dérive, un effet se stocke*. Les autres entrées du
+calcul sont déjà sur le plateau — la Might imprimée, un mot-clef imprimé (807, 814), une désignation
+posée par la 323.2 — mais un « +2 ce tour » joué au tour 4 n'est écrit nulle part ailleurs, et une
+partie reprise le perdrait sans qu'une ligne ne plante. C'est la doctrine de `Showdown` (1.13)
+appliquée une seconde fois, au même endroit du raisonnement.
+
+**L'ORDRE de la liste est le timestamp de la 480**, et c'est ce qui distingue ce champ de tous les
+autres du payload : « *Timestamps are not rote values* » (480.1.a), « *relative comparisons between
+effects and when they began applying* » (480.1.b). Une liste ordonnée **est** cette comparaison,
+donc aucun entier n'est écrit et une relecture qui réordonnerait la liste changerait l'ordre
+d'application de la 480.3 sans perdre un seul champ. Un test de sérialisation la tient dans
+l'ordre.
+
+**Ce qu'elle ne porte PAS est une décision à chaque fois** : ni la Might résultante (elle se
+recalcule, et `CardInstance` refuse de porter une statistique résolue par couches — §7.3), ni
+l'attribut (le compilateur refuse par leur nom tous ceux qui ne sont pas `might`, donc tout effet
+stocké en est un par construction), ni la limitation de la 477.3.b (le *snapshotting* n'a aucun
+producteur, et la seule forme du corpus est refusée sous `modifier:limited`).
+
+Un payload 1.15 se lit **aucun effet actif**, et c'est la lecture EXACTE plutôt qu'un défaut : aucun
+nœud `modifier` ne compilait avant cette tranche, et les deux couches écrites avant elle — Assault
+(807) et Shield (814) — se **dérivent** d'une désignation sans rien poser. Un plateau 1.15 n'avait
+donc, par construction, aucun effet à appliquer.
 

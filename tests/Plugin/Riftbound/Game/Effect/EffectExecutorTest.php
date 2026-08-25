@@ -16,6 +16,10 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -392,6 +396,86 @@ final class EffectExecutorTest extends TestCase
     }
 
     /** Un effet compilé sans instruction n'est pas un effet — le compilateur rend `null`. */
+    /**
+     * **477.3 / 480.1** — exécuter un `modifier` n'écrit aucun nombre sur l'instance : il POSE un
+     * effet actif sur le plateau, que le résolveur relira.
+     *
+     * C'est ce qui distingue cette instruction des sept autres (`EffectExecutor` `#modifier`) : un
+     * `deal_damage` a fini son travail quand il rend la main, un `+2 [M] this turn` commence le
+     * sien. La source est celle que l'appelant nomme — la carte du Chain Item —, et rien d'autre
+     * dans cette classe ne la regarde.
+     */
+    public function test_a_modifier_puts_an_active_effect_on_the_board(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->increase(), 2, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertCount(1, $game->activeEffects());
+        self::assertSame('p0:spell:0', $game->activeEffects()[0]->sourceInstanceId);
+        self::assertSame($unit->instanceId, $game->activeEffects()[0]->targetInstanceId);
+        self::assertSame(2, $game->activeEffects()[0]->amount);
+        self::assertSame(0, $unit->damage(), 'rien n’a été écrit sur l’instance');
+    }
+
+    /**
+     * **480.1.a / 480.3** — deux effets s'ajoutent dans l'ordre où ils ont commencé à s'appliquer,
+     * et cet ordre EST le timestamp.
+     *
+     * Il ne trie rien tant qu'aucun effet ne lit la valeur qu'il modifie ; le tenir maintenant est
+     * ce qui fera d'une limitation (477.3.b) un ajout et non une reprise.
+     */
+    public function test_two_modifiers_arrive_in_the_order_they_were_executed(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep($this->increase(), 1, $unit->instanceId),
+            new EffectStep($this->increase(), 3, $unit->instanceId),
+        ]));
+
+        self::assertSame([1, 3], array_map(
+            static fn (object $effect): int => $effect->amount,
+            $game->activeEffects(),
+        ));
+    }
+
+    /**
+     * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau ne reçoit aucun effet, et
+     * l'instruction est **ignorée** plutôt que refusée.
+     *
+     * Poser l'effet quand même serait poser quelque chose que la 124.1 fait tomber au ménage
+     * suivant, en le laissant croire appliqué entre-temps.
+     */
+    public function test_a_modifier_on_a_departed_target_is_ignored(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+        $unit->moveTo(ZoneId::Trash);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep($this->increase(), 2, $unit->instanceId),
+        ]));
+
+        self::assertSame([], $game->activeEffects());
+    }
+
+    private function increase(): ModifierInstruction
+    {
+        return new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            EffectDuration::ThisTurn,
+        );
+    }
+
     public function test_an_empty_compiled_effect_is_refused(): void
     {
         $this->expectException(\LogicException::class);
