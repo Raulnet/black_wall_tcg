@@ -80,17 +80,23 @@ l'Arithmetic lue sur l'objet** (les attachés du Top-Most, leur `mightBonus` du 
 Buff. L'alternative — un `ActiveEffect` posé à l'attache et retiré au détachement — écrirait deux
 fois la même vérité (l'attache **et** l'effet), le défaut que la 1.16 refusait.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°2 — un Equipment posé et jamais attaché
 
 Il entre sur le Board comme Gear (359.2.c) et ne vaut rien tant qu'il n'est pas attaché. L'offrir à
 la pose même sans cible d'attache possible ? **Recommandation : l'offrir** — c'est la règle (la
 355.8 ne s'applique pas, rien ne cible à la pose), et le moteur offre déjà des unités sans capacité.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°3 — le rendu d'un gear attaché
 
 Rien dans le thème. La donnée est servie (`attachments`) ; le pixel est une **remontée au design**,
 à la suite de `#unite-blessee` (blessée, renforcée, buffée — et maintenant équipée). Confirmer
 qu'aucune ligne de CSS n'est écrite dans cette task.
+
+**Tranché (Raulnet, 2026-08-25) : A — zéro CSS.**
 
 ## Mesure de fin
 

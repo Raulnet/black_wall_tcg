@@ -68,11 +68,15 @@ au jeu entier, et l'intrant de l'optimiseur génétique (phase 5) — qui n'est 
 **Recommandation : garder l'aveu par défaut jusqu'à la mesure de la tranche 3** — le projet change
 un défaut sur un chiffre, jamais sur une intuition.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°2 — la place du score dans le journal
 
 `.agent/ai.md` promet le score de chaque alternative et le modificateur déterminant dans
 `session_decisions`. Les écrire dans `detail` (Core stocke sans lire, contrat tenu) ? C'est une
 croissance de la table — à confirmer, avec le coût mesuré (lignes × alternatives).
+
+**Tranché (Raulnet, 2026-08-25) : A — dans `detail`, coût mesuré et publié.**
 
 ### ⚖️ n°3 — les features sont-elles du plugin ou du Core ?
 
@@ -80,6 +84,8 @@ croissance de la table — à confirmer, avec le coût mesuré (lignes × altern
 Une feature lit une règle (« contesté », « Might »), donc elle est **plugin** ; le Core ne porte
 que la forme (`(features, poids) → score`) et le contrat. **Recommandation : le contrat au Core,
 toutes les features dans le plugin.**
+
+**Tranché (Raulnet, 2026-08-25) : A.**
 
 ## Mesure de fin
 

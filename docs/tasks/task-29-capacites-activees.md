@@ -81,17 +81,23 @@ changer. `Grand Duelist` (task-25, `cost_gated: exhaust:self`) devient le cas ca
 mêmes fenêtres). **Option B** : un `ActivateAbility` parallèle. **Recommandation : A** — la task-12
 a payé une fois pour un seul énumérateur ; deux Process divergeraient exactement sur les fenêtres.
 
+**Tranché (Raulnet, 2026-08-25) : A.**
+
 ### ⚖️ n°2 — la reprise (444.2.a) d'une activation
 
 Rendre une activation annulée ne rend **aucune carte** mais doit rendre les runes. La garde par
 ressource d'`AddAbilities` `#undo` s'applique-t-elle telle quelle ? **Recommandation : oui, et le
 vérifier par un test** — sinon la 358 pour une capacité est un cas à part, nommé.
 
+**Tranché (Raulnet, 2026-08-25) : A — même garde, vérifiée par un test.**
+
 ### ⚖️ n°3 — le geste d'écran (hors task, à poser avec le front)
 
 Clic droit sur la carte (déjà pris par la reprise, 5.3), un bouton sur la carte, ou une lettre
 (convention `.agent/plateau.md#touches` : une lettre désigne un geste sur la carte survolée). À
 trancher dans une task de plateau, pas ici — la tranche 1 se recette par `POST /action`.
+
+**Tranché (Raulnet, 2026-08-25) : hors task, confirmé — aucun geste d'écran ici.**
 
 ## Mesure de fin
 
