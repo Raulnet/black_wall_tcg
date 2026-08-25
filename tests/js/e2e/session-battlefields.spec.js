@@ -62,6 +62,11 @@ test('la projection DÉCRIT les battlefields, garnison comprise', async ({ page 
     // instruction `buff` (`.agent/moteur.md#buff-sans-carte`). Ce que l'assertion tient est donc la
     // PRÉSENCE de la clef — un champ qui cesserait d'être servi rendrait `undefined`, pas `false`.
     expect(moved.buffed).toBe(false);
+    // 718 / 719 — les cartes ATTACHÉES (task-30, tranche 1). `[]` ici, et il ne peut PAS valoir
+    // autre chose sur un plateau pré-monté : un Gear n'est pas jouable depuis une main (351.1),
+    // donc aucune suite de gestes réels n'en pose un sur le Board. Ce que l'assertion tient est la
+    // PRÉSENCE de la clef, pas une valeur — la même stance que `buffed` juste au-dessus.
+    expect(moved.attachments).toEqual([]);
 });
 
 test('l’écran dessine cette garnison, et porte sa Might courante', async ({ page }) => {
@@ -83,6 +88,17 @@ test('l’écran dessine cette garnison, et porte sa Might courante', async ({ p
     // qui dit « aucun compteur ». `data-buffed="false"` sur chaque unité serait un fait écrit là
     // où il n'y a rien, et c'est exactement ce que cette assertion interdit de réintroduire.
     expect(await unit.getAttribute('data-buffed')).toBeNull();
+
+    // 718 / 719 — même forme, même raison (task-32, tranche 2) : l'attribut est posé par PRÉSENCE
+    // (`cards.js` `#la-troisieme-marque`), donc son ABSENCE dit « rien n'est attaché ». Il porte le
+    // NOMBRE quand il y en a — la 434.1.b.1 n'en borne pas le compte, là où la 702.3 borne un
+    // compteur de Buff à un —, et **aucun pixel ne le dessine** : c'est le quatrième état de la
+    // remontée `.agent/plateau.md#unite-blessee`.
+    //
+    // Aucun plateau pré-monté ne peut le porter aujourd'hui, et la raison est nommée plutôt que
+    // subie : un Gear n'est pas jouable depuis une main (351.1). Ce qui le débloquerait est une
+    // classification, pas une ligne de JS.
+    expect(await unit.getAttribute('data-attachments')).toBeNull();
 
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });

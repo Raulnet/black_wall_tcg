@@ -147,8 +147,26 @@ export function face(card, { variant = null } = {}) {
  * second appel, une rune gardée afficherait l'état d'avant le clic, **en silence** — exactement ce
  * dont `hand.js` `#rendu-stable` prévient.
  *
+ * <a id="la-troisieme-marque"></a>
+ * **Une TROISIÈME marque depuis la task-32 — les cartes attachées (718, 719).** Elle est ici et non
+ * dans `board.js strip()`, où vivent `damage`, `might` et `buffed`, pour une raison de couverture :
+ * le serveur sert `attachments` sur les **deux** Locations du Board — la garnison d'un Battlefield
+ * *et* la Base (`.agent/routing.md`) — et la Base passe par `flow()`, qui ne pose aucune de ces
+ * trois-là. Une unité s'équipe le plus souvent **chez elle** avant de marcher
+ * (`.agent/moteur.md#might-a-la-base`), donc la poser côté garnison seulement aurait laissé le cas
+ * le plus fréquent aveugle.
+ *
+ * Le NOMBRE est écrit, là où `data-buffed` est une présence nue : la 702.3 borne un compteur à un,
+ * la 434.1.b.1 ne borne pas le nombre d'attachés (« *one or more cards* ») et précise que leur
+ * ordre ne veut rien dire. Absente quand il n'y en a aucun, pour la raison qui vaut pour les deux —
+ * `data-attachments="0"` écrirait un fait là où il n'y a rien.
+ *
+ * **Aucun pixel ne la lit**, comme les trois autres : c'est le quatrième état de la remontée
+ * `.agent/plateau.md#unite-blessee`, et le seul dont la marque soit une ou plusieurs **autres
+ * cartes** plutôt qu'un nombre posé sur celle-ci.
+ *
  * @param {HTMLElement} node
- * @param {?{exhausted?: boolean, floating?: boolean}} card
+ * @param {?{exhausted?: boolean, floating?: boolean, attachments?: Array<object>}} card
  */
 export function applyState(node, card) {
     const exhausted = card?.exhausted === true;
@@ -156,6 +174,13 @@ export function applyState(node, card) {
     node.classList.toggle('rb-bd__rune--exhausted', exhausted);
     node.toggleAttribute('data-exhausted', exhausted);
     node.toggleAttribute('data-floating', card?.floating === true);
+
+    const attached = Array.isArray(card?.attachments) ? card.attachments.length : 0;
+    if (attached > 0) {
+        node.dataset.attachments = String(attached);
+    } else {
+        node.removeAttribute('data-attachments');
+    }
 
     // Retiré et non vidé : un `title=""` reste un attribut, et il masquerait le titre qu'un autre
     // module a le droit de poser sur cette carte (`runes.js`).

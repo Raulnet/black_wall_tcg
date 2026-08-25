@@ -505,6 +505,16 @@ chose et se lirait comme un état.
       +1 ce tour » se lisent pareil aujourd'hui et ne se jouent pas pareil. **Trois producteurs,
       trois marques à prévoir** : blessée, renforcée, et porteuse d'un compteur.
 
+      **ET IL EST POSÉ SUR LE NŒUD DEPUIS LA TASK-32 (tranche 2)** : `cards.js applyState()`
+      `#la-troisieme-marque` écrit `data-attachments="{n}"` par PRÉSENCE, sur les **deux** Locations
+      du Board — la garnison d'un Battlefield *et* la Base, parce qu'une unité s'équipe le plus
+      souvent chez elle avant de marcher (`.agent/moteur.md#might-a-la-base`) et que la Base ne passe
+      pas par `strip()`. Il porte le NOMBRE là où `data-buffed` est une présence nue : la 702.3 borne
+      un compteur à un, la 434.1.b.1 ne borne pas les attachés. **Aucun pixel ne le dessine**, et
+      aucun plateau ne peut le porter aujourd'hui — un Gear n'est pas jouable depuis une main
+      (351.1), donc `session-battlefields.spec.js` tient la FORME (l'attribut est absent) et pas une
+      valeur, comme il le fait déjà pour `buffed`.
+
       **UN QUATRIÈME ÉTAT DEPUIS LA TASK-30 (tranche 1, 2026-08-25) : ÉQUIPÉE.**
       `projection.battlefields[i].units[].attachments` porte les cartes **attachées** à l'unité
       (718, 719), et la même clef est servie sur chaque carte de `seats[i].base`. Aucun pixel ne les

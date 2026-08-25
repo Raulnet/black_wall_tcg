@@ -278,3 +278,91 @@ qu'ils aient rougi est exactement ce qu'on attendait d'eux.
 - **personne n'a joué la partie réelle** de la recette : activer une capacité et équiper une unité à
   la main, dans le navigateur de Raulnet. Les deux moitiés sont éprouvées par des plateaux
   pré-montés, qui **sont** cette partie rejouée.
+
+
+---
+
+## Tranche 2 — livrée (2026-08-25)
+
+### Livré
+
+**`data-attachments`, posé par PRÉSENCE** — et pas là où le cadrage le disait. Il annonçait
+« *`board.js` pose `data-attachments` (par présence, comme `data-buffed`)* » ; il est dans
+`cards.js applyState()` `#la-troisieme-marque`, pour une raison de **couverture** : le serveur sert
+`attachments` sur les **deux** Locations du Board — la garnison d'un Battlefield *et* la Base — et la
+Base passe par `flow()`, qui ne pose aucune des trois marques de `strip()`. Or une unité s'équipe le
+plus souvent **chez elle** avant de marcher (`.agent/moteur.md#might-a-la-base`) : le poser côté
+garnison seulement aurait laissé le cas le plus fréquent aveugle.
+
+Il porte le **nombre** là où `data-buffed` est une présence nue, et c'est la règle qui décide : la
+702.3 borne un compteur à un, la 434.1.b.1 ne borne pas le nombre d'attachés (« *one or more
+cards* »). Absent quand il n'y en a aucun, pour la raison qui vaut pour les deux. **Aucun pixel ne
+le lit** — c'est le quatrième état de `.agent/plateau.md#unite-blessee`, et le seul dont la marque
+soit une ou plusieurs **autres cartes** plutôt qu'un nombre posé sur celle-ci.
+
+**LA PREUVE que le cadrage demandait est écrite, et elle est PHP** : `GameSessionEquipTest`
+`#le-menu-loffre-sans-une-ligne-de-js` constate qu'un gear sur le Board porte
+`gestures: [{kind: 'activate', rule: '377', unavailable: null, abilityIndex: 0}]`. Le menu n'a donc
+**pas une ligne** pour l'équipement — il dessine ce que `gestures` porte, `gestures` est une
+projection de l'offre, et l'offre contient cette activation depuis la task-30. C'est
+`.agent/moteur.md#equip-zero-ligne` vérifié un cran plus loin : la 818.1.c.2 fait de `[Equip]` un
+raccourci d'écriture pour « *[Cost]: Attach this gear to a unit you control* », donc rien ne devait
+le nommer nulle part — et rien ne le nomme.
+
+Un second test tient l'autre bout : **l'attaché garde ses gestes** (377, 380 — il est toujours sur le
+Board), servis à son contrôleur et à lui seul.
+
+### Trouvé
+
+**⚠️ LE PARCOURS DE LA TRANCHE 2 EST IMPOSSIBLE AUJOURD'HUI, et c'est mesuré plutôt que constaté en
+chemin.** Le cadrage demandait un plateau pré-monté `equipement-offert` « *(un Equipment sur le
+Board, une unité amie)* » et un parcours qui active, vise, et regarde la Might monter. **Aucun des
+deux ne peut exister** : `RiftboundPlayableCards::kindOf()` ne classe que `unit` (351.1) et `spell`
+(351.2), donc un **Gear n'est pas jouable depuis une main**, donc aucune suite de gestes réels ne
+pose un Equipment sur le Board, donc aucun scénario `app:e2e:stage` — qui monte par
+`GameSessionService` et déroule par le vrai moteur — ne peut en porter un.
+
+C'est **le mur exact de la tranche 7b** avant que `Chemtech Enforcer` ne l'ouvre
+(`.agent/moteur.md#7b-sans-carte`), et il se raconte de la même façon : le geste est écrit, éprouvé
+au niveau du moteur et sur le chemin HTTP de bout en bout (`GameSessionEquipTest`, sept tests), et
+**personne ne l'a vu dans un navigateur**. Ce qui le débloquerait est une **classification**, pas
+une ligne de code — un `ChainItemKind` pour les Gear, ce que la task-29 nommait déjà comme « *un
+chantier à part* ».
+
+**Ce que ça change au bilan de la task** : la tranche 1 a livré le menu ET l'a montré dans un
+navigateur ; la tranche 2 livre la marque et la **preuve par le champ**, sans navigateur. La phrase
+« *rien de neuf en JS si la tranche 1 est juste* » est donc vérifiée — mais par un test PHP et non
+par un parcours, ce qui est un écart au cadrage et non un demi-succès : le cadrage supposait un
+plateau montable, et il ne l'est pas.
+
+**Le Move qui emporte le gear** (719.3.a) n'est pas constaté ici pour la même raison, et il l'est
+déjà là où il se produit : `StandardMove::relocate()` et son test, depuis la task-30 tranche 1.
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| `make test` | 1 903 | **1 905** (35 900 assertions) |
+| `test-suites-check` | 1 903 | **1 905 = 1115+205+497+88** |
+| `js-test` | 215 | **215** — aucune logique pure ajoutée, la marque est du DOM |
+| `js-e2e` | 58 | **58** (7,8 min) — deux assertions de FORME ajoutées à un parcours existant |
+| `make db-e2e` | 5 plateaux | **5** (20/117/15/20/111) — aucun sixième n'est montable |
+| `effects:coverage` | 18 / 93 / 1 069 | **inchangé au chiffre près** |
+| `stan` / `cs` | muets | **muets** |
+
+### Écarté nommément
+
+- **le plateau `equipement-offert` et son parcours** — impossibles, voir « Trouvé ». Nommés plutôt
+  que remplacés par un montage à la main, qui aurait éprouvé un plateau que personne ne joue ;
+- **`data-attachments` sur les cartes de la CHAIN et de la MAIN** : `applyState()` les traverse, mais
+  le serveur n'y sert pas `attachments` — une carte qui n'est pas sur le Board n'a rien d'attaché
+  (719.3), donc l'attribut n'y apparaît jamais, sans qu'une garde soit à écrire ;
+- **le rendu des quatre états** (blessée, renforcée, buffée, équipée) reste une remontée au design,
+  inchangée : la donnée est servie et l'attribut est posé, aucun pixel ne les dessine.
+
+### À vérifier au merge
+
+- **`make js-e2e-full`** n'a pas été rejoué (voir tranche 1) ;
+- **la recette de fond n'est tenue qu'à MOITIÉ** : Raulnet peut activer une capacité dans une partie
+  réelle (le Champion Legend de tout deck qui en porte une), il **ne peut pas équiper** — aucun Gear
+  n'atteint son Board. La seconde moitié attend la classification des Gear.

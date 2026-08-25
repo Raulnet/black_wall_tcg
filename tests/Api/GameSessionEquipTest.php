@@ -263,6 +263,68 @@ final class GameSessionEquipTest extends WebTestCase
      * (376-377) : déclarer, désigner (818.1.b.1), payer (444), la fenêtre de Reactions (406.4), et
      * la résolution que le moteur fait seul (406.5).
      */
+    /**
+     * <a id="le-menu-loffre-sans-une-ligne-de-js"></a>
+     * **818 / 377 — le gear porte son `[Equip]` dans `gestures`, donc le MENU l'offre** (task-32,
+     * tranche 2).
+     *
+     * C'est la **preuve** que la tranche 2 attendait, et sa forme est aussi importante que son
+     * contenu : le menu contextuel n'a pas une ligne pour l'équipement. Il dessine ce que `gestures`
+     * porte, `gestures` est une projection de l'offre, et l'offre contient déjà cette activation
+     * depuis la task-30 — « *`[Equip]` n'a demandé AUCUNE ligne au chemin d'activation* »
+     * (`.agent/moteur.md#equip-zero-ligne`), parce que la 818.1.c.2 en fait un raccourci d'écriture
+     * pour « *[Cost]: Attach this gear to a unit you control* » et non un mécanisme.
+     *
+     * Ce test tient donc la **chaîne entière** en une assertion : une capacité que le moteur offre
+     * arrive jusqu'au champ que l'écran lit, sans que personne ait nommé `[Equip]` nulle part.
+     *
+     * **Il n'y a PAS de parcours navigateur en face, et c'est mesuré** : un Gear n'est pas jouable
+     * depuis une main (351.1 — `RiftboundPlayableCards::kindOf()` ne classe que `unit` et `spell`),
+     * donc aucune suite de gestes réels ne pose un Equipment sur le Board, donc aucun plateau
+     * pré-monté ne peut en porter un. C'est le mur exact de la tranche 7b avant que
+     * `Chemtech Enforcer` ne l'ouvre, et ce qui le débloquerait est une **classification**, pas une
+     * ligne de code.
+     */
+    public function test_a_gear_on_the_board_carries_its_equip_in_gestures(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $gear = $this->cardOnBase($this->projection($client, $sessionId), self::GEAR);
+
+        self::assertNotNull($gear, 'le montage pose le gear à la Base');
+        self::assertSame(
+            [['kind' => 'activate', 'rule' => '377', 'unavailable' => null, 'abilityIndex' => 0]],
+            $gear['gestures'],
+            '818.1 — le `[Equip]` est une capacité ACTIVÉE, offerte comme n’importe quelle autre',
+        );
+    }
+
+    /**
+     * **Et l'unité qu'il vise n'en porte AUCUN** — la 718.5.c le dit, un attaché « *cannot be moved
+     * separately from the Top-Most Card* ».
+     *
+     * L'assertion est celle du `[]` servi plutôt que d'une clef absente : « tu ne peux rien faire de
+     * cette carte » est une réponse, et c'est celle-là. Une unité de Base sans Move offert (elle est
+     * chez elle, la 144 n'y ajoute rien tant qu'aucun Battlefield ne l'appelle) le montre bien.
+     */
+    public function test_the_attachment_itself_offers_nothing_once_it_is_attached(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+        $this->equip($client, $sessionId);
+
+        $unit = $this->cardOnBase($this->projection($client, $sessionId), self::UNIT);
+
+        self::assertNotNull($unit);
+        self::assertArrayHasKey('gestures', $unit['attachments'][0], 'servie même vide');
+        self::assertSame(
+            [['kind' => 'activate', 'rule' => '377', 'unavailable' => null, 'abilityIndex' => 0]],
+            $unit['attachments'][0]['gestures'],
+            '377 / 380 — attaché, il reste sur le Board, donc sa capacité reste offerte à son contrôleur',
+        );
+    }
+
     private function equip(KernelBrowser $client, int $sessionId, int $rune = 0): void
     {
         $this->act($client, $sessionId, $this->offeredEquip($client, $sessionId));

@@ -500,6 +500,9 @@ function strip(side, units) {
         if (unit.buffed === true) {
             card.dataset.buffed = '';
         }
+        // 718 / 719 — les cartes ATTACHÉES ne sont PAS posées ici : `face()` passe par
+        // `applyState()`, qui les marque pour les deux Locations du Board d'un seul endroit
+        // (`cards.js` `#la-troisieme-marque`). La Base, elle, ne passe pas par `strip()`.
 
         return card;
     }));
