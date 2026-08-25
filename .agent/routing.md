@@ -408,9 +408,17 @@ Six choses, et un test tient chacune :
   porteur serait faux dans le seul cas où la question se pose ;
 - **rien ne fuit, et sans garde à écrire** : 107.1.d met les Battlefields sur le Board et la 434.1.b
   pose l'attache face visible, donc il n'y a pas de branche par siège à oublier ;
-- **aucune carte du corpus n'en produit encore** (le handler `attach` arrive à la tranche 2), donc
-  ce que les tests tiennent aujourd'hui est la **forme** — la clef servie, et un plateau monté à la
-  main qui montre le démêlage.
+- **une carte du corpus en produit depuis la tranche 2** : `[Equip]` (818) attache pour de bon, et
+  `GameSessionEquipTest` déroule le cycle entier sur le chemin HTTP — offrir, désigner (818.1.b.1),
+  payer, résoudre, et lire l'attache dans la projection avec la Might qui monte.
+
+**ET LA MIGHT SERVIE À LA BASE A ÉTÉ CORRIGÉE AVEC** (task-30, tranche 2) : `seats[i].permanents`
+portait la Might **imprimée**, lue du corpus, là où `battlefields[].units[]` sert la **courante**
+depuis la task-23. Le défaut datait de cette task-là — un `+2 [M] this turn` ou un compteur de Buff
+sur une unité de Base donnaient déjà un écran faux — et l'attache l'a rendu fréquent, une unité
+s'équipant le plus souvent chez elle. Les deux Locations du Board servent donc désormais la même
+réponse, celle que le Cleanup compare aux dégâts (142.4.b) ; `null` reste `null` pour ce qui n'est
+pas une Unit.
 
 **Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée, de
 compteur de Buff ni de gear attaché. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que

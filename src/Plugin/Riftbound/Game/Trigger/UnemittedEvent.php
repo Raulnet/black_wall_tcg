@@ -54,15 +54,6 @@ enum UnemittedEvent: string
     case AbilityActivated = 'ability_activated';
 
     /**
-     * 434 — deux cartes sont liées, l'une devenant Attached et l'autre Top-Most.
-     *
-     * 434.2.a : « *Players may only Attach cards when directed to by Game Effects.* » Aucun
-     * `effectId` d'attachement n'a de handler, et `CardInstance::attachTo()` n'a **aucun appelant**
-     * dans le moteur — la vacuité est vérifiable par un grep.
-     */
-    case Attach = 'attach';
-
-    /**
      * 427 — une carte est placée en Banishment.
      *
      * 427.4.a : Limited Action, réservée aux Game Effects. La zone `Banishment` existe sur
@@ -270,7 +261,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::MoveCompleted => EventProducer::OwnStandardMove,
 
-            self::Attach,
             self::Banish,
             self::BecameEmpowered,
             self::Burn,
@@ -305,7 +295,6 @@ enum UnemittedEvent: string
     {
         return match ($this) {
             self::AbilityActivated => '399',
-            self::Attach => '434',
             self::Banish => '427',
             self::BecameEmpowered => '441.2.a',
             self::BeginningPhaseStarted => '315.2',

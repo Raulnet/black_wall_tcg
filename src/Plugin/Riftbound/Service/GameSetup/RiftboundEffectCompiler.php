@@ -272,6 +272,11 @@ final readonly class RiftboundEffectCompiler
     private const UNREPRESENTED_FIELDS = [
         'target', 'source', 'fromZone', 'toZone', 'resource', 'domain',
         'attribute', 'attributeB', 'enterExhausted', 'ignoresCost', 'costReduction',
+        // 434 — le SECOND sélecteur d'un `attach` (`ExecutableEffect` `#deux-selecteurs`). Il est
+        // listé ici pour la raison qui y met `target` : un effet qui n'attache pas peut porter ce
+        // champ dans son artefact, et ce serait une restriction que rien n'appliquerait. Seul
+        // `attach` le CONSOMME, par `targetField()`.
+        'attachTo',
     ];
 
     public function __construct(
@@ -1627,7 +1632,7 @@ final readonly class RiftboundEffectCompiler
         return new EffectStep(
             $instruction,
             $this->modifierAmount($node),
-            requirement: $this->requirement($node, 'modifier'),
+            requirement: $this->requirement($node, 'target', 'modifier'),
         );
     }
 
@@ -1695,7 +1700,7 @@ final readonly class RiftboundEffectCompiler
         return new EffectStep(
             $instruction,
             $this->grantedKeywordValue($node, $keyword),
-            requirement: $this->requirement($node, 'grant_keyword'),
+            requirement: $this->requirement($node, 'target', 'grant_keyword'),
         );
     }
 
@@ -1884,7 +1889,15 @@ final readonly class RiftboundEffectCompiler
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
         // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
         // du contrôle de représentabilité ci-dessous — pour un effet qui ne cible pas, il y reste.
-        $requirement = $effect->needsTarget() ? $this->requirement($node, $effectId) : null;
+        $requirement = $effect->needsTarget()
+            ? $this->requirement($node, $effect->targetField(), $effectId)
+            : null;
+
+        // 818.1.b — « *Equip … Attaches THE CARD WITH EQUIP to a chosen Unit* » : la carte attachée
+        // est la source, ce que l'artefact écrit `target: {determiner: self}` sur les quarante
+        // Equipment du corpus. Le champ est vérifié et CONSOMMÉ ici — un `attach` qui viserait
+        // autre chose demanderait de désigner deux objets, et la 355.8 n'en pose qu'un.
+        $attachesSelf = $effect === ExecutableEffect::Attach && $this->assertAttachesSelf($node, $effectId);
 
         // 422.1.a — la même consommation, pour un champ qui ne dit PAS la même chose : la clause
         // d'une défausse décrit les cartes à désigner dans sa propre main, pas une cible de la
@@ -1893,7 +1906,13 @@ final readonly class RiftboundEffectCompiler
         $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
-            if ($field === 'target' && ($requirement !== null || $handChoice)) {
+            if ($field === 'target' && ($requirement !== null || $handChoice || $attachesSelf)) {
+                continue;
+            }
+
+            // 434 — `attachTo` porte la cible de la 355.8 pour ce seul effet, donc il est consommé
+            // par `requirement()` au lieu d'être refusé (`ExecutableEffect` `#deux-selecteurs`).
+            if ($field === 'attachTo' && $effect === ExecutableEffect::Attach) {
                 continue;
             }
 
@@ -1907,6 +1926,59 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement);
+    }
+
+    /**
+     * **818.1.b — la carte attachée est-elle bien la SOURCE ?**
+     *
+     * ```
+     * 818.1.b.   Equip has a cost to activate and Attaches the card with Equip to a chosen Unit
+     *            when the cost is paid.
+     * 818.1.c.2. Equip is functionally short for "[Cost]: Attach this gear to a unit you control."
+     * ```
+     *
+     * <a id="attach-to"></a>
+     * ## Une seule forme, et c'est celle des quarante Equipment
+     *
+     * Mesuré avant d'être écrit : le littéral `"equip"` n'apparaît qu'à un chemin dans tout le
+     * corpus (`abilities[N].fromKeywordId`), et les quarante nœuds qu'il coiffe portent
+     * **exactement** le même `target` — `determiner: self`, sans quantité, sans filtre et sans
+     * référence. La 818.1.b est donc représentée telle quelle, et ce garde ne refuse aujourd'hui
+     * aucune carte à `[Equip]`.
+     *
+     * **Ce qu'il refuse est ailleurs, et c'est tout son intérêt** : les huit cartes non-Equipment
+     * qui ordonnent un `attach` (`Angle Shot`, `Rell, Magnetic`, `Azir, Ascendant`,
+     * `Akshan, Mischievous`, `Relentless Pursuit`, `Grandmaster at Arms`, `Forge of the Fluft`)
+     * attachent une carte **qu'elles ne sont pas** — donc deux objets à désigner, quand la 355.8
+     * n'en pose qu'un. Les laisser passer ferait attacher la source à la place de la carte que le
+     * texte nomme, en silence.
+     *
+     * Le refus est `UnsupportedField` et non `TargetingEffect`, pour la raison qui range déjà la
+     * défausse ainsi : ce n'est pas la forme d'un ciblage de la 355 qui bloque, c'est un champ du
+     * nœud `action` que ce moteur ne représente pas.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertAttachesSelf(array $node, string $effectId): bool
+    {
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:none');
+        }
+
+        $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+
+        if ($determiner !== self::SELF_DETERMINER) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:determiner:' . $determiner,
+            );
+        }
+
+        return true;
     }
 
     /**
@@ -2013,9 +2085,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function requirement(array $node, string $effectId): TargetRequirement
+    private function requirement(array $node, string $field, string $effectId): TargetRequirement
     {
-        $target = $node['target'] ?? null;
+        // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
+        // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
+        // posée ici : un `modifier` n'est pas une `ExecutableEffect` et n'a donc pas de
+        // `targetField()` à consulter, alors qu'il cible comme les autres.
+        $target = $node[$field] ?? null;
 
         if (!is_array($target)) {
             // 355.8 : un effet qui cible sans nœud de cible est un artefact dont on ne peut rien

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
@@ -39,6 +40,7 @@ final readonly class RiftboundBaseView
         private RiftboundHandView $cards,
         private RiftboundActivatedAdds $adds,
         private PrintedCharacteristics $printed,
+        private UnitMight $might,
     ) {
     }
 
@@ -199,6 +201,24 @@ final readonly class RiftboundBaseView
     }
 
     /**
+     * <a id="might-a-la-base"></a>
+     * ## La Might servie ici était l'IMPRIMÉE, et c'était faux — trouvé par la task-30
+     *
+     * `RiftboundHandView::describe()` lit le corpus, donc la `might` qu'il pose est celle de la
+     * **carte** ; c'est exact en main (711 — un objet hors du Board porte sa Might imprimée) et ça
+     * ne l'est plus dès qu'un objet est **sur le Board**. `RiftboundBattlefieldView` `#might`
+     * l'écrase pour cette raison depuis la task-23 ; la Base ne l'écrasait pas, et personne ne
+     * l'avait vu parce qu'il fallait, pour s'en apercevoir, une unité **à sa Base** dont la Might
+     * courante diffère de l'imprimée.
+     *
+     * Le défaut est donc plus vieux que la task-30 : un `+2 [M] this turn` (477.3, task-23
+     * tranche 2) ou un compteur de Buff (703, tranche 3) posés sur une unité de Base produisaient
+     * déjà un écran qui affiche 3 là où le Cleanup compare 5. Ce qui a changé est qu'un Equipment
+     * **rend le cas fréquent** — une unité s'équipe le plus souvent chez elle avant de marcher.
+     *
+     * `null` reste `null` pour tout ce qui n'est pas une Unit (`UnitMight` `#null`), donc une rune
+     * et un gear gardent la réponse qu'ils avaient : la question ne se pose pas pour eux.
+     *
      * **434.1.b / 719.3 — ce que la Base montre, sans les cartes ATTACHÉES.**
      *
      * <a id="attaches-a-la-base"></a>
@@ -239,6 +259,8 @@ final readonly class RiftboundBaseView
             // décrivant position par position.
             $described[$position]['exhausted'] = $instances[$position]->isExhausted();
             $described[$position]['instanceId'] = $instances[$position]->instanceId;
+            // 142.4.b / 473-480 — la Might COURANTE et jamais l'imprimée (`#might-a-la-base`).
+            $described[$position]['might'] = $this->might->of($board, $instances[$position]);
             // 718 / 719 — ce qui lui est attaché, décrit (`#attaches-a-la-base`). Toujours servi,
             // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
             // même chose, comme pour `chain.items[].suspended`.

@@ -245,6 +245,55 @@ enum GameEvent: string
      */
     case BecameMighty = 'became_mighty';
 
+    /**
+     * 434 / 818.2 — une carte devient **Attachée** à un Top-Most Card.
+     *
+     * ```
+     * 434.1.   Attaching is the act of linking two cards on the board together…
+     * 818.2.   When the Attach action completes from this keyword, the Unit that was chosen is
+     *          considered to have been Equipped by the Gear with this ability.
+     * 818.2.a. This is an event other Game Effects and Triggered Abilities can reference.
+     * ```
+     *
+     * <a id="attach-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-08-25 (task-30, tranche 2), et son docblock est
+     * déménagé ici plutôt qu'effacé** — précédent de `CardDiscarded`, `UnitBuffed`, `BuffSpent`.
+     * Il disait ceci :
+     *
+     * > 434 — deux cartes sont liées, l'une devenant Attached et l'autre Top-Most. 434.2.a :
+     * > « *Players may only Attach cards when directed to by Game Effects.* » Aucun `effectId`
+     * > d'attachement n'a de handler, et `CardInstance::attachTo()` n'a **aucun appelant** dans le
+     * > moteur — la vacuité est vérifiable par un grep.
+     *
+     * Les deux moitiés du motif sont mortes dans le même commit : le handler existe
+     * (`ExecutableEffect::Attach`) et `attachTo()` a un appelant (`Attach::perform()`).
+     *
+     * <a id="pas-si-deja-attache"></a>
+     * **Il n'est PAS émis quand la carte était déjà attachée à CE Top-Most** (434.1.g, 434.1.h), et
+     * c'est le troisième événement de ce moteur dont le fait ne se produit pas à chaque appel —
+     * après `UnitBuffed` `#pas-si-deja` et `BuffSpent` `#pas-si-nu`. `Attach::perform()` rend un
+     * booléen et le cri le suit ; un cri inconditionnel ferait partir un « *when you equip me* »
+     * une seconde fois sans qu'aucune attache ait bougé.
+     *
+     * <a id="attach-et-pas-equipped"></a>
+     * **Il s'appelle `attach` et non `equipped`, et les deux ne sont pas synonymes.** La 818.2 fait
+     * de « *Equipped* » l'état d'un Top-Most attaché par une carte **Equipment** (818.3), donc un
+     * `equipped` serait un fait plus étroit : la 434 attache n'importe quelle carte, et huit cartes
+     * du corpus l'ordonnent hors de tout `[Equip]`. Le corpus n'écoute d'ailleurs que `attach` —
+     * `equipped` n'existe dans aucun `trigger.events`. Le jour où une carte l'écrira, ce sera un
+     * **second** `case` fondé sur la 818.2.a et non un renommage.
+     *
+     * **Il porte l'objet ATTACHÉ et non le porteur**, comme `UnitBuffed` porte l'unité buffée :
+     * c'est lui qui vient de changer d'état (718), et un déclenchement qui dit « quand je suis
+     * attaché » a besoin de savoir lequel (383.4.a).
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`), pour la raison d'`UnitBuffed` :
+     * la 434.4 le déplace **sur le Board** (« *its location becomes the same as the new Top-Most
+     * Card* »), donc sa capacité y est active à l'instant du fait. La 808.1.d.3 ne vise qu'un objet
+     * qui **quitte** sa zone d'écoute.
+     */
+    case Attached = 'attach';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -256,6 +305,7 @@ enum GameEvent: string
             self::UnitBuffed => '426',
             self::BuffSpent => '702.2.b',
             self::BecameMighty => '709',
+            self::Attached => '434',
         };
     }
 

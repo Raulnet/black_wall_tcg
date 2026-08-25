@@ -336,3 +336,110 @@ Base de mesure supprimée.
 - **Personne n'a vu un gear attaché dans un navigateur**, et personne ne le peut : aucune carte du
   corpus n'attache. Ce que les tests tiennent est la **forme** du champ plus un plateau monté à la
   main.
+
+---
+
+## Tranche 2 — livrée (2026-08-25)
+
+### Livré
+
+- **`Game/Action/Attach`** — la Game Action de la 434, avec son émetteur `attached` **dans le même
+  commit** (`#grain-action`). Elle rend un **booléen** : la 434.1.g et la 434.1.h disent deux fois
+  qu'attacher une carte à son porteur **courant** « *will not have any effect* » / « *nothing
+  additional happens* », donc le cri suit le geste. C'est le **troisième** geste de ce moteur dont
+  le fait ne se produit pas à chaque appel, après `Buff::place()` et `Buff::spend()`.
+- **La 434.4 sans passer par `StandardMove`** — « *its location becomes the same as the new
+  Top-Most Card* », suivi de « *This is not a Move* » (434.4.a). Aucun `move_completed` (453), aucun
+  Contested (450), aucun coût de la 144.2. Et la **Base du porteur** (719.3) et jamais celle de
+  l'attaché : la 718.5.e autorise deux contrôleurs différents, la 719.3 parle de **location**, et la
+  718.5.f garantit que le contrôle ne bouge pas.
+- **`GameEvent::Attached`**, huitième émetteur, avec le docblock de `UnemittedEvent::Attach`
+  **déménagé** plutôt qu'effacé — le précédent de `CardDiscarded`, `UnitBuffed` et `BuffSpent`. Il
+  s'appelle `attach` et non `equipped` : la 818.2 fait d'« *Equipped* » un fait plus étroit (un
+  Top-Most attaché par une carte **Equipment**), et le corpus n'écoute que `attach`.
+- **`ExecutableEffect::Attach`** et le second sélecteur — un nœud `attach` porte `target`
+  (`determiner: self`) **et** `attachTo` (la Target de la 818.1.b.1). `targetField()` dit lequel des
+  deux la 355.8 met en question ; le compilateur vérifie que `target` est bien `self` (818.1.b) et
+  consomme les deux champs.
+- **`[Equip]` par le Process de la task-29, sans une ligne de plus** (`#equip-zero-ligne`), et un
+  test d'API qui déroule le cycle entier sur le chemin HTTP.
+- **La Might servie à la BASE**, corrigée — voir « Trouvé ».
+
+### Trouvé
+
+- **`[Equip]` n'a demandé AUCUNE ligne au chemin d'activation.** `fromKeywordId` n'est lu nulle part
+  dans `src/` : la task-29 offrait déjà ces quarante capacités comme n'importe quelle
+  `kind: activated`, et seul leur **effet** les refusait. La 818.1.c.2 dit exactement ça — « *Equip
+  is functionally short for "[Cost]: Attach this gear to a unit you control"* » —, donc c'est un
+  raccourci d'écriture et pas un mécanisme. Le ⚖️ n°1 de la task-29 (un seul Process of Play) est
+  vérifié une fois de plus, par une tranche qui aurait pu avoir à l'étendre.
+- **⚠️ LA MIGHT SERVIE À LA BASE ÉTAIT L'IMPRIMÉE, et le défaut est plus vieux que la task.**
+  `RiftboundBaseView` décrivait ses cartes par le corpus et n'écrasait jamais `might`, là où
+  `RiftboundBattlefieldView` `#might` le fait depuis la task-23. Un `+2 [M] this turn` (477.3,
+  tranche 2 de la task-23) ou un compteur de Buff (703, tranche 3) sur une unité **à sa Base**
+  donnaient donc déjà un écran qui affiche 3 pendant que le Cleanup compare 5.
+
+  Ce que cette task change est la **fréquence** — une unité s'équipe le plus souvent chez elle avant
+  de marcher —, et c'est le **test d'API** qui l'a trouvé, pas une lecture : l'assertion « la Might
+  monte » a rendu 3 au lieu de 6 sur une attache pourtant réussie. Corrigé dans la même tranche.
+- **`ExecutableEffect` a son premier effet à DEUX sélecteurs**, et les confondre aurait été faux des
+  deux côtés : lire `target` demanderait au joueur de désigner le gear qu'il vient d'activer, et
+  **ignorer** `attachTo` attacherait à n'importe quoi — le « structurellement valide, sémantiquement
+  faux » de `docs/CARDAST.md` dans sa forme la plus coûteuse, puisque le champ n'était dans aucune
+  liste de refus.
+- **`Attach` est le premier appelant d'`$sourceInstanceId` par une Game Action.** Le docblock
+  d'`EffectExecutor::execute()` disait « *les sept Game Actions ne le regardent jamais* » ; la
+  huitième le regarde, parce que la carte attachée **est** la source (818.1.b).
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| `make test` | 1 840 | **1 852** (35 562 assertions) |
+| `test-suites-check` | 1 840 = 1 059+196+497+88 | **1 852 = 1 071+196+497+88** |
+| `effects:coverage` | 18 / 71 / 1 091 | **18 / 93 / 1 069** |
+| déclencheurs neutralisés | 17 | **14** |
+| émetteurs / verdicts | 7 / 27 | **8 / 26** |
+| `make stan` | `[OK]` | **`[OK]`**, baseline inchangée |
+| `make cs` | 0 | **0 fichier réaligné** |
+| `deck-analyse:remeasure` | 429 / 0 écart | **429 / 0 écart** |
+| `app:deck:baseline` | — | **aucune distribution ne bouge** (seul `generatedAt` change, fichier rendu à `git`) |
+| `make db-e2e` | 117/15/20/111 | **117/15/20/111** |
+
+**25 Equipment entrent, 3 cartes reviennent au refus** — le +22 net, et la première fois qu'un même
+commit déplace les deux colonnes dans les deux sens. Les 15 Equipment qui restent dehors le sont
+pour autre chose que leur `[Equip]` : `quick_draw` ×4, `unique` ×3, trois coûts non standard,
+`gain_xp` ×1, `trigger_subject_unknown` ×1, plus trois refusées plus profond sur leur capacité.
+
+**CPU vs CPU — IDENTIQUE au chiffre près** (`#duree-cpu-30`), et **trois** causes indépendantes
+l'expliquent, chacune suffisante : un siège CPU n'active jamais (`#never-activates`), un Gear n'est
+pas classé jouable depuis une main (351.1), et la tranche 1 ne pose rien du tout. Base de mesure
+supprimée.
+
+### Écarté nommément
+
+- **Les huit cartes NON-Equipment qui attachent** (`Angle Shot`, `Rell, Magnetic`,
+  `Azir, Ascendant` ×2, `Akshan, Mischievous`, `Relentless Pursuit`, `Grandmaster at Arms`,
+  `Forge of the Fluft`) : elles attachent une carte **qu'elles ne sont pas**, donc deux objets à
+  désigner là où la 355.8 n'en pose qu'un. Refusées par `assertAttachesSelf()` sous
+  `unsupported_field`, nommément.
+- **`[Quick-Draw]` (819)** — 6 cartes, dont 4 Equipment. La 819.1.d en fait « *[Reaction]* » plus
+  « *When you play this, attach it to a Unit you control* », donc un déclenchement **et** une
+  permission conditionnelle : c'est le pendant d'Ambush (822) côté attache, et une task à soi.
+- **La 719.5.a** (le contrôleur décide l'ordre des détachements) et **`[Weaponmaster]` (821)**,
+  reconduits de la tranche 1.
+- **`unique`** (3 cartes) — une règle de construction de deck, pas un mécanisme de partie.
+- **Aucun scénario rejouable neuf** : `[Equip]` se lit dans le **corpus**, et la famille court sans
+  base de données (`GameScenarioRunner` `#cout-declare`). Les trois scénarios de la tranche 1
+  couvrent l'attache **déclarée** ; le geste est couvert par `AttachTest` et par le chemin HTTP.
+- **Zéro ligne de CSS, zéro ligne de JS** (⚖️ n°3), inchangé.
+
+### À vérifier au merge
+
+- **`js-e2e` et le parcours `@long` n'ont pas été rejoués.** `make db-e2e` remonte les quatre
+  plateaux au pas près, la paire CPU vs CPU est identique graine par graine, et la tranche n'ajoute
+  aucun geste d'écran — le parcours long est attendu à l'identique. **Prédiction, pas mesure.**
+- **Personne n'a équipé une unité dans un NAVIGATEUR.** Le cycle est éprouvé de bout en bout sur le
+  chemin HTTP (`GameSessionEquipTest`, 5 tests) depuis un plateau monté à la main ; aucun plateau
+  pré-monté ne le porte, parce qu'un Gear n'est pas jouable depuis une main et qu'un siège CPU
+  n'active jamais — les deux gestes qu'il faudrait pour y arriver par une partie réelle.

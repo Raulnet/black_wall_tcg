@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -119,6 +120,7 @@ final readonly class EffectExecutor
         private Channel $channel,
         private Kill $kill,
         private Buff $buff,
+        private Attach $attach,
     ) {
     }
 
@@ -212,6 +214,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
+            ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
             // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le
@@ -344,6 +347,46 @@ final readonly class EffectExecutor
         if ($card !== null) {
             $this->buff->place($game, $seatIndex, $card);
         }
+    }
+
+    /**
+     * **434 / 818.1.b — attacher la SOURCE au porteur qui vient d'être désigné.**
+     *
+     * C'est le seul handler de cette classe qui lise **deux** objets, et les deux viennent
+     * d'endroits différents : le porteur est la cible de la 355.8 (`attachTo`, 818.1.b.1), la carte
+     * attachée est la **source** de l'instruction (`target: {determiner: self}`, 818.1.b). C'est
+     * aussi le seul usage de `$sourceInstanceId` par une Game Action — le docblock d'`execute()`
+     * disait « *les sept Game Actions ne le regardent jamais* », et cette huitième le regarde.
+     *
+     * <a id="deux-absences"></a>
+     * ## Deux absences, deux raisons, et la même issue
+     *
+     * La cible peut avoir quitté le plateau (359.3.e.2, `#ignorees`) ; la source aussi — un gear
+     * dont le `[Equip]` résout après qu'un Kill l'a emporté. Les deux rendent `null` ici et
+     * l'instruction est **ignorée**, ce que la 359.3.e.5 laisse faire. La seconde n'est pas un cas
+     * de bord théorique : une capacité activée résout sur la Chain (376), donc son coût est payé
+     * avant que sa source ne soit hors d'atteinte d'un sort adverse.
+     *
+     * **Le booléen d'`Attach::perform()` est ignoré ici**, pour la raison qui fait ignorer celui de
+     * `Buff::place()` : la 434.1.g dit qu'attacher à son porteur courant « *will not have any
+     * effect* », donc ne rien faire n'est **pas** un échec de l'instruction. Ce que l'absence
+     * produit est l'absence du cri (`GameEvent::Attached` `#pas-si-deja-attache`), pas un refus.
+     */
+    private function attach(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $topMost = $this->onBoard($game, $step, $chosen);
+        $attached = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        if ($topMost === null || $attached === null || !$attached->zone()->isOnBoard()) {
+            return;
+        }
+
+        $this->attach->perform($game, $seatIndex, $attached, $topMost);
     }
 
     /**

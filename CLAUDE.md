@@ -488,6 +488,18 @@ make kpi-coverage
 # chercher ensuite : 23 sont refusées sous `unsupported_effect: add_resource`, c'est-à-dire la
 # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail :
 # .agent/moteur.md#activees-fenetres.
+# L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault
+# et Shield : la tranche 2 de la task-30 (2026-08-25) écrit le handler `attach` ET son émetteur
+# `attached` dans le même commit, donc 18 / 93 / 1 069. VINGT-CINQ Equipment entrent — celles dont
+# le `[Equip]` était le seul obstacle — et TROIS cartes reviennent au refus, les `Aphelios, Exalted`
+# dont le déclencheur sur `attach` cesse d'être inerte (déclencheurs neutralisés 17 → 14). C'est la
+# première fois qu'un même commit déplace les deux colonnes dans les deux sens.
+# ⚠️ AUCUNE n'entre dans la PREMIÈRE colonne, et c'est exact : un `[Equip]` est une capacité
+# ACTIVÉE (818.1) et non un effet de Play. Et `[Equip]` n'a demandé AUCUNE ligne au chemin
+# d'activation de la task-29 — `fromKeywordId` n'est lu nulle part dans `src/`, donc ces quarante
+# capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit :
+# « Equip is functionally short for "[Cost]: Attach this gear to a unit you control" » — un
+# raccourci d'écriture, pas un mécanisme. Détail carte par carte : .agent/moteur.md#attach-remesure.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -536,7 +548,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 824 = 1043+196+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 852 = 1071+196+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

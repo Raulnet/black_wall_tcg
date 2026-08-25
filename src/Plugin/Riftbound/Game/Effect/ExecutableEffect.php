@@ -115,6 +115,41 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Buff = 'buff';
 
     /**
+     * **434 — Attach**, la Game Action qui lie deux cartes du Board (task-30, tranche 2).
+     *
+     * ```
+     * 434.2.     Attaching is a Limited Action.
+     * 434.2.a.   Players may only Attach cards when directed to by Game Effects.
+     * 818.1.b.   Equip has a cost to activate and Attaches the card with Equip to a chosen Unit
+     *            when the cost is paid.
+     * 818.1.b.1. Equip's choice is a Target.
+     * 818.1.c.2. Equip is functionally short for "[Cost]: Attach this gear to a unit you control."
+     * ```
+     *
+     * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `attach` est un
+     * `effectId` réel du vocabulaire fermé (`EffectDictionary.json`, `targeting.required: true`,
+     * aucun paramètre) **et** sa règle est une Game Action `4xx`.
+     *
+     * <a id="deux-selecteurs"></a>
+     * ## Le SEUL effet de ce moteur dont la cible ne se lise pas dans `target`
+     *
+     * Un nœud `attach` porte **deux** sélecteurs, et ils ne disent pas la même chose :
+     * `target` désigne la carte **qu'on attache** — `determiner: self` sur les 40 Equipment du
+     * corpus, la 818.1.b l'écrivant ainsi (« *Attaches the card with Equip* ») — et `attachTo`
+     * désigne le **porteur**, qui est la Target de la 818.1.b.1. C'est donc `attachTo` que la
+     * 355.8 met en question, et `targetField()` est ce qui le dit au compilateur.
+     *
+     * Les confondre aurait deux conséquences opposées et toutes deux fausses : lire `target`
+     * demanderait au joueur de désigner le gear qu'il vient d'activer, et **ignorer** `attachTo`
+     * attacherait à n'importe quoi — le piège du « structurellement valide, sémantiquement faux »
+     * que `docs/CARDAST.md` décrit, dans sa forme la plus coûteuse.
+     *
+     * **Il ne prend AUCUN nombre** : on attache une carte à une autre, et la 434.1.b.1 traite le
+     * cas de plusieurs attachés comme plusieurs attaches, pas comme une quantité.
+     */
+    case Attach = 'attach';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -140,6 +175,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Kill => '428',
             self::Discard => '422',
             self::Buff => '426',
+            self::Attach => '434',
         };
     }
 
@@ -159,7 +195,31 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
-            self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff => true,
+            // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
+            // et se lit dans `attachTo` (`#deux-selecteurs`), jamais dans `target`.
+            self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
+            self::Attach => true,
+        };
+    }
+
+    /**
+     * **Le champ du nœud `action` où se lit la cible de la 355.8.**
+     *
+     * `target` pour les six effets qui n'en ont qu'un, `attachTo` pour l'`attach` (`#deux-selecteurs`).
+     * La question est posée à l'EFFET et pas devinée par le compilateur, pour la raison qui met déjà
+     * `needsTarget()` ici : la forme d'un nœud est une propriété du vocabulaire fermé, et un
+     * compilateur qui essaierait les deux champs à la suite accepterait un artefact où les deux sont
+     * remplis — c'est-à-dire deux cibles pour une instruction qui n'en demande qu'une.
+     *
+     * **Elle n'a de sens que si `needsTarget()` répond `true`**, et rien ne l'appelle autrement :
+     * la valeur rendue pour un effet qui ne cible pas est celle du cas commun, jamais un aveu.
+     */
+    public function targetField(): string
+    {
+        return match ($this) {
+            self::Attach => 'attachTo',
+            self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
+            self::DealDamage, self::Heal, self::Kill, self::Buff => 'target',
         };
     }
 
@@ -196,7 +256,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (« kill a unit », « kill all gear »), jamais par un paramètre de l'action.
             // 426.1.b / 702.3 — un Buff n'a pas de quantité : on en pose UN, ou aucun. « *Buff two
             // friendly units* » (426.3) est un nombre de CIBLES, pas un paramètre de l'action.
-            self::Exhaust, self::Ready, self::Kill, self::Buff => false,
+            // 434.1.b.1 — plusieurs attachés sont plusieurs attaches, jamais une quantité.
+            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard => true,
         };
@@ -213,7 +274,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard => true,
-            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff => false,
+            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach => false,
         };
     }
 

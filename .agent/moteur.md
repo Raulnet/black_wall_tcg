@@ -1193,6 +1193,86 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       déclencheurs neutralisés, les deux listes de corpus à 29 et 35 : la tranche ne touche ni au
       compilateur ni à l'offre, elle apprend au résolveur à lire un état que rien ne pose encore.
 
+      <a id="attach-remesure"></a>
+      **ET 18 ET 93 DEPUIS LE 2026-08-25 — task-30, tranche 2, le handler `attach` (434) et son
+      émetteur `attached`.** C'est le plus gros mouvement de la SECONDE colonne depuis Assault et
+      Shield, et le premier du dépôt où un handler et un émetteur écrits dans le même commit
+      déplacent les chiffres dans les **deux** sens en même temps.
+
+      | | task-29 | task-30 tranche 2 |
+      |---|---|---|
+      | jouables avec effet | 18 | **18** |
+      | exécutables sans effet | 71 | **93** |
+      | refusées | 1 091 | **1 069** |
+      | déclencheurs neutralisés | 17 | **14** |
+
+      **VINGT-CINQ Equipment entrent, TROIS cartes reviennent au refus** — d'où le +22 net. Les
+      entrantes sont exactement celles dont le `[Equip]` était le seul obstacle
+      (`unsupported_effect: attach` ×28, moins trois refusées plus profond) : `Serrated Dirk`,
+      `Recurve Bow`, `Skyfall of Areion`, `Doran's Shield`, `Brutalizer`, `Guardian Angel`,
+      `Experimental Hexplate`, `World Atlas`, `Doran's Blade`, `Hexdrinker`, `Warmog's Armor`,
+      `Trinity Force`, `Boneshiver`, `Doran's Ring`, `Boots of Swiftness`, `Cull`,
+      `Eye of the Herald`, `B.F. Sword`, `Sacred Shears`, `Blighted Battleaxe`, `Soul Sword`,
+      `Hunter's Machete`, `Pendulum Blade`, `Hand Hammer`, `Jagged Cutlass`.
+
+      **AUCUNE n'entre dans la première colonne**, et c'est exact : un `[Equip]` est une capacité
+      **activée** (818.1), pas un effet de Play — la carte est donc « exécutable sans rien
+      exécuter » au sens de cette colonne, comme les porteuses d'`[Assault X]` de la task-23.
+
+      **Les QUINZE Equipment qui restent dehors** le sont pour autre chose que leur `[Equip]`, et
+      chaque ligne dit son travail : `unsupported_keyword` ×7 (`quick_draw` sur `Long Sword`,
+      `Sterak's Gage`, `Cloth Armor`, `Spinning Axe` ; `unique` sur `Forgefire Cape`,
+      `Rabadon's Deathcrown`, `Shurelya's Requiem`), `unsupported_ability` ×6 (`Svellsongur`,
+      `The Zero Drive`, `Last Rites`, `Blade of the Ruined King`, `Hextech Gauntlets`,
+      `Shady Spectacles`), `unsupported_effect: gain_xp` ×1 (`Shepherd's Heirloom`) et
+      `trigger_subject_unknown` ×1 (`Edge of Night`).
+
+      <a id="attach-emetteur"></a>
+      **ET TROIS CARTES RETOURNENT AU REFUS — le cas 1 de `#grain-action` pour la QUATRIÈME fois.**
+      `attach` quitte `UnemittedEvent` pour `GameEvent` (7 émetteurs → **8**, 27 verdicts → **26**),
+      donc la capacité qui l'écoutait cesse d'être inerte :
+
+      | Carte | Ce qui la refuse maintenant |
+      |---|---|
+      | `Aphelios, Exalted` (sfd-049-221, sfd-224-221, sfd-224-star-221) | `unsupported_trigger` — son sujet est `unrecorded/any` |
+
+      **Les écoutantes sont DEUX noms et non trois**, et le cadrage se trompait : `UnemittedEvent`
+      écrivait « ×3 écoutantes » en comptant les **artefacts** d'une seule des deux cartes.
+      `Jax, Unrelenting` (sfd-119-221, sfd-119a-221) est la seconde, et elle était déjà refusée
+      ailleurs (`unsupported_keyword: weaponmaster`) — le cas de `Fae Dragon` avec `buff_spent`
+      (`#fae-dragon-ne-bouge-pas`), reproduit à l'identique.
+
+      <a id="equip-zero-ligne"></a>
+      **⚠️ ET `[Equip]` N'A DEMANDÉ AUCUNE LIGNE AU CHEMIN D'ACTIVATION**, ce qui est la trouvaille
+      de forme de la tranche. `fromKeywordId` n'est lu **nulle part** dans `src/` — un grep le dit —
+      donc la task-29 offrait déjà ces quarante capacités comme n'importe quelle `kind: activated` ;
+      seul leur **effet** les refusait. Le handler écrit, elles entrent sans qu'une ligne de
+      `RiftboundActivations` ni de `PlayCard::activate()` change. C'est exactement ce que la
+      818.1.c.2 dit — « *Equip is functionally short for "[Cost]: Attach this gear to a unit you
+      control"* » : un raccourci d'écriture, pas un mécanisme.
+
+      **Le seul effet de ce moteur dont la cible ne se lise pas dans `target`** : un nœud `attach`
+      porte **deux** sélecteurs, `target` (`determiner: self` sur les 40 — la 818.1.b attache « *the
+      card with Equip* ») et `attachTo` (la Target de la 818.1.b.1). `ExecutableEffect::targetField()`
+      dit lequel des deux la 355.8 met en question, et le compilateur refuse tout `attach` dont le
+      `target` n'est pas `self` — c'est ce qui écarte les huit cartes non-Equipment qui attachent
+      **autre chose qu'elles-mêmes** (`Angle Shot`, `Grandmaster at Arms`…), lesquelles demanderaient
+      de désigner deux objets là où la 355.8 n'en pose qu'un.
+
+      <a id="might-a-la-base"></a>
+      **⚠️ ET LA TRANCHE A TROUVÉ UN DÉFAUT PLUS VIEUX QU'ELLE — la Might servie à la BASE était
+      l'IMPRIMÉE.** `RiftboundBaseView` décrivait ses cartes par le corpus et n'écrasait jamais
+      `might`, là où `RiftboundBattlefieldView` `#might` le fait depuis la task-23. Un `+2 [M] this
+      turn` (477.3) ou un compteur de Buff (703) posés sur une unité **à sa Base** produisaient donc
+      déjà un écran qui affiche 3 pendant que le Cleanup compare 5 — le défaut date de la task-23 et
+      personne ne l'avait vu, parce qu'il fallait pour s'en apercevoir une unité de Base dont la
+      Might courante diffère de l'imprimée.
+
+      Ce que la task-30 change est la **fréquence** : une unité s'équipe le plus souvent chez elle
+      avant de marcher, donc le cas cesse d'être rare. Corrigé dans la même tranche — la Base sert
+      `UnitMight::of()` comme le Battlefield —, et c'est le test d'API de l'équipement qui l'a
+      trouvé, pas une lecture.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -1507,7 +1587,7 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
-| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `attach` 434.2.a, `returned`, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **9** capacités |
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `returned`, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **6** capacités |
 | **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
 | | *(la neuvième du cas 1 est arrivée le 2026-08-25 : `Nocturne, Horrifying` (ogn-194-298) entre avec Ganking, et son `card_seen_while_looking` n'a aucun émetteur — `#ganking-remesure`)* | | |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
@@ -2332,6 +2412,37 @@ sont toutes refusées (`#activees-fenetres`). Le dire **est** la mesure, comme p
 **Ce zéro est le plus surdéterminé du dossier** : un siège CPU n'active jamais
 (`#never-activates`), les huit entrantes de la tranche 2 ne sont pas jouables depuis une main, et
 aucune capacité du corpus ne porte une permission exécutable. **Chacune des trois suffirait.**
+
+<a id="duree-cpu-30"></a>
+#### Ce que l'attache y a changé — remesuré le 2026-08-25 (task-30, tranches 1 et 2)
+
+**RIEN, aux deux tranches, et il n'y a qu'UNE paire** — le cas de la task-29 tranche 3, avec une
+raison de plus.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-29 tranche 3 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-30 tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-30 tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`) et mêmes effets résolus (`draw` 138, `deal_damage` 84,
+`kill` 54).
+
+**Aucune seconde paire n'est mesurable, et TROIS causes indépendantes l'empêchent** — chacune
+suffirait :
+
+1. **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`), or
+   `[Equip]` est une capacité **activée** (818.1) : rien ne peut donc l'emprunter ;
+2. **un Gear n'est pas classé jouable** depuis une main (351.1, `RiftboundPlayableCards::kindOf()`),
+   donc les 25 entrantes n'arrivent sur le Board que si un montage les y pose ;
+3. **la tranche 1 ne pose rien du tout** — elle apprend au résolveur à lire un état qu'aucun geste
+   ne produisait encore.
+
+C'est la même phrase qu'aux huit remesures précédentes — « une mesure CPU vs CPU est d'abord une
+mesure de ce que le corpus laisse jouer » — arrivée à son cas limite pour la seconde fois : ici ce
+n'est ni le corpus ni la politique seuls, c'est **les deux plus la classification des Gear**. Le
+premier chiffre qui bougera demandera un `CardScorer` **et** un Gear jouable.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
