@@ -678,8 +678,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return false;
         }
 
-        // §45-46 — le Smart Pass : une fenêtre de Reactions ouverte sur un siège qui n'a aucune
-        // réponse légale est un pas du moteur et non une question. Il vaut pour un siège **humain**
+        // §45-46 — le Smart Pass : une fenêtre de Reactions (338.1) ou de Showdown (347) ouverte
+        // sur un siège qui n'a aucune réponse légale est un pas du moteur et non une question. La
+        // seconde est entrée avec la task-24 et cette ligne n'a PAS bougé — elle lit
+        // `smartPasses()`, donc `projection.advance` a suivi sans qu'on y touche, ce qui est
+        // exactement ce que `#jamais-deux-listes` existe pour obtenir. Il vaut pour un siège **humain**
         // (une machine passe déjà par sa politique, avec sa ligne de journal), mais l'écrire sans
         // condition de contrôleur est exact ici : un siège CPU rend déjà `true` par la ligne
         // suivante, et `RiftboundSeatOffer` `#hors-smart-pass` dit pourquoi la moitié « qui tient le

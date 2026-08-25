@@ -217,13 +217,21 @@ final class StageE2eScenariosCommandTest extends KernelTestCase
                 ['checkpoint' => [
                     'name' => $slug,
                     'seat' => 0,
-                    // **Le siège attendu et non le genre d'attente**, et c'est un renseignement
-                    // payé : sur ces listes minuscules, le tour du siège humain s'ouvre sur un
-                    // Showdown et non sur une Main Phase nue — le checkpoint l'a dit en refusant.
-                    // Ce que ces tests éprouvent est le mécanisme, pas la partie ; ils affirment
-                    // donc ce qui tient quelle que soit la liste — `advance` s'arrête parce qu'on
-                    // attend le siège 0, et c'est vrai des deux issues.
-                    'expect' => $overrides['expect'] ?? ['awaiting.seat' => 0, 'viewerSeat' => 0],
+                    // **Ce que ces tests éprouvent est le MÉCANISME, pas la partie** : ils
+                    // affirment donc ce qui tient quelle que soit la liste — la projection est
+                    // celle du siège nommé, et `advance: 400` s'est arrêté parce que le moteur
+                    // n'a plus rien à faire seul.
+                    //
+                    // **Il affirmait `awaiting.seat => 0` jusqu'à la task-24**, sur le motif
+                    // « `advance` s'arrête parce qu'on attend le siège 0, et c'est vrai des deux
+                    // issues » — un renseignement payé le jour où le checkpoint avait refusé : sur
+                    // ces listes minuscules, le tour du siège humain s'ouvre sur un **Showdown** et
+                    // non sur une Main Phase nue. Le Smart Pass du Showdown a rendu ce motif faux
+                    // le 2026-08-25 : le moteur passe désormais pour un siège qui n'a rien à jouer,
+                    // donc la partie roule jusqu'au bout (`lifecycle: finished`, ces decks font
+                    // quatre cartes) et plus personne n'est attendu. Le checkpoint l'a dit en
+                    // refusant, ce qui est exactement l'ordre dans lequel on veut l'apprendre.
+                    'expect' => $overrides['expect'] ?? ['viewerSeat' => 0, 'advance' => false],
                 ]],
             ],
         ];

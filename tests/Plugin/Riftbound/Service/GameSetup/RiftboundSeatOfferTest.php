@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -62,6 +63,26 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * première que la 347.1 puisse offrir — voir `#une-action-enfin`.
      */
     private const ACTION_SPELL = 'ogn-004-298';
+
+    /**
+     * `Falling Comet` — 5 Energy Mind, `[Action]` **seul** lui aussi, « *Deal 6 to a unit at a
+     * battlefield* » (417, 355.10.b).
+     *
+     * <a id="pas-la-premiere"></a>
+     * **Elle est ici parce qu'elle CORRIGE un fait publié** (task-24, 2026-08-25). `.agent/moteur.md`
+     * écrivait de `Cleave` qu'elle était « *la PREMIÈRE carte exécutable du corpus à porter
+     * `[Action]` seul* » ; c'est faux, et ça l'était déjà de neuf jours. La task-16 (2026-08-15) a
+     * rendu exécutables sept sorts à cible, dont **six portent `[Action]` seul** — `Falling Comet`,
+     * `Final Spark`, `Hextech Ray`, `Incinerate`, `Void Seeker` et `Blast of Power` —, auxquels la
+     * tranche 2 de la task-23 en a ajouté deux (`Primal Strength`, `Punch First`) avant que `Cleave`
+     * n'arrive **neuvième**. La phrase de la task-06 (« *aucune carte exécutable du corpus ne porte
+     * `[Action]` seul* ») a cessé d'être vraie le jour de la task-16 et personne ne l'a relue.
+     *
+     * Ce que ça ne change pas : la 347.1 offrait donc déjà de vraies réponses, et le Smart Pass du
+     * Showdown était possible dès la task-16 plutôt que depuis la veille. Ce que ça change : ce test
+     * existe, et il rougira si la lecture d'`[Action]` cesse de valoir pour une carte à cible.
+     */
+    private const OTHER_ACTION_SPELL = 'ogn-085-298';
 
     private const MIND_RUNE = 'ogn-089-298';
 
@@ -259,6 +280,122 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $board = $this->boardHolding([self::PLAIN_SPELL]);
 
         self::assertFalse($this->offer()->smartPasses($board, 0), 'rule 309.1 : aucune Chain, aucune fenêtre');
+    }
+
+    /**
+     * **806.1 — `Cleave` n'est pas la première, et c'est MESURÉ** (`#pas-la-premiere`).
+     *
+     * `Falling Comet` (ogn-085-298) porte `[Action]` seul et compile depuis la task-16 : la 347.1
+     * l'offre donc dans un Showdown, exactement comme `Cleave`, et la 338.1.a la refuse pour la
+     * raison qui refuse `Cleave` — la 813.1 fait d'une Reaction une Action, jamais l'inverse.
+     *
+     * **Le plateau garnit le Battlefield plutôt que la Base**, et c'est sa clause qui l'impose :
+     * « *a unit **at a battlefield*** » est une restriction de cible (355.10.b), là où le
+     * « *a unit* » de `Cleave` se satisfait d'une unité à la Base (355.9.a.1). Deux cartes, deux
+     * montages, et c'est la règle qui les sépare.
+     */
+    public function test_a_second_action_only_card_was_playable_nine_days_before_cleave(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::OTHER_ACTION_SPELL]);
+        $this->openShowdownOn($board, focus: 0, garrison: [self::UNIT]);
+        $view = $this->offer()->of($board, 0);
+
+        self::assertSame(
+            ['showdown:pass_focus', 'play:p0:' . self::OTHER_ACTION_SPELL . ':0'],
+            array_column($this->offer()->showdownActions($view), 'id'),
+            'rule 308.1.a — un [Action] de la task-16 est jouable dans un Showdown State',
+        );
+        self::assertSame(['347.2', '347.1'], array_column($this->offer()->showdownActions($view), 'rule'));
+
+        // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, comme `Cleave`.
+        self::assertSame(
+            [ChainProcess::PASS_PRIORITY],
+            array_column($this->offer()->reactionActions($view), 'id'),
+            'rule 338.1.a.2 — [Action] ne dit rien d’un état Closed',
+        );
+
+        // §45-46 — donc le Smart Pass ne parle pas : une réponse existe (`#showdown-smart-pass`).
+        self::assertFalse($this->offer()->smartPasses($board, 0), 'rule 347.1');
+    }
+
+    /**
+     * **347 / §45-46 — le Smart Pass du SHOWDOWN, sur le même plateau à une carte près.**
+     *
+     * <a id="showdown-smart-pass"></a>
+     * La seconde fenêtre du Smart Pass (task-24), et les deux moitiés de son contrat côte à côte :
+     * une main sans permission ne laisse que la passe (347.2), donc le moteur passe ; la même main
+     * plus `Cleave` porte une réponse (347.1), donc l'arrêt est total. Écrire les deux ici et pas
+     * dans deux tests est ce qui empêche les deux montages de diverger — c'est la forme exacte que
+     * `test_the_smart_pass_fires_only_when_nothing_can_answer()` a posée pour la 338.1.
+     *
+     * **L'unité à la Base n'est pas un décor** : `Cleave` cible (355.8, 355.9.a.1), donc sans elle
+     * la carte serait injouable et le test mesurerait le ciblage au lieu du mot-clef.
+     */
+    public function test_the_smart_pass_fires_on_a_showdown_with_nothing_to_play(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $withNone = $this->boardHolding([self::PLAIN_SPELL], unitsAtBase: [self::UNIT]);
+        $this->openShowdownOn($withNone, focus: 0);
+        self::assertTrue($this->offer()->smartPasses($withNone, 0), 'rule 347.2 : seule la passe reste');
+
+        $withAnAnswer = $this->boardHolding([self::PLAIN_SPELL, self::ACTION_SPELL], unitsAtBase: [self::UNIT]);
+        $this->openShowdownOn($withAnAnswer, focus: 0);
+        self::assertFalse($this->offer()->smartPasses($withAnAnswer, 0), 'rule 347.1 : une [Action] payable');
+    }
+
+    /**
+     * **347.2 — il ne parle que pour le siège qui tient le FOCUS.**
+     *
+     * La borne que `RiftboundSeatOffer` `#deux-fenetres` pose : le Focus est vérifié ici plutôt que
+     * supposé de l'appelant. Un `true` rendu au siège qui ne le tient pas ferait passer un droit que
+     * la 347 ne lui donne pas — et le pas suivant ferait tourner le Focus dans le mauvais sens
+     * (347.2.b).
+     *
+     * Les deux réponses sont lues sur le MÊME plateau, ce qui est ce qui rend la borne visible :
+     * les deux sièges y ont exactement zéro permission à jouer, et un seul reçoit `true`.
+     */
+    public function test_the_showdown_smart_pass_speaks_only_for_the_focus_holder(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::PLAIN_SPELL]);
+        $this->openShowdownOn($board, focus: 1);
+
+        self::assertFalse($this->offer()->smartPasses($board, 0), 'rule 347.2 : il ne tient pas le Focus');
+        self::assertTrue($this->offer()->smartPasses($board, 1), 'rule 347.2 : lui, oui');
+    }
+
+    /**
+     * **336 — un Showdown CLOSED est d'abord une fenêtre de Reactions, et c'est elle qui répond.**
+     *
+     * L'ordre que `RiftboundSeatOffer` `#deux-fenetres` impose, éprouvé par la seule main qui puisse
+     * le montrer : `Cleave` porte `[Action]` **seul** (806.1), donc la 347.1 l'accepte et la 338.1.a
+     * non (813.1 fait d'une Reaction une Action, jamais l'inverse). Les deux branches donnent donc
+     * des réponses **opposées** sur la même main, et c'est ce qui rend l'ordre observable :
+     *
+     * | Plateau | Branche | Réponse |
+     * |---|---|---|
+     * | Showdown Open, Chain vide | 347 | `false` — `Cleave` est une réponse |
+     * | Showdown **Closed** (un item Finalized) | 338.1 | `true` — `Cleave` n'est pas une Reaction |
+     *
+     * Une lecture qui prendrait le Showdown d'abord répondrait `false` à la seconde ligne, et le
+     * moteur offrirait `showdown:pass_focus` là où la 339 attend une passe de **Priority**.
+     */
+    public function test_a_closed_showdown_is_answered_by_the_reactions_window(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::ACTION_SPELL], unitsAtBase: [self::UNIT]);
+        $this->openShowdownOn($board, focus: 0);
+
+        self::assertFalse($this->offer()->smartPasses($board, 0), 'rule 347.1 — une [Action] payable');
+
+        $this->closeTheState($board);
+
+        self::assertTrue($this->offer()->smartPasses($board, 0), 'rule 336 — la Chain a le sol, et 338.1.a.2 refuse');
     }
 
     /**
@@ -507,6 +644,36 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         \assert($service instanceof RiftboundSeatOffer);
 
         return $service;
+    }
+
+    /**
+     * **344 / 345 — un Showdown ouvert au Battlefield 0, et le Focus posé sur un siège.**
+     *
+     * Il est monté à la main plutôt que provoqué par un Move, à l'inverse de `GameSessionShowdownTest`
+     * `#pourquoi-un-move`, et c'est la répartition de ce fichier : ce qui est éprouvé ici est **ce
+     * que l'offre laisse**, pas la chaîne de règles qui ouvre la fenêtre. Le chemin réel a son test,
+     * sur le chemin HTTP et avec une base de données.
+     *
+     * `grantFocus()` après `beginShowdown()` et jamais avant — la 313.5 interdit le Focus en Neutral
+     * State, et l'état ne cesse de l'être qu'une fois le Showdown posé (`CombatProcess::open()`).
+     *
+     * `$garrison` pose des unités **au Battlefield** (141.1.a.1) plutôt qu'à la Base, pour la seule
+     * carte qui l'exige — voir `#pas-la-premiere`.
+     *
+     * @param list<string> $garrison
+     */
+    private function openShowdownOn(Boardgame $board, int $focus, array $garrison = []): void
+    {
+        $battlefield = new Battlefield(new CardInstance('bf:0', self::MIND_RUNE, 0, 0, ZoneId::Battlefield));
+        foreach ($garrison as $position => $cardId) {
+            $battlefield->units->add(
+                new CardInstance(sprintf('p0:bf-unit:%d', $position), $cardId, 0, 0, ZoneId::Battlefield),
+            );
+        }
+
+        $board->setBattlefields([$battlefield]);
+        $board->beginShowdown(new Showdown(0));
+        $board->grantFocus($focus);
     }
 
     /**

@@ -138,7 +138,13 @@ que `#showdown-ne-se-refermait-pas` a réparée court désormais **sans clic**.
   des identifiants de pas gagne un `347.2` sans décision ;
 - **`.agent/moteur.md`** : l'entrée `showdown` et `#une-action-enfin` disent « fait », datées ;
   l'entrée « Le Smart Pass » gagne sa seconde fenêtre et ses bornes ;
-- **`riftbound:game:measure`** : Lux/Garen identique graine par graine — c'est la preuve attendue
+- **Un passage de `make stan` a segfaulté et il est nommé plutôt que tu** : « *Child process error
+(exit code 139) while running parallel worker* », une fois, pendant que le conteneur `node` et la
+suite PHPUnit chargeaient la même machine. Les trois passages suivants — dont un `--debug`, qui
+analyse **sans** parallélisme — rendent `[OK] No errors`. C'est une panne d'environnement et pas une
+trouvaille d'analyse, mais un `make stan` rouge se raconte.
+
+**`riftbound:game:measure`** : Lux/Garen identique graine par graine — c'est la preuve attendue
   et non un résultat nul.
 
 ## Décisions ⚖️
@@ -235,3 +241,203 @@ checkpoint, ce qui est l'ordre dans lequel on veut l'apprendre. Le parcours Play
   **observer**, pas à écrire : la première résolution d'une `[Action]` en Showdown est un cas
   que `CombatProcess` doit déjà savoir tenir, sinon c'est un défaut trouvé et nommé) ;
 - toute politique CPU qui **choisit** de jouer `Cleave` en Showdown — task-31.
+
+---
+
+## Tranche 1 — livrée (2026-08-25)
+
+Une seule tranche, comme le cadrage l'annonçait. **Zéro schéma, zéro CSS, zéro JS de `public/`**,
+`riftbound:effects:coverage` inchangé au chiffre près et la paire CPU vs CPU identique graine par
+graine. Ce que la tranche n'avait pas prévu tient en une ligne et vaut le reste : **la première
+carte à porter `[Action]` seul n'est pas `Cleave`, et ne l'était déjà plus depuis neuf jours.**
+
+### Livré
+
+**`RiftboundSeatOffer::smartPasses()` `#deux-fenetres` — une seconde fenêtre, et une borne
+hoistée.** La condition se lit désormais en trois temps : une résolution suspendue n'est jamais une
+fenêtre (419.3, inchangé), un item **Pending** n'en est pas une non plus (337.1, *remonté* parce
+qu'il vaut des deux branches), puis la Chain **avant** le Showdown — une Chain non vide est la
+fenêtre de la 359.3.c (336 lui donne le sol même pendant un Showdown), sinon un Showdown ouvert dont
+ce siège tient le **Focus** répond `showdownPlays() === []`.
+
+Trois décisions de forme, chacune parce qu'elle est une façon de se tromper :
+
+- **le Focus est vérifié ici** (347.2) et pas supposé de l'appelant. `awaitedSeat()` le rend déjà
+  (335.1 + 313.2), mais la branche de la 338.1 vérifie bien que *sa* fenêtre existe avant de lire
+  l'offre ; un `true` rendu au siège qui ne tient pas le Focus ferait passer un droit que personne
+  ne lui a donné, et le pas suivant ferait tourner le Focus dans le mauvais sens (347.2.b) ;
+- **l'ordre Chain → Showdown** est celui des deux appelants, et il est **observable** : `Cleave`
+  porte `[Action]` seul, donc la 347.1 l'accepte et la 338.1.a la refuse (813.1 fait d'une Reaction
+  une Action, jamais l'inverse). Les deux branches rendent donc des réponses **opposées** sur la
+  même main, à un item de Chain près — c'est le seul montage qui rende l'ordre visible, et c'est un
+  test ;
+- **`showdown() !== null` et rien de plus** (⚖️ n°1, option A) : un Combat Showdown est dans la
+  fenêtre. Les Steps 2 et 3 n'y tombent jamais — la 465.1 et la 466.2 en font des Tasks, donc
+  `CombatProcess::outstanding()` les rend au moteur avant qu'aucun siège ne soit consulté, ce que la
+  suite de pas du test d'API montre plutôt qu'elle ne le promet.
+
+**`RiftboundAdvanceSession::smartPass()` `#quelle-passe` — un `match` qui lève.** Chain non vide →
+`passPriority()` (338.1.b) ; Showdown → `focusPass()` (347.2) ; `default` → `LogicException`. Ce sont
+trois passes distinctes et les confondre est une faute de règle ; un `default` silencieux passerait
+Priority que personne ne détient (312.1.b) ou ferait tourner un Focus qui n'existe pas (313.5). Le
+nouveau `focusPass()` `#focus-sans-journal` est le pendant exact de `passFocus()` **à la ligne de
+journal près**, et cette différence-là est tout le Smart Pass : il rend un `TurnTaskOutcome`, donc le
+pas repasse par `engineStep()` comme une tâche du tour — un snapshot, aucune décision.
+
+**Un écart au cadrage, nommé** : la spécification écrivait « *le pas rendu porte `kind: showdown`* ».
+Il porte `kind: turn_task`, comme le Smart Pass de la 338.1 qui le précède — le `kind` d'un
+`AdvancedStep` dit *de quelle nature* est le pas, et « personne n'a décidé » est précisément ce que
+`turn_task` veut dire. Lui donner `showdown` aurait fait ressembler à une décision de siège un pas
+sans ligne de journal, et aurait fait diverger les deux moitiés d'un même mécanisme. Aucun lecteur
+n'en dépend : `public/js/session/` ne lit `kind` que sur `awaiting`, sur un item de Chain et sur une
+cible de dépôt — jamais sur le pas que `POST /advance` rend.
+
+**`advanceable()` n'a pas changé d'une ligne de code**, et c'est le test de la forme : elle lit le
+même `smartPasses()` (`#jamais-deux-listes`), donc `projection.advance` a suivi sans qu'on y touche.
+Seul son commentaire dit maintenant « une fenêtre de Reactions (338.1) **ou de Showdown (347)** ».
+Le siège CPU n'a pas bougé non plus : `passFocus()`, `pass_focus_always`, ses `alternatives`.
+
+**Les tests** — `make test` 1 696 → **1 702** :
+
+| Où | Ce qu'il tient |
+|---|---|
+| `RiftboundSeatOfferTest` (+5) | le couple sur le même plateau à une carte près ; la borne du **Focus** (les deux sièges d'un même plateau, un seul `true`) ; le Showdown **Closed** répondu par la 338.1 ; et `#pas-la-premiere` (voir « Trouvé ») |
+| `GameSessionShowdownTest` (+2, un **scindé**) | (a) un humain **avec** une `[Action]` payable est demandé et le moteur s'arrête ; (b) un humain **sans** réponse voit le moteur passer — `projection.advance` lu avant chaque pas, `decidedBy: null`, **une** seule ligne de `showdown:pass_focus` au journal et c'est celle du CPU ; (c) un **Combat** Showdown, dont la nature se lit à la suite de pas (`combat:damage` après les deux passes, jamais `combat:close`) |
+| `StageE2eScenariosCommandTest` | son `expect` change de motif, voir « Trouvé » |
+| `tests/js/e2e/session-move.spec.js` (+1) | le Showdown qu'un joueur **ne voit pas**, constaté dans un navigateur par une absence au journal |
+| `tests/js/e2e/scenarios/` | `move-et-showdown.json` gagne le checkpoint `showdown-smart-pass` et perd un `act` ; `cible-attendue.json` perd le même |
+
+### Trouvé — ce que le cadrage ne prévoyait pas
+
+**1. `Cleave` n'est pas la première carte exécutable à porter `[Action]` seul, et c'est la
+découverte de la tranche.** Sur les **dix-huit** cartes que `riftbound:effects:coverage` compte
+jouables avec effet, **neuf** portent `[Action]` sans `[Reaction]` :
+
+| Carte | Entrée depuis |
+|---|---|
+| `Falling Comet`, `Final Spark`, `Hextech Ray`, `Incinerate`, `Void Seeker`, `Blast of Power` | **task-16** (2026-08-15) |
+| `Primal Strength`, `Punch First` | task-23, tranche 2 (2026-08-25) |
+| `Cleave` | task-23, tranche 4 — la **neuvième** |
+
+La phrase de la task-06 (« *aucune carte exécutable du corpus ne porte `[Action]` seul* ») a donc
+cessé d'être vraie **le jour de la task-16** et personne ne l'a relue ; la tranche 4 de la task-23 l'a
+recopiée en croyant la contredire, et le cadrage de cette task s'appuie dessus. Le compte se fait en
+une ligne — les cartes de `--format=json` dont le texte imprime `[Action]` et pas `[Reaction]`.
+
+**Ce que ça change et ce que ça ne change pas** : le travail est le même et sa justification
+grandit — la 347.1 offrait de vraies réponses depuis neuf jours, donc le clic pour rien coûtait
+depuis neuf jours. Ce qui reste vrai de `Cleave` se dit autrement : c'est la première `[Action]`
+seule dont l'effet soit un `grant_keyword`, et la première dont la cible se satisfasse d'une unité à
+la **Base** (355.9.a.1) — les six de la task-16 exigent « *at a battlefield* » ou tuent. Les deux
+paragraphes fautifs de `.agent/moteur.md` sont **gardés** avec leur démenti daté au-dessus, parce
+que l'erreur est le renseignement : une affirmation de vacuité se re-mesure à chaque chantier qui
+pourrait la déplacer, ce que `EventProducer` `#vacuite` demande déjà pour les événements. Un test
+daté la garde désormais (`RiftboundSeatOfferTest` `#pas-la-premiere`).
+
+**2. Le ⚖️ n°2 reposait sur une prémisse fausse, et la mesure l'a dit avant la première ligne de
+scénario.** Il annonçait que l'état `showdown-focus` « n'existe plus » après la tranche, et donc une
+re-dérivation avec un deck portant `Cleave` plus une graine à balayer. C'est faux : à **ce**
+Showdown-là, `Lux Proving Grounds` tient `Falling Comet` (5 Energy Mind, `[Action]`, payable), donc
+le siège humain garde sa fenêtre et le parcours de la 347.2 garde son bouton **sans qu'on touche ni
+au deck ni à la graine**.
+
+Ce qui disparaît est ailleurs, et le staging l'a dit en refusant : **deux** scénarios portaient un
+`act` `showdown:pass_focus` à un Showdown **antérieur** — celui qu'ouvre le Move du siège CPU sur son
+propre tour, au tour 4 — où la main du joueur n'a effectivement rien à répondre. C'est exactement le
+clic que la task retire, et les deux fichiers le perdent :
+
+- `cible-attendue.json` : un `act` en moins, **tout le reste identique** — les 114 pas, les quatre
+  candidates, les mêmes `instanceId`. Le seul mouvement mesurable est un clic ;
+- `move-et-showdown.json` : le même `act` remplacé par un **checkpoint `showdown-smart-pass`** —
+  l'état où la partie a traversé un Showdown que le siège tenu n'a jamais vu (T5, sa Main Phase,
+  `awaiting.kind: discretionary`). Ses 108 pas, `move-offert` (rang 106) et `showdown-focus`
+  (rang 108) sont **inchangés**.
+
+Le ⚖️ voulait deux choses — que le parcours garde son bouton, et qu'un second checkpoint tienne
+l'autre moitié. Les deux sont livrées, dans **un seul** fichier et sans balayage : la même partie
+porte les deux Showdowns, l'un répondu et l'autre passé, sur le même siège humain. C'est plus fort
+que l'option A telle qu'elle était écrite, et c'est la mesure qui l'a permis.
+
+`showdown-focus` gagne malgré tout l'assertion que le ⚖️ demandait, sur la carte que la mesure a
+trouvée : `seats.0.hand.2.cardId = ogn-085-298` avec `unplayable: null`, et — parce que c'est le
+même passage qui le calcule — `seats.0.hand.4.unplayable.reason = not_an_action` (308.1.a) sur le
+`Daring Poro` d'à côté. Le checkpoint affirme donc les **deux** côtés du filtre de la 347.1.
+
+**3. `StageE2eScenariosCommandTest` a rougi, et son `expect` disait pourquoi.** Ses trois tests
+montent une partie sur des listes de **quatre** cartes que `make db-test` ne connaît pas, et leur
+checkpoint affirmait `awaiting.seat => 0` — « *`advance` s'arrête parce qu'on attend le siège 0, et
+c'est vrai des deux issues* ». Le motif est mort avec la tranche : sur ces listes-là le tour du siège
+humain s'ouvre sur un **Showdown** (le renseignement que la task-22 avait déjà payé), le moteur y
+passe désormais pour lui, la partie roule jusqu'au bout et `lifecycle` vaut `finished` — plus
+personne n'est attendu. Le checkpoint affirme donc ce qui tient quelle que soit la liste :
+`viewerSeat => 0` et `advance => false`, « la projection est celle du siège nommé, et `advance: 400`
+s'est arrêté parce que le moteur n'a plus rien à faire seul ». Vrai des deux issues, cette fois pour
+de bon.
+
+**4. `passedFocus()` du parcours ne compte plus tout, et c'est ce qui rend le test neuf possible.**
+Un clic humain reste consigné (`decided_by: null`) ; un Smart Pass n'écrit rien. La fonction gagne
+son `#il-ne-compte-plus-tout`, et le parcours neuf mesure **exactement cette absence** — borné au
+rang du checkpoint, parce qu'un plateau pré-monté sert plusieurs passages et que le test du 347.2
+consigne, lui, de vraies passes humaines plus loin dans la même partie (`#il-reprend` appliqué au
+journal).
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `make test` | 1 696 | **1 702** (34 832 assertions) |
+| suite `engine` | 916 | **922** |
+| `test-suites-check` | 1 696 = 916+195+497+88 | **1 702 = 922+195+497+88** |
+| `make stan` | muet | **muet**, baseline inchangée (0 ligne) |
+| `make cs-check` | 0 diff | **0 diff** (632 fichiers) |
+| `make js-test` | 205 | **205** |
+| `make js-e2e` | 51 verts | **52 verts**, 7,3 min |
+| `make db-e2e` | 114 / 15 / 20 / 108 pas | **114 / 15 / 20 / 108** — inchangés |
+| `riftbound:effects:coverage` | 18 / 63 / 1 099, 20 inertes | **18 / 63 / 1 099, 20 inertes** |
+
+**`riftbound:game:measure`** (`Lux Proving Grounds` / `Garen Proving Grounds`, 30 graines, base
+jetable montée puis **supprimée**) : **identique graine par graine** — 17 / 52 / **29,2** / σ 9,6,
+17-13, 30/30 terminées, 399 cartes, 1 918 taps, 33 cibles, 254 résolutions (`draw` 127,
+`deal_damage` 77, `kill` 50), 0 Burn Out, 12 013 pas en 86,7 s. La suite des demi-tours est celle de
+`#duree-cpu-23` au chiffre près.
+
+**Ce zéro ne se lit pas comme ceux de la task-23** : il n'est pas « aucun des deux decks ne porte la
+carte », il est **structurel** — une mesure CPU vs CPU n'a aucun siège humain, donc elle ne peut
+rien voir de cette tranche. C'est une preuve de non-régression du chemin CPU, et rien de plus ; ce
+que la tranche retire se compte en clics, donc en parties humaines. `#duree-cpu-24` le dit.
+
+### Écarté nommément
+
+- **le scénario task-08 que le cadrage demandait n'est PAS écrit**, et c'est la limite que la
+  task-07 avait déjà nommée pour les politiques : `GameScenarioRunner` court **sans base de
+  données** (`#cout-declare`) et construit ses services au `new`, alors que `smartPasses()` lit
+  `RiftboundSeatOffer::of()`, donc `RiftboundPlayableCards`, donc le corpus. Un scénario ne peut pas
+  atteindre ce pas. Ce qui le remplace est nommé plutôt que sous-entendu : le cycle complet est tenu
+  au moteur (`RiftboundSeatOfferTest`, cinq tests), de bout en bout sur le chemin HTTP
+  (`GameSessionShowdownTest`, trois tests dont un Combat), et **dans un navigateur** par le plateau
+  pré-monté `showdown-smart-pass` — ce qu'aucun scénario rejouable n'aurait montré ;
+- **le mode MANUAL du §46** et la **fuite du §47**, reconduits tels quels — sans objet en solo ;
+- **les capacités activées de la 347.1** (task-29), le `[Reaction]` conditionnel d'Ambush
+  (task-28) : `showdownPlays()` les offrira, et ce Smart Pass les lira sans changer une ligne ;
+- **la 346.1** et la **340.2.a** : la seconde est une **conséquence à observer**, et cette tranche
+  la rend un cran plus probable — un humain qui joue `Falling Comet` ou `Cleave` dans un Showdown
+  fait résoudre un item pendant un Showdown, ce que `CombatProcess` doit déjà savoir tenir. Rien ne
+  l'a exercée ici ;
+- **aucune extension au CPU** : il garde sa politique nommée et sa ligne de journal, ce qui est ce
+  qui rend l'aveu mesurable ;
+- **aucune ligne de `public/js/` ni de `public/css/`**, aucune migration, aucun champ de payload,
+  aucune montée de `SCHEMA_VERSION`.
+
+### À vérifier au merge
+
+- **le parcours `@long`** n'a pas été rejoué (`make js-e2e-full`) : il déroule une partie **CPU
+  contre CPU**, donc aucun siège n'y atteint le Smart Pass, et les 45 relances jusqu'à T46 sont
+  attendues à l'identique. C'est une prédiction, pas une mesure ;
+- **une partie réelle dans un navigateur** (recette n°6 du cadrage) : le Showdown ouvert par le Move
+  d'un CPU sur son tour se referme sans clic quand la main ne porte pas d'`[Action]` payable, et
+  s'arrête quand elle en porte une. Les deux moitiés sont éprouvées par les plateaux pré-montés
+  (`showdown-smart-pass`, `showdown-focus`), qui sont exactement cette partie rejouée — mais
+  personne ne l'a jouée à la main ;
+- **la correction du fait publié** (« Trouvé » n°1) touche deux paragraphes de `.agent/moteur.md`
+  écrits la veille : ils sont **gardés et démentis** plutôt que réécrits, et c'est un choix à
+  relire.

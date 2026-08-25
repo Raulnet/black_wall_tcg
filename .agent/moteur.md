@@ -233,6 +233,46 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **Écarté nommément** : le mode MANUAL du §46 (V2 — un joueur qui veut voir chaque fenêtre même
       vide), et la fuite d'information du §47 (« continuation instantanée = il n'a rien en main »),
       **sans objet en solo contre un CPU** et à rouvrir le jour d'un PvP, pas avant.
+
+      <a id="smart-pass-showdown"></a>
+      **IL A UNE SECONDE FENÊTRE DEPUIS LE 2026-08-25 — le SHOWDOWN (347), task-24.** Quand un
+      Showdown est **Open** (Chain vide), que le siège tient le **Focus** et qu'aucune carte à
+      permission n'est payable, le moteur passe le Focus pour lui : un pas, un snapshot, la règle
+      347.2, et **aucune** ligne de `session_decisions`. C'est la branche de la 338.1 recopiée mot
+      pour mot dans son raisonnement, et rien d'autre n'a bougé — `advanceable()` n'a pas changé
+      d'une ligne de code, parce qu'il lit le **même** `smartPasses()` (`#jamais-deux-listes`).
+
+      Cinq choses que la seconde fenêtre ajoute, et chacune est une façon de se tromper :
+
+      - **le FOCUS est vérifié, jamais supposé de l'appelant** (347.2). `awaitedSeat()` rend déjà le
+        détenteur du Focus pendant un Showdown, mais la branche de la 338.1 vérifie bien que *sa*
+        fenêtre existe avant de lire l'offre, et celle-ci fait pareil : un `true` rendu au siège qui
+        ne tient pas le Focus ferait passer un droit que personne ne lui a donné, et ferait tourner
+        le Focus dans le mauvais sens (347.2.b) ;
+      - **la Chain se lit AVANT le Showdown**, chez les deux appelants comme dans la condition : un
+        Showdown **Closed** (310.4) est d'abord une fenêtre de Reactions (336). La preuve tient sur
+        une seule main — `Cleave` porte `[Action]` seul, donc la 347 l'accepte et la 338.1.a la
+        refuse, et les deux branches rendent des réponses **opposées** sur le même plateau à un item
+        de Chain près (`RiftboundSeatOfferTest`, « *un Showdown Closed est répondu par la fenêtre de
+        Reactions* ») ;
+      - **le COMBAT est dans la fenêtre** (⚖️ n°1 de la task-24, option A, Raulnet) : la 343.1 met
+        « *a Showdown **or Combat** in progress* » en Showdown State, et « rien à jouer » ne dépend
+        d'aucun Step. C'est même là que le clic inutile était le plus fréquent — deux passes par
+        Combat, 60 Combats sur 30 parties CPU vs CPU. Les Steps 2 et 3 n'y tombent jamais : la 465.1
+        et la 466.2 en font des **Tasks**, donc `CombatProcess::outstanding()` les rend au moteur
+        avant qu'aucun siège ne soit consulté ;
+      - **`smartPass()` porte un `match` qui LÈVE** — Chain non vide → Priority (338.1.b), Showdown →
+        Focus (347.2), et rien d'autre. Ce sont trois passes distinctes et les confondre est une
+        faute de règle ; un `default` silencieux passerait Priority que personne ne détient (312.1.b)
+        ou ferait tourner un Focus qui n'existe pas (313.5) ;
+      - **le siège CPU ne bouge pas d'une ligne** : il garde `passFocus()`, sa politique nommée
+        (`pass_focus_always`) et ses `alternatives`. C'est `#hors-smart-pass` inchangé — cette
+        méthode ne regarde toujours pas le contrôleur du siège.
+
+      **Ce qu'un navigateur en voit est une ABSENCE**, et c'est le plateau pré-monté
+      `showdown-smart-pass` qui la rend constatable (`tests/js/e2e/session-move.spec.js`) : le
+      Showdown que la partie vient de traverser s'est refermé sur **deux** passes (347.2.a) et une
+      seule est consignée — celle du siège CPU. Celle du siège tenu n'existe pas.
 - [x] `showdown` (308.1.a) — **producteur écrit par la task-06, tranche 2.** Un Showdown ouvert
       (341-348) attend le siège qui détient le **Focus**, et lui offre les deux gestes de la 347 :
       jouer une carte à permission `[Action]` ou `[Reaction]` (308.1.a), ou **passer le Focus**.
@@ -261,12 +301,28 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       « vraie » d'`isAction()` est donc exercée par le corpus pour la première fois, et un Showdown
       peut enfin offrir autre chose que la passe.
 
-      **Le Smart Pass n'a PAS été étendu à cette fenêtre pour autant**, et c'est un écart nommé : la
-      condition que cette entrée posait (« *le jour où une `[Action]` deviendra exécutable, c'est
-      aussi ce jour-là qu'il faudra étendre le Smart Pass (task-12) à cette fenêtre* ») est remplie,
-      le travail ne l'est pas. Il est **possible** aujourd'hui alors qu'il ne l'était pas hier — sans
-      réponse existante, il aurait fait disparaître la fenêtre entière —, donc il s'ajoute au lieu de
-      se reprendre. Ce que ça coûte en attendant est un clic à un siège humain qui n'a rien à jouer.
+      > **⚠️ CE PARAGRAPHE EST FAUX SUR UN POINT, et la task-24 l'a MESURÉ le lendemain** :
+      > `Cleave` n'est ni la première ni la seule. **Neuf** des dix-huit cartes exécutables du corpus
+      > portent `[Action]` seul, et six d'entre elles compilent depuis la **task-16** (2026-08-15) —
+      > `Falling Comet`, `Final Spark`, `Hextech Ray`, `Incinerate`, `Void Seeker`, `Blast of Power` —,
+      > deux depuis la tranche 2 de la task-23 (`Primal Strength`, `Punch First`). La phrase de la
+      > task-06 (« *aucune carte exécutable du corpus ne porte `[Action]` seul* ») a donc cessé
+      > d'être vraie le jour de la task-16 et **personne ne l'a relue pendant neuf jours** ; la
+      > tranche 4 l'a recopiée en croyant la contredire.
+      >
+      > Les deux moitiés sont gardées telles quelles parce que l'erreur est le renseignement : une
+      > affirmation de vacuité (« aucune carte ne… ») se **re-mesure** à chaque chantier qui pourrait
+      > la déplacer, exactement ce que `EventProducer` `#vacuite` demande pour les événements. Le
+      > garde est écrit depuis : `RiftboundSeatOfferTest` `#pas-la-premiere` offre `Falling Comet`
+      > dans un Showdown, et le plateau pré-monté `showdown-focus` l'affirme sur une partie réelle.
+
+      **LE SMART PASS A ÉTÉ ÉTENDU À CETTE FENÊTRE LE 2026-08-25 — task-24**, et l'écart que ce
+      paragraphe nommait est fermé : un siège humain dont l'offre de Showdown est vide ne reçoit plus
+      d'attente, le moteur passe pour lui (347.2), sans ligne de `session_decisions`. La condition que
+      cette entrée posait — « *le jour où une `[Action]` deviendra exécutable, c'est aussi ce jour-là
+      qu'il faudra étendre le Smart Pass (task-12) à cette fenêtre* » — était en fait remplie depuis
+      la task-16 ; elle l'est doublement, et le travail l'est aussi. Le détail se lit sous « Le Smart
+      Pass », qui porte désormais ses **deux** fenêtres.
 
       **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
       était écrite « avant que la première politique de Move existe », et cette politique existe.
@@ -714,13 +770,25 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       il en a une. **Un Showdown offre donc enfin autre chose que la passe du Focus** (347.1), et
       `RiftboundSeatOfferTest` `#une-action-enfin` le constate sur un plateau réel.
 
-      **Ce que ça déclenche et qui n'est PAS fait ici** : la même entrée disait « *le jour où une
-      `[Action]` deviendra exécutable, c'est aussi ce jour-là qu'il faudra étendre le Smart Pass
-      (task-12) à cette fenêtre* ». La condition est remplie **et le travail n'est pas fait** — c'est
-      une autre tranche, pour la raison exacte qui a fait naître l'ordre dans l'autre fenêtre :
-      étendre le Smart Pass avant qu'une réponse existe aurait fait disparaître la fenêtre entière,
-      et l'étendre maintenant est un ajout. Aujourd'hui un siège humain sans `[Action]` payable voit
-      donc toujours un Showdown qui n'offre que la passe, ce qui est exact mais coûte un clic.
+      > **⚠️ FAUX, MESURÉ ET CORRIGÉ LE LENDEMAIN (task-24, 2026-08-25).** `Cleave` est la
+      > **neuvième** et non la première : sur les dix-huit cartes exécutables, neuf portent
+      > `[Action]` seul, et six d'entre elles compilent depuis la **task-16** — `Falling Comet`
+      > (ogn-085-298), `Final Spark`, `Hextech Ray`, `Incinerate`, `Void Seeker`, `Blast of Power`.
+      > Ce qui a été relu ici est la phrase de la task-06, jamais le corpus ; le compte se fait en
+      > une ligne (les cartes de `riftbound:effects:coverage --format=json` dont le texte imprime
+      > `[Action]` et pas `[Reaction]`) et personne ne l'avait fait.
+      >
+      > **Ce que la tranche 4 a réellement apporté reste vrai et se dit autrement** : `Cleave` est la
+      > première carte à porter `[Action]` seul dont l'effet soit un **`grant_keyword`**, et la
+      > première dont la cible se satisfasse d'une unité à la **Base** (355.9.a.1) — les six de la
+      > task-16 exigent « *at a battlefield* » ou tuent. Ce qui est faux est le « première » nu.
+
+      **Ce que ça déclenchait est FAIT — task-24, le 2026-08-25.** La même entrée disait « *le jour
+      où une `[Action]` deviendra exécutable, c'est aussi ce jour-là qu'il faudra étendre le Smart
+      Pass (task-12) à cette fenêtre* » ; c'est écrit, avec la mesure qui montre que le jour en
+      question était le 2026-08-15. Un siège humain sans `[Action]` payable ne voit plus le
+      Showdown : le moteur passe pour lui, sans ligne de journal, et ce qui disparaît est l'attente
+      et jamais l'événement (la 347.2.a compte toujours ses deux passes).
 
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
@@ -1460,6 +1528,31 @@ saurait placer, ce que cette tranche rend mesurable pour la suivante.
 **Le 0/30 des deux relevés est antérieur à la tranche** et n'est pas son résultat : `Zed Look At The
 Moves` perd ses trente parties avant comme après, ce qui est ce qui rend la comparaison lisible —
 une paire déséquilibrée mesure ce qu'on y ajoute sans que le déséquilibre bouge.
+
+<a id="duree-cpu-24"></a>
+#### Ce que le Smart Pass du Showdown y a changé — remesuré le 2026-08-25 (task-24)
+
+**RIEN, et ce zéro-là ne se lit pas comme les précédents.** Les quatre remesures de la task-23
+disaient « aucun des deux decks ne porte la carte que la tranche ouvre » ; celle-ci dit quelque
+chose de plus fort et de structurel : **une mesure CPU vs CPU n'a aucun siège humain**, donc elle ne
+peut par construction rien voir de ce que cette tranche écrit.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-23 tranche 4 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| task-24 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+La suite des demi-tours est identique **graine par graine** (`17,52,30,26,43,20,22,37,24,19,19,19,
+29,36,42,41,23,20,40,30,37,17,23,34,44,32,36,21,22,20`), et les trois effets résolus aussi
+(`draw` 127, `deal_damage` 77, `kill` 50). C'est donc une **preuve de non-régression** et rien
+d'autre : `RiftboundSeatOffer::smartPasses()` ne regarde pas le contrôleur du siège
+(`#hors-smart-pass`), mais son appelant le fait — un siège CPU garde son `passFocus()` et sa ligne de
+journal, et c'est exactement ce qu'on veut voir ne pas bouger.
+
+**Ce qu'aucune paire ne pourra jamais mesurer ici** : le clic retiré. Il se compte en parties
+**humaines**, et le seul chiffre disponible est celui que la task-24 cite du corpus — 60 Combats sur
+30 parties, deux passes chacun, plus les Showdowns sans Step. La mesure de ce que ça vaut demande un
+joueur, pas une graine.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

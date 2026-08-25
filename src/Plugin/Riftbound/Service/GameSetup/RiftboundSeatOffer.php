@@ -334,6 +334,35 @@ final readonly class RiftboundSeatOffer
      * un pas avec son snapshot, sans ligne de `session_decisions`, au même titre qu'une tâche
      * imposée (`.agent/database.md` — « une tâche imposée par les règles n'y figure pas »).
      *
+     * <a id="deux-fenetres"></a>
+     * ## DEUX fenêtres depuis la task-24 (2026-08-25), et la seconde ne pouvait pas naître avant
+     *
+     * La 347 en ouvre une autre, au siège qui tient le **Focus** : jouer une carte à permission
+     * (347.1) ou passer (347.2). Elle est entrée ici le jour où le corpus a livré une réponse à y
+     * jouer — `Cleave` (ogn-004-298), la première carte exécutable à porter `[Action]` seul (806.1,
+     * task-23 tranche 4). C'est l'ordre exact que la task-12 avait protégé pour la 338.1 : sans
+     * réponse existante, un Smart Pass aurait fait disparaître la fenêtre **entière**, et le jour où
+     * une `[Action]` serait entrée un joueur l'aurait vue apparaître sans comprendre.
+     *
+     * **Ce qui la déclenche est `showdown() !== null` et rien de plus** (⚖️ n°1 de la task-24,
+     * tranché par Raulnet — option A) : un Combat Showdown est dans la fenêtre au même titre qu'un
+     * Showdown sans Step, parce que la 343.1 met les deux en Showdown State et que « rien à jouer »
+     * ne dépend d'aucun Step. C'est même là que le clic inutile est le plus fréquent — deux passes
+     * par Combat. Les Steps 2 et 3, eux, ne sont pas une fenêtre (465.1, 466.2 en font des Tasks) et
+     * n'atteignent jamais cette méthode : `CombatProcess::outstanding()` les rend au moteur avant
+     * qu'aucun siège ne soit consulté.
+     *
+     * **Le FOCUS est vérifié ici et pas supposé de l'appelant.** `awaitedSeat()` rend déjà le
+     * détenteur du Focus pendant un Showdown (335.1, et la 313.2 accorde Priority avec le Focus),
+     * mais la branche de la 338.1 vérifie bien que sa fenêtre existe avant de lire l'offre, et
+     * celle-ci fait pareil : une méthode qui rendrait `true` pour un siège qui ne tient pas le
+     * Focus ferait passer un droit que personne ne lui a donné (347.2).
+     *
+     * **La Chain se lit AVANT le Showdown**, comme chez les deux appelants et pour la raison qu'ils
+     * donnent : un Showdown *Closed* (310.4) est d'abord une fenêtre de Reactions (336), et
+     * confondre les deux ferait répondre `showdown:pass_focus` là où la 339 attend une passe de
+     * Priority — deux passes distinctes, et les confondre est une faute de règle.
+     *
      * **Dès qu'UNE réponse existe, l'arrêt est total** : il n'y a pas de degré, pas de « la carte
      * est mauvaise donc on passe ». Juger une réponse serait une stratégie, et une stratégie que
      * rien ne mesure est ce que ce chantier refuse d'écrire en passant.
@@ -373,12 +402,21 @@ final readonly class RiftboundSeatOffer
             return false;
         }
 
-        // 309.1 puis 337.3 — la fenêtre de la 359.3.c, et elle seule : une Chain qui existe et dont
-        // plus rien n'attend d'être finalisé.
-        if ($board->chainIsEmpty() || $board->chain()->oldestPending() !== null) {
+        // 337.1 — un item Pending est un DEVOIR et non une fenêtre, et c'est vrai des DEUX branches
+        // ci-dessous (`#hors-smart-pass`) : la Chain n'est jamais vide quand il y en a un.
+        if ($board->chain()->oldestPending() !== null) {
             return false;
         }
 
-        return $this->reactions($this->of($board, $seatIndex)) === [];
+        // 309.1 / 337.3 — la fenêtre de la 359.3.c : une Chain qui existe et dont plus rien
+        // n'attend d'être finalisé. Elle a le sol (336) même pendant un Showdown, d'où l'ordre.
+        if (!$board->chainIsEmpty()) {
+            return $this->reactions($this->of($board, $seatIndex)) === [];
+        }
+
+        // 347 — la fenêtre du Showdown, Chain vide, et le siège qui tient le Focus (`#deux-fenetres`).
+        return $board->showdown() !== null
+            && $board->focusIndex() === $seatIndex
+            && $this->showdownPlays($this->of($board, $seatIndex)) === [];
     }
 }

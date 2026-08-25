@@ -30,7 +30,11 @@
  *  - **le chemin sans souris existe et il est complet** : armer, choisir, désarmer. Trois marques du
  *    thème et zéro ligne de CSS neuve ;
  *  - **le troisième verbe du bouton unique** (347.2) — le même nœud, un autre mot, un autre
- *    identifiant, et une ligne de journal qui le prouve.
+ *    identifiant, et une ligne de journal qui le prouve ;
+ *  - **et depuis la task-24, la fenêtre qu'un joueur ne voit JAMAIS** : un Showdown auquel sa main
+ *    n'a rien à répondre est passé par le moteur (§45-46), donc l'écran ne l'affiche pas et le
+ *    journal ne porte pas sa passe. C'est une absence, et le seul endroit d'où elle se constate est
+ *    une partie réelle rejouée jusque-là.
  *
  * <a id="pas-de-vrai-glisse-partout"></a>
  * ## Le glissé est dispatché pour observer, et RÉEL pour agir
@@ -46,9 +50,10 @@ import { expect, test } from '@playwright/test';
 
 import { ERROR_TOAST, journalOf, projectionOf, resumeStaged, settle } from './_game.js';
 
-/** Les deux états que `tests/js/e2e/scenarios/move-et-showdown.json` nomme. */
+/** Les TROIS états que `tests/js/e2e/scenarios/move-et-showdown.json` nomme. */
 const MOVE_STATE = 'move-offert';
 const FOCUS_STATE = 'showdown-focus';
+const SMART_PASS_STATE = 'showdown-smart-pass';
 
 /**
  * Les quatre cibles de dépôt du plateau (`drag.js`), dont **trois** sont des Locations.
@@ -181,6 +186,44 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
     await expect(page.locator('#board')).toHaveAttribute('data-state', /^neutral /, { timeout: 60_000 });
 });
 
+test('§45-46 / 347.2 — le Showdown qu’un joueur ne VOIT pas : le moteur a passé pour lui', async ({ page }) => {
+    const staged = await resumeStaged(page, SMART_PASS_STATE);
+
+    /* Le plateau est en Neutral Open et le bouton dit « Finir le tour » : la fenêtre de la 347 a
+       bien existé — le siège CPU y a passé son Focus, le journal le porte — et le siège tenu n'a
+       jamais été interrogé. Sans le Smart Pass, cet état-ci serait un Showdown avec un bouton
+       « Passer le Focus » et rien à jouer derrière. */
+    const { sessionId } = staged;
+    await expect(page.locator('#board')).toHaveAttribute('data-state', /^neutral /);
+
+    const button = page.locator('[data-end-turn]');
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveText('Fin de tour');
+    await expect(button).toHaveAttribute('title', /^305 —/);
+
+    /* LA PREUVE EST UNE ABSENCE, et elle se lit dans le journal — le seul endroit où « ce siège a
+       choisi » se distingue de « le moteur a fait ». Le Showdown que la partie a traversé s'est
+       refermé sur DEUX passes (347.2.a) et une seule est consignée : celle du siège CPU, sous sa
+       politique nommée. Celle du siège tenu n'existe pas, parce que des alternatives vides ne sont
+       pas une décision (`.agent/database.md`).
+
+       ON NE LIT QUE CE QUE LE SCÉNARIO A JOUÉ, et c'est `#il-reprend` appliqué au journal : un
+       plateau pré-monté sert plusieurs passages et le test du 347.2 ci-dessus consigne, lui, de
+       vraies passes humaines — plus loin dans la partie. Le rang du checkpoint les borne : une
+       reprise n'efface rien et écrit au-dessus (task-08), donc tout ce qu'un passage ajoute porte
+       un rang plus grand que l'état nommé. */
+    const passes = (await journalOf(page, sessionId)).filter(
+        (decision) => decision.actionId === 'showdown:pass_focus' && decision.sequence <= staged.sequence,
+    );
+
+    expect(passes, 'le Showdown traversé s’est bien refermé sur UNE passe consignée').toHaveLength(1);
+    expect(passes[0].seat, 'et c’est celle du siège CPU, jamais celle du siège tenu').not.toBe(
+        staged.seatIndex,
+    );
+    expect(passes[0].decidedBy, 'la politique qui a répondu est NOMMÉE').toBe('pass_focus_always');
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
+});
+
 /* ---- Repères -------------------------------------------------------------- */
 
 /**
@@ -212,7 +255,16 @@ function garrison(page, index, instanceId) {
     );
 }
 
-/** Combien de passes de Focus le journal de cette partie porte. */
+/**
+ * Combien de passes de Focus le journal de cette partie porte.
+ *
+ * <a id="il-ne-compte-plus-tout"></a>
+ * **Il ne compte que les passes DÉCIDÉES depuis la task-24**, et c'est le contrat plutôt qu'une
+ * limite : le Smart Pass du Showdown (§45-46) n'écrit aucune ligne, donc une fenêtre que le moteur
+ * a refermée pour un siège est invisible ici. C'est ce qui rend le test ci-dessus possible — il
+ * mesure exactement cette absence — et ce qui garde l'assertion du 347.2 juste : le clic d'un
+ * joueur, lui, se consigne toujours.
+ */
 async function passedFocus(page, sessionId) {
     const journal = await journalOf(page, sessionId);
 

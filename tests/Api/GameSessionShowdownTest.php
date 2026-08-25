@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Repository\GameRepository;
+use App\Repository\SessionDecisionRepository;
 use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -58,6 +59,18 @@ final class GameSessionShowdownTest extends WebTestCase
 
     private const MIND_RUNE = 'ogn-089-298';
 
+    /**
+     * `Cleave` — 1 Energy, `[Action]` **seul** (806.1), « *Give a unit [Assault 3] this turn* ».
+     *
+     * <a id="la-carte-qui-scinde"></a>
+     * **La seule carte du corpus qui puisse tenir la moitié « il a une réponse » de ce fichier**, et
+     * elle n'existe que depuis la tranche 4 de la task-23 : sa couche Ability (477.2) compile, donc
+     * la carte devient exécutable, donc la 347.1 a enfin quelque chose à offrir dans un Showdown
+     * (`.agent/moteur.md#une-action-enfin`). Sans elle, la task-24 n'aurait pas pu être écrite —
+     * le Smart Pass aurait fait disparaître la fenêtre entière.
+     */
+    private const ACTION_SPELL = 'ogn-004-298';
+
     /** @var list<int> */
     private array $sessionIds = [];
 
@@ -68,7 +81,8 @@ final class GameSessionShowdownTest extends WebTestCase
     private array $users = [];
 
     /**
-     * **347 / 308.1.a — un siège humain reçoit son attente, et l'exécution s'ARRÊTE.**
+     * **347 / 308.1.a — un siège humain QUI A UNE RÉPONSE reçoit son attente, et l'exécution
+     * s'ARRÊTE.**
      *
      * Le critère d'acceptation de la task-06 (RFT-GAME-017), et il porte sur trois choses à la
      * fois : le `kind` est `showdown` et cite la 308.1.a, le siège attendu est le bon (345) — et
@@ -80,10 +94,22 @@ final class GameSessionShowdownTest extends WebTestCase
      * d'autre » vaut de la main que ce plateau tient, pas d'un Showdown en général, la 813.1 y
      * faisant entrer les `[Reaction]`. Que le geste soit réellement accepté est éprouvé par le test
      * suivant, qui le poste.
+     *
+     * <a id="scinde"></a>
+     * ## Il porte une CONDITION depuis la task-24, et c'est ce qui le garde vrai
+     *
+     * Le titre disait « un siège humain », sans plus, et c'était exact tant qu'aucune carte du
+     * corpus ne portait `[Action]` seul : la fenêtre s'ouvrait pour tout le monde et n'offrait que
+     * la passe. Le Smart Pass du Showdown (task-24) rend ce montage-là **faux** — le moteur passe
+     * désormais pour un siège qui n'a rien à jouer —, donc la main tient une `Cleave` payable et
+     * le test dit ce qu'il éprouve : l'arrêt est total **dès qu'UNE réponse existe**.
+     *
+     * L'autre moitié est {@see self::test_the_engine_smart_passes_a_showdown_a_human_cannot_answer()},
+     * sur le **même** montage à une carte près — la forme que la task-12 avait posée pour la 338.1.
      */
     public function test_a_human_seat_in_a_showdown_is_asked_and_the_engine_stops(): void
     {
-        [$client, $sessionId] = $this->game($this->boardWithAReadyUnit(), humanSeats: [0]);
+        [$client, $sessionId] = $this->game($this->boardWithAReadyUnit(hand: [self::ACTION_SPELL]), humanSeats: [0]);
         $client->loginUser($this->users[0]);
 
         // 144 — le joueur fait marcher son unité : c'est ce geste qui ouvre tout le reste.
@@ -129,7 +155,9 @@ final class GameSessionShowdownTest extends WebTestCase
      */
     public function test_passing_the_focus_closes_the_showdown_and_conquers(): void
     {
-        [$client, $sessionId] = $this->game($this->boardWithAReadyUnit(), humanSeats: [0]);
+        // La `Cleave` est là pour la raison de `#scinde` : sans elle le moteur passerait pour ce
+        // siège, et ce test ne montrerait plus un joueur qui **choisit** de passer.
+        [$client, $sessionId] = $this->game($this->boardWithAReadyUnit(hand: [self::ACTION_SPELL]), humanSeats: [0]);
         $client->loginUser($this->users[0]);
 
         $this->act($client, $sessionId, sprintf('move:p0:%s:0:battlefield:0', self::UNIT));
@@ -157,6 +185,110 @@ final class GameSessionShowdownTest extends WebTestCase
 
         self::assertSame(1, $this->seat($projection, 0)['points'], 'rules 348.2.a.1 et 469.1');
         self::assertFalse($projection['state']['showdown'], 'rule 466.7 — le Showdown est fini');
+    }
+
+    /**
+     * **§45-46 / 347.2 — le SMART PASS du Showdown : le moteur passe pour un humain qui n'a rien à
+     * jouer.**
+     *
+     * <a id="smart-pass-showdown"></a>
+     * La seconde moitié de `#scinde`, sur le **même** montage à une carte près : la main est vide,
+     * donc la 347 ne lui laisse que la 347.2, donc lui poser la question serait lui demander de
+     * choisir dans un ensemble à un élément. Quatre choses que ce test tient et qu'aucun autre ne
+     * peut :
+     *
+     * - **`projection.advance` l'ANNONCE avant que le pas soit demandé.** C'est ce que le navigateur
+     *   lit (`loop.js`), et le champ n'a pas été touché par cette tranche : il interroge le même
+     *   `smartPasses()` (`RiftboundSessionProjection` `#jamais-deux-listes`). Un `false` ici voudrait
+     *   dire que les deux lectures ont divergé, ce que `#advance-annonce-la-fermeture` a déjà coûté
+     *   une fois ;
+     * - **le pas existe, daté, avec sa règle** — ce qui disparaît est l'*attente*, jamais
+     *   l'*événement* (`RiftboundSeatOffer` `#pas-la-fenetre`), sans quoi la 347.2.a ne pourrait plus
+     *   compter les passes et le Showdown ne se fermerait jamais ;
+     * - **`decidedBy` est `null`** : personne n'a décidé. C'est la distinction que `AdvancedStep`
+     *   porte, et la seule qu'un appelant ait à faire ;
+     * - **aucune ligne de `session_decisions` pour ce siège.** Il y en a **une** de
+     *   `showdown:pass_focus` dans toute la partie, celle du siège CPU — pas deux. Compter une passe
+     *   que le joueur n'a pas choisie fausserait toute mesure de comportement de siège
+     *   (`.agent/database.md` : « une tâche imposée par les règles n'y figure pas »).
+     */
+    public function test_the_engine_smart_passes_a_showdown_a_human_cannot_answer(): void
+    {
+        [$client, $sessionId] = $this->game($this->boardWithAReadyUnit(), humanSeats: [0]);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, sprintf('move:p0:%s:0:battlefield:0', self::UNIT));
+        self::assertSame('combat:open', $this->step($client, $sessionId)['actionId']);
+
+        // Le Showdown est ouvert sur le siège humain, et le moteur a pourtant un pas.
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Showdown->value, $projection['awaiting']['kind'], 'rule 308.1.a');
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 345');
+        self::assertTrue($projection['advance'], '§45-46 — le Smart Pass est un pas du moteur');
+
+        $smart = $this->step($client, $sessionId);
+        self::assertSame('showdown:pass_focus', $smart['actionId'], 'rule 347.2');
+        self::assertSame('347.2', $smart['rule']);
+        self::assertSame(0, $smart['seat'], 'le siège pour qui le moteur a passé');
+        self::assertNull($smart['decidedBy'], 'personne n’a décidé');
+
+        // …et la fenêtre se referme toute seule derrière lui : le siège CPU passe, puis 348.2.
+        self::assertSame('showdown:pass_focus', $this->step($client, $sessionId)['actionId']);
+        self::assertSame('combat:close', $this->step($client, $sessionId)['actionId'], 'rule 348.2');
+
+        self::assertSame(
+            [[1, 'showdown:pass_focus', 'pass_focus_always']],
+            $this->focusPasses($sessionId),
+            'une seule passe consignée, celle du siège CPU (348.2 en a pourtant compté deux)',
+        );
+        self::assertSame(1, $this->seat($this->projection($client, $sessionId), 0)['points'], 'rule 348.2.a.1');
+    }
+
+    /**
+     * **⚖️ n°1 de la task-24 (option A, Raulnet) — un COMBAT Showdown est dans la fenêtre.**
+     *
+     * <a id="combat-aussi"></a>
+     * La 343.1 met « *a Showdown **or Combat** in progress* » en Showdown State, et la 348.1 fait
+     * reprendre les Steps après les passes : le Step 1 d'un Combat (463) est donc une fenêtre de la
+     * 347 comme les autres, et « rien à jouer » n'y dépend d'aucun Step. C'est même là que le clic
+     * inutile est le plus fréquent — deux passes par Combat, 60 Combats sur 30 parties CPU vs CPU.
+     *
+     * **Ce que ce test prouve que le précédent ne peut pas** : la nature du Showdown. Elle se lit à
+     * ce qui suit les deux passes — un `combat:damage` (465.1) là où un Showdown sans Step se ferme
+     * par `combat:close` (348.2). Deux camps au même Battlefield sont la seule chose qui fasse la
+     * différence (`#deux-camps`, 461).
+     *
+     * **Les Steps 2 et 3 ne sont PAS une fenêtre et n'atteignent jamais le Smart Pass** : la 465.1
+     * et la 466.2 en font des Tasks, donc `CombatProcess::outstanding()` les rend au moteur avant
+     * qu'aucun siège ne soit consulté. Ce test le montre par sa suite de pas, qui n'y demande rien.
+     */
+    public function test_the_smart_pass_also_covers_a_combat_showdown(): void
+    {
+        [$client, $sessionId] = $this->game($this->boardWithTwoCampsAtOneBattlefield(), humanSeats: [0]);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, sprintf('move:p0:%s:0:battlefield:0', self::UNIT));
+
+        $steps = [];
+        for ($guard = 0; $guard < 8; $guard++) {
+            if ($this->projection($client, $sessionId)['advance'] !== true) {
+                break;
+            }
+            $step = $this->advance($client, $sessionId);
+            if ($step === null) {
+                break;
+            }
+            $steps[] = $step['actionId'];
+        }
+
+        self::assertSame(
+            ['combat:open', 'showdown:pass_focus', 'showdown:pass_focus', 'combat:damage', 'combat:resolve'],
+            $steps,
+            'rules 348.1 / 463 — un Combat enchaîne sur ses Steps, et personne n’a été interrogé',
+        );
+
+        // La même mesure que le test précédent : une seule passe consignée, celle du siège CPU.
+        self::assertSame([[1, 'showdown:pass_focus', 'pass_focus_always']], $this->focusPasses($sessionId));
     }
 
     /**
@@ -239,8 +371,16 @@ final class GameSessionShowdownTest extends WebTestCase
      * L'unité est posée prête (`exhausted: false`) là où la 143.4 la ferait entrer épuisée : elle
      * n'est pas *jouée* ici, elle est *déjà là* — l'équivalent d'un tour précédent, sans lequel il
      * faudrait trois tours de mise en place pour éprouver une règle qui n'en dépend pas.
+     *
+     * <a id="une-main-declaree"></a>
+     * **`$hand` est ce qui scinde les deux moitiés du Smart Pass** (`#scinde`) : le défaut vide est
+     * le montage d'avant la task-24, celui d'un siège qui n'a rien à jouer dans un Showdown. Les
+     * deux runes, elles, sont posées **toujours** — sans elles une `Cleave` en main serait refusée
+     * pour son coût (444) et le test mesurerait le paiement au lieu de la permission.
+     *
+     * @param list<string> $hand les cartes que le siège 0 tient (108.7)
      */
-    private function boardWithAReadyUnit(): Boardgame
+    private function boardWithAReadyUnit(array $hand = []): Boardgame
     {
         $board = Boardgame::newDuel('m-showdown-http', 'Seat zero', 'Seat one', rngSeed: 909);
         $board->markMulliganed(0);
@@ -256,9 +396,39 @@ final class GameSessionShowdownTest extends WebTestCase
             $board->player(1)->mainDeck->add($this->instance(1, self::UNIT, ZoneId::MainDeck, 40 + $i));
         }
 
+        // 164.2.a — deux runes prêtes, pour que ce que la main tient soit PAYABLE. Elles ne
+        // changent rien aux montages à main vide : rien ne les tape, et la 316.3 vide le pool.
+        for ($i = 0; $i < 2; $i++) {
+            $board->player(0)->base->add($this->instance(0, self::MIND_RUNE, ZoneId::Base, 50 + $i));
+        }
+        foreach ($hand as $position => $cardId) {
+            $board->player(0)->hand->add($this->instance(0, $cardId, ZoneId::Hand, 60 + $position));
+        }
+
         $board->player(0)->base->add($this->instance(0, self::UNIT, ZoneId::Base));
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+
+        return $board;
+    }
+
+    /**
+     * Le plateau ci-dessus, **plus une unité du siège 1 déjà au Battlefield 0** (141.1.a.1).
+     *
+     * <a id="deux-camps"></a>
+     * C'est la seule différence qui fasse d'un Showdown un **Combat** : la 461 dit que le Combat est
+     * Staged dès que deux joueurs opposés ont des unités au même Battlefield, et il n'existe aucune
+     * déclaration d'attaque distincte du Move (`Battlefield::combatIsStaged()`). Le Move du siège 0
+     * ouvre donc `combat:open` avec son Step 1 (463) au lieu d'un Showdown sans Step.
+     *
+     * @param list<string> $hand ce que le siège 0 tient, comme ci-dessus
+     */
+    private function boardWithTwoCampsAtOneBattlefield(array $hand = []): Boardgame
+    {
+        $board = $this->boardWithAReadyUnit($hand);
+
+        $enemy = $this->instance(1, self::UNIT, ZoneId::Battlefield, 70);
+        $board->battlefieldAt(0)->units->add($enemy);
 
         return $board;
     }
@@ -281,6 +451,37 @@ final class GameSessionShowdownTest extends WebTestCase
         $board->battlefieldAt(0)->applyContested(0);
 
         return $board;
+    }
+
+    /**
+     * Les passes de Focus que le journal a réellement consignées : `[siège, action, politique]`.
+     *
+     * <a id="ce-qui-nest-pas-la"></a>
+     * **Elle mesure une ABSENCE**, ce qu'un `assertCount(0)` sur la table entière ne saurait pas
+     * faire : le `move:` du joueur y laisse déjà sa ligne, donc « aucune décision » serait faux.
+     * Filtrer sur l'identifiant d'action est ce qui rend la question posable — « qui a choisi de
+     * passer le Focus ? » —, et la réponse doit tenir le siège CPU et lui seul.
+     *
+     * @return list<array{0: int, 1: string, 2: string|null}>
+     */
+    private function focusPasses(int $sessionId): array
+    {
+        $repository = static::getContainer()->get(SessionDecisionRepository::class);
+        \assert($repository instanceof SessionDecisionRepository);
+
+        $rows = $repository->findBy(
+            ['session' => $sessionId, 'actionId' => 'showdown:pass_focus'],
+            ['id' => 'ASC'],
+        );
+
+        return array_map(
+            static fn (\App\Core\Session\Entity\SessionDecision $row): array => [
+                $row->getSeatIndex(),
+                (string) $row->getActionId(),
+                $row->getDecidedBy(),
+            ],
+            $rows,
+        );
     }
 
     /**

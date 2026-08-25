@@ -402,10 +402,64 @@ final readonly class RiftboundAdvanceSession
      * La fuite d'information du §47 — « il a continué tout de suite, donc il n'avait rien » — est
      * **sans objet ici** : ce moteur ne connaît que le solo contre un CPU, qui ne lit pas les
      * délais. Elle se rouvrira avec un PvP, et pas avant (`.agent/roadmap.md`).
+     *
+     * <a id="quelle-passe"></a>
+     * ## Deux fenêtres, deux passes, et un `match` qui LÈVE plutôt qu'un défaut
+     *
+     * Depuis la task-24, `RiftboundSeatOffer::smartPasses()` `#deux-fenetres` répond `true` pour
+     * **deux** fenêtres, et elles ne se referment pas du même geste : la 338.1.b rend Priority sur
+     * la Chain (339), la 347.2 fait tourner le Focus — et c'est elle seule que la 347.2.a compte
+     * pour fermer un Showdown. Les confondre serait une faute de règle
+     * (`.agent/moteur.md` : « *`showdown:pass_focus` est une TROISIÈME passe* »), donc le plateau
+     * dit laquelle : une Chain qui existe, ou un Showdown.
+     *
+     * **Le `default` LÈVE**, comme celui de {@see self::performEngineStep()} et pour le même motif :
+     * `smartPasses()` et cette méthode lisent le même plateau, donc n'y trouver aucune fenêtre
+     * voudrait dire qu'elles ont divergé. Un `default` silencieux passerait Priority que personne ne
+     * détient (312.1.b), ou ferait tourner un Focus qui n'existe pas (313.5) — deux `LogicException`
+     * plus loin, dans une classe qui ne saurait plus dire d'où l'appel vient.
      */
     private function smartPass(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
-        return $this->engineStep($session, $board, $this->playCard->passPriority($board, $seat));
+        return $this->engineStep($session, $board, match (true) {
+            // 336 — la Chain a le sol, même pendant un Showdown : c'est l'ordre de `advance()`.
+            !$board->chainIsEmpty() => $this->playCard->passPriority($board, $seat),
+            $board->showdown() !== null => $this->focusPass($board, $seat),
+            default => throw new \LogicException(sprintf(
+                'Rules 338.1/347.2: seat %d has no window to pass — neither a Chain nor a Showdown.',
+                $seat,
+            )),
+        });
+    }
+
+    /**
+     * **347.2 — passer le Focus, écrit comme une TÂCHE et non comme une décision.**
+     *
+     * <a id="focus-sans-journal"></a>
+     * C'est le pendant exact de {@see self::passFocus()}, à la ligne de journal près, et cette
+     * différence-là est tout le Smart Pass : `passFocus()` consigne ce qu'une **machine** a choisi
+     * (`pass_focus_always`, avec les Actions qu'elle a déclinées), celle-ci ne consigne rien parce
+     * que personne n'a choisi. Rendre un `TurnTaskOutcome` est ce qui le dit sans le promettre : le
+     * pas repasse par `engineStep()`, comme une tâche du tour.
+     *
+     * **La phase et le Step sont lus AVANT la passe**, comme dans `passFocus()` : la dernière passe
+     * ferme le Showdown (348) et un `currentStep()` relu après dirait où le tour se trouve
+     * maintenant plutôt qu'où ce pas a eu lieu (`TurnTaskOutcome`).
+     */
+    private function focusPass(Boardgame $board, int $seat): TurnTaskOutcome
+    {
+        $phase = $board->currentPhase();
+        $step = $board->currentStep();
+
+        $this->combat->passFocus($board, $seat);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::PASS_FOCUS,
+            rule: '347.2',
+            seatIndex: $seat,
+            phase: $phase,
+            step: $step,
+        );
     }
 
     /**

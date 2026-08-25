@@ -45,9 +45,21 @@
             "advance": 400
         },
         {
-            "act": {
+            "checkpoint": {
+                "name": "showdown-smart-pass",
                 "seat": 0,
-                "action": "showdown:pass_focus"
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "awaiting.kind": "discretionary",
+                    "awaiting.seat": 0,
+                    "awaiting.rule": "410.1",
+                    "turn.n": 5,
+                    "turn.phase": "main",
+                    "state.showdown": false,
+                    "state.closed": false,
+                    "advance": false
+                }
             }
         },
         {
@@ -161,7 +173,13 @@
                     "awaiting.seat": 0,
                     "awaiting.rule": "308.1.a",
                     "state.showdown": true,
-                    "state.closed": false
+                    "state.closed": false,
+                    "seats.0.hand.2.cardId": "ogn-085-298",
+                    "seats.0.hand.2.name": "Falling Comet",
+                    "seats.0.hand.2.unplayable": null,
+                    "seats.0.hand.4.unplayable.layer": "not_now",
+                    "seats.0.hand.4.unplayable.reason": "not_an_action",
+                    "seats.0.hand.4.unplayable.rule": "308.1.a"
                 }
             }
         }

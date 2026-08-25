@@ -47,15 +47,6 @@
         {
             "act": {
                 "seat": 0,
-                "action": "showdown:pass_focus"
-            }
-        },
-        {
-            "advance": 400
-        },
-        {
-            "act": {
-                "seat": 0,
                 "action": "pass"
             }
         },
