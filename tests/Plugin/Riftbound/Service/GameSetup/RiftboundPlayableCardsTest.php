@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -20,6 +22,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
 use Doctrine\ORM\EntityManagerInterface;
@@ -258,6 +261,31 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `reference.role` et les trois autres sur leur rôle ou leur effet
      * (`.agent/moteur.md#move-completed-remesure`).
      */
+    /**
+     * <a id="vingt-quatre-gear"></a>
+     * **ELLE A DOUBLÉ LE 2026-08-26 — de 24 à 48, et c'est le plus gros gain jamais mesuré ici**
+     * (task-38). La 337.2 met le Gear dans la même phrase que l'unité et la 359.2.d dit où il
+     * arrive ; `kindOf()` ne les classait pas, donc **aucun des 115 Gear du corpus** n'était offert
+     * depuis une main — la 25e ligne d'une liste jouable qui en comptait 24.
+     *
+     * **VINGT-QUATRE entrent, sur les 27 qui compilent** (`riftbound:effects:coverage` : les 25
+     * Equipment de la task-30, plus `Doran's Ring` et `Eye of the Herald`). Les trois absentes le
+     * sont pour le motif du **paiement** et jamais du type — `Poro Snax` (1 Energy + 1 Power
+     * **Calm**), `Heart of Dark Ice` (3 + 1 Calm), `Sacred Shears` (2 + 1 **Order**) demandent un
+     * Power d'un domaine que les runes **Mind** de ce balayage ne produisent pas (164.2.b). C'est
+     * le motif des six sorts ciblés absents (`#trois-et-pas-sept`), pour la sixième fois.
+     *
+     * **Les 88 autres Gear restent refusés par leur TEXTE**, groupés par motif :
+     * `unsupported_ability` 24, `unsupported_effect` 21, `unsupported_keyword` 11 (dont les quatre
+     * `[Quick-Draw]` de la 819, `MightKeyword` ne l'appliquant pas), `unsupported_node` 10,
+     * `unsupported_trigger` 9, `unemitted_event` 8, `trigger_subject_unknown` 3,
+     * `targeting_effect` 2. Un Gear n'entre donc pas « parce que c'est un Gear » — il entre par la
+     * même porte que tout le monde, la 340.1 (`#jouable`).
+     *
+     * **L'ÉCART entre les deux listes reste 6**, ce qui est la lecture qui compte : aucun de ces
+     * vingt-quatre ne cible à la pose (un `[Equip]` est une capacité **activée**, 818.1), donc ils
+     * entrent des deux côtés — comme `[Ganking]` et `[Ambush]` avant eux, et pour la même raison.
+     */
     private const PLAYABLE = [
         'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
         'ogn-049-298',   // Playful Phantom
@@ -273,15 +301,39 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
         'ogn-215-298',   // Petty Officer — `[Assault]` nu
         'ogn-219-298',   // Vanguard Sergeant
+        'sfd-009-221',   // Serrated Dirk — `[Equip]` (818), le premier Gear de la liste, 1 Energy
+        'sfd-016-221',   // Recurve Bow
+        'sfd-030-221',   // Skyfall of Areion
+        'sfd-033-221',   // Doran's Shield — son `[Tank]` d'Effect Text (136) dort tant qu'elle n'est pas attachée
+        'sfd-042-221',   // Brutalizer
         'sfd-048-221',   // Stellacorn Herder — le rôle NICHÉ du déclenchement (383), task-39
+        'sfd-051-221',   // Guardian Angel
+        'sfd-073-221',   // Experimental Hexplate
+        'sfd-086-221',   // World Atlas
         'sfd-087-221',   // Premonition — Draw 3
+        'sfd-095-221',   // Doran's Blade
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` NU (810), task-28 tranche 1
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
+        'sfd-102-221',   // Hexdrinker
+        'sfd-108-221',   // Warmog's Armor
+        'sfd-115-221',   // Trinity Force
+        'sfd-118-221',   // Boneshiver
+        'sfd-124-221',   // Doran's Ring — « discard 1, then draw 1 » en section 136, entrée à la task-39
+        'sfd-133-221',   // Boots of Swiftness
+        'sfd-134-221',   // Cull
+        'sfd-153-221',   // Eye of the Herald — l'écouteur de la chaîne d'Azir (`.agent/plan-de-deck.md`)
         'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
+        'sfd-161-221',   // B.F. Sword — `mightBonus` 3 (137), le plus gros du corpus
         'unl-002-219',   // Inferna — `[Ambush]` (822) ET `[Assault 2]` (807), task-28 tranche 2
+        'unl-019-219',   // Blighted Battleaxe
+        'unl-039-219',   // Soul Sword
+        'unl-096-219',   // Hunter's Machete
         'unl-123-219',   // Evershade Stalker — « when you play me, discard 1, then draw 1 », task-39
         'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
+        'ven-011-166',   // Pendulum Blade
+        'ven-027-166',   // Hand Hammer
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
+        'ven-073-166',   // Jagged Cutlass
         'ven-123-166',   // Soulspinner — `[Ambush]` NU, task-28 tranche 2
     ];
 
@@ -370,16 +422,40 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-219-298',
         'ogs-003-024',   // Incinerate
         'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
+        'sfd-009-221',   // Serrated Dirk — `[Equip]` (818), le premier Gear de la liste, 1 Energy (task-38)
+        'sfd-016-221',   // Recurve Bow (task-38)
+        'sfd-030-221',   // Skyfall of Areion (task-38)
+        'sfd-033-221',   // Doran's Shield — son `[Tank]` d'Effect Text (136) dort tant qu'elle n'est pas attachée (task-38)
+        'sfd-042-221',   // Brutalizer (task-38)
         'sfd-048-221',   // Stellacorn Herder — comme au plateau vide
+        'sfd-051-221',   // Guardian Angel (task-38)
+        'sfd-073-221',   // Experimental Hexplate (task-38)
+        'sfd-086-221',   // World Atlas (task-38)
         'sfd-087-221',
+        'sfd-095-221',   // Doran's Blade (task-38)
         'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` nu, comme au plateau vide
         'sfd-100-221',
+        'sfd-102-221',   // Hexdrinker (task-38)
+        'sfd-108-221',   // Warmog's Armor (task-38)
+        'sfd-115-221',   // Trinity Force (task-38)
+        'sfd-118-221',   // Boneshiver (task-38)
+        'sfd-124-221',   // Doran's Ring — « discard 1, then draw 1 » en section 136, entrée à la task-39 (task-38)
+        'sfd-133-221',   // Boots of Swiftness (task-38)
+        'sfd-134-221',   // Cull (task-38)
+        'sfd-153-221',   // Eye of the Herald — l'écouteur de la chaîne d'Azir (`.agent/plan-de-deck.md`) (task-38)
         'sfd-156-221',
+        'sfd-161-221',   // B.F. Sword — `mightBonus` 3 (137), le plus gros du corpus (task-38)
         'unl-002-219',   // Inferna — `[Ambush]` et `[Assault 2]`, comme au plateau vide
+        'unl-019-219',   // Blighted Battleaxe (task-38)
+        'unl-039-219',   // Soul Sword (task-38)
         'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
+        'unl-096-219',   // Hunter's Machete (task-38)
         'unl-123-219',   // Evershade Stalker — comme au plateau vide
         'unl-225-219',
+        'ven-011-166',   // Pendulum Blade (task-38)
+        'ven-027-166',   // Hand Hammer (task-38)
         'ven-048-166',
+        'ven-073-166',   // Jagged Cutlass (task-38)
         'ven-123-166',   // Soulspinner — `[Ambush]` nu, comme au plateau vide
     ];
 
@@ -454,8 +530,43 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
-    /** `Arena Bar` — un Gear (148.1.a.1) : aucune sorte de Chain Item, donc jamais joué d'une main. */
+    /**
+     * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
+     *
+     * <a id="le-gear-a-change-de-couche"></a>
+     * **Il servait la couche `not_from_hand` jusqu'au 2026-08-26**, sous le motif `gear` : la
+     * task-38 fait entrer les Gear dans `kindOf()` (337.2, 359.2.d), donc cette carte descend d'une
+     * couche et se fait refuser par sa cible — « *Buff a unit **here*** » (355.9.b), la forme que
+     * `RiftboundEffectCompilerTest` `#buff-sans-carte` verrouille depuis la tranche 3 de la
+     * task-23. Un refus plus profond est un refus plus juste, et c'est la seule direction qu'une
+     * carte puisse prendre ici.
+     */
     private const A_GEAR = 'ogn-124-298';
+
+    /** `B.F. Sword` — un Gear que le moteur joue (149.2, 359.2.d) et dont le `mightBonus` vaut 3 (137). */
+    private const A_PLAYABLE_GEAR = 'sfd-161-221';
+
+    /** `Cloth Armor` — l'un des QUATRE Gear à `[Quick-Draw]` (819.1), tous refusés par ce nom. */
+    private const A_QUICK_DRAW_GEAR = 'sfd-064-221';
+
+    /** `Seal of Discord` — l'un des VINGT-QUATRE Gear à `[Reaction]` (813.1), tous refusés ailleurs. */
+    private const A_REACTION_GEAR = 'ogn-204-298';
+
+    /** `Patched Porobot` — la SEULE carte du corpus classée `unit` **et** `gear` (`#la-seule-unite-gear`). */
+    private const THE_UNIT_GEAR = 'ven-058-166';
+
+    /**
+     * `Rune of Mind` — la couche `not_from_hand` a changé de carte avec la task-38.
+     *
+     * <a id="qui-reste-hors-de-la-main"></a>
+     * **Ce que `kindOf()` refuse encore est mesuré et non supposé** : la 351 ne connaît que le
+     * permanent et le sort, donc restent dehors les **runes** (18 au corpus, la 164 les pose à la
+     * Base), les **Legends** (117, posées par le montage — 107.4.d), les **battlefields** (66,
+     * 107.2) et les tokens (179, 14). Une rune est le témoin le plus net des quatre : c'est la
+     * seule qui soit un objet du Board **que ce moteur manipule tous les tours** (164.2) sans
+     * jamais être jouable, donc son refus n'est pas une vacuité de corpus.
+     */
+    private const A_RUNE = 'ogn-089-298';
 
     /** Un des sept sorts qui ciblent (355.8) — injouable tant qu'aucune unité n'est sur le plateau. */
     private const TARGETED_SPELL = 'ogn-085-298';
@@ -790,6 +901,204 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * trois `modifier` de la tranche 2 s'ouvrent eux aussi sur une unité de Base, et le test
      * l'affirme dans les deux sens plutôt que dans un seul.
      */
+    /**
+     * **149.2 / 359.2.d — un Gear a UNE Location, et c'est une destination, pas un choix.**
+     *
+     * <a id="une-location-et-pas-zero"></a>
+     * La distinction que ce test tient est celle que `RiftboundTurnActions::playActionId()` écrivait
+     * déjà en prose — « *« cette carte n'entre nulle part » et « elle entre à la Base » sont deux
+     * choses différentes* » — et que `locationsFor()` contredisait en rangeant le Gear du côté du
+     * sort (`RiftboundPlayableCards` `#le-gear-a-change-de-cote`). Les trois réponses, sur le même
+     * plateau :
+     *
+     * | | ce que la règle en dit | `locations()` |
+     * |---|---|---|
+     * | une unité | 359.2.c, la Location choisie | **2** — la Base et le Battlefield contrôlé |
+     * | un **Gear** | 359.2.d, la Base du joueur | **1** — la Base, seule |
+     * | un sort | 359.3.d, le Trash | **0** — il n'entre nulle part |
+     *
+     * **Le coût de se tromper n'est pas théorique** : le glissé main → Base compose
+     * `play:{instance}:base` (`public/js/session/drag.js`), donc un Gear à zéro Location aurait été
+     * lâchable et refusé (`action_not_offered`) — la « carte cliquable et refusée » que
+     * `RiftboundSeatOffer` `#filtre` existe pour empêcher.
+     */
+    public function test_a_gear_is_offered_at_the_base_and_nowhere_else(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([
+            self::A_PLAYABLE_GEAR,
+            'ogn-175-298',        // Shipyard Skulker — le témoin unité
+            'ogn-114-298',        // Progress Day — le témoin sort (`A_SPELL` n'est pas exécutable)
+        ], runes: 12, runeCardId: self::MIND_RUNE);
+        $board->setBattlefields([new Battlefield(
+            new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield),
+        )]);
+        $board->battlefieldAt(0)->setController(0);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', 'ogn-175-298', 0, 0, ZoneId::Battlefield),
+        );
+
+        $locations = [];
+        foreach ($this->playables()->of($board, 0, $this->base($board)) as $play) {
+            $locations[$play->cardId] = array_map(
+                static fn (PlayLocation $where): string => $where->id(),
+                $play->locations(),
+            );
+        }
+
+        self::assertSame(['base'], $locations[self::A_PLAYABLE_GEAR] ?? null, '149.2 : la Base, seule');
+        self::assertSame(['base', 'battlefield:0'], $locations['ogn-175-298'] ?? null, '355.2.a : une unité choisit');
+        self::assertSame([], $locations['ogn-114-298'] ?? null, '359.3.d : un sort n’entre nulle part');
+    }
+
+    /**
+     * **359.2.c avant 359.2.d — `Patched Porobot` est `unit` ET `gear`, et la règle tranche par
+     * l'ordre de ses propres alinéas.**
+     *
+     * <a id="la-seule-unite-gear"></a>
+     * C'est **la seule carte du corpus** à porter les deux classifications (mesuré : 1 sur 1 180),
+     * et les deux règles qui la concernent disent « *Non-Unit Gear* » en toutes lettres — la 359.2.d
+     * pour l'entrée, la 149.3 pour le rappel. Les deux lecteurs de `RiftboundPlayableCards`
+     * demandent donc `unit` **d'abord** ; les écrire dans l'autre sens ferait entrer cette carte
+     * prête et sans choix de Location, deux fautes pour un `in_array` inversé.
+     *
+     * **Elle est refusée aujourd'hui** (`unsupported_node`, son « *if you control 3 or more other
+     * gear* »), donc ce test lit le **verdict** plutôt que l'offre : ce qui compte est qu'elle soit
+     * tombée à la couche du TEXTE et non à celle de la sorte de Chain Item — c'est-à-dire qu'elle
+     * ait bien traversé `kindOf()` par la branche `unit`. Le jour où son texte compilera, elle
+     * choisira sa Location comme n'importe quelle unité.
+     */
+    public function test_the_only_unit_gear_of_the_corpus_goes_through_the_unit_branch(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::THE_UNIT_GEAR], runes: 12, runeCardId: self::MIND_RUNE);
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertCount(1, $verdicts['unplayable']);
+        self::assertSame(
+            'not_executable',
+            $verdicts['unplayable'][0]->layer->value,
+            '359.2.c passe avant la 359.2.d : elle est lue comme une UNITÉ, donc refusée par son texte '
+            .'et jamais par sa sorte de Chain Item',
+        );
+    }
+
+    /**
+     * **Ce que le Gear apporte au corpus, et ce qu'il ne débloque PAS — daté du 2026-08-26.**
+     *
+     * <a id="les-gear-refuses"></a>
+     * Vingt-quatre Gear entrent (`PLAYABLE` `#vingt-quatre-gear`) et **quatre-vingt-huit restent
+     * refusés par leur texte**. Ce test en verrouille deux familles nommées, parce que ce sont les
+     * deux que le cadrage de la task-38 posait comme questions :
+     *
+     * - **`[Quick-Draw]` (819) reste refusé par son NOM**, et c'est le contre-exemple qui fixe le
+     *   critère des mots-clefs ignorés (`RiftboundEffectCompiler` `#permissifs`) : la 819.1 en fait
+     *   un mot-clef Permissive **et** un Triggered Ability keyword, donc il ajoute quelque chose à
+     *   la résolution. Quatre Gear le portent, tous refusés ;
+     * - **aucun Gear à `[Reaction]` n'est exécutable**, mesuré : **vingt-quatre** en impriment un
+     *   (les douze « Seals » et douze autres) et les vingt-quatre sont refusées ailleurs. La
+     *   mécanique, elle, est écrite et partagée — la 813.3.a fait passer un Gear `[Reaction]` par le
+     *   **même** énumérateur que tout le reste (`RiftboundTurnActions` `#un-seul-emetteur`), donc
+     *   c'est une carte qui manque et pas une ligne de code.
+     *
+     * Le test est **daté** : le jour où l'une de ces formes s'ouvre, il rougit — la stance de
+     * `RiftboundEffectCompilerTest` `#buff-sans-carte`.
+     */
+    public function test_these_gear_families_are_still_refused(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([
+            self::A_QUICK_DRAW_GEAR,
+            self::A_REACTION_GEAR,
+            self::A_PLAYABLE_GEAR,   // le témoin, sans quoi « tout Gear est refusé » passerait
+        ], runes: 12, runeCardId: self::MIND_RUNE);
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+        $why = [];
+        foreach ($verdicts['unplayable'] as $card) {
+            $why[$card->instanceId] = [$card->reason, $card->detail];
+        }
+
+        self::assertSame(
+            ['unsupported_keyword', 'quick_draw'],
+            $why['p0:'.self::A_QUICK_DRAW_GEAR.':0'] ?? null,
+            '819.1 — Permissive ET Triggered Ability keyword, donc refusé par son nom',
+        );
+        self::assertArrayHasKey(
+            'p0:'.self::A_REACTION_GEAR.':1',
+            $why,
+            '813.1 sur un Gear : refusé, mais pas par sa permission',
+        );
+        self::assertNotSame(
+            'unsupported_keyword',
+            $why['p0:'.self::A_REACTION_GEAR.':1'][0],
+            'le `[Reaction]` n’est pas ce qui la retient',
+        );
+
+        self::assertSame(
+            [self::A_PLAYABLE_GEAR],
+            array_map(static fn (object $c): string => $c->cardId, $verdicts['plays']),
+            'le témoin reste offert',
+        );
+    }
+
+    /**
+     * **355.9.a.1 — « kill a gear » et « kill a unit » ne visent pas le même objet, et la question
+     * ne se POSAIT PAS avant le 2026-08-26.**
+     *
+     * <a id="le-type-decide-enfin"></a>
+     * C'est le point que le cadrage de la task-38 demandait de **vérifier** plutôt que d'écrire, et
+     * la vérification vaut plus que sa réponse : `TargetRequirement::$cardTypeIds` existe depuis la
+     * task-16 et `RiftboundTargetView::admits()` le lit depuis le même jour — mais **aucun Gear ne
+     * pouvait être sur le Board**, donc la branche n'avait jamais été exercée par autre chose
+     * qu'une unité. Elle l'est ici pour la première fois.
+     *
+     * ```
+     * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified otherwise.
+     * ```
+     *
+     * **Le corpus distingue réellement les deux**, mesuré sur les artefacts : **9** cartes portent
+     * un `kill` à `cardTypeIds: ["gear"]` (`Thermo Beam`, `Acceptable Losses`, `Salvage`…), **22** un
+     * `kill` à `["unit"]` (`Cull the Weak`…), et **une** les deux (`Decree of Unity`, ven-131-166).
+     * Ce n'est donc pas une distinction théorique : c'est une phrase que trente-deux cartes écrivent.
+     *
+     * **Les deux sens sont affirmés**, parce qu'un seul se satisferait d'un filtre cassé : un
+     * `["unit"]` qui verrait le gear ferait tuer un équipement par un sort qui n'en parle pas, et un
+     * `["gear"]` qui ne le verrait pas rendrait les neuf cartes injouables (355.8) le jour où elles
+     * compileront.
+     */
+    public function test_a_gear_on_the_board_is_a_target_for_a_gear_clause_and_not_for_a_unit_one(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([], runes: 0);
+        $board->player(0)->base->add(
+            new CardInstance('p0:gear:0', self::A_PLAYABLE_GEAR, 0, 0, ZoneId::Base),
+        );
+        $board->player(0)->base->add(
+            new CardInstance('p0:unit:0', 'ogn-175-298', 0, 0, ZoneId::Base),
+        );
+
+        $targets = static::getContainer()->get(RiftboundTargetView::class);
+        \assert($targets instanceof RiftboundTargetView);
+
+        $named = static fn (string ...$cardTypeIds): array => array_map(
+            static fn (array $card): string => (string) $card['instanceId'],
+            $targets->legalFor($board, 0, new TargetRequirement(array_values($cardTypeIds))),
+        );
+
+        self::assertSame(['p0:unit:0'], $named('unit'), '355.9.a.1 : « a unit » ne voit pas le gear');
+        self::assertSame(['p0:gear:0'], $named('gear'), '« a gear » ne voit que lui');
+        self::assertSame(
+            ['p0:gear:0', 'p0:unit:0'],
+            $named('gear', 'unit'),
+            'et « a gear or unit » (Decree of Unity, ven-131-166) voit les deux',
+        );
+    }
+
     public function test_a_base_unit_does_not_satisfy_an_at_a_battlefield_clause(): void
     {
         $this->skipWithoutArtifacts();
@@ -876,7 +1185,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
             self::OVERZEALOUS_FAN,
             'ogn-142-298',    // Mountain Drake, 9 Energy
-            self::A_GEAR,
+            self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
@@ -888,7 +1197,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unemitted_event', 'gains_defender_designation'],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
-            'p0:'.self::A_GEAR.':3' => ['not_from_hand', 'not_playable_from_hand', 'gear'],
+            // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
+            // rendant les cardTypes ET les superTypes. `basic` est celui d'une rune de base (164),
+            // et c'est ce même mélange qui laissait `TOKEN_TYPE` trancher les deux cartes du corpus
+            // sans aucun cardType (`unl-t04`, `unl-t08`) — un piège que la task-38 a dû relire avant
+            // d'ajouter une branche à `kindOf()`.
+            'p0:'.self::A_RUNE.':3' => ['not_from_hand', 'not_playable_from_hand', 'rune,basic'],
         ], $why);
 
         self::assertCount(1, $verdicts['plays'], 'le témoin reste offert');

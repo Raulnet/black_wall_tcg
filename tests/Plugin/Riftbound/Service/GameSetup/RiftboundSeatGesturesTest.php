@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatGestures;
@@ -244,6 +245,50 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
+     * **149.2 — un Gear de main offre UN geste, « jouer à la Base », et ce service n'a pas bougé
+     * d'une ligne pour ça (task-38, 2026-08-26).**
+     *
+     * <a id="le-gear-na-rien-coute"></a>
+     * C'est la vérification qui compte pour cette task côté menu : `RiftboundSeatGestures` recopie
+     * la `destination` que l'offre porte **quand elle la porte**, sans jamais la fabriquer
+     * (`#jamais-un-verdict-invente`). Un Gear a exactement une Location (359.2.d), donc il traverse
+     * le même chemin qu'une unité à une destination — et l'entrée du menu se compose toute seule.
+     *
+     * **Le contraste avec un SORT est l'assertion**, pas la valeur : le même service, la même
+     * méthode, deux cartes, et la clef `destination` est présente pour l'un et absente pour l'autre.
+     * C'est la distinction que `RiftboundTurnActions::playActionId()` écrit depuis toujours —
+     * « *cette carte n'entre nulle part* » et « *elle entre à la Base* » —, et qu'un Gear rangé du
+     * côté du sort aurait effacée : le menu aurait proposé « Jouer » sans destination, donc
+     * `play:{instance}` tout court, que `POST /action` aurait refusé.
+     */
+    public function test_a_gear_offers_one_gesture_and_it_names_the_base(): void
+    {
+        $offered = (new RiftboundTurnActions())->forMainPhase(
+            RiftboundTurnActions::NOTHING,
+            [$this->gear(), $this->play()],
+            [],
+            [],
+        );
+        $gestures = (new RiftboundSeatGestures())->of($offered, []);
+
+        self::assertCount(1, $gestures['p0:gear:0'], '149.2 : une Location, donc un geste');
+        $gear = $gestures['p0:gear:0'][0];
+
+        self::assertSame(['kind', 'rule', 'unavailable', 'destination'], array_keys($gear));
+        self::assertSame('play', $gear['kind']);
+        self::assertSame('353', $gear['rule'], 'la règle du geste — c’est le Process of Play comme pour tous');
+        self::assertSame('base', $gear['destination'], '359.2.d : et le menu peut l’écrire');
+        self::assertNull($gear['unavailable']);
+
+        // Le témoin : un sort n'entre nulle part (359.3.d), donc pas de `destination` du tout.
+        self::assertSame(
+            ['kind', 'rule', 'unavailable'],
+            array_keys($gestures['p0:carte:0'][0]),
+            '359.3.d : un sort n’a aucune destination à nommer',
+        );
+    }
+
+    /**
      * Une carte de main offerte, dans la forme que `playActions()` consomme.
      */
     private function play(): RiftboundPlayableCard
@@ -256,6 +301,23 @@ final class RiftboundSeatGesturesTest extends TestCase
             ChainItemKind::Spell,
             // 444 — une façon de payer, et une suffit : le Rune Pool couvrait déjà le coût.
             [new PaymentOption()],
+        );
+    }
+
+    /**
+     * Un Gear de main, offert par la 149.2 : `ChainItemKind::Permanent` (337.2) et **une** Location.
+     */
+    private function gear(): RiftboundPlayableCard
+    {
+        return new RiftboundPlayableCard(
+            'p0:gear:0',
+            'gear',
+            ['instanceId' => 'p0:gear:0', 'cardId' => 'gear'],
+            new CardCost(1, 0),
+            ChainItemKind::Permanent,
+            [new PaymentOption()],
+            locations: [PlayLocation::base()],
+            isNonUnitGear: true,
         );
     }
 

@@ -284,6 +284,18 @@ final class GameSessionEquipTest extends WebTestCase
      * pré-monté ne peut en porter un. C'est le mur exact de la tranche 7b avant que
      * `Chemtech Enforcer` ne l'ouvre, et ce qui le débloquerait est une **classification**, pas une
      * ligne de code.
+     *
+     * <a id="le-mur-est-tombe"></a>
+     * > **✅ LE MUR EST TOMBÉ LE 2026-08-26 (task-38), et le paragraphe ci-dessus avait raison sur
+     * > les deux points.** C'était bien une **classification** — `kindOf()` classe désormais le
+     * > `gear` (337.2, 359.2.d) — et il n'a fallu changer aucune ligne de ce chemin-ci : le montage
+     * > à la main de ce fichier reste tel quel, et il garde son sens. Ce que la task-38 ajoute est
+     * > le **plateau pré-monté** `equipement-offert` et le parcours `session-equip.spec.js`, où le
+     * > gear arrive par le glissé main → Base au lieu d'y être posé.
+     * >
+     * > Ce test-ci n'est donc **pas remplacé** : il éprouve le chemin HTTP depuis un état arbitraire,
+     * > le parcours éprouve la suite de gestes qui y mène. C'est le partage que la tranche 1 de la
+     * > task-23 a installé pour `defausse-attendue`, à l'identique.
      */
     public function test_a_gear_on_the_board_carries_its_equip_in_gestures(): void
     {

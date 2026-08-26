@@ -174,10 +174,11 @@ final readonly class PlayCard
         PlayLocation $location,
         bool $isReaction = false,
         bool $ambushes = false,
+        bool $isNonUnitGear = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId);
         $this->assertTiming($game, $isReaction);
-        $this->assertLocation($game, $seatIndex, $location, $ambushes);
+        $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
@@ -313,6 +314,14 @@ final readonly class PlayCard
      * pose (444.2.c, 357.1.a), et la 444.1 dit ce qu'il reste ici : « *Paying a resource is the act
      * of removing that resource from your Rune Pool* ».
      *
+     * <a id="gear"></a>
+     * **`$isNonUnitGear` — la SEULE chose que ce moteur ait besoin de savoir d'un Gear** (359.2.d),
+     * et elle arrive en argument comme le `CardCost` et `$ambushes` avant elle : `Game/` est une
+     * fonction pure d'un plateau et ne lit aucun corpus. `ChainItemKind::Permanent` couvre l'unité
+     * **et** le Gear parce que la 337.2 les met dans la même phrase ; ce qui les sépare est
+     * 359.2.c contre 359.2.d, et c'est ce booléen qui le porte
+     * (`RiftboundPlayableCard` `#non-unit-gear` dit pourquoi il ne monte aucun schéma).
+     *
      * @param list<ActivationCost> $nonStandardCosts 357.2 — ce que la SOURCE paie avec elle-même,
      *                                               vide pour une carte (`#deux-familles`)
      *
@@ -329,6 +338,7 @@ final readonly class PlayCard
         CardCost $cost,
         bool $ambushes = false,
         array $nonStandardCosts = [],
+        bool $isNonUnitGear = false,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -365,7 +375,7 @@ final readonly class PlayCard
         $this->chain->resolveImmediate($game, $item);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
-        $card = $this->enterTheBoard($game, $seatIndex, $item);
+        $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear);
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
         // 340.2 — la Chain est vide, on repart en Open State.
@@ -903,10 +913,29 @@ final readonly class PlayCard
     }
 
     /**
-     * 359.2 / 359.2.c — le permanent quitte la Chain, devient un Game Object, et **entre épuisé**.
+     * 359.2 — le permanent quitte la Chain et devient un Game Object. **Épuisé ou prêt : la 359.2
+     * a deux alinéas, et ce sont deux cartes différentes.**
+     *
+     * ```
+     * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+     * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * 149.1.   Gear enter play Ready.
+     * ```
      *
      * « Épuisé » n'est pas une pénalité de cette tranche, c'est la règle : une unité jouée ne peut
-     * rien faire du tour où elle arrive, ce qui est ce qui donne sa valeur à l'Awaken Phase.
+     * rien faire du tour où elle arrive, ce qui est ce qui donne sa valeur à l'Awaken Phase. **Un
+     * Gear, lui, entre prêt**, et la 149.1 le redit hors de tout Process of Play — c'est une
+     * *Intrinsic Property* du Gear et pas une conséquence de la façon dont il est arrivé. La
+     * conséquence pratique est immédiate : son `[Equip]` (818.1.b) demande de l'épuiser, donc un
+     * Gear qui entrerait épuisé ne pourrait jamais équiper le tour où on le pose.
+     *
+     * <a id="pas-de-contested"></a>
+     * **Et il n'applique JAMAIS Contested** (190.3.a.1), ce que la garde ci-dessous dit en une
+     * ligne : la règle parle des « *Units moving to or being played to a battlefield* ». Elle est
+     * écrite alors même que la 149.2 rend le cas inatteignable par l'offre, pour la raison qui
+     * fait déjà vivre `applyContested()` en dessous — le jour où un effet posera un Gear ailleurs
+     * qu'à la Base (149.2, « *unless an effect specifies otherwise* »), l'oubli serait silencieux
+     * et staggerait un Combat que personne n'a déclaré.
      *
      * <a id="ou-il-entre"></a>
      * **Il entre où l'étape 2 l'a dit** (355.2), et pas à la Base par défaut. Le choix a été figé
@@ -917,8 +946,12 @@ final readonly class PlayCard
      * Une Location illégale ne peut pas arriver jusqu'ici : `assertLocation()` l'a refusée avant que
      * la carte ne quitte la main, ce que la 358.5 demande dans l'autre sens (`#avant`).
      */
-    private function enterTheBoard(Boardgame $game, int $seatIndex, ChainItem $item): CardInstance
-    {
+    private function enterTheBoard(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        bool $isNonUnitGear = false,
+    ): CardInstance {
         $card = $game->chain()->zone->remove($item->instanceId)
             ?? throw new \LogicException(sprintf(
                 'Rule 328: card "%s" is not on the Chain it was played to.',
@@ -929,7 +962,8 @@ final readonly class PlayCard
             ? $item->choice('location')
             : PlayLocation::BASE);
 
-        $card->setExhausted(true);
+        // 359.2.c / 359.2.d — voir `#gear` : les deux alinéas de la même règle.
+        $card->setExhausted(!$isNonUnitGear);
 
         if ($location->battlefieldIndex === null) {
             $card->moveTo(ZoneId::Base);
@@ -951,7 +985,12 @@ final readonly class PlayCard
         // Battlefield qu'on contrôle déjà, donc `applyContested()` sort par sa propre garde. Trois
         // lignes contre le jour où la 355.2.b accordera une Location qu'on ne contrôle pas, où
         // l'oubli serait silencieux : la 323.9 ne staggerait aucun Combat.
-        $battlefield->applyContested($seatIndex);
+        //
+        // 190.3.a.1 — « *Units moving to or being played to a battlefield* » : un Gear n'en est
+        // pas une, et il ne conteste rien (`#pas-de-contested`).
+        if (!$isNonUnitGear) {
+            $battlefield->applyContested($seatIndex);
+        }
 
         return $card;
     }
@@ -1325,9 +1364,28 @@ final readonly class PlayCard
         int $seatIndex,
         PlayLocation $location,
         bool $ambushes,
+        bool $isNonUnitGear = false,
     ): void {
         if ($location->isBase()) {
             return;
+        }
+
+        // 149.2 — « *Gear can only be played to a player's Base unless an effect specifies
+        // otherwise.* » Le refus est posé AVANT celui de la 355.2.a, parce qu'ils ne disent pas la
+        // même chose : la 355.2.a refuserait un Battlefield que ce siège ne contrôle pas, ce qui
+        // laisserait passer un Gear posé sur un Battlefield qu'il contrôle. Un troisième garde
+        // comme les deux autres (`#deux-gardes`) — l'offre n'énumère que la Base pour un Gear, donc
+        // il n'est atteignable que par qui contourne la liste.
+        //
+        // **La 149.3 est le FILET et non le garde** : elle rappelle « *for any reason* » un Gear
+        // non attaché trouvé à un Battlefield pendant un Cleanup (`Cleanup::recallMisplaced()`),
+        // donc la règle prévoit elle-même que ce moteur puisse s'y tromper. Le refus explicite
+        // reste préférable — un rappel corrige un état, il n'apprend rien à l'appelant.
+        if ($isNonUnitGear) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 149.2: a non-Unit Gear can only be played to its controller\'s Base, not to "%s".',
+                $location->id(),
+            ), '149.2', RefusalCode::IllegalLocation);
         }
 
         $battlefield = $game->battlefields()[$location->battlefieldIndex] ?? null;

@@ -1388,12 +1388,69 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       | vide | **29** — vingt-six unités et les trois sorts qui piochent |
       | une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
 
-      > **CES DEUX CHIFFRES SONT DATÉS DU 2026-08-25 AU MATIN, et ils ont bougé deux fois depuis.**
+      > **CES DEUX CHIFFRES SONT DATÉS DU 2026-08-25 AU MATIN, et ils ont bougé TROIS fois depuis.**
       > La task-37 les a fait **descendre** à **21 / 27** en rendant le marchand et ses sept
-      > compagnes injouables (`#move-completed-remesure`), puis la task-39 les a fait **remonter** à
-      > **24 / 30** le 2026-08-26. Les trois entrantes de la 39 sont `Traveling Merchant`,
-      > `Evershade Stalker` et `Stellacorn Herder` ; l'**écart reste 6** dans les trois relevés,
-      > parce qu'aucune des cartes qui bougent ne cible quoi que ce soit.
+      > compagnes injouables (`#move-completed-remesure`), la task-39 les a fait **remonter** à
+      > **24 / 30** le 2026-08-26 (`Traveling Merchant`, `Evershade Stalker`, `Stellacorn Herder`),
+      > et la **task-38 les a DOUBLÉS le même jour — 48 / 54** (`#le-gear-entre`). L'**écart reste 6**
+      > dans les quatre relevés, parce qu'aucune des cartes qui bougent ne cible quoi que ce soit.
+
+      <a id="le-gear-entre"></a>
+      **⚠️ ET LA PLUS GROSSE ENTRÉE JAMAIS MESURÉE ICI EST CELLE DU 2026-08-26 — les GEAR
+      (task-38), de 24 à 48.** Ce n'est ni un émetteur, ni un applicateur, ni un artefact réparé :
+      c'est une **classification**. `RiftboundPlayableCards::kindOf()` ne connaissait que `unit` et
+      `spell`, donc **aucun des 115 Gear du corpus** n'était offert depuis une main, alors que la
+      337.2 les met dans la même phrase que l'unité (« *a **Unit, Gear,** or an ability that Adds…
+      resolves immediately* ») et que la 359.2.d dit où ils arrivent.
+
+      | | task-39 | task-38 |
+      |---|---|---|
+      | liste jouable, plateau vide | 24 | **48** |
+      | liste jouable, une unité au Battlefield | 30 | **54** |
+      | ÉCART entre les deux | 6 | **6** |
+      | `riftbound:effects:coverage` | 18 / 89 / 1 073 | **18 / 89 / 1 073** |
+
+      **VINGT-QUATRE Gear entrent, sur les 27 qui compilent.** Les trois absentes le sont pour le
+      motif du **paiement** et jamais du type — `Poro Snax` (1 Energy + 1 Power **Calm**),
+      `Heart of Dark Ice` (3 + 1 Calm) et `Sacred Shears` (2 + 1 **Order**) demandent un Power d'un
+      domaine que les runes **Mind** du balayage ne produisent pas (164.2.b). C'est le motif des six
+      sorts ciblés absents (`#trois-et-pas-sept`), pour la sixième fois.
+
+      **`riftbound:effects:coverage` NE BOUGE PAS D'UN CHIFFRE, et c'est exact plutôt qu'étonnant** :
+      elle compte des **compilations**, qui ne dépendent d'aucun plateau ni d'aucune main. Les 27
+      Gear qui compilent y étaient déjà — 25 sont entrés avec le handler `attach` de la task-30
+      (`#attach-remesure`), deux avec la task-39 —, et ce que la task-38 change est qu'un siège peut
+      enfin les **jouer**. C'est la distinction que ce bloc énonce depuis la task-16, et c'est la
+      seconde fois qu'une tranche la rend spectaculaire après `#activees-couts-remesure`, dans
+      l'autre sens : là, huit cartes entraient dans la couverture sans toucher aux listes **parce
+      que** c'étaient des Legends et des Gear ; ici, vingt-quatre entrent dans les listes sans
+      toucher à la couverture, et ce sont **les mêmes Gear**.
+
+      **Les 88 autres Gear restent refusés par leur TEXTE**, groupés par motif :
+      `unsupported_ability` 24, `unsupported_effect` 21, `unsupported_keyword` 11 (dont les quatre
+      `[Quick-Draw]` de la 819, `MightKeyword` ne l'appliquant pas), `unsupported_node` 10,
+      `unsupported_trigger` 9, `unemitted_event` 8, `trigger_subject_unknown` 3,
+      `targeting_effect` 2. Un Gear n'entre donc pas « parce que c'est un Gear » — il entre par la
+      porte de tout le monde, la 340.1.
+
+      <a id="la-seule-unite-gear"></a>
+      **UNE carte du corpus est `unit` ET `gear`** — `Patched Porobot` (ven-058-166), mesurée avant
+      d'écrire une ligne : 1 sur 1 180. Les deux règles qui la concernent disent « *Non-Unit Gear* »
+      en toutes lettres (359.2.d pour l'entrée, 149.3 pour le rappel), donc les deux lecteurs
+      demandent `unit` **d'abord** et `gear` ensuite — l'ordre du règlement, pas une préférence. Les
+      écrire dans l'autre sens la ferait entrer prête et sans choix de Location, deux fautes pour un
+      `in_array` inversé. Elle est refusée aujourd'hui par son texte, et un test daté vérifie
+      qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chain Item.
+
+      <a id="le-type-decide-enfin"></a>
+      **ET LE POINT QUE LE CADRAGE DEMANDAIT DE VÉRIFIER EST VÉRIFIÉ, positivement** : « *un Gear
+      peut-il être ciblé par les sorts qui « kill a unit » ?* ». Non — et par « kill a gear », oui.
+      `TargetRequirement::$cardTypeIds` existe depuis la task-16 et `RiftboundTargetView::admits()`
+      le lit depuis le même jour, mais **aucun Gear ne pouvait être sur le Board**, donc la branche
+      n'avait jamais été exercée par autre chose qu'une unité. Elle l'est depuis, et le corpus
+      distingue réellement : **9** cartes portent un `kill` à `["gear"]` (`Thermo Beam`,
+      `Acceptable Losses`, `Salvage`…), **22** à `["unit"]`, et **une** les deux (`Decree of Unity`,
+      ven-131-166). Aucune ligne n'a été écrite pour ça — c'est une vérification, pas un travail.
 
       **Les deux lignes ont gagné `Inferna` et `Soulspinner` le 2026-08-25** avec Ambush (task-28,
       tranche 2), et l'écart entre elles **reste 6** : une unité à `[Ambush]` ne cible rien, donc
@@ -2851,6 +2908,52 @@ complet de la 383.3.b tourne donc quarante fois sans qu'aucun humain n'intervien
 jamais qu'elles soient bonnes — et **aucune graine ne change de gagnant** (0-30 avant comme après,
 un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible).
 
+<a id="duree-cpu-38"></a>
+#### Ce que les Gear y ont changé — remesuré le 2026-08-26 (task-38)
+
+**La paire de référence ne bouge pas d'un chiffre**, et la raison est la plus nette de toutes celles
+que ce dossier ait écrites : **ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte un seul
+Gear** — mesuré sur les deux listes, zéro sur 15 entrées de main deck chacune.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-39 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-38 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out.
+
+**La SECONDE paire est CHOISIE POUR LES CARTES**, et c'est la sixième fois que ce dossier le fait :
+`Fiora Champion Deck` porte **dix Gear** — 3 `B.F. Sword`, 3 `Doran's Blade`, 3 `Warmog's Armor`,
+1 `Sacred Shears` —, l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Fiora Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | **cartes** | taps | pas | cibles | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 43 / **22,9** / σ6,7 | 2 / 28 | **162** | 664 | 7 894 | 19 | 35 |
+| après | 17 / 43 / **23,7** / σ7,1 | **2 / 28** | **298** | 989 | 8 608 | 19 | 37 |
+
+**CENT TRENTE-SIX CARTES JOUÉES DE PLUS, et c'est le plus gros écart de cartes jamais mesuré ici** —
+plus gros que les 60 du marchand (`#duree-cpu-37`) et que les 29 d'Ambush. Ce sont les Gear, et rien
+d'autre : dix exemplaires par liste, à 1, 2 et 4 Energy, qu'un siège CPU n'avait jamais pu poser.
+
+**Et pourtant DEUX graines sur trente seulement changent de longueur** (la 6 : 18 → 38, la 26 :
+17 → 23), les vingt-huit autres sont identiques, et **aucune ne change de gagnant** (2-28 avant comme
+après). C'est ce qu'on attend de cartes que rien n'attache : un Gear posé à la Base ne conteste
+aucun Battlefield (190.3.a.1), ne se bat pas, et ne fait rien tant que son `[Equip]` n'est pas
+activé — or **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`).
+Les 136 poses sont donc 136 cartes qui sortent d'une main et n'y font plus rien.
+
+**C'est la première remesure de ce dossier où « beaucoup de cartes jouées » et « rien ne bouge » se
+lisent ensemble**, et c'est exactement ce qu'une classification doit faire : elle ouvre une porte,
+elle ne décide de rien derrière. Le jour où un `CardScorer` fera activer un `[Equip]`, ce sont ces
+136 poses qui deviendront 136 `mightBonus` — et cette ligne-là sera à relire.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des douze remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
+stratégie.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -3181,6 +3284,39 @@ pas. Toute fixture qui fait tenir un battlefield doit désormais y **poser une g
 **fausse** faute de producteur — rien ne change de contrôleur (189), rien ne peuple une
 `FacedownZone` — tandis que la 323.6 serait **vraie partout** faute de donnée, et retirerait le
 contrôle de tous les battlefields à chaque Cleanup. La première se laisse écrire, la seconde non.
+
+<a id="le-gear-orphelin"></a>
+**✅ ET LE TROISIÈME CONSTAT DE LA 323.7 EST ÉCRIT DEPUIS LE 2026-08-26 (task-38)** — « *Recall all
+Unattached non-Unit Gear … at Battlefields* », c'est-à-dire la 149.3. Il était nommé et non écrit
+sous le motif « *rien ne s'y range (task-06)* », exact tant qu'un Gear ne pouvait pas atteindre le
+Board ; il le peut, et il y a **deux** façons d'en trouver un à un Battlefield alors même que la
+149.2 ne l'y laisse pas poser : son porteur y a marché (719.3.a, `StandardMove` emmène les
+attachés), puis son porteur est mort (719.5, `detachFromAbsentTopMost()` coupe le lien deux
+sous-étapes plus haut).
+
+**`detachFromAbsentTopMost()` le PROMETTAIT déjà** — « *c'est la 323.7 qui décidera plus tard de le
+rappeler à sa Base, puisqu'il est devenu un « unattached non-Unit Gear at a Battlefield »* » — et
+rien ne le faisait. C'est un docblock qui décrivait une règle voisine plutôt que le code voisin, et
+c'est le genre d'écart qu'aucun test ne trouve : la promesse était vraie de la 323.7, fausse de son
+implémentation.
+
+<a id="pas-la-might"></a>
+**⚠️ LA PREMIÈRE RÉDACTION LISAIT LA MIGHT, ET ELLE A FAIT ROUGIR ONZE TESTS.** Le prédicat évident
+était `UnitMight::of() === null`, en s'appuyant sur le `#null` de cette interface — « *`null` veut
+dire « ce n'est pas une Unit », jamais « je ne sais pas »* ». Ce `null` est exact du **corpus**, et
+la moitié du dépôt monte ses plateaux sur des identifiants que `DeclaredCharacteristics` ne décrit
+pas : une garnison entière est partie à la Base.
+
+**Ce que ça apprend vaut plus que la ligne, et ce n'est écrit nulle part ailleurs** : un aveu est
+sûr **là où il est lu**, et pas en soi. La 323.5 tire du même `null` une **inaction** (« ne la tue
+pas »), donc un défaut d'information y est inoffensif ; la 323.7 en aurait tiré une **action**. Un
+aveu ne se recycle pas d'un appelant à l'autre sans relire ce qu'il fait faire.
+
+**Le prédicat retenu ne demande rien au corpus** : `detachFromAbsentTopMost()` **rend** ce qu'elle
+vient de détacher, et c'est exactement la population de la 149.3 — un objet qui était attaché n'est
+pas l'unité que la 141.1.a.1 met là. La 149.3 dit « *for any reason* » et ce moteur n'en a qu'une ;
+l'autre que la règle prévoit (« *unless an effect specifies otherwise* », 149.2) n'a **aucun
+producteur**, et le geste direct est refusé par `PlayCard::assertLocation()`.
 
 **Les 323.12 et 323.13 sont les premières sous-étapes qui DEMANDERONT quelque chose**, et le contrat
 tient : un Cleanup ne décide rien, il pose l'Outstanding Task et rend la main (task-07).

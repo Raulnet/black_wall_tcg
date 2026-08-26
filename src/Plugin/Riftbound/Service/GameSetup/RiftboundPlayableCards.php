@@ -29,8 +29,10 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
  *
  * Trois conditions, et la troisième est celle qui compte :
  *
- * 1. la carte est classée `unit` (140) ou `spell` (351.2) et n'est pas un `token` — un token n'est
- *    jamais dans un deck (179), donc jamais en main, mais l'écrire coûte une ligne ;
+ * 1. la carte est classée `unit` (140), `gear` (148.2) ou `spell` (351.2) et n'est pas un `token` —
+ *    un token n'est jamais dans un deck (179), donc jamais en main, mais l'écrire coûte une ligne.
+ *    **Le `gear` est entré le 2026-08-26 (task-38)** : la 337.2 le met dans la même phrase que
+ *    l'unité et la 359.2.d dit où il arrive, donc rien ne le tenait dehors qu'un `case` manquant ;
  * 2. son Total Cost est représentable (`CardCost` `#domaine`) et payable ici et maintenant ;
  * 3. **tout son texte est exécutable** (`RiftboundEffectCompiler`). La 340.1 demande d'exécuter les
  *    effets « *in their entirety* » : une carte à moitié comprise n'est pas offerte, plutôt que
@@ -92,6 +94,20 @@ final readonly class RiftboundPlayableCards
 
     /** 351.2 — la classification du corpus qui fait d'une carte un sort. */
     public const SPELL_TYPE = 'spell';
+
+    /**
+     * <a id="gear-type"></a>
+     * 148.2 — la classification du corpus qui fait d'une carte un Gear (« *A Card Type … relevant
+     * in all zones* »), et la task-38 est ce qui lui donne enfin un lecteur.
+     *
+     * **Elle ne se lit JAMAIS seule**, et c'est la seule chose à retenir de cette constante : la
+     * 359.2.d dit « *If it is a **Non-Unit** Gear* » et la 149.3 répète le mot. Le corpus porte
+     * exactement une carte à double classification — `Patched Porobot` (ven-058-166, `unit` **et**
+     * `gear`) — et le règlement tranche son cas dans l'ordre de ses propres alinéas : la 359.2.c
+     * (« *If it is a Unit* ») passe avant la 359.2.d. Les deux lecteurs ci-dessous demandent donc
+     * `UNIT_TYPE` d'abord et `GEAR_TYPE` ensuite, jamais l'inverse.
+     */
+    public const GEAR_TYPE = 'gear';
 
     /** 179 — un token n'est pas une carte, et n'est jamais en main. */
     private const TOKEN_TYPE = 'token';
@@ -291,6 +307,11 @@ final readonly class RiftboundPlayableCards
                 reactionLocations: $this->reactionLocationsFor($board, $seatIndex, $card, $locations),
                 // 822.1.a — ce que `PlayCard` recevra pour appliquer la 355.2.b et relire la 822.3.
                 carriesAmbush: $this->ambushes($board, $seatIndex, $card),
+                // 359.2.d — porté à côté de `locations` et pour la même raison qu'`isReaction` :
+                // le moteur (`Game/`) est une fonction pure d'un plateau et ne lit aucun corpus,
+                // donc ce que la CARTE est lui arrive en argument, comme le `CardCost` et
+                // `carriesAmbush` avant lui (`RiftboundPlayableCard` `#enters-ready`).
+                isNonUnitGear: $this->isNonUnitGear($card),
             );
         }
 
@@ -333,12 +354,34 @@ final readonly class RiftboundPlayableCards
      * que la règle ne lui donne pas, et le journal porterait une destination pour une carte qui n'y
      * est jamais allée.
      *
-     * **Le Gear est du côté du sort ici, et ce n'est pas la même raison** : la 148.1.a.1 le range à
-     * la Base « *unless an effect specifies otherwise* », donc il n'a pas de choix non plus. Aucun
-     * Gear du corpus n'est jouable aujourd'hui (`riftbound:effects:coverage`), mais le critère est
-     * écrit positivement — `UNIT_TYPE` — plutôt que par exclusion, exactement comme
-     * `RiftboundMoveView` `#unite-seulement` : demander « n'est pas un sort » aurait fait entrer le
-     * Gear le jour où il devient jouable, en silence.
+     * <a id="le-gear-a-change-de-cote"></a>
+     * **⚠️ LE GEAR ÉTAIT RANGÉ DU CÔTÉ DU SORT ICI, ET C'ÉTAIT FAUX — corrigé le 2026-08-26
+     * (task-38).** Ce paragraphe disait « *Le Gear est du côté du sort ici … donc il n'a pas de
+     * choix non plus* », et il confondait **deux questions** que
+     * `RiftboundTurnActions::playActionId()` avait déjà séparées mot pour mot : « *cette carte
+     * n'entre nulle part* » et « *elle entre à la Base* » sont deux choses différentes.
+     *
+     * Cette liste dit **où la carte ENTRE**, jamais ce que le joueur CHOISIT :
+     *
+     * | | ce que la règle en dit | ici |
+     * |---|---|---|
+     * | une unité | 359.2.c — « *enters the Board … at the Location that was chosen* » | la Base, plus les Battlefields qu'elle contrôle |
+     * | un **Gear non-Unit** | 359.2.d — « *enters the Board Ready at the player's Base* » | **la Base, seule** (149.2) |
+     * | un sort | 359.3.d — le Trash en résolvant | **vide** : il n'entre nulle part |
+     *
+     * Le Gear n'a donc **aucun choix** — la 149.2 lui laisse une seule Location — et il a bel et
+     * bien une **destination**, que l'action doit nommer (`play:{instance}:base`). L'omettre aurait
+     * eu un coût immédiat et invisible en lecture : le glissé main → Base compose
+     * `play:{instance}:base` (`public/js/session/drag.js`), donc un Gear sans destination servie
+     * aurait été **lâchable et refusé** (`action_not_offered`) — la « carte cliquable et refusée »
+     * que `RiftboundSeatOffer` `#filtre` existe pour empêcher.
+     *
+     * Une seule Location n'insère aucune attente, même arbitrage que la 444 à solution unique et
+     * que la 355.10.d.2 pour une cible : il n'y a rien à demander.
+     *
+     * **L'ordre des deux `in_array` est celui du règlement** (`#gear-type`) : `Patched Porobot`
+     * (ven-058-166) est `unit` **et** `gear`, la 359.2.c le prend en premier, donc il choisit sa
+     * Location comme n'importe quelle unité.
      *
      * **L'ordre est stable et la Base est première** : c'est celui que `legalActions` publiera, donc
      * celui qu'une politique CPU lira comme « la première offerte » (`RiftboundPlayableCard`
@@ -350,8 +393,12 @@ final readonly class RiftboundPlayableCards
      */
     private function locationsFor(Boardgame $board, int $seatIndex, array $card): array
     {
-        if (!in_array(self::UNIT_TYPE, $card['types'] ?? [], true)) {
-            return [];
+        $types = $card['types'] ?? [];
+
+        if (!in_array(self::UNIT_TYPE, $types, true)) {
+            // 359.2.d / 149.2 — un Gear non-Unit entre à la Base et nulle part ailleurs. Un sort,
+            // lui, n'entre nulle part : la liste vide reste sa réponse (`#le-gear-a-change-de-cote`).
+            return in_array(self::GEAR_TYPE, $types, true) ? [PlayLocation::base()] : [];
         }
 
         // 355.2.a — la Base du contrôleur, toujours valide et sans condition.
@@ -571,6 +618,29 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * **359.2.d / 149.3 — cette carte est-elle un « *Non-Unit Gear* » ?**
+     *
+     * <a id="non-unit-gear"></a>
+     * Le nom est celui des DEUX règles qui posent la question, et il est écrit en toutes lettres
+     * dans chacune : « *If it is a Non-Unit Gear, it enters the Board Ready at the player's Base* »
+     * (359.2.d), « *If an unattached **non-Unit Gear** is at a Battlefield … it is recalled* »
+     * (149.3). Le corpus en compte **114** sur 115 Gear ; la 115e est `Patched Porobot`
+     * (ven-058-166), qui est aussi une unité et que les deux règles excluent donc nommément.
+     *
+     * C'est la seule chose que le moteur ait besoin de savoir d'un Gear, et elle lui est **passée
+     * en argument** plutôt que redemandée : voir `PlayCard::complete()` `#gear`.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function isNonUnitGear(array $card): bool
+    {
+        $types = $card['types'] ?? [];
+
+        return in_array(self::GEAR_TYPE, $types, true)
+            && !in_array(self::UNIT_TYPE, $types, true);
+    }
+
+    /**
      * Quelle **sorte de Chain Item** cette carte deviendra (351), ou `null` si ce moteur ne sait pas
      * la jouer du tout.
      *
@@ -594,6 +664,14 @@ final readonly class RiftboundPlayableCards
         return match (true) {
             // 351.1 — une unité est un permanent : elle résout dès sa finalisation (337.2).
             in_array(self::UNIT_TYPE, $types, true) => ChainItemKind::Permanent,
+            // 337.2 — « *If … that item is a **Unit, Gear,** or an ability that Adds resources, it
+            // resolves immediately* ». La règle met les deux dans la MÊME phrase, donc le Gear
+            // rend le même `case` et pour la même raison : pas de fenêtre de Reaction (359.3.c),
+            // un seul pas. Ce que le `kind` ne dit toujours pas est *quelle sorte* de permanent —
+            // 359.2.c contre 359.2.d — et `ChainItemKind` `#permanent` explique pourquoi ce n'est
+            // pas à lui de le dire : c'est une propriété de la CARTE, résolue par le corpus au
+            // moment de jouer, que `RiftboundPlayableCard::$isNonUnitGear` porte.
+            in_array(self::GEAR_TYPE, $types, true) => ChainItemKind::Permanent,
             // 351.2 / 359.3 — un sort reste sur la Chain et sa résolution EST un effet.
             in_array(self::SPELL_TYPE, $types, true) => ChainItemKind::Spell,
             default => null,

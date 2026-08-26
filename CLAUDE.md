@@ -398,6 +398,18 @@ make kpi-coverage
 # la GRAMMAIRE : le parseur consommait le « you may » et le jetait, donc `Grand Duelist` et le
 # marchand produisaient le MÊME nœud — CardAst 2.152 ajoute `CostGatedEffectNode.optional`, requis.
 # Détail : .agent/moteur.md#cout-de-base-remesure.
+# UNE CLASSIFICATION NE DÉPLACE AUCUNE COLONNE ET DOUBLE LA LISTE JOUABLE, ce qui n'était jamais
+# arrivé : la task-38 (2026-08-26) fait classer le `gear` par `RiftboundPlayableCards::kindOf()`
+# (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du
+# corpus cessent d'être injouables depuis une main — et la couverture reste à 18 / 89 / 1 073 AU
+# CHIFFRE PRÈS. C'est exact et non étonnant : cette commande compte des COMPILATIONS, qui ne
+# dépendent d'aucun plateau, et les 27 Gear qui compilent y étaient déjà (25 entrés avec le handler
+# `attach` de la task-30, deux avec la 39). Ce qui bouge est ce que `RiftboundPlayableCardsTest`
+# mesure — les deux listes de bout de plateau passent de 24 / 30 à **48 / 54**, la plus grosse
+# entrée jamais mesurée là-bas, et leur ÉCART reste 6 (un `[Equip]` est une capacité ACTIVÉE, donc
+# aucune entrante ne cible à la pose). Vingt-quatre Gear sur les 27 : les trois absents demandent un
+# Power d'un domaine que les runes Mind du balayage ne produisent pas. Détail :
+# .agent/moteur.md#le-gear-entre.
 # Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 89 sont exécutables sans rien exécuter,
 # et 1 073 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
@@ -442,7 +454,8 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (29 et 35 — la SECONDE a
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**48 et 54** depuis que
+# la task-38 y fait entrer 24 Gear le 2026-08-26 ; elles valaient 29 et 35 — la SECONDE a
 # perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
 # perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
 # rend au refus ; la seconde a
@@ -625,7 +638,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 903 = 1113+205+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 940 = 1150+205+497+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -648,9 +661,14 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     215 tests `node:test` sur la logique PURE, en ~220 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      61 tests Playwright (Chromium, `[setup]` compris), **~9,9 min** — `js-e2e-full` en compte
-#               62 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
-#               Les TROIS derniers sont ceux de la task-39 (`session-merchant.spec.js`) : le Move
+#   js-e2e      64 tests Playwright (Chromium, `[setup]` compris), **~7,6 min** — `js-e2e-full` en compte
+#               65 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#               Les TROIS derniers sont ceux de la task-38 (`session-equip.spec.js`) : un Gear lâché
+#               à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et
+#               l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à
+#               porter `data-attachments`, et le premier parcours à se servir de `F9` pour ATTEINDRE
+#               un geste (la main recouvre la rangée de runes, `.agent/plateau.md#f9-sert-enfin-a-quelque-chose`).
+#               Les TROIS d'avant sont ceux de la task-39 (`session-merchant.spec.js`) : le Move
 #               d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux
 #               portes qui y répondent — le glissé main → Trash et le menu contextuel.
 #               Les SEPT derniers sont ceux de la task-32 : cinq pour le menu contextuel et

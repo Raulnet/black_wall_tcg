@@ -78,3 +78,203 @@ Liste jouable de bout de plateau : +N Gear nommés ; un plateau pré-monté et u
 
 `[Quick-Draw]` (819), un effet qui pose un Gear à un Battlefield (149.2 « *unless an effect
 specifies otherwise* »), les Gear-Units (149.3 dit « *non-Unit Gear* » — vérifier si le corpus en a).
+
+---
+
+## Tranche 1 — livrée (2026-08-26)
+
+### Livré
+
+**Quatre lignes de moteur, et c'est tout ce que la règle demandait.**
+
+1. **`RiftboundPlayableCards::kindOf()`** classe le `gear` en `ChainItemKind::Permanent` — la 337.2
+   le met dans la **même phrase** que l'unité (« *a **Unit, Gear,** or an ability that Adds …
+   resolves immediately* »), donc c'est le même `case` et pour la même raison : pas de fenêtre de
+   Reactions, un seul pas. `ChainItemKind` `#permanent` avait annoncé cette entrée dès la task-03 ;
+2. **`locationsFor()`** rend `[PlayLocation::base()]` pour un Gear non-Unit (149.2, 359.2.d), et
+   c'est le point de forme de la tranche : **le Gear était rangé du côté du SORT et c'était faux.**
+   La liste dit *où la carte entre*, jamais *ce que le joueur choisit* — un sort n'entre nulle part
+   (359.3.d), un Gear entre à la Base. `RiftboundTurnActions::playActionId()` écrivait déjà la
+   distinction mot pour mot (« *« cette carte n'entre nulle part » et « elle entre à la Base » sont
+   deux choses différentes* ») et `locationsFor()` la contredisait ;
+3. **`PlayCard::enterTheBoard()`** fait entrer un Gear **prêt** (149.1, 359.2.d) là où une unité
+   entre épuisée (359.2.c), et ne lui fait **jamais** appliquer Contested (190.3.a.1 parle des
+   « *Units moving to or being played to a battlefield* ») ;
+4. **`PlayCard::assertLocation()`** gagne un **troisième garde** qui cite la 149.2 et se pose
+   **avant** celui de la 355.2.a — les deux ne refusent pas la même chose, et la 355.2.a laisserait
+   entrer un Gear à un Battlefield que ce siège contrôle.
+
+**Le fait voyage en ARGUMENT et ne monte aucun schéma.** `RiftboundPlayableCard::$isNonUnitGear`
+est porté par l'offre comme `cost`, `isReaction` et `carriesAmbush` avant lui : `Game/` est une
+fonction pure d'un plateau et ne lit aucun corpus. Aucune montée de `Boardgame::SCHEMA_VERSION`, et
+c'est **structurel** — la 337.2 fait résoudre un permanent dès sa finalisation, donc `complete()` et
+l'entrée sur le plateau se produisent dans le **même pas** : le fait n'a jamais à survivre à un
+snapshot.
+
+**Le nom a changé en cours de route, et c'est une mesure** : `entersReady` était le premier choix, et
+`entersReady` est **déjà** un champ du CardAst et du KPI (`ActionEffectParser`, `RiftboundBoardKpi`,
+110 artefacts) où il désigne un effet de remplacement « *I enter ready/exhausted* ». Deux sens pour
+un mot à deux couches d'écart. Le nom retenu est celui que les **deux** règles impriment en toutes
+lettres — `isNonUnitGear` (359.2.d, 149.3) —, et il porte un fait plutôt qu'une conséquence : la
+même valeur sert la 149.2 (où il entre) et la 359.2.d (comment il entre).
+
+**Zéro ligne de JS, zéro ligne de CSS.** Le glissé main → Base compose `play:{instance}:{location}`
+sans rien savoir du type, et `RiftboundSeatGestures` recopie la `destination` que l'offre porte.
+
+### Trouvé
+
+**⚠️ LA 323.7 PROMETTAIT UN CONSTAT QU'ELLE N'ÉCRIVAIT PAS, et le docblock voisin le disait déjà.**
+`Cleanup::detachFromAbsentTopMost()` (719.5) écrit depuis la task-30 : « *c'est la 323.7 qui décidera
+plus tard de le rappeler à sa Base, puisqu'il est devenu un « unattached non-Unit Gear at a
+Battlefield »* ». **Rien ne le faisait** — `recallMisplaced()` n'écrivait que deux des trois constats
+de la 323.7, sous le motif « rien ne s'y range (task-06) », exact tant qu'un Gear ne pouvait pas
+atteindre le Board.
+
+Il le peut : gear équipé (task-30), porteur qui marche (719.3.a — `StandardMove` emmène les
+attachés), porteur qui meurt (719.5 — le lien est coupé, « *remaining in their current zones* »). Le
+constat est écrit, et l'**ordre** des deux sous-étapes le rend gratuit : détacher à la 3, rappeler à
+la 5, dans la même passe.
+
+**⚠️ ET LE PRÉDICAT ÉVIDENT ÉTAIT FAUX — onze tests l'ont dit.** La première rédaction lisait
+`UnitMight::of() === null` pour dire « non-Unit », en s'appuyant sur le `#null` de cette interface
+(« *`null` veut dire « ce n'est pas une Unit », jamais « je ne sais pas »* »). Ce `null` est exact du
+**corpus**, et la moitié du dépôt monte ses plateaux sur des identifiants que
+`DeclaredCharacteristics` ne décrit pas : **une garnison entière est partie à la Base**.
+
+Ce que ça apprend n'était écrit nulle part : **un aveu est sûr là où il est lu, et pas en soi.** La
+323.5 tire du même `null` une **inaction** (« ne la tue pas »), donc un défaut d'information y est
+inoffensif ; la 323.7 en aurait tiré une **action**. Le prédicat retenu ne demande rien au corpus —
+`detachFromAbsentTopMost()` **rend** ce qu'elle vient de détacher, et c'est exactement la population
+de la 149.3.
+
+**⚠️ UNE SEULE CIBLE LÉGALE N'EST PAS UNE QUESTION, et c'est le parcours navigateur qui l'a trouvé.**
+Il attendait une attente `target` entre l'activation du `[Equip]` et son coût ; il a reçu `pay`. La
+355.10.d.2 dit qu'une cible unique reste une cible mais n'est pas un choix, donc le moteur la pose
+sans insérer de pas. `GameSessionEquipTest` déroule le cycle en **quatre** pas parce que son plateau
+monté à la main porte deux unités ; le parcours en fait **trois** parce que le sien en porte une.
+**Aucun des deux ne le dirait seul**, et c'est ce que la recette à deux étages achète.
+
+**⚠️ LA MAIN RECOUVRE LA RANGÉE DE RUNES DU SIÈGE DU BAS**, mesuré par Chromium qui a refusé le clic
+droit pendant cinq minutes en nommant l'intercepteur. Ce n'est pas un défaut (`.rb-bd-hand` est à
+`pointer-events: none` au repos, ce sont les **cartes** qui le remettent à `auto`) et **`F9` est la
+réponse écrite** — mais c'est la première fois qu'un parcours s'en sert pour **atteindre** un geste
+plutôt que pour l'éprouver. Ce que F9 vaut se dit alors autrement : sans lui, un joueur dont la main
+est pleine ne peut pas recycler la rune que son propre coût lui demande (164.2.b).
+
+**Le point à VÉRIFIER du cadrage est vérifié, positivement et sans une ligne de code.** Un Gear
+n'est pas ciblé par « kill a unit » et l'est par « kill a gear » : `TargetRequirement::$cardTypeIds`
+existe depuis la task-16 et `RiftboundTargetView::admits()` le lit depuis le même jour, mais **aucun
+Gear ne pouvait être sur le Board**, donc la branche n'avait jamais été exercée par autre chose
+qu'une unité. Le corpus distingue réellement — **9** `kill` à `["gear"]`, **22** à `["unit"]`, **une**
+carte les deux (`Decree of Unity`, ven-131-166).
+
+**Le Gear-Unit du corpus est UN, mesuré** : `Patched Porobot` (ven-058-166), 1 sur 1 180. Les deux
+règles disent « *Non-Unit Gear* », donc les deux lecteurs demandent `unit` **d'abord** — l'ordre du
+règlement et pas une préférence. Elle est refusée par son texte, et un test daté vérifie qu'elle
+tombe à la couche du **texte** et non à celle de la sorte de Chain Item.
+
+### Mesuré
+
+| | task-39 | task-38 |
+|---|---|---|
+| `riftbound:effects:coverage` | 18 / 89 / 1 073 | **18 / 89 / 1 073** — inchangée au chiffre près |
+| liste jouable, plateau vide | 24 | **48** |
+| liste jouable, une unité au Battlefield | 30 | **54** |
+| ÉCART entre les deux | 6 | **6** |
+| `make test` | 1 931 | **1 940** (36 109 assertions) |
+| `test-suites-check` | 1 931 = 1141+205+497+88 | **1 940 = 1150+205+497+88** |
+| `js-test` | 215 | **215** |
+| `js-e2e` | 61 | **64** verts en 7,6 min |
+| `make db-e2e` | six plateaux | **sept** — 20/117/15/**118**/17/46/111 |
+
+**La couverture ne bouge pas et c'est EXACT** : elle compte des **compilations**, qui ne dépendent
+d'aucun plateau. Les 27 Gear qui compilent y étaient déjà — 25 entrés avec le handler `attach` de la
+task-30, deux avec la 39 — et ce que cette tranche change est qu'un siège peut enfin les **jouer**.
+C'est la distinction que `#liste-jouable-plateau` énonce depuis la task-16, et c'est la seconde fois
+qu'une tranche la rend spectaculaire après `#activees-couts-remesure`, **dans l'autre sens** : là,
+huit cartes entraient dans la couverture sans toucher aux listes *parce que* c'étaient des Legends
+et des Gear ; ici, vingt-quatre entrent dans les listes sans toucher à la couverture, et ce sont
+**les mêmes Gear**.
+
+**Vingt-quatre sur 27** : les trois absentes le sont pour le **paiement** et jamais pour le type —
+`Poro Snax`, `Heart of Dark Ice` et `Sacred Shears` demandent un Power d'un domaine que les runes
+Mind du balayage ne produisent pas. Les 88 autres Gear restent refusés par leur **texte**
+(`unsupported_ability` 24, `unsupported_effect` 21, `unsupported_keyword` 11, `unsupported_node` 10,
+`unsupported_trigger` 9, `unemitted_event` 8, `trigger_subject_unknown` 3, `targeting_effect` 2).
+
+`make stan` muet, baseline inchangée, `cs` sans diff, `js-check` OK. Les trois rapports CardAst sont
+inchangés (6 diagnostics tous en `section: effect_text`, 0 `_unparsedContext`, `report-gaps` à ses
+4 sites) — cette tranche ne touche pas la grammaire.
+
+**Les six plateaux pré-montés existants remontent aux MÊMES comptes** (20/117/15/17/46/111) et aucun
+checkpoint n'a rougi. C'était la surveillance qui comptait : la task-23 tranche 1 avait déplacé deux
+scénarios en changeant ce qu'un siège CPU peut jouer, et une classification de plus aurait pu faire
+pareil. Elle ne le fait pas — `Lux`, `Garen`, `Jinx` et `Lee Sin` ne portent aucun Gear jouable dans
+les tours que ces scénarios traversent.
+
+#### CPU vs CPU
+
+**Paire de référence IDENTIQUE GRAINE PAR GRAINE** — `Lux Proving Grounds` / `Garen Proving
+Grounds` : 17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas,
+0 Burn Out, `draw` 138 / `deal_damage` 84 / `kill` 54. **Ni l'une ni l'autre de ces deux listes ne
+porte un seul Gear** (mesuré, 0 sur 15 entrées de main deck chacune), donc c'est une preuve de
+non-régression et rien d'autre.
+
+**Seconde paire CHOISIE POUR LES CARTES** — `Fiora Champion Deck` (3 `B.F. Sword`, 3 `Doran's
+Blade`, 3 `Warmog's Armor`, 1 `Sacred Shears`) contre le même `Garen`, avant/après sur le même
+commit (`git stash push -- src/`) :
+
+| | demi-tours | victoires | **cartes** | taps | pas | cibles | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 43 / **22,9** / σ6,7 | 2 / 28 | **162** | 664 | 7 894 | 19 | 35 |
+| après | 17 / 43 / **23,7** / σ7,1 | **2 / 28** | **298** | 989 | 8 608 | 19 | 37 |
+
+**CENT TRENTE-SIX cartes jouées de plus — le plus gros écart de cartes de ce dossier**, devant les
+60 du marchand (task-37) et les 29 d'Ambush. Et pourtant **deux graines sur trente seulement**
+changent de longueur (la 6 : 18 → 38, la 26 : 17 → 23), les vingt-huit autres sont identiques, et
+**aucune ne change de gagnant**.
+
+C'est la première remesure du dossier où « beaucoup de cartes jouées » et « rien ne bouge » se lisent
+ensemble, et c'est ce qu'une **classification** doit faire : elle ouvre une porte, elle ne décide de
+rien derrière. Un Gear posé à la Base ne conteste aucun Battlefield (190.3.a.1), ne se bat pas, et ne
+fait rien tant que son `[Equip]` n'est pas activé — or un siège CPU n'active **jamais**
+(`FirstPlayThenFirstMovePolicy` `#never-activates`). Le jour où un `CardScorer` fera activer un
+`[Equip]`, ces 136 poses deviendront 136 `mightBonus`, et cette ligne sera à relire.
+
+Base de mesure supprimée.
+
+### Écarté nommément
+
+- **`[Quick-Draw]` (819)** reste refusé **par son nom**, hors périmètre comme le cadrage le disait :
+  la 819.1 en fait un mot-clef Permissive **et** un Triggered Ability keyword, donc il ajoute quelque
+  chose à la résolution — c'est le contre-exemple qui fixe le critère de `#permissifs`. Quatre Gear
+  le portent, tous refusés, et un test **daté** le verrouille ;
+- **un Gear à `[Reaction]` dans les fenêtres** (813.3.a) : la mécanique est écrite et **partagée** —
+  un seul énumérateur pour les trois fenêtres (`RiftboundTurnActions` `#un-seul-emetteur`) —, mais
+  **aucun Gear du corpus n'est exécutable ET à `[Reaction]`**. Mesuré : **24** en impriment un (les
+  douze « Seals » et douze autres), les 24 sont refusées ailleurs. Le test est daté et affirme que
+  ce n'est **pas** la permission qui les retient ;
+- **un effet qui pose un Gear ailleurs qu'à la Base** (149.2, « *unless an effect specifies
+  otherwise* ») : aucun producteur. C'est ce qui borne la couverture de la 149.3 écrite ici — elle
+  couvre la seule raison qui existe (un porteur qui part), et le jour où un effet en ajoute une, la
+  population devra s'élargir ;
+- **les Runes non-Unit de la 323.7** : rien n'en pose à un Battlefield (164 à la Base, 416.1.b au
+  fond du Rune Deck) et rien n'en attache, donc la condition est **fausse faute de producteur** ;
+- **le scénario rejouable** (task-08), pour la raison de la task-07, de la 37 et de la 39 : la
+  famille court **sans base de données** et une politique de Main Phase lit
+  `RiftboundPlayableCards`, donc le corpus. Ce qui la remplace est nommé — cinq tests d'offre, deux
+  de moteur (`PlayCardTest`), deux de Cleanup, un de gestes, un de ciblage, et **trois parcours dans
+  un NAVIGATEUR** ;
+- **`GameSessionEquipTest` n'est PAS remplacé** par le parcours, et c'est un partage plutôt qu'un
+  doublon : il éprouve le chemin HTTP depuis un état arbitraire (deux unités, donc une vraie question
+  de cible), le parcours éprouve la **suite de gestes** qui y mène (une unité, donc la 355.10.d.2).
+  Le précédent est `defausse-attendue` à l'identique.
+
+### À vérifier au merge
+
+- **`make js-e2e-full` n'a pas été rejoué.** Le parcours `@long` déroule `Lux` contre `Garen`, dont
+  la remesure est identique graine par graine et dont aucune des deux listes ne porte de Gear : il
+  est attendu à l'identique. **C'est une prédiction, pas une mesure** ;
+- **la partie réelle n'a pas été jouée à la main** — mais, comme pour la 39, **le geste A ÉTÉ VU
+  dans un navigateur** : un Gear lâché à la Base, son `[Equip]` ouvert au clic droit, la cible posée
+  sans question (355.10.d.2), une rune recyclée pour le payer, et la Might qui passe de 3 à 6.

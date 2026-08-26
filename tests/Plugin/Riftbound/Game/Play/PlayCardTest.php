@@ -306,6 +306,104 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * **Rule 359.2.d — un Gear non-Unit entre PRÊT, et c'est l'autre alinéa de la même règle.**
+     *
+     * ```
+     * 149.1.   Gear enter play Ready.
+     * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+     * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * ```
+     *
+     * **Le test qui compte est la comparaison**, pas la valeur : le même `complete()`, sur le même
+     * plateau, à un booléen près, fait entrer une unité épuisée et un gear prêt. C'est ce que la
+     * 337.2 met dans une seule phrase (« *a Unit, Gear, or an ability that Adds* ») et que la 359.2
+     * sépare en deux alinéas — donc un `ChainItemKind` commun et une propriété de la carte, exactement
+     * ce que `ChainItemKind` `#permanent` avait annoncé pour la task-03.
+     *
+     * **La conséquence pratique n'est pas cosmétique** : son `[Equip]` (818.1.b) se paie en
+     * l'épuisant, donc un Gear qui entrerait épuisé ne pourrait jamais équiper le tour où on le pose.
+     */
+    public function test_a_non_unit_gear_enters_ready_where_a_unit_enters_exhausted(): void
+    {
+        // Six runes : trois pour le gear, trois pour le témoin — le pool se vide en payant (444.1)
+        // et une rune épuisée ne se retape pas (415.1).
+        $game = $this->board(runes: 6);
+        $game->player(0)->hand->add(new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Hand));
+
+        // Les six runes sont tapées d'un coup : le pool porte 6 Energy et les deux poses y puisent
+        // 3 chacune (444.1). Les taper en deux fois retomberait sur les mêmes runes, déjà épuisées.
+        $this->fillPool($game, 6);
+
+        $play = $this->playCard();
+        $play->begin(
+            $game,
+            0,
+            'p0:gear:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            isNonUnitGear: true,
+        );
+        $gear = $play->complete($game, 0, new CardCost(3, 0), isNonUnitGear: true);
+
+        self::assertNotNull($gear);
+        self::assertSame(ZoneId::Base, $gear->zone(), 'rule 359.2.d : à la Base du joueur');
+        self::assertFalse($gear->isExhausted(), 'rule 149.1 / 359.2.d : il entre PRÊT');
+
+        // Le témoin, sur le même plateau et par le même appel : sans lui, « il entre prêt » se
+        // lirait aussi bien « ce moteur n'épuise plus rien ».
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        $unit = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($unit);
+        self::assertTrue($unit->isExhausted(), 'rule 359.2.c : une unité, elle, entre épuisée');
+        self::assertFalse($gear->isExhausted(), 'et le gear est toujours prêt — 149.1 ne dépend de rien');
+    }
+
+    /**
+     * **Rule 149.2 — un Gear ne se joue QU'À la Base, même à un Battlefield qu'on contrôle.**
+     *
+     * ```
+     * 149.2. Gear can only be played to a player's Base unless an effect specifies otherwise.
+     * ```
+     *
+     * **Le montage est celui du test de la 355.2.a positive**, et c'est tout l'intérêt : ce siège
+     * contrôle bel et bien ce Battlefield, donc la 355.2.a l'accepterait. Deux refus qui portent le
+     * même code (`IllegalLocation`) et deux règles différentes — le `rule` dit QUI refuse, et sans ce
+     * garde-là un Gear entrerait à une Location que la 149.2 lui interdit *parce que* l'autre règle
+     * est satisfaite.
+     *
+     * C'est le troisième garde de `assertLocation()` `#deux-gardes` : l'offre n'énumère que la Base
+     * pour un Gear (`RiftboundPlayableCards` `#le-gear-a-change-de-cote`), donc il n'est atteignable
+     * que par qui contourne la liste.
+     */
+    public function test_a_gear_cannot_be_played_to_a_battlefield_even_a_controlled_one(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->hand->add(new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Hand));
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->setController(0);
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', 'a-unit', 0, 0, ZoneId::Battlefield),
+        );
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->begin(
+            $game,
+            0,
+            'p0:gear:0',
+            ChainItemKind::Permanent,
+            PlayLocation::battlefield(0),
+            isNonUnitGear: true,
+        ));
+
+        self::assertSame(RefusalCode::IllegalLocation->value, $refusal->refusalCode);
+        self::assertSame('149.2', $refusal->rule, 'la 149.2 refuse, et pas la 355.2.a qui accepterait');
+        self::assertTrue($game->chainIsEmpty(), 'rule 358.5 : rien n’a bougé sur un refus');
+        self::assertTrue($game->player(0)->hand->contains('p0:gear:0'), 'la carte est restée en main');
+    }
+
+    /**
      * Rule 358.2 — un Rune Pool qui ne couvre pas le coût est refusé **avant** d'y toucher
      * (`PlayCard` `#avant`).
      *

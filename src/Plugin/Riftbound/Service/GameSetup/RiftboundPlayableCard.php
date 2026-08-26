@@ -50,6 +50,10 @@ final readonly class RiftboundPlayableCard
      *                                      `isReaction` : c'est ce que `PlayCard` reçoit pour
      *                                      appliquer la 355.2.b sans lire d'artefact, et pour relire
      *                                      la 822.3 à la finalisation
+     * @param bool $isNonUnitGear 359.2.d — la carte est un « *Non-Unit Gear* », donc elle entre
+     *                                      **prête** et à la Base (149.1, 149.2) là où une unité
+     *                                      entre **épuisée** à la Location choisie (359.2.c). Voir
+     *                                      `#non-unit-gear`
      */
     public function __construct(
         public string $instanceId,
@@ -64,6 +68,7 @@ final readonly class RiftboundPlayableCard
         public array $locations = [],
         public array $reactionLocations = [],
         public bool $carriesAmbush = false,
+        public bool $isNonUnitGear = false,
     ) {
     }
 
@@ -113,7 +118,35 @@ final readonly class RiftboundPlayableCard
             locations: $this->reactionLocations,
             reactionLocations: $this->reactionLocations,
             carriesAmbush: $this->carriesAmbush,
+            isNonUnitGear: $this->isNonUnitGear,
         );
+    }
+
+    /**
+     * <a id="non-unit-gear"></a>
+     * **359.2.d — ce que le moteur doit savoir de la CARTE pour la faire entrer, et rien de plus.**
+     *
+     * ```
+     * 149.1.   Gear enter play Ready.
+     * 149.2.   Gear can only be played to a player's Base unless an effect specifies otherwise.
+     * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+     * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * ```
+     *
+     * `ChainItemKind::Permanent` ne le dit pas et n'a pas à le dire — son propre docblock l'écrit
+     * depuis la task-03 : « *Ce cas ne dit toujours pas quelle sorte de permanent … ce qui les
+     * distingue (359.2.c contre 359.2.d) est une propriété de la carte, **résolue par le corpus au
+     * moment de jouer***. » C'est ce champ, et il voyage comme `cost` et `carriesAmbush` : un
+     * **argument** de `PlayCard::complete()`, jamais une lecture d'artefact depuis `Game/`.
+     *
+     * **Aucune montée de schéma, et c'est structurel** : la 337.2 fait résoudre un permanent *dès
+     * sa finalisation*, donc `complete()` et l'entrée sur le plateau se produisent dans le **même
+     * pas**. Le fait n'a jamais à survivre à un snapshot — un item Pending qui attend son paiement
+     * (444) le verra recalculé par l'offre au pas suivant, depuis le même corpus.
+     */
+    public function isNonUnitGear(): bool
+    {
+        return $this->isNonUnitGear;
     }
 
     /**

@@ -101,6 +101,11 @@ final class RefusalCodeTest extends TestCase
             'NotYourSeat',            // 381 — « *on the Controlling Player's Turn* »
             'NotDuringShowdown',      // 145.2 / 151.2 — « *and not during a Showdown* »
             'NotAReaction',           // 381 — « *during an Open State* » (310.2)
+            // 149.2 (task-38) — « *Gear can only be played to a player's Base* ». **Un TROISIÈME
+            // site pour ce code**, et il est posé AVANT celui de la 355.2.a parce qu'ils ne
+            // refusent pas la même chose : la 355.2.a laisserait entrer un Gear à un Battlefield
+            // que ce siège contrôle, ce que la 149.2 interdit quel qu'en soit le contrôleur.
+            'IllegalLocation',        // 149.2
             'IllegalLocation',        // 355.2.a
             // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a
             // ci-dessus, et deux règles derrière** : c'est le contrat que `RefusalCode` énonce —

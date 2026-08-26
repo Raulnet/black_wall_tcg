@@ -256,7 +256,7 @@ final class Cleanup
         $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
-        $this->detachFromAbsentTopMost($game);                // 323.3 (fin) — 719.5
+        $orphaned = $this->detachFromAbsentTopMost($game);    // 323.3 (fin) — 719.5
 
         $healed = $pools = [];
         // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
@@ -274,7 +274,7 @@ final class Cleanup
         }
 
         $this->loseUnoccupiedBattlefields($game);             // 323.6
-        $recalled = [...$recalled ?? [], ...$this->recallMisplaced($game)]; // 323.7
+        $recalled = [...$recalled ?? [], ...$this->recallMisplaced($game, $orphaned)]; // 323.7
         $this->stageShowdowns($game);                         // 323.8
         $this->stageCombats($game);                           // 323.9
         $this->unstageEmptiedCombats($game);                  // 323.10
@@ -686,8 +686,11 @@ final class Cleanup
      * `findCard()` ne rend plus est une carte qui a quitté toutes les zones, donc l'attache pend
      * dans le vide. La lire comme « toujours attaché » ferait survivre un Might Bonus à une carte
      * que plus rien ne décrit.
+     *
+     * @return list<string> ce qui vient d'être détaché — la population de la 149.3, que la 323.7
+     *                      lit deux sous-étapes plus bas (`recallMisplaced()` `#ce-que-la-719-5-vient-de-detacher`)
      */
-    private function detachFromAbsentTopMost(Boardgame $game): void
+    private function detachFromAbsentTopMost(Boardgame $game): array
     {
         $absent = [];
 
@@ -708,10 +711,20 @@ final class Cleanup
             }
         }
 
+        $detached = [];
         foreach (array_keys($absent) as $instanceId) {
+            // Pris AVANT de couper : `attachedTo()` retrouve les attachés par leur lien, donc la
+            // liste est vide une fois le lien coupé. Même précaution que
+            // `StandardMove::relocate()`, et pour la même raison.
+            foreach ($game->attachedTo($instanceId) as $card) {
+                $detached[] = $card->instanceId;
+            }
+
             // 719.5 — « *remaining in their current zones* » : on coupe le lien et rien d'autre.
             $game->detachAllFrom($instanceId);
         }
+
+        return $detached;
     }
 
     /**
@@ -840,27 +853,95 @@ final class Cleanup
      *        their owner's Trash.
      * ```
      *
-     * **Trois constats, dont deux sont représentables ici** — et le partage tient à ce que le
-     * plateau porte, pas à ce que la règle demande :
+     * **Trois constats, et les TROIS sont écrits depuis le 2026-08-26** (task-38) — le partage
+     * tient à ce que le plateau porte, pas à ce que la règle demande :
      *
      * | Ce que la 323.7 demande | Ici |
      * |---|---|
-     * | rappeler ce qui traîne **à un Battlefield** | rien ne s'y range (task-06) |
+     * | rappeler un **Gear non-Unit non attaché** à un Battlefield | **écrit (task-38)** — voir `#le-gear-orphelin` |
      * | rappeler ce qui est dans la Base **d'un autre** | **écrit** — une carte de la Base du siège N que N ne contrôle pas |
      * | retirer les Hidden d'un Battlefield qu'un autre contrôle | **écrit** — `Battlefield::facedownZone` existe |
      *
-     * Les deux écrits ne constatent rien aujourd'hui — rien ne change de contrôleur (189) et rien
+     * Les deux derniers ne constatent rien aujourd'hui — rien ne change de contrôleur (189) et rien
      * ne peuple une `FacedownZone` (la mécanique Hide de la 811.1.c n'est pas écrite) — et c'est
      * la différence avec la 323.6 ci-dessus : ici la condition est **fausse** faute de producteur,
      * là elle serait **vraie** faute de donnée. La première se laisse écrire, la seconde non.
+     *
+     * <a id="le-gear-orphelin"></a>
+     * ## Le premier constat était NOMMÉ et non écrit, et `detachFromAbsentTopMost()` le PROMETTAIT
+     *
+     * Ce docblock disait « *rien ne s'y range (task-06)* », ce qui était exact tant qu'un Gear ne
+     * pouvait pas atteindre le Board. Il le peut depuis la task-38 (149.2, 359.2.d), et il y a
+     * **deux** façons d'en trouver un à un Battlefield alors même que la 149.2 ne l'y laisse pas
+     * poser :
+     *
+     * - **son porteur a marché** (719.3.a) — `StandardMove::relocate()` emmène les attachés, donc
+     *   le gear est réellement dans `Battlefield::$units`, **attaché** : la 323.7 dit
+     *   « *Unattached* » et ne le regarde pas ;
+     * - **puis son porteur est mort** (719.5) — `detachFromAbsentTopMost()` coupe le lien deux
+     *   sous-étapes plus haut, « *remaining in their current zones* », et le gear devient
+     *   exactement le « *unattached non-Unit Gear at a Battlefield* » de la règle.
+     *
+     * Le docblock de cette méthode-là l'écrivait déjà mot pour mot — « *c'est la 323.7 qui décidera
+     * plus tard de le rappeler à sa Base* » — et **rien ne le faisait**. La promesse est tenue ici,
+     * et l'ordre des deux sous-étapes est ce qui la rend gratuite : détacher avant la 323.7 fait
+     * rentrer le gear orphelin **dans la même passe**, sans attendre l'itération suivante du point
+     * fixe de la 322.
+     *
+     * <a id="pas-la-might"></a>
+     * ## « Non-Unit » ne se lit PAS par la Might, et l'avoir essayé est le renseignement
+     *
+     * La première rédaction demandait `UnitMight::of() === null`, en s'appuyant sur le `#null` de
+     * cette interface — « *`null` veut dire « ce n'est pas une Unit », jamais « je ne sais pas »* ».
+     * Elle a fait **rougir onze tests** : ce `null` est exact du **corpus**, et la moitié du dépôt
+     * monte ses plateaux sur des identifiants que `DeclaredCharacteristics` ne décrit pas. Une
+     * garnison entière est partie à la Base.
+     *
+     * Ce que ça apprend vaut plus que la ligne : le `#null` d'`UnitMight` est sûr **là où il est
+     * lu**, parce que la 323.5 en tire « *ne la tue pas* » — un défaut d'information y produit une
+     * inaction. Ici il aurait produit une **action**, donc le même `null` change de camp. Un aveu
+     * ne se recycle pas d'un appelant à l'autre sans relire ce qu'il fait faire.
+     *
+     * <a id="ce-que-la-719-5-vient-de-detacher"></a>
+     * ## La population est celle que la 719.5 vient de détacher, et le moteur la CONNAÎT
+     *
+     * Il n'y a pas à demander son type à une carte : il y a à se souvenir de la sous-étape
+     * précédente. `detachFromAbsentTopMost()` (719.5) rend désormais **ce qu'elle a détaché**, et
+     * c'est exactement la population de la 149.3 — un objet qui était attaché n'est pas l'unité
+     * que la 141.1.a.1 met là, il n'y était que par la 719.3.a (« *all Attached cards change
+     * locations with it* »).
+     *
+     * **L'ordre des deux sous-étapes rend le lien gratuit**, et le docblock de `#detaches`
+     * l'écrivait déjà mot pour mot avant qu'un lecteur existe : détacher à la 3 et rappeler à la 5
+     * fait rentrer le gear orphelin **dans la même passe**, sans attendre l'itération suivante du
+     * point fixe de la 322 — qu'un `recalled` non vide relancerait de toute façon.
+     *
+     * **Ce que ça couvre exactement, et c'est mesuré** : la 149.3 dit « *for any reason* », et ce
+     * moteur n'a **qu'une** raison de poser un Gear à un Battlefield — un porteur qui y a marché
+     * (719.3.a) puis qui est parti (719.5). L'autre que la règle prévoit, « *unless an effect
+     * specifies otherwise* » (149.2), n'a aucun producteur : aucun effet compilé ne pose un Gear
+     * ailleurs qu'à la Base, et `PlayCard::assertLocation()` refuse le geste direct. La couverture
+     * est donc **complète pour les producteurs qui existent**, et le jour où un effet en ajoute un,
+     * c'est ici que la population devra s'élargir.
+     *
+     * **Les Runes non-Unit de la même phrase sont écartées et comptées** : rien n'en pose à un
+     * Battlefield (la 164 les met à la Base, la 416.1.b au fond du Rune Deck) et rien n'en attache,
+     * donc la condition est **fausse faute de producteur** — le régime des deux constats voisins.
+     *
+     * **Un attaché qui serait une UNIT est écarté par la même mesure** : la 149.3 dit « non-Unit »,
+     * et le seul mécanisme d'attache de ce moteur est `[Equip]` (818.1.b, « *the card **with
+     * Equip*** »), que les **quarante** porteurs du corpus impriment sur un Gear. Aucune unité ne
+     * peut donc figurer dans cette population aujourd'hui.
      *
      * « Rappeler » (`Recall`) n'est pas « détruire » : la carte retourne à la Base de son
      * contrôleur, ce qui est un déplacement de Board à Board, donc sans effacement de dégâts
      * (124.1). Les Hidden, eux, vont au Trash de leur **propriétaire**, ce que la règle dit.
      *
+     * @param list<string> $orphaned ce que la 719.5 vient de détacher (`#ce-que-la-719-5-vient-de-detacher`)
+     *
      * @return list<string>
      */
-    private function recallMisplaced(Boardgame $game): array
+    private function recallMisplaced(Boardgame $game, array $orphaned): array
     {
         $recalled = [];
 
@@ -877,6 +958,20 @@ final class Cleanup
         }
 
         foreach ($game->battlefields() as $battlefield) {
+            // 149.3 / 323.7 — « *If an unattached non-Unit Gear is at a Battlefield … it is
+            // recalled to its controller's Base* ». Voir `#le-gear-orphelin` : la population est
+            // celle que la 719.5 vient de détacher, et jamais un balayage de la garnison.
+            foreach ($battlefield->units->cards() as $card) {
+                if (!in_array($card->instanceId, $orphaned, true)) {
+                    continue;
+                }
+
+                $battlefield->units->remove($card->instanceId);
+                $card->moveTo(ZoneId::Base);
+                $game->player($card->controllerIndex())->base->add($card);
+                $recalled[] = $card->instanceId;
+            }
+
             foreach ($battlefield->facedownZone->cards() as $card) {
                 if ($battlefield->controllerIndex() === $card->controllerIndex()) {
                     continue;

@@ -442,7 +442,84 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.7 (5), sa seconde moitié** — « *Remove all Hidden cards from all Battlefields that are
+     * **323.7 (5), sa PREMIÈRE moitié — écrite le 2026-08-26 (task-38, 149.3), et elle constate
+     * pour de bon.**
+     *
+     * ```
+     * 149.3. If an unattached non-Unit Gear is at a Battlefield for any reason during a cleanup,
+     *        then it is recalled to its controller's Base as a corrective action.
+     * ```
+     *
+     * Le montage est le seul chemin qui produise cet état, et il tient en trois gestes : une unité
+     * porte un gear (718, task-30), tous deux sont au Battlefield (719.3 — « *at the same
+     * location* »), et l'unité **meurt**. La 719.5 coupe le lien à la sous-étape 3, la 323.7 rappelle
+     * le gear à la 5, **dans la même passe**.
+     *
+     * **Trois assertions et chacune répond à une règle différente** : le gear est à la Base de son
+     * contrôleur (149.3), il est encore sur le Board (« *recalled* » n'est pas « *killed* » — 454,
+     * donc pas de 124.1 sur ses dégâts), et l'unité morte est au Trash. La quatrième compte autant :
+     * le Battlefield est **vide**, ce qui rend vraie la 190.4.c pour le Cleanup suivant — un gear
+     * orphelin laissé là aurait tenu le lieu à la place d'une unité qui n'existe plus.
+     *
+     * **Le gear n'a pas de Might déclarée et c'est délibéré** : la première rédaction de cette
+     * sous-étape lisait `UnitMight::of() === null` pour dire « non-Unit », et onze tests du dépôt
+     * ont rougi parce que la moitié des plateaux montent des identifiants que
+     * `DeclaredCharacteristics` ne décrit pas. Le prédicat retenu ne demande rien au corpus — voir
+     * `Cleanup::recallMisplaced()` `#pas-la-might`.
+     */
+    public function test_a_gear_whose_bearer_died_is_recalled_from_the_battlefield(): void
+    {
+        $game = $this->board();
+        $battlefield = new Battlefield(new CardInstance('bf-0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        $battlefield->setController(0);
+
+        $bearer = new CardInstance('p0:bearer:0', self::SENTRY, 0, 0, ZoneId::Battlefield);
+        $bearer->markDamage(1);   // 142.4.b — Might 1, donc la 323.5 l'emporte
+        $gear = new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Battlefield);
+        $gear->attachTo($bearer->instanceId);   // 718.5.d — un seul Top-Most
+        $battlefield->units->add($bearer);
+        $battlefield->units->add($gear);        // 719.3 — le porteur ET l'attaché au même endroit
+        $game->setBattlefields([$battlefield]);
+
+        $report = $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+
+        self::assertContains($gear->instanceId, $report->recalled, 'rule 149.3 : rappelé');
+        self::assertTrue($game->player(0)->base->contains($gear->instanceId), 'à la Base de son contrôleur');
+        self::assertSame(ZoneId::Base, $gear->zone(), 'Board → Board : un Recall n’est pas un Kill (454)');
+        self::assertNull($gear->attachedToInstanceId(), 'rule 719.5 : détaché à la sous-étape 3');
+        self::assertTrue($game->player(0)->trash->contains($bearer->instanceId), 'rule 323.5 : le porteur est mort');
+        self::assertSame([], $battlefield->units->cards(), 'rule 190.4.c : le lieu est vide pour de bon');
+    }
+
+    /**
+     * **La contrepartie : un gear ENCORE attaché ne bouge pas** — « *Unattached* », 323.7.
+     *
+     * Sans elle, « le gear rentre à la Base » se lirait aussi bien « ce Cleanup renvoie tout gear
+     * qu'il trouve », ce qui casserait la 719.3 à chaque Move : un porteur qui marche emmène son
+     * équipement (719.3.a), et le Cleanup qui suit ne doit pas le lui reprendre.
+     */
+    public function test_a_gear_still_attached_stays_with_its_bearer(): void
+    {
+        $game = $this->board();
+        $battlefield = new Battlefield(new CardInstance('bf-0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        $battlefield->setController(0);
+
+        $bearer = new CardInstance('p0:bearer:0', self::BIG, 0, 0, ZoneId::Battlefield);
+        $gear = new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Battlefield);
+        $gear->attachTo($bearer->instanceId);
+        $battlefield->units->add($bearer);
+        $battlefield->units->add($gear);
+        $game->setBattlefields([$battlefield]);
+
+        $report = $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+
+        self::assertSame([], $report->recalled, 'rule 323.7 : « Unattached » — celui-ci ne l’est pas');
+        self::assertTrue($battlefield->units->contains($gear->instanceId), 'rule 719.3 : il suit son porteur');
+        self::assertSame($bearer->instanceId, $gear->attachedToInstanceId());
+    }
+
+    /**
+     * **323.7 (5), sa DERNIÈRE moitié** — « *Remove all Hidden cards from all Battlefields that are
      * not controlled by the same player and place them in their owner's Trash.* »
      */
     public function test_a_hidden_card_at_someone_elses_battlefield_goes_to_its_owners_trash(): void

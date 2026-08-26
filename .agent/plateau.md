@@ -341,6 +341,51 @@ Ce qui le débloquerait est nommé et n'est pas une ligne de code de cette task 
 du `reference.role` (179 déclenchements du corpus, `#le-role-est-niche`), puis le `cost_gated` de la
 grammaire sur « *discard 1, then draw 1* ».
 
+<a id="un-gear-se-joue-et-sequipe"></a>
+**La task-38 (2026-08-26) rend le geste que la task-32 avait dû refuser — poser un Gear, puis
+l'équiper.** `session-equip.spec.js`, trois parcours, et le plateau pré-monté `equipement-offert`
+(118 pas). **Zéro ligne de JS, zéro ligne de CSS** : un Gear se lâche à la Base par le glissé de la
+5.2, son `[Equip]` s'active par le menu de la 32, et la cible se désigne par le clic de la 7a — les
+trois modules y répondent tels quels, parce que ce que la task-38 change est une **classification**
+et pas un geste.
+
+**Le mur était nommé et il a été nommé juste** (`GameSessionEquipTest` `#le-mur-est-tombe`) : « *un
+Gear n'est pas jouable depuis une main … ce qui le débloquerait est une classification, pas une
+ligne de code* ». C'est la troisième fois qu'un parcours annoncé impossible devient montable —
+après `defausse-attendue` (task-23 tranche 1) et `marchand-bouge` (task-39) —, et la première où le
+mur n'était ni un émetteur ni un artefact.
+
+Trois choses valent d'être retenues, et deux n'ont pas été trouvées par lecture :
+
+- **une seule cible légale n'est pas une question, et le parcours l'a appris en rougissant.** Il
+  attendait une attente `target` entre l'activation et le coût ; il a reçu `pay`. La 355.10.d.2 dit
+  qu'une cible unique reste une cible mais n'est pas un choix, donc le moteur la pose **sans insérer
+  de pas** — même arbitrage que la 444 quand le pool couvre. `GameSessionEquipTest` déroule le cycle
+  en **quatre** pas parce que son plateau monté à la main porte deux unités ; celui-ci en fait
+  **trois** parce qu'il en porte une. La règle est la même, ce qui change est ce que le plateau
+  offre — et aucun des deux ne le dirait seul ;
+
+  <a id="f9-sert-enfin-a-quelque-chose"></a>
+- **la main RECOUVRE la rangée de runes du siège du bas**, mesuré par Chromium lui-même, qui a
+  refusé le clic droit pendant cinq minutes en nommant l'intercepteur (« *`<img alt="sfd-167-221">`
+  from `<div data-hand="p1">` subtree intercepts pointer events* »). Ce n'est pas un défaut —
+  `.rb-bd-hand` est à `pointer-events: none` au repos et ce sont les **cartes** qui le remettent à
+  `auto` — et **`F9` est la réponse écrite** (`#touches`). C'est la première fois qu'un parcours
+  s'en sert pour **atteindre** un geste plutôt que pour l'éprouver : `session-skeleton.spec.js` le
+  teste, celui-ci l'emploie. Ce que ça vaut se dit alors autrement — sans F9, un joueur dont la main
+  est pleine ne peut pas recycler la rune que son propre coût lui demande (164.2.b) ;
+- **`data-attachments` a enfin un plateau qui le porte.** La task-32 l'avait posé sur le nœud
+  (`cards.js` `#la-troisieme-marque`) en constatant qu'aucun plateau ne pouvait le porter, donc
+  `session-battlefields.spec.js` n'en tenait que la **forme**. `equipement-offert` le porte pour de
+  bon, et le parcours l'affirme des deux côtés — absent avant l'attache, `"1"` après. **Aucun pixel
+  ne le dessine toujours** : c'est le quatrième état de `#unite-blessee`, et la remontée ne bouge
+  pas d'une ligne.
+
+**Ce que la tranche ajoute à la remontée `#unite-blessee`** : rien de neuf, et une confirmation. Les
+quatre états (blessée, renforcée, porteuse d'un compteur, équipée) sont inchangés ; ce qui change est
+que le quatrième cesse d'être théorique — un joueur voit désormais une unité dont la Might passe de
+3 à 6 sans qu'aucun marqueur ne dise pourquoi.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

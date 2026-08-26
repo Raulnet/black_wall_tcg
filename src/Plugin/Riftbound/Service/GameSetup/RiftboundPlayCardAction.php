@@ -152,6 +152,11 @@ final readonly class RiftboundPlayCardAction
             // la même frontière). C'est aussi ce qui évite de la ranger dans le `ChainItem`, donc
             // une montée de schéma pour un booléen que seul le pas courant regarde.
             $playable->carriesAmbush,
+            // 149.2 / 359.2.d — la même frontière une troisième fois : ce que la CARTE est arrive
+            // en argument, jamais lu d'un corpus depuis `Game/`. Ici il sert le refus de la 149.2
+            // (« *only … to a player's Base* ») ; à `complete()` il servira la 359.2.d
+            // (« *enters the Board Ready* »). Un seul fait, deux règles.
+            $playable->isNonUnitGear(),
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
@@ -1045,9 +1050,21 @@ final readonly class RiftboundPlayCardAction
         // porte n'existent plus après `complete()`.
         $origin = $board->chain()->oldestPending()?->origin;
 
-        $this->playCard->complete($board, $seatIndex, $playable->cost, $playable->carriesAmbush);
+        $this->playCard->complete(
+            $board,
+            $seatIndex,
+            $playable->cost,
+            $playable->carriesAmbush,
+            isNonUnitGear: $playable->isNonUnitGear(),
+        );
 
-        return $this->outcome($board, $seatIndex, $playable, true, '359.2.c', $destination, $origin);
+        // 359.2.c contre 359.2.d — la règle CITÉE suit la carte, comme la règle d'un `play:` suit
+        // sa fenêtre (353 / 338.1.a / 347.1). Le journal doit dire par quel alinéa cette carte est
+        // entrée, sinon un Gear entré prêt se lirait sous la règle qui fait entrer une unité
+        // épuisée.
+        $rule = $playable->isNonUnitGear() ? '359.2.d' : '359.2.c';
+
+        return $this->outcome($board, $seatIndex, $playable, true, $rule, $destination, $origin);
     }
 
     /**
