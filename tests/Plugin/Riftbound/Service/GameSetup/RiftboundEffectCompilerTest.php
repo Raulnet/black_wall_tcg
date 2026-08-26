@@ -742,7 +742,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         )]);
 
         self::assertSame([], $this->compiler()->listeners('halfway'));
-        $this->assertRefused('halfway', EffectCompilationRefusal::UnsupportedNode, 'conditional:existence');
+        $this->assertRefused('halfway', EffectCompilationRefusal::UnsupportedNode, 'conditional:existence:shape');
     }
 
     /**
@@ -2400,7 +2400,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         yield 'une composition de prédicats' => [['kind' => 'logical'], 'conditional:logical'];
         yield 'une existence qui n’est pas la 740.2.a' => [
             ['kind' => 'existence', 'negated' => false],
-            'conditional:existence',
+            'conditional:existence:shape',
         ];
     }
 
@@ -2440,6 +2440,139 @@ final class RiftboundEffectCompilerTest extends TestCase
             EffectCompilationRefusal::TargetingEffect,
             'conditional:then:modifier:might:increase:this_turn',
         );
+    }
+
+    /**
+     * **108.3 — « *your Champion Zone is empty* » compile**, la seconde `existence` que ce plateau
+     * lise.
+     *
+     * `Hallowed Tomb` (ogn-281-298) est la seule carte du corpus à la porter, et elle reste refusée
+     * **plus profond** — sur son `optional`. C'est le comportement voulu : un refus plus profond est
+     * un refus plus juste.
+     */
+    public function test_an_empty_champion_zone_compiles(): void
+    {
+        $shape = $this->enGardeShape();
+        $shape['steps'][1]['condition'] = [
+            'kind' => 'existence',
+            'negated' => true,
+            'target' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => ['zoneId' => 'champion_zone', 'owner' => ['role' => 'controller']],
+                'reference' => null,
+            ],
+        ];
+
+        $this->artifact('emptyzone', [$this->spellEffect($shape)]);
+
+        $effect = $this->compiler()->compile('emptyzone')->effect;
+
+        self::assertNotNull($effect);
+        $conditional = $effect->steps[1]->effect;
+        self::assertInstanceOf(ConditionalInstruction::class, $conditional);
+        self::assertSame('conditional:champion_zone_empty', $conditional->label());
+        self::assertSame('108.3', $conditional->condition->rule());
+        // `#pas-de-sujet` — la zone est celle du contrôleur, donc aucune liaison n'est réclamée.
+        self::assertNull($conditional->subjectStep);
+    }
+
+    /**
+     * **Les formes d'`existence` que le plateau ne peut PAS compter — un refus par NOM, DATÉ.**
+     *
+     * <a id="existence-par-forme"></a>
+     * `conditional:existence` comptait 18 cartes sous un seul mot. Chaque ligne est une forme réelle
+     * du corpus, mesurée le 2026-08-26, et dit ce qui la rouvrirait :
+     *
+     * | Forme | Cartes | Ce qu'elle demanderait |
+     * |---|---|---|
+     * | `named_conditions` | 7 | un état nommé sans producteur (`is_at_my_battlefield`, `is_empowered`…) |
+     * | `count` | 3 | un **nombre** d'objets (`at_least`, `exactly`), jamais une présence |
+     * | `tags` | 2 | un tag du corpus (`Poro`, `Mech`), que `Game/` ne lit pas |
+     * | `reference` | 2 | « *if this kills it* » — la Game Action elle-même (359.3.e.14.b) |
+     *
+     * @param array<string, mixed> $overrides ce que la condition porte en plus de la forme `alone`
+     */
+    #[DataProvider('uncountableExistences')]
+    public function test_an_existence_the_board_cannot_count_is_refused_by_its_form(
+        array $overrides,
+        string $detail,
+    ): void {
+        $shape = $this->enGardeShape();
+        $target = $shape['steps'][1]['condition']['target'];
+
+        foreach ($overrides as $path => $value) {
+            if (str_starts_with($path, 'filter.')) {
+                $target['filter'][substr($path, 7)] = $value;
+
+                continue;
+            }
+
+            $target[$path] = $value;
+        }
+
+        $shape['steps'][1]['condition']['target'] = $target;
+        $this->artifact('exist-' . md5($detail), [$this->spellEffect($shape)]);
+
+        $this->assertRefused('exist-' . md5($detail), EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function uncountableExistences(): iterable
+    {
+        yield '355.11 — un nombre et pas une présence' => [
+            ['determiner' => 'at_least'],
+            'conditional:existence:count',
+        ];
+        yield 'un état nommé que rien ne pose' => [
+            ['filter.namedConditions' => ['is_empowered']],
+            'conditional:existence:named_conditions',
+        ];
+        yield 'un tag du corpus, que le plateau ne lit pas' => [
+            ['filter.tags' => ['Poro']],
+            'conditional:existence:tags',
+        ];
+        yield '359.3.e.14.b — la Game Action elle-même' => [
+            ['reference' => ['role' => 'target_binding', 'targetBindingId' => 'binding_1']],
+            'conditional:existence:reference',
+        ];
+    }
+
+    /**
+     * **808.1.d.3 / 359.3.e.12 — la condition d'un Deathknell parle du PASSÉ, et elle est refusée
+     * pour ça d'abord.** Test DATÉ.
+     *
+     * Quand la capacité résout, sa source est **déjà au Trash** : `alone` compterait des unités à
+     * une Location que la carte a quittée, et `is_mighty` répondrait toujours faux (711). Le refus
+     * est donc posé **avant** la forme — c'est le ⚖️ n°1 de la task-35, option A.
+     *
+     * Quatre capacités du corpus y tombent : `Unsung Hero`, les deux `Lonely Poro` et `Loyal Poro`.
+     */
+    public function test_a_deathknell_condition_is_refused_as_a_look_back(): void
+    {
+        $ability = $this->triggeredOn(
+            'permanent_killed',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            [
+                'kind' => 'conditional',
+                // La forme est celle qui COMPILE ailleurs — c'est le regard en arrière qui refuse,
+                // et rien d'autre.
+                'condition' => ['kind' => 'named', 'conditionId' => 'is_mighty'],
+                'then' => $this->action('draw', 1),
+                'else' => null,
+            ],
+        );
+        // 808.1.c — « *When I die* » : le rôle et le sujet disent tous deux la source, la seule
+        // combinaison que le détecteur sache comparer (`#role-self`).
+        $ability['trigger']['reference'] = ['role' => 'self'];
+
+        $this->artifact('lookback', [$ability]);
+
+        $this->assertRefused('lookback', EffectCompilationRefusal::UnsupportedNode, 'conditional:look_back');
     }
 
     /**

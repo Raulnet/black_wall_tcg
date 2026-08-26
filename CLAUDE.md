@@ -421,7 +421,19 @@ make kpi-coverage
 # comptait 32 cartes sans jamais dire quel travail les rouvrirait, et il compte ZÉRO — huit lignes
 # nommées le remplacent (`conditional:existence` 18, `:replaces_previous` 6, `:comparison` 2,
 # `:event_occurred:*` 2, `:logical` 1, `:within_range` 1, `:named:is_mighty` 1), exactement ce que
-# la task-29 avait fait pour `unsupported_ability: activated`. La vraie dépendance n'était pas le
+# la task-29 avait fait pour `unsupported_ability: activated`. LA TRANCHE 2 N'OUVRE AUCUNE CARTE et
+# rend les trois colonnes au chiffre près : les trois formes que son cadrage désignait sont bloquées
+# CHACUNE POUR UNE RAISON DIFFÉRENTE — « is Mighty » (708) n'a qu'une carte au corpus et c'est un
+# Deathknell, donc sa source est déjà au Trash quand la capacité résout (un LOOK-BACK, refusé par le
+# ⚖️ n°1) ; « controls » (190) n'a aucune forme propre, les seize `existence` restantes demandant un
+# compte, un tag, un type ou un état nommé ; et `event_occurred` sur `scoredThisTurn` n'a AUCUN
+# producteur, les quatre du corpus nommant `reveal`, `card_played` et `permanent_killed`. Ce qui
+# bouge est la lisibilité une seconde fois — `conditional:existence` comptait 18 cartes sous un mot
+# et en compte zéro, remplacé par quatre lignes plus `conditional:look_back` ×4 — et UN seul refus
+# se déplace, vers plus profond : `Hallowed Tomb` passe à `unsupported_node: optional`, parce que sa
+# condition compile enfin (`ChampionZoneIsEmpty`, 108.3, la seule autre `existence` qu'un plateau
+# sache honorer). Détail : .agent/moteur.md#conditional-tranche-2 et #le-look-back-est-reel.
+# La vraie dépendance n'était pas le
 # `conditional` mais la LIAISON de la 359.3.e.14 — « it » désigne la cible déjà choisie d'un pas
 # antérieur, ce que `requirement()` refusait sous `targeting_effect: …:reference` et que son propre
 # docblock réclamait depuis la task-16. Détail carte par carte, et les deux ⚖️ dont l'un n'avait
@@ -655,7 +667,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 973 = 1181+205+499+88)
+make test-suites-check         # chaque test dans exactement une suite (1 984 = 1192+205+499+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

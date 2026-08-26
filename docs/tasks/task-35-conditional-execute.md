@@ -276,3 +276,109 @@ deck qui manque la carte, c'est la carte qui manque une **cible** que ce deck ne
 CSS ni de projection ne bouge, et le parcours `@long` déroule `Lux` contre `Garen`, dont la remesure
 est identique graine par graine. C'est une **prédiction, pas une mesure**. Les trois rapports
 CardAst n'ont pas été rejoués non plus : la tranche ne touche pas la grammaire.
+
+---
+
+## Tranche 2 — livrée (2026-08-26)
+
+**⚠️ ELLE N'OUVRE AUCUNE CARTE, ET LES TROIS FORMES QUE LE CADRAGE NOMMAIT SONT TOUTES BLOQUÉES.**
+C'est le résultat, mesuré avant d'écrire une ligne, et il vaut mieux que ce que la spécification
+prévoyait : chacune des trois est bloquée par une raison **différente**, et chacune est nommée.
+
+| Ce que le cadrage demandait | Ce que le corpus en dit |
+|---|---|
+| `statComparison` sur Might (708) | **1 carte**, `Unsung Hero` — et c'est « *If I **was** Mighty* », un Deathknell : un **look-back**, hors périmètre par le ⚖️ n°1 |
+| `controls` (190) | **aucune forme propre** — les seize `existence` restantes demandent un compte, un tag, un type ou un état nommé |
+| `event_occurred` sur `scoredThisTurn` | **aucun producteur** — les quatre du corpus nomment `reveal` ×2, `card_played`, `permanent_killed` |
+
+### Livré
+
+- **`ChampionZoneIsEmpty`** (108.3) — la **seule** autre `existence` qu'un plateau sache honorer, et
+  elle a été trouvée par la mesure et non prévue : elle ne demande ni type, ni tag, ni compte, mais
+  si une **zone** contient une carte ;
+- **le look-back refusé par son nom** — `conditional:look_back`, ⚖️ n°1 option A. La détection est
+  `GameEvent::looksBack()` et jamais une lecture de temps grammatical : c'est l'**événement** qui dit
+  que l'objet a pu quitter sa zone (808.1.d.3), et le détecteur de déclenchements pose déjà cette
+  question ;
+- **`conditional:existence` scindé en cinq lignes nommées**, chacune disant son travail ;
+- des tests **datés** par forme, et un test de prédicat.
+
+### Trouvé
+
+- **⚠️ LA 708 N'EST PAS BLOQUÉE PAR LE RÉSOLVEUR, ELLE EST BLOQUÉE PAR LA ZONE.** Le cadrage
+  écrivait « *`statComparison` sur Might (708, **le résolveur**)* », donc supposait que le travail
+  était de lire une Might. Il ne l'est pas : `Unsung Hero` est la seule carte du corpus à porter
+  `is_mighty`, c'est un **Deathknell**, et quand sa capacité résout la carte est déjà au Trash
+  (808.1.d.2). Un `LayersResolver` y répondrait **toujours faux** — 711 rend la Might imprimée hors
+  du Board, et la 359.3.e.12 la déclare indéfinie. Écrire le prédicat aurait produit une carte
+  jouable dont la condition ne tient jamais : le silence exact que `#tout-ou-rien` refuse ;
+- **le look-back N'EST PAS un cas de `Death from Below`**, contrairement à ce que le ⚖️ n°1
+  laissait croire. Il le nommait comme « *une propriété d'un objet déjà parti au Trash* » sur une
+  carte dont la 419.3 est de toute façon sans producteur ; le corpus en compte **quatre capacités
+  réelles et atteignables** — `Unsung Hero`, les deux `Lonely Poro` et `Loyal Poro` — qui seraient
+  entrées en promettant une condition fausse. L'arbitrage valait donc plus cher qu'annoncé ;
+- **⚠️ ET LA GRAMMAIRE PERD LE « *here* » DES DEUX `Lonely Poro`.** Leur texte de rappel dit « *I'm
+  alone if there are no other friendly units **here*** » et leur artefact écrit `zone: null` — donc
+  un compte **global** là où la carte le borne à une Location. C'est le piège que `docs/CARDAST.md`
+  décrit (« structurellement valide, sémantiquement faux »), invisible aux trois rapports. Il ne
+  change rien ici — le look-back les refuse d'abord — et il est **nommé plutôt que corrigé** : le
+  réparer est un travail de pipeline, pas de moteur ;
+- **le seul mouvement de refus est un refus PLUS PROFOND**, et c'est le comportement voulu :
+  `Hallowed Tomb` passe de `conditional:existence` à `unsupported_node: optional`, c'est-à-dire
+  que sa condition compile désormais et que seule la suite la retient.
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 89 | **89** |
+| refusées | 1 072 | **1 072** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_node` | 189 | **189** |
+| dont `conditional:existence` | **18, opaque** | **0** — scindé en quatre lignes |
+| dont `conditional:look_back` | 0 | **4** |
+| dont `unsupported_node: optional` | 16 | **17** (`Hallowed Tomb`, refus plus profond) |
+| listes de corpus | 48 / 55 | **48 / 55** |
+| `make test` | 1 973 | **1 984** (36 310 assertions) |
+
+Le refus scindé, après les deux tranches : `conditional:existence:named_conditions` 7,
+`conditional:replaces_previous` 6, **`conditional:look_back` 4**,
+`conditional:existence:count` 3, `conditional:comparison` 2,
+`conditional:existence:reference` 2, `conditional:existence:tags` 2,
+`conditional:event_occurred:card_played` 1, `conditional:event_occurred:permanent_killed` 1,
+`conditional:logical` 1, `conditional:within_range` 1. **Onze lignes là où il y avait un mot.**
+
+`test-suites-check` 1 984 = 1192+205+499+88, `make stan` [OK] No errors, baseline inchangée,
+`make cs` 0 fichier sur 696, `make db-e2e` remonte les sept plateaux aux mêmes comptes
+(20/117/15/118/17/46/111).
+
+### CPU vs CPU
+
+`Lux Proving Grounds` / `Garen Proving Grounds` **identique graine par graine**, aux mêmes chiffres
+que la tranche 1 (17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions,
+13 630 pas, 0 Burn Out). Aucune seconde paire n'est mesurable et la raison a changé : la tranche
+n'ouvre **aucune carte**, donc il n'y a pas de carte pour laquelle en choisir une. Base de mesure
+supprimée.
+
+### Écarté nommément
+
+- **`UnitIsMighty` (708) n'est PAS écrit** — sa seule carte est un look-back, donc il serait un
+  prédicat **sans appelant possible**, pas un « écrit et inatteignable » qu'une tranche ultérieure
+  ouvrirait. La task-04 a payé une fois pour de la machinerie sans entrée ;
+- **le compte** (`at_least`, `exactly`) — il demanderait un prédicat qui **dénombre**, donc une
+  seconde famille de prédicats et non une forme de plus ; huit capacités, dont les cinq `Shen` ;
+- **le type et le tag** sur le Board — `Game/` ne lit aucun corpus, donc « trois Gear » et « un
+  Poro » demanderaient un lecteur de classifications au moteur, ce que §7.3 range dehors ;
+- **`namedConditions`** — sept capacités, et aucun des trois états nommés n'a de producteur ;
+- **`359.3.e.14.b`** (« *if this kills it* ») — une référence au **geste** et non à une population,
+  que la règle distingue en toutes lettres ;
+- **le « *here* » perdu des `Lonely Poro`** — un trou de grammaire, nommé et non corrigé ;
+- **aucun scénario rejouable neuf** : la tranche n'ajoute aucun chemin de résolution qu'une partie
+  puisse emprunter, et les deux scénarios de la tranche 1 tiennent déjà les deux branches d'un
+  `conditional`.
+
+### À vérifier au merge
+
+Comme la tranche 1 : `make js-e2e`, `make js-test`, `make js-e2e-full` et les trois rapports CardAst
+n'ont pas été rejoués — aucune ligne de JS, de CSS, de projection ni de grammaire ne bouge.

@@ -1467,6 +1467,49 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `conditional:comparison` 2, `conditional:event_occurred:*` 2, `conditional:logical` 1,
       `conditional:within_range` 1, `conditional:named:is_mighty` 1.
 
+      <a id="conditional-tranche-2"></a>
+      **ET RIEN NE BOUGE À LA TRANCHE 2 — 19 / 89 / 1 072 au chiffre près, et c'est le résultat.**
+      Les **trois** formes que le cadrage désignait sont bloquées, chacune pour une raison
+      **différente**, et aucune n'est celle qu'il annonçait :
+
+      | Ce qui était demandé | Ce que le corpus en dit |
+      |---|---|
+      | `statComparison` sur Might (708) | **une carte**, `Unsung Hero`, et c'est « *If I **was** Mighty* » — un Deathknell, donc un look-back |
+      | `controls` (190) | **aucune forme propre** — les seize `existence` restantes demandent un compte, un tag, un type ou un état nommé |
+      | `event_occurred` sur `scoredThisTurn` | **aucun producteur** (`#pas-de-scoredthisturn`) |
+
+      **Ce qui bouge est la lisibilité, une seconde fois** : `conditional:existence` comptait 18
+      cartes sous un mot et en compte **zéro**, remplacé par quatre lignes —
+      `:named_conditions` 7, `:count` 3, `:reference` 2, `:tags` 2 — plus **`conditional:look_back`
+      4**. Onze lignes nommées là où la task-35 en a trouvé une.
+
+      **Un seul refus se déplace, et c'est un refus plus PROFOND** : `Hallowed Tomb` passe de
+      `conditional:existence` à `unsupported_node: optional` (16 → 17), parce que sa condition
+      compile désormais — `ChampionZoneIsEmpty` (108.3), la seule autre `existence` qu'un plateau
+      sache honorer, trouvée par la mesure et non prévue.
+
+      <a id="le-look-back-est-reel"></a>
+      **⚠️ ET LA 708 N'EST PAS BLOQUÉE PAR LE RÉSOLVEUR MAIS PAR LA ZONE.** Le cadrage écrivait
+      « *`statComparison` sur Might (708, **le résolveur**)* », donc supposait que le travail était
+      de lire une Might. `Unsung Hero` est un **Deathknell** : quand sa capacité résout, sa carte est
+      déjà au Trash (808.1.d.2), la 711 y rend la Might **imprimée** et la 359.3.e.12 la déclare
+      indéfinie. Un prédicat y répondrait **toujours faux**, donc la carte serait jouable en
+      promettant une condition qui ne tient jamais — le silence que `#tout-ou-rien` refuse.
+
+      **Le ⚖️ n°1 valait donc plus cher qu'annoncé** : il nommait le look-back sur
+      `Death from Below`, dont la 419.3 est de toute façon sans producteur, et le corpus en compte
+      **quatre capacités réelles et atteignables** — `Unsung Hero`, les deux `Lonely Poro` et
+      `Loyal Poro`. La détection est `GameEvent::looksBack()` et jamais un temps grammatical : c'est
+      l'ÉVÉNEMENT qui dit que l'objet a pu quitter sa zone.
+
+      <a id="le-here-des-poros"></a>
+      **⚠️ ET LA GRAMMAIRE PERD LE « *here* » DES DEUX `Lonely Poro`** — trouvé en mesurant, nommé et
+      **non corrigé**. Leur rappel imprime « *I'm alone if there are no other friendly units
+      **here*** » et leur artefact écrit `zone: null` : un compte **global** là où la carte le borne
+      à une Location. C'est le piège que `docs/CARDAST.md` décrit — structurellement valide,
+      sémantiquement faux, invisible aux trois rapports. Il ne change rien aujourd'hui (le look-back
+      les refuse d'abord) et son correctif est un travail de **pipeline**, pas de moteur.
+
       <a id="pas-de-scoredthisturn"></a>
       **⚠️ ET LE ⚖️ n°2 DE LA TASK-35 N'AVAIT AUCUN PRODUCTEUR À TRANCHER.** Il opposait « écrire
       `event_occurred` sur un fait de tour **déjà stocké** (`scoredThisTurn`) » à « un journal de
@@ -3123,7 +3166,9 @@ n'avait encore rencontrée.**
 | task-35 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
 
 Suite identique **graine par graine**, mêmes effets résolus (`draw` 138, `deal_damage` 84,
-`kill` 54), 0 Burn Out. Ni l'un ni l'autre ne porte `En Garde` — preuve de non-régression.
+`kill` 54), 0 Burn Out. Ni l'un ni l'autre ne porte `En Garde` — preuve de non-régression. **La
+tranche 2 rend les mêmes chiffres à l'identique**, et pour une raison plus forte : elle n'ouvre
+aucune carte du tout (`#conditional-tranche-2`).
 
 **DEUX decks du corpus la portent, et AUCUN des deux ne fait une seconde paire.** C'est la première
 fois que ce dossier doit l'écrire, et les deux motifs sont différents :

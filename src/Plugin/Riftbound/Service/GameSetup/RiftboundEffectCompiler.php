@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -33,6 +34,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
@@ -401,7 +403,7 @@ final readonly class RiftboundEffectCompiler
             // produisent ni au même moment ni sous la même règle (`#cout-de-base`). L'appelant le
             // paie à la finalisation (337.1) ; les pas rendus ici sont ceux de la résolution.
             [$baseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-            $steps = $this->assertNoTarget($this->flatten($effectNode));
+            $steps = $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($verdict)));
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -728,7 +730,7 @@ final readonly class RiftboundEffectCompiler
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
                 [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-                $this->assertNoTarget($this->flatten($effectNode));
+                $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($listener)));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
                 // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
@@ -838,7 +840,7 @@ final readonly class RiftboundEffectCompiler
                 // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
                 // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
                 [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-                $this->assertNoTarget($this->flatten($effectNode));
+                $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($verdict)));
 
                 continue;
             }
@@ -1785,12 +1787,12 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function flatten(mixed $node): array
+    private function flatten(mixed $node, bool $looksBack = false): array
     {
         $steps = [];
         $bindings = [];
 
-        $this->flattenInto($node, $steps, $bindings);
+        $this->flattenInto($node, $steps, $bindings, $looksBack);
 
         return $steps;
     }
@@ -1818,7 +1820,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function flattenInto(mixed $node, array &$steps, array &$bindings): void
+    private function flattenInto(mixed $node, array &$steps, array &$bindings, bool $looksBack = false): void
     {
         if (!is_array($node)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'malformed');
@@ -1828,7 +1830,7 @@ final readonly class RiftboundEffectCompiler
 
         if ($kind === 'sequence') {
             foreach (is_array($node['steps'] ?? null) ? $node['steps'] : [] as $step) {
-                $this->flattenInto($step, $steps, $bindings);
+                $this->flattenInto($step, $steps, $bindings, $looksBack);
             }
 
             return;
@@ -1837,7 +1839,7 @@ final readonly class RiftboundEffectCompiler
         // 359.3.d / 740 — le « if » d'une carte est un pas comme un autre, et il choisit ce qui
         // agit sans agir lui-même (`ConditionalInstruction` `#un-pas-et-pas-une-structure`).
         if ($kind === 'conditional') {
-            $steps[] = $this->conditionalStep($node, $bindings);
+            $steps[] = $this->conditionalStep($node, $bindings, $looksBack);
 
             return;
         }
@@ -1857,6 +1859,24 @@ final readonly class RiftboundEffectCompiler
         }
 
         $this->push($steps, $bindings, $this->step($node, $bindings), $node);
+    }
+
+    /**
+     * **808.1.d.3** — cette capacité écoute-t-elle un fait dont l'objet a pu quitter sa zone ?
+     *
+     * Un seul événement répond `true` aujourd'hui (`GameEvent::looksBack()`, la mort), et c'est
+     * `predicate()` `#look-back` qui en tire la conséquence. La question est posée à l'ÉVÉNEMENT et
+     * non au temps du verbe : c'est lui qui décide si l'objet est encore là quand on lit.
+     */
+    private function looksBack(TriggerListener $listener): bool
+    {
+        foreach ($listener->events as $event) {
+            if ($event->looksBack()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1913,7 +1933,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function conditionalStep(array $node, array $bindings): EffectStep
+    private function conditionalStep(array $node, array $bindings, bool $looksBack = false): EffectStep
     {
         if (($node['replacesPrevious'] ?? false) === true) {
             throw new EffectNotCompilable(
@@ -1922,12 +1942,14 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        [$predicate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings);
+        [$predicate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings, $looksBack);
 
         return new EffectStep(new ConditionalInstruction(
             $predicate,
-            $this->branchSteps($node['then'] ?? null, $bindings, 'then'),
-            ($node['else'] ?? null) === null ? [] : $this->branchSteps($node['else'], $bindings, 'else'),
+            $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack),
+            ($node['else'] ?? null) === null
+                ? []
+                : $this->branchSteps($node['else'], $bindings, 'else', $looksBack),
             $subjectStep,
         ));
     }
@@ -1950,13 +1972,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function branchSteps(mixed $node, array $bindings, string $side): array
+    private function branchSteps(mixed $node, array $bindings, string $side, bool $looksBack = false): array
     {
         $steps = [];
         // Les liaisons sont lues et jamais nourries : un pas de branche ne se voit pas attribuer de
         // rang, donc un `bindingId` qu'il poserait ne désignerait rien.
         $scoped = $bindings;
-        $this->flattenInto($node, $steps, $scoped);
+        $this->flattenInto($node, $steps, $scoped, $looksBack);
 
         foreach ($steps as $step) {
             if ($step->requirement !== null) {
@@ -1981,19 +2003,50 @@ final readonly class RiftboundEffectCompiler
      * **740** — la condition d'un `conditional`, lue comme un prédicat de plateau.
      *
      * Rend le prédicat **et le rang** dont il parle (359.3.e.14), ou refuse en nommant la forme.
-     * Aujourd'hui une seule forme passe, `alone` (740.2.a) ; `#conditional` dit ce que les autres
-     * demanderaient.
+     * `#conditional` dit ce que chaque refus demanderait.
+     *
+     * <a id="look-back"></a>
+     * ## Une condition de Deathknell parle du PASSÉ, et elle est refusée pour ça d'abord
+     *
+     * ```
+     * 359.3.e.12. If an object is no longer in the zone it was in when it was targeted … its
+     *             characteristics are undefined.
+     * 808.1.d.3.  … note the ability before moving the card.
+     * ```
+     *
+     * `Unsung Hero` lit « *If I **was** [Mighty], draw 2* » et `Lonely Poro` « *If I **died**
+     * alone* » : quand ces capacités résolvent, leur source est **déjà au Trash** (808.1.d.2), donc
+     * une lecture de plateau répondrait sur un objet qui n'y est plus. `is_mighty` y rendrait
+     * **toujours faux** (711 : hors du Board, la Might vaut l'imprimée, et 359.3.e.12 la rend
+     * indéfinie), et `alone` compterait des unités à une Location que la carte a quittée.
+     *
+     * Le refus est donc posé **avant** de regarder la forme, parce qu'il vaut quelle qu'elle soit —
+     * et il est nommé `conditional:look_back`, ce que le ⚖️ n°1 de la task-35 a tranché (option A).
+     * Ce qui le débloquerait est un **instantané** de l'objet pris au Kill, donc un état de plus sur
+     * le plateau : un chantier à part, avec son compte de cartes.
+     *
+     * **La détection est celle de `GameEvent::looksBack()`** et jamais une lecture de temps
+     * grammatical : c'est l'ÉVÉNEMENT qui dit que l'objet a pu quitter sa zone, et c'est déjà la
+     * question que le détecteur de déclenchements pose (`RiftboundTriggerDetector` `#ou`).
      *
      * @param array<string, int> $bindings
+     * @param bool $looksBack la capacité écoute-t-elle un événement dont l'objet a pu quitter sa
+     *                        zone ? (`#look-back`)
      *
      * @return array{BoardPredicate, int|null}
      *
      * @throws EffectNotCompilable
      */
-    private function predicate(mixed $condition, array $bindings): array
+    private function predicate(mixed $condition, array $bindings, bool $looksBack = false): array
     {
         if (!is_array($condition)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:malformed');
+        }
+
+        // 359.3.e.13 / 808.1.d.3 — la condition d'un Deathknell parle d'un PASSÉ. Voir
+        // `#look-back` : le refus est posé AVANT la forme, parce qu'il vaut quelle qu'elle soit.
+        if ($looksBack) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:look_back');
         }
 
         $kind = is_string($condition['kind'] ?? null) ? $condition['kind'] : 'malformed';
@@ -2031,7 +2084,24 @@ final readonly class RiftboundEffectCompiler
      * lit la Location. Deux liaisons différentes diraient « *aucune unité amie autre que X à
      * l'endroit de Y* », qui n'est pas la 740.2.a et qu'aucune carte n'écrit.
      *
-     * Tout le reste retombe sur `conditional:existence`, compté et non deviné.
+     * <a id="existence-par-forme"></a>
+     * ## Et une SECONDE depuis la tranche 2 : « *your Champion Zone is empty* » (108.3)
+     *
+     * `ChampionZoneIsEmpty` `#pourquoi-celle-la` dit ce qui la sépare des seize autres : elle ne
+     * demande ni un **type**, ni un **tag**, ni un **compte** — seulement si une zone contient une
+     * carte, ce qu'un plateau sait sans corpus.
+     *
+     * **Tout le reste est refusé avec un détail qui dit son travail**, et c'est ce que la tranche 2
+     * ajoute de plus visible : `conditional:existence` comptait 18 cartes sous un seul mot.
+     *
+     * | Détail du refus | Corpus | Ce qu'il demanderait |
+     * |---|---|---|
+     * | `conditional:existence:count` | 8 | `at_least` / `exactly` — un **nombre** d'objets, jamais une présence |
+     * | `conditional:existence:named_conditions` | 5 | un état nommé (`is_at_my_battlefield`, `is_empowered`, `is_hidden_facedown`) sans producteur |
+     * | `conditional:existence:tags` | 2 | un **tag** du corpus (`Poro`, `Mech`), que `Game/` ne lit pas |
+     * | `conditional:existence:reference` | 2 | « *if this kills it* » — une référence à la Game Action elle-même (359.3.e.14.b) |
+     * | `conditional:existence:zone:{id}` | — | une autre zone que la Champion Zone |
+     * | `conditional:existence:type:{id}` | — | un type que le plateau ne distingue pas d'un autre |
      *
      * @param array<string, mixed> $condition
      * @param array<string, int>   $bindings
@@ -2042,29 +2112,64 @@ final readonly class RiftboundEffectCompiler
      */
     private function existencePredicate(array $condition, array $bindings): array
     {
-        $refused = new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:existence');
-
-        if (($condition['negated'] ?? null) !== true) {
-            throw $refused;
-        }
-
         $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
-        // 355.10.d — « *each* » ne cible rien et balaie : c'est bien ce qu'un compte veut dire.
-        if (($target['determiner'] ?? null) !== 'each' || ($target['reference'] ?? null) !== null) {
-            throw $refused;
+        // 359.3.e.14.b — « *if this kills it* » ne parle pas d'une population mais du **geste** qui
+        // vient d'avoir lieu, et la règle distingue les deux en toutes lettres.
+        if (($target['reference'] ?? null) !== null) {
+            throw $this->existenceRefusal('reference');
         }
 
-        // 740.1.a — « *friendly* », relatif au contrôleur de l'item ; et 740.2.a compte des UNITÉS.
-        if (($filter['controller'] ?? null) !== 'friendly' || ($filter['cardTypeIds'] ?? null) !== ['unit']) {
-            throw $refused;
-        }
-
-        foreach ($filter as $field => $value) {
-            if (!in_array($field, ['cardTypeIds', 'controller', 'excludes'], true) && ($value ?? []) !== []) {
-                throw $refused;
+        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $field) {
+            if (($filter[$field] ?? []) !== []) {
+                throw $this->existenceRefusal($field === 'namedConditions' ? 'named_conditions' : $field);
             }
+        }
+
+        // 108.3 — la zone décide avant le reste : « *if it is empty* » ne compte aucune population.
+        if (($target['zone']['zoneId'] ?? null) === ZoneId::ChampionZone->value) {
+            return $this->championZonePredicate($condition, $target);
+        }
+
+        // 355.13 / 355.11 — `at_least` et `exactly` demandent un NOMBRE, pas une présence, et la
+        // 740.2.a n'en connaît aucun : « *no other friendly units* » est zéro par définition.
+        // Un determiner ABSENT n'est pas un compte pour autant : c'est une forme qu'on ne
+        // reconnaît pas, et la dire « compte » enverrait chercher le mauvais travail.
+        $determiner = $target['determiner'] ?? null;
+
+        if (!is_string($determiner)) {
+            throw $this->existenceRefusal('shape');
+        }
+
+        if (!in_array($determiner, ['each', 'a'], true)) {
+            throw $this->existenceRefusal('count');
+        }
+
+        return $this->aloneOrRefuse($condition, $target, $filter, $bindings);
+    }
+
+    /**
+     * **740.2.a** — la forme `alone` et rien d'autre (`#alone`).
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function aloneOrRefuse(array $condition, array $target, array $filter, array $bindings): array
+    {
+        // 740.1.a — « *friendly* », relatif au contrôleur de l'item ; et 740.2.a compte des UNITÉS.
+        if (($condition['negated'] ?? null) !== true
+            || ($target['determiner'] ?? null) !== 'each'
+            || ($filter['controller'] ?? null) !== 'friendly'
+            || ($filter['cardTypeIds'] ?? null) !== ['unit']
+        ) {
+            throw $this->existenceRefusal('shape');
         }
 
         $excluded = $this->referencedBinding($filter['excludes'] ?? null, 'target_binding');
@@ -2075,10 +2180,45 @@ final readonly class RiftboundEffectCompiler
         );
 
         if ($excluded === null || $excluded !== $located || !isset($bindings[$excluded])) {
-            throw $refused;
+            throw $this->existenceRefusal('shape');
         }
 
         return [new UnitIsAlone($this->might), $bindings[$excluded]];
+    }
+
+    /**
+     * **108.3** — « *your Champion Zone is empty* » (`ChampionZoneIsEmpty`).
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function championZonePredicate(array $condition, array $target): array
+    {
+        // « *empty* » est une existence NIÉE, sans population à filtrer : un `each` ou un type
+        // ferait de la question un compte, que `#existence-par-forme` refuse ailleurs.
+        if (($condition['negated'] ?? null) !== true || ($target['determiner'] ?? null) !== 'a') {
+            throw $this->existenceRefusal('zone:' . ZoneId::ChampionZone->value);
+        }
+
+        // 108.3.d — « *your* » : la zone du contrôleur de l'item, et jamais celle d'en face.
+        if (($target['zone']['owner']['role'] ?? null) !== 'controller') {
+            throw $this->existenceRefusal('zone:' . ZoneId::ChampionZone->value);
+        }
+
+        return [new ChampionZoneIsEmpty(), null];
+    }
+
+    /** Un refus d'`existence` qui NOMME la forme (`#existence-par-forme`). */
+    private function existenceRefusal(string $detail): EffectNotCompilable
+    {
+        return new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedNode,
+            'conditional:existence:' . $detail,
+        );
     }
 
     /**
