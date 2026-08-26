@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\ChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
@@ -32,7 +33,7 @@ use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
  * dès qu'un genre gagnerait un producteur.
  *
  * <a id="ensemble"></a>
- * **Les huit champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
+ * **Les neuf champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
  * pourrait exposer une méthode par genre, et deux lectures répondant à « qui décide pour ce siège »
  * finiraient un jour par ne pas dire la même chose — un playbook rechargé entre deux appels, un
  * repli pris d'un côté et pas de l'autre. Un objet unique rend la divergence **impossible à
@@ -61,6 +62,7 @@ final readonly class ResolvedSeatProfile
         public ShowdownPolicy $showdown,
         public TargetPolicy $target,
         public ChoicePolicy $choice,
+        public OrderTriggersPolicy $orderTriggers,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {
@@ -94,11 +96,12 @@ final readonly class ResolvedSeatProfile
             // défausse attend son contrôleur, et une machine doit savoir répondre — sans quoi la
             // Chain ne se viderait jamais.
             AwaitingKind::Choice => $this->choice,
-            // 382 — pas de producteur, donc pas de répondeur : une politique écrite pour une
-            // attente que rien ne pose serait du code sans entrée, ce que la task-04 a déjà payé
-            // une fois en écrivant puis retirant toute une machinerie de déclenchements.
+            // 383.3.d — depuis la tranche 2b de la task-40 : plusieurs capacités d'un même siège
+            // partent sur un même fait, et c'est le joueur qui dit dans quel ordre elles gagnent la
+            // Chain. Sans répondeur, la file ne serait jamais placée et le tour ne repartirait pas.
+            AwaitingKind::OrderTriggers => $this->orderTriggers,
             // `None` n'attend personne par définition.
-            AwaitingKind::OrderTriggers, AwaitingKind::None => null,
+            AwaitingKind::None => null,
         };
     }
 

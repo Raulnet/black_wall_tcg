@@ -17,6 +17,8 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -34,6 +36,15 @@ final class CombatProcessTest extends TestCase
 {
     /** 143.2 — le Might déclaré, comme partout où ce chemin n'a pas de base de données. */
     private const MIGHT = ['strong' => 3, 'weak' => 1, 'harmless' => 0];
+
+    /**
+     * La file **vidée une seule fois** par test, parce que `drainEvents()` lit ET vide
+     * (`Boardgame` `#transitoire`) : deux appels rendraient le second vide, et l'assertion qui le
+     * lirait passerait en ne mesurant rien.
+     *
+     * @var list<EmittedEvent>|null
+     */
+    private ?array $drained = null;
 
     /**
      * **461 / 464.2.c — deux camps, et les désignations se LISENT du Contested.**
@@ -394,6 +405,192 @@ final class CombatProcessTest extends TestCase
         // l'est pas. Sans le mot-clef, c'est l'inverse exact des trois lignes.
         self::assertSame([], $battlefield->unitsOf(0), 'les deux défenseurs meurent');
         self::assertCount(1, $battlefield->unitsOf(1), 'l’attaquant survit');
+    }
+
+    /**
+     * **469.1 / 466.3 — les DEUX cris de la tranche 2, et l'ordre dans lequel ils partent.**
+     *
+     * `combat_won` (466.3) avant `conquered` (466.5.d → 469.1), parce que c'est l'ordre du
+     * règlement : la 383.3.d.1 ordonne les capacités qui **répondent**, jamais les faits qui les
+     * provoquent, donc la file est l'ordre des faits eux-mêmes.
+     *
+     * **La file d'un Combat entier en porte CINQ**, et l'ordre est celui du règlement de bout en
+     * bout : les deux désignations que le Cleanup pose à l'ouverture (464.2.c.3, tranche 1), les
+     * morts du Combat Cleanup (466.1 → 323.4), puis le résultat et le Conquer. Ce qui vient
+     * **après** est le Cleanup *suivant*, qui vit dans un autre pas et donc dans une autre file.
+     */
+    public function test_a_won_combat_shouts_the_result_then_the_conquer(): void
+    {
+        $game = $this->contestedBoard();
+
+        $this->runCombat($game, $this->combat());
+
+        $order = array_map(
+            static fn (EmittedEvent $e): string => $e->event->value,
+            $game->drainEvents(),
+        );
+
+        self::assertSame(
+            [
+                'gains_defender_designation',
+                'gains_attacker_designation',
+                'permanent_killed',
+                'combat_won',
+                'conquered',
+            ],
+            $order,
+            'règles 464.2.c.3, 466.1, 466.3 puis 466.5.d — l’ordre des FAITS',
+        );
+    }
+
+    /**
+     * **466.3.c — le fait est celui du joueur, et les unités qui restent en HÉRITENT.**
+     *
+     * C'est le ⚖️ n°1 de la task-40 (option A) vérifié sur les deux bouts d'un même événement : la
+     * **source** est le carton du Battlefield — ce qu'un « *When you conquer **here*** » compare
+     * (359.3.f.1) — et les **participants** sont les unités du vainqueur qui y restent, ce qu'un
+     * « *When **I** conquer* » compare (383.4.a). Un seul événement, deux lecteurs.
+     */
+    public function test_the_conquer_names_the_battlefield_and_the_units_that_inherit_it(): void
+    {
+        $game = $this->contestedBoard();
+        $survivor = $game->battlefieldAt(0)->unitsOf(1)[0];
+
+        $this->runCombat($game, $this->combat());
+
+        $conquered = $this->onlyEvent($game, GameEvent::Conquered);
+
+        self::assertSame(1, $conquered->seatIndex, 'le vainqueur');
+        self::assertSame('bf:0', $conquered->sourceInstanceId, 'la localité, 469.1');
+        self::assertSame([$survivor->instanceId], $conquered->participantInstanceIds, 'règle 466.3.c');
+        self::assertTrue($conquered->concerns('bf:0'), '« here »');
+        self::assertTrue($conquered->concerns($survivor->instanceId), '« me »');
+        self::assertFalse($conquered->concerns('p0:weak:0'), 'le camp qui a perdu n’en hérite pas');
+    }
+
+    /**
+     * **470 — reprendre un Battlefield déjà scoré ce tour n'est PAS un Conquer, donc rien ne crie.**
+     *
+     * C'est la première des deux bornes de `conquer()` `#deux-refus-et-un-seul-fait`, et celle qui
+     * porte sur le **fait** : la 469.1 définit un Conquer comme « *gains Control of a Battlefield
+     * they did not yet Score this turn* », donc la condition est dans la définition et pas dans le
+     * point. Un cri ici ferait piocher « *When I conquer* » deux fois pour un seul Conquer.
+     */
+    public function test_a_battlefield_already_scored_this_turn_conquers_nothing_and_shouts_nothing(): void
+    {
+        $game = $this->contestedBoard();
+        $combat = $this->combat();
+
+        $this->runCombat($game, $combat);
+        $game->drainEvents();
+
+        $game->battlefieldAt(0)->units->add($this->unit(0, 'weak', 7));
+        $game->battlefieldAt(0)->applyContested(0);
+        $game->battlefieldAt(0)->setController(1);
+        $this->runCombat($game, $combat);
+
+        self::assertSame(1, $game->player(1)->points(), 'règle 470');
+        self::assertSame([], $this->eventsOf($game, GameEvent::Conquered), 'règle 469.1 — aucun Conquer');
+    }
+
+    /**
+     * **471.1.b — un Conquer dont le POINT est refusé crie quand même.**
+     *
+     * L'autre borne de `#deux-refus-et-un-seul-fait`, et la seule des deux qui porte sur le point :
+     * la 471.1.b parle de « *tries to **Gain a Point** through a Conquer* », donc le Conquer a bien
+     * eu lieu — le contrôle est établi (469.1, « *gains Control* »), seule sa récompense est bornée.
+     * L'écrire autrement ferait dépendre un déclenchement du **score** de son contrôleur.
+     */
+    public function test_a_conquer_refused_the_final_point_still_shouts(): void
+    {
+        $game = $this->contestedBoard();
+        // 471.1.b — le siège 1 est à un point du Victory Score, et n'a pas scoré TOUS les
+        // battlefields ce tour (le 1 ne l'est pas), donc le point tombe.
+        $game->player(1)->addPoints($game->victoryScore - 1);
+
+        $this->runCombat($game, $this->combat());
+
+        self::assertSame($game->victoryScore - 1, $game->player(1)->points(), 'règle 471.1.b');
+        self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'le contrôle EST établi');
+        self::assertSame('bf:0', $this->onlyEvent($game, GameEvent::Conquered)->sourceInstanceId);
+    }
+
+    /**
+     * **466.3.d — « No Result » ne crie rien, et sa PREMIÈRE cause est le Recall de l'étape 3d.**
+     *
+     * C'est celle qu'on oublie en lisant vite : un assaut repoussé laisse **un seul camp** au
+     * Battlefield, donc les deux causes symétriques (les deux camps, ou aucun) le déclareraient
+     * vainqueur. La 466.3.d la nomme avant elles, et `announceCombatResult()` la teste en premier.
+     */
+    public function test_a_recall_during_the_combat_cleanup_is_no_result_and_shouts_nothing(): void
+    {
+        $game = $this->board();
+        $game->battlefieldAt(0)->setController(0);
+        $game->battlefieldAt(0)->units->add($this->unit(0, 'harmless', 0));
+        $game->battlefieldAt(0)->units->add($this->unit(1, 'harmless', 1));
+        $game->battlefieldAt(0)->applyContested(1);
+
+        $this->runCombat($game, $this->combat());
+
+        self::assertSame([], $this->eventsOf($game, GameEvent::CombatWon), 'règle 466.3.d');
+        self::assertSame([], $this->eventsOf($game, GameEvent::Conquered), 'rien n’a été conquis');
+    }
+
+    /**
+     * **466.3.a — gagner demande une DÉSIGNATION, et pas seulement d'être le dernier debout.**
+     *
+     * La 466.5.e dit en toutes lettres que celui qui établit le contrôle « *does not have to be the
+     * player that applied Contested* », donc les deux questions sont distinctes — et c'est pour ça
+     * que la désignation est lue sur le `Showdown` (`#la-designation-se-lit-sur-le-showdown`) et
+     * non sur des unités que le camp perdant n'a plus.
+     *
+     * Le montage est un Showdown **non Combat** : personne n'y reçoit de désignation (464.2.c ne
+     * s'applique qu'à un Combat), donc le contrôle s'établit — et rien ne dit qu'un Combat a été
+     * gagné, parce qu'aucun ne s'est produit.
+     */
+    public function test_a_non_combat_showdown_establishes_control_without_winning_a_combat(): void
+    {
+        $game = $this->board();
+        $game->battlefieldAt(0)->units->add($this->unit(1, 'strong', 0));
+        $game->battlefieldAt(0)->applyContested(1);
+
+        $combat = $this->combat();
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Close);
+
+        self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'règle 348.2.a');
+        self::assertSame([], $this->eventsOf($game, GameEvent::CombatWon), 'aucun Combat n’a eu lieu');
+        self::assertSame('bf:0', $this->onlyEvent($game, GameEvent::Conquered)->sourceInstanceId, '348.2.a.1');
+    }
+
+    /**
+     * L'unique événement de ce genre dans la file — et l'unicité est asserté, pas supposée.
+     *
+     * Un fait de joueur qui partirait deux fois est exactement ce que le ⚖️ n°1 écarte en option B
+     * (`EmittedEvent` `#participants`), donc le compter fait partie de ce que ces tests gardent.
+     */
+    private function onlyEvent(Boardgame $game, GameEvent $event): EmittedEvent
+    {
+        $found = $this->eventsOf($game, $event);
+
+        self::assertCount(1, $found, sprintf('un seul « %s » par fait', $event->value));
+
+        return $found[0];
+    }
+
+    /**
+     * @return list<EmittedEvent>
+     */
+    private function eventsOf(Boardgame $game, GameEvent $event): array
+    {
+        $this->drained ??= $game->drainEvents();
+
+        return array_values(array_filter(
+            $this->drained,
+            static fn (EmittedEvent $e): bool => $e->event === $event,
+        ));
     }
 
     /** Un Combat complet, de l'ouverture à la fin, tel que le moteur l'enchaînera. */

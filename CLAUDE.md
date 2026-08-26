@@ -527,8 +527,44 @@ make kpi-coverage
 # TREIZIÈME écoutante réelle du corpus : 89 → 90 exécutables, listes de corpus 48/54 → 49/56.
 # Détail : .agent/moteur.md#designations-remesure, #designations-sans-auditeur et
 # #le-logic-or-fait-entrer-une-carte.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 90 sont exécutables sans rien exécuter,
-# et 1 071 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# DEUX ÉMETTEURS DE PLUS FONT ENTRER QUATRE CARTES, et c'est la tranche 2 de la task-40
+# (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de
+# `GameEvent`, et les PREMIERS de cette task à avoir des AUDITEURS. `conquered` était le plus écouté
+# de tous les événements muets : 86 capacités aux artefacts, 38 cartes au motif de refus, et un fait
+# qui se produisait depuis la task-06 (30 parties sur 30 finies par les points). Il aura attendu son
+# cri quatorze tasks. 19 jouables / 90 → **94** exécutables / 1 071 → **1 067** refusées,
+# `unemitted_event` 80 → **34**.
+# LES QUATRE ENTRANTES COUVRENT LES TROIS FORMES DE SUJET, ce qui valide le ⚖️ n°1 par la MESURE :
+# `Zaun Warrens` dit « when you conquer HERE » (la source est le Battlefield), `Nidalee, Cat Form`
+# dit « when I win a combat » (les PARTICIPANTS), et les deux `Glorious Executioner` disent « when
+# YOU win a combat » (le siège seul). Un seul `sourceInstanceId` en servirait UNE : les deux autres
+# seraient muettes ou doublées. D'où `EmittedEvent::$participantInstanceIds` — la source reste la
+# LOCALITÉ (466.3.c : ce sont les objets qui HÉRITENT du fait), les participants sont ceux à qui il
+# arrive. La file n'étant jamais sérialisée, ZÉRO schéma.
+# ⚠️ ET LES DEUX LISTES DE CORPUS NE BOUGENT PAS — 49 / 56 au chiffre près, avec quatre entrantes,
+# ce qui n'était jamais arrivé : elles sont dehors pour QUATRE raisons différentes (deux Legends,
+# un Battlefield, et une unité dont le Power Body n'est pas payable par les runes Mind du balayage).
+# ⚠️ UN CONQUER REFUSÉ AU FINAL POINT CRIE QUAND MÊME, tranché à la règle : la 470 refuse un
+# Battlefield « they did not yet SCORE this turn » — dans la DÉFINITION du Conquer, donc rien n'a
+# lieu — là où la 471.1.b refuse seulement de « GAIN A POINT through a Conquer ». Sans quoi « when I
+# conquer, draw 1 » piocherait selon le score de son contrôleur.
+# ⚠️ ET UN DÉFAUT PLUS VIEUX QUE LA TASK EST TOMBÉ AVEC : `RiftboundAdvanceSession::combatStep()` ne
+# DRAINAIT PAS la file d'événements, depuis la task-06. Un `[Deathknell]` sur une unité tuée EN
+# COMBAT ne partait donc jamais, en silence — et aucun test ne faisait mourir `Watchful Sentry`
+# pendant un Combat. Il n'était pas trouvable avant : ce pas n'avait rien à drainer tant que le
+# Combat n'émettait rien de son cru. Détail : .agent/moteur.md#conquered-remesure,
+# #le-final-point-conquiert-quand-meme et #un-combat-ne-drainait-rien.
+# LA TRANCHE 2b NE DÉPLACE AUCUNE COLONNE et ferme le contrat d'état : `AwaitingKind::OrderTriggers`
+# (383.3.d) a son producteur, donc LES NEUF attentes de `docs/getdesign.md` §12.12 en ont un — ce
+# qui n'était jamais arrivé. Ce qu'il a fallu n'est pas un TRI mais un INSTANT : `detect()`
+# détectait et plaçait dans le même geste, donc il n'existait aucun moment où une capacité soit
+# PARTIE sans être SUR LA CHAIN. Schéma 1.24 (`Boardgame::$pendingTriggers`), identifiant
+# `order:{rangs}` sur le modèle de `declared:0,2` — une PERMUTATION et pas une désignation, la
+# 808.2.a décrivant deux Deathknell d'un MÊME permanent. Politique CPU `offer_order`, l'aveu le plus
+# vérifiable des huit : il reprend l'ordre que le moteur prenait seul, et la remesure le MESURE.
+# Aucune ligne de JS. Détail : .agent/moteur.md#duree-cpu-40-2 et .agent/routing.md.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 94 sont exécutables sans rien exécuter,
+# et 1 067 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -572,7 +608,8 @@ make kpi-coverage
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
 # `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**49 et 56** depuis que
-# la task-40 fait entrer `Scrapheap` par un `logic: or` le 2026-08-26, l'ÉCART restant à 7 parce
+# la task-40 fait entrer `Scrapheap` par un `logic: or` le 2026-08-26 — sa tranche 2 fait entrer
+# QUATRE cartes de plus sans les bouger d'un cran, mesuré ; l'ÉCART reste à 7 parce
 # qu'une écoutante ne vise rien ; elles valaient 48 et 55 quand la task-35 a rendu son second `+1` à
 # `En Garde` le même jour, l'ÉCART passant alors de 6 à 7 parce que
 # cette carte-là cible ; 48 et 54 après les 24 Gear de la task-38, et 29 et 35 — la SECONDE a

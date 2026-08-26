@@ -57,7 +57,22 @@ enum AwaitingKind: string
     /** 444 — un coût composé doit être réglé. */
     case Pay = 'pay';
 
-    /** 382 — plusieurs déclenchements simultanés doivent être ordonnés. */
+    /**
+     * **383.3.d — plusieurs déclenchements simultanés d'un MÊME siège doivent être ordonnés.**
+     *
+     * <a id="382-ou-383-3-d"></a>
+     * ## Elle a gagné son producteur sans changer de règle, et c'est la première
+     *
+     * `Choice` avait dû changer de numéro en gagnant le sien — elle citait la 355.3, dont rien ne
+     * produit les modes à puces, et elle cite la 422.1.a depuis (`#pas-355-3`). Celle-ci garde
+     * **382**, et c'est exact : la 382 est le titre de la section qui décrit les Triggered
+     * Abilities, et la 383.3.d en est la sous-règle qui confie l'ordre au joueur. La règle qui pose
+     * la question était déjà la bonne ; ce qui manquait était le producteur.
+     *
+     * **Elle ne se pose qu'à partir de DEUX**, ce que la règle dit en toutes lettres (« *multiple
+     * Abilities* ») : une seule capacité est placée sans qu'un pas soit inséré, l'arbitrage d'une
+     * cible unique (355.10.d.2) et d'un paiement que le pool couvre (444).
+     */
     case OrderTriggers = 'order_triggers';
 
     /**
@@ -130,7 +145,13 @@ enum AwaitingKind: string
      * | `Showdown` (308.1.a) | un Showdown ou un Combat ouvert — la fenêtre de la 347 | task-06 |
      * | `Target` (355.8) | un Pending Chain Item dont une instruction a plusieurs cibles légales | task-16 |
      * | `Choice` (422.1.a) | une **résolution suspendue** sur une instruction de défausse | task-19, 7b |
+     * | `OrderTriggers` (383.3.d) | **plusieurs** capacités d'un même siège parties sur un même fait | task-40, 2b |
      * | `None` | tout le reste | — |
+     *
+     * **`OrderTriggers` se lit AVANT la Chain et après la suspension**, et les deux moitiés sont
+     * une règle : ces capacités ne sont pas encore sur la Chain (325), donc rien de la Chain ne les
+     * décrit ; et la 321 interdit un Cleanup pendant une résolution, donc les deux états ne peuvent
+     * pas être ouverts ensemble. Voir `RiftboundTurnEngine` `#ordre-des-declenchements`.
      *
      * **`Target` se lit AVANT `Pay` sur le même item**, et c'est le règlement qui l'ordonne : la 355
      * est l'étape 2 du Process of Play, la 357 l'étape 4. L'inverse rendrait le surcoût de
@@ -150,6 +171,10 @@ enum AwaitingKind: string
             // 422.1.a — depuis la tranche 7b de la task-19 : une résolution qui rencontre une
             // instruction de défausse s'arrête et demande (`EffectExecutor` `#suspendre`).
             self::Choice,
+            // 383.3.d — depuis la tranche 2b de la task-40 : plusieurs capacités d'un MÊME siège
+            // partent sur un même fait, et c'est lui qui dit dans quel ordre elles gagnent la Chain
+            // (`RiftboundTriggerDetector` `#l-ecart-est-ferme`).
+            self::OrderTriggers,
             self::None,
         ];
     }

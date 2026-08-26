@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -316,8 +317,34 @@ final class Boardgame implements \JsonSerializable
      * `AbilitySection::from()` et de `GrantableKeywords::from()` : un arrêt d'une troisième sorte
      * ne doit pas se lire comme une résolution, sans quoi le moteur reprendrait une exécution que
      * personne n'a commencée.
+     *
+     * La **1.24** (task-40, tranche 2b, 2026-08-26) a ajouté `pendingTriggers` — **les capacités
+     * qui sont parties et qui ne sont pas encore sur la Chain** (383.3.d, voir
+     * {@see PendingTriggers}). Elle est arrivée avec le producteur d'`AwaitingKind::OrderTriggers`,
+     * l'avant-dernière valeur de ce vocabulaire à n'en avoir aucun.
+     *
+     * **Elle est stockée parce que rien ne peut la redériver, et c'est le cas le plus net des
+     * quatre états internes que ce payload porte.** Les autres se raccrochent à quelque chose que
+     * le plateau garde — un Showdown (1.13), un effet à durée (1.16), un item de Chain (1.15). Une
+     * capacité qui a déclenché ne se raccroche à **rien** : elle n'est pas sur la Chain (325, c'est
+     * précisément ce qu'on est en train d'ordonner), et le **fait** qui l'a fait partir vit dans une
+     * file que `detect()` vient de vider et que rien ne sérialise (`$events` `#transitoire`). Une
+     * partie reprise sans ce champ perdrait donc les déclenchements en silence — le pire des
+     * comportements, et celui que tout ce dossier existe pour empêcher.
+     *
+     * **Un payload 1.23 se lit VIDE**, et c'est la lecture **EXACTE** plutôt qu'un défaut : jusqu'à
+     * cette tranche, la détection posait chaque item sur la Chain **au moment où elle le trouvait**
+     * — détecter et placer étaient un seul geste, donc il n'existait aucun instant où une capacité
+     * soit partie sans être placée. Le moteur ordonnait alors par la lecture des zones puis par le
+     * rang, ce que `RiftboundTriggerDetector` `#ordre` nommait comme un écart depuis la task-04.
+     *
+     * **Elle n'ajoute AUCUN champ à `ChainItem`**, et c'est la même décision que la 1.23 a prise
+     * pour `awaitsController` : un item de Chain est un item **sur** la Chain, avec un statut (329)
+     * et une fenêtre (338.1) — lui faire porter un état « posé mais pas encore ordonné » aurait
+     * rendu répondable une capacité que personne ne peut encore viser, et la 337.2 en aurait fait
+     * résoudre une avant que l'ordre soit choisi.
      */
-    public const SCHEMA_VERSION = '1.23';
+    public const SCHEMA_VERSION = '1.24';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -538,6 +565,26 @@ final class Boardgame implements \JsonSerializable
     private ?SuspendedResolution $suspended = null;
 
     /**
+     * <a id="triggers-en-attente-d-ordre"></a>
+     * 383.3.d — the abilities that have triggered and are **not on the Chain yet**, or an empty
+     * queue almost always.
+     *
+     * **It is stored because nothing can derive it, and the reason is sharper than the
+     * suspension's**: the facts that made these abilities trigger live in a queue that is *never*
+     * serialized and that `detect()` has already drained (`#transitoire`). A resumed snapshot could
+     * therefore not re-derive them from anything at all — not from the Chain, which has not
+     * received them, and not from the events, which no longer exist.
+     *
+     * **It is a QUEUE and not a single batch**, because 383.3.d.1 orders the players and 383.3.d
+     * asks each of them separately: a board that only kept the batch being asked would lose the
+     * other seat's abilities the moment the first one answered. See {@see PendingTriggers}
+     * `#tout-le-reste`.
+     *
+     * @var PendingTriggers
+     */
+    private PendingTriggers $pendingTriggers;
+
+    /**
      * **473-480 — les effets de jeu qui s'appliquent encore**, du plus ancien au plus récent.
      *
      * <a id="effets-actifs"></a>
@@ -616,6 +663,7 @@ final class Boardgame implements \JsonSerializable
         $this->turnPlayerIndex = $firstPlayerIndex;
         $this->chain = new Chain();
         $this->priority = new PriorityAndFocus();
+        $this->pendingTriggers = new PendingTriggers([]);
     }
 
     /**
@@ -1117,6 +1165,39 @@ final class Boardgame implements \JsonSerializable
     public function clearSuspendedResolution(): void
     {
         $this->suspended = null;
+    }
+
+    /**
+     * **383.3.d — les capacités qui sont parties et attendent leur ORDRE**, ou une file vide.
+     *
+     * Read **before** the Chain and after a suspended resolution by everything that asks "who is
+     * awaited": these abilities are not on the Chain yet (325), so nothing about the Chain can
+     * describe them, and the seat that must answer is the one 383.3.d.1 reaches first. See
+     * {@see PendingTriggers} `#pourquoi-le-plateau`.
+     */
+    public function pendingTriggers(): PendingTriggers
+    {
+        return $this->pendingTriggers;
+    }
+
+    /**
+     * What is left to place, after an order was chosen or an ability was pushed onto the Chain.
+     *
+     * <a id="pas-de-garde-de-second-depot"></a>
+     * **No "refuse a second staging" guard, unlike `suspendResolution()`** — and the difference is
+     * a rule rather than an oversight. A resolution is singular by construction (340.1 forbids
+     * anything else happening inside one), so a second one arriving means the engine has lost the
+     * thread and a `LogicException` is the honest answer. A queue of triggers is not: the placer
+     * **owns** it and rewrites it on every pass — that is how it shrinks. Refusing an overwrite
+     * here would refuse the normal case.
+     *
+     * The invariant that *is* worth guarding lives one layer up, in
+     * `RiftboundTriggerDetector::detect()`: draining the event queue while a batch is still
+     * unanswered would lose that batch, because the facts behind it are gone (`#transitoire`).
+     */
+    public function setPendingTriggers(PendingTriggers $pending): void
+    {
+        $this->pendingTriggers = $pending;
     }
 
     /** Rule 330 — the Chain exists only while an item is on it, so "empty" and "no Chain" are one question. */
@@ -1763,6 +1844,10 @@ final class Boardgame implements \JsonSerializable
             // 419.3 / 422.1.a — `null` la quasi-totalité du temps : une résolution ne s'arrête que
             // le temps d'une question. Voir `SuspendedResolution`.
             'suspended' => $this->suspended,
+            // 383.3.d — les capacités parties et pas encore placées, VIDE la quasi-totalité du
+            // temps : elles n'attendent que le temps d'un choix d'ordre. Voir la propriété
+            // `#triggers-en-attente-d-ordre`.
+            'pendingTriggers' => $this->pendingTriggers,
             // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
             // 473-480 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
@@ -1835,6 +1920,14 @@ final class Boardgame implements \JsonSerializable
         $game->suspended = isset($data['suspended']) && is_array($data['suspended'])
             ? SuspendedResolution::fromArray($data['suspended'])
             : null;
+        // Absent d'un état 1.23, et VIDE en est la lecture EXACTE plutôt qu'un défaut : la
+        // détection posait alors chaque item au moment où elle le trouvait (383.3), donc il
+        // n'existait aucun instant où une capacité soit partie sans être placée.
+        /** @var list<array<string, mixed>> $pending */
+        $pending = isset($data['pendingTriggers']) && is_array($data['pendingTriggers'])
+            ? array_values(array_filter($data['pendingTriggers'], is_array(...)))
+            : [];
+        $game->pendingTriggers = PendingTriggers::fromArray($pending);
         // Absent d'un état 1.3, et vide en est la lecture exacte : rien ne recyclait de rune
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
         // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est

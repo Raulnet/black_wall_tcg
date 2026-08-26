@@ -173,6 +173,14 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1
         ],
+        // 383.3.d — l'appartenance à la liste des ORDRES offerts, sixième énumération et même code
+        // que les cinq autres : la question est toujours « cet identifiant était-il dans la liste ».
+        // Ce que celle-ci énumère n'est pourtant pas de la même nature — ce sont des permutations
+        // et non des objets à désigner (`RiftboundOrderTriggersActions` `#forme`) —, et le code ne
+        // s'en aperçoit pas, ce qui est exactement ce qu'un vocabulaire fermé doit faire.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundOrderTriggersActions.php' => [
+            'ActionNotOffered',       // 383.3.d
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
             'CostNotPayable',         // 358.2
             // 355.8 — plus aucune cible à choisir, alors qu'on répond à une attente `target`. Un

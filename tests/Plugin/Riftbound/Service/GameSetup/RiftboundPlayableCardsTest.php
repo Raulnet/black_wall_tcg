@@ -919,6 +919,21 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `participantInstanceIds` du ⚖️ n°1 (tranche 2) ne donne à l'événement de quoi porter sa
      * localité *et* ses objets. C'est le seul endroit du dépôt où ce lien de dépendance entre deux
      * tranches soit vérifiable plutôt que promis.
+     *
+     * <a id="le-champ-est-la-et-les-trois-aussi"></a>
+     * ## ⚠️ RE-MESURÉ à la tranche 2 (2026-08-26) : le champ existe, les trois refus n'ont pas bougé
+     *
+     * `participantInstanceIds` est **écrit** (`EmittedEvent` `#participants`) et sert pour de bon —
+     * `Zaun Warrens` (ogn-298-298) est la première carte du corpus à écouter « *When you conquer
+     * **here*** » et elle **compile**, donc la forme fonctionne. Les trois de la table ci-dessous
+     * sont pourtant **refusées au chiffre près**, sur les mêmes trois motifs, et le dernier des
+     * quatre (`Loyal Pup`) bute toujours plus tôt sur son sujet `unrecorded`.
+     *
+     * **Ce qui a donc changé est la NATURE de ce qui les retient** : c'était un moteur qui ne
+     * savait pas porter deux « à quoi » sur un fait, c'est désormais leur propre texte. La
+     * dépendance entre les deux tranches est levée, et le test reste — il garde maintenant l'autre
+     * bord, celui du cri des DÉSIGNATIONS, qui reste par unité
+     * (`GameEvent::GainsAttackerDesignation` `#le-joueur-est-servable-et-non-servi`).
      */
     public function test_no_designation_listener_compiles_today(): void
     {

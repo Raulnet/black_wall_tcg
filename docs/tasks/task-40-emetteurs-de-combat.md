@@ -413,3 +413,264 @@ cas qu'elle ne couvrirait pas n'a aucun producteur ; aucun schéma, aucune ligne
 ligne de JS, de CSS, de projection ni de schéma ne bouge, et la remesure de la paire de référence
 est identique graine par graine, donc les sept plateaux pré-montés devraient remonter aux mêmes
 comptes. **C'est une prédiction, pas une mesure.**
+
+---
+
+## Tranche 2 — LIVRÉE (2026-08-26)
+
+**`conquered` (469.1) et `combat_won` (466.3) ont leur émetteur** — les douzième et treizième de
+`GameEvent` — et, à la différence des deux de la tranche 1, **ils ont des auditeurs**. `conquered`
+était le plus écouté des événements muets de tout `UnemittedEvent` : 86 capacités dans les
+artefacts, 38 cartes au motif de refus, et un fait qui se produisait depuis la task-06 (30 parties
+sur 30 finies par les points). Il aura attendu son cri quatorze tasks.
+
+### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| `riftbound:effects:coverage` | 19 / 90 / **1 071** | 19 / **94** / **1 067** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unemitted_event` | 80 | **34** |
+| dont `conquered` | **38** | **0** |
+| dont `combat_won` | **8** | **0** |
+| `unsupported_node` | 206 | **239** |
+| `unsupported_effect` | 111 | **117** |
+| `trigger_subject_unknown` | 51 | **53** |
+| `targeting_effect` | 62 | **63** |
+
+`make test` **2 021 → 2 036** (36 621 assertions), `test-suites-check` 2 036 = 1237+212+499+88,
+`make stan` [OK] No errors (baseline inchangée), `make cs` 0 fichier sur **735**.
+
+**Quarante-deux cartes changent de motif** vers un refus plus profond — 33 vers `unsupported_node`
+(`cost_gated:optional` 13 → 22, `optional` 20 → 27, `create_token` 19 → 25,
+`conditional:comparison` 2 → 7), 6 vers `unsupported_effect`, 2 vers `trigger_subject_unknown`, 1
+vers `targeting_effect`. C'est le comportement voulu : un refus plus profond est un refus plus juste.
+
+### Les QUATRE cartes qui entrent, nommées
+
+| Carte | Ce qu'elle imprime | Ce qui la rend audible |
+|---|---|---|
+| `Zaun Warrens` (ogn-298-298) | « *When you conquer **here**, discard 1, then draw 1* » | la **source** est le Battlefield (`any/here`) |
+| `Nidalee, Cat Form` (unl-114-219) | « *When **I** win a combat, draw 1* » | les **participants** (`self/any`) |
+| `Glorious Executioner` (sfd-185-221, sfd-242-221) | « *When **you** win a combat, draw 1* » | le siège seul (`any/any`) |
+
+<a id="les-trois-formes-etaient-reelles"></a>
+**LES TROIS FORMES DU ⚖️ n°1 SONT TOUTES REPRÉSENTÉES, et c'est ce qui le valide par la mesure
+plutôt que par le raisonnement.** Le ⚖️ opposait « *When I conquer* » et « *When you conquer here* »
+en pariant qu'un seul `sourceInstanceId` ne pouvait pas servir les deux ; les quatre entrantes
+couvrent **les trois** lectures possibles d'un fait de joueur, et une seule d'entre elles serait
+servie par l'option B — celle qui n'a besoin de rien. Les deux autres seraient soit muettes (`self`
+comparé à un Battlefield), soit doublées (`any/any` entendant deux cris).
+
+### ⚠️ Le Final Point CONQUIERT quand même — tranché à la règle
+
+Le cadrage demandait de trancher « *un Conquer refusé au Final Point (471.1.b) est-il encore un
+Conquer ?* ». **Oui**, et les deux règles le disent chacune de leur côté :
+
+| Refus | Le mot de la règle | Le Conquer a-t-il eu lieu ? |
+|---|---|---|
+| 470 / 469.1 — déjà scoré ce tour | « *a Battlefield they did not yet **Score** this turn* », dans la **définition** du Conquer | **non** — rien n'est crié |
+| 471.1.b — le Final Point | « *tries to **Gain a Point** through a Conquer* » | **oui** — le cri part |
+
+C'est la seule lecture qui ne fasse pas dépendre un déclenchement du **score** de son contrôleur :
+« *When I conquer, draw 1* » piocherait autrement selon qu'on est à un point de la victoire ou non,
+ce que rien n'écrit. Et le contrôle est **déjà établi** quand `conquer()` est appelée —
+`establishControl()` a posé le contrôleur —, donc le fait de la 469.1 est accompli dans les deux
+branches (`CombatProcess::conquer()` `#deux-refus-et-un-seul-fait`).
+
+### ⚠️ « No Result » a TROIS causes et non deux, et la première est celle qu'on oublie
+
+La 466.3.d : « *There is "No Result" if **units were recalled during step 3d of the Combat
+Cleanup**, if both Players have units present …, or if neither player has units present* ». Un
+assaut repoussé laisse **un seul camp** debout, donc les deux causes symétriques le déclareraient
+vainqueur — `announceCombatResult()` teste le Recall **en premier** pour ça.
+
+**Et la 466.3.a se lit sur le `Showdown` et jamais sur les unités** : le camp perdant n'en a plus
+(c'est la définition de sa défaite), donc il ne reste aucun marqueur de son côté. C'est le
+`Showdown` stocké au schéma 1.13 qui porte les désignations de **joueurs**, et l'intervalle où il
+les porte (464.2.c.1 → 466.7) est exactement celui où la 466.3 les demande.
+
+### ⚠️ `combat_lost` (466.3.b) n'est PAS écrit, et c'est une décision
+
+Aucune capacité du corpus ne l'écoute — `EventDictionary.json` le dit lui-même dans sa propre
+description (« *no card in the 952-card corpus currently uses "lose a combat" as trigger text —
+flagged as lower-confidence* »). L'écrire produirait un cri que rien n'entend et un `case` de plus
+dans deux vocabulaires fermés. La 466.3.b est le complément exact de la condition qu'on calcule ;
+elle n'est simplement pas publiée.
+
+### ⚠️ Le fait du JOUEUR pour les DÉSIGNATIONS reste non crié — et le champ existe pourtant
+
+C'est la question que la tranche 1 avait laissée ouverte, et la réponse a changé de nature :
+**`participantInstanceIds` existe, donc la forme qui servirait ce fait est connue** — un événement
+par siège et par passage de Cleanup, le Battlefield en source, les unités qui viennent d'être
+désignées en participants. Les trois formes de sujet y répondraient chacune par son bout, comme
+pour un Conquer.
+
+**Elle n'est pas écrite, et trois raisons s'additionnent** (`GameEvent::GainsAttackerDesignation`
+`#le-joueur-est-servable-et-non-servi`) :
+
+- **zéro auditeur, re-mesuré** : toujours aucun `any/any`+`controller` au corpus, et les trois
+  `any/here`+`controller` — `Fortified Position`, `Reaver's Row`, `Ravenbloom Conservatory` — **ne
+  compilent toujours pas** (`unsupported_node: choose`, `: optional`, `unsupported_effect: reveal`,
+  au chiffre près). Le silence que ce cri lèverait n'existe donc pas : il n'y a personne pour ne
+  pas l'entendre ;
+- **la forme par lot ROUVRIRAIT la 383.4.e.2.a**, que la tranche 1 avait fermée par la dérivation :
+  un renfort qui arrive après l'ouverture (464.2.c.3.a) est un **second** lot pour le même siège,
+  donc un `any/any` partirait deux fois dans un Combat là où la règle dit « *for the FIRST TIME* ».
+  Le refermer demanderait la mémoire sur `Showdown` que le ⚖️ n°2 a écartée (option B) ;
+- **le cri par unité reste EXACT** : une unité ne gagne son marqueur qu'une fois par Combat, donc
+  rien de ce qui est écrit aujourd'hui ne ment.
+
+**Ce qui le débloquera est donc une CARTE et non plus un champ**, et le test daté de
+`RiftboundPlayableCardsTest` `#designations-sans-auditeur` rougira ce jour-là.
+
+<a id="un-combat-ne-drainait-rien"></a>
+### ⚠️ ET UN DÉFAUT PLUS VIEUX QUE LA TASK EST TOMBÉ AVEC — un Combat ne DÉTECTAIT rien
+
+**`RiftboundAdvanceSession::combatStep()` ne drainait pas la file d'événements**, et ce depuis la
+task-06. Les cinq autres pas de cette classe le font ; celui-là non. Or un Combat émet : le Combat
+Cleanup de la 466.1 crie un `permanent_killed` par unité qui meurt (323.4), et la file n'est
+**jamais sérialisée** — donc ces cris étaient perdus au snapshot suivant, en silence.
+
+**Ce que ça coûtait** : un `[Deathknell]` sur une unité tuée **en Combat** ne partait jamais, alors
+que le même Deathknell part quand la même unité meurt au Cleanup d'un autre pas. `Watchful Sentry`
+(ogn-096-298) est la carte qui le montre, et **aucun test ne la faisait mourir pendant un Combat**.
+
+**Il n'était pas trouvable avant cette tranche**, et c'est ce qui le rend intéressant : ce pas
+n'avait rien à drainer tant que le Combat n'émettait rien de son cru. `combat_won` et `conquered`
+lui en donnent, donc le silence a cessé d'être inoffensif — et il s'est vu **en écrivant le test de
+la 2b**, dont le lot de déclenchements restait obstinément vide.
+
+### Remesure CPU contre CPU
+
+`.agent/moteur.md#duree-cpu-40-2`. La paire de référence est **identique graine par graine**
+(17/50/32,1/σ9,5, 20-10, 427 cartes, 13 630 pas) ; une seconde paire est choisie pour la carte qui
+entre — `Zed Champion Deck` porte `Zaun Warrens` — et y gagne **22 pioches** et 22 questions de la
+422.1.a, pour deux graines de longueur différente et aucun changement de gagnant.
+
+### Écarté nommément
+
+`combat_lost` (ci-dessus) ; le fait du joueur pour les désignations (ci-dessus) ; la cible d'une
+capacité déclenchée (tranche 3), qui est ce qui retient les 50 « *When I attack* » ; toute mémoire
+sur `Showdown` (⚖️ n°2, option B) ; aucun schéma pour cette tranche-là — `participantInstanceIds`
+vit dans une file **jamais sérialisée** (`Boardgame` `#transitoire`), ce que le ⚖️ n°1 annonçait
+mot pour mot ; aucune ligne de JS, aucune de CSS.
+
+---
+
+## Tranche 2b — LIVRÉE (2026-08-26)
+
+**`AwaitingKind::OrderTriggers` a son producteur** (383.3.d), et c'était **la dernière des neuf
+valeurs du contrat de `docs/getdesign.md` §12.12 à n'en avoir aucun**. Les neuf attentes ont
+désormais un producteur *et* un répondeur, ce qui n'était jamais arrivé depuis la task-02 —
+`SeatDecisionContractTest` `#plus-aucune-orpheline` l'affirme au lieu de le laisser deviner.
+
+### Ce qu'il a fallu n'est pas un tri, c'est un INSTANT
+
+`RiftboundTriggerDetector::detect()` **détectait et plaçait dans le même geste**, donc il n'existait
+aucun moment où une capacité soit partie sans être sur la Chain — et c'est précisément ce moment que
+la 383.3.d décrit (« *the player … selects the order to **place them on the Chain*** »). Les deux
+gestes sont séparés :
+
+| Méthode | Ce qu'elle fait |
+|---|---|
+| `collect()` | ce qui est **parti**, dans l'ordre de la 383.3.d.1 — la Chain n'a rien reçu |
+| `place()` | pose ce qui n'a rien à choisir, et **s'arrête** devant un lot de plusieurs |
+| `resume()` | réordonne le lot, le place **en entier**, et continue |
+
+**L'ordre d'avant n'a pas disparu, il est devenu un DÉFAUT nommé** : c'est celui que `collect()`
+produit, celui que l'offre présente en premier, et celui que `OfferOrderPolicy` reprend.
+
+### Le schéma monte à 1.24, et c'est le cas le plus net des quatre états internes
+
+`Boardgame::$pendingTriggers` — les capacités parties et pas encore placées. **Rien ne peut la
+redériver** : elles ne sont pas sur la Chain (325, c'est ce qu'on ordonne), et le **fait** qui les a
+fait partir vit dans une file que `detect()` vient de vider et que rien ne sérialise. Une partie
+reprise sans ce champ perdrait les déclenchements **en silence**.
+
+**Un payload 1.23 se lit VIDE**, et c'est la lecture EXACTE : détecter et placer étant un seul
+geste, aucun plateau ne pouvait porter une capacité partie et non placée.
+
+### La forme de l'attente et de son identifiant
+
+| | Ce qui est servi |
+|---|---|
+| `awaiting.kind` | `order_triggers`, règle **382** — la section des Triggered Abilities, dont la 383.3.d est la sous-règle (`AwaitingKind` `#382-ou-383-3-d`) |
+| `awaiting.detail` | `{triggers: [{rank, event, abilityIndex, section, source: {instanceId, cardId, name, location}}, …]}` |
+| l'identifiant | **`order:{rangs}`** — `order:1,0`, la grammaire de `declared:0,2` (117.1) |
+| aux deux sièges ? | **oui** — ce qui a déclenché est public (328), à l'inverse du `detail` de la 422.1.a |
+
+**Des RANGS et non des `instanceId`**, et c'est une règle plutôt qu'une commodité : la 808.2.a
+décrit deux Deathknell d'un **même permanent**, donc un identifiant d'instance ne distinguerait pas
+les deux entrées à ordonner. Et la réponse est une **permutation** et non une désignation, ce
+qu'un identifiant par candidate ne saurait pas exprimer — d'où la grammaire de `declared:`.
+
+**`source` est la forme de la 7a et pas une cinquième** : les quatre clefs de
+`awaiting.detail.candidates` et de `chain.items[].source`, servies par le **même**
+`RiftboundCardLocator`.
+
+### La politique CPU est un aveu qui ne déplace RIEN, et c'est vérifiable
+
+`offer_order` prend le premier ordre offert, c'est-à-dire **exactement** ce que le moteur faisait
+seul. C'est ce qui distingue cet aveu des sept autres : `first_card_in_hand` jette une carte qu'une
+autre politique garderait, celui-ci reproduit le comportement d'avant — et la remesure le
+**mesure** plutôt que de le promettre.
+
+**Elle reste l'aveu même sous un profil qui NOTE** (`best_score:…`), et pour une raison de forme :
+les sept lectures d'`ActionFeature` portent sur un **objet** qu'une action désigne, et un ordre n'en
+désigne aucun. Un `BestScoreOrderPolicy` devrait noter autre chose que ce que ce dépôt sait lire,
+c'est-à-dire inventer une opinion — ce que le ⚖️ n°3 de la task-31 refuse.
+
+### ⚠️ Le test d'API n'emploie PAS la paire du cadrage, mesuré
+
+Le dossier désignait `Kai'Sa, Survivor` + `Minefield`. **Aucune des deux ne compile**, et pour des
+motifs qu'il n'annonçait ni l'un ni l'autre :
+
+| Carte | Ce qui la refuse | Ce que le cadrage prévoyait |
+|---|---|---|
+| `Kai'Sa, Survivor` (ogn-039-298) | `unsupported_keyword` — son `[Accelerate]` | « *mais `[Accelerate]` la retient ailleurs ?* » — la question était bonne |
+| `Minefield` (sfd-212-221) | `unsupported_effect: **place_in_zone**` | « *`burn`, sans handler* » — ce n'est même pas cet effet-là |
+
+La paire retenue est **deux exemplaires de `Glorious Executioner`**, et elle est meilleure : les
+deux portent le même sujet `any/any`+`controller`, donc elles partent sur le même fait **sans
+qu'aucune localité ni aucun `instanceId` n'entre en jeu**. Le test mesure l'ORDRE et rien d'autre.
+
+**Et son plateau a dû être corrigé DEUX fois par le moteur lui-même**, ce qui vaut d'être noté :
+un contre un, la 465.2 fait se tuer mutuellement les deux unités et la 466.3.d rend « No Result »
+(deux attaquants sont nécessaires) ; et avec `Watchful Sentry` en garnison, le lot comptait
+**trois** capacités — son `[Deathknell]`, que le correctif de la tranche 2 vient de débloquer. Le
+montage final emploie `Recruit (DE)` (ogn-271-298), une unité **sans aucune capacité**.
+
+### Ce qui a changé de comportement, et qui n'était pas prévu
+
+**`RiftboundTriggerDetectorTest::test_a_here_trigger_fires_once_for_its_own_battlefield` a changé
+de résultat**, et c'est toute la tranche : deux `Grove of the God-Willow` d'un même siège arrivaient
+sur la Chain dans la foulée, elles **attendent** désormais leur ordre. Ce test était déjà écrit,
+décrivait déjà un siège qui tient deux battlefields, et attendait simplement que quelqu'un lise la
+383.3.d. Il est scindé en deux — le lot de deux qui demande, et le lot d'un qui ne demande pas.
+
+### Remesure CPU contre CPU
+
+Les deux paires ci-dessus valent pour les deux tranches : elles ont été prises **après** la 2b.
+La paire de référence est identique graine par graine, donc **l'attente est ouverte pour un humain
+sans qu'une machine change d'avis** — ce qu'un producteur doit faire quand la règle qu'il applique
+était jusque-là tranchée arbitrairement.
+
+### Écarté nommément
+
+Le chemin **HUMAIN côté navigateur** — aucune ligne de JS n'est écrite, et ce que le front devra
+composer est nommé ci-dessus (`order:{rangs}` depuis les `rank` servis, sur le modèle exact de la
+modale de Mulligan qui compose `declared:0,2`) ; un ordre **incrémental** (« celle-ci d'abord,
+puis… »), qui est la forme à écrire le jour où un lot dépasserait `MAX_ORDERED = 3` — au-delà,
+l'énumération lève plutôt que de rendre 24 entrées à un menu ; un `BestScoreOrderPolicy` (ci-dessus) ;
+et toute réécriture des parties passées, dont les déclenchements ont été ordonnés par le moteur —
+c'est la stance du ⚖️ n°1 de la task-33.
+
+### À vérifier au merge
+
+`make js-e2e`, `make js-test` et `make js-e2e-full` n'ont pas été rejoués — aucune ligne de JS ni
+de CSS ne bouge. **⚠️ Mais le SCHÉMA monte (1.24) et la projection gagne un champ**, donc
+`make db-e2e` doit être rejoué : les sept plateaux pré-montés sont rejoués par le vrai moteur, qui
+détecte désormais après un Combat. La paire de référence étant identique graine par graine, ils
+*devraient* remonter aux mêmes comptes — **c'est une prédiction, pas une mesure**, et c'est la
+première tranche de ce dossier où elle est moins sûre qu'ailleurs.

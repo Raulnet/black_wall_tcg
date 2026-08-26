@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Trigger;
+
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+
+/**
+ * **Une capacité qui est PARTIE et qui n'est pas encore sur la Chain** (383.3) — l'entre-deux que
+ * la 383.3.d rend observable.
+ *
+ * <a id="pourquoi-un-entre-deux"></a>
+ * ## Il n'existait pas, et c'est la 383.3.d qui l'exige
+ *
+ * ```
+ * 383.3.   … put them on the Chain …
+ * 383.3.d. If a player has multiple Abilities triggering at the same time, the player that
+ *          controls the Abilities selects the order to place them on the Chain.
+ * 383.3.d.1. … starting with the Turn Player and proceeding in Turn Order.
+ * ```
+ *
+ * Jusqu'à la task-40, `RiftboundTriggerDetector::detect()` posait chaque item **au moment où il le
+ * trouvait** : la détection et la pose étaient un seul geste, donc il n'y avait aucun instant où
+ * une capacité soit « partie mais pas encore placée ». La 383.3.d demande précisément cet
+ * instant-là — c'est entre les deux que le joueur choisit.
+ *
+ * <a id="ce-que-ce-n-est-pas"></a>
+ * ## Ce n'est ni un `ChainItem`, ni une décision déjà prise
+ *
+ * Un `ChainItem` est **sur** la Chain (325) : il a un statut (329), il ferme l'état (310.2), il
+ * peut être répondu (338.1). Rien de tout ça n'est vrai ici — la Chain n'a pas encore reçu ces
+ * capacités, et c'est justement ce que le joueur est en train d'ordonner. Poser les items puis les
+ * **réordonner** aurait été l'autre forme possible, et elle est fausse pour une raison de règle :
+ * la 329 ne connaît pas d'item « posé provisoirement », et la 337.2 fait résoudre certains items
+ * dès leur finalisation — donc le premier posé aurait pu résoudre avant que l'ordre soit choisi.
+ *
+ * **Les quatre premiers champs sont ceux d'un `ChainItem` à venir**, et rien de plus : l'objet qui
+ * porte la capacité, son contrôleur, le rang de cette capacité, et de laquelle des deux listes de
+ * l'artefact ce rang parle (136, `AbilitySection` `#un-rang-ne-suffit-plus`).
+ *
+ * <a id="le-siege-est-ici"></a>
+ * **Le siège est porté par CHAQUE entrée et non par la file**, parce que la file en contient
+ * plusieurs : la 383.3.d.1 ordonne les joueurs entre eux, donc une même détection peut faire partir
+ * des capacités des deux camps et `PendingTriggers` les garde toutes (`#tout-le-reste`). C'est ce
+ * champ qui découpe la file en lots, un par siège.
+ */
+final readonly class PendingTrigger implements \JsonSerializable
+{
+    /**
+     * @param string         $instanceId l'objet dont la capacité est partie — c'est lui que le
+     *                                   `ChainItem` portera (400 : une capacité ne bouge pas sa
+     *                                   source)
+     * @param int            $seatIndex  383 — le contrôleur de la capacité, celui que la 383.3.d
+     *                                   interroge. Voir `#le-siege-est-ici`
+     * @param int            $abilityIndex le rang dans la liste que `$section` désigne
+     * @param AbilitySection $section    136 — `abilities` ou `effectTextAbilities`, et un rang seul
+     *                                   a cessé d'être une adresse au schéma 1.22
+     * @param string         $event      l'identifiant du fait qui l'a fait partir, gardé pour la
+     *                                   **narration** du pas et pour ce que la projection affiche.
+     *                                   Aucune règle ne le relit : la capacité est déjà partie
+     */
+    public function __construct(
+        public string $instanceId,
+        public int $seatIndex,
+        public int $abilityIndex,
+        public AbilitySection $section,
+        public string $event,
+    ) {
+    }
+
+    /**
+     * @return array{instanceId: string, seatIndex: int, abilityIndex: int, section: string, event: string}
+     */
+    public function jsonSerialize(): array
+    {
+        return [
+            'instanceId' => $this->instanceId,
+            'seatIndex' => $this->seatIndex,
+            'abilityIndex' => $this->abilityIndex,
+            'section' => $this->section->value,
+            'event' => $this->event,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            instanceId: (string) $data['instanceId'],
+            seatIndex: (int) $data['seatIndex'],
+            abilityIndex: (int) $data['abilityIndex'],
+            // La stance d'`AbilitySection::from()` : une valeur inconnue LÈVE. Résoudre la
+            // mauvaise liste attacherait un gear là où il faut piocher, sans erreur et sans trace.
+            section: AbilitySection::from((string) $data['section']),
+            event: (string) $data['event'],
+        );
+    }
+}

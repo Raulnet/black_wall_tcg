@@ -94,6 +94,11 @@ final readonly class RiftboundApplySessionAction
         // faire transiter par `RiftboundDiscretionaryAction` ferait passer un geste de la 338.1.a
         // par la classe qui porte le nom de la 410.1.
         private RiftboundActivateAction $activateAction,
+        // QUATORZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié treize
+        // fois : c'est l'ÉNUMÉRATEUR des ordres de la 383.3.d, et le chemin humain doit vérifier
+        // contre la MÊME liste que celle qu'un siège CPU consulte (`#jamais-deux-listes`). Deux
+        // énumérations d'une permutation finiraient par ne plus offrir les mêmes rangs.
+        private RiftboundOrderTriggersActions $orderActions,
     ) {
     }
 
@@ -265,6 +270,12 @@ final readonly class RiftboundApplySessionAction
                     sprintf('Rule 422.1.a: seat %d is resolving this effect, not seat %d.', $awaited, $bySeat),
                     '422.1.a',
                 ],
+                // 383.3.d — « *the player that controls the Abilities* » : une sixième règle
+                // derrière le même code, exactement ce que `RefusalCode` `#codes` décrit.
+                AwaitingKind::OrderTriggers => [
+                    sprintf('Rule 383.3.d: seat %d controls these triggers, not seat %d.', $awaited, $bySeat),
+                    '383.3.d',
+                ],
                 default => [
                     sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
                     '316.5.b',
@@ -289,6 +300,10 @@ final readonly class RiftboundApplySessionAction
                 // 422.1.a — le siège dit *quelle carte* il défausse, et la résolution reprendra au
                 // pas suivant (`RiftboundPlayCardAction` `#detail-de-defausse`).
                 AwaitingKind::Choice => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
+                // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
+                // placement reprend là où il s'était arrêté
+                // (`RiftboundTriggerDetector` `#l-ecart-est-ferme`).
+                AwaitingKind::OrderTriggers => $this->orderTriggers($board, $actionId),
                 // 355.8 — le siège dit *quoi* il vise, et le Process of Play reprend là où il en
                 // était (`RiftboundPlayCardAction` `#apres-la-cible`).
                 AwaitingKind::Target => $this->targetChoice($board, $bySeat, $actionId, $offer),
@@ -364,6 +379,9 @@ final readonly class RiftboundApplySessionAction
             // Pending, la 340.1 ne laissant rien d'autre se produire à l'intérieur d'une résolution
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
+            // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
+            // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
+            $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
             // 355.8 — l'étape 2 du Process of Play, donc AVANT la 444 qui est l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
@@ -502,6 +520,10 @@ final readonly class RiftboundApplySessionAction
             // « il en avait cinq en main et a pris la première » se lit, là où une liste à un
             // élément confondrait un choix avec une réponse imposée.
             AwaitingKind::Choice => $this->playCard->pendingChoices($board),
+            // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :
+            // « il en avait deux et a gardé celui de l'offre » se lit, là où une liste à un élément
+            // confondrait un choix avec une réponse imposée.
+            AwaitingKind::OrderTriggers => $this->orderActions->forBatch($board->pendingTriggers()),
             AwaitingKind::Target => $this->playCard->pendingTargets($board),
             // 444.2.c — les taps du contrôleur de l'item, par le seul énumérateur qui les
             // connaisse. Les rangs `pay:{n}` sont partis en sous-tranche 5.1.3.
@@ -595,6 +617,36 @@ final readonly class RiftboundApplySessionAction
         $base = $offer['base'];
 
         return $this->playCard->chooseTarget($board, $seat, $actionId, $base);
+    }
+
+    /**
+     * **383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain**, et elles y vont.
+     *
+     * L'appartenance est contrôlée sur la liste unique que `RiftboundOrderTriggersActions` énumère
+     * — la même que la projection sert en `awaiting.detail` et que le journal consigne en
+     * `alternatives`. Ce qui suit est de la règle et vit dans `RiftboundTriggerDetector::resume()`.
+     *
+     * <a id="pas-un-pas-de-tour"></a>
+     * **Le `Phase`/`Step` rendus sont ceux du plateau et non un moment nommé**, comme pour un
+     * `choice:` : ordonner des déclenchements n'avance aucune position du tour (315-317) — le tour
+     * est gelé tant que quelque chose attend (336), et ce que ce geste produit est un ou plusieurs
+     * items de Chain.
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function orderTriggers(Boardgame $board, string $actionId): TurnTaskOutcome
+    {
+        $offers = $this->orderActions->forBatch($board->pendingTriggers());
+        $triggered = $this->triggers->resume($board, $this->orderActions->ranksFor($actionId, $offers));
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: (string) AwaitingKind::OrderTriggers->rule(),
+            seatIndex: $board->turnPlayerIndex(),
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: ['triggered' => $triggered],
+        );
     }
 
     /**

@@ -97,8 +97,24 @@ final class RiftboundTriggerDetectorTest extends TestCase
      * 359.3.f.1 — « here » désigne **ce** battlefield, et le Hold en émet un par battlefield tenu.
      *
      * Le défaut historique : `Grove of the God-Willow` partait deux fois, une par battlefield tenu.
+     *
+     * <a id="deux-du-meme-siege-attendent-un-ordre"></a>
+     * **⚠️ CE TEST A CHANGÉ DE RÉSULTAT LE 2026-08-26, et c'est TOUTE la tranche 2b de la task-40.**
+     * Il affirmait que les deux capacités arrivaient **sur la Chain** dans la foulée ; elles sont
+     * désormais **mises en attente**, parce que ce sont deux capacités d'un MÊME siège et que la
+     * 383.3.d en confie l'ordre au joueur.
+     *
+     * C'est le premier cas mesurable de la règle, et il n'a pas été fabriqué pour l'occasion : il
+     * était déjà écrit, il décrivait déjà un siège qui tient deux battlefields, et il attendait
+     * simplement que quelqu'un lise la 383.3.d. **Ce que le détecteur rend est donc vide, et la
+     * Chain aussi** — ce qui est le contraire d'une perte : la file porte les deux, `awaitedSeat()`
+     * nomme le siège, et `resume()` les placera dans l'ordre qu'il aura donné.
+     *
+     * La contre-épreuve du bas est ce qui reste **inchangé**, et elle est la moitié qui compte
+     * autant : à **une** capacité, il n'y a pas d'ordre à choisir (383.3.d dit « *multiple* »),
+     * donc rien n'attend personne et la pose est immédiate.
      */
-    public function test_a_here_trigger_fires_once_for_its_own_battlefield(): void
+    public function test_two_here_triggers_of_one_seat_wait_for_their_order(): void
     {
         $this->artifact('grove', $this->trigger('held', $this->subject('any', 'here')));
 
@@ -110,15 +126,117 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:grove'));
         $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:autre'));
 
+        self::assertSame([], $this->detector()->detect($board), 'rien n’est placé : 383.3.d demande');
+        self::assertTrue($board->chainIsEmpty(), 'la Chain n’a rien reçu');
+
+        $pending = $board->pendingTriggers();
+        self::assertSame(0, $pending->awaitedSeat(), 'le siège qui contrôle les deux capacités');
+        self::assertSame(
+            ['bf:grove', 'bf:autre'],
+            array_map(static fn ($t): string => $t->instanceId, $pending->leadingBatch()),
+            '359.3.f.1 — chacune sur SA localité, et les deux dans la file',
+        );
+
+        // 383.3.d — le siège répond, et les deux gagnent la Chain dans l'ordre qu'il a donné.
+        $placed = $this->detector()->resume($board, [1, 0]);
+
+        self::assertSame(['bf:autre', 'bf:grove'], array_column($placed, 'instanceId'));
+        self::assertTrue($board->pendingTriggers()->isEmpty(), 'la file est vidée par la pose');
+        self::assertCount(2, $board->chain()->items());
+    }
+
+    /** 383.3.d — à UNE capacité, il n'y a pas d'ordre à choisir : la pose est immédiate. */
+    public function test_a_single_here_trigger_fires_without_asking(): void
+    {
+        $this->artifact('grove', $this->trigger('held', $this->subject('any', 'here')));
+
+        $board = $this->board();
+        $board->setBattlefields([
+            new Battlefield($this->instance('bf:grove', 'grove', ZoneId::Battlefield), controllerIndex: 0),
+            new Battlefield($this->instance('bf:autre', 'grove', ZoneId::Battlefield), controllerIndex: 0),
+        ]);
+        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:grove'));
+
         $triggered = $this->detector()->detect($board);
 
-        self::assertCount(2, $triggered, 'deux battlefields, deux capacités, chacune sur la sienne');
-        self::assertSame(['bf:grove', 'bf:autre'], array_column($triggered, 'instanceId'));
+        self::assertSame(['bf:grove'], array_column($triggered, 'instanceId'));
+        self::assertTrue($board->pendingTriggers()->isEmpty(), 'aucune question n’a été posée');
+        self::assertCount(1, $board->chain()->items());
+    }
 
-        // Et le contre-épreuve : un seul Hold ne fait partir que la capacité de CE battlefield.
-        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:grove'));
-        $again = $this->detector()->detect($board);
-        self::assertSame(['bf:grove'], array_column($again, 'instanceId'));
+    /**
+     * **466.3.c — UN événement, DEUX lecteurs, et c'est tout le ⚖️ n°1 de la task-40.**
+     *
+     * Un Conquer (469.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux
+     * « à quoi » différents : le Battlefield dit « *When you conquer **here*** » (`any/here`, il
+     * compare la **source**) et l'unité qui y reste dit « *When **I** conquer* » (`self/any`, elle
+     * compare un **participant**). Le même événement les sert toutes les deux, et c'est ce que
+     * `EmittedEvent::concerns()` rend possible.
+     *
+     * <a id="jamais-deux-cris"></a>
+     * **Émettre deux événements aurait été FAUX et pas seulement redondant** — c'est l'option B que
+     * le ⚖️ écarte : une troisième forme du corpus (`any/any`, « *When you conquer* ») ne compare
+     * aucun identifiant, donc elle les aurait entendus tous les deux et serait partie **deux fois**
+     * pour un seul Conquer. Ce test la monte à côté des deux autres pour que le compte le dise.
+     */
+    public function test_one_conquer_serves_the_battlefield_the_unit_and_the_seat(): void
+    {
+        $this->artifact('lieu', $this->trigger('conquered', $this->subject('any', 'here')));
+        $this->artifact('unite', $this->trigger('conquered', $this->subject('self', 'any')));
+        $this->artifact('siege', $this->trigger('conquered', $this->subject('any', 'any')));
+
+        $board = $this->board();
+        $battlefield = new Battlefield(
+            $this->instance('bf:lieu', 'lieu', ZoneId::Battlefield),
+            controllerIndex: 0,
+        );
+        $battlefield->units->add($this->instance('p0:unite', 'unite', ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+        $board->player(0)->base->add($this->instance('p0:siege', 'siege'));
+
+        // 469.1 — la localité en source, les unités qui héritent du fait à côté (466.3.c).
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:lieu', ['p0:unite']));
+
+        // 383.3.d — les trois sont du MÊME siège, donc elles attendent leur ordre plutôt que
+        // d'être posées (`#deux-du-meme-siege-attendent-un-ordre`). Ce que ce test mesure est
+        // *lesquelles partent*, pas *quand elles atterrissent* : la file les porte toutes les trois.
+        self::assertSame([], $this->detector()->detect($board));
+
+        self::assertSame(
+            ['p0:siege', 'bf:lieu', 'p0:unite'],
+            array_map(
+                static fn ($trigger): string => $trigger->instanceId,
+                $board->pendingTriggers()->leadingBatch(),
+            ),
+            'les trois formes partent, chacune UNE fois (`#jamais-deux-cris`)',
+        );
+    }
+
+    /**
+     * **Le contre-épreuve du précédent** : ce qui n'est ni la localité ni un participant se tait.
+     *
+     * C'est la garde qui empêche `participantInstanceIds` de devenir « tout le monde entend » :
+     * l'unité du camp qui a **perdu** est encore quelque part sur le Board, et son « *When I
+     * conquer* » ne doit pas partir parce que son adversaire a conquis.
+     */
+    public function test_a_unit_that_did_not_inherit_the_fact_stays_silent(): void
+    {
+        $this->artifact('unite', $this->trigger('conquered', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        // Le carton du lieu n'a PAS d'artefact : il n'écoute rien, donc la seule oreille du
+        // plateau est l'unité — et c'est elle qu'on veut voir se taire.
+        $battlefield = new Battlefield(
+            $this->instance('bf:lieu', 'un-lieu-muet', ZoneId::Battlefield),
+            controllerIndex: 0,
+        );
+        $battlefield->units->add($this->instance('p0:absente', 'unite', ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:lieu', ['p0:une-autre']));
+
+        self::assertSame([], $this->detector()->detect($board));
+        self::assertTrue($board->chainIsEmpty());
     }
 
     /** 383 — `reference.role: controller` : le fait doit être arrivé au contrôleur de la capacité. */

@@ -758,10 +758,58 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       avec `first_card_in_hand` (`#duree-cpu-39`). Les autres genres de coût sont refusés par leur
       nom, et les « *you may* » de la 383.3.a restent **hors périmètre** (⚖️ n°1, option B) sous
       `cost_gated:optional` — 71 nœuds sur 80.
-- [ ] `order_triggers` (382), et les **modes à puces de la 355.3** — l'autre moitié de ce que
-      `choice` pourrait un jour poser, et qui reste sans producteur : aucune carte exécutable du
-      corpus n'en porte. Le jour où l'une arrivera, c'est le **producteur** qui devra servir la
-      règle plutôt que l'enum, comme le Process of Play le fait déjà pour `play:`.
+- [x] `order_triggers` (**382**, et la 383.3.d qui en est la sous-règle) — **producteur écrit par
+      la tranche 2b de la task-40** (2026-08-26), et c'était **la dernière des neuf valeurs de ce
+      vocabulaire à n'en avoir aucun**. Les neuf attentes ont désormais un producteur *et* un
+      répondeur, ce que `SeatDecisionContractTest` `#plus-aucune-orpheline` affirme au lieu de le
+      laisser deviner.
+
+      **Ce qu'il a fallu n'est pas un TRI mais un INSTANT.** `RiftboundTriggerDetector::detect()`
+      détectait et plaçait dans le même geste, donc il n'existait aucun moment où une capacité soit
+      **partie** sans être **sur la Chain** — et c'est exactement ce moment que la 383.3.d décrit
+      (« *the player that controls the Abilities selects the order to **place them on the
+      Chain*** »). Les deux gestes sont séparés : `collect()` rend ce qui est parti dans l'ordre de
+      la 383.3.d.1, `place()` pose ce qui n'a rien à choisir et **s'arrête** devant un lot de
+      plusieurs, `resume()` réordonne et place en entier.
+
+      **L'ordre d'avant n'a pas disparu, il est devenu un DÉFAUT nommé** : celui que `collect()`
+      produit, celui que l'offre présente en premier, et celui que la politique CPU reprend.
+
+      Les deux moitiés dans le même commit : le chemin humain (`order:{rangs}`, la grammaire de
+      `declared:0,2` de la 117.1 — une **permutation** et non une désignation) et la politique CPU
+      **`offer_order`**, dont le nom est un aveu et non une stratégie (`OfferOrderPolicy` `#aveu`).
+
+      **C'est l'aveu le plus vérifiable des huit**, et c'est ce qui le distingue : il prend le
+      premier ordre offert, c'est-à-dire **exactement** ce que le moteur faisait seul — donc la
+      remesure CPU vs CPU **mesure** qu'il ne déplace rien, au lieu de le promettre
+      (`#duree-cpu-40-2`).
+
+      **UN LOT D'UNE SEULE CAPACITÉ NE POSE AUCUNE QUESTION** (`PendingTriggers`
+      `#pas-de-question-a-un`) : la 383.3.d fait choisir un **ordre**, et un ordre d'un élément n'en
+      est pas un — même arbitrage que la 444 quand le pool couvre et que la 355.10.d.2 sur une cible
+      unique. Deux sièges sont servis l'un après l'autre, dans l'ordre de la 383.3.d.1.
+
+      **Le plateau porte la file — schéma 1.24**, et rien ne la redérive : ces capacités ne sont pas
+      sur la Chain (325, c'est ce qu'on ordonne), et le **fait** qui les a fait partir vit dans une
+      file que `detect()` vient de vider et que rien ne sérialise. Une partie reprise sans ce champ
+      perdrait les déclenchements **en silence**.
+
+      **La forme servie**, et le contrat complet est dans `.agent/routing.md` :
+      `awaiting.detail` = `{triggers: [{rank, event, abilityIndex, section, source}]}`, `source`
+      dans la forme de la 7a, **aucune clef `id`** — le navigateur compose. Servi aux **deux**
+      sièges : ce qui a déclenché est public (328), à l'inverse du `detail` de la 422.1.a.
+
+      **Des RANGS et non des `instanceId`**, et c'est une règle plutôt qu'une commodité : la 808.2.a
+      décrit **deux Deathknell d'un même permanent**, donc un identifiant d'instance ne
+      distinguerait pas les deux entrées à ordonner.
+
+      **Le chemin HUMAIN côté navigateur n'est PAS écrit**, et c'est nommé : aucune ligne de JS dans
+      cette tranche. Ce que le front devra composer est `order:{rangs}` depuis les `rank` servis, sur
+      le modèle exact de la modale de Mulligan.
+- [ ] Les **modes à puces de la 355.3** — l'autre moitié de ce que `choice` pourrait un jour poser,
+      et qui reste sans producteur : aucune carte exécutable du corpus n'en porte. Le jour où l'une
+      arrivera, c'est le **producteur** qui devra servir la règle plutôt que l'enum, comme le Process
+      of Play le fait déjà pour `play:`.
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -1600,6 +1648,108 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       Les **onze** `conquered|held`, elles, changent de motif sans changer de camp — de `logic` vers
       `unemitted_event: conquered`, c'est-à-dire vers le travail de la tranche 2.
 
+      <a id="conquered-remesure"></a>
+      **ET 19 ET 94 DEPUIS LE 2026-08-26 — task-40, tranche 2, `conquered` (469.1) et `combat_won`
+      (466.3).** Ce sont les douzième et treizième émetteurs de `GameEvent`, et à la différence des
+      deux de la tranche 1 **ils ont des auditeurs** : `conquered` était le plus écouté de tous les
+      événements muets — 86 capacités dans les artefacts, 38 cartes au motif de refus, et un fait
+      qui se produisait depuis la task-06 (30 parties sur 30 finies par les points).
+
+      | | tranche 1 | tranche 2 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 90 | **94** |
+      | refusées | 1 071 | **1 067** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unemitted_event` | 80 | **34** (`conquered` 38 → **0**, `combat_won` 8 → **0**) |
+      | `unsupported_node` | 206 | **239** |
+      | `unsupported_effect` | 111 | **117** |
+      | `trigger_subject_unknown` | 51 | **53** |
+      | `targeting_effect` | 62 | **63** |
+
+      **QUATRE cartes entrent, et elles couvrent les TROIS formes de sujet** — ce qui valide le
+      ⚖️ n°1 par la mesure plutôt que par le raisonnement :
+
+      | Carte | Ce qu'elle imprime | Ce qui la rend audible |
+      |---|---|---|
+      | `Zaun Warrens` (ogn-298-298) | « *When you conquer **here**, discard 1, then draw 1* » | la **source** est le Battlefield (`any/here`) |
+      | `Nidalee, Cat Form` (unl-114-219) | « *When **I** win a combat, draw 1* » | les **participants** (`self/any`) |
+      | `Glorious Executioner` (sfd-185-221, sfd-242-221) | « *When **you** win a combat, draw 1* » | le siège seul (`any/any`) |
+
+      Une seule de ces trois lectures serait servie par un `sourceInstanceId` nu ; les deux autres
+      seraient soit **muettes** (`self` comparé au carton d'un Battlefield), soit **doublées**
+      (`any/any` entendant un cri par unité). C'est exactement ce que `EmittedEvent`
+      `#participants` porte : la source reste la **localité** (466.3.c dit que ce sont les objets
+      qui *héritent* du fait), et les participants sont ceux à qui il arrive.
+
+      **QUARANTE-DEUX cartes changent de motif** vers un refus **plus profond**, ce qui est le
+      comportement voulu : 33 vers `unsupported_node` (`cost_gated:optional` 13 → 22, `optional`
+      20 → 27, `create_token` 19 → 25, `conditional:comparison` 2 → 7), 6 vers
+      `unsupported_effect`, 2 vers `trigger_subject_unknown`, 1 vers `targeting_effect`.
+
+      <a id="le-final-point-conquiert-quand-meme"></a>
+      **⚠️ UN CONQUER REFUSÉ AU FINAL POINT CRIE QUAND MÊME, et c'est tranché à la RÈGLE** — les
+      deux refus de `conquer()` n'ont pas la même nature :
+
+      | Refus | Le mot de la règle | Le cri part-il ? |
+      |---|---|---|
+      | 470 / 469.1 — déjà scoré ce tour | « *a Battlefield they did not yet **Score** this turn* », dans la **définition** du Conquer | **non** |
+      | 471.1.b — le Final Point | « *tries to **Gain a Point** through a Conquer* » | **oui** |
+
+      C'est la seule lecture qui ne fasse pas dépendre un déclenchement du **score** de son
+      contrôleur : « *When I conquer, draw 1* » piocherait autrement selon qu'on est à un point de
+      la victoire ou non, ce que rien n'écrit. Et le contrôle est **déjà établi** quand `conquer()`
+      est appelée, donc le fait de la 469.1 est accompli dans les deux branches
+      (`CombatProcess::conquer()` `#deux-refus-et-un-seul-fait`).
+
+      <a id="trois-fois-no-result"></a>
+      **⚠️ ET « NO RESULT » A TROIS CAUSES ET NON DEUX** (466.3.d) : « *if **units were recalled
+      during step 3d of the Combat Cleanup**, if both Players have units present …, or if neither
+      player has units present* ». Un assaut **repoussé** laisse un seul camp debout, donc les deux
+      causes symétriques le déclareraient vainqueur — `announceCombatResult()` teste le **Recall en
+      premier** pour ça. Et la 466.3.a se lit sur le `Showdown` (schéma 1.13) et jamais sur les
+      unités : le camp perdant n'en a plus, c'est la définition de sa défaite.
+
+      **`combat_lost` (466.3.b) n'est PAS écrit**, et c'est une décision : aucune capacité du corpus
+      ne l'écoute — `EventDictionary.json` le dit dans sa propre description. L'écrire produirait un
+      cri que rien n'entend et un `case` de plus dans deux vocabulaires fermés.
+
+      <a id="le-joueur-est-servable-et-non-servi"></a>
+      **⚠️ ET LE FAIT DU JOUEUR POUR LES DÉSIGNATIONS RESTE NON CRIÉ — mais la question a changé de
+      nature.** `participantInstanceIds` existe, donc la **forme** qui le servirait est connue : un
+      événement par siège et par passage de Cleanup, le Battlefield en source, les unités
+      fraîchement désignées en participants. Trois raisons s'additionnent pour ne pas l'écrire :
+
+      - **zéro auditeur, re-mesuré** : toujours aucun `any/any`+`controller` au corpus, et les trois
+        `any/here`+`controller` (`Fortified Position`, `Reaver's Row`, `Ravenbloom Conservatory`) **ne
+        compilent toujours pas** — `unsupported_node: choose`, `: optional`,
+        `unsupported_effect: reveal`, au chiffre près. Le silence que ce cri lèverait n'existe pas ;
+      - **la forme par lot ROUVRIRAIT la 383.4.e.2.a**, que la tranche 1 avait fermée par la
+        dérivation : un renfort qui arrive après l'ouverture (464.2.c.3.a) est un **second** lot pour
+        le même siège, donc un `any/any` partirait deux fois là où la règle dit « *for the FIRST
+        TIME* ». Le refermer demanderait la mémoire sur `Showdown` que le ⚖️ n°2 a écartée ;
+      - **le cri par unité reste EXACT** : une unité ne gagne son marqueur qu'une fois par Combat.
+
+      **Ce qui le débloquera est donc une CARTE et non plus un champ**, et le test daté de
+      `RiftboundPlayableCardsTest` `#designations-sans-auditeur` rougira ce jour-là.
+
+      <a id="un-combat-ne-drainait-rien"></a>
+      **⚠️ ET UN DÉFAUT PLUS VIEUX QUE LA TASK EST TOMBÉ AVEC — un Combat ne DÉTECTAIT rien.**
+      `RiftboundAdvanceSession::combatStep()` ne drainait pas la file d'événements, et ce **depuis
+      la task-06** : les cinq autres pas de cette classe le font, celui-là non. Or un Combat émet —
+      le Combat Cleanup de la 466.1 crie un `permanent_killed` par unité qui meurt (323.4) — et la
+      file n'est **jamais sérialisée**, donc ces cris étaient perdus au snapshot suivant, en silence.
+
+      **Ce que ça coûtait** : un `[Deathknell]` sur une unité tuée **en Combat** ne partait jamais,
+      alors que le même Deathknell part quand la même unité meurt au Cleanup d'un autre pas.
+      `Watchful Sentry` (ogn-096-298) est la carte qui le montre, et **aucun test ne la faisait
+      mourir pendant un Combat**.
+
+      **Il n'était pas trouvable avant cette tranche**, et c'est ce qui le rend intéressant : ce pas
+      n'avait rien à drainer tant que le Combat n'émettait rien de son cru. `combat_won` et
+      `conquered` lui en donnent, donc le silence a cessé d'être inoffensif — et il s'est vu **en
+      écrivant le test de la 2b**, dont le lot de déclenchements restait obstinément vide.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -1622,6 +1772,16 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > dans les quatre premiers relevés parce qu'aucune des cartes qui bougeaient ne ciblait ; il
       > passe à **7** au cinquième, parce que celle-là cible, et il y **reste** au sixième pour la
       > raison inverse — une écoutante ne vise rien.
+      >
+      > <a id="quatre-entrent-et-les-listes-ne-bougent-pas"></a>
+      > **⚠️ ET LA TRANCHE 2 DE LA TASK-40 FAIT ENTRER QUATRE CARTES SANS LES DÉPLACER D'UN CRAN —
+      > 49 / 56 au chiffre près**, ce qui n'était jamais arrivé avec autant d'entrantes. Les quatre
+      > sont dehors pour **quatre raisons différentes**, mesurées : `Glorious Executioner` ×2 est une
+      > **Legend** (107.4.d, aucune main ne la tient), `Zaun Warrens` est un **Battlefield** (le
+      > montage le pose), et `Nidalee, Cat Form` est une unité à 3 Energy **+ 1 Power Body** que les
+      > runes Mind du balayage ne produisent pas (164.2.b) — le motif du paiement, pour la septième
+      > fois. C'est la distinction que ce bloc énonce depuis la task-16, vérifiée une troisième fois
+      > après `#activees-couts-remesure` et `#le-gear-entre`.
 
       <a id="le-gear-entre"></a>
       **⚠️ ET LA PLUS GROSSE ENTRÉE JAMAIS MESURÉE ICI EST CELLE DU 2026-08-26 — les GEAR
@@ -1992,9 +2152,14 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 comme un autre. Le chiffre reste daté du 2026-08-16 et l'exemple est gardé parce qu'il était le plus
 lisible des trois — « *on défend parce que l'adversaire attaque* » (464.2.c.1) reste la meilleure
 phrase pour dire ce qu'un cas 3 constate, et elle n'a jamais été un motif de **silence** : ce qui
-refusait la carte était l'absence de cri, pas la règle. `conquered` (469.1) et la pioche (413.2.a)
-tiennent la ligne telle quelle, et le premier attend la tranche 2. Le compte à jour se lit sous
+refusait la carte était l'absence de cri, pas la règle. Le compte à jour se lit sous
 `#designations-remesure` — `unemitted_event` **102 → 80**.
+
+**ET `conquered` (469.1) A SUIVI LE MÊME JOUR** (tranche 2) : les **trois** exemples que cette ligne
+citait ont désormais deux émetteurs sur trois, et il ne lui reste que la **pioche** (413.2.a). Ce
+n'est pas un affaiblissement du cas — c'est ce qu'un cas 3 devient quand on l'écrit : le fait se
+produit toujours et personne ne peut décliner ce qui le produit, seulement il est enfin **crié**.
+`unemitted_event` **80 → 34** (`#conquered-remesure`).
 
 <a id="le-cas-2-na-plus-dexemple"></a>
 **⚠️ LE CAS 2 N'A PLUS AUCUN EXEMPLE DEPUIS LE 2026-08-25 (task-37), et la ligne est barrée plutôt
@@ -2420,16 +2585,27 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
       coïncidaient tant que rien ne posait d'item pendant qu'une carte attendait son paiement (444) ;
       depuis les déclenchements, une unité payée en deux temps faisait quitter la Chain à la
       **capacité** posée au-dessus d'elle, en silence. `ChainProcess::resolveImmediate()` corrige.
-- [ ] **383.3.d — l'ordre à l'intérieur d'un même siège**, le seul écart assumé de la tranche. La
-      383.3.d.1 donne l'ordre **entre joueurs** (celui du tour, une dérivation) et il est écrit ; la
-      383.3.d donne l'autre moitié au joueur — « *the player that controls the Abilities selects the
-      order* » —, ce qui demande un producteur pour `AwaitingKind::OrderTriggers`. Ce moteur ordonne
-      en attendant par la lecture des zones puis par le rang de la capacité, ce qui est déterministe
-      et arbitraire. Il ne devient observable qu'à partir de deux capacités d'un **même** siège
-      faisant des choses différentes, et les **cinq** écoutantes du corpus n'en offrent aucune paire
-      — la 808.2.a en nomme pourtant le cas le plus proche (« *The controller will choose the order
-      to add these Triggers to the chain* » pour plusieurs Deathknell sur un même permanent), et
-      aucune carte du corpus n'en porte deux.
+- [x] **383.3.d — l'ordre à l'intérieur d'un même siège — ÉCRIT (task-40, tranche 2b,
+      2026-08-26).** L'entrée disait « *ce moteur ordonne en attendant par la lecture des zones puis
+      par le rang de la capacité, ce qui est déterministe et arbitraire* » : cet ordre existe
+      toujours, il a simplement cessé d'être **imposé** — il est devenu le **défaut offert**, que
+      `offer_order` reprend et qu'un humain peut refuser.
+
+      **Ce qu'il a fallu n'était pas un tri**, et l'entrée le laissait croire : c'était un
+      **instant** — un moment où une capacité est partie sans être sur la Chain. `detect()` faisait
+      les deux en un geste ; `collect()` / `place()` / `resume()` les séparent, et
+      `Boardgame::$pendingTriggers` (schéma **1.24**) porte l'entre-deux, que rien ne redérive.
+
+      **⚠️ ET LA CONDITION D'OBSERVABILITÉ ÉTAIT PÉRIMÉE**, ce qui vaut d'être noté : l'entrée
+      écrivait « *les **cinq** écoutantes du corpus n'en offrent aucune paire* ». Le corpus en a
+      gagné depuis, et **`Glorious Executioner` en offre une** dès la tranche 2 — deux tirages de la
+      même carte (sfd-185-221, sfd-242-221), même sujet `any/any`, qui partent sur le **même** fait
+      et n'ont donc **aucune localité ni aucun `instanceId`** pour les départager. Le test d'API de
+      la 2b joue exactement cette paire. Une affirmation de vacuité se **re-mesure**, ce que
+      `EventProducer` `#vacuite` demande déjà pour les événements.
+
+      Le contrat complet — forme de l'attente, identifiant, politique — est sous `order_triggers`
+      dans le contrat d'état ci-dessus.
 - [ ] **Les zones qui écoutent** : la Base, la Legend Zone et les battlefields. La Champion Zone et
       le Trash sont dehors, et pas par oubli — la 383.2.c.1 fait dépendre l'écoute de la zone où la
       capacité est **active**, et l'artefact ne dit pas laquelle. `Immortal Phoenix` (« *play me from
@@ -3403,6 +3579,60 @@ caché.
 `first_play_then_first_move`. Ce qui est mesuré est une **écoutante de plus**, jamais une stratégie
 — et rien ici ne peut voir ce que la tranche ouvre vraiment, puisque les deux cris qu'elle écrit
 n'ont **aucun auditeur** au corpus.
+
+<a id="duree-cpu-40-2"></a>
+#### Ce que `conquered` et `combat_won` y ont changé — remesuré le 2026-08-26 (task-40, tranches 2 et 2b)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+30 Conquers sur 30 parties, donc le cri de la 469.1 **part** trente fois — et ni `Lux Proving
+Grounds` ni `Garen Proving Grounds` ne porte l'une des quatre cartes qui l'écoutent.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-40 tranche 1 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| tranches 2 **et** 2b | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out, 0 choix de la 422.1.a.
+
+**Le relevé est pris APRÈS la 2b**, donc il dit aussi ce qu'aucune autre remesure de ce dossier n'a
+eu à dire : **l'attente `order_triggers` est ouverte pour un humain sans qu'une machine change
+d'avis**. `offer_order` prend le premier ordre offert, c'est-à-dire exactement ce que le moteur
+faisait seul, et l'identité graine par graine le **mesure** au lieu de le promettre — ce qu'un
+producteur doit faire quand la règle qu'il applique était jusque-là tranchée arbitrairement.
+
+**La SECONDE paire est CHOISIE POUR LA CARTE**, et c'est la huitième fois que ce dossier le fait :
+`Zed Champion Deck` est l'un des decks du corpus à porter **`Zaun Warrens`** (ogn-298-298) dans sa
+section Battlefields, donc la carte est sur le plateau dès le montage. L'adversaire reste `Garen
+Proving Grounds`, et le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Zed Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas | **choix 422.1.a** | **draw** |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 39 / **22,3** / σ6,8 | 0 / 30 | 128 | 483 | 7 661 | **40** | **40** |
+| après | 17 / 39 / **22,2** / σ6,7 | **0 / 30** | **136** | **514** | **7 805** | **62** | **62** |
+
+**VINGT-DEUX pioches de plus, et vingt-deux questions de la 422.1.a avec elles** : `Zaun Warrens`
+lit « *When you conquer **here**, discard 1, then draw 1* », donc chaque Conquer sur ce lieu paie
+un **coût de base** (383.3.b, task-39) puis pioche. **Deux graines sur trente** changent de longueur
+(la 14 : 34 → 32, la 21 : 21 → 19), les vingt-huit autres sont identiques, et le 0-30 tient des deux
+côtés — un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible.
+
+**L'écart porte DEUX causes indissociables, et c'est nommé plutôt que masqué** : le cri de la 469.1
+(tranche 2) et le drainage du pas de Combat (`#un-combat-ne-drainait-rien`). Un Conquer est émis
+depuis `CombatProcess`, donc il traverse `combatStep()` — sans le correctif, le cri serait parti et
+personne ne l'aurait entendu. Les séparer demanderait un commit qui livre l'un sans l'autre, ce que
+la règle « *un verdict et ce qui le paie ne se retirent pas séparément* » interdit.
+
+**AUCUNE paire ne peut mesurer `combat_won`**, et c'est un fait du corpus : ses deux entrantes sont
+`Glorious Executioner` (une **Legend**) et `Nidalee, Cat Form`, et **aucun des 36 decks ne porte
+l'une ni l'autre** — grep sur `Resources/Decks/*.txt`, zéro résultat. C'est le cas de `Fae Dragon`
+avec `buff_spent` (`#duree-cpu-26`), reproduit à l'identique : il n'y a pas de paire à choisir, et
+le dire **est** la mesure.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des quinze remesures précédentes : rien ici ne juge
+`first_play_then_first_move` ni `first_card_in_hand`. Ce qui est mesuré est **une écoutante de plus
+sur un fait qui se produisait déjà**, jamais une stratégie.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

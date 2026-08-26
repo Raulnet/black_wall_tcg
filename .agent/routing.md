@@ -182,7 +182,8 @@ deux sérialisations du même plateau, dont une seule serait éprouvée.
 voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
 
 - **`awaiting`** — le seul champ que l'interface consulte pour savoir quoi afficher. Vocabulaire
-  fermé (`AwaitingKind`, neuf valeurs, sept avec un producteur), chaque attente citant sa règle.
+  fermé (`AwaitingKind`, neuf valeurs, **les neuf** avec un producteur depuis le 2026-08-26 —
+  task-40, tranche 2b), chaque attente citant sa règle.
   Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule ». Son
   `detail` porte ce que l'attente doit dire — le reste-à-payer de la 444 (`{energy, power}`), et
   depuis la tranche 7a la question de la 355.8 (`{stepIndex, source, candidates}`) — et jamais une
@@ -290,6 +291,50 @@ beginning of the effect* », et le corpus n'en écrit qu'un par capacité.
 d'`awaiting_target` alors que les deux disent « une question est ouverte ». Le client **imprime
 l'identifiant** — c'est la doctrine de cette section —, donc un joueur qui le cherche doit tomber
 sur la règle qui le concerne.
+
+**ET UNE QUATRIÈME ATTENTE PORTE UN `detail` DEPUIS LE 2026-08-26 — `order_triggers`** (382, dont
+la 383.3.d est la sous-règle ; task-40, tranche 2b). C'est la **dernière** des neuf valeurs
+d'`AwaitingKind` à avoir gagné un producteur, donc les neuf portent désormais leur question ou
+n'en ont pas.
+
+Elle sert `detail` = `{triggers: [{rank, event, abilityIndex, section, source: {instanceId, cardId,
+name, location}}, …]}` — les capacités d'un **même siège** qui viennent de partir et qu'il doit
+ordonner avant qu'elles n'atteignent la Chain. Six choses, et un test tient chacune :
+
+- **l'identifiant est `order:{rangs}`** — `order:1,0` —, et c'est la grammaire de `declared:0,2`
+  (117.1) et non celle de `target:` ou de `choice:`. La différence est de nature : la réponse est
+  une **permutation** et pas une désignation, donc il n'y a rien à pointer et tout à réordonner ;
+- **des RANGS et non des `instanceId`**, ce qui est une règle plutôt qu'une commodité : la 808.2.a
+  décrit **deux Deathknell d'un même permanent** (« *The controller will choose the order to add
+  these Triggers to the chain* »), donc un identifiant d'instance ne distinguerait pas les deux
+  entrées. `rank` est servi **explicitement** sur chaque entrée plutôt que déduit de la position :
+  le navigateur compose une liste dans son propre ordre, et compter dans un tableau réordonné est
+  exactement l'erreur qu'un champ évite ;
+- **aucune entrée ne porte d'`id`**, comme pour une cible et pour une candidate de défausse : le
+  navigateur compose, `POST /action` vérifie l'appartenance à l'offre, et servir l'identifiant tout
+  fait ramènerait `legalActions` sous un autre nom ;
+- **`source` est la forme de la 7a, pas une cinquième** : les quatre clefs de
+  `awaiting.detail.candidates` et de `chain.items[].source`, servies par le **même**
+  `RiftboundCardLocator`. Une capacité déclenchée n'est pas une carte — c'est la carte qui la
+  **porte** qu'un écran doit nommer (400) ;
+- **il est servi aux DEUX sièges**, comme `chain` et à l'inverse du `detail` de la 422.1.a : ce qui
+  a déclenché est **public**, la Chain posant ses cartons face visible (328). Il n'y a pas de
+  branche par siège à oublier parce qu'il n'y a rien à masquer ;
+- **`abilityIndex` voyage avec `section`**, et jamais seul : l'artefact porte deux listes de
+  capacités depuis le schéma CardAst 2.151, donc un rang seul a cessé d'être une **adresse** — c'est
+  la leçon que `ChainItem::$sourceAbilitySection` (schéma 1.22) a déjà payée, à l'autre bout de la
+  même chaîne.
+
+**UN LOT D'UNE SEULE CAPACITÉ NE POSE AUCUNE QUESTION**, donc l'attente n'existe pas : la 383.3.d
+fait choisir un **ordre**, et un ordre d'un élément n'en est pas un — même arbitrage que la 444
+quand le pool couvre et que la 355.10.d.2 sur une cible unique. Deux sièges sont servis l'un après
+l'autre, dans l'ordre de la 383.3.d.1 (celui du tour), et jamais ensemble.
+
+**Le vocabulaire d'`unplayable` ne gagne AUCUN motif avec elle**, à la différence de la seconde
+source de `choice` : l'attente s'ouvre entre le détecteur et la Chain, donc aucune carte de main
+n'est offerte pendant ce temps et il n'y a rien à griser. Le refus qui la garde est
+`action_not_offered` (383.3.d, `RiftboundOrderTriggersActions`), le code fermé que toute réponse
+hors offre reçoit déjà.
 
 **ET DEUX CHAMPS DE PLUS DEPUIS LA TRANCHE 8 (2026-08-24), tous deux servis pour un LECTEUR qui
 existe enfin.** Aucun des deux n'ajoute une attente ni un geste ; ce sont des faits que le front ne

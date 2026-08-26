@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
+use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 
 /**
  * **Le moteur détecte, personne ne décide** (§50, 383.3) — ce qui vient de se produire, croisé avec
@@ -75,12 +77,23 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
  * Turn Order* ». C'est une dérivation, elle est écrite ici.
  *
  * 383.3.d donne l'autre moitié **au joueur** : « *the player that controls the Abilities selects
- * the order to place them on the Chain* ». Ce moteur ne la lui demande pas — il ordonne par la
- * lecture des zones, puis par le rang de la capacité, puis par l'ordre d'émission. **C'est un écart
- * nommé, pas un oubli** : le producteur qui le fermerait est `AwaitingKind::OrderTriggers`, écarté
- * en roadmap avec ce qui le débloque, et il ne devient observable qu'à partir de deux capacités
- * d'un **même** siège faisant des choses différentes — ce qu'aucune partie de cette tranche ne
- * produit, la liste des capacités exécutables du corpus tenant en quatre cartes.
+ * the order to place them on the Chain* ».
+ *
+ * <a id="l-ecart-est-ferme"></a>
+ * **⚠️ L'ÉCART EST FERMÉ LE 2026-08-26 (task-40, tranche 2b), et il l'est par une SÉPARATION.**
+ * Ce docblock écrivait « *ce moteur ne la lui demande pas — il ordonne par la lecture des zones,
+ * puis par le rang de la capacité, puis par l'ordre d'émission* », et nommait
+ * `AwaitingKind::OrderTriggers` comme le producteur qui le fermerait. Il est écrit.
+ *
+ * Ce qu'il a fallu n'était pas un tri mais un **instant** : détecter et placer étaient un seul
+ * geste, donc il n'existait aucun moment où une capacité soit partie sans être sur la Chain — et
+ * c'est exactement ce moment que la 383.3.d décrit. `collect()` rend ce qui est parti, `place()`
+ * pose ce qui n'a rien à choisir et **s'arrête** devant un lot de plusieurs, `resume()` reprend
+ * quand le siège a répondu.
+ *
+ * **L'ordre d'avant n'a pas disparu, il est devenu un DÉFAUT nommé** : c'est celui de la file que
+ * `collect()` rend, donc celui que la politique d'aveu reprend (`OfferOrderPolicy` `#aveu`) et que
+ * l'offre présente en premier. Ce qui change est qu'un joueur peut désormais en choisir un autre.
  */
 final readonly class RiftboundTriggerDetector
 {
@@ -99,11 +112,122 @@ final readonly class RiftboundTriggerDetector
      */
     public function detect(Boardgame $board): array
     {
+        // 383.3.d — **on ne détecte pas par-dessus une question ouverte**, et c'est le seul
+        // invariant de cette file qui mérite une garde. Drainer les événements pendant qu'un lot
+        // attend son ordre écraserait ce lot avec des faits neufs, et les anciens seraient
+        // **irrécupérables** : la file d'événements n'est jamais sérialisée (`Boardgame`
+        // `#transitoire`), donc rien ne pourrait les reconstruire. Un `LogicException` et non un
+        // refus de règle, la distinction que ce dépôt tient partout.
+        if (!$board->pendingTriggers()->isEmpty()) {
+            throw new \LogicException(
+                'Rule 383.3.d: triggers are still waiting to be ordered; detecting again would lose them.',
+            );
+        }
+
         $events = $board->drainEvents();
         if ($events === []) {
             return [];
         }
 
+        return $this->place($board, new PendingTriggers($this->collect($board, $events)));
+    }
+
+    /**
+     * **Place ce qui peut l'être, et s'ARRÊTE devant un choix d'ordre** (383.3, 383.3.d).
+     *
+     * <a id="place"></a>
+     * La boucle avance lot par lot, un lot étant les capacités **de tête** d'un même siège
+     * (`PendingTriggers::leadingBatch()`) :
+     *
+     * - **une seule** — le siège n'a rien à choisir (383.3.d dit « *multiple Abilities* »), donc
+     *   l'item est posé sans insérer de pas. C'est l'arbitrage de la 355.10.d.2 pour une cible
+     *   unique et celui de la 444 quand le pool couvre, appliqué une troisième fois ;
+     * - **plusieurs** — la 383.3.d donne l'ordre au joueur. Ce qui reste est **mis en attente sur
+     *   le plateau** et la boucle s'arrête là : les capacités des sièges suivants restent dans la
+     *   file, parce que la 383.3.d.1 les fait passer *après* et qu'un pas ne place rien au-delà de
+     *   la question qu'il vient de poser.
+     *
+     * @param PendingTriggers $pending ce qui reste à placer, dans l'ordre de la 383.3.d.1
+     *
+     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int, event: string}>
+     */
+    public function place(Boardgame $board, PendingTriggers $pending, int $owed = 0): array
+    {
+        $placed = [];
+
+        while (!$pending->isEmpty()) {
+            // 383.3.d — on ne s'arrête que devant une question qui n'a PAS encore été posée.
+            // `$owed` est ce qu'un siège vient d'ordonner : le réinterroger sur son propre lot
+            // ferait boucler la partie sur la question qu'il vient de trancher (`#deja-repondu`).
+            if ($owed === 0 && $pending->awaitedSeat() !== null) {
+                break;
+            }
+
+            $trigger = $pending->triggers[0];
+            $board->pushChainItem(new ChainItem(
+                instanceId: $trigger->instanceId,
+                controllerIndex: $trigger->seatIndex,
+                kind: ChainItemKind::Ability,
+                sourceAbilityIndex: $trigger->abilityIndex,
+                sourceAbilitySection: $trigger->section,
+            ));
+
+            $placed[] = [
+                'cardId' => $this->cardIdOf($board, $trigger->instanceId),
+                'instanceId' => $trigger->instanceId,
+                'seatIndex' => $trigger->seatIndex,
+                'abilityIndex' => $trigger->abilityIndex,
+                'event' => $trigger->event,
+            ];
+
+            $pending = $pending->withoutFirst();
+            $owed = max(0, $owed - 1);
+        }
+
+        $board->setPendingTriggers($pending);
+
+        return $placed;
+    }
+
+    /**
+     * **383.3.d — le siège répond, et la pose REPREND là où elle s'était arrêtée.**
+     *
+     * `$order` est une permutation des rangs du lot de tête, vérifiée par celui qui l'a offerte
+     * (`PendingTriggers::reordered()` `#une-permutation-et-rien-d-autre`). La reprise réordonne, et
+     * `place()` reprend sa boucle — donc le siège **suivant** peut être interrogé à son tour sans
+     * qu'une ligne soit écrite pour ça.
+     *
+     * @param list<int> $order
+     *
+     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int, event: string}>
+     */
+    public function resume(Boardgame $board, array $order): array
+    {
+        $pending = $board->pendingTriggers()->reordered($order);
+
+        // <a id="deja-repondu"></a>
+        // Le lot que le siège vient d'ordonner est placé **en entier**, et c'est ce que `$owed`
+        // porte : sans lui, `place()` retrouverait un lot de plusieurs à la tête de la file et
+        // reposerait la question à laquelle on vient de répondre — une partie qui tourne en rond
+        // sur son propre choix, et le seul défaut que cette tranche pouvait produire.
+        return $this->place($board, $pending, count($pending->leadingBatch()));
+    }
+
+    /**
+     * **Ce qui est PARTI, dans l'ordre de la 383.3.d.1** — la détection seule, sans la pose.
+     *
+     * <a id="detecter-nest-plus-placer"></a>
+     * Les deux gestes étaient un seul jusqu'à la task-40, et c'est la 383.3.d qui les a séparés :
+     * elle décrit un instant — « *the player … selects the order to place them on the Chain* » —
+     * qui n'existe qu'entre les deux. Ce que cette méthode rend est donc une **file de capacités
+     * parties**, et la Chain n'a encore rien reçu.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function collect(Boardgame $board, array $events): array
+    {
         $triggered = [];
 
         foreach ($this->sources($board, $events) as $source) {
@@ -122,26 +246,34 @@ final readonly class RiftboundTriggerDetector
                         continue;
                     }
 
-                    $board->pushChainItem(new ChainItem(
+                    $triggered[] = new PendingTrigger(
                         instanceId: $source['instanceId'],
-                        controllerIndex: $source['controllerIndex'],
-                        kind: ChainItemKind::Ability,
-                        sourceAbilityIndex: $listener->abilityIndex,
-                        sourceAbilitySection: $section,
-                    ));
-
-                    $triggered[] = [
-                        'cardId' => $source['cardId'],
-                        'instanceId' => $source['instanceId'],
-                        'seatIndex' => $source['controllerIndex'],
-                        'abilityIndex' => $listener->abilityIndex,
-                        'event' => $event->event->value,
-                    ];
+                        seatIndex: $source['controllerIndex'],
+                        abilityIndex: $listener->abilityIndex,
+                        section: $section,
+                        event: $event->event->value,
+                    );
                 }
             }
         }
 
         return $triggered;
+    }
+
+    /**
+     * L'identifiant de corpus d'un objet du plateau, pour la **narration** du pas.
+     *
+     * <a id="le-cardid-est-relu"></a>
+     * Il était porté par la détection et il est relu à la pose, parce que les deux gestes ne sont
+     * plus le même (`#detecter-nest-plus-placer`) : le mettre dans `PendingTrigger` l'aurait fait
+     * traverser un snapshot pour une valeur qui se retrouve en une lecture — c'est la discipline
+     * qui interdit déjà de recopier une carte décrite dans un `detail` que la projection sait
+     * composer. `''` est l'aveu d'un objet introuvable, et il ne peut atteindre qu'une ligne de
+     * narration : aucune règle ne lit ce champ.
+     */
+    private function cardIdOf(Boardgame $board, string $instanceId): string
+    {
+        return $board->findCard($instanceId)->cardId ?? '';
     }
 
     /**
@@ -176,7 +308,11 @@ final readonly class RiftboundTriggerDetector
         // la section 136 : la capacité est appendue au Rules Text du **porteur**, donc c'est lui
         // que « me » désigne (`#je-suis-le-porteur`). `selfInstanceId` porte cette identité, et
         // vaut `instanceId` partout ailleurs.
-        if ($listener->requiresTheSource() && $event->sourceInstanceId !== $source['selfInstanceId']) {
+        // 466.3.c — **source OU participant** depuis la task-40 (⚖️ n°1, `EmittedEvent`
+        // `#participants`) : un fait de joueur porte sa localité et les objets qui en héritent, ce
+        // qui laisse « *When I conquer* » et « *When you conquer here* » entendre le MÊME
+        // événement, chacun par son bout.
+        if ($listener->requiresTheSource() && !$event->concerns($source['selfInstanceId'])) {
             return false;
         }
 

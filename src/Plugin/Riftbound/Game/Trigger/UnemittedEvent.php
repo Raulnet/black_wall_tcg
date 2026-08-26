@@ -39,6 +39,19 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * l'adversaire attaque* ». Elle reste vraie, et elle n'a jamais été un motif de silence : le refus
  * tombe parce que le cri existe, pas parce que la règle a changé.
  *
+ * <a id="le-conquer-et-le-combat-gagne-sont-partis"></a>
+ * **⚠️ Et `conquered` et `combat_won` sont partis le 2026-08-26 (task-40, tranche 2)** : le premier
+ * est crié par `CombatProcess::conquer()` (469.1, le point unique des deux chemins — 466.5.d et
+ * 348.2.a.1), le second par `resolveCombat()` à l'étape 466.3. `conquered` était **le plus écouté
+ * des événements sans émetteur** de tout ce fichier (38 cartes au motif, 86 capacités dans les
+ * artefacts), et son fait se produisait depuis la task-06 : les remesures CPU vs CPU comptent
+ * 30 parties sur 30 finies par les points. Il aura donc attendu son cri quatorze tasks.
+ *
+ * **`combat_lost` (466.3.b) n'entre nulle part, et c'est une décision et non un oubli** : aucune
+ * capacité du corpus ne l'écoute, donc l'écrire produirait un cri que rien n'entend et un `case`
+ * de plus dans deux enums. La 466.3.b est calculée de fait — c'est le complément de la 466.3.a que
+ * `resolveCombat()` évalue —, elle n'est simplement pas publiée.
+ *
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
@@ -140,17 +153,6 @@ enum UnemittedEvent: string
 
     /** 465 / 323.13 — un Combat s'ouvre à un Battlefield contesté (`CombatProcess::open()`). */
     case CombatOpened = 'combat_opened';
-
-    /** 466.3 — un joueur gagne un Combat au Combat Result de la Resolution Step. */
-    case CombatWon = 'combat_won';
-
-    /**
-     * 469.1 — un joueur Score en prenant le contrôle d'un Battlefield qu'il n'a pas scoré ce tour.
-     *
-     * Le plus écouté des événements sans émetteur (30 cartes), et il se produit **vraiment** depuis
-     * la task-06 : la remesure CPU vs CPU compte 30 parties sur 30 finies par les points.
-     */
-    case Conquered = 'conquered';
 
     /** 413 — un joueur pioche. 413.2.a en fait une pioche par tour, sans que personne la demande. */
     case Draw = 'draw';
@@ -272,8 +274,6 @@ enum UnemittedEvent: string
             self::CleanupStarted,
             self::CombatEnded,
             self::CombatOpened,
-            self::CombatWon,
-            self::Conquered,
             self::Draw,
             self::LeftBoard,
             self::MainPhaseStarted,
@@ -298,8 +298,6 @@ enum UnemittedEvent: string
             self::CleanupStarted => '318',
             self::CombatEnded => '466.7',
             self::CombatOpened => '465',
-            self::CombatWon => '466.3',
-            self::Conquered => '469.1',
             self::Draw => '413',
             self::LeftBoard => '351.1',
             self::MainPhaseStarted => '316',

@@ -17,6 +17,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
+use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -115,6 +117,12 @@ final readonly class RiftboundAdvanceSession
         private CombatProcess $combat,
         private RiftboundSeatPolicyResolver $policies,
         private RiftboundDiscretionaryAction $discretionaryAction,
+        // ONZIÈME dépendance, et `.agent/conventions.md` en fixe dix — le dépassement est ponctuel
+        // et justifié plutôt que résolu par un découpage artificiel : c'est l'ÉNUMÉRATEUR des
+        // ordres de la 383.3.d, et un pas CPU doit lire la même liste que celle contre laquelle
+        // `POST /action` vérifie (`#jamais-deux-listes`). L'inliner ici aurait produit la seconde
+        // énumération que tout ce dossier refuse.
+        private RiftboundOrderTriggersActions $orderActions,
     ) {
     }
 
@@ -169,6 +177,12 @@ final readonly class RiftboundAdvanceSession
             // 422.1.a — avant tout : une résolution suspendue est plus profonde qu'un item Pending
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => $this->chooseDiscard($session, $board, $awaited, $profile),
+            // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
+            // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
+            // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
+            // le moteur finiraient par ne pas attendre la même chose du même siège.
+            $board->pendingTriggers()->awaitedSeat() !== null
+                => $this->orderTriggers($session, $board, $awaited, $profile),
             // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
@@ -487,12 +501,36 @@ final readonly class RiftboundAdvanceSession
      * résoudre ne sont des décisions de personne (465.1, 466.2 : « *the following Tasks become
      * Outstanding* »). Ce qui EST une décision — passer le Focus — a son propre chemin ci-dessous et
      * sa propre ligne.
+     *
+     * <a id="un-combat-ne-drainait-rien"></a>
+     * ## ⚠️ Ce pas ne DÉTECTAIT RIEN, et c'est un défaut plus vieux que la task-40
+     *
+     * Les cinq autres pas de cette classe drainent la file d'événements après leur travail ; celui-ci
+     * ne le faisait pas, **depuis la task-06**. Un Combat émet pourtant : le Combat Cleanup de la
+     * 466.1 crie un `permanent_killed` par unité qui meurt (323.4), et la file n'est jamais
+     * sérialisée (`Boardgame` `#transitoire`) — donc ces cris étaient **perdus au snapshot suivant**,
+     * en silence.
+     *
+     * **Ce que ça coûtait, mesuré** : un `[Deathknell]` sur une unité tuée **en Combat** ne partait
+     * jamais, alors que le même Deathknell part quand la même unité meurt au Cleanup d'un autre pas.
+     * `Watchful Sentry` (ogn-096-298) est la carte du corpus qui le montre — la seule écoutante de
+     * `permanent_killed` réellement jouable —, et rien ne l'avait vu parce qu'aucun test ne la
+     * faisait mourir **pendant** un Combat.
+     *
+     * **Personne ne l'avait cherché non plus**, et la raison est la même qu'à chaque défaut de
+     * cette famille : ce pas n'avait rien à drainer tant que le Combat n'émettait rien de son cru.
+     * La tranche 2 de la task-40 lui donne `combat_won` (466.3) et `conquered` (469.1), donc le
+     * silence a cessé d'être inoffensif — et c'est en écrivant le test de la 2b qu'il s'est vu.
+     * Corrigé ici, et la remesure publie ce que ça déplace (`.agent/moteur.md#duree-cpu-40-2`).
      */
     private function combatStep(GameSession $session, Boardgame $board, CombatTaskId $task): AdvancedStep
     {
         $phase = $board->currentPhase();
         $step = $board->currentStep();
         $detail = $this->combat->perform($board, $task);
+
+        // 383.3 — ce que le Combat vient de crier (`#un-combat-ne-drainait-rien`).
+        $triggered = $this->triggers->detect($board);
 
         $snapshot = $this->writer->write($session, $board);
         $this->writer->commit($session, $board);
@@ -503,7 +541,9 @@ final readonly class RiftboundAdvanceSession
             kind: self::TASK_KIND,
             rule: $task->rule(),
             seatIndex: $board->turnPlayerIndex(),
-            detail: ['phase' => $phase->value, 'step' => $step?->value, ...$detail],
+            detail: $triggered === []
+                ? ['phase' => $phase->value, 'step' => $step?->value, ...$detail]
+                : ['phase' => $phase->value, 'step' => $step?->value, ...$detail, 'triggered' => $triggered],
         );
     }
 
@@ -708,6 +748,71 @@ final readonly class RiftboundAdvanceSession
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * **383.3.d — un siège CPU ordonne ses déclenchements simultanés**, et les place.
+     *
+     * <a id="l-ordre-est-une-decision"></a>
+     * ## Une ligne de journal, et pas un pas de moteur
+     *
+     * C'est la différence avec les pas de `performEngineStep()` : personne ne *choisit* de
+     * channeler une rune, alors qu'ici la 383.3.d dit « *the player … **selects** the order* ». La
+     * décision est donc consignée avec ses `alternatives` — les autres ordres offerts —, ce qui est
+     * ce qui rend l'aveu **mesurable** : « il n'avait pas le choix » et « il a pris le premier » se
+     * distinguent après coup, exactement ce que la task-12 avait donné à `pass_always`.
+     *
+     * **Aucun `scores` n'est écrit**, et c'est la seule des huit politiques dont on puisse le dire
+     * par construction : un ordre ne désigne aucun objet, donc `ActionFeature` n'a rien à y lire
+     * (`OfferedOrder`). La clef est **absente** plutôt que `{}`, la stance de
+     * `.agent/database.md` — un tableau vide se lirait « on a évalué et tout valait zéro ».
+     *
+     * **Le placement peut en poser PLUSIEURS d'un coup**, et il n'y a pas de boucle ici pour ça :
+     * `resume()` réordonne la tête, la place, puis continue tant que ce qui reste n'appelle aucune
+     * question — donc le siège suivant est interrogé au pas d'après, ce que la 383.3.d.1 demande.
+     */
+    private function orderTriggers(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $offers = $this->orderActions->forBatch($board->pendingTriggers());
+        $view = new OrderTriggersView($seat, array_map(
+            static fn (array $offer): OfferedOrder => new OfferedOrder(
+                $offer['id'],
+                $offer['ranks'],
+                $offer['rule'],
+            ),
+            $offers,
+        ));
+
+        $actionId = $profile->orderTriggers->choose($view);
+        $triggered = $this->triggers->resume($board, $this->orderActions->ranksFor($actionId, $offers));
+
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::OrderTriggers->value,
+            rule: (string) AwaitingKind::OrderTriggers->rule(),
+            actionId: $actionId,
+            decidedBy: $profile->orderTriggers->name(),
+            alternatives: $offers,
+            detail: ['triggered' => $triggered],
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $actionId,
+            kind: AwaitingKind::OrderTriggers->value,
+            rule: (string) AwaitingKind::OrderTriggers->rule(),
+            seatIndex: $seat,
+            decidedBy: $profile->orderTriggers->name(),
+            detail: ['triggered' => $triggered],
         );
     }
 

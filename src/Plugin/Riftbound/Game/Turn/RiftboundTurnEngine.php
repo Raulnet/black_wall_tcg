@@ -128,6 +128,8 @@ final readonly class RiftboundTurnEngine
      * |---|---|---|
      * | a **resolution is suspended** | the controller of the item that is resolving — see `#suspendue` | 419.3, 422.1.a |
      * | …and it has been answered | nobody: the engine resumes the resolution | 340.1 |
+     * | **several abilities of one seat have triggered** | that seat, who orders them — see `#ordre-des-declenchements` | 383.3.d |
+     * | …and only one has | nobody: the engine places it | 383.3 |
      * | a **card** is Pending on the Chain | its controller — a duty, not a right | 337.1 |
      * | a **Triggered Ability** is Pending | nobody: it has no steps of play — see `#capacite` | 383.3 |
      * | a Chain exists, all Finalized | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
@@ -152,8 +154,22 @@ final readonly class RiftboundTurnEngine
      * whoever holds Priority — nobody does (312.1.b) — or, worse, offer the Reactions window of
      * 359.3.c in the middle of an effect executing.
      *
+     * <a id="ordre-des-declenchements"></a>
+     * **The third row is read AFTER the suspension and BEFORE the Chain**, and both halves are a
+     * rule. After, because 340.1 lets nothing happen inside a resolution — including a Cleanup that
+     * would make abilities trigger (321), so the two states cannot be open at once and the order is
+     * a statement rather than a tie-break. Before, because these abilities are **not on the Chain**
+     * (325): reading the Chain first would hand the turn to whoever holds Priority for a Chain that
+     * has not yet received what is about to go on it, and 337.2 could even resolve the first item
+     * placed before the order was chosen.
+     *
+     * **The seat is asked only when it has a CHOICE.** 383.3.d says "*multiple Abilities*", so a
+     * single one is placed without a step — the same arbitration as a single legal target
+     * (355.10.d.2) and as a payment whose pool covers (444). `PendingTriggers::awaitedSeat()`
+     * carries that answer, which is why this method has no count in it.
+     *
      * <a id="devoir"></a>
-     * **The third row is a DUTY and not Priority**, and conflating the two is the mistake this
+     * **The fourth row is a DUTY and not Priority**, and conflating the two is the mistake this
      * ordering exists to prevent. 337.1 says the controller of the oldest Pending item *must*
      * complete the steps of playing it; 312.1.b says nobody holds Priority while that happens. So
      * `priorityIndex()` answers `null` there, correctly, and a reading that stopped at Priority
@@ -175,6 +191,14 @@ final readonly class RiftboundTurnEngine
         $suspended = $game->suspendedResolution();
         if ($suspended !== null) {
             return $suspended->isAnswered() ? null : $suspended->seatIndex;
+        }
+
+        // 383.3.d — see `#ordre-des-declenchements`: abilities that have triggered and are not on
+        // the Chain yet outrank the Chain itself, because the Chain has not received them. The
+        // queue answers `null` when nobody has a choice to make, which is almost always.
+        $order = $game->pendingTriggers()->awaitedSeat();
+        if ($order !== null) {
+            return $order;
         }
 
         // 337.1 — see `#devoir`: the controller owes the rest of playing this item.

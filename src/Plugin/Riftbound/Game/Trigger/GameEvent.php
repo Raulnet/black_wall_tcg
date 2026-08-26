@@ -9,14 +9,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Onze émetteurs, et deux lecteurs
+ * ## Treize émetteurs, et deux lecteurs
  *
  * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
  * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
  * ajouté `attach` sans relire la phrase. Le compte se fait en une ligne (`grep -c '^    case '`),
  * et personne ne l'avait faite — la même leçon que `#vacuite` demande pour les affirmations de
- * vacuité vaut donc aussi pour les dénombrements. Il vaut **onze** depuis le 2026-08-26 (task-40,
- * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste.
+ * vacuité vaut donc aussi pour les dénombrements. Il a valu **onze** le 2026-08-26 (task-40,
+ * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste, et **treize**
+ * le même jour (tranche 2) avec `combat_won` (466.3) et `conquered` (469.1).
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -31,7 +32,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `#avant-le-cleanup`), et le `Cleanup` — une **troisième** fois, à sa sous-étape 323.2 — émet un
  * `gains_attacker_designation` ou un `gains_defender_designation` par unité qui gagne un marqueur
  * qu'elle n'avait pas (464.2.c.3, `GainsAttackerDesignation`
- * `#la-transition-est-la-premiere-fois`). Ils partent
+ * `#la-transition-est-la-premiere-fois`), et `CombatProcess` émet un `combat_won` par Combat qui a
+ * un vainqueur (466.3, `CombatWon` `#la-466-3-a-se-calcule`) et un `conquered` par Battlefield
+ * conquis (469.1, `Conquered` `#le-final-point-conquiert-quand-meme`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
  *
@@ -69,19 +72,21 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi onze valeurs, et lesquelles
+ * ## Pourquoi treize valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les onze ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les treize ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
  * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer et
  * dépenser un Buff (`Buff`, 426 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
- * attacher (`Attach`, 434), **finir un Move** (`StandardMove`, 453) et **gagner une désignation de
- * Combat** (`Cleanup::assignCombatDesignations()`, 464.2.c.3). Les 23 autres attendent
- * toutes quelque chose de nommé — `conquered` et `combat_won` attendent leurs émetteurs de combat,
- * `might_changed` (710) attendrait un cri à chaque delta et non à un seuil.
+ * attacher (`Attach`, 434), **finir un Move** (`StandardMove`, 453), **gagner une désignation de
+ * Combat** (`Cleanup::assignCombatDesignations()`, 464.2.c.3), **gagner un Combat**
+ * (`CombatProcess::resolveCombat()`, 466.3) et **conquérir** (`CombatProcess::conquer()`, 469.1).
+ * Les 21 autres attendent toutes quelque chose de nommé — `might_changed` (710) attendrait un cri à
+ * chaque delta et non à un seuil, `combat_ended` (466.7) et `combat_opened` (465) attendent leur
+ * premier auditeur exécutable.
  *
- * **Le partage 11 / 23 se vérifie sur les artefacts** et non sur cette phrase :
+ * **Le partage 13 / 21 se vérifie sur les artefacts** et non sur cette phrase :
  * `UnemittedEventTest` compte les identifiants que le corpus écoute et exige qu'ils se
  * répartissent sans reste entre les deux enums.
  *
@@ -434,9 +439,36 @@ enum GameEvent: string
      *   (`TriggerListener::requiresTheSource()`), donc il entend déjà chaque unité désignée ; lui
      *   ajouter le joueur ajouterait un départ de plus, pas un départ *à la place*.
      *
-     * Ce qui le débloquerait est nommé : le champ `participantInstanceIds` du ⚖️ n°1 (tranche 2),
-     * qui permet à **un** événement de porter la localité et les objets qui héritent du fait — donc
-     * de crier une fois par Combat en restant audible des deux formes.
+     * <a id="le-joueur-est-servable-et-non-servi"></a>
+     * ## ⚠️ Le champ EXISTE depuis la tranche 2, et le cri n'est TOUJOURS pas écrit
+     *
+     * `participantInstanceIds` est écrit (`EmittedEvent` `#participants`), donc la forme qui
+     * servirait le fait du joueur est connue et tient en une phrase : **un** événement par siège et
+     * par passage de Cleanup qui pose réellement des marqueurs, `sourceInstanceId` = le carton du
+     * Battlefield contesté, `participantInstanceIds` = les unités qui viennent de gagner la
+     * désignation. Les trois formes de sujet du corpus y répondraient alors chacune par son bout,
+     * exactement comme pour un Conquer — `self/any` par les participants, `any/here` par la source,
+     * `any/any` par le siège seul.
+     *
+     * **Elle n'est pas écrite, et ce n'est pas un oubli** : les deux raisons ci-dessus tiennent
+     * toujours, et une troisième s'y ajoute que la forme elle-même introduirait.
+     *
+     * - **le corpus n'a toujours aucun auditeur.** Zéro `any/any`+`controller`, et les trois
+     *   `any/here`+`controller` — `Fortified Position`, `Reaver's Row`, `Ravenbloom Conservatory` —
+     *   **ne compilent pas** (`unsupported_node: choose`, `: optional`,
+     *   `unsupported_effect: reveal`), re-mesuré à la tranche 2. Le silence que ce cri lèverait
+     *   n'existe donc **pas** : il n'y a personne pour ne pas l'entendre ;
+     * - **la forme par lot ROUVRIRAIT la 383.4.e.2.a**, que la tranche 1 avait fermée par la
+     *   dérivation. Un renfort qui arrive après l'ouverture (464.2.c.3.a) est un **second** lot pour
+     *   le même siège, donc un `any/any` partirait **deux** fois dans un Combat là où la règle dit
+     *   « *for the FIRST TIME* ». Le fermer demanderait une mémoire sur `Showdown` — l'option B du
+     *   ⚖️ n°2, écartée nommément — pour un auditeur qui n'existe pas ;
+     * - **le cri par unité, lui, reste EXACT** : une unité ne gagne son marqueur qu'une fois par
+     *   Combat (la dérivation ci-dessus), donc rien de ce qui est écrit aujourd'hui ne ment.
+     *
+     * Ce qui le débloquera est donc une **carte**, et non plus un champ : le jour où l'une des
+     * trois `any/here` compilera, c'est ce paragraphe qu'il faudra relire — et le test daté de
+     * `RiftboundPlayableCardsTest` `#designations-sans-auditeur` rougira ce jour-là.
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : une unité qu'on vient de
      * désigner est présente au Battlefield, donc sur le Board (141.1.a.1, 107.1.d), et sa capacité
@@ -466,6 +498,87 @@ enum GameEvent: string
      */
     case GainsDefenderDesignation = 'gains_defender_designation';
 
+    /**
+     * 466.3 / 466.3.a — un joueur **gagne un Combat** au Combat Result de la Resolution Step.
+     *
+     * ```
+     * 466.3.a. A Player has won a combat if they received either the attacker or defender
+     *          designation and are the only Player that has units remaining at this battlefield
+     *          during this step.
+     * 466.3.c. Units at this battlefield inherit the same combat result as their controllers.
+     * 466.3.d. There is "No Result" if units were recalled during step 3d of the Combat Cleanup, if
+     *          both Players have units present during this task, or if neither player has units
+     *          present during this task.
+     * ```
+     *
+     * <a id="la-466-3-a-se-calcule"></a>
+     * ## Les deux moitiés de la 466.3.a se lisent à deux endroits différents
+     *
+     * `establishControl()` (466.5) ne lit que les **occupants**, ce qui suffit à savoir qui prend le
+     * Battlefield et **pas** à savoir qui a gagné le Combat : la 466.5.e dit en toutes lettres que
+     * celui qui établit le contrôle « *does not have to be the player that applied Contested* ».
+     * Gagner demande la **désignation**, et elle n'est plus lisible sur les unités du camp perdant —
+     * il n'en reste aucune. Elle est donc lue sur le `Showdown`, qui la porte depuis
+     * `CombatProcess::open()` (464.2.c.1) et jusqu'à la 466.7.
+     *
+     * <a id="trois-fois-no-result"></a>
+     * ## « No Result » ne crie rien, et il a TROIS causes et non deux
+     *
+     * La 466.3.d en nomme trois, et la première est celle qu'on oublie en lisant vite : **un Recall
+     * pendant l'étape 3d du Combat Cleanup** suffit à annuler le résultat, même si un seul camp
+     * reste debout. Les deux autres sont les symétriques évidents — les deux camps présents, ou
+     * aucun. Un cri dans l'un de ces trois cas ferait piocher `Glorious Executioner` sur un combat
+     * que le règlement déclare sans vainqueur.
+     *
+     * **Il est émis AVANT la 466.5**, donc avant le Conquer qui peut en découler, et c'est l'ordre
+     * du règlement (466.3 puis 466.5) et non une préférence : la 383.3.d.1 ordonne les capacités
+     * qui **répondent**, pas les faits, donc l'ordre de la file est celui des faits eux-mêmes.
+     *
+     * **La source est le Battlefield et les participants sont les unités survivantes du vainqueur**
+     * (466.3.c, `EmittedEvent` `#participants`) — « *When **I** win a combat* » (6 capacités) et
+     * « *When **you** win a combat* » (5) entendent ainsi le même événement une seule fois chacune.
+     */
+    case CombatWon = 'combat_won';
+
+    /**
+     * 469.1 — un joueur **Conquiert** : il gagne le contrôle d'un Battlefield qu'il n'a pas encore
+     * scoré ce tour.
+     *
+     * ```
+     * 469.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
+     * 466.5.d.   Establishing Control results in a Conquer if that player has not yet scored this
+     *            Battlefield this turn.
+     * 348.2.a.1. [le même Conquer à la fermeture d'un Non-Combat Showdown]
+     * ```
+     *
+     * **Le plus écouté des événements que ce moteur ne criait pas** — 86 capacités dans les
+     * artefacts, 38 cartes au motif de refus — et son fait se produisait depuis la task-06 : les
+     * remesures CPU vs CPU comptent 30 parties sur 30 finies par les points. Il est crié dans
+     * `CombatProcess::conquer()`, **le point unique** des deux chemins de la règle, ce qui est ce
+     * qui permet de ne l'écrire qu'une fois.
+     *
+     * <a id="le-final-point-conquiert-quand-meme"></a>
+     * ## Un Conquer refusé au Final Point (471.1.b) CRIE, et c'est la règle qui le dit
+     *
+     * La 471.1.b parle de « *tries to **Gain a Point** through a Conquer* » : elle borne le
+     * **point**, pas le Conquer, et le nomme même comme le véhicule d'un fait qui a eu lieu. La
+     * 469.1, elle, définit le Conquer comme « *gains **Control*** » — or le contrôle est déjà
+     * établi quand cette méthode est appelée (`establishControl()` a posé le contrôleur). Une carte
+     * qui dit « *When I conquer, draw 1* » pioche donc même quand le point est refusé, ce qui est
+     * la lecture littérale des deux règles et la seule qui ne fasse pas dépendre un déclenchement
+     * du score de son contrôleur.
+     *
+     * **La garde de la 470 est l'inverse et se lit avant** : « *a Battlefield they did not yet
+     * Score this turn* » est dans la **définition** de la 469.1, donc reprendre un Battlefield déjà
+     * scoré ce tour n'est pas un Conquer du tout et ne crie rien. Le premier refus porte sur le
+     * fait, le second seulement sur le point.
+     *
+     * **La source est le Battlefield, les participants sont les unités du vainqueur qui y restent**
+     * (`EmittedEvent` `#participants`) : c'est ce qui laisse « *When I conquer* » (32) et « *When
+     * you conquer here* » (13) entendre un seul et même cri.
+     */
+    case Conquered = 'conquered';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -481,6 +594,8 @@ enum GameEvent: string
             self::MoveCompleted => '453',
             self::GainsAttackerDesignation => '464.2.c',
             self::GainsDefenderDesignation => '464.2.c.2',
+            self::CombatWon => '466.3',
+            self::Conquered => '469.1',
         };
     }
 

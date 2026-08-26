@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 
 /**
@@ -446,8 +448,12 @@ final class CombatProcess
         $report = $this->cleanup->invokeSpecial($game, SpecialCleanup::Combat);
         $recalled = $report->recalled;
 
-        // 466.3 / 466.5 — le résultat, puis le contrôle. Les deux se lisent des unités restantes,
-        // donc APRÈS le Cleanup qui a tué et rappelé.
+        // 466.3 — le Combat Result, et il se crie AVANT la 466.5 parce que le règlement l'ordonne
+        // ainsi (`GameEvent::CombatWon`). Le « No Result » de la 466.3.d ne crie rien.
+        $this->announceCombatResult($game, $showdown, $recalled !== []);
+
+        // 466.5 — le contrôle, qui se lit des unités restantes comme le résultat, donc APRÈS le
+        // Cleanup qui a tué et rappelé.
         $scored = $this->establishControl($game, $index);
 
         // 466.7 / 466.7.a — le Combat se termine, les désignations tombent.
@@ -456,6 +462,65 @@ final class CombatProcess
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
         return ['recalled' => $recalled, 'scored' => $scored];
+    }
+
+    /**
+     * **466.3 — le Combat Result**, et le cri que la 383 fait écouter (`GameEvent::CombatWon`).
+     *
+     * ```
+     * 466.3.a. A Player has won a combat if they received either the attacker or defender
+     *          designation and are the only Player that has units remaining at this battlefield
+     *          during this step.
+     * 466.3.d. There is "No Result" if units were recalled during step 3d of the Combat Cleanup,
+     *          if both Players have units present during this task, or if neither player has
+     *          units present during this task.
+     * ```
+     *
+     * <a id="la-designation-se-lit-sur-le-showdown"></a>
+     * **La désignation est lue sur le `Showdown` et jamais sur les unités**, et c'est ce qui
+     * distingue cette méthode d'`establishControl()`. Le camp perdant n'a plus d'unité au
+     * Battlefield — c'est même la définition de sa défaite —, donc il ne reste aucun marqueur à
+     * lire de son côté ; le `Showdown` porte les deux désignations de **joueurs** depuis
+     * `open()` (464.2.c.1) et jusqu'à la 466.7, ce qui est exactement l'intervalle où la 466.3 les
+     * demande. C'est la même raison qui a fait stocker le Showdown au schéma 1.13.
+     *
+     * **Le RECALL est vérifié en premier** parce que c'est la cause de « No Result » qu'on oublie :
+     * la 466.3.d la nomme avant les deux symétriques, et un assaut repoussé laisse bel et bien un
+     * seul camp debout — donc les deux autres tests le déclareraient vainqueur.
+     *
+     * **`combat_lost` (466.3.b) n'est pas crié**, et c'est écrit là où on le chercherait : aucune
+     * capacité du corpus ne l'écoute, donc l'émettre produirait un fait que rien n'entend et un
+     * `case` de plus dans deux vocabulaires fermés. La 466.3.b est le complément exact de la
+     * condition ci-dessous ; elle est calculée de fait, simplement pas publiée.
+     */
+    private function announceCombatResult(Boardgame $game, Showdown $showdown, bool $recalled): void
+    {
+        // 466.3.d — première cause de « No Result », et la moins visible des trois.
+        if ($recalled) {
+            return;
+        }
+
+        $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
+        $occupants = $battlefield->occupyingSeats();
+
+        // 466.3.d — les deux autres : les deux camps présents, ou aucun.
+        if (count($occupants) !== 1) {
+            return;
+        }
+
+        $winner = $occupants[0];
+
+        // 466.3.a — « *they received either the attacker or defender designation* ».
+        if ($showdown->designationOf($winner) === null) {
+            return;
+        }
+
+        $game->emit(new EmittedEvent(
+            GameEvent::CombatWon,
+            $winner,
+            $battlefield->card->instanceId,
+            $this->instanceIdsOf($battlefield->unitsOf($winner)),
+        ));
     }
 
     /**
@@ -526,28 +591,74 @@ final class CombatProcess
      * règle — le point est correctement refusé, seule sa compensation manque, et elle est nommée
      * ici plutôt que silencieuse.
      *
+     * <a id="deux-refus-et-un-seul-fait"></a>
+     * ## Les DEUX refus de cette méthode ne portent pas sur la même chose, et le cri le montre
+     *
+     * | Refus | Ce qu'il borne | Le Conquer a-t-il eu lieu ? |
+     * |---|---|---|
+     * | 470 / 469.1 — déjà scoré ce tour | le **fait** : la 469.1 définit un Conquer comme « *gains Control of a Battlefield they did not yet Score this turn* » | **non** — rien n'est crié |
+     * | 471.1.b — le Final Point | le **point** : « *tries to **Gain a Point** through a Conquer* » | **oui** — le cri part |
+     *
+     * C'est la lecture littérale des deux règles, et c'est la seule qui ne fasse pas dépendre un
+     * déclenchement du **score** de son contrôleur : « *When I conquer, draw 1* » piocherait
+     * autrement selon que son joueur est à un point de la victoire ou non, ce que rien n'écrit.
+     * Le contrôle, lui, est déjà établi quand on arrive ici — `establishControl()` a posé le
+     * contrôleur —, donc le fait de la 469.1 est accompli dans les deux branches.
+     *
      * @return list<string>
      */
     private function conquer(Boardgame $game, int $battlefieldIndex, int $seatIndex): array
     {
-        // 470 / 469.1 — « a Battlefield they did not yet Score this turn ».
+        // 470 / 469.1 — « a Battlefield they did not yet Score this turn ». C'est la DÉFINITION du
+        // Conquer et non une garde de point : reprendre un Battlefield déjà scoré ce tour n'est pas
+        // un Conquer, donc rien n'a lieu et rien n'est crié (`#deux-refus-et-un-seul-fait`).
         if ($game->hasScoredThisTurn($battlefieldIndex)) {
             return [];
         }
 
         $player = $game->player($seatIndex);
+        $battlefield = $game->battlefieldAt($battlefieldIndex);
 
         // 471.1.b — le Final Point d'un Conquer exige d'avoir scoré TOUS les battlefields ce tour.
-        if ($player->points() + 1 >= $game->victoryScore && !$this->hasScoredEveryBattlefield($game)) {
-            $game->markScoredThisTurn($battlefieldIndex);
+        $finalPointRefused = $player->points() + 1 >= $game->victoryScore
+            && !$this->hasScoredEveryBattlefield($game);
 
-            return [];
+        if (!$finalPointRefused) {
+            $player->addPoints(1);
         }
 
-        $player->addPoints(1);
         $game->markScoredThisTurn($battlefieldIndex);
 
-        return [$game->battlefieldAt($battlefieldIndex)->card->cardId];
+        // 469.1 — le Conquer a eu lieu, quel que soit le sort du point. La source est le
+        // Battlefield (la localité, pour « *here* ») et les participants sont les unités du
+        // vainqueur qui y restent (466.3.c) — `EmittedEvent` `#participants`.
+        $game->emit(new EmittedEvent(
+            GameEvent::Conquered,
+            $seatIndex,
+            $battlefield->card->instanceId,
+            $this->instanceIdsOf($battlefield->unitsOf($seatIndex)),
+        ));
+
+        return $finalPointRefused ? [] : [$battlefield->card->cardId];
+    }
+
+    /**
+     * Les `instanceId` d'une garnison, pour les **participants** d'un fait de joueur (466.3.c).
+     *
+     * Lus à l'instant du fait et jamais dérivés plus tard : le détecteur tourne en fin de pas,
+     * donc après le Cleanup, et une unité morte entre les deux ne serait plus là alors qu'elle a
+     * bel et bien conquis (`EmittedEvent` `#participants`, option C du ⚖️ n°1).
+     *
+     * @param list<CardInstance> $units
+     *
+     * @return list<string>
+     */
+    private function instanceIdsOf(array $units): array
+    {
+        return array_map(
+            static fn (CardInstance $unit): string => $unit->instanceId,
+            $units,
+        );
     }
 
     /** 471.1.b.1 — « *If the player has Scored every Battlefield this turn* ». */

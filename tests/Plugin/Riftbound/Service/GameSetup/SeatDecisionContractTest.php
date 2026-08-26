@@ -84,12 +84,33 @@ final class SeatDecisionContractTest extends KernelTestCase
     /**
      * **Et rien ne répond à une attente que personne ne pose** (`#deux-sens`).
      *
-     * Entretenir une politique pour `target` ou `order_triggers` aujourd'hui serait écrire un
-     * répondeur qu'aucun appelant n'atteint — et lui donner l'air d'être exercé.
+     * Entretenir une politique pour une attente sans producteur serait écrire un répondeur
+     * qu'aucun appelant n'atteint — et lui donner l'air d'être exercé.
+     *
+     * <a id="plus-aucune-orpheline"></a>
+     * **⚠️ CETTE MOITIÉ EST VIDE DEPUIS LE 2026-08-26, et le dire est le résultat.** La tranche 2b
+     * de la task-40 a donné son producteur à `OrderTriggers` (383.3.d), la dernière valeur de ce
+     * vocabulaire qui n'en avait pas : **les neuf attentes du contrat de `docs/getdesign.md` §12.12
+     * ont désormais un producteur ET un répondeur**, ce qui n'était jamais arrivé depuis la task-02.
+     *
+     * Le test garde donc la boucle plutôt que de la retirer — c'est un garde à deux sens, et son
+     * autre sens redeviendra utile au premier dixième `kind`. Ce qui est ajouté est l'assertion qui
+     * **nomme** l'état d'aujourd'hui, pour qu'une valeur ajoutée sans producteur fasse rougir ici
+     * au lieu de passer dans une boucle qui ne s'exécute pas (le test était `risky` autrement, et
+     * un test sans assertion ne garde rien).
      */
     public function test_no_policy_answers_an_awaiting_nothing_produces(): void
     {
         $profile = $this->profile(RiftboundSeatPolicyResolver::DEFAULT);
+
+        self::assertSame(
+            [],
+            array_values(array_filter(
+                AwaitingKind::cases(),
+                static fn (AwaitingKind $kind): bool => !$kind->hasProducer(),
+            )),
+            'les NEUF attentes ont un producteur depuis la task-40 (`#plus-aucune-orpheline`)',
+        );
 
         foreach (AwaitingKind::cases() as $kind) {
             if ($kind->hasProducer()) {

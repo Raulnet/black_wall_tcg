@@ -110,6 +110,17 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // déjà en main. La ranger dans l'une des onze aurait mis « ce qu'un siège peut faire » dans
         // un service qui décrit un endroit — et il aurait fallu l'y remettre pour les six autres.
         private RiftboundSeatGestures $gestures,
+        // TREIZIÈME (task-40, tranche 2b), et c'est la SEULE des trois dont le dépassement soit
+        // évitable — et la façon de l'éviter serait pire. `RiftboundChainView` porte déjà ce
+        // localisateur, donc router par elle aurait tenu le compte à douze ; ça aurait aussi fait
+        // décrire une capacité **qui n'est pas sur la Chain** par la vue de la Chain, c'est-à-dire
+        // un nom faux dans le seul fichier qui explique ce qu'est un item.
+        //
+        // C'est le MÊME localisateur et pas un second (`#jamais-deux-listes`) : la source d'une
+        // capacité à ordonner et celle d'un item de Chain sont la même question — « où est la carte
+        // qui porte cette capacité » —, donc les quatre clefs de la 7a sont servies par le même
+        // geste des deux côtés.
+        private RiftboundCardLocator $locator,
     ) {
     }
 
@@ -376,6 +387,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // résolution, donc la question qu'elle pose prime sur toutes les autres lectures du
             // plateau (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
+            // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
+            // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
+            // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
+            // sont pas encore (`RiftboundTurnEngine` `#ordre-des-declenchements`).
+            $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
             // 355.8 avant 444, parce que la 355 est l'étape 2 du Process of Play et la 357
             // l'étape 4 — l'ordre du règlement, pas une préférence
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
@@ -416,7 +432,76 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Choice && $awaited === $forSeat
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
+            // **383.3.d — les capacités à ordonner**, et c'est la quatrième attente à porter un
+            // `detail` (task-40, tranche 2b). Elle est servie aux DEUX sièges, comme celui de la
+            // 355.8 et à l'inverse de celui de la 422.1.a : ce qui a déclenché est public — la
+            // 383.3 pose les items sur la Chain, où le carton est face visible (328), et
+            // l'adversaire va les y voir un instant plus tard. Voir `orderTriggersDetail()`.
+            ...($kind === AwaitingKind::OrderTriggers
+                ? ['detail' => $this->orderTriggersDetail($board)]
+                : []),
         ];
+    }
+
+    /**
+     * <a id="detail-d-ordre"></a>
+     * **Ce que l'attente `order_triggers` DIT — les capacités à ordonner, et rien pour les
+     * ordonner.**
+     *
+     * ```
+     * 383.3.d. If a player has multiple Abilities triggering at the same time, the player that
+     *          controls the Abilities selects the order to place them on the Chain.
+     * ```
+     *
+     * Forme : `{triggers: [{rank, event, abilityIndex, section, source: {instanceId, cardId, name,
+     * location}}, …]}` — le rang qu'on renvoie, le fait qui l'a fait partir, l'adresse de la
+     * capacité dans son artefact, et la carte qui la porte **décrite par le serveur**.
+     *
+     * Cinq choses, et un test tient chacune :
+     *
+     * - **`source` est la forme de la 7a et pas une cinquième** — les quatre clefs sont exactement
+     *   celles de `awaiting.detail.candidates` sous `kind: target` et de `chain.items[].source`,
+     *   servies par le **même** `RiftboundCardLocator`. Une capacité ne bouge pas sa source (400),
+     *   donc `location` dit où elle est, comme pour un item de Chain ;
+     * - **aucune entrée ne porte d'`id`.** Le navigateur compose `order:{rangs}` depuis les `rank`
+     *   qu'on lui sert, exactement comme il compose `declared:0,2` (117.1) — c'est la même
+     *   grammaire, une liste de rangs séparés par des virgules, et pour la même raison : servir
+     *   l'identifiant tout fait ramènerait `legalActions` sous un autre nom ;
+     * - **`rank` est SERVI et non compté par l'écran**, comme l'`index` d'un Battlefield : c'est le
+     *   rang dans le lot que `POST /action` vérifiera, et le recomposer côté client ferait d'une
+     *   position d'affichage une position de règle ;
+     * - **elle est servie aux DEUX sièges**, à l'inverse du `detail` de la 422.1.a. Ce qui a
+     *   déclenché n'est pas une main : la 383.3 met ces capacités sur la Chain, où la 328 les rend
+     *   publiques, donc l'adversaire les verra de toute façon au pas suivant. Cacher l'ordre
+     *   *choisi* n'aurait de toute façon aucun sens — c'est la Chain qui le montre ;
+     * - **le lot est celui de TÊTE et jamais toute la file** (`PendingTriggers` `#tout-le-reste`) :
+     *   la 383.3.d.1 fait répondre les sièges l'un après l'autre, donc servir les capacités du
+     *   second à celui qu'on interroge lui offrirait des rangs que `POST /action` refuserait.
+     *
+     * @return array{triggers: list<array<string, mixed>>}
+     */
+    private function orderTriggersDetail(Boardgame $board): array
+    {
+        $batch = $board->pendingTriggers()->leadingBatch();
+        // Le LOT plutôt que l'unité, la discipline de `RiftboundCardLocator::describeAll()` : c'est
+        // la boucle qui décide du nombre de requêtes, et un lot de deux est le cas courant.
+        $described = $this->locator->describeAll(
+            $board,
+            array_map(static fn ($trigger): string => $trigger->instanceId, $batch),
+        );
+
+        $triggers = [];
+        foreach ($batch as $rank => $trigger) {
+            $triggers[] = [
+                'rank' => $rank,
+                'event' => $trigger->event,
+                'abilityIndex' => $trigger->abilityIndex,
+                'section' => $trigger->section->value,
+                'source' => $described[$trigger->instanceId],
+            ];
+        }
+
+        return ['triggers' => $triggers];
     }
 
     /**

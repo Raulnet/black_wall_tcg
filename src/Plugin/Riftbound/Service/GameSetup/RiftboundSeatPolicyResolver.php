@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferOrderPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
@@ -166,6 +167,7 @@ final readonly class RiftboundSeatPolicyResolver
             showdown: new PassFocusAlwaysPolicy(),
             target: new FirstLegalTargetPolicy(),
             choice: new FirstCardInHandPolicy(),
+            orderTriggers: new OfferOrderPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );
@@ -270,6 +272,12 @@ final readonly class RiftboundSeatPolicyResolver
             showdown: $base->showdown,
             target: new BestScoreTargetPolicy($scoring, $weights),
             choice: new BestScoreChoicePolicy($scoring, $weights),
+            // 383.3.d — **l'aveu est gardé même sous un profil qui note**, et ce n'est pas un
+            // oubli : les sept lectures d'`ActionFeature` portent sur un objet qu'une action
+            // désigne, et un ORDRE n'en désigne aucun (`OfferedOrder`). Un `BestScoreOrderPolicy`
+            // devrait donc noter autre chose que ce que ce dépôt sait lire, c'est-à-dire inventer
+            // une opinion — ce que le ⚖️ n°3 de la task-31 refuse.
+            orderTriggers: $base->orderTriggers,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
         );

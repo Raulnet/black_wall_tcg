@@ -34,6 +34,15 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * coïncider le jour où une unité présente à un battlefield portera un `here`, ce qui demande que
  * quelque chose sache ranger des unités à un battlefield (task-06). `requiresTheSource()` porte la
  * réponse commune, les deux champs restent distincts pour que ce jour-là se voie.
+ *
+ * <a id="source-ou-participant"></a>
+ * **⚠️ Et ce jour-là est ARRIVÉ à moitié, le 2026-08-26 (task-40, tranche 2).** Un fait de joueur —
+ * un Conquer (469.1), un Combat gagné (466.3), une désignation posée (464.2.c.3) — porte sa
+ * **localité** en source et les objets qui en **héritent** à côté (`EmittedEvent`
+ * `#participants`) : sur le même événement, une unité répond `self` par la liste des participants
+ * et un Battlefield répond `here` par la source. Ce que ce docblock annonçait s'est donc produit
+ * sans que la réponse commune de `requiresTheSource()` cesse d'être exacte — c'est l'ÉVÉNEMENT qui
+ * a gagné de quoi répondre aux deux, pas le listener qui a dû les séparer.
  */
 final readonly class TriggerListener
 {

@@ -7,13 +7,46 @@ namespace App\Plugin\Riftbound\Game\Trigger;
 /**
  * **Un fait qui vient d'avoir lieu**, tel que le détecteur de déclenchements le lira (§50, 383.2.c).
  *
- * Trois champs, et le troisième est celui sans lequel la tranche 2 avait échoué une première fois :
+ * Quatre champs, et le troisième est celui sans lequel la tranche 2 de la task-04 avait échoué une
+ * première fois :
  *
  * | Champ | La question | Règle |
  * |---|---|---|
  * | `event` | qu'est-il arrivé | `GameEvent` |
  * | `seatIndex` | **à qui** — le siège dont l'action a produit le fait | 383, `reference.role` |
- * | `sourceInstanceId` | **à quoi** — l'objet auquel c'est arrivé | 383.4.a, 359.3.f.1 |
+ * | `sourceInstanceId` | **où / à quoi** — l'objet auquel c'est arrivé, ou la **localité** | 383.4.a, 359.3.f.1 |
+ * | `participantInstanceIds` | **qui d'autre en hérite** | 466.3.c |
+ *
+ * <a id="participants"></a>
+ * ## Pourquoi un quatrième champ (⚖️ n°1 de la task-40, option A)
+ *
+ * Un Conquer (469.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux « à
+ * quoi » **différents**, mesurés sur le corpus :
+ *
+ * | Ce que la carte dit | Sujet | Ce qu'elle compare | Combien |
+ * |---|---|---|---|
+ * | « *When **I** conquer* » | `self/any` + `self` | l'**unité** qui écoute | 32 |
+ * | « *When you conquer **here*** » | `any/here` + `controller` | le **Battlefield** | 13 |
+ * | « *When you conquer* » | `any/any` + `controller` | rien — le siège suffit | 12 |
+ *
+ * Un seul `sourceInstanceId` ne peut pas satisfaire les deux premières. **Émettre deux événements
+ * serait faux** et pas seulement redondant : la troisième forme ne compare aucun identifiant
+ * (`TriggerListener::requiresTheSource()` rend `false`), donc elle entendrait les deux et partirait
+ * **deux fois** pour un seul Conquer. C'est l'option B du ⚖️, écartée pour ça.
+ *
+ * La source reste donc la **localité** — le Battlefield, exactement ce que `held` fait déjà pour
+ * « *hold here* » (469.2, `ScoreHolds`) — et les objets qui **héritent** du fait voyagent à côté.
+ * La 466.3.c l'écrit pour le Combat : « *Units at this battlefield inherit the same combat result
+ * as their controllers* » ; la 469.1 ne le dit pas d'un Conquer, mais la question qu'une carte pose
+ * est la même (« *When I conquer* » sur une unité qui n'a rien fait d'autre qu'être là).
+ *
+ * **Ils sont lus à l'instant du fait et jamais dérivés du plateau plus tard**, ce qui est l'option C
+ * écartée : le détecteur tourne en **fin de pas**, donc après le Cleanup — une unité morte entre
+ * les deux ne serait plus « là » alors qu'elle a bel et bien conquis.
+ *
+ * **Ce n'est pas une liste de cibles ni une liste d'affectés** : `concerns()` ne sert qu'à répondre
+ * « ce fait me concerne-t-il ». Ce que l'effet fera ensuite est la résolution de la capacité, et
+ * elle ne lit jamais ce champ.
  *
  * <a id="a-quoi"></a>
  * ## Pourquoi « à qui » ne suffit pas, mesuré sur deux cartes
@@ -38,16 +71,41 @@ namespace App\Plugin\Riftbound\Game\Trigger;
 final readonly class EmittedEvent
 {
     /**
-     * @param int         $seatIndex        le siège dont l'action a produit le fait — celui qu'un
-     *                                      `reference.role: controller` compare au contrôleur de
-     *                                      la capacité qui écoute
-     * @param string|null $sourceInstanceId l'objet auquel c'est arrivé : la carte jouée (353), le
-     *                                      battlefield tenu (469.2). Voir `#a-quoi`
+     * @param int          $seatIndex             le siège dont l'action a produit le fait — celui
+     *                                            qu'un `reference.role: controller` compare au
+     *                                            contrôleur de la capacité qui écoute
+     * @param string|null  $sourceInstanceId      l'objet auquel c'est arrivé : la carte jouée
+     *                                            (353), le battlefield tenu (469.2) ou conquis
+     *                                            (469.1). Voir `#a-quoi`
+     * @param list<string> $participantInstanceIds les objets qui **héritent** du fait sans en être
+     *                                            la localité (466.3.c). Voir `#participants`
      */
     public function __construct(
         public GameEvent $event,
         public int $seatIndex,
         public ?string $sourceInstanceId = null,
+        public array $participantInstanceIds = [],
     ) {
+    }
+
+    /**
+     * **Ce fait concerne-t-il cet objet-ci ?** — « *me* » (383.4.a) et « *here* » (359.3.f.1) posent
+     * deux questions et ce moteur y répond par la même comparaison (`TriggerListener` `#source`).
+     *
+     * `sourceInstanceId` **ou** un participant : les deux populations sont disjointes par
+     * construction — la source est la localité, les participants sont ce qu'elle contient — donc
+     * l'union ne peut pas faire partir une capacité deux fois pour un même événement.
+     *
+     * Un `null` ne concerne rien, et c'est la 359.3.e.6 sous une autre forme : un objet qu'on ne
+     * sait pas nommer ne satisfait aucun sujet plus précis qu'`any`.
+     */
+    public function concerns(?string $instanceId): bool
+    {
+        if ($instanceId === null) {
+            return false;
+        }
+
+        return $this->sourceInstanceId === $instanceId
+            || in_array($instanceId, $this->participantInstanceIds, true);
     }
 }
