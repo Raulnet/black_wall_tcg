@@ -102,6 +102,13 @@ final class RiftboundOptimizeCommand extends Command
         // gardent pas la même proportion d'élites sans que rien ne le dise. Le refus d'un réglage
         // incohérent reste bruyant (`OptimizerSettings::__construct()`).
         $this->addOption('elites', null, InputOption::VALUE_REQUIRED, 'Individus qui survivent intacts', (string) OptimizerSettings::DEFAULT_ELITES);
+        // <a id="pourquoi-mutation-est-exposee"></a>
+        // **Elle l'est parce que le premier run réel l'a demandée**, et c'est la découverte de la
+        // tranche 3 : partant d'`uniform` (tous les poids à +1), une mutation d'écart-type 0,35 ne
+        // franchit zéro qu'à ~3σ, donc la recherche ne peut PAS atteindre la région où un poids
+        // NÉGATIF exprime « poser avant bouger » — la seule qui batte l'aveu. Une courbe plate n'y
+        // était pas un manque de générations mais un pas trop court.
+        $this->addOption('mutation', null, InputOption::VALUE_REQUIRED, 'Écart-type de la mutation', (string) OptimizerSettings::DEFAULT_MUTATION);
         $this->addOption('seed', null, InputOption::VALUE_REQUIRED, 'La graine du run — deux runs de même graine sont le même run', '1');
         // Un run qui n'écrirait rien reste utile : régler puis regarder avant de poser un
         // `measured` en base est exactement la prudence que cette étiquette demande.
@@ -140,6 +147,7 @@ final class RiftboundOptimizeCommand extends Command
                 generations: (int) $input->getOption('generations'),
                 seedsPerCandidate: (int) $input->getOption('seeds'),
                 elites: (int) $input->getOption('elites'),
+                mutation: (float) $input->getOption('mutation'),
                 seed: (int) $input->getOption('seed'),
             );
         } catch (\InvalidArgumentException $refusal) {
@@ -173,11 +181,12 @@ final class RiftboundOptimizeCommand extends Command
             ['Paire' => sprintf('%s / %s', $deckOne->getName(), $deckTwo->getName())],
             ['Siège optimisé' => sprintf('%d, contre `%s`', RiftboundCandidateEvaluator::OPTIMISED_SEAT, RiftboundSeatPolicyResolver::DEFAULT)],
             ['Réglages' => sprintf(
-                '%d individus (%d élites) × %d générations × %d graines, graine de run %d',
+                '%d individus (%d élites) × %d générations × %d graines, mutation σ %.2f, graine de run %d',
                 $settings->population,
                 $settings->elites,
                 $settings->generations,
                 $settings->seedsPerCandidate,
+                $settings->mutation,
                 $settings->seed,
             )],
             // Le coût est publié AVANT le run, jamais après : c'est ce qui permet de dire non.

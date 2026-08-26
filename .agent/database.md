@@ -196,8 +196,8 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck, joueur |
 | `game_snapshots`       | `session_id`    | État complet à chaque tour               |
 | `session_decisions`    | `session_id`    | Une décision prise : qui, quoi, parmi quoi |
-| `optimizer_runs`       | `game_id`       | Suivi des générations d'entraînement     |
-| `heuristic_snapshots`  | `optimizer_run` | Archive des poids par génération         |
+| `optimizer_runs`       | `game_id`       | Un réglage de poids : sa graine, ses paramètres, sa paire |
+| `heuristic_snapshots`  | `optimizer_run` | La courbe d'un run — le meilleur vecteur par génération |
 
 ## Règle importante
 
@@ -233,28 +233,75 @@ valeurs, et une seule autorise un verdict :
 |---|---|---|
 | `neutral` | **aucun choix n'a été fait** — le profil `uniform`, toutes les lectures à 1 | l'import |
 | `design` | une valeur de **conception**, reprise de `.agent/ai.md`, jamais confrontée à un taux de victoire | l'import |
-| `measured` | réglée contre un taux de victoire | **aucun** — l'optimiseur génétique (phase 5) |
+| `measured` | réglée contre un taux de victoire | `WeightUpdater`, depuis la task-36 (2026-08-26) |
 
-**Mesuré aujourd'hui : 6 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le zéro est affirmé par
-un test plutôt que raconté. Le jour où il bougera, ce test rougira, et ce sera la bonne nouvelle.
+**Le producteur de `measured` EXISTE depuis le 2026-08-26**, et c'était la ligne annoncée : la
+colonne disait « *aucun — l'optimiseur génétique (phase 5)* » et l'optimiseur est écrit
+(`riftbound:ai:optimize`). C'est le seul écrivain du dépôt qui pose un nombre sous cette étiquette.
+
+**Mesuré aujourd'hui sur une base fraîche : 7 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le
+zéro ne se lit plus comme avant. Il ne dit plus « *cette colonne n'a pas de producteur* » mais
+« *aucun run n'a été gardé dans cette base* », ce qui est une propriété de l'installation et non du
+dépôt : `make db` ne rejoue aucun run, parce qu'un run est une **mesure** et qu'une mesure ne se
+reconstruit pas.
+
+Ce qu'un test garde depuis est donc l'autre bord, et il vaut autant : **l'import ne peut jamais
+forger un `measured`**. `{jeu}:ai:profiles:import` reconstruit cinq profils depuis un fichier de
+code, et aucun de ses poids ne porte l'étiquette qui certifie un taux de victoire — un `measured` ne
+s'obtient que par un run, avec sa graine, ses réglages et sa paire de decks.
+
+**Le compte `neutral` est passé de 6 à 7** le même jour, et pour une raison sans rapport : une
+septième lecture (`on_board`, 106) est entrée dans le vocabulaire fermé du plugin, et `uniform` est
+exhaustif par construction. Un poids de plus dans `uniform` n'est pas une opinion de plus — c'est
+toujours l'absence de choix, sur une lecture de plus.
 
 **Une ligne par lecture, jamais un JSON de poids** : un blob se relirait aussi bien et ne saurait pas
 répondre à la question ci-dessus. La provenance est par **poids** et non par profil, parce qu'un
 optimiseur qui réglerait deux lectures sur cinq laisserait un profil à moitié mesuré.
 
 **`feature` est un identifiant du PLUGIN**, opaque côté Core comme `session_decisions.kind`, `rule`
-et `decided_by` : la liste fermée vit dans le plugin (six lectures citant chacune sa règle), et un
-enum ici devrait énumérer les lectures de tous les jeux.
+et `decided_by` : la liste fermée vit dans le plugin (**sept** lectures citant chacune sa règle), et
+un enum ici devrait énumérer les lectures de tous les jeux.
 
 **Un profil qui ne pondère pas une lecture n'a PAS de ligne pour elle**, et le Core n'invente aucun
 poids par défaut. « Ce profil n'a rien à dire de cette lecture » est une réponse ; un `1.0` posé à sa
 place en ferait une opinion que personne n'a écrite. Les quatre profils de `.agent/ai.md` ne
-pondèrent ainsi que **deux** des six, parce que ce document ne publie que deux nombres par profil.
+pondèrent ainsi que **deux** des sept, parce que ce document ne publie que deux nombres par profil.
 
 **Trois colonnes que `.agent/ai.md` décrit ne sont pas créées** — `attack_threshold`,
 `risk_tolerance`, `preferred_phase` : elles règlent le `BehaviorTree`, qui n'existe pas, donc
 personne ne les lirait. Leurs deux **nombres** entrent quand même, en `heuristic_weights`, posés sur
 les lectures dont ils nomment la posture.
+
+## `optimizer_runs` et `heuristic_snapshots` — ce qui FONDE un poids mesuré
+
+Écrites par la task-36 (2026-08-26), et ce sont les deux seules tables de ce schéma qui **ne sont
+pas dérivées d'un fichier de code**. La distinction décide de leur cycle de vie : `game_rules`,
+`ai_profiles` et `heuristic_weights` se reconstruisent à chaque `make db` depuis leur source ; un run
+est une **mesure**, donc il ne se reconstruit pas — il se **refait**, en rejouant
+`{jeu}:ai:optimize` avec la même graine.
+
+**Elles existent pour que `provenance: measured` ne soit pas une affirmation en l'air.** La colonne
+promet « réglée contre un taux de victoire » ; sans ces deux tables, la promesse serait
+invérifiable — un nombre étiqueté, et rien pour dire par quoi, sur combien de parties ni contre qui.
+C'est l'exigence que `.playbook.json` `derivedFrom` tient déjà pour un plan de deck.
+
+**La PAIRE de decks est un champ du run, et c'est le plus important après le taux.**
+`.agent/moteur.md` répète depuis la task-07 qu'« *une mesure CPU vs CPU est d'abord une mesure de ce
+que le corpus laisse jouer* », et treize remesures l'ont vérifié : un vecteur réglé contre une liste
+n'est **pas** un verdict sur le jeu. Les deux références sont `ON DELETE SET NULL` — la stance de
+`game_session_seats.deck_id`, un `{jeu}:decks:import` réécrivant les listes à chaque `make db` — et
+les deux **noms** sont recopiés à côté, ce qui survit à la remise à zéro.
+
+**`heuristic_snapshots` porte un JSON de poids là où `heuristic_weights` porte une ligne par
+lecture**, et ce n'est pas une incohérence. La seconde doit répondre à « combien de poids de ce dépôt
+sont réellement mesurés », donc porter une provenance par poids ; une génération intermédiaire n'a
+aucune provenance à porter — elle n'a jamais été retenue, aucun siège ne l'a jouée. C'est une
+**trace**, pas un profil.
+
+**Les graines de chaque génération y sont recopiées**, et il le fallait : deux générations ne jouent
+pas les mêmes parties, donc deux taux de ce tableau **ne se comparent pas** directement. Un taux qui
+baisse d'une ligne à la suivante peut être le même vecteur sur des parties plus dures.
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi
 

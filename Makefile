@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -154,6 +154,24 @@ effects-coverage: ## Measure which cards the engine can play, with every refusal
 # database — an explicit gesture, same reasoning as db-test and db-e2e.
 game-measure: ## Run N CPU vs CPU matches and report what happened in them (ARGS=--runs=30)
 	docker compose exec php php bin/console riftbound:game:measure $(ARGS)
+
+## game-simulate: the SAME matches, WITHOUT writing a single row — the optimizer's intake
+# task-36, decision n°1 (option A): a second way to play a step is forbidden, a second way NOT to
+# write is not, as long as the step is the same. It goes through the same
+# `RiftboundAdvanceSession::advance()`, with two of its ten collaborators swapped by configuration.
+# Measured: 1.51 match/s against 0.284, and the SAME match seed by seed.
+# It needs NO disposable database, which is the whole point — nothing is written.
+game-simulate: ## Run N CPU vs CPU matches without writing anything, and report the throughput
+	docker compose exec php php bin/console riftbound:game:simulate $(ARGS)
+
+## ai-optimize: tune a weight vector against the plugin's default profile (phase 5)
+# The only writer of `provenance: measured` in this repository. It WRITES — `optimizer_runs`,
+# `heuristic_snapshots` and one `AiProfile` — so it wants a database you KEEP, unlike game-measure:
+# a run is what founds a measured weight, and losing it would keep the number without its measure.
+# NAME is required (it names the `best_score:` profile the run produces); `ARGS` carries the rest.
+ai-optimize: ## Tune a weight vector and write a `measured` profile (NAME=... ARGS=--seeds=8)
+	@test -n "$(NAME)" || { echo "REFUS : NAME= est requis — c'est le nom du profil produit."; exit 1; }
+	docker compose exec php php bin/console riftbound:ai:optimize --name=$(NAME) $(ARGS)
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a

@@ -77,7 +77,20 @@ final readonly class OptimizerSettings
      */
     public const DEFAULT_ELITES = 4;
 
-    /** L'écart-type de la mutation gaussienne, en unités de poids. */
+    /**
+     * L'écart-type de la mutation gaussienne, en unités de poids.
+     *
+     * <a id="franchir-zero"></a>
+     * **⚠️ Il DÉCIDE de ce que la recherche peut atteindre, et le premier run réel l'a montré**
+     * (task-36, tranche 3). La population part d'`uniform`, c'est-à-dire de poids à **+1** ; une
+     * mutation à 0,35 ne franchit zéro qu'à ~3σ, donc un poids **négatif** — le seul qui exprime
+     * « poser avant bouger », la connaissance que `ORDER = [Play, Move]` code en dur — est
+     * pratiquement hors d'atteinte.
+     *
+     * Mesuré : huit générations à 0,35 rendent `uniform` inchangé, courbe plate. Ce n'était pas un
+     * manque de générations mais un **pas trop court**, et c'est pourquoi la commande expose ce
+     * réglage plutôt que de le garder pour elle.
+     */
     public const DEFAULT_MUTATION = 0.35;
 
     public function __construct(

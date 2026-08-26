@@ -54,9 +54,17 @@ Ils sont lus au démarrage de chaque partie et cachés en mémoire pour la duré
 >
 > **Ce qui est fidèle**, en revanche : les poids sont **injectés** et jamais écrits dans une
 > politique (« ne jamais coder de score en dur »), et le Core ne connaît **aucune** notion de jeu —
-> les six lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant sa
-> règle : `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1),
-> `exhausted` (414.1), `in_combat` (464.2.c), `energy_cost` (163.1). ⚖️ n°3 de la task-31, option A.
+> les **sept** lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant
+> sa règle : `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1),
+> `exhausted` (414.1), `in_combat` (464.2.c), `energy_cost` (163.1) et — depuis la task-36 —
+> `on_board` (106). ⚖️ n°3 de la task-31, option A.
+>
+> **La septième porte ce que `ORDER = [Play, Move]` codait en dur**, et elle a été ajoutée pour
+> qu'un vecteur puisse **exprimer** l'aveu : un poids négatif sur `on_board` dit « poser avant
+> bouger », un poids positif dit le contraire, et aucune politique n'avait jamais pu dire ni l'un ni
+> l'autre. Sa polarité lit la scission 106 (`ZoneId::isOnBoard()`) et **n'a pas été choisie pour son
+> effet** — la nommer `in_hand` aurait amélioré la mesure sous des poids uniformes en cachant une
+> opinion dans le nom d'une lecture.
 >
 > **Une feature est une LECTURE, un poids est une OPINION** — c'est la frontière qui décide de ce qui
 > a le droit d'entrer dans ce vocabulaire. Le test d'entrée est « *le moteur fait-il déjà cette
@@ -99,7 +107,7 @@ Chaque profil modifie le comportement global de l'arbre :
 | Combo     | 0.6             | 0.4            | mid/late        |
 
 > **Ces quatre profils sont en BASE depuis le 2026-08-25 (task-31, tranche 2), étiquetés `design`,
-> et ils ne pondèrent que DEUX des six lectures.** Ce tableau publie trois valeurs par profil dont
+> et ils ne pondèrent que DEUX des sept lectures.** Ce tableau publie trois valeurs par profil dont
 > **deux seulement sont des nombres** : `attack_threshold` est posé sur `in_combat` (464.2.c, « à
 > quel point ce profil engage »), `risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul
 > lieu où un coup puisse être puni), et `preferred_phase` sur **rien** — « early » n'est pas un
@@ -148,6 +156,40 @@ Ne jamais coder de score en dur dans le code PHP — toujours passer par `Heuris
 
 Processus offline, déclenché via Symfony Messenger.
 
+> **État depuis le 2026-08-26 (task-36) : il EXISTE, et il est SYNCHRONE.** `riftbound:ai:optimize`
+> écrit un `OptimizerRun`, sa courbe (`heuristic_snapshots`) et un `AiProfile` dont chaque poids
+> porte `provenance: measured` — le premier de ce dépôt. Les sept points de l'algorithme ci-dessous
+> sont écrits, à deux écarts près, tous deux datés.
+>
+> **Messenger n'est PAS là** (⚖️ n°2 de la task-36, option A) : un run par défaut coûte 576 parties,
+> soit ~3,5 min, c'est-à-dire une commande qu'on lance et qu'on regarde. Le jour où un run dépassera
+> une session de travail, c'est ce chiffre-là qui le dira. Une infrastructure sans mesure de son
+> besoin est ce que ce dossier refuse partout ailleurs.
+>
+> **Le point 2 dit « chaque individu contre les autres » et ce n'est PAS ce qui est écrit** : chaque
+> individu joue contre le **profil par défaut du plugin** (`deck_plan`, donc les politiques d'aveu),
+> jamais contre ses pairs. C'est la question que la task-31 a laissée ouverte — *quel vecteur bat
+> `first_play_then_first_move` ?* — et un tournoi entre individus y aurait répondu par un classement
+> relatif dont rien ne dirait s'il vaut mieux que l'aveu. Le jour où un round-robin arrivera, ce sera
+> une seconde aptitude et non un remplacement.
+>
+> **Le point 3 est le taux de victoire SEUL** (⚖️ n°3, option A). La longueur est mesurée et publiée
+> à côté (`heuristic_snapshots.average_turns`), et elle ne pèse dans aucun tri : « une victoire plus
+> courte vaut mieux » est une opinion que rien n'a mesurée, et que `.agent/moteur.md#duree-cpu-16`
+> contredit même sur une paire à retrait.
+>
+> **Ce qui fait jouer les individus est un simulateur SANS BASE**, écrit à côté de
+> `{jeu}:game:measure` et non à sa place (⚖️ n°1, option A) : il traverse le **même** `advance()`,
+> avec deux collaborateurs d'écriture remplacés par configuration, et rend 1,51 partie/s contre
+> 0,284. Ce qu'il **renonce** à savoir est ce qui l'empêche de remplacer la mesure : aucun snapshot,
+> aucun journal, donc aucune des colonnes que `game:measure` en tire.
+>
+> **Et le premier run réel a trouvé quelque chose que le cadrage n'avait pas prévu** : partant
+> d'`uniform` (tous les poids à +1), une mutation d'écart-type 0,35 ne franchit zéro qu'à ~3σ, donc
+> la recherche ne peut pas atteindre la région où un poids **négatif** exprime « poser avant
+> bouger ». Une courbe plate n'y était pas un manque de générations mais un **pas trop court**, et
+> `--mutation` est exposée pour ça. Le résultat mesuré se lit dans `.agent/moteur.md#duree-cpu-36`.
+
 ### Algorithme :
 1. Générer N individus (chacun = un jeu de poids `HeuristicWeight`)
 2. `GameSimulator` fait jouer chaque individu contre les autres
@@ -159,9 +201,17 @@ Processus offline, déclenché via Symfony Messenger.
 
 ### Important :
 - L'optimiseur utilise des effets PHP pré-compilés, PAS les scripts Lua, pour la performance
-- Chaque run est tracé dans `OptimizerRun` avec le taux de victoire par génération
-- On peut revenir à n'importe quelle génération via `HeuristicSnapshot`
-- Les runs sont isolés par `game_id` + `ai_profile_id` + `deck_archetype`
+- Chaque run est tracé dans `OptimizerRun` avec le taux de victoire par génération — **écrit**
+- On peut revenir à n'importe quelle génération via `HeuristicSnapshot` — **écrit**, et ce n'est pas
+  de l'archivage : un run dont on ne verrait que la fin ne dirait pas si le vecteur retenu est le
+  fruit de huit générations ou le premier tirage que rien n'a battu
+- Les runs sont isolés par `game_id` + `name`, et portent la **paire de decks** contre laquelle ils
+  ont réglé. `ai_profile_id` y est aussi (le profil qu'ils écrivent) ; `deck_archetype` **non** —
+  rien ne dérive d'archétype aujourd'hui (`.agent/plan-de-deck.md`, la taxonomie à cinq axes), et
+  une colonne qui nommerait un fait que personne ne produit serait un champ toujours vide
+- **Le déterminisme est une propriété testée** : tout le hasard vient d'un `Randomizer` dérivé de la
+  graine du run par opération nommée, donc deux runs de même graine sont le même run — sans quoi
+  `provenance: measured` certifierait un nombre que personne ne sait refaire
 
 ## Replay et What-If
 

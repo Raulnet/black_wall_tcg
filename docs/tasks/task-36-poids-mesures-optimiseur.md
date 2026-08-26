@@ -109,3 +109,191 @@ deux paires ; `make test` +N ; tout le reste inchangé.
 
 Changer le défaut (une task à part, sur ce chiffre), `BehaviorTree`, `SearchEngine`, les profils
 `design` (ils restent `design`), Messenger (⚖️ n°2).
+
+---
+
+## Tranche 1 — livrée (2026-08-26)
+
+### Livré
+
+- **`GameSimulatorInterface`** (Core, le **neuvième** contrat), `SimulationRequest`,
+  `SimulatedMatch` et `GameSimulatorService` — le dispatcheur sur le motif de
+  `GameSessionPlayService`, pour la cinquième fois. Aucun nom de jeu, aucun numéro de règle.
+- **`RiftboundGameSimulator`** — monte par `RiftboundGameSetup` (la couche « règle du jeu » que
+  `RiftboundStartGameSession` `#deux-couches` isole déjà) et déroule par le **même**
+  `RiftboundAdvanceSession::advance()`, sans rien écrire.
+- **Deux contrats extraits**, chacun sur le précédent de `UnitMight` : `RiftboundStateWriter`
+  (trois gestes) et `DecisionJournal` (Core). Leurs jumeaux : `RiftboundInMemoryStateWriter` et
+  `DiscardedDecisionJournal`.
+- **La septième lecture** — `ActionFeature::OnBoard` (106), lue par `ZoneId::isOnBoard()`.
+- **`riftbound:game:simulate`** — écart au cadrage assumé (voir plus bas).
+
+### Trouvé
+
+- **La septième lecture fait PIRE sous des poids uniformes**, ce que le cadrage n'envisageait pas :
+  `best_score:uniform` passe de **13-17 à 3-27**, 290 cartes jouées à **119**, 14 choix de cible et
+  126 résolutions à **zéro**. À poids +1, `on_board` donne un point de plus à un objet du Board,
+  donc un `move:` bat un `play:` plus largement encore — le siège qui note bouge **encore plus** au
+  lieu de poser.
+
+  **Publié tel quel, et c'est une bonne nouvelle** : une lecture qui déplace une issue de quatorze
+  victoires est le **levier** qu'un optimiseur cherche. Une feature qui n'aurait rien changé lui
+  serait inutile.
+- **La polarité d'un booléen est elle-même une opinion sous `uniform`.** Nommer la feature
+  `in_hand` aurait *amélioré* la mesure, en cachant un choix dans le nom d'une lecture. Elle lit
+  donc ce que le règlement lit (`isOnBoard()`, la scission 106), et le chiffre est ce qu'il est.
+- **`riftbound:ai:profiles:import` doit être rejoué à chaque feature.** Un test de
+  `RiftboundSeatWeights` a rougi en comparant `ActionFeature::uniform()` (7) à la base (6) — la
+  table est dérivée, c'est la discipline de `game_rules`, et le test l'a dit avant nous.
+- **Un anchor qui porte un COMPTE dérive** : `#deux-nombres-et-pas-six` est renommé
+  `#deux-nombres-seulement`.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `riftbound:game:measure`, 30 graines | 105,6 s (**0,284 partie/s**) | — |
+| `riftbound:game:simulate`, 30 graines | — | **19,9 s (1,51 partie/s), soit 5,3×** |
+| suite par graine, Lux/Garen | `22,50,30,26,45,…` | **identique** |
+| agrégats | 17/50/32,1/σ9,5, 20-10, 13 630 pas | **identiques** |
+| `best_score:uniform` (siège 0) | 13-17, 290 cartes | **3-27, 119 cartes** |
+| `make test` | 1 984 | **1 993** (36 340 assertions) |
+| `heuristic_weights` | 6 `neutral`, 8 `design`, 0 `measured` | **7** / 8 / 0 |
+
+`test-suites-check` 1 993 = 1198+208+499+88 · `make stan` [OK] · `make cs` 0/709 ·
+`effects:coverage` **inchangée** (19 / 89 / 1 072).
+
+### Écarté nommément
+
+- **`riftbound:game:simulate` est un ÉCART AU CADRAGE** : la spécification demandait « parties/s »
+  sans dire qui les produirait, et les deux candidats évidents étaient mauvais (un `--dry-run` est
+  l'option B du ⚖️ n°1 ; un script à la racine échappe à `make stan` et `make cs`).
+- **Le test des 30 graines n'est PAS dans `make test`** : trente parties persistantes écrivent
+  ~24 000 snapshots. Il compare les deux chemins sur **une** graine et quatre champs — dont le
+  **nombre de pas**, le plus discriminant.
+- Messenger (⚖️ n°2), la longueur dans l'aptitude (⚖️ n°3), et toute lecture que le moteur ne fait
+  pas déjà pour une raison de règle.
+
+### À vérifier au merge
+
+`make js-e2e`, `make js-test` et `make db-e2e` n'ont pas été rejoués — aucune ligne de JS, de CSS,
+de projection ni de schéma ne bouge. Une prédiction, pas une mesure.
+
+---
+
+## Tranche 2 — livrée (2026-08-26)
+
+### Livré
+
+- **`OptimizerRun` et `HeuristicSnapshot`** (Core, migration `Version20260826025552`) et leurs
+  dépôts. Les deux seules tables du schéma qui ne soient pas dérivées d'un fichier de code.
+- **`GeneticOptimizer`** (Core) et son vocabulaire : `OptimizerSettings`, `CandidateEvaluator`,
+  `EvaluatedCandidate`, `OptimizerOutcome`.
+- **`WeightUpdater`** — le premier écrivain de `provenance: measured` du dépôt.
+- **`RiftboundCandidateEvaluator`** et **`RiftboundCandidateWeights`** (plugin).
+- **`riftbound:ai:optimize`**, synchrone (⚖️ n°2, option A).
+
+### Trouvé
+
+- **Une aptitude sur N parties ne prend que N+1 valeurs.** À six graines, sept valeurs pour douze
+  individus : des ex æquo à chaque génération, départagés par l'ordre de l'offre — dont le premier
+  est `uniform`. La première rédaction du test « deux graines, deux runs » a rougi pour cette raison
+  exacte, et pas par un défaut de graine.
+- **Doctrine ordonne ses écritures par TYPE** — `INSERT` avant `DELETE` —, donc rejouer un run
+  faisait insérer la génération 0 pendant que l'ancienne était encore là.
+  `uniq_heuristic_snapshot_run_generation` refusait. Deux `flush()` sont **nécessaires**.
+- **Un profil `measured` survit à `riftbound:ai:profiles:import`**, par construction : l'import
+  boucle sur `DesignedProfiles::all()` et ne supprime aucun profil qu'il ne déclare pas. Vérifié
+  plutôt que corrigé.
+- **L'ordre des refus suit le coût** (les réglages avant les decks), trouvé parce que le test
+  tombait sur « Deck introuvable » là où il attendait un refus de réglage.
+
+### Mesuré
+
+`make test` 1 993 → **2 009** (36 403 assertions) · `test-suites-check` 2 009 = 1210+212+499+88 ·
+`make stan` [OK], baseline inchangée · `make cs` 0/726 · `make db` rejouée ·
+`effects:coverage` inchangée (19 / 89 / 1 072). Run de fumée (4 × 2 × 2, `--dry-run`) : 6,8 s.
+
+### Écarté nommément
+
+Messenger (⚖️ n°2) · la longueur dans l'aptitude (⚖️ n°3) · **l'alternance de siège** — la task-31 a
+mesuré que le côté compte, donc alterner mélangerait deux mesures dans un nombre ; il faudrait deux
+aptitudes et un ⚖️ que cette task n'a pas · le changement de défaut · le `BehaviorTree`.
+
+### À vérifier au merge
+
+`make js-e2e`, `make js-test` et `make db-e2e` n'ont pas été rejoués à ce commit — la migration
+ajoute deux tables qu'aucun écran ne lit.
+
+---
+
+## Tranche 3 — livrée (2026-08-26)
+
+### Livré
+
+- **Deux runs réels**, publiés avec leurs réglages, leur courbe et leur temps.
+- **`--mutation` exposée** — la commande promettait que les cinq réglages l'étaient, et c'était
+  faux ; le premier run réel a montré que celui-là décide de ce que la recherche peut **atteindre**.
+- **La confrontation sur graines vierges**, deux paires, publiée dans
+  `.agent/moteur.md#duree-cpu-36`.
+- **Le garde « zéro `measured` » RÉÉCRIT** : il affirmait un compte de base que l'optimiseur rend
+  caduc ; il affirme désormais que **l'import ne peut jamais forger un `measured`**, ce qui est plus
+  durable et vaut autant.
+
+### Trouvé — LA MESURE
+
+**Le premier run n'a rien trouvé, et pas faute de générations** : partant d'`uniform` (poids à +1),
+une mutation σ 0,35 ne franchit zéro qu'à ~3σ, donc la région où un poids est **négatif** — la seule
+qui exprime « poser avant bouger » — était hors d'atteinte. Courbe plate, vecteur retenu =
+`uniform`. À σ 1,2 : **0,250 → 0,875**, et `on_board` **−1,03**.
+
+**Sur des graines que l'optimiseur n'a pas vues** (les siennes vont de 3,5 × 10⁷ à 10⁹ ;
+`game:measure` joue 1..30) :
+
+| Siège 0 | Lux / Garen | Lee Sin / Garen |
+|---|---|---|
+| `deck_plan` — l'aveu | **20 / 10** | **21 / 9** |
+| `best_score:uniform` (7 lectures) | 3 / 27 | — |
+| **`best_score:lux-v2`** (mesuré) | **20 / 10** | **21 / 9** |
+
+**Il ÉGALE l'aveu et ne le bat pas. Le défaut ne change pas.** Ce qu'il fait quand même : il referme
+**tout** l'écart que le score avait creusé (dix-sept victoires), en retrouvant par la mesure une
+connaissance qu'un humain avait codée en dur — `ORDER = [Play, Move]` écrit comme un poids négatif.
+
+**Ce n'est pas le même chemin** : 14 graines sur 30 changent de longueur, et le vecteur joue **plus**
+que l'aveu (461 cartes contre 427, 31 cibles contre 26, 302 résolutions contre 276) pour le même
+nombre de victoires. **Sur la seconde paire il ne change rien du tout** — 246 cartes, 919 taps, 21
+cibles, 98 résolutions identiques au chiffre près, 3 graines sur 30 de longueur différente, aucun
+gagnant déplacé.
+
+**Le taux du run est optimiste** : 0,875 sur ses graines, **0,667** sur les vierges. C'est
+exactement pourquoi la confrontation existe, et pourquoi la commande écrit sa mise en garde.
+
+### Mesuré
+
+`make test` **2 009** (36 403 assertions) · `test-suites-check` 2 009 = 1210+212+499+88 ·
+`make stan` [OK], baseline inchangée · `make cs` 0/726 · `effects:coverage` **19 / 89 / 1 072** ·
+`make db-e2e` remonte les **sept** plateaux aux mêmes comptes (20/117/15/118/17/46/111) ·
+base de mesure supprimée.
+
+**Un passage de `make test` a rendu `zend_mm_heap corrupted` à 52 %**, sur une machine qui faisait
+tourner Postgres et l'optimiseur en parallèle ; les deux passages suivants rendent 2 009 verts.
+C'est une panne d'environnement de la même famille que le segfault de `make stan` de la task-24, et
+un `make test` rouge se raconte.
+
+### Écarté nommément
+
+- **Le changement de défaut**, que la task interdit explicitement — et le chiffre le confirme :
+  égaler n'est pas battre.
+- **Un run par paire** : `lux-v2` est réglé contre Lux/Garen et la seconde paire mesure un
+  **transfert**, ce qui est la question que `OptimizerRun` porte sa paire pour poser.
+- **Un budget plus grand** : `OptimizerSettings` `#pourquoi-ces-valeurs` nomme la limite (une pente
+  locale, pas un balayage), et l'augmenter est une mesure de plus, pas une correction.
+- Messenger (⚖️ n°2), la longueur dans l'aptitude (⚖️ n°3), l'alternance de siège.
+
+### À vérifier au merge
+
+`make js-e2e`, `make js-test` et `make js-e2e-full` n'ont pas été rejoués — aucune ligne de JS, de
+CSS ni de projection ne bouge sur les trois tranches, et `make db-e2e` remonte les sept plateaux
+inchangés (mesuré, celui-là). Le parcours `@long` déroule Lux contre Garen sous `deck_plan`, dont la
+remesure est identique graine par graine : une prédiction, pas une mesure.

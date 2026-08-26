@@ -311,17 +311,60 @@ php bin/console riftbound:playbook:derive --deck="Zed Lex 1" --dry-run
 # source est un fichier de code, la commande est idempotente, elle RETIRE ce qui n'est plus déclaré,
 # et rien ne s'y saisit à la main. Câblée dans `make db`, `make db-test` et `make db-e2e` APRÈS
 # `game:create`, parce qu'une ligne porte un `game_id`.
-# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les six
+# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les SEPT
 # lectures à 1, c'est-à-dire l'ABSENCE de choix — le seul profil comparable), les quatre de
-# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des six lectures, parce que ce tableau
-# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les quatre autres
+# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des sept lectures, parce que ce tableau
+# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les cinq autres
 # lectures leur sont absentes, et l'absence est la réponse.
 # `heuristic_weights.provenance` est la colonne qui compte, et elle n'a d'équivalent nulle part
 # ailleurs dans ce schéma : ce dépôt interdit le seuil choisi, donc il doit pouvoir COMPTER ceux
-# qu'il porte quand même. Mesuré : 6 poids `neutral`, 8 `design`, ZÉRO `measured` — et le zéro est
-# affirmé par un test, que seul l'optimiseur génétique (phase 5) fera rougir.
+# qu'il porte quand même. Sur une base fraîche : 7 poids `neutral`, 8 `design`, ZÉRO `measured`.
+# CE ZÉRO NE SE LIT PLUS COMME AVANT depuis la task-36 : il disait « cette colonne n'a pas de
+# producteur », il dit maintenant « aucun run n'a été gardé dans cette base » — `make db` ne rejoue
+# aucun run, parce qu'un run est une MESURE et qu'une mesure ne se reconstruit pas. Ce qu'un test
+# garde depuis est l'autre bord, et il vaut autant : l'IMPORT ne peut jamais forger un `measured`.
 php bin/console riftbound:ai:profiles:import
 make ai-profiles-import                                       # GAME=riftbound par défaut
+
+# LE SIMULATEUR SANS BASE — la MÊME partie que `riftbound:game:measure`, sans écrire une ligne
+# (task-36, ⚖️ n°1 tranché par Raulnet : les deux existent). Il traverse le MÊME
+# `RiftboundAdvanceSession::advance()` que `POST /api/sessions/{id}/advance` : `services.yaml`
+# déclare un SECOND service de cette classe dont DEUX collaborateurs sur dix sont remplacés (un
+# writer en mémoire, un journal jeté), donc les politiques, le moteur de tour, le compilateur
+# d'effets et le Process of Play sont les mêmes INSTANCES DE CODE.
+# MESURÉ : 1,51 partie/s contre 0,284 pour `game:measure` (19,9 s contre 105,6 s pour les mêmes 30
+# graines, soit 5,3×), et la MÊME partie — 17/50/32,1/σ9,5, 20-10, 13 630 pas, suite identique
+# GRAINE PAR GRAINE. L'aller-retour de sérialisation est CONSERVÉ : ce qui est économisé est la
+# base et rien d'autre.
+# CE QU'IL NE REMPLACE PAS, et c'est ce qui justifie les deux : aucun snapshot, aucun journal, donc
+# aucune des colonnes que `game:measure` en tire (cartes, taps, cibles, résolutions par effet, Burn
+# Out). Une partie simulée n'a pas d'histoire. Il n'a besoin d'AUCUNE base jetable.
+php bin/console riftbound:game:simulate
+php bin/console riftbound:game:simulate --runs=30 --behaviour1=best_score:uniform
+make game-simulate
+
+# L'OPTIMISEUR GÉNÉTIQUE (phase 5) — le premier écrivain de `provenance: measured` du dépôt.
+# N individus (un vecteur de poids chacun), G générations, sélection par TAUX DE VICTOIRE SEUL
+# (⚖️ n°3 — la longueur est mesurée et publiée à côté, jamais pesée), croisement uniforme, mutation
+# gaussienne signée. SYNCHRONE (⚖️ n°2) : un run par défaut coûte 576 parties, ~3,5 min.
+# DÉTERMINISTE : tout le hasard vient d'un `Randomizer` dérivé de la graine du run par opération
+# NOMMÉE, donc deux runs de même graine sont le même run — sans quoi un poids `measured` serait un
+# nombre que personne ne sait refaire. Un test le tient dans les deux sens.
+# IL ÉCRIT `optimizer_runs`, `heuristic_snapshots` (la courbe, une ligne par génération) et un
+# `AiProfile` jouable dans la foulée par `--behaviour1=best_score:{nom}`, chez `game:measure` comme
+# sur `POST /api/sessions`. Un nom inconnu reste refusé en `422` à la création.
+# LES CINQ RÉGLAGES SONT EXPOSÉS et étiquetés `design` : ce ne sont ni des rangs dans une
+# distribution ni des affirmations sur le jeu, mais les réglages d'un algorithme de RECHERCHE — ils
+# ne décident d'aucun coup. Le coût est publié AVANT le run, ce qui permet de dire non.
+# ⚠️ `--mutation` DÉCIDE DE CE QUE LA RECHERCHE PEUT ATTEINDRE, et le premier run réel l'a montré :
+# la population part d'`uniform` (poids à +1), donc à σ 0,35 un poids NÉGATIF — le seul qui exprime
+# « poser avant bouger » — n'est atteint qu'à ~3σ. Huit générations à 0,35 rendent `uniform`
+# inchangé, courbe plate ; à σ 1,2 la courbe monte de 0,25 à 0,875. Ce n'était pas un manque de
+# générations mais un PAS TROP COURT.
+# LE RÉSULTAT MESURÉ EST PUBLIÉ TEL QUEL : .agent/moteur.md#duree-cpu-36.
+php bin/console riftbound:ai:optimize --name=lux-v2 --seed=7 --mutation=1.2 --seeds=8
+php bin/console riftbound:ai:optimize --dry-run --population=4 --generations=2 --seeds=2 --elites=2
+make ai-optimize NAME=lux-v2
 
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize

@@ -149,19 +149,42 @@ final class RiftboundImportAiProfilesCommandTest extends KernelTestCase
 
     /**
      * <a id="zero-mesure"></a>
-     * **AUCUN poids de ce dépôt n'est mesuré.** Le chiffre que `WeightProvenance` existe pour rendre
-     * comptable, affirmé plutôt que raconté — et daté : l'optimiseur génétique de la phase 5 est ce
-     * qui le fera bouger.
+     * **L'IMPORT n'écrit jamais un poids `measured`** — donc une valeur DÉRIVÉE d'un fichier de code
+     * ne peut pas se faire passer pour une mesure.
+     *
+     * <a id="ce-quil-garde-depuis-la-36"></a>
+     * **Ce test disait autre chose jusqu'au 2026-08-26, et la phrase a cessé d'être vraie ce
+     * jour-là.** Il affirmait « *aucun poids de ce dépôt n'est mesuré* » et datait ce qui le ferait
+     * bouger : « *l'optimiseur génétique de la phase 5* ». Cet optimiseur existe
+     * ({@see \App\Core\Optimizer\Service\WeightUpdater}), donc ce que le zéro décrivait — une
+     * colonne sans producteur — n'est plus le sujet.
+     *
+     * Ce qu'il garde depuis est plus durable et vaut autant : `riftbound:ai:profiles:import`
+     * reconstruit cinq profils depuis `DesignedProfiles`, un fichier de code, et **aucun** de ses
+     * poids ne peut porter l'étiquette qui certifie un taux de victoire. Un `measured` ne s'obtient
+     * que par un run, avec sa graine, ses réglages et sa paire de decks
+     * ({@see \App\Core\Optimizer\Entity\OptimizerRun} `#pourquoi-elle-existe`).
+     *
+     * **Le compte de la BASE, lui, n'est plus affirmé ici** : il dépend désormais des runs qu'on y a
+     * gardés, ce qui est une propriété de l'installation et non du dépôt. L'assertion porte donc sur
+     * les profils que l'import déclare, et sur eux seuls.
      */
-    public function test_not_one_weight_in_this_repository_has_ever_been_measured(): void
+    public function test_the_import_can_never_forge_a_measured_weight(): void
     {
         $this->import();
 
-        self::assertSame(
-            0,
-            $this->weights()->countByProvenance($this->game(), WeightProvenance::Measured),
-            'un poids mesuré supposerait un optimiseur qui a tourné (phase 5)',
-        );
+        foreach (DesignedProfiles::all() as $declared) {
+            $profile = $this->profiles()->findNamed($this->game(), $declared['name']);
+            self::assertInstanceOf(AiProfile::class, $profile);
+
+            foreach ($profile->getWeights() as $weight) {
+                self::assertNotSame(
+                    WeightProvenance::Measured,
+                    $weight->getProvenance(),
+                    'un poids mesuré ne s’obtient que par un run, jamais par un import',
+                );
+            }
+        }
     }
 
     private function import(): void

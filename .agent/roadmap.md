@@ -108,12 +108,31 @@ sont des placeholders vides jusqu'à leur développement effectif.
 
 ## Phase 5 — Optimiseur génétique
 
-- [ ] Entité `OptimizerRun`, `HeuristicSnapshot`
-- [ ] `GameSimulator` — simulation de N parties entre deux instances IA (effets PHP, sans Lua)
-- [ ] `GeneticOptimizer` — algorithme évolutionnaire sur les `HeuristicWeight`
-- [ ] `WeightUpdater` — application des nouveaux poids en base
-- [ ] `RunOptimizerMessage` + `RunOptimizerHandler` (Symfony Messenger)
-- [ ] Commande Symfony pour lancer manuellement un run d'optimisation
+- [x] Entité `OptimizerRun`, `HeuristicSnapshot` — **task-36 (2026-08-26)**, avec leur migration.
+      Les deux seules tables du schéma qui ne soient **pas dérivées d'un fichier de code** : un run
+      est une mesure, donc il ne se reconstruit pas à chaque `make db` — il se **refait**, en
+      rejouant la commande avec la même graine
+- [x] `GameSimulator` — **task-36**, `GameSimulatorInterface` au Core et `RiftboundGameSimulator`
+      au plugin. Il ne fait pas jouer « deux instances IA » l'une contre l'autre mais un vecteur
+      contre le **profil par défaut du plugin**, et l'écart au texte est nommé dans `.agent/ai.md` ;
+      il traverse le **même** `advance()` que `POST /api/sessions/{id}/advance` et rend
+      **1,51 partie/s** contre 0,284 pour `{jeu}:game:measure`
+- [x] `GeneticOptimizer` — **task-36**. Taux de victoire **seul** (⚖️ n°3), croisement uniforme,
+      mutation gaussienne signée, élitisme. Déterministe par graine, ce qu'un test tient dans les
+      deux sens — sans quoi un poids `measured` serait un nombre que personne ne sait refaire
+- [x] `WeightUpdater` — **task-36**, le premier écrivain de `provenance: measured` du dépôt
+- [ ] `RunOptimizerMessage` + `RunOptimizerHandler` (Symfony Messenger) — **écarté par le ⚖️ n°2 de
+      la task-36 (option A)** et non oublié : un run par défaut coûte 576 parties, soit ~3,5 min,
+      c'est-à-dire une commande qu'on lance et qu'on regarde. Ce qui le débloque est un **chiffre** —
+      le jour où un run dépassera une session de travail
+- [x] Commande Symfony pour lancer manuellement un run d'optimisation — **task-36**,
+      `riftbound:ai:optimize`, plus `riftbound:game:simulate` pour le débit du simulateur
+
+**Ce que la phase 5 a produit comme RÉSULTAT, et il est publié tel quel** : le vecteur mesuré
+**égale** la politique d'aveu sur des graines vierges (20-10 et 21-9, deux paires) et ne la bat pas,
+donc **le défaut ne change pas**. Il referme en revanche tout l'écart que le score avait creusé
+(3-27 → 20-10) en retrouvant par la mesure une connaissance qu'un humain avait codée en dur.
+`.agent/moteur.md#duree-cpu-36`.
 
 ---
 
