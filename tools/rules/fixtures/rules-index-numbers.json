@@ -1,0 +1,927 @@
+{
+  "_": [
+    "Les numéros et les noms de RULES_INDEX.md au 2026-08-26, gelés — c'est la fixture",
+    "d'équivalence de la task-45. L'index vivant sera RÉÉCRIT par la tranche 2 ; recopier",
+    "ses listes ici est ce qui garde la preuve après le remplacement, plutôt que de la",
+    "faire disparaître avec le fichier qu'elle comparait.",
+    "Source : src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md, Last Updated 2026-07-16."
+  ],
+  "actions": [
+    {
+      "number": "408",
+      "name": "Game Actions"
+    },
+    {
+      "number": "411",
+      "name": "Responsibility"
+    },
+    {
+      "number": "413",
+      "name": "Draw"
+    },
+    {
+      "number": "414",
+      "name": "Exhaust"
+    },
+    {
+      "number": "415",
+      "name": "Ready"
+    },
+    {
+      "number": "416",
+      "name": "Recycle"
+    },
+    {
+      "number": "417",
+      "name": "Deal"
+    },
+    {
+      "number": "418",
+      "name": "Heal"
+    },
+    {
+      "number": "419",
+      "name": "Play"
+    },
+    {
+      "number": "420",
+      "name": "Move"
+    },
+    {
+      "number": "421",
+      "name": "Hide"
+    },
+    {
+      "number": "422",
+      "name": "Discard"
+    },
+    {
+      "number": "423",
+      "name": "Stun"
+    },
+    {
+      "number": "424",
+      "name": "Reveal"
+    },
+    {
+      "number": "425",
+      "name": "Counter"
+    },
+    {
+      "number": "426",
+      "name": "Buff"
+    },
+    {
+      "number": "427",
+      "name": "Banish"
+    },
+    {
+      "number": "428",
+      "name": "Kill"
+    },
+    {
+      "number": "429",
+      "name": "Add"
+    },
+    {
+      "number": "430",
+      "name": "Channel"
+    },
+    {
+      "number": "431",
+      "name": "Burn Out"
+    },
+    {
+      "number": "432",
+      "name": "Double"
+    },
+    {
+      "number": "433",
+      "name": "Swap"
+    },
+    {
+      "number": "434",
+      "name": "Attach"
+    },
+    {
+      "number": "435",
+      "name": "Detach"
+    },
+    {
+      "number": "436",
+      "name": "Predict"
+    },
+    {
+      "number": "437",
+      "name": "Prevent"
+    },
+    {
+      "number": "438",
+      "name": "Replace"
+    },
+    {
+      "number": "439",
+      "name": "Create"
+    },
+    {
+      "number": "440",
+      "name": "Burn"
+    },
+    {
+      "number": "441",
+      "name": "Empower"
+    },
+    {
+      "number": "442",
+      "name": "Disempower"
+    },
+    {
+      "number": "443",
+      "name": "Skip"
+    },
+    {
+      "number": "444",
+      "name": "Pay"
+    }
+  ],
+  "keywords": [
+    {
+      "number": "805",
+      "name": "Accelerate"
+    },
+    {
+      "number": "806",
+      "name": "Action"
+    },
+    {
+      "number": "807",
+      "name": "Assault"
+    },
+    {
+      "number": "808",
+      "name": "Deathknell"
+    },
+    {
+      "number": "809",
+      "name": "Deflect"
+    },
+    {
+      "number": "810",
+      "name": "Ganking"
+    },
+    {
+      "number": "811",
+      "name": "Hidden"
+    },
+    {
+      "number": "812",
+      "name": "Legion"
+    },
+    {
+      "number": "813",
+      "name": "Reaction"
+    },
+    {
+      "number": "814",
+      "name": "Shield"
+    },
+    {
+      "number": "815",
+      "name": "Tank"
+    },
+    {
+      "number": "816",
+      "name": "Temporary"
+    },
+    {
+      "number": "817",
+      "name": "Vision"
+    },
+    {
+      "number": "818",
+      "name": "Equip"
+    },
+    {
+      "number": "819",
+      "name": "Quick-Draw"
+    },
+    {
+      "number": "820",
+      "name": "Repeat"
+    },
+    {
+      "number": "821",
+      "name": "Weaponmaster"
+    },
+    {
+      "number": "822",
+      "name": "Ambush"
+    },
+    {
+      "number": "823",
+      "name": "Hunt"
+    },
+    {
+      "number": "824",
+      "name": "Level"
+    },
+    {
+      "number": "825",
+      "name": "Unique"
+    },
+    {
+      "number": "826",
+      "name": "Backline"
+    },
+    {
+      "number": "827",
+      "name": "Empower"
+    },
+    {
+      "number": "828",
+      "name": "Empowered"
+    },
+    {
+      "number": "829",
+      "name": "Flow"
+    }
+  ],
+  "bare": [
+    {
+      "number": "105",
+      "name": "Spaces"
+    },
+    {
+      "number": "110",
+      "name": "Setup Process"
+    },
+    {
+      "number": "165",
+      "name": "Rune Pools"
+    },
+    {
+      "number": "307",
+      "name": "States of the Turn"
+    },
+    {
+      "number": "311",
+      "name": "Priority and Focus"
+    },
+    {
+      "number": "314",
+      "name": "Phases of the Turn"
+    },
+    {
+      "number": "332",
+      "name": "Handling Tasks and Resolving Chain Items"
+    },
+    {
+      "number": "363",
+      "name": "Passive Abilities"
+    },
+    {
+      "number": "367",
+      "name": "Replacement Effects"
+    },
+    {
+      "number": "376",
+      "name": "Activated Abilities"
+    },
+    {
+      "number": "382",
+      "name": "Triggered Abilities"
+    },
+    {
+      "number": "386",
+      "name": "Reflexive Triggers"
+    },
+    {
+      "number": "389",
+      "name": "Delayed Abilities"
+    },
+    {
+      "number": "393",
+      "name": "Linked Abilities"
+    },
+    {
+      "number": "398",
+      "name": "Playing or Activating Abilities"
+    },
+    {
+      "number": "412",
+      "name": "Types of Actions"
+    },
+    {
+      "number": "454",
+      "name": "Recalls"
+    },
+    {
+      "number": "484",
+      "name": "Sanctioned Modes"
+    },
+    {
+      "number": "487",
+      "name": "FFA3 (Skirmish)"
+    },
+    {
+      "number": "488",
+      "name": "FFA4 (War)"
+    },
+    {
+      "number": "804",
+      "name": "Keyword Glossary"
+    }
+  ],
+  "concepts": [
+    {
+      "number": "052",
+      "name": "Card"
+    },
+    {
+      "number": "107",
+      "name": "The Board"
+    },
+    {
+      "number": "108",
+      "name": "Non-Board Zones"
+    },
+    {
+      "number": "123",
+      "name": "Game Objects"
+    },
+    {
+      "number": "127",
+      "name": "Ownership"
+    },
+    {
+      "number": "128",
+      "name": "Privacy"
+    },
+    {
+      "number": "129",
+      "name": "Back Side"
+    },
+    {
+      "number": "130",
+      "name": "Front Side"
+    },
+    {
+      "number": "131",
+      "name": "Cost"
+    },
+    {
+      "number": "132",
+      "name": "Name"
+    },
+    {
+      "number": "133",
+      "name": "Category"
+    },
+    {
+      "number": "134",
+      "name": "Domain"
+    },
+    {
+      "number": "135",
+      "name": "Rules Text"
+    },
+    {
+      "number": "136",
+      "name": "Effect Text"
+    },
+    {
+      "number": "137",
+      "name": "Might Bonus"
+    },
+    {
+      "number": "138",
+      "name": "Flavor Text"
+    },
+    {
+      "number": "139",
+      "name": "Illustration"
+    },
+    {
+      "number": "141",
+      "name": "Unit is"
+    },
+    {
+      "number": "142",
+      "name": "Damage"
+    },
+    {
+      "number": "143",
+      "name": "Units"
+    },
+    {
+      "number": "144",
+      "name": "Units"
+    },
+    {
+      "number": "145",
+      "name": "Units"
+    },
+    {
+      "number": "146",
+      "name": "Units"
+    },
+    {
+      "number": "148",
+      "name": "Gear"
+    },
+    {
+      "number": "149",
+      "name": "Gear"
+    },
+    {
+      "number": "150",
+      "name": "Gear"
+    },
+    {
+      "number": "151",
+      "name": "Gear"
+    },
+    {
+      "number": "152",
+      "name": "Gear"
+    },
+    {
+      "number": "161",
+      "name": "Rune"
+    },
+    {
+      "number": "162",
+      "name": "Runes"
+    },
+    {
+      "number": "163",
+      "name": "Runes"
+    },
+    {
+      "number": "164",
+      "name": "Basic Runes"
+    },
+    {
+      "number": "170",
+      "name": "Battlefields"
+    },
+    {
+      "number": "171",
+      "name": "Battlefields"
+    },
+    {
+      "number": "174",
+      "name": "Legends"
+    },
+    {
+      "number": "175",
+      "name": "Legends"
+    },
+    {
+      "number": "176",
+      "name": "Legends"
+    },
+    {
+      "number": "178",
+      "name": "Game Objects"
+    },
+    {
+      "number": "180",
+      "name": "Tokens"
+    },
+    {
+      "number": "189",
+      "name": "Control"
+    },
+    {
+      "number": "190",
+      "name": "Battlefields"
+    },
+    {
+      "number": "191",
+      "name": "Everything Else"
+    },
+    {
+      "number": "198",
+      "name": "Locations"
+    },
+    {
+      "number": "200",
+      "name": "Locations"
+    },
+    {
+      "number": "203",
+      "name": "Costs"
+    },
+    {
+      "number": "204",
+      "name": "Costs"
+    },
+    {
+      "number": "315",
+      "name": "Start of Turn"
+    },
+    {
+      "number": "316",
+      "name": "Main Phase"
+    },
+    {
+      "number": "317",
+      "name": "Ending Phase"
+    },
+    {
+      "number": "324",
+      "name": "Special Cleanups"
+    },
+    {
+      "number": "327",
+      "name": "Chains"
+    },
+    {
+      "number": "337",
+      "name": "Step 1: Finalize"
+    },
+    {
+      "number": "338",
+      "name": "Step 2: Execute"
+    },
+    {
+      "number": "339",
+      "name": "Step 3: Pass"
+    },
+    {
+      "number": "340",
+      "name": "Step 4: Resolve"
+    },
+    {
+      "number": "341",
+      "name": "Showdowns"
+    },
+    {
+      "number": "353",
+      "name": "The Process of Play"
+    },
+    {
+      "number": "369",
+      "name": "Replacement Effects"
+    },
+    {
+      "number": "377",
+      "name": "Activated Abilities"
+    },
+    {
+      "number": "383",
+      "name": "Triggered Abilities"
+    },
+    {
+      "number": "387",
+      "name": "Reflexive Triggers"
+    },
+    {
+      "number": "388",
+      "name": "Reflexive Triggers"
+    },
+    {
+      "number": "390",
+      "name": "Delayed Abilities"
+    },
+    {
+      "number": "391",
+      "name": "Delayed Abilities"
+    },
+    {
+      "number": "392",
+      "name": "Delayed Abilities"
+    },
+    {
+      "number": "394",
+      "name": "Linked Abilities"
+    },
+    {
+      "number": "396",
+      "name": "Linked Abilities"
+    },
+    {
+      "number": "400",
+      "name": "Abilities"
+    },
+    {
+      "number": "446",
+      "name": "Moving"
+    },
+    {
+      "number": "447",
+      "name": "Moving"
+    },
+    {
+      "number": "449",
+      "name": "Spells"
+    },
+    {
+      "number": "451",
+      "name": "Units"
+    },
+    {
+      "number": "452",
+      "name": "Units"
+    },
+    {
+      "number": "456",
+      "name": "Recalls"
+    },
+    {
+      "number": "461",
+      "name": "Combat"
+    },
+    {
+      "number": "462",
+      "name": "Combat"
+    },
+    {
+      "number": "464",
+      "name": "Step 1: The Combat Showdown Step"
+    },
+    {
+      "number": "465",
+      "name": "Step 2: The Combat Damage Step"
+    },
+    {
+      "number": "466",
+      "name": "Step 3: The Resolution Step"
+    },
+    {
+      "number": "468",
+      "name": "Scoring"
+    },
+    {
+      "number": "702",
+      "name": "Buffs"
+    },
+    {
+      "number": "704",
+      "name": "Buffs"
+    },
+    {
+      "number": "707",
+      "name": "Mighty"
+    },
+    {
+      "number": "713",
+      "name": "Bonus Damage"
+    },
+    {
+      "number": "717",
+      "name": "Attaching"
+    },
+    {
+      "number": "718",
+      "name": "Attached"
+    },
+    {
+      "number": "722",
+      "name": "Inactive"
+    },
+    {
+      "number": "723",
+      "name": "Rules Text"
+    },
+    {
+      "number": "724",
+      "name": "Effect Text"
+    },
+    {
+      "number": "725",
+      "name": "Inactive"
+    },
+    {
+      "number": "727",
+      "name": "Keywords"
+    },
+    {
+      "number": "729",
+      "name": "XP"
+    },
+    {
+      "number": "730",
+      "name": "XP"
+    },
+    {
+      "number": "731",
+      "name": "XP"
+    },
+    {
+      "number": "732",
+      "name": "XP"
+    },
+    {
+      "number": "742",
+      "name": "Counters"
+    },
+    {
+      "number": "743",
+      "name": "Counters"
+    },
+    {
+      "number": "744",
+      "name": "Counters"
+    },
+    {
+      "number": "745",
+      "name": "Counters"
+    },
+    {
+      "number": "747",
+      "name": "Counters"
+    },
+    {
+      "number": "748",
+      "name": "Game Objects"
+    },
+    {
+      "number": "749",
+      "name": "Counters"
+    }
+  ],
+  "sections": [
+    {
+      "number": "001",
+      "name": "Golden Rule"
+    },
+    {
+      "number": "050",
+      "name": "Silver Rule"
+    },
+    {
+      "number": "101",
+      "name": "Deck Construction"
+    },
+    {
+      "number": "104",
+      "name": "Setup"
+    },
+    {
+      "number": "119",
+      "name": "Game Objects"
+    },
+    {
+      "number": "125",
+      "name": "Cards"
+    },
+    {
+      "number": "140",
+      "name": "Units"
+    },
+    {
+      "number": "147",
+      "name": "Gear"
+    },
+    {
+      "number": "153",
+      "name": "Spells"
+    },
+    {
+      "number": "160",
+      "name": "Runes"
+    },
+    {
+      "number": "169",
+      "name": "Battlefields"
+    },
+    {
+      "number": "173",
+      "name": "Legends"
+    },
+    {
+      "number": "179",
+      "name": "Tokens"
+    },
+    {
+      "number": "188",
+      "name": "Control"
+    },
+    {
+      "number": "193",
+      "name": "Winning"
+    },
+    {
+      "number": "197",
+      "name": "Locations"
+    },
+    {
+      "number": "201",
+      "name": "Costs"
+    },
+    {
+      "number": "301",
+      "name": "The Turn"
+    },
+    {
+      "number": "318",
+      "name": "Cleanups"
+    },
+    {
+      "number": "325",
+      "name": "Chains and Showdowns"
+    },
+    {
+      "number": "349",
+      "name": "Playing Cards"
+    },
+    {
+      "number": "360",
+      "name": "Abilities"
+    },
+    {
+      "number": "407",
+      "name": "Game Actions"
+    },
+    {
+      "number": "445",
+      "name": "Movement"
+    },
+    {
+      "number": "459",
+      "name": "Combat"
+    },
+    {
+      "number": "463",
+      "name": "The Steps of Combat"
+    },
+    {
+      "number": "467",
+      "name": "Scoring"
+    },
+    {
+      "number": "473",
+      "name": "Layers"
+    },
+    {
+      "number": "481",
+      "name": "Modes of Play"
+    },
+    {
+      "number": "649",
+      "name": "Conceding"
+    },
+    {
+      "number": "701",
+      "name": "Buffs"
+    },
+    {
+      "number": "706",
+      "name": "Mighty"
+    },
+    {
+      "number": "712",
+      "name": "Bonus Damage"
+    },
+    {
+      "number": "716",
+      "name": "Attachment"
+    },
+    {
+      "number": "720",
+      "name": "Inactive"
+    },
+    {
+      "number": "726",
+      "name": "Dependent Keywords"
+    },
+    {
+      "number": "728",
+      "name": "XP"
+    },
+    {
+      "number": "734",
+      "name": "Additional Turns"
+    },
+    {
+      "number": "739",
+      "name": "Special Terms"
+    },
+    {
+      "number": "741",
+      "name": "Counters"
+    },
+    {
+      "number": "750",
+      "name": "Making New Choices"
+    },
+    {
+      "number": "756",
+      "name": "Untargetability"
+    },
+    {
+      "number": "759",
+      "name": "Naming Cards, Types, and Tags"
+    },
+    {
+      "number": "764",
+      "name": "Ignoring Effects"
+    },
+    {
+      "number": "800",
+      "name": "Keywords"
+    }
+  ]
+}

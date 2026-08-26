@@ -35,6 +35,10 @@ locale/
 /tests/js/playwright-report/
 /tests/js/.auth/
 
+# Le bytecode que Python écrit à côté d'un module importé — `tools/rules/` en produit dès que
+# son test importe le générateur (task-45).
+__pycache__/
+
 *.local
 
 # Permissions Claude Code propres à la machine (règles Bash autorisées, serveurs MCP
