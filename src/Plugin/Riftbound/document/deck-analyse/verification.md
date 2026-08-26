@@ -76,7 +76,35 @@ fois sans qu'aucune commande n'ait à le dire : **`--coverage` mesure la documen
 ne mesure `--coverage`.**
 
 C'est aussi pourquoi il vaut mieux le relire après tout repliage, et pourquoi le prochain journal
-replié le déplacera encore.
+replié le déplacera encore. **Mesuré le 2026-08-26 : 47 sur 66, sur 16 tableaux** — le numérateur
+toujours pas, le dénominateur une quatrième fois.
+
+<a id="ce-que-la-remesure-ne-voit-pas"></a>
+### La remesure et la ligne de base ne répondent PAS à la même question — mesuré deux fois (2026-08-26)
+
+**Un KPI peut changer de valeur sur tout le corpus avec `deck-remeasure` à zéro écart**, et ce n'est
+pas un défaut de la commande : elle relit **ce que ces documents publient**, donc un champ qu'aucun
+tableau ne chiffre lui est invisible par construction. C'est la seconde moitié du « *elle vérifie ce
+qui est publié, pas ce qui manque* » ci-dessus, et il a fallu deux tasks pour l'écrire.
+
+Le cas est `combatModifiers.modifierCopies.byScope`, chiffré par **aucune** balise de remesure — la
+section [`modifierCopies`](kpi-board.md#modifiercopies) est de la prose et un tableau d'exemples :
+
+| | task-27 (2026-08-25) | task-34 (2026-08-26) |
+|---|---|---|
+| `deck-remeasure` | 429 valeurs, **0 écart** | 429 valeurs, **0 écart** |
+| `resources/deck-baseline/riftbound.json` | **a bougé** (q3 5 → 6) | **a bougé** (2 distributions sur 708) |
+
+**C'est la ligne de base qui a parlé les deux fois**, et c'est exactement ce pour quoi elle est
+suivie dans git (`docs/DECK_ANALYSE.md#ligne-de-base`) : « *le seul garde contre un changement de
+pipeline qui déplace une distribution en silence est que la régénération produise un diff* ». La
+task-27 a même trouvé le défaut **par** ce diff, sans le chercher.
+
+**Ce qu'il faut en retenir avant de conclure d'un `0 écart`** : les deux gardes se complètent et
+aucun ne subsume l'autre. `deck-remeasure` couvre les valeurs **publiées** avec leur précision
+publiée ; `app:deck:baseline` couvre **tout champ comparable**, sans rien publier. Un chantier de
+KPI se relit donc avec les deux, et un `0 écart` seul ne dit pas qu'un KPI n'a pas bougé — il dit
+qu'aucun nombre écrit dans ces documents n'a bougé.
 
 - **180 tests dédiés** (13 + 7 + 106 + 15 + 31 + 8) : `HypergeometricTest` (dont le cas de
   référence 40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,

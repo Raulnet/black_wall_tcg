@@ -809,24 +809,74 @@ final class RiftboundRecursionProfiler
 
         $modifiers = [];
         foreach ($this->findNodes($abilities, $modifies) as $node) {
-            $determiner = ($node['target'] ?? [])['determiner'] ?? null;
+            $target = $node['target'] ?? [];
             $amount = $node['amount'] ?? null;
 
             $modifiers[] = [
                 'direction' => (string) $node['operation'],
-                // `each` is an anthem, `self` is the card growing itself, anything else names
-                // one chosen body. The three do not read alike and must not be collapsed.
-                'scope' => match ($determiner) {
-                    'self' => 'self',
-                    'each' => 'board',
-                    default => 'target',
-                },
+                'scope' => $this->modifierScope(is_array($target) ? $target : []),
                 'permanent' => (($node['duration'] ?? [])['kind'] ?? null) === 'permanent',
                 'scaled' => !is_array($amount) || ($amount['kind'] ?? null) !== 'constant',
             ];
         }
 
         return $modifiers;
+    }
+
+    /**
+     * Which of the three scopes a Might modifier's target names — `self`, `board`, `target`.
+     *
+     * `each` is an anthem, `self` is the card growing **itself**, anything else names one
+     * chosen body. The three do not read alike and must not be collapsed.
+     *
+     * <a id="determiner-self-ment"></a>
+     * **`determiner: 'self'` NE SUFFIT PAS À DIRE « la carte elle-même », et ce lecteur l'a cru
+     * pendant tout le chantier** (corrigé le 2026-08-26, task-34). C'est la forme que
+     * `TargetNodeFactory::forReference()` écrit sur **toute** référence — un nœud à six clefs dont
+     * le `determiner` vaut `self` quel que soit ce qu'il désigne, parce qu'une référence ne se
+     * quantifie pas : « *give **it** +1* » et « *I get +1* » y sont identiques au byte près, et
+     * seul `reference.role` les sépare.
+     *
+     * **Le discriminant est donc le RÔLE, jamais le determiner** — un vocabulaire fermé de 23
+     * valeurs (`CardAst.schema.json`, `ReferenceNode.role`) dont **une seule** désigne la source
+     * de la capacité. La lecture est celle de la FORME de l'artefact, jamais un nom de carte :
+     *
+     * - `role: self` → la carte se grandit elle-même (`Spiderling`, `Sett, Brawler`) ;
+     * - **aucune référence** → « *I get +1* » sans anaphore. **Cette forme n'existe pas au
+     *   corpus** — mesuré : les 116 modificateurs à `determiner: 'self'` portent tous une
+     *   référence. Elle est acceptée quand même parce que c'est le determiner qui parle alors, et
+     *   un test sur fixture la tient ;
+     * - **tout autre rôle** → un AUTRE objet, donc `target`. `target_binding` est « *that unit* »
+     *   (14 nœuds), `event_param` « *l'unité que l'événement désigne* » (1 nœud).
+     *
+     * **⚖️ n°1 de la task-34 (option A, Raulnet) : un `event_param` compte en `target`.** « *When
+     * you ready a friendly unit, give **it** +1* » (`Pirate's Haven`) ne vise ni la carte ni un
+     * corps désigné par le joueur — c'est l'objet de l'événement. La quatrième portée que ça
+     * appellerait serait un champ de plus dans un payload que `resources/deck-baseline/` distribue,
+     * pour **une** carte ; ce qu'un lecteur y perd est nommé dans
+     * [`limits.md#determiner-self`](../../document/deck-analyse/limits.md#determiner-self).
+     *
+     * @param array<array-key, mixed> $target a TargetNode-shaped array
+     */
+    private function modifierScope(array $target): string
+    {
+        $determiner = $target['determiner'] ?? null;
+
+        if ($determiner === 'each') {
+            return 'board';
+        }
+
+        if ($determiner !== 'self') {
+            return 'target';
+        }
+
+        $reference = $target['reference'] ?? null;
+
+        if (!is_array($reference)) {
+            return 'self';
+        }
+
+        return ($reference['role'] ?? null) === 'self' ? 'self' : 'target';
     }
 
     /**

@@ -1,0 +1,35 @@
+{
+ "schemaVersion": "2.152",
+ "cardId": "scope-self-bare-000",
+ "computedFromRulesTextHash": null,
+ "abilities": [
+  {
+   "kind": "static",
+   "condition": null,
+   "modifier": {
+    "kind": "modifier",
+    "layer": "arithmetic",
+    "operation": "increase",
+    "target": {
+     "bindingId": null,
+     "determiner": "self",
+     "quantity": null,
+     "filter": [],
+     "zone": null,
+     "reference": null
+    },
+    "attribute": "might",
+    "amount": {
+     "kind": "constant",
+     "amount": 1
+    },
+    "grantedKeywordId": null,
+    "duration": {
+     "kind": "permanent",
+     "condition": null
+    }
+   }
+  }
+ ],
+ "diagnostics": []
+}

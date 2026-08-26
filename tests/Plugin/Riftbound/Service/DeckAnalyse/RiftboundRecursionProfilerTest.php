@@ -538,6 +538,103 @@ final class RiftboundRecursionProfilerTest extends TestCase
     }
 
     /**
+     * La portée d'un modificateur de Might se lit sur `reference.role`, jamais sur le
+     * `determiner` — `TargetNodeFactory::forReference()` écrit `determiner: 'self'` sur TOUTE
+     * référence, donc les quatre fixtures ci-dessous sont identiques à ce champ près
+     * (`RiftboundRecursionProfiler` `#determiner-self-ment`, task-34).
+     *
+     * Les quatre formes, et ce qui les sépare :
+     *
+     * - `role: self` — « *I get +2* », la carte se grandit elle-même ;
+     * - **aucune référence** — le `determiner` parle seul. Cette forme n'existe PAS au corpus
+     *   (mesuré : 116 modificateurs à `determiner: 'self'`, 116 références) et elle est tenue
+     *   ici parce qu'un lecteur ne doit pas dépendre d'une vacuité de corpus ;
+     * - `role: target_binding` — « *give **it** +1* », un autre objet donc `target` ;
+     * - `role: event_param` — « *l'unité que l'événement désigne* », `target` aussi (⚖️ n°1 de
+     *   la task-34, option A, Raulnet). La perte est nommée dans `limits.md#determiner-self`.
+     */
+    public function test_a_reference_is_not_the_card_itself(): void
+    {
+        $scopeOf = function (string $originId): string {
+            $modifiers = $this->profiler->profile($this->card($originId, ['unit']))->mightModifiers;
+            self::assertCount(1, $modifiers, $originId);
+
+            return $modifiers[0]['scope'];
+        };
+
+        self::assertSame('self', $scopeOf('scope-self-role-000'), '« I get +2 » — la source.');
+        self::assertSame('self', $scopeOf('scope-self-bare-000'), 'Aucune référence : le determiner parle.');
+        self::assertSame('target', $scopeOf('scope-self-binding-000'), '« give it +1 » — un autre corps.');
+        self::assertSame('target', $scopeOf('scope-self-event-000'), '⚖️ A : un event_param est une cible.');
+    }
+
+    /**
+     * Les QUINZE cartes que la task-27 avait comptées mal classées, nommées une par une —
+     * quatorze `target_binding` et une `event_param`, toutes des anaphores (« *give **it***
+     * … », « *give **that unit*** … ») que le profileur rangeait en `self`.
+     *
+     * **Test DATÉ (2026-08-26)** : il rougit le jour où une carte entre ou sort de cette
+     * liste, ce qui est le signal recherché — la baseline suivie a bougé pour cette confusion
+     * à la task-27, et elle rebougera si le compte change.
+     *
+     * Le contrôle de l'autre bord est dans le même test et compte autant : les **101** nœuds à
+     * `role: self` restent en `self`, sans quoi le correctif aurait déplacé les deux camps.
+     */
+    public function test_the_real_corpus_scopes_its_might_modifiers_by_reference_role(): void
+    {
+        $profiler = $this->corpusProfiler();
+
+        // Les quinze anaphores, avec ce que la carte imprime.
+        $references = [
+            'ogn-046-298',      // En Garde — « give a friendly unit +1, then an additional +1 »
+            'ogn-060-298',      // Mask of Foresight — « when a friendly unit attacks alone, give it +1 »
+            'ogn-143-298',      // Pirate's Haven — « when you ready a friendly unit, give it +1 » (event_param)
+            'ogn-255-298',      // Nine-Tailed Fox — « give it -1, to a minimum of 1 »
+            'ogn-277-298',      // Back-Alley Bar — « when a unit moves from here, give it +1 »
+            'ogn-303-298',      // Nine-Tailed Fox, second tirage
+            'ogn-303-star-298', // Nine-Tailed Fox, troisième tirage
+            'ogs-019-024',      // Wuju Bladesman — « while a friendly unit defends alone, it gets +2 »
+            'unl-031-219',      // Combat Experience — « give a unit +1 … give it +3 instead »
+            'unl-046-219',      // Friendship — « choose a unit. Give it +1 for each tag »
+            'unl-210-219',      // Forbidding Waste — « while a unit here is defending alone, it has -2 »
+            'ven-034-166',      // Resonating Strike — « move that unit … and give it +2 »
+            'ven-040-166',      // Decree of Focus — « choose a friendly unit … give it +4 »
+            'ven-072-166',      // Guttural Roar — « give a unit +2 … give it +4 instead »
+            'ven-148-166',      // Shadow Dash — « they each get +1 »
+        ];
+
+        foreach ($references as $originId) {
+            $scopes = array_column($profiler->profile($this->card($originId, []))->mightModifiers, 'scope');
+
+            self::assertNotContains(
+                'self',
+                $scopes,
+                $originId . ' : une anaphore désigne un AUTRE objet, jamais la carte.',
+            );
+        }
+
+        // Et le compte des deux camps sur tout le corpus, la moitié qui garde le correctif borné.
+        $bearers = ['self' => [], 'target' => [], 'board' => []];
+        foreach (glob($this->corpusDir() . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            foreach ($profiler->profile($this->card($originId, []))->mightModifiers as $modifier) {
+                $bearers[$modifier['scope']][] = $originId;
+            }
+        }
+
+        // **97 et non 101** : le profileur ne lit que `abilities`, jamais `effectTextAbilities`
+        // (136). Quatre `role: self` vivent dans la seconde section — `Brutalizer`, `Soul Sword`,
+        // `Pendulum Blade`, `Hand Hammer` —, donc ce compte est celui du LECTEUR et pas celui de
+        // l'artefact. La cécité est nommée dans `limits.md#determiner-self` et hors périmètre.
+        self::assertCount(97, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        self::assertCount(
+            15,
+            array_intersect($references, $bearers['target']),
+            'Les quinze sont désormais des cibles.',
+        );
+    }
+
+    /**
      * @return list<string> sorted origin ids of every card with an unconditional scaled draw
      */
     private function allScaledDrawCards(RiftboundRecursionProfiler $profiler, string $corpusDir): array

@@ -808,6 +808,59 @@ somme aucun montant, précisément parce que ces défauts existent. Aucun KPI ne
 trois affirmations fausses ; elles attendent un lecteur qui voudrait additionner, et il n'y en a
 pas.
 
+<a id="determiner-self"></a>
+## « Ciblé » et « désigné par l'événement » sont comptés ensemble — une carte (2026-08-26)
+
+La task-34 a corrigé la portée des modificateurs de Might : elle se lit sur `reference.role` et non
+sur `target.determiner`, que `TargetNodeFactory::forReference()` fixe à `self` sur **toute**
+référence ([`kpi-board.md#determiner-self`](kpi-board.md#determiner-self) porte la mesure et le
+diff de ligne de base). Le ⚖️ n°1 de cette task avait deux options, et **l'option A a été retenue
+(Raulnet, 2026-08-25)** : un `event_param` compte en `target`.
+
+**Ce qu'un lecteur y perd, nommé** : `byScope.target` mélange désormais deux choses qui ne se jouent
+pas pareil — un corps que le **joueur** désigne (355.8, « *choose a unit. Give it +1* ») et l'objet
+que l'**événement** désigne (« *when you ready a friendly unit, give **it** +1* »). Le premier est
+un choix, le second une conséquence : un deck qui porte le second n'a aucune décision à prendre, et
+le KPI le range avec ceux qui en ont une.
+
+**Ce que ça coûte est mesuré, et c'est une carte** : `Pirate's Haven` (ogn-143-298), seul nœud
+`event_param` des 116 modificateurs à `determiner: 'self'` du corpus, et **aucun deck des 36 ne la
+porte au main deck** — donc la distribution publiée aujourd'hui ne s'en trouve pas déplacée d'un
+exemplaire. L'option B — une quatrième portée `event` — aurait ajouté un champ à un payload que
+`resources/deck-baseline/` distribue, donc une montée de version du KPI, pour cette carte-là.
+
+**Ce qui la débloquerait** : un second producteur. Une extension qui ferait entrer plusieurs
+`event_param` dans des listes réelles rendrait le mélange visible dans une distribution, et c'est ce
+jour-là qu'une quatrième portée se paierait — la re-mesure se fait en une ligne (les nœuds à
+`determiner: 'self'` dont le `reference.role` vaut `event_param`).
+
+<a id="profileur-aveugle-effect-text"></a>
+## Le profileur de KPI ne lit QUE `abilities` — quatre modificateurs de Might hors de vue (2026-08-26)
+
+Trouvé en mesurant la task-34, et **hors de son périmètre** : `RiftboundRecursionProfiler::profile()`
+passe `abilities` à ses collecteurs et ne regarde jamais `effectTextAbilities`, la seconde liste que
+le schéma CardAst **2.151** a créée pour l'Effect Text (règle 136). C'est exactement ce que
+`src/Plugin/Riftbound/CLAUDE.md` avertit depuis ce jour-là — « *a reader that names `abilities` sees
+only half the card* » — et le profileur est dans le cas.
+
+**Mesuré** : sur les 120 modificateurs de Might du corpus, **116 vivent dans `abilities` et 4 dans
+`effectTextAbilities`** — `Brutalizer` (sfd-042-221), `Soul Sword` (unl-039-219), `Pendulum Blade`
+(ven-011-166), `Hand Hammer` (ven-027-166), quatre Equipment. C'est pourquoi le compte des vrais
+`role: self` est **97** vu du profileur et **101** vu de l'artefact : les deux chiffres sont justes
+et ne répondent pas à la même question.
+
+**Ce n'est PAS une lecture fausse, c'est une cécité**, et la nuance décide de ce qu'il faudrait
+écrire. Les quatre nœuds portent `role: self` ; les compter tels quels serait pourtant faux, parce
+que la 136.2.d fait de « *I* » le **porteur** dans une section d'Effect Text (718.3 depuis l'autre
+bout) — donc un Might Bonus d'Equipment grandit l'unité équipée, jamais le gear. Les faire entrer
+demande donc de résoudre « *me* » contre le filtre `attachTo` de l'`[Equip]`, ce que `ChainLink`
+sait faire depuis la task-30 tranche 3 et que ce profileur ne sait pas.
+
+**Ce que ça coûte aujourd'hui** : quatre cartes dont le modificateur n'est compté dans **aucune**
+portée, donc quatre cartes absentes de `modifierCopies` — un KPI qui sous-compte plutôt qu'un KPI
+qui ment. Le corriger déplacerait la ligne de base une seconde fois, et sur la même distribution :
+c'est un chantier à part, à mesurer avant d'écrire.
+
 <a id="pistes"></a>
 ## Pistes d'extension
 

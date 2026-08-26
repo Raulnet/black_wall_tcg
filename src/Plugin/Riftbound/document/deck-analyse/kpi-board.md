@@ -398,6 +398,62 @@ Spiderlings en jeu sont des 4/4.
 | `board` | un anthem — mais « units **here** », donc la portée est **un battlefield** | `Trifarian War Camp` |
 | `target` | un corps choisi, le tour de combat | `Punch First` |
 
+<a id="determiner-self"></a>
+**⚠️ LA PREMIÈRE COLONNE ÉTAIT FAUSSE SUR QUINZE CARTES, et la ligne de base suivie l'avait dit
+avant qu'on la lise (corrigé le 2026-08-26, task-34).** Le profileur lisait `target.determiner ===
+'self'` comme « *la carte se grandit elle-même* » ; or `determiner: 'self'` est la forme que
+`TargetNodeFactory::forReference()` écrit sur **toute** référence — « *give **it** +1* » et « *I get
++1* » produisent le même champ, et seul `reference.role` les sépare. **Le discriminant est le rôle**,
+un vocabulaire fermé de 23 valeurs dont une seule désigne la source de la capacité.
+
+Les trois exemples du tableau ci-dessus sont **inchangés**, et c'est le contrôle qui borne le
+correctif : `Spiderling` porte `role: self` (elle se grandit bien elle-même), `Trifarian War Camp`
+un `determiner: each`, `Punch First` un `determiner: a`. Aucun des trois ne passait par la branche
+fautive.
+
+**Les quinze qui y passaient sont toutes des anaphores** — « *give **it*** », « *give **that
+unit*** » — et se répartissent en deux rôles :
+
+| Rôle | Cartes | Ce qu'elles impriment |
+|---|---|---|
+| `target_binding` (14) | `En Garde`, `Mask of Foresight`, `Nine-Tailed Fox` ×3, `Back-Alley Bar`, `Wuju Bladesman`, `Combat Experience`, `Friendship`, `Forbidding Waste`, `Resonating Strike`, `Decree of Focus`, `Guttural Roar`, `Shadow Dash` | « *choose a unit. Give **it** +1* » |
+| `event_param` (1) | `Pirate's Haven` | « *when you ready a friendly unit, give **it** +1* » |
+
+**MESURÉ sur le corpus** — la moitié qui ne bouge pas compte autant que celle qui bouge : les
+**97** modificateurs à `role: self` restent en `self`, les 33 `determiner: each` restent en `board`,
+et **deux** distributions de `resources/deck-baseline/riftbound.json` se déplacent sur les 708
+comparées :
+
+| Distribution | avant | après |
+|---|---|---|
+| `modifierCopies.byScope.self` | médiane **3**, q3 **6**, somme 129 | médiane **2**, q3 **5**, somme **115** |
+| `modifierCopies.byScope.target` | médiane 2, q3 **3**, somme 92 | médiane 2, q3 **4**, somme **98** |
+| `modifierCopies.byScope.board` | — | **inchangée**, au chiffre près |
+
+**Les deux sommes ne se compensent pas, et l'écart est la structure du KPI** : `byScope` compte les
+exemplaires d'un deck **une fois par portée présente**, jamais une fois par nœud. Une carte dont
+l'unique modificateur passe de `self` à `target` ne fait donc grandir `target` que si son deck n'y
+comptait pas déjà. Six decks sur 33 bougent, et les trois qui ne gagnent rien à droite avaient déjà
+une cible :
+
+| Deck | `self` | `target` |
+|---|---|---|
+| `Azir Emperor Of The Sands Germany Rocklho` | 3 → **0** | 9 → 9 |
+| `Best Of Ivern Rqutrecht` | 6 → **3** | 3 → **6** |
+| `Lee Sin Champion Deck` | 7 → **6** | 3 → **4** |
+| `Shen Champion Deck` | 9 → **7** | 5 → **7** |
+| `Vex Champion Deck` | 4 → **2** | 2 → 2 |
+| `Yi Proving Grounds` | 6 → **3** | 6 → 6 |
+
+−14 d'un côté, +6 de l'autre, et l'arithmétique se referme.
+
+**Le correctif ne déplace RIEN d'autre**, et les quatre gardes le disent : `deck-remeasure` rend
+**429 valeurs / 0 écart** (aucun tableau publié ne chiffrait `byScope` — voir
+[`verification.md`](verification.md#ce-que-la-remesure-ne-voit-pas)), `riftbound:playbook:derive`
+rend **0 écrit / 26 inchangés** (les chaînes ne lisent pas ce KPI),
+`riftbound:effects:coverage` est inchangée au chiffre près (18 / 89 / 1 073 — le moteur n'est pas
+touché), et les 706 autres chemins de la ligne de base sont identiques.
+
 `decreaseCopies` est séparé d'`increaseCopies` parce qu'ils pointent en sens inverse : 12 des
 30 baisses du corpus visent explicitement une cible `enemy`, ce qui est plus proche d'un
 removal que d'un buff. `scaledCards` marque un montant qui n'est pas une constante — même aveu
