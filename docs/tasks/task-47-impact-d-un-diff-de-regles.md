@@ -102,7 +102,11 @@ Trois natures de citation, qui ne se traitent pas pareil :
 3. `docs/tasks/README.md` : un § « Quand un nouveau Set sort » de dix lignes qui renvoie au runbook
    et nomme la task d'accompagnement du Set comme point d'entrée des règles nouvelles.
 
-## Décisions ouvertes ⚖️
+## Décisions ⚖️ — TRANCHÉES le 2026-08-26 (Raulnet)
+
+**n°1 = A** (`docs/rules-citations.md` suivi, `--check`) ; **n°2** : l'agent mesure et propose (< 20 → ici). **À ne pas « corriger »** : les cadrages 26, 28, 29, 33 citent des numéros DÉMENTIS et gardés avec leur démenti daté (« 429.1 n'autorise rien », « 702.2.a inexistante ») — ce sont des citations HISTORIQUES au sens de cette task, pas des fautes.
+
+Le texte des options est gardé pour ce qu'il a coûté de les écarter.
 
 **⚖️ n°1 — où vit le rapport de citations : `docs/` suivi, ou généré à la demande ?** **A
 (recommandée)** — suivi dans `docs/rules-citations.md`, régénéré par `make rules-index` (task-45), avec

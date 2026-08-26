@@ -90,7 +90,11 @@ d'atteindre les tables — leur place est dans le `CLAUDE.md` du plugin, pas dan
    l'anglais n'a pas » — le générateur les liste, et ce listing est un livrable de la task-46, pas
    un correctif ici).
 
-## Décisions ouvertes ⚖️
+## Décisions ⚖️ — TRANCHÉES le 2026-08-26 (Raulnet)
+
+**n°1 = A** (pas de vues par section) ; **n°2 = ~80 caractères, VALIDÉ SUR UN EXTRAIT** — l'agent livre la tranche 1 et la table « Concepts nommés » générée, Raulnet la relit, la tranche 2 suit. **Rythme** : en parallèle de la task-40 (zéro moteur).
+
+Le texte des options est gardé pour ce qu'il a coûté de les écarter.
 
 **⚖️ n°1 — des vues par section, en plus de l'index ?** **A (recommandée)** — non, pas dans cette
 task : `grep -nE "^NNN\."` et un `Read` avec `offset` suffisent une fois qu'on a le numéro, et un

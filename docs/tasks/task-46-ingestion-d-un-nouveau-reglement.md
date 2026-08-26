@@ -105,7 +105,11 @@ Un § « Mettre à jour le règlement », **court**, dans l'ordre :
 Chaque étape nomme sa commande et son critère de vert. Le nouveau PDF ne remplace **jamais**
 l'ancien `.md` avant l'étape 4 : le diff a besoin des deux.
 
-## Décisions ouvertes ⚖️
+## Décisions ⚖️ — TRANCHÉES le 2026-08-26 (Raulnet)
+
+**n°1 = A** (`rules_version` sur `Game`) ; **n°2 = les PDF RESTENT** (déjà dans l'historique, R&D local) — et ceux du prochain Set ne sont PAS déposés : le `.md` et un lien vers la source ; **n°3** : le diff EN/FR mesure, cette task ne branche pas l'import FR.
+
+Le texte des options est gardé pour ce qu'il a coûté de les écarter.
 
 **⚖️ n°1 — où vit la version du règlement en base ?** **A (recommandée)** — une colonne
 `rules_version` (la date `Last Updated`) sur `Game`, remplie par l'import ; une seule information,
