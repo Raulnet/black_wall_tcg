@@ -11,7 +11,7 @@ use App\Core\Session\Entity\GameSessionSeat;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
-use App\Core\Session\Service\SessionDecisionRecorder;
+use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
@@ -105,11 +105,11 @@ final readonly class RiftboundAdvanceSession
     public const TASK_KIND = 'turn_task';
 
     public function __construct(
-        private RiftboundSessionWriter $writer,
+        private RiftboundStateWriter $writer,
         private RiftboundTurnEngine $engine,
         private RiftboundCpuMulligan $cpuMulligan,
         private RiftboundSeatOffer $seatOffer,
-        private SessionDecisionRecorder $decisions,
+        private DecisionJournal $decisions,
         private RiftboundPlayCardAction $playCard,
         private RiftboundTriggerDetector $triggers,
         private CombatProcess $combat,

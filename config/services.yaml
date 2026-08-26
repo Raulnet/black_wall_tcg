@@ -44,6 +44,35 @@ services:
     App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatWeights
 
+    # OÙ l'état d'une partie atterrit, et OÙ une décision se consigne — deux contrats qui ont chacun
+    # deux implémentations depuis la task-36 (2026-08-26). Le défaut des deux est celui qui ÉCRIT :
+    # une partie jouée ou mesurée laisse ses snapshots et son journal, et c'est ce qui rend
+    # `.agent/moteur.md` vérifiable après coup.
+    App\Plugin\Riftbound\Service\GameSetup\RiftboundStateWriter:
+        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionWriter
+
+    App\Core\Session\Service\DecisionJournal:
+        alias: App\Core\Session\Service\SessionDecisionRecorder
+
+    # <a id="le-second-advance"></a>
+    # LE SIMULATEUR SANS BASE — ⚖️ n°1 de la task-36 (Raulnet, 2026-08-25, option A) : « une seconde
+    # façon de jouer un pas est interdite ; une seconde façon de NE PAS ÉCRIRE ne l'est pas, tant
+    # que le pas est le même ».
+    #
+    # C'est la MÊME classe, avec ses dix collaborateurs, dont DEUX seulement sont remplacés. Les huit
+    # autres sont les services partagés que `POST /api/sessions/{id}/advance` emprunte — donc les
+    # politiques, le moteur de tour, le compilateur d'effets et le Process of Play sont les mêmes
+    # instances de code, et un correctif de règle vaut pour les deux le jour où on l'écrit.
+    #
+    # Un identifiant de service NOMMÉ et non un second nom de classe : deux classes se ressemblant
+    # à deux arguments près auraient été deux listes à tenir d'accord, ce que
+    # `#jamais-deux-listes` refuse partout ailleurs dans ce moteur.
+    riftbound.simulation.advance_session:
+        class: App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession
+        arguments:
+            $writer: '@App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter'
+            $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
+
     # Comment un siège CPU répond à la 444. Un alias explicite bien qu'il n'y ait qu'une
     # implémentation : le jour où une seconde politique de paiement existe, c'est ici qu'on choisit,
     # et le défaut ne doit pas basculer par effet de bord d'un autowiring qui cesse de deviner.

@@ -24,8 +24,15 @@ use Doctrine\ORM\EntityManagerInterface;
  * `?sequence=N` capable de rendre un état antérieur, c'est la condition du replay, et c'est ce qui
  * permet à l'écran d'animer pas à pas sans qu'un `events[]` parallèle existe. Réécrire l'état
  * courant ferait de la partie un objet mutable dont on ne pourrait rien rejouer.
+ *
+ * <a id="la-seconde-implementation"></a>
+ * **Il a un jumeau depuis la task-36 (2026-08-26)**, et le contrat qu'ils partagent vit désormais
+ * dans {@see RiftboundStateWriter} : `RiftboundInMemoryStateWriter` honore les trois mêmes gestes
+ * sans toucher à la base, pour que l'optimiseur déroule des centaines de parties par le **même**
+ * `advance()`. Ce qui distingue les deux est nommé là-bas ; ce qui n'a pas bougé ici est que
+ * celui-ci reste le seul chemin d'une partie qu'on puisse relire.
  */
-final readonly class RiftboundSessionWriter
+final readonly class RiftboundSessionWriter implements RiftboundStateWriter
 {
     public function __construct(
         private GameSnapshotRepository $snapshots,

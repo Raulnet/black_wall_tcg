@@ -23,8 +23,8 @@ use App\Core\AI\WeightProvenance;
  * ({@see WeightProvenance} `#pourquoi-une-colonne`) : les taire les aurait perdus, les écrire sans
  * le dire les aurait fait passer pour des mesures.
  *
- * <a id="deux-nombres-et-pas-six"></a>
- * ## Ils ne pondèrent que DEUX des six lectures, et c'est la partie la plus importante de ce fichier
+ * <a id="deux-nombres-seulement"></a>
+ * ## Ils ne pondèrent que DEUX des SEPT lectures, et c'est la partie la plus importante de ce fichier
  *
  * `.agent/ai.md` publie **trois** valeurs par profil, dont deux seulement sont des nombres :
  * `attack_threshold`, `risk_tolerance`, et `preferred_phase` (« early », « late »…). Les nombres
@@ -36,8 +36,8 @@ use App\Core\AI\WeightProvenance;
  * | `risk_tolerance` | `contested_battlefield` (190.3.a.1) | la tolérance au risque, posée sur le seul lieu où un coup puisse être puni (323.13, 464) |
  * | `preferred_phase` | **rien** | ce n'est pas un nombre, et en fabriquer un serait le seuil choisi que tout ce dépôt refuse |
  *
- * **Les quatre autres lectures sont ABSENTES de ces profils**, et l'absence est la réponse : ces
- * profils n'ont rien à dire de la Might, du camp, de l'épuisement ni du coût, parce que
+ * **Les CINQ autres lectures sont ABSENTES de ces profils**, et l'absence est la réponse : ces
+ * profils n'ont rien à dire de la Might, du camp, de l'épuisement, du coût ni de la zone, parce que
  * `.agent/ai.md` n'en dit rien. Le Core n'invente aucun poids par défaut
  * ({@see \App\Core\Contract\FeatureScorerInterface::score()} `#absente`), donc ces lectures ne
  * contribuent pas — plutôt que de contribuer d'une valeur que personne n'a écrite.
@@ -116,10 +116,10 @@ final readonly class DesignedProfiles
             'description' => sprintf(
                 'Profil de CONCEPTION repris du tableau de `.agent/ai.md` (attack_threshold %.1f, '
                 . 'risk_tolerance %.1f, preferred_phase « %s ») — JAMAIS confronté à un taux de '
-                . 'victoire. Il ne pondère que DEUX des six lectures, parce que ce tableau ne publie '
-                . 'que deux nombres ; les quatre autres sont absentes, et l’absence est la réponse. '
+                . 'victoire. Il ne pondère que DEUX des sept lectures, parce que ce tableau ne publie '
+                . 'que deux nombres ; les cinq autres sont absentes, et l’absence est la réponse. '
                 . 'Un écart mesuré contre `uniform` serait donc l’écart d’un goût, pas d’une '
-                . 'stratégie : voir `DesignedProfiles` `#deux-nombres-et-pas-six`.',
+                . 'stratégie : voir `DesignedProfiles` `#deux-nombres-seulement`.',
                 $attackThreshold,
                 $riskTolerance,
                 $preferredPhase,

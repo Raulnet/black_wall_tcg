@@ -20,8 +20,14 @@ use Doctrine\ORM\EntityManagerInterface;
  * **Il ne `flush()` pas.** L'appelant vient d'écrire un snapshot dans la même unité de travail, et
  * une décision consignée sans son état — ou l'inverse — serait un journal qui ment sur ce qui
  * s'est passé. Les deux partent ensemble ou pas du tout.
+ *
+ * <a id="il-a-un-jumeau"></a>
+ * **Il honore {@see DecisionJournal} depuis la task-36 (2026-08-26)**, et son jumeau
+ * {@see DiscardedDecisionJournal} ne consigne rien du tout. Ce n'est pas une variante de
+ * comportement mais la frontière du ⚖️ n°1 : une partie **simulée** renonce à son histoire, et
+ * c'est précisément ce qui l'empêche de remplacer `{jeu}:game:measure`.
  */
-final readonly class SessionDecisionRecorder
+final readonly class SessionDecisionRecorder implements DecisionJournal
 {
     public function __construct(
         private EntityManagerInterface $entityManager,

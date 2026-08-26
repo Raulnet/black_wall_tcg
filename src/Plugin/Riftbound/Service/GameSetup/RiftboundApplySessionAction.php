@@ -9,7 +9,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
-use App\Core\Session\Service\SessionDecisionRecorder;
+use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
@@ -76,12 +76,12 @@ use Doctrine\ORM\EntityManagerInterface;
 final readonly class RiftboundApplySessionAction
 {
     public function __construct(
-        private RiftboundSessionWriter $writer,
+        private RiftboundStateWriter $writer,
         private RiftboundMulliganActions $mulliganActions,
         private RiftboundSeatOffer $seatOffer,
         private PerformMulligan $mulligan,
         private RiftboundTurnEngine $engine,
-        private SessionDecisionRecorder $decisions,
+        private DecisionJournal $decisions,
         private EntityManagerInterface $entityManager,
         private RiftboundDiscretionaryAction $discretionaryAction,
         private RiftboundPlayCardAction $playCard,

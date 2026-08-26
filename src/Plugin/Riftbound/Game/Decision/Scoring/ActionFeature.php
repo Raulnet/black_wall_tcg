@@ -122,6 +122,45 @@ enum ActionFeature: string
      */
     case EnergyCost = 'energy_cost';
 
+    /**
+     * 106 — l'objet que cette action touche est-il **sur le Board** (107), ou dans une zone hors
+     * Board (108) d'où la 419.1.a le fait jouer.
+     *
+     * <a id="l-ordre-des-genres"></a>
+     * ## C'est la connaissance que `ORDER = [Play, Move]` portait, rendue à un POIDS
+     *
+     * `FirstPlayThenFirstMovePolicy` déclare son ordre de genres et l'explique par une règle : un
+     * Move suppose une unité déjà posée (141.1.a.1, 359.2.c) et peut **couper** la phase (450 →
+     * 323.9 → 335), là où jouer une carte ne le peut jamais.
+     * {@see \App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy}
+     * `#l-ordre-des-genres-disparait` retire cet ordre — et la task-31 a mesuré ce que ça coûte :
+     * `best_score:uniform` perd 13-17 contre 20-10 pour l'aveu, « *le siège bouge au lieu de
+     * poser* ».
+     *
+     * Sans cette lecture, **aucun vecteur ne peut exprimer l'aveu**, donc un optimiseur passerait
+     * ses générations à le retrouver au lieu de chercher mieux. Avec elle, un poids négatif sur
+     * `on_board` dit « poser avant bouger » — et un poids positif dit le contraire, ce qu'aucune
+     * politique n'a jamais pu dire.
+     *
+     * <a id="pourquoi-pas-le-genre"></a>
+     * ## Elle lit une ZONE et jamais le verbe de l'action
+     *
+     * « Cette action est-elle un `play:` ? » se lirait sur l'identifiant, et ce serait une seconde
+     * définition du format d'action — ce que `MainPhaseViewFactory` `#prefixe` interdit déjà.
+     * `ZoneId::isOnBoard()` est en revanche une lecture que le moteur fait pour une raison de
+     * règle : la 124.1 en fait un objet **neuf** quand il franchit la ligne, et la 359.3.e.2 en
+     * fait une cible illégale. C'est le test d'entrée de `#lecture-jamais-opinion`, et le verbe ne
+     * le passe pas.
+     *
+     * La conséquence est qu'elle vaut pour les **trois** fenêtres notées : une candidate de la
+     * 355.9 est un objet du Board (`1.0`), une candidate de la 422.1.a est une carte de main
+     * (`0.0`), et la Champion Zone d'un `play:` (419.1.a, 108.3) tombe du bon côté sans un cas
+     * particulier.
+     *
+     * Absente pour un `pass` (305), qui ne touche aucun objet.
+     */
+    case OnBoard = 'on_board';
+
     /** La règle qui fonde cette lecture — comme partout ici, chaque valeur cite la sienne. */
     public function rule(): string
     {
@@ -132,6 +171,7 @@ enum ActionFeature: string
             self::Exhausted => '414.1',
             self::InCombat => '464.2.c',
             self::EnergyCost => '163.1',
+            self::OnBoard => '106',
         };
     }
 

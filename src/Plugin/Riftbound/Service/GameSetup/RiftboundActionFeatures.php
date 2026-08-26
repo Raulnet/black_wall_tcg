@@ -144,6 +144,12 @@ final readonly class RiftboundActionFeatures
             $features[ActionFeature::EnergyCost->value] = $energy[$card->cardId];
         }
 
+        // 106 — le Board (107) ou une zone hors Board (108). Une lecture de ZONE et jamais du
+        // verbe de l'action (`ActionFeature::OnBoard` `#pourquoi-pas-le-genre`) : c'est ce qui la
+        // rend vraie des trois fenêtres notées sans un cas particulier, la Champion Zone (108.3)
+        // comprise.
+        $features[ActionFeature::OnBoard->value] = $card->zone()->isOnBoard() ? 1.0 : 0.0;
+
         return $features;
     }
 

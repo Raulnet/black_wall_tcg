@@ -117,7 +117,7 @@ final class RiftboundImportAiProfilesCommandTest extends KernelTestCase
     /**
      * **Les quatre profils de `.agent/ai.md` ne pondèrent que DEUX lectures**, parce que ce tableau
      * ne publie que deux nombres par profil — `preferred_phase` n'en est pas un
-     * ({@see DesignedProfiles} `#deux-nombres-et-pas-six`).
+     * ({@see DesignedProfiles} `#deux-nombres-seulement`).
      *
      * Les quatre autres lectures sont **absentes**, et l'absence est la réponse : le Core n'invente
      * aucun poids par défaut, donc elles ne contribuent pas plutôt que de contribuer d'une valeur

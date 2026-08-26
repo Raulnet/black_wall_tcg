@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Les six lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
+ * **Les sept lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
  *
  * `ActionFeature` `#absente` pose la règle (« *une lecture qui n'avait pas lieu d'être est absente,
  * jamais à zéro* ») et ce fichier la vérifie aux deux bouts, parce que les deux se comportent
@@ -148,6 +148,53 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
 
         self::assertArrayHasKey(ActionFeature::EnergyCost->value, $read);
         self::assertGreaterThan(0.0, $read[ActionFeature::EnergyCost->value]);
+    }
+
+    /**
+     * **106 — la ZONE, et c'est la lecture que `ORDER = [Play, Move]` portait** (task-36).
+     *
+     * Le test tient les deux bords sur le **même** plateau, parce que la feature ne vaut que par sa
+     * différence : une carte de main est hors du Board (108.7), une unité à sa Base y est (107.1),
+     * donc un poids sur cette lecture est exactement ce qui sépare « poser » de « bouger ».
+     *
+     * <a id="jamais-le-verbe"></a>
+     * **Et elle ne lit pas le VERBE de l'action**, ce que la forme du test rend visible : les deux
+     * offres portent le même préfixe `target:` et rendent des valeurs opposées. Un lecteur qui
+     * découperait l'identifiant les classerait pareil ({@see ActionFeature::OnBoard}
+     * `#pourquoi-pas-le-genre`).
+     */
+    public function test_the_board_line_is_read_from_the_zone_and_not_from_the_verb(): void
+    {
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:hand:0', self::UNIT, 0, 0, ZoneId::Hand));
+        $board->player(0)->base->add(new CardInstance('p0:base:0', self::UNIT, 0, 0, ZoneId::Base));
+
+        $read = $this->features()->forOffers($board, 0, [
+            ['id' => 'target:0:p0:hand:0', 'type' => 'target', 'rule' => '355.8', 'instanceId' => 'p0:hand:0'],
+            ['id' => 'target:0:p0:base:0', 'type' => 'target', 'rule' => '355.8', 'instanceId' => 'p0:base:0'],
+        ]);
+
+        self::assertSame(0.0, $read['target:0:p0:hand:0'][ActionFeature::OnBoard->value], '108.7');
+        self::assertSame(1.0, $read['target:0:p0:base:0'][ActionFeature::OnBoard->value], '107.1');
+    }
+
+    /**
+     * **108.3 — la Champion Zone tombe du bon côté sans un cas particulier**, et c'est ce qui rend
+     * la lecture de zone préférable à une lecture de verbe : un `play:` depuis la Champion Zone
+     * (419.1.a) est une pose comme une autre, et `ZoneId::isOnBoard()` le dit déjà.
+     */
+    public function test_the_champion_zone_reads_as_off_board(): void
+    {
+        $board = $this->board();
+        $board->player(0)->championZone->add(
+            new CardInstance('p0:champion:0', self::UNIT, 0, 0, ZoneId::ChampionZone),
+        );
+
+        $read = $this->features()->forOffers($board, 0, [
+            ['id' => 'play:p0:champion:0', 'type' => 'play', 'rule' => '353', 'instanceId' => 'p0:champion:0'],
+        ])['play:p0:champion:0'];
+
+        self::assertSame(0.0, $read[ActionFeature::OnBoard->value]);
     }
 
     /** Une instance que le plateau ne connaît pas ne se lit pas — pas de clef inventée. */
