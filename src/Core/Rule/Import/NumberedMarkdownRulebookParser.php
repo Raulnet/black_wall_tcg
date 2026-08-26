@@ -62,6 +62,19 @@ final class NumberedMarkdownRulebookParser implements RulebookParserInterface
     private const SEPARATOR = '/^\s*-{3,}\s*$/u';
 
     /**
+     * `#### Last Updated: 2026-07-16` — the revision the document claims to be.
+     *
+     * Neither the heading rank nor the wording is assumed, and both cost a measurement: the
+     * Riftbound document writes `####`, its French translation writes `###`, and Cyberpunk's
+     * French edition writes `Dernière mise à jour :` with a space before the colon. Pinning the
+     * rank or the English label would have read the version of one document out of four and
+     * returned `null` for the others — silently, since `null` is a legal answer here.
+     *
+     * The date itself is captured as written; see `RulebookParseResult::$version`.
+     */
+    private const VERSION = '/^#{1,6}\s+(?:Last Updated|Derni[eè]re mise [aà] jour)\s*:\s*(.+?)\s*$/iu';
+
+    /**
      * **A heading opens a prose window that the first numbered line under it closes.**
      *
      * That single rule covers everything a rulebook legitimately writes outside its
@@ -83,12 +96,19 @@ final class NumberedMarkdownRulebookParser implements RulebookParserInterface
         $partIndex = null;
         $sectionIndex = null;
         $inProse = true;
+        $version = null;
 
         foreach (preg_split('/\R/u', $contents) ?: [] as $offset => $line) {
             $sourceLine = $offset + 1;
 
             if (trim($line) === '' || preg_match(self::SEPARATOR, $line) === 1) {
                 continue;
+            }
+
+            // The first one wins: the Magic document prints its revision sentence twice (head
+            // and foot), and nothing says a numbered-markdown one never will.
+            if ($version === null && preg_match(self::VERSION, trim($line), $stamp) === 1) {
+                $version = $stamp[1];
             }
 
             $entry = $this->parseLine($line, count($rules), $sourceLine, $partIndex, $sectionIndex);
@@ -122,7 +142,7 @@ final class NumberedMarkdownRulebookParser implements RulebookParserInterface
             $rules[] = $entry;
         }
 
-        return new RulebookParseResult($rules, $unrecognised, $prose);
+        return new RulebookParseResult($rules, $unrecognised, $prose, $version);
     }
 
     private function parseLine(

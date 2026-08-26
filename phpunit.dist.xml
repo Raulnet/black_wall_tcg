@@ -85,6 +85,7 @@
             <directory>tests/Twig</directory>
             <directory>tests/Plugin/Magic</directory>
             <directory prefix="CardCatalog">tests/Api</directory>
+            <directory prefix="Rulebook">tests/Api</directory>
             <directory prefix="HomeConsole">tests/Controller</directory>
         </testsuite>
     </testsuites>

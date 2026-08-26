@@ -23,6 +23,15 @@ final class RulebookImportReport
     /** Rows dropped because they left the source document. */
     public int $removed = 0;
 
+    /**
+     * The revision the document declared, as written — or null if it declared none.
+     *
+     * Filled whatever the locale, and written to `Game::$rulesVersion` only by the reference
+     * one: a translation import reports what its own document says without establishing it,
+     * which is exactly the distinction the rest of this importer draws.
+     */
+    public ?string $version = null;
+
     /** Cross-references that resolved to a rule of this game. */
     public int $referencesResolved = 0;
 

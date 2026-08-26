@@ -165,7 +165,20 @@ abstract class AbstractImportRulesCommand extends Command
             ['Rules', $report->rulesCreated, $report->rulesUpdated, $report->removed],
             ['Texts (' . $locale . ')', $report->textsCreated, $report->textsUpdated, '-'],
         ]);
-        $io->writeln(sprintf(' %d cross-references resolved.', $report->referencesResolved));
+
+        // Both halves on one line, always. "0 dangling" and "0 dangling out of 0 resolved" are
+        // different answers, and the second is a pattern that stopped matching anything.
+        $io->writeln(sprintf(
+            ' %d cross-reference(s) resolved, %d dangling.',
+            $report->referencesResolved,
+            count($report->danglingReferences),
+        ));
+
+        // The revision the document declares. Printed for every locale — a translation says
+        // which revision IT translates, even though only the reference one writes the column.
+        $io->writeln($report->version === null
+            ? ' Rulebook revision: not declared by this document.'
+            : sprintf(' Rulebook revision: %s.', $report->version));
 
         if ($report->proseLines > 0) {
             $io->writeln(sprintf(

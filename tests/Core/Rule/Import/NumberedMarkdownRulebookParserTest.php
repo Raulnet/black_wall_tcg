@@ -310,6 +310,48 @@ final class NumberedMarkdownRulebookParserTest extends TestCase
         self::assertNull($orphan->sectionIndex);
     }
 
+    /**
+     * La révision de chacun des trois documents à ce format — et le fait qu'ils ne l'écrivent
+     * PAS de la même façon (task-46).
+     *
+     * C'est le motif de la mesure : le rang du titre change (`####` chez Riftbound, `###` dans sa
+     * traduction), le libellé change de langue, et le français de Cyberpunk pose une espace avant
+     * le deux-points. Un motif qui n'aurait connu que la forme anglaise aurait rendu `null` sur
+     * la moitié du dossier **en silence**, `null` étant une réponse légitime ici.
+     */
+    public function test_it_reads_the_revision_each_document_declares_about_itself(): void
+    {
+        self::assertSame('2026-07-16', $this->parser->parse($this->document())->version);
+        self::assertSame('2026-08-02', $this->parser->parse($this->read(self::CYBERPUNK_EN))->version);
+        self::assertSame('2026-08-02', $this->parser->parse($this->read(self::CYBERPUNK_FR))->version);
+    }
+
+    /**
+     * Un document qui n'en déclare aucune rend `null` — un AVEU, jamais une date inventée.
+     *
+     * Le règlement de TOURNOI est ce cas (`.agent/roadmap.md`), et c'est pourquoi rien ici ne se
+     * rabat sur un `mtime` ou sur un nom de fichier : les deux répondraient toujours, et
+     * répondraient faux la moitié du temps.
+     */
+    public function test_a_document_that_declares_no_revision_says_so(): void
+    {
+        self::assertNull($this->parser->parse("# A rulebook\n\n## 100. Something\n\n100.1. A rule.\n")->version);
+    }
+
+    /**
+     * La ligne de révision n'est pas une RÈGLE, et le compte de la première assertion de cette
+     * classe le prouve déjà : elle porte un titre markdown non numéroté, donc `HEADING` l'écarte.
+     * Ce test le dit à l'endroit où on le cherchera.
+     */
+    public function test_the_revision_line_never_becomes_a_row(): void
+    {
+        $result = $this->parser->parse($this->document());
+
+        foreach ($result->rules as $rule) {
+            self::assertStringNotContainsStringIgnoringCase('last updated', (string) $rule->text);
+        }
+    }
+
     private function document(): string
     {
         return $this->read(self::DOCUMENT);

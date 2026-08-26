@@ -182,7 +182,13 @@ make ast-gaps                  # full gap report written to var/cardast-gaps.md
 # Load a game's rulebook into the database — one row per numbered entry, so that every rule
 # the project cites by number is something the UI and the API can link to.
 # Wired into `make db` after `riftbound:game:create`. Idempotent.
+# `--dry-run` parses and reports without writing: how many rules, how many cross-references
+# resolved and dangling, and the REVISION the document declares — which the import now stores on
+# the game (`rules_version`) and `/rules` and `GET /api/rules/{game}` both serve, so that a screen
+# says which document its rules came from. Written by the reference locale only: a translation
+# reports its own revision without establishing it.
 php bin/console riftbound:rules:import
+php bin/console riftbound:rules:import --dry-run
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
 php bin/console magic:rules:import                                # 3 153 rules, its own parser
 php bin/console cyberpunk:rules:import                            # and `--locale=fr_FR`, aligned
@@ -198,8 +204,13 @@ make rules-import-all                                             # magic + cybe
 #                generator still indexes the same entries (21 unittest tests, ~0.4 s)
 # It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
 # says of itself "this is a report, not a gate"; the reasoning sits on the target.
+#   rules-diff   compares two rulebooks BY RULE NUMBER (task-46) and names the one thing a text
+#                diff cannot: a block of rules whose text moved to `number + k`. That is what a
+#                new Set does, and it turns every citation of those numbers false without a single
+#                line failing. `--format=json` feeds the impact pass; `--format=md` is pasteable.
 make rules-index
 make rules-check
+make rules-diff NEW=candidate.md            # OLD= defaults to the tracked rulebook
 
 # Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it
 # stands now. The unit tests run on fixtures on purpose, so nothing else checks those numbers:

@@ -67,9 +67,24 @@ final class MagicRulebookParser implements RulebookParserInterface
 
     private const BODY_CLOSES_AT = 'Glossary';
 
+    /**
+     * `These rules are effective as of June 19, 2026.` — the revision, as a SENTENCE.
+     *
+     * The one place this parser reads something outside the body it bounds, and deliberately:
+     * the line sits in the preamble, above the table of contents, so `bodyBounds()` excludes it
+     * by construction. It is also printed a second time at the very end of the document — hence
+     * "the first one wins" below.
+     *
+     * Nothing here turns `June 19, 2026` into a date. The filename already pins the revision in
+     * its own format (`2020260619`) and the two other rulebooks write theirs differently again;
+     * see `RulebookParseResult::$version` for why all three are stored as written.
+     */
+    private const VERSION = '/^These rules are effective as of\s+(.+?)\.?\s*$/u';
+
     public function parse(string $contents): RulebookParseResult
     {
         $lines = preg_split('/\R/u', $contents) ?: [];
+        $version = $this->version($lines);
         [$from, $to] = $this->bodyBounds($lines);
 
         if ($from === null || $to === null) {
@@ -80,10 +95,26 @@ final class MagicRulebookParser implements RulebookParserInterface
                 'line' => 1,
                 'content' => 'The document does not have the expected "Contents … Credits … body … '
                     . 'Glossary" layout — nothing was read.',
-            ]]);
+            ]], 0, $version);
         }
 
-        return $this->parseBody($lines, $from, $to);
+        return $this->parseBody($lines, $from, $to, $version);
+    }
+
+    /**
+     * The revision the preamble declares, or null.
+     *
+     * @param list<string> $lines
+     */
+    private function version(array $lines): ?string
+    {
+        foreach ($lines as $line) {
+            if (preg_match(self::VERSION, trim($line), $matches) === 1) {
+                return $matches[1];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -117,7 +148,7 @@ final class MagicRulebookParser implements RulebookParserInterface
     /**
      * @param list<string> $lines
      */
-    private function parseBody(array $lines, int $from, int $to): RulebookParseResult
+    private function parseBody(array $lines, int $from, int $to, ?string $version): RulebookParseResult
     {
         $rules = [];
         $unrecognised = [];
@@ -152,7 +183,7 @@ final class MagicRulebookParser implements RulebookParserInterface
             $rules[] = $entry;
         }
 
-        return new RulebookParseResult($rules, $unrecognised);
+        return new RulebookParseResult($rules, $unrecognised, 0, $version);
     }
 
     /**

@@ -31,6 +31,17 @@
             <span class="rb-pagehead__count">{{ total }}</span>
             <div class="rb-pagehead__meta">
                 <span class="rb-label">{{ locale }}</span>
+                {#
+                    La RÉVISION que la base sert (task-46). Un règlement est remplacé en entier
+                    à chaque Set et l'import écrase sur place : sans cette puce, l'écran affiche
+                    des règles sans jamais dire de quel document elles viennent.
+
+                    Absente quand le jeu n'en déclare aucune — un aveu, et pas un tiret : une
+                    puce vide se lirait comme une version qu'on n'a pas su afficher.
+                #}
+                {% if game.rulesVersion %}
+                    <span class="rb-label">{{ game.rulesVersion }}</span>
+                {% endif %}
             </div>
             {#
                 **Aucun sélecteur de règlement ici**, et c'en est un choix : changer de jeu

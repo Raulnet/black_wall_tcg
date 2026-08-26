@@ -160,6 +160,36 @@ final class MagicRulebookParserTest extends TestCase
         self::assertSame(RuleKind::Part, $this->entry($result->rules, '1')->kind);
     }
 
+    /**
+     * La révision que le document déclare — une PHRASE, et la seule ligne que ce parseur lit
+     * hors du corps qu'il borne (task-46).
+     *
+     * Elle est imprimée deux fois, en tête et en pied ; le premier passage gagne. Elle vit
+     * au-dessus de la table des matières, donc `bodyBounds()` l'exclut par construction — c'est
+     * ce qui oblige à la chercher à part plutôt qu'à la ramasser en chemin.
+     */
+    public function test_it_reads_the_revision_the_preamble_declares(): void
+    {
+        self::assertSame('June 19, 2026', $this->parser->parse($this->document())->version);
+    }
+
+    /**
+     * Un document dont les repères ont bougé ne rend AUCUNE règle — et dit quand même quelle
+     * révision il prétend être.
+     *
+     * Les deux réponses sont indépendantes, et le savoir compte le jour d'une mise à jour : « je
+     * n'ai pas su lire ce document » et « je ne sais pas de quand il date » sont deux pannes
+     * différentes, et les confondre enverrait soupçonner la mauvaise.
+     */
+    public function test_a_document_it_cannot_read_still_reports_its_revision(): void
+    {
+        $result = $this->parser->parse("These rules are effective as of June 19, 2026.\nNothing else.\n");
+
+        self::assertSame([], $result->rules);
+        self::assertNotSame([], $result->unrecognised);
+        self::assertSame('June 19, 2026', $result->version);
+    }
+
     private function document(): string
     {
         return (string) file_get_contents(\dirname(__DIR__, 5) . self::DOCUMENT);

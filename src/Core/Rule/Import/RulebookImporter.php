@@ -54,6 +54,14 @@ final class RulebookImporter
         $report = new RulebookImportReport();
         $report->unrecognisedLines = $parsed->unrecognised;
         $report->proseLines = $parsed->prose;
+        $report->version = $parsed->version;
+
+        // Which revision the database serves is established by the authoritative document and
+        // by nothing else — a translation of an older revision would otherwise overwrite the
+        // answer with its own date, and which import ran last would decide it.
+        if ($reference) {
+            $game->setRulesVersion($parsed->version);
+        }
 
         $known = $this->existingRules($game);
         $seen = [];

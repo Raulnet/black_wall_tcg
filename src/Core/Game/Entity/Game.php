@@ -31,6 +31,32 @@ class Game
     private ?string $slug = null;
 
     /**
+     * La révision du règlement que la base sert, telle que le document la déclare (task-46).
+     *
+     * **Sur `Game` et pas sur `game_rules`** (⚖️ n°1 de la task-46, option A, tranché par
+     * Raulnet) : c'est **une** information par jeu, pas une par règle. La poser sur chaque ligne
+     * la recopierait 2 332 fois et laisserait un import interrompu écrire deux révisions dans la
+     * même table, c'est-à-dire fabriquer un état que le document ne décrit pas.
+     *
+     * **Écrite par l'import de la locale de RÉFÉRENCE, et par elle seule.** Une traduction
+     * n'établit rien de la structure (`RulebookImporter`), donc elle n'a pas à dire de quelle
+     * révision les numéros viennent — le français de Riftbound traduit une révision plus
+     * ancienne, et le laisser écrire cette colonne ferait dépendre la réponse de l'ordre des
+     * imports.
+     *
+     * **Nullable, et le `null` est un aveu documenté** : ce jeu n'a pas encore importé son
+     * règlement, ou son document ne déclare aucune date. Le second cas existe déjà — le
+     * règlement de tournoi n'en porte pas —, ce qui est aussi pourquoi rien ici ne l'invente à
+     * partir d'un `mtime` ou d'un nom de fichier.
+     *
+     * **Une chaîne et pas une date** : les trois documents chargés écrivent la leur dans trois
+     * formats (`2026-07-16`, `30/03/2026`, `June 19, 2026`) et rien ne calcule avec. Voir
+     * `RulebookParseResult::$version`.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $rulesVersion = null;
+
+    /**
      * @var Collection<int, CardSet>
      */
     #[ORM\OneToMany(targetEntity: CardSet::class, mappedBy: 'game')]
@@ -73,6 +99,18 @@ class Game
     public function setSlug(string $slug): static
     {
         $this->slug = $slug;
+
+        return $this;
+    }
+
+    public function getRulesVersion(): ?string
+    {
+        return $this->rulesVersion;
+    }
+
+    public function setRulesVersion(?string $rulesVersion): static
+    {
+        $this->rulesVersion = $rulesVersion;
 
         return $this;
     }

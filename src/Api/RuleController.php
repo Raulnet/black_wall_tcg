@@ -32,6 +32,56 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/rules')]
 final class RuleController extends AbstractController
 {
+    /**
+     * The rulebook itself — `GET /api/rules/riftbound` (task-46).
+     *
+     * **Which revision does this database serve?** Every other route here answers a question
+     * *inside* a document and takes for granted that everyone knows which document. That held as
+     * long as a rulebook was replaced once; a new Set arrives with a new PDF, the import
+     * overwrites `game_rules` in place, and nothing anywhere said what had been loaded.
+     *
+     * The answer is the date the document declares about itself, as written — see
+     * `Game::$rulesVersion` for why it is a string. `null` is a real answer and not a hole: this
+     * document does not declare one.
+     *
+     * **A game with no rule is a `404` and not a payload of zeroes.** "This game has no rulebook
+     * loaded" and "this rulebook is empty" would be told apart by nothing in a `{rules: 0}`
+     * body, and the second has never happened — the same stance `/api/decks/{id}/chains` takes
+     * with `UNSUPPORTED_GAME`.
+     */
+    #[Route(
+        '/{gameSlug}',
+        name: 'api_rulebook_show',
+        requirements: ['gameSlug' => '[a-z0-9_-]+'],
+        methods: ['GET'],
+    )]
+    public function rulebook(
+        string $gameSlug,
+        GameRepository $gameRepository,
+        GameRuleRepository $ruleRepository,
+    ): JsonResponse {
+        $game = $gameRepository->findOneBy(['slug' => $gameSlug]);
+        if ($game === null) {
+            return $this->error('UNKNOWN_GAME', sprintf('No game with slug "%s".', $gameSlug));
+        }
+
+        $rules = $ruleRepository->countRules($game);
+        if ($rules === 0) {
+            return $this->error('NO_RULEBOOK', sprintf('No rulebook loaded for %s.', $gameSlug));
+        }
+
+        return $this->json([
+            'success' => true,
+            'data' => [
+                'game' => $gameSlug,
+                'name' => $game->getName(),
+                'rulesVersion' => $game->getRulesVersion(),
+                'rules' => $rules,
+            ],
+            'meta' => ['locale' => GameRuleText::DEFAULT_LOCALE],
+        ]);
+    }
+
     #[Route(
         '/{gameSlug}/{index}',
         name: 'api_rule_show',

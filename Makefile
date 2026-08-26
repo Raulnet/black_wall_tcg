@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -126,9 +126,12 @@ rules-index: ## Regenerate the rule index from the rulebook (RULEBOOK=... RULES_
 #                                 au saut de page rend des règles tronquées à `grep` comme au
 #                                 parseur PHP, et c'est ce que l'index promet qu'un numéro
 #                                 ramène en entier.
-#   unittest                   -> le générateur indexe-t-il toujours les mêmes entrées ? La
-#                                 fixture est une COPIE de l'index d'avant, pas une relecture
-#                                 de celui-ci.
+#   unittest                   -> le générateur indexe-t-il toujours les mêmes entrées, et le
+#                                 diff voit-il toujours un décalage ? La fixture de l'index est
+#                                 une COPIE de l'index d'avant, pas une relecture de celui-ci ;
+#                                 celles du diff sont deux règlements SYNTHÉTIQUES, parce qu'une
+#                                 renumérotation n'existe pas dans le corpus suivi et qu'il faut
+#                                 donc la fabriquer pour l'éprouver.
 #
 # ⚠️ ELLE NE REJOINT AUCUN AGRÉGAT, et c'est nommé plutôt que subi : ce Makefile n'a que DEUX
 # cibles d'agrégat, et aucune ne convient. `make js` enchaîne `js-check` et `js-test`, donc les
@@ -142,6 +145,27 @@ rules-check: ## Check the rule index against its rulebook, the rulebook's shape,
 		--title "$(RULES_INDEX_TITLE)" --check
 	@python3 tools/rules/normalize-rulebook.py $(RULEBOOK) --check
 	@python3 -m unittest discover -s tools/rules -p 'test_*.py'
+
+## rules-diff: Compare two numbered rulebooks by rule NUMBER (usage: make rules-diff OLD=… NEW=…)
+#
+# La question qu'aucun autre outil ne pose : **quels numéros ont changé de sens ?** Ce dépôt cite
+# des centaines de numéros de règles dans les docblocks du plugin, les `.agent/*.md` et les
+# dossiers de task ; une révision qui insère une règle et décale `432 → 433` rend chaque citation
+# fausse **sans qu'une ligne ne plante** — `grep -nE "^432\."` rend toujours du texte.
+#
+# Sur l'HÔTE comme `rules-index` et `rules-check`, et pour la même raison : un règlement est un
+# FICHIER, pas une donnée d'application.
+#
+#   --format=md    un tableau à coller dans la task qui accompagnera le Set (le défaut)
+#   --format=json  la même chose pour un consommateur — la task-47 y lira les numéros touchés
+#
+# `OLD` par défaut est le règlement suivi, donc `make rules-diff NEW=candidat.md` répond à la
+# seule question qui compte à l'arrivée d'un PDF : qu'est-ce qui a bougé depuis ce qu'on cite ?
+RULES_DIFF_OLD ?= $(RULEBOOK)
+rules-diff: ## Diff two rulebooks by rule number (usage: make rules-diff NEW=candidat.md [OLD=…])
+	@test -n "$(NEW)" || { echo "ECHEC : make rules-diff NEW=chemin.md [OLD=chemin.md]"; exit 2; }
+	@python3 tools/rules/diff-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
+		$(if $(FORMAT),--format=$(FORMAT)) $(if $(OUTPUT),--output=$(OUTPUT))
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

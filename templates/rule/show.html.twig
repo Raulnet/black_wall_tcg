@@ -43,6 +43,10 @@
             <div class="rb-pagehead__meta">
                 <span class="rb-label">{{ game.name }}</span>
                 <span class="rb-label">{{ locale }}</span>
+                {# La révision servie, comme sur le navigateur — voir `rule/index.html.twig`. #}
+                {% if game.rulesVersion %}
+                    <span class="rb-label">{{ game.rulesVersion }}</span>
+                {% endif %}
             </div>
             <div class="rb-pagehead__actions">
                 <a class="btn btn-secondary btn-sm"

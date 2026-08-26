@@ -69,6 +69,16 @@ Les deux sont **entièrement dérivées** : `{jeu}:rules:import` les reconstruit
 document, aucune donnée n'y est saisie à la main. C'est ce qui rend les rétroliens sûrs à
 dénormaliser en JSON — rien d'autre que l'import ne les écrit.
 
+**Et depuis la task-46 (2026-08-26), `game.rules_version` dit QUELLE RÉVISION la base sert** — la
+date que le document déclare (`Last Updated`), recopiée telle quelle et jamais convertie en date,
+les trois règlements chargés l'écrivant dans trois formats. Elle est sur `game` et non sur
+`game_rules` (⚖️ n°1, option A) parce que c'est **une** information par jeu : la poser par règle
+la recopierait 2 332 fois et laisserait un import interrompu porter deux révisions à la fois.
+Écrite par la locale de **référence** et par elle seule — une traduction rapporte sa révision sans
+l'établir, sans quoi le français de Riftbound (`30/03/2026`) répondrait pour une hiérarchie de
+numéros anglaise. `null` est une réponse : ce jeu n'a pas importé son règlement, ou son document
+n'en déclare aucune (le règlement de tournoi est ce cas).
+
 Trois règlements sont chargés par `make db`, et leurs chiffres disent pourquoi le modèle est
 en deux tables :
 
