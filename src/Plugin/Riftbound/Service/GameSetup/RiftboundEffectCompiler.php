@@ -189,6 +189,14 @@ final readonly class RiftboundEffectCompiler
     public const MATCHABLE_ROLES = [self::CONTROLLER_ROLE, self::SELF_ROLE];
 
     /**
+     * **383.2.a — le seul `trigger.logic` que ce moteur sache lire** (`#or-nest-pas-une-logique`).
+     *
+     * Il n'y en a que deux au schéma, et le second (`and`) est refusé par son nom : voir
+     * `assertEventLogic()` `#et-est-refuse` pour ce qu'un `and` accepté ferait dire à une liste.
+     */
+    private const TRIGGER_LOGIC_OR = 'or';
+
+    /**
      * Le seul `determiner` qu'un sujet filtré puisse porter ici — les dix cas du corpus l'écrivent
      * tous (`#filtre`). Un `each` ou un `the` dirait autre chose de la quantité.
      */
@@ -902,10 +910,12 @@ final readonly class RiftboundEffectCompiler
     {
         $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
 
-        foreach (['filters' => 'filters', 'logic' => 'logic'] as $key => $label) {
-            if (($trigger[$key] ?? null) !== null && ($trigger[$key] ?? []) !== []) {
-                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $label);
-            }
+        // 383 — un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait. Il est
+        // refusé AVANT le `logic` (`assertEventLogic()`), et cet ordre décide de ce qui est vrai
+        // là-bas : un `or` qui l'atteint ne relie que la clef `events`.
+        $filters = $trigger['filters'] ?? null;
+        if ($filters !== null && $filters !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'filters');
         }
 
         if (($ability['condition'] ?? null) !== null) {
@@ -915,6 +925,8 @@ final readonly class RiftboundEffectCompiler
         if (($ability['permissiveKeywordIds'] ?? []) !== []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'permissive');
         }
+
+        $this->assertEventLogic($trigger);
 
         $events = is_array($trigger['events'] ?? null) ? $trigger['events'] : [];
         if ($events === []) {
@@ -946,6 +958,56 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened, (string) $role);
+    }
+
+    /**
+     * **383.2.a — plusieurs événements pour une capacité, et le mot qui les relie.**
+     *
+     * <a id="or-nest-pas-une-logique"></a>
+     * ## Un `or` sur des ÉVÉNEMENTS n'est pas une logique, c'est une liste
+     *
+     * « *When I attack **or** defend* » nomme deux faits dont l'un ou l'autre fait partir la même
+     * capacité. C'est exactement ce que `TriggerListener::listensTo()` fait déjà — un `in_array`
+     * sur la liste des événements écoutés —, donc accepter cette forme ne demande **aucune
+     * évaluation** : elle est le comportement par défaut du détecteur, et le refus qui la barrait
+     * refusait une lecture que le moteur savait faire.
+     *
+     * **Mesuré avant d'accepter** : les 38 nœuds `logic` du corpus portent **tous** la valeur
+     * `"or"`, tous avec `filters` vide et `condition` nulle — donc aucun ne relie autre chose que
+     * des événements, et la forme acceptée ici couvre le vocabulaire réel en entier.
+     *
+     * <a id="et-est-refuse"></a>
+     * ## `and` est refusé PAR SON NOM, et ce n'est pas une précaution
+     *
+     * Le schéma CardAst autorise `"and"` (`CardAst.schema.json`, `$defs` du `trigger`), et aucune
+     * carte du corpus ne le porte aujourd'hui. Il dirait « *les deux faits se sont produits* », ce
+     * qu'une liste ne sait pas exprimer : `listensTo()` répondrait vrai au **premier** des deux,
+     * donc un `and` accepté serait un `or` joué sous un autre nom — la carte partirait deux fois
+     * trop tôt, sans erreur et sans trace. C'est le silence que `#tout-ou-rien` refuse, et le refus
+     * porte donc la valeur pour qu'un lecteur sache quel travail l'ouvrirait.
+     *
+     * **L'ordre des trois gardes au-dessus décide de ce qui est vrai ici** : `filters` (383, ce qui
+     * a déclenché) et `condition` (383.2.a.1) sont refusés *avant*, donc un `or` qui arrive jusqu'à
+     * cette méthode ne relie que la clef `events`. La forme du ⚖️ était « accepté uniquement quand
+     * il ne porte que sur `events` », et c'est cette place-là qui la tient — la revérifier ici
+     * ferait deux lectures d'une même chose, ce que `#jamais-deux-listes` refuse.
+     *
+     * @param array<string, mixed> $trigger
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertEventLogic(array $trigger): void
+    {
+        $logic = $trigger['logic'] ?? null;
+
+        if ($logic === null || $logic === self::TRIGGER_LOGIC_OR) {
+            return;
+        }
+
+        throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'logic:' . (is_string($logic) ? $logic : 'malformed'),
+        );
     }
 
     /**

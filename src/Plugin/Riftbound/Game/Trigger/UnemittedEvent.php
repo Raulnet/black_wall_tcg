@@ -29,11 +29,21 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `EventProducer` `#grain` garde le tableau des trois cas avec la date à laquelle le deuxième s'est
  * vidé.
  *
+ * <a id="les-designations-sont-parties"></a>
+ * **⚠️ Et les DEUX désignations de Combat sont parties le 2026-08-26 (task-40, tranche 1)** :
+ * `gains_attacker_designation` et `gains_defender_designation` ont leur émetteur
+ * (`Cleanup::assignCombatDesignations()`, 464.2.c.3), donc elles ont rejoint `GameEvent`. Leurs
+ * docblocks les ont suivies plutôt que d'être effacés — le précédent de `CardDiscarded`,
+ * `UnitBuffed`, `BuffSpent`, `BecameMighty`, `Attached` et `MoveCompleted` — et le second portait
+ * la phrase qui explique pourquoi le cas 3 était le bon verdict : « *on défend parce que
+ * l'adversaire attaque* ». Elle reste vraie, et elle n'a jamais été un motif de silence : le refus
+ * tombe parce que le cri existe, pas parce que la règle a changé.
+ *
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (9, qui ont un émetteur) et cet enum (25, qui n’en ont pas) — `UnemittedEventTest`
+ * `GameEvent` (11, qui ont un émetteur) et cet enum (23, qui n’en ont pas) — `UnemittedEventTest`
  * le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -49,8 +59,12 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * Un `NoProducer` dit « aujourd'hui, rien ne fait arriver ça ici » — pas « la règle l'interdit ».
  * Écrire le handler `stun` (423) déplace `unit_stunned` vers `EngineFact` et **referme** les cartes
- * qui l'écoutent. C'est la re-mesure que la task-18 doit faire en livrant les émetteurs de combat,
- * et c'est pourquoi `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
+ * qui l'écoutent. C'est la re-mesure qu'une tranche d'émetteurs doit faire en les livrant, et c'est
+ * pourquoi `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
+ *
+ * **La « task-18 » que ce paragraphe nommait est la task-40**, et elle a livré la MOITIÉ des
+ * émetteurs de combat le 2026-08-26 : les deux désignations (464.2.c.3) sont parties, `conquered`
+ * (469.1) et `combat_won` (466.3) restent ici et attendent la tranche 2.
  */
 enum UnemittedEvent: string
 {
@@ -140,26 +154,6 @@ enum UnemittedEvent: string
 
     /** 413 — un joueur pioche. 413.2.a en fait une pioche par tour, sans que personne la demande. */
     case Draw = 'draw';
-
-    /**
-     * 464.2.c — une unité gagne la désignation d'Attacker.
-     *
-     * **Le contre-exemple qui borne le cas 2**, et il en faut trois pour le voir : la 464.2.c.3
-     * désigne d'un coup **toutes** les unités du Contested Battlefield, la 464.2.c.3.a en désigne
-     * une qui y arrive plus tard — par un Move **ou** par la 355.2, qui pose une unité directement
-     * à un Battlefield — et la 323.2 l'écrit au Cleanup. Retenir le Standard Move d'une unité ne
-     * l'empêcherait donc pas de gagner la désignation.
-     */
-    case GainsAttackerDesignation = 'gains_attacker_designation';
-
-    /**
-     * 464.2.c.2 — une unité gagne la désignation de Defender.
-     *
-     * Le cas motivant de la task-18 (`Overzealous Fan`, sfd-128-221) et le cas 3 canonique : la
-     * 464.2.c.1 fait de l'Attacker celui qui a appliqué Contested, donc **on défend parce que
-     * l'adversaire attaque**. Il n'y a aucune action du contrôleur à retenir.
-     */
-    case GainsDefenderDesignation = 'gains_defender_designation';
 
     /**
      * 351.1 — le pendant symétrique : un Game Object cesse d'en être un.
@@ -281,8 +275,6 @@ enum UnemittedEvent: string
             self::CombatWon,
             self::Conquered,
             self::Draw,
-            self::GainsAttackerDesignation,
-            self::GainsDefenderDesignation,
             self::LeftBoard,
             self::MainPhaseStarted,
             self::Recycle,
@@ -309,8 +301,6 @@ enum UnemittedEvent: string
             self::CombatWon => '466.3',
             self::Conquered => '469.1',
             self::Draw => '413',
-            self::GainsAttackerDesignation => '464.2.c',
-            self::GainsDefenderDesignation => '464.2.c.2',
             self::LeftBoard => '351.1',
             self::MainPhaseStarted => '316',
             self::MightChanged => '710',

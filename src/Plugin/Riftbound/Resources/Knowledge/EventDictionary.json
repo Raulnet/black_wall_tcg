@@ -504,7 +504,7 @@
             "aliases": [
                 "becomes a defender"
             ],
-            "triggerable": false,
+            "triggerable": true,
             "parameters": [
                 {
                     "name": "unit",
@@ -518,7 +518,7 @@
                 }
             ],
             "conditions": [],
-            "description": "A unit gains the Defender designation during Combat (rules 459.2, 460)."
+            "description": "A unit gains the Defender designation during Combat (rule 464.2.c.3); Defend Triggers trigger when this occurs (rule 383.4.f)."
         },
         {
             "id": "beginning_phase_started",

@@ -57,7 +57,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * naît** : écrire le handler `stun` (423) fait exister le fait, donc `unit_stunned` change de
  * verdict et les cartes qui l'écoutent redeviennent refusées. C'est pourquoi
  * `riftbound:effects:coverage` compte ces cartes **à part** plutôt que de les fondre dans les
- * jouables, et pourquoi la task-18 doit re-mesurer en livrant ses émetteurs.
+ * jouables, et pourquoi une tranche d'émetteurs re-mesure en les livrant — ce que la task-40 a fait
+ * le 2026-08-26 pour les deux désignations de Combat, sans qu'aucune carte n'en profite
+ * (`.agent/moteur.md#designations-sans-auditeur`).
  *
  * L'argument de vacuité n'est jamais « je n'ai pas trouvé » : le règlement range la plupart de ces
  * actions en **Limited Actions** que seul un Game Effect déclenche (423.2.a, 424.2.a, 426.2.a,

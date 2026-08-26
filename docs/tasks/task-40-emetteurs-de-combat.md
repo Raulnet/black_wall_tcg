@@ -285,3 +285,131 @@ les montants dérivés (`stat_ref` : « *equal to my Might* ») ; `combat_ended`
 premier auditeur, la règle de `#grain-action`) ; les sujets `unrecorded` (grammaire) ; la 346.1 (le
 Focus ne tourne pas sur une Chain ouverte par un déclenchement — à **vérifier** en tranche 3, pas à
 écrire) ; `[Deflect]` sur une cible de capacité (356.2.a.2, task des coûts additionnels).
+
+---
+
+## Tranche 1 — LIVRÉE (2026-08-26)
+
+**`gains_attacker_designation` et `gains_defender_designation` ont leur émetteur** — les dixième et
+onzième de `GameEvent` —, et c'est le **quatrième** émetteur du dépôt livré sans qu'aucune carte ne
+l'entende, après `became_mighty` (task-25), `buff_spent` (task-26) et `move_completed` (task-37,
+jusqu'à la 39). Ce qui entre est venu d'ailleurs.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `riftbound:effects:coverage` | 19 / 89 / **1 072** | 19 / **90** / **1 071** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unemitted_event` | 102 | **80** |
+| dont `gains_attacker_designation` | **23** | **0** |
+| dont `gains_defender_designation` | **9** | **0** |
+| dont `conquered` | 32 | **38** |
+| `unsupported_trigger` | 84 | **64** |
+| dont `logic` | **24** | **0** |
+| dont `role:none` | 15 | **19** |
+| `targeting_effect` | 52 | **62** |
+| `trigger_subject_unknown` | 44 | **51** |
+| `unsupported_effect` | 104 | **111** |
+| `unsupported_node` | 189 | **206** |
+| liste jouable, plateau vide | 48 | **49** |
+| liste jouable, une unité au Battlefield | 54 | **55** |
+| écoutantes réellement compilées | **12** | **15** (sur 13 cartes) |
+
+`make test` **2 009 → 2 021** (36 462 assertions), `test-suites-check` 2 021 = 1222+212+499+88,
+`make stan` [OK] No errors (baseline inchangée), `make cs` 0 fichier sur **727**.
+
+### ⚠️ UNE carte entre, et ce n'est pas une désignation — ÉCART AU CADRAGE
+
+La spécification annonçait « **zéro entrée** » et elle a raison des désignations : les **65**
+capacités du corpus qui les écoutent — 56 l'Attacker, 26 le Defender, dont 17 les deux — sont
+**toutes** refusées, et aucune ne compile ni en `abilities` ni en section 136. L'émetteur est donc
+écrit et **sans auditeur**, ce qu'un test daté affirme sur le corpus entier
+(`RiftboundPlayableCardsTest` `#designations-sans-auditeur`).
+
+Ce qui entre vient du point 3 de la tranche : **`Scrapheap`** (ogn-182-298), « *When this is played,
+discarded, or killed, draw 1* ». Ses **trois** événements ont un émetteur depuis longtemps, et seul
+le refus en bloc du `trigger.logic` la retenait — elle devient donc une **écoutante réelle**, la
+treizième du corpus, et la seule que cette tranche ouvre.
+
+### ⚠️ Le `logic` du corpus est UNIFORME, mesuré avant d'accepter
+
+Les **38** nœuds `logic` des artefacts portent **tous** la valeur `"or"`, **tous** avec `filters`
+vide et `condition` nulle : **aucune carte hors forme**, ce que le cadrage demandait de nommer.
+Elles se répartissent en `gains_attacker|gains_defender` (17, dont 2 en section 136),
+`conquered|held` (11, dont 1 en section 136), `chosen|unit_readied` (5),
+`card_played|beginning_phase_started` (2), `card_played|ability_activated` (2) et
+`card_played|card_discarded|permanent_killed` (1) — 38 en tout. Le compte de **24 cartes** que la
+mesure d'entrée donnait est celui du motif `unsupported_trigger: logic`, c'est-à-dire la PREMIÈRE
+capacité refusée de chaque carte, et jamais celui des nœuds.
+
+**`and` est refusé par son nom** (`assertEventLogic()` `#et-est-refuse`). Le schéma l'autorise,
+aucune carte ne le porte, et l'accepter en ferait un `or` sous un autre nom : `listensTo()` répond
+vrai au premier des deux, donc la capacité partirait deux fois trop tôt, sans erreur et sans trace.
+
+**Les onze `conquered|held` changent de motif et non de camp** : elles cessent d'être refusées sous
+`logic` et le sont sous `unemitted_event: conquered` (32 → **38**, +6 nettes — les cinq autres
+butaient déjà ailleurs), c'est-à-dire sous le travail que la tranche 2 fera. C'est `inertOrRefused()` qui les y range — « *un déclencheur qui écoute AUSSI un
+événement émis n'est jamais inerte* » —, et cette branche devient atteignable pour de bon.
+
+### ⚠️ Le fait du JOUEUR n'est pas crié, et c'est mesuré
+
+La 383.4.e dit « *a Unit **or Player*** » et `CombatProcess::open()` désigne bien les deux joueurs.
+Le cri n'est pas écrit, pour deux raisons qui s'additionnent (`GameEvent::GainsAttackerDesignation`
+`#le-joueur-ne-crie-pas`) :
+
+- **zéro carte du corpus porte la forme qui l'entendrait.** Les 65 capacités se répartissent en
+  `self/any` (50), `unrecorded` (8), `filtered/unrecorded` (3), `any/here`+`controller` (3),
+  `any/unrecorded`+`controller` (1) — **aucune** `any/any`+`controller`, c'est-à-dire aucun
+  « *When **you** attack* » sans localité, que le cadrage supposait pourtant majoritaire ;
+- **l'émettre à côté des cris d'unités ferait partir une telle capacité N+1 fois** : un sujet
+  `any/any` ne compare aucun `sourceInstanceId`, donc il entend déjà chaque unité désignée.
+
+Ce qui le débloquerait est nommé et appartient à la tranche 2 : le `participantInstanceIds` du
+⚖️ n°1, qui laisse **un** événement porter sa localité *et* les objets qui héritent du fait.
+
+### ⚠️ Les trois Battlefields qui disent « *here* » attendent la tranche 2
+
+`Fortified Position`, `Reaver's Row` et `Ravenbloom Conservatory` disent « *When you defend
+**here*** » (`any/here`, `role: controller`). Le compilateur accepte cette forme, et le détecteur
+comparerait alors le `sourceInstanceId` de l'événement — l'**unité** désignée — au carton du
+**Battlefield** qui écoute : la capacité ne partirait jamais.
+
+**Aucune des trois ne compile**, mesuré carte par carte, donc ce silence n'existe pas :
+`unsupported_node: choose`, `unsupported_node: optional`, `unsupported_effect: reveal` — et
+`Loyal Pup` (sfd-126-221), la quatrième `role: controller`, bute plus tôt sur
+`trigger_subject_unknown: any/unrecorded`. Le test les nomme une par une pour rougir si l'une
+s'ouvrait **avant** que le `participantInstanceIds` ne lui donne de quoi être entendue. C'est le
+seul endroit du dépôt où un lien de dépendance entre deux tranches soit vérifiable plutôt que promis.
+
+### Deux tests d'API ont changé de MOTIF, et c'est ce qu'on leur demande
+
+`Overzealous Fan` (sfd-128-221) — la carte de la demande de Raulnet du 2026-08-16 — passait
+`unemitted_event (gains_defender_designation)` et passe **`unsupported_node (cost_gated:optional)`**,
+c'est-à-dire le « *you may* » de la 383.3.a que le ⚖️ n°1 de la task-39 laisse hors périmètre. Un
+refus plus profond est un refus plus juste, et deux tests l'ont vu bouger : celui de la cascade
+(`RiftboundPlayableCardsTest`) et celui du payload servi au navigateur
+(`GameSessionUnplayableHandTest`). Un identifiant **servi à l'écran** doit faire rougir quelque
+chose quand il change, sinon un joueur lit un motif que le moteur ne rend plus.
+
+### Remesure CPU contre CPU
+
+`.agent/moteur.md#duree-cpu-40-1`. La paire de référence est **identique graine par graine**
+(17/50/32,1/σ9,5, 20-10, 427 cartes, 13 630 pas) ; une seconde paire a été choisie **pour la carte
+qui entre** — `Jinx Champion Deck Origin` porte 3 `Scrapheap` — et y gagne **41 pioches**, sept
+graines de longueur différente, aucun changement de gagnant.
+
+### Écarté nommément
+
+Le fait du joueur (ci-dessus) ; `conquered` et `combat_won` (tranche 2) ; l'ordre 383.3.d
+(tranche 2b) ; la cible d'une capacité déclenchée (tranche 3), qui est ce qui retient les 50
+« *When I attack* » du corpus ; le `participantInstanceIds` du ⚖️ n°1, dont ce dossier mesure le
+besoin sans l'écrire ; toute mémoire sur `Showdown` (⚖️ n°2 option B) — la transition suffit, et le
+cas qu'elle ne couvrirait pas n'a aucun producteur ; aucun schéma, aucune ligne de JS, aucune de CSS.
+
+### À vérifier au merge
+
+`make js-e2e`, `make js-test`, `make js-e2e-full` et `make db-e2e` n'ont pas été rejoués — aucune
+ligne de JS, de CSS, de projection ni de schéma ne bouge, et la remesure de la paire de référence
+est identique graine par graine, donc les sept plateaux pré-montés devraient remonter aux mêmes
+comptes. **C'est une prédiction, pas une mesure.**

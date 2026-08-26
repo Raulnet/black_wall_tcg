@@ -149,6 +149,22 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-251-221',   // Grand Duelist — seconde impression
     ];
 
+    /**
+     * **464.2.c.3 — les QUATRE capacités du corpus dont le sujet est `role: controller`**, et le
+     * motif qui les refuse aujourd'hui (`#le-here-attend-la-tranche-2`).
+     *
+     * Les trois premières sont des **Battlefields** qui disent « *When you defend **here*** » ; la
+     * quatrième dit « *at a battlefield* » et bute plus tôt, sur un sujet que la grammaire n'a pas
+     * enregistré. Elles sont nommées plutôt que comptées parce que ce sont elles, et elles seules,
+     * que le `participantInstanceIds` de la tranche 2 rendra audibles.
+     */
+    private const DESIGNATION_HERE_LISTENERS = [
+        'ogn-279-298' => 'unsupported_node:choose',       // Fortified Position — « choose a unit »
+        'ogn-285-298' => 'unsupported_node:optional',     // Reaver's Row — « you may move a friendly unit »
+        'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
+        'sfd-126-221' => 'trigger_subject_unknown:any/unrecorded', // Loyal Pup — « when you defend at a battlefield »
+    ];
+
     /** Voir `#liste` — la mesure, pas une déclaration. */
     private const VANILLA_UNITS = [
         'ogn-175-298' => 3,
@@ -285,6 +301,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART entre les deux listes reste 6**, ce qui est la lecture qui compte : aucun de ces
      * vingt-quatre ne cible à la pose (un `[Equip]` est une capacité **activée**, 818.1), donc ils
      * entrent des deux côtés — comme `[Ganking]` et `[Ambush]` avant eux, et pour la même raison.
+     *
+     * <a id="scrapheap"></a>
+     * **ELLE GAGNE UNE LIGNE LE 2026-08-26 — 48 → 49 (task-40, tranche 1), et l'entrante n'est pas
+     * celle qu'on attendait.** La tranche livre les deux émetteurs de désignation (464.2.c.3), et
+     * son cadrage annonçait **zéro** entrée de ce côté ; c'est vrai des désignations — aucune des 65
+     * capacités qui les écoutent ne compile. Ce qui entre vient de l'autre moitié de la tranche :
+     * `Scrapheap` (ogn-182-298), « *When this is played, discarded, or killed, draw 1* », dont les
+     * **trois** événements ont un émetteur depuis longtemps et que seul le refus en bloc du
+     * `trigger.logic` retenait (`RiftboundEffectCompiler::assertEventLogic()`
+     * `#or-nest-pas-une-logique`).
+     *
+     * **L'ÉCART reste 6** : `Scrapheap` ne cible pas, donc elle entre des deux côtés — pour la
+     * quatrième fois de suite, ce qui est ce qui distingue une capacité qui écoute d'une capacité
+     * qui vise.
      */
     private const PLAYABLE = [
         'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
@@ -297,6 +327,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
         'ogn-142-298',   // Mountain Drake
         'ogn-175-298',   // Shipyard Skulker
+        'ogn-182-298',   // Scrapheap — « when this is played, discarded, or killed » : un `logic: or` (383.2.a), task-40
         'ogn-185-298',   // Traveling Merchant — « when I move, discard 1, then draw 1 » (383.3.b), task-39
         'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
         'ogn-215-298',   // Petty Officer — `[Assault]` nu
@@ -415,6 +446,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',
         'ogn-142-298',
         'ogn-175-298',
+        'ogn-182-298',   // Scrapheap — comme au plateau vide, elle écoute et ne cible rien
         'ogn-185-298',   // Traveling Merchant — comme au plateau vide, elle ne cible rien
         'ogn-210-298',
         'ogn-215-298',
@@ -527,6 +559,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
      * `gains_defender_designation`, que la task-06 a créé comme **fait** sans lui donner d'émetteur
      * (task-18) : refusée sous `unemitted_event`, ce que le rapport de couverture compte déjà.
+     *
+     * <a id="elle-a-change-de-motif"></a>
+     * **⚠️ CE PARAGRAPHE EST PÉRIMÉ DEPUIS LE 2026-08-26, et il est gardé pour ce qu'il raconte.**
+     * `gains_defender_designation` a son émetteur (task-40, tranche 1,
+     * `Cleanup::assignCombatDesignations()` `#elle-crie-la-transition`), donc l'événement n'est plus
+     * ce qui la retient : elle est refusée sous `unsupported_node: cost_gated:optional`, c'est-à-dire
+     * sur le « *you may* » de la 383.3.a que le ⚖️ n°1 de la task-39 laisse **hors périmètre**.
+     *
+     * **Elle reste donc la bonne carte pour cette demande**, et pour une meilleure raison qu'avant :
+     * la question de Raulnet était « *rien ne me dit pourquoi* », et ce que l'écran affiche
+     * aujourd'hui nomme un travail précis au lieu d'un émetteur manquant. Le motif a changé, la
+     * réponse au joueur est du même genre, et le refus est **plus profond** — c'est la seule
+     * direction qu'un émetteur puisse donner (`.agent/moteur.md#grain-action`).
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -840,6 +885,72 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
                 $cardId,
             ));
         }
+    }
+
+    /**
+     * **464.2.c.3 — les DEUX émetteurs de désignation n'ont AUCUN auditeur, et ce test est DATÉ.**
+     *
+     * <a id="designations-sans-auditeur"></a>
+     * ## Un émetteur écrit et sans auditeur, pour la troisième fois
+     *
+     * `became_mighty` (task-25) puis `move_completed` (task-37) ont connu ça, et les deux l'ont
+     * quitté par un chantier ultérieur. Ici la mesure du 2026-08-26 est la même : **65** capacités
+     * du corpus écoutent une désignation — 56 l'Attacker, 26 le Defender, dont 17 les deux par un
+     * `logic: or` —, et **aucune** ne compile. Ce que la tranche 1 déplace est donc la **précision
+     * des refus** et rien d'autre, ce qui est exactement ce que son cadrage annonçait.
+     *
+     * Les motifs, mesurés : 50 capacités sur `self/any` (« *When I attack* ») butent sur leur
+     * **cible** (`targeting_effect: deal_damage:filter:namedConditions`, le « *here* » de la 355.9.b
+     * que la tranche 3 ouvrira) ou sur leur effet ; 8 sur un sujet `unrecorded` (trou de grammaire) ;
+     * 4 sur un `role: controller` que ce moteur ne peut pas satisfaire aujourd'hui — voir ci-dessous.
+     *
+     * <a id="le-here-attend-la-tranche-2"></a>
+     * ## Les trois Battlefields qui disent « *here* » sont refusés PLUS PROFOND, et il le fallait
+     *
+     * `Fortified Position`, `Reaver's Row` et `Ravenbloom Conservatory` disent « *When you defend
+     * **here** …* » — `object: any`, `location: here`, `role: controller`. Le compilateur accepte
+     * cette forme (`RiftboundEffectCompiler` `#sujet`), et le détecteur compare alors
+     * `event->sourceInstanceId` à la source qui écoute (`TriggerListener::requiresTheSource()`) —
+     * c'est-à-dire au **carton du Battlefield**, alors que l'événement de cette tranche porte
+     * l'**unité** désignée. Une telle capacité ne partirait donc jamais.
+     *
+     * **Aucune ne compile, mesuré carte par carte ici**, donc ce silence n'existe pas — et le test
+     * est écrit pour rougir le jour où l'une s'ouvrirait avant que le
+     * `participantInstanceIds` du ⚖️ n°1 (tranche 2) ne donne à l'événement de quoi porter sa
+     * localité *et* ses objets. C'est le seul endroit du dépôt où ce lien de dépendance entre deux
+     * tranches soit vérifiable plutôt que promis.
+     */
+    public function test_no_designation_listener_compiles_today(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        foreach (self::DESIGNATION_HERE_LISTENERS as $cardId => $expected) {
+            $compilation = $compiler->compile($cardId);
+
+            self::assertFalse($compilation->isExecutable, $cardId);
+            self::assertSame($expected, $compilation->refusal?->value . ':' . $compilation->detail, $cardId);
+        }
+
+        $heard = [];
+        foreach ($this->wholeCorpus() as $cardId) {
+            $compilation = $compiler->compile($cardId);
+            if (!$compilation->isExecutable) {
+                continue;
+            }
+
+            $listeners = [...$compiler->listeners($cardId), ...$compiler->effectTextListeners($cardId)];
+            foreach ($listeners as $listener) {
+                if ($listener->listensTo(GameEvent::GainsAttackerDesignation)
+                    || $listener->listensTo(GameEvent::GainsDefenderDesignation)) {
+                    $heard[] = $cardId;
+                }
+            }
+        }
+
+        self::assertSame([], $heard, '464.2.c.3 — un émetteur écrit et sans auditeur (`#designations-sans-auditeur`)');
     }
 
     /**
@@ -1173,8 +1284,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * la mauvaise couche enverrait le joueur attendre un tour qui ne changera rien.
      *
      * `Overzealous Fan` est la carte de la demande, et son motif est le mot exact que
-     * `riftbound:effects:coverage` compte : `unemitted_event (gains_defender_designation)`. Le
-     * traduire ici en produirait un second, qui divergerait.
+     * `riftbound:effects:coverage` compte : `unsupported_node (cost_gated:optional)` depuis le
+     * 2026-08-26. Le traduire ici en produirait un second, qui divergerait.
+     *
+     * **Son motif a CHANGÉ le 2026-08-26 et ce test l'a vu** (`#elle-a-change-de-motif`) : il disait
+     * `unemitted_event (gains_defender_designation)` jusqu'à ce que la task-40 donne son émetteur à
+     * cet événement. C'est exactement ce qu'on attend d'un test qui verrouille un identifiant servi
+     * — un refus qui devient plus profond doit faire rougir quelque chose, sans quoi l'écran
+     * publierait un motif que le moteur ne rend plus.
      */
     public function test_every_card_the_cascade_drops_says_which_layer_dropped_it(): void
     {
@@ -1195,7 +1312,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         self::assertSame([
-            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unemitted_event', 'gains_defender_designation'],
+            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unsupported_node', 'cost_gated:optional'],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
             // rendant les cardTypes ET les superTypes. `basic` est celui d'une rune de base (164),

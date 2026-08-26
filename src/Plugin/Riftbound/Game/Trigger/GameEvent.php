@@ -9,13 +9,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Neuf émetteurs, et deux lecteurs
+ * ## Onze émetteurs, et deux lecteurs
  *
  * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
  * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
  * ajouté `attach` sans relire la phrase. Le compte se fait en une ligne (`grep -c '^    case '`),
  * et personne ne l'avait faite — la même leçon que `#vacuite` demande pour les affirmations de
- * vacuité vaut donc aussi pour les dénombrements.
+ * vacuité vaut donc aussi pour les dénombrements. Il vaut **onze** depuis le 2026-08-26 (task-40,
+ * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste.
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -27,14 +28,22 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`), `Attach` émet
  * un `attach` par carte réellement attachée (434, `Attached` `#pas-si-deja-attache`), et
  * `StandardMove` émet un `move_completed` par unité qui a fini de bouger (453, `MoveCompleted`
- * `#avant-le-cleanup`). Ils partent
+ * `#avant-le-cleanup`), et le `Cleanup` — une **troisième** fois, à sa sous-étape 323.2 — émet un
+ * `gains_attacker_designation` ou un `gains_defender_designation` par unité qui gagne un marqueur
+ * qu'elle n'avait pas (464.2.c.3, `GainsAttackerDesignation`
+ * `#la-transition-est-la-premiere-fois`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
  *
- * **`became_mighty` n'est pas de la même nature que les six autres, et il faut le lire une fois** :
+ * **`became_mighty` n'est pas de la même nature que les autres, et il faut le lire une fois** :
  * un geste crie ce qu'il fait, ce détecteur-là crie ce qu'il **constate**. C'est le seul émetteur
  * dont le fait ne suive aucune ligne de code qui le produise — il suit une comparaison, ce que la
  * 709 demande en toutes lettres.
+ *
+ * **Les deux désignations sont à mi-chemin, et c'est nommé plutôt que rangé de force** : le geste
+ * existe (la 323.2 pose le marqueur) mais le cri suit sa **transition** et non son appel, parce que
+ * la 383.4.e demande « *for the first time* » et que la sous-étape repose à chaque passe. C'est le
+ * même partage qu'`UnitBuffed` `#pas-si-deja` : le cri suit ce qui a réellement changé.
  *
  * **Un producteur réel n'est pas une instruction du corpus qui l'atteint**, et deux valeurs le
  * montrent : `unit_buffed` est crié par un handler qu'aucune carte ne compile
@@ -60,18 +69,19 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
- * ## Pourquoi neuf valeurs, et lesquelles
+ * ## Pourquoi onze valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les neuf ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les onze ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
  * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer et
  * dépenser un Buff (`Buff`, 426 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
- * attacher (`Attach`, 434) et **finir un Move** (`StandardMove`, 453). Les 25 autres attendent
+ * attacher (`Attach`, 434), **finir un Move** (`StandardMove`, 453) et **gagner une désignation de
+ * Combat** (`Cleanup::assignCombatDesignations()`, 464.2.c.3). Les 23 autres attendent
  * toutes quelque chose de nommé — `conquered` et `combat_won` attendent leurs émetteurs de combat,
  * `might_changed` (710) attendrait un cri à chaque delta et non à un seuil.
  *
- * **Le partage 9 / 25 se vérifie sur les artefacts** et non sur cette phrase :
+ * **Le partage 11 / 23 se vérifie sur les artefacts** et non sur cette phrase :
  * `UnemittedEventTest` compte les identifiants que le corpus écoute et exige qu'ils se
  * répartissent sans reste entre les deux enums.
  *
@@ -374,6 +384,88 @@ enum GameEvent: string
      */
     case MoveCompleted = 'move_completed';
 
+    /**
+     * 464.2.c.3 / 383.4.e — une **Unit gagne la désignation d'Attacker**, pour la première fois de
+     * ce Combat.
+     *
+     * ```
+     * 464.2.c.3.   The attacker and defender gain the Attacker or Defender designation now… Units
+     *              at the Contested Battlefield controlled by the Attacker or Defender gain the
+     *              Attacker or Defender designation now, as appropriate.
+     * 464.2.c.3.a. If a Unit … becomes present at this Battlefield after this moment, it will gain
+     *              the Attacker or Defender designation during the Cleanup phase following the
+     *              action that caused it to become present.
+     * 383.4.e.     Attack Triggers … trigger when a Unit or Player gains the Attacker designation
+     *              for the FIRST TIME during a combat.
+     * 383.4.e.2.a. These triggers will only have their condition checked once per combat, despite a
+     *              Unit being able to gain and lose the Attacker designation multiple times in the
+     *              same combat.
+     * ```
+     *
+     * <a id="la-transition-est-la-premiere-fois"></a>
+     * ## « La première fois » n'est pas stockée, elle est DÉRIVÉE (⚖️ n°2 de la task-40, option A)
+     *
+     * La 383.4.e.2.a demande que la condition ne soit évaluée qu'**une fois par combat**, et rien
+     * ne le mémorise ici : `Cleanup::assignCombatDesignations()` est le **seul écrivain** des
+     * désignations d'unités (323.2), il retire puis pose à chaque passe, et le cri ne part que
+     * quand le marqueur voulu **n'était pas là avant**. Gagner un marqueur qu'on n'avait pas EST
+     * donc la première fois, et le point fixe de la 322 se tait tout seul à la seconde passe.
+     *
+     * Ce que ça suppose est vrai du règlement et vérifiable : pendant un Combat une unité ne peut
+     * pas quitter le Battlefield puis y revenir — la 144.1.c interdit le Move, un Recall (456) ne
+     * revient pas, un Kill non plus. Le seul cas que cette dérivation ne couvrirait pas est un
+     * effet qui **retire** une désignation en plein Combat, et aucune carte du corpus n'en a le
+     * producteur : la 323.2 est seule à écrire, et elle ne retire que ce qu'aucun Combat ne
+     * justifie. Le jour où l'un arrivera, c'est une mémoire sur `Showdown` qu'il faudra (option B
+     * du ⚖️, schéma 1.24), pas une retouche d'ici.
+     *
+     * <a id="le-joueur-ne-crie-pas"></a>
+     * ## Le fait du JOUEUR (464.2.c.1) n'est PAS crié, et c'est mesuré
+     *
+     * La 383.4.e dit « *a Unit **or Player*** », et `CombatProcess::open()` désigne bien les deux
+     * joueurs. Ce cri-là n'est pourtant pas écrit, pour deux raisons qui se additionnent :
+     *
+     * - **aucune carte du corpus ne porte la forme qui l'entendrait.** Les 65 capacités qui
+     *   écoutent une désignation se répartissent en `self/any` (50), `unrecorded` (8),
+     *   `filtered/unrecorded` (3), `any/here`+`controller` (3) et `any/unrecorded` (1) — **zéro**
+     *   `any/any`+`controller`, c'est-à-dire zéro « *When **you** attack* » sans localité ;
+     * - **l'émettre à côté des cris d'unités ferait partir une telle capacité N+1 fois.** Un
+     *   `object: any` / `location: any` ne compare aucun `sourceInstanceId`
+     *   (`TriggerListener::requiresTheSource()`), donc il entend déjà chaque unité désignée ; lui
+     *   ajouter le joueur ajouterait un départ de plus, pas un départ *à la place*.
+     *
+     * Ce qui le débloquerait est nommé : le champ `participantInstanceIds` du ⚖️ n°1 (tranche 2),
+     * qui permet à **un** événement de porter la localité et les objets qui héritent du fait — donc
+     * de crier une fois par Combat en restant audible des deux formes.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : une unité qu'on vient de
+     * désigner est présente au Battlefield, donc sur le Board (141.1.a.1, 107.1.d), et sa capacité
+     * y est active. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute.
+     */
+    case GainsAttackerDesignation = 'gains_attacker_designation';
+
+    /**
+     * 464.2.c.2 / 383.4.f — une **Unit gagne la désignation de Defender**.
+     *
+     * Le jumeau exact du précédent : la 383.4.f est la 383.4.e mot pour mot, et la 323.2 les pose
+     * du même geste (`Cleanup::assignCombatDesignations()`). Tout ce que
+     * `GainsAttackerDesignation` `#la-transition-est-la-premiere-fois` et `#le-joueur-ne-crie-pas`
+     * disent vaut ici sans une nuance.
+     *
+     * <a id="on-defend-parce-que-lautre-attaque"></a>
+     * **C'est le cas 3 canonique de `EventProducer` `#grain`, et il le reste** : la 464.2.c.1 fait
+     * de l'Attacker celui qui a appliqué Contested, donc **on défend parce que l'adversaire
+     * attaque**. Il n'y a aucune action du contrôleur à retenir — ce qui n'a jamais été un motif de
+     * *silence*, seulement un motif de refuser la carte entière tant que rien ne criait. Le cri
+     * existe, donc le refus n'a plus lieu d'être et les écoutantes redeviennent des écoutantes.
+     *
+     * **`EventDictionary.json` le disait `triggerable: false`**, et c'était faux au regard de la
+     * 383.4.f : 26 capacités du corpus l'écoutent. Corrigé avec cet émetteur, jamais avant — un
+     * dictionnaire qui promet un déclenchement que rien ne produit est le mensonge que ces deux
+     * vocabulaires existent pour empêcher.
+     */
+    case GainsDefenderDesignation = 'gains_defender_designation';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -387,6 +479,8 @@ enum GameEvent: string
             self::BecameMighty => '709',
             self::Attached => '434',
             self::MoveCompleted => '453',
+            self::GainsAttackerDesignation => '464.2.c',
+            self::GainsDefenderDesignation => '464.2.c.2',
         };
     }
 

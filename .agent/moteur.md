@@ -1533,6 +1533,73 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       elle-même, et la liaison vaut désormais pour tout pas de tête de liste — mais aucune autre
       carte du corpus n'en profite aujourd'hui, ce que le compte de refus dit par son immobilité.
 
+      <a id="designations-remesure"></a>
+      **ET 19 ET 90 DEPUIS LE 2026-08-26 — task-40, tranche 1, les DEUX émetteurs de désignation
+      (464.2.c.3, 383.4.e/f).** `Cleanup::assignCombatDesignations()` crie quand une unité gagne un
+      marqueur qu'elle n'avait pas, donc `gains_attacker_designation` et
+      `gains_defender_designation` quittent `UnemittedEvent` pour `GameEvent` (9 émetteurs → **11**,
+      25 verdicts → **23**).
+
+      | | task-35 | task-40 tranche 1 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 89 | **90** |
+      | refusées | 1 072 | **1 071** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unemitted_event` | 102 | **80** (`gains_attacker` 23 → **0**, `gains_defender` 9 → **0**, `conquered` 32 → **38**) |
+      | `unsupported_trigger` | 84 | **64** (`logic` 24 → **0**, `role:none` 15 → **19**) |
+      | `targeting_effect` | 52 | **62** |
+      | `trigger_subject_unknown` | 44 | **51** |
+      | `unsupported_effect` | 104 | **111** |
+      | `unsupported_node` | 189 | **206** |
+      | liste jouable, plateau vide | 48 | **49** |
+      | liste jouable, une unité au Battlefield | 54 | **55** |
+
+      <a id="designations-sans-auditeur"></a>
+      **⚠️ AUCUNE DES 65 ÉCOUTANTES NE COMPILE, et c'est le QUATRIÈME émetteur du dépôt livré sans
+      auditeur** — après `became_mighty` (task-25), `buff_spent` (task-26) et `move_completed`
+      (task-37, jusqu'à ce que la 39 lui en donne). Mesuré : **56** capacités écoutent l'Attacker,
+      **26** le Defender, dont **17** les deux par un `logic: or`, et pas une seule ne passe le
+      compilateur. Un test daté l'affirme sur le corpus entier
+      (`RiftboundPlayableCardsTest` `#designations-sans-auditeur`).
+
+      Ce qui les retient, par forme de sujet : **50** en `self/any` (« *When I attack* ») butent sur
+      leur **cible** — « *deal 1 to an enemy unit **here*** », d'où `targeting_effect:
+      deal_damage:filter:namedConditions` 0 → **7** — ou sur leur effet ; **8** sur un sujet
+      `unrecorded` (trou de grammaire) ; **4** sur un `role: controller` (ci-dessous). C'est
+      exactement le déplacement que le cadrage annonçait : un refus plus juste, et zéro entrée.
+
+      <a id="le-here-attend-les-participants"></a>
+      **⚠️ ET LES TROIS BATTLEFIELDS QUI DISENT « *here* » ATTENDENT LA TRANCHE 2.**
+      `Fortified Position`, `Reaver's Row` et `Ravenbloom Conservatory` disent « *When you defend
+      **here*** » (`any/here`, `role: controller`), et le compilateur accepte cette forme. Le
+      détecteur comparerait alors le `sourceInstanceId` de l'événement — l'**unité** désignée — au
+      carton du **Battlefield** qui écoute (`TriggerListener::requiresTheSource()`) : la capacité ne
+      partirait jamais.
+
+      **Aucune des trois ne compile**, mesuré carte par carte, donc ce silence n'existe pas —
+      `unsupported_node: choose`, `unsupported_node: optional`, `unsupported_effect: reveal`, et
+      `Loyal Pup` (la quatrième `role: controller`) bute plus tôt sur
+      `trigger_subject_unknown: any/unrecorded`. Ce qui les rendra audibles est le
+      `participantInstanceIds` du ⚖️ n°1 de la task-40 (tranche 2), qui laisse **un** événement
+      porter sa localité *et* les objets qui héritent du fait.
+
+      <a id="le-logic-or-fait-entrer-une-carte"></a>
+      **⚠️ ET LA CARTE QUI ENTRE N'EST PAS UNE DÉSIGNATION — c'est le `logic: or`.** La même tranche
+      accepte un `trigger.logic` **quand il ne porte que sur des événements** (383.2.a,
+      `RiftboundEffectCompiler::assertEventLogic()` `#or-nest-pas-une-logique`) : ce n'est pas une
+      logique mais une **liste**, et `TriggerListener::listensTo()` la lisait déjà. Mesuré avant
+      d'accepter : les **38** nœuds `logic` du corpus portent **tous** `"or"`, tous avec `filters`
+      vide et `condition` nulle — aucune carte hors forme, ce que le cadrage demandait de nommer.
+      `and` reste refusé **par son nom** : il dirait « les deux faits se sont produits », ce qu'une
+      liste ne sait pas exprimer, donc l'accepter serait un `or` joué sous un autre nom.
+
+      L'entrante est **`Scrapheap`** (ogn-182-298), « *When this is played, discarded, or killed,
+      draw 1* », dont les **trois** événements ont un émetteur depuis longtemps : elle devient la
+      **treizième** écoutante réelle du corpus (12 → 13 cartes, 12 → 15 déclenchements compilés).
+      Les **onze** `conquered|held`, elles, changent de motif sans changer de camp — de `logic` vers
+      `unemitted_event: conquered`, c'est-à-dire vers le travail de la tranche 2.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -1550,9 +1617,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > compagnes injouables (`#move-completed-remesure`), la task-39 les a fait **remonter** à
       > **24 / 30** le 2026-08-26 (`Traveling Merchant`, `Evershade Stalker`, `Stellacorn Herder`),
       > la **task-38 les a DOUBLÉS le même jour — 48 / 54** (`#le-gear-entre`), et la **task-35 a
-      > rendu son second `+1` à `En Garde` — 48 / 55** (`#en-garde-revient`). L'**écart reste 6**
+      > rendu son second `+1` à `En Garde` — 48 / 55** (`#en-garde-revient`), et la **task-40 leur
+      > ajoute `Scrapheap` — 49 / 56** (`#le-logic-or-fait-entrer-une-carte`). L'**écart reste 6**
       > dans les quatre premiers relevés parce qu'aucune des cartes qui bougeaient ne ciblait ; il
-      > passe à **7** au cinquième, parce que celle-là cible.
+      > passe à **7** au cinquième, parce que celle-là cible, et il y **reste** au sixième pour la
+      > raison inverse — une écoutante ne vise rien.
 
       <a id="le-gear-entre"></a>
       **⚠️ ET LA PLUS GROSSE ENTRÉE JAMAIS MESURÉE ICI EST CELLE DU 2026-08-26 — les GEAR
@@ -1918,6 +1987,15 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 | | *(la neuvième du cas 1 est arrivée le 2026-08-25 : `Nocturne, Horrifying` (ogn-194-298) entre avec Ganking, et son `card_seen_while_looking` n'a aucun émetteur — `#ganking-remesure`)* | | |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
 
+**⚠️ L'EXEMPLE DE LA TROISIÈME LIGNE A CESSÉ D'EN ÊTRE UN LE 2026-08-26** (task-40, tranche 1) : les
+**désignations 464.2.c** ont leur émetteur, donc elles ne sont plus un cas 3 mais un `GameEvent`
+comme un autre. Le chiffre reste daté du 2026-08-16 et l'exemple est gardé parce qu'il était le plus
+lisible des trois — « *on défend parce que l'adversaire attaque* » (464.2.c.1) reste la meilleure
+phrase pour dire ce qu'un cas 3 constate, et elle n'a jamais été un motif de **silence** : ce qui
+refusait la carte était l'absence de cri, pas la règle. `conquered` (469.1) et la pioche (413.2.a)
+tiennent la ligne telle quelle, et le premier attend la tranche 2. Le compte à jour se lit sous
+`#designations-remesure` — `unemitted_event` **102 → 80**.
+
 <a id="le-cas-2-na-plus-dexemple"></a>
 **⚠️ LE CAS 2 N'A PLUS AUCUN EXEMPLE DEPUIS LE 2026-08-25 (task-37), et la ligne est barrée plutôt
 que retirée.** Son unique porteur était `move_completed` (453), qui a gagné son émetteur
@@ -1956,7 +2034,9 @@ tête.
 les déclencheurs neutralisés dans une section à eux, et un `no_producer` est **daté du moteur qui le
 porte** : le jour où un émetteur ou un handler naît, ces cartes redeviennent refusées et la liste
 jouable raccourcit. C'est la seule ligne de ce document dont un chiffre qui **remonte** soit une
-bonne nouvelle. La task-18 doit re-mesurer en livrant ses émetteurs.
+bonne nouvelle. La task-40 l'a fait le 2026-08-26 pour les deux désignations de Combat, et ce
+compte-là n'a **pas** bougé (6) : leurs 65 écoutantes étaient refusées et le restent
+(`#designations-sans-auditeur`).
 
 <a id="7b-remesure"></a>
 **ET C'EST ARRIVÉ POUR LA PREMIÈRE FOIS — tranche 7b de la task-19, 2026-08-24.** Le handler
@@ -3279,6 +3359,50 @@ fois : rien ici ne juge le **principe** du score, ni les sept lectures, ni l'alg
 mesuré est **un** vecteur, réglé contre **une** paire, avec **un** budget de 1 152 parties — et le
 budget est nommé comme la limite la plus probable (`OptimizerSettings` `#pourquoi-ces-valeurs` : il
 ne balaie pas un espace à sept dimensions, il en descend une pente locale).
+
+<a id="duree-cpu-40-1"></a>
+#### Ce que les deux émetteurs de désignation y ont changé — remesuré le 2026-08-26 (task-40, tranche 1)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+les deux cris partent bel et bien — 60 Combats sur 30 parties depuis la task-24 — et **personne ne
+les entend**, aucune des 65 écoutantes du corpus ne compilant (`#designations-sans-auditeur`).
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-38 / task-33 / task-35 / task-36 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-40 tranche 1 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out, 0 choix de la 422.1.a.
+
+**La SECONDE paire est CHOISIE POUR LA CARTE QUI ENTRE**, et c'est la septième fois que ce dossier
+le fait — sauf que la carte n'est pas celle que la tranche visait. `Jinx Champion Deck Origin` est
+le **seul** deck du corpus (sur 36) à porter `Scrapheap` (ogn-182-298), trois exemplaires, et
+l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose. Le « avant » est pris
+sur le même commit, `src/` remisé.
+
+| `Jinx Champion Deck Origin` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas | **draw** | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 42 / **21,6** / σ6,6 | 9 / 21 | 221 | 787 | 8 777 | **91** | 134 |
+| après | 17 / 33 / **20,6** / σ3,5 | **9 / 21** | **263** | **874** | 8 755 | **132** | **176** |
+
+**QUARANTE ET UNE PIOCHES DE PLUS, et aucun changement de gagnant** : `Scrapheap` écoute « *when
+this is played, discarded, or killed* » et ses trois événements ont un émetteur, donc elle pioche
+pour de bon — c'est la première fois qu'une carte du corpus entre par un `trigger.logic` accepté.
+**Sept graines sur trente** changent de longueur, vingt-trois sont identiques, et le 9-21 tient des
+deux côtés (un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible).
+
+**Et l'écart-type S'EFFONDRE — σ 6,6 → 3,5 — alors que la moyenne bouge à peine** (21,6 → 20,6),
+ce qui est la lecture la plus intéressante des deux : les trois parties longues d'avant (42, 41, 38
+demi-tours) tombent à 20, 26 et 33. Une pioche de plus par carte jouée fait sortir les decks plus
+vite, donc les parties qui s'éternisaient cessent de le faire — un effet que la moyenne seule aurait
+caché.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des quatorze remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est une **écoutante de plus**, jamais une stratégie
+— et rien ici ne peut voir ce que la tranche ouvre vraiment, puisque les deux cris qu'elle écrit
+n'ont **aucun auditeur** au corpus.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

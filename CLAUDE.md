@@ -481,8 +481,28 @@ make kpi-coverage
 # antérieur, ce que `requirement()` refusait sous `targeting_effect: …:reference` et que son propre
 # docblock réclamait depuis la task-16. Détail carte par carte, et les deux ⚖️ dont l'un n'avait
 # aucun producteur à trancher : .agent/moteur.md#conditional-remesure et #la-liaison-manquait.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 89 sont exécutables sans rien exécuter,
-# et 1 072 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# DEUX ÉMETTEURS DE PLUS ne font entrer AUCUNE des cartes qu'ils visaient, et c'est le résultat de
+# la tranche 1 de la task-40 (2026-08-26) : `Cleanup::assignCombatDesignations()` crie
+# `gains_attacker_designation` et `gains_defender_designation` (464.2.c.3) sur la TRANSITION du
+# marqueur — gagner un marqueur qu'on n'avait pas EST « la première fois » de la 383.4.e, donc zéro
+# schéma et aucune mémoire —, et les 65 capacités du corpus qui les écoutent (56 Attacker, 26
+# Defender, dont 17 les deux) sont TOUTES refusées. C'est le QUATRIÈME émetteur du dépôt livré sans
+# auditeur, après `became_mighty`, `buff_spent` et `move_completed`. `unemitted_event` 102 → 80
+# (`gains_*` 32 → ZÉRO, `conquered` 32 → 38), et les 50 « When I attack » butent désormais sur leur
+# CIBLE (`targeting_effect: deal_damage:filter:namedConditions` 0 → 7), le « here » de la 355.9.b
+# que la tranche 3 ouvrira.
+# LA CARTE QUI ENTRE VIENT DE L'AUTRE MOITIÉ DE LA TRANCHE — un `trigger.logic: or` accepté QUAND
+# IL NE PORTE QUE SUR DES ÉVÉNEMENTS (383.2.a) : « attaquer OU défendre » n'est pas une logique,
+# c'est une liste, et `TriggerListener::listensTo()` la lisait déjà. Mesuré avant d'accepter — les
+# 38 nœuds `logic` du corpus portent TOUS « or », tous sans filtre et sans condition, donc aucune
+# carte hors forme ; `and` reste refusé par son NOM, parce qu'il dirait « les deux faits se sont
+# produits » et qu'une liste répondrait vrai au premier. `unsupported_trigger: logic` 24 → ZÉRO, et
+# `Scrapheap` (ogn-182-298, « when this is played, discarded, or killed, draw 1 ») devient la
+# TREIZIÈME écoutante réelle du corpus : 89 → 90 exécutables, listes de corpus 48/54 → 49/56.
+# Détail : .agent/moteur.md#designations-remesure, #designations-sans-auditeur et
+# #le-logic-or-fait-entrer-une-carte.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 90 sont exécutables sans rien exécuter,
+# et 1 071 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -525,9 +545,11 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**48 et 55** depuis que
-# la task-35 rend son second `+1` à `En Garde` le 2026-08-26, l'ÉCART passant de 6 à 7 parce que
-# cette carte-là cible ; elles valaient 48 et 54 après les 24 Gear de la task-38, et 29 et 35 — la SECONDE a
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**49 et 56** depuis que
+# la task-40 fait entrer `Scrapheap` par un `logic: or` le 2026-08-26, l'ÉCART restant à 7 parce
+# qu'une écoutante ne vise rien ; elles valaient 48 et 55 quand la task-35 a rendu son second `+1` à
+# `En Garde` le même jour, l'ÉCART passant alors de 6 à 7 parce que
+# cette carte-là cible ; 48 et 54 après les 24 Gear de la task-38, et 29 et 35 — la SECONDE a
 # perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
 # perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
 # rend au refus ; la seconde a

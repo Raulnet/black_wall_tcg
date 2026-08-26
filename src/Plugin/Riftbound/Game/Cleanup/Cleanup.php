@@ -126,6 +126,21 @@ final class Cleanup
     private const MIGHTY = 5;
 
     /**
+     * **464.2.c.3 — le marqueur qu'une unité gagne, et l'événement qui le crie.**
+     *
+     * Une table plutôt qu'un `if` sur deux valeurs, pour la raison qui vaut partout ici : les deux
+     * désignations de `Showdown` sont un vocabulaire fermé, donc la correspondance se déclare une
+     * fois et un troisième marqueur ne pourrait pas se faufiler sans événement (un accès à une clef
+     * absente lève, là où un `else` l'aurait rangé du côté du Defender en silence).
+     *
+     * @var array<string, GameEvent>
+     */
+    private const DESIGNATION_EVENTS = [
+        Showdown::ATTACKER => GameEvent::GainsAttackerDesignation,
+        Showdown::DEFENDER => GameEvent::GainsDefenderDesignation,
+    ];
+
+    /**
      * 320 — un Cleanup court-il déjà ?
      *
      * La seule raison pour laquelle cette classe n'est pas `readonly` : c'est l'état qui distingue
@@ -357,6 +372,36 @@ final class Cleanup
      * qu'une unité rappelée à sa Base (466.1.a.2) ou morte ne reste pas Attacker. Elle tourne donc
      * même quand il n'y a **pas** de Combat, et c'est voulu : la 466.7.a efface en bloc à la fin
      * d'un Combat, celle-ci rattrape tout ce qui sort du Battlefield pendant.
+     *
+     * <a id="elle-crie-la-transition"></a>
+     * ## Elle CRIE depuis le 2026-08-26 (task-40, tranche 1), et sur la transition seule
+     *
+     * ```
+     * 383.4.e.     Attack Triggers … trigger when a Unit or Player gains the Attacker designation
+     *              for the FIRST TIME during a combat.
+     * 383.4.e.2.a. These triggers will only have their condition checked once per combat, despite a
+     *              Unit being able to gain and lose the Attacker designation multiple times in the
+     *              same combat.
+     * ```
+     *
+     * **« La première fois » est DÉRIVÉE et non mémorisée** (⚖️ n°2 de la task-40, option A) : cette
+     * méthode étant le seul écrivain, une unité qui gagne un marqueur qu'elle **n'avait pas** est
+     * une unité qui le gagne pour la première fois de ce Combat. Le raisonnement complet, et le seul
+     * cas qu'il ne couvre pas, sont sur `GameEvent::GainsAttackerDesignation`
+     * `#la-transition-est-la-premiere-fois`.
+     *
+     * **Le point fixe de la 322 se tait tout seul, et sans une ligne pour ça** : la seconde passe
+     * relit un marqueur déjà posé, donc `$had` est vrai et rien ne part. C'est la même garde
+     * structurelle qu'`observeMight()` `#ne-fait-pas-boucler`.
+     *
+     * **La 323.2.b crie aussi**, et il faut le vouloir : une unité qui portait la désignation
+     * **opposée** la perd et gagne la bonne, donc elle gagne bel et bien celle-ci pour la première
+     * fois. Le cas n'a pas de producteur aujourd'hui (rien ne change de contrôleur, 189) et le
+     * lecteur est écrit du bon côté plutôt que d'être à reprendre le jour où il en aura un.
+     *
+     * **Le siège est le CONTRÔLEUR de l'unité** (189, 464.2.c.3) et non l'Attacker du Combat : la
+     * 141.1.a.1 met les unités des deux joueurs au même endroit, donc c'est le contrôle qui décide
+     * de quel côté une unité est désignée — et c'est ce qu'un `reference.role: controller` compare.
      */
     private function assignCombatDesignations(Boardgame $game): void
     {
@@ -378,8 +423,20 @@ final class Cleanup
                     }
                 }
 
-                if ($wanted !== null) {
-                    $unit->addStatusMarker($wanted);
+                if ($wanted === null) {
+                    continue;
+                }
+
+                // 383.4.e / 383.4.f — la TRANSITION, et elle seule (`#elle-crie-la-transition`).
+                $had = in_array($wanted, $unit->statusMarkers(), true);
+                $unit->addStatusMarker($wanted);
+
+                if (!$had) {
+                    $game->emit(new EmittedEvent(
+                        self::DESIGNATION_EVENTS[$wanted],
+                        $unit->controllerIndex(),
+                        $unit->instanceId,
+                    ));
                 }
             }
         }

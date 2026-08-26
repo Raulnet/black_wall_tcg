@@ -1035,6 +1035,107 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **383.2.a — un `or` sur des ÉVÉNEMENTS est ACCEPTÉ depuis le 2026-08-26** (task-40, tranche 1).
+     *
+     * « *When I attack **or** defend* » nomme deux faits dont l'un ou l'autre fait partir la même
+     * capacité, ce que `TriggerListener::listensTo()` fait déjà par un `in_array` — donc le refus
+     * qui barrait cette forme refusait une lecture que le moteur savait faire
+     * (`RiftboundEffectCompiler::assertEventLogic()` `#or-nest-pas-une-logique`).
+     *
+     * **Le test regarde les DEUX événements et pas seulement l'acceptation** : un `or` accepté qui
+     * n'aurait gardé que le premier serait vert sur « la carte compile » et muet sur la moitié qui
+     * compte.
+     */
+    public function test_a_trigger_that_ors_two_events_listens_to_both(): void
+    {
+        $ability = $this->triggeredOn(
+            'card_played',
+            ['object' => 'any', 'filter' => null, 'location' => 'any'],
+            $this->action('draw', 1),
+        );
+        $ability['trigger']['events'] = ['card_played', 'card_discarded'];
+        $ability['trigger']['logic'] = 'or';
+
+        $this->artifact('ou', [$ability]);
+
+        $listeners = $this->compiler()->listeners('ou');
+
+        self::assertCount(1, $listeners);
+        self::assertTrue($listeners[0]->listensTo(GameEvent::CardPlayed));
+        self::assertTrue($listeners[0]->listensTo(GameEvent::CardDiscarded));
+    }
+
+    /**
+     * **`and` est refusé PAR SON NOM**, et ce n'est pas une précaution
+     * (`assertEventLogic()` `#et-est-refuse`).
+     *
+     * Le schéma CardAst l'autorise et **aucune carte du corpus ne le porte** — les 38 nœuds `logic`
+     * mesurés le 2026-08-26 disent tous `"or"`. Il dirait « *les deux faits se sont produits* », ce
+     * qu'une liste ne sait pas exprimer : `listensTo()` répondrait vrai au premier des deux, donc un
+     * `and` accepté serait un `or` joué sous un autre nom — la capacité partirait deux fois trop
+     * tôt, sans erreur et sans trace.
+     */
+    public function test_a_trigger_that_ands_two_events_is_refused_by_name(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['events'] = ['card_played', 'card_discarded'];
+        $ability['trigger']['logic'] = 'and';
+
+        $this->artifact('et', [$ability]);
+
+        $this->assertRefused('et', EffectCompilationRefusal::UnsupportedTrigger, 'logic:and');
+    }
+
+    /**
+     * **Un `or` qui porterait sur autre chose que des événements reste refusé**, et c'est l'ORDRE
+     * des gardes qui le tient plutôt qu'une seconde lecture (`assertEventLogic()`).
+     *
+     * La forme du ⚖️ était « accepté uniquement quand il ne porte que sur `events` » : `filters`
+     * (383, ce qui a déclenché) et `condition` (383.2.a.1) sont refusés **avant**, donc un `or` qui
+     * atteint la garde ne relie que la clef `events`. Ce test le vérifie par les **détails** rendus
+     * — `filters` et `condition`, jamais `logic:or` — parce que c'est la seule façon de constater
+     * qu'aucune des deux restrictions n'a été perdue en route.
+     */
+    public function test_an_or_that_carries_more_than_events_is_still_refused(): void
+    {
+        $filtered = $this->triggered('card_played', $this->action('draw', 1));
+        $filtered['trigger']['events'] = ['card_played', 'card_discarded'];
+        $filtered['trigger']['logic'] = 'or';
+        $filtered['trigger']['filters'] = [['cardTypeIds' => ['unit']]];
+        $this->artifact('ou-filtre', [$filtered]);
+
+        $conditioned = $this->triggered('card_played', $this->action('draw', 1));
+        $conditioned['trigger']['events'] = ['card_played', 'card_discarded'];
+        $conditioned['trigger']['logic'] = 'or';
+        $conditioned['condition'] = ['kind' => 'existence'];
+        $this->artifact('ou-condition', [$conditioned]);
+
+        $this->assertRefused('ou-filtre', EffectCompilationRefusal::UnsupportedTrigger, 'filters');
+        $this->assertRefused('ou-condition', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+    }
+
+    /**
+     * **Un `or` dont UN des événements n'a pas d'émetteur retombe sur le refus de l'événement**, et
+     * c'est ce qui déplace le gros du corpus (`.agent/moteur.md#designations-remesure`).
+     *
+     * `inertOrRefused()` le dit déjà pour un événement seul — « *un déclencheur qui écoute AUSSI un
+     * événement émis n'est jamais inerte* » —, et l'acceptation du `or` rend cette branche
+     * atteignable pour de bon : les **onze** capacités du corpus qui écoutent « *conquer ou hold* »
+     * cessent d'être refusées sous `logic` et le sont sous `unemitted_event: conquered`, c'est-à-dire
+     * sous le travail qui les rouvrira.
+     */
+    public function test_an_or_with_one_unemitted_event_is_refused_on_that_event(): void
+    {
+        $ability = $this->triggered('held', $this->action('draw', 1));
+        $ability['trigger']['events'] = ['conquered', 'held'];
+        $ability['trigger']['logic'] = 'or';
+
+        $this->artifact('ou-muet', [$ability]);
+
+        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'conquered');
+    }
+
+    /**
      * 41 entrées au dictionnaire, sept handlers : la différence est ce motif.
      *
      * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) : `return`

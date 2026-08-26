@@ -48,10 +48,16 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="vocabulaire"></a>
  * ## Le motif est un identifiant du moteur, jamais une phrase
  *
- * `unemitted_event (gains_defender_designation)` est **le mot exact** de
- * `riftbound:effects:coverage` et de `.agent/roadmap.md`. Composer une phrase côté client
+ * `unsupported_node (cost_gated:optional)` est **le mot exact** de
+ * `riftbound:effects:coverage` et de `.agent/moteur.md`. Composer une phrase côté client
  * demanderait d'y relire le coût, l'artefact et la phase, c'est-à-dire la seconde implémentation
  * des règles que `docs/getdesign.md` §12.12 interdit.
+ *
+ * **⚠️ Ce motif a CHANGÉ le 2026-08-26, et c'est le fichier qui l'a vu** : il disait
+ * `unemitted_event (gains_defender_designation)` jusqu'à ce que la task-40 (tranche 1) donne son
+ * émetteur à cet événement (464.2.c.3). Un test qui verrouille un identifiant **servi au
+ * navigateur** doit rougir quand il bouge — sinon l'écran imprimerait un mot que le moteur ne rend
+ * plus, et le joueur chercherait un motif introuvable.
  */
 final class GameSessionUnplayableHandTest extends WebTestCase
 {
@@ -59,8 +65,10 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * `Overzealous Fan` — LA carte de la demande.
      *
      * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
-     * `gains_defender_designation`, un fait que la task-06 a créé sans lui donner d'émetteur
-     * (task-18) : le compilateur la refuse sous `unemitted_event`.
+     * `gains_defender_designation`, qui a son émetteur depuis la task-40 (464.2.c.3) — donc ce
+     * n'est plus l'événement qui la retient mais son « *you may* » (383.3.a), que le ⚖️ n°1 de la
+     * task-39 laisse hors périmètre : le compilateur la refuse sous
+     * `unsupported_node: cost_gated:optional`.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -86,8 +94,8 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      *
      * Trois choses sont vérifiées ensemble parce qu'elles se répondent : la **couche** dit ce qu'il
      * faudrait pour la débloquer (une tranche de moteur, pas un tour de jeu), le **motif** nomme
-     * l'événement qu'aucun émetteur ne crie, et le **détail** le désigne assez précisément pour
-     * qu'on le retrouve dans `riftbound:effects:coverage`.
+     * le nœud que le compilateur ne sait pas lire, et le **détail** le désigne assez précisément
+     * pour qu'on le retrouve dans `riftbound:effects:coverage`.
      */
     public function test_the_card_raulnet_could_not_play_says_why(): void
     {
@@ -98,9 +106,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'unemitted_event',
+            'reason' => 'unsupported_node',
             'rule' => '340.1',
-            'detail' => 'gains_defender_designation',
+            'detail' => 'cost_gated:optional',
         ], $card['unplayable']);
     }
 
