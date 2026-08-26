@@ -8,6 +8,23 @@ indéfiniment. La politique a été corrigée (`MainPhaseActionKind::Undo` retir
 
 ## Le fait
 
+> **⚠️ LE NUMÉRO CI-DESSOUS EST FAUX — vérifié au règlement le 2026-08-26, démenti daté plutôt que
+> corrigé en silence.** La 429.1 dit **une phrase et une seule** — « *Adding is the action of putting
+> resources into a player's **Rune Pool**.* » — et **n'autorise aucune annulation** ; aucune règle
+> n'en autorise, mesuré (`grep -niE "undo|undone|take back|reverse"` sur les 2 484 lignes ne rend
+> que la 358.5, la 444.2.a et les 806.4.b / 813.4.b, toutes sur le Process of Play).
+>
+> **`AddAbilities` `#undo` avait raison depuis le premier jour**, et c'est lui qu'il fallait relire :
+> « *no rule readies a rune on demand … the `rule` it cites is the ability being undone, never a rule
+> that would authorise the undo* ». Une annulation est ce qu'un **écran** se permet parce qu'un clic
+> peut être une erreur, bornée par la seule chose qui rend une erreur réversible — la ressource est
+> encore là. Le refus cite `429.1` comme la règle de la **capacité défaite**, comme `add:ready:`
+> porte `429.2` dans l'offre.
+>
+> **Ce que ça change dans le code livré** : `AddAbility::stillInPool()` `#encore-la` ne cite **aucun**
+> numéro et ne doit jamais en citer un. Le reste du cadrage est exact — le fait, la garde, le lieu du
+> défaut.
+
 `RiftboundTurnActions::addActions()` offre `add:ready:{id}` pour **toute** rune épuisée du siège,
 que l'Energy qu'elle a produite soit encore dans le Rune Pool ou déjà dépensée. La 429.1 (l'annulation
 d'un `[Add]` — vérifier le numéro exact et le texte) ne l'autorise que tant que la ressource est là ;
@@ -56,3 +73,145 @@ Phase : compte avant/après sur 30 parties (le chiffre qui dit ce que l'offre me
 ## Hors périmètre — nommé
 
 La politique de paiement (`most_runes_ready`), la 444 (elle lit une autre offre), `unplay:`.
+
+---
+
+## Tranche 1 — livrée (2026-08-26)
+
+### Livré
+
+**L'offre n'énumère plus une annulation que le moteur refuse.** `add:ready:{id}` (429.2, redresser
+une carte épuisée) et `add:takeback:{id}` (164.2.b, reprendre une rune recyclée) ne figurent dans
+l'offre que si ce que le `[Add]` a produit est **encore dans le Rune Pool** — la garde
+qu'`AddAbilities` `#undo` applique déjà à l'exécution.
+
+**Un seul prédicat, trois lecteurs** — `AddAbility::stillInPool()` `#encore-la`, posé à côté de
+`poolKey()` : l'un dit *où* la ressource est rangée (163.1.a / 163.2.a), l'autre *si elle y est
+toujours*. Il vit sur le **value object** et non sur le service, parce que c'est la question qu'un
+`[Add]` sait poser sur son propre produit, sans plateau ni corpus.
+
+| Lecteur | Ce qu'il en fait |
+|---|---|
+| `AddAbilities::takeBackResources()` `#une-seule-lecture` | demande, **puis** dépense inconditionnellement |
+| `RiftboundPaymentAction::poolHolds()` | délègue — c'était une recopie de la ligne d'au-dessus |
+| `RiftboundSeatOffer::undoableMarked()` `#annulation-offerte` | pose `undoable` par carte, pour l'énumérateur |
+
+**La marque est posée dans l'OFFRE et non dans `RiftboundBaseView`**, ce qui est le seul écart de
+lieu avec ce que la task-31 avait diagnostiqué (« *porter le prédicat … jusqu'à
+`RiftboundBaseView::describe()`* »). Son `of()` est **recopiée dans la projection**
+(`RiftboundSessionProjection`, `...$this->base->of(…)`), donc la clef serait servie au navigateur —
+un second champ disant ce que `gestures` dit déjà (`RiftboundSeatGestures` `#pourquoi`), c'est-à-dire
+la seconde vérité que ce dossier refuse partout. Le diagnostic avait raison sur le fond et se
+trompait de lieu.
+
+**Une clef `undoable` absente LÈVE** (`RiftboundTurnActions` `#undoable-requis`). C'était le choix à
+faire et il n'est pas neutre : un `?? true` réoffrirait le geste faux le jour d'un appelant distrait,
+un `?? false` ferait disparaître un geste légitime en silence. `self::NOTHING` reste valide (trois
+listes vides), et le seul montage du dépôt qui l'oubliait a rougi le jour même.
+
+**`assertLegal` est inchangé** — point 2 de la spécification, tenu par une assertion plutôt que par
+une phrase (`RiftboundSeatOfferTest::test_a_composed_undo_that_left_the_offer_is_still_refused`) :
+une offre plus juste ne remplace pas une garde d'exécution, elle lui évite d'être la seule à parler.
+
+**`unplayable` de la main : inchangé** (point 4) — les runes ne sont pas des cartes de main, et
+`RiftboundPlayableCards::verdicts()` n'a pas été touché.
+
+**`RiftboundSeatGestures` n'a pas bougé d'une ligne**, et c'est le bénéfice de `#jamais-deux-listes`
+constaté plutôt qu'espéré : le menu contextuel **projette** l'offre, donc il a suivi tout seul.
+
+### Trouvé
+
+**⚠️ LE NUMÉRO DU CADRAGE ÉTAIT FAUX**, et le démenti daté est en tête de ce dossier : la 429.1
+définit l'action d'Ajouter et n'autorise aucune annulation. **Aucune règle n'en autorise** — c'est
+`AddAbilities` `#undo` qui le disait depuis le premier jour, et c'est ce qui décide de la forme du
+code : `stillInPool()` ne cite aucun numéro et ne doit jamais en citer un.
+
+**⚠️ ET LE POOL ÉTAIT LU À TROIS ENDROITS, pas deux.** Le cadrage nommait l'offre et
+`AddAbilities` ; `RiftboundPaymentAction::poolHolds()` en était un **troisième**, écrit pour la
+reprise automatique de la 444.2.a, dont le docblock promettait de « *poser AVANT la question
+qu'`AddAbilities` reposerait PENDANT* » — deux comparaisons devant rendre le même verdict à l'octet
+près pour que cette promesse veuille dire quelque chose. Il délègue désormais.
+
+**Le `spend*()` de `Player` ne pouvait PAS servir de garde**, et c'est ce qui a imposé le prédicat
+séparé : `spendEnergy()` et `spendPower()` vérifient **et** soustraient d'un même souffle. Parfait
+pour un exécuteur, inutilisable pour une **offre**, qui a besoin de la réponse sans la soustraction.
+`takeBackResources()` demande donc puis dépense inconditionnellement, et le retour de `spend*()` y
+est délibérément ignoré.
+
+**Une quatrième recomposition d'`AddAbility` allait naître**, d'où `AddAbility::fromDescription()` :
+la carte décrite aplatit la capacité en trois clefs pour l'écran, et la reconstruire était écrit à
+trois endroits — trois occasions d'oublier un champ le jour où il y en aura un quatrième.
+
+### Mesuré
+
+| | avant | après |
+|---|---|---|
+| `make test` | 1 940 | **1 947** (36 160 assertions) |
+| `test-suites-check` | 1 940 = 1150+205+497+88 | **1 947 = 1157+205+497+88** |
+| `js-test` | 215 | **215** — aucun test unitaire ne supposait l'entrée retirée |
+| `js-e2e` | 64 | **64** verts en **7,6 min** |
+| `make stan` | muet | **muet**, baseline inchangée |
+| `make cs` | sans diff | **0 fichier sur 689** |
+| `make db-e2e` | sept plateaux | **20 / 117 / 15 / 118 / 17 / 46 / 111** — aucun checkpoint n'a rougi |
+
+**`main-phase-runes` n'a PAS bougé (17 pas)**, ce que le cadrage demandait de vérifier : son
+checkpoint affirme l'état d'un plateau où les runes viennent d'être tapées et **rien n'a encore été
+dépensé**, donc l'annulation y est légitimement offerte. Le plateau qui aurait rougi est celui qui
+aurait affirmé l'inverse, et il n'existe pas.
+
+**CPU vs CPU — `Lux Proving Grounds` / `Garen Proving Grounds`, IDENTIQUE GRAINE PAR GRAINE** :
+17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas, 0 Burn Out,
+`draw` 138 / `deal_damage` 84 / `kill` 54. Un écart aurait été un défaut ; il n'y en a aucun.
+
+**Le chiffre qui dit ce que l'offre mentait**, mesuré sur les deux mêmes bases jetables à un
+`git stash` près (`.agent/moteur.md#duree-cpu-33`) :
+
+| `session_decisions`, `kind = discretionary` | avant | après |
+|---|---|---|
+| décisions de Main Phase | 3 894 | **3 894** |
+| `alternatives` portant `add:ready:` | 10 489 | **7 497** |
+| `alternatives` portant `add:takeback:` | 264 | **84** |
+| `alternatives`, toutes formes | 83 916 | **80 744** |
+
+L'arithmétique se referme : 2 992 + 180 = 3 172. **Les 71 % qui restent sont légitimes** — une
+politique tape ses runes avant de poser sa carte, donc entre deux taps l'Energy est au pool et
+l'annulation est réellement ouverte. La garde ne retire que ce qui suit la **dépense**.
+
+**Sept tests neufs** : cinq sur l'offre (`RiftboundSeatOfferTest` — le tap gratuit qui se défait, le
+recyclage qui suit son Power, ce que la garde **ne** touche pas, l'attente de paiement qui hérite de
+la même garde, et l'`assertLegal` inchangé), un sur le menu (`RiftboundSeatGesturesTest`
+`#lenergie-a-servi`) et un d'API (`GameSessionPaymentTapTest`
+`#lannulation-disparait-quand-lenergie-a-servi` — trois runes qui ont payé et une tapée pour rien,
+dans la **même** projection).
+
+### Écarté nommément
+
+- **le journal des parties passées** (⚖️ n°1, option A, Raulnet 2026-08-25) : rien n'est réécrit.
+  Un snapshot est immuable (`.agent/database.md`, « ne rien élaguer ») et une alternative fausse est
+  un **fait daté** — les 3 172 entrées mesurées ci-dessus vivent dans les parties d'avant, et c'est
+  précisément ce qui rend le chiffre lisible ;
+- **la politique de paiement `most_runes_ready`, la 444 et `unplay:`** — hors périmètre du cadrage,
+  et aucun n'a été touché. `unplay:` lit une autre offre (`paymentActions()`), dont la seule
+  intersection avec cette tranche est le `#un-seul-emetteur-add` qu'elle partage ;
+- **la marque positive côté écran** : une annulation retirée est une entrée de menu en moins, pas un
+  pixel de plus. `[data-playable]` reste sans producteur (`.agent/plateau.md`) ;
+- **un plateau pré-monté et un parcours Playwright dédiés** : le geste est celui de
+  `session-runes.spec.js`, qui exerce déjà les deux annulations dans un navigateur et reste vert.
+  Ce que la tranche retire est une **absence**, et l'affirmer demanderait un plateau où une carte a
+  été payée — c'est-à-dire `main-phase-runes` plus une pose, donc un scénario neuf pour une
+  assertion que le test d'API tient déjà sur la même projection ;
+- **le scénario rejouable** (famille task-08), pour la raison des task-07, 37, 38 et 39 :
+  `GameScenarioRunner` court sans base de données et l'offre lit le corpus.
+
+### À vérifier au merge
+
+- **`make js-e2e-full` n'a pas été rejoué.** Le parcours `@long` déroule `Lux` contre `Garen`, dont
+  la remesure est identique graine par graine, et aucun siège CPU ne prend une annulation — il est
+  attendu à l'identique. **C'est une prédiction, pas une mesure** ;
+- **la partie réelle n'a pas été jouée à la main** : ce que la tranche retire est une entrée de menu
+  sur une rune dont l'Energy vient de payer une carte, et personne n'a cliqué dessus dans un
+  navigateur. Les deux moitiés sont éprouvées sur le chemin HTTP (le test d'API lit la **même**
+  projection que l'écran) et le parcours de runes existant reste vert ;
+- **`riftbound:effects:coverage` n'a pas été rejouée** : la tranche ne touche ni le compilateur, ni
+  la grammaire, ni la liste jouable — aucun de ses trois compteurs n'a de chemin vers ce code. Là
+  encore, une prédiction plutôt qu'une mesure.

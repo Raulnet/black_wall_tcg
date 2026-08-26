@@ -318,14 +318,34 @@ final class AddAbilities
         $player->addPower($adds->poolKey(), $adds->amount);
     }
 
-    /** The same amount, back out — the whole of what makes an undo an undo. */
+    /**
+     * The same amount, back out — the whole of what makes an undo an undo.
+     *
+     * <a id="une-seule-lecture"></a>
+     * **The question is asked by `AddAbility::stillInPool()` and nowhere else** (task-33,
+     * 2026-08-26). It used to be asked here, by a `spend*()` call that checks and subtracts in one
+     * breath — fine for an executor, useless to an **offer**, which needs the answer without the
+     * subtraction. Two readings of the pool would have had to agree to the byte, so there is one:
+     * this method asks, then spends unconditionally. The `spend*()` return value is therefore
+     * redundant and deliberately ignored.
+     */
     private function takeBackResources(Boardgame $game, int $seatIndex, AddAbility $adds): bool
     {
         $player = $game->player($seatIndex);
 
-        return $adds->isEnergy()
-            ? $player->spendEnergy($adds->amount)
-            : $player->spendPower($adds->poolKey(), $adds->amount);
+        if (!$adds->stillInPool($player)) {
+            return false;
+        }
+
+        if ($adds->isEnergy()) {
+            $player->setEnergy($player->energy() - $adds->amount);
+
+            return true;
+        }
+
+        $player->spendPower($adds->poolKey(), $adds->amount);
+
+        return true;
     }
 
     /**

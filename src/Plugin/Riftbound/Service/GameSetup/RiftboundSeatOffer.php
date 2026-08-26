@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -104,7 +105,7 @@ final readonly class RiftboundSeatOffer
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
-        $base = $this->baseView->of($board, $seatIndex);
+        $base = $this->undoableMarked($board, $seatIndex, $this->baseView->of($board, $seatIndex));
         $verdicts = $this->playables->verdicts($board, $seatIndex, $base);
 
         return [
@@ -117,6 +118,69 @@ final readonly class RiftboundSeatOffer
             'activations' => $this->activations->of($board, $seatIndex, $base),
             'pending' => $this->pendingOf($board, $seatIndex),
         ];
+    }
+
+    /**
+     * <a id="annulation-offerte"></a>
+     * ## `undoable` — l'annulation d'un `[Add]` n'est offerte que si elle est encore possible
+     *
+     * Un `add:ready:` (redresser une carte épuisée) et un `add:takeback:` (reprendre une rune
+     * recyclée) sont **refusés dès que ce qu'ils ont produit a servi** — `AddAbilities` `#undo`,
+     * la garde que le ⚖️ de la sous-tranche 5.1.5 a posée (« *reviennent les runes dont le produit
+     * est ENCORE dans le pool* »). L'offre, elle, les listait pour **toute** carte épuisée et
+     * **toute** rune flottante, donc un joueur qui avait posé une carte avec cette Energy lisait un
+     * `422` en cliquant, et le journal consignait comme « décliné » un geste que rien n'autorisait.
+     *
+     * C'est ce que `#plus-de-legalactions` interdit d'un mot : « *`POST /action` vérifie
+     * l'appartenance à l'offre* » suppose que l'offre soit **vraie**.
+     *
+     * **La garde est la MÊME fonction et jamais une seconde lecture du pool** —
+     * `AddAbility::stillInPool()` `#encore-la`, que `AddAbilities::takeBackResources()` pose avant
+     * de dépenser et que `RiftboundPaymentAction::poolHolds()` pose avant d'appeler. Trois
+     * lecteurs, une définition (`RiftboundSessionProjection` `#jamais-deux-listes`).
+     *
+     * **La marque est posée ICI et non dans `RiftboundBaseView`**, qui est l'autre endroit ayant le
+     * plateau sous la main : `of()` de cette vue-là est **recopiée dans la projection**, donc la
+     * clef serait servie au navigateur — un second champ disant ce que `gestures` dit déjà
+     * (`RiftboundSeatGestures` `#pourquoi`), c'est-à-dire la seconde vérité que ce dossier refuse.
+     * Le prix est qu'un `$base` construit ailleurs ne la porte pas ; `RiftboundTurnActions`
+     * `#undoable-requis` **lève** plutôt que de deviner.
+     *
+     * **`assertLegal` n'est PAS touché** : le refus 429.1 reste pour qui contourne la liste, avec
+     * son code (`RefusalCode::AddedResourcesSpent`). Une offre plus juste ne remplace pas une garde
+     * d'exécution — elle lui évite d'être la seule à parler.
+     *
+     * @param array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}
+     */
+    private function undoableMarked(Boardgame $board, int $seatIndex, array $base): array
+    {
+        $player = $board->player($seatIndex);
+
+        foreach ($base['adds'] as $position => $card) {
+            // Une carte PRÊTE n'a rien à défaire — c'est un `add:exhaust:` qu'elle offre, jamais
+            // un `add:ready:`. La marque est posée quand même, à `false`, parce que la lire ne doit
+            // pas dépendre de savoir laquelle des deux branches l'énumérateur prendra.
+            $adds = AddAbility::fromDescription(
+                is_array($card['adds'] ?? null) ? $card['adds'] : null,
+            );
+
+            $base['adds'][$position]['undoable'] = $adds !== null && $adds->stillInPool($player);
+        }
+
+        foreach ($base['floating'] as $position => $rune) {
+            // 164.2.b.1 — le Power d'une rune recyclée est celui de son DOMAINE, que seul le corpus
+            // dit. Un domaine inconnu ne peut pas être repris (`AddAbilities::takeBack()` refuse et
+            // en inventer un rendrait du Power d'une couleur que la carte n'a pas), donc l'offre
+            // s'aligne sur ce refus plutôt que de le laisser arriver au clic.
+            $domain = $this->baseView->domainOf($rune);
+
+            $base['floating'][$position]['undoable'] = $domain !== null
+                && AddAbility::recycledRunePower($domain)->stillInPool($player);
+        }
+
+        return $base;
     }
 
     /**

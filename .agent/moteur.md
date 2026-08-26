@@ -83,6 +83,54 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       seule famille qu'un moteur sans chaîne joue **exactement** comme le règlement l'écrit, et
       pas un aperçu de ce que les autres coûteront. 429.2.b marque la frontière : un **sort** qui
       ajoute des ressources, lui, reste sur la chaîne.
+
+      <a id="lannulation-suit-la-ressource"></a>
+      **ET LES DEUX ANNULATIONS SUIVENT LA RESSOURCE DEPUIS LE 2026-08-26 — task-33.** L'offre
+      listait `add:ready:` pour **toute** carte épuisée et `add:takeback:` pour **toute** rune
+      flottante, alors qu'`AddAbilities` `#undo` les refuse dès que ce qu'elles ont produit a
+      servi. L'offre et l'exécution n'étaient donc pas d'accord, ce que `#plus-de-legalactions`
+      interdit d'un mot : « *`POST /action` vérifie l'appartenance à l'offre* » suppose que l'offre
+      soit **vraie**. Un humain y récoltait un `422` ; le journal, lui, consignait comme
+      « déclinée » une annulation que rien n'autorisait.
+
+      Quatre choses, et chacune est une façon de se tromper :
+
+      - **la garde est la MÊME fonction, jamais une seconde lecture du pool** — `AddAbility::
+        stillInPool()` `#encore-la`, posée par `AddAbilities::takeBackResources()` avant de
+        dépenser, par `RiftboundPaymentAction::poolHolds()` avant d'appeler, et par l'offre pour
+        décider d'énumérer. **Elles étaient TROIS à lire le pool** avant cette tranche, dont deux
+        qui devaient rendre le même verdict à l'octet près : `#jamais-deux-listes` appliqué à un
+        prédicat plutôt qu'à une liste ;
+      - **la marque est posée dans l'OFFRE et non dans `RiftboundBaseView`**, qui est l'autre
+        endroit ayant le plateau sous la main. Son `of()` est **recopiée dans la projection**, donc
+        la clef serait servie au navigateur — un second champ disant ce que `gestures` dit déjà
+        (`RiftboundSeatGestures` `#pourquoi`). Le diagnostic de la task-31 désignait cet
+        endroit-là, et il se trompait de lieu tout en ayant raison sur le fond ;
+      - **une clef `undoable` absente LÈVE** (`RiftboundTurnActions` `#undoable-requis`) : un
+        `?? true` réoffrirait le geste faux le jour d'un appelant distrait, un `?? false` ferait
+        disparaître un geste légitime en silence, et les deux sont pires qu'un plantage. C'est la
+        stance du `default` de `performEngineStep()` ;
+      - **`assertLegal` n'a PAS bougé** : le refus reste pour qui contourne la liste, avec son code
+        (`RefusalCode::AddedResourcesSpent`). Une offre plus juste ne remplace pas une garde
+        d'exécution — elle lui évite d'être la seule à parler.
+
+      <a id="429-1-nautorise-rien"></a>
+      **⚠️ ET LE NUMÉRO QUE LE CADRAGE CITAIT EST FAUX, vérifié au règlement.** Le dossier de la
+      task-33 écrivait « *La 429.1 (l'annulation d'un `[Add]`) ne l'autorise que tant que la
+      ressource est là* ». La 429.1 dit **une phrase et une seule** — « *Adding is the action of
+      putting resources into a player's Rune Pool* » — et n'autorise aucune annulation ; un
+      `grep -niE "undo|undone|take back|reverse"` sur le règlement ne rend rien qui s'en approche.
+
+      **C'est `AddAbilities` `#undo` qui avait raison depuis le premier jour** : « *no rule readies
+      a rune on demand … the `rule` it cites is the ability being undone, never a rule that would
+      authorise the undo* ». Le refus cite donc `429.1` comme la règle de la **capacité défaite**,
+      exactement comme `add:ready:` porte `429.2` dans l'offre. La conséquence est écrite dans le
+      prédicat lui-même : `stillInPool()` ne cite **aucun** numéro et ne doit jamais en citer un —
+      c'est la borne qu'une annulation d'écran se donne, pas une règle du jeu.
+
+      **Mesuré** : sur les 30 parties CPU vs CPU de référence, `alternatives` perd **3 172**
+      entrées (`add:ready:` 10 489 → 7 497, `add:takeback:` 264 → 84) pour **3 894** décisions de
+      Main Phase inchangées, et la partie est identique graine par graine (`#duree-cpu-33`).
 - [x] `pay` (444) — **producteur écrit par la task-03.** Quand le Rune Pool ne couvre pas le Total
       Cost, la carte reste un **Pending Chain Item**, l'état est Closed (354.1) et son contrôleur
       doit le payer. C'est une Decision Request et **pas** une fenêtre : personne d'autre ne peut
@@ -2953,6 +3001,47 @@ elle ne décide de rien derrière. Le jour où un `CardScorer` fera activer un `
 **Ce que ça ne dit PAS**, et c'est la phrase des douze remesures précédentes : rien ici ne juge
 `first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
 stratégie.
+
+<a id="duree-cpu-33"></a>
+#### Ce que l'offre des annulations y a changé — remesuré le 2026-08-26 (task-33)
+
+**RIEN de ce que ce tableau compte, et c'est la seule issue acceptable** : une tranche qui retire
+d'une offre un geste qu'aucune politique ne prenait ne doit déplacer aucune partie. Un écart aurait
+été un défaut.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-38 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-33 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out.
+
+**CE QUI BOUGE N'EST DANS AUCUNE COLONNE DE CE TABLEAU, et c'est le chiffre de la tranche** — les
+`alternatives` du journal, mesurées sur les deux mêmes bases jetables, à un `git stash` près :
+
+| `session_decisions`, `kind = discretionary` | avant | après |
+|---|---|---|
+| décisions de Main Phase | 3 894 | **3 894** |
+| `alternatives` portant `add:ready:` | 10 489 | **7 497** |
+| `alternatives` portant `add:takeback:` | 264 | **84** |
+| `alternatives`, toutes formes | 83 916 | **80 744** |
+
+**L'arithmétique se referme** : 2 992 + 180 = 3 172, exactement ce que le total perd. Ce sont
+3 172 gestes que le journal consignait comme « déclinés » et que le moteur aurait refusés — la
+mesure de ce que l'offre mentait, que le ⚖️ n°1 (option A) laisse **dans les parties passées**
+plutôt que de réécrire un snapshot.
+
+**Les `add:ready:` qui RESTENT sont légitimes, et leur nombre le dit** : 7 497 sur 10 489, c'est-à-
+dire 71 %. Une politique tape ses runes **avant** de poser sa carte
+(`RiftboundDiscretionaryAction` `#tape-puis-pose`), donc entre deux taps l'Energy est au pool et
+l'annulation est réellement ouverte. La garde ne retire que ce qui suit la **dépense**.
+
+**Aucune SECONDE paire n'est mesurable**, et la raison est celle de `#duree-cpu-24` : un siège CPU
+ne prend jamais une annulation — `MainPhaseActionKind::Undo` est hors des candidates d'un score
+(task-31) et `first_play_then_first_move` ne prend aucune action `[Add]`. Ce que la tranche retire
+se compte en **clics humains** et en lignes de journal, pas en graines.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

@@ -229,18 +229,66 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
+     * <a id="lenergie-a-servi"></a>
+     * **Le menu d'une rune épuisée ne propose PLUS son annulation quand l'Energy a servi**
+     * (task-33, 2026-08-26).
+     *
+     * C'est le ⚖️ de la 5.1.5 lu depuis le menu : `AddAbilities` `#undo` refuse un `add:ready:`
+     * dès que ce que la rune a ajouté a payé quelque chose, donc une entrée « Redresser » y
+     * rendrait un `422` au clic. Ce service ne décide rien — il **projette** l'offre
+     * (`#pourquoi`) —, donc l'assertion porte sur ce que l'offre a cessé d'énumérer.
+     *
+     * **Ce n'est pas non plus une entrée GRISÉE**, et la nuance est celle de
+     * `#jamais-un-verdict-invente` : un geste figure ici parce que le moteur l'offre ou parce
+     * qu'il a produit un verdict qui dit pourquoi il ne l'offre pas. Une rune n'a **aucun**
+     * verdict — `RiftboundPlayableCards::verdicts()` n'en calcule que pour la main et le Chosen
+     * Champion —, donc son annulation impossible est **absente** plutôt que grisée sous un motif
+     * fabriqué.
+     *
+     * **Le recyclage RESTE, et c'est ce qui rend le test lisible** : `takeBack()` et `readyBack()`
+     * gardent chacun sa ressource (`AddAbilities` `#exhausted`), donc l'Energy dépensée ne dit
+     * rien du Power que la 164.2.b produirait. Une rune dont l'Energy a servi se recycle encore.
+     */
+    public function test_a_rune_whose_energy_has_been_spent_offers_no_undo(): void
+    {
+        $gestures = (new RiftboundSeatGestures())->of(
+            (new RiftboundTurnActions())->forMainPhase($this->base(undoable: false)),
+            [],
+        );
+
+        self::assertSame(
+            ['exhaust', 'recycle'],
+            array_column($gestures['p0:rune:0'], 'kind'),
+            'la rune prête ne change pas — elle n’a rien à défaire',
+        );
+
+        self::assertSame(
+            ['recycle'],
+            array_column($gestures['p0:rune:1'], 'kind'),
+            '164.2.b reste ouvert, l’annulation de la 164.2.a a disparu',
+        );
+    }
+
+    /**
      * Deux runes de Base — l'une prête (164.2.a l'épuise), l'autre déjà épuisée (son annulation).
+     *
+     * <a id="undoable-est-requis"></a>
+     * **`undoable` est REQUIS sur chaque entrée d'`adds` et de `floating`**, et l'omettre fait
+     * **lever** l'énumérateur (`RiftboundTurnActions` `#undoable-requis`) — c'est ce qui est arrivé
+     * à ce montage le jour de la task-33, et c'est le comportement voulu : un plateau monté à la
+     * main qui oublierait le verdict rendrait une offre fausse en silence.
      *
      * @return array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}
      */
-    private function base(): array
+    private function base(bool $undoable = true): array
     {
-        $ready = ['instanceId' => 'p0:rune:0', 'cardId' => 'rune', 'exhausted' => false];
-        $spent = ['instanceId' => 'p0:rune:1', 'cardId' => 'rune', 'exhausted' => true];
+        $ready = ['instanceId' => 'p0:rune:0', 'cardId' => 'rune', 'exhausted' => false, 'undoable' => false];
+        $spent = ['instanceId' => 'p0:rune:1', 'cardId' => 'rune', 'exhausted' => true, 'undoable' => $undoable];
 
         // `adds` porte ce qui peut être ÉPUISÉ (429.2 — toute source d'`[Add]`, rune ou non) et
         // `runes` ce qui peut être RECYCLÉ (164.2.b, propre aux runes de base). Une rune est donc
-        // dans les deux listes, et c'est pour ça qu'elle porte deux gestes.
+        // dans les deux listes, et c'est pour ça qu'elle porte deux gestes. Seule `adds` porte le
+        // verdict d'annulation : `runes` n'offre que le recyclage, qui n'en défait aucun.
         return ['runes' => [$ready, $spent], 'floating' => [], 'adds' => [$ready, $spent]];
     }
 

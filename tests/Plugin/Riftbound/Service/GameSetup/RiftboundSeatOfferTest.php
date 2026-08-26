@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -780,6 +782,181 @@ final class RiftboundSeatOfferTest extends KernelTestCase
             $this->offer()->smartPasses($board, 0),
             '822.1.b — une réponse existe, donc l’arrêt est total (task-12)',
         );
+    }
+
+    /**
+     * <a id="lannulation-suit-la-ressource"></a>
+     * **164.2.a — une rune tapée POUR RIEN se redresse, une rune dont l'Energy a servi non**
+     * (task-33, 2026-08-26).
+     *
+     * C'est le ⚖️ de la sous-tranche 5.1.5 porté dans l'**offre** : `AddAbilities` `#undo` refuse
+     * un `add:ready:` dès que ce que la rune a ajouté a payé quelque chose, et l'offre le listait
+     * quand même — donc `POST /action` le vérifiait contre une liste qui promettait un `422`.
+     * `#plus-de-legalactions` interdit cet écart d'un mot : « *`POST /action` vérifie
+     * l'appartenance à l'offre* » suppose que l'offre soit vraie.
+     *
+     * **Les deux moitiés sont sur le MÊME plateau à une dépense près**, ce qui est ce qui rend
+     * l'assertion lisible : la rune 0 est tapée dans les deux cas, et seule la seconde voit son
+     * Energy partir. Un montage qui n'aurait que la moitié « ça disparaît » ne dirait pas que
+     * l'annulation est encore offerte quand elle doit l'être — c'est-à-dire ne dirait pas que la
+     * tranche n'a rien cassé.
+     *
+     * **L'épuisement passe par le VRAI service** (`AddAbilities::exhaust()`) et non par un
+     * `setExhausted(true)` : le drapeau et le pool doivent bouger ensemble, et le poser à la main
+     * ferait mesurer un plateau que rien ne produit.
+     */
+    public function test_a_tap_that_paid_for_nothing_can_still_be_undone(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([]);
+        $this->abilities()->exhaust($board, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+
+        self::assertContains(
+            'add:ready:p0:rune:0',
+            array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id'),
+            '164.2.a — son Energy est encore au pool, donc le clic est réversible',
+        );
+
+        // 444 — la carte a été payée : l'Energy a quitté le pool, et le geste a désormais des
+        // conséquences ailleurs. `AddAbilities` `#undo` le refuse ; l'offre cesse de le promettre.
+        $board->player(0)->spendEnergy(1);
+
+        self::assertNotContains(
+            'add:ready:p0:rune:0',
+            array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id'),
+            '429.1 — ce qu’elle a ajouté a servi',
+        );
+    }
+
+    /**
+     * **164.2.b — le RECYCLAGE repris suit son propre Power, et rien d'autre.**
+     *
+     * Le pendant exact du test précédent sur la seconde capacité de la 164.2, et il vaut d'être
+     * écrit à part plutôt que déduit : les deux annulations ne gardent pas la même ressource —
+     * `readyBack()` reprend l'Energy, `takeBack()` le Power du **domaine** de la rune (164.2.b.1),
+     * chacune sous sa propre garde (`AddAbilities` `#exhausted`). Une offre qui les aurait
+     * confondues aurait retiré le `takeback` en dépensant de l'Energy.
+     *
+     * **La dépense porte donc sur le Power Mind**, et l'assertion vérifie dans les deux sens que
+     * c'est bien celle-là qui compte.
+     */
+    public function test_a_recycled_rune_can_be_taken_back_until_its_power_is_spent(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([]);
+        $this->abilities()->recycle($board, 0, 'p0:rune:0', 'mind');
+
+        self::assertContains(
+            'add:takeback:p0:rune:0',
+            array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id'),
+            '164.2.b — le Power est encore au pool',
+        );
+
+        $board->player(0)->spendPower('mind');
+
+        self::assertNotContains(
+            'add:takeback:p0:rune:0',
+            array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id'),
+            '164.2.b — il a payé, donc la reprise n’est plus offerte',
+        );
+    }
+
+    /**
+     * **429.2 / 164.2.b — ce que la garde ne touche PAS, et c'est la moitié qui protège la tranche.**
+     *
+     * Une annulation retirée est un geste de moins ; si la garde débordait, elle en retirerait un
+     * que la règle offre. Trois choses sont donc affirmées sur le plateau le plus dépensé qui soit
+     * (rune tapée, Energy consommée) :
+     *
+     * - **les onze runes PRÊTES gardent leurs deux capacités** — `add:exhaust:` et `add:recycle:`
+     *   n'annulent rien, donc la ressource ne les concerne pas ;
+     * - **la rune épuisée garde son `add:recycle:`** : la 164.2.b est une capacité à part entière
+     *   dont le coût est la carte elle-même, pas une annulation de la 164.2.a ;
+     * - **`pass` reste en tête** (305), l'action qui existe indépendamment du plateau.
+     */
+    public function test_the_guard_removes_the_undo_and_nothing_else(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([]);
+        $this->abilities()->exhaust($board, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+        $board->player(0)->spendEnergy(1);
+
+        $ids = array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id');
+
+        self::assertSame('pass', $ids[0], 'rule 305 — inchangée');
+        self::assertContains('add:recycle:p0:rune:0', $ids, '164.2.b sur la rune épuisée');
+        for ($i = 1; $i < 12; $i++) {
+            self::assertContains('add:exhaust:p0:rune:'.$i, $ids, '164.2.a — les prêtes ne bougent pas');
+            self::assertContains('add:recycle:p0:rune:'.$i, $ids, '164.2.b — ni leur recyclage');
+        }
+
+        // Onze épuisements, douze recyclages, zéro annulation : la seule action perdue est celle
+        // que la règle refuse.
+        self::assertCount(24, $ids, '1 pass + 11 exhaust + 12 recycle');
+    }
+
+    /**
+     * **444.2.c — l'attente de PAIEMENT lit la même garde, parce qu'elle lit le même énumérateur.**
+     *
+     * `forPayment()` et `forMainPhase()` partagent `addActions()` (`#un-seul-emetteur-add`), donc
+     * la tranche n'avait rien à écrire ici — et c'est précisément pour ça que le test existe : une
+     * seconde boucle aurait fini par oublier la garde d'un côté, et c'est le côté où un joueur est
+     * le plus susceptible d'avoir déjà dépensé quelque chose.
+     */
+    public function test_the_payment_window_hides_the_same_impossible_undo(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::UNIT]);
+        $this->abilities()->exhaust($board, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+        $this->awaitPaymentOf($board, 'p0:'.self::UNIT.':0');
+
+        $offer = $this->offer()->of($board, 0);
+        self::assertContains(
+            'add:ready:p0:rune:0',
+            array_column($this->offer()->paymentActions($offer), 'id'),
+            '444.2.c — rien n’a encore été dépensé',
+        );
+
+        $board->player(0)->spendEnergy(1);
+
+        self::assertNotContains(
+            'add:ready:p0:rune:0',
+            array_column($this->offer()->paymentActions($this->offer()->of($board, 0)), 'id'),
+            '429.1 — la même garde, l’autre moment',
+        );
+    }
+
+    /**
+     * **L'`assertLegal` n'a PAS bougé, et le refus reste pour qui contourne la liste.**
+     *
+     * Point 2 de la spécification de la task-33, tenu par une assertion plutôt que par une phrase :
+     * une offre plus juste ne remplace pas une garde d'exécution. Un client qui composerait
+     * `add:ready:` sans le lire dans l'offre reçoit le refus d'appartenance
+     * (`RefusalCode::ActionNotOffered`), et `AddAbilities::readyBack()` reposerait derrière la
+     * garde de règle (`RefusalCode::AddedResourcesSpent`) pour qui contournerait les deux.
+     */
+    public function test_a_composed_undo_that_left_the_offer_is_still_refused(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([]);
+        $this->abilities()->exhaust($board, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
+        $board->player(0)->spendEnergy(1);
+
+        $this->expectException(SessionActionRefusedException::class);
+        $this->offer()->assertLegal('add:ready:p0:rune:0', $this->offer()->of($board, 0));
+    }
+
+    private function abilities(): AddAbilities
+    {
+        $service = static::getContainer()->get(AddAbilities::class);
+        \assert($service instanceof AddAbilities);
+
+        return $service;
     }
 
     private function stageTwoBattlefields(Boardgame $board, int $controlledBySeatZero): void

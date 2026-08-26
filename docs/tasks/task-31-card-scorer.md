@@ -163,6 +163,19 @@ Deux choses en sortent, et il faut les séparer :
   seconde lecture — c'est un chantier de l'offre et non du score, et il est laissé dehors
   délibérément.
 
+  > **✅ FERMÉ LE 2026-08-26 — task-33.** L'offre n'énumère plus une annulation que le moteur
+  > refuse : `AddAbility::stillInPool()` `#encore-la` est le prédicat unique, `RiftboundSeatOffer`
+  > `#annulation-offerte` le pose par carte, et `RiftboundTurnActions` `#undoable-requis` **lève**
+  > si le verdict manque. Le diagnostic ci-dessus était juste sur le fond et **faux sur le lieu** :
+  > il désignait `RiftboundBaseView::describe()`, dont `of()` est recopiée dans la **projection** —
+  > la marque y serait donc servie au navigateur, à côté du `gestures` qui dit déjà la même chose.
+  > Elle est posée dans l'offre, qui n'est servie à personne.
+  >
+  > **Mesuré sur les 30 parties de `#duree-cpu-31`** : `alternatives` perd **3 172** entrées —
+  > `add:ready:` 10 489 → 7 497, `add:takeback:` 264 → 84 — sur 3 894 décisions de Main Phase
+  > **inchangées**, et la partie est identique graine par graine. Le journal cesse donc de
+  > consigner comme « déclinés » 3 172 gestes que rien n'autorisait.
+
 **Aucune politique n'a jamais exercé ce chemin avant**, et c'est pourquoi le défaut a tenu :
 `FirstPlayThenFirstMovePolicy` écrit noir sur blanc que « *les actions `[Add]` ne sont jamais
 prises* ». La première politique qui juge est aussi la première à prendre au sérieux la liste

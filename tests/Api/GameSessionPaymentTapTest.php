@@ -359,6 +359,61 @@ final class GameSessionPaymentTapTest extends WebTestCase
         self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : plus aucune liste');
     }
 
+    /**
+     * <a id="lannulation-disparait-quand-lenergie-a-servi"></a>
+     * **164.2.a / 429.1 — l'écran cesse de proposer une annulation que le moteur refuse**
+     * (task-33, 2026-08-26).
+     *
+     * Le défaut se lisait en trois clics : taper trois runes finit le play (444.1 retire les
+     * 3 Energy), et les trois runes gardaient une entrée « Redresser » que `AddAbilities` `#undo`
+     * refuse — un `422` au clic, dans le menu qui existe précisément pour n'en jamais rendre un
+     * (`RiftboundSeatGestures` `#pourquoi`).
+     *
+     * **Les deux moitiés sont dans la MÊME projection**, et c'est ce qui rend le test concluant :
+     * la quatrième rune est tapée **après** que le coût est payé, donc son Energy est encore au
+     * pool. Trois runes sans annulation et une avec, sur un état unique — l'assertion porte sur la
+     * ressource et jamais sur le drapeau d'épuisement, que les quatre partagent.
+     *
+     * **Ce qui reste offert est nommé** : les quatre gardent leur `recycle` (164.2.b), dont le coût
+     * est la carte elle-même et qui n'annule rien. La garde retire une entrée, pas une carte.
+     */
+    public function test_a_rune_whose_energy_paid_a_card_offers_no_undo(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
+        [$first, $second, $third, $spare] = $this->runeInstances();
+
+        foreach ([$first, $second, $third] as $instanceId) {
+            $this->act($client, $sessionId, 'add:exhaust:'.$instanceId);
+        }
+
+        // 444.1 — le play s'est achevé dans le pas du troisième tap, donc le pool est vide.
+        $seat = $this->projection($client, $sessionId)['seats'][0];
+        self::assertSame(0, $seat['energy'], 'rule 444.1 : les 3 Energy ont payé la carte');
+
+        foreach ([$first, $second, $third] as $instanceId) {
+            self::assertSame(
+                ['recycle'],
+                $this->runeGestures($seat, $instanceId),
+                'rule 429.1 — son Energy a servi, donc aucune annulation ; 164.2.b reste',
+            );
+        }
+
+        // La quatrième est tapée POUR RIEN : son Energy est encore au pool, donc le clic est
+        // réversible et l'entrée doit être là.
+        $this->act($client, $sessionId, 'add:exhaust:'.$spare);
+        $seat = $this->projection($client, $sessionId)['seats'][0];
+
+        self::assertSame(1, $seat['energy'], 'rule 164.2.a : le pool a grossi et rien ne l’a dépensé');
+        self::assertSame(
+            ['ready', 'recycle'],
+            $this->runeGestures($seat, $spare),
+            'rule 164.2.a — celle-ci se redresse : la garde suit la RESSOURCE, pas l’épuisement',
+        );
+    }
+
     protected function tearDown(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -428,6 +483,24 @@ final class GameSessionPaymentTapTest extends WebTestCase
             array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'pay:'))),
             $message,
         );
+    }
+
+    /**
+     * Les genres de gestes que la projection sert pour CETTE rune, dans l'ordre de l'offre.
+     *
+     * @param array<string, mixed> $seat
+     *
+     * @return list<string>
+     */
+    private function runeGestures(array $seat, string $instanceId): array
+    {
+        foreach ($seat['runes'] as $rune) {
+            if ($rune['instanceId'] === $instanceId) {
+                return array_column($rune['gestures'], 'kind');
+            }
+        }
+
+        self::fail(sprintf('la rune "%s" n’est pas décrite dans la Base de ce siège', $instanceId));
     }
 
     /**

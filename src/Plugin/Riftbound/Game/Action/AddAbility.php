@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Player;
+
 /**
  * Ce qu'une capacité met dans un Rune Pool — rule 429.1 : « **Adding** is the action of putting
  * resources into a player's **Rune Pool** ».
@@ -62,6 +64,31 @@ final readonly class AddAbility
         return new self(self::POWER, $domain);
     }
 
+    /**
+     * La capacité qu'une carte DÉCRITE porte sous sa clef `adds`, ou `null` si elle n'en a pas.
+     *
+     * `RiftboundBaseView::describe()` aplatit l'objet en trois clefs pour que l'écran le lise ; le
+     * recomposer était écrit à trois endroits (l'exécution, le paiement, et l'offre depuis la
+     * task-33), c'est-à-dire trois occasions d'oublier un champ le jour où il y en aura un
+     * quatrième. Elle **rend** `null` plutôt que de lever : l'appelant seul sait si l'absence est
+     * un défaut (429.2 pour `RiftboundAddAbilityAction`) ou la réponse (une carte du plateau qui
+     * n'ajoute rien).
+     *
+     * @param array<string, mixed>|null $adds la clef `adds` d'une carte décrite
+     */
+    public static function fromDescription(?array $adds): ?self
+    {
+        if ($adds === null) {
+            return null;
+        }
+
+        return new self(
+            (string) $adds['resource'],
+            isset($adds['domain']) ? (string) $adds['domain'] : null,
+            (int) $adds['amount'],
+        );
+    }
+
     public function isEnergy(): bool
     {
         return $this->resource === self::ENERGY;
@@ -77,5 +104,33 @@ final readonly class AddAbility
     public function poolKey(): string
     {
         return $this->domain ?? 'universal';
+    }
+
+    /**
+     * <a id="encore-la"></a>
+     * Ce que cette capacité a ajouté est-il **encore** dans le Rune Pool de ce siège ?
+     *
+     * **C'est l'unique définition de « on peut encore défaire ce geste »**, et elle vit ici plutôt
+     * que chez l'un des trois appelants parce qu'elle est la question que `poolKey()` prépare :
+     * l'un dit *où* la ressource est rangée (163.1.a / 163.2.a), l'autre *si elle y est toujours*.
+     * Les deux ensemble sont tout ce qu'un `[Add]` sait de son propre produit.
+     *
+     * **Elle ne retire rien**, et c'est ce qui la rend partageable : `AddAbilities::readyBack()` et
+     * `takeBack()` la posent **avant** de dépenser, l'offre la pose pour décider d'énumérer, et
+     * `RiftboundPaymentAction` la posait déjà sous son propre nom (`poolHolds()`). Trois lectures
+     * du pool écrites trois fois, dont deux qui devaient répondre la même chose à l'octet près —
+     * exactement la seconde vérité que `RiftboundSessionProjection` `#jamais-deux-listes` refuse
+     * partout ailleurs.
+     *
+     * **Ce n'est PAS une règle**, et le docblock d'`AddAbilities` `#undo` dit pourquoi : aucun
+     * numéro n'autorise à redresser une rune ni à dé-recycler quoi que ce soit. C'est la borne
+     * qu'une **annulation d'écran** se donne — un clic est réversible tant qu'il n'a rien
+     * entraîné —, donc cette méthode ne cite aucune règle et ne doit jamais en citer une.
+     */
+    public function stillInPool(Player $player): bool
+    {
+        return $this->isEnergy()
+            ? $player->energy() >= $this->amount
+            : $player->powerAvailable($this->poolKey()) >= $this->amount;
     }
 }

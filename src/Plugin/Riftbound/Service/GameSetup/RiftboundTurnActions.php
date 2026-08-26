@@ -409,6 +409,21 @@ final readonly class RiftboundTurnActions
      * des quatre d'un côté. Ce qui change d'un moment à l'autre est le `type` et la règle des deux
      * activations, jamais la forme ni l'ordre (`#type-et-regle`).
      *
+     * <a id="undoable-requis"></a>
+     * **Les deux ANNULATIONS ne sont offertes que si la ressource est encore là** (task-33,
+     * 2026-08-26). Elles l'étaient inconditionnellement, donc l'offre promettait un geste que
+     * `AddAbilities` `#undo` refuse dès que le produit du `[Add]` a servi — un `422` au clic pour
+     * un joueur, et une ligne d'`alternatives` qui comptait comme « déclinée » une annulation que
+     * rien n'autorisait. La garde est **la même fonction** que celle de l'exécution
+     * (`RiftboundSeatOffer` `#annulation-offerte`), lue ici sous forme de verdict déjà calculé.
+     *
+     * **La clef `undoable` est REQUISE sur toute carte de `adds` et de `floating`, et son absence
+     * LÈVE** : un `?? true` réoffrirait le geste faux le jour où un appelant oublierait de la
+     * poser, un `?? false` ferait disparaître un geste légitime en silence, et les deux sont pires
+     * qu'un plantage. C'est la stance du `default` de `performEngineStep()` et de celui de
+     * `RiftboundSeatGestures::KINDS` — un vocabulaire fermé se garde par une exception, pas par un
+     * défaut. `self::NOTHING` reste valide : ses trois listes sont vides.
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param string $exhaustRule la règle citée par l'activation de la 164.2.a / 429.2
      * @param string $recycleRule la règle citée par l'activation de la 164.2.b
@@ -421,12 +436,19 @@ final readonly class RiftboundTurnActions
 
         // Tout ce qui donne quelque chose quand on l'épuise : une rune par la règle (164.2.a),
         // un Gear par son texte. Une carte prête s'épuise, une carte épuisée ne se ré-épuise pas
-        // — elle se reprend. Les deux ne sont donc jamais offertes ensemble, ce qui est ce qui
-        // rend le clic gauche unique : l'écran n'a pas à choisir laquelle envoyer.
+        // — elle se reprend, et seulement tant que ce qu'elle a ajouté est encore au pool. Les
+        // deux ne sont donc jamais offertes ensemble, ce qui est ce qui rend le clic gauche
+        // unique : l'écran n'a pas à choisir laquelle envoyer.
         foreach ($base['adds'] as $card) {
-            $actions[] = $card['exhausted']
-                ? $this->cardAction($card, 'ready', '429.2', $type)
-                : $this->cardAction($card, 'exhaust', $exhaustRule, $type);
+            if ($card['exhausted'] !== true) {
+                $actions[] = $this->cardAction($card, 'exhaust', $exhaustRule, $type);
+
+                continue;
+            }
+
+            if ($this->undoable($card)) {
+                $actions[] = $this->cardAction($card, 'ready', '429.2', $type);
+            }
         }
 
         // Le Recycle, lui, est bien propre aux runes : 164.2.b est une des deux capacités que la
@@ -436,10 +458,30 @@ final readonly class RiftboundTurnActions
         }
 
         foreach ($base['floating'] as $rune) {
-            $actions[] = $this->cardAction($rune, 'takeback', '164.2.b', $type);
+            if ($this->undoable($rune)) {
+                $actions[] = $this->cardAction($rune, 'takeback', '164.2.b', $type);
+            }
         }
 
         return $actions;
+    }
+
+    /**
+     * Le verdict que `RiftboundSeatOffer` a posé — voir `#undoable-requis` pour pourquoi il lève.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function undoable(array $card): bool
+    {
+        if (!isset($card['undoable']) || !is_bool($card['undoable'])) {
+            throw new \LogicException(sprintf(
+                'Card "%s" reached the add-action enumerator without an `undoable` verdict; '
+                .'see RiftboundSeatOffer #annulation-offerte.',
+                is_string($card['instanceId'] ?? null) ? $card['instanceId'] : '?',
+            ));
+        }
+
+        return $card['undoable'];
     }
 
     /**

@@ -246,14 +246,16 @@ final readonly class RiftboundPaymentAction
      *
      * Elle pose **avant** la question qu'`AddAbilities` reposerait **pendant**, et c'est ce qui
      * évite d'attraper un refus de règle pour en faire une boucle de contrôle.
+     *
+     * **Elle la pose désormais par la MÊME fonction** (task-33, 2026-08-26) : ce corps recopiait
+     * la lecture du pool d'`AddAbilities::takeBackResources()`, donc deux comparaisons devaient
+     * rendre le même verdict à l'octet près pour que « poser avant » veuille dire quelque chose.
+     * `AddAbility::stillInPool()` `#encore-la` est la seule, et l'offre la lit aussi
+     * (`RiftboundSeatOffer` `#annulation-offerte`).
      */
     private function poolHolds(Boardgame $board, int $seat, AddAbility $adds): bool
     {
-        $player = $board->player($seat);
-
-        return $adds->isEnergy()
-            ? $player->energy() >= $adds->amount
-            : ($player->powerPool()[$adds->poolKey()] ?? 0) >= $adds->amount;
+        return $adds->stillInPool($board->player($seat));
     }
 
     /**
