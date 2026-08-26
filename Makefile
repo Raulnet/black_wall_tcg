@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -94,6 +94,54 @@ rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plu
 	docker compose exec php php bin/console magic:rules:import
 	docker compose exec php php bin/console cyberpunk:rules:import
 	docker compose exec php php bin/console cyberpunk:rules:import --locale=fr_FR
+
+## rules-index: Regenerate a game's rule index from its rulebook (usage: make rules-index)
+#
+# ---- Les deux cibles du RÈGLEMENT tournent sur l'HÔTE, et c'est le seul endroit du Makefile
+#      qui le fasse ------------------------------------------------------------------------
+#
+# `tools/rules/*.py` est du Python 3 de la bibliothèque standard : aucune dépendance, aucune
+# base, aucun corpus. Le conteneur `php` n'a pas d'interpréteur Python et n'a aucune raison
+# d'en avoir un — le règlement est un FICHIER, pas une donnée d'application. Ces deux cibles
+# sont donc les seules à ne pas passer par `docker compose exec` ; tout ce qui touche à `src/`
+# continue de tourner dans le conteneur, pour la raison écrite sur `make test`.
+#
+# L'index est DÉRIVÉ : il se régénère, il ne se corrige pas à la main. Son en-tête le dit et
+# recopie la commande qui l'a produit, `--title` compris — une commande imprimée qui ne
+# reproduirait pas le fichier ferait rougir `--check` chez qui la recopie.
+RULEBOOK ?= src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md
+RULES_INDEX ?= src/Plugin/Riftbound/document/RULES_INDEX.md
+RULES_INDEX_TITLE ?= Index du règlement Riftbound
+rules-index: ## Regenerate the rule index from the rulebook (RULEBOOK=... RULES_INDEX=...)
+	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
+		--title "$(RULES_INDEX_TITLE)" --write
+
+## rules-check: The three guards of the rulebook — index, document shape, and the tests
+#
+# Trois questions, et aucune n'est celle des deux autres :
+#   index-rulebook --check     -> l'index correspond-il ENCORE au règlement ? C'est le contrôle
+#                                 que l'index d'avant la task-45 n'avait pas : il indexait par
+#                                 numéro de LIGNE, donc il se périmait sans aucun signal.
+#   normalize-rulebook --check -> le document est-il UNE RÈGLE = UNE LIGNE ? Un règlement coupé
+#                                 au saut de page rend des règles tronquées à `grep` comme au
+#                                 parseur PHP, et c'est ce que l'index promet qu'un numéro
+#                                 ramène en entier.
+#   unittest                   -> le générateur indexe-t-il toujours les mêmes entrées ? La
+#                                 fixture est une COPIE de l'index d'avant, pas une relecture
+#                                 de celui-ci.
+#
+# ⚠️ ELLE NE REJOINT AUCUN AGRÉGAT, et c'est nommé plutôt que subi : ce Makefile n'a que DEUX
+# cibles d'agrégat, et aucune ne convient. `make js` enchaîne `js-check` et `js-test`, donc les
+# deux étages gratuits du JAVASCRIPT — y ajouter le règlement rendrait son propre nom faux.
+# `make ast-report` écrit en toutes lettres « *this is a report, not a gate* » et n'échoue sur
+# rien ; y poser un contrôle qui SORT en erreur changerait le contrat de la cible pour tous ses
+# autres appelants. `rules-check` est donc au règlement ce que `make js` est au JavaScript :
+# l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/`.
+rules-check: ## Check the rule index against its rulebook, the rulebook's shape, and the tools' tests
+	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
+		--title "$(RULES_INDEX_TITLE)" --check
+	@python3 tools/rules/normalize-rulebook.py $(RULEBOOK) --check
+	@python3 -m unittest discover -s tools/rules -p 'test_*.py'
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

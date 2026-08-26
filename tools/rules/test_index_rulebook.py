@@ -29,7 +29,10 @@ FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'fixtures/rules-index-numbers.json')
 
 
-def build(path: str, width: int = 80) -> dict:
+WIDTH = index_rulebook.DESCRIPTION_WIDTH
+
+
+def build(path: str, width: int = WIDTH) -> dict:
     entries, _prose, _anomalies = index_rulebook.parse(index_rulebook.read(path))
 
     return index_rulebook.build(entries, width, 'Game Actions', 'Keywords')
@@ -100,10 +103,23 @@ class DescriptionTest(unittest.TestCase):
             self.assertTrue(description, 'une entrée sans description ne discrimine pas')
 
     def test_a_description_never_exceeds_its_width(self):
+        """`WIDTH + 1` et non `WIDTH` : l'ellipse d'une troncature s'ajoute à la largeur."""
         for key, rows in self.tables.items():
             for row in rows:
-                self.assertLessEqual(len(row['description']), 81,
+                self.assertLessEqual(len(row['description']), WIDTH + 1,
                                      f"{key} {row['number']} : description trop longue")
+
+    def test_the_measured_width_keeps_three_clauses_whole(self):
+        """Les trois entrées que Raulnet a relues à 80, et sur lesquelles 110 est mesuré.
+
+        `052` s'arrêtait à « Runes… » — avant de dire ce que les runes NE sont pas —, `131` à
+        « front face… » — avant le renvoi qui dit où lire le coût —, et `164` après UN domaine
+        sur six. Le test ne fige pas la longueur : il fige ce que la longueur doit laisser
+        entrer, donc il rougirait si l'on revenait à 80 sans le dire.
+        """
+        self.assertIn('legends, and battlefields', self.concepts['052']['description'])
+        self.assertIn('See rule', self.concepts['131']['description'])
+        self.assertIn('Calm Rune', self.concepts['164']['description'])
 
     def test_a_title_borrows_the_first_rule_that_follows_it(self):
         """`165. Rune Pools` n'a même pas de `165.1.` — sa description vient du `166.`."""
@@ -164,7 +180,7 @@ class SecondRulebookTest(unittest.TestCase):
 
     def test_its_last_updated_line_is_read(self):
         rendered, _total, _anomalies = index_rulebook.generate(
-            CYBERPUNK, 80, 'Game Actions', 'Keywords', 'Index', 'commande')
+            CYBERPUNK, WIDTH, 'Game Actions', 'Keywords', 'Index', 'commande')
         self.assertIn('Last Updated: 2026-08-02', rendered)
 
 
@@ -183,7 +199,7 @@ class ShapeTest(unittest.TestCase):
     def test_no_cell_carries_a_pipe_that_would_split_a_column(self):
         for path in (RIFTBOUND, CYBERPUNK):
             rendered, _total, _anomalies = index_rulebook.generate(
-                path, 80, 'Game Actions', 'Keywords', 'Index', 'commande')
+                path, WIDTH, 'Game Actions', 'Keywords', 'Index', 'commande')
             for line in rendered.split('\n'):
                 if line.startswith('| ') and not line.startswith('|---'):
                     self.assertIn(line.count('|') - line.count('\\|'), (4, 5),
@@ -194,8 +210,8 @@ class CheckTest(unittest.TestCase):
     """`--check` doit rougir quand l'index ne correspond plus au document."""
 
     def test_the_generator_is_deterministic(self):
-        first, _t, _a = index_rulebook.generate(RIFTBOUND, 80, 'Game Actions', 'Keywords', 'I', 'c')
-        second, _t, _a = index_rulebook.generate(RIFTBOUND, 80, 'Game Actions', 'Keywords', 'I', 'c')
+        first, _t, _a = index_rulebook.generate(RIFTBOUND, WIDTH, 'Game Actions', 'Keywords', 'I', 'c')
+        second, _t, _a = index_rulebook.generate(RIFTBOUND, WIDTH, 'Game Actions', 'Keywords', 'I', 'c')
         self.assertEqual(first, second)
 
     def test_a_renamed_rule_changes_the_index(self):
@@ -209,7 +225,7 @@ class CheckTest(unittest.TestCase):
 
 def build_from(text: str) -> str:
     entries, _prose, _anomalies = index_rulebook.parse(text)
-    tables = index_rulebook.build(entries, 80, 'Game Actions', 'Keywords')
+    tables = index_rulebook.build(entries, WIDTH, 'Game Actions', 'Keywords')
 
     return index_rulebook.render(tables, 'source.md', None, 'Index', 'commande')
 

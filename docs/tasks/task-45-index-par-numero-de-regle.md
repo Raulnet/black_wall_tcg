@@ -206,6 +206,115 @@ parties » de l'index actuel sans faire une sixième table — la tranche 2 en d
    qu'aucune task existante ne cite une **ligne** du règlement (l'agent `grep -nE "l(igne|\.) ?[0-9]{3,4}"`
    sur `docs/tasks/` ; ce qui remonte se réécrit en numéro de règle).
 
+### Tranche 2 — LIVRÉE (2026-08-26)
+
+`RULES_INDEX.md` est **régénéré par le générateur** et n'est plus un fichier écrit à la main.
+Son journal de décisions migre dans `src/Plugin/Riftbound/CLAUDE.md`, et le second accès du
+plugin cesse de découper le règlement par numéro de ligne.
+
+#### Les décisions de Raulnet, prises sur l'extrait de la tranche 1
+
+Les deux portent sur la **forme** de l'index, et les deux viennent d'une relecture :
+
+| Décision | Ce qui l'a produite |
+|---|---|
+| la description passe à **~110 caractères** (⚖️ n°2, révisé) | 80 coupait **en pleine clause** sur les trois entrées relues — `052`, `131`, `164` |
+| la table « Sections » **garde** sa colonne « Partie », donc **cinq tables et pas six** | l'addition de la tranche 1 est validée telle quelle : elle absorbe la table « Les quatre parties » sans en faire une sixième |
+| **aucune vue par section** | ⚖️ n°1 confirmé (option A), inchangé |
+
+**Les 110 caractères sont MESURÉS et non choisis**, ce qui est ce que ce dépôt demande d'un
+nombre. À 80, `052` s'arrêtait à « *Runes…* » — donc avant de dire ce que les runes **ne sont
+pas**, qui est tout le contenu de la règle —, `131` à « *front face…* », avant le renvoi qui dit
+où lire le coût, et `164` après **un** domaine sur six. Une description coupée au milieu de ce
+qu'elle annonce ne discrimine pas mieux qu'une colonne vide, c'est-à-dire ne corrige pas le
+défaut n°3 du « Fait » ci-dessus. La constante s'appelle `DESCRIPTION_WIDTH`, porte ce
+raisonnement, et **reste une option** (`--width`) : une longueur d'affichage n'est pas une
+affirmation sur le jeu.
+
+Un test la tient **par ce qu'elle laisse entrer** et non par sa valeur
+(`test_the_measured_width_keeps_three_clauses_whole`) : il exige « *legends, and battlefields* »
+dans `052`, « *See rule* » dans `131` et « *Calm Rune* » dans `164`, donc il rougirait si l'on
+revenait à 80 sans le dire. Figer le nombre lui-même n'aurait rien prouvé.
+
+#### Taille, avant / après — l'objectif est atteint dans les deux sens
+
+| | lignes | caractères |
+|---|---|---|
+| `RULES_INDEX.md` du 2026-08-26 au matin | 354 | 13 280 |
+| régénéré, `--width 110` | **261** | **25 098** |
+
+**93 lignes de moins et 11 818 caractères de plus.** Les deux mouvements sont le même : les
+~60 lignes de journal de décisions et les ~28 de la section « Régénération » partent (les
+premières vers le `CLAUDE.md` du plugin, les secondes vers `make`), et les **227** lignes de
+table portent chacune une phrase du règlement là où elles portaient un numéro de ligne. L'index
+est plus court à **parcourir** et plus long en **information**, ce que la tranche demandait.
+
+**227 entrées** : 34 actions de jeu, 25 mots-clés, 21 sous-titres sans gras, 102 concepts
+nommés, 45 sections — les mêmes numéros et les mêmes noms qu'au matin, ce que la fixture de la
+tranche 1 tient encore (elle est une copie, pas une relecture de ce fichier).
+
+#### ⚠️ La commande imprimée dans l'en-tête doit REPRODUIRE le fichier
+
+Trouvé en écrivant la cible `make`, et ce n'était pas prévu : `main()` composait la ligne
+« Régénérer » **sans `--title`**, donc quelqu'un qui l'aurait recopiée aurait produit un index
+titré « Index du règlement » au lieu d'« Index du règlement Riftbound » — et son `--check`
+aurait rougi sur un fichier qu'il venait de régénérer. Une commande publiée qui ne reproduit pas
+ce qu'elle accompagne est pire qu'une commande absente. Elle porte désormais `--title` et
+`--width` **dès qu'ils s'écartent du défaut**, et garde `--write` y compris sous `--check`, pour
+que les deux passages rendent la même ligne.
+
+**Et c'est en éprouvant ce défaut que `--check` a montré le sien** : il imprimait `ligne[:100]`
+sous « premier écart », or cette ligne d'en-tête fait ~200 caractères et ne diffère que vers la
+fin — les deux extraits sortaient donc **identiques**, sous un message qui affirmait un écart.
+`window()` centre désormais l'extrait sur le premier caractère qui diffère. Un garde qui ne
+montre pas ce qu'il reproche vaut à peine mieux qu'un garde muet, et celui-ci est le seul
+contrôle que la task-45 ajoute.
+
+#### Le journal de décisions a migré, et il n'a pas été résumé
+
+Ce qui **engage l'agent** vit maintenant dans `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une
+règle » : les **trois conventions de nommage** avec leur table, les **deux pièges** (`[^*]+` et
+non `[A-Za-z ]+` à cause de `819. Quick-Draw` ; la troisième convention invisible aux deux
+motifs habituels, `363. Passive Abilities` et `165. Rune Pools`), la doctrine **« aucune
+curation »** avec le tri qui avait écarté `164. Basic Runes`, et le **contrôle croisé** avec les
+dictionnaires fermés — celui qui a rattrapé `Quick-Draw`, et les 26 entrées pour 25 mots-clés.
+
+Ce qui n'engage personne est parti dans le message de commit : les cinq motifs `grep`/`awk` de
+la section « Régénération » (le générateur les porte, et un test prouve l'équivalence), la table
+de complétude des 2 484 lignes par forme, et celle des quatre parties (la colonne « Partie » de
+la table « Sections » la remplace).
+
+#### `sed -n 'DÉBUT,FINp'` sur le règlement n'a plus aucun site
+
+`grep -rn "sed -n" .agent/ docs/ CLAUDE.md src/Plugin/*/CLAUDE.md` rend **une** occurrence liée
+au règlement, et elle est réécrite : `src/Plugin/Riftbound/CLAUDE.md`, le second accès. Il dit
+désormais « *l'index donne le **numéro**, puis `grep -nE "^NNN\."` sur le document, qui rend la
+règle **et toutes ses sous-règles*** », avec le paragraphe qui dit **pourquoi** — `sed` rendait
+toujours du texte, donc la mauvaise règle sans aucun signal.
+
+Les trois autres occurrences sont dans **ce dossier**, et elles restent : deux sont la
+spécification de cette tranche, la troisième est l'argument du « Fait » qui a ouvert la task
+(`sed -n '1477,1495p'` renvoie toujours du texte). Effacer la description d'un défaut dans le
+document qui existe pour l'expliquer serait perdre la raison du travail.
+
+**Le `CLAUDE.md` RACINE ne cite toujours aucun numéro de règle**, ce que sa propre section
+interdit. Son unique mention de `sed` — « *consulted by slices (`grep`/`sed`)* » — devient
+« *consulted by `grep`* », avec la règle générique **par numéro et jamais par ligne** et les
+deux cibles `make`, sans qu'un numéro de règle y entre.
+
+#### `docs/tasks/` ne cite AUCUNE ligne de règlement — mesuré
+
+`grep -rnE "l(igne|\.) ?[0-9]{3,4}" docs/tasks/` rend **trois** lignes, toutes dans
+`task-21-registre-effets-et-arbre-compile.md`, et **aucune ne parle du règlement** : ce sont des
+rangs dans des fichiers **PHP** (`detail.steps` du journal `l.560`,
+`RiftboundReportEffectCoverageCommand::effectStatuses()` `l.227`, le compilateur `l.1074`).
+Rien à réécrire, et c'est le contrôle qui le dit plutôt qu'une lecture.
+
+`docs/tasks/README.md` est **vérifié et inchangé** : sa ligne « Références » pointe déjà sur
+l'index et parle de « numéros de règles », et sa « Méthode de travail » écrit déjà
+« *Vérifier un numéro par `grep -nE "^NNN\."` sur le règlement, jamais [de mémoire]* ». Les deux
+disaient la bonne chose avant cette task.
+
 ### Tranche 3 — `make` et la vérification continue
 
 1. `make rules-index` (régénère) et `make rules-check` (`--check` sur l'index **et**
@@ -216,6 +325,121 @@ parties » de l'index actuel sans faire une sixième table — la tranche 2 en d
    mesure qui documente l'écart FR/EN (le `RiftboundImportRulesCommand` parle de « 346 numéros que
    l'anglais n'a pas » — le générateur les liste, et ce listing est un livrable de la task-46, pas
    un correctif ici).
+
+### Tranche 3 — LIVRÉE (2026-08-26)
+
+Deux cibles `make`, un `--check` de plus sur le normaliseur, et **la mesure FR/EN qui dément le
+chiffre publié en le confirmant**.
+
+#### `make rules-index` et `make rules-check`, et elles tournent sur l'HÔTE
+
+Ce sont les **deux seules cibles du `Makefile` à ne pas passer par `docker compose exec`**, et
+c'est cohérent avec ce que le fichier fait déjà : il n'avait aucune cible Python parce qu'il n'y
+avait aucun outil Python à lancer. `tools/rules/*.py` est de la bibliothèque standard — aucune
+dépendance, aucune base, aucun corpus —, le conteneur `php` n'a pas d'interpréteur Python et n'a
+aucune raison d'en avoir un : **un règlement est un fichier, pas une donnée d'application**. Tout
+ce qui touche `src/` continue de tourner dans le conteneur, pour la raison écrite sur `make test`.
+
+`make rules-check` pose **trois questions, et aucune n'est celle des deux autres** :
+
+| Ce qu'elle lance | Ce qu'elle demande |
+|---|---|
+| `index-rulebook.py --check` | l'index correspond-il **encore** au règlement ? Le contrôle que l'index d'avant n'avait pas |
+| `normalize-rulebook.py --check` | le document est-il **une règle = une ligne** ? Une règle coupée au saut de page est tronquée pour `grep` comme pour le parseur PHP |
+| `python3 -m unittest discover` | le générateur indexe-t-il toujours les **mêmes entrées** ? (21 tests, 0,37 s) |
+
+**`normalize-rulebook.py` n'avait pas de `--check`** et son propre docblock en promettait un
+(« *Il refuse d'écrire si un seul caractère du texte a bougé — voir `--check`* ») : le drapeau
+n'existait pas, la promesse renvoyait à un garde absent. Il est écrit, et il pose l'autre moitié
+de la question — le document est-il **déjà un point fixe** de cette normalisation ? Mesuré :
+oui, `RiftboundCoreRules_en_EN.md` est identique à sa propre normalisation, **au caractère
+près** (348 067 octets des deux côtés, 2 332 règles sur une ligne chacune).
+
+<a id="rules-check-najoute-aucun-agregat"></a>
+**⚠️ ET ELLE NE REJOINT AUCUN AGRÉGAT, ce qui est un écart au cadrage.** La tranche demandait
+qu'elle « *entre dans la cible d'agrégat que la CI ou `make test` appelle déjà pour les contrôles
+de forme* » ; **cette cible n'existe pas**, mesuré : le dépôt n'a aucune CI (ni `.github/`, ni
+`.gitlab-ci.yml`), et son `Makefile` n'a que **deux** cibles à prérequis, dont aucune ne convient.
+
+- **`make js`** (`js-check js-test`) est l'agrégat des deux étages gratuits du **JavaScript** :
+  y ajouter le règlement rendrait son propre nom faux, et sa ligne d'aide avec ;
+- **`make ast-report`** écrit en toutes lettres « *Neither uses `--fail-on-find`: this is a
+  report, not a gate* » et ne rougit sur rien. Y poser un contrôle qui **sort en erreur**
+  changerait le contrat de la cible pour tous ses autres appelants.
+
+`rules-check` est donc au règlement ce que `make js` est au JavaScript : **l'agrégat gratuit d'un
+domaine**, à lancer avant un merge qui touche `document/`. Le raisonnement est écrit sur la cible
+elle-même, pas seulement ici — écarter est permis, écarter en silence ne l'est pas.
+
+<a id="lecart-fr-en"></a>
+#### L'écart FR/EN — le 346 est EXACT, et il dit moins que ce qu'il faut savoir
+
+Le générateur tourne sur `RiftboundCoreRules_fr_FR.md` **en essai**, sans rien écrire dans
+`document/` (sortie dans `var/`, gitignoré). Il rend **144 entrées / 178 lignes, 0 anomalie** :
+le document français est aussi régulier que l'anglais, donc rien ici n'est un défaut de forme.
+
+| | EN | FR |
+|---|---|---|
+| lignes numérotées | **2 381** | **2 087** |
+| numéros que l'autre n'a pas | **640** | **346** |
+| numéros communs | 1 741 | 1 741 |
+| règles de TÊTE (`NNN.`) | 409 | 358 |
+| règles de tête que l'autre n'a pas | **51** | **ZÉRO** |
+
+**Le « 346 numéros que l'anglais n'a pas » du docblock de `RiftboundImportRulesCommand` est
+juste au chiffre près** — c'est la première fois qu'il est recalculé depuis qu'il a été écrit.
+
+**Ce que la mesure ajoute est l'autre moitié, et personne ne l'avait publiée : 640 numéros de
+l'anglais manquent au français**, soit presque le double. Les **51** règles de tête concernées
+disent où : `190`–`206` (Control, Winning, Locations, Costs), `391`, `485`–`489` (les Modes de
+jeu), `743`–`767` (Counters, Making New Choices, Untargetability, Naming, Ignoring Effects) et
+`827`–`829` (Empower, Empowered, Flow). Ce sont des **sections entières** que la révision
+anglaise a ajoutées.
+
+<a id="le-meme-numero-nest-pas-la-meme-regle"></a>
+**⚠️ ET LE DANGER N'EST PAS CELUI QUE LE DOCBLOCK NOMME.** Le français n'a **aucune** règle de
+tête que l'anglais n'ait pas : ses 346 numéros propres sont tous des **sous-règles**. La
+conséquence est que la numérotation a **glissé À L'INTÉRIEUR** de règles de tête que les deux
+documents partagent — donc qu'un numéro **commun aux deux** peut désigner deux règles
+différentes. Vérifié sur `316` :
+
+| | EN | FR |
+|---|---|---|
+| `316.2` | « *The following **Tasks** become **Outstanding** in the specified order* » | « *La **phase principale** n'a pas de structure définie* » |
+| `316.5` | « *The **Main Phase** has no defined structure* » | — (la phrase est au `316.2`) |
+
+Mesuré sur tout le document : **136 des 358 règles de tête communes** (38 %) n'ont pas le même
+**nombre** de sous-règles de part et d'autre. Charger le français comme traduction **clefée par
+le numéro** n'ajouterait donc pas seulement 346 lignes orphelines : il attacherait un texte
+français à un numéro anglais qui dit autre chose, **sans qu'aucune ligne ne plante**. C'est un
+argument plus fort que celui du docblock, et il ne change pas la décision — il la durcit.
+
+**Aucun correctif ici**, ce que la tranche demandait : le listing est un livrable de la task-46,
+et le docblock de `RiftboundImportRulesCommand` n'a pas été retouché — son chiffre est exact, et
+le compléter est le travail de la task qui décidera d'ingérer ce document.
+
+#### Le règlement de TOURNOI est nommé et reste dehors
+
+`.agent/roadmap.md`, section « Mis de côté », une ligne : le générateur **sait** le lire —
+`RiftboundTournamentRules_en_EN.md`, **53 entrées, 0 anomalie**, mesuré dans `var/` — mais aucune
+ligne de `src/` ni aucune task ne s'appuie sur une de ses règles, et il n'a pas d'en-tête
+`#### Last Updated:` que l'index puisse citer comme témoin de fraîcheur. Un index dérivé que
+personne n'ouvre est un fichier de plus à garder d'accord avec sa source. Ce qui le débloque est
+un **premier appelant**, pas une commande à écrire.
+
+#### Mesuré
+
+`make rules-check` **vert** : index à jour (227 entrées), document déjà normalisé (2 332 règles),
+**21 tests** `unittest` en 0,37 s. `make rules-index` est **idempotente** — un second passage ne
+produit aucun diff. Aucune ligne de PHP, de JS ni de CSS ne bouge, donc ni `make cs`, ni
+`make stan`, ni `make test` ne sont concernés. `.gitignore` est inchangé (`var/` y était déjà).
+
+#### Écarté nommément
+
+Le correctif du docblock de `RiftboundImportRulesCommand` (task-46, et son chiffre est exact) ;
+l'index du règlement de tournoi (ci-dessus) ; l'ingestion du français (task-46) ; et
+l'incorporation de `rules-check` dans un agrégat, faute d'agrégat qui convienne
+(`#rules-check-najoute-aucun-agregat`).
 
 ## Décisions ⚖️ — TRANCHÉES le 2026-08-26 (Raulnet)
 
@@ -233,6 +457,13 @@ insuffisante **en pratique** — mesuré, pas supposé.
 **⚖️ n°2 — longueur de la description mécanique.** 80 caractères est une proposition. À valider
 avec Raulnet sur un extrait de l'index généré (la table « Concepts nommés ») avant d'écrire la
 tranche 2.
+
+> **RÉVISÉ le 2026-08-26, sur l'extrait — `~110` et non `~80`.** Raulnet a relu la table produite
+> à 80 et relevé **trois** entrées coupées en pleine clause (`052`, `131`, `164`). Le nombre est
+> donc **mesuré** et non proposé, et il vit dans `DESCRIPTION_WIDTH` avec ce raisonnement.
+> **Deux autres décisions du même passage** : la table « Sections » **garde** sa colonne
+> « Partie » — donc **cinq** tables et pas six, l'addition de la tranche 1 est validée telle
+> quelle —, et **aucune vue par section**, ce qui confirme le ⚖️ n°1.
 
 ## Critères d'acceptation
 

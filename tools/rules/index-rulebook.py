@@ -14,6 +14,9 @@ titre nu. Aucune curation : `143. Units`, `144. Units`, `145. Units` et `146. Un
 d'être quatre lignes identiques parce que le document dit quatre choses différentes, pas parce
 qu'un humain a résumé.
 
+Sa longueur est `DESCRIPTION_WIDTH`, et le nombre est MESURÉ plutôt que choisi — voir la
+constante.
+
 Le générateur ne modifie JAMAIS le règlement : il le lit et écrit ailleurs.
 
 **Il lit les deux règlements numérotés du dépôt**, comme `NumberedMarkdownRulebookParser` du
@@ -56,6 +59,19 @@ BARE_TITLE_MAX_BYTES = 62
 
 # Une règle de TÊTE, `408.` et non `408.1.a.` — la maille que l'index publie.
 TOP_LEVEL = re.compile(r'^\d{3}$')
+
+# La longueur d'une description, en caractères — 110 depuis le 2026-08-26 (décision Raulnet,
+# task-45 tranche 2), et le nombre vient d'une RELECTURE de la table produite à 80.
+#
+# 80 coupait en pleine clause sur les trois entrées relevées : `052` s'arrêtait à « *Runes…* »
+# (donc avant de dire ce que les runes NE sont pas), `131` à « *front face…* » (avant le renvoi
+# qui dit où lire le coût), `164` à « *Fury…* » (après un domaine sur six). Une description
+# tronquée au milieu de ce qu'elle annonce ne discrimine pas mieux qu'une colonne vide, ce qui
+# était le défaut que cette colonne existe pour corriger.
+#
+# Elle reste une OPTION (`--width`) : c'est une longueur d'affichage et non une affirmation sur
+# le jeu, donc rien n'interdit de la relire une troisième fois sur un règlement plus bavard.
+DESCRIPTION_WIDTH = 110
 
 # L'emphase markdown, retirée sans toucher au reste : `**gras**`, `_italique_`, `*italique*`.
 # Un `*` ou un `_` n'est un marqueur que sur une FRONTIÈRE de mot — le garder au milieu d'un
@@ -428,6 +444,21 @@ def render(tables: dict, source: str, updated: str | None, title: str, command: 
     return '\n'.join(out)
 
 
+def window(line: str, other: str, span: int = 90) -> str:
+    """Un extrait de `line` CENTRÉ sur le premier caractère qui diffère de `other`.
+
+    Une troncature à gauche ne dit rien quand l'écart est au-delà : la ligne « Régénérer » de
+    l'en-tête fait 200 caractères et ne diffère que vers la fin, donc `line[:100]` afficherait
+    deux extraits identiques sous « premier écart ». Un garde qui ne montre pas ce qu'il
+    reproche vaut à peine mieux qu'un garde muet.
+    """
+    at = next((i for i, (x, y) in enumerate(zip(line, other)) if x != y), min(len(line), len(other)))
+    start = max(0, at - span // 3)
+    end = start + span
+
+    return ('…' if start else '') + line[start:end] + ('…' if end < len(line) else '')
+
+
 def read(path: str) -> str:
     with open(path, encoding='utf-8') as handle:
         return handle.read()
@@ -458,8 +489,8 @@ def main() -> int:
     parser.add_argument('--write', action='store_true', help='écrit --output')
     parser.add_argument('--check', action='store_true',
                         help='régénère en mémoire et échoue si --output diffère')
-    parser.add_argument('--width', type=int, default=80,
-                        help='longueur maximale d\'une description (défaut : 80)')
+    parser.add_argument('--width', type=int, default=DESCRIPTION_WIDTH,
+                        help=f'longueur maximale d\'une description (défaut : {DESCRIPTION_WIDTH})')
     parser.add_argument('--actions-section', default='Game Actions')
     parser.add_argument('--keywords-section', default='Keywords')
     parser.add_argument('--title', default='Index du règlement')
@@ -467,9 +498,19 @@ def main() -> int:
                         help='échoue si une ligne de forme inattendue apparaît entre deux règles')
     args = parser.parse_args()
 
+    # La commande imprimée dans l'en-tête doit REPRODUIRE le fichier, sinon `--check` rougirait
+    # sur l'index de quelqu'un qui l'a recopiée telle quelle. Les options qui changent la sortie
+    # y figurent donc dès qu'elles s'écartent du défaut ; `--write` est toujours écrit, y compris
+    # sous `--check`, pour que les deux passages rendent la même ligne.
     command = f'python3 tools/rules/index-rulebook.py {args.path}'
     if args.output:
-        command += f' --output {args.output} --write'
+        command += f' --output {args.output}'
+    if args.title != parser.get_default('title'):
+        command += f' --title "{args.title}"'
+    if args.width != parser.get_default('width'):
+        command += f' --width {args.width}'
+    if args.output:
+        command += ' --write'
 
     result, total, anomalies = generate(
         args.path, args.width, args.actions_section, args.keywords_section, args.title, command)
@@ -497,8 +538,8 @@ def main() -> int:
             for number, (a, b) in enumerate(zip(on_disk.split('\n'), result.split('\n')), 1):
                 if a != b:
                     print(f'  premier écart ligne {number} :', file=sys.stderr)
-                    print(f'    sur disque : {a[:100]}', file=sys.stderr)
-                    print(f'    régénéré   : {b[:100]}', file=sys.stderr)
+                    print(f'    sur disque : {window(a, b)}', file=sys.stderr)
+                    print(f'    régénéré   : {window(b, a)}', file=sys.stderr)
                     break
             return 1
         print(f'{args.output} : à jour ({total} entrées).')

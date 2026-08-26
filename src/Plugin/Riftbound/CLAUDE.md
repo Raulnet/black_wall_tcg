@@ -41,19 +41,64 @@ pour la couche générique du Core.
 ## Chercher une règle
 
 `document/RiftboundCoreRules_en_EN.md` fait 2 484 lignes et **n'est pas auto-chargé** (seuls
-les 9 `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être. `document/RULES_INDEX.md`
-donne les plages par sujet, les 45 sections et les **25 mots-clés (800–829)** avec leur ligne
-— cette dernière table est la plus utile, les mots-clés vivant tous sous un unique titre
-`#### 800. Keywords` invisible à la navigation.
+les douze `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être.
+`document/RULES_INDEX.md` en donne les **227 entrées** en cinq tables — 34 actions de jeu,
+25 mots-clés (800–829), 21 sous-titres sans gras, 102 concepts nommés et 45 sections —, chacune
+avec son **numéro** et une phrase du document plutôt qu'un numéro de ligne.
 
-Deux accès, selon ce qu'on sait :
+Deux accès, et **les deux finissent sur le même `grep`** :
 
 - **numéro connu** → `grep -nE "^431\.2" document/RiftboundCoreRules_en_EN.md`. L'ancrage `^`
   compte : sans lui, `431.` remonte 23 lignes dont les renvois « _See_ rule 431 » ;
-- **sujet ou mot-clé** → la ligne dans `RULES_INDEX.md`, puis `sed -n 'DÉBUT,FINp'`.
+- **sujet ou mot-clé** → l'index donne le **numéro**, puis `grep -nE "^NNN\."` sur le document,
+  qui rend la règle **et toutes ses sous-règles**.
 
-L'index est **dérivé mécaniquement** — le régénérer (one-liner en fin de fichier) après toute
-mise à jour du règlement plutôt que corriger les numéros de ligne à la main.
+**Il n'y a plus de `sed -n 'DÉBUT,FINp'` sur le règlement**, et ce n'est pas une préférence de
+style : l'index s'ancrait sur des numéros de LIGNE jusqu'au 2026-08-26 (task-45), donc une
+ligne ajoutée en tête du document en décalait trois cents d'un coup — et `sed` rendait toujours
+du texte, c'est-à-dire la mauvaise règle **sans aucun signal**. Un numéro de règle ne se périme
+pas, et `--check` rougit quand l'index cesse de correspondre.
+
+L'index est **dérivé mécaniquement** et ne se corrige pas à la main : `make rules-index` le
+régénère, `make rules-check` vérifie qu'il correspond encore (plus la forme du document et les
+tests de l'outil). Les deux tournent sur l'hôte — Python 3 standard, aucune base, aucun
+conteneur.
+
+### Trois conventions de nommage, pas une
+
+Le règlement vient d'un PDF produit hors de ce projet, et il nomme ses concepts de **trois
+façons** que rien ne signale. N'en connaître qu'une fait rater le reste **en silence**, ce qui
+est la seule façon dont une recherche dans ce document se trompe :
+
+| Convention | Exemple | Table de l'index |
+|---|---|---|
+| Titre Markdown | `#### 467. Scoring` | Sections |
+| Nom en gras | `431. **Burn Out**` | Actions, Mots-clés, Concepts |
+| **Titre nu, sans gras ni `#`** | `363. Passive Abilities` | Sous-titres sans gras |
+
+Deux pièges vérifiés sur ce document, et tenus par un test (`tools/rules/test_index_rulebook.py`) :
+
+- **la troisième convention est invisible aux deux motifs habituels.** `363. Passive Abilities`
+  — la cinquième forme de capacité qu'implémente `Ast/Grammar/AbilityShapeClassifier` — n'est ni
+  un titre ni en gras ; idem `165. Rune Pools`, où vit la règle 167 (le Rune Pool se vide au
+  *début* de la Main Phase, ce qui autorise le flottement d'énergie) ;
+- **un nom peut contenir autre chose que des lettres.** Un motif `[A-Za-z ]+` rate
+  `819. **Quick-Draw**` à cause du trait d'union — un mot-clé réel, porté par six cartes du
+  corpus. Le générateur lit `[^*]+` pour cette raison exacte.
+
+**Aucune curation, et c'est une décision.** Une version antérieure de l'index ne gardait que les
+actions et les mots-clés en jugeant le reste « du bruit » : ce tri écartait `164. Basic Runes`
+(l'ancrage du KPI 10 de l'analyse de deck) et toute la taxonomie des capacités. Le critère est
+mécanique — **si une règle porte un nom, elle est dans l'index**. Le prix en est quelques entrées
+qui sont des phrases ouvrant sur un terme en gras (`143. **Units** have multiple…`) : une ligne
+de trop, contre le silence de l'inverse.
+
+**Contrôle croisé avec les dictionnaires.** `Resources/Knowledge/*.json` sont les vocabulaires
+fermés du pipeline : tout mot-clé du règlement doit s'y retrouver, et toute entrée du
+dictionnaire doit s'ancrer dans une règle. Un écart signale soit un trou d'index, soit un
+vocabulaire inventé — les deux méritent d'être vus, et c'est ce contrôle qui a rattrapé
+`Quick-Draw`. `KeywordDictionary.json` porte **26 entrées pour 25 mots-clés** : `mighty` s'y
+ajoute légitimement (règle 707, une *description* et non un mot-clé du glossaire).
 
 Un troisième accès existe désormais, mais **pas pour cette session de travail** : le même
 document est chargé en base par `riftbound:rules:import` (2 381 entrées, 201 renvois résolus

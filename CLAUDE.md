@@ -81,8 +81,11 @@ autorité.
 Two consequences worth stating, because both have been got wrong before:
 
 - **No rulebook is auto-loaded.** Only the twelve `.agent/*.md` below are. A 2 484-line
-  rulebook is consulted by slices (`grep`/`sed`), never read whole — its index exists to make
-  that one jump instead of an exploratory search.
+  rulebook is consulted by `grep`, never read whole — its index exists to make that one jump
+  instead of an exploratory search. **By number and never by line**: an index anchored on line
+  numbers goes stale in silence the day the document gains a line, and slicing by line is what
+  every plugin's index stopped doing on 2026-08-26. `make rules-index` regenerates one,
+  `make rules-check` fails when it no longer matches its source.
 - **This file must not cite a rule number.** The moment the root explains what some numbered
   rule does, a second game inherits a claim that is false for it. Rule numbers belong in the
   plugin that owns them, or in code docblocks under that plugin — and the check is a grep, so
@@ -185,6 +188,18 @@ php bin/console magic:rules:import                                # 3 153 rules,
 php bin/console cyberpunk:rules:import                            # and `--locale=fr_FR`, aligned
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic + cyberpunk (en + fr)
+
+# The rule INDEX of a game — derived from its rulebook, never hand-edited, and anchored on rule
+# NUMBERS rather than line numbers (task-45). `tools/rules/*.py` is standard Python 3 and runs on
+# the HOST: a rulebook is a file, not application data, so neither target enters a container.
+#   rules-index  regenerates `document/RULES_INDEX.md` from the rulebook, header included
+#   rules-check  three guards in one go, the free aggregate of this domain: the index still
+#                matches its source (`--check`), the document is still one rule per line, and the
+#                generator still indexes the same entries (21 unittest tests, ~0.4 s)
+# It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
+# says of itself "this is a report, not a gate"; the reasoning sits on the target.
+make rules-index
+make rules-check
 
 # Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it
 # stands now. The unit tests run on fixtures on purpose, so nothing else checks those numbers:

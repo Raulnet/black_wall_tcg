@@ -167,6 +167,13 @@ se relit par cette table :
 | `.agent/plan-de-deck.md` | le plan d'un deck (`deck_plan`), le cycle du plan, les confrontations « dérivation contre guide », les études externes |
 | `.agent/plateau.md` | la suppression du JS du plateau, l'indicateur de tour, et toutes les remontées au design |
 
+**Le règlement de TOURNOI n'est pas indexé, et ne le sera pas tant que rien ne le cite**
+(`src/Plugin/Riftbound/document/RiftboundTournamentRules_en_EN.md`, task-45) : le générateur sait
+le lire — **53 entrées, 0 anomalie**, mesuré —, mais aucune ligne de `src/` ni aucune task ne
+s'appuie sur une de ses règles, et il n'a pas d'`#### Last Updated:` que l'index puisse citer. Un
+index dérivé que personne n'ouvre est un fichier de plus à garder d'accord avec sa source. Ce qui
+le débloque est un premier appelant, pas une commande à écrire.
+
 ---
 
 ## Conventions de suivi
