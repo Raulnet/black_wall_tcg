@@ -72,6 +72,29 @@ services:
         arguments:
             $writer: '@App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter'
             $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
+            $policies: '@riftbound.simulation.seat_policies'
+
+    # <a id="le-catalogue-mutable"></a>
+    # LE VECTEUR QU'UN OPTIMISEUR FAIT JOUER (task-36, tranche 2) — la SEULE mutabilité de ce
+    # dossier, et elle tient parce qu'elle n'est PAS dans le graphe HTTP : ce catalogue n'est câblé
+    # que sous le résolveur du second `RiftboundAdvanceSession`, donc `POST /advance` ne peut pas
+    # l'atteindre et un candidat en cours d'évaluation ne peut pas fuir dans la partie que
+    # quelqu'un joue. L'alias par défaut de `SeatWeightsCatalog` reste la LECTURE EN BASE.
+    #
+    # Il AJOUTE devant la base plutôt que de la remplacer : un run garde `uniform` et les quatre
+    # profils de conception lisibles, et le nom du candidat est réservé
+    # (`RiftboundCandidateWeights::CANDIDATE`) donc il ne peut masquer aucun profil réel.
+    App\Plugin\Riftbound\Service\Simulation\RiftboundCandidateWeights:
+        arguments:
+            $base: '@App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatWeights'
+
+    # Le résolveur de la simulation : le MÊME que celui du chemin réel, avec le seul catalogue
+    # changé. Il est nommé plutôt qu'aliasé pour la raison qui a nommé son `advance_session` —
+    # deux classes se ressemblant à un argument près auraient été deux listes à tenir d'accord.
+    riftbound.simulation.seat_policies:
+        class: App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver
+        arguments:
+            $weights: '@App\Plugin\Riftbound\Service\Simulation\RiftboundCandidateWeights'
 
     # Comment un siège CPU répond à la 444. Un alias explicite bien qu'il n'y ait qu'une
     # implémentation : le jour où une seconde politique de paiement existe, c'est ici qu'on choisit,

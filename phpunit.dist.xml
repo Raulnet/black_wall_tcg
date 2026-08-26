@@ -43,6 +43,7 @@
             <directory>tests/Plugin/Riftbound/Service/Simulation</directory>
             <directory>tests/Plugin/Riftbound/Scenario</directory>
             <directory>tests/Core/Session</directory>
+            <directory>tests/Core/Optimizer</directory>
             <directory prefix="GameSession">tests/Api</directory>
             <directory prefix="Session">tests/Controller</directory>
         </testsuite>
