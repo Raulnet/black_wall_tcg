@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -174,7 +176,7 @@ final class RiftboundActivationWindowsTest extends TestCase
             self::markTestSkipped('Les artefacts CardAst ne sont pas générés.');
         }
 
-        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader(self::CORPUS), new AmbushPermission());
+        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader(self::CORPUS), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()));
         $carriers = [];
         $executable = [];
 

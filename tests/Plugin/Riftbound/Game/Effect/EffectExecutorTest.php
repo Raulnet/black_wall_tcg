@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -25,6 +26,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
+use App\Tests\Plugin\Riftbound\Game\Effect\Condition\AlwaysAnswers;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -578,6 +580,71 @@ final class EffectExecutorTest extends TestCase
         $game->markMulliganed(1);
 
         return $game;
+    }
+
+    /**
+     * **359.3.d — l'`else` d'un `conditional` s'exécute quand la condition ne tient pas.**
+     *
+     * Aucune carte du corpus n'atteint cette branche aujourd'hui — les sept `conditional` à `else`
+     * sont refusés ailleurs —, et elle est écrite quand même : `ConditionalInstruction` la porte,
+     * donc la laisser sans preuve la rendrait indistinguable d'un champ mort.
+     *
+     * Le prédicat est un faux dont la réponse est déclarée : ce test parle de la **structure** du
+     * pas, pas de la 740.2.a, qui a son test à elle (`UnitIsAloneTest`).
+     */
+    public function test_a_conditional_takes_its_else_branch_when_the_predicate_fails(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new ConditionalInstruction(
+                new AlwaysAnswers(false),
+                [new EffectStep(ExecutableEffect::Draw, 3)],
+                [new EffectStep(ExecutableEffect::Draw, 1)],
+            )),
+        ]));
+
+        self::assertSame(1, $game->player(0)->hand->count(), 'l’`else`, et lui seul');
+    }
+
+    /** Et la branche `then` quand elle tient — les deux moitiés d'un même pas. */
+    public function test_a_conditional_takes_its_then_branch_when_the_predicate_holds(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new ConditionalInstruction(
+                new AlwaysAnswers(true),
+                [new EffectStep(ExecutableEffect::Draw, 3)],
+                [new EffectStep(ExecutableEffect::Draw, 1)],
+            )),
+        ]));
+
+        self::assertSame(3, $game->player(0)->hand->count());
+    }
+
+    /**
+     * **359.3.e.14.a** — une liaison MORTE ne fait rien, et ne lève rien.
+     *
+     * « *If the earlier linked instruction is ignored for any reason, the later linked instruction
+     * will also be ignored.* » La table des cibles ne porte rien au rang lié, donc la branche vise
+     * `null` et `#ignorees` s'applique — la même réponse qu'une cible partie du plateau (359.3.e.2).
+     */
+    public function test_a_dead_link_ignores_the_instruction_rather_than_failing(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new ConditionalInstruction(
+                new AlwaysAnswers(true),
+                [new EffectStep(ExecutableEffect::Exhaust, boundToStep: 0)],
+            )),
+        ]));
+
+        self::assertFalse($unit->isExhausted(), '359.3.e.6 — l’instruction est ignorée');
     }
 
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */

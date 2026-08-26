@@ -112,6 +112,18 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
  * [Assault 2] this turn* ») : c'est la même écriture, dans la même liste, à la même place — voir
  * `ActiveEffect` `#deux-couches`. Ce qui change est ce que le `LayersResolver` en fait, et cette
  * classe n'a donc **rien** à décider de plus.
+ *
+ * <a id="conditional"></a>
+ * ## Une instruction qui n'agit pas, et choisit ce qui agit
+ *
+ * Depuis la task-35, un pas peut porter une {@see ConditionalInstruction} — le « *if* » d'une
+ * carte. Elle ne touche à rien : elle pose une question au plateau (`BoardPredicate`) et laisse
+ * passer l'une de ses deux branches, dont les pas sont exécutés **ici même**, dans la même boucle
+ * et sans rendre la main (`#atomique`).
+ *
+ * **Rien de la condition n'atteint un handler**, et c'est ce que la forme garantit : `branch()` est
+ * le seul endroit du moteur qui appelle un prédicat, et les huit Game Actions n'ont pas gagné un
+ * paramètre. C'était l'objection que `CompiledEffect` `#plat` posait à un champ de garde par pas.
  */
 final readonly class EffectExecutor
 {
@@ -164,19 +176,90 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            $this->perform($game, $seatIndex, $step, $targets[$index] ?? null, $sourceInstanceId);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId);
         }
 
         return null;
     }
 
+    /**
+     * **359.3.d / 740** — évaluer la condition, puis exécuter la branche qu'elle désigne.
+     *
+     * <a id="au-rang"></a>
+     * Le prédicat est lu **au moment où la résolution atteint ce rang**, jamais à l'annonce : la
+     * 355.8 ne demande qu'une cible légale à l'étape 2, et l'état du plateau peut avoir changé
+     * depuis — une Reaction jouée dans la fenêtre de la 359.3.c déplace une unité, et c'est l'état
+     * d'après qui décide (`BoardPredicate` `#quand`).
+     *
+     * **Les pas de branche gardent la table de cibles du pas englobant**, et c'est ce qui les rend
+     * exécutables sans rang à eux : ils ne peuvent porter qu'une **liaison** (359.3.e.14,
+     * `ConditionalInstruction` `#pas-de-cible-a-elle`), donc leur cible se lit au rang du pas lié.
+     * Le rang passé ici est celui du `conditional` lui-même, et il ne sert qu'à ceux qui n'ont
+     * aucune liaison — c'est-à-dire à aucun, par construction.
+     *
+     * **Aucune suspension ne peut naître d'une branche** : le compilateur refuse un pas de branche
+     * qui ferait choisir dans une main (422.1.a), donc `execute()` n'a pas à savoir revenir au
+     * milieu d'un `conditional`. C'est la borne qui garde `SuspendedResolution` à un seul rang
+     * (schéma 1.15) plutôt qu'à un chemin.
+     *
+     * @param array<int, string> $targets
+     */
+    private function branch(
+        Boardgame $game,
+        int $seatIndex,
+        ConditionalInstruction $conditional,
+        int $index,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): void {
+        $subject = $conditional->subjectStep === null ? null : ($targets[$conditional->subjectStep] ?? null);
+
+        $taken = $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject)
+            ? $conditional->then
+            : $conditional->else;
+
+        foreach ($taken as $step) {
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId);
+        }
+    }
+
+    /**
+     * **355.15 / 359.3.e.14** — la cible de ce pas : la sienne, ou celle d'un pas **antérieur**
+     * auquel il est lié.
+     *
+     * Un pas ordinaire lit la table à son propre rang ; un pas lié (`EffectStep` `#la-troisieme`) la
+     * lit au rang du pas qu'il référence. Une liaison morte rend `null`, ce que `#ignorees` traite
+     * comme n'importe quelle cible absente — c'est la 359.3.e.14.a, dont le résultat est exactement
+     * celui de la 359.3.e.6.
+     *
+     * @param array<int, string> $targets
+     */
+    private function chosenFor(EffectStep $step, int $index, array $targets): ?string
+    {
+        return $targets[$step->boundToStep ?? $index] ?? null;
+    }
+
+    /**
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
     private function perform(
         Boardgame $game,
         int $seatIndex,
         EffectStep $step,
-        ?string $chosen,
+        int $index,
+        array $targets,
         ?string $sourceInstanceId,
     ): void {
+        $chosen = $this->chosenFor($step, $index, $targets);
+
+        // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
+        // au rang qu'elle occupe (`#conditional`).
+        if ($step->effect instanceof ConditionalInstruction) {
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId);
+
+            return;
+        }
+
         // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
         // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.

@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -400,7 +402,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     private function detector(array $corpus = []): RiftboundTriggerDetector
     {
         return new RiftboundTriggerDetector(
-            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission()),
+            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics())),
             new RiftboundHandView($this->entityManager($corpus)),
         );
     }

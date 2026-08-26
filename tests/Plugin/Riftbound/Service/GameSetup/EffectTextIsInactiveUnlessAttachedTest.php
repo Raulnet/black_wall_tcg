@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -121,6 +123,6 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
             self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate` d\'abord.');
         }
 
-        return new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts), new AmbushPermission());
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()));
     }
 }

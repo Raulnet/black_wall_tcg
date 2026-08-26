@@ -403,8 +403,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
         'ogn-004-298',   // Cleave — « Give a unit [Assault 3] this turn » (477.2, task-23 tranche 4)
-        // `ogn-046-298` En Garde est SORTIE à la task-27 : son second `+1` conditionnel est
-        // enfin représenté, et le compilateur refuse le `conditional` — voir `#en-garde`.
+        'ogn-046-298',   // En Garde — REVENUE à la task-35, avec son second `+1` conditionnel
         'ogn-049-298',
         'ogn-052-298',
         'ogn-058-298',   // Discipline — « Give a unit +2 [M] this turn. Draw 1. » (359.3.d, deux pas)
@@ -491,8 +490,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
-        // `ogn-046-298` En Garde a quitté cette liste avec la précédente (task-27) : elle
-        // CIBLE toujours, elle n'est simplement plus offerte du tout.
+        // `ogn-046-298` En Garde REVIENT avec la task-35 : le `conditional` que la task-27 avait
+        // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
+        'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`
         'ogs-003-024',   // Incinerate — `deal_damage`

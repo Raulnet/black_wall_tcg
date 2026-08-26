@@ -30,17 +30,25 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
+use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -222,6 +230,28 @@ final class GameScenarioRunner
      * une cible que personne ne lui a donnée.
      */
     private ?string $declaredKill = null;
+
+    /**
+     * **740.2.a / 359.3.e.14** — la cible d'un « *give a friendly unit +1 [M] this turn, then an
+     * additional +1 [M] this turn if it is **alone*** », ou `null`.
+     *
+     * <a id="grant-declare"></a>
+     * ## Le même aveu que `#kill-declare`, pour la première carte à CONDITION du corpus
+     *
+     * `En Garde` (ogn-046-298) est la seule carte que la task-35 fasse entrer, et ce chemin ne peut
+     * pas lire son artefact (`#cout-declare`). L'effet est donc **reconstruit à la main**, dans la
+     * forme exacte que `RiftboundEffectCompiler` produit — un `modifier` qui cible au rang 0, puis
+     * un `conditional` dont le sujet ET la branche sont **liés** à ce rang (359.3.e.14).
+     *
+     * **Ce que ça reste honnête d'éprouver, et c'est ce qu'aucun test unitaire ne voit** : la
+     * condition est évaluée **au rang**, pendant une vraie résolution, sur un plateau qu'un vrai
+     * tour a construit — et les deux branches se lisent dans la Might finale, que le `LayersResolver`
+     * recalcule à la lecture. **Ce que ça ne peut pas éprouver** : que l'artefact d'`En Garde` porte
+     * bien cette forme, ce qui appartient à `RiftboundEffectCompilerTest`, qui a le corpus.
+     *
+     * Remis à `null` par `resolveChain()`, comme la Kill déclarée et pour la même raison.
+     */
+    private ?string $declaredGrant = null;
 
     public function run(GameScenario $scenario): ScenarioRun
     {
@@ -448,6 +478,46 @@ final class GameScenarioRunner
      * passing a thing a player does, and a scenario that did not declare it would be a scenario
      * whose Reactions window resolved itself.
      */
+    /**
+     * L'effet que la résolution exécutera — celui qu'un scénario a déclaré, ou `null`
+     * (`#sans-effet`).
+     *
+     * Les deux déclarations s'excluent : un scénario qui poserait les deux décrirait une carte que
+     * le corpus n'a pas, et la lever ici vaut mieux que résoudre l'une des deux en silence.
+     */
+    private function declaredEffect(?string $kill, ?string $grant): ?CompiledEffect
+    {
+        if ($kill !== null && $grant !== null) {
+            throw new \RuntimeException('A scenario declares a Kill or a grant, never both.');
+        }
+
+        if ($kill !== null) {
+            return new CompiledEffect([new EffectStep(ExecutableEffect::Kill, targetInstanceId: $kill)]);
+        }
+
+        if ($grant === null) {
+            return null;
+        }
+
+        // 477.3 — « *give a friendly unit +1 [M] this turn* », le pas qui POSE la liaison.
+        $bonus = new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            EffectDuration::ThisTurn,
+        );
+
+        return new CompiledEffect([
+            new EffectStep($bonus, 1, requirement: new TargetRequirement(['unit'], TargetController::Friendly)),
+            // 740.2.a — « *then an additional +1 [M] this turn if it is the only unit you control
+            // there* » : le sujet de la condition et la cible de la branche sont la MÊME liaison.
+            new EffectStep(new ConditionalInstruction(
+                new UnitIsAlone($this->might),
+                [new EffectStep($bonus, 1, boundToStep: 0)],
+                subjectStep: 0,
+            )),
+        ]);
+    }
+
     private function passPriority(Boardgame $game, int $seat): TurnTaskOutcome
     {
         $this->chain()->passPriority($game, $seat);
@@ -475,13 +545,19 @@ final class GameScenarioRunner
     {
         $item = $game->topChainItem() ?? throw new \RuntimeException('Rule 340.1: nothing to resolve.');
 
-        // `#kill-declare` — un effet déclaré, ou `#sans-effet` comme d'habitude.
+        // `#kill-declare` / `#grant-declare` — un effet déclaré, ou `#sans-effet` comme d'habitude.
         $kill = $this->declaredKill;
+        $grant = $this->declaredGrant;
         $this->declaredKill = null;
+        $this->declaredGrant = null;
 
-        $this->playCard()->resolveTopItem($game, $kill === null ? null : new CompiledEffect([
-            new EffectStep(ExecutableEffect::Kill, targetInstanceId: $kill),
-        ]));
+        $this->playCard()->resolveTopItem(
+            $game,
+            $this->declaredEffect($kill, $grant),
+            // 355.15 — la table des cibles figées, clefée par le RANG du pas. Elle ne porte que le
+            // rang 0 : c'est de lui que le `conditional` et sa branche sont liés (359.3.e.14).
+            $grant === null ? [] : [0 => $grant],
+        );
 
         // <a id="deux-resolutions"></a>
         // **406.5 / 359.3.d — deux identifiants, comme sur le chemin de session.** Une capacité
@@ -537,7 +613,7 @@ final class GameScenarioRunner
      * **419.1.a — la zone d'origine est DÉCLARÉE** (`from`, voir `#origine-declaree`), et le refus
      * qui l'accompagne est le même dans les deux cas : une zone vide n'a aucune carte à jouer.
      *
-     * @param array{seat: int, action: string, energy?: int, kills?: string, location?: string, from?: string, ambushes?: bool} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string, grants?: string, location?: string, from?: string, ambushes?: bool} $intent
      */
     private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
@@ -569,6 +645,9 @@ final class GameScenarioRunner
         // 428.1.a.1 — voir `#kill-declare` : la Kill Instruction est déclarée puisque l'artefact ne
         // peut pas l'être. Elle attend la résolution, jamais la finalisation.
         $this->declaredKill = $intent['kills'] ?? null;
+        // 740.2.a — voir `#grant-declare` : le `conditional` d'`En Garde`, avec la cible que le
+        // scénario nomme puisque l'artefact ne peut pas l'être.
+        $this->declaredGrant = $intent['grants'] ?? null;
 
         // 355.2 — voir `#ou-elle-entre`. Un sort n'entre nulle part, donc il garde la Base, qui est
         // pour lui la valeur qui ne veut rien dire plutôt qu'un choix.

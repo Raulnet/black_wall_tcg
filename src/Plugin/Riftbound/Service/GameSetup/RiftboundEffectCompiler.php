@@ -8,7 +8,11 @@ use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
+use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
@@ -293,6 +297,11 @@ final readonly class RiftboundEffectCompiler
     public function __construct(
         private RiftboundCardAstReader $ast,
         private AmbushPermission $ambush,
+        // 740.2.a — le seul prédicat de plateau écrit à ce jour compte des **unités** à une
+        // Location, et ce moteur n'a qu'une façon de savoir qu'un objet en est une
+        // (`UnitIsAlone` `#un-aveu-qui-fait-agir`). Le compilateur le porte parce qu'un prédicat
+        // est construit une fois par carte, comme une instruction — il n'en lit jamais rien.
+        private UnitMight $might,
     ) {
     }
 
@@ -1778,6 +1787,39 @@ final readonly class RiftboundEffectCompiler
      */
     private function flatten(mixed $node): array
     {
+        $steps = [];
+        $bindings = [];
+
+        $this->flattenInto($node, $steps, $bindings);
+
+        return $steps;
+    }
+
+    /**
+     * L'aplatissement réel, qui porte en plus **la table des liaisons** (359.3.e.14).
+     *
+     * <a id="liaisons"></a>
+     * ## Pourquoi une table, et pourquoi elle se remplit en chemin
+     *
+     * Une instruction peut désigner l'objet qu'une instruction **antérieure** a visé — le « *it* »
+     * d'`En Garde`, le « *its controller* » d'`Hidden Blade` (359.3.e.14, dont c'est l'exemple).
+     * L'artefact l'écrit par un `bindingId` posé sur la première cible et une `reference` qui le
+     * cite ; le moteur, lui, clefe ses cibles par le **rang** du pas (`CompiledEffect` `#par-rang`).
+     * Cette table est la traduction de l'un vers l'autre, et elle ne peut se construire qu'en
+     * aplatissant, puisque c'est l'aplatissement qui décide des rangs.
+     *
+     * **Elle ne regarde jamais en avant** : un `bindingId` n'est connu qu'une fois son pas poussé,
+     * donc une référence à une cible qui n'a pas encore été choisie ne se résout pas et retombe sur
+     * le refus ordinaire (`targeting_effect: …:reference`). C'est ce que la 359.3.e.14 décrit —
+     * l'instruction référencée est **antérieure**.
+     *
+     * @param list<EffectStep>  $steps    la liste plate en construction, dont l'index EST le rang
+     * @param array<string,int> $bindings `bindingId` du CardAst → rang du pas qui l'a posé
+     *
+     * @throws EffectNotCompilable
+     */
+    private function flattenInto(mixed $node, array &$steps, array &$bindings): void
+    {
         if (!is_array($node)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'malformed');
         }
@@ -1785,12 +1827,19 @@ final readonly class RiftboundEffectCompiler
         $kind = is_string($node['kind'] ?? null) ? $node['kind'] : 'malformed';
 
         if ($kind === 'sequence') {
-            $steps = [];
             foreach (is_array($node['steps'] ?? null) ? $node['steps'] : [] as $step) {
-                $steps = [...$steps, ...$this->flatten($step)];
+                $this->flattenInto($step, $steps, $bindings);
             }
 
-            return $steps;
+            return;
+        }
+
+        // 359.3.d / 740 — le « if » d'une carte est un pas comme un autre, et il choisit ce qui
+        // agit sans agir lui-même (`ConditionalInstruction` `#un-pas-et-pas-une-structure`).
+        if ($kind === 'conditional') {
+            $steps[] = $this->conditionalStep($node, $bindings);
+
+            return;
         }
 
         // 473-480 — un nœud `modifier` n'est PAS une Game Action : il ne fait rien au plateau, il
@@ -1798,14 +1847,287 @@ final readonly class RiftboundEffectCompiler
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
         // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
         if ($kind === 'modifier') {
-            return [$this->modifierStep($node)];
+            $this->push($steps, $bindings, $this->modifierStep($node, $bindings), $node);
+
+            return;
         }
 
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
-        return [$this->step($node)];
+        $this->push($steps, $bindings, $this->step($node, $bindings), $node);
+    }
+
+    /**
+     * Pousse le pas, et retient le `bindingId` que sa cible portait (`#liaisons`).
+     *
+     * Les deux champs consultés sont ceux qui peuvent porter une cible de la 355.8 — `target`
+     * partout, `attachTo` pour le seul `attach` (`ExecutableEffect` `#deux-selecteurs`). Un nœud qui
+     * n'en porte aucun n'ajoute rien à la table, ce qui est le cas de l'écrasante majorité.
+     *
+     * @param list<EffectStep>     $steps
+     * @param array<string,int>    $bindings
+     * @param array<string, mixed> $node
+     */
+    private function push(array &$steps, array &$bindings, EffectStep $step, array $node): void
+    {
+        $rank = count($steps);
+        $steps[] = $step;
+
+        foreach (['target', 'attachTo'] as $field) {
+            $selector = $node[$field] ?? null;
+            $bindingId = is_array($selector) && is_string($selector['bindingId'] ?? null)
+                ? $selector['bindingId']
+                : null;
+
+            if ($bindingId !== null) {
+                $bindings[$bindingId] = $rank;
+            }
+        }
+    }
+
+    /**
+     * **Un nœud `conditional` → un pas qui choisit** (359.3.d, 740), ou un refus qui nomme la
+     * CONDITION qui a bloqué.
+     *
+     * <a id="conditional"></a>
+     * ## `unsupported_node: conditional` se scinde ici en autant de lignes que de formes
+     *
+     * Le refus opaque de ce nœud comptait 32 cartes sans jamais dire ce qu'il aurait fallu écrire.
+     * Chaque forme du corpus a désormais son détail — `conditional:named:is_empowered`,
+     * `conditional:comparison`, `conditional:event_occurred:card_played` — et c'est ce que
+     * `riftbound:effects:coverage` imprime. Le motif reste `unsupported_node`, parce qu'il répond à
+     * « quel travail ferme cette ligne » et que la réponse est la même pour toutes : écrire le
+     * prédicat que la condition demande.
+     *
+     * <a id="replaces-previous"></a>
+     * **`replacesPrevious` est refusé par son nom** (158.2) : la branche ne s'AJOUTE pas au pas
+     * d'avant, elle le **remplace** — « *the instruction to kill it the next time it takes damage
+     * is ignored* ». L'exécuter comme un ajout ferait appliquer les deux instructions là où la
+     * carte n'en applique qu'une, ce qui est le côté dangereux. Six cartes du corpus le portent, et
+     * chacune demanderait de savoir défaire un pas déjà exécuté.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function conditionalStep(array $node, array $bindings): EffectStep
+    {
+        if (($node['replacesPrevious'] ?? false) === true) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:replaces_previous',
+            );
+        }
+
+        [$predicate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings);
+
+        return new EffectStep(new ConditionalInstruction(
+            $predicate,
+            $this->branchSteps($node['then'] ?? null, $bindings, 'then'),
+            ($node['else'] ?? null) === null ? [] : $this->branchSteps($node['else'], $bindings, 'else'),
+            $subjectStep,
+        ));
+    }
+
+    /**
+     * Les pas d'une branche — aplatis avec la **même** table de liaisons, et bornés à ce qu'un pas
+     * niché peut faire (`ConditionalInstruction` `#pas-de-cible-a-elle`).
+     *
+     * Deux refus, et chacun protège une structure du moteur plutôt qu'une règle :
+     *
+     * - **une cible NEUVE** (355.8) — la table des cibles est clefée par le rang du pas, et un pas
+     *   de branche n'en a pas. L'offrir demanderait une clef composite, donc un chantier à part ;
+     * - **un choix dans une main** (422.1.a) — une suspension porte UN rang (schéma 1.15), pas un
+     *   chemin. `ConditionalInstruction::choosesFromHand()` répond donc `false` de bonne foi, et
+     *   c'est ce refus qui la rend vraie.
+     *
+     * @param array<string, int> $bindings
+     *
+     * @return list<EffectStep>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function branchSteps(mixed $node, array $bindings, string $side): array
+    {
+        $steps = [];
+        // Les liaisons sont lues et jamais nourries : un pas de branche ne se voit pas attribuer de
+        // rang, donc un `bindingId` qu'il poserait ne désignerait rien.
+        $scoped = $bindings;
+        $this->flattenInto($node, $steps, $scoped);
+
+        foreach ($steps as $step) {
+            if ($step->requirement !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    'conditional:' . $side . ':' . $step->effect->label(),
+                );
+            }
+
+            if ($step->effect->choosesFromHand()) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'conditional:' . $side . ':' . $step->effect->label(),
+                );
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * **740** — la condition d'un `conditional`, lue comme un prédicat de plateau.
+     *
+     * Rend le prédicat **et le rang** dont il parle (359.3.e.14), ou refuse en nommant la forme.
+     * Aujourd'hui une seule forme passe, `alone` (740.2.a) ; `#conditional` dit ce que les autres
+     * demanderaient.
+     *
+     * @param array<string, int> $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function predicate(mixed $condition, array $bindings): array
+    {
+        if (!is_array($condition)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:malformed');
+        }
+
+        $kind = is_string($condition['kind'] ?? null) ? $condition['kind'] : 'malformed';
+
+        if ($kind === 'existence') {
+            return $this->existencePredicate($condition, $bindings);
+        }
+
+        // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`
+        // demande le résolveur (708), `is_empowered` un compteur que rien ne pose (830).
+        $detail = $kind === 'named' && is_string($condition['conditionId'] ?? null)
+            ? 'named:' . $condition['conditionId']
+            : $kind;
+
+        // Un `event_occurred` de même : l'événement nommé dit s'il existe un fait du tour à lire.
+        if ($kind === 'event_occurred' && is_string($condition['eventId'] ?? null)) {
+            $detail = 'event_occurred:' . $condition['eventId'];
+        }
+
+        throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $detail);
+    }
+
+    /**
+     * **740.2.a — « *alone* »**, la seule `existence` que ce moteur sache évaluer aujourd'hui.
+     *
+     * <a id="alone"></a>
+     * ## La forme, et pourquoi c'est celle-là
+     *
+     * Une existence **NIÉE** d'unité amie, `excludes` retirant le sujet, à la Location de ce même
+     * sujet : c'est mot pour mot « *there are no other friendly units at the same location* ». La
+     * grammaire l'écrit ainsi pour le mot `alone` comme pour la périphrase d'`En Garde` (« *the only
+     * unit you control there* »), ce que la task-27 a mesuré avant de la produire.
+     *
+     * **Les deux références doivent citer la MÊME liaison** — celle qu'on exclut et celle dont on
+     * lit la Location. Deux liaisons différentes diraient « *aucune unité amie autre que X à
+     * l'endroit de Y* », qui n'est pas la 740.2.a et qu'aucune carte n'écrit.
+     *
+     * Tout le reste retombe sur `conditional:existence`, compté et non deviné.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function existencePredicate(array $condition, array $bindings): array
+    {
+        $refused = new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:existence');
+
+        if (($condition['negated'] ?? null) !== true) {
+            throw $refused;
+        }
+
+        $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        // 355.10.d — « *each* » ne cible rien et balaie : c'est bien ce qu'un compte veut dire.
+        if (($target['determiner'] ?? null) !== 'each' || ($target['reference'] ?? null) !== null) {
+            throw $refused;
+        }
+
+        // 740.1.a — « *friendly* », relatif au contrôleur de l'item ; et 740.2.a compte des UNITÉS.
+        if (($filter['controller'] ?? null) !== 'friendly' || ($filter['cardTypeIds'] ?? null) !== ['unit']) {
+            throw $refused;
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller', 'excludes'], true) && ($value ?? []) !== []) {
+                throw $refused;
+            }
+        }
+
+        $excluded = $this->referencedBinding($filter['excludes'] ?? null, 'target_binding');
+        $located = $this->referencedBinding(
+            (is_array($target['zone'] ?? null) ? $target['zone'] : [])['location'] ?? null,
+            'location_of_binding',
+            nested: true,
+        );
+
+        if ($excluded === null || $excluded !== $located || !isset($bindings[$excluded])) {
+            throw $refused;
+        }
+
+        return [new UnitIsAlone($this->might), $bindings[$excluded]];
+    }
+
+    /**
+     * Le `bindingId` qu'une référence cite, quand elle porte bien le rôle attendu.
+     *
+     * Deux formes dans l'artefact et une seule question : `excludes` porte la référence **à plat**,
+     * une Location la porte sous un nœud de cible (`reference`). Le booléen dit laquelle, plutôt que
+     * deux méthodes qui liraient la même clef.
+     */
+    private function referencedBinding(mixed $node, string $role, bool $nested = false): ?string
+    {
+        if (!is_array($node)) {
+            return null;
+        }
+
+        $reference = $nested ? ($node['reference'] ?? null) : $node;
+
+        if (!is_array($reference) || ($reference['role'] ?? null) !== $role) {
+            return null;
+        }
+
+        return is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
+    }
+
+    /**
+     * **359.3.e.14** — ce pas vise-t-il la cible d'un pas ANTÉRIEUR, plutôt que la sienne ?
+     *
+     * La forme est celle qu'écrit `TargetNodeFactory::forReference()` : `determiner: self`, aucun
+     * filtre, aucune zone, et une `reference` de rôle `target_binding`. C'est le « *it* » de la
+     * règle, et il ne pose aucune question de la 355.8 — la cible est déjà choisie et figée (355.15).
+     *
+     * Rend `null` dès que la forme diffère, ou que la liaison n'est pas connue : l'appelant retombe
+     * alors sur `requirement()`, dont le refus `…:reference` compte déjà ces cas.
+     *
+     * @param array<string, int> $bindings
+     */
+    private function boundToStep(mixed $target, array $bindings): ?int
+    {
+        if (!is_array($target) || ($target['determiner'] ?? null) !== 'self' || ($target['quantity'] ?? null) !== null) {
+            return null;
+        }
+
+        if (($target['zone'] ?? null) !== null || (is_array($target['filter'] ?? null) ? $target['filter'] : []) !== []) {
+            return null;
+        }
+
+        $bindingId = $this->referencedBinding($target['reference'] ?? null, 'target_binding');
+
+        return $bindingId === null ? null : ($bindings[$bindingId] ?? null);
     }
 
     /**
@@ -1855,10 +2177,11 @@ final readonly class RiftboundEffectCompiler
      * refus plus juste, et c'est ce que la 7b avait établi.
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
      *
      * @throws EffectNotCompilable
      */
-    private function modifierStep(array $node): EffectStep
+    private function modifierStep(array $node, array $bindings = []): EffectStep
     {
         $layer = EffectLayer::tryFrom(is_string($node['layer'] ?? null) ? $node['layer'] : 'malformed')
             ?? throw new EffectNotCompilable(
@@ -1867,8 +2190,8 @@ final readonly class RiftboundEffectCompiler
             );
 
         return match ($layer) {
-            EffectLayer::Arithmetic => $this->arithmeticModifier($node),
-            EffectLayer::Ability => $this->abilityModifier($node),
+            EffectLayer::Arithmetic => $this->arithmeticModifier($node, $bindings),
+            EffectLayer::Ability => $this->abilityModifier($node, $bindings),
         };
     }
 
@@ -1876,10 +2199,11 @@ final readonly class RiftboundEffectCompiler
      * **477.3** — « *A unit gets +N [M] [this turn]* » (`#modifier`).
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
      *
      * @throws EffectNotCompilable
      */
-    private function arithmeticModifier(array $node): EffectStep
+    private function arithmeticModifier(array $node, array $bindings = []): EffectStep
     {
         // 477.3.a nomme trois attributs (Might, Energy Cost, Power Cost) ; ce résolveur n'en lit
         // qu'un, et `ActiveEffect` `#pas-d-attribut` explique pourquoi il n'est pas un champ.
@@ -1905,10 +2229,13 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
+        $bound = $this->boundToStep($node['target'] ?? null, $bindings);
+
         return new EffectStep(
             $instruction,
             $this->modifierAmount($node),
-            requirement: $this->requirement($node, 'target', 'modifier'),
+            requirement: $bound === null ? $this->requirement($node, 'target', 'modifier') : null,
+            boundToStep: $bound,
         );
     }
 
@@ -1934,10 +2261,11 @@ final readonly class RiftboundEffectCompiler
      * entiers, jamais « le mot-clef est là sans valeur ».
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
      *
      * @throws EffectNotCompilable
      */
-    private function abilityModifier(array $node): EffectStep
+    private function abilityModifier(array $node, array $bindings = []): EffectStep
     {
         $operation = $this->modifierOperation($node);
 
@@ -1973,10 +2301,13 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::MODIFIER_UNREPRESENTED_FIELDS);
 
+        $bound = $this->boundToStep($node['target'] ?? null, $bindings);
+
         return new EffectStep(
             $instruction,
             $this->grantedKeywordValue($node, $keyword),
-            requirement: $this->requirement($node, 'target', 'grant_keyword'),
+            requirement: $bound === null ? $this->requirement($node, 'target', 'grant_keyword') : null,
+            boundToStep: $bound,
         );
     }
 
@@ -2150,10 +2481,11 @@ final readonly class RiftboundEffectCompiler
      * Un nœud `action` → un `EffectStep`, ou un refus nommé.
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
      *
      * @throws EffectNotCompilable
      */
-    private function step(array $node): EffectStep
+    private function step(array $node, array $bindings = []): EffectStep
     {
         $effectId = is_string($node['effectId'] ?? null) ? $node['effectId'] : 'malformed';
         $effect = ExecutableEffect::handlerFor($effectId);
@@ -2165,7 +2497,10 @@ final readonly class RiftboundEffectCompiler
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
         // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
         // du contrôle de représentabilité ci-dessous — pour un effet qui ne cible pas, il y reste.
-        $requirement = $effect->needsTarget()
+        $bound = $effect->needsTarget()
+            ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
+            : null;
+        $requirement = $effect->needsTarget() && $bound === null
             ? $this->requirement($node, $effect->targetField(), $effectId)
             : null;
 
@@ -2182,7 +2517,7 @@ final readonly class RiftboundEffectCompiler
         $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
-            if ($field === 'target' && ($requirement !== null || $handChoice || $attachesSelf)) {
+            if ($field === 'target' && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf)) {
                 continue;
             }
 
@@ -2201,7 +2536,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, $effectId);
         }
 
-        return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement);
+        return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement, boundToStep: $bound);
     }
 
     /**

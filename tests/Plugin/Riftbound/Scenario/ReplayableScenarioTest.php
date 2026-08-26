@@ -767,6 +767,139 @@ final class ReplayableScenarioTest extends TestCase
         );
     }
 
+    /**
+     * **740.2.a — « *alone* » est VRAI, et le second `+1` d'`En Garde` s'applique.**
+     *
+     * ```
+     * 740.2.a. A unit is **alone** when there are no other friendly units at the same location.
+     * 359.3.d. … execute the game effect of the spell, from top to bottom of the rules text.
+     * ```
+     *
+     * <a id="les-deux-branches"></a>
+     * ## Il se lit avec son jumeau, et c'est le couple qui prouve quelque chose
+     *
+     * `En Garde` (ogn-046-298) lit « *Give a friendly unit +1 [M] this turn, then an additional +1
+     * [M] this turn if it is the only unit you control there* ». Un seul scénario ne dirait rien :
+     * une Might à 5 sur une base de 3 se lit aussi bien « le `conditional` a été pris » que « les
+     * deux `+1` ont été appliqués sans jamais rien évaluer ». C'est
+     * {@see self::anAccompaniedUnitDoesNotGetTheConditionalBonus()} qui rend la différence
+     * observable — **même graine, même sort, même cible, une unité amie de plus à la Base** — et la
+     * Might y vaut **4**.
+     *
+     * **Le sort est déclaré et non lu** (`GameScenarioRunner` `#grant-declare`) : cette famille court
+     * sans base de données. Ce qu'elle éprouve est ce qu'aucun test unitaire ne voit — la condition
+     * évaluée **au rang**, pendant une vraie résolution, sur un plateau qu'un vrai tour a construit,
+     * et la Might que le `LayersResolver` recalcule à la lecture.
+     *
+     * **La cible est à la BASE et non à un Battlefield**, ce qui est délibéré : la 740.2.a dit « *at
+     * the same location* », et la 141.1.a.1 fait de la Base une Location. L'artefact, lui, écrit
+     * `zone: battlefield` pour « *there* » — donc ce scénario tient la lecture que
+     * `UnitIsAlone` `#la-location-et-pas-le-battlefield` a retenue, celle de la règle.
+     */
+    private static function aLoneUnitGetsTheConditionalBonus(): GameScenario
+    {
+        return self::aConditionalBonusScenario(alone: true, expectedMight: 5);
+    }
+
+    /**
+     * **740.2.a — « *alone* » est FAUX, et le second `+1` ne s'applique pas** (`#les-deux-branches`).
+     *
+     * Le montage ne diffère du précédent que d'**une carte** : une seconde unité amie, posée à la
+     * même Base. Les deux scénarios jouent la même graine, le même sort, sur la même cible, et
+     * l'écart de Might — **5** contre **4** — est tout entier celui de la condition.
+     *
+     * **Les deux unités portent une Might déclarée**, et ce n'est pas de la décoration : ce moteur
+     * ne sait qu'un objet est une Unit que par `UnitMight::of()`, donc une compagne non déclarée
+     * n'en serait pas une et la cible **paraîtrait seule** (`UnitIsAlone` `#un-aveu-qui-fait-agir`).
+     * C'est la discipline de fixture que la task-38 a payée, appliquée avant d'être oubliée.
+     */
+    private static function anAccompaniedUnitDoesNotGetTheConditionalBonus(): GameScenario
+    {
+        return self::aConditionalBonusScenario(alone: false, expectedMight: 4);
+    }
+
+    /**
+     * Le montage commun des deux branches — voir `#les-deux-branches` pour ce qu'il éprouve.
+     */
+    private static function aConditionalBonusScenario(bool $alone, int $expectedMight): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // 355.15 — la cible est déclarée là où un artefact la ferait choisir.
+                ['seat' => 0, 'action' => 'spell', 'energy' => 2, 'grants' => 'p0:lone:0'],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] chain:pass_priority',
+                'T3 s1 [main] chain:pass_priority',
+                // 340.1 puis 359.3.d : le `modifier`, puis le `conditional` qui décide du second.
+                'T3 s0 [main] chain:resolve',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(
+                        hand: 5,
+                        mainDeck: 33,
+                        runeDeck: 8,
+                        // Les quatre runes, l'unité ciblée, et la compagne quand il y en a une.
+                        base: $alone ? 5 : 6,
+                        exhausted: 2,
+                        trash: 1,
+                        channelled: true,
+                    ),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 477.3 — un effet quand la condition est fausse, DEUX quand elle est vraie.
+                activeEffects: $alone ? 2 : 1,
+                // ⚠️ 709 — et le franchissement de 5 arrive AVEC la seconde branche, ce que ni le
+                // cadrage ni l'écriture n'avaient prévu : 3 + 1 + 1 = 5, donc la cible « *is
+                // Mighty* » et `became_mighty` part au Cleanup suivant (task-25). C'est un fait de
+                // plus que le couple rend visible — la branche fausse s'arrête à 4 et ne crie rien.
+                becameMighty: $alone ? 1 : 0,
+                // 142.4.b — la ligne qui distingue les deux scénarios. La compagne, elle, garde son
+                // imprimée : le sort n'a visé qu'une cible (355.13 exclue).
+                might: $alone
+                    ? ['p0:lone:0' => $expectedMight]
+                    : ['p0:lone:0' => $expectedMight, 'p0:lone:1' => 3],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game) use ($alone): void {
+                $game->player(0)->base->add(
+                    new CardInstance('p0:lone:0', self::WOUNDED, 0, 0, ZoneId::Base),
+                );
+
+                if ($alone) {
+                    return;
+                }
+
+                // 740.2.a — « *other friendly units at the same location* » : une seule suffit.
+                $game->player(0)->base->add(
+                    new CardInstance('p0:lone:1', self::WOUNDED, 0, 0, ZoneId::Base),
+                );
+            },
+        );
+    }
+
     private static function nothingRunsBeforeRule118(): GameScenario
     {
         return new GameScenario(
@@ -2148,6 +2281,8 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a buff counter outlives the turn' => [self::aBuffCounterOutlivesTheTurn()];
         yield 'a spent buff stops holding the unit alive' => [self::aSpentBuffStopsHoldingTheUnitAlive()];
         yield 'a granted keyword expires at the end of the turn' => [self::aGrantedKeywordExpiresAtTheEndOfTheTurn()];
+        yield 'a lone unit gets the conditional bonus' => [self::aLoneUnitGetsTheConditionalBonus()];
+        yield 'an accompanied unit does not' => [self::anAccompaniedUnitDoesNotGetTheConditionalBonus()];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a ganking unit walks from one battlefield to another' => [
             self::aGankingUnitWalksFromBattlefieldToBattlefield(),

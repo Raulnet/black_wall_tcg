@@ -9,10 +9,13 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
+use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -724,18 +727,22 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * C'est le contrôle qui compte pour un **battlefield** : il n'est jamais joué depuis une main,
      * donc rien d'autre ne le filtrerait. `Hallowed Tomb` est le cas réel — un déclenchement `held`
-     * parfaitement lisible, sur un effet `conditional` que rien ne sait évaluer.
+     * parfaitement lisible, sur un effet `conditional` dont la CONDITION reste hors de portée.
+     *
+     * Le détail nomme cette condition depuis la task-35 (`RiftboundEffectCompiler` `#conditional`) :
+     * le nœud n'est plus refusé en bloc, et `Hallowed Tomb` compte l'existence d'une carte en
+     * Champion Zone, que le prédicat `alone` ne sait pas dire.
      */
     public function test_a_listener_whose_effect_does_not_compile_is_not_listed(): void
     {
         $this->artifact('halfway', [$this->triggeredOn(
             'held',
             ['object' => 'any', 'filter' => null, 'location' => 'here'],
-            ['kind' => 'conditional', 'condition' => [], 'then' => null],
+            ['kind' => 'conditional', 'condition' => ['kind' => 'existence'], 'then' => null, 'else' => null],
         )]);
 
         self::assertSame([], $this->compiler()->listeners('halfway'));
-        $this->assertRefused('halfway', EffectCompilationRefusal::UnsupportedNode, 'conditional');
+        $this->assertRefused('halfway', EffectCompilationRefusal::UnsupportedNode, 'conditional:existence');
     }
 
     /**
@@ -1318,15 +1325,21 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('derived', EffectCompilationRefusal::UnsupportedNode, 'binary');
     }
 
-    /** Toute la logique de carte — `conditional`, `shortfall`, `choose` — est hors périmètre. */
+    /**
+     * La logique de carte que rien n'évalue — `shortfall`, `choose`, `optional` — est hors
+     * périmètre et refusée par son `kind`.
+     *
+     * **`conditional` n'en fait plus partie depuis la task-35**, et c'est ce que ce test dit en
+     * creux : il est refusé par sa **condition** et non par sa sorte (`#conditional-par-forme`).
+     */
     public function test_a_structural_node_out_of_scope_is_refused_by_its_kind(): void
     {
         $this->artifact('cond', [$this->spellEffect([
-            'kind' => 'conditional',
+            'kind' => 'shortfall',
             'then' => $this->action('draw', 1),
         ])]);
 
-        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'conditional');
+        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'shortfall');
     }
 
     /** 356/357 — un coût additionnel change ce qu'il faut payer, et rien ne sait le demander. */
@@ -2081,7 +2094,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     private function compiler(): RiftboundEffectCompiler
     {
-        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission());
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()));
     }
 
     /**
@@ -2296,6 +2309,196 @@ final class RiftboundEffectCompilerTest extends TestCase
      * Complet parce que le compilateur contrôle aussi ce qui doit y être nul : un nœud partiel
      * passerait des contrôles que le corpus, lui, doit franchir.
      *
+     * @return array<string, mixed>
+     */
+    /**
+     * **740.2.a — la forme `alone` compile, et c'est celle d'`En Garde`.**
+     *
+     * <a id="alone-compile"></a>
+     * L'artefact est reproduit dans sa forme réelle (task-27) : un `modifier` qui pose la liaison
+     * `binding_1`, puis un `conditional` dont la condition **et** la branche la citent. Les deux pas
+     * sortent dans l'ordre du texte (359.3.d), le second ne demande **aucune** cible neuve — c'est
+     * la 359.3.e.14 —, et la condition sait de quel rang elle parle.
+     */
+    public function test_the_alone_condition_compiles_and_links_to_the_first_step(): void
+    {
+        $this->artifact('alone', [$this->spellEffect($this->enGardeShape())]);
+
+        $effect = $this->compiler()->compile('alone')->effect;
+
+        self::assertNotNull($effect);
+        self::assertCount(2, $effect->steps);
+
+        // 355.8 — une seule question, celle du premier pas. Le second est LIÉ, pas ciblé.
+        self::assertSame([0], array_keys($effect->targetRequirements()));
+
+        $conditional = $effect->steps[1]->effect;
+        self::assertInstanceOf(ConditionalInstruction::class, $conditional);
+        self::assertSame('conditional:alone', $conditional->label());
+        self::assertSame('740.2.a', $conditional->condition->rule());
+        self::assertSame(0, $conditional->subjectStep, '359.3.e.14 — le sujet est la cible du rang 0');
+        self::assertSame([], $conditional->else);
+        self::assertSame(0, $conditional->then[0]->boundToStep, '359.3.e.14 — et la branche aussi');
+    }
+
+    /**
+     * **Les formes de condition que le corpus écrit et que rien n'évalue — un refus par NOM, et ce
+     * test est DATÉ.**
+     *
+     * <a id="conditional-par-forme"></a>
+     * Le nœud `conditional` était refusé en bloc, ce qui comptait 32 cartes sans jamais dire quel
+     * travail les rouvrirait. Chaque ligne ci-dessous est une forme réelle du corpus, mesurée le
+     * 2026-08-26, avec ce qu'elle demanderait :
+     *
+     * | Forme | Cartes | Ce qu'elle demanderait |
+     * |---|---|---|
+     * | `existence` autre qu'`alone` | 18 | les autres comptes de la 740.1.a — « *another* », « *a unit* », une zone |
+     * | `replaces_previous` | 6 | la 158.2 — défaire un pas déjà exécuté |
+     * | `comparison` | 2 | une lecture de statistique pendant la résolution |
+     * | `named:is_mighty` | 1 | 708 — le résolveur, qui répond déjà |
+     * | `event_occurred:*` | 2 | un fait du tour que le plateau ne stocke pas |
+     * | `logical` / `within_range` | 2 | une composition de prédicats |
+     *
+     * Le jour où l'une s'ouvre, la ligne correspondante rougit ici.
+     *
+     * @param array<string, mixed> $condition
+     */
+    #[DataProvider('unevaluableConditions')]
+    public function test_a_condition_this_engine_cannot_evaluate_is_refused_by_its_form(
+        array $condition,
+        string $detail,
+    ): void {
+        $shape = $this->enGardeShape();
+        $shape['steps'][1]['condition'] = $condition;
+
+        $this->artifact('cond-' . md5($detail), [$this->spellEffect($shape)]);
+
+        $this->assertRefused('cond-' . md5($detail), EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unevaluableConditions(): iterable
+    {
+        yield '708 — « is Mighty », que le résolveur saurait pourtant dire' => [
+            ['kind' => 'named', 'conditionId' => 'is_mighty'],
+            'conditional:named:is_mighty',
+        ];
+        yield '830 — « is Empowered », un compteur que rien ne pose' => [
+            ['kind' => 'named', 'conditionId' => 'is_empowered'],
+            'conditional:named:is_empowered',
+        ];
+        yield 'une comparaison de statistique' => [
+            ['kind' => 'comparison', 'operator' => 'greater_than_or_equal'],
+            'conditional:comparison',
+        ];
+        yield 'un fait du tour que le plateau ne stocke pas' => [
+            ['kind' => 'event_occurred', 'eventId' => 'card_played'],
+            'conditional:event_occurred:card_played',
+        ];
+        yield 'une composition de prédicats' => [['kind' => 'logical'], 'conditional:logical'];
+        yield 'une existence qui n’est pas la 740.2.a' => [
+            ['kind' => 'existence', 'negated' => false],
+            'conditional:existence',
+        ];
+    }
+
+    /**
+     * **158.2 — une branche qui REMPLACE le pas d'avant est refusée, et c'est le côté sûr.**
+     *
+     * « *X. If <cond>, X' **instead**.* » : la 158.2 dit que l'instruction d'avant « *is ignored* ».
+     * L'exécuter comme un ajout appliquerait les deux là où la carte n'en applique qu'une — le
+     * mensonge que `#tout-ou-rien` refuse. Six cartes du corpus le portent.
+     */
+    public function test_a_branch_that_replaces_the_previous_step_is_refused(): void
+    {
+        $shape = $this->enGardeShape();
+        $shape['steps'][1]['replacesPrevious'] = true;
+
+        $this->artifact('instead', [$this->spellEffect($shape)]);
+
+        $this->assertRefused('instead', EffectCompilationRefusal::UnsupportedNode, 'conditional:replaces_previous');
+    }
+
+    /**
+     * **355.8 — un pas de branche qui demanderait une cible NEUVE est refusé.**
+     *
+     * La table des cibles est clefée par le **rang** du pas (`CompiledEffect` `#par-rang`) et un pas
+     * niché n'en a pas : l'offrir demanderait une clef composite, donc un chantier à part. Le refus
+     * nomme la branche et l'instruction, pour qu'un compte dise où il faudrait aller.
+     */
+    public function test_a_branch_that_needs_a_fresh_target_is_refused(): void
+    {
+        $shape = $this->enGardeShape();
+        $shape['steps'][1]['then']['target'] = $this->targetNode();
+
+        $this->artifact('freshtarget', [$this->spellEffect($shape)]);
+
+        $this->assertRefused(
+            'freshtarget',
+            EffectCompilationRefusal::TargetingEffect,
+            'conditional:then:modifier:might:increase:this_turn',
+        );
+    }
+
+    /**
+     * L'artefact d'`En Garde` (ogn-046-298), dans la forme que la task-27 a fait produire à la
+     * grammaire — « *Give a friendly unit +1 [M] this turn, then an additional +1 [M] this turn if
+     * it is the only unit you control there* ».
+     *
+     * @return array<string, mixed>
+     */
+    private function enGardeShape(): array
+    {
+        $bound = [
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => 'binding_1'],
+        ];
+
+        $grant = $this->modifier(1);
+        $grant['target'] = $bound;
+
+        $counted = $this->targetNode();
+        $counted['bindingId'] = null;
+        $counted['determiner'] = 'each';
+        $counted['filter']['controller'] = 'friendly';
+        $counted['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => 'binding_1'];
+        $counted['zone'] = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'location_of_binding', 'targetBindingId' => 'binding_1'],
+            ],
+        ];
+
+        $first = $this->modifier(1);
+        $first['target']['filter']['controller'] = 'friendly';
+
+        return [
+            'kind' => 'sequence',
+            'steps' => [
+                $first,
+                [
+                    'kind' => 'conditional',
+                    'condition' => ['kind' => 'existence', 'negated' => true, 'target' => $counted],
+                    'then' => $grant,
+                    'else' => null,
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function targetNode(): array

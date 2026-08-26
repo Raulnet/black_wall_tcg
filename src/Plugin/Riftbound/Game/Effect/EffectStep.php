@@ -39,6 +39,25 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * |---|---|---|
  * | `targetInstanceId` | un appelant **interne** (le Combat, le Cleanup) | la cible est déjà connue |
  * | `requirement` | `RiftboundEffectCompiler`, depuis l'artefact | la cible sera **choisie** (355.5) |
+ * | `boundToStep` | idem, depuis une `reference` de l'artefact | la cible est celle d'un pas ANTÉRIEUR (359.3.e.14) |
+ *
+ * <a id="la-troisieme"></a>
+ * ## La troisième est arrivée avec le `conditional`, et elle est une LIAISON
+ *
+ * 359.3.e.14 : « *Some instructions may reference Game Objects affected by … other instructions in
+ * a card. The referenced and referencing instructions are called “linked instructions.”* » Le
+ * « *it* » d'`En Garde` (« *then an additional +1 [M] this turn if **it** is …* ») ne pose donc
+ * aucune question de la 355.8 : il désigne la cible déjà choisie au rang 0, et `$boundToStep` porte
+ * ce rang.
+ *
+ * **Un rang et pas un `bindingId`**, pour la raison qui clefe déjà la table des cibles par le rang
+ * (`CompiledEffect` `#par-rang`) : c'est ce que `EffectExecutor` parcourt, et un identifiant de
+ * liaison aurait demandé une seconde table pour dire la même chose.
+ *
+ * **Une liaison morte n'est pas une erreur** : si le pas lié a été ignoré (une cible partie du
+ * plateau, 359.3.e.2), la table ne porte rien à ce rang, et la 359.3.e.14.a l'écrit — « *If the
+ * earlier linked instruction is ignored for any reason, the later linked instruction will also be
+ * ignored.* » L'exécuteur y répond par le `null` que `#ignorees` traite partout ailleurs.
  *
  * <a id="deux-instructions"></a>
  * ## Deux natures d'instruction, une seule forme de pas
@@ -64,12 +83,15 @@ final readonly class EffectStep
      *                                      connaît déjà — voir `#deux-cibles`
      * @param TargetRequirement|null $requirement ce que la cible devra être (355.9), quand elle
      *                                            reste à choisir — voir `#deux-cibles`
+     * @param int|null $boundToStep le rang du pas dont la cible est aussi la sienne (359.3.e.14) —
+     *                              voir `#la-troisieme`
      */
     public function __construct(
         public CompiledInstruction $effect,
         public ?int $amount = null,
         public ?string $targetInstanceId = null,
         public ?TargetRequirement $requirement = null,
+        public ?int $boundToStep = null,
     ) {
         $this->assertCoherent();
     }
@@ -79,12 +101,22 @@ final readonly class EffectStep
      */
     private function assertCoherent(): void
     {
-        $named = ($this->targetInstanceId !== null ? 1 : 0) + ($this->requirement !== null ? 1 : 0);
+        $named = ($this->targetInstanceId !== null ? 1 : 0)
+            + ($this->requirement !== null ? 1 : 0)
+            + ($this->boundToStep !== null ? 1 : 0);
+
+        if ($this->boundToStep !== null && $this->boundToStep < 0) {
+            throw new \LogicException(sprintf(
+                'Rule 359.3.e.14: effect "%s" is linked to step %d, which is not a rank.',
+                $this->effect->label(),
+                $this->boundToStep,
+            ));
+        }
 
         if ($this->effect->needsTarget() && $named !== 1) {
             throw new \LogicException(sprintf(
-                'Rule %s: effect "%s" acts on a target, so it needs exactly one of an instance or a '
-                . 'requirement, and %d were given.',
+                'Rule %s: effect "%s" acts on a target, so it needs exactly one of an instance, a '
+                . 'requirement or a link, and %d were given.',
                 $this->effect->rule(),
                 $this->effect->label(),
                 $named,

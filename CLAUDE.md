@@ -410,8 +410,24 @@ make kpi-coverage
 # aucune entrante ne cible à la pose). Vingt-quatre Gear sur les 27 : les trois absents demandent un
 # Power d'un domaine que les runes Mind du balayage ne produisent pas. Détail :
 # .agent/moteur.md#le-gear-entre.
-# Aujourd'hui : 18 cartes sur 1 180 COMPILENT un effet, 89 sont exécutables sans rien exécuter,
-# et 1 073 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UN PRÉDICAT DE PLATEAU déplace la PREMIÈRE colonne, et c'est la CINQUIÈME façon de bouger ces
+# chiffres après l'émetteur, l'applicateur, l'artefact réparé et la classification : la task-35
+# (2026-08-26) fait ÉVALUER le « if » d'une carte au rang de son instruction (359.3.d), quand le
+# règlement NOMME la condition — ici « alone », que la 740.2.a définit comme terme de carte. Rien
+# n'est assoupli : le nœud `conditional` reste refusé, sa condition ne l'est plus. UNE SEULE carte
+# entre — `En Garde` (ogn-046-298), 18 → 19 et 1 073 → 1 072 — et c'est la MÊME que la task-27 avait
+# fait sortir en réparant son artefact : elle exécute enfin ce que son texte imprime, `modifier`
+# puis `conditional:alone`. Le mouvement qui compte est ailleurs : `unsupported_node: conditional`
+# comptait 32 cartes sans jamais dire quel travail les rouvrirait, et il compte ZÉRO — huit lignes
+# nommées le remplacent (`conditional:existence` 18, `:replaces_previous` 6, `:comparison` 2,
+# `:event_occurred:*` 2, `:logical` 1, `:within_range` 1, `:named:is_mighty` 1), exactement ce que
+# la task-29 avait fait pour `unsupported_ability: activated`. La vraie dépendance n'était pas le
+# `conditional` mais la LIAISON de la 359.3.e.14 — « it » désigne la cible déjà choisie d'un pas
+# antérieur, ce que `requirement()` refusait sous `targeting_effect: …:reference` et que son propre
+# docblock réclamait depuis la task-16. Détail carte par carte, et les deux ⚖️ dont l'un n'avait
+# aucun producteur à trancher : .agent/moteur.md#conditional-remesure et #la-liaison-manquait.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 89 sont exécutables sans rien exécuter,
+# et 1 072 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -454,8 +470,9 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**48 et 54** depuis que
-# la task-38 y fait entrer 24 Gear le 2026-08-26 ; elles valaient 29 et 35 — la SECONDE a
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**48 et 55** depuis que
+# la task-35 rend son second `+1` à `En Garde` le 2026-08-26, l'ÉCART passant de 6 à 7 parce que
+# cette carte-là cible ; elles valaient 48 et 54 après les 24 Gear de la task-38, et 29 et 35 — la SECONDE a
 # perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
 # perdu deux cartes le 2026-08-25 au soir, les `Fiora, Worthy` que l'émetteur `became_mighty`
 # rend au refus ; la seconde a
@@ -638,7 +655,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 940 = 1150+205+497+88)
+make test-suites-check         # chaque test dans exactement une suite (1 973 = 1181+205+499+88)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
