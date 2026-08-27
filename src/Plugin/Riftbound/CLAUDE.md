@@ -93,12 +93,37 @@ mécanique — **si une règle porte un nom, elle est dans l'index**. Le prix en
 qui sont des phrases ouvrant sur un terme en gras (`143. **Units** have multiple…`) : une ligne
 de trop, contre le silence de l'inverse.
 
-**Contrôle croisé avec les dictionnaires.** `Resources/Knowledge/*.json` sont les vocabulaires
-fermés du pipeline : tout mot-clé du règlement doit s'y retrouver, et toute entrée du
-dictionnaire doit s'ancrer dans une règle. Un écart signale soit un trou d'index, soit un
-vocabulaire inventé — les deux méritent d'être vus, et c'est ce contrôle qui a rattrapé
-`Quick-Draw`. `KeywordDictionary.json` porte **26 entrées pour 25 mots-clés** : `mighty` s'y
-ajoute légitimement (règle 707, une *description* et non un mot-clé du glossaire).
+**Contrôle croisé avec les dictionnaires — c'est un TEST depuis la task-47.**
+`Resources/Knowledge/*.json` sont les vocabulaires fermés du pipeline : tout mot-clé du règlement
+doit s'y retrouver, et toute entrée du dictionnaire doit s'ancrer dans une règle. Un écart signale
+soit un trou d'index, soit un vocabulaire inventé — les deux méritent d'être vus, et c'est ce
+contrôle qui a rattrapé `Quick-Draw`. `KeywordDictionary.json` porte **26 entrées pour 25
+mots-clés** : `mighty` s'y ajoute légitimement (règle 707, une *description* et non un mot-clé du
+glossaire).
+
+Tant qu'il restait une phrase, il ne se refaisait que le jour où quelqu'un y pensait.
+`tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` le tient désormais dans les deux
+sens — les 25 mots-clés de `805`-`829`, les 34 têtes nommées de `408`-`444` (dont trois sont
+**nommées comme non exécutées**, avec leur motif : la 408 est le titre de la famille, la 411 dit
+*qui* accomplit une action, et la 444 est une étape du Process of Play), et chaque numéro cité par
+une entrée. **Il rougira le jour où un Set ajoute un mot-clé, et c'est son rôle** :
+`riftbound:keywords:discover` dit ce que le **corpus imprime**, ce test dit ce que le **règlement
+nomme**, et une mécanique peut être définie par les règles avant qu'une carte ne la porte.
+
+**Ce qu'il ne prétend PAS faire est écrit avec lui** : vérifier qu'un numéro cité parle bien de ce
+que l'entrée dit. `document/deck-analyse/roadmap.md#etape-12-citations` a trouvé six citations
+fausses en **lisant** les règles, et aucune n'aurait été vue — 448, 441.2, 449-453 et 187 existent
+tous. Le test tient l'ossature ; la justesse se vérifie à la lecture.
+
+**Et le dépôt sait enfin QUI CITE QUOI** (task-47) : `docs/rules-citations.md` est un fichier
+**dérivé et suivi** qui recense chaque numéro de règle cité par `src/Plugin/Riftbound/`,
+`.agent/`, `docs/`, les tests et les dictionnaires — **15 695 citations sur 1 141 règles**,
+réparties en trois natures qui n'appellent pas le même travail (structurelle, documentaire,
+historique). Il se régénère par `make rules-index` et se vérifie par `make rules-check`.
+C'est lui qui répond à « *la 432 a bougé, qu'est-ce que ça touche ?* », et c'est aussi lui qui a
+mesuré que **94 citations pointent vers un numéro que le règlement ne porte pas** — une révision
+antérieure que les docblocks de `Ast/Grammar/` ont gardée. Détail et grammaire :
+`tools/rules/README.md#qui-cite-quoi`.
 
 Un troisième accès existe désormais, mais **pas pour cette session de travail** : le même
 document est chargé en base par `riftbound:rules:import` (2 381 entrées, 201 renvois résolus
@@ -129,8 +154,8 @@ deux, et `make rules-convert` refuse d'écrire dans `document/` pour cette raiso
 | 2 | **Convertir** | `make rules-convert PDF=chemin/vers.pdf` | « Forme OK » — les 5 sous-étapes sont passées |
 | 3 | **Contrôles de forme** | **rien à taper** — l'étape 2 les a faits (voir ci-dessous) | « Forme OK » |
 | 4 | **Diff** | `make rules-diff NEW=var/rules-convert/candidate.md > docs/rules-diff-AAAA-MM-JJ.md` | **lu**, pas vert : `added`/`removed`/**décalés** sont le résultat |
-| 5 | **Impact** | `make rules-impact` *(task-47, à venir)* | la liste des citations touchées est **traitée**, pas seulement produite |
-| 6 | **Installer** | déplacer le candidat vers `document/`, puis `make rules-index` | l'index se régénère sans une ligne à la main |
+| 5 | **Impact** | `make rules-impact NEW=var/rules-convert/candidate.md DATE=AAAA-MM-JJ SET=Nom` | la liste des citations touchées est **traitée**, pas seulement produite |
+| 6 | **Installer** | déplacer le candidat vers `document/`, puis `make rules-index` | l'index **et le recensement** se régénèrent sans une ligne à la main |
 | 7 | **Importer et committer** | `riftbound:rules:import --dry-run`, puis `make db` et `make rules-check` | « N renvois résolus, **0 cassé** », la révision attendue, et `rules-check` vert |
 
 **L'étape 2 est la seule à entrer dans un conteneur** (`node`, pour lire le PDF) ; les six autres
@@ -146,6 +171,7 @@ gardes ne posent pas la même question, et une seule des trois porte sur un docu
 |---|---|---|
 | `normalize --check` | **le document** — une règle = une ligne | déjà fait par l'étape 2 |
 | `index-rulebook --check` | le **couple** index suivi ↔ règlement suivi | **rouge**, et c'est correct : l'index de `document/` ne décrit pas un fichier de `var/` |
+| `cite-rulebook --check` | le **couple** recensement suivi ↔ dépôt | **rouge** pour la même raison, et c'est le garde qui doit rester vert APRÈS l'étape 6 |
 | `unittest` | l'outillage | sans rapport avec le candidat |
 
 `rules-check` répond donc à « *le dépôt est-il cohérent avec lui-même ?* », jamais à « *ce candidat
@@ -158,8 +184,33 @@ vide plutôt que facultative.
 tarifée par `effects:coverage` comme les 44 précédentes. Un **bloc décalé** est le cas dangereux :
 il dit qu'un numéro a changé de sens, et c'est lui qui rend l'étape 5 obligatoire.
 
-**L'étape 7 après l'étape 5, jamais avant** : importer d'abord ferait servir par `/rules` une
-numérotation que le code cite encore à l'ancienne, sans qu'aucun test ne rougisse.
+### L'étape 5 en détail — et la seule règle qui la rende utile
+
+Elle écrit **`docs/rules-impact-AAAA-MM-JJ.md`**, le croisement du diff (étape 4) et de
+`docs/rules-citations.md` (le recensement, régénéré par `make rules-index`). Elle ne juge pas :
+elle garantit que rien ne manque. Cinq sections, et chacune produit un travail **différent** :
+
+| Section | Ce qu'elle porte | Ce qu'on en fait |
+|---|---|---|
+| 1 — décalages | le `sed` des citations **documentaires**, couples exacts, **non appliqué** | on le relit, on l'applique, on committe à part — « *renumérotation NNN–MMM (Set X)* » |
+| 1 bis — le structurel du bloc | les mêmes numéros dans un `match`, un enum, un dictionnaire | **jamais par `sed`** : ce que le code en fait se relit |
+| 2 — textes réécrits | les règles dont le TEXTE change et que le code cite | une ligne dans la task d'accompagnement du Set |
+| 3 — historique | les `docs/tasks/` touchés | une **note datée** en tête ; le texte de la task ne bouge pas |
+| 4 — retraits | les règles disparues et encore citées | le seul cas où `make rules-check` rougira tout seul |
+
+**⚠️ AUCUN IMPORT EN BASE AVANT QUE LE RAPPORT SOIT TRAITÉ**, et « traité » a une définition
+vérifiable : **chaque ligne est cochée, renumérotée, ou ouverte en task**. Produire le rapport ne
+suffit pas. Importer d'abord ferait servir par `/rules` une numérotation que le code cite encore à
+l'ancienne, sans qu'aucun test ne rougisse — c'est exactement le silence que tout ce runbook
+existe pour empêcher. **L'étape 7 vient donc après l'étape 5, jamais avant.**
+
+**`DATE` est obligatoire** et n'a pas de valeur implicite : le rapport est destiné à être suivi, et
+un `date.today()` ferait qu'un même rejeu produise deux fichiers à deux jours d'écart.
+
+**Le chemin a été REJOUÉ À BLANC** (task-47) sur un règlement synthétique portant les quatre gestes
+d'un Set — une règle insérée, un bloc décalé, un texte réécrit, une règle retirée. Le rejeu est
+reproductible et il est un **test** : `tools/rules/test_impact_rulebook.py`. Ce qu'il a mesuré est
+dans `tools/rules/README.md#le-rejeu-a-blanc`.
 
 **Ce qui reste manuel, et c'est nommé** : déplacer le candidat de `var/` vers `document/`
 (étape 6). Aucune commande ne le fait, parce qu'aucune commande ne sait si le diff a été lu — et

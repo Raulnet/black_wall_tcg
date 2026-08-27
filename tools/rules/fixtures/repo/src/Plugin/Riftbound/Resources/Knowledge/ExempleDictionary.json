@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "entries": [
+    {
+      "id": "burn_out",
+      "rules": {
+        "defines": ["431"],
+        "citedBy": ["431.2.a"]
+      },
+      "description": "Une description qui cite la règle 441. Sacrifice."
+    }
+  ]
+}

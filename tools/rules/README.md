@@ -1,10 +1,10 @@
 # `tools/rules/` — l'outillage du règlement
 
-Cinq scripts, Python 3 de la **bibliothèque standard** (aucune dépendance, aucune base, aucun
+Sept scripts, Python 3 de la **bibliothèque standard** (aucune dépendance, aucune base, aucun
 conteneur) plus **un** fichier JavaScript qui ne fait qu'une chose : lire un PDF. Ils vivent hors
 de `src/` parce qu'un règlement est un **fichier** et pas une donnée d'application — c'est aussi
-pourquoi `make rules-index`, `rules-check` et `rules-diff` sont les seules cibles de ce `Makefile`
-à tourner sur l'**hôte**.
+pourquoi `make rules-index`, `rules-check`, `rules-diff` et `rules-impact` sont les seules cibles
+de ce `Makefile` à tourner sur l'**hôte**.
 
 | Fichier | Ce qu'il répond | Cible |
 |---|---|---|
@@ -13,10 +13,13 @@ pourquoi `make rules-index`, `rules-check` et `rules-diff` sont les seules cible
 | `normalize-rulebook.py` | une règle = **une ligne** | `make rules-convert` (3-4), `make rules-check` |
 | `index-rulebook.py` | l'index, par **numéro de règle** | `make rules-index`, `make rules-check` |
 | `diff-rulebook.py` | quels **numéros** ont changé de sens | `make rules-diff` |
+| `cite-rulebook.py` | **qui cite quoi** dans le dépôt, et de quelle nature | `make rules-index`, `make rules-check` |
+| `impact-rulebook.py` | ce que la révision **touche** — le croisement des deux précédents | `make rules-impact` |
 
-Le runbook qui les enchaîne — déposer, convertir, contrôler, diffuser, importer — est dans
-`src/Plugin/Riftbound/CLAUDE.md`, § « Mettre à jour le règlement ». Ce fichier-ci dit d'où vient
-le document suivi et **ce qu'une reconversion coûte**, mesuré.
+Le runbook qui les enchaîne — déposer, convertir, contrôler, diffuser, **mesurer l'impact**,
+importer — est dans `src/Plugin/Riftbound/CLAUDE.md`, § « Mettre à jour le règlement ». Ce
+fichier-ci dit d'où vient le document suivi, **ce qu'une reconversion coûte** et **ce que la
+grammaire des citations refuse de lire**, mesuré.
 
 ---
 
@@ -200,6 +203,161 @@ dépendances — ce qu'aucun de ses cinq scripts n'est aujourd'hui, et ce que `m
 n'aurait plus le droit d'annoncer comme gratuit. Le conteneur `node` existe déjà, il est épinglé,
 et il porte la bibliothèque qui a produit le document. Le jour où l'on voudrait comparer un
 troisième outil, c'est une **décision à prendre** et pas une ligne à ajouter.
+
+---
+
+<a id="qui-cite-quoi"></a>
+## `cite-rulebook.py` — qui cite quoi, et la grammaire qui décide
+
+`diff-rulebook.py` dit **ce qui a changé** dans le règlement. Ça ne devient une information que si
+l'on sait **ce que ça touche** : « la 432 a bougé » est une question, pas une réponse, tant que
+personne ne sait qui cite la 432.
+
+**Mesuré le 2026-08-27**, sur `src/Plugin/Riftbound/`, `.agent/`, `docs/`, `tests/Plugin/Riftbound/`,
+`tests/Api/` et le `CLAUDE.md` racine :
+
+| | |
+|---|---|
+| Citations retenues | **15 695** |
+| — structurelles (`.php` hors commentaire, dictionnaires) | 2 000 |
+| — documentaires (docblocks, `.agent`, `docs`, `document/`) | 11 338 |
+| — historiques (`docs/tasks/`) | 2 357 |
+| Règles distinctes citées | **1 141** sur 2 381 |
+| Fichiers citants | **490** |
+| Citations vers un numéro **inexistant** | **94** |
+| Candidats que la grammaire ne classe pas | 2 532 |
+
+Le tableau complet, règle par règle, est le fichier **suivi** `docs/rules-citations.md`.
+
+### La grammaire est MESURÉE, et ses refus sont comptés
+
+Le point de départ est `grep -rnoE "\b[0-9]{3}(\.[0-9a-z]+)*\b"`, qui rend **49 825**
+occurrences. Un `431` peut être une règle, un code HTTP, un compte de cartes (« 1 072 »), une
+version de schéma (« 2.151 »), une largeur en pixels, ou le suffixe d'un identifiant de carte
+(`ogn-431-298`). Tout le travail est de séparer les six, et chaque famille écartée porte un **nom
+et un compte** — c'est ce qui rend le tri vérifiable plutôt que cru :
+
+| Écarté sous | Occurrences | Ce que c'est |
+|---|---|---|
+| `carte` | **6 255** | `ogn-039-298`, `OGN-119a/298`, `sfd-235-star-221` — le suffixe est le numéro du SET |
+| `tableau-de-mesure` | 1 508 | une cellule d'une ligne de tableau à **trois** nombres nus ou plus |
+| `date` | 1 151 | `2026-08-27` |
+| `millier` | 762 | « 1 072 cartes », « 13 630 pas » |
+| `pas-un-numero-du-reglement` | 644 | un nombre hors de toute plage du règlement, sans preuve |
+| `unite` | 74 | `992 px`, `220 ms`, `949 Mo` |
+| `pourcentage` | 38 | `100 %` |
+| `flottant` | 2 | `200.0` — **aucune** des 2 381 entrées ne porte un segment `0` |
+| `code-http` | **56** | `assertResponseStatusCodeSame(422)` — le seul faux ami qui porte un numéro **réel** du règlement |
+
+Un candidat n'est promu en citation que par une **preuve** nommée : un segment (`355.8`), un mot
+annonceur (`rule`, `règle`, `See`, `§`, et **`la`/`sa`**), une parenthèse qui ne contient que des
+numéros du règlement, une plage (`473-480`), une chaîne PHP ou JSON entière (`'117'`), ou une tête
+de commentaire PHP suivie d'un séparateur (`// 434 —`).
+
+**Trois de ces bornes ont été trouvées en mesurant, pas en réfléchissant :**
+
+- **`la` et `sa` citent, `les` et `des` comptent.** Le dépôt écrit « *la 444* » et « *sa 117* »
+  pour citer, « *les 165 coûts* » et « *de 182 à 190* » pour compter. Les deux articles singuliers
+  rendent **835** citations que la grammaire rangeait en « ambigu » — dont la 117 et la 444, deux
+  des cinq plus citées ; les pluriels en rendraient une soixantaine dont **aucune** n'est une
+  citation ;
+- **une parenthèse ne cite que si TOUS ses nombres sont des règles.** `(807/814)`, `(320/321)`,
+  `(377/381)` et `(441/827)` sont des citations courantes ; `(617/617)` et `(615/617)` sont des
+  rapports de mesure, et la forme est la **même**. Le prix est nommé : un `(830)` isolé — une
+  coquille vers un numéro qui n'existe pas — redevient invisible ;
+- **une tête de commentaire ne cite que si un séparateur suit.** `// 434 — le second sélecteur`
+  annonce une règle, `* 576 parties, c'est-à-dire ~6 minutes` annonce un compte, et les deux
+  commencent une ligne de commentaire par trois chiffres.
+
+**Ce que la grammaire ne sait pas classer est LISTÉ**, jamais jeté : 2 532 nombres qui tombent
+dans la plage du règlement sans qu'aucune preuve ne les accompagne. C'est presque toujours un
+compte de mesure ; les publier est ce qui permet d'en juger.
+
+<a id="ce-qui-est-suivi-ne-se-derive-que-du-suivi"></a>
+### La borne la plus importante : un fichier suivi ne se dérive que de fichiers suivis
+
+`Resources/Knowledge/` porte **deux sorties générées et gitignorées** à côté de ses dix
+dictionnaires — les **1 180 artefacts** de `CardAst/` et `InteractionIndex.json`. Les compter
+ferait dépendre `docs/rules-citations.md` d'une sortie que le dépôt ne porte pas, donc rendrait
+`make rules-check` vert ou rouge **selon qu'on a lancé le pipeline**. Les deux fois où ce défaut
+a été trouvé, c'est en copiant ces fichiers dans un worktree pour faire tourner `make test` ; un
+test les tient dehors dans les deux sens.
+
+Le **rapport lui-même** est dans le même cas et pour une raison plus retorse : `docs/` est dans le
+périmètre, donc un rapport qui se lirait lui-même compterait ses propres tableaux comme des
+citations, et chaque régénération changerait le compte qu'elle vient d'écrire. **Un recensement
+qui ne converge pas ne dit plus rien.**
+
+### Les 94 citations vers un numéro que le règlement ne porte pas
+
+Elles portent sur **33 numéros distincts**, et elles ne sont **pas corrigées ici** (⚖️ n°2 de la
+task-47 : au-delà de vingt, on liste et on ouvre). Elles se lisent en une phrase : une **révision
+antérieure** du règlement numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée.
+
+| Famille | Occurrences | Ce qu'elle nommait |
+|---|---|---|
+| `472.x` | **20** | les **couches** — elles sont en 473-480 aujourd'hui, et 472 est la victoire |
+| `741.x` | **12** | « *alone* » et « *in combat* » — la 740.2.a et la 741 les portent maintenant |
+| `181.1`, `182.1.d`, `184.5` | 14 | l'état d'entrée d'un token, et les tokens Gold |
+| `459.x` … `466.x` | 19 | le Combat |
+| le reste | 19 | `169.10.c`, `355.2.a.1`, `478.3`, `480.5`, `118.1.a`, et cinq **démentis assumés** |
+
+Les cinq derniers sont des citations qu'un texte accompagne de son propre démenti — « *les tailles
+ne sont pas en 101.2 / 101.4, ces numéros n'existent pas* », « *`165. Rune Pools` n'a même pas de
+`165.1.`* » — ou une notation (`363.x`), ou la règle synthétique `431.6` de ce rejeu. Les réécrire
+effacerait ce que leur task avait mesuré.
+
+<a id="l-impact"></a>
+## `impact-rulebook.py` — ce que la révision touche
+
+Le croisement du diff et du recensement, et rien d'autre : il ne juge pas, il **n'oublie pas**.
+Les trois natures appellent trois travaux différents, et c'est la seule raison pour laquelle il
+les sépare :
+
+| Nature touchée | Ce qu'il produit |
+|---|---|
+| **documentaire** | le renommage mécanique, `sed` avec les **couples exacts**, **non appliqué** |
+| **structurelle** | une ligne dans la task d'accompagnement du Set, dont il écrit le squelette |
+| **historique** | une **note datée** à poser en tête du fichier — le texte ne bouge pas |
+
+**Le `sed` proposé porte trois bornes que rien n'invente**, et chacune a coûté un défaut au rejeu à
+blanc : il borne à gauche (`[^0-9.]`, donc il ne touche ni `1 432` ni `2.432` ni `ogn-432-298`), il
+borne à droite (`432` ne renomme pas `4321`), et il **échappe le point** — un `485.7` non échappé
+renomme aussi `485X7`. Il va du numéro le **plus haut au plus bas** quand le décalage est positif :
+l'ordre inverse renommerait deux fois les mêmes lignes.
+
+**Les citations STRUCTURELLES d'un bloc décalé sont exclues du `sed`** et listées à part : un
+numéro qui vit dans un `match`, dans un enum ou dans un dictionnaire fermé se relit, il ne se
+renomme pas de la même main qu'un docblock.
+
+**`DATE` est obligatoire et jamais implicite** : le rapport s'appelle
+`docs/rules-impact-AAAA-MM-JJ.md` et il est destiné à être suivi. Un `date.today()` ferait qu'un
+même rejeu produise deux fichiers à deux jours d'écart — la discipline de `derivedAt` dans les
+`.playbook.json`, appliquée à un rapport.
+
+<a id="le-rejeu-a-blanc"></a>
+### La répétition à blanc — mesurée
+
+`tools/rules/test_impact_rulebook.py` porte `synthesise()`, qui applique au `.md` suivi les
+**quatre** gestes d'un Set : une règle insérée (`431.6`), un bloc décalé (`432 → 433`, et toute la
+section avec), un texte réécrit (`819. Quick-Draw`) et une règle retirée (`829. Flow`).
+
+    python3 -c "import sys; sys.path.insert(0, 'tools/rules'); \
+        import test_impact_rulebook as t; open('var/rulebook-set.md', 'w').write( \
+        t.synthesise(open(t.RULEBOOK).read()))"
+    make rules-diff NEW=var/rulebook-set.md
+    make rules-impact NEW=var/rulebook-set.md DATE=2026-08-27 SET=Fixture \
+        OUTPUT=var/rules-impact-2026-08-27.md
+
+Le rapport obtenu (**64 Ko**) nomme les quatre familles : **417** numéros décalés dont **2 416**
+citations (318 structurelles, 1 705 documentaires, 393 historiques), la **819** avec sa citation
+structurelle dans `KeywordDictionary.json`, la **829** retirée et **21 fois** citée, et **225**
+règles ajoutées à tarifer.
+
+**La transformation est du CODE et non une fixture de 2 500 lignes**, et c'est une décision : un
+règlement synthétique figé se périmerait au premier `make rules-convert`, alors que la
+transformation se réapplique au document du jour. Ce que la fixture porte est le **dépôt**
+(`fixtures/repo/`, six fichiers dont chaque ligne est un cas), qui n'a pas cette propriété.
 
 ---
 

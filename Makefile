@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -95,7 +95,7 @@ rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plu
 	docker compose exec php php bin/console cyberpunk:rules:import
 	docker compose exec php php bin/console cyberpunk:rules:import --locale=fr_FR
 
-## rules-index: Regenerate a game's rule index from its rulebook (usage: make rules-index)
+## rules-index: Regenerate the derived files of the rulebook (index + citation census)
 #
 # ---- Les deux cibles du RÈGLEMENT tournent sur l'HÔTE, et c'est le seul endroit du Makefile
 #      qui le fasse ------------------------------------------------------------------------
@@ -112,13 +112,27 @@ rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plu
 RULEBOOK ?= src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md
 RULES_INDEX ?= src/Plugin/Riftbound/document/RULES_INDEX.md
 RULES_INDEX_TITLE ?= Index du règlement Riftbound
-rules-index: ## Regenerate the rule index from the rulebook (RULEBOOK=... RULES_INDEX=...)
+#
+# ---- ELLE ÉCRIT DEUX FICHIERS DÉRIVÉS, et le second n'est pas un index ------------------
+#
+# `docs/rules-citations.md` est le RECENSEMENT (task-47) : quel numéro de règle ce dépôt
+# cite, où, et de quelle nature. Il est suivi dans git pour la raison de
+# `resources/deck-baseline/` — ce qui compte n'est pas son contenu mais qu'il BOUGE : une
+# citation vers un numéro inexistant rougit au commit, pas au prochain Set.
+#
+# Les deux sont sous la même cible parce qu'ils dérivent du MÊME document et se périment
+# ensemble : un règlement installé sans régénérer l'un des deux laisse un fichier suivi
+# décrire une révision qui n'existe plus.
+RULES_CITATIONS ?= docs/rules-citations.md
+rules-index: ## Regenerate the rule index and the citation census from the rulebook
 	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
 		--title "$(RULES_INDEX_TITLE)" --write
+	@python3 tools/rules/cite-rulebook.py --rulebook $(RULEBOOK) \
+		--output $(RULES_CITATIONS) --write
 
-## rules-check: The three guards of the rulebook — index, document shape, and the tests
+## rules-check: The four guards — index, census, document shape, and the tests
 #
-# Trois questions, et aucune n'est celle des deux autres :
+# Quatre questions, et aucune n'est celle des trois autres :
 #   index-rulebook --check     -> l'index correspond-il ENCORE au règlement ? C'est le contrôle
 #                                 que l'index d'avant la task-45 n'avait pas : il indexait par
 #                                 numéro de LIGNE, donc il se périmait sans aucun signal.
@@ -126,6 +140,11 @@ rules-index: ## Regenerate the rule index from the rulebook (RULEBOOK=... RULES_
 #                                 au saut de page rend des règles tronquées à `grep` comme au
 #                                 parseur PHP, et c'est ce que l'index promet qu'un numéro
 #                                 ramène en entier.
+#   cite-rulebook --check      -> le RECENSEMENT correspond-il encore au dépôt ? C'est le
+#                                 seul des quatre qui porte sur `src/` et non sur
+#                                 `document/` : une citation ajoutée, retirée ou déplacée
+#                                 change le fichier suivi, et un numéro cité qui n'existe
+#                                 pas s'y publie avec son fichier et sa ligne.
 #   unittest                   -> le générateur indexe-t-il toujours les mêmes entrées, et le
 #                                 diff voit-il toujours un décalage ? La fixture de l'index est
 #                                 une COPIE de l'index d'avant, pas une relecture de celui-ci ;
@@ -139,11 +158,14 @@ rules-index: ## Regenerate the rule index from the rulebook (RULEBOOK=... RULES_
 # `make ast-report` écrit en toutes lettres « *this is a report, not a gate* » et n'échoue sur
 # rien ; y poser un contrôle qui SORT en erreur changerait le contrat de la cible pour tous ses
 # autres appelants. `rules-check` est donc au règlement ce que `make js` est au JavaScript :
-# l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/`.
-rules-check: ## Check the rule index against its rulebook, the rulebook's shape, and the tools' tests
+# l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/` — ou, depuis
+# la task-47, avant un merge qui ajoute une citation de règle, c'est-à-dire presque tous.
+rules-check: ## Check the index, the census, the rulebook's shape, and the tools' tests
 	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
 		--title "$(RULES_INDEX_TITLE)" --check
 	@python3 tools/rules/normalize-rulebook.py $(RULEBOOK) --check
+	@python3 tools/rules/cite-rulebook.py --rulebook $(RULEBOOK) \
+		--output $(RULES_CITATIONS) --check
 	@python3 -m unittest discover -s tools/rules -p 'test_*.py'
 
 ## rules-diff: Compare two numbered rulebooks by rule NUMBER (usage: make rules-diff OLD=… NEW=…)
@@ -166,6 +188,27 @@ rules-diff: ## Diff two rulebooks by rule number (usage: make rules-diff NEW=can
 	@test -n "$(NEW)" || { echo "ECHEC : make rules-diff NEW=chemin.md [OLD=chemin.md]"; exit 2; }
 	@python3 tools/rules/diff-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
 		$(if $(FORMAT),--format=$(FORMAT)) $(if $(OUTPUT),--output=$(OUTPUT))
+
+## rules-impact: Cross a rulebook diff with the citation census (usage: make rules-impact NEW=… DATE=…)
+#
+# L'étape 5 du runbook (`src/Plugin/Riftbound/CLAUDE.md` § « Mettre à jour le règlement »), et la
+# seule qui réponde à « qu'est-ce qu'il faut relire AVANT d'importer ». `rules-diff` dit ce qui a
+# changé dans le règlement, `docs/rules-citations.md` dit qui cite quoi ; ce croisement dit ce que
+# la révision touche, par NATURE — un `sed` proposé pour le documentaire, une ligne de task pour le
+# structurel, une note datée pour l'historique.
+#
+# **`DATE` est obligatoire et jamais implicite** : le rapport s'appelle
+# `docs/rules-impact-AAAA-MM-JJ.md` et il est destiné à être suivi. Un `date.today()` ferait qu'un
+# même rejeu produise deux fichiers à deux jours d'écart — la discipline de `derivedAt` dans les
+# `.playbook.json`, appliquée à un rapport.
+#
+# Sur l'HÔTE comme les trois autres cibles du règlement, et pour la même raison.
+rules-impact: ## Cross a rulebook diff with the citation census (NEW=… DATE=… [SET=…] [OLD=…])
+	@test -n "$(NEW)" || { echo "ECHEC : make rules-impact NEW=chemin.md DATE=AAAA-MM-JJ"; exit 2; }
+	@test -n "$(DATE)" || { echo "ECHEC : DATE=AAAA-MM-JJ est obligatoire (jamais implicite)"; exit 2; }
+	@python3 tools/rules/impact-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
+		--date $(DATE) --set "$(if $(SET),$(SET),sans nom)" \
+		--output $(if $(OUTPUT),$(OUTPUT),docs/rules-impact-$(DATE).md)
 
 ## rules-convert: Convert a rulebook PDF to the Markdown shape this repo reads (usage: make rules-convert PDF=…)
 #

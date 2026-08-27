@@ -167,6 +167,45 @@ se relit par cette table :
 | `.agent/plan-de-deck.md` | le plan d'un deck (`deck_plan`), le cycle du plan, les confrontations « dérivation contre guide », les études externes |
 | `.agent/plateau.md` | la suppression du JS du plateau, l'indicateur de tour, et toutes les remontées au design |
 
+**INGÉRER UN NOUVEAU SET DE CARTES — la task jumelle de l'outillage du règlement (task-45 → 47).**
+Les trois tasks du triptyque couvrent le **règlement** de bout en bout : le convertir, dire ce qui
+a changé, dire ce que ça touche. Un Set est d'abord un problème de **cartes**, et rien de tout ça
+ne l'aide : `cards.json`, la normalisation, la génération des artefacts, les trois rapports
+CardAst, les dictionnaires que le corpus fait bouger. La discipline existe déjà
+(`docs/CARDAST.md`), le runbook non — il n'y a aucun équivalent des sept étapes de
+`src/Plugin/Riftbound/CLAUDE.md` § « Mettre à jour le règlement » pour un corpus qui grandit.
+Ce qui le débloque est un **Set réel** : un runbook de cartes écrit sans corpus neuf serait une
+suite de gestes que personne n'a rejoués, exactement ce que la task-46 a payé une fois.
+
+**LES 94 CITATIONS VERS UN NUMÉRO QUE LE RÈGLEMENT NE PORTE PAS — mesurées, listées, non
+corrigées** (task-47, ⚖️ n°2 : au-delà de vingt, on liste et on ouvre). Elles portent sur **33
+numéros distincts** et se lisent en une phrase : une **révision antérieure** du règlement
+numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée — `472.x` pour les couches
+(20 occurrences, elles sont en 473-480 aujourd'hui), `741.x` pour « *alone* » et « *in combat* »
+(12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une famille Combat en
+`459`-`466` (19). Cinq sont **légitimes** : leur propre texte les dément (« *ces numéros
+n'existent pas* »), ou ce sont des notations. Le détail file par file est dans
+`docs/rules-citations.md` § « Citations vers un numéro que le règlement ne porte pas ». Ce qui le
+débloque n'est pas une commande : c'est de **relire le règlement citation par citation** pour
+chacune, ce qu'aucun garde ne peut faire — `document/deck-analyse/roadmap.md#etape-12-citations`
+l'a déjà démontré sur six autres.
+
+**⚠️ DIX DES 94 SONT CETTE DOCUMENTATION**, et c'est nommé plutôt que caché : nommer un numéro
+périmé pour le décrire **est** une citation de ce numéro, donc le recensement compte les cinq
+familles listées ci-dessus (**+5**) et les cinq que le dossier de la task-47 reprend (**+5**). Le
+compte valait **84** avant que cette entrée soit écrite. Les soustraire
+demanderait au recenseur de savoir qu'un texte parle *d'*une citation au lieu d'en faire une —
+c'est-à-dire de lire, ce que la grammaire ne fait pas et ne doit pas prétendre faire.
+
+**Et SEPT citations de plus sont fausses SANS être détectables** : `449-453` est cité pour Recall
+dans `Lexicon.json` (×2), `EffectDictionary.json`, `CardAst.schema.json` (×2),
+`ActionEffectParser.php`, `TriggerVerbMap.php` et `EffectVerbMap.php`, alors que Recall est en
+**454-458** — `#etape-12-citations` avait corrigé les entrées `returned` et `recall`, et ces
+sept-là ont survécu à la même passe. Le numéro **existe**, donc aucune vérification d'existence ne
+les verra jamais. Elles ne sont pas corrigées ici pour la raison qui vaut pour les 84 : deux
+d'entre elles vivent dans un `$comment` de `CardAst.schema.json`, dont toute modification demande
+de décider si le schéma monte de version.
+
 **Le règlement de TOURNOI n'est pas indexé, et ne le sera pas tant que rien ne le cite**
 (`src/Plugin/Riftbound/document/RiftboundTournamentRules_en_EN.md`, task-45) : le générateur sait
 le lire — **53 entrées, 0 anomalie**, mesuré —, mais aucune ligne de `src/` ni aucune task ne

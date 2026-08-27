@@ -88,8 +88,16 @@ Two consequences worth stating, because both have been got wrong before:
   `make rules-check` fails when it no longer matches its source.
 - **This file must not cite a rule number.** The moment the root explains what some numbered
   rule does, a second game inherits a claim that is false for it. Rule numbers belong in the
-  plugin that owns them, or in code docblocks under that plugin — and the check is a grep, so
-  this bullet deliberately names none.
+  plugin that owns them, or in code docblocks under that plugin — and this bullet deliberately
+  names none.
+
+  **⚠️ AND THIS FILE BREAKS ITS OWN RULE, measured on 2026-08-27 (task-47).** The check used to
+  be "a grep" that nobody ran; it is now `docs/rules-citations.md`, which counts and lists every
+  one of them with its line — **all of them in the `## Commands` block**, where the comments on
+  `effects:coverage` and `game:measure` grew into a running log of engine work. It is published
+  as its own section of that report and **not corrected here**: rewriting those comments is an
+  editorial pass on the block, not a by-product of a census. What the measurement changes is that
+  the gap can no longer grow unseen.
 
 Adding a game means adding the same three files under its own `src/Plugin/{Game}/`, not
 extending this section.
@@ -199,16 +207,24 @@ make rules-import-all                                             # magic + cybe
 # NUMBERS rather than line numbers (task-45). `tools/rules/*.py` is standard Python 3 and runs on
 # the HOST: a rulebook is a file, not application data. The one exception is named below —
 # `rules-convert`, because reading a PDF is the one thing standard Python cannot do.
-#   rules-index  regenerates `document/RULES_INDEX.md` from the rulebook, header included
-#   rules-check  three guards in one go, the free aggregate of this domain: the index still
-#                matches its source (`--check`), the document is still one rule per line, and the
-#                generator still indexes the same entries (51 unittest tests, ~0.3 s)
+#   rules-index  regenerates the TWO derived files of the rulebook: `document/RULES_INDEX.md`
+#                (header included) and `docs/rules-citations.md`, the citation census (task-47)
+#   rules-check  four guards in one go, the free aggregate of this domain: the index still
+#                matches its source (`--check`), the census still matches the repository, the
+#                document is still one rule per line, and the tools still behave (81 unittest
+#                tests, ~4 s)
 # It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
 # says of itself "this is a report, not a gate"; the reasoning sits on the target.
 #   rules-diff   compares two rulebooks BY RULE NUMBER (task-46) and names the one thing a text
 #                diff cannot: a block of rules whose text moved to `number + k`. That is what a
 #                new Set does, and it turns every citation of those numbers false without a single
 #                line failing. `--format=json` feeds the impact pass; `--format=md` is pasteable.
+#   rules-impact crosses that diff with the census and says what the revision TOUCHES, by nature
+#                (task-47): a `sed` PROPOSED for prose citations, a task line for the ones the
+#                code depends on, a dated note for closed tasks. `DATE=` is required and never
+#                implicit — the report is meant to be tracked. **Nothing is imported into the
+#                database until that report is TREATED**: every line ticked, renumbered or opened
+#                as a task. The whole runbook is in the plugin's own `CLAUDE.md`.
 #   rules-convert  the PDF, converted (task-46). The ONE target of this domain that enters a
 #                container — reading a PDF is what standard Python cannot do — and it runs the
 #                very library that produced the tracked `.md`, pinned by `tools/rules/package-lock.json`.
@@ -220,6 +236,7 @@ make rules-import-all                                             # magic + cybe
 make rules-index
 make rules-check
 make rules-diff NEW=candidate.md            # OLD= defaults to the tracked rulebook
+make rules-impact NEW=candidate.md DATE=2026-09-15 SET="Nom du Set"
 make rules-convert PDF=document/New.pdf     # OUT= defaults to var/rules-convert/candidate.md
 
 # Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it

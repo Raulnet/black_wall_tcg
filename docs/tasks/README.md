@@ -173,12 +173,40 @@ posées à Raulnet au moment indiqué, **pas toutes d'avance** :
   collaborateur de persistance n'y entre, c'est le Core/Service qui écrit.
 - **Une règle se cite par son numéro** dans les docblocks du plugin — et jamais dans le
   `CLAUDE.md` racine. Vérifier un numéro par `grep -nE "^NNN\."` sur le règlement, jamais
-  de mémoire.
+  de mémoire. **Depuis la task-47, ce choix est mesuré** : `docs/rules-citations.md` recense
+  **15 695 citations sur 1 141 règles**, et `make rules-check` rougit quand le recensement
+  cesse de correspondre — donc quand une citation est ajoutée sans régénérer, et quand une
+  citation pointe vers un numéro qui n'existe pas.
 - **Un seul chemin pour démarrer et jouer une partie.** Commande, API et simulateur
   traversent `RiftboundStartGameSession` / `RiftboundAdvanceSession` ; toute la stratégie
   du projet (analyse → simulation → parties réelles) suppose que ça reste vrai.
 - **Écarter est permis, écarter en silence non.** Tout ce qu'une tranche ne fait pas est
   nommé — dans `.agent/roadmap.md` « Mis de côté », avec ce qui le débloquerait.
+
+## Quand un nouveau Set sort
+
+Un Set apporte **deux** choses, et elles n'ont ni le même outillage ni le même risque : un
+**règlement** révisé et des **cartes** neuves. Le premier est outillé de bout en bout, le second
+a sa propre discipline (`docs/CARDAST.md`) et sa task jumelle est nommée dans
+`.agent/roadmap.md` « Mis de côté ».
+
+Pour le règlement, le point d'entrée est **`src/Plugin/Riftbound/CLAUDE.md` § « Mettre à jour le
+règlement »** : sept étapes, chacune avec sa commande et son critère de vert. Trois choses à en
+retenir avant même de l'ouvrir :
+
+1. **le risque n'est pas la conversion, c'est la RENUMÉROTATION.** Une révision qui décale
+   `432 → 433` rend fausses des centaines de citations **sans qu'une ligne ne plante** ;
+   `make rules-diff` est le seul outil qui le voie ;
+2. **`make rules-impact` dit ce que ça touche**, par nature — un `sed` proposé pour le
+   documentaire, une ligne de task pour le structurel, une note datée pour l'historique ;
+3. **aucun import en base avant que ce rapport soit TRAITÉ** — chaque ligne cochée, renumérotée
+   ou ouverte en task. Importer d'abord ferait servir par `/rules` une numérotation que le code
+   cite encore à l'ancienne.
+
+**Les règles nouvelles sont le point d'entrée de la task d'accompagnement du Set**, dont
+`rules-impact` écrit le squelette : une ligne = une règle = une tranche à tarifer par
+`riftbound:effects:coverage`, comme les quarante-quatre précédentes. Elle se crée quand on décide
+de la faire — le rapport ne la pose pas dans `docs/tasks/`, il la propose.
 
 ## Travail non commité à intégrer d'abord
 
