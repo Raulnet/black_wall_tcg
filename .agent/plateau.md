@@ -511,6 +511,40 @@ ultérieure.
 **Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
 (`#unite-blessee`) sont inchangés, et `[data-playable]` n'a toujours pas de producteur.
 
+<a id="un-geste-grise-sans-une-ligne-de-js"></a>
+**La task-41 (tranche 2, 2026-08-27) rend une ENTRÉE GRISÉE de plus au menu sans écrire une ligne de
+JS** — l'activation d'un `[Empower]` dont la source l'est déjà (377.2.b, 827.1.c.1). **Zéro ligne de
+logique, zéro ligne de CSS** : la seule ligne de `public/js/` qui bouge est une **phrase** dans la
+table `REFUSALS` d'`api.js`, pour le `422` qu'un joueur récolterait en contournant la liste.
+
+C'est la troisième fois de ce dossier qu'une tranche moteur ouvre quelque chose que le front sait
+déjà rendre, après le coût de base de la task-39 et la cible d'une capacité de la task-40 — et pour
+la même raison : `context-menu.js` n'énumère rien, il lit `gestures`, et `gestures` porte l'entrée
+avec son `unavailable`. Ce que le serveur ajoute est **un motif de plus dans un vocabulaire fermé**,
+et le menu l'imprime sans le traduire.
+
+Deux choses valent d'être retenues :
+
+- **c'est le premier motif de ce vocabulaire qui ne parle pas d'une carte de MAIN.** Les onze autres
+  répondent de `RiftboundPlayableCards::verdicts()` ; celui-ci répond d'une **activation**,
+  c'est-à-dire d'un geste sur une carte déjà posée. Le vocabulaire est resté le même plutôt que d'en
+  ouvrir un second — le client imprime l'identifiant, donc deux listes de motifs pour un même champ
+  seraient deux choses à tenir d'accord ;
+- **une SIXIÈME couche, et elle change ce qu'une spécification devra dessiner** : `restricted` n'est
+  pas `not_now`. `.agent/frontend.md` renvoie déjà l'affichage d'un motif au design
+  (`#pourquoi-pas-jouable`), et cette couche ajoute une nuance à ce qu'il devra distinguer — un
+  refus qui s'ouvre **au pas suivant** et un refus qui ne s'ouvre **jamais de lui-même** ne se
+  dessinent pas pareil, exactement comme `not_payable` et `cost_not_representable`.
+
+**⚠️ ET AUCUN PLATEAU PRÉ-MONTÉ NE PORTE CE GESTE, mesuré avant d'écrire une ligne de spec.** Trois
+raisons, chacune suffisante : aucune carte `[Empower]` du corpus n'est exécutable (leur Dependent
+Ability les retient, tranche 3), un siège CPU n'active jamais (`#never-activates`), et
+`app:e2e:stage` ne **fabrique** aucun état. C'est le mur de `marchand-bouge` (task-39),
+d'`equipement-offert` (task-32) et de `defausse-attendue` (7b) pour la **quatrième** fois — le geste
+est écrit, son cycle entier est éprouvé sur le chemin HTTP depuis un plateau monté à la main
+(`GameSessionEmpowerTest`), et **personne ne l'a vu dans un navigateur**. Les trois précédents ont
+été débloqués par une tranche ultérieure.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
+
 /**
  * **Pourquoi cette carte-ci n'est pas offerte** — le vocabulaire fermé que la projection sert au
  * navigateur, et que la console du joueur imprime tel quel.
@@ -90,6 +92,40 @@ enum UnplayableReason: string
     case NotAnAction = 'not_an_action';
 
     /**
+     * **827.1.c.1 / 377.2.b** — la source de cette capacité est **déjà Empowered**, donc son
+     * `[Empower]` ne peut pas être activé.
+     *
+     * <a id="le-premier-motif-hors-main"></a>
+     * **Le premier motif de ce vocabulaire qui ne parle PAS d'une carte de la main**, et c'est ce
+     * qui l'a fait entrer : il décrit un geste sur une carte déjà posée (une **activation**), servi
+     * par `gestures` et jamais par `seats[i].hand[].unplayable`. Le vocabulaire est resté le même
+     * plutôt que d'en ouvrir un second — le client imprime l'identifiant sans le traduire, donc
+     * deux listes de motifs pour un même champ seraient deux choses à tenir d'accord
+     * (`RiftboundSeatGestures` `#unavailable`).
+     *
+     * **Il nomme l'ÉTAT et non la règle**, la stance de `RefusalCode::CardAlreadyEmpowered` : un
+     * `use_restricted` générique aurait été exact et muet, alors qu'un joueur qui lit
+     * `already_empowered` sait immédiatement ce qui bloque et peut le chercher au règlement.
+     */
+    case AlreadyEmpowered = 'already_empowered';
+
+    /**
+     * **Le motif que porte une condition d'usage non satisfaite** (377.2.b).
+     *
+     * La traduction vit ici et non sur {@see ActivationRestriction}, pour la raison qui garde
+     * `RefusalCode` hors du Core : `Game/` est une fonction pure d'un plateau et ne connaît pas le
+     * vocabulaire que la **projection** sert. La restriction nomme une condition de règle, ce
+     * `match` nomme ce qu'un écran en dit — et il **lève** sur un cas neuf plutôt que de retomber
+     * sur un motif générique, la stance de `RiftboundSeatGestures::kindOf()`.
+     */
+    public static function forRestriction(ActivationRestriction $restriction): self
+    {
+        return match ($restriction) {
+            ActivationRestriction::NotEmpowered => self::AlreadyEmpowered,
+        };
+    }
+
+    /**
      * La couche de ce motif — dérivée ici plutôt que recopiée par chaque site qui le pose, sans quoi
      * un motif pourrait être servi sous deux couches selon l'appelant.
      */
@@ -99,6 +135,7 @@ enum UnplayableReason: string
             self::NotPlayableFromHand => UnplayableLayer::NotFromHand,
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
             self::NoLegalTarget => UnplayableLayer::NoLegalChoice,
+            self::AlreadyEmpowered => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
     }
@@ -121,6 +158,9 @@ enum UnplayableReason: string
             self::NotYourSeat => '316.5.b',
             self::NotAReaction => '338.1.a.2',
             self::NotAnAction => '308.1.a',
+            // 827.1.c.1 et non 377.2.b : la 377.2.b dit qu'une condition d'usage doit être vraie,
+            // celle-ci dit LAQUELLE — et c'est celle que le joueur doit pouvoir chercher.
+            self::AlreadyEmpowered => '827.1.c.1',
         };
     }
 }

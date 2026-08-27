@@ -445,20 +445,23 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **377.2.b / 383.3.e — une restriction d'usage refuse**, parce qu'elle décide *quand* le geste
-     * est offert et que rien de cette tranche ne l'évalue (`RiftboundEffectCompiler` `#restriction`).
+     * **383.3.e — une restriction de FRÉQUENCE refuse**, et depuis la task-41 elle le fait **sous
+     * son propre nom**.
      *
-     * L'ignorer offrirait une activation que la règle interdit — le sens exact du refus qu'on
-     * cherche à éviter. `Renata Glasc, Mastermind` (sfd-088-221) est la carte du corpus qui la
-     * porte : « *Use my abilities only while I'm at a battlefield* ».
+     * Ce test disait `activated:use_restriction` tout court : la tranche 2 de la task-41 lit la
+     * forme que le mot-clef `[Empower]` déplie (827.1.c.1) et laisse les quatre autres refuser
+     * **chacune par son nom** (`RiftboundEffectCompiler` `#restriction-lue`), donc le motif
+     * s'allonge de la fréquence qu'il refuse. Ce qui est éprouvé n'a pas bougé — « *once each
+     * turn* » demande une mémoire de tour que le plateau ne porte pas — mais le rapport de
+     * couverture dit désormais laquelle des cinq formes retient la carte.
      */
-    public function test_an_activated_ability_with_a_use_restriction_is_refused(): void
+    public function test_an_activated_ability_with_a_frequency_restriction_is_refused(): void
     {
         $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
         $ability['useRestriction'] = ['kind' => 'use_restriction', 'frequency' => 'once_per_turn'];
         $this->artifact('act', [$ability]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction');
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction:once_per_turn');
     }
 
     /** **403.2 / 403.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */

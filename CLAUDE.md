@@ -623,6 +623,25 @@ make kpi-coverage
 # handler » à « écrit, inatteignable », et QUATRE cartes changent de motif sans changer de camp —
 # vers un refus plus TÔT et non plus profond, leur déclencheur cessant d'être inerte. Schéma 1.26.
 # Détail : .agent/moteur.md#empower-remesure et #quatre-changent-de-parole.
+# LA TRANCHE 2 NE DÉPLACE AUCUNE COLONNE NON PLUS, et c'est la QUATRIÈME fois qu'un refus opaque
+# devient des lignes NOMMÉES sans qu'une carte n'entre (2026-08-27) : le mot-clef `[Empower]` est une
+# capacité ACTIVÉE dont la condition d'usage se lit enfin, donc `activated:use_restriction` passe de
+# 56 cartes à ZÉRO — remplacé par trois lignes (`:purposes` 6, `:once_per_turn` 2, `:event_occurred`
+# 2) et par 46 cartes qui tombent sur un motif PLUS PROFOND (`static` 147 → 170,
+# `activated_cost:power_without_domain` 3 → 9, `:discard` 2 → 6, `activated:cost_modifier` 4 → 7,
+# `optional` 27 → 30, et six lignes de un à deux). 19 / 103 / 1 058 au chiffre près, listes de corpus
+# 54 / 61 inchangées.
+# ⚠️ LE CADRAGE DISAIT « LA DEPENDENT ABILITY RETIENT LA PLUPART » ET ELLE RETIENT TOUT : sur les 50
+# capacités du corpus, 35 deviennent OFFRABLES (32 à coût de ressources, 3 en `exhaust:self`) et
+# AUCUNE carte n'entre — les 15 autres sont refusées CHACUNE par son coût, ce qui garantit que la
+# tranche ne cache aucun refus derrière celui qu'elle vient de lever.
+# ⚠️ ET CE QUI IDENTIFIE LA RESTRICTION EST SA FORME, JAMAIS UN NOM DE MOT-CLEF : le champ qu'on
+# aurait lu n'est posé que sur les 40 `[Equip]` du corpus, donc la grammaire déplie la restriction en
+# une négation logique dont le SUJET est vérifié AVEC elle — l'accepter sans lui ferait honorer « si
+# CETTE AUTRE unité n'est pas Empowered » comme une condition sur soi. Le verdict est servi GRISÉ
+# dans `gestures`, et seulement quand la restriction est le SEUL obstacle : une capacité impayable ET
+# restreinte n'a aucune entrée, parce que la griser nommerait le second obstacle en taisant le
+# premier. Détail : .agent/moteur.md#use-restriction-remesure et #la-dependent-ability-retient-tout.
 # Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 103 sont exécutables sans rien exécuter,
 # et 1 058 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de

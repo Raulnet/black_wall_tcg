@@ -34,6 +34,7 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -982,6 +983,52 @@ final class PlayCardTest extends TestCase
         self::assertNotNull($game->player(0)->base->find('p0:src:0'));
         self::assertNull($game->chain()->zone->find('p0:src:0'), 'rule 401.1 : aucun carton sur la Chain');
         self::assertSame(TurnState::NeutralClosed, $game->turnState(), 'rule 377.3.a.1');
+    }
+
+    /**
+     * **377.2.b / 827.1.c.1 — la condition d'USAGE refuse l'activation** (task-41, tranche 2).
+     *
+     * La 827.1.c.1 déplie « *[Empower] [Cost]* » en « *[Cost]: Empower this. **Play only if not
+     * Empowered.*** », donc la seconde phrase est une borne de l'activation et non de son effet :
+     * sans elle, un joueur paierait son coût pour un geste que la 441.1.b rend silencieux.
+     *
+     * **Deux gardes et non une** (`PlayCard` `#un-seul-predicat`) : l'offre a déjà écarté ce geste
+     * (`RiftboundActivations` `#restriction`), donc ce refus n'est atteignable qu'en contournant la
+     * liste — et il cite alors la règle du **mot-clef**, pas la 377.2.b qui dit seulement qu'une
+     * condition doit être vraie sans dire laquelle.
+     */
+    public function test_a_use_restriction_that_is_false_refuses_the_activation(): void
+    {
+        $game = $this->board(runes: 3);
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+        $source->empower();
+
+        try {
+            $this->playCard()->activate($game, 0, 'p0:src:0', 0, null, ActivationRestriction::NotEmpowered);
+            self::fail('rule 827.1.c.1 : une source déjà Empowered ne peut pas activer son `[Empower]`');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame('827.1.c.1', $refusal->rule);
+            self::assertSame(RefusalCode::CardAlreadyEmpowered->value, $refusal->refusalCode);
+        }
+
+        self::assertTrue($game->chain()->isEmpty(), 'rule 358.5 : rien n’a été posé');
+    }
+
+    /**
+     * **Et elle n'en refuse AUCUNE tant que la condition tient** — l'autre bord, qui compte autant.
+     *
+     * Sans lui, un garde qui refuserait **toujours** passerait le test ci-dessus : c'est la stance
+     * des deux branches d'`UnitIsAlone` et de toutes les vacuités de ce dossier.
+     */
+    public function test_a_use_restriction_that_holds_lets_the_activation_through(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+
+        $item = $this->playCard()->activate($game, 0, 'p0:src:0', 0, null, ActivationRestriction::NotEmpowered);
+
+        self::assertTrue($item->isPending(), 'rule 401.1 : la condition est vraie, l’item est posé');
     }
 
     /**

@@ -78,6 +78,7 @@ const REFUSALS = {
     action_not_offered: 'Cette action n’est plus proposée.',
     added_resources_spent: 'Impossible d’annuler : ce que cette carte avait ajouté est déjà dépensé.',
     card_adds_nothing: 'Cette carte n’ajoute aucune ressource.',
+    card_already_empowered: 'Cette carte est déjà Empowered.',
     card_already_exhausted: 'Cette carte est déjà épuisée.',
     card_already_readied: 'Cette carte est déjà prête.',
     card_not_on_board: 'Cette carte n’est pas sur votre plateau.',

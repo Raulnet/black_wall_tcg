@@ -280,3 +280,212 @@ trois. Elles ne sont pas introduites ici.
 (`board.js`, un `data-*` posé par présence), `js-check` et `js-test` sont verts, et `make db-e2e`
 remonte les huit plateaux aux mêmes comptes — mais aucun parcours navigateur n'a été passé, et c'est
 une prédiction, pas une mesure.
+
+---
+
+## Tranche 2 — LIVRÉE (2026-08-27)
+
+### Le résultat, en une phrase
+
+**`[Empower]` s'active pour de bon — et AUCUNE colonne ne bouge, 19 / 103 / 1 058 au chiffre
+près.** Les 50 capacités du corpus voient leur restriction d'usage lue, 35 deviennent offrables, et
+**zéro carte n'entre** : leur Dependent Ability `[Empowered]` les retient, ce que la tranche 3
+ouvrira. Ce qui bouge est la **lisibilité** — le refus opaque `activated:use_restriction` (56
+cartes) disparaît au profit de trois lignes nommées, et 46 cartes tombent sur un motif plus profond.
+
+### Ce qui a été écrit
+
+| Pièce | Règle | Ce qu'elle fait |
+|---|---|---|
+| `ActivationRestriction` | 377.2.b, 827.1.c.1 | le vocabulaire fermé des conditions d'usage, **une** case |
+| `RiftboundEffectCompiler::activationRestriction()` | 377.2.b | la LIT, et refuse les quatre autres formes **par leur nom** |
+| `RiftboundActivation::$restriction` | — | elle voyage avec la capacité, comme le coût et les permissions |
+| `RiftboundActivations::onBoard()` | 377.2.b | **deux** listes en un balayage : l'offerte et la restreinte |
+| `PlayCard::assertUseRestriction()` | 377.2.b | le refus pour qui contourne la liste |
+| `RefusalCode::CardAlreadyEmpowered` | 827.1.c.1 | le troisième « déjà » de l'enum, après `Exhausted` et `Readied` |
+| `UnplayableLayer::Restricted` | 377.2.b | la **sixième** couche, et la première hors de la main |
+| `UnplayableReason::AlreadyEmpowered` | 827.1.c.1 | le motif que le menu imprime |
+| `RiftboundSeatGestures::restrictedActivation()` | 377 | l'entrée **grisée** avec son motif |
+
+### La FORME de la restriction, mesurée — et ce n'est PAS `fromKeywordId`
+
+Le cadrage demandait de mesurer « comment l'artefact l'écrit (`fromKeywordId: empower` ? une
+`useRestriction` `is_empowered` niée ?) ». **C'est la seconde**, et la première n'existe pas :
+`fromKeywordId` n'est posé que sur les **40 `[Equip]`** du corpus, jamais sur un `[Empower]`.
+
+`KeywordAbilityResolver::buildEmpower()` déplie donc la 827.1.c.1 en une forme, la même pour les
+cinquante :
+
+```json
+{"kind": "use_restriction", "purposes": null, "frequency": null,
+ "condition": {"kind": "logical", "op": "not",
+   "conditions": [{"kind": "named", "conditionId": "is_empowered",
+                   "of": {"determiner": "self", "reference": {"role": "self"}}}]}}
+```
+
+**Ce qui identifie la restriction est donc sa forme et non un nom de mot-clef**, et c'est plus sûr :
+une carte qui écrirait « *Use only if not Empowered* » en toutes lettres serait lue pareil. C'est
+`#equip-zero-ligne` une seconde fois — un mot-clef d'activation est un raccourci d'écriture
+(818.1.c.2, 827.1.c.1), et ce qu'il abrège se déplie à la **grammaire**.
+
+**Le SUJET est vérifié et pas seulement la négation** (827.1.b.1, « *The source game object is not a
+target of the Empower ability* ») : accepter `not(is_empowered)` sans lire son `of` ferait honorer
+« *si CETTE AUTRE unité n'est pas Empowered* » comme une condition sur soi. Un test confronte les
+deux bouts sur le corpus entier — ce que le compilateur a lu, et ce que l'artefact écrit.
+
+### Les CINQ formes du corpus, et les quatre qui restent refusées
+
+`activated:use_restriction` comptait **56 cartes** sous un seul mot et en compte **zéro** :
+
+| Forme | Nœuds | Motif | Ce qu'elle demanderait |
+|---|---|---|---|
+| `logical:not` sur `named:is_empowered` de `self` | **50** | **lue** | rien — la 441.1.a est un état du plateau |
+| `purposes` | 6 | `activated:use_restriction:purposes` | la 429.2 généralisée : un usage FLÉCHÉ de la ressource |
+| `condition: event_occurred` | 4 | `…:event_occurred` | un journal de tour (⚖️ n°2 de la task-35, sans producteur) |
+| `frequency: once_per_turn` | 2 | `…:once_per_turn` | une mémoire de tour sur l'objet |
+| aucune des trois clefs | 0 | `…:shape` | écrit d'avance : une restriction qui ne dit rien ne devient pas `null` |
+
+Dix **cartes** restent sous ces motifs (6 + 2 + 2) : les quatre nœuds `event_occurred` et les six
+`purposes` se partagent moins de cartes que de nœuds, deux d'entre elles butant plus tôt.
+
+**Un `null` n'est jamais un aveu** : une forme que le compilateur ne sait pas lire **refuse** la
+capacité au lieu de rendre « aucune condition ». L'inverse aurait offert un geste que la règle
+interdit — le silencieusement-faux que `#tout-ou-rien` refuse.
+
+### Le COÛT — 827.1.c.2, mesuré sur les cinquante
+
+La 827.1.c.2 dit que « *Empower costs may include both resource costs and non-resource costs* », et
+les coûts non standard de la task-29 s'appliquent **tels quels** : aucune ligne n'a été écrite pour
+eux.
+
+| Forme de coût | Capacités | Servie ? |
+|---|---|---|
+| ressources (Energy, Power à domaine) | **32** | oui |
+| `exhaust:self` | **3** | oui (357.2, task-29 tranche 2) |
+| `power_without_domain` | 6 | non — 163.2.b, le Power Universal qu'aucune source ne produit |
+| `discard` | 4 | non — 357.2, une Decision Request au milieu de l'étape 4 |
+| `costModifiers` | 3 | non — 403.2 / 403.3 |
+| `kill:not_self` | 1 | non — la source ne paie pas avec elle-même |
+| `cost_choice` | 1 | non — « *Pay EITHER cost* », schéma 2.130 |
+
+**35 offrables sur 50**, donc, et les quinze autres refusées **chacune par son nom** : la tranche
+n'a caché aucun refus derrière la restriction qu'elle vient d'ouvrir.
+
+### ⚠️ CE QUI ENTRE : RIEN, et les 46 tombent PLUS PROFOND
+
+Le cadrage annonçait « *attendu : la Dependent Ability (828, tranche 3) retient la plupart* ». Elle
+ne retient pas la plupart, elle retient **tout** — et le reste tombe sur son coût :
+
+| Motif qui gagne | Cartes |
+|---|---|
+| `unsupported_ability: static` (828.1.b.1, le `[Empowered]`) | **+23** |
+| `activated_cost:power_without_domain` | +6 |
+| `activated_cost:discard` | +4 |
+| `activated:cost_modifier` | +3 |
+| `unsupported_node: optional` | +3 |
+| `activated_cost:disempower` | +2 |
+| `unsupported_node: choose`, `: conditional:replaces_previous`, `unsupported_effect: predict`, `activated_cost:kill:not_self`, `activated_cost:cost_choice` | +1 chacun |
+
+Les onze lignes somment exactement **46**, c'est-à-dire les 56 d'avant moins les 10 qui restent sous
+un motif de restriction nommé. Les quatre `[Empower]` manquantes (50 − 46) étaient déjà refusées
+**avant** leur restriction, par un mot-clef ou un déclencheur.
+
+**`Rhaast, Darkin Scythe` (ven-001-166) est le cas le plus lisible** : `RiftboundPlayableCardsTest`
+affirmait `activated:use_restriction` sur elle, et affirme désormais `activated:cost_modifier` — sa
+seconde phrase (« *cette capacité coûte [E]3 de moins si vous contrôlez 4 runes ou moins* », 403.2)
+était le refus **suivant**, et il n'attendait que la levée du premier.
+
+### Le verdict GRISÉ, et sa borne
+
+`gestures` porte désormais une entrée `activate` **grisée** quand la restriction est le **seul**
+obstacle : `{kind: activate, rule: 377, unavailable: {layer: restricted, reason: already_empowered,
+rule: 827.1.c.1, detail: null}, abilityIndex: N}`.
+
+**La borne est ce qui empêche ce champ de mentir** (`RiftboundActivations` `#restriction`) : une
+capacité **impayable et** restreinte n'a **aucune** entrée. La griser sous « déjà Empowered »
+nommerait le second obstacle en taisant le premier, et c'est exactement le motif fabriqué que
+`RiftboundSeatGestures` `#jamais-un-verdict-invente` interdit. Un test HTTP le constate sur un
+plateau dont les deux obstacles sont posés.
+
+**Et c'est le premier verdict de ce dossier qui ne parle pas d'une carte de la main** — d'où la
+sixième couche : `restricted` et non `not_now`, parce que la réponse **ne change pas au pas
+suivant**. La 442 (Disempower) existe au règlement et n'a aucun handler, donc un `[Empower]` déjà
+activé le reste tant que l'objet est sur le Board. Les confondre enverrait attendre un tour qui ne
+changera rien — la distinction que `CostNotRepresentable` a été créée pour tenir.
+
+### ⚠️ LE CODE DU REFUS N'EST PAS SUR L'ENUM, et c'est une contrainte de RECENSEMENT
+
+`ActivationRestriction::rule()` existe et `refusalCode()` **n'existe pas**, ce qui se lit comme une
+asymétrie. C'en est une, et elle est imposée par `RefusalCodeTest` : il lit les `throw` du dépôt et
+n'y reconnaît un code que s'il y figure **littéralement**. Un site qui l'obtiendrait d'un appel se
+recenserait `ANONYMOUS`, c'est-à-dire **hors** du vocabulaire fermé que ce test existe pour tenir.
+
+Le `match` vit donc au seul endroit qui lève, et il est **exhaustif** : une seconde restriction ne
+compilera pas tant qu'elle n'aura pas son code. C'est la garantie qu'une méthode sur l'enum aurait
+donnée, obtenue sans échapper au recensement — trouvé en écrivant, pas en lisant.
+
+### Mesuré
+
+- `riftbound:effects:coverage` : **19 / 103 / 1 058**, déclencheurs neutralisés **6**, listes de
+  corpus **54 / 61** — identiques. Le `--format=json` diffère sur les onze lignes ci-dessus et sur
+  rien d'autre ;
+- `make test` **2 091 → 2 110** (39 540 assertions), `test-suites-check` 2 110 = 1293+217+499+101 ;
+- `make stan` [OK] No errors, baseline inchangée ; `make cs` 1 fichier réécrit puis **0 sur 744** ;
+- `js-check` OK, `js-test` **225 verts** (inchangé — la table `REFUSALS` gagne une phrase, pas un
+  test) ;
+- `make db-e2e` : les **HUIT** plateaux remontent aux mêmes comptes (462 / 20 / 123 / 15 / 118 / 17 /
+  46 / 117), aucun checkpoint n'a rougi ;
+- `riftbound:game:measure` Lux/Garen : **17 / 50 / 31,4 / σ8,7, 18-12, 464 cartes, 2 165 taps,
+  27 cibles, 289 résolutions, 13 856 pas**, suite identique graine par graine à la tranche 1 ;
+- seconde paire **`Ambessa Fox And Wolf` / `Garen Proving Grounds`** — la liste du corpus qui porte
+  le plus de `[Empower]` distincts (**sept**) : **identique au chiffre près** avant et après
+  (18,8 / σ2,4, 0-30, 121 cartes, 6 318 pas, 12 `modifier`). Le « avant » est pris sur le même
+  commit, `src/` et `public/` remisés ;
+- base de mesure supprimée.
+
+### ⚠️ ET AUCUN PLATEAU PRÉ-MONTÉ `empower-offert`, mesuré avant d'écrire une ligne
+
+Le point 7 du cadrage le conditionnait à « *SI un deck du corpus porte une `[Empower]` exécutable
+atteignable par des gestes réels* ». **Aucun ne le fait**, et il y a **trois** raisons dont chacune
+suffirait :
+
+1. **aucune carte `[Empower]` n'est exécutable** — les 50 sont refusées, la plupart par leur
+   `[Empowered]` (828.1.b.1), donc `RiftboundPlayableCards` ne les offre jamais depuis une main ;
+2. **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`), et
+   `app:e2e:stage` déroule par le vrai moteur — même posée, la capacité ne serait pas prise ;
+3. **`app:e2e:stage` ne FABRIQUE aucun état** (`StagedScenario` `#rien-nest-fabrique`) : un plateau
+   ne naît que d'une suite de gestes qu'une partie réelle produit.
+
+C'est le mur de `marchand-bouge` (task-39), d'`equipement-offert` (task-32) et de `defausse-attendue`
+(7b), pour la quatrième fois — et il se raconte de la même façon : le geste est écrit, éprouvé au
+moteur, et son cycle entier l'est **sur le chemin HTTP** depuis un plateau monté à la main
+(`GameSessionEmpowerTest`, six tests). **Personne ne l'a vu dans un navigateur.** Ce qui le
+débloquerait est la **tranche 3**, pas une ligne de code de celle-ci.
+
+**Aucune ligne de JS n'a été écrite pour autant**, et c'est ce que le menu de la task-32 achète : il
+lit `gestures`, `gestures` porte l'entrée grisée, donc `context-menu.js` l'affiche tel quel. La
+seule ligne de `public/js/` qui bouge est une **phrase** dans la table `REFUSALS` d'`api.js`.
+
+### Écarté nommément
+
+- **l'Empowered Ability** (828) — tranche 3, ⚖️ n°2, et c'est elle qui retient les 50 ;
+- **les quatre autres formes de `useRestriction`**, chacune sous son nom : `purposes` demande la
+  429.2 généralisée, `once_per_turn` une mémoire de tour, `event_occurred` un journal de tour, et
+  la cinquième forme n'existe pas au corpus (elle est écrite d'avance pour ne pas se lire `null`) ;
+- **les coûts que la 827.1.c.2 autorise et que la task-29 ne sert pas** — les cinq familles
+  ci-dessus, refusées par leur nom depuis la task-29 et **inchangées** ici : cette tranche n'a pas
+  écrit une ligne de coût ;
+- **une seconde restriction écrite d'avance** : `ActivationRestriction` n'a qu'une case, et le
+  `match` de `PlayCard` refusera de compiler le jour où il en faudra une seconde — une case sans
+  producteur serait la promesse vide que `RefusalCode` `#codes` interdit ;
+- **la 442 (Disempower)** : toujours aucun handler, donc `restricted` ne s'ouvre jamais d'elle-même
+  et la couche le dit ;
+- **`pendingOn()` ne revérifie PAS la restriction**, comme il ne revérifie pas les coûts non
+  standard : entre la déclaration et le paiement rien ne peut l'invalider, et la revérifier ferait
+  disparaître un item Pending d'un joueur qui a encore le droit d'y renoncer (444.2.a).
+
+### À vérifier au merge
+
+`make js-e2e` et `make js-e2e-full` n'ont **pas** été rejoués — aucune ligne de logique de JS ne
+bouge (une phrase dans une table de traduction), `js-check` et `js-test` sont verts, et `make db-e2e`
+remonte les huit plateaux aux mêmes comptes. C'est une prédiction, pas une mesure.

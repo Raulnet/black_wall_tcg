@@ -96,6 +96,26 @@ enum RefusalCode: string
     /** 415.1 — la carte est déjà épuisée, donc un coût d'épuisement ne peut pas être payé avec. */
     case CardAlreadyExhausted = 'card_already_exhausted';
 
+    /**
+     * **827.1.c.1 / 441.1.b** — la source est déjà Empowered, donc son `[Empower]` ne peut pas être
+     * activé.
+     *
+     * <a id="un-etat-et-pas-une-regle"></a>
+     * **Le troisième « déjà » de cet enum**, après `CardAlreadyExhausted` et `CardAlreadyReadied`,
+     * et c'est la même raison qui lui donne un code à lui : la 415.1 fonde ces deux-là et ne les
+     * confond pas, parce que ce qu'un joueur doit lire est l'**état** de l'objet et non le numéro
+     * qui l'interdit. « Cette capacité a une condition d'usage » serait générique et ne dirait
+     * laquelle qu'au prix d'une phrase, alors que le client **imprime l'identifiant** sans le
+     * traduire.
+     *
+     * **Distinct de `NotDuringShowdown` et de `NotYourSeat`**, qui refusent le **moment** d'une
+     * activation (381, 145.2) : ceux-là s'ouvrent au pas suivant ou au tour suivant, celui-ci ne
+     * s'ouvre jamais tant que rien ne Disempower — le règlement en a une action (442) qu'aucun
+     * handler n'écrit. Les confondre enverrait attendre un tour qui ne changera rien, exactement ce
+     * que `CostNotRepresentable` évite déjà côté `UnplayableReason`.
+     */
+    case CardAlreadyEmpowered = 'card_already_empowered';
+
     /** 415.1 — la carte est déjà prête, donc il n'y a rien à remettre en place (415.1.b). */
     case CardAlreadyReadied = 'card_already_readied';
 

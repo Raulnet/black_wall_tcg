@@ -537,8 +537,25 @@ chacune :
   deux vocabulaires pour un même verdict seraient deux choses à tenir d'accord, et le client
   *imprime* l'identifiant sans le traduire ;
 - **un geste sans verdict est ABSENT, jamais grisé sans motif.** Il n'existe de verdicts que pour la
-  main et le Chosen Champion (quatre couches) ; une rune hors Main Phase n'en a aucun, donc son
-  entrée n'apparaît pas plutôt que d'apparaître sous une raison fabriquée ;
+  main, le Chosen Champion (quatre couches) et — **depuis le 2026-08-27** — une **activation** dont
+  la condition d'usage n'est pas satisfaite (377.2.b, task-41 tranche 2) ; une rune hors Main Phase
+  n'en a aucun, donc son entrée n'apparaît pas plutôt que d'apparaître sous une raison fabriquée ;
+
+  **Le verdict d'activation est le PREMIER qui ne parle pas d'une carte de main**, et il obéit à une
+  borne que les autres n'avaient pas à porter : il n'est servi **que si la restriction est le SEUL
+  obstacle**. Une capacité **impayable et** restreinte n'a aucune entrée du tout — la griser sous
+  « déjà Empowered » nommerait le second obstacle en taisant le premier, ce qui est exactement le
+  motif fabriqué que cette puce interdit. `RiftboundActivations::restrictedOn()` `#restriction`
+  garantit l'invariant, et une entrée rapportée sans restriction **lève** plutôt que d'inventer.
+
+  **Il gagne une SIXIÈME couche et un motif** : `layer: restricted` (377.2.b) et
+  `reason: already_empowered` (827.1.c.1). La couche n'est **pas** `not_now`, et c'est la
+  distinction qui compte pour un joueur : `not_now` promet une réponse qui change **au pas suivant**,
+  or un `[Empower]` refusé parce que sa source l'est déjà ne s'ouvrira ni au pas ni au tour suivant —
+  la 442 (Disempower) existe au règlement et n'a aucun handler. Les confondre enverrait attendre un
+  tour qui ne changera rien, ce que `cost_not_representable` évite déjà côté coût. Le motif nomme
+  l'**état** et non la règle, la stance de `card_already_exhausted` : `use_restricted` aurait été
+  exact et muet ;
 - **la clef est TOUJOURS présente, `[]` compris**, et c'est ce qui la distingue d'`unplayable` :
   ce dernier est un verdict que le moteur ne calcule que pour le spectateur, donc son absence dit
   « pas ta question » ; `gestures` est un **fait sur le spectateur**, et la réponse pour la carte
@@ -597,7 +614,8 @@ Quatre choses à ne pas défaire :
   est le mot exact de `riftbound:effects:coverage` : un joueur qui le lit peut le chercher ;
 - **la COUCHE dit ce qu'il faudrait pour débloquer**, et c'est l'autre moitié de la réponse :
   `not_executable` ne s'ouvrira pas pendant la partie, `not_payable` s'ouvre en préparant une rune,
-  `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant. Les confondre enverrait
+  `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant, et `restricted` quand
+  l'**état de la source** change — jamais de lui-même (377.2.b, task-41). Les confondre enverrait
   attendre un tour qui ne changera rien ;
 - **rien ne fuit, par construction** : les raisons sont attachées aux cartes décrites, et la
   projection ne décrit que la main du spectateur (108.7, 128). La main d'en face reste `null`, donc

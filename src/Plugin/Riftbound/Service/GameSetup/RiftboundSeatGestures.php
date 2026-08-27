@@ -107,10 +107,11 @@ final readonly class RiftboundSeatGestures
      *
      * @param list<array<string, mixed>>                 $offeredActions l'offre du moteur pour ce siège, telle que `POST /action` la vérifie
      * @param array<string, array<string, mixed>>        $blocks         les verdicts par instance (`RiftboundSessionProjection::handBlocks()`)
+     * @param list<RiftboundActivation>                  $restricted     377.2.b — les activations que SEULE leur condition d'usage retire (`#restriction`)
      *
      * @return array<string, list<array<string, mixed>>>
      */
-    public function of(array $offeredActions, array $blocks): array
+    public function of(array $offeredActions, array $blocks, array $restricted = []): array
     {
         $gestures = [];
 
@@ -145,7 +146,63 @@ final readonly class RiftboundSeatGestures
             ];
         }
 
+        foreach ($restricted as $activation) {
+            $gestures[$activation->instanceId][] = $this->restrictedActivation($activation);
+        }
+
         return $gestures;
+    }
+
+    /**
+     * Une activation **grisée** par sa condition d'usage (377.2.b) — voir `#restriction`.
+     *
+     * <a id="restriction"></a>
+     * ## Le second producteur de verdict de ce service, et le premier hors de la main
+     *
+     * `#jamais-un-verdict-invente` pose la borne : un geste figure ici quand le moteur l'offre, ou
+     * quand le moteur a produit un **verdict**. Jusqu'ici il n'existait de verdicts que pour la
+     * main et le Chosen Champion, donc une activation absente de l'offre l'était **en silence** —
+     * ce qui était exact tant que rien ne distinguait « pas offerte » de « refusée pour une raison
+     * qu'un joueur ne peut pas lire sur le plateau ».
+     *
+     * La 377.2.b a créé cette distinction : « *Play only if not Empowered* » (827.1.c.1) n'est
+     * imprimé nulle part — le mot-clef le **déplie**, et deux cartes du corpus abrègent même leur
+     * rappel. Un menu qui n'en dirait rien laisserait un joueur chercher pourquoi son `[Empower]` a
+     * disparu entre deux rafraîchissements.
+     *
+     * **`RiftboundActivations::restrictedOn()` garantit que la restriction est le SEUL obstacle** :
+     * une capacité impayable et restreinte n'y figure pas, donc le motif servi n'en cache jamais un
+     * autre. La règle du geste reste **377** — ce que ce clic ferait — et `unavailable.rule` porte
+     * celle du refus, comme pour `play:`.
+     *
+     * @return array<string, mixed>
+     */
+    private function restrictedActivation(RiftboundActivation $activation): array
+    {
+        $restriction = $activation->restriction
+            ?? throw new \LogicException(sprintf(
+                'Riftbound: activation #%d of "%s" was reported as restricted without carrying a '
+                .'restriction. RiftboundActivations::restrictedOn() must only return activations '
+                .'whose use restriction (rule 377.2.b) is the reason they are not offered.',
+                $activation->abilityIndex,
+                $activation->instanceId,
+            ));
+
+        return [
+            'kind' => self::KINDS['activate'],
+            // 377 — la règle du GESTE, celle que porte aussi une activation offerte
+            // (`RiftboundTurnActions::activateActionId()`), pour que les deux entrées d'un même
+            // menu ne se lisent pas comme deux gestes différents.
+            'rule' => '377',
+            'unavailable' => UnplayableHandCard::because(
+                $activation->instanceId,
+                UnplayableReason::forRestriction($restriction),
+            )->describe(),
+            // L'ORDRE des clefs est celui d'`offered()` — `kind`, `rule`, `unavailable`, puis ce
+            // qu'il faut composer — parce qu'un menu affiche les deux entrées côte à côte et qu'un
+            // test qui compare une entrée grisée à une entrée offerte doit lire la même forme.
+            'abilityIndex' => $activation->abilityIndex,
+        ];
     }
 
     /**

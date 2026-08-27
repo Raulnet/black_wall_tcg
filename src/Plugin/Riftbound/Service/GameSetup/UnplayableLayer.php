@@ -21,9 +21,10 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * | `not_payable` | son coût n'est pas payable | une rune se prépare, ou jamais si le coût est illisible |
  * | `no_legal_choice` | il n'y a rien à viser | une unité arrive sur le plateau |
  * | `not_now` | la carte est jouable, le **moment** ne l'est pas | au pas suivant |
+ * | `restricted` | le geste porte une condition d'usage que ce plateau ne satisfait pas (377.2.b) | quand l'**état de la source** change — jamais d'elle-même |
  *
- * Les trois premières lignes sont des faits de la **carte**, les deux dernières des faits du
- * **plateau** et du **moment**. C'est exactement ce qui décide de ce qu'un joueur fait ensuite :
+ * Les trois premières lignes sont des faits de la **carte**, les deux suivantes des faits du
+ * **plateau** et du **moment**, et la dernière un fait de l'**objet** (`#pourquoi-une-sixieme`). C'est exactement ce qui décide de ce qu'un joueur fait ensuite :
  * attendre son tour, préparer une rune, ou renoncer à cette carte pour toute la partie.
  *
  * <a id="ordre"></a>
@@ -77,4 +78,32 @@ enum UnplayableLayer: string
      * Seule couche qui ne parle pas de la carte, et la seule dont la réponse change au pas suivant.
      */
     case NotNow = 'not_now';
+
+    /**
+     * **377.2.b** — le geste porte une **condition d'usage** que ce plateau ne satisfait pas.
+     *
+     * <a id="pourquoi-une-sixieme"></a>
+     * ## Pourquoi ce n'est ni `not_now` ni `no_legal_choice`
+     *
+     * `not_now` promet une réponse qui **change au pas suivant**, et c'est la promesse qui décide
+     * ici : un `[Empower]` refusé parce que sa source est déjà Empowered (827.1.c.1) ne s'ouvrira
+     * ni au pas suivant, ni au tour suivant — le règlement a bien une action inverse (442,
+     * Disempower) mais aucun handler ne l'écrit, et rien d'autre ne retire ce statut tant que
+     * l'objet reste sur le Board. Le ranger là enverrait attendre un tour qui ne changera rien,
+     * exactement la confusion que `CostNotRepresentable` a été créée pour éviter
+     * ({@see UnplayableReason::CostNotRepresentable}).
+     *
+     * `no_legal_choice` ne convient pas non plus : la 355 y parle de **désignations** (« *valid
+     * choices must be made* »), et une condition d'usage n'en demande aucune — elle est vraie ou
+     * fausse avant qu'on ait rien à choisir.
+     *
+     * <a id="la-premiere-hors-main"></a>
+     * **C'est aussi la première couche qui ne décrive PAS une carte de la main.** Les cinq autres
+     * répondent de `RiftboundPlayableCards::verdicts()` ; celle-ci répond d'une **activation**
+     * (`RiftboundActivations` `#restriction`), c'est-à-dire d'un geste sur une carte déjà posée.
+     * Le vocabulaire est resté le même parce que le client l'imprime tel quel et que deux
+     * vocabulaires pour un même verdict seraient deux choses à tenir d'accord
+     * (`RiftboundSeatGestures` `#unavailable`).
+     */
+    case Restricted = 'restricted';
 }

@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -209,6 +210,16 @@ final readonly class RiftboundEffectCompiler
      * elle-même sans qu'on ait rien à lui demander.
      */
     private const SELF_DETERMINER = 'self';
+
+    /**
+     * **441.1.a** — l'identifiant que `namedConditions` donne au statut Empowered, et le seul que
+     * `#restriction-lue` sache lire.
+     *
+     * Il vient du vocabulaire **fermé** de la grammaire (`KeywordAbilityResolver::
+     * empoweredCondition()`), donc le nommer ici est une lecture et non une convention locale — le
+     * même contrat que `REACTION_KEYWORD` ou `SELF_DETERMINER` juste au-dessus.
+     */
+    private const EMPOWERED_CONDITION = 'is_empowered';
 
     /**
      * 818.1 — le mot-clef qui pose l'attache, et le seul dont l'activation réveille la section 136.
@@ -1583,6 +1594,11 @@ final readonly class RiftboundEffectCompiler
             }
 
             try {
+                // 377.2.b — la condition d'usage voyage AVEC la capacité, et l'offre la
+                // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
+                // parce que c'est un fait de la CARTE, comme le coût et les permissions
+                // (`RiftboundActivation` `#deux-temps`).
+                $restriction = $this->activationRestriction($ability);
                 $costs = $this->activationCost($ability);
                 $steps = $this->flatten($ability['effect'] ?? null);
             } catch (EffectNotCompilable) {
@@ -1606,6 +1622,7 @@ final readonly class RiftboundEffectCompiler
                 in_array(self::REACTION_KEYWORD, $permissive, true),
                 in_array(self::ACTION_KEYWORD, $permissive, true)
                     || in_array(self::REACTION_KEYWORD, $permissive, true),
+                restriction: $restriction,
             );
         }
 
@@ -1631,17 +1648,16 @@ final readonly class RiftboundEffectCompiler
      * `cost_choice`.
      *
      * <a id="restriction"></a>
-     * ## Deux champs de plus, refusés parce qu'ils changent QUAND
-     *
-     * `useRestriction` porte la 377.2.b (« *If an Activated Ability has a condition on "using" or
-     * "playing" it, that condition must be true in order to activate the ability* ») et la 383.3.e
-     * (« *once each turn* »). Les deux décident si le geste est offert, ce qu'aucune ligne de cette
-     * tranche n'évalue — l'ignorer offrirait une activation que la règle interdit, ce qui est
-     * exactement le sens du refus qu'on cherche à éviter. 50 des 97 restrictions du corpus tiennent
-     * d'ailleurs sur des capacités `empower`, refusées par leur effet de toute façon.
+     * ## Un champ de plus, refusé parce qu'il change COMBIEN
      *
      * `costModifiers` est la 403.2/403.3 (remises et augmentations), la 356.4 vue depuis l'autre
      * porte : 7 capacités du corpus en portent, toutes visant `ability_activation_cost`.
+     *
+     * **`useRestriction` était refusé ici et ne l'est plus** (task-41, tranche 2) : il porte la
+     * 377.2.b, qui décide **quand** le geste est offert et non ce qu'il coûte, donc il a sa propre
+     * lecture (`#restriction-lue`) et son propre vocabulaire ({@see ActivationRestriction}). Le
+     * refus opaque `activated:use_restriction` a laissé place à quatre motifs nommés, dont un seul
+     * n'est plus un refus.
      *
      * @param array<string, mixed> $ability
      *
@@ -1649,8 +1665,136 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertActivatable(array $ability): void
     {
+        $this->activationRestriction($ability);
         $this->activationCost($ability);
         $this->flatten($ability['effect'] ?? null);
+    }
+
+    /**
+     * **377.2.b — la condition d'USAGE que cette capacité porte**, ou le refus qui nomme sa forme.
+     *
+     * ```
+     * 377.2.b.   If an Activated Ability has a condition on "using" or "playing" it, that condition
+     *            must be true in order to activate the ability in question.
+     * 827.1.c.1. Empower is functionally short for "[Cost]: Empower this. Play only if not
+     *            Empowered."
+     * ```
+     *
+     * <a id="restriction-lue"></a>
+     * ## Une forme est LUE, les quatre autres sont refusées PAR LEUR NOM
+     *
+     * C'est le mouvement de la tranche 1 de la task-29 et de la task-35, une troisième fois : un
+     * refus opaque (`activated:use_restriction`, 56 cartes) devient des lignes qui disent chacune
+     * quel travail les rouvrirait. Mesuré sur les **62** `useRestriction` d'activated du corpus :
+     *
+     * | Forme | Nœuds | Ici ? |
+     * |---|---|---|
+     * | `logical: not` sur `named: is_empowered` de `self` | **50** | **oui** — {@see ActivationRestriction::NotEmpowered} |
+     * | `purposes` | 6 | non — la 429.2 généralisée, un usage FLÉCHÉ de la ressource produite |
+     * | `condition: event_occurred` | 4 | non — un journal de tour (⚖️ n°2 de la task-35, sans producteur) |
+     * | `frequency: once_per_turn` | 2 | non — une mémoire de tour sur l'objet |
+     *
+     * <a id="pas-de-from-keyword"></a>
+     * **Elle ne lit PAS `fromKeywordId`, et c'est mesuré** : l'artefact ne le pose que sur les 40
+     * `[Equip]`, jamais sur un `[Empower]`. Ce qui identifie la restriction est donc sa **forme**,
+     * ce qui est plus sûr qu'un nom de mot-clef — une carte qui écrirait « *Use only if not
+     * Empowered* » en toutes lettres serait lue pareil. C'est `#equip-zero-ligne` une seconde fois :
+     * un mot-clef d'activation est un raccourci d'écriture (818.1.c.2, 827.1.c.1), et ce qu'il
+     * abrège se déplie à la **grammaire** plutôt qu'ici.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationRestriction(array $ability): ?ActivationRestriction
+    {
+        $restriction = $ability['useRestriction'] ?? null;
+
+        if (!is_array($restriction)) {
+            return null;
+        }
+
+        if (($restriction['purposes'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction:purposes',
+            );
+        }
+
+        $frequency = $restriction['frequency'] ?? null;
+
+        if ($frequency !== null) {
+            // 383.3.e — le motif porte la fréquence elle-même : `once_per_turn` n'aura pas le même
+            // travail qu'une autre le jour où le corpus en écrira une seconde.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction:'.(is_string($frequency) ? $frequency : 'frequency'),
+            );
+        }
+
+        $condition = $restriction['condition'] ?? null;
+
+        if (!is_array($condition)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction:shape',
+            );
+        }
+
+        if ($this->isNotEmpoweredCondition($condition)) {
+            return ActivationRestriction::NotEmpowered;
+        }
+
+        // Le motif nomme la FORME de la condition et jamais la carte, comme les onze lignes de
+        // `conditional:` que la task-35 a écrites.
+        $kind = $condition['kind'] ?? null;
+
+        throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedAbility,
+            'activated:use_restriction:'.(is_string($kind) ? $kind : 'shape'),
+        );
+    }
+
+    /**
+     * **827.1.c.1 — « *not Empowered* », reconnue à sa FORME et jamais à un nom de mot-clef.**
+     *
+     * La grammaire l'écrit en trois étages, et les trois sont vérifiés : une négation **logique**,
+     * une condition **nommée** (`is_empowered`, du vocabulaire fermé de `namedConditions`), et un
+     * sujet qui est la **source** — la 827.1.b.1 disant que « *The source game object is not a
+     * target of the Empower ability* ».
+     *
+     * **Le sujet compte autant que les deux autres** : accepter la négation sans le lire ferait
+     * honorer « *si CETTE AUTRE unité n'est pas Empowered* » comme une condition sur soi, c'est-à-
+     * dire offrir un geste que la règle refuse — le silencieusement-faux que `#tout-ou-rien`
+     * interdit.
+     *
+     * @param array<string, mixed> $condition
+     */
+    private function isNotEmpoweredCondition(array $condition): bool
+    {
+        if (($condition['kind'] ?? null) !== 'logical' || ($condition['op'] ?? null) !== 'not') {
+            return false;
+        }
+
+        $inner = $condition['conditions'] ?? null;
+
+        if (!is_array($inner) || count($inner) !== 1 || !is_array($inner[0] ?? null)) {
+            return false;
+        }
+
+        $named = $inner[0];
+
+        if (($named['kind'] ?? null) !== 'named') {
+            return false;
+        }
+
+        if (($named['conditionId'] ?? null) !== self::EMPOWERED_CONDITION) {
+            return false;
+        }
+
+        $of = $named['of'] ?? null;
+
+        return is_array($of) && ($of['determiner'] ?? null) === self::SELF_DETERMINER;
     }
 
     /**
@@ -1662,14 +1806,6 @@ final readonly class RiftboundEffectCompiler
      */
     private function activationCost(array $ability): ActivationCosts
     {
-        if (($ability['useRestriction'] ?? null) !== null) {
-            // 377.2.b / 383.3.e — voir `#restriction`.
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                'activated:use_restriction',
-            );
-        }
-
         if (($ability['costModifiers'] ?? []) !== []) {
             // 403.2 / 403.3 — voir `#restriction`.
             throw new EffectNotCompilable(

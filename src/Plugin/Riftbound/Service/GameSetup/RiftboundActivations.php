@@ -107,15 +107,66 @@ final readonly class RiftboundActivations
      */
     public function of(Boardgame $board, int $seatIndex, array $base): array
     {
+        return $this->onBoard($board, $seatIndex, $base)['offered'];
+    }
+
+    /**
+     * **377.2.b — les activations que SEULE leur condition d'usage retire de l'offre.**
+     *
+     * <a id="restriction"></a>
+     * ## Pourquoi celle-ci produit un verdict là où les deux autres bornes n'en produisent aucun
+     *
+     * Trois choses retirent une capacité de l'offre — un coût non standard incomplétable
+     * (`#completable`), un coût de ressources impayable (`#payable`), et une condition d'usage
+     * fausse — et une seule mérite d'être **dite au joueur**. Les deux premières se lisent sur le
+     * plateau qu'il regarde : une source épuisée porte sa marque, un Rune Pool trop court se
+     * compte. La troisième ne se lit nulle part — « *Play only if not Empowered* » est un texte de
+     * mot-clef que la 827.1.c.1 **déplie** et que la carte n'imprime pas toujours (deux `Kayle,
+     * Justified` abrègent leur rappel).
+     *
+     * D'où cette seconde sortie, et **d'où sa borne** : elle ne rend une activation que si la
+     * restriction est le **seul** obstacle. Une capacité impayable *et* restreinte n'y figure pas —
+     * la griser sous « déjà Empowered » nommerait le second obstacle en taisant le premier, ce qui
+     * est exactement le refus fabriqué que `RiftboundSeatGestures` `#jamais-un-verdict-invente`
+     * interdit.
+     *
+     * **Ce n'est pas une seconde énumération** : `enumerate()` fait le tour une fois et range dans
+     * l'une ou l'autre liste, la stance de `#un-seul-enumerateur`. Deux boucles auraient fini par
+     * offrir ce que l'autre grise.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function restrictedOn(Boardgame $board, int $seatIndex, array $base): array
+    {
+        return $this->onBoard($board, $seatIndex, $base)['restricted'];
+    }
+
+    /**
+     * **Le tour unique des sources du Board, et les DEUX listes qu'il produit** (`#restriction`).
+     *
+     * C'est elle que `RiftboundSeatOffer::of()` appelle, et pas les deux raccourcis ci-dessus : le
+     * balayage résout un paiement par capacité (`PaymentSolver`), donc le faire deux fois par
+     * requête doublerait ce coût pour rendre exactement les mêmes objets. Les deux raccourcis
+     * restent pour qui ne veut qu'une des listes.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return array{offered: list<RiftboundActivation>, restricted: list<RiftboundActivation>}
+     */
+    public function onBoard(Boardgame $board, int $seatIndex, array $base): array
+    {
         $window = $this->windowOn($board, $seatIndex);
 
         if ($window === false) {
-            return [];
+            return ['offered' => [], 'restricted' => []];
         }
 
         $player = $board->player($seatIndex);
         $sources = $this->paymentSources->on($base);
         $activations = [];
+        $restricted = [];
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
             foreach ($this->effects->activations($card->cardId, $card->instanceId) as $activation) {
@@ -146,11 +197,20 @@ final readonly class RiftboundActivations
                     continue;
                 }
 
+                // 377.2.b — voir `#restriction`. En DERNIER, et c'est ce qui rend le verdict
+                // honnête : tout ce qui précède est satisfait, donc la restriction est bien le seul
+                // obstacle de ce qui atterrit dans la seconde liste.
+                if (!$activation->restrictionIsMet($card)) {
+                    $restricted[] = $activation->withOptions($options);
+
+                    continue;
+                }
+
                 $activations[] = $activation->withOptions($options);
             }
         }
 
-        return $activations;
+        return ['offered' => $activations, 'restricted' => $restricted];
     }
 
     /**

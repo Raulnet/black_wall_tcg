@@ -1148,11 +1148,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * et **aucune n'entre** —, mais pour une raison qui n'est celle d'aucun des trois : elles sont
      * refusées **plus tôt**, pas plus profond.
      *
-     * Mesuré le 2026-08-27 : **54** butent sur la restriction d'usage de leur capacité activée
-     * (`activated:use_restriction`, 377.2.b — ce que la tranche 2 lira), et les 13 autres sur un
-     * mot-clef, un déclencheur ou un nœud. Le motif `unsupported_effect: empower` vaut donc **zéro**
-     * avant cette tranche comme après, ce que la couverture publie et que ce test verrouille sur
-     * deux cartes réelles.
+     * Mesuré le 2026-08-27 : **54** butaient sur la restriction d'usage de leur capacité activée
+     * (`activated:use_restriction`, 377.2.b), et les 13 autres sur un mot-clef, un déclencheur ou un
+     * nœud. Le motif `unsupported_effect: empower` vaut donc **zéro** avant cette tranche comme
+     * après, ce que la couverture publie et que ce test verrouille sur deux cartes réelles.
+     *
+     * <a id="la-tranche-2-a-deplace-le-motif-sans-ouvrir-la-carte"></a>
+     * **⚠️ ET LA TRANCHE 2 A OUVERT `use_restriction` SANS QU'AUCUNE CARTE N'ENTRE**, ce que la
+     * dernière phrase de ce docblock annonçait comme la condition de sa rougeur. Elle a rougi, et
+     * le résultat est plus intéressant que prévu : les 54 tombent **plus profond** au lieu d'entrer
+     * — `Rhaast, Darkin Scythe` sur son `costModifier` (403.2), et la grande majorité des autres
+     * sur leur Dependent Ability `[Empowered]` (828.1.b.1, `unsupported_ability: static` +23).
+     * Le compte de ce fichier reste donc **zéro**, et sa prochaine rougeur sera la tranche 3.
      *
      * **Et dix cartes ÉCOUTENT le cri** (828.1.d, `GameEvent::BecameEmpowered` `#dix-oreilles`),
      * ce qui n'était arrivé à aucun des trois précédents : leur déclencheur n'était même pas
@@ -1160,7 +1167,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * avant qu'on lui pose la question. C'est le cas de `Fae Dragon` (`#buff-spent-ne-bouge-rien`)
      * répété dix fois.
      *
-     * Ce test rougira le jour où la tranche 2 ouvrira `use_restriction`, et c'est son rôle.
+     * Ce test rougira le jour où la tranche 3 ouvrira le `static` de la 828.1.b.1, et c'est son
+     * rôle (`#la-tranche-2-a-deplace-le-motif-sans-ouvrir-la-carte`).
      */
     public function test_the_empower_handler_is_written_and_unreachable_from_the_corpus(): void
     {
@@ -1170,10 +1178,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         \assert($compiler instanceof RiftboundEffectCompiler);
 
         // `Rhaast, Darkin Scythe` (ven-001-166) — un `[Empower]` dont l'effet est `empower this`.
+        // Sa restriction d'usage est LUE depuis la tranche 2, donc son refus a glissé d'un cran :
+        // il porte désormais le `costModifier` de sa seconde phrase (403.2, « *cette capacité coûte
+        // [E]3 de moins si vous contrôlez 4 runes ou moins* »).
         $keyword = $compiler->compile('ven-001-166');
         self::assertFalse($keyword->isExecutable);
         self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $keyword->refusal);
-        self::assertSame('activated:use_restriction', $keyword->detail, '377.2.b — la tranche 2');
+        self::assertSame('activated:cost_modifier', $keyword->detail, '403.2 — la tranche 2 a levé le refus d’avant');
 
         // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`.
         $listener = $compiler->compile('ven-151-166');

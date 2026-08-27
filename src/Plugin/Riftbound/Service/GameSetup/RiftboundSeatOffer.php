@@ -101,21 +101,32 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, pending: ChainItem|null}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
         $base = $this->undoableMarked($board, $seatIndex, $this->baseView->of($board, $seatIndex));
         $verdicts = $this->playables->verdicts($board, $seatIndex, $base);
+        // 377/381 — les deux listes d'activation sortent d'un SEUL balayage
+        // (`RiftboundActivations::onBoard()`), pour la raison qui a fait naître cette classe : deux
+        // appels résoudraient deux fois le même paiement par capacité.
+        $activations = $this->activations->onBoard($board, $seatIndex, $base);
 
         return [
             'base' => $base,
             'plays' => $verdicts['plays'],
             'unplayable' => $verdicts['unplayable'],
             'moves' => $this->moves->of($board, $seatIndex),
-            // 377/381 — la SIXIÈME clef, et le second geste de ce fait unique à porter un coût :
-            // les capacités du Board que ce siège peut déclarer (`RiftboundActivations`).
-            'activations' => $this->activations->of($board, $seatIndex, $base),
+            // La SIXIÈME clef, et le second geste de ce fait unique à porter un coût : les
+            // capacités du Board que ce siège peut déclarer.
+            'activations' => $activations['offered'],
+            // 377.2.b — la SEPTIÈME clef, et la seule qui porte ce que l'offre a **écarté** plutôt
+            // que retenu : les activations dont la condition d'usage est le seul obstacle
+            // (`RiftboundActivations` `#restriction`). Elle ne nourrit ni `POST /action` ni le
+            // journal — un geste refusé n'est pas une alternative — mais le verdict grisé que
+            // `gestures` sert, seul endroit où un joueur peut lire pourquoi son `[Empower]` a
+            // disparu.
+            'restricted' => $activations['restricted'],
             'pending' => $this->pendingOf($board, $seatIndex),
         ];
     }

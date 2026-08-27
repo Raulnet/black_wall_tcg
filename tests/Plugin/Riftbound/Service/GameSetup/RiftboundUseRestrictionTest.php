@@ -1,0 +1,380 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatGestures;
+use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
+use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **377.2.b — la condition d'USAGE d'une capacité activée** (task-41, tranche 2).
+ *
+ * ```
+ * 377.2.b.   If an Activated Ability has a condition on "using" or "playing" it, that condition
+ *            must be true in order to activate the ability in question.
+ * 827.1.c.1. Empower is functionally short for "[Cost]: Empower this. Play only if not Empowered."
+ * ```
+ *
+ * <a id="trois-lecteurs-un-predicat"></a>
+ * ## Ce que ce fichier tient, et pourquoi il les tient ENSEMBLE
+ *
+ * La restriction traverse trois couches — le compilateur la **lit**, l'offre la **confronte** au
+ * plateau, le Process of Play la **refuse** — et le seul défaut qu'une tranche comme celle-ci
+ * puisse produire est que deux d'entre elles cessent d'être d'accord. Les trois sont donc éprouvées
+ * dans le même fichier, contre le même prédicat
+ * ({@see ActivationRestriction::satisfiedBy()}), ce que `RiftboundMoveView` `#retenue` demande.
+ *
+ * Le cycle complet sur le chemin HTTP est ailleurs (`GameSessionEmpowerTest`) : ici on éprouve les
+ * pièces, là-bas ce qu'un joueur en voit.
+ *
+ * <a id="rien-nest-synthetique"></a>
+ * ## Tout est mesuré sur le CORPUS, et aucun artefact n'est fabriqué
+ *
+ * Les cinq formes de `useRestriction` que le corpus écrit sont toutes nommées ici par une carte
+ * réelle. C'est la discipline de `docs/CARDAST.md` — « *toujours contre le texte exact du corpus,
+ * jamais une paraphrase retapée* » — et elle vaut d'autant plus qu'une restriction est **dépliée
+ * par un mot-clef** : un artefact écrit à la main aurait éprouvé la forme qu'on croit, pas celle
+ * que la grammaire produit.
+ */
+final class RiftboundUseRestrictionTest extends TestCase
+{
+    private const CORPUS = __DIR__.'/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+
+    /** `Kinkou Lifeblade` — « *[Empower] [E]2* » au rang 0, la carte de `GameSessionEmpowerTest`. */
+    private const EMPOWER_CARD = 'ven-093-166';
+
+    /**
+     * **827.1.c.1 — la forme que le mot-clef déplie est LUE, et elle porte son vocabulaire.**
+     *
+     * Ce que le compilateur reconnaît n'est pas un nom de mot-clef mais une **forme** :
+     * `logical: not` sur `named: is_empowered` d'un sujet `self`. L'assertion porte donc sur la
+     * valeur rendue et non sur « ça compile » — une capacité qui compilerait en **perdant** sa
+     * restriction serait offerte quand la règle l'interdit, c'est-à-dire le silencieusement-faux
+     * que `#tout-ou-rien` refuse.
+     */
+    public function test_the_empower_keyword_restriction_is_read_from_its_shape(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $activations = $this->compiler()->activations(self::EMPOWER_CARD, 'p0:src:0');
+
+        self::assertCount(1, $activations, 'rule 827.1 : `Kinkou Lifeblade` porte une capacité activée');
+        self::assertSame(
+            ActivationRestriction::NotEmpowered,
+            $activations[0]->restriction,
+            'rule 827.1.c.1 : « *Play only if not Empowered* »',
+        );
+    }
+
+    /**
+     * **827.1.b.1 — et le SUJET de la condition est bien la SOURCE, sur les cinquante.**
+     *
+     * « *The source game object is not a target of the Empower ability* » : la condition porte sur
+     * l'objet qui porte la capacité et sur rien d'autre. Le compilateur le **vérifie** avant de
+     * rendre `NotEmpowered` — accepter la négation sans lire son sujet ferait honorer « *si CETTE
+     * AUTRE unité n'est pas Empowered* » comme une condition sur soi.
+     *
+     * Ce test confronte les deux bouts : ce que le compilateur a lu, et ce que l'artefact écrit.
+     * Un désaccord dirait que le lecteur s'est relâché, ce qu'aucune autre assertion ne verrait.
+     */
+    public function test_every_restriction_it_reads_is_a_condition_on_the_source(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $subjects = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            foreach ($compiler->activations($cardId, 'p0:probe:0') as $activation) {
+                if ($activation->restriction !== ActivationRestriction::NotEmpowered) {
+                    continue;
+                }
+
+                $subjects[] = $this->restrictionSubjectOf($cardId, $activation->abilityIndex);
+            }
+        }
+
+        self::assertNotSame([], $subjects, 'rule 827.1 : le corpus en porte');
+        self::assertSame(['self'], array_values(array_unique($subjects)), 'rule 827.1.b.1');
+    }
+
+    /**
+     * **Les QUATRE autres formes du corpus sont refusées PAR LEUR NOM** (377.2.b, 383.3.e).
+     *
+     * C'est le mouvement de la tranche 1 de la task-29 et de la task-35 : un refus opaque
+     * (`activated:use_restriction`, 56 cartes) devient des lignes qui disent chacune quel travail
+     * les rouvrirait. Le test porte sur le **motif** et non sur un booléen, parce que c'est le
+     * motif que `riftbound:effects:coverage` publie et qu'un joueur imprime.
+     *
+     */
+    #[DataProvider('unreadableRestrictions')]
+    public function test_the_other_forms_are_refused_under_their_own_name(string $cardId, string $detail): void
+    {
+        $this->skipWithoutCorpus();
+
+        self::assertSame($detail, $this->compiler()->compile($cardId)->detail);
+    }
+
+    /**
+     * Une carte réelle par forme — voir `#rien-nest-synthetique`.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function unreadableRestrictions(): iterable
+    {
+        // « *use only to play spells* » et ses variantes — la 429.2 généralisée : un usage FLÉCHÉ
+        // de la ressource produite, qu'aucun Rune Pool de ce moteur ne sait tracer. Six cartes.
+        yield 'purposes' => ['ogn-247-298', 'activated:use_restriction:purposes'];
+
+        // 383.3.e — « *once each turn* » demande une mémoire de tour sur l'objet. Deux cartes.
+        yield 'once_per_turn' => ['sfd-050-221', 'activated:use_restriction:once_per_turn'];
+
+        // Un journal de tour — le ⚖️ n°2 de la task-35, qui n'avait aucun producteur à trancher.
+        // Deux cartes.
+        yield 'event_occurred' => ['sfd-199-221', 'activated:use_restriction:event_occurred'];
+    }
+
+    /**
+     * **⚠️ TRENTE-CINQ des CINQUANTE sont OFFRABLES, et AUCUNE CARTE N'ENTRE — mesuré et daté.**
+     *
+     * Trois chiffres, et il faut les lire ensemble parce qu'aucun ne veut rien dire seul :
+     *
+     * | Compte | Ce qu'il dit |
+     * |---|---|
+     * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
+     * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
+     * | **0** carte exécutable | leur Dependent Ability `[Empowered]` les retient (828.1.b.1) |
+     *
+     * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
+     * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
+     * tranche ne cache aucun refus derrière la restriction qu'elle vient d'ouvrir.
+     *
+     * **Le zéro de la troisième ligne est le résultat de la tranche**, et il rougira le jour où la
+     * tranche 3 ouvrira le `static` : la stance de `#tranche-1-sans-carte` et de
+     * `#buff-sans-carte`.
+     */
+    public function test_thirty_five_of_the_fifty_are_offerable_and_none_of_their_cards_compiles(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $offerable = 0;
+        $executable = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            foreach ($compiler->activations($cardId, 'p0:probe:0') as $activation) {
+                if ($activation->restriction !== ActivationRestriction::NotEmpowered) {
+                    continue;
+                }
+
+                ++$offerable;
+
+                if ($compiler->compile($cardId)->isExecutable) {
+                    $executable[$cardId] = true;
+                }
+            }
+        }
+
+        self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
+        self::assertSame(35, $offerable, 'rule 827.1.c.2 : les quinze autres sont refusées par leur coût');
+        self::assertSame([], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability les retient');
+    }
+
+    /**
+     * **La MÊME fonction répond aux trois lecteurs** (`#trois-lecteurs-un-predicat`).
+     *
+     * Le prédicat ne prend pas de `Boardgame` — la 827.1.b nomme la **source** et rien d'autre —,
+     * ce qui est exactement ce qui permet à l'offre, au refus et au verdict grisé de l'appeler sans
+     * se passer un plateau. C'est `AddAbility::stillInPool()` `#encore-la` appliqué une seconde
+     * fois (task-33).
+     */
+    public function test_the_predicate_reads_the_source_and_nothing_else(): void
+    {
+        $fresh = $this->unit();
+        $empowered = $this->unit();
+        $empowered->empower();
+
+        self::assertTrue(ActivationRestriction::NotEmpowered->satisfiedBy($fresh), 'rule 441.1.a');
+        self::assertFalse(ActivationRestriction::NotEmpowered->satisfiedBy($empowered), 'rule 827.1.c.1');
+        // La règle est rendue par l'enum, le CODE ne l'est pas (`#le-code-est-au-site`) : le
+        // recensement des refus n'en reconnaît qu'un littéral, donc le `match` vit au `throw`.
+        self::assertSame('827.1.c.1', ActivationRestriction::NotEmpowered->rule());
+    }
+
+    /**
+     * **Le verdict GRISÉ porte la forme exacte d'`unplayable`** (`RiftboundSeatGestures`
+     * `#unavailable`).
+     *
+     * Le même producteur pour les deux, donc le même vocabulaire : le client imprime l'identifiant
+     * sans le traduire, et deux formes pour un même verdict seraient deux choses à tenir d'accord.
+     * Ce que ce test ajoute est la **couche** — `restricted` et non `not_now`, parce que la réponse
+     * ne change pas au pas suivant (`UnplayableLayer` `#pourquoi-une-sixieme`).
+     */
+    public function test_a_restricted_activation_is_served_greyed_with_its_reason(): void
+    {
+        $gestures = (new RiftboundSeatGestures())->of([], [], [$this->restrictedActivation()]);
+
+        self::assertSame([
+            'p0:src:0' => [[
+                'kind' => 'activate',
+                // 377 — la règle du GESTE, la même qu'à l'entrée offerte : c'est ce que ce clic
+                // ferait, et `unavailable.rule` porte ce qui l'interdit.
+                'rule' => '377',
+                'unavailable' => [
+                    'layer' => UnplayableLayer::Restricted->value,
+                    'reason' => UnplayableReason::AlreadyEmpowered->value,
+                    'rule' => '827.1.c.1',
+                    'detail' => null,
+                ],
+                'abilityIndex' => 0,
+            ]],
+        ], $gestures);
+    }
+
+    /**
+     * **Une activation rapportée comme restreinte SANS restriction LÈVE**, plutôt que d'inventer un
+     * motif.
+     *
+     * `RiftboundActivations::restrictedOn()` garantit l'invariant ; ce garde est ce qui l'empêche
+     * de se relâcher en silence le jour d'un appelant distrait — la stance du `throw` de
+     * `kindOf()`, à quelques lignes de là.
+     */
+    public function test_a_restricted_activation_without_a_restriction_raises(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        (new RiftboundSeatGestures())->of([], [], [new RiftboundActivation(
+            'p0:src:0',
+            self::EMPOWER_CARD,
+            0,
+            new ActivationCosts(new CardCost(2, 0)),
+        )]);
+    }
+
+    /**
+     * **Et `restrictionIsMet()` répond `true` quand il n'y a AUCUNE condition** (`RiftboundActivation`
+     * `#la-restriction-est-un-fait-de-carte`).
+     *
+     * C'est le cas de 192 des 242 capacités activées du corpus, donc le plus fréquent de loin : un
+     * `null` qui refuserait retirerait de l'offre toutes les capacités qui n'ont rien à satisfaire.
+     */
+    public function test_an_activation_without_a_restriction_is_always_met(): void
+    {
+        $unrestricted = new RiftboundActivation('p0:src:0', self::EMPOWER_CARD, 0, new ActivationCosts(new CardCost(2, 0)));
+        $source = $this->unit();
+        $source->empower();
+
+        self::assertTrue($unrestricted->restrictionIsMet($source), 'aucune condition à satisfaire');
+        self::assertFalse($this->restrictedActivation()->restrictionIsMet($source), 'rule 827.1.c.1');
+    }
+
+    private function restrictedActivation(): RiftboundActivation
+    {
+        return new RiftboundActivation(
+            'p0:src:0',
+            self::EMPOWER_CARD,
+            0,
+            new ActivationCosts(new CardCost(2, 0)),
+            restriction: ActivationRestriction::NotEmpowered,
+        );
+    }
+
+    private function unit(): CardInstance
+    {
+        return new CardInstance('p0:src:0', self::EMPOWER_CARD, 0, 0, ZoneId::Base);
+    }
+
+    /**
+     * **Ce que la GRAMMAIRE écrit**, à côté de ce que le compilateur en retient.
+     *
+     * Compter les deux sépare deux questions qu'un seul chiffre confondrait : « la 827.1.c.1
+     * est-elle dépliée ? » (une propriété de l'artefact) et « ce moteur sait-il l'offrir ? » (une
+     * propriété du coût). Sans elle, quinze capacités refusées par leur coût se liraient comme
+     * quinze restrictions que le compilateur aurait cessé de lire.
+     */
+    private function empowerAbilitiesInTheCorpus(): int
+    {
+        $count = 0;
+
+        foreach ($this->corpusIds() as $cardId) {
+            /** @var array<string, mixed> $artifact */
+            $artifact = json_decode(
+                (string) file_get_contents(self::CORPUS.'/'.$cardId.'.json'),
+                true,
+                512,
+                \JSON_THROW_ON_ERROR,
+            );
+
+            /** @var list<array<string, mixed>> $abilities */
+            $abilities = $artifact['abilities'] ?? [];
+
+            foreach ($abilities as $ability) {
+                $conditions = $ability['useRestriction']['condition']['conditions'] ?? null;
+
+                if (is_array($conditions) && ($conditions[0]['conditionId'] ?? null) === 'is_empowered') {
+                    ++$count;
+                }
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Le sujet que l'artefact écrit sous la négation — la seconde moitié de
+     * `test_every_restriction_it_reads_is_a_condition_on_the_source()`.
+     */
+    private function restrictionSubjectOf(string $cardId, int $abilityIndex): string
+    {
+        /** @var array<string, mixed> $artifact */
+        $artifact = json_decode((string) file_get_contents(self::CORPUS.'/'.$cardId.'.json'), true, 512, \JSON_THROW_ON_ERROR);
+
+        /** @var array<string, mixed> $ability */
+        $ability = $artifact['abilities'][$abilityIndex];
+
+        /** @var array<string, mixed> $named */
+        $named = $ability['useRestriction']['condition']['conditions'][0];
+
+        return (string) ($named['of']['determiner'] ?? 'absent');
+    }
+
+    /** @return list<string> */
+    private function corpusIds(): array
+    {
+        return array_map(
+            static fn (string $path): string => basename($path, '.json'),
+            glob(self::CORPUS.'/*.json') ?: [],
+        );
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return new RiftboundEffectCompiler(
+            new RiftboundCardAstReader(self::CORPUS),
+            new AmbushPermission(),
+            new LayersResolver(new DeclaredCharacteristics()),
+        );
+    }
+
+    private function skipWithoutCorpus(): void
+    {
+        if (!is_dir(self::CORPUS) || glob(self::CORPUS.'/*.json') === []) {
+            self::markTestSkipped('Artefacts CardAst absents — `riftbound:ast:generate` d’abord.');
+        }
+    }
+}

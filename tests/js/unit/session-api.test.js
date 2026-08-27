@@ -113,6 +113,9 @@ test('les vingt-cinq codes de `RefusalCode` ont une phrase', () => {
     // dix-sept et avait pris du retard sans que rien ne le dise ; ce test est ce qui l'en empêche.
     // `nothing_to_withdraw` est le vingt-cinquième, arrivé avec la reprise (444.2.a, 5.1.5).
     const codes = [
+        // `card_already_empowered` est le vingt-sixième (task-41, tranche 2) : la 827.1.c.1 refuse
+        // d'activer un `[Empower]` dont la source l'est déjà.
+        'card_already_empowered',
         'action_not_offered', 'added_resources_spent', 'card_adds_nothing', 'card_already_exhausted',
         'card_already_readied', 'card_not_on_board', 'chain_not_empty', 'cost_not_payable',
         'effect_not_executable', 'illegal_location', 'listener_event_unemitted', 'no_legal_target',

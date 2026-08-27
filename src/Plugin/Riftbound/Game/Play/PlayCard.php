@@ -256,11 +256,28 @@ final readonly class PlayCard
      * refusé sur une Chain non vide (338.1.a.2), ce qu'un booléen aurait laissé passer
      * (`ActivationPermission` `#pas-un-booleen`).
      *
+     * <a id="restriction"></a>
+     * ## La condition d'usage se lit en DERNIER, et l'ordre est celui de la portée
+     *
+     * La 377.2.b (« *that condition must be true in order to activate the ability in question* »)
+     * porte sur **cette capacité-ci**, là où la 380 borne la source et la 381 le moment. Les trois
+     * refus suivent donc le même ordre décroissant de portée qu'`assertActivationTiming()` applique
+     * déjà entre ses propres bornes : un joueur dont ce n'est pas le tour doit lire « ce n'est pas
+     * ton tour », pas « cette unité est déjà Empowered ».
+     *
+     * **Elle arrive en ARGUMENT et n'est pas relue d'un artefact**, comme `$ambushes`,
+     * `$nonStandardCosts` et `$isNonUnitGear` avant elle : `Game/` est une fonction pure d'un
+     * plateau et ne lit aucun corpus (§7.3). Ce qui l'identifie vit au compilateur
+     * (`RiftboundEffectCompiler` `#restriction-lue`), ce qui la **satisfait** vit sur l'objet
+     * ({@see ActivationRestriction::satisfiedBy()}) — et c'est la MÊME fonction que l'offre appelle,
+     * donc les deux ne peuvent pas diverger (`RiftboundMoveView` `#retenue`).
+     *
      * @param int $abilityIndex laquelle des capacités de la source (`ChainItem` `#quelle-capacite`)
      *
      * @throws TurnRuleViolationException 380 (la source n'est pas sur le Board du siège), 381 /
      *                                    145.2 / 151.2 (le moment, quand la permission invoquée
-     *                                    n'ouvre aucune des deux fenêtres)
+     *                                    n'ouvre aucune des deux fenêtres), 377.2.b (la condition
+     *                                    d'usage de la capacité n'est pas vraie)
      */
     public function activate(
         Boardgame $game,
@@ -268,9 +285,11 @@ final readonly class PlayCard
         string $instanceId,
         int $abilityIndex,
         ?ActivationPermission $permission = null,
+        ?ActivationRestriction $restriction = null,
     ): ChainItem {
-        $this->sourceOnBoard($game, $seatIndex, $instanceId);
+        $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
+        $this->assertUseRestriction($source, $restriction);
 
         // 401.1 — « *this Chain Item will not have a card representing it* », donc AUCUNE zone
         // n'est touchée : la source reste où elle est, et c'est ce qui rend l'état Closed lisible
@@ -1355,6 +1374,45 @@ final readonly class PlayCard
             ),
             '380',
             RefusalCode::CardNotOnBoard,
+        );
+    }
+
+    /**
+     * **377.2.b** — la condition d'usage de la capacité, sur la source qui la porte (`#restriction`).
+     *
+     * <a id="un-seul-predicat"></a>
+     * **Le prédicat est celui de l'offre, mot pour mot** : `RiftboundActivations` `#restriction`
+     * range une activation dans la liste des grisées avec la MÊME fonction, donc ce refus n'est
+     * atteignable qu'en contournant la liste — la stance de `#deux-gardes` et de tous les
+     * `assertLegal*` de ce dossier. Une seconde lecture de l'état ferait deux verdicts à tenir
+     * d'accord à l'octet près, ce que `AddAbility::stillInPool()` `#encore-la` a déjà payé une fois.
+     *
+     * **`null` n'est pas un aveu ici** : une capacité sans condition d'usage en porte `null`, et une
+     * forme que le compilateur ne sait pas lire ne compile **pas** — elle n'atteint donc jamais
+     * cette méthode (`RiftboundEffectCompiler` `#restriction-lue`).
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertUseRestriction(CardInstance $source, ?ActivationRestriction $restriction): void
+    {
+        if ($restriction === null || $restriction->satisfiedBy($source)) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf(
+                'Rule %s: "%s" does not meet the use restriction "%s" of this ability.',
+                $restriction->rule(),
+                $source->instanceId,
+                $restriction->value,
+            ),
+            $restriction->rule(),
+            // Le `match` est ICI et pas sur l'enum, et il est exhaustif : le recensement des refus
+            // lit les `throw` et n'y reconnaît qu'un code **littéral**
+            // (`ActivationRestriction` `#le-code-est-au-site`).
+            match ($restriction) {
+                ActivationRestriction::NotEmpowered => RefusalCode::CardAlreadyEmpowered,
+            },
         );
     }
 

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
@@ -61,6 +63,9 @@ final readonly class RiftboundActivation
      * @param bool                $isAction 806.1.c.2 — activable pendant un **Showdown**, sur le tour de n'importe qui
      * @param list<PaymentOption> $options 404.1 — les façons de payer ce coût sur CE plateau, vide
      *                                     tant que l'offre ne les a pas résolues (`#deux-temps`)
+     * @param ActivationRestriction|null $restriction 377.2.b — la condition d'usage que cette
+     *                                                capacité porte, `null` quand elle n'en a
+     *                                                aucune (`#la-restriction-est-un-fait-de-carte`)
      */
     public function __construct(
         public string $instanceId,
@@ -71,7 +76,28 @@ final readonly class RiftboundActivation
         public bool $isReaction = false,
         public bool $isAction = false,
         public array $options = [],
+        public ?ActivationRestriction $restriction = null,
     ) {
+    }
+
+    /**
+     * <a id="la-restriction-est-un-fait-de-carte"></a>
+     * **La condition d'usage est un fait de la CARTE, sa satisfaction un fait du PLATEAU.**
+     *
+     * C'est `#deux-temps` appliqué une seconde fois, et c'est ce qui décide de sa place : quelle
+     * condition une capacité porte se lit dans l'artefact et se mémorise (377.2.b, 827.1.c.1) ;
+     * *si elle est vraie* change au premier Empower et se relit à chaque requête. Le champ porte
+     * donc la **question** et jamais sa réponse — {@see ActivationRestriction::satisfiedBy()} est
+     * le seul endroit qui la pose, et ses trois appelants l'appellent plutôt que de la refaire.
+     *
+     * **`null` veut dire « aucune condition » et jamais « je ne sais pas »** : une forme que le
+     * compilateur ne sait pas lire ne devient pas `null`, elle **refuse** la capacité par son nom
+     * (`RiftboundEffectCompiler` `#restriction-lue`). Un `null` d'aveu aurait offert un geste que la
+     * règle interdit.
+     */
+    public function restrictionIsMet(CardInstance $source): bool
+    {
+        return $this->restriction === null || $this->restriction->satisfiedBy($source);
     }
 
     /**
@@ -98,6 +124,7 @@ final readonly class RiftboundActivation
             $this->isReaction,
             $this->isAction,
             $options,
+            $this->restriction,
         );
     }
 

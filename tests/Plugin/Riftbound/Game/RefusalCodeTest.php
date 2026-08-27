@@ -98,6 +98,14 @@ final class RefusalCodeTest extends TestCase
             // pas. « Cette source n'est pas sur mon Board » est le même défaut d'écran que la
             // 107.1.c d'`AddAbilities`, et « ce n'est pas mon tour » celui de la 316.5.b.
             'CardNotOnBoard',         // 380 — la source n'est ni à la Base ni à un Battlefield
+            // 377.2.b (task-41, tranche 2) — la condition d'usage de la capacité. **Le seul des
+            // quatre refus d'activation à porter un code neuf**, et c'est la stance de la 415.1 :
+            // les trois autres réemploient un code posé ailleurs parce qu'ils décrivent le MOMENT
+            // ou la SOURCE, celui-ci décrit un **état** de l'objet que rien d'autre ne nomme.
+            // Il est levé AVANT les trois de `assertActivationTiming()` dans le fichier et APRÈS
+            // eux à l'exécution : ce recensement suit l'ordre du fichier, l'appelant celui de la
+            // portée (`PlayCard` `#restriction`).
+            'CardAlreadyEmpowered',   // 377.2.b / 827.1.c.1
             'NotYourSeat',            // 381 — « *on the Controlling Player's Turn* »
             'NotDuringShowdown',      // 145.2 / 151.2 — « *and not during a Showdown* »
             'NotAReaction',           // 381 — « *during an Open State* » (310.2)

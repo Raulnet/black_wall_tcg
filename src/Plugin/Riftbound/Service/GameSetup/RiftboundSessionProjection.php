@@ -150,7 +150,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $offered, $forSeat);
 
         $payload = $this->payload($session, $snapshot, $board, $mulliganSeat, $awaiting, $blocks, $forSeat);
-        $gestures = $this->gestures->of($offered, $blocks);
+        // 377.2.b — la troisième entrée de `gestures`, et la seule qui vienne de ce que l'offre a
+        // ÉCARTÉ : une activation dont la condition d'usage est le seul obstacle se sert grisée
+        // avec son motif (`RiftboundSeatGestures` `#restriction`). Elle est vide pour un
+        // spectateur, comme le reste — il n'a aucun geste, donc aucun verdict à lire.
+        $gestures = $this->gestures->of($offered, $blocks, $offer['restricted'] ?? []);
 
         // <a id="pas-dans-awaiting"></a>
         // **Les TROIS surfaces de cartes, et `awaiting` n'en est pas une.** Le `detail` d'une
