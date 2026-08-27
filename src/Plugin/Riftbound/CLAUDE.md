@@ -112,6 +112,59 @@ renvois `_See_ **_rule NNN_**` sont extraits dans les deux sens, donc
 `/api/rules/riftbound/349` répond aussi « ces 20 règles dépendent de celle-ci » — la question
 qu'un PDF de règlement ne sait pas poser.
 
+## Mettre à jour le règlement
+
+Un nouveau Set apporte un nouveau PDF. Le risque n'est **pas** la conversion, c'est la
+**renumérotation** : ce dépôt cite des centaines de numéros dans les docblocks, les `.agent/*.md`
+et les dossiers de task, et une révision qui décale `432 → 433` rend chaque citation fausse **sans
+qu'une ligne ne plante**. Les sept étapes ci-dessous existent pour rendre ça visible **avant**
+l'import.
+
+**Le nouveau document ne remplace JAMAIS l'ancien `.md` avant l'étape 4** : le diff a besoin des
+deux, et `make rules-convert` refuse d'écrire dans `document/` pour cette raison.
+
+| # | Étape | Commande | Vert quand |
+|---|---|---|---|
+| 1 | **Déposer** | *(à la main)* le `.md` viendra en 6 ; le **PDF n'entre pas dans git** — noter le lien vers la source officielle dans le message de commit | le lien est écrit |
+| 2 | **Convertir** | `make rules-convert PDF=chemin/vers.pdf` | « Forme OK » — les 5 sous-étapes sont passées |
+| 3 | **Contrôles de forme** | **rien à taper** — l'étape 2 les a faits (voir ci-dessous) | « Forme OK » |
+| 4 | **Diff** | `make rules-diff NEW=var/rules-convert/candidate.md > docs/rules-diff-AAAA-MM-JJ.md` | **lu**, pas vert : `added`/`removed`/**décalés** sont le résultat |
+| 5 | **Impact** | `make rules-impact` *(task-47, à venir)* | la liste des citations touchées est **traitée**, pas seulement produite |
+| 6 | **Installer** | déplacer le candidat vers `document/`, puis `make rules-index` | l'index se régénère sans une ligne à la main |
+| 7 | **Importer et committer** | `riftbound:rules:import --dry-run`, puis `make db` et `make rules-check` | « N renvois résolus, **0 cassé** », la révision attendue, et `rules-check` vert |
+
+**L'étape 2 est la seule à entrer dans un conteneur** (`node`, pour lire le PDF) ; les six autres
+tournent sur l'hôte. Ce qu'elle fait, ce qu'elle refuse et les **six artefacts mesurés** d'une
+reconversion sont dans `tools/rules/README.md`.
+
+**⚠️ L'ÉTAPE 3 N'A RIEN À TAPER, et la première rédaction de ce runbook s'y est trompée** — trouvé
+en le rejouant, le 2026-08-27. Elle disait « *sur un `.md` reçu autrement :
+`make rules-check RULEBOOK=candidat.md`* », et cette commande **échoue** sur un candidat : ses trois
+gardes ne posent pas la même question, et une seule des trois porte sur un document.
+
+| Garde de `rules-check` | Sur quoi il porte | Sur un candidat |
+|---|---|---|
+| `normalize --check` | **le document** — une règle = une ligne | déjà fait par l'étape 2 |
+| `index-rulebook --check` | le **couple** index suivi ↔ règlement suivi | **rouge**, et c'est correct : l'index de `document/` ne décrit pas un fichier de `var/` |
+| `unittest` | l'outillage | sans rapport avec le candidat |
+
+`rules-check` répond donc à « *le dépôt est-il cohérent avec lui-même ?* », jamais à « *ce candidat
+est-il en forme ?* » — d'où son déplacement à l'étape **7**, une fois le document installé et
+l'index régénéré. Les deux contrôles qui portent réellement sur un candidat sont **dans**
+`rules-convert` (`normalize --check`, `index-rulebook --strict`), et c'est ce qui rend l'étape 3
+vide plutôt que facultative.
+
+**L'étape 4 ne se « valide » pas, elle se LIT.** Un `added` est une règle nouvelle — donc une task,
+tarifée par `effects:coverage` comme les 44 précédentes. Un **bloc décalé** est le cas dangereux :
+il dit qu'un numéro a changé de sens, et c'est lui qui rend l'étape 5 obligatoire.
+
+**L'étape 7 après l'étape 5, jamais avant** : importer d'abord ferait servir par `/rules` une
+numérotation que le code cite encore à l'ancienne, sans qu'aucun test ne rougisse.
+
+**Ce qui reste manuel, et c'est nommé** : déplacer le candidat de `var/` vers `document/`
+(étape 6). Aucune commande ne le fait, parce qu'aucune commande ne sait si le diff a été lu — et
+`make rules-convert` **refuse** explicitement d'écrire là.
+
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :
 - la section "CardAst pipeline architecture" du `CLAUDE.md` racine

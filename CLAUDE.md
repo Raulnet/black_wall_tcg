@@ -197,20 +197,30 @@ make rules-import-all                                             # magic + cybe
 
 # The rule INDEX of a game — derived from its rulebook, never hand-edited, and anchored on rule
 # NUMBERS rather than line numbers (task-45). `tools/rules/*.py` is standard Python 3 and runs on
-# the HOST: a rulebook is a file, not application data, so neither target enters a container.
+# the HOST: a rulebook is a file, not application data. The one exception is named below —
+# `rules-convert`, because reading a PDF is the one thing standard Python cannot do.
 #   rules-index  regenerates `document/RULES_INDEX.md` from the rulebook, header included
 #   rules-check  three guards in one go, the free aggregate of this domain: the index still
 #                matches its source (`--check`), the document is still one rule per line, and the
-#                generator still indexes the same entries (21 unittest tests, ~0.4 s)
+#                generator still indexes the same entries (51 unittest tests, ~0.3 s)
 # It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
 # says of itself "this is a report, not a gate"; the reasoning sits on the target.
 #   rules-diff   compares two rulebooks BY RULE NUMBER (task-46) and names the one thing a text
 #                diff cannot: a block of rules whose text moved to `number + k`. That is what a
 #                new Set does, and it turns every citation of those numbers false without a single
 #                line failing. `--format=json` feeds the impact pass; `--format=md` is pasteable.
+#   rules-convert  the PDF, converted (task-46). The ONE target of this domain that enters a
+#                container — reading a PDF is what standard Python cannot do — and it runs the
+#                very library that produced the tracked `.md`, pinned by `tools/rules/package-lock.json`.
+#                It chains convert -> normalize -> a preview index, refuses to write into
+#                `document/` (the diff needs BOTH documents), and every mark it removes is COUNTED.
+#                Measured on the current 43 MB PDF: 14 s, and 0 added / 0 removed / 0 shifted
+#                against the tracked document — the seven remaining differences are defects of the
+#                TRACKED file, confirmed by a second converter. `tools/rules/README.md`.
 make rules-index
 make rules-check
 make rules-diff NEW=candidate.md            # OLD= defaults to the tracked rulebook
+make rules-convert PDF=document/New.pdf     # OUT= defaults to var/rules-convert/candidate.md
 
 # Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it
 # stands now. The unit tests run on fixtures on purpose, so nothing else checks those numbers:

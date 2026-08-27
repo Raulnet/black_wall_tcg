@@ -41,7 +41,21 @@ RULE = re.compile(r'^(\d+(?:\.[0-9a-z]+)*)\.\s+(.+?)\s*$')
 
 ANY_HEADING = re.compile(r'^#+\s')
 SEPARATOR = re.compile(r'^\s*-{3,}\s*$')
-UPDATED = re.compile(r'^####\s+Last Updated:\s*(.+?)\s*$')
+# La date que le document déclare — le MÊME motif que `NumberedMarkdownRulebookParser::VERSION`
+# et que `diff-rulebook.py`, et il l'est depuis la task-46 tranche 2 seulement.
+#
+# ⚠️ Il exigeait `#### Last Updated:` et il était le TROISIÈME lecteur de cette ligne, le seul
+# étroit. Deux mesures l'ont montré : `RiftboundCoreRules_fr_FR.md` écrit `### Dernière mise à
+# jour: 30/03/2026`, donc son index perdait sa révision SANS UN MOT ; et une reconversion du PDF
+# anglais rend `###` là où le `.md` suivi écrit `####` (la conversion ne porte pas les rangs de
+# titre, `tools/rules/README.md#rang-des-titres`), donc l'index d'un règlement reconverti
+# l'aurait perdue aussi. C'est le défaut que la tranche 3 nommait de l'autre côté — « un motif
+# qui n'aurait connu que la forme anglaise aurait rendu `null` sur la moitié du dossier EN
+# SILENCE », `null` étant ici une réponse légitime.
+UPDATED = re.compile(
+    r'^#{1,6}\s+(?:Last Updated|Derni[eè]re mise [aà] jour)\s*:\s*(.+?)\s*$',
+    re.IGNORECASE,
+)
 
 # Un nom en gras en tête de règle : `431. **Burn Out**`, `052. **Card,**`.
 #

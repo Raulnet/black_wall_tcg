@@ -1,0 +1,9 @@
+{
+    "name": "black-wall-tcg-rules-convert",
+    "private": true,
+    "type": "commonjs",
+    "description": "Le convertisseur PDF -> Markdown du reglement, et rien d'autre. Il ne tourne QUE dans make rules-convert, deux fois par an : ce n'est ni une chaine d'assets (.agent/frontend.md) ni de l'outillage de test (tests/js/package.json, qui est Playwright et rien d'autre).",
+    "devDependencies": {
+        "@opendocsg/pdf2md": "0.3.0"
+    }
+}

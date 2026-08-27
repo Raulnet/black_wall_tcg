@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -166,6 +166,64 @@ rules-diff: ## Diff two rulebooks by rule number (usage: make rules-diff NEW=can
 	@test -n "$(NEW)" || { echo "ECHEC : make rules-diff NEW=chemin.md [OLD=chemin.md]"; exit 2; }
 	@python3 tools/rules/diff-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
 		$(if $(FORMAT),--format=$(FORMAT)) $(if $(OUTPUT),--output=$(OUTPUT))
+
+## rules-convert: Convert a rulebook PDF to the Markdown shape this repo reads (usage: make rules-convert PDF=…)
+#
+# ---- LA SEULE CIBLE DU RÈGLEMENT QUI ENTRE DANS UN CONTENEUR, et le motif est nommé --------
+#
+# `rules-index`, `rules-check` et `rules-diff` tournent sur l'HÔTE parce qu'un règlement est un
+# FICHIER et que Python 3 standard suffit à le lire. Lire un **PDF** ne s'en déduit pas : la
+# bibliothèque standard n'a aucun lecteur, et l'hôte n'a pas de quoi en installer un sans qu'on
+# le lui demande. La conversion passe donc par le conteneur `node`, celui de `make js-*` — et
+# elle est la seule étape de ce domaine à le faire, les quatre suivantes revenant sur l'hôte.
+#
+# `@opendocsg/pdf2md` est le fork npm de `jzillmann/pdf-to-markdown`, c'est-à-dire la
+# bibliothèque QUI A PRODUIT le `.md` suivi (par son site https://pdf2md.morethan.io/) — le
+# choix n'est donc pas un pari : c'est le même outil, rendu scriptable. Ce qu'il rend est mesuré
+# dans `tools/rules/README.md`, artefact par artefact.
+#
+# `npm ci` À CHAQUE PASSAGE, et c'est délibéré : cette commande tourne deux fois par an, le lock
+# est SUIVI (5 paquets), et une installation systématique est ce qui garantit que deux
+# conversions à six mois d'écart emploient la même version. `tools/rules/package.json` est un
+# SECOND point npm et non une ligne de plus dans `tests/js/` : ce dernier se décrit lui-même
+# comme « Playwright et rien d'autre », et un lecteur de PDF n'a rien à faire dans l'installation
+# de l'outillage de test.
+#
+# LES CINQ ÉTAPES, dans l'ordre, et chacune peut refuser :
+#   1. pdf2md               le PDF -> markdown brut (`$(OUT).raw.md`, gardé pour être relu)
+#   2. convert-rulebook     les marques du convertisseur retirées, chacune COMPTÉE
+#   3. normalize --write    une règle = une ligne (les coupures de page recollées)
+#   4. normalize --check    le point fixe : le document est-il DÉJÀ en forme ? (rouge = on s'arrête)
+#   5. index-rulebook       l'index de PRÉVISUALISATION, `--strict` : 0 ligne de forme inattendue
+#
+# ⚠️ ELLE REFUSE D'ÉCRIRE DANS `document/`, et c'est le runbook tenu par la commande plutôt que
+# par une phrase : le diff de l'étape suivante a besoin des DEUX documents, donc un candidat qui
+# écraserait le `.md` suivi détruirait la moitié « avant » de la seule mesure qui compte.
+#
+# `=` et non `:=` : `JS_UID`/`JS_GID` sont déclarés plus bas dans ce fichier, avec le reste de
+# l'outillage JS, et une affectation immédiate les lirait vides.
+RULES_CONVERT_OUT ?= var/rules-convert/candidate.md
+RULES_CONVERT_RUN = HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm \
+	-e HOME=/tmp -w /app/tools/rules node
+rules-convert: ## Convert a rulebook PDF into this repo's Markdown shape (PDF=… [OUT=…])
+	@test -n "$(PDF)" || { echo "ECHEC : make rules-convert PDF=chemin.pdf [OUT=chemin.md]"; exit 2; }
+	@case "$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))" in \
+		*/document/*) echo "REFUS : OUT ne peut pas viser document/ — le diff a besoin des DEUX"; \
+			echo "         documents, donc le candidat vit dans var/ jusqu'à l'étape 4."; exit 2;; \
+	esac
+	@mkdir -p $(dir $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)))
+	$(RULES_CONVERT_RUN) sh -c 'npm ci --no-audit --no-fund --silent \
+		&& node convert.mjs /app/$(PDF) /app/$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).raw.md'
+	@python3 tools/rules/convert-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).raw.md \
+		--output $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))
+	@python3 tools/rules/normalize-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) --write
+	@python3 tools/rules/normalize-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) --check
+	@python3 tools/rules/index-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) \
+		--output $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).index.md \
+		--title "$(RULES_INDEX_TITLE)" --write --strict
+	@echo ""
+	@echo "Forme OK. Étape suivante — le DIFF, qui a besoin des deux documents :"
+	@echo "  make rules-diff NEW=$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))"
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

@@ -335,3 +335,212 @@ ne bouge, et les deux gabarits touchés n'ont aucun parcours Playwright. **`make
 rejoué une fois** — la base e2e monte son schéma par les migrations et n'a pas encore la colonne
 (une prédiction, pas une mesure). Les trois rapports CardAst ne sont pas concernés : ni la
 grammaire ni le corpus ne bougent.
+
+---
+
+## Tranche 2 — LIVRÉE (2026-08-27)
+
+`tools/rules/convert.mjs`, `tools/rules/convert-rulebook.py`, son test et sa fixture,
+`tools/rules/package.json` + `package-lock.json`, `make rules-convert`, et
+`tools/rules/README.md`.
+
+### L'HISTORIQUE, dit par Raulnet et consigné
+
+Le `.md` suivi **n'a pas été produit par ce dépôt** : il vient de l'outil **EN LIGNE**
+<https://pdf2md.morethan.io/> (code : `jzillmann/pdf-to-markdown`), suivi de **plusieurs retouches
+manuelles**, « *surtout des retours à la ligne mal placés* ». La conversion d'origine n'est donc
+pas rejouable telle quelle — un site web et une passe à la main ne se scriptent pas, et personne
+n'avait noté quelles lignes avaient été reprises.
+
+**Les retouches sont retrouvées PAR LA MESURE et non par la mémoire**, et c'est le vrai résultat de
+la tranche : on sait ce qui avait été fait à la main parce que la machine le refait ou le
+**contredit**.
+
+### L'outil retenu : `@opendocsg/pdf2md` 0.3.0 — le MÊME, rendu scriptable
+
+C'est le fork npm de la bibliothèque qui a produit le `.md` suivi : `pdf2md.morethan.io` est une
+interface web au-dessus de `jzillmann/pdf-to-markdown`. Le choix n'est donc pas un pari sur un
+outil voisin.
+
+Il tourne dans le conteneur `node` (celui de `make js-*`), épinglé par
+`tools/rules/package-lock.json` — **cinq paquets**. C'est un **SECOND point npm** et non une ligne
+de plus dans `tests/js/package.json`, qui se décrit lui-même comme « *Playwright et rien d'autre* » :
+un lecteur de PDF n'a rien à faire dans l'installation de l'outillage de test, ni à peser sur chaque
+`make js-install`. Mesuré : **14,0 s** de bout en bout, PDF de 43 Mo compris.
+
+### LE CRITÈRE EST TENU — 0 / 0 / 0, et sept `changed` qui accusent le document SUIVI
+
+Reconversion complète du PDF EN actuel, puis `diff-rulebook.py` contre le `.md` suivi :
+
+| | Mesuré |
+|---|---|
+| `added` / `removed` / **blocs décalés** | **0 / 0 / 0** |
+| `renamed` | **0** |
+| `changed` | **7** |
+| `unchanged` | **2 374** |
+| numéros de part et d'autre | **2 381 = 2 381** |
+| renvois | **201 résolus / 0 cassé** |
+| index dérivé | **227 entrées, 261 lignes — identiques au suivi** |
+
+**Quatre artefacts sont réparés par `convert-rulebook.py`**, chacun compté et imprimé :
+
+| Artefact | Combien | Trois exemples |
+|---|---|---|
+| `<!-- PAGE_BREAK -->` | **119 lignes** | lignes 52, 92, 148 du brut — **codé en dur** dans `lib/pdf2md.js`, aucune option |
+| espace de fin de ligne | **2 490 lignes** sur 5 220 | toutes celles qui portent du texte |
+| règle en **italique** | **2** | `_464.2. When Combat opens…_` (ligne entière) ; `_829.1.b.2._ Playing a spell…` (le numéro seul) |
+| **faux numéro de tête** | **4** | `1. Identify…`, `2. Apply…`, `3. Immediately…` (la 479.2) ; `2. If they had 1 card…` (la 359.3.e.11) |
+
+**Les deux dernières familles SONT les « retours à la ligne mal placés » de Raulnet**, et elles se
+lisent enfin : une règle imprimée en italique voit son numéro cesser d'être en tête de ligne (donc
+`normalize` la recolle à sa voisine et **deux règles disparaissent**), et une continuation qui
+commence par un chiffre ressemble à une règle. Le critère du second n'est pas un jugement — dans ce
+règlement une règle de **tête** porte exactement trois chiffres, mesuré de `000.` à `829.`, **aucune
+exception**.
+
+### ⚠️ LE DOCUMENT FRANÇAIS PORTE ENCORE LE QUATRIÈME
+
+La tranche 1 avait trouvé sans le chercher que `RiftboundCoreRules_fr_FR.md` publie trois
+pseudo-règles `1`, `2` et `3` — les étapes de sa 479.2 — que l'import FR range dans ses 346 non
+appariés. **C'est le même artefact, sur le même passage du même règlement** : l'anglais l'a perdu
+par une retouche manuelle, le français ne l'a jamais eue. Rien n'est réparé (⚖️ n°3), mais le
+correctif est désormais **une commande**.
+
+### ⚠️ LES SEPT `changed` RESTANTS SONT DES DÉFAUTS DU `.md` SUIVI, vérifiés par un SECOND lecteur
+
+| Nature | Combien | Trois exemples |
+|---|---|---|
+| l'ellipse `...` → `…` | **6** | `383.4.a.1` « *When you play me…* », `383.4.c.1` « *When I conquer…* », `383.4.e.1` « *When I attack…* » |
+| un **caret orphelin** | **1** | `439.3` : le `.md` suivi finit par `…Game Object created.^` |
+
+**`pdftotext -layout` (poppler, une implémentation sans rapport) décode lui aussi U+2026** dans les
+six phrases et ne produit **aucun** caret sur la 439.3. Deux lecteurs indépendants disent la même
+chose contre le document suivi : c'est le document suivi qui a tort, et la conversion d'origine a
+rendu l'ellipse en trois points en laissant traîner un appel de note.
+
+**Rien n'est corrigé pour autant, et c'est une décision** : `convert-rulebook.py` **déplace** et
+retire des marques de convertisseur, il ne touche jamais un caractère du texte. Remplacer une
+ellipse en ferait un correcteur typographique — un endroit où le règlement pourrait changer de sens
+sans qu'un diff le dise.
+
+### ⚠️ UN HUITIÈME ÉCART QUE LE DIFF NE VOIT PAS — le rang des titres
+
+La conversion rend `###` sur les **45** sections là où le `.md` suivi écrit `####` sur **37**. Le
+diff ne le signale pas : il compare un numéro et un texte, jamais un rang.
+
+**Ce n'est pas réparé, et c'est le LECTEUR qui a été élargi** — le mélange 37/8 n'est dérivable de
+rien (le PDF n'a pas de niveaux, `pdf2md` les déduit d'une taille de police), le rang ne veut rien
+dire (`NumberedMarkdownRulebookParser` l'écrit : « *Sections come at two heading levels, `###` and
+`####`, with no difference in meaning* »), et l'index est **identique** (227 entrées, `level >= 3`
+et jamais une égalité).
+
+**Une seule chose en dépendait, et c'était un défaut** : le motif de la ligne de révision de
+`index-rulebook.py` exigeait `#### Last Updated:`. Il était le **TROISIÈME** lecteur de cette ligne
+et le seul étroit — `NumberedMarkdownRulebookParser::VERSION` et `diff-rulebook.py` acceptaient déjà
+les deux rangs et les deux langues. Conséquence **mesurée** : l'index de
+`RiftboundCoreRules_fr_FR.md` (`### Dernière mise à jour: 30/03/2026`) perdait sa révision **sans un
+mot**, et celui d'un règlement reconverti l'aurait perdue aussi. Le motif est aligné sur les deux
+autres depuis, avec **trois** tests — c'est exactement le défaut que la tranche 3 nommait de l'autre
+côté (« *un motif qui n'aurait connu que la forme anglaise aurait rendu `null` sur la moitié du
+dossier EN SILENCE* »).
+
+### Le candidat de REPLI, mesuré et écarté
+
+| | `@opendocsg/pdf2md` | `pdftotext -layout` |
+|---|---|---|
+| `added` / `removed` / décalés | **0 / 0 / 0** | **3** / 0 / 0 |
+| `changed` | **7** | **234** |
+| titres markdown produits | **51** | **0** |
+| passages en gras produits | **3 780** | **0** |
+| entrées d'index dérivées | **227** (identiques) | **165** |
+| ligne de révision lue | oui | **non** |
+
+**Les 234 ne sont pas des artefacts de glyphe, ce sont des pertes de BALISAGE** : sans `#` ni `**`,
+**deux des trois conventions de nommage disparaissent** (`src/Plugin/Riftbound/CLAUDE.md`), l'index
+perd **62 entrées**, et les `_See_ **_rule NNN_**` cessent d'être ce que `RuleReferenceExtractor`
+cherche — 202 renvois trouvés au lieu de 201, c'est-à-dire un motif qui trouve **autre chose**, ce
+qui est pire qu'un motif qui ne trouve rien.
+
+**Il reste utile pour une chose, et il a servi ici** : c'est un **second lecteur indépendant** du
+PDF, et c'est lui qui a permis d'attribuer l'ellipse et le caret au document suivi plutôt qu'au
+candidat.
+
+### Écarté nommément
+
+Une dépendance **Python** (`pymupdf4llm`, `pymupdf`) : l'installer ferait de `tools/rules/` un
+dossier à dépendances, ce qu'aucun de ses cinq scripts n'est, et ce que `make rules-check` n'aurait
+plus le droit d'annoncer comme gratuit. Le conteneur `node` existe déjà, il est épinglé, et il porte
+la bibliothèque qui a produit le document. Corriger l'ellipse et le caret (ci-dessus). Rétablir le
+rang des titres (ci-dessus). Réparer le document **français** (⚖️ n°3).
+
+---
+
+## Tranche 4 — LIVRÉE (2026-08-27)
+
+Le § « Mettre à jour le règlement » de `src/Plugin/Riftbound/CLAUDE.md` — **sept** étapes, chacune
+avec sa commande et son critère de vert — et deux lignes de plus dans le bloc des commandes du
+`CLAUDE.md` racine, sans aucun numéro de règle.
+
+### LE RUNBOOK A ÉTÉ REJOUÉ, ET LE REJEU A TROUVÉ UN DÉFAUT DANS LE RUNBOOK
+
+C'est ce que le critère d'acceptation demandait (« *exécutable de bout en bout par un agent qui ne
+connaît pas le projet — l'agent le prouve en le rejouant* »), et ça a servi dès le premier passage.
+
+**La première rédaction écrivait, à l'étape 3 : `make rules-check RULEBOOK=candidat.md`.** Cette
+commande **ÉCHOUE** sur un candidat, et pas pour une raison de forme :
+
+```
+REFUS : src/Plugin/Riftbound/document/RULES_INDEX.md ne correspond plus à
+        var/rules-convert/candidate.md — régénérer.
+```
+
+Les trois gardes de `rules-check` ne posent pas la même question, et **une seule des trois porte sur
+un document** : `normalize --check` (le document), `index-rulebook --check` (le **couple** index
+suivi ↔ règlement suivi), `unittest` (l'outillage). Le second est rouge par **construction** sur un
+candidat, et c'est correct — l'index de `document/` ne décrit pas un fichier de `var/`.
+
+`rules-check` répond donc à « *le dépôt est-il cohérent avec lui-même ?* » et jamais à « *ce
+candidat est-il en forme ?* ». Il est **déplacé à l'étape 7**, une fois le document installé et
+l'index régénéré ; l'étape 3 devient **vide** — les deux contrôles qui portent réellement sur un
+candidat sont **dans** `rules-convert`, et c'est ce qui la rend vide plutôt que facultative. Le
+runbook passe de six étapes à **sept**, l'installation devenant une étape nommée au lieu d'une
+phrase en note.
+
+### Ce que le rejeu a mesuré, étape par étape
+
+| Étape | Résultat |
+|---|---|
+| 2 — `make rules-convert PDF=…` | **14,0 s**, « Forme OK », 2 332 règles, index de prévisualisation à 227 entrées |
+| 3 — contrôles de forme | rien à taper (voir ci-dessus) |
+| 4 — `make rules-diff NEW=… > …md` | 26 lignes, **0 ajouté / 0 retiré / 0 décalé / 7 modifiés**, 201 renvois résolus |
+| 5 — impact | **sans objet**, `make rules-impact` est la task-47 |
+| 6 — installer + `make rules-index` | non joué : le candidat n'a pas vocation à remplacer le document dans cette task |
+| 7 — import + `make rules-check` | `rules-check` **vert** sur le couple suivi (51 tests) ; le `--dry-run` **non rejoué** (voir plus bas) |
+
+### Ce qui n'a PAS été rejoué, et pourquoi
+
+**`riftbound:rules:import --dry-run` et `make db`** demandent le conteneur `php` et une base, que
+cette task n'a pas montés — elle ne touche **aucune ligne de PHP**, et démarrer la pile aurait
+construit une image pour une commande que la **tranche 3 a déjà mesurée** le 2026-08-26 (2 381
+règles, 201 renvois résolus, 0 cassé, `Rulebook revision: 2026-07-16`). C'est nommé plutôt que
+supposé vert.
+
+### Mesuré
+
+`make rules-check` vert — index à jour (227 entrées), document déjà normalisé (2 332 règles), et
+**51 tests** `unittest` en 0,30 s : les 39 de la tranche 1 plus **9** pour le convertisseur et **3**
+pour la ligne de révision. Aucune ligne de PHP, de JS servi, de CSS ni de projection ne bouge.
+
+### Écarté nommément
+
+Le mode lecture seule et tout ce que la tranche 3 avait déjà écarté. La **correction du document
+français** (⚖️ n°3) : le convertisseur sait réparer ses trois pseudo-règles, mais le FR n'est pas
+branché et le réparer serait une décision, pas une conséquence.
+
+### À vérifier au merge
+
+`make test`, `make stan`, `make cs`, `make js-*` et les trois rapports CardAst **n'ont pas été
+rejoués** : aucune ligne de PHP, aucune ligne de `public/js/`, aucune ligne de CSS, aucune ligne de
+grammaire ne bouge. `tools/rules/package.json` est un **nouveau** point npm que `make js-install`
+n'atteint pas (`tests/js/` est inchangé), donc `make js-check` et `make js-test` ne sont pas
+concernés — une prédiction, pas une mesure.

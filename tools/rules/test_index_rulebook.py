@@ -184,6 +184,40 @@ class SecondRulebookTest(unittest.TestCase):
         self.assertIn('Last Updated: 2026-08-02', rendered)
 
 
+class RevisionTest(unittest.TestCase):
+    """La ligne de révision se lit dans les DEUX langues et à N'IMPORTE QUEL rang de titre.
+
+    Ce garde est né d'un défaut mesuré (task-46 tranche 2) : le motif exigeait
+    `#### Last Updated:`, et il était le TROISIÈME lecteur de cette ligne — le seul étroit,
+    `NumberedMarkdownRulebookParser::VERSION` et `diff-rulebook.py` acceptant déjà les deux
+    formes. Conséquence : l'index de `RiftboundCoreRules_fr_FR.md` (`### Dernière mise à
+    jour:`) perdait sa révision SANS UN MOT, et celui d'un règlement RECONVERTI l'aurait
+    perdue aussi — la conversion ne porte pas les rangs de titre.
+    """
+
+    FRENCH = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_fr_FR.md')
+
+    def test_the_french_rulebook_declares_its_revision_at_a_third_level_heading(self):
+        """`### Dernière mise à jour: 30/03/2026` — deux écarts d'un coup, le rang et la langue."""
+        rendered, _total, _anomalies = index_rulebook.generate(
+            self.FRENCH, WIDTH, 'Game Actions', 'Keywords', 'Index', 'commande')
+        self.assertIn('30/03/2026', rendered)
+
+    def test_a_reconverted_english_rulebook_keeps_its_revision_at_a_third_level_heading(self):
+        """La conversion rend `###` là où le `.md` suivi écrit `####`, et le rang ne veut rien
+        dire — `NumberedMarkdownRulebookParser` l'écrit : « *Sections come at two heading
+        levels, `###` and `####`, with no difference in meaning* »."""
+        text = index_rulebook.read(RIFTBOUND).replace('#### Last Updated:', '### Last Updated:', 1)
+        self.assertTrue(
+            any(index_rulebook.UPDATED.match(l.strip()) for l in text.split('\n')),
+            'la révision doit se lire à un rang de titre quelconque')
+
+    def test_a_document_that_declares_none_says_so_rather_than_guessing(self):
+        """`null` reste une réponse : un document sans ligne de révision n'en invente pas une."""
+        self.assertFalse(
+            any(index_rulebook.UPDATED.match(l) for l in ['# Titre', '002. Une règle.']))
+
+
 class ShapeTest(unittest.TestCase):
     """Le contrôle « 0 ligne de forme inattendue » devient une assertion."""
 
