@@ -388,6 +388,32 @@ final class SessionPlayPageTest extends WebTestCase
     }
 
     /**
+     * L'hôte de l'ORDRE DES DÉCLENCHEMENTS est servi **vide**, avec sa route (382, 383.3.d).
+     *
+     * Le second hôte de décision de cet écran, et le premier ajouté depuis la reprise du plateau
+     * (task-40, mini-tranche de plateau). Les deux moitiés sont vérifiées ensemble pour la raison
+     * qui vaut pour le Mulligan juste au-dessus, à une nuance près qui vient d'une règle : ce que
+     * ce panneau montre est le **lot de tête** que la 383.3.d.1 interroge, servi par
+     * `awaiting.detail` — le rendre ici obligerait le serveur à décider deux fois quelles capacités
+     * sont parties, une pour le HTML et une pour la projection.
+     *
+     * **Un hôte distinct de `[data-mulligan]`, et pas un partage** : ce sont deux décisions et non
+     * deux moments d'une seule — la 117 se pose une fois par siège à la mise en place, celle-ci au
+     * milieu d'un tour et autant de fois qu'un lot part. Un hôte commun ferait qu'un module devrait
+     * deviner à quelle question l'autre répondait.
+     */
+    public function test_the_trigger_order_host_is_served_empty_and_carries_its_action_route(): void
+    {
+        $client = $this->client();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-order-triggers][data-action-url]');
+        self::assertSame('', trim($crawler->filter('[data-order-triggers]')->text()));
+        self::assertNotNull($crawler->filter('[data-order-triggers]')->attr('hidden'));
+    }
+
+    /**
      * Le JS du plateau revient par UNE balise, et une seule (task-19, tranche 1).
      *
      * C'est le contrat de la reprise rendu vérifiable : tout le JavaScript de cette vue a été

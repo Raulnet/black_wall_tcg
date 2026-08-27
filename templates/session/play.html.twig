@@ -230,6 +230,26 @@
          data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
 
     {#
+        L'ORDRE DES DÉCLENCHEMENTS SIMULTANÉS (382, et la 383.3.d qui en est la sous-règle) —
+        le SECOND hôte de décision de cet écran, et le premier ajouté depuis la reprise du plateau.
+
+        Il est ici et pas dans `[data-mulligan]` parce que ce sont deux décisions et non deux
+        moments d'une seule : la 117 se pose une fois par siège à la mise en place, celle-ci se pose
+        au milieu d'un tour, autant de fois qu'un lot de plusieurs capacités part d'un même siège.
+        Un hôte partagé ferait qu'un module devrait deviner à quelle question l'autre répondait.
+
+        Vide et masqué comme son voisin : `public/js/session/order-triggers.js` le remplit d'après
+        `projection.awaiting`, et rien n'y est servi par le gabarit — le premier geste du JS reste
+        `GET /api/sessions/{id}/state`.
+
+        `data-action-url` est la seule chose que le JS ne peut pas déduire, pour la raison qui vaut
+        partout ici : une route se construit avec `path()`, jamais en concaténant une chaîne côté
+        navigateur.
+    #}
+    <div data-order-triggers
+         data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
+
+    {#
         Le bandeau du tour : ce que la Main Phase attend du joueur (410.1), ou le pas que le
         moteur vient d'accomplir.
 

@@ -863,11 +863,27 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
 #               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
 #               aurait été verte sur n'importe quoi.
-#   js-test     215 tests `node:test` sur la logique PURE, en ~220 ms. Les modules de `public/js/`
+#   js-test     225 tests `node:test` sur la logique PURE, en ~220 ms. Les DIX derniers sont ceux de
+#               la mini-tranche de plateau de la task-40 (`session-order-triggers.test.js`) : la
+#               composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une
+#               PERMUTATION et non une désignation — donc rien n'y est trié ni dédoublonné, à
+#               l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans
+#               les deux sens : la liste montre l'ordre de RÉSOLUTION, l'identifiant porte l'ordre de
+#               PLACEMENT, et un test vérifie que la relire rend l'ordre de départ.
+#               AUCUN parcours Playwright ne l'accompagne, et c'est MESURÉ : 210 parties sur six
+#               appariements, ZÉRO `order_triggers` — voir `.agent/plateau.md#ordonner-des-declenchements`.
+#               ⚠️ ET UN WORKTREE FRAIS NE SAIT PAS REJOUER `js-e2e` : il ne porte que les fichiers
+#               SUIVIS, donc il lui manque `var/e2e-stage.json` (le manifeste des plateaux
+#               pré-montés) et les 611 Mo de `public/images/game/*/cards/`. Ce qui remplace la
+#               vérification est un contrôle « avec et sans » — le même arbre, la même base, les
+#               modifications remisées puis remises : mêmes échecs des deux côtés, +1 test. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
 #   js-e2e      67 tests Playwright (Chromium, `[setup]` compris), **~8,0 min** — `js-e2e-full` en compte
-#               68 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#               68 et coûte **~17 min** depuis le 2026-08-25, voir plus bas. La mini-tranche de
+#               plateau de la task-40 n'en ajoute AUCUN, et le zéro est mesuré et non subi : aucun
+#               deck du corpus n'amène deux déclenchements d'un même siège sur un même fait.
+#               `app:e2e:stage` ne fabriquant aucun état, il n'y a pas de plateau à monter.
 #               Les TROIS derniers sont ceux de la task-40 tranche 3 (`session-attack-target.spec.js`) :
 #               une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a,
 #               posée pour la première fois PENDANT un Combat, le « here » qui borne les candidates à

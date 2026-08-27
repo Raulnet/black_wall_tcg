@@ -76,6 +76,12 @@
  *    - le **retour arrière** (`rollback.js`), seul geste d'écriture de la tranche : il n'efface
  *      rien, il ajoute un état de plus.
  *
+ * 13. **Ordonner des déclenchements simultanés** (382, 383.3.d) — la mini-tranche de plateau de la
+ *    task-40, et la DERNIÈRE des neuf attentes du contrat de §12.12 à recevoir sa porte humaine.
+ *    C'est le seul geste de cet écran dont la réponse soit une **permutation** et non une
+ *    désignation, d'où la grammaire de `declared:` plutôt que celle de `target:`
+ *    (`order-triggers.js` `#la-question-est-servie`).
+ *
  * **ET DEUX MODULES HORS TRANCHE, tous deux demandés par Raulnet** : `help.js` (2026-08-24), les
  * touches du plateau dans une modale de documentation ouverte par un second bouton de la colonne
  * d'outils, et `hands-toggle.js` (2026-08-25), la touche `F9` qui range les deux mains et le
@@ -105,6 +111,7 @@ import { bindChromeToggle } from './chrome-toggle.js';
 import { bindHandsToggle } from './hands-toggle.js';
 import { StepLoop } from './loop.js';
 import { MulliganModal } from './mulligan.js';
+import { OrderTriggers } from './order-triggers.js';
 import { UnitMove } from './move.js';
 import { CardPreview } from './preview.js';
 import { DiscardChoice } from './discard.js';
@@ -154,6 +161,24 @@ function start(board, turnHost) {
     const mulligan = mulliganHost === null
         ? null
         : new MulliganModal(mulliganHost, { channel, resume: () => drive() });
+
+    /**
+     * L'ORDRE DES DÉCLENCHEMENTS SIMULTANÉS (382, 383.3.d) — la mini-tranche de plateau de la
+     * task-40, et la DERNIÈRE des neuf attentes à recevoir sa porte humaine.
+     *
+     * Le **même** canal que la modale de Mulligan et que la boucle, pour la raison qui n'a jamais
+     * changé : un seul chemin HTTP, donc un seul garde du double envoi. Et `resume()` est ce qu'il
+     * fait d'une réponse acceptée — redemander des pas, ce qui relit l'état et referme le panneau
+     * au passage. Il ne repeint jamais le plateau lui-même.
+     *
+     * Il n'affiche pas ses refus par la pile de toasts, comme le Mulligan et à l'inverse des gestes
+     * de plateau : `.rb-setup` recouvre la page, et une décision de FORME se corrige là où on la lit
+     * (`order-triggers.js` `#ce-quil-ne-fait-pas`).
+     */
+    const orderHost = document.querySelector('[data-order-triggers]');
+    const orderTriggers = orderHost === null
+        ? null
+        : new OrderTriggers(orderHost, { channel, resume: () => drive() });
 
     /**
      * Finir son tour (305) — le premier geste de JEU de cet écran, et le seul de la tranche 3.
@@ -429,6 +454,11 @@ function start(board, turnHost) {
         // qu'elle commente, et elle est branchée sur `awaiting` — donc sur ce que le chrome vient
         // d'annoncer, jamais sur une lecture du plateau qui devinerait la même chose autrement.
         mulligan?.render(result.data);
+        // Le panneau d'ordre en dernier avec elle, et jamais avant : les deux RECOUVRENT le plateau
+        // qu'elles commentent et sont branchées sur `awaiting`. Elles ne peuvent pas s'ouvrir
+        // ensemble — un `kind` est unique —, donc leur ordre entre elles est libre ; ce qui compte
+        // est qu'aucune ne s'ouvre sur un plateau qui n'est pas encore celui de sa question.
+        orderTriggers?.render(result.data);
 
         return result.data;
     }

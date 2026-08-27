@@ -420,6 +420,97 @@ Trois choses valent d'être retenues, et deux n'ont pas été trouvées par lect
 (`#unite-blessee`) sont inchangés — un `deal_damage` de capacité pose un `damage` que rien ne
 dessine, exactement comme celui d'un sort depuis la task-16.
 
+<a id="ordonner-des-declenchements"></a>
+**La MINI-TRANCHE DE PLATEAU de la task-40 (2026-08-27) rend le DERNIER geste humain que le contrat
+d'état attendait — ordonner des déclenchements simultanés (382, et la 383.3.d qui en est la
+sous-règle).** `public/js/session/order-triggers.js`, un hôte de plus au gabarit, **zéro ligne de
+CSS**, **zéro ligne de `src/`**.
+
+C'est la neuvième et dernière valeur d'`AwaitingKind` à recevoir sa porte côté navigateur : la
+tranche 2b lui avait donné son producteur en écrivant, en toutes lettres, ce que le front devrait
+composer (« *`order:{rangs}` depuis les `rank` servis, sur le modèle exact de la modale de
+Mulligan* »). C'est ce qui a été écrit, et rien d'autre.
+
+Cinq choses valent d'être retenues, et deux ne se devinaient pas :
+
+- **⚠️ LA LISTE EST EN ORDRE DE RÉSOLUTION, L'IDENTIFIANT EN ORDRE DE PLACEMENT**, et c'est le seul
+  endroit de ce dossier où le front **convertit** ce qu'il envoie. Deux règles tirent en sens
+  contraire : la 383.3.d fait choisir « *the order to **place them on the Chain*** » — ce que
+  `order:{rangs}` porte — et la 340.1 résout du plus **récent**, donc le premier posé résout en
+  dernier. Le thème avait tranché avant nous (le commentaire de `.rb-order__n`, section 30.7 : « *le
+  numéro est l'ordre de RÉSOLUTION, pas un rang de liste : il se relit dans la chaîne* »), et la
+  surimpression de la Chain affiche déjà la pile **à l'envers** en écrivant « résout du haut »
+  (§12.13). Afficher l'ordre de POSE aurait été littéral et aurait produit deux écrans qui se
+  contredisent à une seconde d'intervalle. L'inversion est donc **nommée, isolée dans une fonction
+  pure, éprouvée dans les deux sens** (`orderActionId()`, et un test qui vérifie que la relire rend
+  l'ordre de départ), et le panneau l'écrit **en toutes lettres** — ce que §12.13 exige d'une flèche
+  pour exactement ce motif ;
+- **LES BOUTONS, ET PAS DE POIGNÉE DE GLISSEMENT.** Le thème porte `.rb-order__grip`
+  (`cursor: grab`) à côté de `.rb-order__btn`, et son propre commentaire dit lequel est le chemin
+  principal : « *RFT-UX-006 : toute action au glisser doit avoir une alternative. Ici les BOUTONS
+  sont le chemin principal et le glisser l'option — l'inverse rendrait l'ordre des déclenchements
+  inaccessible au clavier* ». La poignée n'est donc **pas rendue** : un `cursor: grab` dessiné sans
+  gestionnaire promet un glissement que personne n'écoute, ce que `target.js claim()` refuse mot pour
+  mot pour `role="button"` (« la promesse et le gestionnaire arrivent ensemble ou pas du tout ») ;
+- **AUCUNE TOUCHE NOUVELLE, donc aucune ligne de `#help-modal`** — et c'est `#touches` appliqué sans
+  rien y ajouter : `.rb-order__btn` sont des `<button>`, donc `Entrée` et `Espace` les activent
+  déjà, et écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la stance de la
+  modale de Mulligan. **Pas d'`Échap` non plus** : la 383.3.d ne rend pas l'ordre facultatif, donc
+  il n'y a rien à renoncer — une porte de sortie ferait croire qu'on peut ne pas répondre, alors que
+  le tour est gelé tant que le lot n'a pas gagné la Chain ;
+- **le rang est SERVI et jamais compté par l'écran**, ce que `#detail-d-ordre` demandait mot pour
+  mot. C'est ce qui rend une liste réordonnable sûre : la position d'un item dans le DOM est une
+  position d'**affichage**, `rank` est une position de **règle**, et les confondre enverrait un
+  ordre que personne n'a donné dès le premier glissement. Le cas n'est pas théorique — deux entrées
+  peuvent porter la **même carte**, et même la même instance (808.2.a, deux Deathknell d'un même
+  permanent), donc rien d'autre qu'un rang servi ne les distingue ;
+- **le focus SUIT l'entrée déplacée.** Sans ça, la troisième pression tomberait sur une autre
+  capacité que celle qu'on déplace — le défaut que la modale de Mulligan avait payé une fois en
+  redessinant son panneau entier à chaque clic. La liste seule est redessinée, et le bouton
+  homologue de la nouvelle position reprend le focus (l'autre bouton de la même entrée quand celui-ci
+  s'éteint à une extrémité).
+
+**À REMONTER AU DESIGN — un CONTENANT pour les panneaux de décision EN COURS DE PARTIE.** La section
+30.7 donne la **liste** (`.rb-order`, `__n`, `__btns`, `__btn`, `__grip`), employée telle quelle et
+sans une propriété de surcharge ; ce qu'elle ne donne pas est la boîte qui la porte. La section 30.6
+est dans le même cas — les composants de la modale de paiement (`.rb-pay__*`) existent, son
+contenant non — donc ce n'est pas un oubli isolé mais **une case vide du thème**, et §12.12 promet
+pourtant « *un composant chacun* » pour les neuf attentes.
+
+Le seul overlay du thème est celui de la **mise en place** (`.rb-setup` / `.rb-setup__panel`,
+section 28), et ce module l'emprunte : la règle que sa propre documentation énonce — « *UNE MODALE
+PAR DÉCISION, jamais par étape* » — vaut mot pour mot ici, la 383.3.d **est** une décision et elle
+gèle le tour tant qu'elle n'a pas de réponse. Les deux règles empruntées sont génériques (un fond
+fixe, une boîte bordée) et aucune ne porte de mise en place, d'où **zéro ligne de `app.css`** ; mais
+le nom ment, et c'est le nom qu'une spécification doit corriger. Trois questions à trancher avec :
+le contenant se partage-t-il avec la modale de paiement, porte-t-il un rail d'étapes (`.rb-steps`
+est propre à la 117), et que devient `.rb-order__grip` si le glisser n'est jamais écrit.
+
+**⚠️ ET PERSONNE NE L'A ENCORE VU DANS UN NAVIGATEUR — mesuré, 210 parties.** Aucun plateau
+pré-monté n'est livré avec ce geste, et ce n'est pas faute d'avoir cherché : `app:e2e:stage` ne
+**fabrique** aucun état (`StagedScenario` `#rien-nest-fabrique`), donc un plateau ne peut naître que
+d'une suite de gestes qu'une partie réelle produit. Six appariements ont été joués sur la paire de
+référence et sur les cinq decks du corpus les mieux dotés en écoutantes — dont le miroir
+`Garen` / `Garen`, six `Crackshot Corsair` sur la table — et `session_decisions` ne porte **aucune**
+ligne `kind = 'order_triggers'`. Un siège CPU en aurait laissé une, ce qu'un test d'API affirme :
+le zéro est une absence d'**occurrence** et non de trace.
+
+Les 43 écoutantes exécutables ont été énumérées pour comprendre : la grande majorité écoute « *when
+you play me* », un fait qui ne concerne **qu'une carte à la fois**. Les trois familles qui pourraient
+batcher sont hors de portée de la politique par défaut, et la troisième est la plus instructive —
+`Zaun Warrens` plus un Equipment qui écoute `conquered` forme un lot de deux **structurellement
+présent** dans deux decks, inatteignable parce qu'un `[Equip]` est une capacité **activée** et qu'un
+siège CPU n'active jamais (`FirstPlayThenFirstMovePolicy` `#never-activates`). Ce qui débloquerait ce
+parcours n'est donc pas une carte mais un `CardScorer`. Le détail est dans le dossier de la task.
+
+**C'est le mur de `marchand-bouge` (task-39) et d'`equipement-offert` (task-32), pour la troisième
+fois** : le geste est écrit, éprouvé en unitaire, son attente l'est de bout en bout sur le chemin
+HTTP — et le navigateur ne l'a pas encore vu. Les deux précédents ont été débloqués par une tranche
+ultérieure.
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés, et `[data-playable]` n'a toujours pas de producteur.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

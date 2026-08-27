@@ -934,3 +934,248 @@ même test est vert seul, sa classe est verte, la suite `engine` est verte, et d
 suivants rendent **2 067 verts**. C'est une pollution inter-fichiers d'un test qui appelle `flush()`
 après avoir compté, de la même famille que le `zend_mm_heap corrupted` de la task-36 — un `make test`
 rouge se raconte plutôt qu'il ne se tait.
+
+---
+
+## Mini-tranche plateau — LIVRÉE (2026-08-27)
+
+**Le geste HUMAIN d'`order_triggers` (382, 383.3.d)**, que la tranche 2b avait nommé et laissé
+ouvert dans son « écarté nommément » : « *aucune ligne de JS n'est écrite, et ce que le front devra
+composer est nommé ci-dessus — `order:{rangs}` depuis les `rank` servis, sur le modèle exact de la
+modale de Mulligan qui compose `declared:0,2`* ». C'est ce qui est écrit, et rien d'autre.
+
+**FRONT SEULEMENT : zéro ligne de `src/`, zéro ligne de CSS.** Ce qui bouge est un module
+(`public/js/session/order-triggers.js`), un hôte de plus au gabarit, son garde de page, et son test
+unitaire. Le contrat servi par la tranche 2b n'a eu besoin d'aucune retouche — ce que cette tranche
+vérifie plutôt qu'elle ne le promet.
+
+**C'est la NEUVIÈME et dernière valeur d'`AwaitingKind` à recevoir sa porte côté navigateur.** La
+tranche 2b avait fermé le contrat côté moteur (« *les neuf attentes ont désormais un producteur et
+un répondeur* ») ; les neuf ont maintenant, en plus, un **geste humain**.
+
+### Le geste : une liste réordonnable, aux BOUTONS
+
+Le composant existait déjà et attendait son producteur, comme `.fx-source` et `.fx-drop` avant la
+tranche 6 : `.rb-order`, `.rb-order__n`, `.rb-order__btns`, `.rb-order__btn` (section 30.7 du thème,
+§12.12 les nomme pour ce `kind` précis). Il est employé **tel quel**.
+
+**La poignée de glissement (`.rb-order__grip`) n'est PAS rendue**, et c'est le commentaire du thème
+lui-même qui le décide : « *RFT-UX-006 : toute action au glisser doit avoir une alternative. Ici les
+BOUTONS sont le chemin principal et le glisser l'option — l'inverse rendrait l'ordre des
+déclenchements inaccessible au clavier* ». Une poignée dessinée sans gestionnaire serait un
+`cursor: grab` qui promet un geste que personne n'écoute, ce que `target.js claim()` refuse mot pour
+mot pour `role="button"`. Le glisser reste écrivable ; l'option d'un chemin déjà complet n'est pas
+une dette.
+
+**Aucune touche nouvelle**, donc **aucune ligne de `#help-modal`** : `.rb-order__btn` sont des
+`<button>`, `Entrée` et `Espace` les activent nativement, et c'est le point 3 de
+`.agent/plateau.md#touches`. Écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la
+stance de la modale de Mulligan. **Pas d'`Échap` non plus** — la 383.3.d ne rend pas l'ordre
+facultatif, donc il n'y a rien à renoncer.
+
+### ⚠️ La seule conversion du module : la liste montre la RÉSOLUTION, l'identifiant porte le PLACEMENT
+
+C'est ce qui ne se devine pas, et deux règles tirent en sens contraire :
+
+| Règle | Ce qu'elle dit |
+|---|---|
+| **383.3.d** | le joueur choisit « *the order to **place them on the Chain*** » — et c'est ce que `order:{rangs}` porte (`RiftboundOrderTriggersActions` `#forme`) |
+| **340.1** | la Chain résout du plus **récent** au plus ancien — donc le premier posé résout en **dernier** |
+
+Deux lectures étaient possibles, une seule est tenable :
+
+- **afficher l'ordre de POSE** aurait été littéral (la liste *serait* l'identifiant) et aurait
+  produit deux écrans qui se contredisent à une seconde d'intervalle : la surimpression de la Chain
+  affiche déjà la pile **à l'envers** et écrit « résout du haut » (§12.13, `chain.js`
+  `#la-surimpression-entiere`), donc le premier item du panneau passerait en bas au pas suivant ;
+- **afficher l'ordre de RÉSOLUTION** est ce que le thème a déjà tranché : le commentaire de
+  `.rb-order__n` dit « *le numéro est l'ordre de RÉSOLUTION, pas un rang de liste : il se relit dans
+  la chaîne* ».
+
+L'inversion est donc **retenue, nommée, isolée dans une fonction pure et éprouvée dans les deux
+sens** (`orderActionId()`, plus un test qui vérifie qu'elle est une **involution** — recomposer
+depuis son résultat rend l'identifiant de départ). Et le panneau l'écrit **en toutes lettres** — « en
+haut, celle qui résout en premier … donc elle sera posée en dernier » —, ce que §12.13 exige d'une
+flèche pour exactement ce motif : « *elle se lit aussi bien « A puis B » que « B nourrit A »* ».
+
+**Ce n'est pas une règle calculée dans le navigateur** : c'est la même convention d'affichage que
+`chain.js` applique déjà à la même 340.1, écrite là où le joueur la lit au lieu d'être supposée
+comprise.
+
+### Ce que le module ne fait pas
+
+- **il n'énumère pas les ordres.** Le moteur en offre N! bornés à `MAX_ORDERED = 3` ; le front
+  compose **un** identifiant depuis la liste rangée, et `POST /action` en vérifie l'appartenance.
+  Lire l'offre pour griser des permutations serait `legalActions` sous un autre nom ;
+- **il n'applique aucun plafond.** Un lot de quatre lève **côté moteur**, avant que le panneau ne
+  s'ouvre : recopier `MAX_ORDERED` ici serait une règle de plus dans le navigateur, et une règle qui
+  se tairait. C'est la stance du plafond de la 117.1 dans la modale de Mulligan ;
+- **il ne trie pas et ne déduplique pas**, à l'inverse de `declaredId()` : la 117 n'énumère que des
+  positions croissantes, donc `declared:3,1` désignerait la même main sans figurer dans la liste ;
+  ici l'ORDRE **est** la réponse, et `order:1,0` et `order:0,1` sont deux réponses opposées. Un rang
+  répété (`order:0,0`) part tel quel et se fait refuser par le moteur avec son code fermé — ce qui
+  vaut mieux qu'une permutation fabriquée par l'écran ;
+- **il ne dit pas ce qu'une capacité fera** : l'attente sert le **fait** qui l'a fait partir, pas
+  l'effet, la stance de `RiftboundTargetActions` `#pas-la-carte` ;
+- **il ne rend aucune illustration.** `image()` produit une `.rb-bd__img` en `width/height: 100%`,
+  dimensionnée par la face qui la porte ; dans la colonne `1fr` d'un `.rb-order__item`, qui n'a
+  aucune hauteur, elle s'étirerait. La redimensionner demanderait une règle dans `app.css`,
+  c'est-à-dire d'inventer une variante que le thème n'a pas — le nom et la location suffisent à
+  désigner la carte, et le design tranchera s'il veut une vignette.
+
+### Deux choses que le rang SERVI protège, et le cas n'est pas théorique
+
+`#detail-d-ordre` demandait mot pour mot que le rang ne soit pas compté par l'écran, et c'est ce qui
+rend une liste réordonnable sûre : la position d'un item dans le DOM est une position
+d'**affichage**, `rank` est une position de **règle**. Le module range des **rangs** et jamais des
+positions, et `data-rank` les porte sur chaque `<li>`.
+
+Ce que ça protège se lit dans le lot le plus courant : **deux entrées peuvent porter la même carte,
+et même la même instance** — la 808.2.a décrit deux Deathknell d'un **même permanent**. Un module
+qui aurait clefé par `instanceId` (le réflexe de `target.js` et de `discard.js`) aurait confondu les
+deux entrées sans qu'une ligne ne plante.
+
+### L'hôte est distinct de celui du Mulligan, et c'est une décision
+
+`[data-order-triggers]` est le **second** hôte de décision de cet écran, et le premier ajouté depuis
+la reprise du plateau du 2026-08-16. Ce sont deux décisions et non deux moments d'une seule : la 117
+se pose une fois par siège à la mise en place, celle-ci au milieu d'un tour et autant de fois qu'un
+lot part d'un même siège. Un hôte partagé ferait qu'un module devrait deviner à quelle question
+l'autre répondait.
+
+Il est servi **vide et masqué**, avec sa `data-action-url` — les deux moitiés que
+`SessionPlayPageTest` verrouille pour le Mulligan depuis la tranche 2, reprises pour lui : le
+remplir côté serveur obligerait le moteur à décider deux fois quelles capacités sont parties, une
+pour le HTML et une pour la projection.
+
+### Ce que le thème n'avait pas
+
+**Un CONTENANT pour un panneau de décision EN COURS DE PARTIE**, et ce n'est pas un oubli isolé : la
+section 30.7 donne la **liste** sans sa boîte, et la section 30.6 fait exactement pareil pour la
+modale de paiement (`.rb-pay__*` existe, son contenant non) — alors que §12.12 promet « *un
+composant chacun* » pour les neuf attentes.
+
+Le seul overlay du thème est celui de la **mise en place** (`.rb-setup` / `.rb-setup__panel`,
+section 28), et ce module l'emprunte : la règle que sa propre documentation énonce — « *UNE MODALE
+PAR DÉCISION, jamais par étape* » — vaut mot pour mot ici, la 383.3.d **est** une décision et elle
+gèle le tour tant qu'elle n'a pas de réponse (rien n'est sur la Chain, personne d'autre ne peut
+agir). Les deux règles empruntées sont génériques — un fond fixe, une boîte bordée — et aucune ne
+porte de mise en place, d'où **zéro ligne de `app.css`**. Mais **le nom ment**, et c'est le nom
+qu'une spécification doit corriger. La remontée est écrite dans `.agent/plateau.md`
+`#ordonner-des-declenchements`, avec les trois questions qu'elle laisse ouvertes.
+
+**La seule autre classe empruntée hors thème est `.list-unstyled`, de Bootstrap** : le thème n'a
+aucun reset de liste, donc une `<ol>` porterait DEUX numéros — celui du navigateur et le
+`.rb-order__n`. Une utilitaire plutôt qu'une règle dans `app.css`, l'ordre que `.agent/frontend.md`
+prescrit. Et une `<ol>` plutôt qu'une suite de `<div>` parce que c'est un **ordre** : un lecteur
+d'écran annonce « 2 sur 3 » sans qu'on le lui écrive.
+
+### ⚠️ AUCUN PARCOURS PLAYWRIGHT, ET C'EST MESURÉ — 210 parties, ZÉRO `order_triggers`
+
+Le cadrage demandait un plateau pré-monté `ordre-declenchements` **si un deck du corpus permet
+d'atteindre deux déclenchements compilables d'un même siège sur un même fait**, dérivé d'une mesure
+comme `attaque-cible` l'a été. **Aucun ne le permet**, et le dire est la mesure.
+
+`app:e2e:stage` monte par `GameSessionService` et déroule par `GameSessionPlayService`
+(`ScenarioStager` `#appelant-de-plus`) : elle ne **fabrique** aucun état, donc un plateau ne peut
+naître que d'une suite de gestes qu'une partie réelle produit. La question est donc « une partie
+réelle pose-t-elle cette attente ? », et elle se répond en interrogeant `session_decisions`.
+
+**Six appariements, 210 parties, `kind = 'order_triggers'` à ZÉRO** :
+
+| Paire (siège 0 / siège 1) | Parties | Pourquoi elle était candidate | `order_triggers` |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 30 | la paire de référence — `Garen` porte **3 `Crackshot Corsair`** (« *When I attack* ») | **0** |
+| `Leblanc Tempo Primer` / `Lux Proving Grounds` | 30 | **3 `Ruined Rex` + 3 `Watchful Sentry`** — six Deathknells | **0** |
+| `Leblanc Tempo Primer` / `Garen Proving Grounds` | 30 | les mêmes six, contre un deck qui attaque | **0** |
+| `Lux Infinite Combo` / `Garen Proving Grounds` | 30 | 3 `Watchful Sentry` | **0** |
+| `Jinx Champion Deck Origin` / `Garen Proving Grounds` | 30 | **12 écoutantes**, dont 2 `Undercover Agent` et 3 `Scrapheap` (183 choix de la 422.1.a) | **0** |
+| `Garen Proving Grounds` / `Garen Proving Grounds` | **60** | le miroir — **six** Corsairs sur la table | **0** |
+
+La mesure de référence est reproduite **au chiffre près** au passage (31,4 / σ8,7, 18-12, 464
+cartes, 2 165 taps, 27 cibles, 289 résolutions, 13 856 pas), ce qui vérifie que cette tranche ne
+touche à rien du moteur.
+
+**Un `order_triggers` d'un siège CPU AURAIT laissé une ligne** — `GameSessionOrderTriggersTest`
+`test_the_other_order_is_recorded_as_an_alternative` l'affirme —, donc le zéro est une **absence
+d'occurrence** et non une absence de trace.
+
+#### Pourquoi le corpus ne l'atteint pas — 43 écoutantes, et trois familles seulement pourraient batcher
+
+Les **43** cartes exécutables du corpus qui écoutent ont été énumérées (les 19 jouables plus les 103
+exécutables de `riftbound:effects:coverage`, croisées au texte normalisé). La grande majorité écoute
+« *When you play me* » — un fait qui ne concerne **qu'une carte à la fois**, donc deux exemplaires
+ne partent jamais ensemble, quel que soit leur nombre en jeu. Restent trois familles, et chacune est
+hors de portée pour une raison différente :
+
+| Famille | Ce qu'il faudrait | Pourquoi le CPU n'y arrive pas |
+|---|---|---|
+| **2+ Deathknell qui meurent ensemble** (`Watchful Sentry`, `Ruined Rex`, `Undercover Agent`) | deux unités d'un même siège tuées dans le **même** Cleanup (465.2) | `first_play_then_first_move` déplace **une** unité par tour, donc deux unités d'un même siège se trouvent rarement au même Battlefield, et plus rarement encore y meurent ensemble |
+| **2+ `Crackshot Corsair` qui attaquent ensemble** | deux Corsairs au même Battlefield **au moment** où le Combat s'ouvre | un Move ouvre le Showdown **immédiatement** (450 → 323.9 → 335 gèle le tour), donc le second n'arrive jamais avant la résolution du premier Combat |
+| **`Zaun Warrens` + un Equipment qui écoute `conquered`** (`Doran's Ring`, `Warmog's Armor`, `Cull`) | l'Equipment **attaché** au conquérant | un `[Equip]` est une capacité **activée** (818.1) et **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`) |
+
+**La troisième est la plus intéressante**, parce que c'est la seule qui ne dépende ni du hasard ni du
+nombre de parties : `endless_riches_jinx` porte 2 `Doran's Ring` **et** `Zaun Warrens`,
+`fiora_champion_deck` porte 3 `Warmog's Armor`. Le lot de deux y est **structurellement présent** et
+reste inatteignable tant qu'aucune politique n'active. Ce qui le débloquerait n'est donc pas une
+carte mais un `CardScorer` — la même limite que `#duree-cpu-29-2` a nommée pour les coûts non
+standard, retrouvée par un autre chemin.
+
+#### Ce que ça laisse, et le précédent
+
+**Le mur est celui de `marchand-bouge` (task-39) et d'`equipement-offert` (task-32), pour la
+troisième fois** : le geste est écrit, éprouvé en unitaire, son attente l'est de bout en bout sur le
+chemin HTTP (`GameSessionOrderTriggersTest`, six tests depuis la tranche 2b) — et **personne ne l'a
+encore vu dans un navigateur**. Les deux précédents ont été débloqués par une tranche ultérieure, et
+celui-ci le sera par ce qui débloque la troisième ligne du tableau.
+
+**Le montage à la main a été écarté plutôt que choisi** : il aurait éprouvé un plateau que personne
+ne joue, ce que la famille des scénarios pré-montés existe précisément pour éviter
+(`StagedScenario` `#rien-nest-fabrique`). **Aucun parcours neuf**, donc aucun compte de `js-e2e` ne
+bouge.
+
+### ⚠️ Ce qui N'A PAS pu être rejoué, et pourquoi — un worktree frais n'est pas un arbre de travail
+
+Cette tranche a été écrite dans un **worktree git isolé**, et trois vérifications s'y heurtent à la
+même cause : un worktree ne contient que les fichiers **suivis**, donc il lui manque tout ce que le
+dépôt génère et ignore — `var/e2e-stage.json` (le manifeste des plateaux pré-montés),
+`var/cardast-run.json` et ses voisins, et les **611 Mo** de `public/images/game/*/cards/`. Ce n'est
+pas une propriété de la tranche mais de l'endroit où elle a été écrite, et c'est nommé plutôt que
+tu :
+
+| Vérification | Ce qui a été fait | Résultat |
+|---|---|---|
+| `make js-check` | rejoué | **vert** |
+| `make js-test` | rejoué | **225 verts** (215 + 10) |
+| `SessionPlayPageTest` | rejoué contre le worktree | **17/17**, l'hôte neuf compris |
+| `make test` complet | rejoué **deux fois**, avec et sans les modifications remisées | **2 073 / 111 échecs** contre **2 072 / 111 échecs** — soit **+1 test et ZÉRO échec neuf** |
+| `make js-e2e` complet | tenté, **abandonné** | l'arbre manque les images et les artefacts ; les échecs sont ceux de l'environnement |
+| `session-skeleton.spec.js` | rejoué, avec et sans les modifications remisées | **5 verts / 1 rouge** contre **5 verts / 1 rouge** (le même, `:178`) |
+
+**Les deux contrôles « avec et sans » sont ce qui remplace la vérification manquante**, et ils
+disent la même chose des deux côtés : le tronc du dépôt rendu par les mêmes commandes, sur la même
+base, échoue **exactement autant** sans cette tranche qu'avec. Le compte de `make test` monte de
+**un** — le garde du nouvel hôte — et rien d'autre ne bouge. Un contrôle sur l'arbre de `main`, sur
+la même base, rend **2 072 verts** : c'est ce qui prouve que les 111 sont l'arbre et non le code.
+
+**Ce qui reste à faire au merge**, donc, et c'est court : `make js-e2e` (et `js-e2e-full`) depuis un
+arbre de travail complet. Aucun parcours n'est ajouté ni modifié, et le seul JS qui entre dans le
+chemin commun est **une ligne d'import et un appel de rendu** dans `main.js` — les cinq parcours de
+`session-skeleton.spec.js` qui ont tourné les couvrent déjà, plateau chargé et boucle de pas
+comprise.
+
+### Écarté nommément
+
+- **le glisser** (`.rb-order__grip`, ci-dessus) — l'option d'un chemin principal complet ;
+- **un plafond côté écran** — `MAX_ORDERED` est au moteur et lève là-bas ;
+- **la traduction d'un `event`** — `combat_won` est le mot de `GameEvent`, celui que
+  `riftbound:effects:coverage` compte et qu'un joueur peut chercher : la doctrine de `translate.js`,
+  appliquée sans exception ;
+- **`abilityIndex` écrit seul** — l'artefact porte deux listes depuis le schéma CardAst 2.151, donc
+  un rang seul a cessé d'être une adresse (`ChainItem::$sourceAbilitySection`, schéma 1.22) ; la
+  section (`rules_text` / `effect_text`, 136) est imprimée avec ;
+- **toute lecture de `legalActions`** — le champ n'est pas servi, et pas une ligne de ce dossier ne
+  le nomme ;
+- **une entrée dans `#help-modal`** — aucune touche nouvelle, et lister une touche que le navigateur
+  porte est ce que `#touches` refuse (le garde de `SessionPlayPageTest` la confronterait à un
+  littéral qui n'existe pas).
