@@ -465,9 +465,10 @@ function down(kind) {
  * <a id="la-garnison"></a>
  * Les unités d'un côté d'un Battlefield (141.1.a.1).
  *
- * **Trois `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
- * dégâts marqués), `might` (142.4.b, la Might **courante** que le `LayersResolver` sert) et
- * `buffed` (426/704, le compteur posé sur elle, servi depuis la tranche 3 de la task-23). C'est
+ * **Quatre `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
+ * dégâts marqués), `might` (142.4.b, la Might **courante** que le `LayersResolver` sert),
+ * `buffed` (426/704, le compteur posé sur elle, servi depuis la tranche 3 de la task-23) et
+ * `empowered` (441.1.a, le statut binaire du Board, servi depuis la task-41). C'est
  * exactement le précédent de `data-instance-id` dans `cards.js` : « posée dès maintenant parce
  * qu'elle décrit l'objet rendu, pas parce qu'un geste la lit ».
  *
@@ -499,6 +500,13 @@ function strip(side, units) {
         // dont le thème ne connaît que la forme négative.
         if (unit.buffed === true) {
             card.dataset.buffed = '';
+        }
+        // 441.1.a / 441.2 — le statut Empowered, posé par PRÉSENCE pour la raison de la ligne
+        // au-dessus : la règle n'en connaît que deux états, donc `data-empowered="false"` sur
+        // chaque unité serait un fait écrit là où il n'y a rien. C'est le CINQUIÈME état de
+        // `.agent/plateau.md#unite-blessee`, et aucun pixel ne le dessine.
+        if (unit.empowered === true) {
+            card.dataset.empowered = '';
         }
         // 718 / 719 — les cartes ATTACHÉES ne sont PAS posées ici : `face()` passe par
         // `applyState()`, qui les marque pour les deux Locations du Board d'un seul endroit

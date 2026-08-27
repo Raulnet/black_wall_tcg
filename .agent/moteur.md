@@ -1848,6 +1848,75 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `static` 29, `activated` 2, plus 3 en section 136), et `compile()` n'accumule les pas d'aucune
       des trois. Une carte de main n'a donc pas de source à comparer, ce qu'un test daté sur le
       corpus entier garde.
+      <a id="empower-remesure"></a>
+      **ET RIEN NE BOUGE LE 2026-08-27 — task-41, tranche 1, le statut EMPOWERED (441).**
+      19 / 103 / 1 058 au chiffre près, déclencheurs neutralisés **6**, les deux listes de corpus à
+      54 et 61. C'est le second émetteur du dossier à ne déplacer aucune colonne après `buff_spent`
+      (`#spend-buff-remesure`), et son motif n'est celui d'aucun des précédents.
+
+      **⚠️ LE CADRAGE ANNONÇAIT « `unsupported_effect: empower` 68 → 0 » ET CE MOTIF VALAIT DÉJÀ
+      ZÉRO.** Mesuré avant d'écrire une ligne : **67 cartes** portent un nœud `empower` (68 nœuds,
+      l'une en portant deux) et **aucune** n'est refusée sous ce nom — elles butent **plus tôt** :
+
+      | Ce qui les refuse AVANT | cartes |
+      |---|---|
+      | `activated:use_restriction` (377.2.b — ce que la tranche 2 lira) | **54** |
+      | `unsupported_keyword` | 3 |
+      | `targeting_effect` | 3 |
+      | `trigger_subject_unknown` | 3 |
+      | `unsupported_node` | 2 |
+      | `unemitted_event` | 1 |
+      | `unsupported_effect` (un **autre** effet) | 1 |
+
+      Un refus se pose sur la **première** chose qui bloque, et pour ces 67 cartes c'est la
+      restriction d'usage de leur capacité activée — jamais leur effet. C'est le quatrième « écrit
+      et inatteignable » du dossier après `discard`, `buff` et `spend_buff`, et le premier dont le
+      motif soit « refusé plus tôt » plutôt que « refusé plus profond ».
+
+      **CE QUI BOUGE DANS LE RAPPORT tient en deux lignes**, et le `--format=json` ne diffère nulle
+      part ailleurs :
+
+      | | avant | après |
+      |---|---|---|
+      | vocabulaire : `empower` | `sans handler` | **`écrit, inatteignable (355.8)`, règle 441** |
+      | `unsupported_ability: activated_cost:disempower` | 6 | **2** |
+      | `unsupported_trigger: filter.excludes` | 2 | **6** |
+
+      <a id="quatre-changent-de-parole"></a>
+      **QUATRE CARTES CHANGENT DE MOTIF SANS CHANGER DE CAMP, et le mouvement est neuf** : ce n'est
+      ni « plus profond » ni « plus juste » — c'est **plus tôt**. `Soul's Reflection` (ven-151-166,
+      ven-195-166) et `Matriarch of War` (ven-153-166, ven-196-166) écoutent `became_empowered` ;
+      leur déclencheur était **inerte** (cas 1 de `#grain-action`), donc le compilateur passait
+      outre et refusait sur la capacité activée suivante. Il ne l'est plus, donc il refuse **sur le
+      déclenchement**, qu'il rencontre avant.
+
+      C'est le cas de `Fae Dragon` (`#fae-dragon-ne-bouge-pas`) répété quatre fois : lever l'inertie
+      d'une carte qui a **deux** obstacles ne la déplace pas, ça change seulement lequel des deux
+      parle. Et le compte des déclencheurs neutralisés ne bouge donc pas — ces quatre capacités n'y
+      figuraient pas, leur carte étant refusée de toute façon.
+
+      <a id="dix-oreilles-sans-carte"></a>
+      **⚠️ ET C'EST LE PREMIER ÉMETTEUR SANS AUDITEUR QUI A DES OREILLES.** `became_mighty`
+      (task-25), `buff_spent` (task-26) et les deux désignations (task-40, tranche 1) sont entrés
+      dans `GameEvent` sans qu'une seule capacité du corpus ne les écoute. Celui-ci en a **dix**
+      (828.1.d) — `Apprentice Mage`, `Tail-Cloaked Matriarch`, `Mel, Defiant Soul` ×3, `Kharox`,
+      `Soul's Reflection` ×2, `Matriarch of War` ×2 — et **aucune n'entre**, parce qu'aucune n'a le
+      déclenchement pour seul obstacle. Le cri existe, il est entendu par personne, et ce n'est pas
+      faute d'auditeurs : c'est faute de cartes qui compilent.
+
+      <a id="la-forme-du-nud-empower"></a>
+      **LA FORME DU NŒUD EST MESURÉE, et une seule domine** : **64 des 68** nœuds écrivent
+      `target: {determiner: self}` avec un filtre vide — la forme que la 827.1.c.1 décrit (« *[Cost]:
+      Empower **this*** ») et que la 827.1.b.1 déclare **ne pas être une cible**. Le pas compilé
+      porte donc `onSource` et **aucune** `requirement` (`EffectStep` `#la-quatrieme`), quatrième
+      façon de désigner l'objet sur lequel une instruction agit.
+
+      Les quatre autres nœuds disent `determiner: a` avec un filtre, et **ils ne sont refusés par
+      aucune garde écrite pour eux** : la 441.1 empowere « *one or more Game Objects* », donc ils
+      retombent sur `requirement()` comme n'importe quel ciblage — deux passent la forme, deux sont
+      refusés par leur nom (`excludes`, `namedConditions`). C'est un **écart au hors-périmètre**,
+      assumé : écrire un refus les visant aurait demandé du code que la règle contredit.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2444,6 +2513,19 @@ seconde marche en croyant nommer la première.
 cette tranche n'écrit **aucun handler**. C'est le premier émetteur du dépôt livré seul — la règle
 « un handler arrive avec son cri » (`#grain-action`) demande qu'un cri accompagne son geste, pas
 qu'un cri s'accompagne d'un geste, et ce qui manquait ici était le cri.
+
+<a id="empower-ne-bouge-rien"></a>
+**ET LE QUATORZIÈME ÉMETTEUR NE DÉPLACE RIEN NON PLUS — task-41, `became_empowered` (441.2.a).**
+`Empower::perform()` crie quand le statut est réellement posé, donc l'événement a quitté
+`UnemittedEvent` pour `GameEvent` (13 émetteurs → **14**, 23 verdicts → **22**) — et les trois
+colonnes restent à **19 / 103 / 1 058**, les déclencheurs neutralisés à **6**.
+
+C'est le second émetteur du dépôt à ne bouger aucun chiffre après `buff_spent`
+(`#fae-dragon-ne-bouge-pas`), et il l'est pour la même raison **multipliée par dix** : ses dix
+écoutantes ont toutes un **second** obstacle, donc lever l'inertie ne rend aucune d'elles jouable.
+Ce qui bouge est le **motif** de quatre d'entre elles, et vers un refus **plus tôt** — le
+compilateur rencontre désormais leur déclencheur avant la capacité activée qui les refusait.
+Détail : `#empower-remesure` et `#quatre-changent-de-parole`.
 
 <a id="spend-buff-remesure"></a>
 **ET LE PENDANT EST ARRIVÉ LE 2026-08-25 — task-26, `buff_spent` (702.2.b), le SEPTIÈME émetteur.**
@@ -3804,6 +3886,49 @@ genre de carte dont `#duree-cpu-16` a mesuré qu'il décide des parties.
 `first_legal_target`, qui prend la tête d'une liste et **vise volontiers une unité amie**. Les 31
 choix disent qu'il s'en produit, jamais qu'ils soient bons — et ce qui est mesuré reste le **nombre
 de cartes jouables**, pas une stratégie.
+
+<a id="duree-cpu-41-1"></a>
+#### Ce que le statut Empowered y a changé — remesuré le 2026-08-27 (task-41, tranche 1)
+
+**RIEN, sur les DEUX paires**, et le second zéro est celui qui coûte le plus cher à obtenir.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-40 tranche 3 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+| task-41 tranche 1 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+
+Suite identique **graine par graine** (`22,50,30,26,37,45,35,37,36,41,19,19,35,27,23,34,23,48,41,
+28,35,17,23,34,25,32,36,38,24,22`), mêmes effets résolus (`draw` 139, `deal_damage` 96, `kill` 54),
+0 Burn Out. Aucun des deux decks ne porte de carte à `empower` — preuve de non-régression.
+
+**LA SECONDE PAIRE EST CHOISIE POUR DEUX RAISONS À LA FOIS**, ce qui n'était pas arrivé :
+`Zed Champion Deck` porte **quatre** cartes à effet `empower` (`Kinkou Lifeblade`,
+`Mel, Defiant Soul`, `Punching Poro`, `Shadow Fiend`) **et** une écoutante de `became_empowered`
+(`Mel, Defiant Soul`). Elle exerce donc les deux moitiés de la tranche sur la même liste.
+L'adversaire reste `Garen Proving Grounds`, et le « avant » est pris sur le même commit, `src/` et
+`public/` remisés.
+
+| `Zed Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas | choix 422.1.a |
+|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **19,2** / σ2,7 | 0 / 30 | 134 | 478 | 6 846 | 45 |
+| après | 17 / 30 / **19,2** / σ2,7 | 0 / 30 | 134 | 478 | 6 846 | 45 |
+
+**Identique au chiffre près**, suite comprise. Et ce zéro-là se lit précisément, parce que la liste
+porte réellement les deux moitiés :
+
+- **les quatre cartes à `empower` ne sont pas offertes** — elles sont refusées avant leur effet
+  (`#empower-remesure`), donc elles ne pouvaient rien déplacer ;
+- **`Mel, Defiant Soul` écoute pour de bon**, et son cri a désormais un émetteur — mais sa carte
+  reste refusée, donc l'écoute ne s'installe jamais.
+
+**Ce que ça dit, et c'est la dix-septième fois que ce dossier l'écrit** : une mesure CPU vs CPU est
+d'abord une mesure de ce que le corpus laisse jouer. Ici elle vaut comme **preuve de
+non-régression** — une Game Action, un handler et un émetteur de plus n'ont bougé aucune partie — et
+elle ne pourra rien dire de plus tant que la tranche 2 n'aura pas ouvert `use_restriction`.
+
+**Et même alors, un siège CPU n'activera pas** (`FirstPlayThenFirstMovePolicy`
+`#never-activates`) : le premier chiffre que ce statut déplacera demandera un `CardScorer`, donc la
+task-44. C'est la seconde cause, et elle suffirait à elle seule.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

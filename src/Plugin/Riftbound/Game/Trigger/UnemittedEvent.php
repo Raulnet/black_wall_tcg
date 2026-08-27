@@ -52,11 +52,24 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * de plus dans deux enums. La 466.3.b est calculée de fait — c'est le complément de la 466.3.a que
  * `resolveCombat()` évalue —, elle n'est simplement pas publiée.
  *
+ * <a id="empowered-est-parti"></a>
+ * **⚠️ Et `became_empowered` est parti le 2026-08-27 (task-41, tranche 1)** : la Game Action 441
+ * est écrite (`Empower::perform()`) et son handler d'effet avec elle, donc l'événement a rejoint
+ * `GameEvent` avec son docblock (`BecameEmpowered` `#empowered-releve`). C'est le premier départ
+ * de ce fichier dont le fait ne se produit **encore jamais en partie** : les 67 cartes qui portent
+ * un `empower` sont refusées plus tôt (`Empower` `#pas-encore-atteinte`), donc le cri est écrit et
+ * sans appelant du corpus.
+ *
+ * **Ce n'est pas une entorse à la condition d'entrée de `GameEvent`**, qui porte sur le **moteur**
+ * et jamais sur le corpus : le geste existe, à un endroit nommé, et c'est tout ce que l'enum
+ * d'en face demande. `unit_buffed` et `buff_spent` y sont entrés dans les mêmes termes.
+ *
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (11, qui ont un émetteur) et cet enum (23, qui n’en ont pas) — `UnemittedEventTest`
+ * `GameEvent` (**14**, qui ont un émetteur) et cet enum (**20**, qui n’en ont pas) —
+ * `UnemittedEventTest`
  * le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -100,14 +113,6 @@ enum UnemittedEvent: string
      * `Player`, et **rien** ne l'écrit hors d'un test de sérialisation.
      */
     case Banish = 'banish';
-
-    /**
-     * 441.2.a — le moment où un objet devient Empowered, que la règle nomme explicitement comme un
-     * événement référençable.
-     *
-     * 441.3.a : Limited Action réservée aux Game Effects, et aucun handler `empower` n'existe.
-     */
-    case BecameEmpowered = 'became_empowered';
 
     /** 315.2 — la Beginning Phase d'un joueur commence, à chaque tour. */
     case BeginningPhaseStarted = 'beginning_phase_started';
@@ -259,7 +264,6 @@ enum UnemittedEvent: string
     {
         return match ($this) {
             self::Banish,
-            self::BecameEmpowered,
             self::Burn,
             self::CardHidden,
             self::CardSeenWhileLooking,
@@ -289,7 +293,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::AbilityActivated => '399',
             self::Banish => '427',
-            self::BecameEmpowered => '441.2.a',
             self::BeginningPhaseStarted => '315.2',
             self::Burn => '440',
             self::CardHidden => '421',

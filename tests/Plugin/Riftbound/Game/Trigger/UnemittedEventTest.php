@@ -119,6 +119,40 @@ final class UnemittedEventTest extends TestCase
         self::assertSame('453', GameEvent::MoveCompleted->rule());
     }
 
+    /**
+     * **`became_empowered` a CHANGÉ DE CÔTÉ le 2026-08-27**, et c'est le déplacement qu'on
+     * verrouille — pas une propriété de l'un des deux enums.
+     *
+     * Les deux tests de partition ci-dessus restent verts **par construction** quand un identifiant
+     * migre : l'union ne bouge pas et l'intersection reste vide. Ils ne diraient donc rien d'un
+     * retour en arrière. Celui-ci nomme la règle et le sens du voyage (441.2.a,
+     * `GameEvent::BecameEmpowered` `#empowered-releve`), donc il rougit si quelqu'un ré-inscrit
+     * l'événement du mauvais côté — ce qui rendrait inertes les dix capacités qui l'écoutent.
+     */
+    public function test_the_empower_is_emitted_and_no_longer_awaits_a_producer(): void
+    {
+        self::assertSame(GameEvent::BecameEmpowered, GameEvent::emitted('became_empowered'));
+        self::assertNull(UnemittedEvent::of('became_empowered'));
+        self::assertSame('441.2.a', GameEvent::BecameEmpowered->rule());
+    }
+
+    /**
+     * **828.1.d — DIX cartes du corpus écoutent ce cri, et c'est ce qui distingue cet émetteur des
+     * quatre précédents livrés sans auditeur.**
+     *
+     * `became_mighty` (task-25), `buff_spent` (task-26) et les deux désignations (task-40) sont
+     * entrés dans `GameEvent` sans qu'une seule capacité du corpus ne les entende. Celui-ci en a
+     * dix — et **aucune de leurs cartes n'entre quand même**, parce qu'elles butent ailleurs
+     * (`Empower` `#pas-encore-atteinte`).
+     *
+     * Le compte est donc pris sur les **artefacts** et non sur une liste recopiée : le jour où un
+     * Set en ajoute, ce test le dira.
+     */
+    public function test_the_corpus_listens_for_the_empower_ten_times(): void
+    {
+        self::assertSame(10, $this->corpusEvents()['became_empowered'] ?? 0);
+    }
+
     /** Les valeurs sont en snake_case, comme `GameEvent` et `RefusalCode` : un vocabulaire, une casse. */
     public function test_the_values_are_snake_case(): void
     {

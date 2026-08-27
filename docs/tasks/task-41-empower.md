@@ -138,3 +138,145 @@ généralisée — task `add_resource`), les conditions d'événement (`card_pla
 journal de tour, le ⚖️ n°2 de la task-35 rouvert un jour), la 441.1.c.1 (Empower multiple, sans
 producteur), les `empower` à cible autre que `self` (la 355.5.b, task-40 tranche 3), le producteur
 CPU de l'activation (task-44).
+
+---
+
+## Tranche 1 — LIVRÉE (2026-08-27)
+
+### Le résultat, en une phrase
+
+**Aucune colonne ne bouge — 19 / 103 / 1 058 au chiffre près**, et c'était mesurable **avant**
+d'écrire une ligne : `unsupported_effect: empower` valait déjà **ZÉRO**. Le cadrage annonçait
+« 68 → 0 sur la forme `self` » en supposant que 68 cartes étaient refusées par cet effet ; elles
+sont refusées **plus tôt**, et le motif n'a jamais figuré au rapport.
+
+### Ce qui a été écrit
+
+| Pièce | Règle | Ce qu'elle fait |
+|---|---|---|
+| `CardInstance::$empowered` | 441.1.a, 441.2 | l'état binaire du Board, schéma **1.26** |
+| `CardInstance::empower()` | 441.1.b, 441.1.c | pose le statut, et **dit** s'il l'a posé |
+| `Game/Action/Empower` | 441.3 | la Limited Action, et le cri **conditionnel au geste** |
+| `GameEvent::BecameEmpowered` | 441.2.a, 827.2.a | le **quatorzième** émetteur du moteur |
+| `ExecutableEffect::Empower` | 441 | le handler, dixième `case` du vocabulaire écrit |
+| `EffectStep::$onSource` | 827.1.b.1 | la **quatrième** façon de porter un objet |
+| `projection…units[].empowered` | 441.2 | servi à la garnison **et** à la Base |
+| `data-empowered` | — | posé par PRÉSENCE, **aucun pixel** |
+
+### ⚠️ La mesure d'entrée était FAUSSE sur son chiffre principal
+
+Le cadrage écrivait « `unsupported_effect: empower` — **68 cartes** portent l'effet ». Mesuré le
+2026-08-27 sur les artefacts : **67 cartes** portent un nœud `empower` (68 **nœuds**, l'une en
+portant deux), et **aucune** n'est refusée sous ce motif. Elles butent ailleurs :
+
+| Ce qui les refuse AVANT | cartes |
+|---|---|
+| `unsupported_ability: activated:use_restriction` (377.2.b — la tranche 2) | **54** |
+| `unsupported_keyword` | 3 |
+| `targeting_effect` | 3 |
+| `trigger_subject_unknown` | 3 |
+| `unsupported_node` | 2 |
+| `unemitted_event` | 1 |
+| `unsupported_effect` (un **autre** effet) | 1 |
+
+Le refus se pose sur la **première** chose qui bloque, et pour ces cartes c'est la restriction
+d'usage de leur capacité activée — jamais l'effet. C'est le quatrième « écrit et inatteignable »
+du dossier, après `discard`, `buff` et `spend_buff`.
+
+### La FORME du nœud, mesurée
+
+**68 nœuds `empower` sur 67 cartes**, et une seule forme domine :
+
+| `target` | nœuds | Ce que le compilateur en fait |
+|---|---|---|
+| `determiner: self`, filtre vide, `reference: {role: self}` | **64** | **`onSource`** — 827.1.b.1, ce n'est pas une cible |
+| `determiner: a` + `cardTypeIds` | 2 | un ciblage ordinaire de la 355.8 (441.1) |
+| `determiner: a` + `cardTypeIds` + `excludes` | 1 | refusé par `requirement()`, par son nom |
+| `determiner: a` + `namedConditions` | 1 | idem |
+
+**ÉCART AU CADRAGE, assumé** : le hors-périmètre écarte « *les `empower` à cible autre que `self`* ».
+Ils ne sont **pas** refusés par un garde écrit pour eux — ils retombent sur `requirement()`, qui les
+accepte ou les refuse **par la forme de leur ciblage**, comme n'importe quel effet. Écrire un refus
+les visant aurait demandé une garde que la 441.1 contredit (« *one or more Game Objects* ») et du
+code en plus ; laisser la machinerie générale s'appliquer n'en demande aucun. Aucune de leurs quatre
+cartes n'entre pour autant.
+
+### Ce qui a bougé dans le rapport — QUATRE cartes changent de motif
+
+Les trois colonnes sont identiques, et le JSON diffère sur **deux** lignes :
+
+| | avant | après |
+|---|---|---|
+| vocabulaire : `empower` | `sans handler` | **`écrit, inatteignable (355.8)`, règle 441** |
+| `unsupported_ability: activated_cost:disempower` | 6 | **2** |
+| `unsupported_trigger: filter.excludes` | 2 | **6** |
+
+Les quatre déplacées sont des écoutantes de `became_empowered` — `Soul's Reflection` (ven-151-166,
+ven-195-166) et `Matriarch of War` (ven-153-166, ven-196-166). Leur déclencheur était **inerte**
+(cas 1 de `#grain-action`), donc le compilateur passait outre et refusait sur la capacité activée
+suivante ; il ne l'est plus, donc il refuse **sur le déclenchement**, plus tôt. C'est le cas de
+`Fae Dragon` (`#fae-dragon-ne-bouge-pas`) : lever l'inertie d'une carte qui a **deux** obstacles ne
+la déplace pas, ça change seulement lequel des deux parle.
+
+**Le compte des déclencheurs neutralisés ne bouge donc pas** (6 → 6) : ces quatre capacités
+n'y figuraient pas, leur carte étant refusée de toute façon.
+
+### DIX écoutantes, et c'est ce qui distingue cet émetteur des quatre précédents
+
+`became_mighty` (task-25), `buff_spent` (task-26) et les deux désignations (task-40, tranche 1) sont
+entrés dans `GameEvent` **sans aucun auditeur au corpus**. Celui-ci en a **dix**, mesurées sur les
+artefacts (828.1.d) : `Apprentice Mage`, `Tail-Cloaked Matriarch`, `Mel, Defiant Soul` ×3, `Kharox`,
+`Soul's Reflection` ×2, `Matriarch of War` ×2. Aucune n'entre — mais le cri a des oreilles, ce qui
+n'était jamais arrivé.
+
+### Mesuré
+
+- `riftbound:effects:coverage` : **19 / 103 / 1 058**, déclencheurs neutralisés **6**, identiques.
+  Seules les deux lignes ci-dessus bougent dans le `--format=json` ;
+- `make test` **2 067 → 2 091** (39 490 assertions), `test-suites-check` 2 091 = 1274+217+499+101 ;
+- `make stan` [OK] No errors, baseline inchangée ; `make cs` 5 fichiers réécrits puis **0 sur 741** ;
+- `js-check` OK, `js-test` **215 verts** (inchangé — `data-buffed` n'a pas de test unitaire, donc
+  `data-empowered` n'en gagne pas un) ;
+- `make db-e2e` rejoué : les **HUIT** plateaux remontent aux mêmes comptes (462 / 20 / 123 / 15 /
+  118 / 17 / 46 / 117) ;
+- `riftbound:game:measure` Lux/Garen : **17 / 50 / 31,4 / σ8,7, 18-12, 464 cartes, 2 165 taps,
+  27 cibles, 289 résolutions, 13 856 pas**, suite identique graine par graine à la task-40 tranche 3 ;
+- seconde paire **`Zed Champion Deck` / `Garen Proving Grounds`** — choisie parce que cette liste
+  porte à la fois quatre cartes à effet `empower` **et** une écoutante (`Mel, Defiant Soul`) :
+  **identique au chiffre près** avant et après (19,2 / σ2,7, 0-30, 134 cartes, 6 846 pas, 45 choix
+  de la 422.1.a). Le « avant » est pris sur le même commit, `src/` et `public/` remisés ;
+- base de mesure supprimée.
+
+**⚠️ `make test` rend « OK, but there were issues! » — 3 notices PHPUnit**, toutes dans la suite
+`core` et toutes **antérieures à cette tranche** : le même passage sur `main` en rend exactement
+trois. Elles ne sont pas introduites ici.
+
+### Écarté nommément
+
+- **`[Empower]` l'activation** (827) et l'**Empowered Ability** (828) — tranches 2 et 3, ⚖️ n°2 ;
+- **la 442 (Disempower)** : aucun handler, aucun appelant, et `CardInstance` n'a donc **pas** de
+  méthode inverse. Écrire `disempower()` maintenant produirait un geste que rien n'atteint — et la
+  symétrie de la 702.2 n'existe pas ici, la 441 et la 442 étant deux Game Actions distinctes ;
+- **la 441.1.c.1** (Empower multiple) : nommée sur le champ, sans producteur. Deux nœuds du corpus
+  portent `be_empowered_again` et aucun ne compile ;
+- **un `became_disempowered`** : `EffectEventMap.json` écrit lui-même que la 441.2.a ne nomme
+  l'événement que dans un sens, et l'inventer par symétrie serait la supposition que ce dépôt
+  refuse ;
+- **`buffed` à la Base** — défaut **antérieur** trouvé en servant `empowered` : la garnison le sert
+  depuis la task-23 tranche 3, la Base ne l'a jamais servi. Nommé dans `RiftboundBaseView`
+  `#le-buff-manque-ici`, **non corrigé** : il est inatteignable (aucune carte ne compile un `buff`)
+  et le corriger déplacerait un payload pour une raison sans rapport avec l'Empower ;
+- **la Legend Zone dans la projection** : la 827.1.a met `[Empower]` « *on permanents **and
+  legends*** », et `seats[i].legend` est décrite par une autre vue. Elle ne peut pas porter le
+  statut aujourd'hui — rien ne l'y pose —, et l'ajouter serait un champ servi sans producteur ;
+- **un plateau pré-monté `empower-offert` et son parcours** : le geste est l'**activation** d'un
+  `[Empower]`, que la tranche 2 ouvrira. Aucune suite de gestes réels n'atteint le handler
+  aujourd'hui (`RiftboundPlayableCardsTest` `#empower-sans-carte`), donc le monter à la main
+  éprouverait un plateau que personne ne joue.
+
+### À vérifier au merge
+
+`make js-e2e` et `make js-e2e-full` n'ont **pas** été rejoués. Une seule ligne de JS bouge
+(`board.js`, un `data-*` posé par présence), `js-check` et `js-test` sont verts, et `make db-e2e`
+remonte les huit plateaux aux mêmes comptes — mais aucun parcours navigateur n'a été passé, et c'est
+une prédiction, pas une mesure.

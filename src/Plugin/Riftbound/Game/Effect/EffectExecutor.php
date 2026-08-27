@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -133,6 +134,7 @@ final readonly class EffectExecutor
         private Kill $kill,
         private Buff $buff,
         private Attach $attach,
+        private Empower $empower,
     ) {
     }
 
@@ -150,8 +152,9 @@ final readonly class EffectExecutor
      * @param string|null $sourceInstanceId l'objet dont ces instructions viennent — la carte du
      *                                      Chain Item qui résout, ou la source d'une capacité. Il
      *                                      ne sert qu'aux effets qui SURVIVENT à leur exécution
-     *                                      (`#modifier`, `ActiveEffect` `#source`) ; les sept Game
-     *                                      Actions ne le regardent jamais
+     *                                      (`#modifier`, `ActiveEffect` `#source`), à `attach`
+     *                                      (818.1.b) et à `empower` (827.1.b.1) ; les sept autres
+     *                                      Game Actions ne le regardent jamais
      *
      * @return int|null le rang de l'instruction qui a posé une question (`#suspendre`), ou `null`
      *                  quand tout a été exécuté
@@ -298,6 +301,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
             // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le
@@ -470,6 +474,48 @@ final readonly class EffectExecutor
         }
 
         $this->attach->perform($game, $seatIndex, $attached, $topMost);
+    }
+
+    /**
+     * **441 / 827.1.b.1 — rendre Empowered l'objet que l'instruction désigne**, qui est le plus
+     * souvent sa propre SOURCE.
+     *
+     * C'est le second handler de cette classe à lire `$sourceInstanceId` après `attach()`, et le
+     * premier à le lire **au lieu** d'une cible plutôt qu'en plus d'une : la 827.1.b.1 dit que la
+     * source d'un `[Empower]` n'est pas une cible, donc le pas ne porte aucune `requirement` et
+     * `$chosen` y vaut `null` (`EffectStep` `#la-quatrieme`).
+     *
+     * **Les deux formes passent par le même geste**, et c'est ce qui rend la branche petite : la
+     * 441.1 empowere « *one or more Game Objects* », donc un nœud qui nomme un autre objet reste
+     * un ciblage ordinaire de la 355.8 — trois cartes du corpus l'écrivent, et aucune ne compile
+     * aujourd'hui pour une raison qui n'a rien à voir avec cet effet.
+     *
+     * **Une source ou une cible qui a quitté le plateau est ignorée** (359.3.e.2, `#ignorees`),
+     * comme partout ici — et la 441.2 le redit du côté de l'état : « *a state for Game Objects **on
+     * the board*** », donc poser le statut hors du Board serait poser ce que `moveTo()` vient de
+     * retirer.
+     *
+     * **Le booléen d'`Empower::perform()` est ignoré ici**, pour la raison qui fait ignorer celui
+     * de `Buff::place()` : la 441.1.c dit « *nothing additional happens* », donc ne rien faire
+     * n'est pas un échec de l'instruction. Ce que l'absence produit est l'absence du cri
+     * (`GameEvent::BecameEmpowered` `#pas-si-deja-empowered`).
+     */
+    private function empower(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $object = $step->onSource
+            ? $game->findCard((string) $sourceInstanceId)
+            : $this->onBoard($game, $step, $chosen);
+
+        if ($object === null || !$object->zone()->isOnBoard()) {
+            return;
+        }
+
+        $this->empower->perform($game, $seatIndex, $object);
     }
 
     /**

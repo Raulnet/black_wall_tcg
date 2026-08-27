@@ -519,7 +519,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.25** (task-40, 2026-08-27) ; les treize précédentes se lisent
+La dernière est la **1.26** (task-41, 2026-08-27) ; les quatorze précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -782,6 +782,37 @@ a rien à défaire. Ce qui fait attendre le siège est la **suspension**, que
 d'`AbilitySection::from()` et de `GrantableKeywords::from()` : un arrêt d'une quatrième sorte ne doit
 pas se lire comme une résolution, sans quoi le moteur reprendrait une exécution que personne n'a
 commencée.
+
+La **1.26** (task-41, tranche 1, 2026-08-27) a ajouté `empowered` sur chaque `CardInstance` — le
+**statut Empowered** de la 441, que la 441.1.a déclare binaire et que la 441.2 borne au Board. Elle
+est arrivée avec la Game Action 441 et son handler d'effet.
+
+**Elle est stockée parce que rien ne la redérive**, et c'est la 1.17 (`buffed`) mot pour mot : ce que
+la 441.1 pose n'est pas une caractéristique qu'on recalcule mais un **état** qu'un geste écrit, de la
+même nature que `damage` (417.1.b) et `exhausted` (414). Aucune lecture du plateau ne dit si un objet
+est Empowered — c'est la 441.2 qui le nomme comme l'état « *that other game effects and abilities can
+reference* ».
+
+**Un booléen, et ici la RÈGLE écrit le type** : « *Empowered is a **binary state**. A Game Object is
+Empowered or it isn't.* » (441.1.a), que la 441.1.b redit du côté du geste. C'est le seul champ de ce
+payload dont le type soit donné par le règlement plutôt que déduit d'une borne — `buffed` l'était de
+la 702.3 (« *only one Buff at a time* »), un raisonnement d'un pas de plus. La 441.1.c.1 nomme
+l'exception (« *permission to be Empowered multiple times* ») et aucune carte du corpus ne l'accorde ;
+le jour où l'une le fera, c'est ce champ qui deviendra un compteur.
+
+**Il vit sur l'objet et non dans `activeEffects`**, et c'est le ⚖️ n°1 de la task-41 (option A) : un
+effet de la 473-480 expire à la 317.2.c alors que rien dans la 441 ne borne l'état à un tour, et une
+liste accepte deux entrées identiques là où la 441.1.a n'en connaît qu'une.
+
+**Il tombe en franchissant la ligne Board / Non-Board**, comme `damage` et `buffed` — et **c'est la
+441.2 qui l'impose, pas la 124.1** : « *a state for Game Objects **on the board*** ». La règle nomme
+la **zone** là où la 705 nommait le geste, donc la condition déjà écrite dans
+`CardInstance::moveTo()` la porte sans un `case` de plus, Legend Zone comprise (107.4).
+
+**Un payload 1.25 se lit « aucun objet n'est Empowered »**, et c'est la lecture **EXACTE** plutôt
+qu'un défaut : la 441.3.a réserve l'Empower aux Game Effects, l'effet `empower` n'avait aucun
+handler, et rien d'autre au règlement ne pose ce statut — aucun plateau 1.25 ne pouvait donc en
+porter un.
 
 La **1.19** (task-25, 2026-08-25) a ajouté `lastObservedMight` sur chaque `CardInstance` — la
 **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir `CardInstance::$lastObservedMight`).

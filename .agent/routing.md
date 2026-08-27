@@ -455,7 +455,29 @@ garnison est une liste de cartes **décrites** portant chacune `controller`, `ex
   dit. Deux unités à Might 4 dont l'une est buffée ne sont pas dans le même état, et c'est cet état
   que la 702.2.b (dépenser), la 705 (quitter le jeu) et tout déclenchement sur `unit_buffed`
   manipulent. Un **booléen**, parce que la 702.3 borne le compte à un ; public comme le reste du
-  champ, un compteur étant posé sur le Board (107.1.d).
+  champ, un compteur étant posé sur le Board (107.1.d) ;
+- **`empowered` est servi à côté de `buffed` et ne dit PAS la même chose** (441.1.a, 441.2,
+  task-41). Un compteur est un objet posé sur l'unité **et** un +1 dans la `might` ; le statut
+  Empowered n'est ni l'un ni l'autre — il ne pèse sur **aucun** nombre de ce payload, et c'est
+  exactement pour ça qu'il doit être servi : rien d'autre ne le dirait. Ce qu'il change est ce
+  qu'une carte **fait** (828.1.b.1, « *While I have the Empowered status, this card gains …* »),
+  donc deux unités identiques sur toutes les colonnes ne jouent pas pareil.
+
+  Un **booléen**, et ici la règle écrit le type elle-même (441.1.a, « *binary state* ») là où celui
+  du Buff se déduisait d'une borne. **La clef est TOUJOURS présente**, `false` compris : la 441.1.a
+  ne connaît que deux états, donc « il ne l'est pas » et « la question ne se pose pas » sont la même
+  chose. Public comme le reste du champ — la 441.2 borne l'état aux objets « *on the board* »
+  (107.1.d).
+
+  **Il est servi à la BASE aussi** (`seats[i].permanents`), et la 827.1.a dit pourquoi : `[Empower]`
+  est « *normally present on permanents and legends* », c'est-à-dire là où ils sont posés. Le servir
+  au seul Battlefield ferait un écran muet sur le cas le plus fréquent — le défaut exact que la
+  Might de la Base a coûté une fois (`.agent/moteur.md#might-a-la-base`).
+
+  **⚠️ Et `buffed`, LUI, n'est toujours pas servi à la Base** — un défaut antérieur, trouvé en
+  écrivant la ligne ci-dessus, nommé dans `RiftboundBaseView` `#le-buff-manque-ici` et **non
+  corrigé** : il est inatteignable (aucune carte du corpus ne compile un `buff`), et le corriger
+  déplacerait un payload pour une raison sans rapport.
 
 **ET UNE CLEF DE PLUS DEPUIS LE 2026-08-25 — `units[].attachments`** (task-30, tranche 1). C'est
 la liste des cartes **attachées** à cette unité (718, 719), décrites, servie aux deux sièges comme

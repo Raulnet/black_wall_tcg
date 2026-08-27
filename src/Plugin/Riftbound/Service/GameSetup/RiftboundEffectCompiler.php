@@ -2686,10 +2686,15 @@ final readonly class RiftboundEffectCompiler
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
         // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
         // du contrôle de représentabilité ci-dessous — pour un effet qui ne cible pas, il y reste.
-        $bound = $effect->needsTarget()
+        // 827.1.b.1 — « *The source game object is not a target of the Empower ability.* » Lu AVANT
+        // `requirement()`, sans quoi le `determiner: self` des 64 nœuds de mot-clef serait refusé
+        // comme une forme de ciblage (`#nomme-sa-source`).
+        $onSource = $effect->mayNameItsSource() && $this->namesItsSource($node, $effect->targetField());
+
+        $bound = !$onSource && $effect->needsTarget()
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
             : null;
-        $requirement = $effect->needsTarget() && $bound === null
+        $requirement = !$onSource && $effect->needsTarget() && $bound === null
             ? $this->requirement($node, $effect->targetField(), $effectId)
             : null;
 
@@ -2706,7 +2711,9 @@ final readonly class RiftboundEffectCompiler
         $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
-            if ($field === 'target' && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf)) {
+            if ($field === 'target'
+                && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
+            ) {
                 continue;
             }
 
@@ -2725,7 +2732,45 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, $effectId);
         }
 
-        return new EffectStep($effect, $this->amount($node, $effect), requirement: $requirement, boundToStep: $bound);
+        return new EffectStep(
+            $effect,
+            $this->amount($node, $effect),
+            requirement: $requirement,
+            boundToStep: $bound,
+            onSource: $onSource,
+        );
+    }
+
+    /**
+     * **827.1.b.1 — ce nœud nomme-t-il sa propre SOURCE plutôt qu'une cible ?**
+     *
+     * <a id="nomme-sa-source"></a>
+     * ## Un prédicat, jamais un refus — et c'est ce qui le distingue d'`assertAttachesSelf()`
+     *
+     * Le garde de l'attache **lève** sur autre chose que `self`, parce que la 818.1.b ne connaît
+     * qu'une forme : un `[Equip]` attache « *the card with Equip* », et une carte qui en
+     * attacherait une autre demanderait de désigner deux objets là où la 355.8 n'en pose qu'un.
+     * L'Empower n'a pas cette borne — la 441.1 en rend Empowered « *one or more Game Objects* » —,
+     * donc un nœud qui nomme autre chose **retombe sur `requirement()`** et se fait refuser par la
+     * forme de son ciblage, avec le détail qui dit lequel.
+     *
+     * **Mesuré sur le corpus** : 68 nœuds `empower`, dont **64** portent exactement cette forme
+     * (`determiner: self`, aucun filtre, aucune zone, aucune référence) — celle que la 827.1.c.1
+     * écrit, « *[Cost]: Empower **this*** ». Les quatre autres disent `determiner: a` avec un
+     * filtre, et **aucune de leurs cartes n'entre** : leur refus vient d'ailleurs.
+     *
+     * **Un `target` ABSENT n'est pas la source**, et le distinguer compte : une instruction qui ne
+     * nomme rien retombe sur `requirement()`, qui la refuse sous `…:no_target` (355.8, « *offert,
+     * il viserait n'importe quoi* »). Répondre `true` ici ferait Empowerer la source d'un nœud qui
+     * ne l'a jamais désignée.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function namesItsSource(array $node, string $field): bool
+    {
+        $target = $node[$field] ?? null;
+
+        return is_array($target) && ($target['determiner'] ?? null) === self::SELF_DETERMINER;
     }
 
     /**

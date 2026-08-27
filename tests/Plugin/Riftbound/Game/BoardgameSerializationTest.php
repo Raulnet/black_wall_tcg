@@ -567,6 +567,77 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Schema 1.26 / rules 441.1.a, 441.2 — the **Empowered status** survives the round trip.
+     *
+     * A boolean because 441.1.a writes the type itself ("*Empowered is a **binary state***"), which
+     * is one deduction fewer than the Buff needed: that one is a boolean because 702.3 caps a count
+     * at one. `empower()` is deliberately NOT used to rebuild it, for the reason
+     * `CardInstance::fromArray()` gives: rereading a snapshot is not Empowering an object, and
+     * 441.1.b would answer `false` on a stored `true`.
+     */
+    public function testRoundTripKeepsTheEmpoweredStatus(): void
+    {
+        $unit = $this->roundTrip($this->populatedGame())->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertTrue($unit->isEmpowered());
+    }
+
+    /**
+     * A stored 1.25 payload carries no `empowered` key, and `false` is its EXACT reading rather
+     * than a default: rule 441.3.a makes Empowering a Limited Action that only Game Effects order,
+     * the `empower` effect had no handler before task-41, and nothing else in the rulebook places
+     * the status. No 1.25 board could carry one.
+     */
+    public function testABoardWrittenBeforeTheEmpowerReadsAsNotEmpowered(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        foreach (array_keys($payload['players'][0]['base']['cards']) as $position) {
+            unset($payload['players'][0]['base']['cards'][$position]['empowered']);
+        }
+
+        $unit = Boardgame::fromArray($payload)->findCard('i-unit');
+
+        self::assertNotNull($unit);
+        self::assertFalse($unit->isEmpowered());
+    }
+
+    /**
+     * 441.2 — leaving the Board forgets it, exactly as it forgets damage and the Buff.
+     *
+     * **And the rule that says so is 441.2, not 124.1** — « *"Empowered" is a state for Game
+     * Objects **on the board*** ». It is the same frontier `CardInstance::moveTo()` already
+     * crosses, named by the ZONE rather than by the gesture, which is what makes the existing
+     * condition carry it without a `case` of its own.
+     */
+    public function testLeavingTheBoardClearsTheEmpoweredStatus(): void
+    {
+        $unit = new CardInstance('i-loses-it', 'ogn-001-007', 0, 0, ZoneId::Board);
+        $unit->empower();
+
+        $unit->moveTo(ZoneId::Trash);
+
+        self::assertFalse($unit->isEmpowered());
+    }
+
+    /**
+     * 441.2 — but walking from the Base to a Battlefield KEEPS it, and that is the half that
+     * matters: 106 splits the Board from the rest, so a unit that marches is the same object.
+     *
+     * Without this assertion, a `moveTo()` that cleared the status unconditionally would look
+     * correct on the test above and would silently Disempower every unit that moves.
+     */
+    public function testWalkingAcrossTheBoardKeepsTheEmpoweredStatus(): void
+    {
+        $unit = new CardInstance('i-walks', 'ogn-001-007', 0, 0, ZoneId::Base);
+        $unit->empower();
+
+        $unit->moveTo(ZoneId::Battlefield);
+
+        self::assertTrue($unit->isEmpowered());
+    }
+
+    /**
      * A stored 1.13 payload carries no `origin` at all, and what follows is its EXACT reading
      * rather than a default: the hand was the only origin this engine had, so a card item came
      * from the hand and an ability came from nowhere.
@@ -918,6 +989,9 @@ final class BoardgameSerializationTest extends TestCase
         // 709 — schema 1.19: the Might a Cleanup last observed. Written straight rather than by a
         // Cleanup, for the reason the Buff above is: this game is a payload, not a match.
         $unit->noteMight(4);
+        // 441.1.a — schema 1.26: the Empowered status, a field that serializes, so it belongs to
+        // "something in every field" above.
+        $unit->empower();
         $alice->base->add($unit);
 
         $bo = new Player(1, 'Bo', points: 2, xp: 0);

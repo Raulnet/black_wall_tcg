@@ -775,6 +775,25 @@ chose et se lirait comme un état.
       un compteur. `session-battlefields.spec.js` tient la **forme** (la clef est servie, l'attribut
       est absent) et pas une valeur, ce que son propre docblock dit.
 
+      **UN CINQUIÈME ÉTAT DEPUIS LA TASK-41 (tranche 1, 2026-08-27) : EMPOWERED.**
+      `projection.battlefields[i].units[].empowered` et `seats[i].permanents[].empowered` portent le
+      statut binaire de la 441.1.a, et `board.js` le pose en `data-empowered` **par présence**, pour
+      la raison de `data-buffed` : la règle ne connaît que deux états, donc `="false"` sur chaque
+      unité serait un fait écrit là où il n'y a rien. Aucun pixel ne le dessine.
+
+      Ce que la spécification doit trancher gagne une distinction que les quatre autres n'avaient
+      pas : les quatre premières marques disent quelque chose de la **Might** ou de ce qui est posé
+      sur la carte, et celle-ci ne pèse sur **aucun nombre servi**. Ce qu'elle change est ce que la
+      carte **fait** (828.1.b.1, « *While I have the Empowered status, this card gains …* »), donc
+      deux unités identiques sur toutes les autres colonnes ne jouent pas pareil — et c'est
+      précisément ce qu'un joueur ne peut deviner d'aucun chiffre. **Cinq producteurs, cinq marques
+      à prévoir** : blessée, renforcée, porteuse d'un compteur, équipée, Empowered.
+
+      **Rien n'est visible aujourd'hui non plus**, et pour un motif de plus : le geste qui pose le
+      statut est l'**activation** d'un `[Empower]` (827), que la tranche 2 ouvrira — aucune carte du
+      corpus ne l'atteint (`.agent/moteur.md#empower-remesure`), donc aucun plateau pré-monté ne
+      peut le porter.
+
       <a id="deplacer-une-unite"></a>
       **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
       geste sur une carte déjà posée, même vocabulaire de cible, un verbe de plus

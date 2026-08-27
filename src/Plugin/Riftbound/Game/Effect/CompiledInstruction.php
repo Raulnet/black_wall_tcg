@@ -56,6 +56,16 @@ interface CompiledInstruction
     /** 422.1.a — fait-elle choisir des cartes dans la MAIN de celui qui l'exécute ? */
     public function choosesFromHand(): bool;
 
+    /**
+     * **827.1.b.1** — l'instruction peut-elle nommer sa propre SOURCE au lieu d'une cible ?
+     *
+     * Le troisième axe, après `needsTarget()` (355.8) et `choosesFromHand()` (422.1.a). Il dit
+     * qu'un nœud de cette instruction **a le droit** d'écrire `determiner: self` sans que ce soit
+     * une cible, pas qu'il le fait — c'est le compilateur qui tranche nœud par nœud, et
+     * {@see EffectStep::$onSource} qui porte la réponse.
+     */
+    public function mayNameItsSource(): bool;
+
     /** L'instruction accepte-t-elle un nombre ? */
     public function takesAmount(): bool;
 

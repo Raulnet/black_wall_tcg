@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * | `targetInstanceId` | un appelant **interne** (le Combat, le Cleanup) | la cible est déjà connue |
  * | `requirement` | `RiftboundEffectCompiler`, depuis l'artefact | la cible sera **choisie** (355.5) |
  * | `boundToStep` | idem, depuis une `reference` de l'artefact | la cible est celle d'un pas ANTÉRIEUR (359.3.e.14) |
+ * | `onSource` | idem, depuis un `target: {determiner: self}` | l'objet EST la source, et n'est pas une cible (827.1.b.1) |
  *
  * <a id="la-troisieme"></a>
  * ## La troisième est arrivée avec le `conditional`, et elle est une LIAISON
@@ -58,6 +59,30 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * plateau, 359.3.e.2), la table ne porte rien à ce rang, et la 359.3.e.14.a l'écrit — « *If the
  * earlier linked instruction is ignored for any reason, the later linked instruction will also be
  * ignored.* » L'exécuteur y répond par le `null` que `#ignorees` traite partout ailleurs.
+ *
+ * <a id="la-quatrieme"></a>
+ * ## La quatrième est arrivée avec l'Empower, et elle n'est PAS une cible
+ *
+ * ```
+ * 827.1.b.1. The source game object is not a target of the Empower ability.
+ * 827.1.c.1. Empower is functionally short for "[Cost]: Empower this. Play only if not Empowered."
+ * ```
+ *
+ * Le « *this* » du mot-clef s'écrit `target: {determiner: self}` dans l'artefact — la forme que
+ * portent **64 des 68 nœuds `empower` du corpus** — et la règle dit en toutes lettres que ce n'en
+ * est pas une cible. Ce pas ne pose donc **aucune** question de la 355.8 : l'objet est celui d'où
+ * l'instruction vient, et `EffectExecutor` le lit dans son `$sourceInstanceId` comme il lit déjà
+ * celui d'un `attach` (`#deux-absences`).
+ *
+ * **Un booléen sur le PAS et non une réponse de l'effet**, et c'est ce qui la distingue de
+ * `needsTarget()` : un `empower` peut parfaitement nommer un autre objet (441.1, « *one or more
+ * Game Objects* »), et trois cartes du corpus le font. C'est donc le **nœud** qui tranche, jamais
+ * le vocabulaire — `ExecutableEffect::mayNameItsSource()` dit seulement qu'un effet a le droit
+ * d'écrire cette forme (`#troisieme-axe`).
+ *
+ * **Elle compte pour UNE des façons de porter un objet**, donc les quatre restent exclusives : un
+ * pas qui la porterait avec une `requirement` demanderait à un joueur de désigner ce que la règle
+ * vient de lui refuser de choisir.
  *
  * <a id="deux-instructions"></a>
  * ## Deux natures d'instruction, une seule forme de pas
@@ -85,6 +110,8 @@ final readonly class EffectStep
      *                                            reste à choisir — voir `#deux-cibles`
      * @param int|null $boundToStep le rang du pas dont la cible est aussi la sienne (359.3.e.14) —
      *                              voir `#la-troisieme`
+     * @param bool $onSource l'instruction agit sur sa propre SOURCE, qui n'est pas une cible
+     *                       (827.1.b.1) — voir `#la-quatrieme`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -92,6 +119,7 @@ final readonly class EffectStep
         public ?string $targetInstanceId = null,
         public ?TargetRequirement $requirement = null,
         public ?int $boundToStep = null,
+        public bool $onSource = false,
     ) {
         $this->assertCoherent();
     }
@@ -103,7 +131,18 @@ final readonly class EffectStep
     {
         $named = ($this->targetInstanceId !== null ? 1 : 0)
             + ($this->requirement !== null ? 1 : 0)
-            + ($this->boundToStep !== null ? 1 : 0);
+            + ($this->boundToStep !== null ? 1 : 0)
+            // 827.1.b.1 — la source n'est pas une cible, et c'est quand même la quatrième façon de
+            // désigner l'objet sur lequel l'instruction agit (`#la-quatrieme`).
+            + ($this->onSource ? 1 : 0);
+
+        if ($this->onSource && !$this->effect->mayNameItsSource()) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" cannot name its own source.',
+                $this->effect->rule(),
+                $this->effect->label(),
+            ));
+        }
 
         if ($this->boundToStep !== null && $this->boundToStep < 0) {
             throw new \LogicException(sprintf(

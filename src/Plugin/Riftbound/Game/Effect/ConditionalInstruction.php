@@ -101,6 +101,16 @@ final readonly class ConditionalInstruction implements CompiledInstruction
         return false;
     }
 
+    /**
+     * 827.1.b.1 — **non** : seule une Game Action peut nommer sa source, et une seule le fait
+     * (`ExecutableEffect` `#troisieme-axe`). Un effet de couche vise ce que la 355.8 lui a fait
+     * désigner, ou la liaison d'un pas antérieur.
+     */
+    public function mayNameItsSource(): bool
+    {
+        return false;
+    }
+
     public function takesAmount(): bool
     {
         return false;

@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
@@ -675,7 +676,7 @@ final class PlayCardTest extends TestCase
         return new PlayCard(
             new ChainProcess(),
             $this->cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach()),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach(), new Empower()),
             new Discard(),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.

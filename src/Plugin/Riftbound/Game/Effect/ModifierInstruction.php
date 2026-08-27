@@ -117,6 +117,16 @@ final readonly class ModifierInstruction implements CompiledInstruction
     }
 
     /**
+     * 827.1.b.1 — **non** : seule une Game Action peut nommer sa source, et une seule le fait
+     * (`ExecutableEffect` `#troisieme-axe`). Un effet de couche vise ce que la 355.8 lui a fait
+     * désigner, ou la liaison d'un pas antérieur.
+     */
+    public function mayNameItsSource(): bool
+    {
+        return false;
+    }
+
+    /**
      * Le montant de la 477.3, ou le **X** du mot-clef de la 807.1.a — toujours présent, toujours
      * constant.
      *

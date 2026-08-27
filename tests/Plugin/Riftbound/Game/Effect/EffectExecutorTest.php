@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
@@ -358,6 +359,62 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
+     * **441 / 827.1.b.1 — l'instruction Empowere sa propre SOURCE**, celle qu'`execute()` porte.
+     *
+     * C'est le second handler à lire `$sourceInstanceId` après `attach()`, et le premier à le lire
+     * **au lieu** d'une cible : le pas ne porte aucune `requirement` et `$chosen` y vaut `null`
+     * (`EffectStep` `#la-quatrieme`). Ce qui est éprouvé ici est le branchement — la 441.1.c et
+     * l'absence de cri sur un objet déjà Empowered sont tenues par `EmpowerTest`.
+     */
+    public function test_an_empower_instruction_renders_its_own_source_empowered(): void
+    {
+        $game = $this->board();
+        $source = $this->onBoard($game, 1);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(ExecutableEffect::Empower, onSource: true)]),
+            sourceInstanceId: $source->instanceId,
+        );
+
+        self::assertTrue($source->isEmpowered(), 'rule 441.1');
+        $events = $game->drainEvents();
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::BecameEmpowered, $events[0]->event);
+        // 441.3.a — le siège qui EXÉCUTE, et non le contrôleur de l'objet (qui est le 1 ici).
+        self::assertSame(0, $events[0]->seatIndex);
+    }
+
+    /**
+     * **441.2 / 359.3.e.2** — une source qui a quitté le plateau est ignorée.
+     *
+     * Deux règles disent la même chose ici et il vaut mieux les avoir lues toutes les deux : la
+     * 359.3.e.2 ignore ce qui n'est plus là, et la 441.2 borne l'état aux objets « *on the board* »
+     * — donc poser le statut hors du Board serait poser ce que `moveTo()` vient de retirer.
+     *
+     * Le cas n'est pas théorique : une capacité activée résout sur la Chain (376), donc son coût
+     * est payé avant que sa source ne soit hors d'atteinte d'un sort adverse (`attach()`
+     * `#deux-absences`).
+     */
+    public function test_an_empower_whose_source_left_the_board_is_ignored(): void
+    {
+        $game = $this->board();
+        $source = $this->onBoard($game, 1);
+        $source->moveTo(ZoneId::Trash);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(ExecutableEffect::Empower, onSource: true)]),
+            sourceInstanceId: $source->instanceId,
+        );
+
+        self::assertFalse($source->isEmpowered());
+        self::assertSame([], $game->drainEvents(), 'rien n’est devenu Empowered, donc rien n’est annoncé');
+    }
+
+    /**
      * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau est ignorée, Buff compris.
      *
      * Le pendant exact du Kill ci-dessus, et pour la même raison : un compteur posé sur une carte
@@ -570,7 +627,7 @@ final class EffectExecutorTest extends TestCase
 
     private function executor(): EffectExecutor
     {
-        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach());
+        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach(), new Empower());
     }
 
     private function board(): Boardgame

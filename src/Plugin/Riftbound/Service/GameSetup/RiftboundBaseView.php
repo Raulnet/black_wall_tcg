@@ -201,6 +201,32 @@ final readonly class RiftboundBaseView
     }
 
     /**
+     * <a id="empowered-a-la-base"></a>
+     * ## Le statut Empowered est servi ICI AUSSI, et la 441.2 l'impose
+     *
+     * ```
+     * 441.2.   "Empowered" is a state for Game Objects ON THE BOARD that other game effects and
+     *          abilities can reference.
+     * 827.1.a. Empower is normally present on permanents and legends.
+     * ```
+     *
+     * La règle borne l'état au **Board**, dont la Base fait partie (107) — et la 827.1.a met
+     * `[Empower]` sur les permanents, c'est-à-dire là où ils sont le plus souvent posés. Le servir
+     * au seul Battlefield ferait donc un écran muet sur le cas le plus fréquent, exactement le
+     * défaut que `#might-a-la-base` a coûté une fois.
+     *
+     * <a id="le-buff-manque-ici"></a>
+     * **⚠️ ET `buffed` N'EST PAS SERVI ICI, ce qui est un défaut ANTÉRIEUR à cette task** —
+     * trouvé en écrivant la ligne ci-dessus, nommé et **non corrigé**. `RiftboundBattlefieldView`
+     * `#buffed` le sert depuis la tranche 3 de la task-23 ; la Base ne l'a jamais servi, donc une
+     * unité buffée **à sa Base** est décrite comme si elle ne l'était pas. C'est la même famille
+     * que `#might-a-la-base` : un champ que la garnison sert et que la Base a oublié.
+     *
+     * Il est **inatteignable aujourd'hui** — aucune carte du corpus ne compile un `buff`
+     * (`.agent/moteur.md#buff-sans-carte`) —, et le corriger déplacerait un payload servi pour une
+     * raison sans rapport avec l'Empower. Le jour où une carte buffe, c'est cette ligne-ci qu'il
+     * faudra relire.
+     *
      * <a id="might-a-la-base"></a>
      * ## La Might servie ici était l'IMPRIMÉE, et c'était faux — trouvé par la task-30
      *
@@ -261,6 +287,8 @@ final readonly class RiftboundBaseView
             $described[$position]['instanceId'] = $instances[$position]->instanceId;
             // 142.4.b / 473-480 — la Might COURANTE et jamais l'imprimée (`#might-a-la-base`).
             $described[$position]['might'] = $this->might->of($board, $instances[$position]);
+            // 441.1.a / 441.2 — le statut Empowered, servi ICI AUSSI (`#empowered-a-la-base`).
+            $described[$position]['empowered'] = $instances[$position]->isEmpowered();
             // 718 / 719 — ce qui lui est attaché, décrit (`#attaches-a-la-base`). Toujours servi,
             // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
             // même chose, comme pour `chain.items[].suspended`.

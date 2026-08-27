@@ -1138,6 +1138,54 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
+     * **441 / 827 — le handler `empower` est ÉCRIT et INATTEIGNABLE depuis le corpus. DATÉ.**
+     *
+     * <a id="empower-sans-carte"></a>
+     * ## Le quatrième « écrit et inatteignable » du dossier, et il a des OREILLES
+     *
+     * `discard` (task-19, 7b), `buff` (task-23, tranche 3) et `spend_buff` (task-26) sont nés sans
+     * qu'aucune carte ne les atteigne. Celui-ci non plus — **67 cartes** portent un nœud `empower`
+     * et **aucune n'entre** —, mais pour une raison qui n'est celle d'aucun des trois : elles sont
+     * refusées **plus tôt**, pas plus profond.
+     *
+     * Mesuré le 2026-08-27 : **54** butent sur la restriction d'usage de leur capacité activée
+     * (`activated:use_restriction`, 377.2.b — ce que la tranche 2 lira), et les 13 autres sur un
+     * mot-clef, un déclencheur ou un nœud. Le motif `unsupported_effect: empower` vaut donc **zéro**
+     * avant cette tranche comme après, ce que la couverture publie et que ce test verrouille sur
+     * deux cartes réelles.
+     *
+     * **Et dix cartes ÉCOUTENT le cri** (828.1.d, `GameEvent::BecameEmpowered` `#dix-oreilles`),
+     * ce qui n'était arrivé à aucun des trois précédents : leur déclencheur n'était même pas
+     * *inerte* au sens du cas 1 de `.agent/moteur.md#grain-action`, puisque leur carte tombait
+     * avant qu'on lui pose la question. C'est le cas de `Fae Dragon` (`#buff-spent-ne-bouge-rien`)
+     * répété dix fois.
+     *
+     * Ce test rougira le jour où la tranche 2 ouvrira `use_restriction`, et c'est son rôle.
+     */
+    public function test_the_empower_handler_is_written_and_unreachable_from_the_corpus(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        // `Rhaast, Darkin Scythe` (ven-001-166) — un `[Empower]` dont l'effet est `empower this`.
+        $keyword = $compiler->compile('ven-001-166');
+        self::assertFalse($keyword->isExecutable);
+        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $keyword->refusal);
+        self::assertSame('activated:use_restriction', $keyword->detail, '377.2.b — la tranche 2');
+
+        // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`.
+        $listener = $compiler->compile('ven-151-166');
+        self::assertFalse($listener->isExecutable);
+        self::assertSame([], $listener->inertTriggers, '441.2.a — le cri a son émetteur');
+
+        // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.
+        self::assertSame(GameEvent::BecameEmpowered, GameEvent::emitted('became_empowered'));
+        self::assertNull(UnemittedEvent::of('became_empowered'));
+    }
+
+    /**
      * **355.10.b — « at a battlefield » est une RESTRICTION, et une unité à la Base n'y répond pas.**
      *
      * ```

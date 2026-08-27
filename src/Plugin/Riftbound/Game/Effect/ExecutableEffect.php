@@ -150,6 +150,49 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Attach = 'attach';
 
     /**
+     * **441 — Empower** : rendre un Game Object du Board *Empowered*, « *if it isn't already* »
+     * (441.1.b).
+     *
+     * ```
+     * 441.1.   Empowering is the act of rendering one or more Game Objects Empowered.
+     * 441.3.   Empowering is a Limited Action.
+     * 441.3.a. Players may only Empower Game Objects when directed to by Game Effects.
+     * ```
+     *
+     * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `empower` est un
+     * `effectId` réel du vocabulaire fermé (`EffectDictionary.json`, `targeting.required: true`,
+     * aucun paramètre) **et** sa règle est une Game Action `4xx`.
+     *
+     * <a id="sa-propre-source"></a>
+     * ## Le SEUL effet de ce moteur qui puisse nommer sa propre source (827.1.b.1)
+     *
+     * ```
+     * 827.1.b.1. The source game object is not a target of the Empower ability.
+     * ```
+     *
+     * `needsTarget()` répond `true` — le dictionnaire le dit, et la 441.1 empowere « *one or more
+     * Game Objects* » que l'effet peut nommer. Mais la forme du **mot-clef** (827.1.c.1, « *[Cost]:
+     * Empower **this*** ») écrit `target: {determiner: self}` sur **64 des 68 nœuds du corpus**, et
+     * la règle ci-dessus dit en toutes lettres que ce n'en est pas une cible.
+     *
+     * D'où {@see self::mayNameItsSource()}, qui n'est **ni** `needsTarget()` **ni** son contraire :
+     * l'effet cible bel et bien quand la carte nomme un autre objet, et il ne pose **aucune**
+     * question de la 355.8 quand elle se nomme elle-même. C'est le second axe de `Discard`
+     * `#pas-une-cible` posé dans l'autre sens — là un effet qui ne cible pas et demande quand même
+     * un choix, ici un effet qui cible et n'en demande parfois aucun.
+     *
+     * **`attach` a le même `target: self` et n'a pas eu besoin de cet axe**, parce qu'il porte un
+     * SECOND sélecteur (`attachTo`, `#deux-selecteurs`) : sa cible de la 355.8 se lit ailleurs,
+     * donc son `target` est vérifié et jeté par un garde à lui. `empower` n'a qu'un champ, et
+     * c'est ce qui oblige à dire — sur le PAS et non sur l'effet — laquelle des deux lectures
+     * s'applique ({@see EffectStep::$onSource}).
+     *
+     * **Il ne prend AUCUN nombre** : « *Empower 2* » n'existe pas, la 441.1.a en faisant un état
+     * binaire ; « *Empower two units* » serait un nombre de CIBLES, comme pour `Buff` et `Kill`.
+     */
+    case Empower = 'empower';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -176,6 +219,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Discard => '422',
             self::Buff => '426',
             self::Attach => '434',
+            self::Empower => '441',
         };
     }
 
@@ -197,8 +241,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
             // et se lit dans `attachTo` (`#deux-selecteurs`), jamais dans `target`.
+            // 441.1 — « *Empowering is the act of rendering one or more Game Objects Empowered* » :
+            // le dictionnaire dit `targeting.required: true`. La forme du mot-clef nomme sa propre
+            // source, ce que `mayNameItsSource()` porte et non ce booléen (`#sa-propre-source`).
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
-            self::Attach => true,
+            self::Attach, self::Empower => true,
         };
     }
 
@@ -219,7 +266,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
-            self::DealDamage, self::Heal, self::Kill, self::Buff => 'target',
+            self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower => 'target',
         };
     }
 
@@ -243,6 +290,31 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
+     * **827.1.b.1 — l'effet peut-il nommer sa propre SOURCE au lieu d'une cible ?**
+     *
+     * <a id="troisieme-axe"></a>
+     * Le troisième axe de cette classe, après `needsTarget()` (355.8) et `choosesFromHand()`
+     * (422.1.a), et le seul qui ne réponde **pas** pour tout le vocabulaire d'un effet : il dit
+     * qu'un nœud de cet effet **a le droit** d'écrire `determiner: self`, pas qu'il le fait. C'est
+     * donc le compilateur qui tranche nœud par nœud, et `EffectStep::$onSource` qui porte la
+     * réponse jusqu'à l'exécution.
+     *
+     * ```
+     * 827.1.b.1. The source game object is not a target of the Empower ability.
+     * ```
+     *
+     * `true` pour le seul `Empower`, et c'est une réponse étroite exprès. `Attach` écrit lui aussi
+     * `target: {determiner: self}` sur ses quarante Equipment et n'est **pas** dans ce cas : sa
+     * cible de la 355.8 vit dans un second champ (`#deux-selecteurs`), donc son pas en porte une et
+     * son `target` est jeté par un garde à lui. Répondre `true` pour lui ferait un pas sans cible
+     * là où la 818.1.b.1 en demande une (« *Equip's choice is a **Target*** »).
+     */
+    public function mayNameItsSource(): bool
+    {
+        return $this === self::Empower;
+    }
+
+    /**
      * L'effet accepte-t-il un nombre ?
      *
      * Recopié du paramètre `amount` du dictionnaire, même contrat que `needsTarget()` (`#cible`) :
@@ -257,7 +329,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 426.1.b / 702.3 — un Buff n'a pas de quantité : on en pose UN, ou aucun. « *Buff two
             // friendly units* » (426.3) est un nombre de CIBLES, pas un paramètre de l'action.
             // 434.1.b.1 — plusieurs attachés sont plusieurs attaches, jamais une quantité.
-            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach => false,
+            // 441.1.a — un état BINAIRE : « *Empower 2* » n'existe pas, et « *Empower two units* »
+            // serait un nombre de cibles (`#sa-propre-source`).
+            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard => true,
         };
@@ -274,7 +348,8 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard => true,
-            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach => false,
+            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
+            self::Empower => false,
         };
     }
 

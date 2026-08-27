@@ -9,15 +9,16 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Treize émetteurs, et deux lecteurs
+ * ## Quatorze émetteurs, et deux lecteurs
  *
  * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
  * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
  * ajouté `attach` sans relire la phrase. Le compte se fait en une ligne (`grep -c '^    case '`),
  * et personne ne l'avait faite — la même leçon que `#vacuite` demande pour les affirmations de
  * vacuité vaut donc aussi pour les dénombrements. Il a valu **onze** le 2026-08-26 (task-40,
- * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste, et **treize**
- * le même jour (tranche 2) avec `combat_won` (466.3) et `conquered` (469.1).
+ * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste, **treize**
+ * le même jour (tranche 2) avec `combat_won` (466.3) et `conquered` (469.1), et **quatorze** le
+ * 2026-08-27 (task-41, tranche 1) avec `became_empowered` (441.2.a).
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -34,7 +35,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * qu'elle n'avait pas (464.2.c.3, `GainsAttackerDesignation`
  * `#la-transition-est-la-premiere-fois`), et `CombatProcess` émet un `combat_won` par Combat qui a
  * un vainqueur (466.3, `CombatWon` `#la-466-3-a-se-calcule`) et un `conquered` par Battlefield
- * conquis (469.1, `Conquered` `#le-final-point-conquiert-quand-meme`). Ils partent
+ * conquis (469.1, `Conquered` `#le-final-point-conquiert-quand-meme`), et `Empower` émet un
+ * `became_empowered` par statut **réellement posé** (441.1.c, `BecameEmpowered`
+ * `#pas-si-deja-empowered`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
  *
@@ -71,22 +74,28 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * quelque chose crie `move_completed`, il entre ici et sort de là-bas, et les cartes que son
  * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
+ * **Trois valeurs sont maintenant dans ce cas, et la troisième a des OREILLES** : `became_empowered`
+ * est crié par un geste qu'aucune carte du corpus n'atteint (`Empower` `#pas-encore-atteinte`), et
+ * pourtant **dix** cartes l'écoutent (828.1.d, `BecameEmpowered` `#dix-oreilles`). C'est la
+ * situation inverse de `buff_spent` — là un cri sans écoutante, ici des écoutantes sans cri
+ * atteignable — et les deux moitiés se referment à la même tranche 2.
+ *
  * <a id="deux"></a>
- * ## Pourquoi treize valeurs, et lesquelles
+ * ## Pourquoi quatorze valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les treize ci-dessous sont celles dont le **fait** se produit déjà à un
+ * capacités déclenchées. Les quatorze ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
  * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer et
  * dépenser un Buff (`Buff`, 426 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
  * attacher (`Attach`, 434), **finir un Move** (`StandardMove`, 453), **gagner une désignation de
  * Combat** (`Cleanup::assignCombatDesignations()`, 464.2.c.3), **gagner un Combat**
- * (`CombatProcess::resolveCombat()`, 466.3) et **conquérir** (`CombatProcess::conquer()`, 469.1).
- * Les 21 autres attendent toutes quelque chose de nommé — `might_changed` (710) attendrait un cri à
- * chaque delta et non à un seuil, `combat_ended` (466.7) et `combat_opened` (465) attendent leur
- * premier auditeur exécutable.
+ * (`CombatProcess::resolveCombat()`, 466.3), **conquérir** (`CombatProcess::conquer()`, 469.1) et
+ * **devenir Empowered** (`Empower::perform()`, 441.1). Les 20 autres attendent toutes quelque chose
+ * de nommé — `might_changed` (710) attendrait un cri à chaque delta et non à un seuil,
+ * `combat_ended` (466.7) et `combat_opened` (465) attendent leur premier auditeur exécutable.
  *
- * **Le partage 13 / 21 se vérifie sur les artefacts** et non sur cette phrase :
+ * **Le partage 14 / 20 se vérifie sur les artefacts** et non sur cette phrase :
  * `UnemittedEventTest` compte les identifiants que le corpus écoute et exige qu'ils se
  * répartissent sans reste entre les deux enums.
  *
@@ -579,6 +588,63 @@ enum GameEvent: string
      */
     case Conquered = 'conquered';
 
+    /**
+     * 441.2.a — un Game Object **devient Empowered** par l'action Empower (441.1).
+     *
+     * ```
+     * 441.2.a. When a Game Object becomes Empowered as a result of the Empower game action, that is
+     *          an event that can similarly be referenced by game effects and abilities.
+     * 827.2.   When the Empower action completes from this keyword, the source permanent or legend
+     *          becomes Empowered.
+     * 827.2.a. This is an event other Game Effects and Triggered Abilities can reference.
+     * ```
+     *
+     * <a id="empowered-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-08-27 (task-41, tranche 1), et son docblock est
+     * déménagé ici plutôt qu'effacé** — précédent de `CardDiscarded`, d'`UnitBuffed`, de
+     * `BuffSpent`, de `BecameMighty`, d'`Attached`, de `MoveCompleted`, des deux désignations et de
+     * `Conquered`. Il disait ceci :
+     *
+     * > 441.2.a — le moment où un objet devient Empowered, que la règle nomme explicitement comme
+     * > un événement référençable.
+     * >
+     * > 441.3.a : Limited Action réservée aux Game Effects, et aucun handler `empower` n'existe.
+     *
+     * Le handler existe (`ExecutableEffect::Empower`) et le geste avec lui (`Empower::perform()`),
+     * donc l'événement entre. **La seconde moitié du motif reste vraie et est nommée** : aucune
+     * instruction du corpus n'atteint ce cri aujourd'hui — les 67 cartes qui portent un `empower`
+     * sont refusées plus tôt (`Empower` `#pas-encore-atteinte`) —, donc c'est un émetteur écrit et
+     * **sans auditeur**, comme `became_mighty` l'a été à la task-25.
+     *
+     * <a id="dix-oreilles"></a>
+     * **Il a pourtant DIX écoutantes au corpus, et c'est ce qui le distingue de `buff_spent`** :
+     * dix cartes de Vendetta portent un déclenchement dont `trigger.events` nomme
+     * `became_empowered` (828.1.d, « *a Triggered Ability whose condition is “When I become
+     * Empowered”* »). Toutes les dix sont refusées par leur capacité activée
+     * (`activated:use_restriction`), donc leur déclenchement n'était même pas **inerte** au sens du
+     * cas 1 de `#grain-action` — leur carte tombait avant qu'on lui pose la question. C'est
+     * pourquoi le compte des déclencheurs neutralisés ne bouge pas d'un cran ici.
+     *
+     * <a id="pas-si-deja-empowered"></a>
+     * **Il n'est PAS émis quand l'objet portait déjà le statut** (441.1.c), et c'est la troisième
+     * fois que ce moteur écrit cette phrase après `UnitBuffed` `#pas-si-deja` et `BuffSpent`
+     * `#pas-si-nu`. `Empower::perform()` rend un booléen exactement pour ça : la 441.1.c dit
+     * « *nothing additional happens* » et la 441.2.a réserve l'événement à ce qui **devient**
+     * Empowered — crier quand même dirait qu'un objet est devenu ce qu'il était.
+     *
+     * <a id="pas-le-symetrique"></a>
+     * **Il n'a PAS de symétrique, et c'est mesuré et non supposé** : la 442 (Disempower) retire le
+     * statut, et la 441.2.a ne nomme un événement que dans un sens. Aucun `became_disempowered`
+     * n'existe au dictionnaire — `EffectEventMap.json` l'écrit en toutes lettres — et l'inventer
+     * par symétrie serait la supposition que ce dossier refuse partout.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'objet est toujours sur le
+     * Board — la 441.2 y borne l'état — et il n'a pas bougé, donc sa capacité y est active à
+     * l'instant du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute, ce qui
+     * reste le seul cas de la mort.
+     */
+    case BecameEmpowered = 'became_empowered';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -596,6 +662,7 @@ enum GameEvent: string
             self::GainsDefenderDesignation => '464.2.c.2',
             self::CombatWon => '466.3',
             self::Conquered => '469.1',
+            self::BecameEmpowered => '441.2.a',
         };
     }
 

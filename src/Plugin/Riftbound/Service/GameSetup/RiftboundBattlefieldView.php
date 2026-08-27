@@ -84,11 +84,34 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * deux joueurs le voient sur la table, et la 704.1 rappelle que c'est un objet — pas une
  * information privée. Aucune branche par siège, comme partout ici (`#public`).
  *
+ * <a id="empowered"></a>
+ * ## `empowered` est servi À CÔTÉ de `buffed`, et il ne dit PAS la même chose
+ *
+ * ```
+ * 441.1.a. Empowered is a binary state. A Game Object is Empowered or it isn't.
+ * 441.2.   "Empowered" is a state for Game Objects on the board that other game effects and
+ *          abilities can reference.
+ * ```
+ *
+ * Un compteur de Buff est un **objet** posé sur l'unité (704) et il vaut +1 dans la `might`
+ * ci-dessus ; le statut Empowered n'est ni l'un ni l'autre — il ne pèse sur **aucun** nombre de ce
+ * payload, et c'est précisément pour ça qu'il doit être servi : rien d'autre ne le dirait. Ce
+ * qu'il change est ce qu'une carte **fait** (828.1.b.1, « *While I have the Empowered status, this
+ * card gains …* »), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil.
+ *
+ * **Il est PUBLIC comme le reste de ce champ** : la 441.2 le borne aux Game Objects « *on the
+ * board* », zone publique (107.1.d). Aucune branche par siège, comme partout ici (`#public`).
+ *
+ * **La clef est TOUJOURS présente**, `false` compris, comme `buffed` et `exhausted` : ici « il ne
+ * l'est pas » et « la question ne se pose pas » sont la même chose — la 441.1.a ne connaît que
+ * deux états.
+ *
  * <a id="pas-de-marqueur"></a>
  * ## Ce que la donnée permet et que le thème ne sait pas dessiner — remontée nommée
  *
  * Aucun composant du thème ne marque une unité **blessée** (`damage` non nul), ni une Might
- * modifiée, ni un compteur de Buff (`buffed`). Les trois sont servis quand même, parce que la
+ * modifiée, ni un compteur de Buff (`buffed`), ni le statut **Empowered** (441.1.a). Les quatre
+ * sont servis quand même, parce que la
  * donnée est ce que cette task rend et que le rendu est une décision de design : l'inventer dans `app.css` est ce que `.agent/frontend.md`
  * interdit. C'est la remontée de la tranche 0, et elle est écrite dans `.agent/plateau.md`.
  */
@@ -197,6 +220,9 @@ final readonly class RiftboundBattlefieldView
                 // 426 / 703 — le compteur de Buff (`#buffed`). Un booléen, parce que la 702.3 en
                 // borne le compte à un.
                 'buffed' => $unit->isBuffed(),
+                // 441.1.a / 441.2 — le statut Empowered (`#empowered`). Un booléen, parce que la
+                // règle écrit « *binary state* ».
+                'empowered' => $unit->isEmpowered(),
                 // 718 / 719 — ce qui lui est ATTACHÉ, décrit (`#attachments`).
                 'attachments' => $this->describeAttachments($board, $unit, $described),
             ];

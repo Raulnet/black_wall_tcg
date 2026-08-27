@@ -609,6 +609,20 @@ make kpi-coverage
 # plante — la règle était nommée comme non écrite depuis la task-06 avec sa condition de levée, que
 # cette tranche remplit. Détail : .agent/moteur.md#cible-declenchee-remesure, #duree-cpu-40-3 et
 # #cible-capacite-datee.
+# UN QUATORZIÈME ÉMETTEUR NE DÉPLACE AUCUNE COLONNE, et il est le premier SANS AUDITEUR à en
+# avoir : la task-41 (2026-08-27) écrit le statut Empowered, sa Game Action, son handler d'effet et
+# son cri `became_empowered` — 19 / 103 / 1 058 au chiffre près, déclencheurs neutralisés 6, listes
+# de corpus 54 / 61. ⚠️ LE CADRAGE ANNONÇAIT « `unsupported_effect: empower` 68 → 0 » ET CE MOTIF
+# VALAIT DÉJÀ ZÉRO : les 67 cartes qui portent l'effet sont refusées PLUS TÔT, 54 d'entre elles par
+# la restriction d'usage de leur capacité activée (`activated:use_restriction`, ce que la tranche 2
+# lira), les 13 autres par un mot-clef, un déclencheur ou un nœud. Un refus se pose sur la PREMIÈRE
+# chose qui bloque, jamais sur la plus profonde. C'est le quatrième « écrit et inatteignable » du
+# dossier après `discard`, `buff` et `spend_buff` — et le premier dont le cri ait des OREILLES : dix
+# cartes écoutent `became_empowered`, et aucune n'entre parce qu'aucune n'a le déclenchement pour
+# seul obstacle. Ce qui bouge est DEUX lignes du rapport : le vocabulaire passe `empower` de « sans
+# handler » à « écrit, inatteignable », et QUATRE cartes changent de motif sans changer de camp —
+# vers un refus plus TÔT et non plus profond, leur déclencheur cessant d'être inerte. Schéma 1.26.
+# Détail : .agent/moteur.md#empower-remesure et #quatre-changent-de-parole.
 # Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 103 sont exécutables sans rien exécuter,
 # et 1 058 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
@@ -843,7 +857,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (2 067 = 1255+212+499+101)
+make test-suites-check         # chaque test dans exactement une suite (2 091 = 1274+217+499+101)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN

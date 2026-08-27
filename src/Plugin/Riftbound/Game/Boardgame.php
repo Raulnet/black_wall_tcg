@@ -364,8 +364,41 @@ final class Boardgame implements \JsonSerializable
      * **Et la relecture LÈVE toujours** sur une quatrième valeur (`SuspensionStage::from()`), pour
      * la raison que la 1.23 a écrite : un arrêt d'une sorte inconnue lu comme une résolution ferait
      * reprendre une exécution que personne n'a commencée.
+     *
+     * La **1.26** (task-41, tranche 1, 2026-08-27) a ajouté `empowered` sur chaque `CardInstance` —
+     * le **statut Empowered** de la 441, que la 441.1.a déclare binaire et que la 441.2 borne au
+     * Board ({@see CardInstance::$empowered}). Elle est arrivée avec la Game Action 441 et son
+     * handler d'effet.
+     *
+     * **Elle est stockée parce que rien ne la redérive**, et c'est la 1.17 (`buffed`) mot pour
+     * mot : ce que la 441.1 pose n'est pas une caractéristique qu'on recalcule mais un **état**
+     * qu'un geste écrit, de la même nature que `damage` (417.1.b) et `exhausted` (414). Aucune
+     * lecture du plateau ne dit si un objet est Empowered — c'est la 441.2 qui le nomme comme
+     * l'état « *that other game effects and abilities can reference* », donc il n'y a rien à
+     * dériver, seulement à retenir.
+     *
+     * **Un booléen et non un compteur**, et ici la règle donne le type en toutes lettres :
+     * « *Empowered is a **binary state**. A Game Object is Empowered or it isn't.* » (441.1.a), que
+     * la 441.1.b redit du côté du geste. C'est le seul champ de ce payload dont le type soit écrit
+     * par le règlement plutôt que déduit d'une borne — `buffed` l'était de la 702.3 (« *only one
+     * Buff at a time* »), un raisonnement d'un pas de plus. La 441.1.c.1 nomme l'exception
+     * (« *permission to be Empowered multiple times* ») et aucune carte du corpus ne l'accorde ;
+     * le jour où l'une le fera, c'est ce champ qui deviendra un compteur — un élargissement, pas
+     * une reprise.
+     *
+     * **Il vit sur l'objet et non dans `activeEffects`**, et c'est le ⚖️ n°1 de la task-41
+     * (option A) : un effet de la 473-480 expire à la 317.2.c, alors que rien dans la 441 ne borne
+     * l'état à un tour ; et une liste accepte deux entrées identiques là où la 441.1.a n'en connaît
+     * qu'une. Il tombe en franchissant la ligne Board / Non-Board, comme `damage` et `buffed`, et
+     * c'est la 441.2 qui l'impose — « *a state for Game Objects **on the board*** »
+     * ({@see CardInstance::moveTo()} `#441-2-ici`).
+     *
+     * **Un payload 1.25 se lit « aucun objet n'est Empowered »**, et c'est la lecture **EXACTE**
+     * plutôt qu'un défaut : la 441.3.a réserve l'Empower aux Game Effects, l'effet `empower`
+     * n'avait aucun handler, et rien d'autre au règlement ne pose ce statut — aucun plateau 1.25
+     * ne pouvait donc en porter un.
      */
-    public const SCHEMA_VERSION = '1.25';
+    public const SCHEMA_VERSION = '1.26';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

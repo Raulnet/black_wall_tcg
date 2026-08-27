@@ -2315,6 +2315,91 @@ final class RiftboundEffectCompilerTest extends TestCase
         return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => $amount]];
     }
 
+    /**
+     * **827.1.b.1 — un `empower` qui nomme sa propre SOURCE compile, et son pas ne CIBLE pas.**
+     *
+     * <a id="empower-self"></a>
+     * C'est la forme du mot-clef (827.1.c.1, « *[Cost]: Empower **this*** »), et **64 des 68 nœuds
+     * `empower` du corpus** l'écrivent au byte près : `determiner: self`, `filter` vide, aucune
+     * zone, et une `reference` `{role: self}` que le compilateur consomme avec le reste du champ.
+     *
+     * Les deux assertions ne disent PAS la même chose, et c'est le point du test : la première dit
+     * que la carte entre, la seconde que **personne n'a de question à poser** — un pas qui porterait
+     * une `requirement` demanderait au joueur de désigner ce que la 827.1.b.1 lui refuse de choisir.
+     */
+    public function test_an_empower_that_names_its_own_source_compiles_without_a_target(): void
+    {
+        $this->artifact('empowerer', [$this->spellEffect(
+            array_merge($this->action('empower', null), ['target' => $this->selfTargetNode()]),
+        )]);
+
+        $compilation = $this->compiler()->compile('empowerer');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(1, $compilation->effect->steps);
+        self::assertTrue($compilation->effect->steps[0]->onSource);
+        self::assertNull($compilation->effect->steps[0]->requirement, 'rule 827.1.b.1 : ce n’est pas une cible');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **441.1 — un `empower` qui nomme un AUTRE objet reste un ciblage ordinaire.**
+     *
+     * `assertAttachesSelf()` **lève** sur autre chose que `self`, parce que la 818.1.b ne connaît
+     * qu'une forme. Celui-ci ne lève pas : la 441.1 empowere « *one or more Game Objects* », donc
+     * un nœud qui en nomme un autre est une cible de la 355.8 comme les autres — et c'est le
+     * **filtre** qui décide s'il compile (`#nomme-sa-source`).
+     *
+     * Mesuré : quatre nœuds du corpus prennent cette forme, sur quatre cartes, et **aucune
+     * n'entre** — leur refus vient d'ailleurs.
+     */
+    public function test_an_empower_that_names_another_object_is_targeted_like_any_other(): void
+    {
+        $this->artifact('empowers-another', [$this->spellEffect(
+            array_merge($this->action('empower', null), ['target' => $this->targetNode()]),
+        )]);
+
+        $compilation = $this->compiler()->compile('empowers-another');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertFalse($compilation->effect->steps[0]->onSource);
+        self::assertNotNull($compilation->effect->steps[0]->requirement, 'rule 355.8 : une cible à choisir');
+    }
+
+    /**
+     * **355.8 — un `empower` sans nœud de cible est refusé, et il ne devient PAS sa source.**
+     *
+     * Le cas que `#nomme-sa-source` nomme comme le seul piège de ce prédicat : une instruction qui
+     * ne désigne rien retombe sur `requirement()`, qui la refuse — répondre `true` ici ferait
+     * Empowerer la source d'un nœud qui ne l'a jamais nommée.
+     */
+    public function test_an_empower_without_a_target_node_is_refused_rather_than_read_as_its_source(): void
+    {
+        $this->artifact('empowers-nothing', [$this->spellEffect($this->action('empower', null))]);
+
+        $this->assertRefused('empowers-nothing', EffectCompilationRefusal::TargetingEffect, 'empower:no_target');
+    }
+
+    /**
+     * 827.1.b.1 — la forme que **64 des 68 nœuds `empower` du corpus** écrivent, relevée sur
+     * `ven-001-166` et recopiée telle quelle.
+     *
+     * @return array<string, mixed>
+     */
+    private function selfTargetNode(): array
+    {
+        return [
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'self'],
+        ];
+    }
+
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void
     {
         $compilation = $this->compiler()->compile($cardId);

@@ -22,9 +22,10 @@ namespace App\Plugin\Riftbound\Game;
  * **Le `LayersResolver` existe depuis la task-23, et cette classe n'a pas changé de doctrine** :
  * ce qu'elle porte est ce qui ENTRE dans le calcul de la 477 — les dégâts marqués (417.1.b),
  * l'épuisement (414), les désignations que le Cleanup pose (323.2) et, depuis la tranche 3, le
- * compteur de Buff (426, 702). Aucun n'est une caractéristique résolue ; chacun est un fait du
- * plateau que rien d'autre ne dérive. Voir `$buffed` `#frontiere-7-3`, qui écrit la frontière une
- * fois pour toutes.
+ * compteur de Buff (426, 702) — et, depuis la task-41, le statut **Empowered** (441.1.a). Aucun
+ * n'est une caractéristique résolue ; chacun est un fait du plateau que rien d'autre ne dérive.
+ * Voir `$buffed` `#frontiere-7-3`, qui écrit la frontière une fois pour toutes, et `$empowered`
+ * `#pourquoi-ici`, qui l'applique une seconde fois à un état que le règlement TYPE lui-même.
  */
 final class CardInstance implements \JsonSerializable
 {
@@ -82,6 +83,48 @@ final class CardInstance implements \JsonSerializable
      * regarde pas.
      */
     private bool $buffed = false;
+
+    /**
+     * **441.1.a — l'objet est-il Empowered ?**, un état binaire du Board.
+     *
+     * ```
+     * 441.1.   Empowering is the act of rendering one or more Game Objects Empowered.
+     * 441.1.a. Empowered is a binary state. A Game Object is Empowered or it isn't.
+     * 441.1.b. An Empowered Game Object can not be Empowered.
+     * 441.1.c. If a Game Object is instructed to be Empowered when it is already Empowered,
+     *          nothing additional happens.
+     * 441.2.   "Empowered" is a state for Game Objects on the board that other game effects and
+     *          abilities can reference.
+     * ```
+     *
+     * <a id="binaire-par-la-regle"></a>
+     * ## Un booléen que la règle DONNE, là où celui du Buff se déduisait
+     *
+     * `$buffed` est un booléen parce que la 702.3 borne un compte à un (`#un-booleen`) — c'est une
+     * lecture, et le docblock a dû l'argumenter. Ici la 441.1.a écrit le type en toutes lettres,
+     * « *Empowered is a **binary state*** », et la 441.1.b le redit du côté du geste. Il n'y a
+     * donc rien à déduire, et un entier serait un état que la règle nomme impossible.
+     *
+     * **La 441.1.c.1 nomme l'exception** (« *Some effects may grant a Game Object permission to be
+     * Empowered multiple times* »), exactement comme la 426.1.b.2 le fait pour le Buff. Aucune
+     * carte du corpus ne l'accorde — mesuré : deux nœuds seulement portent `be_empowered_again`,
+     * et aucun n'est compilable —, donc le champ reste binaire jusqu'à ce qu'un producteur existe.
+     *
+     * <a id="pourquoi-ici"></a>
+     * ## Pourquoi il a le droit d'être ici — la frontière de `$buffed`, mot pour mot
+     *
+     * §7.3 refuse à cette classe les **statistiques résolues par couches**. Empowered n'en est pas
+     * une : la 441.2 en fait un **état** de l'objet qu'un geste pose (441.1) et que rien ne dérive,
+     * de la même nature que `damage` (417.1.b), `exhausted` (414) et le compteur de Buff (704). La
+     * frontière n'est pas « ce qui touche à ce que la carte fait reste dehors » mais « ce qui se
+     * **dérive** ne se range pas ».
+     *
+     * **Il n'est PAS un `ActiveEffect`**, et c'est le ⚖️ n°1 de la task-41 (option A) : un effet de
+     * la 473-480 expire à la 317.2.c (« *All "this turn" effects expire* ») alors que rien dans la
+     * 441 ne borne l'état à un tour, et une liste accepte deux entrées identiques là où la 441.1.a
+     * n'en connaît qu'une. Les deux moitiés de l'option B étaient donc fausses.
+     */
+    private bool $empowered = false;
 
     /**
      * **709 — la dernière Might que le Cleanup a CONSTATÉE sur cet objet**, `null` tant qu'aucun ne
@@ -192,6 +235,24 @@ final class CardInstance implements \JsonSerializable
      * ce moteur — les `$statusMarkers`, eux, restent dehors pour la raison inchangée : ce sont des
      * chaînes opaques dont le seul écrivain est le Cleanup 323.2, qui les repose à chaque passage.
      *
+     * <a id="441-2-ici"></a>
+     * **Le statut Empowered part avec, depuis la task-41** — et c'est la 441.2 qui le dit, elle
+     * aussi plus précise que la 124.1 :
+     *
+     * ```
+     * 441.2. "Empowered" is a state for Game Objects ON THE BOARD that other game effects and
+     *        abilities can reference.
+     * ```
+     *
+     * La règle borne l'état au **Board** et rien d'autre, donc la condition écrite ci-dessus le
+     * porte déjà mot pour mot : Base ↔ Battlefield garde le statut (c'est le même objet qui
+     * marche), le Trash, la main et la Champion Zone le retirent. C'est le raisonnement de
+     * `#705-ici`, avec une règle qui nomme la **zone** là où la 705 nommait le geste.
+     *
+     * **La Legend Zone tombe du bon côté sans un `case`** : la 107.4 la met sur le Board, donc un
+     * Champion Legend Empowered le reste — ce qui compte, la 827.1.a mettant `[Empower]` « *on
+     * permanents **and legends*** ».
+     *
      * <a id="deux-sieges"></a>
      * ## Un effet actif tombe AILLEURS, et ce n'est pas une incohérence
      *
@@ -235,6 +296,8 @@ final class CardInstance implements \JsonSerializable
             $this->damage = 0;
             // 705 — voir `#705-ici`.
             $this->buffed = false;
+            // 441.2 — voir `#441-2-ici`.
+            $this->empowered = false;
             // 124.1 / 709 — un nouvel objet n'a rien constaté (`$lastObservedMight` `#elle-tombe`).
             $this->lastObservedMight = null;
             // 719.3 — voir `#detache`.
@@ -358,6 +421,47 @@ final class CardInstance implements \JsonSerializable
         return true;
     }
 
+    /** 441.1.a / 441.2 — cet objet porte-t-il le statut Empowered ? (`#binaire-par-la-regle`) */
+    public function isEmpowered(): bool
+    {
+        return $this->empowered;
+    }
+
+    /**
+     * **441.1** — rendre cet objet Empowered, et dire si le statut a été posé.
+     *
+     * <a id="ce-que-le-retour-dit-ici"></a>
+     * Le booléen rendu est celui de `placeBuff()` (`#ce-que-le-retour-dit`), et la règle le fonde
+     * de la même façon — en distinguant **être désigné** de **devenir Empowered** :
+     *
+     * ```
+     * 441.1.b. An Empowered Game Object can not be Empowered.
+     * 441.1.c. If a Game Object is instructed to be Empowered when it is already Empowered,
+     *          nothing additional happens.
+     * ```
+     *
+     * « *Nothing additional happens* » n'est pas « rien ne se passe » : la 441.2.a fait de
+     * **devenir** Empowered un événement, donc un objet déjà Empowered qu'on instruit de l'être ne
+     * doit pas le crier une seconde fois. C'est `Empower::perform()` qui en tire l'annonce ou son
+     * absence, comme `Buff::place()`.
+     *
+     * **Il n'y a pas de méthode inverse ici**, à la différence de `spendBuff()` : la 442
+     * (Disempower) n'a **aucun** handler ni aucun appelant dans ce moteur, et l'écrire
+     * produirait un geste que rien n'atteint. Le jour où la 442 arrive, elle prendra sa place à
+     * côté de celle-ci — la symétrie de la 702.2 n'existe pas ici, la 441 et la 442 étant deux
+     * Game Actions distinctes et non deux moitiés d'une même règle.
+     */
+    public function empower(): bool
+    {
+        if ($this->empowered) {
+            // 441.1.b — « *An Empowered Game Object can not be Empowered.* » 441.1.c le redit du
+            // côté de l'instruction : « *nothing additional happens* ».
+            return false;
+        }
+
+        return $this->empowered = true;
+    }
+
     /**
      * 709 — la Might que le dernier Cleanup a lue sur cet objet, `null` s'il n'y en a pas eu.
      *
@@ -454,6 +558,9 @@ final class CardInstance implements \JsonSerializable
             'damage' => $this->damage,
             // 702 — le compteur de la 426, un booléen parce que la 702.3 en borne le compte à un.
             'buffed' => $this->buffed,
+            // 441.1.a — l'état que la 441 pose, un booléen parce que la règle écrit « *binary
+            // state* » (`$empowered` `#binaire-par-la-regle`).
+            'empowered' => $this->empowered,
             // 709 — la Might CONSTATÉE au dernier Cleanup, `null` s'il n'y en a pas eu. Un fait du
             // passé, jamais une caractéristique (`$lastObservedMight` `#une-memoire`).
             'lastObservedMight' => $this->lastObservedMight,
@@ -487,6 +594,12 @@ final class CardInstance implements \JsonSerializable
         // où l'état stocké dit `true`. Un payload 1.16 n'a pas la clef et se lit « aucun compteur »,
         // ce qui est la lecture EXACTE — rien ne posait de Buff avant la tranche 3 de la task-23.
         $instance->buffed = (bool) ($data['buffed'] ?? false);
+
+        // Écrit directement plutôt que par `empower()`, pour la raison de la ligne au-dessus :
+        // relire un snapshot n'est pas Empowerer un objet, et la 441.1.b ferait rendre `false` là
+        // où l'état stocké dit `true`. Un payload 1.25 n'a pas la clef et se lit « aucun statut »,
+        // ce qui est la lecture EXACTE — rien ne pouvait Empowerer avant la task-41.
+        $instance->empowered = (bool) ($data['empowered'] ?? false);
 
         // Écrit directement plutôt que par `noteMight()`, pour la raison des deux lignes
         // au-dessus : relire un snapshot n'est pas constater une Might. Un payload 1.18 n'a pas la

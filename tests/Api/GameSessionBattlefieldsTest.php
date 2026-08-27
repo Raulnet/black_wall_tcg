@@ -171,6 +171,59 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
+     * **441.1.a / 441.2 — le statut Empowered est servi, et ce n'est PAS le compteur de Buff.**
+     *
+     * <a id="empowered-nest-pas-le-buff"></a>
+     * Le montage pose les deux marques sur des unités **différentes** exprès : la 441 rend un
+     * objet Empowered sans rien poser dessus, la 426 pose un Game Object (704) qui vaut +1 Might
+     * (703). Servir les deux au même endroit rendrait le test vert quelle que soit celle qu'on
+     * lit — et un écran qui les confondrait dessinerait un compteur là où il n'y en a pas.
+     *
+     * **La clef est TOUJOURS présente**, `false` compris : la 441.1.a ne connaît que deux états,
+     * donc « il ne l'est pas » et « la question ne se pose pas » sont la même chose.
+     */
+    public function test_each_unit_carries_its_empowered_status_and_it_is_not_the_buff(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $units = $this->projection($client, $sessionId)['battlefields'][0]['units'];
+
+        $byCard = [];
+        foreach ($units as $unit) {
+            $byCard[(string) $unit['cardId']] = $unit;
+        }
+
+        self::assertTrue($byCard[self::HOST_UNIT]['empowered'], '441.1.a — le statut posé');
+        self::assertFalse($byCard[self::HOST_UNIT]['buffed'], '426 — et aucun compteur');
+
+        self::assertFalse($byCard[self::GUEST_UNIT]['empowered'], 'servie même à `false`');
+        self::assertTrue($byCard[self::GUEST_UNIT]['buffed'], '426 / 704 — l’objet posé sur elle');
+    }
+
+    /**
+     * **441.2 — le statut est servi à la BASE aussi**, parce que la règle le borne au *Board* et
+     * que la Base en fait partie (107).
+     *
+     * La 827.1.a met `[Empower]` « *on permanents and legends* », c'est-à-dire là où ils sont le
+     * plus souvent posés : le servir au seul Battlefield ferait un écran muet sur le cas le plus
+     * fréquent — le défaut exact que `#might-a-la-base` a coûté une fois à la task-30.
+     */
+    public function test_a_unit_at_its_base_carries_the_empowered_status_too(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $permanents = $this->projection($client, $sessionId)['seats'][0]['permanents'];
+        self::assertNotSame([], $permanents, 'le montage pose une unité à la Base');
+
+        foreach ($permanents as $card) {
+            self::assertArrayHasKey('empowered', $card, '441.2 — la Base est sur le Board');
+            self::assertTrue($card['empowered']);
+        }
+    }
+
+    /**
      * **703 — un compteur de Buff est DÉJÀ dans la `might` servie, et `buffed` ne la répète pas.**
      *
      * Les deux clefs répondent à deux questions : « combien de Might » (142.4.b, la valeur que le
@@ -457,6 +510,9 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
         $host = $this->instance(0, self::HOST_UNIT, ZoneId::Battlefield);
         $host->markDamage(self::MARKED_DAMAGE);
+        // 441.1.a — une seule des deux unités porte le statut, et ce n'est PAS celle qui porte le
+        // compteur : les deux clefs disent des choses différentes (`#empowered-nest-pas-le-buff`).
+        $host->empower();
         $battlefield->units->add($host);
 
         // 718 / 719.3 — l'Equipment est ATTACHÉ à l'unité du siège 0, donc il est *à* la même
@@ -476,6 +532,12 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
         // 190.3.a.1 — l'unité d'en face applique Contested : le siège 1 ne contrôle pas le lieu.
         $battlefield->applyContested(1);
+
+        // 441.2 / 827.1.a — une unité Empowered **à sa Base**, la Location où un permanent est le
+        // plus souvent posé (`RiftboundBaseView` `#empowered-a-la-base`).
+        $atBase = $this->instance(0, self::HOST_UNIT, ZoneId::Base, copy: 1);
+        $atBase->empower();
+        $board->player(0)->base->add($atBase);
 
         $board->setBattlefields([$battlefield]);
         $board->markMulliganed(0);
