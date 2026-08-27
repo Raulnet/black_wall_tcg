@@ -241,6 +241,18 @@ final readonly class RiftboundEffectCompiler
      */
     private const BATTLEFIELD_ZONE = 'battlefield';
 
+    /**
+     * 359.3.f.1 — le SEUL `namedConditions` qu'un nœud de cible puisse porter ici : « *here* »,
+     * c'est-à-dire « à la Location de la source » ({@see TargetRequirement} `#ici`).
+     *
+     * Mesuré sur les 1 180 artefacts : **92 nœuds `target` sur 90 cartes** le portent, contre 44
+     * occurrences pour les dix-sept autres prédicats réunis. Chacun de ceux-là demande une lecture
+     * de plateau différente — `is_exhausted` (414), `is_stunned` (423), `is_buffed` (704),
+     * `is_token`, `is_attacker` (464.2.c) — donc ils restent refusés **par leur nom**, ce que le
+     * détail du refus dit désormais un par un.
+     */
+    private const TARGET_HERE = 'is_at_my_battlefield';
+
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
 
@@ -380,9 +392,9 @@ final readonly class RiftboundEffectCompiler
         // 406.5 — « *execute the Ability just like a Spell* ». Une capacité ACTIVÉE n'a ni
         // condition à évaluer (383.2.c) ni sujet à comparer : c'est son contrôleur qui a décidé
         // qu'elle partait (378), donc les deux contrôles de la branche déclenchée n'ont pas de
-        // sujet ici. Ses cibles, elles, sont choisies à l'étape 2 de SON process (402.2) et par
-        // le même producteur que celles d'une carte — d'où l'absence d'`assertNoTarget()`, qui est
-        // la seule ligne où les deux branches diffèrent (`#cible-capacite` ne vise que la 355.5.b).
+        // sujet ici. Ses cibles, elles, sont choisies à l'étape 2 de SON process (402.2) et par le
+        // même producteur que celles d'une carte — ce qui, depuis la task-40 (`#cible-capacite`),
+        // est vrai de la branche déclenchée aussi : les deux ne diffèrent plus que par le sujet.
         if ($kind === 'activated') {
             try {
                 $steps = $this->flatten($ability['effect'] ?? null);
@@ -411,7 +423,22 @@ final readonly class RiftboundEffectCompiler
             // produisent ni au même moment ni sous la même règle (`#cout-de-base`). L'appelant le
             // paie à la finalisation (337.1) ; les pas rendus ici sont ceux de la résolution.
             [$baseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-            $steps = $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($verdict)));
+
+            // <a id="cible-capacite"></a>
+            // **355.5.b — LE MOMENT A UN PRODUCTEUR DEPUIS LE 2026-08-27 (task-40, tranche 3).**
+            //
+            // Un `assertNoTarget()` refusait ici toute capacité déclenchée qui cible, et son motif
+            // était exact au mot près : « *ce moment n'a pas de producteur, et lui en donner un
+            // demanderait autre chose que du ciblage* ». C'est ce qui a été écrit — pas une
+            // extension du ciblage mais un **arrêt** de plus ({@see SuspensionStage::Target}), qui
+            // rend à son contrôleur le devoir que la 383.3 ne lui donnait pas.
+            //
+            // Ce qui reste refusé l'est **par sa forme** et non par le fait d'être une capacité :
+            // `requirement()` `#cible` nomme `determiner:each`, `:up_to`, `filter:excludes`,
+            // `filter:namedConditions:{prédicat}`… exactement comme pour une carte. Une capacité
+            // déclenchée et une carte compilent donc la même chose depuis la même méthode, et la
+            // branche `activated` cesse d'être « *la seule ligne où les deux branches diffèrent* ».
+            $steps = $this->flatten($effectNode, $this->looksBack($verdict));
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -738,7 +765,7 @@ final readonly class RiftboundEffectCompiler
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
                 [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-                $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($listener)));
+                $this->flatten($effectNode, $this->looksBack($listener));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
                 // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
@@ -749,47 +776,6 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $listeners;
-    }
-
-    /**
-     * **355.5.b / 383.3** — une capacité **déclenchée** qui cible est refusée, et c'est un écart
-     * assumé plutôt qu'un oubli.
-     *
-     * <a id="cible-capacite"></a>
-     * La 355.5.b range explicitement les choix d'une capacité déclenchée hors de l'étape 2 de la
-     * carte qui la fait partir — « *The target will be chosen when the ability triggers* » — donc
-     * ils se font au moment où la 383.3 pose l'item, et par son contrôleur.
-     *
-     * **Ce moment n'a pas de producteur, et lui en donner un demanderait autre chose que du
-     * ciblage.** Un item de capacité est Pending et `awaitsItsController()` répond `false`
-     * (`ChainItem` `#devoir`) : c'est le moteur qui le finalise, sans rien demander à personne. Lui
-     * faire poser une Decision Request supposerait de rouvrir cette réponse-là, donc de rendre à
-     * son contrôleur un devoir que la 383.3 lui avait retiré — un changement de la FEPR, pas une
-     * extension du ciblage.
-     *
-     * Aucune capacité exécutable du corpus n'y tombe aujourd'hui : les cinq écoutantes piochent. Le
-     * refus est écrit **avant** d'en avoir besoin parce que l'inverse serait silencieux — une
-     * capacité qui cible et qu'on finalise sans choisir viserait `null`, donc n'affecterait rien
-     * (359.3.e.6), et la carte aurait l'air de fonctionner.
-     *
-     * @param list<EffectStep> $steps
-     *
-     * @return list<EffectStep>
-     *
-     * @throws EffectNotCompilable
-     */
-    private function assertNoTarget(array $steps): array
-    {
-        foreach ($steps as $step) {
-            if ($step->requirement !== null) {
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::TargetingEffect,
-                    'triggered:' . $step->effect->label(),
-                );
-            }
-        }
-
-        return $steps;
     }
 
     /**
@@ -839,16 +825,17 @@ final readonly class RiftboundEffectCompiler
                     continue;
                 }
 
-                // 355.5.b — et une capacité qui CIBLE refuse la carte entière, pas seulement
-                // l'écoute (`#cible-capacite`). Le contrôle est ici *et* dans `listeners()` parce
-                // qu'ils gardent deux choses différentes : là-bas l'écoute, ici la jouabilité. Ne
-                // le mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui
-                // ne partirait jamais — exactement le silence que `#tout-ou-rien` refuse.
+                // 355.5.b — la cible d'une capacité déclenchée ne refuse plus sa carte depuis la
+                // task-40 (`#cible-capacite`), mais tout ce que `flatten()` ne sait pas porter la
+                // refuse toujours ENTIÈRE, et le contrôle reste ici *en plus* de `listeners()` :
+                // ils gardent deux choses différentes — là-bas l'écoute, ici la jouabilité. Ne le
+                // mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui ne
+                // partirait jamais, exactement le silence que `#tout-ou-rien` refuse.
                 // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
                 // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
                 // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
                 [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-                $this->assertNoTarget($this->flatten($effectNode, $this->looksBack($verdict)));
+                $this->flatten($effectNode, $this->looksBack($verdict));
 
                 continue;
             }
@@ -2928,7 +2915,60 @@ final readonly class RiftboundEffectCompiler
             $this->targetTypes($target, $effectId),
             $this->targetController($target, $effectId),
             $this->targetIsAtABattlefield($target, $effectId),
+            $this->targetIsHere($target),
         );
+    }
+
+    /**
+     * <a id="ici-nomme"></a>
+     * **359.3.f.1 — « *here* » passe, les seize autres prédicats sont refusés PAR LEUR NOM.**
+     *
+     * Avant cette tranche le refus disait `filter:namedConditions` et rien de plus : dix-sept
+     * travaux différents sous une seule ligne, et aucun moyen de savoir lequel rouvrirait quelle
+     * carte. Il dit désormais `filter:namedConditions:is_exhausted`, `…:is_stunned`,
+     * `…:is_buffed` — c'est le mouvement que la task-29 a fait pour `unsupported_ability:
+     * activated` et la task-35 pour `conditional`, appliqué au dernier refus opaque du ciblage.
+     *
+     * **Une liste VIDE n'est pas un refus** : le filtre par défaut de la grammaire écrit
+     * `namedConditions: []` sur tous les nœuds de cible, donc le tester par « non vide » comme les
+     * autres champs aurait été exact — c'est ce que fait la boucle appelante pour eux, et c'est
+     * pourquoi cette méthode reçoit la liste plutôt que le champ.
+     *
+     * @param array<mixed> $conditions
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertOnlyHere(array $conditions, string $effectId): void
+    {
+        foreach ($conditions as $condition) {
+            if ($condition === self::TARGET_HERE) {
+                continue;
+            }
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:namedConditions:' . (is_string($condition) ? $condition : 'malformed'),
+            );
+        }
+    }
+
+    /**
+     * 359.3.f.1 — la cible doit-elle être à la Location de la source ? ({@see TargetRequirement}
+     * `#ici`)
+     *
+     * Lue **après** `targetTypes()`, qui a déjà refusé tout autre prédicat : ce qui arrive ici est
+     * donc soit vide, soit exactement `here`. Aucune revérification, pour la raison que
+     * `RiftboundTargetActions::instanceFor()` donne — deux lectures d'une même liste finissent par
+     * ne plus dire la même chose.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetIsHere(array $target): bool
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        return in_array(self::TARGET_HERE, $conditions, true);
     }
 
     /**
@@ -2945,6 +2985,14 @@ final readonly class RiftboundEffectCompiler
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
         foreach ($filter as $field => $value) {
+            if ($field === 'namedConditions') {
+                // 359.3.f.1 — un seul prédicat est lisible sans corpus ni compteur, et le refus des
+                // autres **les nomme** au lieu de dire « namedConditions » (`#ici-nomme`).
+                $this->assertOnlyHere(is_array($value) ? $value : [], $effectId);
+
+                continue;
+            }
+
             if (!in_array($field, ['cardTypeIds', 'controller'], true) && ($value ?? []) !== []) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::TargetingEffect,

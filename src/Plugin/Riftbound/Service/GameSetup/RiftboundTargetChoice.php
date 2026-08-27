@@ -109,7 +109,17 @@ final readonly class RiftboundTargetChoice
                 'stepIndex' => $stepIndex,
                 'actions' => $this->actions->forCandidates(
                     $stepIndex,
-                    $this->targets->legalFor($board, $item->controllerIndex, $requirement),
+                    $this->targets->legalFor(
+                        $board,
+                        $item->controllerIndex,
+                        $requirement,
+                        // 359.3.f.1 — « *here* » parle de la SOURCE, et `instanceId` la désigne
+                        // dans les deux cas : le carton sur la Chain pour une carte (328), l'objet
+                        // qui n'a pas bougé pour une capacité (`ChainItem` `#zone`). Le premier
+                        // n'est à aucune Location du Board, donc `legalFor()` `#source-introuvable`
+                        // n'y admet rien — et aucune carte du corpus n'y tombe (`#ici-sans-carte`).
+                        $item->instanceId,
+                    ),
                 ),
             ];
         }
@@ -134,7 +144,7 @@ final readonly class RiftboundTargetChoice
                 continue;
             }
 
-            $legal = $this->targets->legalFor($board, $item->controllerIndex, $requirement);
+            $legal = $this->targets->legalFor($board, $item->controllerIndex, $requirement, $item->instanceId);
 
             if (count($legal) !== 1) {
                 return;
@@ -215,6 +225,13 @@ final readonly class RiftboundTargetChoice
     public function satisfiable(Boardgame $board, int $seatIndex, string $cardId): bool
     {
         foreach ($this->effects->compile($cardId)->effect?->targetRequirements() ?? [] as $requirement) {
+            // <a id="ici-sans-carte"></a>
+            // **Aucune source n'est passée, et c'est exact** : la question porte sur une carte
+            // **en main**, qui n'a ni instance sur le Board ni Location (108.7). Un « *here* » y
+            // serait sans référent (359.3.f.1) — et il n'y en a aucun, mesuré : les **106**
+            // `is_at_my_battlefield` du corpus vivent tous dans une capacité (`triggered` 75,
+            // `static` 29, `activated` 2), et `compile()` `#une-capacite` n'accumule les pas
+            // d'aucune des trois. Un test daté le tient sur le corpus entier plutôt qu'ici.
             if ($this->targets->legalFor($board, $seatIndex, $requirement) === []) {
                 return false;
             }

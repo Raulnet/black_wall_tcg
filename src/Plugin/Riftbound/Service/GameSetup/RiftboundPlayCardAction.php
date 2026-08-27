@@ -254,6 +254,21 @@ final readonly class RiftboundPlayCardAction
 
         $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
 
+        // <a id="declenchee-ou-jouee"></a>
+        // **355.5.b — une capacité DÉCLENCHÉE ne s'enchaîne sur rien** (task-40, tranche 3).
+        // Personne ne l'a jouée : il n'y a ni Location à relire, ni Rune Pool à consulter, ni carte
+        // à finir de poser. La réponse **referme l'arrêt**, et le pas suivant du moteur reprend là
+        // où `pendingAbility()` s'était interrompu — la cible d'après, le coût de base, ou la
+        // finalisation. Lu AVANT les deux branches ci-dessous parce qu'elles supposent toutes deux
+        // que quelqu'un est en train de jouer quelque chose : `playables->pending()` LÈVERAIT ici
+        // (« *stopped being playable mid-choice* »), le défaut que `#trois-fois-le-meme-defaut`
+        // décrit et qui se présente pour la quatrième fois sur ce chemin.
+        if ($board->suspendedResolution()?->stage === SuspensionStage::Target) {
+            $board->answerSuspendedResolution();
+
+            return $outcome;
+        }
+
         // <a id="carte-ou-capacite"></a>
         // **402.2 — l'item pendant est une CARTE ou une CAPACITÉ**, et depuis la task-29 il faut le
         // demander avant de le relire. C'est la troisième fois que le même défaut se présente sur
@@ -704,7 +719,11 @@ final readonly class RiftboundPlayCardAction
     {
         $suspended = $board->suspendedResolution();
 
-        if ($suspended?->stage === SuspensionStage::BaseCost && !$suspended->isAnswered()) {
+        // 383.3.b.1 / 355.5.b — les DEUX arrêts qui portent sur un item encore Pending font attendre
+        // le siège, donc le moteur n'a rien à faire tant que la question est ouverte
+        // ({@see SuspensionStage} `#deux-axes`). Le prédicat est lu sur l'arrêt et pas énuméré ici :
+        // un quatrième `case` oublié dans une liste écrite en dur se lirait « finalisable ».
+        if ($suspended !== null && $suspended->stage->onAPendingItem() && !$suspended->isAnswered()) {
             return false;
         }
 
@@ -715,11 +734,13 @@ final readonly class RiftboundPlayCardAction
     {
         $suspended = $board->suspendedResolution();
 
-        // 383.3.b.1 — un coût de base répondu ne REPREND rien : il rend la capacité finalisable, et
-        // c'est `pendingAbility()` qui enchaîne ({@see SuspensionStage} `#pourquoi-un-champ`).
-        // Sans cette borne, `resumeResolution()` repartirait au rang `stepIndex + 1` du `then`,
-        // c'est-à-dire qu'elle ferait piocher le marchand SANS que sa capacité soit sur la Chain.
-        if ($suspended?->stage === SuspensionStage::BaseCost) {
+        // 383.3.b.1 / 355.5.b — un arrêt qui porte sur un item **Pending** ne REPREND rien : rien
+        // n'a commencé à s'exécuter, et c'est `pendingAbility()` qui enchaîne
+        // ({@see SuspensionStage} `#deux-axes`). Sans cette borne, `resumeResolution()` repartirait
+        // au rang `stepIndex + 1` d'un effet que personne n'a lancé — elle ferait piocher le
+        // marchand SANS que sa capacité soit sur la Chain, et sauterait le pas que la cible vient
+        // d'armer.
+        if ($suspended !== null && $suspended->stage->onAPendingItem()) {
             return false;
         }
 
@@ -820,17 +841,19 @@ final readonly class RiftboundPlayCardAction
     public function pendingAbility(Boardgame $board): ?TurnTaskOutcome
     {
         $suspended = $board->suspendedResolution();
+        $answered = null;
 
-        if ($suspended !== null && $suspended->stage === SuspensionStage::BaseCost) {
-            // Le siège doit encore désigner : `awaitedSeat()` le rend, et le moteur n'a rien à faire.
+        if ($suspended !== null && $suspended->stage->onAPendingItem()) {
+            // Le siège doit encore répondre : `awaitedSeat()` le rend, et le moteur n'a rien à faire.
             if (!$suspended->isAnswered()) {
                 return null;
             }
 
-            // 383.3.b.1 — payé, donc finalisable. La question se referme AVANT la finalisation :
-            // `finalize()` peut faire résoudre (337.2) et une résolution refuse de se suspendre
-            // tant qu'une autre question est ouverte.
+            // 383.3.b.1 / 355.8 — répondu, donc finalisable. La question se referme AVANT la
+            // finalisation : `finalize()` peut faire résoudre (337.2) et une résolution refuse de
+            // se suspendre tant qu'une autre question est ouverte.
             $board->clearSuspendedResolution();
+            $answered = $suspended->stage;
         }
 
         $item = $board->chain()->oldestPending();
@@ -839,7 +862,17 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
-        if ($suspended === null) {
+        // 355 est l'étape **2** et la 357 l'étape **4** : la cible se choisit AVANT le coût, ce que
+        // la 356.2.a.2 rend décisif le jour où `[Deflect]` posera un surcoût qui dépend de la cible
+        // qu'on vient de désigner (`RiftboundTargetChoice` `#ou-dans-l-ordre`). Aucune capacité du
+        // corpus ne porte les deux aujourd'hui ; l'ordre est écrit quand même, parce qu'il est celui
+        // du règlement et non une commodité.
+        $target = $this->targetStep($board, $item);
+        if ($target !== null) {
+            return $target;
+        }
+
+        if ($answered !== SuspensionStage::BaseCost) {
             // Rend un pas quand la 383.3.b.1 a quelque chose à dire — la question ouverte, ou la
             // capacité retirée faute de pouvoir payer —, `null` quand la capacité n'a pas de coût.
             $baseCost = $this->baseCostStep($board, $item);
@@ -991,6 +1024,90 @@ final readonly class RiftboundPlayCardAction
      * avant d'arriver. Ses coûts non standard sont ceux de la 357.2 ({@see ActivationCost}), payés
      * par la source au moment où on la déclare.
      */
+    /**
+     * <a id="cible-declenchee"></a>
+     * **355.5.b / 355.8 — la CIBLE que cette capacité déclenchée doit encore désigner**, ou `null`
+     * quand elle n'en doit aucune (task-40, tranche 3).
+     *
+     * Le pendant de `baseCostStep()` à l'étape 2 du Process of Play, et il rend **trois** réponses
+     * là où le coût en rendait deux :
+     *
+     * | Ce que la dérivation trouve | Ce que ce pas fait |
+     * |---|---|
+     * | rien à choisir | `null` — la capacité se finalise comme n'importe quelle autre |
+     * | un rang, avec des candidates | **ouvrir** la question (355.8), l'item reste Pending |
+     * | un rang, **sans** candidate | **retirer** l'item (383.3.a.2, `PlayCard` `#retiree`) |
+     *
+     * **`resolveObviousChoices()` court d'abord**, et ce n'est pas une optimisation : la 355.10.d.2
+     * dit qu'une cible unique *reste* une cible mais n'est pas un choix, donc la poser sans insérer
+     * de pas est ce que la règle demande — le même arbitrage que la 444 quand le pool couvre. Sans
+     * elle, `Inviolus Vox` demanderait à son contrôleur de désigner la seule unité amie du plateau.
+     *
+     * <a id="pas-une-carte"></a>
+     * **Il ne vise QUE les items de capacité**, et la garde est la même que celle de
+     * `baseCostStep()` : une carte choisit ses cibles à l'étape 2 de **son** process, où son
+     * contrôleur les lui demande déjà (`awaitsItsController()` rend `true`, donc `pendingAbility()`
+     * a rendu `null` avant d'arriver ici). Une seconde ouverture sur ce chemin poserait la même
+     * question deux fois.
+     */
+    private function targetStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
+    {
+        if ($item->sourceAbilityIndex === null) {
+            return null;
+        }
+
+        // 355.10.d.2 — ce qui n'est pas un choix est posé sans qu'on demande.
+        $this->targets->resolveObviousChoices($board, $item);
+
+        $outstanding = $this->targets->outstanding($board);
+
+        if ($outstanding === null || $outstanding['item'] !== $item) {
+            return null;
+        }
+
+        $stepIndex = $outstanding['stepIndex'];
+
+        if ($outstanding['actions'] === []) {
+            // 355.8 — « *valid choices must be made for all targets* », et aucune ne peut l'être.
+            $this->playCard->withdrawPendingAbility($board, $item);
+
+            return $this->abilityOutcome($board, $item, 'chain:no_legal_target', '355.8', $stepIndex);
+        }
+
+        $this->playCard->openTriggeredTarget($board, $item, $stepIndex);
+
+        return $this->abilityOutcome($board, $item, 'chain:await_target', '355.5.b', $stepIndex);
+    }
+
+    /**
+     * Le pas que les deux issues de `targetStep()` rendent, dans la forme de `baseCostStep()`.
+     *
+     * **Aucune ligne de `session_decisions`** : ouvrir une question — ou constater qu'il n'y a rien
+     * à demander — est une tâche imposée et non une décision, donc personne n'a choisi et
+     * `alternatives` serait vide (`.agent/database.md`). Ce que le siège répond ensuite, lui, se
+     * consigne.
+     */
+    private function abilityOutcome(
+        Boardgame $board,
+        ChainItem $item,
+        string $actionId,
+        string $rule,
+        int $stepIndex,
+    ): TurnTaskOutcome {
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: $rule,
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                'stepIndex' => $stepIndex,
+            ],
+        );
+    }
+
     private function baseCostStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
     {
         if ($item->sourceAbilityIndex === null) {

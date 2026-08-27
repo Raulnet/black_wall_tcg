@@ -41,6 +41,42 @@ final class RiftboundSeatWeightsTest extends KernelTestCase
     }
 
     /**
+     * <a id="l-ordre-est-celui-du-vocabulaire"></a>
+     * **L'ORDRE des poids vient d'`ActionFeature` et jamais de Postgres**
+     * ({@see RiftboundSeatWeights} `#l-ordre-vient-du-vocabulaire`).
+     *
+     * ## Ce que ce test répare, et pourquoi il n'est pas redondant avec celui du dessus
+     *
+     * L'assertion ci-dessus compare `ActionFeature::uniform()` par `assertSame()`, donc les clefs
+     * **et leur ordre** — et cet ordre venait des lignes que `heuristic_weights` rendait. Or cette
+     * table porte **une ligne par lecture** et **aucune colonne de rang** (`.agent/database.md`) :
+     * son ordre ne veut rien dire, et une requête sans `ORDER BY` rend celui que le moteur de base a
+     * sous la main. Le test du dessus était donc **intermittent** — vert en isolation sur une base
+     * fraîche, rouge après un passage complet de la suite, ce que le commit `ce30db9` avait mesuré
+     * et laissé ouvert.
+     *
+     * Ce test-ci nomme la propriété au lieu de la subir : ce n'est pas « les mêmes clefs » mais
+     * « **dans l'ordre du vocabulaire du plugin** ». Il rougirait si le tri disparaissait, là où
+     * l'autre ne rougirait qu'un jour sur deux.
+     *
+     * **Le tri ne pouvait PAS vivre dans le repository du Core** : `feature` y est un identifiant
+     * opaque du plugin, donc un `ORDER BY feature` n'y produirait qu'un ordre **alphabétique** —
+     * stable, et différent de celui qu'`ActionFeature::uniform()` publie. Seul le plugin connaît son
+     * vocabulaire, donc c'est lui qui le range.
+     */
+    public function test_the_weights_are_ordered_by_the_plugin_vocabulary(): void
+    {
+        $weights = $this->weights()->named(SeatWeights::UNIFORM);
+
+        self::assertInstanceOf(SeatWeights::class, $weights);
+        self::assertSame(
+            array_map(static fn (ActionFeature $f): string => $f->value, ActionFeature::cases()),
+            array_keys($weights->weights),
+            'l’ordre est celui du vocabulaire, jamais celui des lignes rendues par la base',
+        );
+    }
+
+    /**
      * **Un profil de conception ne pondère que deux lectures**, et les quatre autres sont
      * **absentes** — le Core n'invente aucun poids par défaut, donc elles ne contribuent pas plutôt
      * que de contribuer d'une valeur que personne n'a écrite.

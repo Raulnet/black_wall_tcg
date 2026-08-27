@@ -625,6 +625,42 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       task-06 : « at a battlefield » est une restriction, donc une unité à la Base ne satisfait pas
       six des sept sorts ouverts — sans `Battlefield::$units`, cette tranche n'aurait presque rien
       débloqué.
+
+      <a id="target-a-deux-sources"></a>
+      **ET ELLE A UNE SECONDE SOURCE DEPUIS LE 2026-08-27, sans qu'un seul champ change**
+      (task-40, tranche 3) : la cible d'une capacité **déclenchée** (355.5.b). Quand la 383.3 pose
+      un item dont l'effet cible, l'item reste **Pending** et son contrôleur désigne — la forme
+      servie est la **même** (`{stepIndex, source, candidates}`), l'identifiant composé est le même
+      (`target:{rang}:{instance}`), la règle citée est la même (355.8) et la politique CPU est la
+      même (`first_legal_target`). C'est le mouvement que la task-39 a fait pour `choice` (422.1.a),
+      à l'identique et sur l'autre attente ; **le navigateur n'a rien à distinguer**, et c'est ce
+      qui a permis à cette tranche de ne pas écrire une ligne de JS.
+
+      Ce qui diffère est invisible du client et le reste : l'item est **Pending** au lieu de
+      `finalized`, sa source ne bouge pas (377.3.a.1), et personne ne l'a joué — donc
+      `awaitsController` reste `false` et il n'y a rien à reprendre par la 358.5. Ce qui fait
+      attendre le siège est la **suspension**, dont le plateau porte le moment
+      (`SuspensionStage::Target`, schéma **1.25**).
+
+      **AUCUNE CIBLE LÉGALE RETIRE LA CAPACITÉ, et ce n'est pas le même refus qu'une carte.** Pour
+      une carte, la 355.8 la rend injouable et `RiftboundPlayableCards` ne l'offre pas ; une
+      capacité, personne ne l'a offerte — elle est **partie**. Les trois règles qui décident :
+
+      ```
+      355.8.    Valid choices must be made for all targets in order to put a spell or ability on the chain.
+      383.3.a.2 … the Triggered Ability is removed from the chain and is considered to have not triggered.
+      358.5.    … the actions taken in this process are undone.
+      ```
+
+      Elle quitte donc la Chain sans avoir résolu (`PlayCard::withdrawPendingAbility()` `#retiree`),
+      et **ce n'est PAS la 359.3.e.6** (« *instructions with illegal targets are ignored* »), que le
+      cadrage citait : appliquée ici, elle aurait laissé l'item résoudre en exécutant ses **autres**
+      instructions — le silence exact que `#tout-ou-rien` refuse.
+
+      **UNE SEULE CIBLE LÉGALE NE POSE AUCUNE QUESTION** (355.10.d.2), comme pour un sort, et c'est
+      ce qui rend un test à un seul ennemi trompeur : « aucune question » y est aussi satisfaite par
+      « rien ne s'est produit ». `GameSessionTriggeredTargetTest` affirme donc les deux ensemble —
+      pas d'attente, et la capacité **a bien atteint la Chain**.
 - [x] `choice` (**422.1.a**, et non la 355.3) — **producteur écrit par la tranche 7b de la
       task-19** (2026-08-24), et c'est la première attente de ce moteur posée **pendant** une
       résolution plutôt qu'avant.
@@ -1750,6 +1786,68 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `conquered` lui en donnent, donc le silence a cessé d'être inoffensif — et il s'est vu **en
       écrivant le test de la 2b**, dont le lot de déclenchements restait obstinément vide.
 
+      <a id="cible-declenchee-remesure"></a>
+      **ET 19 ET 103 DEPUIS LE 2026-08-27 — task-40, tranche 3, la CIBLE d'une capacité déclenchée
+      (355.5.b) et le « *here* » de la 359.3.f.1.** C'est le plus gros mouvement de la seconde
+      colonne depuis l'attache (task-30), et il ne vient d'**aucun** émetteur : ce qui bouge est un
+      **moment** que le Process of Play ne savait pas offrir.
+
+      | | tranche 2 | tranche 3 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 94 | **103** |
+      | refusées | 1 067 | **1 058** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `targeting_effect` | 63 | **47** (les cinq lignes `triggered:*` disparaissent, et `deal_damage:filter:namedConditions` ×7 avec) |
+      | `unsupported_node` | 239 | **245** (`stat_ref` 1 → **5**, `keyword_value` 0 → **2**) |
+      | `unsupported_ability` | 324 | **325** (`static` 146 → 147) |
+      | liste jouable, plateau vide | 49 | **54** |
+      | liste jouable, une unité au Battlefield | 56 | **61** |
+
+      **NEUF cartes entrent, aucune ne sort**, et une seule est un Attack Trigger :
+
+      | Carte | Ce qu'elle écoute | Ce qu'elle cible |
+      |---|---|---|
+      | **`Crackshot Corsair`** (ogn-130-298) | `gains_attacker_designation` (tranche 1) | `deal_damage` sur une ennemie **`here`** |
+      | `Navori Fighting Pit` (ogn-283-298) | `held` | `buff` sur une unité **`here`** |
+      | `Riptide Rex` (ogn-092-298) | `card_played` | `deal_damage` sur une ennemie |
+      | `Harnessed Dragon` (ogn-234-298) | `card_played` | `kill` sur une ennemie |
+      | `Whiteflame Protector` (ogn-082-298), `Gem Jammer` (sfd-007-221), `Field Musicians` (ven-026-166) | `card_played` | un `modifier` sur une cible |
+      | `Inviolus Vox` (unl-027-219) | `conquered` (tranche 2) | un `modifier` sur une amie |
+      | `Ruined Rex` (unl-067-219) | `permanent_killed` | `deal_damage` sur une ennemie |
+
+      **⚠️ ÉCART AU CADRAGE, mesuré : UN SEUL Attack Trigger entre là où trois étaient annoncés.**
+      Le dossier nommait `Crackshot Corsair`, `Twilight Reveler` et `Inviolus Vox` ; le premier
+      entre, le deuxième reste refusé (son `excludes` — « *another friendly unit* » — n'est pas une
+      forme servie), et le troisième entre **par un autre événement** que celui qu'on lui prêtait :
+      il écoute `conquered`, l'émetteur de la tranche 2.
+
+      **Et SEPT des neuf n'ont rien à voir avec « *here* »** : elles entrent parce que la 355.5.b a
+      un producteur, point. Deux seulement portent `is_at_my_battlefield`.
+
+      <a id="ici-lit-une-location"></a>
+      **« *here* » LIT UNE LOCATION, et la règle gagne contre le nom de l'artefact.**
+      `TargetRequirement` gagne un quatrième champ, `atSourceLocation` — le seul qui ne se lise pas
+      sur la **candidate** : il compare sa Location à celle de la **source** de la capacité, donc il
+      demande un second objet que `RiftboundTargetView::legalFor()` ne recevait pas. C'est l'unique
+      signature déplacée par la tranche.
+
+      **Mesuré : 92 nœuds `target` du corpus le portent, sur 90 cartes** — le prédicat de cible le
+      plus fréquent de loin, les dix-sept autres totalisant 44 occurrences. Toute autre
+      `namedConditions` est refusée **par son nom** (`…:filter:namedConditions:{prédicat}`), donc
+      `Arena Bar` passe de `buff:filter:namedConditions` à `…:is_exhausted` : la ligne dit enfin quel
+      travail la rouvrirait.
+
+      La grammaire l'appelle `is_at_my_battlefield` et la **141.1.a.1** dit Location — « *a
+      Battlefield **or their Base*** ». Pris à la lettre, le nom rendrait `false` sur deux unités qui
+      se font face à une Base, donc appliquerait **moins** que la carte : c'est l'arbitrage que la
+      task-35 a tranché pour le « *there* » d'`En Garde`, repris tel quel.
+
+      **Aucune garde de compilation n'a été nécessaire**, et c'est mesuré plutôt que supposé : les
+      **106** `is_at_my_battlefield` du corpus vivent **tous** dans une capacité (`triggered` 73,
+      `static` 29, `activated` 2, plus 3 en section 136), et `compile()` n'accumule les pas d'aucune
+      des trois. Une carte de main n'a donc pas de source à comparer, ce qu'un test daté sur le
+      corpus entier garde.
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -1772,6 +1870,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > dans les quatre premiers relevés parce qu'aucune des cartes qui bougeaient ne ciblait ; il
       > passe à **7** au cinquième, parce que celle-là cible, et il y **reste** au sixième pour la
       > raison inverse — une écoutante ne vise rien.
+      > **⚠️ ET LA TRANCHE 3 DE LA TASK-40 LES DÉPLACE DE CINQ CHACUNE — 54 / 61**, l'écart restant
+      > à **7** : les cinq entrantes que le balayage peut payer ne ciblent pas depuis une main (leur
+      > cible est celle d'une **capacité**, choisie une fois la carte posée), donc elles entrent des
+      > deux côtés. C'est la septième fois que l'écart survit à un mouvement, et la première où il y
+      > survit parce que ce qui cible n'est pas la carte.
       >
       > <a id="quatre-entrent-et-les-listes-ne-bougent-pas"></a>
       > **⚠️ ET LA TRANCHE 2 DE LA TASK-40 FAIT ENTRER QUATRE CARTES SANS LES DÉPLACER D'UN CRAN —
@@ -1915,6 +2018,20 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       demanderait. Deux unités seraient sinon devenues jouables avec une capacité qui ne partirait
       jamais.
 
+
+      <a id="cible-capacite-datee"></a>
+      **⚠️ CE RESSERREMENT A ÉTÉ LEVÉ LE 2026-08-27 — task-40, tranche 3.** La 355.5.b a son
+      producteur, donc une capacité déclenchée qui **cible** ne refuse plus sa carte :
+      `assertNoTarget()` a disparu de ses **trois** sites (`compileAbility()`, `listeners()`,
+      `fromAbilities()`), et le refus reste quand même — parce qu'il était **déjà posé plus tôt**.
+      `requirement()` refuse `each`, `up_to`, une `reference` et chaque `filter` qu'il ne sait pas
+      lire, sous un détail plus précis que ne l'était `triggered:{effet}`.
+
+      **Mesuré** : les cinq lignes `targeting_effect: triggered:*` (8 capacités) tombent à **zéro**,
+      `targeting_effect` 63 → **47**, et **aucune** carte ne devient jouable sans l'être. L'anchor
+      `#cible-capacite` reste en commentaire du site où le moment est désormais servi : il racontait
+      pourquoi une capacité qui cible refusait sa carte entière, et c'est ce raisonnement qui
+      décidera de la prochaine forme qu'on ouvrira. Détail : `#cible-declenchee-remesure`.
       **Et `Watchful Sentry` est la première à être les deux à la fois, dans deux sens du mot
       « jouer »** : elle se joue depuis la main (353) et sa capacité part quand elle **meurt**
       (808) — donc, à la différence des huit autres unités, ce qu'elle exécute n'arrive jamais
@@ -3634,6 +3751,60 @@ le dire **est** la mesure.
 `first_play_then_first_move` ni `first_card_in_hand`. Ce qui est mesuré est **une écoutante de plus
 sur un fait qui se produisait déjà**, jamais une stratégie.
 
+<a id="duree-cpu-40-3"></a>
+#### Ce que la CIBLE d'une capacité déclenchée y a changé — remesuré le 2026-08-27 (task-40, tranche 3)
+
+**LA PAIRE DE RÉFÉRENCE BOUGE, et c'est la première fois de cette task.** `Garen Proving Grounds`
+porte **trois `Crackshot Corsair`**, la carte que la tranche ouvre : ses Attack Triggers partent
+enfin, et ils *font* quelque chose.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| task-40 tranches 1 / 2 / 2b | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 | 0 |
+| tranche 3 | 17 / 50 / **31,4** / σ8,7 | **18 / 12** | **464** | **2 165** | **27** | **289** | **13 856** | 0 |
+
+`draw` 138 → **139**, `deal_damage` 84 → **96**, `kill` 54 → 54.
+`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,30,39,17,23,34,44,32,36,41,24,22`
+→ `22,50,30,26,37,45,35,37,36,41,19,19,35,27,23,34,23,48,41,28,35,17,23,34,25,32,36,38,24,22`
+
+**Douze `deal_damage` de plus, et deux victoires qui changent de camp** : le siège qui subissait
+depuis la task-28 blesse désormais l'unité qu'il attaque, à chaque Combat où un Corsair est
+désigné. **Toutes les parties se terminent** (30/30), ce qui est la moitié de la mesure que la
+section suivante explique.
+
+<a id="dix-parties-gelaient"></a>
+**⚠️ ET LE PREMIER RELEVÉ DISAIT `Terminées 20/30`.** Dix parties **gelaient**, sans qu'une seule
+ligne ne plante : la 340.2 retire Priority à tout le monde quand la Chain se vide, le Showdown reste
+ouvert, et personne ne peut plus faire avancer le plateau. La cause n'était pas la tranche mais une
+règle **jamais écrite** que la tranche a rendue atteignable — la **346**, dont `.agent/moteur.md`
+nommait la condition de levée depuis la task-06 (« *un item de Chain qui résolve pendant un
+Showdown* »). La table ci-dessus est prise **après** son écriture ; le détail est sous 340.2.a.
+
+**La 346 SEULE, isolée sur `main`, ne déplace RIEN** — 17/50/32,1/σ9,5, 20-10, 13 630 pas, suite
+identique graine par graine. L'attribution est donc propre : tout l'écart du tableau vient des
+Corsairs, et le correctif n'était atteignable qu'avec eux.
+
+**La SECONDE paire est CHOISIE POUR LA CARTE**, et c'est la neuvième fois que ce dossier le fait —
+mais l'opposant change, pour une raison neuve : `Garen Proving Grounds` porte lui-même une entrante,
+donc le garder aurait mélangé deux causes dans un seul nombre. `Leblanc Tempo Primer` porte trois
+`Ruined Rex` (« *[Deathknell] — Deal 4 to an enemy unit* »), et l'opposant est `Lux Proving Grounds`,
+qui n'en porte aucune. Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Leblanc Tempo Primer` / `Lux Proving Grounds` | demi-tours | **victoires** | cartes | taps | cibles | résolutions | `deal_damage` | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant | 17 / 64 / **30,3** / σ12,2 | **0 / 30** | 325 | 1 455 | 18 | 297 | 79 | 1 |
+| après | 17 / 66 / **31,6** / σ12,8 | **4 / 26** | **394** | **1 896** | **31** | **340** | **106** | 2 |
+
+**C'est le plus gros déplacement d'issue depuis Ambush** (`#duree-cpu-28-2b`) : un deck qui perdait
+ses trente parties en gagne **quatre**. Et la cause est lisible dans une seule colonne — 18 choix de
+cible deviennent 31 : le `Ruined Rex` est un Deathknell qui **retire**, c'est-à-dire exactement le
+genre de carte dont `#duree-cpu-16` a mesuré qu'il décide des parties.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des seize remesures précédentes : rien ici ne juge
+`first_legal_target`, qui prend la tête d'une liste et **vise volontiers une unité amie**. Les 31
+choix disent qu'il s'en produit, jamais qu'ils soient bons — et ce qui est mesuré reste le **nombre
+de cartes jouables**, pas une stratégie.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -3866,6 +4037,37 @@ sur un fait qui se produisait déjà**, jamais une stratégie.
         et aucune carte exécutable du corpus ne porte `[Action]`. La 346.1 est la subtilité à ne pas
         perdre le jour où ce sera possible : le Focus **ne passe pas** si la Chain s'est ouverte sur
         un déclenchement ou une capacité `[Add]`, et elle nomme la Combat Chain comme exemple.
+
+        **✅ ÉCRITE LE 2026-08-27 — task-40, tranche 3, et la condition de levée était celle-ci mot
+        pour mot.** « *Ce qui manque est un item de Chain qui résolve **pendant** un Showdown* » :
+        la cible d'une capacité **déclenchée** (355.5.b) en produit un à **chaque** Attack Trigger,
+        donc le trou a cessé d'être théorique — et il ne s'est pas manifesté comme une règle
+        manquante mais comme un **gel**.
+
+        La 340.2 retire Priority à tout le monde quand la Chain se vide ; le Showdown, lui, reste
+        ouvert, et son détenteur du Focus n'a plus Priority. `awaitedSeat()` rend donc `null` sur un
+        plateau que **personne ne peut plus faire avancer**. **Mesuré : 10 parties sur 30 gelaient**,
+        sans qu'une seule ligne ne plante — le même comportement que
+        `#long-etait-vert-sur-un-gel` avait payé une fois.
+
+        `ChainProcess::returnToAnOpenState()` `#346` l'écrit, appelée par les **deux** sorties d'item
+        (`resolve()` et `resolveImmediate()`). Deux choses valent d'être retenues :
+
+        - **le « *chain opened as a result of* » de la 346.1 se DÉRIVE**, sans champ de plus : la
+          Chain est une pile, donc le dernier item retiré est le premier posé, c'est-à-dire
+          l'opener. Le stocker aurait été une seconde vérité à tenir d'accord avec l'ordre de la
+          pile — la stance de `TurnState` (310) une fois de plus ;
+        - **ce qu'il faut lire est « déclenchée » et non « capacité »** : la 346.1 exempte une
+          **déclenchée** et jamais une **activée** (377), que son contrôleur a décidé de jouer comme
+          il aurait joué une carte. `awaitsItsController()` distingue exactement les deux, et c'est
+          le champ que la task-29 avait écrit pour une autre question (schéma 1.21).
+
+        **La seconde moitié de la 346.1 est VIDE et le restera** : une capacité qui `[Add]`
+        n'atteint jamais la Chain (429.2), donc il n'y a rien à en exempter.
+
+        **Isolée sur `main`, elle ne déplace RIEN** — 17/50/32,1/σ9,5, 20-10, 13 630 pas, suite
+        identique graine par graine. Le gel n'était atteignable qu'avec les cartes de la tranche 3,
+        ce qui est la preuve qu'elle appartient bien à celle-ci.
       - **`PASS_PRIORITY` dans `session_decisions`** — **atteint depuis la task-04**, exactement
         comme annoncé : le premier sort jouable ouvre l'étape Execute (359.3.c), et chaque passe
         s'y consigne — `decided_by` vaut `pass_always` pour un siège CPU, et rien pour un humain,

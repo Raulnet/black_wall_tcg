@@ -99,13 +99,44 @@ final readonly class RiftboundTargetView
      * `RiftboundTurnActions::forMainPhase()` : une politique qui prend « la première » doit prendre
      * la même sur deux parties de même graine, sinon deux mesures cessent d'être comparables.
      *
-     * @param int $chooserIndex le **contrôleur de l'item**, jamais le joueur du tour — voir
-     *                          `TargetController` `#relatif`
+     * <a id="ici"></a>
+     * ## « *here* » filtre la COLLECTE, comme `atBattlefield`, et pas `admits()`
+     *
+     * ```
+     * 359.3.f.1. Some information used by abilities is referenced from the source of those
+     *            abilities … words like "here," "my," or "its."
+     * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their
+     *            Base.
+     * ```
+     *
+     * `atSourceLocation` ne se lit sur aucune candidate — il compare **deux** Locations —, donc il
+     * est appliqué là où les Locations existent : dans la collecte, à côté du `atBattlefield` de la
+     * 355.10.b, et jamais dans `admits()` qui ne voit qu'une carte à la fois. Le `location` que
+     * `RiftboundCardLocator` compose (`{zone}:{index}`) **est** l'identité d'une Location, donc la
+     * comparaison est une égalité de chaînes et non une seconde notion de lieu.
+     *
+     * <a id="source-introuvable"></a>
+     * **Une source qui n'est à aucune Location n'admet AUCUNE candidate**, et c'est un aveu et non
+     * un repli : la 359.3.f.2.a dit qu'un référent qui ne trouve rien « *will return "null" and all
+     * instructions related to it will be ignored* ». Rendre la liste entière ferait viser n'importe
+     * où une capacité qui dit « ici » ; rendre `[]` la fait refuser par la 355.8, ce qui est
+     * exactement ce que la règle demande. Le cas est atteignable — la source d'une capacité peut
+     * mourir avant que son item ne soit finalisé (466.1) — et il n'est pas hypothétique.
+     *
+     * @param int         $chooserIndex     le **contrôleur de l'item**, jamais le joueur du tour —
+     *                                      voir `TargetController` `#relatif`
+     * @param string|null $sourceInstanceId l'objet dont « *here* » parle (359.3.f.1). `null` quand
+     *                                      l'appelant n'en a pas — une carte joue depuis la Chain
+     *                                      (328), qui n'est pas une Location du Board
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
-    public function legalFor(Boardgame $board, int $chooserIndex, TargetRequirement $requirement): array
-    {
+    public function legalFor(
+        Boardgame $board,
+        int $chooserIndex,
+        TargetRequirement $requirement,
+        ?string $sourceInstanceId = null,
+    ): array {
         $candidates = [];
 
         if (!$requirement->atBattlefield) {
@@ -124,7 +155,47 @@ final readonly class RiftboundTargetView
             }
         }
 
+        if ($requirement->atSourceLocation) {
+            $here = $this->locationOf($board, $sourceInstanceId);
+
+            $candidates = $here === null
+                ? []
+                : array_values(array_filter(
+                    $candidates,
+                    static fn (array $candidate): bool => $candidate[1] === $here,
+                ));
+        }
+
         return $this->admitted($candidates, $chooserIndex, $requirement);
+    }
+
+    /**
+     * **141.1.a.1** — la Location de cet objet sur le Board, ou `null` s'il n'y en a pas
+     * (`#source-introuvable`).
+     *
+     * Elle balaie les MÊMES zones que la collecte ci-dessus et compose le lieu par le MÊME
+     * `RiftboundCardLocator` : une seconde façon de nommer une Location finirait par ne plus
+     * coïncider avec la première, et le désaccord se lirait comme « aucune cible légale ».
+     */
+    private function locationOf(Boardgame $board, ?string $sourceInstanceId): ?string
+    {
+        if ($sourceInstanceId === null) {
+            return null;
+        }
+
+        foreach ($board->players() as $seatIndex => $player) {
+            if ($player->base->find($sourceInstanceId) !== null) {
+                return RiftboundCardLocator::at(ZoneId::Base, $seatIndex);
+            }
+        }
+
+        foreach ($board->battlefields() as $index => $battlefield) {
+            if ($battlefield->units->find($sourceInstanceId) !== null) {
+                return RiftboundCardLocator::at(ZoneId::Battlefield, $index);
+            }
+        }
+
+        return null;
     }
 
     /**

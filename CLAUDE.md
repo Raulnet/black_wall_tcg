@@ -590,8 +590,27 @@ make kpi-coverage
 # 808.2.a décrivant deux Deathknell d'un MÊME permanent. Politique CPU `offer_order`, l'aveu le plus
 # vérifiable des huit : il reprend l'ordre que le moteur prenait seul, et la remesure le MESURE.
 # Aucune ligne de JS. Détail : .agent/moteur.md#duree-cpu-40-2 et .agent/routing.md.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 94 sont exécutables sans rien exécuter,
-# et 1 067 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# LA TRANCHE 3 DÉPLACE LA SECONDE COLONNE DE NEUF, et ce n'est ni un émetteur ni un applicateur :
+# c'est un MOMENT que le Process of Play ne savait pas offrir. La 355.5.b fait désigner la cible
+# d'une capacité DÉCLENCHÉE quand la 383.3 pose son item — l'item reste Pending, son contrôleur
+# répond, et c'est la SECONDE SOURCE de l'attente `target` (la première étant un sort, tranche 7a
+# de la task-19). Le client n'a RIEN à distinguer : même genre, même règle, même forme de `detail`,
+# même identifiant composé — donc ZÉRO ligne de JS, le mouvement que la task-39 avait fait pour
+# `choice`. `assertNoTarget()` disparaît de ses TROIS sites et le refus reste quand même, posé plus
+# tôt et plus précisément par `requirement()` : `targeting_effect` 63 → 47, les cinq lignes
+# `triggered:*` à ZÉRO. 19 jouables / 94 → 103 exécutables / 1 058 refusées, listes de corpus
+# 49/56 → 54/61. NEUF cartes entrent et UNE SEULE est un Attack Trigger (`Crackshot Corsair`) : le
+# cadrage en annonçait trois, et sept des neuf entrent sans rapport avec « here ». Le « here »
+# (`is_at_my_battlefield`, 92 nœuds sur 90 cartes) devient une restriction de cible RELATIVE À LA
+# SOURCE — et il lit une LOCATION (141.1.a.1, « a Battlefield OR THEIR BASE ») là où le nom de
+# l'artefact dit « battlefield », la règle gagnant comme pour le « there » d'`En Garde`. Schéma
+# 1.25 (`SuspensionStage::Target`). ⚠️ ET LA 346 A DÛ ÊTRE ÉCRITE : la Chain qui se vide pendant un
+# Showdown ne rendait la parole à personne, donc 10 PARTIES SUR 30 GELAIENT sans qu'une ligne ne
+# plante — la règle était nommée comme non écrite depuis la task-06 avec sa condition de levée, que
+# cette tranche remplit. Détail : .agent/moteur.md#cible-declenchee-remesure, #duree-cpu-40-3 et
+# #cible-capacite-datee.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 103 sont exécutables sans rien exécuter,
+# et 1 058 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -634,10 +653,12 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**49 et 56** depuis que
-# la task-40 fait entrer `Scrapheap` par un `logic: or` le 2026-08-26 — sa tranche 2 fait entrer
-# QUATRE cartes de plus sans les bouger d'un cran, mesuré ; l'ÉCART reste à 7 parce
-# qu'une écoutante ne vise rien ; elles valaient 48 et 55 quand la task-35 a rendu son second `+1` à
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**54 et 61** depuis que
+# la tranche 3 de la task-40 fait désigner la cible d'une capacité DÉCLENCHÉE le 2026-08-27 —
+# CINQ entrantes de chaque côté, l'ÉCART restant à 7 parce que ce qui cible est la CAPACITÉ et
+# non la carte ; elles valaient 49 et 56 quand la même task a fait entrer `Scrapheap` par un
+# `logic: or` le 2026-08-26 — sa tranche 2 en faisait entrer QUATRE de plus sans les bouger d'un
+# cran, mesuré ; elles valaient 48 et 55 quand la task-35 a rendu son second `+1` à
 # `En Garde` le même jour, l'ÉCART passant alors de 6 à 7 parce que
 # cette carte-là cible ; 48 et 54 après les 24 Gear de la task-38, et 29 et 35 — la SECONDE a
 # perdu `En Garde` le 2026-08-25 avec la task-27, son artefact réparé la faisant refuser ; les DEUX ont
@@ -822,7 +843,7 @@ make game-measure
 make test
 make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 make test SUITE=engine         # un seul domaine : engine | cardast | deck | core
-make test-suites-check         # chaque test dans exactement une suite (1 984 = 1192+205+499+88)
+make test-suites-check         # chaque test dans exactement une suite (2 067 = 1255+212+499+101)
 make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
@@ -845,8 +866,13 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 #   js-test     215 tests `node:test` sur la logique PURE, en ~220 ms. Les modules de `public/js/`
 #               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
 #               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
-#   js-e2e      64 tests Playwright (Chromium, `[setup]` compris), **~7,6 min** — `js-e2e-full` en compte
-#               65 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#   js-e2e      67 tests Playwright (Chromium, `[setup]` compris), **~8,0 min** — `js-e2e-full` en compte
+#               68 et coûte **~17 min** depuis le 2026-08-25, voir plus bas.
+#               Les TROIS derniers sont ceux de la task-40 tranche 3 (`session-attack-target.spec.js`) :
+#               une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a,
+#               posée pour la première fois PENDANT un Combat, le « here » qui borne les candidates à
+#               la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module
+#               de la 7a y répond tel quel, et c'est ce que ce parcours existe pour constater.
 #               Les TROIS derniers sont ceux de la task-38 (`session-equip.spec.js`) : un Gear lâché
 #               à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et
 #               l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à

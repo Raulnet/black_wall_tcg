@@ -22,7 +22,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * Cleanup) : eux n'ont jamais eu de choix à faire.
  *
  * <a id="ce-qu-elle-porte"></a>
- * ## Trois champs, et ils sont mesurés sur le corpus plutôt que prévus
+ * ## Quatre champs, et ils sont mesurés sur le corpus plutôt que prévus
  *
  * Les 31 cartes que `targeting_effect` refusait portent **22 formes distinctes** de nœud `target`,
  * dont deux en couvrent la moitié : `a unit` et `a unit at a battlefield`. Les trois champs
@@ -31,6 +31,33 @@ namespace App\Plugin\Riftbound\Game\Play;
  * cible déjà choisie — reste **refusé et compté** (`EffectCompilationRefusal::TargetingEffect`,
  * dont le détail nomme désormais la forme). Élargir la contrainte est un travail mesurable ; la
  * deviner d'avance aurait produit des champs qu'aucune carte ne remplit.
+ *
+ * <a id="ici"></a>
+ * ## Le quatrième dit « *here* », et c'est une RELATION et non une propriété
+ *
+ * ```
+ * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities…
+ *            This can usually be recognized by the presence of words like "here," "my," or "its."
+ * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their Base.
+ * ```
+ *
+ * Les trois premiers champs se lisent sur la **candidate** — son type, son contrôleur, la Location
+ * où elle est. `atSourceLocation` ne se lit sur personne : il compare la Location de la candidate à
+ * celle de la **source de la capacité**, donc il demande un second objet que
+ * `RiftboundTargetView::legalFor()` ne recevait pas. C'est la seule raison pour laquelle il a fallu
+ * changer une signature là-bas plutôt que d'ajouter un `if` dans `admits()`.
+ *
+ * **Mesuré : 92 nœuds `target` du corpus le portent, sur 90 cartes** — le prédicat de cible le plus
+ * fréquent de loin, les dix-sept autres totalisant 44 occurrences. C'est le « *here* » des Attack
+ * Triggers (`Crackshot Corsair`, `Yasuo, Remorseful`, `Lucian, Gunslinger`…).
+ *
+ * <a id="la-regle-gagne"></a>
+ * **La grammaire l'appelle `is_at_my_battlefield` et la règle dit LOCATION** — la 141.1.a.1 met une
+ * unité « *at one of several Locations … a Battlefield **or their Base*** ». Pris à la lettre, le
+ * nom de l'artefact rendrait `false` sur deux unités qui se font face à une Base, c'est-à-dire
+ * appliquerait **moins** que la carte. C'est exactement l'arbitrage que la task-35 a tranché pour le
+ * « *there* » d'`En Garde` (`.agent/moteur.md`, « la lecture de l'artefact et celle de la règle
+ * divergent sur un mot, et c'est la règle qui gagne ») : ce champ lit une **Location**.
  *
  * <a id="pas-une-cible"></a>
  * ## Ce qui n'est PAS une cible, et que la 355.10 range ailleurs
@@ -56,11 +83,16 @@ final readonly class TargetRequirement
      * @param bool $atBattlefield 355.10.b — « at a battlefield » restreint la cible à une Location
      *                            de Battlefield ; `false` veut dire « n'importe où sur le Board »
      *                            (355.9.a.1), Base comprise, et jamais « à la Base »
+     * @param bool $atSourceLocation 359.3.f.1 / 141.1.a.1 — « *here* » : la cible doit être à la
+     *                               **Location de la source** de la capacité (`#ici`). `false` ne
+     *                               veut pas dire « ailleurs » mais « la clause ne dit rien du
+     *                               lieu », comme les deux champs au-dessus
      */
     public function __construct(
         public array $cardTypeIds,
         public ?TargetController $controller = null,
         public bool $atBattlefield = false,
+        public bool $atSourceLocation = false,
     ) {
         if ($cardTypeIds === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
@@ -78,7 +110,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool}
      */
     public function describe(): array
     {
@@ -86,6 +118,7 @@ final readonly class TargetRequirement
             'cardTypeIds' => $this->cardTypeIds,
             'controller' => $this->controller?->value,
             'atBattlefield' => $this->atBattlefield,
+            'atSourceLocation' => $this->atSourceLocation,
         ];
     }
 }

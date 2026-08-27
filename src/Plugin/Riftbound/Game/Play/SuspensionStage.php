@@ -24,14 +24,32 @@ namespace App\Plugin\Riftbound\Game\Play;
  * qui existe garde **un** lecteur par question.
  *
  * <a id="jamais-les-deux"></a>
- * ## Les deux ne peuvent pas coexister, et c'est structurel
+ * ## Ils ne peuvent pas coexister, et c'est structurel
  *
- * Une suspension de **résolution** suppose un item Finalized en train de résoudre ; une suspension
- * de **coût de base** suppose un item Pending qui n'est pas encore finalisé. Or la 321 interdit
- * qu'un Cleanup coure pendant une résolution — « *A cleanup cannot occur during a Resolution* » —
- * donc aucun déclenchement n'est posé pendant qu'une résolution attend, et rien ne résout pendant
- * qu'une finalisation attend (337.1 fait finir le plus ancien Pending d'abord). Le champ n'a donc
- * jamais à arbitrer entre deux arrêts simultanés : il dit lequel des deux est ouvert.
+ * Une suspension de **résolution** suppose un item Finalized en train de résoudre ; les deux autres
+ * supposent un item Pending qui n'est pas encore finalisé. Or la 321 interdit qu'un Cleanup coure
+ * pendant une résolution — « *A cleanup cannot occur during a Resolution* » — donc aucun
+ * déclenchement n'est posé pendant qu'une résolution attend, et rien ne résout pendant qu'une
+ * finalisation attend (337.1 fait finir le plus ancien Pending d'abord). Le champ n'a donc jamais à
+ * arbitrer entre deux arrêts simultanés : il dit lequel des trois est ouvert.
+ *
+ * <a id="deux-axes"></a>
+ * ## Trois arrêts, DEUX questions à leur poser — et elles sont orthogonales
+ *
+ * Les deux prédicats de cette énumération ne se déduisent pas l'un de l'autre, et c'est ce qui
+ * empêche un appelant de lire l'un pour répondre à l'autre :
+ *
+ * | | l'item est-il encore **Pending** ? | la réponse est-elle une **carte de la main** ? |
+ * |---|---|---|
+ * | `Resolution` (419.3) | non — il résout (340.1) | oui — 422.1.a |
+ * | `BaseCost` (383.3.b.1) | oui | oui — 422.1.a |
+ * | `Target` (355.5.b) | oui | **non** — un objet du Board (355.9.a.1) |
+ *
+ * La première décide **qui referme** l'arrêt : `RiftboundPlayCardAction::pendingAbility()` pour un
+ * item Pending, `resumeResolution()` pour une résolution. La seconde décide **quelle question**
+ * l'attente pose, donc quel énumérateur la sert — `RiftboundDiscardChoice` pour une main,
+ * `RiftboundTargetChoice` pour une cible. Les confondre ferait offrir sa main à un joueur à qui on
+ * demande de désigner une unité.
  */
 enum SuspensionStage: string
 {
@@ -60,12 +78,74 @@ enum SuspensionStage: string
      */
     case BaseCost = 'base_cost';
 
+    /**
+     * **355.5.b** — la CIBLE d'une capacité déclenchée est choisie « *quand la capacité part* »,
+     * donc par son contrôleur, sur un item encore Pending (task-40, tranche 3).
+     *
+     * ```
+     * 355.5.b. This does not include making choices for Triggered Abilities … The target will be
+     *          chosen when the ability triggers.
+     * 355.8.   In order to put a spell or ability on the chain, valid choices must be made for all
+     *          targets.
+     * ```
+     *
+     * <a id="pourquoi-un-arret"></a>
+     * **Le rang n'est PAS ce que cet arrêt porte, à la différence des deux autres.** Quelle
+     * instruction attend se **dérive** — `RiftboundTargetChoice::outstanding()` compare les clefs
+     * `target:{rang}` déjà posées sur l'item aux instructions que le corpus recompile
+     * (`RiftboundTargetChoice` `#pas-de-marqueur`), et cette dérivation existait avant cette
+     * tranche : elle sert déjà les cartes (355.5) et les capacités **activées** (402.2).
+     *
+     * Ce que le plateau ne saurait pas retrouver est autre chose : **que le moteur doit s'arrêter**.
+     * Un item de capacité déclenchée répond `false` à `awaitsItsController()` (`ChainItem`
+     * `#devoir`) — 383.3 la pose toute faite —, donc `RiftboundTurnEngine::awaitedSeat()` rend
+     * `null` et le moteur la finalise seul. C'est cet arrêt-là qui est stocké, et rien d'autre :
+     * `stepIndex` y recopie le rang que la dérivation vient de rendre, `remaining` y vaut **1**,
+     * une désignation à la fois (355.8 en demande une par instruction).
+     */
+    case Target = 'target';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
         return match ($this) {
             self::Resolution => '419.3',
             self::BaseCost => '383.3.b.1',
+            self::Target => '355.5.b',
+        };
+    }
+
+    /**
+     * **329** — l'item que cet arrêt fait attendre est-il encore **Pending** ?
+     *
+     * Ce qui en découle est *qui referme la question* (`#deux-axes`) : un item Pending est le
+     * travail de `RiftboundPlayCardAction::pendingAbility()`, qui referme puis finalise ; une
+     * résolution est celui de `resumeResolution()`, qui repart au rang suivant. Un appelant qui
+     * lirait le mauvais ferait reprendre l'exécution d'un effet que personne n'a commencé — le
+     * défaut exact que la 1.23 avait nommé en ajoutant ce champ.
+     */
+    public function onAPendingItem(): bool
+    {
+        return match ($this) {
+            self::Resolution => false,
+            self::BaseCost, self::Target => true,
+        };
+    }
+
+    /**
+     * **422.1.a** — la réponse attendue est-elle une carte de la **main** du siège ?
+     *
+     * Les deux arrêts de défausse la posent (`#deux-axes`) ; celui de la 355.5.b demande un objet
+     * du **Board** (355.9.a.1), donc un énumérateur différent et une action différente
+     * (`target:` et non `choice:`). C'est ce prédicat que `RiftboundDiscardChoice` consulte avant
+     * de décrire une main : sans lui, il décrirait la main du contrôleur devant une question de
+     * cible, et la projection la servirait à l'écran.
+     */
+    public function asksForACardInHand(): bool
+    {
+        return match ($this) {
+            self::Resolution, self::BaseCost => true,
+            self::Target => false,
         };
     }
 }

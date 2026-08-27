@@ -8,7 +8,10 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -57,6 +60,14 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
     /** `Lux, Crownguard` — un Chosen Champion que le compilateur refuse (`unsupported_ability`). */
     private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
+
+    /**
+     * `Crackshot Corsair` — « *When I attack, deal 1 to an enemy unit **here*** » (383.4.e, 359.3.f.1).
+     *
+     * La carte de la tranche 3 de la task-40 : sa capacité **déclenchée** cible, et son « *here* »
+     * borne les candidates à la Location de sa source.
+     */
+    private const TRIGGER_THAT_TARGETS = 'ogn-130-298';
 
     /** `Final Spark` — 8 Energy, « Deal 8 to a unit » : une clause SANS restriction de zone (355.9.a.1). */
     private const TARGETING_SPELL = 'ogs-022-024';
@@ -272,6 +283,97 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
     }
 
     /**
+     * **355.5.b — une capacité DÉCLENCHÉE Pending ouvre la question, et son item RESTE Pending.**
+     *
+     * C'est le pendant exact du coût de base de la task-39 un cran plus tôt dans le Process of
+     * Play : la 355 est l'étape 2, la 357 l'étape 4. Le pas rendu est une **tâche imposée** — ouvrir
+     * une question n'est la décision de personne —, donc il ne porte aucun `decidedBy`.
+     */
+    public function test_a_pending_trigger_that_targets_opens_the_question(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithATriggerToTarget(enemies: 2);
+
+        $step = $this->action()->pendingAbility($board);
+
+        self::assertNotNull($step);
+        self::assertSame('chain:await_target', $step->actionId);
+        self::assertSame('355.5.b', $step->rule);
+        self::assertSame(0, $step->seatIndex, '337.1 — le contrôleur de la capacité');
+
+        $suspended = $board->suspendedResolution();
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Target, $suspended->stage);
+        self::assertSame(1, $suspended->remaining, '355.8 — une désignation par instruction');
+
+        $item = $board->chain()->oldestPending();
+        self::assertNotNull($item, '329 — l’item n’est PAS finalisé tant que la question est ouverte');
+        self::assertFalse($item->awaitsController, '358.5 — personne ne l’a jouée, rien n’est reprenable');
+    }
+
+    /**
+     * <a id="retiree"></a>
+     * **355.8 — aucune cible légale RETIRE la capacité de la Chain** (383.3.a.2, `PlayCard`
+     * `#retiree`), et c'est la décision de règle de cette tranche.
+     *
+     * La 355.8 écrit « *In order to put a spell **or ability** on the chain, valid choices **must**
+     * be made for all targets* » : ce n'est pas une instruction qu'on ignore, c'est une
+     * finalisation qui échoue. La 383.3.a.2 dit ce qu'il advient de l'item — « *removed from the
+     * chain and considered to have **not triggered*** » — et la 358.5 le redit depuis l'autre bout.
+     *
+     * **Ce n'est PAS la 359.3.e.6**, et les confondre appliquerait la moitié d'une carte : celle-là
+     * ignore une *instruction* dont la cible est devenue illégale entre le choix et la résolution,
+     * donc l'item résout et ses AUTRES instructions s'exécutent. Ici rien n'a pu être choisi, donc
+     * rien ne résout.
+     *
+     * Le plateau monté ici est réel plutôt que théorique : le Corsair attaque **seul** à un
+     * Battlefield vide d'ennemis, et son « *enemy unit here* » n'a donc personne à viser.
+     */
+    public function test_a_trigger_with_no_legal_target_is_removed_from_the_chain(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithATriggerToTarget(enemies: 0);
+
+        $step = $this->action()->pendingAbility($board);
+
+        self::assertNotNull($step);
+        self::assertSame('chain:no_legal_target', $step->actionId);
+        self::assertSame('355.8', $step->rule);
+
+        self::assertTrue($board->chainIsEmpty(), '383.3.a.2 — la capacité a quitté la Chain');
+        self::assertNull($board->suspendedResolution(), 'aucune question n’a été ouverte');
+    }
+
+    /**
+     * **359.3.f.1 — « *here* » ne propose que la Location de la SOURCE**, et l'assertion qui compte
+     * est l'absence.
+     *
+     * Le plateau porte **deux** unités ennemies au Battlefield du Corsair et une troisième à un
+     * **autre** Battlefield. Sans la restriction, la troisième serait une candidate parfaitement
+     * valide — même type, même contrôleur, sur le Board (355.9.a.1) —, donc c'est elle qui distingue
+     * « le filtre est appliqué » de « il se trouve qu'il n'y en avait pas d'autre ».
+     *
+     * **Il en faut DEUX ici et pas une**, et la première rédaction l'a appris en rougissant : à une
+     * seule candidate, la 355.10.d.2 la pose **sans demander** et l'offre est donc vide. Un test qui
+     * lit une offre doit d'abord s'assurer qu'une question se pose.
+     */
+    public function test_here_restricts_the_candidates_to_the_source_location(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithATriggerToTarget(enemies: 2, elsewhere: true);
+
+        $this->action()->pendingAbility($board);
+
+        $locations = array_column($this->action()->pendingTargets($board), 'location');
+
+        self::assertSame(
+            ['battlefield:0', 'battlefield:0'],
+            $locations,
+            '359.3.f.1 — « ici », et nulle part ailleurs',
+        );
+    }
+
+    /**
      * Un plateau où `Final Spark` vient d'être joué et attend sa cible (354 → 355).
      *
      * Deux `Mountain Drake` d'en face à un Battlefield, une unité **encore en main** au siège 0, et
@@ -313,6 +415,61 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
         $this->action()->play($board, 0, 'p0:spell:0', $base);
+
+        return $board;
+    }
+
+    /**
+     * **Un item de capacité DÉCLENCHÉE, Pending, posé comme la 383.3 le pose.**
+     *
+     * `pushChainItem()` reçoit exactement ce que `RiftboundTriggerDetector::place()` lui donne — la
+     * source, son contrôleur, le rang de la capacité, sa section — et **rien de plus** :
+     * `awaitsController` prend son défaut `false`, ce qui est la propriété que la 355.5.b oblige à
+     * contourner autrement (`SuspensionStage` `#deux-axes`).
+     *
+     * @param int  $enemies   combien d'unités ennemies au Battlefield de la source
+     * @param bool $elsewhere pose une ennemie de plus à un AUTRE Battlefield, celle que « here »
+     *                        doit écarter
+     */
+    private function boardWithATriggerToTarget(int $enemies, bool $elsewhere = false): Boardgame
+    {
+        $board = Boardgame::newDuel('m-trigger-target', 'Alice', 'Bo', rngSeed: 13);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $here = new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        $here->units->add(new CardInstance('p0:corsair:0', self::TRIGGER_THAT_TARGETS, 0, 0, ZoneId::Battlefield));
+        for ($i = 0; $i < $enemies; $i++) {
+            $here->units->add(new CardInstance(
+                sprintf('p1:%s:%d', self::TARGET_UNIT, $i),
+                self::TARGET_UNIT,
+                1,
+                1,
+                ZoneId::Battlefield,
+            ));
+        }
+
+        $far = new Battlefield(new CardInstance('bf:1', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        if ($elsewhere) {
+            $far->units->add(new CardInstance(
+                sprintf('p1:%s:far', self::TARGET_UNIT),
+                self::TARGET_UNIT,
+                1,
+                1,
+                ZoneId::Battlefield,
+            ));
+        }
+
+        $board->setBattlefields([$here, $far]);
+
+        $board->pushChainItem(new ChainItem(
+            instanceId: 'p0:corsair:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: 0,
+        ));
 
         return $board;
     }

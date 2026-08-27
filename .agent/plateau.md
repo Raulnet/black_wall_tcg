@@ -386,6 +386,40 @@ quatre états (blessée, renforcée, porteuse d'un compteur, équipée) sont inc
 que le quatrième cesse d'être théorique — un joueur voit désormais une unité dont la Might passe de
 3 à 6 sans qu'aucun marqueur ne dise pourquoi.
 
+<a id="une-capacite-vise"></a>
+**La task-40 (tranche 3, 2026-08-27) rend le geste que le module de la 7a savait déjà faire —
+désigner la cible d'une CAPACITÉ.** `session-attack-target.spec.js`, trois parcours, et le plateau
+pré-monté `attaque-cible` (462 pas, le plus gros des huit). **Zéro ligne de JS, zéro ligne de CSS.**
+
+C'est la seconde fois de ce dossier qu'une tranche moteur ouvre un geste sans écrire une ligne de
+front, après le coût de base de la task-39 — et pour la même raison : la question est la **même**
+(355.8), servie dans la **même** forme, répondue par le **même** identifiant composé. `target.js` y
+répond tel quel, et ce parcours existe pour le **constater** plutôt que pour le promettre : un test
+de moteur ne dit rien de ce qu'un écran a eu à réécrire.
+
+Trois choses valent d'être retenues, et deux n'ont pas été trouvées par lecture :
+
+- **c'est la première attente `target` de ce dossier posée PENDANT un Combat.** Celle de la 7a naît
+  d'une carte jouée en Main Phase ; celle-ci naît d'une désignation d'Attacker (464.2.c.3), donc
+  `data-state` vaut `showdown closed` et non `neutral closed`. Rien à l'écran ne le dit autrement
+  que par cet attribut — ce qui est correct, et ce qui montre que le plateau n'a **pas** de branche
+  pour la sorte de l'item qui demande ;
+- **le scénario n'a pas été écrit à la main, il a été DÉRIVÉ d'une mesure.** L'état demandé — un
+  `Crackshot Corsair` mené à un Battlefield où l'adversaire tient **deux** unités — coûte vingt
+  tours, et aucune suite de gestes ne s'invente à cette longueur. Une partie CPU vs CPU a été jouée
+  sur 30 graines, `session_decisions` interrogée pour trouver le seul choix de cible d'une capacité
+  du siège 0, et les **47** décisions de ce siège recopiées comme gestes humains. C'est ce qui rend
+  un plateau de vingt tours écrivable sans fabriquer un état que personne ne joue
+  (`StagedScenario` `#rien-nest-fabrique`) ;
+- **DEUX plateaux pré-montés ont bougé de six pas** (`cible-attendue` 117 → 123,
+  `move-et-showdown` 111 → 117), et **tous leurs checkpoints tiennent** : les deux sont la graine
+  26001 sur `Lux` / `Garen`, et `Garen` porte trois Corsairs. Ce qu'un checkpoint affirme est un
+  **état**, pas un compte de pas — c'est la première fois que la distinction se paie.
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés — un `deal_damage` de capacité pose un `damage` que rien ne
+dessine, exactement comme celui d'un sort depuis la task-16.
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 

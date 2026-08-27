@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Step;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -251,6 +252,73 @@ final class BoardgameSerializationTest extends TestCase
         unset($payload['suspended']);
 
         self::assertNull(Boardgame::fromArray($payload)->suspendedResolution());
+    }
+
+    /**
+     * **Schéma 1.25 / règle 355.5.b — le TROISIÈME arrêt survit à l'aller-retour** (task-40,
+     * tranche 3).
+     *
+     * C'est le champ `stage` de la 1.23 dont le vocabulaire s'élargit, et rien d'autre : aucune
+     * clef n'est ajoutée. Ce que ce test tient est ce qu'un aller-retour pourrait perdre en gardant
+     * tous ses champs — **lequel** des trois arrêts est ouvert, dont dépend qui le referme
+     * (`SuspensionStage` `#deux-axes`).
+     */
+    public function testRoundTripKeepsATargetSuspension(): void
+    {
+        $game = $this->populatedGame();
+        $game->suspendResolution(new SuspendedResolution('i-unit', 0, 1, 1, SuspensionStage::Target));
+
+        $suspended = $this->roundTrip($game)->suspendedResolution();
+
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Target, $suspended->stage);
+        self::assertSame('i-unit', $suspended->instanceId, 'la SOURCE de la capacité, pas un carton de Chain');
+        self::assertSame(1, $suspended->stepIndex, '355.8 — le rang que la dérivation a rendu');
+        self::assertSame(1, $suspended->remaining, 'une désignation à la fois');
+        self::assertTrue($suspended->stage->onAPendingItem(), '329 — l’item n’est pas finalisé');
+        self::assertFalse($suspended->stage->asksForACardInHand(), '355.9.a.1 — un objet du Board');
+    }
+
+    /**
+     * **Un payload 1.24 se lit `resolution` ou `base_cost`, et c'est la lecture EXACTE.**
+     *
+     * Le compilateur refusait toute capacité déclenchée qui cible (`#cible-capacite`), donc aucun
+     * plateau écrit avant cette tranche ne pouvait porter un item de capacité en attente d'une
+     * désignation. La valeur par défaut n'est donc pas un repli mais un **fait**.
+     */
+    public function testABoardWrittenBeforeTheTargetStageReadsAsAResolution(): void
+    {
+        $game = $this->populatedGame();
+        $game->suspendResolution(new SuspendedResolution('i-spell', 1, 2, 3));
+
+        $payload = $this->payloadOf($game);
+        self::assertIsArray($payload['suspended']);
+        unset($payload['suspended']['stage']);
+
+        $suspended = Boardgame::fromArray($payload)->suspendedResolution();
+
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Resolution, $suspended->stage);
+    }
+
+    /**
+     * **La relecture LÈVE sur un quatrième arrêt**, la stance d'`AbilitySection::from()`.
+     *
+     * Lu comme une résolution, un arrêt d'une sorte inconnue ferait reprendre l'exécution d'un
+     * effet que personne n'a commencé — silencieusement.
+     */
+    public function testAnUnknownSuspensionStageThrows(): void
+    {
+        $game = $this->populatedGame();
+        $game->suspendResolution(new SuspendedResolution('i-spell', 1, 2, 3));
+
+        $payload = $this->payloadOf($game);
+        self::assertIsArray($payload['suspended']);
+        $payload['suspended']['stage'] = 'une_quatrieme_sorte';
+
+        $this->expectException(\ValueError::class);
+
+        Boardgame::fromArray($payload);
     }
 
     /**

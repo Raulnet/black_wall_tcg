@@ -1221,27 +1221,30 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * <a id="buff-sans-carte"></a>
-     * **AUCUNE carte du corpus ne compile un `buff` aujourd'hui, et ce test est DATÉ pour ça.**
+     * **Les formes de cible qu'un `buff` du corpus prend et que ce moteur REFUSE, datées.**
      *
-     * Les huit porteuses sont refusées par la **forme de leur cible** et non par leur effet, ce qui
-     * est le comportement voulu — un refus plus profond est un refus plus juste. Mesuré le
-     * 2026-08-25, carte par carte :
+     * Elles sont refusées par la **forme de leur cible** et non par leur effet, ce qui est le
+     * comportement voulu — un refus plus profond est un refus plus juste. Mesuré le 2026-08-25 puis
+     * **re-mesuré le 2026-08-27**, carte par carte :
      *
      * | Carte | Détail du refus | Ce que la règle demande |
      * |---|---|---|
      * | `Fae Dragon`, `Kinkou Monk` | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
-     * | `Navori Fighting Pit` | `buff:filter:namedConditions` | « *a unit **here*** », 355.9.b |
      * | `Peak Guardian` | `buff:determiner:self` | « *buff **me*** », 355.15 |
      * | `Pit Rookie` | `buff:filter:excludes` | « *another* friendly unit », 355.9.b |
      * | `Showstopper` | `buff:zone:base` | « *in your base* », une seconde zone de candidats |
-     * | `Spirit's Refuge` | `triggered:buff` | 355.5.b — une capacité déclenchée qui cible |
+     * | `Arena Bar` | `buff:filter:namedConditions:is_exhausted` | 414.1 — un état de la candidate |
      * | `Stand United` | `modifier:determiner:each` | son **second** pas, pas son Buff |
      *
      * `Stand United` est la plus proche : son `buff` compile, et seule la phrase suivante
-     * (« *Buffs give an additional +1 [M] to friendly units this turn* ») la retient. Le producteur
-     * est donc **écrit et inatteignable depuis le corpus**, comme `discard` l'a été entre la
-     * tranche 7b et la tranche 1 de cette task — et ce test rougira le jour où l'une de ces formes
-     * s'ouvrira, ce qui est exactement ce qu'on lui demande.
+     * (« *Buffs give an additional +1 [M] to friendly units this turn* ») la retient.
+     *
+     * **⚠️ ET LE PRODUCTEUR A CESSÉ D'ÊTRE INATTEIGNABLE LE 2026-08-27 (task-40, tranche 3)** :
+     * `Navori Fighting Pit` (ogn-283-298) portait `buff:filter:namedConditions` pour son « *a unit
+     * **here*** », et le « here » est désormais une restriction de cible (359.3.f.1) — la carte
+     * entre. `Spirit's Refuge` (ogn-063-298) entre avec elle, sous `triggered:buff`, qui n'existe
+     * plus : une capacité déclenchée qui cible compile. **Deux lignes ont donc quitté cette table
+     * en gagnant leur producteur**, et c'est ce que ce test existe pour rendre visible.
      *
      * @param array<string, mixed> $overrides
      */
@@ -1272,10 +1275,14 @@ final class RiftboundEffectCompilerTest extends TestCase
         // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
         yield 'self' => [['determiner' => 'self'], 'buff:determiner:self'];
 
-        // `Navori Fighting Pit` (ogn-283-298) — « a unit here » (355.9.b).
-        yield 'here' => [
-            ['filter' => [...self::plainFilter(), 'namedConditions' => ['is_at_my_battlefield']]],
-            'buff:filter:namedConditions',
+        // `Arena Bar` (ogn-124-298) — « an exhausted friendly unit » : le prédicat se lit sur la CANDIDATE
+        // (414.1) et non sur sa Location, donc il demande une lecture que `TargetRequirement` n'a
+        // pas. C'est la forme qui a remplacé `here` ici le 2026-08-27 (`#ici-nomme`) : le refus ne
+        // dit plus `filter:namedConditions` mais **nomme le prédicat**, ce qui est tout ce que la
+        // task-40 a changé de cette famille.
+        yield 'a named condition on the candidate' => [
+            ['filter' => [...self::plainFilter(), 'namedConditions' => ['is_exhausted']]],
+            'buff:filter:namedConditions:is_exhausted',
         ];
 
         // `Pit Rookie` (ogn-136-298) — « another friendly unit » (355.9.b).
@@ -1370,6 +1377,82 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **359.3.f.1 — « *here* » est une CONTRAINTE et non un refus** (task-40, tranche 3).
+     *
+     * L'artefact l'écrit `namedConditions: ["is_at_my_battlefield"]`, et `targetTypes()` refusait
+     * tout `namedConditions` non vide sous un seul mot. Le prédicat est désormais lu et porté par
+     * `TargetRequirement::$atSourceLocation` — c'est-à-dire une **relation** à la source (141.1.a.1)
+     * et jamais une propriété de la candidate, ce qui est la raison pour laquelle il a fallu changer
+     * la signature de `RiftboundTargetView::legalFor()` plutôt qu'ajouter un `if` dans `admits()`.
+     */
+    public function test_here_compiles_into_a_source_location_requirement(): void
+    {
+        $this->artifact('corsair', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
+            'target' => array_merge($this->targetNode(), [
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_at_my_battlefield']],
+            ]),
+        ]))]);
+
+        $compilation = $this->compiler()->compile('corsair');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $requirement = $compilation->effect->targetRequirements()[0];
+        self::assertTrue($requirement->atSourceLocation, '359.3.f.1 — « here »');
+        self::assertFalse($requirement->atBattlefield, '355.10.b — ce n’est PAS « at a battlefield »');
+        self::assertSame(['unit'], $requirement->cardTypeIds, 'le reste du filtre est intact');
+    }
+
+    /**
+     * <a id="ici-nomme"></a>
+     * **Les SEIZE autres prédicats sont refusés PAR LEUR NOM**, et c'est le second mouvement de la
+     * tranche — celui qui ne fait entrer aucune carte.
+     *
+     * `filter:namedConditions` disait dix-sept travaux différents sous une ligne, sans jamais dire
+     * lequel rouvrirait quelle carte. Il dit désormais `…:is_exhausted`, `…:is_stunned`,
+     * `…:is_buffed` — le mouvement que la task-29 a fait pour `unsupported_ability: activated` et la
+     * task-35 pour `conditional`, appliqué au dernier refus opaque du ciblage.
+     *
+     * Mesuré sur les artefacts : `is_at_my_battlefield` porte **92** nœuds de cible sur 90 cartes,
+     * les dix-sept autres **44** occurrences réunies. C'est ce qui a décidé lequel entre.
+     */
+    public function test_the_other_named_conditions_are_refused_by_their_own_name(): void
+    {
+        $this->artifact('exhausted', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
+            'target' => array_merge($this->targetNode(), [
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_exhausted']],
+            ]),
+        ]))]);
+
+        $this->assertRefused(
+            'exhausted',
+            EffectCompilationRefusal::TargetingEffect,
+            'deal_damage:filter:namedConditions:is_exhausted',
+        );
+    }
+
+    /**
+     * **Un `namedConditions` VIDE n'est pas un refus**, et c'est ce qui distingue ce champ des
+     * autres du filtre.
+     *
+     * La grammaire écrit `namedConditions: []` sur **tous** les nœuds de cible, donc le tester
+     * « non vide » comme `tags` ou `excludes` aurait été exact — et c'est bien ce que la boucle
+     * appelante fait pour eux. Ce test tient l'autre bord : la forme la plus courante du corpus
+     * continue de passer.
+     */
+    public function test_an_empty_named_conditions_list_changes_nothing(): void
+    {
+        $this->artifact('plain', [$this->spellEffect($this->targeting($this->action('deal_damage', 3)))]);
+
+        $compilation = $this->compiler()->compile('plain');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertFalse($compilation->effect->targetRequirements()[0]->atSourceLocation);
+    }
+
+    /**
      * **355.8** — un effet qui cible dont l'artefact ne porte aucun nœud de cible.
      *
      * Offert, il viserait n'importe quoi : c'est le seul cas de cette famille qui soit un trou de
@@ -1383,13 +1466,21 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.5.b** — une capacité DÉCLENCHÉE qui cible refuse la carte entière
-     * (`RiftboundEffectCompiler` `#cible-capacite`).
+     * **355.5.b — une capacité DÉCLENCHÉE qui cible COMPILE depuis la task-40 (tranche 3)**, et ce
+     * test disait l'inverse jusqu'au 2026-08-27.
      *
-     * Le refus vaut au niveau de la carte et pas seulement de l'écoute, et c'est le point : une
-     * unité jouable dont la capacité ne partirait jamais promettrait un texte qui ne s'exécute pas.
+     * Il s'appelait `test_a_triggered_ability_that_targets_refuses_the_whole_card` et affirmait un
+     * refus dont le motif était exact — « *le moment que la 355.5.b nomme n'a pas de producteur* ».
+     * Ce moment en a un (`SuspensionStage::Target`), donc le refus a disparu **avec sa cause**
+     * plutôt qu'en étant assoupli : `requirement()` n'a pas changé d'une ligne, et une forme qu'elle
+     * refuse refuse toujours la carte entière — ce que le cas voisin vérifie juste en dessous.
+     *
+     * **Les deux assertions comptent, et la seconde plus que la première** : la carte est jouable,
+     * *et* sa capacité porte une `TargetRequirement`. Sans la seconde, une compilation qui aurait
+     * silencieusement jeté la contrainte passerait pour un succès — c'est-à-dire résoudrait en
+     * visant `null` (359.3.e.6), le silence exact que l'ancien refus existait pour empêcher.
      */
-    public function test_a_triggered_ability_that_targets_refuses_the_whole_card(): void
+    public function test_a_triggered_ability_that_targets_now_compiles_with_its_requirement(): void
     {
         $this->artifact('drake', [$this->triggeredOn(
             'card_played',
@@ -1397,7 +1488,35 @@ final class RiftboundEffectCompilerTest extends TestCase
             $this->targeting($this->action('deal_damage', 1)),
         )]);
 
-        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'triggered:deal_damage');
+        $card = $this->compiler()->compile('drake');
+        self::assertTrue($card->isExecutable, 'la carte n’est plus refusée par sa capacité qui cible');
+
+        $ability = $this->compiler()->compileAbility('drake', 0);
+        self::assertTrue($ability->isExecutable);
+        self::assertNotNull($ability->effect);
+        self::assertCount(1, $ability->effect->targetRequirements(), '355.8 — la contrainte est portée');
+    }
+
+    /**
+     * **Et la FORME reste refusée, elle, à l'identique** — c'est ce qui distingue « le producteur
+     * existe » de « le ciblage est assoupli ».
+     *
+     * Un `determiner: each` (355.10.d) n'est pas une cible : il n'y a rien à désigner, donc rien
+     * qu'une attente puisse demander. Le refus vaut au niveau de la **carte** et pas seulement de
+     * l'écoute, pour la raison que `fromAbilities()` écrit — une unité jouable dont la capacité ne
+     * partirait jamais promettrait un texte qui ne s'exécute pas.
+     */
+    public function test_a_triggered_ability_whose_target_form_is_refused_still_refuses_the_card(): void
+    {
+        $this->artifact('drake', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            array_merge($this->action('deal_damage', 1), [
+                'target' => ['determiner' => 'each', 'filter' => ['cardTypeIds' => ['unit']]],
+            ]),
+        )]);
+
+        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'deal_damage:determiner:each');
     }
 
     /**

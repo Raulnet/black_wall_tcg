@@ -674,3 +674,263 @@ de CSS ne bouge. **⚠️ Mais le SCHÉMA monte (1.24) et la projection gagne un
 détecte désormais après un Combat. La paire de référence étant identique graine par graine, ils
 *devraient* remonter aux mêmes comptes — **c'est une prédiction, pas une mesure**, et c'est la
 première tranche de ce dossier où elle est moins sûre qu'ailleurs.
+
+---
+
+## Tranche 3 — LIVRÉE (2026-08-27)
+
+**La 355.5.b a son producteur** : quand la 383.3 pose un item de capacité dont l'effet **cible**,
+l'item reste **Pending** et son contrôleur désigne (355.8). C'est la **seconde source** de l'attente
+`target`, et le client n'a **rien à distinguer** — même `kind`, même `rule`, même forme de `detail`,
+même identifiant composé. C'est le mouvement que la task-39 avait fait pour `choice` (422.1.a), à
+l'identique et sur l'autre attente.
+
+**Zéro ligne de JS, zéro ligne de CSS**, ce que le cadrage demandait de vérifier plutôt que de
+promettre : `target.js` répond tel quel, et le parcours Playwright de cette tranche le **constate
+dans un navigateur**.
+
+### Mesuré
+
+| | tranche 2b | tranche 3 |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 94 | **103** |
+| refusées | 1 067 | **1 058** |
+| déclencheurs neutralisés | 6 | **6** |
+| `targeting_effect` | 63 | **47** |
+| `unsupported_node` | 239 | **245** |
+| `unsupported_ability` | 324 | **325** |
+| listes de corpus | 49 / 56 | **54 / 61** |
+
+`make test` **2 057 → 2 067** (39 221 assertions), `test-suites-check` 2 067 = 1255+212+499+101,
+`make stan` [OK] No errors (baseline inchangée), `make cs` 0 fichier sur 738.
+
+### Les NEUF cartes qui entrent, nommées — et une seule est un Attack Trigger
+
+Aucune ne sort. Ce que la tranche retire est le refus `targeting_effect: triggered:*`, qui comptait
+**huit** capacités sous cinq lignes et en compte **zéro** :
+
+| Carte | Ce qu'elle écoute | Ce qu'elle cible |
+|---|---|---|
+| **`Crackshot Corsair`** (ogn-130-298) | `gains_attacker_designation` | `deal_damage` sur une ennemie **`here`** |
+| `Navori Fighting Pit` (ogn-283-298) | `held` | `buff` sur une unité **`here`** |
+| `Riptide Rex` (ogn-092-298) | `card_played` | `deal_damage` sur une ennemie |
+| `Harnessed Dragon` (ogn-234-298) | `card_played` | `kill` sur une ennemie |
+| `Whiteflame Protector` (ogn-082-298), `Gem Jammer` (sfd-007-221), `Field Musicians` (ven-026-166) | `card_played` | un `modifier` sur une cible |
+| `Inviolus Vox` (unl-027-219) | `conquered` (tranche 2) | un `modifier` sur une amie |
+| `Ruined Rex` (unl-067-219) | `permanent_killed` | `deal_damage` sur une ennemie |
+
+**⚠️ ÉCART AU CADRAGE — UN SEUL Attack Trigger entre, et le point 4 en annonçait trois.** Il
+nommait `Crackshot Corsair`, `Twilight Reveler` et `Inviolus Vox` ; le premier entre, le deuxième
+reste refusé (son `excludes` — « *another friendly unit* » — n'est pas une forme servie), et le
+troisième entre **par un autre événement** que celui que le cadrage lui prêtait : il écoute
+`conquered`, l'émetteur de la **tranche 2**, et non une désignation. Le compte réel des Attack
+Triggers ouverts par cette tranche est donc **un**.
+
+**Et SEPT des neuf n'ont rien à voir avec « *here* »** : elles entrent parce que `assertNoTarget()`
+disparaît, c'est-à-dire parce que la 355.5.b a un producteur. Deux seulement portent
+`is_at_my_battlefield` — le Corsair et la Fosse.
+
+### `assertNoTarget()` disparaît en ENTIER, et c'est le point 2 poussé plus loin
+
+Le cadrage disait « *disparaît pour les formes que le producteur sait servir ; le refus reste pour
+ce qu'il ne sait pas* ». Elle disparaît **totalement**, et le refus reste quand même — parce qu'il
+était **déjà posé plus tôt** : `requirement()` refuse `each`, `up_to`, une `reference` et chaque
+`filter` qu'il ne sait pas lire, sous un détail plus précis que ne l'était `triggered:{effet}`. Les
+trois sites qui l'appelaient (`compileAbility()`, `listeners()`, `fromAbilities()`) n'avaient donc
+rien à garder que le refus d'après ne garde mieux — ce que la table ci-dessus mesure : les cinq
+lignes `triggered:*` tombent à zéro et **aucune** carte ne devient jouable sans l'être.
+
+L'anchor `#cible-capacite` reste, en commentaire du site où le moment est désormais servi : il
+racontait pourquoi une capacité qui cible refusait sa carte entière, et c'est le raisonnement qui
+décide de la prochaine forme qu'on ouvrira.
+
+### « *here* » lit une LOCATION, et la règle gagne contre le nom de l'artefact
+
+`TargetRequirement` gagne un quatrième champ, `atSourceLocation` (359.3.f.1, 141.1.a.1), lu par
+`RiftboundTargetView::legalFor()` — qui a dû gagner un paramètre, et c'est le seul endroit du
+dossier où une signature bouge : les trois premiers champs se lisent sur la **candidate**, celui-ci
+compare sa Location à celle d'un **second objet**, la source de la capacité.
+
+**Mesuré : 92 nœuds `target` du corpus le portent, sur 90 cartes** — le prédicat de cible le plus
+fréquent de loin, les dix-sept autres totalisant 44 occurrences. Toute autre `namedConditions` est
+refusée **par son nom** (`…:filter:namedConditions:{prédicat}`), donc `Arena Bar` passe de
+`buff:filter:namedConditions` à `…:is_exhausted` : la ligne dit enfin quel travail la rouvrirait.
+
+**La grammaire l'appelle `is_at_my_battlefield` et la 141.1.a.1 dit LOCATION** — « *a Battlefield
+**or their Base*** ». Pris à la lettre, le nom rendrait `false` sur deux unités qui se font face à
+une Base, donc appliquerait **moins** que la carte : c'est l'arbitrage que la task-35 a tranché pour
+le « *there* » d'`En Garde`, et il est repris tel quel.
+
+**Aucune garde de compilation n'a été nécessaire**, et c'est mesuré plutôt que supposé : les **106**
+`is_at_my_battlefield` du corpus vivent **tous** dans une capacité (`triggered` 73, `static` 29,
+`activated` 2, plus 3 en section 136), et `compile()` n'accumule les pas d'aucune des trois. Une
+carte de main n'a donc pas de source à comparer, ce qu'un test daté sur le corpus entier garde.
+
+### ⚠️ AUCUNE CIBLE LÉGALE — la capacité est RETIRÉE, et le cadrage citait la mauvaise règle
+
+Le point 1 nommait la 359.3.e.6 (« *instructions with illegal targets are ignored* »). **Elle est
+fausse ici**, et l'appliquer aurait laissé l'item résoudre en exécutant ses **autres** instructions.
+La règle qui décide est la 355.8 lue à l'endroit :
+
+```
+355.8.    Valid choices must be made for all targets in order to put a spell or ability on the chain.
+383.3.a.2 … the Triggered Ability is removed from the chain and is considered to have not triggered.
+358.5.    … the actions taken in this process are undone.
+```
+
+Une capacité dont aucune cible n'est légale **n'atteint jamais la Chain** : `PlayCard::
+withdrawPendingAbility()` la retire, marque le Cleanup Outstanding, et la partie continue comme si
+elle n'avait pas déclenché. C'est la 383.3.b.1 de la task-39 (une finalisation qui échoue) appliquée
+à l'autre moitié du Process of Play — et c'est aussi ce qui rend le `#tout-ou-rien` vrai : jouer la
+capacité à moitié serait exactement le silence que ce dépôt refuse.
+
+### ⚠️ LA 346 A DÛ ÊTRE ÉCRITE, et 10 PARTIES SUR 30 GELAIENT
+
+Le hors-périmètre disait « *la 346.1 … à **vérifier** en tranche 3, pas à écrire* ». **Il a fallu
+l'écrire**, et c'est la découverte de la tranche.
+
+`.agent/moteur.md` nommait la 340.2.a comme non écrite depuis la task-06 avec sa condition de
+levée : « *ce qui manque est un item de Chain qui résolve **pendant** un Showdown* ». La cible d'une
+capacité déclenchée en produit un à **chaque** Attack Trigger. Le trou a donc cessé d'être théorique :
+la 340.2 retire Priority à tout le monde, le Showdown reste ouvert, son détenteur du Focus n'a plus
+Priority, et `awaitedSeat()` rend `null` sur un plateau que **personne ne peut plus faire avancer**.
+
+**Mesuré avant correctif : `Terminées 20/30`**, sans qu'une seule ligne ne plante — le pire des
+comportements, et le même que `#long-etait-vert-sur-un-gel` avait payé une fois. Reproduit plus vite
+par `riftbound:game:simulate --runs=12` (7 gels sur 12), puis diagnostiqué en instrumentant le
+simulateur : Combat Showdown ouvert, `focus: 1`, `priority: null`, `passes: 0`, Chain vide, aucune
+suspension.
+
+`ChainProcess::returnToAnOpenState()` `#346` l'écrit, appelée par les **deux** sorties d'item
+(`resolve()` et `resolveImmediate()`). Deux choses valent d'être retenues :
+
+- **le « *chain opened as a result of* » de la 346.1 se DÉRIVE**, sans champ de plus : la Chain est
+  une pile, donc le dernier item retiré est le premier posé, c'est-à-dire l'opener. Le stocker
+  aurait été une seconde vérité à tenir d'accord avec l'ordre de la pile ;
+- **ce qu'il faut lire est « déclenchée » et non « capacité »** : la 346.1 exempte une **déclenchée**
+  et jamais une **activée** (377), que son contrôleur a décidé de jouer. `awaitsItsController()`
+  distingue exactement les deux, et c'est le champ que la task-29 a écrit pour ça (schéma 1.21).
+
+**La seconde moitié de la 346.1 est vide et le restera** : une capacité qui `[Add]` n'atteint jamais
+la Chain (429.2), donc il n'y a rien à en exempter.
+
+**Isolée sur `main`, la 346 seule ne déplace RIEN** : `17 / 50 / 32,1 / σ9,5`, `20-10`, 13 630 pas,
+suite identique graine par graine. Le gel n'était atteignable qu'avec les cartes de cette tranche,
+ce qui est la preuve qu'elle est bien la sienne et pas un correctif emprunté.
+
+### Le cycle entier en test d'API, et les deux moitiés de la 355.10.d.2
+
+`tests/Api/GameSessionTriggeredTargetTest.php` (6 tests) déroule le cycle sur le chemin HTTP : une
+unité « *When I attack, deal 1 to an enemy unit here* » à un Battlefield contesté → le Combat s'ouvre
+→ le Cleanup désigne (464.2.c.3) → la capacité est **Pending** → `awaiting.kind: target` pour son
+contrôleur → `target:` → finalisation → fenêtre → résolution → dégât.
+
+Trois choses que le test a apprises et qu'une lecture n'aurait pas données :
+
+- **une seule cible légale ne pose AUCUNE question** (355.10.d.2), donc le test à un seul ennemi
+  affirme trois choses à la fois : `awaiting.kind` n'est **jamais** `target`, `state.suspended` reste
+  `null`, **et** la capacité a bel et bien atteint la Chain — sans cette troisième, « aucune
+  question » serait aussi satisfaite par « rien ne s'est produit » ;
+- **un dégât TUE un Recruit** (Might 1, 143.2 → 323.5), donc l'assertion ne peut pas lire un
+  `damage` sur la désignée : elle lit qu'elle a **quitté** le Battlefield et que l'épargnée y est
+  encore à 0. Le montage à deux ennemis a dû être écrit pour ça ;
+- **la Chain est vidée AVANT le Combat Damage Step**, ce que le point 5 demandait de vérifier :
+  `CombatProcess::outstanding()` se tait tant qu'un item est sur la Chain (336, 465.1), donc l'ordre
+  est tenu par la **structure** et n'a demandé aucune ligne.
+
+### Plateau pré-monté et parcours Playwright — LIVRÉS
+
+`tests/js/e2e/scenarios/attaque-cible.json` (graine 14, `Garen Proving Grounds` / `Lux Proving
+Grounds`, **462 pas** — de loin le plus gros des huit) et `tests/js/e2e/session-attack-target.spec.js`
+(3 parcours). **Le geste a été vu dans un navigateur.**
+
+**Le scénario n'a pas été écrit à la main, il a été DÉRIVÉ d'une mesure** : une partie CPU vs CPU sur
+30 graines a été jouée, `session_decisions` interrogée pour trouver le seul choix de cible d'une
+capacité du siège 0 (graine 14, deux `Daring Poro` au même Battlefield), et les **47** décisions de
+ce siège recopiées comme gestes humains. C'est ce qui rend un plateau de vingt tours écrivable sans
+inventer un état que personne ne joue — la doctrine de `StagedScenario` `#rien-nest-fabrique`.
+
+**⚠️ ET LA DÉRIVATION A TROUVÉ UN DÉFAUT DE JOURNAL, nommé et non corrigé** : le chemin CPU consigne
+`declared:1,0` là où `RiftboundMulliganActions::forHandSize()` n'énumère **que** des paires
+croissantes (`$second = $first + 1`). Un `action_id` de mulligan consigné pour une machine peut donc
+être une chaîne que `POST /action` **refuserait** — `idFor()` ne trie pas ses positions. C'est le
+défaut de la task-33 vu à l'envers (le journal disait « déclinée » une annulation que rien
+n'autorisait) ; ici il dit « faite » une action que l'offre ne contient pas. Le corriger déplace un
+identifiant consigné dans toutes les parties passées, donc c'est une tranche à soi, avec sa mesure.
+
+**Les checkpoints ont tenu du premier coup**, source et candidates comprises : `p0:ogn-130-298:2`
+(le Corsair), deux `ogn-210-298` à `battlefield:0`, `state.closed` et `state.showdown` à `true` —
+c'est la première attente `target` de ce dossier posée **pendant un Combat**.
+
+### `make db-e2e` — les sept plateaux rejoués, et DEUX bougent
+
+| Plateau | avant (contrôle sur `main`) | après |
+|---|---|---|
+| `capacite-offerte` | 20 | 20 |
+| **`cible-attendue`** | 117 | **123** |
+| `defausse-attendue` | 15 | 15 |
+| `equipement-offert` | 118 | 118 |
+| `main-phase-runes` | 17 | 17 |
+| `marchand-bouge` | 46 | 46 |
+| **`move-et-showdown`** | 111 | **117** |
+| `attaque-cible` | — | **462** |
+
+Les deux qui bougent sont les deux de la graine **26001**, `Lux Proving Grounds` / `Garen Proving
+Grounds` — et `Garen` porte trois `Crackshot Corsair`. Le +6 est donc l'Attack Trigger qui part pour
+de bon, et **tous les checkpoints tiennent quand même** : ce que ces plateaux affirment est un état,
+pas un compte de pas. Le contrôle « avant » a été pris en remisant `src/` et en reconstruisant la
+base, ce qui rend les deux colonnes comparables.
+
+### Remesure CPU contre CPU
+
+`#duree-cpu-40-3`. La paire de référence **bouge** — c'est la première fois de cette task —, et la
+seconde paire est un **résultat** : `Leblanc Tempo Primer` passe de `0-30` à `4-26`.
+
+### Le side-fix — l'ordre des poids vient du VOCABULAIRE, et le tri est au plugin
+
+`RiftboundSeatWeightsTest::test_the_uniform_profile_weighs_every_reading_at_one` compare
+`ActionFeature::uniform()` par `assertSame()`, donc les clefs **et leur ordre** ; l'ordre venait de
+Postgres, qui n'a aucune raison de le tenir — `heuristic_weights` porte une ligne par lecture et
+**aucune colonne de rang** (`.agent/database.md`), donc une requête sans `ORDER BY` rend celui que
+le moteur a sous la main, et il change avec un `VACUUM` ou un simple passage de suite.
+
+**Corrigé à la source, et l'endroit est décidé par une règle et non par commodité** : le tri **ne
+peut pas** vivre dans le repository du Core, où `feature` est un identifiant **opaque du plugin** —
+un `ORDER BY feature` n'y produirait qu'un ordre **alphabétique**, stable mais étranger au jeu et
+différent de celui qu'`ActionFeature::uniform()` publie. Seul le plugin connaît son vocabulaire :
+`RiftboundSeatWeights::inVocabularyOrder()` `#l-ordre-vient-du-vocabulaire` range dans l'ordre
+d'`ActionFeature::cases()`, à l'endroit unique où la base devient un `SeatWeights`. Une lecture que
+le vocabulaire ne nomme pas n'est **pas jetée** : elle passe après, triée par son identifiant — un
+poids resté en base après un renommage doit rester **comptable** (`provenance`).
+
+Changer l'assertion aurait masqué la vraie fragilité au lieu de la retirer, et le test qu'elle
+gardait était juste : la liste offerte et la liste résolue sont la même.
+
+### Écarté nommément
+
+Les montants dérivés (`stat_ref`, « *equal to my Might* ») — `unsupported_node: stat_ref` **1 → 5**,
+ce qui est le comportement voulu : cinq cartes tombent sur un refus plus profond depuis que leur
+cible compile ; `keyword_value` 0 → **2**, même mouvement ; une cible **liée** au choix précédent
+(`reference`), un `up_to` (355.13) et un `each` (355.10.d), tous refusés par `requirement()` avec
+leur nom ; les seize autres `namedConditions` du corpus, refusées **par leur prédicat** ; le chemin
+**humain** de `order_triggers` en JS (tranche 2b, toujours ouvert) ; et le tri des positions de
+`RiftboundMulliganActions::idFor()` (ci-dessus).
+
+### À vérifier au merge
+
+**Rien de ce dossier n'est une prédiction cette fois** : `make db-e2e` a été rejoué et les huit
+plateaux sont mesurés, `make js-e2e` a été rejoué **en entier** (67 verts en 8,0 min, contre 64
+avant — les trois de plus sont ceux de cette tranche) contre un serveur servant ce worktree, et la
+base de mesure a été supprimée. **`make js-e2e-full` (`@long`) n'a PAS été rejoué** : il déroule
+`Lux Proving Grounds` contre `Garen Proving Grounds`, dont la remesure **bouge** ici — c'est donc le
+seul endroit de cette tranche où une vérification manque, et elle porte sur un parcours dont le
+plafond de quarante minutes protège précisément d'un moteur qui tournerait en rond.
+
+**⚠️ ET UN PASSAGE DE `make test` A RENDU UN ÉCHEC QUI NE S'EST PAS REPRODUIT** :
+`RiftboundGameSimulatorTest::test_a_simulated_match_writes_nothing_at_all` a compté **un
+`GameSnapshot` de plus** entre son `before` et son `after`, une fois, dans un passage complet. Le
+même test est vert seul, sa classe est verte, la suite `engine` est verte, et deux passages complets
+suivants rendent **2 067 verts**. C'est une pollution inter-fichiers d'un test qui appelle `flush()`
+après avoir compté, de la même famille que le `zend_mm_heap corrupted` de la task-36 — un `make test`
+rouge se raconte plutôt qu'il ne se tait.

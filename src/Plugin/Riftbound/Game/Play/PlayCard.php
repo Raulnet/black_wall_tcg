@@ -684,9 +684,7 @@ final readonly class PlayCard
         if ($game->player($item->controllerIndex)->hand->count() < $due) {
             // 383.3.b.1 — voir `#impayable`. L'item quitte la Chain **sans être finalisé** : la 329
             // n'a que deux statuts, donc un item qui ne peut pas passer le premier n'y reste pas.
-            $game->removeChainItem($item);
-            $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
-            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+            $this->withdrawPendingAbility($game, $item);
 
             return false;
         }
@@ -702,6 +700,87 @@ final readonly class PlayCard
         ));
 
         return true;
+    }
+
+    /**
+     * <a id="cible-declenchee"></a>
+     * **355.5.b / 355.8 — la CIBLE d'une capacité déclenchée, demandée à son contrôleur**
+     * (task-40, tranche 3).
+     *
+     * ```
+     * 355.5.b. This does not include making choices for Triggered Abilities … The target will be
+     *          chosen when the ability triggers.
+     * 355.8.   In order to put a spell or ability on the chain, valid choices must be made for all
+     *          targets.
+     * ```
+     *
+     * Le pendant exact d'`openBaseCost()` un cran plus tôt dans le Process of Play : la 355 est
+     * l'étape **2**, la 357 l'étape **4** (`RiftboundTargetChoice` `#ou-dans-l-ordre`). L'item reste
+     * **Pending** dans les deux cas, et c'est `RiftboundPlayCardAction::pendingAbility()` qui
+     * referme puis finalise ({@see SuspensionStage} `#deux-axes`).
+     *
+     * **`remaining` vaut 1 et jamais le nombre de rangs restants.** La 355.8 demande une désignation
+     * par instruction, et *combien* il en reste se dérive — `RiftboundTargetChoice::outstanding()`
+     * compare les clefs déjà posées aux instructions recompilées. Un compteur stocké serait une
+     * seconde vérité à tenir d'accord avec cette dérivation, et il se tromperait au premier
+     * `resolveObviousChoices()` qui en trancherait deux d'un coup (355.10.d.2).
+     *
+     * @param int $stepIndex le rang que la dérivation vient de rendre, recopié pour que le pas et
+     *                       le journal disent à quelle instruction on a répondu
+     *
+     * @throws \LogicException si une autre question est déjà ouverte ({@see SuspensionStage}
+     *                        `#jamais-les-deux`)
+     */
+    public function openTriggeredTarget(Boardgame $game, ChainItem $item, int $stepIndex): void
+    {
+        if ($game->suspendedResolution() !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 355.5.b: chain item "%s" cannot ask for a target while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            $stepIndex,
+            1,
+            SuspensionStage::Target,
+        ));
+    }
+
+    /**
+     * <a id="retiree"></a>
+     * **Une capacité Pending qui ne peut PAS être finalisée quitte la Chain**, et les deux causes
+     * que ce moteur connaît le disent chacune de son côté :
+     *
+     * | Cause | Ce que la règle écrit |
+     * |---|---|
+     * | le coût de base est impayable (383.3.b.1) | « *The cost **must** be paid in order to finalize…* » |
+     * | aucune cible légale (355.8) | « *In order to put a spell **or ability** on the chain, valid choices **must** be made for all targets.* » |
+     *
+     * **Ce qu'elle devient est écrit par la 383.3.a.2**, la seule règle du dossier qui dise ce
+     * qu'on fait d'une capacité déclenchée non finalisée : « *it is **removed from the chain** and
+     * considered to have not triggered* ». Elle vise le refus d'un « *you may* », et c'est le même
+     * état de plateau — un item posé par la 383.3 qui ne passera pas l'étape de finalisation ; la
+     * 358.5 dit la même chose depuis l'autre bout (« *the actions taken in this process are undone
+     * and the action is cancelled* »).
+     *
+     * <a id="pas-la-359-3-e-6"></a>
+     * **Ce n'est PAS la 359.3.e.6**, et confondre les deux appliquerait la moitié d'une carte : la
+     * 359.3.e.6 ignore une *instruction* dont la cible est devenue illégale **entre** le choix et
+     * la résolution, donc l'item résout et ses AUTRES instructions s'exécutent. Ici rien n'a pu
+     * être choisi, donc la 355.8 interdit la mise sur la Chain elle-même et rien ne résout — un
+     * « *when I attack, deal 1 to an enemy unit here, then draw 1* » ne piocherait pas.
+     *
+     * Les deux Cleanups sont ceux de la 319 : la Chain a changé (`StateChanged`) et un item l'a
+     * quittée (`ItemRemoved`).
+     */
+    public function withdrawPendingAbility(Boardgame $game, ChainItem $item): void
+    {
+        $game->removeChainItem($item);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
     }
 
     /**

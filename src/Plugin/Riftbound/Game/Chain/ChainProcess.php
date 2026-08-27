@@ -206,6 +206,8 @@ final readonly class ChainProcess
             $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
         }
 
+        $this->returnToAnOpenState($game, $item);
+
         return $item;
     }
 
@@ -236,7 +238,70 @@ final readonly class ChainProcess
             $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
         }
 
+        $this->returnToAnOpenState($game, $removed);
+
         return $removed;
+    }
+
+    /**
+     * <a id="346"></a>
+     * **346 — la Chain se vide PENDANT un Showdown : quelqu'un doit reprendre la parole.**
+     *
+     * ```
+     * 340.2.  If the Chain is empty, play proceeds in an Open State.
+     * 346.    When the last item on the chain resolves and the turn returns to an Open State during
+     *         a Showdown, Focus passes, and the next Player gains both Focus and Priority.
+     * 346.1.  Focus will not pass in this way if the chain opened as a result of a triggered
+     *         ability being added to the chain, nor … an Add ability.
+     * ```
+     *
+     * <a id="le-gel-etait-reel"></a>
+     * ## Écrite le 2026-08-27 parce que la task-40 (tranche 3) l'a rendue ATTEIGNABLE
+     *
+     * `.agent/moteur.md` nommait cette règle comme non écrite depuis la task-06, avec sa condition
+     * de levée : « *ce qui manque est un item de Chain qui résolve **pendant** un Showdown* ». La
+     * cible d'une capacité déclenchée (355.5.b) en produit un à chaque Attack Trigger, et le trou
+     * a cessé d'être théorique : **la 340.2 retire Priority à tout le monde** (`popChainItem()`),
+     * le Showdown reste ouvert, son détenteur du Focus n'a plus Priority — et
+     * `RiftboundTurnEngine::awaitedSeat()` rend `null` sur un plateau que personne ne peut plus
+     * faire avancer.
+     *
+     * **Mesuré : 10 parties sur 30 gelaient** sur la paire de référence, sans qu'une seule ligne ne
+     * plante — le pire des comportements, et celui que ce dossier existe pour empêcher.
+     *
+     * <a id="l-opener-est-le-dernier-retire"></a>
+     * ## Le « *chain opened as a result of* » de la 346.1 se DÉRIVE, sans champ de plus
+     *
+     * La Chain est une pile : le dernier item retiré est le **premier** qui y a été posé,
+     * c'est-à-dire celui qui l'a ouverte. L'item que cette méthode reçoit **est** donc l'opener de
+     * la 346.1, et le stocker aurait été une seconde vérité à tenir d'accord avec l'ordre de la
+     * pile — la stance de `TurnState` (310) appliquée une fois de plus.
+     *
+     * **Ce qu'il faut lire de l'item est « déclenchée » et non « capacité »** : la 346.1 exempte
+     * une capacité **déclenchée** et jamais une **activée** (377), que son contrôleur a décidé de
+     * jouer comme il aurait joué une carte. `awaitsItsController()` distingue exactement les deux
+     * (`ChainItem` `#devoir`) — `false` pour une déclenchée que la 383.3 pose toute faite.
+     *
+     * **La seconde moitié de la 346.1 est VIDE et le restera** : une capacité qui `[Add]` n'atteint
+     * jamais la Chain (429.2, `AddAbilities` `#chain`), donc il n'y a rien à en exempter.
+     */
+    private function returnToAnOpenState(Boardgame $game, ?ChainItem $opener): void
+    {
+        // 340.2 — hors Showdown, un Open State est un état où personne ne porte Priority tant que
+        // la Main Phase ne la rend pas au joueur actif (`Boardgame::priorityIndex()`).
+        if ($opener === null || !$game->chainIsEmpty() || $game->showdown() === null) {
+            return;
+        }
+
+        $focus = $game->focusIndex();
+        if ($focus === null) {
+            return;
+        }
+
+        // 346 / 346.1 — le Focus passe, sauf si c'est un déclenchement qui a ouvert la Chain. Dans
+        // les deux cas quelqu'un regagne Focus **et** Priority : `grantFocus()` accorde les deux
+        // (313.2), ce qui est exactement ce que la 346 demande.
+        $game->grantFocus($opener->awaitsItsController() ? 1 - $focus : $focus);
     }
 
     /**

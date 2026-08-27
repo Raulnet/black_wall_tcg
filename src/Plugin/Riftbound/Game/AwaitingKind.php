@@ -144,6 +144,7 @@ enum AwaitingKind: string
      * | `Reaction` (309.1.a) | un sort Finalized sur la Chain — la fenêtre de la 359.3.c | task-04 |
      * | `Showdown` (308.1.a) | un Showdown ou un Combat ouvert — la fenêtre de la 347 | task-06 |
      * | `Target` (355.8) | un Pending Chain Item dont une instruction a plusieurs cibles légales | task-16 |
+     * | `Target` (355.5.b) | une capacité **déclenchée** Pending qui cible — la MÊME attente, une seconde source | task-40, 3 |
      * | `Choice` (422.1.a) | une **résolution suspendue** sur une instruction de défausse | task-19, 7b |
      * | `OrderTriggers` (383.3.d) | **plusieurs** capacités d'un même siège parties sur un même fait | task-40, 2b |
      * | `None` | tout le reste | — |
@@ -156,6 +157,15 @@ enum AwaitingKind: string
      * **`Target` se lit AVANT `Pay` sur le même item**, et c'est le règlement qui l'ordonne : la 355
      * est l'étape 2 du Process of Play, la 357 l'étape 4. L'inverse rendrait le surcoût de
      * `[Deflect]` (356.2.a.2, un coût qui dépend de la cible) inexprimable pour toujours.
+     *
+     * <a id="target-a-deux-sources"></a>
+     * **`Target` a DEUX producteurs depuis la task-40 et n'apparaît qu'une fois dans cette liste**,
+     * ce qui est voulu : la 355.5.b pose exactement la question de la 355.8, au même siège, avec le
+     * même `detail` et la même action `target:{rang}:{instance}`. Ce qui diffère est invisible du
+     * client — l'item est celui d'une capacité **déclenchée** et non d'une carte jouée — donc le
+     * navigateur n'a **rien à distinguer**, et cette énumération non plus. C'est le précédent exact
+     * de `Choice`, dont la task-39 a donné une seconde source (le coût de base de la 383.3.b) sans
+     * qu'une ligne de front ne bouge.
      *
      * @return list<self>
      */

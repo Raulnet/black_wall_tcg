@@ -256,6 +256,25 @@ qu'on peut désigner. Quatre choses à ne pas défaire, et un test tient chacune
   parce qu'une cible **est** un objet que le joueur désigne (355.8) : l'énumérer ne décide rien à sa
   place, là où un rang de paiement était une combinaison de runes composée POUR lui.
 
+**ET CETTE ATTENTE A UNE SECONDE SOURCE DEPUIS LE 2026-08-27, sans qu'un seul champ change**
+(task-40, tranche 3) : la cible d'une capacité **déclenchée** (355.5.b). La forme servie est la
+**même** — `{stepIndex, source, candidates}`, sans clef `id`, servie aux deux sièges — parce que
+c'est la même question, posée par la même règle (355.8), à laquelle on répond par le même
+identifiant composé. C'est exactement ce que la seconde source de `choice` avait donné à la
+task-39, sur l'autre attente ; le navigateur n'a **rien à distinguer**, et c'est ce qui a permis à
+cette tranche de ne pas écrire une ligne de JS.
+
+Ce qui diffère est invisible du client et le reste : l'item est **Pending** au lieu de `finalized`,
+personne ne l'a joué (`awaitsController` reste `false`), et sa source ne bouge pas (377.3.a.1) —
+donc `chain.items[].source` la nomme, comme il nomme déjà toute capacité.
+
+**Le `stepIndex` y vaut le rang de l'instruction qui cible**, et non 0 par convention : une capacité
+peut en porter plusieurs, et c'est le même rang que `target:{stepIndex}:{instance}` recompose.
+
+**Le vocabulaire d'`unplayable` ne gagne AUCUN motif avec elle**, à la différence de la seconde
+source de `choice` : l'attente s'ouvre sur un item que le moteur vient de poser, donc aucune carte
+de main n'est offerte pendant ce temps et il n'y a rien à griser.
+
 **ET DEPUIS LE 2026-08-24, UNE TROISIÈME ATTENTE PORTE UN `detail` — la première qui se TAISE devant
 un siège** (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). L'attente `choice`
 (422.1.a — le contrôleur d'une résolution désigne une carte de sa main à défausser) sert

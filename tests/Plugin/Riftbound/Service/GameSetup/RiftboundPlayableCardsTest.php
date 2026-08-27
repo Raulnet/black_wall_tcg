@@ -158,6 +158,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * enregistré. Elles sont nommées plutôt que comptées parce que ce sont elles, et elles seules,
      * que le `participantInstanceIds` de la tranche 2 rendra audibles.
      */
+    /**
+     * **464.2.c.3 — les cartes du corpus qui ENTENDENT une désignation, mesurées**
+     * (`#les-designations-ont-deux-auditeurs`).
+     *
+     * Elle a valu `[]` du 2026-08-26 au 2026-08-27, et c'est ce vide-là que la tranche 1 de la
+     * task-40 avait publié : un émetteur écrit et sans auditeur, le quatrième du dépôt. Le
+     * remplacer par une liste plutôt que de relever le zéro est ce qui garde le test vrai quand
+     * elle grandira.
+     */
+    private const DESIGNATION_LISTENERS_THAT_COMPILE = [
+        'ogn-130-298',
+        'sfd-016-221',
+    ];
+
     private const DESIGNATION_HERE_LISTENERS = [
         'ogn-279-298' => 'unsupported_node:choose',       // Fortified Position — « choose a unit »
         'ogn-285-298' => 'unsupported_node:optional',     // Reaver's Row — « you may move a friendly unit »
@@ -315,57 +329,91 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 6** : `Scrapheap` ne cible pas, donc elle entre des deux côtés — pour la
      * quatrième fois de suite, ce qui est ce qui distingue une capacité qui écoute d'une capacité
      * qui vise.
+     *
+     * <a id="cinq-declenchees-qui-ciblent"></a>
+     * **ET ELLE GAGNE CINQ LIGNES LE 2026-08-27 — 49 → 54 (task-40, tranche 3)**, la cible d'une
+     * capacité **déclenchée** (355.5.b). Les cinq sont des unités dont le texte vise quelqu'un
+     * quand leur capacité part, et que `assertNoTarget()` refusait **entières** jusque-là :
+     *
+     * | Carte | Ce qu'elle imprime |
+     * |---|---|
+     * | `Crackshot Corsair` (ogn-130-298) | « *When I attack, deal 1 to an enemy unit **here*** » |
+     * | `Riptide Rex` (ogn-092-298) | « *When you play me, deal 6 to an enemy unit at a battlefield* » |
+     * | `Ruined Rex` (unl-067-219) | « *[Deathknell] — Deal 4 to an enemy unit* » |
+     * | `Gem Jammer` (sfd-007-221) | « *When you play me, give a unit [Ganking] this turn* » |
+     * | `Field Musicians` (ven-026-166) | « *When you play me, give a unit +3 [M] this turn* » |
+     *
+     * **QUATRE des NEUF cartes que la tranche ouvre n'entrent PAS ici**, et les deux motifs sont
+     * mesurés : `Navori Fighting Pit` (ogn-283-298) est un **Battlefield**, que le montage pose et
+     * qu'aucune main ne tient ; `Whiteflame Protector` (2 **Calm**), `Harnessed Dragon` (2
+     * **Order**) et `Inviolus Vox` (2 **Fury**) demandent un Power d'un domaine que les runes
+     * **Mind** de ce balayage ne produisent pas (164.2.b) — le motif du paiement, pour la neuvième
+     * fois. C'est la distinction que ce fichier énonce depuis la task-16, une fois de plus : cette
+     * liste compte ce qu'une **main** peut offrir, `riftbound:effects:coverage` compte des
+     * **compilations**.
+     *
+     * **L'ÉCART reste 7**, et il faut lire pourquoi : les cinq entrantes ciblent toutes, et aucune
+     * n'entre pour autant dans la seule liste du bas. La 355.8 gouverne la mise sur la Chain de
+     * l'**item**, or ce sont leurs **capacités** qui visent — la carte, elle, n'exécute rien en
+     * résolvant (`compileAbility()` `#une-capacite`), donc sa jouabilité ne dépend d'aucun plateau.
+     * Ce qui arrive quand la capacité part sur un plateau vide est écrit ailleurs, et c'est un
+     * refus et non un silence : `PlayCard` `#retiree` retire l'item (355.8, 383.3.a.2).
      */
     private const PLAYABLE = [
-        'ogn-003-298',   // Chemtech Enforcer — `[Assault 2]` (807) + « when you play me, discard 1 » (422.1.a)
-        'ogn-049-298',   // Playful Phantom
-        'ogn-052-298',   // Stalwart Poro — `[Shield]` nu, donc X = 1 (814.1.b.3)
-        'ogn-083-298',   // Consult the Past — Draw 2
-        'ogn-088-298',   // Mega-Mech
-        'ogn-096-298',   // Watchful Sentry — « [Deathknell] — Draw 1 » (808, task-05)
-        'ogn-114-298',   // Progress Day — Draw 4
-        'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
-        'ogn-142-298',   // Mountain Drake
-        'ogn-175-298',   // Shipyard Skulker
-        'ogn-182-298',   // Scrapheap — « when this is played, discarded, or killed » : un `logic: or` (383.2.a), task-40
-        'ogn-185-298',   // Traveling Merchant — « when I move, discard 1, then draw 1 » (383.3.b), task-39
-        'ogn-210-298',   // Daring Poro — `[Assault]` nu, donc X = 1 (807.1.b.3)
-        'ogn-215-298',   // Petty Officer — `[Assault]` nu
-        'ogn-219-298',   // Vanguard Sergeant
-        'sfd-009-221',   // Serrated Dirk — `[Equip]` (818), le premier Gear de la liste, 1 Energy
-        'sfd-016-221',   // Recurve Bow
-        'sfd-030-221',   // Skyfall of Areion
-        'sfd-033-221',   // Doran's Shield — son `[Tank]` d'Effect Text (136) dort tant qu'elle n'est pas attachée
-        'sfd-042-221',   // Brutalizer
-        'sfd-048-221',   // Stellacorn Herder — le rôle NICHÉ du déclenchement (383), task-39
-        'sfd-051-221',   // Guardian Angel
-        'sfd-073-221',   // Experimental Hexplate
-        'sfd-086-221',   // World Atlas
-        'sfd-087-221',   // Premonition — Draw 3
-        'sfd-095-221',   // Doran's Blade
-        'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` NU (810), task-28 tranche 1
-        'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
-        'sfd-102-221',   // Hexdrinker
-        'sfd-108-221',   // Warmog's Armor
-        'sfd-115-221',   // Trinity Force
-        'sfd-118-221',   // Boneshiver
-        'sfd-124-221',   // Doran's Ring — « discard 1, then draw 1 » en section 136, entrée à la task-39
-        'sfd-133-221',   // Boots of Swiftness
-        'sfd-134-221',   // Cull
-        'sfd-153-221',   // Eye of the Herald — l'écouteur de la chaîne d'Azir (`.agent/plan-de-deck.md`)
-        'sfd-156-221',   // Laurent Duelist — `[Assault 2]`
-        'sfd-161-221',   // B.F. Sword — `mightBonus` 3 (137), le plus gros du corpus
-        'unl-002-219',   // Inferna — `[Ambush]` (822) ET `[Assault 2]` (807), task-28 tranche 2
-        'unl-019-219',   // Blighted Battleaxe
-        'unl-039-219',   // Soul Sword
-        'unl-096-219',   // Hunter's Machete
-        'unl-123-219',   // Evershade Stalker — « when you play me, discard 1, then draw 1 », task-39
-        'unl-225-219',   // Daring Poro — seconde impression, `[Assault]` nu
-        'ven-011-166',   // Pendulum Blade
-        'ven-027-166',   // Hand Hammer
-        'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
-        'ven-073-166',   // Jagged Cutlass
-        'ven-123-166',   // Soulspinner — `[Ambush]` NU, task-28 tranche 2
+        'ogn-003-298',
+        'ogn-049-298',
+        'ogn-052-298',
+        'ogn-083-298',
+        'ogn-088-298',
+        'ogn-092-298',
+        'ogn-096-298',
+        'ogn-114-298',
+        'ogn-130-298',
+        'ogn-135-298',
+        'ogn-142-298',
+        'ogn-175-298',
+        'ogn-182-298',
+        'ogn-185-298',
+        'ogn-210-298',
+        'ogn-215-298',
+        'ogn-219-298',
+        'sfd-007-221',
+        'sfd-009-221',
+        'sfd-016-221',
+        'sfd-030-221',
+        'sfd-033-221',
+        'sfd-042-221',
+        'sfd-048-221',
+        'sfd-051-221',
+        'sfd-073-221',
+        'sfd-086-221',
+        'sfd-087-221',
+        'sfd-095-221',
+        'sfd-096-221',
+        'sfd-100-221',
+        'sfd-102-221',
+        'sfd-108-221',
+        'sfd-115-221',
+        'sfd-118-221',
+        'sfd-124-221',
+        'sfd-133-221',
+        'sfd-134-221',
+        'sfd-153-221',
+        'sfd-156-221',
+        'sfd-161-221',
+        'unl-002-219',
+        'unl-019-219',
+        'unl-039-219',
+        'unl-067-219',
+        'unl-096-219',
+        'unl-123-219',
+        'unl-225-219',
+        'ven-011-166',
+        'ven-026-166',
+        'ven-027-166',
+        'ven-048-166',
+        'ven-073-166',
+        'ven-123-166',
     ];
 
     /**
@@ -433,61 +481,66 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-003-298',
-        'ogn-004-298',   // Cleave — « Give a unit [Assault 3] this turn » (477.2, task-23 tranche 4)
-        'ogn-046-298',   // En Garde — REVENUE à la task-35, avec son second `+1` conditionnel
+        'ogn-004-298',
+        'ogn-046-298',
         'ogn-049-298',
         'ogn-052-298',
-        'ogn-058-298',   // Discipline — « Give a unit +2 [M] this turn. Draw 1. » (359.3.d, deux pas)
+        'ogn-058-298',
         'ogn-083-298',
-        'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
+        'ogn-085-298',
         'ogn-088-298',
+        'ogn-092-298',
         'ogn-096-298',
         'ogn-114-298',
+        'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
         'ogn-175-298',
-        'ogn-182-298',   // Scrapheap — comme au plateau vide, elle écoute et ne cible rien
-        'ogn-185-298',   // Traveling Merchant — comme au plateau vide, elle ne cible rien
+        'ogn-182-298',
+        'ogn-185-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
-        'ogs-003-024',   // Incinerate
-        'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
-        'sfd-009-221',   // Serrated Dirk — `[Equip]` (818), le premier Gear de la liste, 1 Energy (task-38)
-        'sfd-016-221',   // Recurve Bow (task-38)
-        'sfd-030-221',   // Skyfall of Areion (task-38)
-        'sfd-033-221',   // Doran's Shield — son `[Tank]` d'Effect Text (136) dort tant qu'elle n'est pas attachée (task-38)
-        'sfd-042-221',   // Brutalizer (task-38)
-        'sfd-048-221',   // Stellacorn Herder — comme au plateau vide
-        'sfd-051-221',   // Guardian Angel (task-38)
-        'sfd-073-221',   // Experimental Hexplate (task-38)
-        'sfd-086-221',   // World Atlas (task-38)
+        'ogs-003-024',
+        'ogs-022-024',
+        'sfd-007-221',
+        'sfd-009-221',
+        'sfd-016-221',
+        'sfd-030-221',
+        'sfd-033-221',
+        'sfd-042-221',
+        'sfd-048-221',
+        'sfd-051-221',
+        'sfd-073-221',
+        'sfd-086-221',
         'sfd-087-221',
-        'sfd-095-221',   // Doran's Blade (task-38)
-        'sfd-096-221',   // Laurent Bladekeeper — `[Ganking]` nu, comme au plateau vide
+        'sfd-095-221',
+        'sfd-096-221',
         'sfd-100-221',
-        'sfd-102-221',   // Hexdrinker (task-38)
-        'sfd-108-221',   // Warmog's Armor (task-38)
-        'sfd-115-221',   // Trinity Force (task-38)
-        'sfd-118-221',   // Boneshiver (task-38)
-        'sfd-124-221',   // Doran's Ring — « discard 1, then draw 1 » en section 136, entrée à la task-39 (task-38)
-        'sfd-133-221',   // Boots of Swiftness (task-38)
-        'sfd-134-221',   // Cull (task-38)
-        'sfd-153-221',   // Eye of the Herald — l'écouteur de la chaîne d'Azir (`.agent/plan-de-deck.md`) (task-38)
+        'sfd-102-221',
+        'sfd-108-221',
+        'sfd-115-221',
+        'sfd-118-221',
+        'sfd-124-221',
+        'sfd-133-221',
+        'sfd-134-221',
+        'sfd-153-221',
         'sfd-156-221',
-        'sfd-161-221',   // B.F. Sword — `mightBonus` 3 (137), le plus gros du corpus (task-38)
-        'unl-002-219',   // Inferna — `[Ambush]` et `[Assault 2]`, comme au plateau vide
-        'unl-019-219',   // Blighted Battleaxe (task-38)
-        'unl-039-219',   // Soul Sword (task-38)
-        'unl-066-219',   // Moonlight Affliction — « Give a unit -10 [M] this turn » (477.3.e.2)
-        'unl-096-219',   // Hunter's Machete (task-38)
-        'unl-123-219',   // Evershade Stalker — comme au plateau vide
+        'sfd-161-221',
+        'unl-002-219',
+        'unl-019-219',
+        'unl-039-219',
+        'unl-066-219',
+        'unl-067-219',
+        'unl-096-219',
+        'unl-123-219',
         'unl-225-219',
-        'ven-011-166',   // Pendulum Blade (task-38)
-        'ven-027-166',   // Hand Hammer (task-38)
+        'ven-011-166',
+        'ven-026-166',
+        'ven-027-166',
         'ven-048-166',
-        'ven-073-166',   // Jagged Cutlass (task-38)
-        'ven-123-166',   // Soulspinner — `[Ambush]` nu, comme au plateau vide
+        'ven-073-166',
+        'ven-123-166',
     ];
 
     /**
@@ -934,8 +987,35 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * dépendance entre les deux tranches est levée, et le test reste — il garde maintenant l'autre
      * bord, celui du cri des DÉSIGNATIONS, qui reste par unité
      * (`GameEvent::GainsAttackerDesignation` `#le-joueur-est-servable-et-non-servi`).
+     *
+     * <a id="les-designations-ont-deux-auditeurs"></a>
+     * ## ⚠️ ET LE ZÉRO A CESSÉ D'ÊTRE VRAI LE 2026-08-27, exactement comme ce test le promettait
+     *
+     * Ce fichier écrivait « *ce test rougira ce jour-là* » ; il a rougi, et la tranche 3 de la
+     * task-40 est ce qui l'a fait — la cible d'une capacité **déclenchée** (355.5.b) et le
+     * « *here* » de la 359.3.f.1. **Le nom du test est donc faux** et il a été renommé :
+     * `test_no_designation_listener_compiles_today` affirmait une vacuité, celui-ci affirme la
+     * **liste**, ce qui est la seule forme qui reste vraie quand elle grandit.
+     *
+     * **DEUX cartes entendent, et la seconde est la plus intéressante des deux** :
+     *
+     * | Carte | Par où elle entend | Ce qu'elle imprime |
+     * |---|---|---|
+     * | `Crackshot Corsair` (ogn-130-298) | son Rules Text | « *When I attack, deal 1 to an enemy unit **here*** » |
+     * | `Recurve Bow` (sfd-016-221) | sa **section 136** | « *When I attack **or** defend, deal 2 to an enemy unit **here*** » |
+     *
+     * `Recurve Bow` est un **Gear** : son Effect Text n'est actif que sous attachement (136.2.b) et
+     * son « *I* » désigne le **porteur** (136.2.d, 718.3), donc c'est l'unité équipée qui attaque et
+     * la capacité du gear qui part. Elle entend les **deux** désignations par le `logic: or` que la
+     * tranche 1 a ouvert — c'est-à-dire que les trois moitiés de cette task se rencontrent sur une
+     * seule carte : l'émetteur (tranche 1), la liste d'événements (tranche 1) et la cible (tranche
+     * 3). Aucune des trois seule ne l'aurait fait entendre.
+     *
+     * **Les trois `role: controller` de la table ci-dessus ne bougent toujours pas**, au chiffre
+     * près, et c'est ce qui rend la liste lisible : ce qui a ouvert ces deux cartes est la CIBLE, et
+     * jamais la localité du sujet.
      */
-    public function test_no_designation_listener_compiles_today(): void
+    public function test_exactly_these_designation_listeners_compile(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -965,7 +1045,53 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             }
         }
 
-        self::assertSame([], $heard, '464.2.c.3 — un émetteur écrit et sans auditeur (`#designations-sans-auditeur`)');
+        sort($heard);
+
+        self::assertSame(
+            self::DESIGNATION_LISTENERS_THAT_COMPILE,
+            $heard,
+            '464.2.c.3 — les auditeurs des deux désignations ont bougé, mesurez-les '
+            . '(`#les-designations-ont-deux-auditeurs`)',
+        );
+    }
+
+    /**
+     * <a id="ici-sans-carte"></a>
+     * **359.3.f.1 — AUCUN effet de CARTE ne dit « *here* », et ce test le tient sur le corpus.**
+     *
+     * `RiftboundTargetChoice::satisfiable()` répond « cette carte de la main est-elle jouable ? » et
+     * ne passe **aucune source** à `legalFor()` — ce qui est exact, une carte en main n'ayant ni
+     * instance sur le Board ni Location (108.7). Un « *here* » y serait donc sans référent, et
+     * `legalFor()` `#source-introuvable` n'admettrait aucune candidate : la carte serait
+     * **injouable pour toujours** sous un motif qui se lit comme transitoire (`no_legal_choice`).
+     *
+     * **Ce silence-là n'existe pas, et il est mesuré plutôt que promis** : les 106
+     * `is_at_my_battlefield` du corpus vivent tous dans une **capacité** — `triggered` 73, `static`
+     * 29 (jamais compilée), `activated` 2, plus 3 en section 136 —, et `compile()`
+     * `#une-capacite` n'accumule les pas d'aucune des trois. Une capacité, elle, a une source sur
+     * le Board (377.3.a.1, 383.2.c.1), donc son « *here* » a toujours un référent.
+     *
+     * Le jour où une carte porterait un `here` dans son propre effet de Play, ce test rougira —
+     * et ce qu'il faudra écrire est nommé : la Location de la 355.2 choisie à l'étape 2 est la
+     * seule chose qui pourrait tenir lieu de source pour un permanent.
+     */
+    public function test_no_card_effect_carries_a_here_requirement(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        $offenders = [];
+        foreach ($this->wholeCorpus() as $cardId) {
+            foreach ($compiler->compile($cardId)->effect?->targetRequirements() ?? [] as $requirement) {
+                if ($requirement->atSourceLocation) {
+                    $offenders[] = $cardId;
+                }
+            }
+        }
+
+        self::assertSame([], $offenders, '359.3.f.1 — un « here » sans source (`#ici-sans-carte`)');
     }
 
     /**

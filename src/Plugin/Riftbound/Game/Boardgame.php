@@ -343,8 +343,29 @@ final class Boardgame implements \JsonSerializable
      * et une fenêtre (338.1) — lui faire porter un état « posé mais pas encore ordonné » aurait
      * rendu répondable une capacité que personne ne peut encore viser, et la 337.2 en aurait fait
      * résoudre une avant que l'ordre soit choisi.
+     *
+     * La **1.25** (task-40, tranche 3, 2026-08-27) a élargi le vocabulaire de `suspended.stage` :
+     * il peut désormais porter **`target`** — la CIBLE d'une capacité déclenchée, que la 355.5.b
+     * fait choisir « *when the ability triggers* » ({@see SuspensionStage::Target}).
+     *
+     * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
+     * c'est l'argument de la 1.18 puis de la 1.20 appliqué une troisième fois : ce n'est pas la
+     * lecture ancienne qui décide, c'est **ce qu'un payload peut porter**. Aucune clef n'est
+     * ajoutée, ni ici ni sur `ChainItem` — `awaitsController` reste `false` pour une capacité
+     * déclenchée, parce que personne ne l'a jouée et qu'il n'y a donc rien à reprendre (358.5),
+     * ce que le ⚖️ n°3 de la task-40 a tranché en écartant nommément l'option qui l'aurait posé.
+     *
+     * **Un payload 1.24 se lit `resolution` ou `base_cost`**, et c'est la lecture **EXACTE**
+     * plutôt qu'un défaut : le compilateur refusait toute capacité déclenchée qui cible
+     * (`RiftboundEffectCompiler` `#cible-capacite`), donc aucun plateau ne pouvait porter un item
+     * de capacité en attente d'une désignation. Tout arrêt d'un plateau 1.24 est, par
+     * construction, une résolution ou un coût de base.
+     *
+     * **Et la relecture LÈVE toujours** sur une quatrième valeur (`SuspensionStage::from()`), pour
+     * la raison que la 1.23 a écrite : un arrêt d'une sorte inconnue lu comme une résolution ferait
+     * reprendre une exécution que personne n'a commencée.
      */
-    public const SCHEMA_VERSION = '1.24';
+    public const SCHEMA_VERSION = '1.25';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

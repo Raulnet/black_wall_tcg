@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 
 /**
  * **La question qu'une résolution suspendue pose** (422.1.a) — quelles cartes de la main du
@@ -67,6 +68,17 @@ final readonly class RiftboundDiscardChoice
         $suspended = $board->suspendedResolution();
 
         if ($suspended === null || $suspended->isAnswered()) {
+            return null;
+        }
+
+        // <a id="pas-toute-suspension"></a>
+        // **422.1.a — tous les arrêts ne demandent pas une carte de la MAIN**, et depuis la
+        // task-40 il y en a un qui demande un objet du Board : la cible d'une capacité déclenchée
+        // (355.5.b). Décrire une main devant cette question-là servirait à l'écran une liste que
+        // `POST /action` refuserait, et le refus se lirait comme une règle du jeu — le silence que
+        // `#jamais-deux-listes` refuse. Le discriminant vit sur l'arrêt et pas ici
+        // ({@see SuspensionStage} `#deux-axes`), parce que c'est lui qui sait ce qu'il a demandé.
+        if (!$suspended->stage->asksForACardInHand()) {
             return null;
         }
 
