@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+/**
+ * **Ce qu'une capacité CONTINUE accorde à sa propre source** (363, 477) — la cinquième entrée du
+ * `LayersResolver`, et la première qui ne se lise ni sur l'objet ni sur le plateau mais sur le
+ * **texte** de la carte.
+ *
+ * ```
+ * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
+ * 477.2.     Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+ * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+ *            this card gains '[Text]'."
+ * ```
+ *
+ * <a id="derive-jamais-stocke"></a>
+ * ## Le régime du Might Bonus, mot pour mot — une SOURCE, jamais un `ActiveEffect`
+ *
+ * `ActiveEffect` `#derive-ou-stocke` énonce le principe qui découpe la task-23 : « *une
+ * caractéristique se dérive, un effet se stocke* », et il ajoute qu'un effet est stocké **parce que
+ * rien ne le redérive**. Une capacité continue est exactement l'autre cas : elle est écrite sur la
+ * carte, donc elle se relit à chaque lecture — et le ⚖️ n°1 de la task-30 a tranché ainsi pour le
+ * Might Bonus, dont la 137.3.a dit la même chose que la 363 (« *stops applying **as soon as** the
+ * card … is no longer Attached* »).
+ *
+ * Posée comme un `ActiveEffect`, elle demanderait qu'on la **retire** — au Disempower (442, sans
+ * handler), au changement de zone (124.1), à chaque relecture d'un snapshot — et un chemin oublié
+ * la ferait survivre à sa condition, sans erreur et sans trace. `ActiveEffect` `#pas-d-attribut`
+ * le dit d'ailleurs de la seule chose qui la distingue : une **condition** « *se réévalue, donc
+ * elle demande que quelque chose la relise à chaque lecture* ». Ce quelque chose est le résolveur,
+ * et cette classe est ce qu'il relit.
+ *
+ * <a id="ce-quelle-ne-porte-pas"></a>
+ * ## Ce qu'elle ne porte pas, et chaque absence est une décision
+ *
+ * | Absent | Pourquoi |
+ * |---|---|
+ * | une **durée** | 363 — une passive s'applique tant que sa source est sur le Board, ce qui n'est pas une durée mais une **condition**. Un `EffectDuration::Permanent` serait exact et redondant, et un `ThisTurn` n'aurait aucun sens : le compilateur refuse toute autre durée par son nom |
+ * | une **cible** | 828.1.b.1 — « *this card gains* » : la cible est la source, toujours. Un `targetInstanceId` serait une seconde façon de dire « moi », que le résolveur n'aurait aucun moyen de contredire |
+ * | une **condition** | elle est portée par le **lecteur** : `LayersResolver` lit `CardInstance::isEmpowered()` (441.1.a) avant d'appliquer quoi que ce soit. La ranger ici ferait de cette classe un évaluateur, alors qu'elle est une donnée de corpus |
+ * | un **timestamp** | 480.1.a — « *not rote values* », et l'ordre de la liste le porte déjà, comme pour `ActiveEffect` |
+ *
+ * <a id="un-seul-producteur"></a>
+ * ## Un seul producteur aujourd'hui, et le nom dit lequel elle attend
+ *
+ * Elle s'appelle `ContinuousGrant` et non `EmpoweredGrant` parce que ce qu'elle décrit est la
+ * **forme** d'une passive (363) et non la condition qui l'active : son unique producteur est
+ * l'Empowered Ability de la 828 (task-41, tranche 3), et la task-43 lui en donnera d'autres — les
+ * 38 « *I have +X [M]* » et les 28 « *I have [Assault]* » que `unsupported_ability: static` refuse
+ * encore. Ce qui changera ce jour-là est la **condition** que le résolveur lit, jamais cette
+ * classe.
+ *
+ * <a id="coherence"></a>
+ * ## Les trois champs disent la même chose sous trois formes, et la relecture le vérifie
+ *
+ * C'est `ActiveEffect` `#coherence` appliqué à une donnée dérivée : une couche Arithmetic n'accorde
+ * aucun mot-clef, une couche Ability n'en fait rien d'autre, et un mot-clef **redondant** (810.2,
+ * 822.2) n'a pas de X — donc son montant est 0. Un objet incohérent serait ignoré par les deux
+ * boucles du résolveur, sans erreur et sans trace.
+ *
+ * @see LayersResolver   qui l'applique (477.2 puis 477.3)
+ * @see KeywordsResolver qui lit la moitié « permission » (810.3, 822.4)
+ * @see ActiveEffect     l'autre moitié de la 473-480 — celle qui se stocke
+ */
+final readonly class ContinuousGrant
+{
+    /**
+     * @param int $amount positif ou nul — le SENS est porté par `$operation`
+     *                    (`ModifierOperation` `#pas-un-signe`), jamais par le signe. Sous
+     *                    `grant_keyword` c'est le **X** du mot-clef (807.1.a), déjà résolu à 1
+     *                    quand la carte l'omet (807.1.b.3), et **0** sur une famille redondante
+     */
+    public function __construct(
+        public EffectLayer $layer,
+        public ModifierOperation $operation,
+        public ?GrantableKeyword $keyword,
+        public int $amount,
+    ) {
+        $this->assertIsCoherent();
+    }
+
+    /**
+     * 477 — la couche, l'opération et le mot-clef doivent dire la même chose (`#coherence`).
+     */
+    private function assertIsCoherent(): void
+    {
+        $grantsKeyword = $this->operation === ModifierOperation::GrantKeyword;
+
+        if ($grantsKeyword !== ($this->layer === EffectLayer::Ability)) {
+            throw new \LogicException(sprintf(
+                'Rule 477: a "%s" continuous grant cannot sit in the %s layer.',
+                $this->operation->value,
+                $this->layer->value,
+            ));
+        }
+
+        if ($grantsKeyword !== ($this->keyword !== null)) {
+            throw new \LogicException(
+                'Rule 477.2: a granted keyword is exactly what a grant_keyword grant carries, and nothing else does.',
+            );
+        }
+
+        // 810.2 / 822.2 — un mot-clef redondant n'a pas de grandeur : lui en donner une la ferait
+        // entrer dans une somme de Might que la 807.2 réserve aux siens.
+        if ($this->keyword !== null && !$this->keyword instanceof MightKeyword && $this->amount !== 0) {
+            throw new \LogicException(sprintf(
+                'Rule %s: "%s" is redundant, so it carries no value (%d given).',
+                $this->keyword->rule(),
+                $this->keyword->value,
+                $this->amount,
+            ));
+        }
+
+        if ($this->amount < 0) {
+            throw new \LogicException(
+                'Rule 477.3.e: the sense of a continuous grant is its operation, never the sign of its amount.',
+            );
+        }
+    }
+}

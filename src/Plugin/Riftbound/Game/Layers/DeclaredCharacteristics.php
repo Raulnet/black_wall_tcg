@@ -71,11 +71,27 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                            absente n'a pas de Might Bonus, ce
      *                                                            qui est exactement `null` — et le
      *                                                            `+0` de la 137.2 se déclare `0`
+     * @param array<string, list<ContinuousGrant>> $empoweredGrantsByCardId 828.1.b.1 — ce que le
+     *                                                            `[Empowered] >` de cette carte
+     *                                                            accorde. **Une QUATRIÈME map**, et
+     *                                                            elle est la seule dont la valeur ne
+     *                                                            soit pas un nombre : ce qu'une
+     *                                                            Dependent Ability porte est une
+     *                                                            liste d'accords (`ContinuousGrant`
+     *                                                            `#derive-jamais-stocke`), pas une
+     *                                                            grandeur. Une carte absente n'en
+     *                                                            accorde aucun, ce qui est
+     *                                                            exactement `[]` — et le scénario ne
+     *                                                            déclare **jamais** le statut ici :
+     *                                                            il vit sur l'objet
+     *                                                            (`CardInstance::isEmpowered()`),
+     *                                                            que le résolveur lit lui-même
      */
     public function __construct(
         private array $mightByCardId = [],
         private array $keywordsByCardId = [],
         private array $mightBonusByCardId = [],
+        private array $empoweredGrantsByCardId = [],
     ) {
     }
 
@@ -118,5 +134,17 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
     {
         return array_key_exists($keyword->value, $this->keywordsByCardId[$card->cardId] ?? []);
+    }
+
+    /**
+     * 828.1.b.1 — les accords déclarés, `[]` pour une carte que le scénario n'a pas nommée.
+     *
+     * Rien à distinguer ici entre l'absence et le vide, à la différence des trois autres lectures :
+     * `PrintedCharacteristics` `#pourquoi-une-liste` dit pourquoi les deux mènent au même endroit —
+     * ne rien accorder est toujours le côté sûr.
+     */
+    public function empoweredGrants(CardInstance $card): array
+    {
+        return $this->empoweredGrantsByCardId[$card->cardId] ?? [];
     }
 }

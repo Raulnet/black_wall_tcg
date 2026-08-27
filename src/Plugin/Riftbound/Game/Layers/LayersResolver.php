@@ -289,12 +289,16 @@ final readonly class LayersResolver implements UnitMight
         }
 
         $effects = $game->activeEffectsOn($card->instanceId);
+        // 828.1.c / 441.1.a — les accords d'une Dependent Ability, lus **une fois par calcul** et
+        // non par passage : ce que la 476 relance est l'application des couches, pas la lecture du
+        // corpus (`#cinq-sources`). Le statut est relu à chaque appel de `of()`, jamais mémorisé.
+        $grants = $this->continuousGrants($card);
         $might = $printed;
 
         // 476 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
         // modifie sort au premier passage sans rien recalculer.
         for ($pass = 1; $pass <= self::MAX_PASSES; ++$pass) {
-            $next = $this->applyLayers($game, $card, $printed, $effects);
+            $next = $this->applyLayers($game, $card, $printed, $effects, $grants);
 
             if ($next === $might) {
                 return max(0, $next);
@@ -318,12 +322,18 @@ final readonly class LayersResolver implements UnitMight
      * valeur d'un mot-clef **imprimé** et celle d'un mot-clef **accordé**, donc l'Arithmetic ne
      * peut pas savoir combien vaut `[Assault]` avant que la 477.2 n'ait fini de répondre.
      *
-     * @param list<ActiveEffect> $effects
+     * @param list<ActiveEffect>    $effects
+     * @param list<ContinuousGrant> $grants  828.1.c — déjà filtrés par le statut (`#cinq-sources`)
      */
-    private function applyLayers(Boardgame $game, CardInstance $card, int $printed, array $effects): int
-    {
+    private function applyLayers(
+        Boardgame $game,
+        CardInstance $card,
+        int $printed,
+        array $effects,
+        array $grants,
+    ): int {
         // 477.2
-        $keywords = $this->abilityLayer($card, $effects);
+        $keywords = $this->abilityLayer($card, $effects, $grants);
 
         // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
         // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
@@ -333,8 +343,89 @@ final readonly class LayersResolver implements UnitMight
             + $this->buffIncrease($card)
             + $this->mightBonus($game, $card, ModifierOperation::Increase)
             + $this->arithmetic($effects, ModifierOperation::Increase)
+            + $this->continuous($grants, ModifierOperation::Increase)
             + $this->mightBonus($game, $card, ModifierOperation::Decrease)
-            + $this->arithmetic($effects, ModifierOperation::Decrease);
+            + $this->arithmetic($effects, ModifierOperation::Decrease)
+            + $this->continuous($grants, ModifierOperation::Decrease);
+    }
+
+    /**
+     * **828.1.c / 363 — ce que la capacité CONTINUE de cet objet lui accorde**, ou `[]`.
+     *
+     * <a id="cinq-sources"></a>
+     * ## Elles sont CINQ depuis la task-41 (tranche 3) — l'Empowered Ability
+     *
+     * ```
+     * 363.       Passive Abilities apply as long as their source is on the board.
+     * 441.1.a.   Empowered is a binary state. A Game Object is Empowered or it isn't.
+     * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+     *            this card gains '[Text]'."
+     * ```
+     *
+     * La cinquième est la première à traverser **les deux couches à la fois** : le même
+     * `[Empowered] >` peut accorder « *+1 [M]* » (477.3) et « *[Assault 2]* » (477.2), et
+     * `ContinuousGrant` `#coherence` est ce qui garantit qu'un accord ne se range pas dans la
+     * mauvaise. Les quatre précédentes n'en touchaient qu'une chacune.
+     *
+     * **Le régime est celui du Might Bonus** (⚖️ n°1 de la task-30) : une source **relue** à chaque
+     * calcul, jamais un `ActiveEffect` posé. Le motif est un cran plus fort ici que là-bas —
+     * `ActiveEffect` `#pas-d-attribut` écrit qu'une **condition** « *se réévalue, donc elle demande
+     * que quelque chose la relise à chaque lecture* », et c'est exactement ce qui se passe : le
+     * statut peut tomber (124.1, un changement de zone) sans qu'aucun chemin n'ait à retirer quoi
+     * que ce soit.
+     *
+     * **Le statut est lu ICI et jamais dans la source**, ce qui est la même frontière que la
+     * désignation : `PrintedCharacteristics::empoweredGrants()` rend ce que la carte **imprime**,
+     * et c'est le résolveur qui sait lire un plateau (`PrintedCharacteristics` `#condition`).
+     *
+     * **Elle ne relance PAS le point fixe de la 476**, et c'est ce qui la distingue de la couche
+     * Ability : un accord continu ne dépend d'aucune valeur calculée — la condition est un booléen
+     * de l'objet, pas une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre,
+     * ce qu'un test tient.
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function continuousGrants(CardInstance $card): array
+    {
+        // 441.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
+        // capacité de ce moteur qui s'applique sans condition (828.1.c).
+        if (!$card->isEmpowered()) {
+            return [];
+        }
+
+        return $this->printed->empoweredGrants($card);
+    }
+
+    /**
+     * **477.3.e — la somme des accords CONTINUS d'une sous-couche**, la cinquième source.
+     *
+     * Sa place parmi les hausses ne se décide pas, et c'est le motif de `#buff` : la 480.3 ne fait
+     * dépendre l'ordre d'une sous-couche que pour des effets qui **lisent** la valeur qu'ils
+     * modifient, et aucun n'est exécutable — une somme d'entiers ne dépend pas de son ordre.
+     *
+     * @param list<ContinuousGrant> $grants
+     */
+    private function continuous(array $grants, ModifierOperation $operation): int
+    {
+        $total = 0;
+
+        foreach ($grants as $grant) {
+            // 477 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==`, la
+            // discipline d'`arithmetic()` : le jour où `EffectLayer` gagne un troisième `case`,
+            // c'est ici que l'analyse statique le dira.
+            $applies = match ($grant->layer) {
+                EffectLayer::Arithmetic => $grant->operation === $operation,
+                // 477.2 — un mot-clef accordé a déjà été lu par `abilityLayer()`, et son montant
+                // est un X : le sommer ici l'appliquerait une seconde fois, sans désignation.
+                EffectLayer::Ability => false,
+            };
+
+            if ($applies) {
+                $total += $grant->amount;
+            }
+        }
+
+        return $total;
     }
 
     /**
@@ -453,18 +544,31 @@ final readonly class LayersResolver implements UnitMight
      * rien, alors que la 477.2 nomme les trois gestes. Aucun effet du corpus ne retire un mot-clef
      * de Might, et l'écrire d'avance donnerait une branche que rien n'atteint.
      *
-     * @param list<ActiveEffect> $effects
+     * @param list<ActiveEffect>    $effects
+     * @param list<ContinuousGrant> $grants  828.1.c — la TROISIÈME origine d'un mot-clef, depuis la
+     *                                       task-41 : la 807.2 dit « *multiple instances* » sans
+     *                                       distinguer laquelle, donc elle s'ajoute aux deux autres
      *
      * @return array<string, int> `keywordId => X`, les mots-clefs que l'objet A — une clef absente
      *                            veut dire « il ne l'a pas », jamais « il l'a pour 0 »
      */
-    private function abilityLayer(CardInstance $card, array $effects): array
+    private function abilityLayer(CardInstance $card, array $effects, array $grants): array
     {
         $keywords = [];
 
         foreach (MightKeyword::cases() as $keyword) {
             $printed = $this->printed->keywordValue($card, $keyword);
             $granted = null;
+
+            foreach ($grants as $grant) {
+                // 828.1.b.1 — « *this card gains [Assault 2]* » : un accord continu se somme
+                // exactement comme un effet à durée, parce que la 807.2 ne regarde pas d'où vient
+                // une instance. Le `===` fait le même travail que dans la boucle voisine — un
+                // `MoveKeyword` accordé ne peut pas entrer dans une somme de Might, par le type.
+                if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                    $granted = ($granted ?? 0) + $grant->amount;
+                }
+            }
 
             foreach ($effects as $effect) {
                 // 477 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==` :

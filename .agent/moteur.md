@@ -1986,6 +1986,98 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       refusés par leur nom (`excludes`, `namedConditions`). C'est un **écart au hors-périmètre**,
       assumé : écrire un refus les visant aurait demandé du code que la règle contredit.
 
+      <a id="empowered-ability-remesure"></a>
+      **ET 19 ET 110 DEPUIS LE 2026-08-27 — task-41, tranche 3, l'EMPOWERED ABILITY (828).** C'est
+      la première tranche de cette task à déplacer une colonne, et la **sixième** façon de bouger
+      ces chiffres après l'émetteur, l'applicateur, l'artefact réparé, la classification et le
+      prédicat de plateau : une capacité **CONTINUE**.
+
+      | | tranche 2 | tranche 3 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 103 | **110** |
+      | refusées | 1 058 | **1 051** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unsupported_ability: static` | 170 | **151** |
+      | `static:empowered:target:each` | — | **3** |
+      | `static:empowered:replacement` | — | **2** |
+      | `static:empowered:cost_modifier` | — | **1** |
+      | `unsupported_keyword: grant_keyword:deflect` | 0 | **1** |
+      | `targeting_effect: kill:filter:statComparisons` | 3 | **6** |
+      | `unsupported_node: choose` | 42 | **43** |
+      | `unsupported_node: repeat` | 9 | **10** |
+      | liste jouable, plateau vide | 54 | **60** |
+      | liste jouable, une unité au Battlefield | 61 | **67** |
+
+      **DIX-NEUF cartes quittent `static`, et la somme se referme au chiffre près** : **7** entrent,
+      **6** tombent sous une ligne `static:empowered:*` **nommée**, **6** sur un motif plus profond.
+      Aucune ne sort.
+
+      | Ce qui entre | Ce que son `[Empowered] >` accorde | Couche |
+      |---|---|---|
+      | `Shadow Fiend` (ven-014-166) | « *I have [Assault 3]* » | 477.2 |
+      | `Covert Informant` (ven-057-166) | « *When I move, draw 1* » | un ÉCOUTEUR (828.1.d) |
+      | `Brutal Hunter` (ven-070-166) | « *I have +2 [M] and [Ganking]* » | les DEUX |
+      | `Ambessa, The Wolf` (ven-084-166, ven-084a-166) | « *I have +3 [M]* » | 477.3 |
+      | `Kinkou Lifeblade` (ven-093-166) | « *I have +1 [M] and [Ganking]* » | les DEUX |
+      | `Solari Sunhawk` (ven-122-166) | « *I have +1 [M]* » | 477.3 |
+
+      **SIX des sept entrent dans les deux listes de corpus** (54/61 → **60/67**) : `Brutal Hunter`
+      coûte 3 Energy + 1 Power **Body** à la pose, que les runes **Mind** du balayage ne produisent
+      pas (164.2.b) — le motif du paiement pour la dixième fois. **L'ÉCART reste 7** : ni un
+      `[Empower]` (827, une capacité **activée**) ni une passive (363) ne cible à la pose, donc les
+      six entrent des deux côtés — la septième fois de suite qu'il survit à un mouvement.
+
+      <a id="la-cinquieme-source"></a>
+      **LA CINQUIÈME SOURCE DU RÉSOLVEUR, et la première à traverser les DEUX couches.** Les quatre
+      précédentes n'en touchaient qu'une chacune ; un même `[Empowered] >` peut accorder « *+1 [M]*
+      » (477.3) **et** « *[Ganking]* » (477.2), et c'est le **type** qui les sépare — un
+      `MoveKeyword` ne peut pas entrer dans une somme de Might, ce que le ⚖️ n°1 de la task-28
+      achète depuis (`GrantableKeyword` `#pas-de-predicat`).
+
+      **Le régime est celui du Might Bonus** (⚖️ n°1 de la task-30) : une source **relue** à chaque
+      calcul, jamais un `ActiveEffect` posé — donc **ZÉRO SCHÉMA NE MONTE**, ce qui est la première
+      vérification de ce que la task-43 annonce pour toutes les passives. Le motif est un cran plus
+      fort ici que là-bas : `ActiveEffect` `#pas-d-attribut` écrit qu'une **condition** « *se
+      réévalue, donc elle demande que quelque chose la relise à chaque lecture* », et c'est
+      exactement ce que le statut fait — il tombe au changement de zone (441.2, 124.1) sans qu'aucun
+      chemin n'ait à retirer quoi que ce soit.
+
+      **Elle ne relance PAS le point fixe de la 476**, et un test le mesure par l'espion plutôt que
+      par la valeur : un accord continu ne dépend d'aucune valeur calculée — sa condition est un
+      booléen de l'objet (441.1.a), pas une Might.
+
+      <a id="la-828-1-d-na-aucun-producteur"></a>
+      **⚠️ LA 828.1.d EST ÉCRITE AU RÈGLEMENT ET LE CORPUS N'EN PORTE AUCUNE.** Le cadrage annonçait
+      « *un déclenchement (828.1.d) — « When I become Empowered » part une fois, sur le cri
+      `became_empowered` de la tranche 1* ». **Ce cas n'existe pas** : mesuré sur les 1 180
+      artefacts, les **dix** écoutantes de `became_empowered` portent toutes leur déclenchement **à
+      la racine** de `abilities[]`, jamais sous un chevron — `Tail-Cloaked Matriarch` (ven-104-166)
+      imprime « *When I become [Empowered], …* » sur **sa propre ligne**.
+
+      Leur capacité est donc active en permanence, et la 828.1.c n'a **rien à excepter** pour elles.
+      L'écrire d'avance aurait été une branche que rien n'atteint — ce que la task-04 a payé une
+      fois. **Les NEUF déclenchements nichés que le corpus porte écoutent tous autre chose**
+      (`conquered` ×2, `move_completed`, `permanent_killed` ×2, les désignations ×4), et pour eux la
+      condition s'applique sans exception : c'est `TriggerListener::$requiresEmpowered`, et le
+      contrôle vit dans le **détecteur** parce que ce qu'il garde n'est pas l'événement mais
+      l'**oreille** — c'est l'attache de la 135.4 / 718.3 sous une autre forme, décidée au même
+      endroit.
+
+      <a id="trois-artefacts-incomplets"></a>
+      **⚠️ TROIS des SEPT ENTRANTES ONT UN ARTEFACT INCOMPLET, et c'est `#en-garde-incomplet` pour
+      la seconde fois.** `Ambessa, The Wolf` (×2) imprime « *I have +3 [M] **and can't be dealt
+      damage unless I'm in combat*** » et `Solari Sunhawk` « *I have +1 [M] **and [Deflect 2]*** » ;
+      leurs artefacts ne portent **que la moitié Might**, avec zéro diagnostic et un
+      `_unparsedContext` vide.
+
+      Les trois puces de l'entrée d'origine valent mot pour mot : c'est un trou de **grammaire** et
+      non de moteur, le moteur applique **MOINS** que la carte (les deux clauses perdues sont des
+      **protections**, donc les trois unités sont plus faciles à toucher que leur texte ne le dit —
+      le côté sûr), et **elles sont TROIS**, mesuré : les 41 autres Dependent Abilities portent
+      exactement autant de pas que leur ligne annonce. Le correctif est un travail de **pipeline**,
+      et il appartient à la tranche 1 de la task-43.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2013,6 +2105,13 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > cible est celle d'une **capacité**, choisie une fois la carte posée), donc elles entrent des
       > deux côtés. C'est la septième fois que l'écart survit à un mouvement, et la première où il y
       > survit parce que ce qui cible n'est pas la carte.
+      >
+      > **⚠️ ET LA TRANCHE 3 DE LA TASK-41 LES DÉPLACE DE SIX CHACUNE — 60 / 67**, l'écart restant à
+      > **7** pour la huitième fois : ni un `[Empower]` (827, une capacité **activée**) ni une
+      > Empowered Ability (828, une **passive**) ne cible à la pose, donc les six entrent des deux
+      > côtés. La septième entrante — `Brutal Hunter` (ven-070-166) — est dehors pour le motif du
+      > **paiement**, 3 Energy + 1 Power **Body** contre des runes Mind, pour la dixième fois
+      > (`#empowered-ability-remesure`).
       >
       > <a id="quatre-entrent-et-les-listes-ne-bougent-pas"></a>
       > **⚠️ ET LA TRANCHE 2 DE LA TASK-40 FAIT ENTRER QUATRE CARTES SANS LES DÉPLACER D'UN CRAN —
@@ -4042,6 +4141,53 @@ celle des tranches 2 et 3 de la task-29 et de toute la task-30 — ce que cette 
 compte en **clics humains**, pas en graines, et le premier chiffre qui bougera demandera un
 `CardScorer` (task-44).
 
+<a id="duree-cpu-41-3"></a>
+#### Ce que l'Empowered Ability y a changé — remesuré le 2026-08-27 (task-41, tranche 3)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des sept cartes que la tranche
+ouvre — mesuré sur les deux listes.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-41 tranches 1 et 2 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+| tranche 3 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+
+Suite identique **graine par graine** (`22,50,30,26,37,45,35,37,36,41,19,19,35,27,23,34,23,48,41,
+28,35,17,23,34,25,32,36,38,24,22`), mêmes effets résolus (`draw` 139, `deal_damage` 96, `kill` 54),
+0 Burn Out, 0 choix de la 422.1.a.
+
+**LA SECONDE PAIRE EST CELLE DE LA TRANCHE 1, REPRISE POUR LA LIRE À L'ENVERS**, et c'est ce qui
+rend l'attribution propre : `Zed Champion Deck` porte **deux** des sept entrantes au **MainDeck**
+(`Kinkou Lifeblade` ×3, `Shadow Fiend` ×2), là où les deux autres decks porteurs les ont en
+Champion Zone ou en Sideboard. L'adversaire reste `Garen Proving Grounds`, et le « avant » est pris
+sur le même commit, `src/` remisé.
+
+| `Zed Champion Deck` / `Garen Proving Grounds` | demi-tours | **victoires** | cartes | taps | pas | choix 422.1.a | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **19,2** / σ2,7 | **0 / 30** | 134 | 478 | 6 846 | 45 | 49 |
+| après | 17 / 30 / **19,5** / σ2,5 | **4 / 26** | **201** | **685** | **7 772** | **79** | **89** |
+
+`deal_damage` 4 → **10**, `draw` 45 → **79**.
+
+**UN DECK QUI PERDAIT SES TRENTE PARTIES EN GAGNE QUATRE**, et c'est le troisième plus gros
+déplacement d'issue du dossier après Assault/Shield (`#duree-cpu-23`) et Ambush
+(`#duree-cpu-28-2b`). La cause se lit dans une colonne : **soixante-sept cartes jouées de plus** —
+cinq exemplaires que `Zed Champion Deck` ne pouvait pas poser la veille, à 2 et 3 Energy, donc
+posables tôt et souvent. **Neuf graines sur trente** changent de longueur, vingt et une sont
+identiques.
+
+**⚠️ ET CE QUE LA MESURE NE MONTRE PAS EST L'ESSENTIEL DE LA TRANCHE.** Les 79 choix de la 422.1.a
+et les 79 pioches viennent des **coûts de base** de la task-39, pas de l'Empower : un siège CPU
+**n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`), donc aucun `[Empower]`
+n'est activé, donc **aucun statut n'est posé de toute la mesure** et **aucune Empowered Ability ne
+s'applique**. Ce qui bouge est le **nombre de cartes jouables**, et rien d'autre.
+
+C'est la phrase des dix-huit remesures précédentes dans sa forme la plus nette : une mesure CPU vs
+CPU est d'abord une mesure de ce que le corpus laisse jouer — et ici elle mesure **l'entrée** de
+sept cartes sans pouvoir dire un mot de ce qu'elles font une fois Empowered. **Le premier chiffre
+qui dira ça appartient à la task-44.**
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -4123,6 +4269,32 @@ compte en **clics humains**, pas en graines, et le premier chiffre qui bougera d
       un mot-clef de Might, l'Arithmetic le **somme** à l'imprimé (807.2), et la boucle de la 476 est
       bornée par un plafond qui lève. **La task-23 est close** ; ce que le résolveur ne sait toujours
       pas faire est nommé dans `LayersResolver` `#snapshotting` et n'a aucun producteur.
+
+      <a id="la-cinquieme-source-est-conditionnelle"></a>
+      **⚠️ IL A UNE CINQUIÈME SOURCE DEPUIS LE 2026-08-27, ET C'EST LA PREMIÈRE CAPACITÉ CONTINUE**
+      (task-41, tranche 3) : l'Empowered Ability de la 828.1.b.1 — « *While I have the Empowered
+      status, this card gains [Text]* ». Ce que le paragraphe de la 315.2.a.1 nommait depuis la
+      task-04 (« *un effet **continu** attend une **passive exécutable*** ») a donc un producteur,
+      **borné à une seule condition** : `is_empowered` sur `self`, c'est-à-dire un booléen de
+      l'objet (441.1.a) et jamais une lecture du plateau.
+
+      Trois choses la distinguent des quatre autres, et chacune décide de ce que la task-43 pourra
+      réutiliser :
+
+      - **elle traverse les DEUX couches à la fois** — un même `[Empowered] >` accorde « *+1 [M]* »
+        (477.3) et « *[Ganking]* » (477.2), et c'est le **type** qui les sépare (⚖️ n°1 de la
+        task-28) ;
+      - **elle ne stocke RIEN** : `ContinuousGrant` `#derive-jamais-stocke` applique le régime du
+        Might Bonus (⚖️ n°1 de la task-30), donc **zéro schéma ne monte** — la première vérification
+        de ce que la task-43 annonce pour toutes les passives ;
+      - **elle ne relance pas le point fixe de la 476**, parce qu'elle ne dépend d'aucune valeur
+        calculée. Un test le mesure par l'espion (`RecordingCharacteristics`) plutôt que par la
+        valeur.
+
+      **Ce qu'elle laisse à la task-43 est le balayage de plateau** : les trois nœuds du corpus qui
+      disent `each` (« *Your units that are Empowered have +2 [M]* ») sont refusés sous
+      `static:empowered:target:each`, et ce serait la **seconde** source à avoir besoin du plateau
+      après le Might Bonus. Détail : `#empowered-ability-remesure`.
 
       **La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
       faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f

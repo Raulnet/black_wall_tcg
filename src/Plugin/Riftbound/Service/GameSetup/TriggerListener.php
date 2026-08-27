@@ -54,6 +54,7 @@ final readonly class TriggerListener
      * @param string              $location     une constante `TriggerSubject::LOCATION_*`
      * @param list<string>        $cardTypeIds  les classifications acceptables de l'objet, `[]` si le sujet n'en restreint aucune
      * @param array<string, int>  $statFloors   `stat => minimum`, le `>=` de la 383 sur un coût imprimé
+     * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
      */
     public function __construct(
         public int $abilityIndex,
@@ -63,7 +64,53 @@ final readonly class TriggerListener
         public string $location,
         public array $cardTypeIds = [],
         public array $statFloors = [],
+        public bool $requiresEmpowered = false,
     ) {
+    }
+
+    /**
+     * **828.1.c — le même écouteur, sous la condition d'une Dependent Ability.**
+     *
+     * <a id="dependante"></a>
+     * ## Une CONDITION D'ACTIVITÉ, et surtout pas une condition de déclenchement
+     *
+     * ```
+     * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+     *            this card gains '[Text]'."
+     * 828.1.c.   As long as the source has the Empowered status, the Dependent Ability will be
+     *            active.
+     * 383.2.c.1. An ability is only able to trigger while it is active.
+     * ```
+     *
+     * La 383.2.a.1 (« *if I'm at a battlefield* ») est refusée par le compilateur sous
+     * `unsupported_trigger: condition` et le restera : c'est une condition **du déclenchement**,
+     * évaluée au moment du fait. Celle-ci est d'une autre nature — elle décide si la capacité
+     * **existe**, donc si elle a jamais pu entendre quoi que ce soit —, et c'est la raison pour
+     * laquelle elle vit sur le listener et non dans le `trigger` : ce qu'elle garde n'est pas
+     * l'événement mais l'**oreille**.
+     *
+     * C'est le précédent de la 135.4 / 718.3, où une carte attachée échange une liste d'écoute
+     * contre l'autre (`RiftboundTriggerDetector` `#lecoute-dun-attache`) : là-bas c'est l'attache
+     * qui décide qu'une capacité est active, ici c'est un statut de l'objet — deux façons pour le
+     * règlement de dire la même chose, et le détecteur les pose au même endroit.
+     *
+     * **Un `with` plutôt qu'un paramètre de plus à travers `subject()`** : la condition est
+     * découverte par l'appelant qui a déballé le `static` (`EmpoweredAbility::triggeredIn()`), pas
+     * par la lecture du `trigger` — la faire descendre dans les deux constructions de `subject()`
+     * aurait fait traverser un argument à deux méthodes qui n'ont rien à en savoir.
+     */
+    public function underEmpoweredStatus(): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: true,
+        );
     }
 
     public function listensTo(GameEvent $event): bool

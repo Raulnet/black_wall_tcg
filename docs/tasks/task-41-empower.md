@@ -489,3 +489,263 @@ seule ligne de `public/js/` qui bouge est une **phrase** dans la table `REFUSALS
 `make js-e2e` et `make js-e2e-full` n'ont **pas** été rejoués — aucune ligne de logique de JS ne
 bouge (une phrase dans une table de traduction), `js-check` et `js-test` sont verts, et `make db-e2e`
 remonte les huit plateaux aux mêmes comptes. C'est une prédiction, pas une mesure.
+
+---
+
+## Tranche 3 — LIVRÉE (2026-08-27)
+
+### Le résultat, en une phrase
+
+**SEPT cartes entrent — 19 / 103 / 1 058 → 19 / 110 / 1 051 —, et c'est la première tranche de
+cette task à déplacer une colonne.** L'Empowered Ability (828) est la première capacité
+**continue** que ce moteur applique : `unsupported_ability: static` descend de **170 à 151**, et
+les dix-neuf déplacées se répartissent en sept entrantes, six refus **nommés** et six refus **plus
+profonds**. L'arithmétique se referme au chiffre près.
+
+### Ce qui a été écrit
+
+| Pièce | Règle | Ce qu'elle fait |
+|---|---|---|
+| `ContinuousGrant` | 363, 477 | ce qu'une passive accorde à sa source — **dérivé**, jamais stocké |
+| `EmpoweredAbility` | 828.1.b.1 | la LECTURE, **une** fonction pour trois consommateurs |
+| `RiftboundEffectCompiler::assertDependentAbility()` | 828 | accepte, ou refuse **par le nom** du `[Text]` |
+| `TriggerListener::underEmpoweredStatus()` | 828.1.c | l'oreille CONDITIONNELLE |
+| `RiftboundTriggerDetector::matches()` | 828.1.c, 383.2.c.1 | la garde, lue sur `selfInstanceId` |
+| `PrintedCharacteristics::empoweredGrants()` | 828.1.b.1 | la cinquième question de la couche 0 |
+| `LayersResolver::continuousGrants()` | 363, 441.1.a | la **cinquième source**, et la première à traverser les deux couches |
+| `KeywordsResolver::grantedByAContinuousAbility()` | 810.3, 822.4 | la troisième origine d'une permission |
+
+**ZÉRO SCHÉMA NE MONTE**, et c'est mesuré plutôt que décidé : un accord continu se **relit** à
+chaque calcul, donc rien n'entre dans le snapshot. C'est ce que la task-43 annonce pour toutes les
+passives (« *une capacité continue se dérive, elle ne se stocke pas* »), vérifié une première fois.
+
+### La FORME de la Dependent Ability, mesurée
+
+Le cadrage demandait de mesurer « *comment l'artefact écrit `[Empowered] > [Text]`* ». Réponse :
+un nœud `static` dont la `condition` est un `named: is_empowered` de sujet `self`, et dont le
+`modifier` porte le `[Text]`. **44 Dependent Abilities sur 40 cartes**, toutes au **Rules Text**,
+toutes de sujet `self`, toutes de durée `permanent`.
+
+| Enveloppe du `[Text]` | Capacités | Servie ? |
+|---|---|---|
+| `modifier` seul | **18** | selon la couche |
+| `sequence` de `modifier` | **12** | selon la couche |
+| `triggered` (828.1.d) | **9** | oui — un écouteur conditionnel |
+| `replacement` (158) | 2 | non — `static:empowered:replacement` |
+| `activated` (377) | 2 | non — `static:empowered:activated` |
+| `cost_modifier` (356.4) | 1 | non — `static:empowered:cost_modifier` |
+
+Et les **40 pas** de `modifier`, aplatis :
+
+| Forme du pas | Nœuds | Servie ? |
+|---|---|---|
+| `arithmetic:increase:might:self:permanent:constant` | **15** | oui (477.3) |
+| `ability:grant_keyword:ganking:self` | **7** | oui (810, `MoveKeyword`) |
+| `ability:grant_keyword:assault:self` | **5** | oui (807, `MightKeyword`) |
+| `ability:grant_keyword:shield:self` | **2** | oui (814) |
+| `ability:grant_keyword:deflect:self` | **8** | non — `unsupported_keyword: grant_keyword:deflect` |
+| `ability:restrict_permission:each` | 2 | non — `static:empowered:target:each` |
+| `arithmetic:increase:might:each:filtre` | 1 | non — idem |
+
+**`[Deflect]` est refusé par sa FAMILLE et non par une liste tenue ici** : `GrantableKeywords` ne le
+connaît pas, donc le motif est celui de partout ailleurs et il tombera avec le lecteur du surcoût de
+la 356.2.a.2 (task-42), pas avec une seconde énumération.
+
+<a id="la-828-1-d-na-aucun-producteur"></a>
+### ⚠️ LA 828.1.d EST ÉCRITE AU RÈGLEMENT ET LE CORPUS N'EN PORTE AUCUNE
+
+Le cadrage demandait « *un déclenchement (828.1.d — accepté : le listener n'est actif que si
+`$empowered`)* », et le brief de la tranche ajoutait « *« When I become Empowered » part une fois,
+sur le cri `became_empowered` de la tranche 1* ». **Ce cas n'existe pas.**
+
+Mesuré sur les 1 180 artefacts : les **dix** écoutantes de `became_empowered` que la tranche 1 avait
+comptées portent toutes leur déclenchement **à la racine** de `abilities[]`, jamais sous un
+`[Empowered] >`. Les cartes l'écrivent ainsi — `Tail-Cloaked Matriarch` (ven-104-166) imprime
+« *When I become [Empowered], …* » sur **sa propre ligne**, pas après le chevron — donc leur
+capacité est active en permanence et la 828.1.d n'a **rien à excepter**.
+
+Ce que la règle prévoyait est réel et ne se produit pas ici : elle existe parce qu'une Dependent
+Ability n'est active *que* pendant l'Empowered, donc un déclenchement sur « *je le deviens* »
+arriverait trop tard. **L'écrire d'avance aurait été une branche que rien n'atteint**, ce que la
+task-04 a payé une fois.
+
+**Les NEUF déclenchements nichés que le corpus porte écoutent tous autre chose** — `conquered` ×2,
+`move_completed` ×1, `permanent_killed` ×2, `gains_attacker_designation` ×3, `attacker|defender` ×1
+— et pour eux la condition de la 828.1.c s'applique **sans exception** : c'est
+`TriggerListener::$requiresEmpowered` qui la porte, et le contrôle vit dans le détecteur.
+
+<a id="trois-artefacts-incomplets"></a>
+### ⚠️ TROIS des SEPT entrantes ont un artefact INCOMPLET, et c'est nommé
+
+`ven-084-166` / `ven-084a-166` (`Ambessa, The Wolf`) impriment « *I have +3 [M] **and can't be
+dealt damage unless I'm in combat*** » et `ven-122-166` (`Solari Sunhawk`) « *I have +1 [M] **and
+[Deflect 2]*** ». Leurs artefacts ne portent **que la moitié Might**, avec zéro diagnostic et un
+`_unparsedContext` vide — le piège que `docs/CARDAST.md` décrit en toutes lettres.
+
+C'est `#en-garde-incomplet` (task-23, tranche 2) pour la seconde fois, et les trois puces de cette
+entrée valent mot pour mot :
+
+- **c'est un trou de GRAMMAIRE et non de moteur** — le compilateur lit l'artefact, pas le texte, et
+  l'exclure par son nom serait ce que ce dépôt refuse partout ;
+- **le moteur applique MOINS que la carte, jamais plus** : les deux clauses perdues sont des
+  **protections** (une immunité aux dégâts hors Combat, un surcoût pour être choisie), donc les
+  trois unités sont plus faciles à toucher que la carte ne le dit — le côté sûr ;
+- **elles sont TROIS et le compte est mesuré** : les 41 autres Dependent Abilities du corpus
+  portent exactement autant de pas que leur ligne annonce.
+
+Rien n'est réparé ici, et c'est délibéré : le corriger est un travail de **pipeline** — un site de
+`report-gaps`, puis une régénération —, et la tranche 1 de la task-43 est déjà cadrée pour ce genre
+de perte (`ModifierGrantParser::trailingClause`).
+
+### Ce qui bouge dans le rapport — DIX-NEUF déplacées, et la somme se referme
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 103 | **110** |
+| refusées | 1 058 | **1 051** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_ability: static` | 170 | **151** |
+| `static:empowered:target:each` | — | **3** |
+| `static:empowered:replacement` | — | **2** |
+| `static:empowered:cost_modifier` | — | **1** |
+| `unsupported_keyword: grant_keyword:deflect` | 0 | **1** |
+| `targeting_effect: kill:filter:statComparisons` | 3 | **6** |
+| `unsupported_node: choose` | 42 | **43** |
+| `unsupported_node: repeat` | 9 | **10** |
+| listes de corpus | 54 / 61 | **60 / 67** |
+
+**19 = 7 entrantes + 6 refus `static:empowered:*` + 6 refus plus profonds.** Aucune carte ne sort.
+
+### Les SEPT entrantes, nommées
+
+| Carte | Ce que son `[Empowered] >` accorde | Couche |
+|---|---|---|
+| `Shadow Fiend` (ven-014-166) | « *I have [Assault 3]* » | 477.2 |
+| `Covert Informant` (ven-057-166) | « *When I move, draw 1* » | un ÉCOUTEUR (828.1.d) |
+| `Brutal Hunter` (ven-070-166) | « *I have +2 [M] and [Ganking]* » | les DEUX |
+| `Ambessa, The Wolf` (ven-084-166, ven-084a-166) | « *I have +3 [M]* » ⚠️ artefact incomplet | 477.3 |
+| `Kinkou Lifeblade` (ven-093-166) | « *I have +1 [M] and [Ganking]* » | les DEUX |
+| `Solari Sunhawk` (ven-122-166) | « *I have +1 [M]* » ⚠️ artefact incomplet | 477.3 |
+
+**SIX des sept entrent dans les deux listes de corpus** (54/61 → 60/67, l'ÉCART reste **7**) :
+`Brutal Hunter` coûte **3 Energy + 1 Power Body** à la pose, et les runes **Mind** du balayage ne
+produisent pas ce domaine (164.2.b) — le motif du **paiement** pour la dixième fois. Et l'écart
+survit une sixième fois : ni un `[Empower]` (827, une capacité **activée**) ni une passive (363) ne
+cible à la pose.
+
+### Les VINGT-HUIT qui restent, chacune sous son nom
+
+Les 28 autres `[Empower]` du corpus ne sont pas entrées, et le motif est mesuré carte par carte :
+**19** butent sur leur **coût** avant d'atteindre leur `[Empowered]` (les quinze familles de la
+tranche 2), **6** sur leur `[Text]` sous une ligne `static:empowered:*` nommée, **1** sur
+`grant_keyword:deflect`, et **2** sur un nœud de leur seconde phrase (`choose`, `repeat`).
+
+### Mesuré
+
+- `riftbound:effects:coverage` : **19 / 110 / 1 051**, déclencheurs neutralisés **6**, listes de
+  corpus **60 / 67** ;
+- `make test` **2 110 → 2 149** (39 618 assertions), `test-suites-check` 2 149 = 1332+217+499+101 ;
+- `make stan` [OK] No errors, baseline inchangée ; `make cs` **0 fichier sur 748** ;
+- `make rules-check` vert aux QUATRE gardes, `docs/rules-citations.md` régénéré ;
+- `make db-e2e` : les **HUIT** plateaux remontent aux mêmes comptes (462 / 20 / 123 / 15 / 118 /
+  17 / 46 / 117), aucun checkpoint n'a rougi ;
+- `riftbound:game:measure` Lux/Garen : **17 / 50 / 31,4 / σ8,7, 18-12, 464 cartes, 2 165 taps,
+  27 cibles, 289 résolutions, 13 856 pas**, suite identique graine par graine à la tranche 2 ;
+- seconde paire **`Zed Champion Deck` / `Garen Proving Grounds`** — celle de la tranche 1, reprise
+  parce qu'elle porte **deux** des sept entrantes au MainDeck : **0-30 → 4-26**, 134 → **201**
+  cartes, 6 846 → **7 772** pas, neuf graines sur trente qui changent de longueur. Le « avant » est
+  pris sur le même commit, `src/` remisé. Détail : `.agent/moteur.md#duree-cpu-41-3` ;
+- base de mesure supprimée.
+
+**⚠️ `make test` rend « OK, but there were issues! » — 3 notices PHPUnit**, toutes **antérieures**
+à cette tranche et déjà nommées par les tranches 1 et 2.
+
+### Écarté nommément
+
+- **la 828.1.d**, faute de producteur au corpus (`#la-828-1-d-na-aucun-producteur`) — l'oreille
+  conditionnelle sert les neuf **autres** déclenchements, ce qui est le cas réel ;
+- **un `[Text]` sur `each`** (3 nœuds) : « *Your units that are Empowered have +2 [M]* » demanderait
+  de balayer le plateau à chaque lecture de Might, c'est-à-dire la task-43 et non celle-ci ;
+- **`replacement` (158), `activated` (377), `cost_modifier` (356.4)** — trois sortes de capacité que
+  ce moteur n'applique nulle part, refusées sous leur propre nom ;
+- **`[Deflect]`**, par sa famille et non par une liste tenue ici ;
+- **une durée sur une passive** : la 363 n'en prévoit pas, donc toute autre que `permanent` est
+  refusée d'avance — aucune du corpus n'en porte, et le refus garde la règle ;
+- **la 442 (Disempower)** : toujours aucun handler, donc un accord continu ne s'éteint que par la
+  124.1 (un changement de zone) ;
+- **la réparation des trois artefacts incomplets**, qui est un travail de pipeline
+  (`#trois-artefacts-incomplets`).
+
+### ⚠️ ET AUCUN PLATEAU PRÉ-MONTÉ `empower-offert`, pour la CINQUIÈME fois
+
+Le point 6 du brief le conditionnait à « *une carte qui entre ET un deck du corpus qui la porte
+atteignable par des gestes réels* ». La première moitié est enfin remplie — sept cartes entrent —
+et la seconde ne l'est **toujours pas**, pour **deux** raisons dont chacune suffirait :
+
+1. **un siège CPU n'active JAMAIS** (`FirstPlayThenFirstMovePolicy` `#never-activates`), et
+   `app:e2e:stage` déroule par le vrai moteur. Le `[Empower]` d'une carte posée ne serait donc
+   jamais activé, donc le statut jamais posé, donc l'Empowered Ability jamais active ;
+2. **`app:e2e:stage` ne FABRIQUE aucun état** (`StagedScenario` `#rien-nest-fabrique`) : un plateau
+   ne naît que d'une suite de gestes qu'une partie réelle produit.
+
+**`Ambessa Fox And Wolf` porte bien les cartes** — mesuré, dont `Ambessa, The Wolf` (ven-084-166),
+l'une des sept entrantes —, donc ce n'est plus le corpus qui borne : c'est la **politique**. C'est
+exactement ce que la tranche 2 avait écrit (« *ce que cette tranche ouvre se compte en clics
+humains, pas en graines* »), et ce qui le débloquera est la **task-44**, pas une ligne de code de
+celle-ci.
+
+Le geste est écrit, éprouvé au moteur (`RiftboundEmpoweredAbilityTest`, `LayersResolverTest`,
+`KeywordsResolverTest`, `RiftboundTriggerDetectorTest`, `BecameMightyTest`) et son cycle entier
+l'est sur le chemin HTTP depuis un plateau monté à la main (`GameSessionEmpowerTest`) — et
+**personne ne l'a vu dans un navigateur**.
+
+### À vérifier au merge
+
+`make js-e2e` et `make js-e2e-full` n'ont **pas** été rejoués — **aucune ligne de JS ni de CSS ne
+bouge** (la tranche n'ajoute ni geste, ni champ de projection, ni motif de refus servi), et
+`make db-e2e` remonte les huit plateaux aux mêmes comptes. C'est une prédiction, pas une mesure.
+
+---
+
+## Bilan de la task-41 — ce qu'elle laisse
+
+### Les trois tranches, en un tableau
+
+| | Ce qu'elle écrit | Ce que la couverture fait |
+|---|---|---|
+| **1** — le statut et le geste (441) | `CardInstance::$empowered` (schéma 1.26), `Game/Action/Empower`, `GameEvent::BecameEmpowered`, le handler | **rien** — 19 / 103 / 1 058, et le motif visé valait déjà zéro |
+| **2** — `[Empower]` activé (827) | `ActivationRestriction`, l'offre, le verdict grisé, la sixième couche | **rien** — mais 56 refus opaques deviennent trois lignes nommées et 46 refus plus profonds |
+| **3** — l'Empowered Ability (828) | `ContinuousGrant`, `EmpoweredAbility`, la cinquième source, l'oreille conditionnelle | **SEPT cartes entrent** — 19 / 110 / 1 051 |
+
+**Deux tranches sur trois n'ont déplacé aucune colonne, et chacune pour une raison différente** —
+c'est ce que ce dossier apprend de mieux : un refus se pose sur la **première** chose qui bloque,
+donc lever un motif ne fait entrer une carte que s'il était le seul.
+
+### Ce qu'elle laisse à la TASK-43 (les capacités `static`)
+
+- **`ContinuousGrant` est nommée pour elle** : la classe décrit la forme d'une passive (363) et non
+  la condition qui l'active, donc les 38 « *I have +X [M]* » et les 28 « *I have [Assault]* » sans
+  chevron s'y rangent tels quels. Ce qui changera est la **condition** que le résolveur lit, jamais
+  cette classe ;
+- **la cinquième source du `LayersResolver` est écrite et bornée à `self`** : ce que la 43 ajoutera
+  est le balayage de plateau qu'un `each` demande (« *Other friendly units have +1 [M] here* »),
+  c'est-à-dire la **seconde** source qui ait besoin du plateau après le Might Bonus ;
+- **`unsupported_ability: static` vaut 151** et non 146 : le compte du cadrage de la 43 est daté
+  d'avant la tranche 2 de cette task, qui y a fait tomber 23 cartes, et d'avant celle-ci, qui en a
+  retiré 19. Son tableau de formes est donc à **re-mesurer** avant sa tranche 2 ;
+- **trois artefacts incomplets sont nommés et non réparés**, et ils appartiennent à sa tranche 1 :
+  `ven-084-166`, `ven-084a-166`, `ven-122-166` — la même famille de perte que le « *here* » des
+  cinq cartes qu'elle a déjà cadrées.
+
+### Ce qu'elle laisse à la TASK-44 (activer dans le score)
+
+- **le premier chiffre que ce statut déplacera lui appartient** : les trois remesures CPU vs CPU de
+  cette task rendent zéro, et la cause finale est toujours la même — `#never-activates`. Un
+  `[Empower]` est une capacité **activée**, donc rien de ce que les trois tranches écrivent n'est
+  atteignable par une politique d'aveu ;
+- **le plateau pré-monté `empower-offert` et son parcours** en dépendent de la même façon : le mur
+  n'est plus le corpus (sept cartes entrent, dix decks en portent) mais la politique ;
+- **et la mesure sera lisible**, ce qui n'était pas acquis : un `[Empower]` coûte des ressources et
+  rend une unité durablement plus grosse, donc c'est exactement le genre de coup qu'un vecteur de
+  poids peut apprendre à préférer — ou pas, et le chiffre le dira.

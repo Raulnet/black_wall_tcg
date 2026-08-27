@@ -71,6 +71,20 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->mightBonusOf($card);
     }
 
+    /**
+     * **Elle délègue et ne compte PAS**, et c'est la propriété que la task-41 (tranche 3) achète :
+     * un accord continu est lu **une fois par calcul** et non par passage
+     * (`LayersResolver` `#cinq-sources`), parce que ce que la 476 relance est l'application des
+     * couches et jamais la lecture du corpus. Le compter ferait de `passes()` un quotient faux dès
+     * qu'un objet est Empowered.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\ContinuousGrant>
+     */
+    public function empoweredGrants(CardInstance $card): array
+    {
+        return $this->inner->empoweredGrants($card);
+    }
+
     /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */
     public function passes(): int
     {

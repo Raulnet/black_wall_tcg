@@ -144,4 +144,40 @@ interface PrintedCharacteristics
      * savoir décrire un objet n'autorise pas à en tirer un bonus.
      */
     public function mightBonusOf(CardInstance $card): ?int;
+
+    /**
+     * **828.1.b.1 — ce que l'Empowered Ability de cette carte ACCORDE**, `[]` quand elle n'en a pas.
+     *
+     * ```
+     * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+     *            this card gains '[Text]'."
+     * 363.       Passive Abilities apply as long as their source is on the board.
+     * ```
+     *
+     * <a id="condition"></a>
+     * ## Elle rend ce qui est IMPRIMÉ, jamais ce qui s'applique
+     *
+     * C'est la cinquième question de la couche 0, et elle a exactement la forme de la seconde :
+     * `keywordValue()` répond « *cette carte imprime `[Assault 2]`* » et c'est le résolveur qui
+     * décide de l'appliquer, en lisant la **désignation** posée par le Cleanup (323.2) ; celle-ci
+     * répond « *son `[Empowered] >` accorde ceci* » et c'est le résolveur qui décide, en lisant le
+     * **statut** de l'objet (441.1.a). Une caractéristique imprimée dont l'application dépend d'un
+     * état du plateau — deux fois la même forme, et la condition n'est jamais rangée ici.
+     *
+     * <a id="pourquoi-une-liste"></a>
+     * ## Une LISTE, parce qu'un `[Text]` en accorde plusieurs
+     *
+     * Mesuré : douze des 44 Dependent Abilities du corpus portent une `sequence` — « *I have
+     * [Deflect] and [Assault 2]* » (ven-001-166) en est le cas type. Rendre un seul accord aurait
+     * demandé de choisir lequel, ce qu'aucune règle ne dit.
+     *
+     * `[]` pour une carte que la source ne connaît pas, même stance que partout : ne pas savoir
+     * décrire un objet n'autorise pas à lui accorder quoi que ce soit. `[]` veut donc dire « aucun
+     * accord », jamais « je ne sais pas » — et les deux mènent au même endroit, ce qui est le seul
+     * cas de ce contrat où l'aveu et la réponse coïncident sans danger : ne rien accorder est
+     * toujours le côté sûr.
+     *
+     * @return list<ContinuousGrant>
+     */
+    public function empoweredGrants(CardInstance $card): array;
 }

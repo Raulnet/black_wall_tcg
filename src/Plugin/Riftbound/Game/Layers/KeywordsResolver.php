@@ -85,6 +85,46 @@ final readonly class KeywordsResolver
             }
         }
 
+        return $this->grantedByAContinuousAbility($card, $keyword);
+    }
+
+    /**
+     * **828.1.c — la TROISIÈME origine d'une permission**, depuis la task-41 (tranche 3).
+     *
+     * ```
+     * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+     *            this card gains '[Text]'."
+     * 810.2.     Multiple instances of Ganking are redundant.
+     * ```
+     *
+     * <a id="continue"></a>
+     * ## Une source de plus et pas un second lecteur — c'est tout l'objet de `#un-seul-lecteur`
+     *
+     * Sept nœuds du corpus disent « *[Empowered] > I have [Ganking]* ». La permission qu'ils
+     * accordent doit atteindre `StandardMove` par **ce** chemin et pas un autre : l'offre
+     * (`destinations()`) et le refus (`perform()`) passent tous deux ici, donc une lecture posée
+     * ailleurs les ferait diverger — une destination offerte que l'exécution refuserait, ce que
+     * `#un-seul-lecteur` existe pour empêcher.
+     *
+     * **La 810.2 rend l'ordre indifférent** : imprimé, accordé à durée, accordé en continu, la
+     * réponse est la même. Le contrôle est posé en **dernier** pour la seule raison qui compte
+     * ici — c'est le seul des trois qui lise un statut de l'objet en plus du corpus, donc le plus
+     * cher, et le premier `true` court-circuite.
+     */
+    private function grantedByAContinuousAbility(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
+    {
+        // 441.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
+        // `#cinq-sources`). Sans lui, une unité accorderait sa permission avant de l'avoir gagnée.
+        if (!$card->isEmpowered()) {
+            return false;
+        }
+
+        foreach ($this->printed->empoweredGrants($card) as $grant) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                return true;
+            }
+        }
+
         return false;
     }
 }

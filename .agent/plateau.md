@@ -828,6 +828,24 @@ chose et se lirait comme un état.
       corpus ne l'atteint (`.agent/moteur.md#empower-remesure`), donc aucun plateau pré-monté ne
       peut le porter.
 
+      **⚠️ ET CE CINQUIÈME ÉTAT A CESSÉ D'ÊTRE MUET LE 2026-08-27** (task-41, tranche 3) : il ne
+      dit plus seulement « cette unité est Empowered », il dit **pourquoi ça compte**. L'Empowered
+      Ability (828.1.b.1) est appliquée, donc une unité qui gagne le statut voit sa `might` **monter
+      dans la projection** — sept cartes du corpus le font, dont deux qui accordent aussi une
+      permission de Move (810) qu'aucun champ ne sert.
+
+      Ce que la spécification doit trancher **ne change pas de nature** et gagne une difficulté :
+      la marque `data-empowered` et la Might servie bougent **ensemble**, pour la même cause, et un
+      écran qui dessinerait les deux séparément afficherait deux fois le même fait. C'est le
+      quatrième producteur d'une Might qui bouge — après le `+2 [M] this turn` (477.3), le compteur
+      de Buff (703) et le Might Bonus d'un attaché (137) —, et le seul dont la cause soit **déjà
+      dessinable** par une autre marque du même nœud.
+
+      **Rien n'est visible pour autant**, et la raison a changé de camp : ce n'est plus le corpus
+      qui borne (sept cartes entrent, trois decks les portent) mais la **politique** — un siège CPU
+      n'active jamais, donc `app:e2e:stage` ne peut pas produire un plateau qui porte le statut.
+      C'est la **task-44** qui le débloquera (`.agent/moteur.md#empowered-ability-remesure`).
+
       <a id="deplacer-une-unite"></a>
       **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
       geste sur une carte déjà posée, même vocabulaire de cible, un verbe de plus

@@ -393,6 +393,19 @@ final readonly class RiftboundEffectCompiler
         $ability = $abilities[$abilityIndex] ?? null;
         $kind = is_array($ability) ? ($ability['kind'] ?? null) : null;
 
+        // 828.1.b.1 — le rang d'une Dependent Ability désigne le déclenchement qu'elle niche, et
+        // c'est ce que `listenersIn()` a inscrit. Le déballer ICI est ce qui garde les deux
+        // d'accord : la file de déclenchements ne porte qu'un rang (`PendingTrigger`), donc un
+        // chemin qui ne saurait pas le rouvrir résoudrait un item que rien n'exécute.
+        if (is_array($ability) && EmpoweredAbility::isDependentAbility($ability)) {
+            $nested = EmpoweredAbility::triggeredIn($ability);
+
+            if ($nested !== null) {
+                $ability = $nested;
+                $kind = 'triggered';
+            }
+        }
+
         if ($kind !== 'triggered' && $kind !== 'activated') {
             return EffectCompilation::refused(
                 EffectCompilationRefusal::UnsupportedAbility,
@@ -755,12 +768,23 @@ final readonly class RiftboundEffectCompiler
     {
         $listeners = [];
         foreach ($abilities as $index => $ability) {
-            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            // 828.1.b.1 — un déclenchement peut être NICHÉ sous un `[Empowered] >`, et c'est alors
+            // le même écouteur avec une condition d'activité de plus (`TriggerListener`
+            // `#dependante`). Il garde le **rang de la capacité englobante** : un `static` n'a
+            // qu'un `modifier`, donc le rang reste une adresse (`EmpoweredAbility` `#triggeredIn`).
+            $dependent = EmpoweredAbility::isDependentAbility($ability);
+            $node = $dependent ? EmpoweredAbility::triggeredIn($ability) : $ability;
+
+            if ($node === null || ($node['kind'] ?? null) !== 'triggered') {
                 continue;
             }
 
             try {
-                $listener = $this->assertTriggerable($ability, (int) $index);
+                $listener = $this->assertTriggerable($node, (int) $index);
 
                 if ($listener instanceof InertTrigger) {
                     // La capacité ne peut pas partir dans ce moteur (`EventProducer` `#grain`) :
@@ -775,7 +799,7 @@ final readonly class RiftboundEffectCompiler
                 // serait **jamais inscrite** : son `cost_gated` ferait lever `flatten()`, donc la
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
-                [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+                [, $effectNode] = $this->triggeredBaseCost($node['effect'] ?? null);
                 $this->flatten($effectNode, $this->looksBack($listener));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
@@ -783,7 +807,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            $listeners[] = $listener;
+            $listeners[] = $dependent ? $listener->underEmpoweredStatus() : $listener;
         }
 
         return $listeners;
@@ -867,6 +891,18 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            if ($kind === 'static') {
+                // 828 — une passive CONDITIONNÉE au statut Empowered, et elle seule
+                // (`#dependent-ability`). Tout autre `static` garde son refus mot pour mot.
+                $verdict = $this->assertDependentAbility($ability, (int) $index);
+
+                if ($verdict instanceof InertTrigger) {
+                    $inert[] = $verdict;
+                }
+
+                continue;
+            }
+
             if ($kind !== 'spell_effect') {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
             }
@@ -879,6 +915,79 @@ final readonly class RiftboundEffectCompiler
             'effect' => $steps === [] ? null : new CompiledEffect($steps),
             'inert' => $inert,
         ];
+    }
+
+    /**
+     * **828 — l'Empowered Ability, la seule capacité CONTINUE que ce moteur applique.**
+     *
+     * ```
+     * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
+     *            this card gains '[Text]'."
+     * 828.1.c.   As long as the source has the Empowered status, the Dependent Ability will be
+     *            active.
+     * 363.       Passive Abilities apply as long as their source is on the board.
+     * ```
+     *
+     * <a id="dependent-ability"></a>
+     * ## Ce que cette branche ouvre, et ce qu'elle laisse EXACTEMENT où il était
+     *
+     * Un `static` était refusé en bloc sous `unsupported_ability: static` — **146 cartes**, le plus
+     * gros motif du rapport, et c'est le chantier de la task-43. Cette branche n'en prend qu'une
+     * part : celle dont la condition est **nommée par le règlement** et lisible sur l'objet
+     * lui-même (441.1.a, un état binaire du Board). Tout `static` qui n'est pas une Dependent
+     * Ability garde donc son refus **au mot près**, ce qui est ce qui rend la mesure de cette
+     * tranche lisible : la ligne `static` ne bouge que de ce que cette tranche ouvre.
+     *
+     * C'est le mouvement de la task-35 mot pour mot (`ConditionalInstruction`) : le nœud reste
+     * refusé, sa **condition** ne l'est plus quand la règle la nomme — et rien n'a été assoupli.
+     *
+     * <a id="deux-issues-828"></a>
+     * ## Trois issues, et la troisième est celle qui rend la carte jouable pour rien
+     *
+     * - un `[Text]` **applicable** — un accord continu (`EmpoweredAbility::grantsIn()`), lu par le
+     *   `LayersResolver` et le `KeywordsResolver` à chaque lecture ;
+     * - un `[Text]` **déclenché** (828.1.d) — un écouteur de plus, actif sous condition
+     *   (`TriggerListener` `#dependante`) ;
+     * - un déclenchement **inerte** — l'événement n'a pas d'émetteur, donc la capacité ne peut pas
+     *   partir et ne ment sur rien (`EventProducer` `#grain`). C'est la même issue favorable que la
+     *   branche `triggered` connaît depuis le 2026-08-16, et elle passe par le même chemin : le
+     *   `InertTrigger` remonte à `fromAbilities()`, qui le compte.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertDependentAbility(array $ability, int $abilityIndex): ?InertTrigger
+    {
+        if (!EmpoweredAbility::isDependentAbility($ability)) {
+            // 363 — les 146 passives de la task-43, refusées exactement comme avant cette tranche.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static');
+        }
+
+        $triggered = EmpoweredAbility::triggeredIn($ability);
+
+        if ($triggered === null) {
+            // Le `[Text]` accorde quelque chose en continu : il suffit de savoir qu'on saura
+            // l'appliquer. Ce qui est rendu ici est jeté — le résolveur relit l'artefact à chaque
+            // lecture (`ContinuousGrant` `#derive-jamais-stocke`), et c'est cette relecture qui est
+            // la seule source. Garder le résultat en ferait une seconde, à tenir d'accord.
+            EmpoweredAbility::grantsIn($ability);
+
+            return null;
+        }
+
+        $verdict = $this->assertTriggerable($triggered, $abilityIndex);
+
+        if ($verdict instanceof InertTrigger) {
+            return $verdict;
+        }
+
+        // 383.3.b — le coût de base est retiré avant l'aplatissement, comme dans les deux autres
+        // chemins d'une capacité déclenchée (`#cout-de-base`).
+        [, $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
+        $this->flatten($effectNode, $this->looksBack($verdict));
+
+        return null;
     }
 
     /**

@@ -150,7 +150,7 @@ final class RiftboundUseRestrictionTest extends TestCase
     }
 
     /**
-     * **⚠️ TRENTE-CINQ des CINQUANTE sont OFFRABLES, et AUCUNE CARTE N'ENTRE — mesuré et daté.**
+     * **⚠️ TRENTE-CINQ des CINQUANTE sont OFFRABLES, et SEPT CARTES ENTRENT depuis la tranche 3.**
      *
      * Trois chiffres, et il faut les lire ensemble parce qu'aucun ne veut rien dire seul :
      *
@@ -158,17 +158,25 @@ final class RiftboundUseRestrictionTest extends TestCase
      * |---|---|
      * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
      * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
-     * | **0** carte exécutable | leur Dependent Ability `[Empowered]` les retient (828.1.b.1) |
+     * | **7** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
      * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
      * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
-     * tranche ne cache aucun refus derrière la restriction qu'elle vient d'ouvrir.
+     * tranche 2 ne cachait aucun refus derrière la restriction qu'elle venait d'ouvrir.
      *
-     * **Le zéro de la troisième ligne est le résultat de la tranche**, et il rougira le jour où la
-     * tranche 3 ouvrira le `static` : la stance de `#tranche-1-sans-carte` et de
-     * `#buff-sans-carte`.
+     * <a id="le-zero-a-rougi"></a>
+     * **LE ZÉRO A ROUGI LE 2026-08-27, ET C'ÉTAIT ÉCRIT** : la tranche 2 datait sa troisième ligne
+     * — « *il rougira le jour où la tranche 3 ouvrira le `static`* » — et il a rougi ce jour-là,
+     * sur les **sept** cartes que l'Empowered Ability laisse enfin passer. Les 28 autres restent
+     * dehors, chacune sous son nom : `static:empowered:target:each` (3), `:replacement` (2),
+     * `:cost_modifier` (1), `grant_keyword:deflect`, `kill:filter:statComparisons` (3),
+     * `unsupported_node: choose`, `: repeat` — et surtout les 19 dont le `[Empower]` n'est pas
+     * offrable, qui butent sur leur coût **avant** d'atteindre leur `[Empowered]`.
+     *
+     * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
+     * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
      */
-    public function test_thirty_five_of_the_fifty_are_offerable_and_none_of_their_cards_compiles(): void
+    public function test_thirty_five_of_the_fifty_are_offerable_and_seven_of_their_cards_compile(): void
     {
         $this->skipWithoutCorpus();
 
@@ -192,7 +200,15 @@ final class RiftboundUseRestrictionTest extends TestCase
 
         self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
         self::assertSame(35, $offerable, 'rule 827.1.c.2 : les quinze autres sont refusées par leur coût');
-        self::assertSame([], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability les retient');
+        self::assertSame([
+            'ven-014-166',
+            'ven-057-166',
+            'ven-070-166',
+            'ven-084-166',
+            'ven-084a-166',
+            'ven-093-166',
+            'ven-122-166',
+        ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -55,6 +56,15 @@ final class LayersResolverTest extends TestCase
 
     /** 137.1 — « *an operator plus an integer* » : l'opérateur peut être une soustraction. */
     private const GEAR_MINUS_2 = 'a-minus-two-gear';
+
+    /** 828.1.b.1 — « *[Empowered] > I have +2 [M]* », la forme la plus fréquente du corpus (15). */
+    private const EMPOWERED_PLUS_TWO = 'empowered-plus-two';
+
+    /** 828.1.b.1 / 477.2 — « *[Empowered] > I have [Assault 3]* », sur une carte qui en imprime 2. */
+    private const EMPOWERED_ASSAULT_3 = 'empowered-assault-three';
+
+    /** 828.1.b.1 — « *[Empowered] > I have +1 [M] and [Ganking]* » : les DEUX couches (`Kinkou Lifeblade`). */
+    private const EMPOWERED_MIGHT_AND_GANKING = 'empowered-might-and-ganking';
 
     /** 142.4.b — sans désignation, la Might courante est l'imprimée. */
     public function test_an_undesignated_unit_reads_its_printed_might(): void
@@ -819,6 +829,144 @@ final class LayersResolverTest extends TestCase
         self::assertSame(3, $this->resolver()->of($game, $unit));
     }
 
+    /**
+     * **828.1.c — la Dependent Ability est INACTIVE tant que le statut n'est pas là**, et c'est la
+     * moitié qui compte : elle est écrite sur la carte depuis toujours et ne s'applique pas.
+     */
+    public function test_an_empowered_ability_grants_nothing_before_the_status(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_PLUS_TWO, ZoneId::Battlefield);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /** **828.1.b.1 / 477.3 — « *[Empowered] > I have +2 [M]* », une fois le statut posé.** */
+    public function test_an_empowered_ability_adds_its_might_once_the_status_is_there(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_PLUS_TWO, ZoneId::Battlefield);
+        $unit->empower();
+
+        self::assertSame(5, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **477.2 / 807.2 — un mot-clef accordé en continu se SOMME à l'imprimé.**
+     *
+     * L'unité imprime `[Assault 2]` et son `[Empowered] >` lui en accorde 3 : la 807.2 dit
+     * « *multiple instances … the values are summed* » sans distinguer l'origine, donc un attaquant
+     * Empowered vaut 2 + 2 + 3. Prendre le plus grand, ou laisser l'accordé écraser l'imprimé,
+     * serait un choix que rien ne fonde (`LayersResolver` `#ability`).
+     */
+    public function test_a_continuously_granted_keyword_sums_with_the_printed_one(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_ASSAULT_3, ZoneId::Battlefield);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        // 807.1.d.1 — sans le statut, seul l'imprimé compte : 2 + 2.
+        self::assertSame(4, $this->resolver()->of($game, $unit));
+
+        $unit->empower();
+
+        // 828.1.c — l'accord devient actif : 2 + (2 + 3).
+        self::assertSame(7, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **807.1.d.1 — un mot-clef accordé n'agit toujours QUE sous sa désignation.**
+     *
+     * Le statut Empowered accorde le mot-clef, il ne le fait pas s'appliquer : sans désignation
+     * d'attaquant, un `[Assault 3]` accordé en continu ne vaut rien. Les deux conditions sont
+     * indépendantes et c'est ce qui distingue la couche 477.2 de la 477.3 — l'une accorde, l'autre
+     * compte.
+     */
+    public function test_a_continuously_granted_keyword_still_needs_its_designation(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_ASSAULT_3, ZoneId::Battlefield);
+        $unit->empower();
+
+        self::assertSame(2, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **Les DEUX couches d'un même `[Empowered] >`** — « *I have +1 [M] and [Ganking]* »
+     * (`Kinkou Lifeblade`, ven-093-166), la forme que sept cartes du corpus portent.
+     *
+     * C'est la première source du résolveur à traverser les deux couches à la fois
+     * (`#cinq-sources`), et le contrôle qui compte est **négatif** : la permission de Move ne doit
+     * pas entrer dans la somme de Might. C'est le type qui l'interdit (⚖️ n°1 de la task-28), et ce
+     * test le constate — la Might monte de 1 et pas de 2.
+     */
+    public function test_a_move_permission_granted_alongside_a_might_bonus_never_enters_the_sum(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_MIGHT_AND_GANKING, ZoneId::Battlefield);
+        $unit->empower();
+
+        self::assertSame(4, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **711 / 359.3.e.12 — hors du Board, on lit l'imprimée**, statut ou pas.
+     *
+     * La garde couvre la cinquième source comme les quatre autres, et elle est **doublée** ici :
+     * `CardInstance::moveTo()` fait tomber le statut au franchissement (441.2, task-41 tranche 1),
+     * donc une unité qui quitte le Board perd son accord deux fois plutôt qu'une. Le test pose le
+     * statut sur une carte **déjà** au Trash, c'est-à-dire l'état qu'aucun chemin ne produit, pour
+     * que ce soit bien la garde de lecture qui réponde.
+     */
+    public function test_off_board_a_continuous_grant_is_not_applied(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_PLUS_TWO, ZoneId::Trash);
+        $unit->empower();
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **476 — une source continue ne relance PAS le point fixe**, et c'est ce qui la distingue de
+     * la couche Ability.
+     *
+     * Un accord continu ne dépend d'aucune valeur calculée : sa condition est un booléen de l'objet
+     * (441.1.a), pas une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre —
+     * deux, comme pour une unité sans rien (`#point-fixe`) — et ce test le mesure par l'espion
+     * plutôt que par la valeur, la stance de `RecordingCharacteristics`.
+     */
+    public function test_a_continuous_grant_does_not_add_a_pass(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::EMPOWERED_MIGHT_AND_GANKING, ZoneId::Battlefield);
+        $unit->empower();
+
+        $spy = new RecordingCharacteristics($this->printed());
+        self::assertSame(4, (new LayersResolver($spy))->of($game, $unit));
+        self::assertSame(2, $spy->passes(), '476 : la lecture du corpus n’est pas ce que la 476 relance');
+    }
+
+    /**
+     * **828.1.b.1 — « *this card gains* » : l'accord ne franchit AUCUNE frontière d'objet.**
+     *
+     * Le pendant de `test_a_bonus_does_not_reach_a_neighbouring_unit()` pour la cinquième source, et
+     * il est plus fort : les deux unités portent la **même** carte, donc la même Dependent Ability
+     * — seul le statut les sépare. Une lecture qui balaierait le plateau au lieu de lire l'objet
+     * passerait tous les autres tests.
+     */
+    public function test_a_continuous_grant_never_reaches_a_neighbour_of_the_same_card(): void
+    {
+        $game = $this->board();
+        $empowered = $this->unit(self::EMPOWERED_PLUS_TWO, ZoneId::Base);
+        $empowered->empower();
+        $bystander = new CardInstance('i-bystander', self::EMPOWERED_PLUS_TWO, 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($bystander);
+
+        self::assertSame(5, $this->resolver()->of($game, $empowered));
+        self::assertSame(3, $this->resolver()->of($game, $bystander));
+    }
+
     private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
     {
         return new ActiveEffect(
@@ -844,17 +992,48 @@ final class LayersResolverTest extends TestCase
     private function printed(): DeclaredCharacteristics
     {
         return new DeclaredCharacteristics(
-            [self::ASSAULT_2 => 2, self::SHIELD_1 => 3, self::PLAIN => 3],
+            [
+                self::ASSAULT_2 => 2, self::SHIELD_1 => 3, self::PLAIN => 3,
+                self::EMPOWERED_PLUS_TWO => 3, self::EMPOWERED_ASSAULT_3 => 2,
+                self::EMPOWERED_MIGHT_AND_GANKING => 3,
+            ],
             [
                 self::ASSAULT_2 => [MightKeyword::Assault->value => 2],
                 // 814.1.b.3 — X omis vaut 1, et c'est la source qui l'a déjà résolu : le résolveur
                 // ne connaît que des entiers, jamais « le mot-clef est là sans valeur ».
                 self::SHIELD_1 => [MightKeyword::Shield->value => MightKeyword::IMPLICIT_VALUE],
+                // 807.2 — un imprimé qu'un accord continu viendra SOMMER, jamais écraser.
+                self::EMPOWERED_ASSAULT_3 => [MightKeyword::Assault->value => 2],
             ],
             // 137 — les Might Bonus imprimés. Les trois gears n'ont AUCUNE Might dans la première
             // map, et c'est la 150.4 : un Equipment reste un Gear, donc `mightOf()` rend `null` et
             // le résolveur le court-circuite (`LayersResolver` `#137-3-b`).
             [self::GEAR_3 => 3, self::GEAR_0 => 0, self::GEAR_MINUS_2 => -2],
+            // 828.1.b.1 — ce que le `[Empowered] >` de chaque carte accorde. Le STATUT n'est pas
+            // déclaré ici : il vit sur l'objet (441.1.a), et c'est le résolveur qui le lit.
+            [
+                self::EMPOWERED_PLUS_TWO => [
+                    new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                ],
+                self::EMPOWERED_ASSAULT_3 => [
+                    new ContinuousGrant(
+                        EffectLayer::Ability,
+                        ModifierOperation::GrantKeyword,
+                        MightKeyword::Assault,
+                        3,
+                    ),
+                ],
+                self::EMPOWERED_MIGHT_AND_GANKING => [
+                    new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+                    // 810.2 — une famille redondante n'a pas de X, donc son montant est 0.
+                    new ContinuousGrant(
+                        EffectLayer::Ability,
+                        ModifierOperation::GrantKeyword,
+                        MoveKeyword::Ganking,
+                        0,
+                    ),
+                ],
+            ],
         );
     }
 

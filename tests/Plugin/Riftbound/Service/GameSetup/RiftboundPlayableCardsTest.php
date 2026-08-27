@@ -352,6 +352,31 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * liste compte ce qu'une **main** peut offrir, `riftbound:effects:coverage` compte des
      * **compilations**.
      *
+     * <a id="six-empowered"></a>
+     * **ET ELLE GAGNE SIX LIGNES LE 2026-08-27 — 54 → 60 (task-41, tranche 3)**, l'Empowered
+     * Ability (828.1.b.1). Les six sont des unités de Vendetta dont le `[Empowered] >` accorde ce
+     * que ce moteur sait appliquer, et dont le coût du `[Empower]` est servi par la tranche 2 :
+     *
+     * | Carte | Ce que son `[Empowered] >` accorde | Couche |
+     * |---|---|---|
+     * | `Shadow Fiend` (ven-014-166) | « *I have [Assault 3]* » | 477.2 |
+     * | `Covert Informant` (ven-057-166) | « *When I move, draw 1* » | 828.1.d — un écouteur |
+     * | `Ambessa, The Wolf` (ven-084-166, ven-084a-166) | « *I have +3 [M]* » | 477.3 |
+     * | `Kinkou Lifeblade` (ven-093-166) | « *I have +1 [M] et [Ganking]* » | les DEUX |
+     * | `Solari Sunhawk` (ven-122-166) | « *I have +1 [M]* » | 477.3 |
+     *
+     * **UNE SEPTIÈME entre dans la couverture et PAS ici** — `Brutal Hunter` (ven-070-166), dont le
+     * `[Empowered] >` accorde exactement ce que `Kinkou Lifeblade` accorde : elle coûte **3 Energy
+     * + 1 Power Body** à la pose, et les runes **Mind** de ce balayage ne produisent pas ce
+     * domaine (164.2.b). C'est le motif du **paiement** pour la dixième fois, et c'est la
+     * distinction que ce fichier énonce depuis la task-16 : cette liste compte ce qu'une **main**
+     * peut offrir, `riftbound:effects:coverage` compte des **compilations**.
+     *
+     * **L'ÉCART reste 7** : aucune des six ne cible à la pose — un `[Empower]` est une capacité
+     * **activée** (827.1) et une Dependent Ability est une **passive** (363), donc elles entrent
+     * des deux côtés. C'est la cinquième fois de suite, et c'est ce qui distingue une permission
+     * d'un ciblage.
+     *
      * **L'ÉCART reste 7**, et il faut lire pourquoi : les cinq entrantes ciblent toutes, et aucune
      * n'entre pour autant dans la seule liste du bas. La 355.8 gouverne la mise sur la Chain de
      * l'**item**, or ce sont leurs **capacités** qui visent — la carte, elle, n'exécute rien en
@@ -409,10 +434,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-123-219',
         'unl-225-219',
         'ven-011-166',
+        'ven-014-166',
         'ven-026-166',
         'ven-027-166',
         'ven-048-166',
+        'ven-057-166',
         'ven-073-166',
+        'ven-084-166',
+        'ven-084a-166',
+        'ven-093-166',
+        'ven-122-166',
         'ven-123-166',
     ];
 
@@ -536,10 +567,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-123-219',
         'unl-225-219',
         'ven-011-166',
+        'ven-014-166',
         'ven-026-166',
         'ven-027-166',
         'ven-048-166',
+        'ven-057-166',
         'ven-073-166',
+        'ven-084-166',
+        'ven-084a-166',
+        'ven-093-166',
+        'ven-122-166',
         'ven-123-166',
     ];
 

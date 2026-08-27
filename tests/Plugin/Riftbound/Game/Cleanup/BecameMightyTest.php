@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -66,6 +67,9 @@ final class BecameMightyTest extends TestCase
 
     /** Un Gear : il n'a aucune Might imprimée, donc `UnitMight::of()` rend `null` (710). */
     private const GEAR = 'a-gear';
+
+    /** Might 4 et « *[Empowered] > I have +1 [M]* » (828.1.b.1) : 5 une fois le statut posé. */
+    private const EMPOWERED_PLUS_ONE = 'empowered-plus-one';
 
     /**
      * **Premier exemple de la 709** — « *A Unit with Might 4 that gets +1 [M] becomes Mighty.* »
@@ -350,6 +354,35 @@ final class BecameMightyTest extends TestCase
     }
 
     /**
+     * **709 sur une PASSIVE — une Empowered Ability qui pousse à 5 crie au Cleanup** (828.1.b.1).
+     *
+     * <a id="la-cinquieme-source-crie-aussi"></a>
+     * C'est le contrôle que la task-41 (tranche 3) doit à la task-25 : le détecteur de transition ne
+     * connaît **aucune** des cinq sources du résolveur — il compare deux lectures de
+     * `UnitMight::of()` et rien d'autre —, donc une cinquième qui n'aurait pas crié aurait dit qu'il
+     * lisait autre chose que la Might courante.
+     *
+     * **Le geste qui déclenche est le STATUT et non un effet posé** : `activeEffects` reste vide de
+     * bout en bout, ce qu'un test de la même famille affirme déjà pour le Might Bonus
+     * (`LayersResolverTest`). C'est le régime de `ContinuousGrant` `#derive-jamais-stocke` vérifié
+     * par son effet plutôt que par sa forme.
+     */
+    public function test_an_empowered_ability_that_pushes_to_five_shouts(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit($game, self::EMPOWERED_PLUS_ONE);
+
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        self::assertSame([], $this->becameMighty($game), 'une première observation ne crie pas');
+
+        $unit->empower();
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+
+        self::assertSame([$unit->instanceId], $this->becameMighty($game), '709 / 828.1.c');
+        self::assertSame([], $game->activeEffectsOn($unit->instanceId), '363 : rien n’est posé');
+    }
+
+    /**
      * Les identifiants des unités qui viennent de devenir Mighty, **sans vider la file**.
      *
      * @return list<string>
@@ -401,8 +434,13 @@ final class BecameMightyTest extends TestCase
     private function resolver(): LayersResolver
     {
         return new LayersResolver(new DeclaredCharacteristics(
-            [self::ALMOST => 4, self::ALREADY => 5, self::ASSAULT_2 => 3],
+            [self::ALMOST => 4, self::ALREADY => 5, self::ASSAULT_2 => 3, self::EMPOWERED_PLUS_ONE => 4],
             [self::ASSAULT_2 => ['assault' => 2]],
+            [],
+            // 828.1.b.1 — ce que le `[Empowered] >` accorde ; le STATUT, lui, vit sur l'objet.
+            [self::EMPOWERED_PLUS_ONE => [
+                new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+            ]],
         ));
     }
 

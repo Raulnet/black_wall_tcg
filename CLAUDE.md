@@ -642,8 +642,31 @@ make kpi-coverage
 # dans `gestures`, et seulement quand la restriction est le SEUL obstacle : une capacité impayable ET
 # restreinte n'a aucune entrée, parce que la griser nommerait le second obstacle en taisant le
 # premier. Détail : .agent/moteur.md#use-restriction-remesure et #la-dependent-ability-retient-tout.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 103 sont exécutables sans rien exécuter,
-# et 1 058 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# LA TRANCHE 3 DÉPLACE ENFIN UNE COLONNE, et c'est la SIXIÈME façon de bouger ces chiffres après
+# l'émetteur, l'applicateur, l'artefact réparé, la classification et le prédicat de plateau : une
+# capacité CONTINUE (2026-08-27). Le mot-clef `[Empowered]` dénote une Dependent Ability — « tant
+# que je porte le statut, cette carte gagne [Texte] » —, et c'est la PREMIÈRE passive que ce moteur
+# applique. 19 / 103 / 1 058 → 19 / 110 / 1 051, listes de corpus 54/61 → 60/67, déclencheurs
+# neutralisés 6. DIX-NEUF cartes quittent `unsupported_ability: static` (170 → 151) et la somme se
+# referme au chiffre près : SEPT entrent, SIX tombent sous une ligne NOMMÉE
+# (`static:empowered:target:each` 3, `:replacement` 2, `:cost_modifier` 1), SIX sur un motif plus
+# profond. Aucune ne sort.
+# LE RÉSOLVEUR DE COUCHES GAGNE SA CINQUIÈME SOURCE, et c'est la première à traverser les DEUX
+# couches à la fois — un même chevron accorde « +1 Might » ET « [Ganking] », que le TYPE sépare.
+# ZÉRO SCHÉMA NE MONTE : un accord continu se RELIT à chaque calcul, jamais posé — le régime du
+# Might Bonus, et la première vérification de ce que la task-43 annonce pour toutes les passives.
+# ⚠️ ET LA FORME QUE LE CADRAGE DEMANDAIT D'OUVRIR N'EXISTE PAS AU CORPUS : « quand je deviens
+# Empowered » sous un chevron a ZÉRO occurrence — les dix écoutantes du cri de la tranche 1 portent
+# leur déclenchement à la RACINE, donc leur capacité est active en permanence et il n'y avait rien à
+# excepter. Ce qui existe est neuf déclenchements nichés qui écoutent AUTRE CHOSE, et pour eux
+# l'oreille est CONDITIONNELLE : un écouteur qui n'existe que sous le statut, décidé dans le
+# détecteur comme l'attache l'est déjà. ⚠️ TROIS des sept entrantes ont un artefact INCOMPLET
+# (« +3 Might ET ne peut pas subir de dégâts hors combat » n'en porte que la moitié, zéro
+# diagnostic) : le moteur applique MOINS que la carte, ce qui est le côté sûr, et le correctif est
+# un travail de pipeline. Détail : .agent/moteur.md#empowered-ability-remesure,
+# #la-cinquieme-source, #la-828-1-d-na-aucun-producteur et #trois-artefacts-incomplets.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 110 sont exécutables sans rien exécuter,
+# et 1 051 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -686,8 +709,11 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**54 et 61** depuis que
-# la tranche 3 de la task-40 fait désigner la cible d'une capacité DÉCLENCHÉE le 2026-08-27 —
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**60 et 67** depuis que
+# la tranche 3 de la task-41 fait appliquer l'Empowered Ability le 2026-08-27 — SIX entrantes de
+# chaque côté, l'ÉCART restant à 7 pour la huitième fois parce que ni une capacité activée ni une
+# passive ne cible à la pose ; elles valaient 54 et 61 quand
+# la tranche 3 de la task-40 fait désigner la cible d'une capacité DÉCLENCHÉE le même jour —
 # CINQ entrantes de chaque côté, l'ÉCART restant à 7 parce que ce qui cible est la CAPACITÉ et
 # non la carte ; elles valaient 49 et 56 quand la même task a fait entrer `Scrapheap` par un
 # `logic: or` le 2026-08-26 — sa tranche 2 en faisait entrer QUATRE de plus sans les bouger d'un

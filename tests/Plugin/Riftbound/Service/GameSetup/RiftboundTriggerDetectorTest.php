@@ -500,6 +500,94 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame(0, $triggered[0]['seatIndex'], 'rule 718.3 : le siège du porteur');
     }
 
+    /**
+     * **828.1.c — une Dependent Ability n'a PAS d'oreille tant que le statut n'est pas là.**
+     *
+     * <a id="loreille-est-conditionnelle"></a>
+     * ## Le test qui compte est le premier, et il est NÉGATIF
+     *
+     * La capacité est écrite sur la carte depuis toujours, le fait se produit, le siège est le bon,
+     * et **rien ne part**. C'est la moitié qu'un test positif seul ne prouverait jamais : un
+     * écouteur qui partirait sans condition passerait la seconde assertion et échouerait ici.
+     *
+     * Les neuf `[Empowered] >` déclenchés du corpus sont exactement de cette forme — un `static`
+     * dont le `modifier` EST un nœud `triggered`, et dont le rang reste celui de la capacité
+     * englobante (`EmpoweredAbility` `#triggeredIn`).
+     */
+    public function test_a_dependent_ability_does_not_listen_before_the_status(): void
+    {
+        $this->artifact('corsair', $this->dependent($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:corsair', 'corsair'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:corsair'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 828.1.c : elle n’est pas active');
+        self::assertTrue($board->chainIsEmpty());
+    }
+
+    /** **828.1.c — et elle écoute dès que le statut est posé**, sans rien d'autre à changer. */
+    public function test_a_dependent_ability_listens_once_its_source_is_empowered(): void
+    {
+        $this->artifact('corsair', $this->dependent($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $unit = $this->instance('p0:corsair', 'corsair');
+        $unit->empower();
+        $board->player(0)->base->add($unit);
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:corsair'));
+
+        $triggered = $this->detector()->detect($board);
+
+        self::assertCount(1, $triggered);
+        self::assertSame(0, $triggered[0]['abilityIndex'], '828.1.b.1 : le rang est celui du `static`');
+        self::assertCount(1, $board->chain()->items());
+        self::assertSame(0, $board->chain()->items()[0]->sourceAbilityIndex);
+    }
+
+    /**
+     * **Le statut d'une unité n'ouvre pas l'oreille d'une AUTRE** (828.1.b.1, « *this card* »).
+     *
+     * Les deux portent la même carte, donc la même Dependent Ability : seul le statut les sépare.
+     * Une lecture qui aurait cherché « un objet Empowered sur le plateau » passerait le test
+     * ci-dessus et échouerait ici.
+     */
+    public function test_a_dependent_ability_reads_its_own_status_and_not_a_neighbours(): void
+    {
+        $this->artifact('corsair', $this->dependent($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $empowered = $this->instance('p0:un', 'corsair');
+        $empowered->empower();
+        $board->player(0)->base->add($empowered);
+        $board->player(0)->base->add($this->instance('p0:deux', 'corsair'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:deux'));
+
+        self::assertSame([], $this->detector()->detect($board));
+    }
+
+    /**
+     * **828.1.b.1 — un `[Empowered] >` posé sur une capacité déclenchée**, la forme des neuf du
+     * corpus : un `static` dont la condition est `is_empowered` sur `self` et dont le `modifier`
+     * est le déclenchement lui-même.
+     *
+     * @param array<string, mixed> $triggered
+     *
+     * @return array<string, mixed>
+     */
+    private function dependent(array $triggered): array
+    {
+        return [
+            'kind' => 'static',
+            'condition' => [
+                'kind' => 'named',
+                'conditionId' => 'is_empowered',
+                'of' => ['determiner' => 'self', 'reference' => ['role' => 'self']],
+            ],
+            'modifier' => $triggered,
+        ];
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);

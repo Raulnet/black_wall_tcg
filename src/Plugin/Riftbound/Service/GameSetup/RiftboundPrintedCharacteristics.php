@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -86,6 +87,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, array<string, int>> `cardId => [keywordId => X]`, les mots-clefs portés */
     private array $keywordCache = [];
 
+    /** @var array<string, list<ContinuousGrant>> 828.1.b.1 — ce que le `[Empowered] >` accorde */
+    private array $empoweredCache = [];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RiftboundCardAstReader $cardAst,
@@ -149,6 +153,81 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             $keyword->value,
             $this->keywordCache[$card->cardId] ??= $this->readKeywords($card->cardId),
         );
+    }
+
+    /**
+     * **828.1.b.1 — ce que le `[Empowered] >` de cette carte accorde**, lu dans l'artefact.
+     *
+     * <a id="un-seul-lecteur-de-la-828"></a>
+     * ## Elle ne lit pas la forme elle-même, et c'est ce qui l'empêche de mentir
+     *
+     * La lecture vit dans `EmpoweredAbility`, que `RiftboundEffectCompiler` appelle aussi pour
+     * décider si la carte est jouable. Les deux ne peuvent donc pas diverger — et c'était le
+     * risque : une carte acceptée par le compilateur dont le résolveur n'appliquerait rien serait
+     * jouable en promettant un texte muet, le silence exact que `#tout-ou-rien` refuse.
+     *
+     * **Le passage par le compilateur était impossible**, et c'est ce qui a fait naître cette
+     * classe-là : il dépend d'`UnitMight`, qu'implémente `LayersResolver`, qui dépend de cette
+     * source — le conteneur refuserait le cycle. La lecture est donc **sans dépendance**, et les
+     * deux l'appellent (`EmpoweredAbility` `#un-seul-lecteur`).
+     *
+     * <a id="un-refus-nacorde-rien"></a>
+     * ## Un `[Text]` que ce moteur ne sait pas appliquer rend `[]`, et jamais la moitié
+     *
+     * `grantsIn()` **lève** sur une forme non servie, et l'exception est rattrapée ici pour rendre
+     * une liste vide. Ce n'est pas un silence : la même lecture a déjà fait refuser la carte à la
+     * compilation, donc rien ne l'offre — et un objet posé sur le Board par un montage garde un
+     * texte que ce moteur n'applique pas plutôt qu'un texte appliqué **à moitié**. C'est la stance
+     * du `false` de `hasKeyword()` sur une carte inconnue : ne pas savoir décrire n'autorise pas à
+     * accorder.
+     *
+     * **Mémorisée par `cardId`** comme les deux autres lectures, et pour la raison de `#cache` :
+     * ce qui est lu est du corpus, immuable pendant une requête. La **condition**, elle, n'est
+     * jamais mémorisée — elle vit sur l'objet et le résolveur la relit à chaque fois.
+     *
+     * @return list<ContinuousGrant>
+     */
+    public function empoweredGrants(CardInstance $card): array
+    {
+        return $this->empoweredCache[$card->cardId] ??= $this->readEmpoweredGrants($card->cardId);
+    }
+
+    /**
+     * 828 — les accords de la Dependent Ability, ou `[]` (`#un-refus-nacorde-rien`).
+     *
+     * `abilities` seul, et c'est la 136.2.b comme pour `readKeywords()` : une capacité de la
+     * section 136 appartient à la carte **attachée** et son « *I* » désigne le porteur (718.3),
+     * donc le statut à lire ne serait pas celui de cette carte-ci. **Mesuré** : les 44 Dependent
+     * Abilities du corpus sont toutes au Rules Text, donc cette borne n'écarte rien aujourd'hui.
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function readEmpoweredGrants(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $grants = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || !EmpoweredAbility::isDependentAbility($ability)) {
+                continue;
+            }
+
+            // 828.1.d — un `[Text]` déclenché n'accorde rien en continu : il écoute, et c'est
+            // `listenersIn()` qui l'inscrit. Le lire ici rendrait `[]` par le refus ci-dessous, ce
+            // qui est exact — et le sauter le dit plutôt que de le laisser deviner.
+            if (EmpoweredAbility::triggeredIn($ability) !== null) {
+                continue;
+            }
+
+            try {
+                $grants = [...$grants, ...EmpoweredAbility::grantsIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $grants;
     }
 
     /**

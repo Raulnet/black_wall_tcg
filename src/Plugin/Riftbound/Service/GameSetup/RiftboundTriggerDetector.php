@@ -291,6 +291,24 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        // <a id="loreille-dune-dependante"></a>
+        // 828.1.c / 383.2.c.1 — **une Dependent Ability n'est ACTIVE que sous le statut**, donc
+        // elle n'a pas d'oreille en dehors. Le contrôle est posé ici et non dans le `trigger`
+        // parce que ce qu'il garde n'est pas l'événement mais l'existence de la capacité
+        // (`TriggerListener` `#dependante`) — c'est l'attache de la 135.4 / 718.3 sous une autre
+        // forme, et elle se décide au même endroit.
+        //
+        // **Le statut se lit sur `selfInstanceId` et non sur `instanceId`** : 828.1.b.1 dit
+        // « *While **I** have the Empowered status* », et la 718.3 fait de « *I* » le **porteur**
+        // quand le texte vient de la section 136. Les deux clefs coïncident partout ailleurs
+        // (`#je-suis-le-porteur`). Mesuré : les 44 Dependent Abilities du corpus sont toutes au
+        // Rules Text, donc cette distinction ne se voit aujourd'hui sur aucune carte — elle est
+        // écrite parce que c'est la règle, et non parce qu'un cas l'exige.
+        if ($listener->requiresEmpowered
+            && $board->findCard($source['selfInstanceId'])?->isEmpowered() !== true) {
+            return false;
+        }
+
         // 383 — le fait doit être arrivé **au contrôleur** de cette capacité. Deux rôles passent le
         // compilateur (`RiftboundEffectCompiler` `#role-self`) et se comparent ici de la MÊME façon,
         // ce qui est la condition à laquelle le second est accepté : `role: self` n'est admis
