@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -333,6 +334,92 @@ final class RiftboundSeatGesturesTest extends TestCase
             ['kind', 'rule', 'unavailable'],
             array_keys($gestures['p0:carte:0'][0]),
             '359.3.d : un sort n’a aucune destination à nommer',
+        );
+    }
+
+    /**
+     * **356.2.b.1 / 805.1.a — une unité à `[Accelerate]` offre DEUX gestes, et un seul le dit.**
+     *
+     * <a id="deux-formes-un-menu"></a>
+     * Les deux visent la **même carte** et la **même Location** : `kind` et `destination` sont donc
+     * identiques, et sans la clef du coût le menu afficherait deux entrées indiscernables dont l'une
+     * coûte 1 Energy et 1 Power de plus. C'est le seul cas de ce service où deux gestes d'une carte
+     * ne se distinguent par rien de ce qui existait avant la task-42.
+     *
+     * **La forme NUE est la première**, et ce n'est pas un détail d'affichage : `RiftboundTurnActions`
+     * `#troisieme-segment` en fait l'aveu de la politique CPU — `first_play_then_first_move` prend la
+     * première offerte, donc elle ne déclare jamais.
+     *
+     * **L'aller-retour est vérifié dans le même test**, parce que c'est là qu'il se casserait :
+     * l'identifiant que l'offre émet est relu par `parsePlay()`, et l'instance comme la Location
+     * comme le coût en ressortent tels quels. Un identifiant d'instance porte lui-même des
+     * deux-points, donc une découpe naïve rendrait « `p0` » et « `accel` » plutôt que le couple.
+     */
+    public function test_an_accelerate_unit_offers_both_forms_and_the_identifier_survives_the_round_trip(): void
+    {
+        $offered = (new RiftboundTurnActions())->forMainPhase(
+            RiftboundTurnActions::NOTHING,
+            [$this->accelerating()],
+            [],
+            [],
+        );
+        $gestures = (new RiftboundSeatGestures())->of($offered, []);
+
+        self::assertCount(2, $gestures['p0:accel:0'], '805.2 : le coût est OPTIONNEL, donc deux coups légaux');
+        [$bare, $accelerated] = $gestures['p0:accel:0'];
+
+        self::assertSame(['kind', 'rule', 'unavailable', 'destination'], array_keys($bare));
+        self::assertSame('base', $bare['destination']);
+
+        self::assertSame(
+            ['kind', 'rule', 'unavailable', 'destination', 'accelerate'],
+            array_keys($accelerated),
+            '356.2.b.1 : la clef du coût, à côté de la destination et pour la même raison',
+        );
+        self::assertTrue($accelerated['accelerate']);
+        self::assertSame('base', $accelerated['destination'], 'et la même Location que la forme nue');
+        self::assertSame($bare['kind'], $accelerated['kind'], '338.1.a.4 : c’est le même Process of Play');
+
+        // L'aller-retour, sur l'identifiant que l'offre a réellement émis.
+        $ids = array_column(
+            array_values(array_filter(
+                $offered,
+                static fn (array $action): bool => ($action['instanceId'] ?? null) === 'p0:accel:0',
+            )),
+            'id',
+        );
+
+        self::assertSame(['play:p0:accel:0:base', 'play:p0:accel:0:base:accelerate'], $ids);
+
+        self::assertSame(
+            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => null],
+            RiftboundTurnActions::parsePlay($ids[0]),
+        );
+        self::assertSame(
+            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => 'accelerate'],
+            RiftboundTurnActions::parsePlay($ids[1]),
+        );
+    }
+
+    /**
+     * Une unité à `[Accelerate]` dont le pool peut payer les DEUX formes (805.1.a.1).
+     *
+     * `additionalOptions` porte une façon de payer le total accéléré : c'est ce que
+     * `RiftboundPlayableCards` `#accelerate` n'énumère que lorsque `PaymentSolver` en trouve une,
+     * donc une carte qui arrive ici avec cette clef est une carte dont la seconde forme est payable.
+     */
+    private function accelerating(): RiftboundPlayableCard
+    {
+        return new RiftboundPlayableCard(
+            'p0:accel:0',
+            'accel',
+            ['instanceId' => 'p0:accel:0', 'cardId' => 'accel'],
+            new CardCost(1, 0, ['fury']),
+            ChainItemKind::Permanent,
+            [new PaymentOption()],
+            locations: [PlayLocation::base()],
+            additionalCosts: [AdditionalCost::Accelerate],
+            additionalOptions: ['accelerate' => [new PaymentOption()]],
         );
     }
 

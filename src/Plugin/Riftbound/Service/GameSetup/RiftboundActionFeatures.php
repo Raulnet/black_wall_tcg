@@ -9,6 +9,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 
 /**
@@ -85,7 +87,17 @@ final readonly class RiftboundActionFeatures
             // (`#absente-jamais-zero`).
             $features[$id] = $card === null
                 ? []
-                : $this->ofCard($board, $seatIndex, $card, $energy, $offer['destination'] ?? null);
+                : $this->ofCard(
+                    $board,
+                    $seatIndex,
+                    $card,
+                    $energy,
+                    $offer['destination'] ?? null,
+                    // 356.2.b — la forme DÉCLARÉE de ce `play:`, quand l'offre en énumère deux
+                    // (`#le-cout-est-le-total`). Lue du même endroit que la destination : l'offre,
+                    // et jamais de l'identifiant découpé (`MainPhaseViewFactory` `#prefixe`).
+                    ($offer['accelerate'] ?? null) === true ? AdditionalCost::Accelerate : null,
+                );
         }
 
         return $features;
@@ -107,6 +119,7 @@ final readonly class RiftboundActionFeatures
         CardInstance $card,
         array $energy,
         mixed $destination,
+        ?AdditionalCost $declared = null,
     ): array {
         $features = [];
 
@@ -139,9 +152,24 @@ final readonly class RiftboundActionFeatures
             $features[ActionFeature::ContestedBattlefield->value] = $contested;
         }
 
-        // 163.1 — le coût imprimé, la seule lecture qui vienne du corpus (`#une-requete`).
+        // <a id="le-cout-est-le-total"></a>
+        // **163.1 + 356 — le TOTAL de CETTE action**, et la seule lecture qui vienne du corpus
+        // (`#une-requete`). Elle valait l'imprimé seul jusqu'à la task-42, et deux formes d'un même
+        // `play:` auraient alors porté le MÊME coût : le vecteur n'aurait pas pu préférer l'une à
+        // l'autre, donc la seconde forme aurait été offerte et jamais notée.
+        //
+        // **Le montant vient de l'enum et jamais d'un littéral ici** : c'est la 805.1.a qui écrit
+        // `[1][C]`, et une addition recopiée serait un second endroit à tenir d'accord avec elle.
+        //
+        // **Ce qu'elle ne compte toujours pas est le POWER**, et le nom de la lecture le dit : un
+        // `[Accelerate]` demande aussi 1 Power (163.2) que ce vecteur n'a jamais lu. C'est une
+        // borne antérieure à cette tranche, nommée plutôt qu'élargie en passant — l'élargir
+        // changerait ce que les vingt remesures publiées mesurent.
         if (isset($energy[$card->cardId])) {
-            $features[ActionFeature::EnergyCost->value] = $energy[$card->cardId];
+            $printed = $energy[$card->cardId];
+            $features[ActionFeature::EnergyCost->value] = $declared === null
+                ? $printed
+                : (float) $declared->appliedTo(new CardCost((int) $printed, 0))->energy;
         }
 
         // 106 — le Board (107) ou une zone hors Board (108). Une lecture de ZONE et jamais du

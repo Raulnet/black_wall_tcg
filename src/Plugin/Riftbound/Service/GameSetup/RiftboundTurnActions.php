@@ -8,6 +8,7 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -36,6 +37,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `add:takeback:{id}` | l'ANNULATION de la seconde |
  * | `play:{id}` | 353 — jouer une carte qui n'entre nulle part : un sort |
  * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
+ * | `play:{id}:{location}:{coût}` | 356.2.b.1 — la même, en **déclarant** un coût additionnel optionnel |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
  * | `unplay:{id}` | 444.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
  *
@@ -60,6 +62,23 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * **La Location, elle, n'est pas une attente**, et la différence est dans le Process of Play : la
  * 355.2 est l'étape **2**, faite à l'annonce, quand la 444 est l'étape 4. Un choix fait à l'annonce
  * se porte par l'action qui annonce (`PlayLocation` `#pas-une-attente`).
+ *
+ * <a id="troisieme-segment"></a>
+ * **ET UN COÛT ADDITIONNEL OPTIONNEL EST UN CHOIX DE LA MÊME ÉTAPE** (356.2.b.1, « *declares their
+ * intention to pay the additional cost **in step 2*** ») — donc une **troisième** queue et non une
+ * attente de plus, exactement pour la raison ci-dessus (⚖️ n°1 de la task-42, option A). Une
+ * `[Accelerate]` (805) posée à sa Base s'écrit `play:{id}:base:accelerate`, et la forme nue reste
+ * offerte **à côté** : la 805.2 en fait un coût *optionnel*, donc les deux sont des coups légaux.
+ *
+ * **L'ORDRE des deux formes est l'aveu de la politique CPU**, et il est le même que celui des
+ * Locations (`RiftboundPlayableCard` `#locations`) : la forme **nue** d'abord, l'accélérée ensuite.
+ * `FirstPlayThenFirstMovePolicy` prend la première offerte, donc elle ne déclare jamais — ce qui
+ * est un aveu et non un jugement, la 378 (« *when and whether* ») demandant exactement le
+ * `CardScorer` que ce moteur n'a pas.
+ *
+ * **Le vocabulaire est celui d'`AdditionalCost`, fermé**, et c'est ce qui rend la découpe sûre :
+ * une instance finit toujours par un nombre (`p0:main-3:0`) et une Location par `base` ou
+ * `battlefield:{n}`, donc un dernier segment que `tryFrom()` reconnaît ne peut être que ça.
  *
  * **`exhaust` ne dit pas ce qu'il ajoute, et c'est voulu** : une rune donne 1 Energy par la règle
  * (164.2.a), un `Seal of Discord` donne 1 Power Chaos par son texte, `ogs-014-024` donne 2 Energy.
@@ -660,9 +679,15 @@ final readonly class RiftboundTurnActions
      *
      * Ce qui change d'une fenêtre à l'autre est le `type` et la **règle citée**, jamais la forme.
      *
+     * <a id="une-action-par-forme"></a>
+     * **Une action par couple (Location, coût déclaré)**, la forme **nue d'abord** (`#troisieme-segment`).
+     * L'entrelacement est délibéré — pour chaque Location, la forme nue puis l'accélérée — plutôt
+     * que « toutes les nues, puis toutes les accélérées » : un menu contextuel groupe par
+     * destination, et la première offerte reste `play:{id}:base`, ce que la politique d'aveu prend.
+     *
      * @param list<RiftboundPlayableCard> $plays
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, destination?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, destination?: string, accelerate?: bool}>
      */
     private function playActions(array $plays, string $type, string $rule): array
     {
@@ -674,21 +699,36 @@ final readonly class RiftboundTurnActions
             $locations = $play->locations() ?: [null];
 
             foreach ($locations as $location) {
-                $action = [
-                    'id' => self::playActionId($play->instanceId, $location?->id()),
-                    'type' => $type,
-                    'rule' => $rule,
-                    // Servis à côté de l'identifiant et jamais découpés dedans : un identifiant
-                    // d'instance contient lui-même des deux-points (`#decoupe`).
-                    'instanceId' => $play->instanceId,
-                    'cardId' => $play->cardId,
-                ];
+                // 356.2.b — la forme nue, puis une par coût additionnel déclarable. `null` en tête
+                // parce que ne rien déclarer est toujours légal (805.2 : « *Optional* »).
+                foreach ([null, ...$play->declarableCosts()] as $declared) {
+                    $action = [
+                        'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value),
+                        'type' => $type,
+                        'rule' => $rule,
+                        // Servis à côté de l'identifiant et jamais découpés dedans : un identifiant
+                        // d'instance contient lui-même des deux-points (`#decoupe`).
+                        'instanceId' => $play->instanceId,
+                        'cardId' => $play->cardId,
+                    ];
 
-                if ($location !== null) {
-                    $action['destination'] = $location->id();
+                    if ($location !== null) {
+                        $action['destination'] = $location->id();
+                    }
+
+                    if ($declared !== null) {
+                        // Servi à côté de `destination` et pour la même raison : le navigateur
+                        // COMPOSE l'identifiant (`RiftboundSeatGestures` `#pourquoi`), donc il a
+                        // besoin de ce qui le distingue de la forme nue et de rien d'autre.
+                        //
+                        // La clef est le coût LUI-MÊME (`accelerate` aujourd'hui) et jamais un
+                        // littéral : un second optionnel écrirait la sienne plutôt que de se faire
+                        // passer pour celui-là (`RiftboundPlayableCard` `#au-plus-un`).
+                        $action[$declared->value] = true;
+                    }
+
+                    $actions[] = $action;
                 }
-
-                $actions[] = $action;
             }
         }
 
@@ -696,17 +736,38 @@ final readonly class RiftboundTurnActions
     }
 
     /**
-     * `play:{instance}`, ou `play:{instance}:{location}` quand la 355.2 donne un choix.
+     * `play:{instance}`, `play:{instance}:{location}` quand la 355.2 donne un choix, et
+     * `play:{instance}:{location}:{coût}` quand la 356.2.b en déclare un.
      *
      * `null` et non `'base'` par défaut : « cette carte n'entre nulle part » et « elle entre à la
      * Base » sont deux choses différentes, et un sort dont l'action dirait `:base` porterait une
      * destination où il n'ira jamais.
+     *
+     * **Un coût sans Location est refusé, et c'est une règle** : la 805.1 fait d'Accelerate une
+     * capacité d'**unité**, et la 355.2 donne une Location à toute unité — donc `play:{id}:accelerate`
+     * décrirait une carte qui déclare un surcoût sans entrer nulle part. Le refus est bruyant
+     * plutôt qu'un identifiant que `parsePlay()` relirait de travers.
      */
-    public static function playActionId(string $instanceId, ?string $destination = null): string
-    {
-        return $destination === null
-            ? sprintf('%s:%s', self::PLAY, $instanceId)
-            : sprintf('%s:%s:%s', self::PLAY, $instanceId, $destination);
+    public static function playActionId(
+        string $instanceId,
+        ?string $destination = null,
+        ?string $additionalCost = null,
+    ): string {
+        if ($destination === null) {
+            if ($additionalCost !== null) {
+                throw new \LogicException(sprintf(
+                    'Rule 805.1: "%s" declares the "%s" additional cost without a Location, which only a Unit can have.',
+                    $instanceId,
+                    $additionalCost,
+                ));
+            }
+
+            return sprintf('%s:%s', self::PLAY, $instanceId);
+        }
+
+        return $additionalCost === null
+            ? sprintf('%s:%s:%s', self::PLAY, $instanceId, $destination)
+            : sprintf('%s:%s:%s:%s', self::PLAY, $instanceId, $destination, $additionalCost);
     }
 
     public static function moveActionId(string $instanceId, string $destination): string
@@ -840,7 +901,18 @@ final readonly class RiftboundTurnActions
      * lire comme une Location, et c'est `PlayLocation::fromId()` qui le décide plutôt qu'une
      * comparaison écrite ici.
      *
-     * @return array{instanceId: string, destination: ?string}|null
+     * <a id="le-cout-en-premier"></a>
+     * **Le coût additionnel se détache AVANT la Location**, et l'ordre n'est pas un détail : il est
+     * en **queue** de l'identifiant (`#troisieme-segment`), donc le laisser en place ferait essayer
+     * `battlefield:accelerate` comme Location — que `fromId()` refuserait, et la découpe retomberait
+     * silencieusement sur la forme sans destination. Le retirer d'abord rend les deux longueurs de
+     * Location relisables telles quelles.
+     *
+     * **La même invariante que ci-dessus le rend sûr** : le vocabulaire d'`AdditionalCost` est
+     * fermé, aucune instance ne finit par un de ses mots (elles finissent par un nombre) et aucune
+     * Location non plus (`base`, `battlefield:{n}`).
+     *
+     * @return array{instanceId: string, destination: ?string, additionalCost: ?string}|null
      */
     public static function parsePlay(string $actionId): ?array
     {
@@ -855,6 +927,11 @@ final readonly class RiftboundTurnActions
         }
 
         $segments = explode(':', $rest);
+        $additionalCost = null;
+
+        if (count($segments) > 1 && AdditionalCost::tryFrom(end($segments)) !== null) {
+            $additionalCost = (string) array_pop($segments);
+        }
 
         // Une Location fait un segment (`base`) ou deux (`battlefield:2`) — la plus longue d'abord,
         // ce qui rend la découpe déterministe. `count($segments) > $tail` garantit qu'il reste au
@@ -872,10 +949,15 @@ final readonly class RiftboundTurnActions
             return [
                 'instanceId' => implode(':', array_slice($segments, 0, -$tail)),
                 'destination' => $destination,
+                'additionalCost' => $additionalCost,
             ];
         }
 
-        return ['instanceId' => $rest, 'destination' => null];
+        // 805.1 — un coût déclaré sans Location ne désigne rien : `playActionId()` refuse de
+        // l'écrire, donc le relire serait relire un identifiant que ce moteur n'émet pas.
+        return $additionalCost !== null
+            ? null
+            : ['instanceId' => $rest, 'destination' => null, 'additionalCost' => null];
     }
 
     /**

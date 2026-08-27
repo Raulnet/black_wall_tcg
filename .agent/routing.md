@@ -219,6 +219,16 @@ donc dans une attente à laquelle rien ne sait plus répondre ; le rollback la d
 sont indemnes, et la tranche 7 servira les candidates par **`awaiting.detail`**, la forme que le
 `{energy, power}` du paiement a installée — jamais un retour de la liste globale.
 
+**ET SON `detail` SERT UN TOTAL ET NON UN IMPRIMÉ DEPUIS LE 2026-08-27** (task-42, tranche 1) :
+`energy` et `power` portent le Total Cost de la **356**, c'est-à-dire l'imprimé **plus** les coûts
+additionnels que le joueur a déclarés à l'étape 2 (356.2.b.1). **Aucune clef ne bouge**, et c'est le
+point : la sous-tranche 5.1.3 promettait que « *la 357.2 posera un `discard` ou un `kill` de coût
+additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi* », et un coût additionnel
+en **ressources** ne pose même pas de clef — il change le **nombre**.
+
+Un client qui lirait le coût imprimé de la carte taperait donc une rune de moins et resterait devant
+un item Pending indéfiniment. Il n'a rien à lire : le reste-à-payer est servi, et il l'était déjà.
+
 **ET L'ATTENTE `pay` A GAGNÉ UNE TROISIÈME CLEF LE 2026-08-25 — `paidWith`** (task-29, tranche 2),
 et c'est celle que la sous-tranche 5.1.3 annonçait mot pour mot : « *la 357.2 posera un `discard` ou
 un `kill` de coût additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi* ». C'est
@@ -566,6 +576,23 @@ chacune :
   de cette carte » n'a pas la même réponse des deux côtés : la 144 ne laisse bouger que ses propres
   unités. Les deux tests concernés comparent désormais la description et **nomment** `gestures`
   comme la seule clef dépendante du siège, ce qui les rend plus précis qu'avant ;
+- **ET UNE CARTE PEUT DONNER DEUX ENTRÉES DEPUIS LE 2026-08-27 — `accelerate`** (task-42,
+  tranche 1, ⚖️ n°1 option A). Une unité à `[Accelerate]` (805) offre la forme **nue** et la forme
+  **déclarée** du même `play:`, et la seconde porte `accelerate: true` à côté de `destination` —
+  servie par **présence**, jamais à `false`, la stance d'`abilityIndex` et de `stepIndex`.
+
+  C'est la seule paire d'entrées de ce champ que `kind` et `destination` ne suffisent pas à
+  distinguer : même carte, même Location, deux prix. Sans cette clef, le menu afficherait deux
+  lignes identiques dont l'une coûte 1 Energy et 1 Power de plus. Elle est servie **parce que le
+  navigateur compose** — `play:{instance}:{location}:accelerate`, troisième segment — et pas pour
+  être affichée telle quelle.
+
+  **La clef est celle du COÛT et non un littéral** : la lecture boucle sur le vocabulaire fermé
+  (`AdditionalCost`), donc un second optionnel servira **sa** clef plutôt que de se faire passer
+  pour celui-là. Et la seconde entrée n'existe **que si le pool peut payer le total** (805.1.a.1) —
+  une offre doit être vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc une forme
+  impayable n'est pas grisée, elle est **absente** : ce n'est pas un verdict, c'est un coup qui
+  n'existe pas ;
 - **`chain.items[].source` ne la porte PAS**, et c'est la raison qui lui a déjà retiré l'`id` : on ne
   compose aucun geste depuis une source, il n'y a rien à envoyer. Sa forme reste à **quatre** clefs,
   celles de la 7a, et un test la tient désormais *jusque dans la projection* — les deux tests

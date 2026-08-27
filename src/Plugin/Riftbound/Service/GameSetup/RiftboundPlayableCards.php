@@ -8,8 +8,10 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -204,7 +206,17 @@ final readonly class RiftboundPlayableCards
 
         $card = $board->chain()->zone->find($item->instanceId);
 
-        return $card === null ? null : ($this->among($board, $seatIndex, $base, [$card])['plays'][0] ?? null);
+        if ($card === null) {
+            return null;
+        }
+
+        $playable = $this->among($board, $seatIndex, $base, [$card])['plays'][0] ?? null;
+
+        // 356.2.b.1 — ce que l'étape 2 a DÉCLARÉ, relu sur l'item et jamais redérivé : une
+        // déclaration est un choix (355.15), donc rien du plateau ne la retrouve. Sans elle, un
+        // paiement en deux temps (444) repaierait l'imprimé et l'unité entrerait épuisée
+        // ({@see AdditionalCost} `#declare-jamais-derive`).
+        return $playable?->withDeclared(AdditionalCost::declaredOn($item)[0] ?? null);
     }
 
     /**
@@ -278,6 +290,13 @@ final readonly class RiftboundPlayableCards
             }
 
             $locations = $this->locationsFor($board, $seatIndex, $card);
+            $additional = $this->declarableAdditionalCosts(
+                $card,
+                $cost,
+                $sources,
+                $player->energy(),
+                $player->powerPool(),
+            );
 
             $playable[] = new RiftboundPlayableCard(
                 instanceId: (string) $card['instanceId'],
@@ -312,6 +331,10 @@ final readonly class RiftboundPlayableCards
                 // donc ce que la CARTE est lui arrive en argument, comme le `CardCost` et
                 // `carriesAmbush` avant lui (`RiftboundPlayableCard` `#enters-ready`).
                 isNonUnitGear: $this->isNonUnitGear($card),
+                // 356.2.b / 805.2 — les coûts additionnels OPTIONNELS déclarables ici et maintenant
+                // (`#accelerate`), et les façons de payer chaque total.
+                additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional)),
+                additionalOptions: $additional,
             );
         }
 
@@ -467,6 +490,79 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * **356.2.b / 805.2 — les coûts additionnels OPTIONNELS que ce siège peut déclarer sur cette
+     * carte, ici et maintenant**, avec les façons de payer chaque total.
+     *
+     * <a id="accelerate"></a>
+     * ## Trois conditions, et chacune écarte quelque chose de différent
+     *
+     * | La condition | Ce qu'elle écarte | Règle |
+     * |---|---|---|
+     * | la carte est une **Unit** | un sort, un Gear — même s'ils portaient le mot-clef | 805.1 : « *Accelerate is a **Unit** ability* » |
+     * | la carte **imprime** le mot-clef | les 1 141 autres | 805.5, lu par `carriesAccelerate()` |
+     * | le pool **peut** couvrir le total | une forme qu'on offrirait sans pouvoir la payer | 356 + 358.2 |
+     *
+     * **La troisième est celle qui rend l'offre VRAIE**, et c'est la doctrine
+     * `.agent/moteur.md#lannulation-suit-la-ressource` : « *`POST /action` vérifie l'appartenance à
+     * l'offre* » suppose que l'offre soit vraie. Énumérer `play:…:accelerate` sans que le surcoût
+     * soit payable ferait lire un `422` à un humain et consigner comme « déclinée » une forme que
+     * rien n'autorisait.
+     *
+     * <a id="deux-formes-que-le-corpus-na-pas"></a>
+     * **Les deux formes inexprimables de la 805.1.a tombent sur `PaymentSolver`**, sans garde
+     * écrite ici : un coût accéléré à **plusieurs** domaines ou à **aucun** n'est pas représentable
+     * ({@see AdditionalCost} `#deux-formes-inexprimables`), donc `options()` rend la liste vide et
+     * la seconde forme n'est pas offerte. Aucune des deux n'a d'occupant — les **39** cartes à
+     * `[Accelerate]` du corpus sont des unités à **exactement un** domaine, mesuré.
+     *
+     * @param array<string, mixed>  $card
+     * @param list<PaymentSource>   $sources
+     * @param array<string, int>    $poolPower
+     *
+     * @return array<string, non-empty-list<PaymentOption>> clefé par l'identifiant du coût
+     */
+    private function declarableAdditionalCosts(
+        array $card,
+        CardCost $printed,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): array {
+        // 805.1 — « *Accelerate is a Unit ability* ». Le contrôle vaut pour la famille entière : un
+        // coût additionnel qui ne s'applique qu'à une sorte de carte le dira dans sa propre règle,
+        // et c'est ce que la tranche 3 aura à distinguer.
+        if (!in_array(self::UNIT_TYPE, $card['types'] ?? [], true)) {
+            return [];
+        }
+
+        $declarable = [];
+
+        foreach (AdditionalCost::cases() as $cost) {
+            // Un `match` SANS `default`, la stance d'`ActivationRestriction` `#le-code-est-au-site` :
+            // un second coût additionnel devra dire ici comment une carte le porte, plutôt que de
+            // n'être offert nulle part en silence.
+            $carried = match ($cost) {
+                // 805.5 — « *whether or not a unit has Accelerate is a characteristic of the Unit* ».
+                AdditionalCost::Accelerate => $this->effects->carriesAccelerate((string) $card['cardId']),
+            };
+
+            // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
+            // rien à faire dans une liste de formes offertes (tranche 3).
+            if (!$carried || !$cost->isOptional()) {
+                continue;
+            }
+
+            $options = $this->solver->options($cost->appliedTo($printed), $sources, $poolEnergy, $poolPower);
+
+            if ($options !== []) {
+                $declarable[$cost->value] = $options;
+            }
+        }
+
+        return $declarable;
+    }
+
+    /**
      * **822.1.a / 822.4** — cette carte porte-t-elle Ambush ?
      *
      * <a id="par-le-cardid"></a>
@@ -560,7 +656,11 @@ final readonly class RiftboundPlayableCards
 
         $described = $this->hands->describe([$card])[0] ?? null;
 
-        return $described === null ? null : $this->costOf($described);
+        // 356 — le TOTAL et non l'imprimé : l'attente `pay` publie le reste dû, donc elle doit
+        // compter ce que l'étape 2 a déclaré. L'addition est celle de `PlayCard::complete()` au
+        // sens strict — la même fonction ({@see AdditionalCost} `#un-seul-calcul`) —, sans quoi un
+        // joueur lirait un reste-à-payer qu'un paiement refuserait ensuite.
+        return $described === null ? null : AdditionalCost::totalOn($this->costOf($described), $item);
     }
 
     /**

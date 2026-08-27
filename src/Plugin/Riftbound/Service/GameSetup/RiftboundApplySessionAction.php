@@ -456,7 +456,16 @@ final readonly class RiftboundApplySessionAction
         // 813.3.a — « *Playing **Units** with Reaction still has the inherent restrictions of
         // playing Units without Reaction* » : la 355.2 s'y applique telle quelle, donc la Location
         // traverse ici comme en Main Phase.
-        return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
+        return $this->playCard->play(
+            $board,
+            $seat,
+            $play['instanceId'],
+            $base,
+            $play['destination'],
+            // 356.2.b.1 — voir `RiftboundTurnActions` `#troisieme-segment` : un coût additionnel
+            // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
+            $play['additionalCost'],
+        );
     }
 
     /**
@@ -592,7 +601,16 @@ final readonly class RiftboundApplySessionAction
         // dans le même geste (337.2) et refermer la fenêtre.
         $board->showdown()?->somethingWasPlayed();
 
-        return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
+        return $this->playCard->play(
+            $board,
+            $seat,
+            $play['instanceId'],
+            $base,
+            $play['destination'],
+            // 356.2.b.1 — voir `RiftboundTurnActions` `#troisieme-segment` : un coût additionnel
+            // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
+            $play['additionalCost'],
+        );
     }
 
     /**

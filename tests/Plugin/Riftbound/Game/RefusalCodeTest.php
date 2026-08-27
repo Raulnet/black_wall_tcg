@@ -91,6 +91,18 @@ final class RefusalCodeTest extends TestCase
             // distinguer un Rune Pool trop court d'une source déjà épuisée : dans les deux cas le
             // geste attend autre chose.
             'CostNotPayable',         // 414.4 / 702.2.b.1
+            // 356.2.b / 805.2 (task-42, tranche 1) — un coût additionnel DÉCLARÉ que la carte
+            // n'offre pas. Le SECOND code neuf de ce dossier après `CardAlreadyEmpowered`, et pour
+            // une raison voisine : les trois qu'on aurait pu réemployer décrivent un **moment**
+            // (`not_a_reaction`), une **destination** (`illegal_location`) ou un **pool**
+            // (`cost_not_payable`), et celui-ci décrit ce que la CARTE offre — un défaut qui ne
+            // s'ouvrira jamais, quel que soit le tour ou le pool (`RefusalCode`
+            // `#pas-cost-not-payable`).
+            //
+            // Il est levé en QUATRIÈME dans `begin()`, après la zone (419.1.a), le timing
+            // (338.1.a.2) et la Location (355.2.a) : l'ordre du Process of Play, alors que ce
+            // recensement suit l'ordre du FICHIER — d'où sa place ici, avant les trois.
+            'AdditionalCostNotOffered', // 356.2.b / 805.1.a
             'NotAReaction',           // 338.1.a.2
             // 380 / 381 / 145.2 / 151.2 (task-29) — les trois refus d'une ACTIVATION, dans l'ordre
             // de leur portée. Deux d'entre eux réemploient un code posé ailleurs, ce que

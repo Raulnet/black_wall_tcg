@@ -88,6 +88,23 @@ export const LABELS = {
 export const RULES = { discard: '422.1.a', info: null };
 
 /**
+ * <a id="avec-accelerate"></a>
+ * **L'identifiant du coût additionnel de la 805, et le suffixe que le menu affiche.**
+ *
+ * Le premier est du **vocabulaire du moteur** (`AdditionalCost::Accelerate`), recopié tel quel dans
+ * l'action ; le second est une décision d'ÉCRAN, comme les `LABELS` juste au-dessus. Le mot-clef
+ * est gardé entre crochets parce que c'est ainsi qu'il est **imprimé sur la carte** — le traduire
+ * ferait chercher au joueur un mot qui n'est écrit nulle part.
+ *
+ * **Pourquoi une entrée de plus et non une case à cocher** : la 805.2 fait de ce coût un
+ * *optionnel*, donc les deux formes sont deux coups légaux que le serveur offre côte à côte. Le
+ * menu ÉNUMÈRE ce que `gestures` porte (`#pourquoi`) — inventer un contrôle qui compose une
+ * troisième forme serait exactement la légalité dérivée que ce module refuse.
+ */
+const ACCELERATE = 'accelerate';
+const ACCELERATE_SUFFIX = ' avec [Accelerate]';
+
+/**
  * <a id="composer"></a>
  * **L'identifiant canonique d'un geste — composé, jamais reçu.**
  *
@@ -112,7 +129,10 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
     // moteur — celle qui diverge le jour où l'une des six change, et dans le seul endroit qui les
     // rassemble toutes. Le menu est une seconde PORTE, pas un second vocabulaire.
     if (kind === 'play') {
-        return playActionId(instanceId, gesture.destination ?? null);
+        // 356.2.b.1 — la forme DÉCLARÉE quand le serveur en sert une seconde (`#avec-accelerate`).
+        // Le drapeau est servi par PRÉSENCE, donc `!== true` couvre l'absence et le `false` qu'on
+        // ne sert pas — un `??` aurait fait passer une chaîne vide pour une déclaration.
+        return playActionId(instanceId, gesture.destination ?? null, gesture.accelerate === true ? ACCELERATE : null);
     }
     if (kind === 'move') {
         // 144.4 — la destination est OBLIGATOIRE, la seule différence de grammaire avec `play:`.
@@ -212,10 +232,14 @@ export function entriesFor(gestures, context = {}) {
         const verdict = gesture.unavailable ?? null;
         const label = LABELS[gesture.kind] ?? gesture.kind;
         const suffix = gesture.destination ? ` ${destinationLabel(gesture.destination, names)}` : '';
+        // 805 — APRÈS la destination, parce que l'entrée se lit « Jouer *où*, *comment* » : deux
+        // entrées d'une même carte ne diffèrent que par ce dernier mot, donc le mettre au milieu
+        // les rendrait indistinguables au premier coup d'œil.
+        const declared = gesture.accelerate === true ? ACCELERATE_SUFFIX : '';
 
         return {
             kind: gesture.kind,
-            label: `${label}${suffix}`,
+            label: `${label}${suffix}${declared}`,
             rule: gesture.rule ?? null,
             actionId: verdict === null ? actionIdFor(gesture, context.instanceId, stepIndex) : null,
             // Un verdict GRISE l'entrée au lieu de la retirer : une liste ne dit jamais pourquoi

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -383,9 +384,34 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * résolvant (`compileAbility()` `#une-capacite`), donc sa jouabilité ne dépend d'aucun plateau.
      * Ce qui arrive quand la capacité part sur un plateau vide est écrit ailleurs, et c'est un
      * refus et non un silence : `PlayCard` `#retiree` retire l'item (355.8, 383.3.a.2).
+     *
+     * <a id="six-accelerate"></a>
+     * **ET ELLE GAGNE SIX LIGNES LE 2026-08-27 — 60 → 66 (task-42, tranche 1)**, `[Accelerate]`
+     * (805). Le mot-clef cesse de refuser une carte parce qu'il a enfin un **applicateur** — le
+     * Total Cost de la 356 et le remplacement de la 805.6 —, donc les six entrent par la porte de
+     * tout le monde, la 340.1 :
+     *
+     * | Carte | Ce qu'elle porte en plus d'`[Accelerate]` |
+     * |---|---|
+     * | `Blazing Scorcher` (ogn-001-298) | **rien** — les deux seules du corpus à n'avoir que ce mot-clef |
+     * | `Legion Rearguard` (ogn-010-298) | idem |
+     * | `Kai'Sa, Survivor` (ogn-039-298, ogn-039a-298, ven-sp1-006) | « *When I conquer, draw 1* », que la task-40 a rendu audible |
+     * | `Sharkling` (unl-006-219) | `[Assault 4]`, que le résolveur applique depuis la task-23 |
+     *
+     * **TRENTE-TROIS des 39 porteuses sont refusées PLUS PROFOND** et n'entrent donc ni ici ni dans
+     * la couverture — un mot-clef qui refusait une carte n'était pas son seul obstacle, c'était le
+     * premier rencontré (`.agent/moteur.md#ganking-remesure`, pour la quatrième fois).
+     *
+     * **L'ÉCART reste 7 pour la sixième fois de suite** : un coût additionnel ne cible rien, donc
+     * les six entrent des deux côtés. C'est ce qui distingue un **coût** d'un ciblage, exactement
+     * comme une permission s'en distinguait à la task-28.
      */
     private const PLAYABLE = [
+        'ogn-001-298',
         'ogn-003-298',
+        'ogn-010-298',
+        'ogn-039-298',
+        'ogn-039a-298',
         'ogn-049-298',
         'ogn-052-298',
         'ogn-083-298',
@@ -427,6 +453,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-156-221',
         'sfd-161-221',
         'unl-002-219',
+        'unl-006-219',
         'unl-019-219',
         'unl-039-219',
         'unl-067-219',
@@ -445,6 +472,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-093-166',
         'ven-122-166',
         'ven-123-166',
+        'ven-sp1-006',
     ];
 
     /**
@@ -509,10 +537,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * n'aurait touché qu'une seule des deux listes aurait dit quelque chose du **ciblage** (355.8) ;
      * celui-ci ne dit rien d'autre que ce que la première liste dit déjà — c'est la même cause, vue
      * deux fois.
+     *
+     * <a id="les-memes-six"></a>
+     * **ET DE 67 À 73 LE 2026-08-27 (task-42, tranche 1) — exactement les MÊMES six cartes que la
+     * liste du plateau vide** (`PLAYABLE` `#six-accelerate`), donc l'écart reste à **7**.
+     *
+     * C'est la lecture de `#les-memes-huit` lue dans l'autre sens, et elle est gratuite : un coût
+     * additionnel se paie, il ne vise rien. Une carte qui entre par son **coût** entre des deux
+     * côtés, exactement comme une carte qui entrait par une **permission** (Ganking, Ambush) ; les
+     * seuls mouvements qui aient jamais déplacé l'écart sont ceux du **ciblage** (355.8).
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
+        'ogn-001-298',
         'ogn-003-298',
         'ogn-004-298',
+        'ogn-010-298',
+        'ogn-039-298',
+        'ogn-039a-298',
         'ogn-046-298',
         'ogn-049-298',
         'ogn-052-298',
@@ -559,6 +600,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-156-221',
         'sfd-161-221',
         'unl-002-219',
+        'unl-006-219',
         'unl-019-219',
         'unl-039-219',
         'unl-066-219',
@@ -578,6 +620,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-093-166',
         'ven-122-166',
         'ven-123-166',
+        'ven-sp1-006',
     ];
 
     /**
@@ -637,7 +680,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
     private const PLAY_EFFECT_UNIT = 'ven-048-166';
 
-    /** `Legion Rearguard` — `[Accelerate]`, un coût additionnel optionnel de la 355.1.a. */
+    /**
+     * `Legion Rearguard` — `[Accelerate]` (805) et **rien d'autre**, l'une des deux seules du
+     * corpus dans ce cas (avec `Blazing Scorcher`).
+     *
+     * **Elle a changé de camp le 2026-08-27** (task-42, tranche 1) : ce nom disait « un mot-clef
+     * seul ne suffit pas à rendre une carte jouable », et il dit désormais « un mot-clef qui a un
+     * applicateur la rend jouable ». Elle est gardée parce que c'est le montage le plus PROPRE du
+     * corpus pour ce coût — aucun autre texte, donc rien d'autre ne peut expliquer ce qu'on mesure.
+     */
     private const KEYWORD_ONLY_UNIT = 'ogn-010-298';
 
     /** `Abandon` — un sort, dont la résolution EST un effet (351.2). */
@@ -798,18 +849,73 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * Voir `#ecartes` — une unité qui ne porte qu'un mot-clef n'est pas une unité sans capacité.
+     * **805 / 356.2.b — une unité à `[Accelerate]` est offerte, et elle porte DEUX formes.**
      *
-     * `[Accelerate]` est un coût additionnel optionnel : l'offrir reviendrait à jouer la carte en
-     * sautant une question que la 355.1.a pose au joueur.
+     * <a id="elle-etait-refusee"></a>
+     * ## Ce test disait l'inverse jusqu'au 2026-08-27, et c'est le renseignement
+     *
+     * Il s'appelait `test_a_keyword_only_unit_is_not_offered` et affirmait que « *`[Accelerate]` est
+     * un coût additionnel optionnel : l'offrir reviendrait à jouer la carte en sautant une question
+     * que la 355.1.a pose au joueur* ». C'était **exact**, et ce n'est plus le cas : la question est
+     * posée — l'offre énumère les deux formes, et c'est le joueur qui tranche (⚖️ n°1 de la
+     * task-42, option A).
+     *
+     * Le critère n'a pas bougé d'un mot, seul ce qu'il constate a changé : un mot-clef entre quand
+     * il a un **applicateur** (`RiftboundEffectCompiler` `#appliques`), jamais parce qu'on le range
+     * parmi les inoffensifs. Ici l'applicateur est le Total Cost de la 356 plus le remplacement de
+     * la 805.6.
+     *
+     * **Les deux formes sont sur la MÊME carte et à la MÊME Location**, ce qui est ce qu'aucun
+     * autre geste de ce dossier ne produit : `destination` ne les distingue pas, seul le coût
+     * déclaré le fait.
      */
-    public function test_a_keyword_only_unit_is_not_offered(): void
+    public function test_an_accelerate_unit_is_offered_in_both_forms(): void
     {
         $this->skipWithoutArtifacts();
 
-        $board = $this->boardHolding([self::KEYWORD_ONLY_UNIT]);
+        // 805.1.a — le total est 2 + 1 Energy et 0 + 1 Power Fury, donc le balayage doit tenir de
+        // quoi le payer : des runes FURY, à la différence des deux balayages de corpus (`MIND_RUNE`).
+        $board = $this->boardHolding([self::KEYWORD_ONLY_UNIT], runes: 4, runeCardId: self::FURY_RUNE);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
 
-        self::assertSame([], $this->playables()->of($board, 0, $this->base($board)));
+        self::assertCount(1, $playable, 'la carte est offerte UNE fois — ce sont ses FORMES qui sont deux');
+        self::assertSame(
+            [AdditionalCost::Accelerate],
+            $playable[0]->declarableCosts(),
+            '805.2 — un coût additionnel OPTIONNEL, donc déclarable',
+        );
+
+        // 356 — l'imprimé et le total, côte à côte : `[1][C]` de plus (805.1.a).
+        self::assertSame(2, $playable[0]->cost->energy);
+        self::assertSame(0, $playable[0]->cost->power);
+        $total = $playable[0]->withDeclared(AdditionalCost::Accelerate)->totalCost();
+        self::assertSame(3, $total->energy);
+        self::assertSame(1, $total->power);
+        self::assertSame('fury', $total->powerDomain(), '805.1.a.1 — un Power du domaine de l’unité');
+    }
+
+    /**
+     * **805.1.a.1 — la seconde forme n'est PAS offerte quand le pool ne peut pas payer le surcoût.**
+     *
+     * <a id="la-forme-acceleree-nest-pas-offerte"></a>
+     *
+     * C'est ce qui rend l'offre VRAIE (`.agent/moteur.md#lannulation-suit-la-ressource`) : le
+     * balayage de corpus tient des runes **Mind**, qui ne produisent aucun Power Fury (164.2.b),
+     * donc `play:…:accelerate` n'y est jamais énuméré — et la carte reste offerte sous sa forme nue,
+     * parce que la 805.2 fait du coût un **optionnel**.
+     *
+     * Les deux moitiés comptent : offrir la forme accélérée aurait fait lire un `422` à un humain,
+     * et retirer la carte entière aurait refusé un coup parfaitement légal.
+     */
+    public function test_the_accelerated_form_is_not_offered_when_the_pool_cannot_pay_it(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::KEYWORD_ONLY_UNIT], runes: 4, runeCardId: self::MIND_RUNE);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        self::assertCount(1, $playable, '805.2 — la forme nue reste légale');
+        self::assertSame([], $playable[0]->declarableCosts());
     }
 
     /**

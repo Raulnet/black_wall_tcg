@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+
 /**
  * **Ce qu'un siège peut faire de CETTE carte — `gestures`, par carte décrite (⚖️ n°2 de la
  * task-32, option A, Raulnet 2026-08-25).**
@@ -226,6 +228,21 @@ final readonly class RiftboundSeatGestures
 
         if (is_string($action['destination'] ?? null)) {
             $gesture['destination'] = $action['destination'];
+        }
+
+        // 356.2.b.1 / 805 — la SECONDE forme d'un même `play:`, que le menu doit pouvoir
+        // distinguer de la nue : les deux visent la même carte et la même Location, donc `kind` et
+        // `destination` ne suffisent pas à les séparer. Servi par PRÉSENCE et jamais à `false` — la
+        // forme nue n'a rien à déclarer, elle n'a donc rien à dire ici, ce qui est la stance
+        // d'`abilityIndex` et de `stepIndex` juste à côté.
+        //
+        // La boucle lit le vocabulaire FERMÉ et jamais un littéral : le jour d'un second optionnel,
+        // sa clef est servie parce qu'elle existe, et non parce que quelqu'un a pensé à l'ajouter
+        // ici (`RiftboundTurnActions` `#troisieme-segment`).
+        foreach (AdditionalCost::cases() as $cost) {
+            if (($action[$cost->value] ?? null) === true) {
+                $gesture[$cost->value] = true;
+            }
         }
 
         if (is_int($action['abilityIndex'] ?? null)) {

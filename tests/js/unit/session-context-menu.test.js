@@ -124,6 +124,32 @@ test('le menu compose EXACTEMENT les identifiants que les glissés composent', (
     assert.equal(actionIdFor({ kind: 'target', stepIndex: 0 }, INSTANCE), `target:0:${INSTANCE}`);
 });
 
+test('les DEUX formes d’un `[Accelerate]` se composent et se LISENT différemment (805)', () => {
+    // <a id="deux-entrees-un-mot"></a>
+    // C'est le seul cas de ce menu où deux entrées d'une même carte partagent `kind` ET
+    // `destination` : sans le dernier mot, un joueur choisirait au hasard entre une pose à 1 Energy
+    // et une pose à 2 Energy + 1 Power. Le suffixe est donc APRÈS la destination — l'entrée se lit
+    // « Jouer *où*, *comment* ».
+    const gestures = [
+        { kind: 'play', rule: '353', unavailable: null, destination: 'base' },
+        { kind: 'play', rule: '353', unavailable: null, destination: 'base', accelerate: true },
+    ];
+    const entries = entriesFor(gestures, { instanceId: INSTANCE });
+
+    assert.equal(entries[0].actionId, `play:${INSTANCE}:base`);
+    assert.equal(entries[1].actionId, `play:${INSTANCE}:base:accelerate`);
+
+    assert.notEqual(entries[0].label, entries[1].label, '805.2 : deux coups légaux, deux libellés');
+    assert.ok(entries[1].label.startsWith(entries[0].label), 'le même début, un mot de plus');
+    assert.ok(entries[1].label.endsWith('[Accelerate]'), 'et le mot est celui de la carte');
+
+    // La composition passe par la MÊME fonction que le glissé, comme les six autres verbes.
+    assert.equal(
+        actionIdFor({ kind: 'play', destination: 'battlefield:1', accelerate: true }, INSTANCE),
+        `play:${INSTANCE}:battlefield:1:accelerate`,
+    );
+});
+
 test('un `move:` sans destination ne compose RIEN — la 144.4 n’a pas de forme nue', () => {
     // La seule différence de grammaire avec `play:`, et elle vient du serveur : envoyer un `move:`
     // tronqué ferait un `422` que rien à l'écran n'expliquerait.

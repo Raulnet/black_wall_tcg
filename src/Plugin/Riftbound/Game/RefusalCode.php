@@ -90,6 +90,22 @@ enum RefusalCode: string
      */
     case AddedResourcesSpent = 'added_resources_spent';
 
+    /**
+     * **356.2.b / 805.2** — le coût additionnel déclaré n'est pas un coût que cette carte offre.
+     *
+     * <a id="pas-cost-not-payable"></a>
+     * **Un code neuf plutôt que `CostNotPayable`**, et la distinction est celle que `#codes` impose :
+     * le code dit *ce qui* n'allait pas. « Ce pool ne couvre pas » envoie préparer une rune ; « cette
+     * carte n'a pas ce coût-là » ne s'ouvrira jamais, quel que soit le pool. Les confondre ferait
+     * attendre un tour qui ne changera rien — la faute exacte que la couche d'`unplayable`
+     * (`UnplayableLayer` `#ordre`) existe pour éviter.
+     *
+     * Il n'est atteignable qu'en contournant l'offre, comme les trois `IllegalLocation` du Process
+     * of Play : la liste n'énumère la forme accélérée que pour une carte qui l'imprime
+     * (`PlayCard::assertDeclaredCosts()` `#offerts`).
+     */
+    case AdditionalCostNotOffered = 'additional_cost_not_offered';
+
     /** 429.2 — la carte désignée ne porte aucune capacité `[Add]` à activer. */
     case CardAddsNothing = 'card_adds_nothing';
 

@@ -51,6 +51,24 @@ test('la grammaire est celle du moteur — `play:{instance}[:{destination}]`', (
     assert.equal(playActionId(INSTANCE, 'battlefield:2'), 'play:p0:main-3:0:battlefield:2');
 });
 
+test('un coût additionnel déclaré est un TROISIÈME segment — 356.2.b.1', () => {
+    // `RiftboundTurnActions::playActionId()`, troisième forme. Elle n'arrive JAMAIS d'un glissé :
+    // un lâcher désigne une case et pas un prix, donc le seul appelant est le menu contextuel, qui
+    // a de quoi énumérer deux formes du même geste.
+    assert.equal(
+        playActionId(INSTANCE, 'base', 'accelerate'),
+        'play:p0:main-3:0:base:accelerate',
+    );
+    assert.equal(
+        playActionId(INSTANCE, 'battlefield:2', 'accelerate'),
+        'play:p0:main-3:0:battlefield:2:accelerate',
+    );
+
+    // Sans destination il n'y a pas de coût à déclarer : la 355.2 ne donne une Location qu'aux
+    // UNITÉS, et un `[Accelerate]` est « *a Unit ability* » (805.1). La forme reste donc nue.
+    assert.equal(playActionId(INSTANCE, null, 'accelerate'), 'play:p0:main-3:0');
+});
+
 test('la Base du spectateur — 355.2.a', () => {
     assert.equal(playAction({ kind: DropKind.Base }, INSTANCE), 'play:p0:main-3:0:base');
 });

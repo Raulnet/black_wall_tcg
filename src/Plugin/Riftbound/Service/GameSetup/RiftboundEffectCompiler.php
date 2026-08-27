@@ -27,6 +27,7 @@ use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -562,6 +563,28 @@ final readonly class RiftboundEffectCompiler
     public function carriesAmbush(string $cardId): bool
     {
         return $this->carriesKeyword($cardId, PlayKeyword::Ambush->value);
+    }
+
+    /**
+     * **805.1 / 805.5** — cette carte porte-t-elle `[Accelerate]` ?
+     *
+     * <a id="accelerate"></a>
+     * Le cinquième lecteur de mots-clefs de cette classe, et le second qui parle d'un **coût** après
+     * `carriesDeflect()` — mais celui-ci a un appliqueur, donc sa réponse OUVRE une forme de pose au
+     * lieu d'écarter une cible. La 805.5 en fait une caractéristique de l'unité (« *is a
+     * characteristic of the Unit and may be checked or referenced* »), ce qui est exactement ce
+     * qu'une offre a besoin de savoir.
+     *
+     * **Il ne lit que l'IMPRIMÉ**, comme `carriesAmbush()`, et pour une raison plus forte : la 805.3
+     * dit « *has no function while on the board* », donc un Accelerate **accordé** par la couche
+     * Ability (477.2) n'aurait pas d'effet là où elle s'applique, et la carte qu'il concerne n'est
+     * de toute façon pas un Game Object au moment où la question se pose (400, 108.7). Les **deux**
+     * nœuds `grant_keyword:accelerate` du corpus restent donc refusés par leur famille
+     * ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#pourquoi-pas-grantable`).
+     */
+    public function carriesAccelerate(string $cardId): bool
+    {
+        return $this->carriesKeyword($cardId, AdditionalCost::Accelerate->value);
     }
 
     /**
@@ -1628,6 +1651,22 @@ final readonly class RiftboundEffectCompiler
             // quelque chose que rien n'applique : `[Ganking 2]` ne donne pas deux permissions. Aucun
             // des 26 nœuds `ganking` du corpus n'en porte, mesuré et non supposé — le contrôle garde
             // la règle plutôt qu'un cas, exactement comme le `:valued` des mots-clefs ignorés.
+            if (($ability['value'] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
+            }
+
+            return;
+        }
+
+        // 805 / 356.2.b — un mot-clef de **COÛT** : il n'ajoute rien à la résolution, il ajoute une
+        // FORME de pose (356.2.b.1) et remplace la façon dont l'unité entre (359.2.d, 805.6).
+        // Troisième famille de ce `match`, et la lecture passe par le registre de celui qui
+        // l'applique — `AdditionalCost` — pour la raison qui fait déjà lire `GrantableKeywords`
+        // au-dessus : la liste appartient à l'appliqueur, jamais à un littéral tenu ici.
+        if (AdditionalCost::tryFrom($keywordId) !== null) {
+            // 805.1.a — le montant est **fixe** (`[1][C]`), donc un `[Accelerate 2]` imprimé dirait
+            // un surcoût que rien n'applique. Aucun des 39 nœuds du corpus n'en porte, mesuré et
+            // non supposé — même stance que le `:valued` des redondants.
             if (($ability['value'] ?? null) !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
             }

@@ -34,12 +34,28 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | Étape | Règle | Ici |
  * |---|---|---|
  * | 1. la carte va sur la Chain | 354 | `begin()` |
- * | 2. faire les choix | 355 | `begin()` pour la Location (355.2), `RiftboundTargetChoice` pour les cibles (355.5) |
- * | 3. déterminer le Total Cost | 356 | **l'appelant** : c'est du corpus (`CardCost` `#source`) |
+ * | 2. faire les choix | 355 | `begin()` pour la Location (355.2) et les coûts additionnels optionnels (356.2.b.1), `RiftboundTargetChoice` pour les cibles (355.5) |
+ * | 3. déterminer le Total Cost | 356 | `complete()`, par {@see AdditionalCost::totalOn()} — voir `#la-356` |
  * | 4. payer | 357 | `complete()` |
  * | 5. vérifier la légalité | 358 | `begin()` et `complete()` — voir `#avant` |
  * | 6. finir de finaliser, puis la catégorie de Play | 359 | `complete()`, puis `resolveTopItem()` pour un sort |
  * | *défaire les cinq premières* | 444.2.a → 358.5 | `withdraw()` — voir `#deux-lectures-de-358-5` |
+ *
+ * <a id="la-356"></a>
+ * ## L'étape 3 a cessé d'être chez l'appelant (task-42, tranche 1)
+ *
+ * Cette table écrivait « *l'appelant : c'est du corpus* » pour la 356, et c'était exact tant que le
+ * Total Cost **était** le coût imprimé. La 356.2 y ajoute des **coûts additionnels** dont le montant
+ * est écrit par le règlement (805.1.a : `[1][C]`) et dont la déclaration est un choix du joueur
+ * (356.2.b.1, « *in step 2* ») : ni l'un ni l'autre ne demande un corpus, donc les deux se lisent
+ * d'ici. `complete()` additionne, `assertCovers()` et `pay()` lisent le **total**, et l'appelant
+ * continue de ne fournir que l'imprimé ({@see AdditionalCost} `#la-356-existe-enfin`).
+ *
+ * **La déclaration est relue sur l'ITEM et jamais repassée en argument**, pour la raison exacte qui
+ * fait déjà relire la Location (`#ou-il-entre`) : quand la 444 coupe le pas en deux, le second ne
+ * sait plus ce que le premier a déclaré. Un `pay()` qui recalculerait le coût depuis le corpus
+ * rendrait l'imprimé — et une unité annoncée avec Accelerate entrerait épuisée après avoir été
+ * payée au prix fort.
  *
  * <a id="un-pas"></a>
  * ## Combien de pas, et pourquoi ça dépend de la carte
@@ -119,12 +135,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="hors"></a>
  * ## Ce que la 353 demande et qui n'est pas écrit
  *
- * - **355.1/355.1.a** (choix « as I am played », coût additionnel optionnel) et **355.3** (les
- *   modes à puces) — aucune carte exécutable du corpus n'en porte. `AwaitingKind::Target` a son
- *   producteur depuis la task-16 et `Choice` depuis la tranche 7b, mais **par la 422.1.a** et non
- *   par la 355.3, qui reste sans producteur ;
- * - **356.1 à 356.5** — les modificateurs de coût. Ils viennent tous du texte d'une carte, donc du
- *   CardAst, donc de la task-04 ;
+ * - **355.3** (les modes à puces) — aucune carte exécutable du corpus n'en porte.
+ *   `AwaitingKind::Target` a son producteur depuis la task-16 et `Choice` depuis la tranche 7b,
+ *   mais **par la 422.1.a** et non par la 355.3, qui reste sans producteur ;
+ * - **356.1, 356.3 à 356.5** — les autres modificateurs de coût : les remises (356.4), les
+ *   augmentations (356.3) et les coûts additionnels **obligatoires** (356.2.a.1, dont le surcoût de
+ *   `[Deflect]` de la 356.2.a.2). Seule la 356.2.b — l'additionnel **optionnel** — a un producteur
+ *   (`AdditionalCost`, task-42 tranche 1) ;
  * - **357.2** — les coûts non standard (« kill a friendly unit »). Même dépendance ;
  * - **358.3** — « l'issue ne crée pas d'état illégal ». Le seul état illégal représentable dans ce
  *   moteur suppose des unités **à** un Battlefield, que rien ne sait ranger (task-06) ;
@@ -162,9 +179,19 @@ final readonly class PlayCard
      * played from here as normal, following the rules of Playing a Card* »). La zone trouvée est
      * inscrite sur l'item (`ChainItem` `#origin`) parce que c'est elle que la reprise devra rendre.
      *
+     * <a id="declares"></a>
+     * **La moitié 356.2.b de l'étape 2** — « *declares their intention to pay the additional cost
+     * in step 2* ». Les coûts déclarés sont inscrits sur l'item comme la Location, sous leur propre
+     * identifiant ({@see AdditionalCost} `#declare-jamais-derive`), et la 355.15 les fige avec elle.
+     *
+     * @param list<AdditionalCost> $declaredCosts 356.2.b.1 — ce que ce siège déclare payer en plus
+     * @param list<AdditionalCost> $offeredCosts  805.2 / 356.2.b — ce que la CARTE offre, résolu par
+     *                                            le corpus hors de cette couche (`#offerts`)
+     *
      * @throws TurnRuleViolationException 419.1.a (la carte n'est ni en main ni en Champion Zone),
      *                                    355.2.a (Location invalide), 338.1.a.2 (timing en Closed
-     *                                    State)
+     *                                    State), 356.2.b (un coût additionnel que la carte n'offre
+     *                                    pas)
      */
     public function begin(
         Boardgame $game,
@@ -175,10 +202,13 @@ final readonly class PlayCard
         bool $isReaction = false,
         bool $ambushes = false,
         bool $isNonUnitGear = false,
+        array $declaredCosts = [],
+        array $offeredCosts = [],
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId);
         $this->assertTiming($game, $isReaction);
         $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear);
+        $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
@@ -190,6 +220,14 @@ final readonly class PlayCard
 
         $item = new ChainItem($instanceId, $seatIndex, $kind, origin: $origin->id);
         $item->choose('location', $location->id());
+
+        // 356.2.b.1 — la déclaration est un choix de l'étape 2, au même titre que la Location, et
+        // la 355.15 la fige avec elle (`#declares`). C'est aussi ce que la 356.4.f.1 appelle
+        // « payé » : la décision, pas le paiement, qui aura lieu à l'étape 4.
+        foreach ($declaredCosts as $declared) {
+            $item->choose($declared->value, true);
+        }
+
         $game->pushChainItem($item);
 
         // 419.1 — **jouer une carte, c'est la poser sur la Chain**, et l'événement a donc lieu ici
@@ -341,6 +379,9 @@ final readonly class PlayCard
      * 359.2.c contre 359.2.d, et c'est ce booléen qui le porte
      * (`RiftboundPlayableCard` `#non-unit-gear` dit pourquoi il ne monte aucun schéma).
      *
+     * @param CardCost $cost 356 — le coût **IMPRIMÉ** (`CardCost` `#source`) : les additionnels que
+     *                             l'étape 2 a déclarés s'y ajoutent ici même (`#la-356`), et ne sont
+     *                             donc jamais à additionner par l'appelant
      * @param list<ActivationCost> $nonStandardCosts 357.2 — ce que la SOURCE paie avec elle-même,
      *                                               vide pour une carte (`#deux-familles`)
      *
@@ -367,13 +408,18 @@ final readonly class PlayCard
         // dépenser des runes pour une pose que la règle refuse serait exactement ça.
         $this->assertAmbushStillGrants($game, $item, $ambushes);
 
+        // **Étape 3 (356)** — le Total Cost, et il est déterminé ICI plutôt que reçu : l'imprimé
+        // arrive du corpus, les additionnels se lisent sur l'item qui les a déclarés à l'étape 2
+        // (`#la-356`). Une seule addition pour tous les lecteurs (`AdditionalCost` `#un-seul-calcul`).
+        $total = AdditionalCost::totalOn($cost, $item);
+
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
         // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette
         // raison-là exactement : un `exhaust` réussi suivi d'un `spend_buff` refusé laisserait la
         // source épuisée pour rien (`#deux-familles`).
-        $this->assertCovers($game, $seatIndex, $cost);
+        $this->assertCovers($game, $seatIndex, $total);
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
-        $this->pay($game, $seatIndex, $cost);
+        $this->pay($game, $seatIndex, $total);
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
         // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2.
@@ -1035,6 +1081,28 @@ final readonly class PlayCard
      * qu'à la Base (149.2, « *unless an effect specifies otherwise* »), l'oubli serait silencieux
      * et staggerait un Combat que personne n'a déclaré.
      *
+     * <a id="entre-pret"></a>
+     * ## Une TROISIÈME façon d'entrer prêt — `[Accelerate]` (805.6, 359.2.d)
+     *
+     * ```
+     * 805.1.a. … "As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready."
+     * 805.6.   Accelerate generates a delayed replacement effect that replaces a unit entering the
+     *          board exhausted with it entering ready. It does not enter exhausted and then become
+     *          ready.
+     * ```
+     *
+     * Le mécanisme est celui du Gear, au mot près : **un seul `setExhausted()`**, jamais un
+     * épuisement suivi d'un redressement. La 805.6.a en fait une propriété observable et pas un
+     * détail d'écriture — « *will not interact with, or trigger, abilities that are affected by
+     * units becoming ready* » —, donc passer par la 415 aurait fait crier un `unit_readied` que la
+     * règle interdit ({@see AdditionalCost} `#jamais-un-ready`).
+     *
+     * **Il se lit sur l'ITEM et pas en argument**, exactement comme la Location juste en dessous, et
+     * la 805.2.b en donne la raison de règle : « *Even if the unit **loses** the accelerate keyword
+     * during the finalization process, as long as the cost was paid, that unit will still enter
+     * ready.* » Une relecture du corpus à la finalisation aurait obéi au mot-clef ; la déclaration
+     * de l'étape 2 obéit à la décision, ce que la 356.4.f.1 appelle « payé ».
+     *
      * <a id="ou-il-entre"></a>
      * **Il entre où l'étape 2 l'a dit** (355.2), et pas à la Base par défaut. Le choix a été figé
      * dans l'item par `begin()` et la 355.15 interdit de le rejouer ; le relire ici plutôt que de le
@@ -1060,8 +1128,16 @@ final readonly class PlayCard
             ? $item->choice('location')
             : PlayLocation::BASE);
 
-        // 359.2.c / 359.2.d — voir `#gear` : les deux alinéas de la même règle.
-        $card->setExhausted(!$isNonUnitGear);
+        // 359.2.c / 359.2.d / 805.6 — les deux alinéas de la même règle (`#gear`), plus le
+        // remplacement que la déclaration de l'étape 2 a armé (`#entre-pret`). Un SEUL appel : la
+        // 805.6 dit « *does not enter exhausted and then become ready* ».
+        $entersReady = $isNonUnitGear;
+
+        foreach (AdditionalCost::declaredOn($item) as $declared) {
+            $entersReady = $entersReady || $declared->entersReady();
+        }
+
+        $card->setExhausted(!$entersReady);
 
         if ($location->battlefieldIndex === null) {
             $card->moveTo(ZoneId::Base);
@@ -1297,6 +1373,48 @@ final readonly class PlayCard
         // 319.7 / 319.6 — un statut a changé, et un Kill a pu vider une Location.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+    }
+
+    /**
+     * **356.2.b / 805.2 — un coût additionnel déclaré doit être un coût que la CARTE offre.**
+     *
+     * <a id="offerts"></a>
+     * ## Ce que la carte offre arrive en argument, comme `carriesAmbush` avant lui
+     *
+     * `Game/` est une fonction pure d'un plateau et ne lit aucun corpus (§7.3) : « cette carte
+     * porte-t-elle `[Accelerate]` » est une question d'artefact, donc elle est **résolue dehors** et
+     * passée ici — la troisième fois après le `CardCost` (356), `$ambushes` (822.1.a) et
+     * `$isNonUnitGear` (359.2.d).
+     *
+     * **C'est le second garde de `#deux-gardes` appliqué à un coût.** L'offre n'énumère la forme
+     * accélérée que pour une carte qui l'imprime *et* dont le pool peut payer le total
+     * (`RiftboundPlayableCards` `#accelerate`), donc ce refus n'est atteignable qu'en contournant la
+     * liste — un `play:{i}:base:accelerate` fabriqué à la main sur un sort, ou sur une unité sans le
+     * mot-clef. Une liste peut être contournée, une règle non.
+     *
+     * **Il ne vérifie PAS la payabilité**, et c'est délibéré : `assertCovers()` la pose une étape
+     * plus loin sur le **total** (358.2), et poser deux fois la même question donnerait deux codes
+     * pour un seul défaut. Celui-ci répond à « ce coût existe-t-il sur cette carte », l'autre à
+     * « ce pool le couvre-t-il ».
+     *
+     * @param list<AdditionalCost> $declared
+     * @param list<AdditionalCost> $offered
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertDeclaredCosts(string $instanceId, array $declared, array $offered): void
+    {
+        foreach ($declared as $cost) {
+            if (in_array($cost, $offered, true)) {
+                continue;
+            }
+
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 356.2.b: card "%s" offers no "%s" additional cost to declare.',
+                $instanceId,
+                $cost->value,
+            ), $cost->rule(), RefusalCode::AdditionalCostNotOffered);
+        }
     }
 
     private function assertTiming(Boardgame $game, bool $isReaction): void

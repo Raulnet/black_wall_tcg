@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -98,6 +99,13 @@ final readonly class RiftboundPlayCardAction
      * défaut de son offre, la Base. Une Location que la 355.2.a n'accorde pas est refusée deux fois :
      * par l'appartenance à `legalActions`, puis par `PlayCard::assertLocation()` `#deux-gardes`.
      *
+     * <a id="declare"></a>
+     * **`$additionalCost` est l'autre moitié de l'étape 2** (356.2.b.1), lue dans l'identifiant
+     * comme la Location et jamais décidée ici. `null` veut dire « la forme nue », qui est toujours
+     * légale (805.2 : le coût est *optionnel*). Un identifiant qui nomme un coût que l'offre ne
+     * porte pas est refusé deux fois — par l'appartenance à la liste, puis par
+     * `PlayCard::assertDeclaredCosts()` `#offerts`.
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws TurnRuleViolationException
@@ -108,6 +116,7 @@ final readonly class RiftboundPlayCardAction
         string $instanceId,
         array $base,
         ?string $destination = null,
+        ?string $additionalCost = null,
     ): TurnTaskOutcome {
         $playable = $this->playables->find($board, $seatIndex, $base, $instanceId);
 
@@ -135,6 +144,12 @@ final readonly class RiftboundPlayCardAction
             ? $playable->defaultLocation()
             : PlayLocation::fromId($destination);
 
+        // 356.2.b.1 — la seconde moitié de l'étape 2, lue de l'identifiant (`#declare`). Le
+        // vocabulaire est fermé : `tryFrom()` rend `null` sur un mot qu'aucun coût ne nomme, et
+        // `assertDeclaredCosts()` refuse ensuite un coût que la carte n'offre pas.
+        $declared = $additionalCost === null ? null : AdditionalCost::tryFrom($additionalCost);
+        $playable = $playable->withDeclared($declared);
+
         $item = $this->playCard->begin(
             $board,
             $seatIndex,
@@ -157,6 +172,11 @@ final readonly class RiftboundPlayCardAction
             // (« *only … to a player's Base* ») ; à `complete()` il servira la 359.2.d
             // (« *enters the Board Ready* »). Un seul fait, deux règles.
             $playable->isNonUnitGear(),
+            // 356.2.b.1 — ce que ce siège déclare, et ce que la CARTE offre. Les deux, parce que
+            // `Game/` ne lit aucun corpus : le second est le fait d'artefact qui rend le refus de
+            // `assertDeclaredCosts()` `#offerts` possible sans une lecture depuis le moteur.
+            $declared === null ? [] : [$declared],
+            $playable->declarableCosts(),
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
@@ -1179,7 +1199,15 @@ final readonly class RiftboundPlayCardAction
         // sa fenêtre (353 / 338.1.a / 347.1). Le journal doit dire par quel alinéa cette carte est
         // entrée, sinon un Gear entré prêt se lirait sous la règle qui fait entrer une unité
         // épuisée.
-        $rule = $playable->isNonUnitGear() ? '359.2.d' : '359.2.c';
+        //
+        // **Et une TROISIÈME règle depuis la task-42** : une unité accélérée entre prête par un
+        // **remplacement** (805.6) et non par la 359.2.c, qui décrit ce qu'il remplace. Citer la
+        // 359.2.c pour elle dirait « entrée épuisée » d'une unité qui ne l'est pas.
+        $rule = match (true) {
+            $playable->isNonUnitGear() => '359.2.d',
+            $playable->declared?->entersReady() === true => '805.6',
+            default => '359.2.c',
+        };
 
         return $this->outcome($board, $seatIndex, $playable, true, $rule, $destination, $origin);
     }
@@ -1248,9 +1276,18 @@ final readonly class RiftboundPlayCardAction
         ?ZoneId $origin,
     ): TurnTaskOutcome {
         $player = $board->player($seatIndex);
+        $declared = $playable->declared;
 
         return new TurnTaskOutcome(
-            actionId: RiftboundTurnActions::playActionId($playable->instanceId, $destination),
+            // 356.2.b.1 — l'identifiant consigné porte la forme DÉCLARÉE, sans quoi `action_id` ne
+            // figurerait dans aucune des `alternatives` qu'on a présentées : l'offre en énumère
+            // deux par Location depuis la task-42, et les confondre rendrait une décision
+            // introuvable dans l'ensemble parmi lequel elle a été prise (`#quel-outcome`).
+            actionId: RiftboundTurnActions::playActionId(
+                $playable->instanceId,
+                $destination,
+                $destination === null ? null : $declared?->value,
+            ),
             rule: $rule,
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
@@ -1258,7 +1295,13 @@ final readonly class RiftboundPlayCardAction
             detail: [
                 'cardId' => $playable->cardId,
                 'instanceId' => $playable->instanceId,
-                'cost' => ['energy' => $playable->cost->energy, 'power' => $playable->cost->power],
+                // **356 — le TOTAL, et pas l'imprimé.** Ce champ dit ce que la carte a coûté, donc
+                // il doit compter ce que l'étape 2 a déclaré : sans coût additionnel les deux
+                // coïncident, et une partie jouée avant la task-42 se relit à l'octet près.
+                'cost' => [
+                    'energy' => $playable->totalCost()->energy,
+                    'power' => $playable->totalCost()->power,
+                ],
                 // 355.2 — où la carte est entrée. `null` pour un sort, qui n'entre nulle part : la
                 // Base qui s'y écrivait avant décrivait un endroit où il n'est jamais allé.
                 'location' => $destination,
@@ -1276,6 +1319,13 @@ final readonly class RiftboundPlayCardAction
                 'paid' => $paid,
                 'energy' => $player->energy(),
                 'power' => $player->powerPool(),
+                // **356.2.b.1 — ce que l'étape 2 a DÉCLARÉ**, et la clef est ABSENTE quand rien ne
+                // l'a été. Un `[]` se lirait « on a regardé et il n'y avait rien à déclarer », ce
+                // qui est une réponse — et une réponse fausse pour les 1 141 cartes qui n'offrent
+                // aucun coût additionnel. C'est la stance du `paidWith` de la 357.2
+                // (`.agent/routing.md`) et du `scores` de la task-31, appliquée à une troisième
+                // clef. Elle porte l'identifiant du moteur et jamais une phrase.
+                ...($declared === null ? [] : ['additionalCosts' => [$declared->value]]),
             ],
         );
     }

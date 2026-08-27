@@ -2078,6 +2078,70 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       exactement autant de pas que leur ligne annonce. Le correctif est un travail de **pipeline**,
       et il appartient à la tranche 1 de la task-43.
 
+      <a id="accelerate-remesure"></a>
+      **ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la
+      **septième** façon de bouger ces chiffres, et elle n'était pas dans la liste : un **coût**.
+      Les six façons précédentes portaient toutes sur ce qu'une carte *fait* — un émetteur, un
+      applicateur, un artefact réparé, une classification, un prédicat de plateau, une passive ;
+      celle-ci porte sur ce qu'elle *coûte*, et c'est la 356 qui entre dans le moteur avec elle.
+
+      | | task-41 tranche 3 | task-42 tranche 1 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 110 | **116** |
+      | refusées | 1 051 | **1 045** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unsupported_keyword` | 164 | **128** |
+      | dont `accelerate` | **39** | **0** |
+      | `unsupported_ability` | 302 | **314** (`static` 151 → **162**) |
+      | `unsupported_node` | 252 | **259** (`optional` 30 → **32**) |
+      | `trigger_subject_unknown` | 53 | **57** (`self/unrecorded` 9 → **13**) |
+      | `unsupported_field` | 10 | **14** (`discard.target:none` 0 → **4**) |
+      | `unsupported_trigger` | 68 | **70** (`filters` 27 → **29**) |
+      | `unsupported_effect` | 118 | **119** |
+      | liste jouable, plateau vide | 60 | **66** |
+      | liste jouable, une unité au Battlefield | 67 | **73** |
+
+      **SIX cartes entrent sur les TRENTE-NEUF que le mot-clef retenait**, et trente-trois sont
+      refusées **plus profond** — le mouvement de Ganking et d'Ambush pour la troisième fois : *un
+      mot-clef qui refusait une carte n'était pas son seul obstacle, c'était le premier rencontré.*
+
+      | Ce qui entre | Ce qu'elle imprime |
+      |---|---|
+      | `Blazing Scorcher` (ogn-001-298) | `[Accelerate]` et **rien d'autre** |
+      | `Legion Rearguard` (ogn-010-298) | idem |
+      | `Kai'Sa, Survivor` (ogn-039-298, ogn-039a-298, ven-sp1-006) | plus « *When I conquer, draw 1* » (task-40, tranche 2) |
+      | `Sharkling` (unl-006-219) | plus `[Assault 4]` (task-23, tranche 1) |
+
+      **TROIS des trente-trois retombent sur un AUTRE mot-clef** (`deflect` 37 → 39,
+      `weaponmaster` 15 → 16), ce qui est la lecture la plus nette de la phrase ci-dessus : la même
+      carte est refusée par la ligne suivante de son propre texte.
+
+      <a id="un-cout-nest-pas-un-effet"></a>
+      **⚠️ ET LE COMPILATEUR N'A PAS ÉTÉ ASSOUPLI — c'est le point de doctrine de la tranche.**
+      `[Accelerate]` n'entre pas dans `IGNORED_KEYWORDS`, la liste des mots-clefs **purement
+      permissifs** : il n'est pas permissif, il **coûte**. Il entre parce qu'un lecteur existe
+      désormais — `AdditionalCost`, que l'offre consulte et que `PlayCard` applique —, exactement
+      comme `[Assault X]` est entré le jour où le `LayersResolver` a su l'appliquer
+      (`RiftboundEffectCompiler` `#appliques`). La 805.3 (« *has no function while on the board* »)
+      dit pourquoi il ne laisse **rien** derrière lui : ce n'est ni un effet de couche, ni une
+      permission, c'est une ligne de la 356 qui a été payée ou non.
+
+      **Un `[Accelerate]` À MONTANT est refusé par son nom** (`accelerate:valued`), et le corpus n'en
+      porte aucun : la 805.1.a écrit `[1][C]`, un coût **fixe**, donc une valeur lue sur la carte
+      décrirait autre chose que ce que le moteur applique. Zéro occurrence aujourd'hui, refus écrit
+      quand même — c'est la stance des `match` qui lèvent.
+
+      <a id="les-deux-formes-inexprimables"></a>
+      **⚠️ LES DEUX FORMES DE LA 805.1.a QUE CE MOTEUR NE SAIT PAS PAYER N'ONT AUCUN OCCUPANT**,
+      mesuré avant d'écrire une ligne : les 39 cartes à `[Accelerate]` sont **toutes** des unités à
+      **exactement un** domaine. Ni la 805.1.a.2 (« *If I have no domain … [A]* », qui demanderait le
+      Power **universel** de la 163.2.b, sans producteur), ni un multi-domaine « l'un **ou** l'autre »
+      (que `CardCost::isRepresentable()` refuse déjà pour les 41 bi-domaines à Power non nul) n'existe
+      au corpus. Les deux tombent donc sur des gardes **antérieures** — `PaymentSolver::options()`
+      rend `[]`, donc la seconde forme n'est simplement pas énumérée — sans qu'une branche ait été
+      écrite pour elles.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2105,6 +2169,15 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > cible est celle d'une **capacité**, choisie une fois la carte posée), donc elles entrent des
       > deux côtés. C'est la septième fois que l'écart survit à un mouvement, et la première où il y
       > survit parce que ce qui cible n'est pas la carte.
+      >
+      > **⚠️ ET LA TRANCHE 1 DE LA TASK-42 LES DÉPLACE DE SIX CHACUNE — 66 / 73**, l'écart restant
+      > à **7** pour la NEUVIÈME fois. **La mesure de fin de la task se trompait sur le motif** : elle
+      > annonçait qu'elles bougeraient parce qu'« *un `[Accelerate]` à Power Fury ne se paie pas avec
+      > des runes Mind* ». Les six entrantes ont un coût imprimé en **Energy seule**, que les runes
+      > Mind produisent (164.2.a) — le Power Fury de la 805.1.a.1 ne décide pas de la **jouabilité**
+      > d'une carte, il décide de l'existence de sa **seconde forme**, ce que ces deux listes ne
+      > comptent pas. Ce qu'il retire est mesuré ailleurs (`RiftboundPlayableCardsTest`
+      > `#la-forme-acceleree-nest-pas-offerte`).
       >
       > **⚠️ ET LA TRANCHE 3 DE LA TASK-41 LES DÉPLACE DE SIX CHACUNE — 60 / 67**, l'écart restant à
       > **7** pour la huitième fois : ni un `[Empower]` (827, une capacité **activée**) ni une
@@ -2396,7 +2469,15 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
       - **les modificateurs de coût** (356.1 à 356.5 : remises, coûts additionnels) et les **coûts
         non standard** (357.2). Tous viennent du texte d'une carte, donc du CardAst : le compilateur
-        les refuse nommément (`additional_cost` 50 cartes, `alternate_play_cost` 15) ;
+        les refuse nommément (`additional_cost` 54 cartes, `alternate_play_cost` 15).
+
+        **⚠️ LA 356.2.b A SON PREMIER PRODUCTEUR DEPUIS LE 2026-08-27** — task-42, tranche 1 :
+        `[Accelerate]` (805) est le premier **coût additionnel optionnel** que ce moteur sache
+        déclarer, et le Total Cost de la 356 est calculé pour de bon dans `PlayCard::complete()`.
+        Ce qui reste dehors est nommé et n'a pas bougé : la **356.2.a** (les obligatoires, dont
+        `[Deflect]`, tranche 2), les **356.1 / 356.3 / 356.5**, la **356.4** (les remises, dont
+        celles qu'un *autre* objet accorde) et les **coûts non standard sur une CARTE** (357.2 — la
+        task-29 tranche 2 les a écrits pour une **capacité**, jamais pour une carte jouée) ;
       - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas ».
         Toujours vraies par vacuité côté **permanents** : les six unités jouables n'ont aucun texte
         à exécuter. La 359.3.d, son équivalent pour les sorts, est écrite.
@@ -4187,6 +4268,59 @@ C'est la phrase des dix-huit remesures précédentes dans sa forme la plus nette
 CPU est d'abord une mesure de ce que le corpus laisse jouer — et ici elle mesure **l'entrée** de
 sept cartes sans pouvoir dire un mot de ce qu'elles font une fois Empowered. **Le premier chiffre
 qui dira ça appartient à la task-44.**
+
+<a id="duree-cpu-42-1"></a>
+#### Ce qu'Accelerate y a changé — remesuré le 2026-08-27 (task-42, tranche 1)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des six cartes que la tranche
+ouvre — mesuré sur les deux listes.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-41 tranche 3 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+| task-42 tranche 1 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+
+Suite identique **graine par graine** (`22,50,30,26,37,45,35,37,36,41,19,19,35,27,23,34,23,48,41,
+28,35,17,23,34,25,32,36,38,24,22`), mêmes effets résolus (`draw` 139, `deal_damage` 96, `kill` 54),
+0 Burn Out, 0 choix de la 422.1.a.
+
+**LA SECONDE PAIRE EST CHOISIE POUR LA CARTE, et pour ce qu'elle N'A PAS** : `Voilbear Dragon
+Storm` est le seul deck du corpus à porter **trois** `Blazing Scorcher` au MainDeck, c'est-à-dire
+une entrante dont le texte de règles est `[Accelerate]` et **rien d'autre**. Les cinq autres
+entrantes portent un déclenchement ou un second mot-clef, qui auraient mêlé une seconde mesure à
+celle-ci. L'adversaire reste `Garen Proving Grounds`, et le « avant » est pris sur le même commit,
+`src/` et `public/` remisés.
+
+| `Voilbear Dragon Storm` / `Garen Proving Grounds` | demi-tours | **victoires** | cartes | taps | pas | résolutions |
+|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **18,8** / σ2,4 | **0 / 30** | 109 | 414 | 6 231 | **0** |
+| après | 17 / 35 / **20,4** / σ4,0 | **9 / 21** | **153** | **614** | **7 222** | **7** |
+
+**UN DECK QUI PERDAIT SES TRENTE PARTIES EN GAGNE NEUF**, pour **quarante-quatre cartes jouées de
+plus** — soit très exactement ce que trois exemplaires tirés sur trente parties donnent. Les parties
+rallongent (18,8 → 20,4) et leur écart-type double, ce qui est le sens attendu d'un camp qui cesse
+de subir : un Battlefield change de mains au lieu d'être tenu sans opposition.
+
+<a id="le-corsaire-attendait-un-adversaire"></a>
+**⚠️ ET LES SEPT `deal_damage` NE VIENNENT PAS DE LA CARTE ENTRANTE — c'est la trouvaille de la
+mesure, et elle se lit depuis l'AUTRE siège.** `Blazing Scorcher` n'exécute rien, et aucune des 19
+cartes à effet du corpus n'est dans cette liste : les sept résolutions viennent de **`Crackshot
+Corsair`**, dans le deck d'en face — l'Attack Trigger que la task-40 tranche 3 a ouvert (355.5.b),
+qui ne peut partir que si quelqu'un vient **contester** un Battlefield.
+
+Un deck qui n'avait rien à poser ne déclenchait donc pas les capacités de son **adversaire**, et
+c'est `#duree-cpu-16` (« *une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse
+jouer* ») dans une forme que dix-neuf remesures n'avaient pas encore produite : ce n'est pas le
+corpus du deck mesuré qui borne, c'est le sien **plus** celui d'en face.
+
+**⚠️ ET CE QUE LA MESURE NE MONTRE PAS EST LA MOITIÉ DE LA TRANCHE** : un siège CPU ne **déclare
+jamais** un coût optionnel. `first_play_then_first_move` prend la première forme offerte et l'offre
+range la nue en tête (`RiftboundTurnActions` `#troisieme-segment`), donc **aucune unité n'est entrée
+prête de toute la mesure** — les 44 cartes de plus sont posées épuisées, comme les autres. Ce qui
+bouge est le **nombre de cartes jouables**, et rien d'autre. C'est le même aveu que celui des
+activations (378, « *when and whether* »), et le premier chiffre qui dira ce que la seconde forme
+vaut appartient à la **task-44**.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

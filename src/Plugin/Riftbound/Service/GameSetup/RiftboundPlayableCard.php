@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -54,6 +55,16 @@ final readonly class RiftboundPlayableCard
      *                                      **prête** et à la Base (149.1, 149.2) là où une unité
      *                                      entre **épuisée** à la Location choisie (359.2.c). Voir
      *                                      `#non-unit-gear`
+     * @param list<AdditionalCost> $additionalCosts 356.2.b / 805.2 — les coûts additionnels
+     *                                      **optionnels** que ce siège peut déclarer ET payer
+     *                                      maintenant (`#accelerate`), dans l'ordre où l'offre les
+     *                                      énumérera
+     * @param array<string, non-empty-list<PaymentOption>> $additionalOptions les façons de payer le
+     *                                      TOTAL sous chaque coût déclarable, clefées par son
+     *                                      identifiant — voir `#au-plus-un`
+     * @param AdditionalCost|null $declared 356.2.b.1 — ce que l'item **Pending** a déclaré, ou ce
+     *                                      que l'action en cours déclare (`withDeclared()`) ;
+     *                                      `null` pour la forme nue
      */
     public function __construct(
         public string $instanceId,
@@ -69,7 +80,101 @@ final readonly class RiftboundPlayableCard
         public array $reactionLocations = [],
         public bool $carriesAmbush = false,
         public bool $isNonUnitGear = false,
+        public array $additionalCosts = [],
+        public array $additionalOptions = [],
+        public ?AdditionalCost $declared = null,
     ) {
+    }
+
+    /**
+     * **356.2.b — les coûts additionnels que ce siège peut DÉCLARER sur cette carte, maintenant.**
+     *
+     * <a id="au-plus-un"></a>
+     * ## Un seul déclaré par pose aujourd'hui, et la borne est mesurée
+     *
+     * `additionalOptions` est clefé par **un** identifiant de coût et non par une combinaison, ce
+     * qui est exact tant qu'une seule sorte existe : le corpus ne porte que `[Accelerate]` (805),
+     * et la 805.4 rend deux instances **redondantes**. L'offre énumère donc, par Location, la forme
+     * nue puis une forme par coût déclarable.
+     *
+     * **Le jour où un second optionnel arrivera** (tranche 3 : `[Repeat]`, les six à ressource),
+     * ce sera une liste de **combinaisons** et non deux clefs — parce qu'un joueur pourra les
+     * déclarer ensemble et que le total les additionne. La borne est ici plutôt que dans un
+     * commentaire de l'offre, à côté de la structure qu'elle décrit.
+     *
+     * @return list<AdditionalCost>
+     */
+    public function declarableCosts(): array
+    {
+        return $this->additionalCosts;
+    }
+
+    /**
+     * La même carte, avec le coût additionnel que l'action DÉCLARE (356.2.b.1).
+     *
+     * Une copie plutôt qu'un champ mutable, la stance de `forReactionWindow()` : cet objet est le
+     * verdict d'une lecture du plateau, et le muter ferait qu'un lecteur plus tardif lise autre
+     * chose que ce que l'offre a construit.
+     */
+    public function withDeclared(?AdditionalCost $declared): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->card,
+            $this->cost,
+            $this->kind,
+            $this->options,
+            $this->effect,
+            isReaction: $this->isReaction,
+            isAction: $this->isAction,
+            locations: $this->locations,
+            reactionLocations: $this->reactionLocations,
+            carriesAmbush: $this->carriesAmbush,
+            isNonUnitGear: $this->isNonUnitGear,
+            additionalCosts: $this->additionalCosts,
+            additionalOptions: $this->additionalOptions,
+            declared: $declared,
+        );
+    }
+
+    /**
+     * **356 — le Total Cost de la forme DÉCLARÉE**, imprimé compris.
+     *
+     * Elle passe par la **même** addition que `PlayCard::complete()` et que l'attente `pay`
+     * ({@see AdditionalCost} `#un-seul-calcul`) : trois lecteurs, une fonction, donc aucun écart
+     * possible sur le chiffre qu'on demande à un joueur de payer.
+     */
+    public function totalCost(): CardCost
+    {
+        return $this->declared?->appliedTo($this->cost) ?? $this->cost;
+    }
+
+    /**
+     * **444 / 357 — les façons de payer une forme donnée**, ou `[]` quand cette forme-là n'est pas
+     * payable **maintenant**.
+     *
+     * <a id="vide-est-atteignable"></a>
+     * ## Le vide n'est pas une erreur ici, à la différence de `options`
+     *
+     * `options` (la forme nue) n'est jamais vide : `among()` n'offre pas une carte impayable, donc
+     * une carte qui arrive jusqu'ici en a au moins une. La forme **déclarée**, elle, peut cesser
+     * d'être payable pendant que le joueur paie : la 444.2.c le laisse taper ses runes dans
+     * n'importe quel ordre, et recycler pour un domaine qui ne sert pas peut rendre le surcoût hors
+     * d'atteinte.
+     *
+     * Ce n'est donc **pas** un état illégal mais l'état que la 444 décrit déjà — le pool ne couvre
+     * pas, l'item reste Pending, l'attente continue de servir le reste dû, et la 444.2.a laisse
+     * reprendre (`RiftboundPaymentAction` `#deux-choses-a-achever`). Lever ici ferait planter un pas
+     * parfaitement légal.
+     *
+     * @return list<PaymentOption>
+     */
+    public function optionsFor(?AdditionalCost $declared): array
+    {
+        return $declared === null
+            ? $this->options
+            : ($this->additionalOptions[$declared->value] ?? []);
     }
 
     /**
@@ -119,6 +224,9 @@ final readonly class RiftboundPlayableCard
             reactionLocations: $this->reactionLocations,
             carriesAmbush: $this->carriesAmbush,
             isNonUnitGear: $this->isNonUnitGear,
+            additionalCosts: $this->additionalCosts,
+            additionalOptions: $this->additionalOptions,
+            declared: $this->declared,
         );
     }
 
@@ -203,9 +311,17 @@ final readonly class RiftboundPlayableCard
      * `#pool-dabord` déduit le pool avant d'énumérer, donc un coût couvert ne laisse qu'un plan —
      * le plan vide — et une seule option, sans source. Lire `options[0]` suffit donc, et il n'y a
      * pas de cas où une option vide en côtoierait une autre.
+     *
+     * **Une liste VIDE répond `false`**, et c'est un cas réel depuis la 356.2.b : la forme déclarée
+     * peut cesser d'être payable pendant qu'on paie (`#vide-est-atteignable`). « Le pool ne couvre
+     * pas » est la réponse exacte — l'item reste Pending, l'attente continue de servir le reste dû,
+     * et la 444.2.a laisse reprendre.
      */
     public function coveredByPool(): bool
     {
-        return $this->options[0]->isEmpty();
+        // 356 — la forme DÉCLARÉE et pas l'imprimée : un joueur qui annonce un `[Accelerate]` doit
+        // payer 1 Energy et 1 Power de plus, donc un pool qui couvrait l'imprimé peut ne plus
+        // couvrir le total (`AdditionalCost` `#la-356-existe-enfin`).
+        return ($this->optionsFor($this->declared)[0] ?? null)?->isEmpty() === true;
     }
 }

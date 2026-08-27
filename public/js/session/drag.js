@@ -165,14 +165,25 @@ const HINT = 'Glisser vers une Location pour la jouer (353) — Base ou Battlefi
  * DROITE en s'appuyant sur le vocabulaire fermé des Locations (`RiftboundTurnActions` `#decoupe`).
  * Un `encodeURIComponent` bien intentionné rendrait l'identifiant introuvable.
  *
+ * **Et une TROISIÈME queue depuis la task-42** : un coût additionnel optionnel déclaré à l'annonce
+ * (356.2.b.1) s'écrit `play:{instance}:{destination}:{coût}`. Le GLISSÉ ne la compose jamais — un
+ * lâcher désigne une case, pas un prix — donc elle n'arrive que du menu contextuel, qui a la seule
+ * chose qu'un glissé n'a pas : de quoi ÉNUMÉRER deux formes du même geste
+ * (`context-menu.js` `#pourquoi`).
+ *
  * @param {string}  instanceId
  * @param {?string} destination `base`, `battlefield:{N}`, ou `null` pour une carte qui n'entre
  *                              nulle part
+ * @param {?string} additionalCost `accelerate` (805), ou `null` pour la forme nue
  */
-export function playActionId(instanceId, destination = null) {
-    return destination === null
-        ? `${PLAY}:${instanceId}`
-        : `${PLAY}:${instanceId}:${destination}`;
+export function playActionId(instanceId, destination = null, additionalCost = null) {
+    if (destination === null) {
+        return `${PLAY}:${instanceId}`;
+    }
+
+    return additionalCost === null
+        ? `${PLAY}:${instanceId}:${destination}`
+        : `${PLAY}:${instanceId}:${destination}:${additionalCost}`;
 }
 
 /**

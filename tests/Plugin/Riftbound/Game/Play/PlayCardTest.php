@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -1387,6 +1388,138 @@ final class PlayCardTest extends TestCase
         }
 
         self::assertFalse($source->isExhausted(), 'rule 358.2 : aucun coût n’a été payé');
+    }
+
+    /**
+     * **805.1.a / 359.2.d — une unité ACCÉLÉRÉE entre PRÊTE là où la même entre épuisée.**
+     *
+     * ```
+     * 805.1.a. As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.
+     * ```
+     *
+     * **Le témoin est la MÊME carte, sur le MÊME plateau, par le MÊME appel** — deux exemplaires
+     * d'une unité identique, l'un déclaré et l'autre nu. Sans lui, « elle entre prête » se lirait
+     * aussi bien « ce moteur n'épuise plus rien », le défaut que le test du Gear (149.1) évite déjà
+     * de la même façon.
+     *
+     * **Ce que la 805.6 interdit et que ce test constate par un seul appel** : elle entre prête, et
+     * jamais « épuisée puis redressée » — un seul `setExhausted()` dans `enterTheBoard()`, donc
+     * aucun `unit_readied` à crier (`AdditionalCost` `#jamais-un-ready`).
+     */
+    public function test_an_accelerated_unit_enters_ready_where_the_bare_form_enters_exhausted(): void
+    {
+        // Le pool porte exactement les DEUX poses : 3 Energy et 2 Power Fury. L'accélérée en prend
+        // 2 + 1 (805.1.a), la nue 1 + 1 — donc le second appel ne peut réussir que parce que le
+        // premier a payé le surcoût, ce qu'un pool trop large aurait laissé passer sans le dire.
+        $game = $this->board(runes: 6, hand: 2);
+        $this->fillPool($game, 3);
+
+        $adds = new AddAbilities($this->cleanup());
+        $adds->recycle($game, 0, 'p0:rune:3', 'fury');
+        $adds->recycle($game, 0, 'p0:rune:4', 'fury');
+
+        $printed = new CardCost(1, 0, ['fury']);
+        $play = $this->playCard();
+
+        $play->begin(
+            $game,
+            0,
+            'p0:unit:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            declaredCosts: [AdditionalCost::Accelerate],
+            offeredCosts: [AdditionalCost::Accelerate],
+        );
+        $accelerated = $play->complete($game, 0, $printed);
+
+        self::assertNotNull($accelerated);
+        self::assertSame(ZoneId::Base, $accelerated->zone(), 'rule 355.2.a : à sa Base');
+        self::assertFalse($accelerated->isExhausted(), 'rule 805.1.a : elle entre PRÊTE');
+        self::assertSame(1, $game->player(0)->energy(), 'rule 357.1 : 2 des 3 Energy sont parties');
+
+        $play->begin($game, 0, 'p0:unit:1', ChainItemKind::Permanent, PlayLocation::base());
+        $bare = $play->complete($game, 0, $printed);
+
+        self::assertNotNull($bare);
+        self::assertTrue($bare->isExhausted(), 'rule 359.2.c : la forme nue, elle, entre épuisée');
+        self::assertFalse($accelerated->isExhausted(), 'et la première est toujours prête');
+    }
+
+    /**
+     * **356 — le Total Cost est l'imprimé PLUS ce qui a été déclaré**, et c'est lui que la 357 lit.
+     *
+     * ```
+     * 356.2.b. Optional additional costs are chosen by the player playing the card …
+     * 357.1.   In total, pay the combined Energy cost (if any) and Power cost (if any).
+     * ```
+     *
+     * Le pool porte **exactement le coût imprimé**, donc il couvrirait la forme nue et ne couvre
+     * pas la forme déclarée. C'est la seule façon de prouver que l'addition a lieu : un pool plus
+     * large ferait passer les deux formes, et un pool plus étroit refuserait les deux.
+     *
+     * Le refus est celui de la 358.2, inchangé — un coût additionnel n'ouvre pas un second motif,
+     * il change le **nombre** que la 357 compare.
+     */
+    public function test_the_declared_cost_enters_the_total_and_a_pool_that_covered_the_print_no_longer_covers(): void
+    {
+        $game = $this->board(runes: 3);
+        $this->fillPool($game, 1);
+        (new AddAbilities($this->cleanup()))->recycle($game, 0, 'p0:rune:1', 'fury');
+
+        $play = $this->playCard();
+        $play->begin(
+            $game,
+            0,
+            'p0:unit:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            declaredCosts: [AdditionalCost::Accelerate],
+            offeredCosts: [AdditionalCost::Accelerate],
+        );
+
+        $refusal = $this->refusalOf(
+            fn () => $play->complete($game, 0, new CardCost(1, 0, ['fury'])),
+        );
+
+        self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
+        self::assertSame('358.2', $refusal->rule);
+        self::assertSame(1, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+        self::assertSame(1, $game->player(0)->powerAvailable('fury'), 'et le Power non plus');
+    }
+
+    /**
+     * **356.2.b / 805.1.a — un coût déclaré que l'OFFRE ne portait pas est refusé.**
+     *
+     * C'est la garde de qui contourne la liste, et elle est **posée avant** le retrait de la carte
+     * de sa zone : la 358.5 défait ce qui a été fait, et le plus sûr est qu'il n'y ait rien à
+     * défaire. Sans elle, `play:{id}:base:accelerate` sur un sort — ou sur une unité qui ne porte
+     * pas le mot-clef — ferait entrer une carte prête pour un surcoût qu'aucune règle n'autorise à
+     * payer, ce qui est exactement le mensonge que `#grain-action` refuse.
+     *
+     * Le `rule` cité est celui du **coût déclaré**, pas de la déclaration : c'est `[Accelerate]` qui
+     * n'était pas là, et le lecteur d'un refus doit tomber sur la règle qui décide.
+     */
+    public function test_a_declared_cost_the_offer_did_not_carry_is_refused(): void
+    {
+        $game = $this->board(runes: 3);
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->begin(
+            $game,
+            0,
+            'p0:unit:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            declaredCosts: [AdditionalCost::Accelerate],
+            offeredCosts: [],
+        ));
+
+        self::assertSame(RefusalCode::AdditionalCostNotOffered->value, $refusal->refusalCode);
+        self::assertSame('805.1.a', $refusal->rule);
+        self::assertNotNull(
+            $game->player(0)->hand->find('p0:unit:0'),
+            'rule 354 : la carte n’a même pas quitté sa zone',
+        );
+        self::assertTrue($game->chainIsEmpty(), 'rule 330 : et aucune Chain n’a été ouverte');
     }
 
     private function boardWithAGarrison(): Boardgame

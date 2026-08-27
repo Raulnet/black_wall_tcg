@@ -82,6 +82,131 @@ et la 357**, c'est-à-dire la 356 elle-même, qui aujourd'hui recopie le coût i
 5. Le menu contextuel gagne une entrée par forme (le précédent de la destination) — l'agent dit
    si c'est zéro JS (`gestures` sert `destination` ; il servira un `accelerate: true`).
 
+### Tranche 1 — LIVRÉE (2026-08-27)
+
+**19 / 110 / 1 051 → 19 / 116 / 1 045**, déclencheurs neutralisés **6** (inchangé), listes de
+corpus **60 / 67 → 66 / 73**, ÉCART **7** (inchangé, la neuvième fois de suite). `unsupported_keyword`
+**164 → 128**, `accelerate` ×39 → **ZÉRO**.
+
+**SIX cartes entrent** — celles dont `[Accelerate]` était le seul obstacle :
+
+| Carte | Ce qu'elle imprime |
+|---|---|
+| `Blazing Scorcher` (ogn-001-298) | `[Accelerate]` et **rien d'autre** |
+| `Legion Rearguard` (ogn-010-298) | idem |
+| `Kai'Sa, Survivor` (ogn-039-298, ogn-039a-298, ven-sp1-006) | `[Accelerate]` + « *When I conquer, draw 1* » (task-40, tranche 2) |
+| `Sharkling` (unl-006-219) | `[Accelerate]` + `[Assault 4]` (task-23, tranche 1) |
+
+**TRENTE-TROIS sont refusées PLUS PROFOND**, et la somme se referme au chiffre près :
+`unsupported_ability` 302 → **314** (`static` 151 → 162, `additional_cost` 53 → 54),
+`unsupported_node` 252 → **259** (`optional` 30 → 32), `trigger_subject_unknown` 53 → **57**
+(`self/unrecorded` 9 → 13), `unsupported_field` 10 → **14** (`discard.target:none` 0 → 4),
+`unsupported_trigger` 68 → **70** (`filters` 27 → 29), `unsupported_effect` 118 → **119**, et
+**trois** retombent sur un AUTRE mot-clef (`deflect` 37 → 39, `weaponmaster` 15 → 16). C'est le
+mouvement de Ganking et d'Ambush pour la troisième fois : *un mot-clef qui refusait une carte n'était
+pas son seul obstacle, c'était le premier rencontré*.
+
+**⚠️ ET LA MESURE DE FIN SE TROMPAIT SUR LES DEUX LISTES DE CORPUS.** Elle annonçait « *elles
+bougent : un `[Accelerate]` à Power Fury ne se paie pas avec des runes Mind — nommé* ». Elles
+bougent, et **pas** pour cette raison : les six entrantes ont un coût imprimé en **Energy seule**,
+que les runes Mind du balayage produisent (164.2.a). Le Power Fury de la 805.1.a.1 ne décide pas de
+la **jouabilité** d'une carte — il décide de l'existence de sa **seconde forme**, ce qui est un
+compte que ces deux listes ne portent pas. Les six entrent donc des deux côtés, l'écart reste 7, et
+ce que le Power Fury retire est mesuré ailleurs (`RiftboundPlayableCardsTest`
+`test_the_accelerated_form_is_not_offered_when_the_pool_cannot_pay_it`).
+
+#### La 356 existe enfin, et elle tient dans un enum
+
+`AdditionalCost` est le vocabulaire **fermé** des coûts additionnels, et son unique valeur
+(`accelerate`) sert **trois** usages à la fois : l'identifiant du mot-clef que le compilateur lit,
+la clef de choix que `ChainItem` porte, et le dernier segment de `play:{instance}:{location}:{coût}`.
+Un seul mot pour les trois, donc rien à tenir d'accord.
+
+**ZÉRO SCHÉMA NE MONTE, et c'est mesuré plutôt que décidé.** `ChainItem::$choices` est une table
+**opaque** de choix d'étape 2, et son propre docblock `#choices` nommait « *les coûts additionnels
+optionnels (355.1.a)* » comme une clef à venir : la task-16 y avait ajouté les `target:{n}` **sans**
+monter la version, pour la même raison. Une lecture ancienne se lit « *aucun coût additionnel n'a été
+déclaré* », ce qui est **exact** — le compilateur refusait `accelerate` par son nom, donc aucun
+plateau plus ancien ne pouvait en porter un.
+
+**Le Total Cost est calculé UNE FOIS pour trois lecteurs** (`AdditionalCost::totalOn()`) :
+`PlayCard::complete()` (la 357), `RiftboundPlayableCards::pendingCost()` (donc le reste-à-payer que
+l'attente `pay` sert) et `RiftboundPlayableCard::totalCost()` (donc `energy_cost` du scoreur). Trois
+additions séparées auraient divergé sur le seul cas où la question se pose.
+
+**L'entrée PRÊTE est le second producteur de ce que la task-38 avait écrit pour un Gear** :
+`enterTheBoard()` pose **un seul** `setExhausted()`, jamais « épuisée puis redressée » — la 805.6 en
+fait un *delayed replacement effect* et la 805.6.a interdit qu'un déclenchement « *becomes ready* »
+parte. Le moteur ne peut donc pas crier ce qu'il n'a pas fait.
+
+#### Ce que le corpus n'a PAS
+
+Les deux formes inexprimables de la 805.1.a sont **sans occupant**, mesuré : les 39 cartes à
+`[Accelerate]` sont **toutes** des unités à **exactement un** domaine. Ni la 805.1.a.2 (une unité
+sans domaine, qui demanderait le Power universel de la 163.2.b — aucun producteur), ni un
+multi-domaine « l'un **ou** l'autre » (que `CardCost::isRepresentable()` refuse déjà) n'existe. Les
+deux tombent donc sur des gardes **antérieures** — `PaymentSolver::options()` rend `[]`, donc la
+seconde forme n'est pas énumérée — sans qu'une ligne ait été écrite pour elles.
+
+#### Le CPU, et ce qu'il avoue
+
+`first_play_then_first_move` prend la **première** forme offerte, et l'offre range la nue en tête
+(`RiftboundTurnActions` `#troisieme-segment`) : **un siège CPU ne déclare donc jamais**. Ce n'est pas
+un jugement mais un aveu de plus — la 378 dit « *when and whether* », c'est-à-dire exactement le
+`CardScorer` que ce moteur n'a pas. `best_score`, lui, note les **deux** candidates : `energy_cost`
+lit le **total**, donc la forme accélérée porte une lecture plus élevée que la nue.
+
+#### Le menu contextuel — UNE ligne de JS, pas zéro
+
+Le point 5 du cadrage demandait de le dire : ce n'est **pas** zéro. `context-menu.js` gagne deux
+constantes et deux expressions — `gesture.accelerate === true` décide du troisième segment de
+l'identifiant, et d'un suffixe ` avec [Accelerate]` **après** la destination. Le motif est mesurable :
+les deux entrées d'une même carte partagent `kind` **et** `destination`, donc rien de ce qui existait
+avant cette task ne les distingue. `drag.js` gagne un paramètre (`playActionId`) que le glissé ne
+passe **jamais** — un lâcher désigne une case et pas un prix.
+
+#### Mesuré
+
+`riftbound:effects:coverage` **19 / 116 / 1 045** ; `make test` 2 149 → **2 158** (39 685
+assertions), `test-suites-check` 2 158 = 1341+217+499+101 ; `make stan` [OK] No errors, baseline
+inchangée ; `make cs` **0 fichier sur 750** ; `make js-test` 225 → **227** ; `make rules-check` vert
+aux quatre gardes.
+
+**`riftbound:game:measure` Lux/Garen : IDENTIQUE au chiffre près** — 17 / 50 / 31,4 / σ8,7, 18-12,
+464 cartes, 2 165 taps, 27 cibles, 289 résolutions, 13 856 pas, suite identique graine par graine.
+Aucun des deux decks ne porte de carte à `[Accelerate]` **exécutable** : preuve de non-régression.
+
+**La SECONDE paire est CHOISIE POUR LA CARTE**, et c'est `Voilbear Dragon Storm` — le seul deck du
+corpus à porter **trois** `Blazing Scorcher` au MainDeck, c'est-à-dire une entrante dont le texte de
+règles est `[Accelerate]` et **rien d'autre**. L'adversaire reste `Garen Proving Grounds`, et le
+« avant » est pris sur le même commit, `src/` et `public/` remisés.
+
+| `Voilbear Dragon Storm` / `Garen Proving Grounds` | demi-tours | **victoires** | cartes | taps | pas | résolutions |
+|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **18,8** / σ2,4 | **0 / 30** | 109 | 414 | 6 231 | **0** |
+| après | 17 / 35 / **20,4** / σ4,0 | **9 / 21** | **153** | **614** | **7 222** | **7** (`deal_damage`) |
+
+**Un deck qui perdait ses trente parties en gagne NEUF**, pour quarante-quatre cartes jouées de plus
+— soit très exactement ce que trois exemplaires tirés sur trente parties donnent.
+
+**⚠️ ET LES SEPT `deal_damage` NE VIENNENT PAS DE LA CARTE ENTRANTE**, ce qui est la trouvaille de la
+mesure : `Blazing Scorcher` n'exécute rien, et aucune des 19 cartes à effet du corpus n'est dans
+cette liste. Ils viennent de **`Crackshot Corsair`**, dans le deck d'en face — l'Attack Trigger que
+la task-40 tranche 3 a ouvert (355.5.b), qui ne peut partir que si quelqu'un vient **contester** un
+Battlefield. Un deck qui n'avait rien à poser ne déclenchait donc pas les capacités de son
+adversaire ; c'est la phrase de `#duree-cpu-16` (« *une mesure CPU vs CPU est d'abord une mesure de ce
+que le corpus laisse jouer* ») vue depuis l'autre siège.
+
+#### Écarté nommément
+
+Le Power **universel** comme source (163.2.b — sans producteur, donc la 805.1.a.2 reste inatteignable
+et c'est mesuré : zéro carte sans domaine) ; toute combinaison de **deux** coûts déclarés
+(`RiftboundPlayableCard` `#au-plus-un` — le corpus n'a qu'une sorte, et la 805.4 rend deux instances
+redondantes ; le jour d'un second optionnel, ce sera une liste de combinaisons) ; un plateau
+pré-monté `accelerate-offert` et son parcours Playwright — **impossible pour la même raison que les
+cinq précédents** (`app:e2e:stage` ne fabrique aucun état, un siège CPU ne déclare jamais, donc aucune
+suite de gestes réels ne produit cet écran). Ce qui le débloquera est la **task-44**, pas une carte.
+
 ### Tranche 2 — Deflect (809, 356.2.a.2), l'obligatoire qui dépend de la cible
 
 1. **Le surcoût se calcule à la 355.8**, quand la cible est connue : Deflect Value de la cible ×

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
@@ -176,9 +177,29 @@ final readonly class RiftboundDiscretionaryAction
                 continue;
             }
 
-            // `options` n'est jamais vide (`RiftboundPlayableCard`), et une option vide veut dire
-            // « le pool couvrait déjà » — le seul cas où il n'y a rien à taper.
-            $source = $payment->choose($playable->options)->sources[0] ?? null;
+            // 356 — les options de la forme DÉCLARÉE et non celles de l'imprimé : une pose
+            // accélérée coûte 1 Energy et 1 Power de plus (805.1.a), donc taper le total de
+            // l'imprimé laisserait la carte impayable au pas suivant, indéfiniment.
+            //
+            // La forme déclarée vient de la MÊME offre, énumérée deux lignes plus haut par
+            // l'appelant : `declarableCosts()` ne l'a retenue que parce qu'elle est payable, donc
+            // une liste vide ici dirait que l'énumération et la décision ne sont plus d'accord —
+            // le refus du bas de la méthode, sur un autre champ.
+            $declared = $play['additionalCost'] === null
+                ? null
+                : AdditionalCost::tryFrom($play['additionalCost']);
+            $options = $playable->optionsFor($declared);
+
+            if ($options === []) {
+                throw new \LogicException(sprintf(
+                    'Rule 356.2.b: "%s" declares an additional cost its own offer cannot pay.',
+                    $actionId,
+                ));
+            }
+
+            // Une option VIDE veut dire « le pool couvrait déjà » — le seul cas où il n'y a rien
+            // à taper, et c'est `null` que la politique de Main Phase attend alors.
+            $source = $payment->choose($options)->sources[0] ?? null;
 
             return $source === null
                 ? null
@@ -243,7 +264,18 @@ final readonly class RiftboundDiscretionaryAction
             // 355.2 — la Location vient de l'identifiant, comme la destination d'un `move:`. Une
             // Location que la 355.2.a n'accorde pas n'a pas pu arriver ici : `assertLegal()` ne
             // trouve pas l'identifiant dans la liste, qui n'a déplié que les Locations valides.
-            return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
+            return $this->playCard->play(
+                $board,
+                $seat,
+                $play['instanceId'],
+                $base,
+                $play['destination'],
+                // 356.2.b.1 — la seconde moitié de l'étape 2, lue du même identifiant que la
+                // Location et jamais décidée ici. Une politique d'aveu ne déclare rien : elle prend
+                // la PREMIÈRE forme offerte, et l'offre range la nue en tête
+                // (`RiftboundTurnActions` `#une-action-par-forme`).
+                $play['additionalCost'],
+            );
         }
 
         if ($move !== null) {

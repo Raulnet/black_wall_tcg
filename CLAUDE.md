@@ -665,8 +665,31 @@ make kpi-coverage
 # diagnostic) : le moteur applique MOINS que la carte, ce qui est le côté sûr, et le correctif est
 # un travail de pipeline. Détail : .agent/moteur.md#empowered-ability-remesure,
 # #la-cinquieme-source, #la-828-1-d-na-aucun-producteur et #trois-artefacts-incomplets.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 110 sont exécutables sans rien exécuter,
-# et 1 051 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UN COÛT DÉPLACE LA SECONDE COLONNE, et c'est la SEPTIÈME façon de bouger ces chiffres — la
+# première qui ne porte pas sur ce qu'une carte FAIT mais sur ce qu'elle COÛTE (task-42, tranche 1,
+# 2026-08-27). `[Accelerate]` est un coût additionnel OPTIONNEL déclaré à l'annonce : « vous pouvez
+# payer 1 Energy et 1 Power de plus, et si vous le faites j'entre PRÊTE ». 19 / 110 / 1 051 →
+# 19 / 116 / 1 045, `unsupported_keyword` 164 → 128 dont `accelerate` ×39 → ZÉRO, listes de corpus
+# 60/67 → 66/73 (l'ÉCART reste 7 pour la neuvième fois), déclencheurs neutralisés 6.
+# SIX cartes entrent sur les 39 que le mot-clef retenait — `Blazing Scorcher`, `Legion Rearguard`,
+# les trois `Kai'Sa, Survivor` et `Sharkling` — et TRENTE-TROIS sont refusées PLUS PROFOND, dont
+# TROIS par un AUTRE mot-clef de leur propre texte : c'est le mouvement de Ganking et d'Ambush pour
+# la troisième fois. LE COMPILATEUR N'EST PAS ASSOUPLI : le mot-clef n'entre pas dans la liste des
+# purement permissifs — il n'est pas permissif, il COÛTE —, il entre parce qu'un LECTEUR existe,
+# exactement comme un mot-clef de Might est entré le jour où le résolveur a su l'appliquer.
+# LE TOTAL COST EXISTE ENFIN DANS LE MOTEUR : c'est l'imprimé PLUS ce qui a été déclaré,
+# calculé UNE fois pour trois lecteurs (le paiement, le reste-à-payer servi par l'attente, et le
+# scoreur). ZÉRO SCHÉMA NE MONTE — la déclaration est une clef de la table de CHOIX que l'item de
+# Chain porte déjà, et un plateau ancien se lit « aucun coût additionnel déclaré », ce qui est exact.
+# ⚠️ LES DEUX FORMES QUE CE MOTEUR NE SAIT PAS PAYER N'ONT AUCUN OCCUPANT, mesuré : les 39 cartes
+# sont TOUTES des unités à exactement un domaine, donc ni le Power universel ni un « l'un ou
+# l'autre » n'existe — les deux tombent sur des gardes antérieures sans qu'une branche soit écrite.
+# ⚠️ ET UN SIÈGE CPU NE DÉCLARE JAMAIS : l'offre range la forme nue en tête et la politique prend la
+# première, donc aucune unité n'entre prête dans une mesure. Détail :
+# .agent/moteur.md#accelerate-remesure, #un-cout-nest-pas-un-effet, #les-deux-formes-inexprimables
+# et #duree-cpu-42-1.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 116 sont exécutables sans rien exécuter,
+# et 1 045 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -709,8 +732,12 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**60 et 67** depuis que
-# la tranche 3 de la task-41 fait appliquer l'Empowered Ability le 2026-08-27 — SIX entrantes de
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**66 et 73** depuis que
+# la tranche 1 de la task-42 cesse de refuser `[Accelerate]` le 2026-08-27 — SIX entrantes de chaque
+# côté, l'ÉCART restant à 7 pour la NEUVIÈME fois ; la mesure de fin de la task se trompait sur le
+# motif, un coût imprimé en Energy seule se payant très bien avec des runes Mind, et le Power du
+# surcoût ne décidant que de l'existence de la SECONDE forme ; elles valaient 60 et 67 quand
+# la tranche 3 de la task-41 fait appliquer l'Empowered Ability le même jour — SIX entrantes de
 # chaque côté, l'ÉCART restant à 7 pour la huitième fois parce que ni une capacité activée ni une
 # passive ne cible à la pose ; elles valaient 54 et 61 quand
 # la tranche 3 de la task-40 fait désigner la cible d'une capacité DÉCLENCHÉE le même jour —
