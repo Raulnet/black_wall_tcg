@@ -257,7 +257,15 @@ final class GameScenarioRunner
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
-        $printed = new DeclaredCharacteristics($scenario->might, $scenario->keywords, $scenario->mightBonus);
+        $printed = new DeclaredCharacteristics(
+            $scenario->might,
+            $scenario->keywords,
+            $scenario->mightBonus,
+            // 828 — aucun scénario ne déclare de Dependent Ability : le statut Empowered n'a pas de
+            // geste sur ce chemin (827 est une capacité ACTIVÉE, et l'offre lit le corpus).
+            [],
+            $scenario->friendlyGrants,
+        );
         $this->might = new LayersResolver($printed);
         $this->keywords = new KeywordsResolver($printed);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le

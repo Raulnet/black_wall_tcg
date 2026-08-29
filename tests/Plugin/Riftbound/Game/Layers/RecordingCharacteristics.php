@@ -85,6 +85,20 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->empoweredGrants($card);
     }
 
+    /**
+     * **Elle délègue et ne compte PAS**, pour la raison de sa voisine et une de plus : la task-43
+     * (tranche 2) fait lire cette question **une fois par objet ami du Board** et par calcul
+     * (`LayersResolver` `#chaque-ami`), donc son compte dépend de la taille du plateau et non du
+     * nombre de tours de la 476. Le compter rendrait `passes()` faux dès qu'un second objet est
+     * posé.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\FriendlyGrant>
+     */
+    public function friendlyGrants(CardInstance $card): array
+    {
+        return $this->inner->friendlyGrants($card);
+    }
+
     /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */
     public function passes(): int
     {

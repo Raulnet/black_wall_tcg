@@ -782,8 +782,44 @@ make kpi-coverage
 # étant tous un « kill » qui CIBLE ; la famille compte 55 nœuds sur 55 cartes et non 47 ; et le
 # motif valait 54 cartes et non 53. Détail : .agent/moteur.md#la-356-2-na-aucun-occupant,
 # #clockwork-keeper-est-la-plus-proche et #qui-ecrit-le-montant.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 123 sont exécutables sans rien exécuter,
-# et 1 038 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UNE PASSIVE AMIE déplace la SECONDE colonne d'un cran, et c'est la SIXIÈME façon de bouger ces
+# chiffres après l'émetteur, l'applicateur, l'artefact réparé, la classification, le prédicat de
+# plateau et le coût : une capacité CONTINUE dont la cause vit sur une AUTRE carte (task-43,
+# tranche 2, 2026-08-30). Le résolveur de couches gagne sa SIXIÈME source — ce que chaque objet ami
+# du Board accorde aux autres, relu à chaque calcul et jamais posé, donc ZÉRO schéma ne monte.
+# 19 / 123 / 1 038 → 19 / 124 / 1 037, listes de corpus 70/77 inchangées, déclencheurs neutralisés 6.
+# UNE SEULE carte entre — `Garen, Commander` (ogs-013-024, « Other friendly units have +1 Might
+# here ») — et aucune ne sort ; elle entre dans la SECONDE colonne, une passive n'exécutant rien.
+# CE QUI BOUGE VRAIMENT EST LA LISIBILITÉ, pour la SIXIÈME fois : `unsupported_ability: static`
+# comptait 167 cartes sous un seul mot et en compte ZÉRO, remplacé par 42 lignes nommées dont la
+# somme est 166 — l'addition se referme au chiffre près avec l'entrante. Les quatre têtes disent le
+# travail : `cost_modifier` 26, `operation:grant_keyword` 21 (la tranche 3),
+# `operation:restrict_permission` 18, `condition:comparison` 8. Et les 18 déclenchements que la
+# grammaire range sous un `static` sont NOMMÉS et non contournés (`static:triggered` 8 cartes) —
+# c'est l'ORDRE des contrôles qui le permet, la sorte du nœud passant avant la condition.
+# ⚠️ LA PORTÉE `self` N'EST PAS OUVERTE, et le motif est MESURÉ : sur les 15 passives de cette forme
+# à condition nulle, QUATORZE portent un montant dérivé que la dépendance refuserait de toute façon,
+# et la quinzième (`Crimson Pigeons`) a PERDU son « while » au site que la tranche 1 tarife —
+# l'appliquer donnerait un bonus PERMANENT là où la carte le conditionne, c'est-à-dire PLUS que la
+# carte, le sens non sûr que la tranche 1 existait pour éviter. Un test tient ce refus DATÉ.
+# ⚠️ ET LES TROIS PRÉDICATS QUE LE ⚖️ AUTORISAIT N'ONT AUCUN OCCUPANT, mesuré avant d'écrire une
+# ligne : les vingt conditions non nulles de cette famille sont des comparaisons, des existences,
+# des logiques et cinq conditions nommées dont aucune n'est celle-là. Les écrire aurait été la
+# machinerie sans entrée que la task-04 a payée une fois.
+# ⚠️ ET UNE COLLISION D'IDENTIFIANTS EST TOMBÉE AVEC, trouvée par la MESURE et plus vieille que la
+# task : le compteur de copies du montage repartait de zéro à chaque section d'une liste, donc une
+# carte rangée à la fois en Champion Zone et au Main Deck recevait DEUX FOIS le même identifiant
+# d'instance — onze listes du corpus sur 36. Il était inatteignable parce qu'aucune de ces onze
+# cartes ne compilait ; cette tranche en rend une exécutable, et la collision est devenue une partie
+# qui PLANTE. Le correctif est un compteur par (siège, carte) et il NE DÉPLACE AUCUNE PARTIE,
+# mesuré seul sur main — donc l'attribution de la remesure est propre.
+# LA PAIRE DE RÉFÉRENCE BOUGE pour la seconde fois du dossier : 31,4 → 27,1 demi-tours, 18-12 →
+# 16-14, 27 → 36 choix de cible. Et la seconde paire change d'ADVERSAIRE plutôt que de porteur — la
+# carte n'est que dans UNE liste sur 36 —, où l'écart-type s'effondre de σ5,5 à σ1,8. Détail :
+# .agent/moteur.md#static-arithmetic-remesure, #pas-la-portee-self, #la-collision-didentifiants et
+# #duree-cpu-43-2.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 124 sont exécutables sans rien exécuter,
+# et 1 037 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au

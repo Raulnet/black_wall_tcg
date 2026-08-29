@@ -119,17 +119,26 @@ final class RiftboundGameSetup
         $selected = [];
         $removed = [];
         $battlefields = [];
+        // 119 — le compteur de copies vit ici et non dans chaque section : deux Game Objects d'une
+        // même carte doivent porter deux identifiants, quelles que soient les zones où la liste les
+        // range (`#un-seul-compteur`).
+        $copies = [];
+
         foreach ($compositions as $index => $composition) {
             $player = $game->player($index);
-            $this->placeLegendAndChampion($player, $composition);
-            $this->buildAndShuffleDecks($game, $player, $composition);
+            $this->placeLegendAndChampion($player, $composition, $copies);
+            $this->buildAndShuffleDecks($game, $player, $composition, $copies);
 
             $choice = $this->selectBattlefield($game, $composition, $index);
             $selected[$index] = $choice['selected'];
             $removed[$index] = $choice['removed'];
-            $battlefields[] = new Battlefield(
-                new CardInstance($this->instanceId($index, $choice['selected'], 0), $choice['selected'], $index, $index, ZoneId::Battlefield),
-            );
+            $battlefields[] = new Battlefield(new CardInstance(
+                $this->instanceId($index, $choice['selected'], $copies),
+                $choice['selected'],
+                $index,
+                $index,
+                ZoneId::Battlefield,
+            ));
         }
 
         // Rule 485.5: "placed simultaneously in the Battlefield Zone" — one assignment, not
@@ -211,21 +220,33 @@ final class RiftboundGameSetup
         return $randomizer->getInt(0, 1);
     }
 
-    /** Rules 111 and 112. */
-    private function placeLegendAndChampion(Player $player, RiftboundDeckComposition $composition): void
-    {
+    /**
+     * Rules 111 and 112.
+     *
+     * **Les deux passent AVANT les decks**, et l'ordre décide de qui garde `:0` : une carte que la
+     * liste range à la fois en Champion Zone et au Main Deck (11 listes du corpus sur 36) verra son
+     * exemplaire de deck prendre `:1`, jamais l'inverse. C'est ce qui garde stable l'identifiant
+     * qu'un Process of Play nomme depuis la sous-tranche 5.1.4 de la task-19 (419.1.a).
+     *
+     * @param array<string, int> $copies
+     */
+    private function placeLegendAndChampion(
+        Player $player,
+        RiftboundDeckComposition $composition,
+        array &$copies,
+    ): void {
         $legendId = $composition->championLegend?->getOriginId() ?? '';
         $championId = $composition->chosenChampion?->getOriginId() ?? '';
 
         $player->legendZone->add(new CardInstance(
-            $this->instanceId($player->index, $legendId, 0),
+            $this->instanceId($player->index, $legendId, $copies),
             $legendId,
             $player->index,
             $player->index,
             ZoneId::LegendZone,
         ));
         $player->championZone->add(new CardInstance(
-            $this->instanceId($player->index, $championId, 0),
+            $this->instanceId($player->index, $championId, $copies),
             $championId,
             $player->index,
             $player->index,
@@ -237,13 +258,19 @@ final class RiftboundGameSetup
      * Rule 114: both decks shuffled **separately**, then placed in their own zones. Two
      * named streams, because a single one would make the rune order depend on how many
      * cards the main deck happened to hold.
+     *
+     * @param array<string, int> $copies
      */
-    private function buildAndShuffleDecks(Boardgame $game, Player $player, RiftboundDeckComposition $composition): void
-    {
-        foreach ($this->expand($composition->mainCards, $player->index, ZoneId::MainDeck) as $card) {
+    private function buildAndShuffleDecks(
+        Boardgame $game,
+        Player $player,
+        RiftboundDeckComposition $composition,
+        array &$copies,
+    ): void {
+        foreach ($this->expand($composition->mainCards, $player->index, ZoneId::MainDeck, $copies) as $card) {
             $player->mainDeck->add($card);
         }
-        foreach ($this->expand($composition->runeCards, $player->index, ZoneId::RuneDeck) as $card) {
+        foreach ($this->expand($composition->runeCards, $player->index, ZoneId::RuneDeck, $copies) as $card) {
             $player->runeDeck->add($card);
         }
 
@@ -280,16 +307,17 @@ final class RiftboundGameSetup
      * two objects that can be in two zones).
      *
      * @param array<string, array{card: mixed, quantity: int}> $cards
+     * @param array<string, int>                                $copies
      *
      * @return list<CardInstance>
      */
-    private function expand(array $cards, int $playerIndex, ZoneId $zone): array
+    private function expand(array $cards, int $playerIndex, ZoneId $zone, array &$copies): array
     {
         $instances = [];
         foreach ($cards as $originId => $entry) {
             for ($copy = 0; $copy < $entry['quantity']; $copy++) {
                 $instances[] = new CardInstance(
-                    $this->instanceId($playerIndex, (string) $originId, $copy),
+                    $this->instanceId($playerIndex, (string) $originId, $copies),
                     (string) $originId,
                     $playerIndex,
                     $playerIndex,
@@ -305,9 +333,39 @@ final class RiftboundGameSetup
      * Stable and readable: seat, card, copy. Derived rather than random so that the same seed
      * and the same two decks give byte-identical JSON — a snapshot diff should show what the
      * game did, never what a generator happened to name things.
+     *
+     * <a id="un-seul-compteur"></a>
+     * ## ⚠️ Le compteur est PAR SIÈGE ET PAR CARTE, jamais par section — task-43, tranche 2
+     *
+     * ```
+     * 119. Each physical copy of a card is a separate Game Object.
+     * ```
+     *
+     * Il repartait de zéro à chaque section, donc une carte rangée à la fois en Champion Zone et au
+     * Main Deck recevait **deux fois** `p{siège}:{carte}:0` — deux Game Objects, un identifiant. Le
+     * corpus en compte **onze listes sur 36** (`Garen, Commander`, `Lux, Crownguard`,
+     * `Fiora, Peerless`…), et le défaut est aussi vieux que cette méthode.
+     *
+     * **Il était INATTEIGNABLE, et c'est ce qui l'a caché** : un Chosen Champion ne quitte sa zone
+     * que s'il est jouable (419.1.a), et aucune des onze cartes ne compilait. La tranche 2 en rend
+     * une exécutable, et la collision est devenue une partie qui **plante** — `findCard()` rendait
+     * l'exemplaire du Main Deck quand le Move demandait celui du Board, donc un Standard Home offert
+     * puis refusé (144.4). Trouvé par `{jeu}:game:measure` et pas par une lecture, comme l'invariant
+     * de paiement de la task-42 (`.agent/moteur.md#un-invariant-est-tombe-avec`).
+     *
+     * **Ce que le compteur unique préserve** : une carte qu'une seule section porte garde ses
+     * identifiants au caractère près (`:0` à `:n-1`), donc les 25 autres listes ne bougent pas. Seul
+     * l'exemplaire de Main Deck d'une carte déjà placée décale d'un — le Champion garde `:0`, parce
+     * que la 111/112 le place avant la 114.
+     *
+     * @param array<string, int> $copies le rang atteint par chaque `(siège, carte)`, avancé ici
      */
-    private function instanceId(int $playerIndex, string $originId, int $copy): string
+    private function instanceId(int $playerIndex, string $originId, array &$copies): string
     {
+        $key = $playerIndex.':'.$originId;
+        $copy = $copies[$key] ?? 0;
+        $copies[$key] = $copy + 1;
+
         return sprintf('p%d:%s:%d', $playerIndex, $originId, $copy);
     }
 

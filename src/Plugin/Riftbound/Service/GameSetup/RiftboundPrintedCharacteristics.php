@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
+use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -89,6 +90,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<ContinuousGrant>> 828.1.b.1 — ce que le `[Empowered] >` accorde */
     private array $empoweredCache = [];
+
+    /** @var array<string, list<FriendlyGrant>> 363 / 740.1.a — ce que la passive accorde aux amis */
+    private array $friendlyCache = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -222,6 +226,77 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
             try {
                 $grants = [...$grants, ...EmpoweredAbility::grantsIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $grants;
+    }
+
+    /**
+     * **363 / 740.1.a — ce que la passive de cette carte accorde aux AUTRES objets amis**, lu dans
+     * l'artefact.
+     *
+     * Elle suit `empoweredGrants()` mot pour mot — même lecteur partagé avec le compilateur
+     * (`PassiveAbility` `#un-seul-lecteur`, le cycle du conteneur y est décrit), même mémoire par
+     * `cardId` (`#cache`), et même stance sur un refus (`#un-refus-nacorde-rien`) : une carte dont
+     * **une** passive n'est pas lisible n'en accorde **aucune**.
+     *
+     * <a id="tout-ou-rien-par-carte"></a>
+     * ## Le tout-ou-rien porte sur la CARTE, et c'est ce qui garde les deux lecteurs d'accord
+     *
+     * `Baron Nashor` (unl-147-219) porte « *Other friendly units have +2 [M]* » **et** « *I can't be
+     * chosen by enemy spells and abilities* » — une `restrict_permission` que ce moteur n'applique
+     * pas (hors périmètre, task à part). Appliquer la première sans la seconde donnerait un plateau
+     * où le Baron renforce sa garnison **et** se laisse cibler, c'est-à-dire une carte jouée à
+     * moitié — le silence exact que `RiftboundEffectCompiler` `#tout-ou-rien` refuse. Et le
+     * compilateur refuse déjà la carte pour cette même `restrict_permission`, donc rendre `[]` ici
+     * est ce qui fait dire aux deux la même chose.
+     *
+     * **Ce que ça coûte est mesuré et nommé** : les quatre `Darius, Executioner` du corpus portent
+     * leur `[Legion]` sous un nœud `static` (l'un des 18 déclenchements que la grammaire y range),
+     * donc leur « *Other friendly units have +1 [M] here* » n'est pas appliqué non plus. Ce qui
+     * l'ouvrira est un correctif d'artefact et non une ligne de moteur.
+     *
+     * @return list<FriendlyGrant>
+     */
+    public function friendlyGrants(CardInstance $card): array
+    {
+        return $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
+    }
+
+    /**
+     * 363 — les accords amis de cette carte, ou `[]` (`#tout-ou-rien-par-carte`).
+     *
+     * `abilities` seul, et c'est la 136.2.b comme pour `readEmpoweredGrants()` : une capacité de la
+     * section 136 appartient à la carte **attachée** et son « *I* » désigne le porteur (718.3), donc
+     * le contrôleur et la Location à lire ne seraient pas ceux de cette carte-ci. **Mesuré** : le
+     * corpus ne porte **aucune** capacité `static` à modificateur de Might dans
+     * `effectTextAbilities`, donc cette borne n'écarte rien aujourd'hui.
+     *
+     * @return list<FriendlyGrant>
+     */
+    private function readFriendlyGrants(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $grants = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 — la Dependent Ability a son propre lecteur et sa propre condition, et elle
+            // s'applique à sa SOURCE : la lire ici accorderait à toute la garnison ce que le
+            // `[Empowered] >` ne donne qu'à lui-même.
+            if (EmpoweredAbility::isDependentAbility($ability)) {
+                continue;
+            }
+
+            try {
+                $grants = [...$grants, ...PassiveAbility::friendlyGrantsIn($ability)];
             } catch (EffectNotCompilable) {
                 return [];
             }

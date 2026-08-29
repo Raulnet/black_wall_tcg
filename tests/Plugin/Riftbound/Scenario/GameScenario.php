@@ -80,6 +80,20 @@ final readonly class GameScenario
      *                                                              Vide partout ailleurs, ce qui est vrai de
      *                                                              tous les scénarios écrits avant la
      *                                                              task-30
+     * @param array<string, list<\App\Plugin\Riftbound\Game\Layers\FriendlyGrant>> $friendlyGrants
+     *                                                              `cardId => accords` — ce que la passive
+     *                                                              de cette carte donne aux AUTRES objets
+     *                                                              amis (363, 740.1.a), déclaré pour la
+     *                                                              raison exacte des trois maps ci-dessus.
+     *                                                              **À QUI l'accord va n'est pas déclaré
+     *                                                              ici** : les trois prédicats sont évalués
+     *                                                              sur le plateau par le résolveur
+     *                                                              (`LayersResolver` `#chaque-ami`), donc
+     *                                                              un scénario déclare ce que la CARTE
+     *                                                              imprime et jamais ce qu'un plateau en
+     *                                                              fait. Vide partout ailleurs, ce qui est
+     *                                                              vrai de tous les scénarios écrits avant
+     *                                                              la task-43
      * @param \Closure(\App\Plugin\Riftbound\Game\Boardgame): void|null $board a state the ENGINE cannot yet
      *                                                              produce, applied once after setup and
      *                                                              before the walk. Marked damage is the
@@ -108,6 +122,7 @@ final readonly class GameScenario
         public array $might = [],
         public array $keywords = [],
         public array $mightBonus = [],
+        public array $friendlyGrants = [],
         public ?\Closure $board = null,
     ) {
     }

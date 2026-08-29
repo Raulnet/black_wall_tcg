@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -70,6 +71,9 @@ final class BecameMightyTest extends TestCase
 
     /** Might 4 et « *[Empowered] > I have +1 [M]* » (828.1.b.1) : 5 une fois le statut posé. */
     private const EMPOWERED_PLUS_ONE = 'empowered-plus-one';
+
+    /** 363 / 740.1.a — « *Other friendly units have +1 [M]* », la SIXIÈME source (task-43). */
+    private const COMMANDER = 'a-commander';
 
     /**
      * **Premier exemple de la 709** — « *A Unit with Might 4 that gets +1 [M] becomes Mighty.* »
@@ -383,6 +387,79 @@ final class BecameMightyTest extends TestCase
     }
 
     /**
+     * **709 sur une passive AMIE — la sixième source crie aussi**, et elle est la première dont la
+     * cause vive sur une **autre carte** (363, 740.1.a).
+     *
+     * <a id="la-sixieme-source-crie-aussi"></a>
+     * C'est le contrôle que la task-43 (tranche 2) doit à la task-25, et il vaut un cran de plus que
+     * celui de la cinquième : les cinq premières sources se lisent sur l'objet dont on demande la
+     * Might (ou sur ce qui lui est attaché), donc un détecteur qui aurait lu la carte plutôt que la
+     * Might courante serait resté vert. Celle-ci naît d'un objet que rien ne relie à l'unité, et le
+     * cri part quand même — parce que `observeMight()` compare deux lectures d'`UnitMight::of()` et
+     * rien d'autre.
+     *
+     * **Le commandant lui-même ne crie pas** : sa passive dit « *Other* » (355.9), donc sa propre
+     * Might ne bouge pas — un détecteur qui l'aurait inclus l'aurait fait franchir un seuil que sa
+     * carte ne lui donne pas.
+     */
+    public function test_a_friendly_passive_that_pushes_an_ally_to_five_shouts(): void
+    {
+        $game = $this->board();
+        $ally = $this->unit($game, self::ALMOST);
+
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        self::assertSame([], $this->drain($game), 'une première observation ne crie pas');
+
+        $this->unit($game, self::COMMANDER);
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+
+        self::assertSame([$ally->instanceId], $this->becameMighty($game), '709 / 363');
+        self::assertSame([], $game->activeEffectsOn($ally->instanceId), '363 : rien n’est posé');
+    }
+
+    /**
+     * **363 — la passive tombe avec sa source, et la MÉMOIRE la suit.**
+     *
+     * « *as long as their source is on the board* » : le commandant parti, l'alliée redescend sous
+     * le seuil. Le Cleanup ne crie **pas** sur une baisse (`observeMight()` `#jamais-sur-une-baisse`)
+     * — aucun événement du corpus ne la nomme — mais il l'**enregistre**, sans quoi un commandant
+     * qui reviendrait trouverait une unité déjà notée Mighty et le second franchissement serait
+     * muet.
+     *
+     * Les trois pas sont donc affirmés ensemble : un cri, un silence, et un second cri. C'est la
+     * seule façon de distinguer « la mémoire suit la baisse » de « le premier franchissement est
+     * définitif », les deux rendant le même silence au deuxième pas.
+     */
+    public function test_the_passive_falls_with_its_source_and_can_shout_again(): void
+    {
+        $game = $this->board();
+        $ally = $this->unit($game, self::ALMOST);
+        $commander = $this->unit($game, self::COMMANDER);
+
+        // Une première observation ne crie pas (`observeMight()` `#la-premiere-ne-crie-pas`), donc
+        // le commandant arrive APRÈS elle — sans quoi le premier pas serait muet pour une raison
+        // qui n'a rien à voir avec ce que ce test mesure.
+        $game->player(0)->base->remove($commander->instanceId);
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        self::assertSame([], $this->drain($game), 'une première observation ne crie pas');
+
+        $game->player(0)->base->add($commander);
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        self::assertSame([$ally->instanceId], $this->drain($game), '709 / 363');
+
+        $game->player(0)->base->remove($commander->instanceId);
+        $commander->moveTo(ZoneId::Trash);
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        self::assertSame([], $this->drain($game), '710 — une baisse ne crie pas');
+
+        $game->player(0)->base->add($commander);
+        $commander->moveTo(ZoneId::Base);
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+
+        self::assertSame([$ally->instanceId], $this->becameMighty($game), '709 — de nouveau');
+    }
+
+    /**
      * Les identifiants des unités qui viennent de devenir Mighty, **sans vider la file**.
      *
      * @return list<string>
@@ -434,12 +511,25 @@ final class BecameMightyTest extends TestCase
     private function resolver(): LayersResolver
     {
         return new LayersResolver(new DeclaredCharacteristics(
-            [self::ALMOST => 4, self::ALREADY => 5, self::ASSAULT_2 => 3, self::EMPOWERED_PLUS_ONE => 4],
+            [
+                self::ALMOST => 4, self::ALREADY => 5, self::ASSAULT_2 => 3,
+                self::EMPOWERED_PLUS_ONE => 4, self::COMMANDER => 3,
+            ],
             [self::ASSAULT_2 => ['assault' => 2]],
             [],
             // 828.1.b.1 — ce que le `[Empowered] >` accorde ; le STATUT, lui, vit sur l'objet.
             [self::EMPOWERED_PLUS_ONE => [
                 new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+            ]],
+            // 363 / 740.1.a — ce que le commandant accorde aux AUTRES unités amies. Sans « *here* »
+            // (359.3.f.1) : les deux cartes sont à la Base, et ce test-ci ne mesure pas la Location.
+            [self::COMMANDER => [
+                new FriendlyGrant(
+                    new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+                    unitsOnly: true,
+                    excludesSource: true,
+                    atSourceLocation: false,
+                ),
             ]],
         ));
     }

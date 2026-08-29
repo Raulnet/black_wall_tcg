@@ -180,4 +180,36 @@ interface PrintedCharacteristics
      * @return list<ContinuousGrant>
      */
     public function empoweredGrants(CardInstance $card): array;
+
+    /**
+     * **363 / 740.1.a — ce que la passive de cette carte accorde aux AUTRES objets amis**, `[]`
+     * quand elle n'en a pas.
+     *
+     * ```
+     * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * <a id="la-sixieme"></a>
+     * ## La sixième question de la couche 0, et la première qui parle d'un AUTRE objet
+     *
+     * Les cinq précédentes décrivent la carte qu'on interroge — sa Might, ses mots-clefs, son
+     * Might Bonus, ce que son `[Empowered] >` lui accorde. Celle-ci décrit ce qu'elle accorde à
+     * **quelqu'un d'autre**, donc sa réponse ne sert jamais à calculer la Might de la carte qui la
+     * porte : c'est le résolveur qui la pose à chaque objet du plateau, pour chaque objet dont il
+     * calcule la Might (`LayersResolver` `#chaque-ami`).
+     *
+     * Elle rend ce qui est **imprimé** et jamais ce qui s'applique, comme `empoweredGrants()`
+     * (`#condition`) : à **qui** ces accords vont dépend d'un plateau, et un plateau n'a rien à
+     * faire dans une source de couche 0. Ce qui est rendu porte donc les trois clauses de
+     * ciblage sous forme de prédicats (`FriendlyGrant` `#trois-predicats-et-pas-un-filtre`), et
+     * c'est le résolveur qui les évalue.
+     *
+     * **`[]` pour une carte que la source ne connaît pas**, et pour une carte dont ce moteur ne
+     * sait pas lire une passive : ne rien accorder est toujours le côté sûr, la stance mot pour
+     * mot de `#pourquoi-une-liste`.
+     *
+     * @return list<FriendlyGrant>
+     */
+    public function friendlyGrants(CardInstance $card): array;
 }

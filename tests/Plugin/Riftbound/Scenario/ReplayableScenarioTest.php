@@ -16,8 +16,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -72,6 +74,9 @@ final class ReplayableScenarioTest extends TestCase
 
     /** L'Equipment qu'on lui attache (150.2), Might Bonus +3 et aucune Might à lui (150.4). */
     private const GEAR = 'an-equipment';
+
+    /** 363 / 740.1.a — « *Other friendly units have +2 [M]* », Might imprimé 3 (task-43). */
+    private const COMMANDER = 'a-commanding-unit';
 
     /** L'unité que le siège 1 tient déjà au Battlefield 0 — voir `#unite-posee`. */
     private const DEFENDER = 'a-defending-unit';
@@ -2008,6 +2013,169 @@ final class ReplayableScenarioTest extends TestCase
         $game->player(0)->base->add($gear);
     }
 
+    /**
+     * **363 / 740.1.a — un commandant et une alliée à la MÊME Base du siège 0.**
+     *
+     * Deux cartes inventées comme `wound()` en invente une, et pour la raison qu'elle donne : ce
+     * qu'un scénario de passive éprouve est la 363, pas la résolution du corpus. La seule carte du
+     * corpus qui porte la forme est un Legend qu'aucune main ne tient (`Garen, Commander`), donc
+     * ce plateau est **le seul moyen** d'observer une passive amie sur une partie déroulée — ce
+     * que `GameScenario::$board` est fait pour porter.
+     *
+     * Les deux sont posées à la **même Location** (141.1.a.1) parce que `mightFactsOf()` ne balaie
+     * que les Bases : un commandant au Battlefield rendrait le fait illisible plutôt que faux.
+     */
+    private static function commandedAlly(Boardgame $game, int $allyDamage = 0, int $commanderDamage = 0): void
+    {
+        $ally = new CardInstance('p0:ally:0', self::WOUNDED, 0, 0, ZoneId::Base);
+        $ally->markDamage($allyDamage);
+        $game->player(0)->base->add($ally);
+
+        $commander = new CardInstance('p0:commander:0', self::COMMANDER, 0, 0, ZoneId::Base);
+        $commander->markDamage($commanderDamage);
+        $game->player(0)->base->add($commander);
+    }
+
+    /**
+     * **363 — une passive AMIE monte la Might d'une autre carte, et rien n'est stocké.**
+     *
+     * ```
+     * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * <a id="la-sixieme-source-sur-une-partie"></a>
+     * ## Il se lit contre `anAttachedMightBonusRaisesTheMight`, et c'est tout son intérêt
+     *
+     * Même montage à un mot près : une unité à **3** imprimés, **4** dégâts marqués, et de quoi la
+     * porter à 5. Ce qui change est **d'où vient le bonus** — là un gear qui lui est attaché
+     * (137.3), ici une carte que rien ne relie à elle sinon d'être amie et au même endroit. C'est
+     * la première fois qu'une partie déroulée voit une Might dépendre d'une **autre** carte.
+     *
+     * **`activeEffects: 0` est l'assertion qui compte** : un accord continu se relit à chaque
+     * calcul et n'est jamais posé (`ContinuousGrant` `#derive-jamais-stocke`), donc rangé en
+     * `ActiveEffect` il serait tombé à la 317.2.c au tour 2 — et l'unité serait morte au Cleanup
+     * suivant, ce que le scénario ci-dessous fait arriver pour de bon.
+     *
+     * **La survie est la seconde moitié de la démonstration** : 4 dégâts sur 3 imprimés sont létaux
+     * (142.4.b), et la 3b ne la tue pas — donc le résolveur a bien lu la passive **avant** que le
+     * Cleanup ne compare. Les dégâts sont ensuite effacés par la 3c (317.2.b), d'où `damage: 0`.
+     *
+     * **Le commandant reste à son imprimée** (355.9 : « *Other* ») : sa carte ne se renforce pas
+     * elle-même, et un résolveur qui l'aurait inclus l'aurait fait lire 5.
+     */
+    private static function aFriendlyPassiveRaisesAnAlly(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // `base: 4` — les deux runes du montage, plus l'alliée et son commandant.
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 4, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                // 473-480 — aucun effet stocké, et la Might monte quand même.
+                activeEffects: 0,
+                might: ['p0:ally:0' => 5, 'p0:commander:0' => 3],
+            ),
+            might: [self::WOUNDED => 3, self::COMMANDER => 3],
+            friendlyGrants: [self::COMMANDER => [
+                new FriendlyGrant(
+                    new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                    unitsOnly: false,
+                    excludesSource: true,
+                    atSourceLocation: false,
+                ),
+            ]],
+            board: static function (Boardgame $game): void {
+                // 4 dégâts contre 3 imprimés : létal SANS la passive, survivable avec.
+                self::commandedAlly($game, allyDamage: 4);
+            },
+        );
+    }
+
+    /**
+     * **363 — le commandant meurt, sa passive tombe, et l'alliée meurt au MÊME ménage.**
+     *
+     * <a id="le-point-fixe-de-la-322-le-voit"></a>
+     * ## C'est le point fixe de la 322 qui rend ce scénario possible
+     *
+     * ```
+     * 322. If a cleanup causes any changes … another cleanup becomes Outstanding.
+     * 363. Passive Abilities apply as long as their source is on the board.
+     * ```
+     *
+     * Le premier passage tue le commandant (5 dégâts sur 3 imprimés) ; à ce moment l'alliée est
+     * encore à 5 et survit à ses 4 dégâts. Le passage **suivant** la relit à 3 — la source a quitté
+     * le Board — et la 323.5 la tue à son tour. Les deux morts sont donc dans le même Cleanup, à
+     * deux passes d'écart, et `trash: 2` est ce qui le dit.
+     *
+     * **Aucune ligne n'a été écrite pour ça**, et c'est ce que le scénario constate : la passive
+     * n'est nulle part sur le plateau, donc rien n'a à la retirer. C'est le ⚖️ n°1 de la task-30
+     * (`#derive-jamais-stocke`) vérifié par une partie — rangée en `ActiveEffect`, elle aurait
+     * survécu à la mort de sa source et l'alliée serait restée debout.
+     */
+    private static function aDeadCommanderTakesItsPassiveWithIt(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // `base: 2` — les deux runes seules ; `trash: 2` — les deux unités, mortes au
+                    // même Cleanup et à deux passes d'écart (`#le-point-fixe-de-la-322-le-voit`).
+                    0 => self::seat(
+                        hand: 5,
+                        mainDeck: 34,
+                        runeDeck: 10,
+                        base: 2,
+                        trash: 2,
+                        damage: 0,
+                        channelled: true,
+                    ),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+                activeEffects: 0,
+                // Les deux sont parties : la table est vide, ce qui est la moitié qu'un compte de
+                // zone ne dit pas — une unité à Might inchangée y figurerait encore.
+                might: [],
+            ),
+            might: [self::WOUNDED => 3, self::COMMANDER => 3],
+            friendlyGrants: [self::COMMANDER => [
+                new FriendlyGrant(
+                    new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                    unitsOnly: false,
+                    excludesSource: true,
+                    atSourceLocation: false,
+                ),
+            ]],
+            board: static function (Boardgame $game): void {
+                // 5 dégâts sur le commandant : sa propre passive ne le renforce pas (355.9), donc
+                // il meurt à la première passe. L'alliée, elle, ne meurt qu'à la seconde.
+                self::commandedAlly($game, allyDamage: 4, commanderDamage: 5);
+            },
+        );
+    }
+
     private static function wound(Boardgame $game, int $damage): void
     {
         $card = new CardInstance('p0:wounded:0', self::WOUNDED, 0, 0, ZoneId::Base);
@@ -2274,6 +2442,12 @@ final class ReplayableScenarioTest extends TestCase
             self::aDeadTopMostLeavesItsGearDetached(),
         ];
         yield 'a Standard Move carries the attached gear' => [self::aMoveCarriesTheAttachedGear()];
+        yield 'a friendly passive raises an ally that would have died' => [
+            self::aFriendlyPassiveRaisesAnAlly(),
+        ];
+        yield 'a dead commander takes its passive with it' => [
+            self::aDeadCommanderTakesItsPassiveWithIt(),
+        ];
         yield 'a this-turn bonus expires at the end of the turn' => [
             self::aThisTurnBonusExpiresAtTheEndOfTheTurn(),
         ];

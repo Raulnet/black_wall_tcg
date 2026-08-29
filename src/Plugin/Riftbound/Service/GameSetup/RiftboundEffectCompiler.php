@@ -971,9 +971,10 @@ final readonly class RiftboundEffectCompiler
             }
 
             if ($kind === 'static') {
-                // 828 — une passive CONDITIONNÉE au statut Empowered, et elle seule
-                // (`#dependent-ability`). Tout autre `static` garde son refus mot pour mot.
-                $verdict = $this->assertDependentAbility($ability, (int) $index);
+                // 828 — une passive CONDITIONNÉE au statut Empowered ; 363 — une passive qui
+                // s'applique tant que sa source est sur le Board (`#dependent-ability`,
+                // `#passive-amie`). Tout autre `static` est refusé par SON NOM.
+                $verdict = $this->assertStaticAbility($ability, (int) $index);
 
                 if ($verdict instanceof InertTrigger) {
                     $inert[] = $verdict;
@@ -1030,6 +1031,25 @@ final readonly class RiftboundEffectCompiler
      * C'est le mouvement de la task-35 mot pour mot (`ConditionalInstruction`) : le nœud reste
      * refusé, sa **condition** ne l'est plus quand la règle la nomme — et rien n'a été assoupli.
      *
+     * <a id="passive-amie"></a>
+     * ## La SECONDE famille depuis la task-43 (tranche 2) — la passive AMIE (363)
+     *
+     * ```
+     * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * Le refus opaque `static` a **disparu** : ce qui n'est pas une Dependent Ability passe par
+     * `PassiveAbility::friendlyGrantsIn()`, qui rend les accords d'une passive amie ou lève **en
+     * nommant ce qu'elle demanderait d'autre** — sa condition, sa cible, son opération, son
+     * montant, sa durée. C'est le mouvement de la task-29 (`activated`, dix familles), de la
+     * task-35 (`conditional`, huit lignes) et de la task-41 tranche 2 (`use_restriction`, trois
+     * lignes), pour la cinquième fois : un motif qui comptait 167 cartes sous un mot en compte
+     * zéro, et chaque ligne qui le remplace dit son travail.
+     *
+     * **La portée `self` n'est PAS ouverte**, et le motif est mesuré : `PassiveAbility`
+     * `#pas-la-portee-self`.
+     *
      * <a id="deux-issues-828"></a>
      * ## Trois issues, et la troisième est celle qui rend la carte jouable pour rien
      *
@@ -1046,11 +1066,17 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function assertDependentAbility(array $ability, int $abilityIndex): ?InertTrigger
+    private function assertStaticAbility(array $ability, int $abilityIndex): ?InertTrigger
     {
         if (!EmpoweredAbility::isDependentAbility($ability)) {
-            // 363 — les 146 passives de la task-43, refusées exactement comme avant cette tranche.
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static');
+            // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
+            // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
+            // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might
+            // (`ContinuousGrant` `#derive-jamais-stocke`), et garder le résultat en ferait une
+            // seconde source à tenir d'accord.
+            PassiveAbility::friendlyGrantsIn($ability);
+
+            return null;
         }
 
         $triggered = EmpoweredAbility::triggeredIn($ability);

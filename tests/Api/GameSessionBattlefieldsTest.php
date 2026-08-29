@@ -70,6 +70,14 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     /** 137 — le Might Bonus imprimé de la carte ci-dessus, relu en base plutôt que recopié. */
     private const GEAR_BONUS = 3;
 
+    /**
+     * `Garen, Commander` — « *Other friendly units have +1 [M] **here*** » (363, 740.1.a, 359.3.f.1).
+     *
+     * La seule carte que la tranche 2 de la task-43 fasse entrer, et la seule du corpus dont une
+     * passive amie soit **appliquée** : une carte inventée aurait éprouvé la forme qu'on croit.
+     */
+    private const COMMANDER = 'ogs-013-024';
+
     /** @var list<int> */
     private array $sessionIds = [];
 
@@ -375,6 +383,56 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
+     * **363 — une passive AMIE monte la Might SERVIE, aux deux Locations du Board** (task-43,
+     * tranche 2).
+     *
+     * <a id="la-passive-suit-sans-quon-ecrive-rien"></a>
+     * Rien n'a été écrit pour ce champ : les deux vues lisent `UnitMight::of()` — la Battlefield
+     * depuis la task-23, la Base depuis `#might-a-la-base` (task-30) —, donc une sixième source du
+     * résolveur les traverse sans qu'une ligne de projection bouge. Ce test l'**observe** plutôt
+     * que de le promettre, et il le fait aux **deux** endroits parce que la 141.1.a.1 en fait deux
+     * Locations et que la Base a déjà servi une Might fausse une fois.
+     *
+     * **Le commandant lui-même reste à son imprimée** : sa passive dit « *Other* » (355.9), donc un
+     * écran qui l'aurait vu monter aurait affiché un bonus que sa carte ne se donne pas.
+     */
+    public function test_a_friendly_passive_raises_the_served_might_at_both_locations(): void
+    {
+        [$client, $sessionId] = $this->game($this->boardWithCommander());
+        $client->loginUser($this->userAt(0));
+
+        $projection = $this->projection($client, $sessionId);
+
+        $atBattlefield = [];
+        foreach ($projection['battlefields'][0]['units'] as $unit) {
+            $atBattlefield[(string) $unit['cardId']] = $unit;
+        }
+
+        self::assertSame(
+            $this->printedMight(self::HOST_UNIT) + 1,
+            $atBattlefield[self::HOST_UNIT]['might'],
+            'rule 363 — la garnison, `#la-passive-suit-sans-quon-ecrive-rien`',
+        );
+        self::assertSame(
+            $this->printedMight(self::COMMANDER),
+            $atBattlefield[self::COMMANDER]['might'],
+            'rule 355.9 : « *Other* » — le commandant ne se renforce pas lui-même',
+        );
+
+        // 141.1.a.1 — l'autre Location, et la seule que la task-30 a dû corriger.
+        $atBase = [];
+        foreach ($projection['seats'][0]['permanents'] as $card) {
+            $atBase[(string) $card['cardId']] = $card;
+        }
+
+        self::assertSame(
+            $this->printedMight(self::GUEST_UNIT) + 1,
+            $atBase[self::GUEST_UNIT]['might'],
+            'rule 363 / `#might-a-la-base` — la Base sert la MÊME réponse',
+        );
+    }
+
+    /**
      * Le champ privé de sa seule clef dépendante du spectateur — voir
      * `#gestures-est-la-seule-difference`.
      *
@@ -443,7 +501,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
      *
      * @return array{0: KernelBrowser, 1: int}
      */
-    private function game(): array
+    private function game(?Boardgame $board = null): array
     {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -462,7 +520,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
             $this->userIds[] = (int) $user->getId();
         }
 
-        $board = $this->board();
+        $board ??= $this->board();
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -499,6 +557,39 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $this->sessionIds[] = (int) $session->getId();
 
         return [$client, (int) $session->getId()];
+    }
+
+    /**
+     * Le même plateau, plus **deux commandants** — un à chaque Location de la 141.1.a.1.
+     *
+     * Il est monté à part plutôt qu'ajouté au précédent : celui-ci verrouille une garnison de deux
+     * unités et des Might imprimées, et une troisième carte y aurait fait rougir quatre tests pour
+     * une raison qui n'a rien à voir avec ce qu'ils mesurent.
+     *
+     * **Les allié·es sont d'un même contrôleur** (740.1.a) et **au même endroit** que leur
+     * commandant (359.3.f.1) : la seconde unité est posée à la Base du siège 0, ce qui est le seul
+     * montage qui donne au « *here* » d'une Base une unité à renforcer.
+     */
+    private function boardWithCommander(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-passive', 'Seat zero', 'Seat one', rngSeed: 4243);
+
+        $battlefield = new Battlefield($this->instance(0, self::BATTLEFIELD, ZoneId::Battlefield));
+        $battlefield->setController(0);
+        $battlefield->units->add($this->instance(0, self::HOST_UNIT, ZoneId::Battlefield));
+        $battlefield->units->add($this->instance(0, self::COMMANDER, ZoneId::Battlefield));
+
+        // 141.1.a.1 — la seconde Location : un commandant et une alliée à la Base du siège 0.
+        $board->player(0)->base->add($this->instance(0, self::COMMANDER, ZoneId::Base, copy: 1));
+        $board->player(0)->base->add($this->instance(0, self::GUEST_UNIT, ZoneId::Base));
+
+        $board->setBattlefields([$battlefield]);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
     }
 
     private function board(): Boardgame
@@ -556,9 +647,11 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
         $found = $entityManager->getRepository(CardRiftbound::class)
-            ->findBy(['originId' => [self::BATTLEFIELD, self::HOST_UNIT, self::GUEST_UNIT, self::GEAR]]);
+            ->findBy(['originId' => [
+                self::BATTLEFIELD, self::HOST_UNIT, self::GUEST_UNIT, self::GEAR, self::COMMANDER,
+            ]]);
 
-        if (count($found) !== 4) {
+        if (count($found) !== 5) {
             self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
         }
     }

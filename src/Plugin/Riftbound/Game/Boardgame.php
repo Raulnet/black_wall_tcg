@@ -802,6 +802,54 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
+     * **141.1.a.1 — la LOCATION de cet objet sur le Board**, ou `null` s'il n'en occupe aucune.
+     *
+     * ```
+     * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their
+     *            Base.
+     * ```
+     *
+     * <a id="location"></a>
+     * ## Une chaîne `{zone}:{index}`, et c'est déjà le vocabulaire du dossier
+     *
+     * `base:0`, `battlefield:2` — exactement ce que `RiftboundCardLocator::at()` compose pour la
+     * projection, et ce que `PlayLocation` écrit dans un identifiant d'action. Une Location n'a
+     * pas d'objet à elle dans ce moteur parce qu'elle n'a **rien à porter** : ce qui la nomme est
+     * la paire (zone, rang), et la seule question qu'on lui pose est l'égalité.
+     *
+     * **Elle est ICI et non chez ses appelants**, et c'est `#jamais-deux-listes` : « *la même
+     * Location* » est demandée par le ciblage (`RiftboundTargetView` `#ici`, la 359.3.f.1) et par
+     * les passives amies (`LayersResolver` `#chaque-ami`, la 363), et deux balayages qui
+     * finiraient par ne plus coïncider se liraient comme « aucune cible » d'un côté et « aucun
+     * bonus » de l'autre. Le Board est ce qui sait où sont ses objets ; les deux le lui demandent.
+     *
+     * **Le siège lu est celui de la Base qui CONTIENT la carte** et non son `controllerIndex()` :
+     * la 718.5.e laisse un objet contrôlé par un siège vivre dans la zone de l'autre, donc déduire
+     * la Location du contrôleur ferait répondre « *base:1* » d'une carte posée à la Base du siège 0.
+     *
+     * **`null` est un aveu et non un repli** : une carte à la main, sur la Chain, au Trash ou en
+     * Legend Zone (107.4 — sur le Board, mais pas une Location de la 141.1.a.1) n'est **nulle
+     * part** au sens de cette règle, et la 359.3.f.2.a en tire la conséquence pour un « *here* »
+     * qui ne trouve rien : l'instruction est ignorée.
+     */
+    public function locationOf(string $instanceId): ?string
+    {
+        foreach ($this->players as $seatIndex => $player) {
+            if ($player->base->contains($instanceId)) {
+                return ZoneId::Base->value.':'.$seatIndex;
+            }
+        }
+
+        foreach ($this->battlefields as $index => $battlefield) {
+            if ($battlefield->units->contains($instanceId)) {
+                return ZoneId::Battlefield->value.':'.$index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Every zone in the game, across both players and the shared ones
      * (Battlefield facedown zones + the Chain) - the single place a card
      * lookup by instanceId alone (no known owner) should search, e.g. for

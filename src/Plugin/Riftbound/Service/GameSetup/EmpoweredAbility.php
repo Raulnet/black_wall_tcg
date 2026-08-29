@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
-use App\Plugin\Riftbound\Game\Layers\EffectLayer;
-use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
-use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
-use App\Plugin\Riftbound\Game\Layers\MightKeyword;
-use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 
 /**
  * **828 — l'Empowered Ability, lue une seule fois pour tous ceux qui la consultent.**
@@ -76,13 +71,16 @@ final class EmpoweredAbility
     /** Le `conditionId` du vocabulaire fermé de `namedConditions` que la 441.1.a fonde. */
     public const CONDITION = 'is_empowered';
 
+    /**
+     * Le préfixe de refus de cette famille (`ContinuousGrantShape` `#le-prefixe`) —
+     * **`static:empowered:…`**, jamais `static` tout court : `unsupported_ability: static` compte
+     * les passives de la 363, et les Dependent Abilities que ce moteur ne sait pas appliquer se
+     * lisent à part, avec le travail que chacune demande.
+     */
+    private const PREFIX = 'static:empowered:';
+
     /** 828.1.b.1 — « *this card* » : le seul sujet qu'une Dependent Ability puisse avoir. */
     private const SELF = 'self';
-
-    /** 363 — une passive n'a pas de durée, elle a une condition. Toute autre est refusée. */
-    private const PERMANENT = 'permanent';
-
-    private const MIGHT = 'might';
 
     /**
      * **828.1.b.1 — cette capacité est-elle l'Empowered Ability de sa carte ?**
@@ -179,204 +177,29 @@ final class EmpoweredAbility
      */
     public static function grantsIn(array $ability): array
     {
-        $modifier = $ability['modifier'] ?? null;
-
-        if (!is_array($modifier)) {
-            throw self::refuse('shape');
-        }
-
-        $steps = ($modifier['kind'] ?? null) === 'sequence'
-            ? ($modifier['steps'] ?? null)
-            : [$modifier];
-
-        if (!is_array($steps) || $steps === []) {
-            throw self::refuse('sequence:shape');
-        }
-
         $grants = [];
 
-        foreach ($steps as $step) {
-            if (!is_array($step)) {
-                throw self::refuse('shape');
+        foreach (ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX) as $step) {
+            ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
+
+            // 828.1.b.1 — « *this card gains* » : une Dependent Ability ne cible pas, elle
+            // s'applique à sa source. Un `each` demanderait de balayer le plateau à chaque lecture
+            // de Might — ce que la task-43 tranche 2 a écrit pour la 363, sous une AUTRE règle : la
+            // 828.1.b.1 dit « this card » et rien d'autre, donc l'y admettre ici serait appliquer
+            // à des objets qu'aucune phrase ne nomme.
+            $target = $step['target'] ?? null;
+            $determiner = is_array($target) ? ($target['determiner'] ?? null) : null;
+
+            if ($determiner !== self::SELF) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    self::PREFIX.'target:'.(is_string($determiner) ? $determiner : 'none'),
+                );
             }
 
-            $grants[] = self::grant($step);
+            $grants[] = ContinuousGrantShape::grantOf($step, self::PREFIX);
         }
 
         return $grants;
-    }
-
-    /**
-     * Un pas du `[Text]`, rendu à sa couche — ou refusé par ce qu'il demanderait (`#les-formes`).
-     *
-     * @param array<string, mixed> $step
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function grant(array $step): ContinuousGrant
-    {
-        $kind = $step['kind'] ?? null;
-
-        if ($kind !== 'modifier') {
-            // 828.1.b.1 — le `[Text]` peut être n'importe quelle capacité, et ce moteur n'en
-            // applique que deux couches. Le motif porte la SORTE et jamais la carte, la stance des
-            // onze lignes de `conditional:` de la task-35.
-            throw self::refuse(is_string($kind) ? $kind : 'shape');
-        }
-
-        // 828.1.b.1 — « *this card gains* » : une passive ne cible pas, elle s'applique à sa
-        // source. Un `each` demanderait de balayer le plateau à chaque lecture de Might, ce qui
-        // est le chantier de la task-43 et non celui-ci.
-        $target = $step['target'] ?? null;
-        $determiner = is_array($target) ? ($target['determiner'] ?? null) : null;
-
-        if ($determiner !== self::SELF) {
-            throw self::refuse('target:' . (is_string($determiner) ? $determiner : 'none'));
-        }
-
-        // 363 — une passive s'applique tant que sa source est sur le Board. Une durée est donc une
-        // forme que la règle ne prévoit pas ici, et l'ignorer ferait expirer à la 317.2.c un effet
-        // que rien n'a posé.
-        $duration = $step['duration'] ?? null;
-        $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;
-
-        if ($durationKind !== self::PERMANENT || ($duration['condition'] ?? null) !== null) {
-            throw self::refuse('duration:' . (is_string($durationKind) ? $durationKind : 'none'));
-        }
-
-        $layer = EffectLayer::tryFrom(is_string($step['layer'] ?? null) ? $step['layer'] : 'malformed')
-            ?? throw self::refuse('layer:' . (is_string($step['layer'] ?? null) ? $step['layer'] : 'malformed'));
-
-        $operation = ModifierOperation::tryFrom(is_string($step['operation'] ?? null) ? $step['operation'] : 'malformed')
-            ?? throw self::refuse('operation:' . (is_string($step['operation'] ?? null) ? $step['operation'] : 'malformed'));
-
-        return match ($layer) {
-            EffectLayer::Ability => self::abilityGrant($step, $operation),
-            EffectLayer::Arithmetic => self::arithmeticGrant($step, $operation),
-        };
-    }
-
-    /**
-     * **477.2 — « *I have [Assault 2]* »**, la couche Ability d'une passive.
-     *
-     * @param array<string, mixed> $step
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function abilityGrant(array $step, ModifierOperation $operation): ContinuousGrant
-    {
-        if ($operation !== ModifierOperation::GrantKeyword) {
-            throw self::refuse('operation:' . $operation->value);
-        }
-
-        $granted = is_string($step['grantedKeywordId'] ?? null) ? $step['grantedKeywordId'] : 'none';
-
-        // La famille décide, comme partout (`GrantableKeyword` `#pas-de-predicat`), et le refus est
-        // celui du reste du dépôt — un mot-clef qu'aucune famille n'applique se refuse sous son
-        // propre nom et non sous celui de la passive qui l'accorde.
-        $keyword = GrantableKeywords::tryFrom($granted)
-            ?? throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedKeyword,
-                'grant_keyword:' . $granted,
-            );
-
-        return new ContinuousGrant(EffectLayer::Ability, $operation, $keyword, self::grantedValue($step, $keyword));
-    }
-
-    /**
-     * **477.3 — « *I have +1 [M]* »**, la couche Arithmetic d'une passive.
-     *
-     * @param array<string, mixed> $step
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function arithmeticGrant(array $step, ModifierOperation $operation): ContinuousGrant
-    {
-        // 477.3.a nomme trois attributs et ce résolveur n'en lit qu'un — la même borne que
-        // `arithmeticModifier()`, et le même motif nommé.
-        if (($step['attribute'] ?? null) !== self::MIGHT) {
-            throw self::refuse('attribute:' . (is_string($step['attribute'] ?? null) ? $step['attribute'] : 'none'));
-        }
-
-        if ($operation === ModifierOperation::GrantKeyword) {
-            throw self::refuse('operation:' . $operation->value);
-        }
-
-        $amount = $step['amount'] ?? null;
-
-        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)) {
-            $kind = is_array($amount) ? ($amount['kind'] ?? null) : null;
-
-            throw self::refuse('amount:' . (is_string($kind) ? $kind : 'none'));
-        }
-
-        // 477.3.e — le signe est porté par l'opération et jamais par le montant
-        // (`ModifierOperation` `#pas-un-signe`), donc un montant négatif est une forme que rien ne
-        // lit plutôt qu'une baisse déguisée.
-        if ($amount['amount'] < 0) {
-            throw self::refuse('amount:negative');
-        }
-
-        return new ContinuousGrant(EffectLayer::Arithmetic, $operation, null, $amount['amount']);
-    }
-
-    /**
-     * **807.1.b.3** — le X du mot-clef accordé, ou 1 quand la carte l'omet, ou 0 s'il est redondant.
-     *
-     * C'est la même résolution d'implicite que `grantedKeywordValue()` fait pour un pas de
-     * résolution, et elle est refaite ici plutôt que partagée pour la raison de
-     * `#ce-nest-pas-un-effectstep` : là-bas elle accompagne une cible et une durée, ici il n'y en a
-     * pas. Ce que les deux ont en commun est la **règle**, et c'est elle qui est citée des deux
-     * côtés.
-     *
-     * @param array<string, mixed> $step
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function grantedValue(array $step, GrantableKeyword $keyword): int
-    {
-        $amount = $step['amount'] ?? null;
-
-        // 810.2 / 822.2 — une famille redondante n'a pas de X, donc un `amount` y est une forme que
-        // rien ne lit. Mesuré : aucun des 15 `grant_keyword` nus du corpus n'en porte.
-        if (!$keyword instanceof MightKeyword) {
-            if ($amount !== null) {
-                throw self::refuse('grant_keyword:' . $keyword->value . ':valued');
-            }
-
-            return 0;
-        }
-
-        if ($amount === null) {
-            // 807.1.b.3 — « *If no value is given for X, X is 1.* »
-            return 1;
-        }
-
-        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)) {
-            $kind = is_array($amount) ? ($amount['kind'] ?? null) : null;
-
-            throw self::refuse('grant_keyword:amount:' . (is_string($kind) ? $kind : 'none'));
-        }
-
-        if ($amount['amount'] < 0) {
-            throw self::refuse('grant_keyword:amount:negative');
-        }
-
-        return $amount['amount'];
-    }
-
-    /**
-     * Le refus d'une Dependent Ability — **`static:empowered:…`**, jamais `static` tout court.
-     *
-     * Le préfixe est ce qui garde le rapport lisible : `unsupported_ability: static` continue de
-     * compter les 146 passives que la task-43 ouvrira, et les Dependent Abilities que ce moteur ne
-     * sait pas appliquer se lisent à part, avec le travail que chacune demande.
-     */
-    private static function refuse(string $detail): EffectNotCompilable
-    {
-        return new EffectNotCompilable(
-            EffectCompilationRefusal::UnsupportedAbility,
-            'static:empowered:' . $detail,
-        );
     }
 }

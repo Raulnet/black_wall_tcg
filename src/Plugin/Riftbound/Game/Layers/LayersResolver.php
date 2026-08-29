@@ -289,10 +289,11 @@ final readonly class LayersResolver implements UnitMight
         }
 
         $effects = $game->activeEffectsOn($card->instanceId);
-        // 828.1.c / 441.1.a — les accords d'une Dependent Ability, lus **une fois par calcul** et
-        // non par passage : ce que la 476 relance est l'application des couches, pas la lecture du
-        // corpus (`#cinq-sources`). Le statut est relu à chaque appel de `of()`, jamais mémorisé.
-        $grants = $this->continuousGrants($card);
+        // 828.1.c / 441.1.a / 363 — les accords CONTINUS qui portent sur cet objet, lus **une fois
+        // par calcul** et non par passage : ce que la 476 relance est l'application des couches, pas
+        // la lecture du corpus (`#six-sources`). Le statut et le plateau sont relus à chaque appel
+        // de `of()`, jamais mémorisés.
+        $grants = $this->continuousGrants($game, $card);
         $might = $printed;
 
         // 476 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
@@ -350,10 +351,31 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **828.1.c / 363 — ce que la capacité CONTINUE de cet objet lui accorde**, ou `[]`.
+     * **828.1.c / 363 — les accords CONTINUS qui portent sur cet objet**, ou `[]`.
+     *
+     * <a id="six-sources"></a>
+     * ## Elles sont SIX depuis la task-43 (tranche 2) — la passive d'un AMI
+     *
+     * ```
+     * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * La sixième est la première qui **ne se lise pas sur cet objet-ci** : elle est écrite sur une
+     * AUTRE carte — « *Other friendly units have +1 [M] here* » —, donc elle demande le plateau
+     * pour savoir qui la porte. C'est la seconde source de tout ce résolveur à en avoir besoin
+     * après le Might Bonus d'une carte attachée (`#might-bonus`), et les deux le demandent pour la
+     * même raison : ce qui module la Might d'un objet n'est pas toujours écrit dessus.
+     *
+     * **Le régime ne bouge pas d'un mot** : une source **relue** à chaque calcul, jamais un
+     * `ActiveEffect` posé (`ContinuousGrant` `#derive-jamais-stocke`). Il est même plus fort ici
+     * qu'à la cinquième : ce qui la fait cesser n'est pas un statut mais un **déplacement** — la
+     * source quitte le Board (363), ou l'un des deux change de Location (359.3.f.1) —, et aucun
+     * chemin de Move n'a donc à retirer quoi que ce soit. **Zéro schéma ne monte**,
+     * `Boardgame::SCHEMA_VERSION` reste à **1.26**.
      *
      * <a id="cinq-sources"></a>
-     * ## Elles sont CINQ depuis la task-41 (tranche 3) — l'Empowered Ability
+     * ## Elles étaient CINQ depuis la task-41 (tranche 3) — l'Empowered Ability
      *
      * ```
      * 363.       Passive Abilities apply as long as their source is on the board.
@@ -378,22 +400,158 @@ final readonly class LayersResolver implements UnitMight
      * désignation : `PrintedCharacteristics::empoweredGrants()` rend ce que la carte **imprime**,
      * et c'est le résolveur qui sait lire un plateau (`PrintedCharacteristics` `#condition`).
      *
-     * **Elle ne relance PAS le point fixe de la 476**, et c'est ce qui la distingue de la couche
-     * Ability : un accord continu ne dépend d'aucune valeur calculée — la condition est un booléen
-     * de l'objet, pas une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre,
-     * ce qu'un test tient.
+     * **Elles ne relancent PAS le point fixe de la 476**, et c'est ce qui les distingue de la
+     * couche Ability : un accord continu ne dépend d'aucune valeur calculée — la condition de la
+     * cinquième est un booléen de l'objet, et les trois prédicats de la sixième sont une **Location**
+     * (141.1.a.1), un **contrôleur** (740.1.a) et une lecture de la couche 0 (« est-ce une Unit ? »).
+     * Aucun n'est une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre, ce
+     * qu'un test tient par l'espion plutôt que par la valeur.
      *
      * @return list<ContinuousGrant>
      */
-    private function continuousGrants(CardInstance $card): array
+    private function continuousGrants(Boardgame $game, CardInstance $card): array
     {
+        $grants = $this->friendlyGrants($game, $card);
+
         // 441.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
         // capacité de ce moteur qui s'applique sans condition (828.1.c).
         if (!$card->isEmpowered()) {
-            return [];
+            return $grants;
         }
 
-        return $this->printed->empoweredGrants($card);
+        return [...$grants, ...$this->printed->empoweredGrants($card)];
+    }
+
+    /**
+     * **363 / 740.1.a — ce que les passives des AUTRES objets amis accordent à celui-ci.**
+     *
+     * ```
+     * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a.   A "friendly" object is an object controlled by the same player.
+     * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their
+     *            Base.
+     * 359.3.f.1. Some information used by abilities is referenced from the source of those
+     *            abilities … words like "here," "my," or "its."
+     * ```
+     *
+     * <a id="chaque-ami"></a>
+     * ## Elle balaie le Board du CONTRÔLEUR, et c'est la 740.1.a tenue par la collecte
+     *
+     * « *friendly* » est relatif au contrôleur de la **capacité**, donc chercher les sources chez
+     * le contrôleur de la carte visée répond à la question dans le bon sens : une passive du siège
+     * d'en face ne peut pas atteindre cette boucle, et il n'y a pas de prédicat « ami » qu'un
+     * appelant pourrait oublier d'interroger (`FriendlyGrant` `#trois-predicats-et-pas-un-filtre`).
+     *
+     * **Trois zones, et ce sont celles où un objet du Board vit** : la Base (107.1.c), les
+     * garnisons des Battlefields (141.1.a.1) et la Legend Zone (107.4, dont la 107.4.c fait un Game
+     * Object). La Champion Zone est dehors parce que la 108.3 en fait une zone **hors** du Board,
+     * donc une passive qui y dormirait ne s'appliquerait pas (363).
+     *
+     * <a id="pas-le-carton-du-lieu"></a>
+     * **Le carton d'un Battlefield (107.2) n'est PAS balayé**, et ça ne coûte rien aujourd'hui :
+     * les trois cartes du corpus qui portent un accord de Might depuis un Battlefield
+     * (`Trifarian War Camp`, `Kinkou Temple`, `Brush`) sont refusées par leur **filtre** — la
+     * première vise les unités des deux sièges (`controller: null`), les deux autres visent une
+     * famille de tags ou un mot-clef. Aucune n'accorde donc quoi que ce soit à qui que ce soit, et
+     * les balayer produirait exactement la même liste vide.
+     *
+     * **L'ORDRE est celui du plateau** — la Base, la Legend Zone, puis les Battlefields dans
+     * l'ordre de la 190 —, et c'est le timestamp de la 480 comme partout ici : il ne change rien à
+     * une somme d'entiers, et il est suivi quand même pour le jour où un effet lira la valeur qu'il
+     * modifie (`#arithmetique`).
+     *
+     * **Elle ne demande AUCUNE Might résolue**, et c'est ce qui l'empêche de boucler : « *units* »
+     * se lit à la **couche 0** (`printed->mightOf()`), jamais par `of()`. Poser la question au
+     * résolveur ferait qu'une passive amie se demanderait sa propre valeur — la boucle que le
+     * plafond de la 476 attraperait, une fois par unité et par Cleanup.
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function friendlyGrants(Boardgame $game, CardInstance $card): array
+    {
+        $seatIndex = $card->controllerIndex();
+        $grants = [];
+
+        foreach ($this->boardObjectsOf($game, $seatIndex) as $source) {
+            foreach ($this->printed->friendlyGrants($source) as $friendly) {
+                if ($this->reaches($game, $friendly, $source, $card)) {
+                    $grants[] = $friendly->grant;
+                }
+            }
+        }
+
+        return $grants;
+    }
+
+    /**
+     * **Cette passive-là atteint-elle cet objet-ci ?** — les trois clauses de `FriendlyGrant`,
+     * évaluées sur le plateau.
+     *
+     * `false` sur une source **sans Location** quand la passive dit « *here* » : un Champion Legend
+     * en Legend Zone est sur le Board (107.4) et n'est à aucune des deux Locations de la 141.1.a.1,
+     * donc la 359.3.f.2.a s'applique — le référent ne trouve rien, l'instruction est ignorée. C'est
+     * la stance de `RiftboundTargetView` `#source-introuvable`, et elle applique **moins** que la
+     * carte plutôt que partout.
+     */
+    private function reaches(
+        Boardgame $game,
+        FriendlyGrant $friendly,
+        CardInstance $source,
+        CardInstance $card,
+    ): bool {
+        // « *Other* » — la source est hors de sa propre passive.
+        if ($friendly->excludesSource && $source->instanceId === $card->instanceId) {
+            return false;
+        }
+
+        // 141.1 — « *units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit »
+        // (`PrintedCharacteristics`), et un Gear attaché tombe ici sans qu'une garde d'attache soit
+        // écrite.
+        if ($friendly->unitsOnly && $this->printed->mightOf($card) === null) {
+            return false;
+        }
+
+        if (!$friendly->atSourceLocation) {
+            return true;
+        }
+
+        $here = $game->locationOf($source->instanceId);
+
+        return $here !== null && $here === $game->locationOf($card->instanceId);
+    }
+
+    /**
+     * **107 — les objets que ce siège contrôle SUR LE BOARD**, dans l'ordre du plateau
+     * (`#chaque-ami`).
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjectsOf(Boardgame $game, int $seatIndex): array
+    {
+        $objects = [];
+
+        // 718.5.e — les DEUX Bases et les DEUX Legend Zones, filtrées par le contrôleur : un objet
+        // peut vivre dans la zone d'un siège et être contrôlé par l'autre, donc chercher dans la
+        // seule zone du siège manquerait une passive qui lui appartient.
+        foreach ($game->players() as $player) {
+            foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
+                if ($object->controllerIndex() === $seatIndex) {
+                    $objects[] = $object;
+                }
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                // 718.5.e — le contrôleur est relu sur l'objet et jamais déduit de la zone : une
+                // carte peut vivre dans la zone d'un siège et être contrôlée par l'autre.
+                if ($unit->controllerIndex() === $seatIndex) {
+                    $objects[] = $unit;
+                }
+            }
+        }
+
+        return $objects;
     }
 
     /**

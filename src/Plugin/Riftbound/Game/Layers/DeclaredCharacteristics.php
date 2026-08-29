@@ -86,12 +86,29 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                            il vit sur l'objet
      *                                                            (`CardInstance::isEmpowered()`),
      *                                                            que le résolveur lit lui-même
+     * @param array<string, list<FriendlyGrant>> $friendlyGrantsByCardId 363 / 740.1.a — ce que la
+     *                                                            passive de cette carte accorde aux
+     *                                                            AUTRES objets amis. **Une CINQUIÈME
+     *                                                            map**, et la seule dont la valeur
+     *                                                            ne décrive pas la carte qui la
+     *                                                            porte : un scénario qui déclare
+     *                                                            « *Other friendly units have +1
+     *                                                            [M] here* » sur `commander` ne dit
+     *                                                            rien de la Might du commandant
+     *                                                            lui-même. À **qui** cet accord va
+     *                                                            n'est jamais déclaré ici — il
+     *                                                            dépend du plateau, que le
+     *                                                            résolveur lit (`LayersResolver`
+     *                                                            `#chaque-ami`). Une carte absente
+     *                                                            n'accorde rien, ce qui est
+     *                                                            exactement `[]`
      */
     public function __construct(
         private array $mightByCardId = [],
         private array $keywordsByCardId = [],
         private array $mightBonusByCardId = [],
         private array $empoweredGrantsByCardId = [],
+        private array $friendlyGrantsByCardId = [],
     ) {
     }
 
@@ -146,5 +163,14 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function empoweredGrants(CardInstance $card): array
     {
         return $this->empoweredGrantsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 363 / 740.1.a — les accords amis déclarés, `[]` pour une carte que le scénario n'a pas
+     * nommée (`PrintedCharacteristics` `#la-sixieme`).
+     */
+    public function friendlyGrants(CardInstance $card): array
+    {
+        return $this->friendlyGrantsByCardId[$card->cardId] ?? [];
     }
 }

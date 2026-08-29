@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
@@ -12,6 +13,7 @@ use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
@@ -65,6 +67,18 @@ final class LayersResolverTest extends TestCase
 
     /** 828.1.b.1 — « *[Empowered] > I have +1 [M] and [Ganking]* » : les DEUX couches (`Kinkou Lifeblade`). */
     private const EMPOWERED_MIGHT_AND_GANKING = 'empowered-might-and-ganking';
+
+    /** 363 / 740.1.a — « *Other friendly units have +1 [M] **here*** » (`Garen, Commander`). */
+    private const COMMANDER_HERE = 'commander-here';
+
+    /** 363 — « *Other friendly units have +2 [M]* », sans Location (`Baron Nashor`). */
+    private const COMMANDER_GLOBAL = 'commander-global';
+
+    /** 141.1 — la même passive sans le filtre `units`, pour éprouver le prédicat isolément. */
+    private const COMMANDER_ANY_CARD = 'commander-any-card';
+
+    /** Un compteur d'unicité pour `place()` — deux cartes identiques cohabitent dans ces tests. */
+    private static int $placed = 0;
 
     /** 142.4.b — sans désignation, la Might courante est l'imprimée. */
     public function test_an_undesignated_unit_reads_its_printed_might(): void
@@ -967,6 +981,179 @@ final class LayersResolverTest extends TestCase
         self::assertSame(3, $this->resolver()->of($game, $bystander));
     }
 
+    /**
+     * **363 / 740.1.a — « *Other friendly units have +1 [M] here* », la SIXIÈME source.**
+     *
+     * C'est la première du résolveur qui ne se lise pas sur l'objet dont on demande la Might : le
+     * commandant est une AUTRE carte, et c'est le plateau qui les rapproche (`#chaque-ami`).
+     */
+    public function test_a_friendly_passive_raises_a_unit_at_the_same_location(): void
+    {
+        $game = $this->board();
+        $commander = $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(4, $this->resolver()->of($game, $ally));
+        // « *Other* » — la source est hors de sa propre passive (`FriendlyGrant`).
+        self::assertSame(5, $this->resolver()->of($game, $commander), '« Other » exclut la source');
+    }
+
+    /**
+     * **359.3.f.1 / 141.1.a.1 — « *here* » est la MÊME Location, et rien d'autre.**
+     *
+     * Le contrôle qui compte est négatif : une unité amie posée au Battlefield **1** ne reçoit rien
+     * d'un commandant du Battlefield **0**. Une lecture qui oublierait le prédicat passerait le test
+     * précédent et échouerait ici — c'est exactement le sens NON SÛR que la tranche 1 a réparé dans
+     * la grammaire (`.agent/moteur.md#le-here-est-rendu`).
+     */
+    public function test_here_stops_at_the_location_boundary(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $elsewhere = $this->place($game, self::PLAIN, ZoneId::Battlefield, 1);
+
+        self::assertSame(3, $this->resolver()->of($game, $elsewhere));
+    }
+
+    /**
+     * **141.1.a.1 — une Location est « *a Battlefield **or their Base*** »**, et le « here » d'une
+     * source posée à sa Base y désigne donc la Base.
+     *
+     * C'est la lecture que la task-40 tranche 3 a tranchée pour le ciblage
+     * (`.agent/moteur.md#ici-lit-une-location`), reprise telle quelle : le nom du prédicat dit
+     * « battlefield », la règle dit Location, et la règle gagne.
+     */
+    public function test_here_reads_a_location_and_not_only_a_battlefield(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_HERE, ZoneId::Base, 0);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Base, 0);
+
+        self::assertSame(4, $this->resolver()->of($game, $ally));
+    }
+
+    /**
+     * **740.1.a — « *friendly* » est le contrôleur, et une unité d'en face ne reçoit rien.**
+     *
+     * Les deux unités partagent la Location — la 141.1.a.1 met les deux garnisons au même endroit —
+     * donc seul le contrôleur les sépare. C'est ce que la collecte tient par construction plutôt que
+     * par un prédicat (`LayersResolver` `#chaque-ami`).
+     */
+    public function test_a_friendly_passive_never_reaches_the_other_seat(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $enemy = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0, seatIndex: 1);
+
+        self::assertSame(3, $this->resolver()->of($game, $enemy));
+    }
+
+    /**
+     * **363 — la passive s'applique tant que sa source est SUR LE BOARD**, donc elle tombe avec
+     * elle et sans qu'aucun chemin n'ait à la retirer.
+     *
+     * C'est le régime du Might Bonus (⚖️ n°1 de la task-30) vérifié sur la sixième source : rien
+     * n'est posé, donc rien n'a à être nettoyé — retirer le commandant de sa zone suffit.
+     */
+    public function test_the_passive_falls_when_its_source_leaves_the_board(): void
+    {
+        $game = $this->board();
+        $commander = $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(4, $this->resolver()->of($game, $ally));
+
+        $game->battlefieldAt(0)->units->remove($commander->instanceId);
+        $commander->moveTo(ZoneId::Trash);
+        $game->player(0)->trash->add($commander);
+
+        self::assertSame(3, $this->resolver()->of($game, $ally), '363 : la source a quitté le Board');
+        self::assertSame([], $game->activeEffects(), 'aucun effet n’a été posé, donc rien à retirer');
+    }
+
+    /**
+     * **Sans « *here* », l'accord est GLOBAL** — « *Other friendly units have +2 [M]* » — et c'est
+     * ce que la carte dit : `Baron Nashor` ne borne rien.
+     */
+    public function test_a_passive_without_here_reaches_every_friendly_location(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_GLOBAL, ZoneId::Base, 0);
+        $atBattlefield = $this->place($game, self::PLAIN, ZoneId::Battlefield, 1);
+
+        self::assertSame(5, $this->resolver()->of($game, $atBattlefield));
+    }
+
+    /**
+     * **141.1 — « *units* » se lit à la COUCHE 0**, jamais par une Might résolue.
+     *
+     * Le contrôle est structurel autant que sémantique : un gear n'a pas de Might imprimée (150.4),
+     * donc `of()` le court-circuite avant tout — et la passive à filtre `units` ne le viserait pas
+     * davantage. Ce que ce test ajoute est l'autre bord : une passive **sans** filtre de type
+     * n'atteint pas non plus un gear, parce que `of()` rend `null` en premier.
+     */
+    public function test_a_gear_is_never_raised_by_a_friendly_passive(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_ANY_CARD, ZoneId::Base, 0);
+        $gear = new CardInstance('i-gear', self::GEAR_3, 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($gear);
+
+        self::assertNull($this->resolver()->of($game, $gear));
+    }
+
+    /**
+     * **359.3.f.2.a — une source SANS Location ne vise personne**, et c'est un aveu et non un repli.
+     *
+     * Un Champion Legend est sur le Board (107.4) et n'est à aucune des deux Locations de la
+     * 141.1.a.1, donc son « *here* » ne trouve rien — le référent rend `null` et l'instruction est
+     * ignorée. Rendre le plateau entier ferait viser partout une capacité qui dit « ici », ce que
+     * `RiftboundTargetView` `#source-introuvable` refuse déjà pour un ciblage.
+     */
+    public function test_a_source_without_a_location_grants_nothing_under_here(): void
+    {
+        $game = $this->board();
+        $legend = new CardInstance('i-legend', self::COMMANDER_HERE, 0, 0, ZoneId::LegendZone);
+        $game->player(0)->legendZone->add($legend);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(3, $this->resolver()->of($game, $ally));
+    }
+
+    /**
+     * **476 — la sixième source ne relance PAS le point fixe non plus.**
+     *
+     * Ses trois prédicats sont une Location (141.1.a.1), un contrôleur (740.1.a) et une lecture de
+     * la couche 0 — aucun n'est une Might, donc rien ne peut dépendre du résultat. Mesuré par
+     * l'espion et non par la valeur, la stance de `RecordingCharacteristics`.
+     */
+    public function test_a_friendly_passive_does_not_add_a_pass(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        $spy = new RecordingCharacteristics($this->printed());
+        self::assertSame(4, (new LayersResolver($spy))->of($game, $ally));
+        self::assertSame(2, $spy->passes(), '476 : le balayage du plateau n’est pas un passage');
+    }
+
+    /**
+     * **Deux commandants se SOMMENT**, et l'ordre du balayage ne décide de rien (480.3).
+     *
+     * Une somme d'entiers ne dépend pas de son ordre, et c'est pourquoi celui du plateau est suivi
+     * sans être affirmé : ce que le test tient est le total, pas la séquence.
+     */
+    public function test_two_friendly_passives_are_summed(): void
+    {
+        $game = $this->board();
+        $this->place($game, self::COMMANDER_HERE, ZoneId::Battlefield, 0);
+        $this->place($game, self::COMMANDER_GLOBAL, ZoneId::Battlefield, 0);
+        $ally = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(6, $this->resolver()->of($game, $ally));
+    }
+
     private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
     {
         return new ActiveEffect(
@@ -979,9 +1166,23 @@ final class LayersResolverTest extends TestCase
         );
     }
 
+    /**
+     * Un plateau de Duel, **avec ses deux Battlefields** (485.4).
+     *
+     * Ils sont posés ici plutôt que dans un helper à part parce qu'une passive amie se lit sur le
+     * PLATEAU (`LayersResolver` `#chaque-ami`) : un test qui en pose une à un lieu inexistant
+     * lèverait, et un test qui n'en poserait aucune ne dirait rien du prédicat `here`. Les onze
+     * tests qui ne s'en servent pas ne les voient pas — une garnison vide ne change aucune Might.
+     */
     private function board(): Boardgame
     {
-        return Boardgame::newDuel('m-layers', 'Alice', 'Bo', rngSeed: 4242, firstPlayerIndex: 0);
+        $game = Boardgame::newDuel('m-layers', 'Alice', 'Bo', rngSeed: 4242, firstPlayerIndex: 0);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('i-bf-0', 'a-battlefield', 0, 0, ZoneId::BattlefieldZone)),
+            new Battlefield(new CardInstance('i-bf-1', 'a-battlefield', 1, 1, ZoneId::BattlefieldZone)),
+        ]);
+
+        return $game;
     }
 
     private function resolver(): LayersResolver
@@ -996,6 +1197,10 @@ final class LayersResolverTest extends TestCase
                 self::ASSAULT_2 => 2, self::SHIELD_1 => 3, self::PLAIN => 3,
                 self::EMPOWERED_PLUS_TWO => 3, self::EMPOWERED_ASSAULT_3 => 2,
                 self::EMPOWERED_MIGHT_AND_GANKING => 3,
+                // 363 — les deux commandants sont des UNITÉS : leur passive vise les autres, et
+                // leur propre Might reste la leur (`FriendlyGrant`, « *Other* »).
+                self::COMMANDER_HERE => 5, self::COMMANDER_GLOBAL => 5,
+                self::COMMANDER_ANY_CARD => 5,
             ],
             [
                 self::ASSAULT_2 => [MightKeyword::Assault->value => 2],
@@ -1034,12 +1239,75 @@ final class LayersResolverTest extends TestCase
                     ),
                 ],
             ],
+            // 363 / 740.1.a — ce que la passive de chaque carte accorde aux AUTRES objets amis. À
+            // QUI n'est pas déclaré ici : les trois prédicats sont évalués sur le plateau par le
+            // résolveur (`FriendlyGrant` `#trois-predicats-et-pas-un-filtre`).
+            [
+                self::COMMANDER_HERE => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+                        unitsOnly: true,
+                        excludesSource: true,
+                        atSourceLocation: true,
+                    ),
+                ],
+                self::COMMANDER_GLOBAL => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                        unitsOnly: true,
+                        excludesSource: true,
+                        atSourceLocation: false,
+                    ),
+                ],
+                self::COMMANDER_ANY_CARD => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+                        unitsOnly: false,
+                        excludesSource: true,
+                        atSourceLocation: false,
+                    ),
+                ],
+            ],
         );
     }
 
     private function unit(string $cardId, ZoneId $zone): CardInstance
     {
         return new CardInstance('i-' . $cardId, $cardId, 0, 0, $zone);
+    }
+
+    /**
+     * Une carte posée **dans une zone du Board**, à une Location de la 141.1.a.1.
+     *
+     * La sixième source balaie le plateau (`LayersResolver` `#chaque-ami`), donc à la différence
+     * d'`unit()` — qui suffit aux cinq autres, `of()` lisant l'objet qu'on lui passe — une carte
+     * qui n'est dans aucune zone y serait invisible. L'`instanceId` est unique par appel : deux
+     * unités de la même carte cohabitent dans ces tests, et c'est justement ce qu'ils mesurent.
+     */
+    private function place(
+        Boardgame $game,
+        string $cardId,
+        ZoneId $zone,
+        int $index,
+        int $seatIndex = 0,
+    ): CardInstance {
+        $card = new CardInstance(
+            sprintf('i-%s-%s-%d-%d-%d', $cardId, $zone->value, $index, $seatIndex, ++self::$placed),
+            $cardId,
+            $seatIndex,
+            $seatIndex,
+            $zone,
+        );
+
+        if ($zone === ZoneId::Base) {
+            $game->player($index)->base->add($card);
+
+            return $card;
+        }
+
+        $game->battlefieldAt($index)->units->add($card);
+
+        return $card;
     }
 
     /**

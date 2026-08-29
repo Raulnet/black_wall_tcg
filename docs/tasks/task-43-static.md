@@ -205,7 +205,7 @@ artefacts incomplets que `.agent/moteur.md#trois-artefacts-incomplets` nomme dep
 un « here », donc aucune n'appartient à cette tranche ; deux d'entre elles sont déjà tenues par les
 listes de ce même fichier de test. Et les deux `Lonely Poro`, ci-dessus.
 
-### Tranche 2 — la source ARITHMETIC continue (477.3, 363)
+### Tranche 2 — la source ARITHMETIC continue (477.3, 363) — **LIVRÉE (2026-08-30)**
 
 1. **`LayersResolver` gagne une cinquième source** : les capacités `static` à `modifier:
    increase/decrease might` des objets **sur le Board**, lues à chaque calcul (le régime du Might
@@ -223,6 +223,202 @@ listes de ce même fichier de test. Et les deux `Lonely Poro`, ci-dessus.
 5. **Le compilateur** : une carte dont le seul `static` est de cette forme devient exécutable ; ce
    qui entre est nommé, et **une remesure par deck porteur** (`Garen, Commander` est dans un deck
    de la paire de référence ? l'agent mesure : si oui, Lux/Garen **bouge** et c'est le résultat).
+
+#### Ce qui a été livré
+
+La **SIXIÈME source** du résolveur (`LayersResolver` `#six-sources`) et la première dont la cause
+vive sur une **autre carte** : les cinq précédentes se lisent sur l'objet dont on demande la Might,
+ou sur ce qui lui est attaché ; celle-ci demande de balayer le Board du contrôleur
+(`#chaque-ami`). C'est la seconde source à avoir besoin du plateau après le Might Bonus, et la
+task-41 tranche 3 l'annonçait mot pour mot.
+
+**ZÉRO SCHÉMA NE MONTE**, et c'est ce que la task promettait pour toutes les passives :
+`Boardgame::SCHEMA_VERSION` reste à **1.26**. Un accord continu se **relit** à chaque calcul, jamais
+posé — le ⚖️ n°1 de la task-30 (`ContinuousGrant` `#derive-jamais-stocke`) pour la seconde fois, et
+c'est ce qu'un scénario rejouable vérifie sur une partie déroulée plutôt que sur un test unitaire.
+
+Quatre pièces, et une seule est neuve dans son principe :
+
+| Où | Ce qu'elle fait |
+|---|---|
+| `PassiveAbility` | lit le nœud **une fois pour deux consommateurs**, le motif d'`EmpoweredAbility` (`#un-seul-lecteur`) |
+| `ContinuousGrantShape` | ce que les **deux** familles de passives partagent — extrait d'`EmpoweredAbility`, sans qu'un seul refus change de nom |
+| `FriendlyGrant` | un `ContinuousGrant` **plus trois prédicats de plateau**, et jamais un filtre recopié |
+| `Boardgame::locationOf()` | la Location d'un objet (141.1.a.1), la grammaire de `RiftboundCardLocator::at()` et pas une seconde |
+
+**Le préfixe de refus est un ARGUMENT et non un littéral** (`ContinuousGrantShape` `#le-prefixe`) :
+les six lignes `static:empowered:*` de la task-41 sont rendues **au caractère près** par le lecteur
+partagé, ce que le diff `--format=json` confirme plutôt que la lecture.
+
+#### ⚠️ ÉCART AU CADRAGE — la portée `self` n'est PAS ouverte, et le motif est mesuré
+
+Le point 1 annonçait « *portée : `self` (38), `each friendly` …* ». **La portée `self` est refusée en
+entier**, sous `static:target:self`, et trois mesures le fondent (`PassiveAbility`
+`#pas-la-portee-self`) :
+
+- le corpus porte **35** passives de portée `self` et non 38, dont **15** à condition nulle ;
+- **quatorze des quinze portent un montant DÉRIVÉ** (`stat_ref`, `count`, `binary`) : la 478-479 les
+  refuserait de toute façon, donc ouvrir la portée ne les ferait pas entrer ;
+- **la quinzième est `Crimson Pigeons`** (unl-154-219), dont l'artefact a **perdu son « *while I'm
+  attacking with another unit* »** au site que la tranche 1 tarife. L'appliquer donnerait +2 en
+  permanence — **PLUS** que la carte, le sens **non sûr** que la tranche 1 existait précisément pour
+  éviter. Et son artefact réparé serait refusé quand même, par sa condition.
+
+`RiftboundPassiveAbilityTest` `#crimson-pigeons` tient le refus **daté** : il affirme les deux
+moitiés ensemble — la condition est bien nulle dans l'artefact, et la lecture refuse quand même —,
+donc il rougit le jour où la grammaire rend le `while`.
+
+#### ⚠️ LES TROIS PRÉDICATS DU ⚖️ n°1 N'ONT AUCUN OCCUPANT — mesuré avant d'écrire une ligne
+
+Le ⚖️ n°1 (option A) autorisait `null`, `alone` (740.2.a), `ChampionZoneIsEmpty` (108.3) et
+`is_at_battlefield` (141.1.a.1). Sur les **57** capacités `static` du corpus qui portent un
+modificateur arithmétique de Might hors Empowered, **aucune** ne porte l'un des trois : les vingt
+conditions non nulles sont des `comparison` (8), des `existence` (3), des `logical` (3), un
+`ordinal_occurrence` (2) et cinq conditions nommées dont **aucune** n'est `alone`.
+
+Ils ne sont donc **pas écrits** — c'est ce que la task-04 a payé une fois en écrivant puis retirant
+une machinerie sans entrée. `UnitIsAlone` ajoute une seconde raison, structurelle : il demande
+`UnitMight::of()`, donc l'évaluer depuis une passive ferait qu'un calcul de Might demande une Might,
+une fois par unité et par Cleanup.
+
+L'option A **est** appliquée : `null` est servi, et les vingt autres se lisent une par une dans le
+rapport (`static:condition:*`, cinq lignes nommées plus les sortes).
+
+#### ⚠️ UNE COLLISION D'IDENTIFIANTS EST TOMBÉE AVEC — trouvée par la MESURE, et plus vieille que la task
+
+`{jeu}:game:measure` sur la paire de référence s'est arrêté sur « *"base" is not a valid Destination
+for this Standard Move* ». Le motif n'est ni la passive ni le résolveur : **deux Game Objects
+portaient un même identifiant** (`RiftboundGameSetup` `#un-seul-compteur`).
+
+```
+119. Each physical copy of a card is a separate Game Object.
+```
+
+Le compteur de copies repartait de **zéro à chaque section** de la liste, donc une carte rangée à la
+fois en Champion Zone et au Main Deck recevait deux fois `p{siège}:{carte}:0`. Le corpus en compte
+**ONZE listes sur 36** (`Garen, Commander`, `Lux, Crownguard`, `Fiora, Peerless`, `Annie, Fiery`…),
+et le défaut est aussi vieux que la méthode.
+
+**Il était INATTEIGNABLE, et c'est ce qui l'a caché** : un Chosen Champion ne quitte sa zone que s'il
+est **jouable** (419.1.a), et aucune des onze cartes ne compilait. Cette tranche en rend une
+exécutable, et la collision est devenue une partie qui **plante** — `findCard()` rendait un
+exemplaire quand le Move demandait l'autre, donc un Standard Move offert puis refusé (144.4).
+
+**Le correctif est un compteur par `(siège, carte)` pour toute la mise en place**, et il est choisi
+pour ce qu'il **préserve** : une carte qu'une seule section porte garde ses identifiants au caractère
+près, donc 25 listes sur 36 ne bougent pas. Seul l'exemplaire de Main Deck d'une carte déjà placée
+décale d'un — le Champion garde `:0`, la 111/112 le plaçant avant la 114.
+
+**ET IL NE DÉPLACE AUCUNE PARTIE, mesuré et non supposé** : appliqué **SEUL** sur `main`, il rend
+17 / 50 / 31,4 / σ8,7, 18-12, 13 856 pas et la **même suite graine par graine** que la mesure
+d'avant. L'attribution est donc propre — tout ce que la remesure ci-dessous montre vient de
+`Garen, Commander`, et rien du correctif.
+
+C'est le motif de `.agent/moteur.md#un-invariant-est-tombe-avec` (task-42, tranche 2) pour la seconde
+fois : un invariant du moteur trouvé par une **mesure** et jamais par une lecture.
+
+#### Mesuré
+
+`riftbound:effects:coverage` **19 / 123 / 1 038 → 19 / 124 / 1 037**, déclencheurs neutralisés **6**
+inchangés. Le `--format=json` est **identique partout ailleurs** que dans les détails
+d'`unsupported_ability` : `effects`, `playable`, `inert`, `inertCards` et les huit autres familles
+de refus au byte.
+
+`unsupported_ability: static` comptait **167 cartes** sous un seul mot et en compte **ZÉRO**,
+remplacé par **42** lignes nommées dont la somme est **166** — plus **une** entrante. La somme se
+referme au chiffre près.
+
+| Ligne | cartes | Ligne | cartes |
+|---|---|---|---|
+| `static:cost_modifier` | 26 | `static:condition:existence` | 3 |
+| `static:operation:grant_keyword` | 21 | `static:condition:logical` | 3 |
+| `static:operation:restrict_permission` | 18 | `static:condition:named:is_at_battlefield` | 3 |
+| `static:condition:comparison` | 8 | `static:cost_gated` | 3 |
+| `static:operation:grant_permission` | 8 | `static:target:each:any` | 3 |
+| `static:triggered` | 8 | huit lignes de **2** | 16 |
+| `static:optional` | 7 | onze lignes de **1** | 11 |
+| `static:trigger_amplifier` | 5 | | |
+| `static:would_instead` | 5 | | |
+| `static:action` | 4 | | |
+| `static:conditional` | 4 | | |
+
+**L'entrante est `Garen, Commander`** (ogs-013-024, « *Other friendly units have +1 [M] here* »), et
+elle entre dans la **seconde** colonne : une passive n'exécute rien, elle modifie une
+caractéristique — le mouvement d'`[Assault X]` à la task-23 tranche 1. **Aucune carte ne sort.**
+
+**Les deux listes de corpus ne bougent PAS — 70 / 77**, l'écart restant à **7** pour la onzième
+fois. C'est exact et non étonnant : `Garen, Commander` coûte **6 Energy + 1 Power Order**, que les
+runes **Mind** du balayage ne produisent pas (164.2.b) — le motif du paiement pour la douzième fois.
+
+**Les 18 `triggered` rangés sous un `static` sont NOMMÉS et non contournés** — `static:triggered`
+compte 8 cartes —, et c'est l'**ordre** des contrôles qui le permet : la sorte du nœud passe avant
+la condition, parce que ces déclenchements portent **tous** un `has_played_card_this_turn` et
+seraient sinon tombés dans une ligne qui parle d'autre chose (`PassiveAbility` `#lordre-des-refus`).
+
+**136.2.b — `friendlyGrants()` ne lit que `abilities`, et ce silence ne coûte RIEN** : les **trois**
+passives de Might que le corpus écrit en section 136 sont **toutes** de portée `self`, donc refusées
+de toute façon. Un test daté le tient (`#la-136-ne-coute-rien`) et rougira le jour où le corpus
+écrira une passive amie sous un Effect Text.
+
+`make test` 2 174 → **2 210** (41 132 assertions), `test-suites-check` 2 210 = **1392** + 218 + 499
++ 101 ; `make stan` **[OK] No errors**, `phpstan-baseline.neon` **inchangée** ; `make cs` **0 fichier
+sur 758** ; `make rules-check` vert aux **cinq** gardes après régénération (17 527 → **17 762**
+citations, 1 165 → **1 169** règles, **94** numéros inexistants — INCHANGÉ) ;
+`deck-remeasure --fail-on-drift` **429 valeurs / 0 écart** ; `make js-check` vert et `make js-test`
+**234** (inchangé — aucune ligne de JS ne bouge).
+
+**`make db-e2e` remonte les HUIT plateaux**, et **deux** ont bougé : `cible-attendue` 123 → **131**
+pas et `move-et-showdown` 117 → **125**. Les deux sont la graine 26001 sur `Lux` / `Garen`, donc les
+deux jouent la carte entrante — un checkpoint a rougi et il a été **re-dérivé** plutôt que
+contourné : la liste de candidates de la 355.8 porte désormais `Garen, Commander` en tête et
+`Vanguard Sergeant` n'y est plus. C'est ce qu'un checkpoint existe pour dire.
+
+**⚠️ `make test` rend « OK, but there were issues! »** — 3 notices PHPUnit, toutes **antérieures** et
+déjà nommées par les tranches 1 et 2 de la task-42.
+
+**`make js-e2e` n'est PAS rejoué, et c'est une prédiction assumée** : aucune ligne de JS, de CSS, de
+gabarit ni de projection ne bouge. Les huit plateaux se montent et leurs checkpoints passent, ce qui
+est la moitié que `db-e2e` sait dire ; ce qu'un navigateur ajouterait est un rendu qu'aucun composant
+ne fait bouger.
+
+#### Les deux remesures CPU vs CPU
+
+La paire de référence **BOUGE**, et c'est le résultat : `Garen Proving Grounds` porte
+`Garen, Commander` en Chosen Champion **et** au Main Deck.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 50 / **31,4** / σ8,7 | **18 / 12** | 464 | 2 165 | 27 | 289 | 13 856 |
+| après | 17 / 50 / **27,1** / σ7,8 | **16 / 14** | 448 | 2 173 | **36** | 269 | 12 648 |
+
+`draw` 139 → **129**, `deal_damage` 96 → **92**, `kill` 54 → **48**.
+
+**La SECONDE paire est choisie sur ce que le deck JOUE**, la leçon de
+`#la-densite-de-liste-nest-pas-une-densite-de-plateau` — sauf qu'ici il n'y a **rien à choisir** :
+`Garen, Commander` est dans **une seule** des 36 listes, et c'est celle de la paire de référence. La
+seconde paire change donc d'**adversaire** plutôt que de porteur, pour montrer que le mouvement
+n'est pas une propriété de `Lux`.
+
+| `Garen Proving Grounds` / `Zed Champion Deck` | demi-tours | victoires | cartes | taps | choix 422.1.a | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 37 / **22,8** / σ5,5 | **29 / 1** | 207 | 682 | 45 | 58 | 8 597 |
+| après | 17 / 22 / **19,5** / σ1,8 | **30 / 0** | 218 | 847 | 27 | 34 | 7 628 |
+
+**L'écart-type s'effondre — σ5,5 → σ1,8 — et c'est la lecture la plus intéressante des deux** : les
+parties longues disparaissent. Un camp dont la garnison vaut un point de Might de plus prend un
+Battlefield plus tôt et le garde, donc les parties qui s'éternisaient cessent de le faire.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-deux remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est **une carte de plus que le corpus laisse jouer**,
+et la Might qu'elle donne aux autres — jamais une stratégie.
+
+#### Écarté nommément
+
+La portée **`self`** (35 capacités, `#crimson-pigeons`) ; la couche **Ability** d'une passive amie
+(`static:operation:grant_keyword`, 21 cartes — la tranche 3, et le refus est écrit **pour** elle) ;
+les **trois prédicats du ⚖️ n°1**, sans occupant ; les **montants dérivés** (478-479, 5 cartes) ; la
+**section 136** (3 passives, toutes `self`) ; et les 39 autres lignes du tableau, chacune sous son
+nom.
 
 ### Tranche 3 — la couche ABILITY continue (477.2)
 
