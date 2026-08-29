@@ -8,12 +8,12 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 375 |
+| Citations retenues | 17 385 |
 | — structurelles | 2 131 |
-| — documentaires | 12 701 |
-| — historiques | 2 543 |
-| Règles distinctes citées | 1 155 |
-| Fichiers citants | 504 |
+| — documentaires | 12 706 |
+| — historiques | 2 548 |
+| Règles distinctes citées | 1 158 |
+| Fichiers citants | 505 |
 | Citations vers un numéro **inexistant** | 94 |
 | Candidats que la grammaire ne classe pas | 2 810 |
 
@@ -21,25 +21,25 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Racine | Citations |
 |---|---|
-| .agent | 1 204 |
+| .agent | 1 209 |
 | CLAUDE.md | 86 |
-| docs | 2 846 |
+| docs | 2 851 |
 | src/Plugin/Riftbound | 8 371 |
 | tests/Api | 1 235 |
 | tests/Plugin/Riftbound | 3 633 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 375.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 385.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 6 833 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 6 835 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 1 728 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 249 | une date `AAAA-MM-JJ` |
+| date | 1 252 | une date `AAAA-MM-JJ` |
 | millier | 918 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 726 | un nombre hors de toute plage du règlement, sans preuve |
-| unite | 78 | une unité collée (`px`, `ms`, `Mo`…) |
+| unite | 80 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 56 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 39 | un pourcentage |
 | url | 12 | une adresse |
@@ -51,7 +51,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Règle | Nom | Total | S | D | H | Fichiers en tête |
 |---|---|---|---|---|---|---|
-| 355.8 | — | 335 | 38 | 237 | 60 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` |
+| 355.8 | — | 339 | 38 | 237 | 64 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` |
 | 422.1.a | — | 236 | 40 | 174 | 22 | `.agent/moteur.md`, `tests/Api/GameSessionChoiceTest.php` |
 | 444 | Pay | 201 | 17 | 142 | 42 | `.agent/moteur.md`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 117 | — | 176 | 32 | 127 | 17 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
@@ -128,7 +128,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 107.2.a | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/document/boardgame.md` |
 | 107.2.b | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/document/boardgame.md` |
 | 107.3 | Facedown Zones | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/ZoneId.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundCardLocator.php` |
-| 107.3.a | — | 2 | 0 | 2 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/document/boardgame.md` |
+| 107.3.a | — | 3 | 0 | 3 | 0 | `.agent/plateau.md`, `docs/getdesign.md`, `src/Plugin/Riftbound/document/boardgame.md` |
+| 107.3.b | — | 1 | 0 | 1 | 0 | `.agent/plateau.md` |
+| 107.3.d | — | 1 | 0 | 1 | 0 | `.agent/plateau.md` |
+| 107.3.f | — | 1 | 0 | 1 | 0 | `.agent/plateau.md` |
 | 107.4 | Legend Zone | 26 | 1 | 22 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSessionProjectionPublicZonesTest.php`,… |
 | 107.4.a | — | 1 | 0 | 1 | 0 | `tests/Api/GameSessionActivateTest.php` |
 | 107.4.c | — | 10 | 0 | 8 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivations.php`, `.agent/moteur.md`, `.agent/routing.md` |
@@ -509,7 +512,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 355.5.b | — | 63 | 5 | 44 | 14 | `.agent/moteur.md`, `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php` |
 | 355.6 | Targeting | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 355.7 | — | 1 | 1 | 0 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EventDictionary.json` |
-| 355.8 | — | 335 | 38 | 237 | 60 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `tests/Api/GameSessionTargetTest.php` |
+| 355.8 | — | 339 | 38 | 237 | 64 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `tests/Api/GameSessionTargetTest.php` |
 | 355.9 | — | 38 | 1 | 28 | 9 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.9.a | — | 6 | 1 | 3 | 2 | `docs/tasks/task-16-cibler-355-8.md`, `docs/tasks/task-38-jouer-un-gear.md`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php` |
 | 355.9.a.1 | — | 31 | 3 | 24 | 4 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -519,7 +522,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 355.10.b | — | 32 | 3 | 22 | 7 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `.agent/moteur.md`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 355.10.c.1 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-26-spend-buff.md`, `src/Plugin/Riftbound/Game/Action/Buff.php` |
 | 355.10.d | — | 13 | 0 | 11 | 2 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`, `.agent/moteur.md`, `docs/tasks/task-40-emetteurs-de-combat.md` |
-| 355.10.d.2 | — | 47 | 4 | 32 | 11 | `tests/Api/GameSessionTargetTest.php`, `.agent/moteur.md`, `docs/tasks/task-38-jouer-un-gear.md` |
+| 355.10.d.2 | — | 48 | 4 | 32 | 12 | `tests/Api/GameSessionTargetTest.php`, `.agent/moteur.md`, `docs/tasks/task-38-jouer-un-gear.md` |
 | 355.11 | — | 4 | 1 | 2 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-16-cibler-355-8.md`,… |
 | 355.13 | — | 13 | 1 | 9 | 3 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `.agent/moteur.md`,… |
 | 355.14 | Splitting | 1 | 0 | 0 | 1 | `docs/tasks/task-16-cibler-355-8.md` |
@@ -1147,7 +1150,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 811 | Hidden | 8 | 1 | 3 | 4 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-28-ganking-ambush.md`, `docs/tasks/task-40-emetteurs-de-combat.md` |
 | 811.1 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 811.1.b | — | 3 | 0 | 2 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`,… |
-| 811.1.c | — | 4 | 0 | 3 | 1 | `.agent/moteur.md`, `docs/tasks/task-04-effets-et-triggers.md`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
+| 811.1.c | — | 5 | 0 | 4 | 1 | `.agent/moteur.md`, `.agent/plateau.md`, `docs/tasks/task-04-effets-et-triggers.md` |
 | 811.1.c.1 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 811.1.c.2 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 811.1.d | — | 9 | 0 | 5 | 4 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `.agent/moteur.md`, `docs/tasks/task-04-effets-et-triggers.md` |

@@ -24,6 +24,12 @@
  * deux assertions ne tiennent donc pas une valeur mais une **forme** — la clef est servie, et
  * l'attribut est posé par présence.
  *
+ * **Le 2026-08-29 il gagne un troisième parcours — la HiddingZone (107.3), et c'est un HÔTE** : la
+ * bande se restructure en « Garnison | BF + HiddingZone », et la case de la Facedown Zone est
+ * servie VIDE parce que rien ne peut la remplir (`board.js` `#la-hz-na-aucun-producteur`). Ce qu'il
+ * tient est donc la FORME, exactement comme les deux assertions ci-dessus le font pour `buffed` et
+ * `attachments` — à ceci près qu'il s'agit d'un nœud et non d'un attribut.
+ *
  * L'état repris est `showdown-focus` (task-22), le seul plateau pré-monté dont une unité soit
  * réellement **à** un Battlefield : le scénario y joue `move:p0:ogn-088-298:0:battlefield:0`.
  */
@@ -99,6 +105,33 @@ test('l’écran dessine cette garnison, et porte sa Might courante', async ({ p
     // subie : un Gear n'est pas jouable depuis une main (351.1). Ce qui le débloquerait est une
     // classification, pas une ligne de JS.
     expect(await unit.getAttribute('data-attachments')).toBeNull();
+
+    await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
+});
+
+test('chaque bande porte sa HiddingZone, et elle est VIDE', async ({ page }) => {
+    await resumeStaged(page, STATE);
+
+    // 107.3.a — une Facedown Zone par Battlefield, donc autant de cases que de bandes. Le compte
+    // est lu sur le DOM des DEUX côtés plutôt qu'écrit en dur : le Duel n'en pose que deux
+    // (485.4), et un mode qui en poserait trois ne doit pas faire rougir cette ligne-là.
+    const bands = page.locator('#board [data-battlefield]');
+    const zones = page.locator('#board [data-battlefield] .rb-bd__hz');
+
+    await expect(zones).toHaveCount(await bands.count());
+    await expect(zones.first()).toBeVisible();
+
+    // 107.3.b — occupation maximale de UN, donc une case et jamais un flux. Ce qu'on tient est la
+    // FORME et non une valeur : la case est là, elle est vide, et elle ne peut PAS être autre
+    // chose sur un plateau pré-monté — rien ne peuple une Facedown Zone (la 811.1.c, le Hide, n'a
+    // aucun handler) et la projection n'en sert aucun champ. C'est la stance de `data-attachments`
+    // ci-dessus, un cran plus loin : là c'était un attribut sans producteur, ici c'est un HÔTE.
+    await expect(zones.first().locator('.rb-bd__face')).toHaveCount(0);
+
+    // Une case vide se VOIT vide, et c'est ce que son étiquette dit — le vocabulaire du thème pour
+    // une pioche à zéro (`.rb-bd__slot.is-empty`), repris parce qu'une zone ne disparaît pas parce
+    // qu'elle n'a rien.
+    await expect(zones.first().locator('.rb-bd__tag')).toHaveText('Hidden');
 
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });

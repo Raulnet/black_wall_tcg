@@ -193,6 +193,23 @@ export class BoardView {
      * tandis que l'index et la marque du lieu optionnel suivent l'index SERVI, puisque ce sont des
      * identités. La grille du thème (`repeat(3, 1fr)`) place dans l'ordre du DOM, donc aucune ligne
      * de CSS n'a à le savoir.
+     *
+     * <a id="garnison-et-colonne"></a>
+     * ## Une bande a DEUX blocs depuis le 2026-08-29 — « Garnison » et « BF + HiddingZone »
+     *
+     * La structure validée par Raulnet sur `.local/boardgame/demo.html` : la carte du lieu cesse
+     * d'être un item de la **première rangée** pour devenir la tête d'une **colonne** qui traverse
+     * les deux, avec la HiddingZone empilée dessous (`.rb-bd__bfcol`). Le motif est la 811 : la
+     * 107.3.a donne à **chaque** Battlefield une Facedown Zone, donc il fallait un endroit où la
+     * poser, et le thème n'en a aucun — il ne connaît que `.rb-bd__bfcard`, posé en `grid-row: 1`.
+     *
+     * **Trois enfants et non plus trois nœuds plats**, et le reste de cette méthode ne bouge pas :
+     * l'ordre du DOM garde la colonne au bout EXTÉRIEUR (la phrase d'ouverture ci-dessus), ce que
+     * la maquette n'a pas besoin de faire puisque `rb-bd-hz.css` place chaque enfant
+     * **explicitement** — le rendu est le même, l'ordre de tabulation suit l'œil.
+     *
+     * **RIEN N'Y EST DÉCIDÉ** : la case est un hôte, servi VIDE, exactement comme le gabarit sert
+     * les siens depuis le 2026-08-16. Ce qui la remplirait n'existe pas — voir `hiddingZone()`.
      */
     battlefields(list) {
         const host = this.board.querySelector('[data-battlefields-host]');
@@ -235,6 +252,14 @@ export class BoardView {
                 card.append(image(battlefield.card.cardId));
             }
 
+            // Le bloc « BF + HiddingZone » (`#garnison-et-colonne`) : la carte du lieu, et la
+            // Facedown Zone de la 107.3.a empilée dessous. Une colonne et non deux nœuds frères,
+            // parce que ce qu'on aligne n'est pas la pile sur elle-même mais chaque carte sur la
+            // garnison qui lui fait face — `rb-bd-hz.css` rejoue les deux rangées de la bande.
+            const column = document.createElement('div');
+            column.className = 'rb-bd__bfcol';
+            column.append(card, hiddingZone());
+
             // `projection.battlefields[i].units` est une LISTE de cartes décrites, là où
             // `state` servait une `Zone` sérialisée (`{cards: […]}`) d'instances nues. La clef
             // du contrôleur change avec elle — `controller`, le mot que `chain.items[]` emploie
@@ -242,7 +267,7 @@ export class BoardView {
             const units = battlefield.units ?? [];
             const top = strip('p2', units.filter((unit) => unit.controller !== 0));
             const bottom = strip('p1', units.filter((unit) => unit.controller === 0));
-            node.append(last ? top : card, last ? bottom : top, last ? card : bottom);
+            node.append(last ? top : column, last ? bottom : top, last ? column : bottom);
 
             return node;
         }));
@@ -557,6 +582,54 @@ function strip(side, units) {
 
         return card;
     }));
+
+    return node;
+}
+
+/**
+ * <a id="la-hiddingzone"></a>
+ * La **HiddingZone** d'un Battlefield — la Facedown Zone de la 107.3, une par lieu.
+ *
+ * UNE CASE ET JAMAIS UN FLUX : la 107.3.b lui donne une occupation maximale de **un**, donc un
+ * porte-carte, et pas la rangée que `strip()` construit à côté. Elle reste visible **vide** pour
+ * la raison qui garde une pioche à zéro (`pile()`) : une zone ne disparaît pas parce qu'elle n'a
+ * rien, et la 107.3.a en associe une à **chaque** Battlefield.
+ *
+ * <a id="la-hz-na-aucun-producteur"></a>
+ * **⚠️ ELLE EST SERVIE VIDE, ET C'EST MESURÉ PLUTÔT QUE PROVISOIRE.** Deux choses manquent, et
+ * l'une suffirait :
+ *
+ *  - **rien ne peuple une Facedown Zone.** `Battlefield::$facedownZone` existe et se sérialise
+ *    dans les deux sens, et le seul appelant d'`add()` dans `src/` est sa propre relecture — la
+ *    **811.1.c** (le Hide, une Discretionary Action) n'a aucun handler. Le Cleanup sait déjà en
+ *    RETIRER (107.3.d), ce qui est l'autre moitié d'un mécanisme dont la première n'existe pas ;
+ *  - **la projection n'en sert AUCUN champ.** `RiftboundBattlefieldView` rend `index`, `card`,
+ *    `controller`, `contestedBy` et `units`, et rien d'autre. Le navigateur n'a donc pas de quoi
+ *    dessiner une carte cachée, et **en inventer une serait un état que rien ne pilote** — ce que
+ *    `.agent/plateau.md` refuse depuis `.rb-bd__waiting`.
+ *
+ * **LA BRANCHE « OCCUPÉE » N'EST DONC PAS ÉCRITE**, et ce qu'elle fera est écrit ici plutôt que
+ * deviné le jour venu. Elle se lit à l'endroit marqué ci-dessous, et sa règle d'affichage est
+ * tranchée (Raulnet, 2026-08-29) : une HZ occupée montre le **dos officiel**
+ * `/images/game/riftbound/back-blue.png`, par une `<img>` — jamais l'art (107.3.f : la zone est
+ * publique, la carte qui s'y trouve est **privée**), et jamais le dos CSS des pioches
+ * (`.rb-bd__face--down`, qui le tire de `--bd-back-main`). Les deux se ressemblent aujourd'hui,
+ * et ce n'est pas la même chose : le dos d'un deck est un `background`, celui-ci est une carte
+ * posée face cachée à un lieu.
+ */
+function hiddingZone() {
+    const node = document.createElement('div');
+    node.className = 'rb-bd__hz';
+
+    // L'étiquette du thème (`.rb-bd__tag`), qui nomme une case vide et passe DERRIÈRE la carte
+    // dès qu'il y en a une. Le mot est celui de la maquette validée ; la règle, elle, dit
+    // « Facedown Zone » (107.3) — les deux nomment la même case et la carte, elle, est *Hidden*.
+    node.append(span('rb-bd__tag', 'Hidden'));
+
+    // ICI se lira le champ servi, LE JOUR OÙ IL EXISTE (`#la-hz-na-aucun-producteur`) — une carte
+    // face cachée, donc `face()` ne convient pas : il décide du dos par l'ABSENCE de `cardId`
+    // (`cards.js` `#cardid-decide`) et rendrait le dos de deck principal. Ce qu'il faudra est une
+    // `<img>` sur `/images/game/riftbound/back-blue.png` dans un `.rb-bd__face--img --fill`.
 
     return node;
 }

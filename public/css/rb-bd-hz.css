@@ -1,0 +1,176 @@
+/* =============================================================================
+ * LA HIDDINGZONE, ET LA COLONNE QUI LA PORTE — structure « Garnison | BF + HZ »
+ *
+ * Structure validée par Raulnet le 2026-08-29 sur `.local/boardgame/demo.html`, dont
+ * le `<style>` inline est le brouillon de ce fichier. La 107.3.a donne à **chaque**
+ * Battlefield une **Facedown Zone** ; la maquette l'appelle HiddingZone et la pose
+ * SOUS la carte du lieu, ce qui découpe une bande en deux blocs : « Garnison » (les
+ * deux strips) et « BF + HiddingZone » (une colonne qui traverse les deux rangées).
+ *
+ * ---------------------------------------------------------------------------
+ * À REMONTER AU DESIGN — le thème n'a RIEN pour ce bloc, et il en CONTREDIT trois
+ * déclarations.
+ *
+ * Le thème (section 27) décrit une bande comme deux rangées superposées
+ * (`.rb-bd__strip--p2` puis `--p1`, la seconde traversant toute la largeur) avec la
+ * carte du lieu posée dans la première : il n'existe aucun conteneur où empiler quoi
+ * que ce soit sous elle. Ce fichier n'ajoute donc pas un ornement, il ouvre une place
+ * que la 811 réclame. Les TROIS contradictions se remontent ENSEMBLE, chacune
+ * commentée à sa règle ci-dessous :
+ *
+ *   1. `.rb-bd__bf--start .rb-bd__strip--p1 { grid-column: 1 / -1 }` (surcharge 2) ;
+ *   2. `.rb-bd__strip { padding-inline: var(--bd-gap) }` (surcharge 3) ;
+ *   3. `.rb-bd__bfcard`, son `align-self: start` ET son placement par sélecteurs
+ *      DESCENDANTS (surcharge 4) — la plus importante des trois, parce qu'elle dit
+ *      que le thème ne sait pas nicher un conteneur dans une bande sans lui fuir
+ *      dessus.
+ *
+ * Ce que la spécification devra trancher, au-delà de reprendre ces règles : où vit
+ * l'étiquette d'une case vide de ce genre, et ce qu'un porte-carte 5/7 tireté partage
+ * avec `.rb-bd__slot.is-empty`, dont il emprunte ici le vocabulaire sans en être un.
+ * =========================================================================== */
+
+/* 1. LE BLOC « BF + HIDDINGZONE ».
+ *    Une colonne qui traverse les DEUX rangées de la bande. Une GRILLE qui rejoue
+ *    ces rangées, et non un flex : ce qu'on aligne n'est pas la pile sur elle-même
+ *    mais chaque carte sur la garnison qui lui fait face. */
+.rb-bd__bfcol {
+    /* LES MÊMES DEUX RANGÉES QUE LA BANDE — `.rb-bd__bf` est un
+       `grid-template-rows: 1fr 1fr` avec `gap: var(--bd-gap)`, et la colonne le
+       traverse en `grid-row: 1 / -1` : reprendre ces deux valeurs lui donne
+       exactement les mêmes deux hauteurs. La carte du lieu est alors centrée face à
+       la garnison ADVERSE, la HZ face à celle du JOUEUR.
+
+       Un flex centré équilibrerait la pile dans la hauteur totale : les deux cartes
+       tomberaient vers le milieu de la bande et ne répondraient plus à aucune des
+       deux rangées. */
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: var(--bd-gap);
+
+    /* Chaque carte est centrée dans SA rangée, sur les deux axes. */
+    align-items: center;
+    justify-items: center;
+
+    /* Le retrait `--bd-gap` du thème, des deux côtés — celui du bord extérieur de la
+       zone, et celui qui fait face à la garnison. Il n'y a plus de double épaisseur à
+       la frontière parce que c'est le STRIP qui renonce au sien de ce côté-là
+       (surcharge 3). */
+    padding-inline: var(--bd-gap);
+    min-width: 0;
+}
+.rb-bd__bf--start .rb-bd__bfcol { grid-column: 1; grid-row: 1 / -1; }
+.rb-bd__bf--end   .rb-bd__bfcol { grid-column: 2; grid-row: 1 / -1; }
+
+/* 2. LA GARNISON DU JOUEUR CESSE DE TRAVERSER LA BANDE.
+ *    PREMIÈRE déclaration du thème que cette structure contredit :
+ *    `.rb-bd__bf--start .rb-bd__strip--p1 { grid-column: 1 / -1 }`. Elle valait tant
+ *    que rien n'occupait la colonne de la carte sous la première rangée ; la HZ
+ *    l'occupe. Sans cette surcharge, la garnison du joueur passe SOUS la HiddingZone
+ *    et les deux se superposent. */
+.rb-bd__bf--start .rb-bd__strip--p1 { grid-column: 2; }
+.rb-bd__bf--end   .rb-bd__strip--p1 { grid-column: 1; }
+
+/* 3. LE STRIP RENONCE À SON RETRAIT DU CÔTÉ DU BLOC BF+HZ.
+ *    SECONDE déclaration contredite : `.rb-bd__strip` porte
+ *    `padding-inline: var(--bd-gap)`, juste tant que la carte du lieu est un ITEM DE
+ *    LA MÊME RANGÉE, séparée de la garnison par le seul `gap` de la grille. Elle est
+ *    maintenant dans une COLONNE qui porte son propre retrait, et les deux
+ *    s'additionnent à la frontière : l'espace y compterait double.
+ *
+ *    C'est le strip qui cède et pas la colonne : son retrait est symétrique par
+ *    commodité, celui de la colonne tient le bord EXTÉRIEUR de la zone, où il n'y a
+ *    personne d'autre pour le donner. Le côté annulé suit la place de la colonne —
+ *    `--start` la met à gauche, `--end` à droite. Le BF du centre est un `--start`
+ *    comme les autres : ses DEUX garnisons sont dans la même piste, à sa droite.
+ *
+ *    Les deux strips, jamais un seul : ils font face à la colonne tous les deux,
+ *    l'un par la carte du lieu, l'autre par la HiddingZone. */
+.rb-bd__bf--start .rb-bd__strip { padding-left: 0; }
+.rb-bd__bf--end   .rb-bd__strip { padding-right: 0; }
+
+/* 4. ⚠️ LE PLACEMENT DE LA CARTE DU LIEU EST REPRIS EN ENTIER — et c'est le défaut
+ *    d'intégration à connaître avant de nicher quoi que ce soit dans une bande.
+ *
+ *    Le thème place `.rb-bd__bfcard` par des sélecteurs DESCENDANTS clefés sur la
+ *    bande : `.rb-bd__bf--start .rb-bd__bfcard { grid-column: 1 }` et
+ *    `.rb-bd__bf--end .rb-bd__bfcard { grid-column: 2 }`. Ils visent une place dans
+ *    la grille de `.rb-bd__bf` — mais ils continuent de MATCHER quand la carte est
+ *    nichée dans un sous-conteneur, et `grid-column` s'y applique alors à la grille
+ *    de CE conteneur.
+ *
+ *    Mesuré au navigateur sur la maquette, et c'est exactement le miroir cassé : sur
+ *    la bande `--end`, le `grid-column: 2` du thème créait une SECONDE colonne
+ *    implicite dans `.rb-bd__bfcol` — la carte du lieu y partait à droite, la HZ
+ *    était auto-placée à gauche, les deux cessaient d'être empilées et la colonne
+ *    passait de 210 px à 356 px. Sur `--start` le même mécanisme est INVISIBLE,
+ *    `grid-column: 1` étant là où l'auto-placement les mettait déjà : le défaut ne se
+ *    voyait donc que d'un seul côté.
+ *
+ *    Les deux enfants sont donc placés EXPLICITEMENT ici — ce qui rend au passage
+ *    l'ordre du DOM indifférent, et permet à `board.js` de garder le sien (la colonne
+ *    au bout extérieur, donc l'ordre de tabulation qui suit l'œil).
+ *
+ *    `align-self: center` va avec, et c'est la TROISIÈME contradiction : le thème
+ *    pose `align-self: start` pour ne pas réserver toute la hauteur d'une rangée
+ *    (§12.9), argument qui tombe dès que la colonne a ses propres rangées — la carte
+ *    y est centrée face à la garnison adverse, et rien n'est réservé pour rien. */
+.rb-bd__bfcol .rb-bd__bfcard {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+}
+.rb-bd__bfcol .rb-bd__hz {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+/* 5. LA CASE HIDDINGZONE (107.3, 811).
+ *    Un porte-carte 5/7 comme partout ailleurs sur ce plateau — la 107.3.b lui donne
+ *    une occupation maximale de UN, donc une case et jamais un flux. Le tireté dit
+ *    « la place est gardée » : c'est le vocabulaire que le thème emploie déjà pour une
+ *    pioche vide (`.rb-bd__slot.is-empty`), repris tel quel plutôt qu'inventé. Sa
+ *    hauteur est `--bd-card-h`, celle d'une carte du plateau, et elle tient dans sa
+ *    rangée : une rangée de bande vaut aussi `--bd-card-h`, puisque c'est la garnison
+ *    d'en face qui la dimensionne. */
+.rb-bd__hz {
+    /* Ni grille ni flex : les deux enfants possibles — l'étiquette du thème et la
+       carte — sont posés en absolu par rapport à cette case, donc une mise en page de
+       flux n'aurait rien à ranger. `position: relative` est tout ce qu'ils demandent,
+       et c'est déjà ce qui les ancre. */
+    position: relative;
+    height: var(--bd-card-h);
+    aspect-ratio: 5 / 7;
+    background: var(--rb-surface-1);
+    border: 1px dashed var(--rb-line-strong);
+    clip-path: var(--rb-cut-path-sm);
+}
+
+/* LA CARTE EST CENTRÉE DANS LES DEUX AXES, ET PAR L'INSET PLUTÔT QUE PAR LA GRILLE.
+   La case était une grille en `place-items: center` dans une rédaction antérieure, ce
+   qui laissait sa rangée se dimensionner sur le CONTENU de la carte — or un dos n'a
+   aucun contenu. Le `height: 100%` que le thème pose sur `.rb-bd__face` se résolvait
+   donc contre une hauteur indéfinie et retombait sur `auto` : la carte s'écrasait et
+   flottait dans la case au lieu de l'occuper. C'est le piège classique du pourcentage
+   de hauteur sur une piste `auto`.
+
+   `inset: 0` donne à la carte une boîte définie sans rien demander à la grille : elle
+   occupe la case exactement, donc elle y est centrée sur les deux axes par
+   construction. `height: auto` annule le 100 % du thème, devenu inutile.
+
+   ⚠️ AUCUN NŒUD NE PORTE ENCORE CETTE RÈGLE : la branche « occupée » n'est pas écrite,
+   faute de champ servi (`board.js` `#la-hz-na-aucun-producteur`). Elle est posée avec
+   la case parce qu'elle décrit ce que la case EST, et pas ce qu'un geste y met. */
+.rb-bd__hz > .rb-bd__face {
+    position: absolute;
+    inset: 0;
+    height: auto;
+}
+
+/* L'ÉTIQUETTE N'A AUCUNE SURCHARGE, et c'est mesuré plutôt que recopié. Le brouillon
+   de la maquette réaffirmait `z-index: 0` sur `.rb-bd__hz .rb-bd__tag`, en croyant la
+   règle du thème ancrée sur `.rb-bd__slot` ; elle ne l'est pas — `.rb-bd__tag` est
+   déclarée sans hôte (thème, section 27), donc elle s'applique ici telle quelle. La
+   carte passe par-dessus sans une ligne : les deux enfants sont positionnés et
+   peints dans l'ordre du DOM, l'étiquette d'abord. Surcharger ce que le thème dit
+   déjà est exactement ce que `.agent/frontend.md` interdit. */
