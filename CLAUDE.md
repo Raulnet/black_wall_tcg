@@ -741,6 +741,34 @@ make kpi-coverage
 # LISTE n'est pas une densité de PLATEAU, et sur les 41 cartes qui impriment le mot-clef, SEPT
 # seulement sont exécutables. Détail : .agent/moteur.md#deflect-remesure, #un-cout-lu-sur-la-cible,
 # #anypower-nest-pas-un-domaine, #duree-cpu-42-2 et #la-densite-de-liste-nest-pas-une-densite-de-plateau.
+# LA TRANCHE 3 NE DÉPLACE AUCUNE COLONNE et c'est la CINQUIÈME fois qu'un refus opaque devient des
+# lignes NOMMÉES sans qu'une carte n'entre (2026-08-29) : les passives « as an additional cost »
+# étaient comptées sous un seul mot, 54 cartes, et elles en portent SEIZE dont la somme est 54 au
+# chiffre près — 19/123/1038 inchangé, listes de corpus 70/77, déclencheurs neutralisés 6, et le
+# rapport --format=json identique partout ailleurs. Le namer est UN pour les DEUX sites qui lisent
+# ce nœud (une capacité à part, 47 cartes ; le champ d'un sort, 8 autres) : deux littéraux auraient
+# fini par diverger.
+# ⚠️ LA FAMILLE ENTIÈRE VAUT SEIZE CARTES, mesuré par une SONDE JETABLE avant d'écrire une ligne —
+# le compilateur patché pour IGNORER tout coût additionnel, la couverture relue carte par carte, la
+# sonde retirée. Six sont un mot-clef de RÉPÉTITION dont cinq CIBLENT (la règle donne à l'exécution
+# supplémentaire sa PROPRE salve de choix, donc un second jeu de rangs de cible), huit ont un coût
+# qui POSE UNE QUESTION à l'étape 2 (tuer, dépenser un compteur, défausser — un coût non standard
+# sur une CARTE, que ce moteur n'a écrit que pour une capacité payant avec elle-même), une est une
+# passive qui taxe les AUTRES cartes, et UNE SEULE a un coût en ressources et rien d'autre.
+# ⚠️ CETTE DERNIÈRE EST CELLE QUE LA RÈGLE PREND EN EXEMPLE, et c'est la mesure qui compte : il lui
+# manque exactement les deux moitiés que la tranche n'écrit pas — son MONTANT est écrit sur la CARTE
+# et non par la règle, et sa CONSÉQUENCE doit s'exécuter à la résolution. C'est ce qui sépare
+# `[Accelerate]` de tout le reste : son montant est dans le règlement, donc l'addition peut vivre
+# sous `Game/`, qui ne lit pas le corpus ; les 54 autres devraient recevoir leur surcoût en ARGUMENT
+# comme celui de Deflect. La voie est nommée plutôt qu'ouverte — un cas de plus sans lecteur de
+# montant produirait un coût offert et impayable, la machinerie sans entrée que la task-04 a écrite
+# puis retirée.
+# ⚠️ ET LE CADRAGE SE TROMPAIT SUR QUATRE POINTS : le mot-clef de répétition compte 20 nœuds et non
+# 15 (et sa règle en fait bien un coût optionnel, donc la condition posée est remplie) ; la carte
+# donnée comme l'exemple d'un coût OBLIGATOIRE est en fait OPTIONNELLE, les quatre obligatoires
+# étant tous un « kill » qui CIBLE ; la famille compte 55 nœuds sur 55 cartes et non 47 ; et le
+# motif valait 54 cartes et non 53. Détail : .agent/moteur.md#la-356-2-na-aucun-occupant,
+# #clockwork-keeper-est-la-plus-proche et #qui-ecrit-le-montant.
 # Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 123 sont exécutables sans rien exécuter,
 # et 1 038 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de

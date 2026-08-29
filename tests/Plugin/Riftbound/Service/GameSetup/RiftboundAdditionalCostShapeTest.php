@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **Les coûts additionnels de la 356.2 que ce moteur ne sait PAS appliquer** (task-42, tranche 3) —
+ * et ce fichier tient les deux moitiés de la tranche : chaque forme porte son nom, et **aucune
+ * carte n'entre**.
+ *
+ * ```
+ * 356.2.a.1. Some Additional Costs specified by Passive Abilities on the card being played or
+ *            another card are Mandatory … They use the phrase "as an additional cost" and don't
+ *            include the word "may."
+ * 356.2.b.1. Some Optional Costs … must be paid only if the player made the choice to pay them in
+ *            step 2.
+ * 356.7.     Costs may be Energy costs, Power costs, or non-standard costs.
+ * 820.1.     Repeat is an Optional Additional Cost keyword.
+ * ```
+ *
+ * <a id="pourquoi-un-test-de-vacuite"></a>
+ * ## Un test qui affirme un ZÉRO, et pourquoi il vaut autant qu'un test d'entrée
+ *
+ * C'est la stance de `RiftboundActivationWindowsTest` `#tranche-3-sans-carte` et de
+ * `RiftboundEffectCompilerTest` `#buff-sans-carte` : une tranche qui n'ouvre aucune carte doit le
+ * **mesurer** plutôt que l'annoncer, sans quoi personne ne saura le jour où ça cesse d'être vrai.
+ * Les deux assertions sont donc datées — les seize lignes nommées d'un côté, le zéro de l'autre —
+ * et **elles rougiront ensemble** le jour où un producteur arrivera.
+ *
+ * <a id="rien-nest-fabrique"></a>
+ * ## Tout est mesuré sur le CORPUS
+ *
+ * Aucun artefact n'est écrit à la main : les cinquante-cinq nœuds de la 356.2 sont ceux que la
+ * grammaire produit, et chaque forme nommée ci-dessous est portée par une carte réelle. C'est la
+ * discipline de `docs/CARDAST.md` — un nœud retapé éprouverait la forme qu'on croit, pas celle que
+ * le pipeline écrit.
+ */
+final class RiftboundAdditionalCostShapeTest extends TestCase
+{
+    private const CORPUS = __DIR__.'/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+
+    /**
+     * **Les SEIZE lignes que le corpus écrit, et leur somme est 54** — le compte exact des cartes
+     * que `unsupported_ability: additional_cost` portait sous un seul mot.
+     *
+     * Mesuré le 2026-08-29 sur les 1 180 artefacts. Chaque clef dit **un** travail : déclarer un
+     * coût optionnel (356.2.b), appliquer un coût obligatoire (356.2.a.1), exécuter la conséquence
+     * d'une décision (356.4.f.1), ou répéter l'effet (820.1.d).
+     */
+    private const SHAPES = [
+        'additional_cost:applies_to_other' => 1,
+        'additional_cost:mandatory:kill' => 3,
+        'additional_cost:mandatory:kill:action' => 1,
+        'additional_cost:optional:discard' => 4,
+        'additional_cost:optional:discard:cost_modifier' => 1,
+        'additional_cost:optional:exhaust' => 4,
+        'additional_cost:optional:kill' => 1,
+        'additional_cost:optional:kill:cost_modifier' => 2,
+        'additional_cost:optional:resource' => 9,
+        'additional_cost:optional:resource:action' => 1,
+        'additional_cost:optional:spend_buff:cost_modifier' => 1,
+        'additional_cost:optional:spend_buff:waive_own_cost' => 2,
+        'additional_cost:optional:xp' => 2,
+        'additional_cost:optional:xp:cost_modifier' => 2,
+        'additional_cost:repeat' => 19,
+        'additional_cost:repeat:instances' => 1,
+    ];
+
+    /**
+     * **La mesure de la tranche** : les seize lignes, au chiffre près, sur le corpus entier.
+     *
+     * Le motif reste `unsupported_ability` — il répond à « *quelle sorte de capacité* » et la
+     * réponse n'a pas changé. Ce qui change est le **détail**, qui répond à « *quel travail
+     * rouvrirait cette carte* », et c'est ce que `riftbound:effects:coverage` imprime.
+     */
+    public function test_the_corpus_writes_exactly_these_sixteen_shapes(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $counts = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            $compilation = $compiler->compile($cardId);
+            $detail = (string) $compilation->detail;
+
+            if ($compilation->refusal !== EffectCompilationRefusal::UnsupportedAbility) {
+                continue;
+            }
+
+            if (!str_starts_with($detail, 'additional_cost')) {
+                continue;
+            }
+
+            $counts[$detail] = ($counts[$detail] ?? 0) + 1;
+        }
+
+        ksort($counts);
+
+        // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
+        // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
+        self::assertSame(54, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte d’avant');
+        self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
+    }
+
+    /**
+     * **Le mot `additional_cost` NU n'est plus rendu par personne**, et c'est ce qui rend la mesure
+     * ci-dessus complète : une forme que le namer ne saurait pas décrire retomberait dessus en
+     * silence et se compterait avec les autres.
+     */
+    public function test_no_card_is_refused_under_the_bare_word_any_more(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+
+        foreach ($this->corpusIds() as $cardId) {
+            self::assertNotSame(
+                'additional_cost',
+                (string) $compiler->compile($cardId)->detail,
+                sprintf('rule 356.2 : %s est refusée sous un motif opaque', $cardId),
+            );
+        }
+    }
+
+    /**
+     * <a id="tranche-3-sans-carte"></a>
+     * **AUCUNE carte du corpus n'entre par cette tranche, et c'est MESURÉ.**
+     *
+     * Les quatre points du cadrage — un optionnel en ressources, `[Repeat]`, un optionnel en
+     * `discard`, un obligatoire à cible — valent **zéro** carte chacun, et le fichier le tient par
+     * ce qu'un joueur verrait : les cinquante-quatre restent refusées.
+     *
+     * Ce que la mesure a montré et qu'aucune lecture n'aurait dit : la forme que le mécanisme de la
+     * tranche 1 porte **verbatim** — un coût optionnel en ressources déclaré à l'étape 2 — a **onze**
+     * occupants au corpus et **aucun** dont ce soit le seul obstacle. Détail :
+     * `.agent/moteur.md#la-356-2-na-aucun-occupant`.
+     */
+    public function test_not_one_of_the_fifty_four_becomes_executable(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $refused = 0;
+
+        foreach ($this->corpusIds() as $cardId) {
+            $detail = (string) $compiler->compile($cardId)->detail;
+
+            if (!str_starts_with($detail, 'additional_cost')) {
+                continue;
+            }
+
+            self::assertFalse(
+                $compiler->compile($cardId)->isExecutable,
+                sprintf('rule 356.2 : %s serait exécutable sans que rien ne paie son surcoût', $cardId),
+            );
+            ++$refused;
+        }
+
+        self::assertSame(54, $refused, 'la tranche 3 de la task-42 n’ouvre aucune carte');
+    }
+
+    /**
+     * **La conjonction rend UN mot** (`[[1 Energy, 1 Power Fury]]`, trois nœuds du corpus).
+     *
+     * Ses deux parts sont des ressources que la 163 compte, donc le travail est le même : ce serait
+     * mentir sur la mesure que de compter cette forme à part.
+     */
+    public function test_a_conjunction_of_resources_is_named_once(): void
+    {
+        self::assertSame('additional_cost:optional:resource', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [[
+                ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'fury'],
+            ]],
+            'consequence' => null,
+        ]));
+    }
+
+    /**
+     * **728 — l'XP porte son propre nom**, parce que `CardCost` ne la compte pas du tout.
+     *
+     * La ranger avec l'Energy et le Power ferait croire qu'une addition de plus suffirait ; la
+     * 163.1/163.2 ne connaît que ces deux-là, et c'est la stance d'`activated_cost:xp`.
+     */
+    public function test_a_resource_the_163_does_not_count_keeps_its_own_name(): void
+    {
+        self::assertSame('additional_cost:optional:xp', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'resource', 'resource' => 'xp', 'amount' => 5, 'domain' => null]],
+            'consequence' => null,
+        ]));
+    }
+
+    /**
+     * **356.2.a.1 — un obligatoire ne se lit pas comme un optionnel**, et le nom le dit avant le
+     * coût : « *don't include the word "may"* » change ce que le moteur doit faire, pas seulement
+     * ce qu'il doit payer.
+     */
+    public function test_a_mandatory_cost_is_named_before_its_cost(): void
+    {
+        self::assertSame('additional_cost:mandatory:kill', AdditionalCostShape::nameOf([
+            'optional' => false,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'kill', 'target' => ['determiner' => 'a']]],
+            'consequence' => null,
+        ]));
+    }
+
+    /**
+     * **356.2.a.1 / 356.4.a — « *or another card* » passe AVANT tout le reste.**
+     *
+     * `Dragon Roost` taxe **les autres cartes** depuis un Battlefield : ce n'est pas le coût de la
+     * carte jouée, donc le compter avec les coûts de soi ferait un chiffre qui ne décrit rien.
+     */
+    public function test_a_cost_another_card_imposes_is_named_first(): void
+    {
+        self::assertSame('additional_cost:applies_to_other', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null]],
+            'consequence' => ['kind' => 'action', 'effectId' => 'play'],
+            'payer' => ['role' => 'any_player'],
+            'appliesTo' => ['determiner' => 'a'],
+        ]));
+    }
+
+    /**
+     * **820.1.c.2 / 820.3 — trois instances de `[Repeat]` ne sont pas une**, et la ligne les sépare.
+     *
+     * « *each Cost may be paid or not paid individually* » : trois instances font huit
+     * combinaisons, ce que `RiftboundPlayableCard` `#au-plus-un` nomme comme le jour où l'offre
+     * cessera d'être une liste de formes.
+     */
+    public function test_several_repeat_instances_are_named_apart(): void
+    {
+        self::assertSame('additional_cost:repeat:instances', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => 'repeat',
+            'costChoices' => [
+                ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+            ],
+            'consequence' => null,
+        ]));
+    }
+
+    /**
+     * **356.4.f.1 — deux conséquences restent UNE ligne**, celle d'`Atakhan` (unl-170-219).
+     *
+     * Deux `cost_modifier` liés au même coût sont deux remises, donc le même travail ; nommer leur
+     * nombre ferait une seconde ligne pour une seule question.
+     */
+    public function test_a_list_of_consequences_is_named_by_its_kinds(): void
+    {
+        self::assertSame('additional_cost:optional:kill:cost_modifier', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'kill', 'target' => ['determiner' => 'a']]],
+            'consequence' => [
+                ['kind' => 'cost_modifier', 'appliesTo' => 'own_play_cost'],
+                ['kind' => 'cost_modifier', 'appliesTo' => 'own_play_cost'],
+            ],
+        ]));
+    }
+
+    /** @return list<string> */
+    private function corpusIds(): array
+    {
+        $ids = [];
+
+        foreach (glob(self::CORPUS.'/*.json') ?: [] as $path) {
+            $ids[] = basename($path, '.json');
+        }
+
+        return $ids;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return new RiftboundEffectCompiler(
+            new RiftboundCardAstReader(self::CORPUS),
+            new AmbushPermission(),
+            new LayersResolver(new DeclaredCharacteristics()),
+        );
+    }
+
+    private function skipWithoutCorpus(): void
+    {
+        if (!is_dir(self::CORPUS) || glob(self::CORPUS.'/*.json') === []) {
+            self::markTestSkipped('Artefacts CardAst absents — `riftbound:ast:generate` d’abord.');
+        }
+    }
+}

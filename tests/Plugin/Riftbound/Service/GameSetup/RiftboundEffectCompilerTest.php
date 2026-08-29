@@ -1578,15 +1578,34 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'shortfall');
     }
 
-    /** 356/357 — un coût additionnel change ce qu'il faut payer, et rien ne sait le demander. */
-    public function test_an_additional_cost_refuses_the_card(): void
+    /**
+     * 356/357 — un coût additionnel change ce qu'il faut payer, et rien ne sait le demander.
+     *
+     * **Le détail nomme sa FORME depuis la tranche 3 de la task-42** (2026-08-29) : le nœud
+     * recopié ici est celui de `Ruthless Strike` (ven-008-166), l'un des **huit** que le corpus
+     * écrit dans le champ `additionalCost` d'un `spell_effect` plutôt qu'en capacité à part. Les
+     * deux sites rendent le même mot parce qu'ils appellent le même namer
+     * (`AdditionalCostShape` `#pourquoi-une-classe`) ; les seize lignes du corpus et leur somme
+     * sont tenues par `RiftboundAdditionalCostShapeTest`.
+     */
+    public function test_an_additional_cost_refuses_the_card_and_names_its_shape(): void
     {
         $ability = $this->spellEffect($this->action('draw', 1));
-        $ability['additionalCost'] = ['kind' => 'resource'];
+        $ability['additionalCost'] = [
+            'kind' => 'additional_cost',
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => 1]]],
+            'consequence' => null,
+        ];
 
         $this->artifact('addcost', [$ability]);
 
-        $this->assertRefused('addcost', EffectCompilationRefusal::UnsupportedAbility, 'additional_cost');
+        $this->assertRefused(
+            'addcost',
+            EffectCompilationRefusal::UnsupportedAbility,
+            'additional_cost:optional:discard',
+        );
     }
 
     /**

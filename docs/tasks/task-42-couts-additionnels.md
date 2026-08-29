@@ -422,6 +422,221 @@ geste est éprouvé au moteur, en unitaire, et de bout en bout sur le chemin HTT
 4. **Les conséquences `cost_modifier`** (356.4, 4 cartes) : une remise sur le coût de la carte
    elle-même — écrite si la forme est `own_play_cost` à montant constant, refusée par son nom sinon.
 
+### Tranche 3 — LIVRÉE (2026-08-29)
+
+**19 / 123 / 1 038 AU CHIFFRE PRÈS**, déclencheurs neutralisés **6**, listes de corpus **70 / 77**,
+ÉCART **7**. Le rapport `--format=json` ne diffère **nulle part** ailleurs que dans les détails de
+`unsupported_ability` : `effects`, `playable`, `effectFree`, `refusedCards`, `inert`, `inertCards`
+et `totals` sont identiques au byte, et les autres catégories de refus tête pour tête.
+
+**AUCUNE CARTE N'ENTRE, et c'est le résultat de la tranche plutôt que son échec.** Les quatre points
+du cadrage ci-dessus valent **zéro** carte chacun, et ce n'est pas une prudence : c'est une mesure,
+prise avant d'écrire une ligne et publiée telle quelle.
+
+#### La lisibilité, pour la CINQUIÈME fois de ce dossier
+
+`unsupported_ability: additional_cost` comptait **54 cartes** sous un seul mot ; il en compte
+**ZÉRO**, remplacé par **seize lignes nommées** dont la somme est 54 au chiffre près. C'est le
+mouvement de `activated` (task-29, dix familles), de `conditional` (task-35, huit lignes), de son
+`existence` (tranche 2, quatre de plus) et d'`use_restriction` (task-41 tranche 2, trois lignes) —
+et c'est le plus gros après le premier.
+
+| Ligne | cartes | Ce qu'elle demande |
+|---|---|---|
+| `additional_cost:repeat` | **19** | 820.1.d.1 — exécuter l'effet une fois **de plus** à la résolution |
+| `additional_cost:optional:resource` | **9** | 356.2.b — déclarer un coût dont le **montant est sur la carte** |
+| `additional_cost:optional:discard` | 4 | 357.2 — un coût qui fait choisir dans une **main** (422.1.a) |
+| `additional_cost:optional:exhaust` | 4 | 357.2 — un coût qui **cible** une unité amie |
+| `additional_cost:mandatory:kill` | 3 | 356.2.a.1 + 356.7 — un `kill` **obligatoire** qui cible |
+| `additional_cost:optional:kill:cost_modifier` | 2 | le coût, puis la remise qu'il déclenche (356.4) |
+| `additional_cost:optional:spend_buff:waive_own_cost` | 2 | 702.2.b + 356.1.b — dépenser un compteur, puis **annuler** le coût |
+| `additional_cost:optional:xp` | 2 | 728 — une ressource que la 163 ne compte pas du tout |
+| `additional_cost:optional:xp:cost_modifier` | 2 | les deux à la fois |
+| `additional_cost:applies_to_other` | 1 | 356.2.a.1 « *or another card* » — une passive (363) qui taxe **les autres** |
+| `additional_cost:mandatory:kill:action` | 1 | l'obligatoire, plus un `play` en conséquence |
+| `additional_cost:optional:discard:cost_modifier` | 1 | idem, en `discard` |
+| `additional_cost:optional:kill` | 1 | 357.2 |
+| `additional_cost:optional:resource:action` | 1 | 356.4.f.1 — « *If you do, draw 1* » |
+| `additional_cost:optional:spend_buff:cost_modifier` | 1 | idem, en `spend_buff` |
+| `additional_cost:repeat:instances` | 1 | 820.1.c.2 / 820.3 — **trois** instances, donc huit combinaisons |
+
+**Le namer est UN et les deux sites l'appellent** (`AdditionalCostShape` `#pourquoi-une-classe`) :
+le nœud de la 356.2 se lit à deux endroits du compilateur — une capacité de sorte `additional_cost`
+et le champ `additionalCost` d'un `spell_effect` — et les deux jetaient le **même littéral** sans se
+connaître, ce que `#jamais-deux-listes` refuse ailleurs.
+
+#### ⚠️ Le cadrage se trompait sur QUATRE points, et chacun est mesuré
+
+| Ce que le cadrage disait | Ce que le corpus dit |
+|---|---|
+| « `[Repeat]` (15, **si** sa règle en fait un optionnel de la même forme) » | **20 nœuds**, et la 820.1 dit en toutes lettres « *Repeat is an **Optional Additional Cost** keyword* » — la condition est remplie |
+| « `Atakhan` — un coût qui **cible** » (donné comme l'obligatoire) | `Atakhan` (unl-170-219) est **optionnel** (« *You **may** kill a friendly unit* »). Les obligatoires sont **quatre** : `Cruel Patron`, `Stalking Wolf`, `Heedless Resurrection`, `Sacrifice` |
+| « optionnelles à ressource (**6**) », « `discard` (**3**) », « `cost_modifier` (**4**) » | **11** en Energy/Power (plus **4** en XP, que la 163 ne compte pas), **5**, **6** — et le total de la famille est **55 nœuds sur 55 cartes**, pas 47 |
+| « `additional_cost` **53** » | **54** à la mesure d'entrée du jour |
+
+**Et les 47 comptés au cadrage n'étaient que la moitié visible** : **huit** nœuds vivent dans le
+champ `additionalCost` d'un `spell_effect` plutôt qu'en capacité à part (`Meditation`, `Wallop`,
+`Call to Glory`, `Conscription`, `Heedless Resurrection`, `Sacrifice`, `Ruthless Strike`,
+`Rampage`). La 55e carte, `Akshan, Mischievous`, n'apparaît dans aucune ligne : elle bute plus tôt
+sur `[Weaponmaster]`.
+
+#### ⚠️ La FAMILLE ENTIÈRE vaut SEIZE cartes, et la forme de la tranche 1 en vaut ZÉRO
+
+Mesuré par une **sonde jetable** (le motif de `#le-role-est-niche`, task-37) : le compilateur patché
+pour **ignorer** tout coût additionnel, puis la couverture relue carte par carte.
+
+| Sonde | Entrantes | Refusées plus profond |
+|---|---|---|
+| ignorer le coût additionnel | **16** | 38 |
+| … **plus** le prédicat `conditional:named:paid_additional_cost` | **17** | 37 |
+
+**Les seize se répartissent en QUATRE familles :**
+
+- **six `[Repeat]`** (`Blood Rush`, `Feral Strength`, `Frigid Touch`, `Upstage Comedy`, `Square Up`,
+  `Downstage Dramatics`) — et **cinq des six CIBLENT**. La 820.2.a donne à l'exécution
+  supplémentaire sa **propre** salve de choix (« *Choices made for the additional execution do not
+  have to be the same* »), donc les cinq demandent un second jeu de rangs de cible, c'est-à-dire de
+  dupliquer `CompiledEffect::$steps` au moment où l'item déclare — un chantier qui traverse les
+  quatre lecteurs de `compile()` ;
+- **huit dont le coût POSE UNE QUESTION** — `kill` (4 : `Cruel Patron`, `Commander Ledros`,
+  `Stalking Wolf`, `Atakhan`), `spend_buff` (3 : `Kraken Hunter`, `Wallop`, `Call to Glory`),
+  `discard` (1 : `Brazen Buccaneer`) : un coût de la 357.2 sur une **carte** jouée, qui demande une
+  désignation à l'étape 2 avant le paiement de l'étape 4. La 356.7 les nomme (« *Costs may be Energy
+  costs, Power costs, or **non-standard costs*** ») et la 357.2.a cite `Cruel Patron` **par son
+  nom** ;
+- **une passive qui taxe une AUTRE carte** — `Dragon Roost`, ci-dessus ;
+- **UNE SEULE dont le coût soit une ressource que la 163 compte** : `Clockwork Keeper`
+  (ogn-044-298), « *As you play me, you may pay [Calm] as an additional cost. If you do, draw 1* ».
+
+**⚠️ ET C'EST ELLE LA MESURE QUI COMPTE**, parce qu'elle est la seule carte du corpus dont le
+mécanisme de la tranche 1 porterait la moitié « coût » **verbatim** : un optionnel, en ressources,
+déclaré à l'étape 2, sans cible. Ce qui la retient est exactement les deux moitiés que ce dossier
+n'a pas écrites — le **montant** est sur la carte (`#le-montant-vient-de-la-regle`) et la
+**conséquence** (356.4.f.1) doit s'exécuter à la résolution. La 356.4.f.1 la cite d'ailleurs
+elle-même en exemple.
+
+**Les DIX autres occurrences de cette forme sont bloquées ailleurs** : elles tombent sur
+`conditional:named:paid_additional_cost` — le « *If you paid the additional cost, …* » de la
+356.4.f.1 écrit comme une condition plutôt que comme une conséquence — ou plus profond (`for_each`,
+`choose`), et `Akshan, Mischievous` est refusée avant par `[Weaponmaster]`. Ce prédicat vaut **une**
+carte de plus à lui seul (`Meditation`) : les autres branches demandent une **cible neuve**, que
+`branchSteps()` refuse par construction (`ConditionalInstruction` `#pas-de-cible-a-elle`).
+
+#### ⚠️ Ce qui sépare `[Accelerate]` de tout le reste : QUI écrit le montant
+
+C'est la trouvaille structurelle de la tranche, et elle décide de ce qu'une task future devra
+écrire. `AdditionalCost::appliedTo()` vit sous `Game/`, qui ne lit pas le corpus (§7.3), **et il le
+peut parce que la 805.1.a écrit `[1][C]` dans la RÈGLE**. Les 54 autres écrivent leur montant sur la
+**carte** — `[Repeat] [2]`, « *you may pay [Body] as an additional cost* », « *spend 5 XP* » — donc
+leur surcoût devrait arriver **en argument**, exactement comme celui de `[Deflect]`
+(`PlayCard::complete()` `$deflectSurcharge`, « *la Deflect Value est imprimée sur la carte visée,
+donc du corpus* »).
+
+Le précédent existe donc, et la voie est **nommée plutôt qu'ouverte** : ajouter un cas à
+`AdditionalCost` dont `appliedTo()` ne saurait pas rendre le montant produirait un coût **offert et
+impayable**, c'est-à-dire la machinerie sans entrée que la task-04 a écrite puis retirée une fois.
+`AdditionalCost` `#un-seul-cas` et `#le-montant-vient-de-la-regle` portent les deux tableaux.
+
+#### Mesuré
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| `riftbound:effects:coverage` | 19 / 123 / 1 038 | **19 / 123 / 1 038** |
+| `make test` | 2 164 | **2 173** (41 009 assertions) |
+| `test-suites-check` | 2 164 = 1347+217+499+101 | **2 173 = 1356+217+499+101** |
+| `make stan` | [OK] | **[OK]**, baseline inchangée |
+| `make cs` | 0 / 752 | **0 / 754** |
+| `make js-check` / `js-test` | vert / 234 | **vert / 234** (aucune ligne de front ne bouge) |
+| `make db-e2e` | 462/20/123/15/118/17/46/117 | **identiques**, aucun checkpoint rouge |
+
+`make rules-check` vert aux **cinq** gardes après régénération du recensement ; l'index et les 45
+sections sont inchangés.
+
+##### CPU vs CPU — les deux paires sont IDENTIQUES au chiffre près
+
+`Lux Proving Grounds` / `Garen Proving Grounds` : **17 / 50 / 31,4 / σ8,7**, 18-12, 464 cartes,
+2 165 taps, 27 cibles, 289 résolutions, 13 856 pas, `draw` 139 / `deal_damage` 96 / `kill` 54, suite
+**graine par graine** identique à la tranche 2. Ni l'un ni l'autre ne porte l'une des 54.
+
+**La seconde paire est choisie sur ce que le deck JOUE** — la leçon de la tranche 2
+(`#la-densite-de-liste-nest-pas-une-densite-de-plateau`) appliquée d'entrée. `Rumble Mecha Zero
+Battering Ram` porte **six** des 54 au **MainDeck** (3 `Blood Rush`, 3 `Danger Zone`), dont
+`Blood Rush` est l'une des six que `[Repeat]` ferait entrer. L'adversaire reste `Garen Proving
+Grounds`, et le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Rumble Mecha Zero Battering Ram` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas | cibles | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 30 / **19,1** / σ2,3 | 0 / 30 | 174 | 523 | 7 029 | 36 | 68 |
+| après | 17 / 30 / **19,1** / σ2,3 | 0 / 30 | 174 | 523 | 7 029 | 36 | 68 |
+
+Identique **graine par graine**, effets résolus compris (`deal_damage` 5,
+`modifier:grant_keyword:assault:this_turn` 24, `:ganking:` 39).
+
+**Et le zéro se lit précisément, parce que la base a été interrogée** : sur les 30 parties,
+`Blood Rush` ou `Danger Zone` atteint la main du siège 0 dans **28** d'entre elles (56 sessions sur
+les 60 des deux passages), et `session_decisions` ne porte **AUCUNE** ligne — ni action retenue, ni
+`alternatives` — qui les nomme. Elles ne sont donc pas « rarement jouées » : elles ne sont **jamais
+offertes**, ce qui est exactement ce qu'un refus de compilation doit produire. C'est la mesure de
+`Mistfall` (`#duree-cpu-23-3`) une seconde fois, sur six exemplaires au lieu de trois.
+
+#### Écarté nommément
+
+**Les quatre points du cadrage**, chacun avec ce qui le débloquerait :
+
+| Écarté | Ce qui le débloque |
+|---|---|
+| l'optionnel en **ressources** déclaré à l'étape 2 (11, plus 4 en XP) | pour la seule qui n'ait que ça (`Clockwork Keeper`) : un surcoût lu sur la CARTE et passé en argument (`#le-montant-vient-de-la-regle`) **et** la conséquence exécutée à la résolution. Pour les dix autres, en plus : le prédicat `paid_additional_cost` (356.4.f.1) **et** une cible neuve dans une branche de `conditional` |
+| **`[Repeat]`** (20) | la duplication des pas du compilé à la déclaration, donc un second jeu de rangs de cible (820.2.a) |
+| l'optionnel en `discard` / `kill` / `exhaust` / `spend_buff` (15) | une **question posée pendant l'étape 2 sur un COÛT** — la 357.2 sur une carte jouée, que la task-29 tranche 2 n'a écrite que pour une capacité et seulement quand la source paie avec elle-même |
+| l'**obligatoire** (356.2.a.1, 4) | la même question, sans déclaration à offrir : les quatre sont un `kill` qui cible |
+| la conséquence `cost_modifier` (6) et `waive_own_cost` (2) | rien de plus qu'au-dessus — la 356.4.f.1 n'est atteinte que si le coût a pu être déclaré |
+
+**Et deux formes de plus, hors des quatre points** : `additional_cost:applies_to_other` (une passive
+de la 363 qui taxe **les autres** cartes — `Dragon Roost`, à ranger avec les remises d'un autre
+objet de la task-43) et `additional_cost:repeat:instances` (820.1.c.2 — trois instances font huit
+combinaisons, ce que `RiftboundPlayableCard` `#au-plus-un` nomme déjà).
+
+**Aucun plateau pré-monté ni parcours Playwright**, et pour la première fois du dossier ce n'est ni
+`app:e2e:stage` ni la politique CPU qui l'empêche : il n'y a **rien à montrer**. Aucune des 54 n'est
+offerte, donc aucun écran ne change — et `make js-e2e` n'est pas rejoué pour la même raison (aucune
+ligne de `public/js/`, aucun champ de projection, `db-e2e` remontant les huit plateaux aux mêmes
+comptes).
+
+## BILAN de la task-42 — la 356 est entrée dans le moteur, et ce qu'elle laisse
+
+Trois tranches, **treize cartes** entrées, **deux** producteurs de coût additionnel écrits sur les
+cinq familles que la 356 décrit.
+
+| | Tranche | 19 / N / M | Entrantes | Ce qui est écrit |
+|---|---|---|---|---|
+| 1 | `[Accelerate]` (805, 356.2.b) | 110 → **116** | 6 | le **premier optionnel** : déclaré par l'action, additionné au Total Cost, et l'entrée **prête** (359.2.d) |
+| 2 | `[Deflect]` (809, 356.2.a.2) | 116 → **123** | 7 | le **premier obligatoire** : son montant naît de la cible, et `anyPower` entre comme quatrième composante d'un coût |
+| 3 | les passives « *as an additional cost* » | 123 → **123** | 0 | seize lignes nommées, et la mesure qui dit pourquoi rien n'entre |
+
+**Ce que la task a réellement installé n'est pas un mot-clef mais une ÉTAPE** : la 356 n'existait
+pas dans `PlayCard` avant elle — l'étape 3 recopiait le coût imprimé — et elle y calcule désormais
+un Total Cost qui est l'imprimé **plus** ce qu'un joueur a déclaré (356.2.b), **plus** ce qu'une
+cible impose (356.2.a.2). C'est l'ordre du Process of Play qui le rend possible, et c'est ce que la
+task-16 avait placé quatorze tasks plus tôt sans pouvoir l'appliquer.
+
+**Ce qu'elle laisse est nommé et chiffré** :
+
+- **54 cartes** sous seize lignes de la 356.2, dont la plus grosse (`[Repeat]`, 19) demande la
+  duplication des pas d'un compilé et la plus fréquente (un coût qui **cible**, 19 avec les
+  obligatoires) demande une question posée sur un COÛT ;
+- **les 356.1, 356.3 et 356.5** hors de ce que les deux tranches ont touché, sans producteur ;
+- **la 356.4** (les remises), dont celles qu'un **autre** objet accorde — la task-43 ;
+- **le Power universel comme SOURCE** (163.2.b), toujours sans producteur : la 809.1.c.1 n'a eu
+  besoin que du côté **dépense**, et `anyPower` le porte ;
+- **le surcoût sur une CAPACITÉ** (403.2 / 404), que `RiftboundPlayableCards` `#pas-pour-une-capacite`
+  écarte depuis la tranche 2.
+
+**Et une seule ligne du dossier a bougé dans les trois tranches sans qu'aucune carte n'en soit
+cause** : l'invariant « *un siège CPU tape ses runes AVANT de poser, donc le pool couvre au
+`play:`* » est tombé à la tranche 2 (`#un-invariant-est-tombe-avec`), et il est tombé **par la
+mesure**. C'est le seul défaut de moteur que cette task ait trouvé, et il n'était pas trouvable
+avant qu'un coût dépende d'une cible.
+
 ## Décisions ⚖️ — TRANCHÉS
 
 **TRANCHÉS le 2026-08-26 (Raulnet) : n°1 = A (l'action porte le choix — `play:{instance}:{location}:accelerate`, le glissé pose sans, le menu offre les deux), n°2 = A (une cible trop chère n'est pas offerte).**

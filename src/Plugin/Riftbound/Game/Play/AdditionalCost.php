@@ -76,6 +76,45 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * et son tirage), tous deux sur une capacité `static` à `determiner: each` que ce moteur refuse par
  * ailleurs — donc aucune carte ne change de camp pour ce motif.
  *
+ * <a id="un-seul-cas"></a>
+ * ## Pourquoi il n'y a toujours QU'UN cas, mesuré le 2026-08-29 (task-42, tranche 3)
+ *
+ * Le corpus écrit **55 nœuds** de la 356.2 sur 55 cartes — 47 en capacité de sorte
+ * `additional_cost`, 8 dans le champ `additionalCost` d'un `spell_effect` — et **54 cartes** sont
+ * refusées sous ce motif (la 55e, `Akshan, Mischievous`, bute plus tôt sur `[Weaponmaster]`).
+ * Chacune porte désormais son nom ({@see \App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape}),
+ * et **aucune n'entre** — ce qui n'est pas une prudence mais un résultat :
+ *
+ * | Ce que la tranche 3 visait | Corpus | Ce qui bloque, mesuré |
+ * |---|---|---|
+ * | un optionnel en **ressources**, déclaré à l'étape 2 | 11 (+4 en XP) | son montant est écrit sur la CARTE (`#le-montant-vient-de-la-regle`) |
+ * | **`[Repeat]`** (820) | 20 | la 820.1.d.1 exécute l'effet une fois DE PLUS, et la 820.2.a lui donne sa PROPRE salve de choix |
+ * | un optionnel en `discard`, `kill`, `exhaust`, `spend_buff` | 15 | un coût qui **pose une question** à l'étape 2 (357.2) |
+ * | un **obligatoire** (356.2.a.1) | 4 | tous les quatre sont un `kill` qui **cible** |
+ *
+ * **La carte la plus proche est `Clockwork Keeper`** (ogn-044-298), celle que la 356.4.f.1 prend
+ * elle-même en exemple : « *As you play me, you may pay [Calm] as an additional cost. If you do,
+ * draw 1* ». C'est la **seule** du corpus dont le coût soit une ressource que la 163 compte, sans
+ * cible et sans rien d'autre — et il lui manque exactement les deux moitiés que cette tranche n'a
+ * pas écrites, le montant lu sur la carte et la conséquence exécutée à la résolution.
+ *
+ * **Pour les autres, la conséquence n'y change rien** : la 356.4.f.1 n'est atteinte que si le coût
+ * a pu être déclaré, donc les nœuds à conséquence sont bloqués par leur coût avant de l'être par
+ * elle.
+ *
+ * <a id="le-montant-vient-de-la-regle"></a>
+ * ## Ce qui sépare `[Accelerate]` de tout le reste : QUI écrit le montant
+ *
+ * `appliedTo()` vit sous `Game/`, qui ne lit pas le corpus (§7.3), et il le peut parce que la
+ * 805.1.a écrit `[1][C]` **dans la règle**. Les 54 autres écrivent leur montant sur la carte —
+ * `[Repeat] [2]`, « *you may pay [Body] as an additional cost* » —, donc leur surcoût devrait
+ * arriver **en argument** comme celui de `[Deflect]` (`PlayCard::complete()` `$deflectSurcharge`,
+ * « *la Deflect Value est imprimée sur la carte visée, donc du corpus* »).
+ *
+ * C'est la voie, et elle est nommée plutôt qu'ouverte : ajouter un cas dont `appliedTo()` ne saurait
+ * pas rendre le montant produirait un coût **offert et impayable**, c'est-à-dire la machinerie sans
+ * entrée que la task-04 a écrite puis retirée une fois.
+ *
  * @see PlayCard::begin()    l'étape 2 qui inscrit la déclaration
  * @see PlayCard::complete() l'étape 3 qui l'additionne, puis l'étape 4 qui la paie
  */
@@ -103,10 +142,16 @@ enum AdditionalCost: string
      * **805.2 / 356.2.b** — ce surcoût est-il OPTIONNEL ?
      *
      * `true` pour le seul écrit aujourd'hui, et la méthode existe quand même : la 356.2.a.1 décrit
-     * des coûts **obligatoires** (« *don't include the word "may"* »), que la tranche 3 fera entrer
-     * ici. Un obligatoire ne se déclare pas — il s'applique —, donc les deux ne passent pas par le
-     * même chemin d'offre, et le distinguer par un prédicat plutôt que par un nom est ce qui
-     * évitera de le lire de travers ce jour-là.
+     * des coûts **obligatoires** (« *don't include the word "may"* »). Un obligatoire ne se déclare
+     * pas — il s'applique —, donc les deux ne passent pas par le même chemin d'offre, et le
+     * distinguer par un prédicat plutôt que par un nom est ce qui évitera de le lire de travers.
+     *
+     * **⚠️ La tranche 3 ne les a PAS fait entrer, et ce paragraphe le disait** — mesuré le
+     * 2026-08-29 : les **quatre** obligatoires du corpus (`Cruel Patron`, `Stalking Wolf`,
+     * `Heedless Resurrection`, `Sacrifice`) sont tous un `kill` qui **cible** une unité amie, donc
+     * un coût qui pose une question de la 355.8 **avant** le paiement. La 356.7 les nomme comme
+     * des coûts **non standard** et la 357.2.a cite `Cruel Patron` par son nom ; ce qui manque est
+     * la question, jamais le geste (`Kill` est écrite depuis la task-16). Voir `#un-seul-cas`.
      */
     public function isOptional(): bool
     {

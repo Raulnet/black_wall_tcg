@@ -982,6 +982,16 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            if ($kind === 'additional_cost') {
+                // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE.
+                // Elle reste refusée, et son motif nomme désormais sa forme
+                // ({@see AdditionalCostShape} `#ce-quon-nomme`).
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    AdditionalCostShape::nameOf($ability),
+                );
+            }
+
             if ($kind !== 'spell_effect') {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
             }
@@ -2166,9 +2176,16 @@ final readonly class RiftboundEffectCompiler
     private function fromSpellEffect(array $ability): array
     {
         // 356/357 — un coût additionnel change ce qu'il faut payer, pas ce qui résout, et rien dans
-        // cette tranche ne sait le demander.
-        if (($ability['additionalCost'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'additional_cost');
+        // cette tranche ne sait le demander. C'est le MÊME nœud qu'une capacité de sorte
+        // `additional_cost` (8 du corpus l'écrivent ici, 47 à la racine), donc le même namer
+        // (`AdditionalCostShape` `#pourquoi-une-classe`) — deux littéraux auraient divergé.
+        $additional = $ability['additionalCost'] ?? null;
+
+        if (is_array($additional)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                AdditionalCostShape::nameOf($additional),
+            );
         }
 
         // Le champ s'appelle « permissive » mais porte aussi `legion` (812.1), qui est Dependent.
