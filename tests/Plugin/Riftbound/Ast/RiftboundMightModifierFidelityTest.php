@@ -74,6 +74,35 @@ final class RiftboundMightModifierFidelityTest extends TestCase
     private const LOST_SCALE = ['unl-046-219'];
 
     /**
+     * Le **lieu** rendu — « *Other friendly units have +1 [M] **here*** », la cinquième famille
+     * de ce fichier et la seule qui perdait dans l'autre sens.
+     *
+     * Les quatre `Darius, Executioner` et `Garen, Commander` écrivaient `zone: null` avec un
+     * filtre nu, c'est-à-dire un bonus **GLOBAL** là où la carte le borne à une Location : le
+     * moteur y appliquerait **PLUS** que la carte, quand les trois cartes ci-dessus lui en font
+     * appliquer **MOINS**. C'est ce que `.agent/moteur.md#trailing-clause-tarife` nomme comme la
+     * trouvaille du site — « *un site peut tarifer des pertes de sens OPPOSÉ* » — et c'est
+     * pourquoi elles ne pouvaient pas entrer dans les deux listes ci-dessus.
+     *
+     * Réparé par la task-43 tranche 1 : le « here » postposé au montant est retiré de la queue
+     * et rendu à la CIBLE, sous le prédicat `is_at_my_battlefield` que le corpus porte déjà sur
+     * 102 artefacts et que le moteur lit depuis la task-40 tranche 3.
+     */
+    private const HERE_BOUND = ['ogn-243-298', 'ogn-243a-298', 'ogs-013-024', 'sfd-236-221', 'sfd-236-star-221'];
+
+    /**
+     * Le prédicat de TEXTE qui définit la famille, et la position du mot est tout.
+     *
+     * « *units **here** have +1 [M]* » (postnominal) est lu depuis toujours par
+     * `TargetPhraseParser` ; « *units have +1 [M] **here*** » (postposé au montant) tombait
+     * après la cible déjà consommée, donc dans la queue du grant, où rien ne le lisait. Les
+     * deux phrases disent la même chose et se perdaient à deux endroits différents — d'où un
+     * motif ancré sur le symbole plutôt que sur le mot seul : `here` nu remonte **67** lignes
+     * du corpus, dont 62 que la grammaire honorait déjà.
+     */
+    private const HERE_AFTER_THE_AMOUNT = '/:rb_might:\s*here\b/i';
+
+    /**
      * Deux défauts, deux listes, et les séparer n'est pas une commodité.
      *
      * Une première version de ce garde les cherchait d'un seul prédicat et n'en trouvait que
@@ -179,6 +208,75 @@ final class RiftboundMightModifierFidelityTest extends TestCase
         $location = $condition['target']['zone']['location']['reference'] ?? [];
         self::assertSame('location_of_binding', $location['role'] ?? null);
         self::assertSame($binding, $location['targetBindingId'] ?? null);
+    }
+
+    /**
+     * Le « here » postposé au montant borne le grant au lieu de la SOURCE — les deux bouts.
+     *
+     * **Les deux moitiés sont affirmées séparément, et c'est ce qui rend le garde utile.** La
+     * première dérive la population du TEXTE imprimé : si une extension ajoute une sixième
+     * carte qui écrit « *+1 [M] here* », elle rougit ici avant que personne n'y pense. La
+     * seconde lit l'ARTEFACT de chacune : si la grammaire cesse de retirer la queue, le
+     * prédicat disparaît et elle rougit aussi. Une seule des deux laisserait passer l'autre
+     * défaut — une liste tenue à la main ne voit pas arriver une carte, une valeur affirmée
+     * sans sa population ne voit pas qu'il en manque une.
+     *
+     * **`is_at_my_battlefield` et non un `zone`, et le choix est mesuré.** Le schéma définit ce
+     * prédicat mot pour mot comme « *shares the SAME battlefield location as the ability's own
+     * source* », `TargetPhraseParser` y envoie déjà tout « here » postnominal, et le moteur le
+     * lit (`.agent/moteur.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une Location
+     * — Battlefield ou Base). La forme `location_of_binding` que le cadrage annonçait dit autre
+     * chose : « *là où CET objet-là est* », et demande un binding que la source d'une `static`
+     * n'a pas.
+     */
+    public function test_the_postposed_here_binds_the_grant_to_the_source_location(): void
+    {
+        $texts = $this->printedTexts();
+
+        $promised = [];
+        foreach ($texts as $cardId => $text) {
+            if ($cardId !== '' && preg_match(self::HERE_AFTER_THE_AMOUNT, $text) === 1) {
+                $promised[] = $cardId;
+            }
+        }
+        sort($promised);
+
+        self::assertSame(
+            self::HERE_BOUND,
+            $promised,
+            "La famille « +N [M] here » a changé de taille.\n"
+            . "Une en plus : une extension écrit la forme — vérifier que son artefact la porte.\n"
+            . "Une en moins : le corpus a perdu une carte, retirer l'id d'ici.",
+        );
+
+        $directory = \dirname(__DIR__, 4) . self::ARTIFACTS;
+        if (!is_dir($directory) || glob($directory . '/*.json') === []) {
+            self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate`.');
+        }
+
+        foreach (self::HERE_BOUND as $cardId) {
+            $file = $directory . '/' . $cardId . '.json';
+            self::assertFileExists($file);
+
+            $artifact = json_decode((string) file_get_contents($file), true);
+            self::assertIsArray($artifact);
+
+            $bound = false;
+            foreach ($this->mightModifiers($artifact['abilities'] ?? []) as $modifier) {
+                $conditions = $modifier['target']['filter']['namedConditions'] ?? null;
+                if (\is_array($conditions) && \in_array('is_at_my_battlefield', $conditions, true)) {
+                    $bound = true;
+
+                    break;
+                }
+            }
+
+            self::assertTrue(
+                $bound,
+                $cardId . ' : le « here » du grant est reperdu — le bonus redevient GLOBAL, '
+                . 'donc le moteur applique PLUS que la carte.',
+            );
+        }
     }
 
     /**

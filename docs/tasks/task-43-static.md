@@ -60,7 +60,7 @@ formes — `is_at_battlefield`, `resource_spent … this_turn`, `is_empowered` (
 
 ## Spécification — quatre tranches
 
-### Tranche 1 — GRAMMAIRE : le « *here* » d'un grant continu (task-27, dette tarifée)
+### Tranche 1 — GRAMMAIRE : le « *here* » d'un grant continu (task-27, dette tarifée) — **LIVRÉE (2026-08-29)**
 
 1. `« Other friendly units have +1 [M] here »` produit un `modifier` dont le `target.zone` porte
    la Location de la source (`location_of_binding`, l'idiome d'`Heroic Charge` et d'`En Garde`)
@@ -70,6 +70,140 @@ formes — `is_at_battlefield`, `resource_spent … this_turn`, `is_empowered` (
    supprimé ; `report-unresolved` / `report-unparsed` à zéro sur le Rules Text ; `deck-remeasure`
    et la baseline suivie : un diff est un résultat à expliquer (le profileur lit `zone`).
 3. Aucun moteur ne bouge : `effects:coverage` **identique**, et c'est l'assertion.
+
+#### Ce qui a été livré
+
+| | avant | après |
+|---|---|---|
+| `ModifierGrantParser::trailingClause` | **13** cartes / 13 occ. | **8** cartes / 8 occ. |
+| les trois autres sites de `report-gaps` | 94 / 6 / 1 | **94 / 6 / 1**, tête pour tête |
+| `report-unresolved` | 6, **toutes** `section: effect_text` | **6**, les mêmes |
+| `report-unparsed` | 0 | **0** |
+| artefacts qui diffèrent | — | **5 sur 1 180**, une ligne chacun, purement additive |
+| `riftbound:effects:coverage` | 19 / 123 / 1 038 | **19 / 123 / 1 038**, `--format=json` **identique au byte** |
+| `deck-remeasure` | — | **429 valeurs / 0 écart** |
+| `make test` | 2 173 | **2 174** (41 023 assertions) |
+
+**LES CINQ CARTES SONT EXACTEMENT LES CINQ NOMMÉES**, et ce n'est pas une liste reprise du dossier
+de la task-27 : c'est une **sonde jetable** qui l'a mesurée. Le journal de run agrège ses échantillons
+par site et les plafonne à cinq ; le temps d'un run, `AstDiscardJournal::record()` a préfixé chaque
+phrase de son `cardId` et relevé le plafond, ce qui donne les treize queues **une par une** —
+`ogn-243-298`, `ogn-243a-298`, `sfd-236-221`, `sfd-236-star-221` (les quatre `Darius, Executioner`)
+et `ogs-013-024` (`Garen, Commander`) portent « *here* », les huit autres portent huit idiomes qui
+n'ont rien à voir. La sonde a été **retirée** ; c'est le motif du rôle niché de la task-37 et de la
+famille des coûts additionnels de la task-42 tranche 3, pour la troisième fois.
+
+<a id="t43-1-la-forme-nest-pas-celle-du-cadrage"></a>
+#### ⚠️ ÉCART AU CADRAGE — la forme est `is_at_my_battlefield`, pas un `zone`
+
+Le point 1 ci-dessus annonce `target.zone` portant un `location_of_binding`. **Ce n'est pas ce qui a
+été écrit, et l'écart est mesuré plutôt que choisi.**
+
+`location_of_binding` dit « *là où **cet objet-là** se trouve* » : c'est une `reference` vers un
+**binding**, et c'est pour ça qu'elle sert `Heroic Charge` (« *at its location* ») et `En Garde`
+(« *there* ») — les deux désignent un objet que la phrase a déjà nommé. Ici « here » ne désigne
+aucun objet de la phrase : il désigne la **source de la capacité**, qu'une `static` ne nomme nulle
+part et qui n'a donc aucun binding. Le lui en frapper un aurait été une seconde façon d'écrire « là
+où je suis ».
+
+Le schéma en a déjà une, et son propre `$comment` en est la définition mot pour mot :
+`is_at_my_battlefield` — « *checks whether the object shares the SAME battlefield location as the
+ability's own source* ». Trois choses la retiennent, toutes vérifiables :
+
+- **`TargetPhraseParser` la produit déjà** pour tout « here » **postnominal** (« *an enemy unit
+  here* »), et le corpus la porte sur **102** artefacts. Un second idiome pour le même mot aurait
+  été deux vérités à tenir d'accord ;
+- **le moteur la lit** depuis la task-40 tranche 3 (`.agent/moteur.md#ici-lit-une-location`), où la
+  141.1.a.1 lui fait lire une **Location** — Battlefield **ou Base** — plutôt que le seul
+  battlefield que son nom dit. La forme écrite est donc celle qu'un lecteur existe pour honorer ;
+- **elle est dans l'enum depuis les huit cartes « *at my battlefield* »**, donc **zéro schéma ne
+  monte** — `AstAssembler::SCHEMA_VERSION` et `CardAst.schema.json` restent à **2.152**, ensemble.
+
+**Ce qui restait réellement ouvert n'était pas la forme mais la POSITION du mot.** « *units **here**
+have +1 [M]* » est lu depuis toujours ; « *units have +1 [M] **here*** » tombe **après** la cible
+déjà consommée, donc dans la queue du grant, là où `tryParseArithmetic` n'a aucun concept de queue.
+Le correctif est un **pont** entre les deux parseurs, et il n'invente rien.
+
+**Le dossier de la task-27 se trompait donc d'un cran, et c'est noté** : il écrivait que « *corriger
+le « here » de cinq cartes est un chantier de ciblage (`TargetPhraseParser`) et non de grant* ».
+C'est l'inverse — ce parseur avait fini son travail quand le mot arrive.
+
+<a id="t43-1-les-poros-ne-sont-pas-le-meme-site"></a>
+#### ⚠️ LES DEUX `Lonely Poro` NE SONT PAS LE MÊME SITE — mesuré, et non touchés
+
+Le point 1 demandait de trancher. **Non**, et de deux façons : leur « here » vit dans un **rappel**
+entre parenthèses (« *(I'm alone if there are no other friendly units here.)* ») et non dans une
+instruction, et ce qu'il qualifie est une condition d'**existence** — le prédicat `alone` de la
+740.2.a — et non la cible d'un grant arithmétique. Aucun Poro ne figure parmi les treize cartes de
+`ModifierGrantParser::trailingClause`.
+
+**Et cette perte-là n'est même pas TARIFÉE**, ce qui est le renseignement : le site qui la porterait
+(`InEffectConditionParser::existenceQualifier`) nomme six cartes et aucune n'est un Poro. Ce qu'il
+faudra poser en premier le jour où on la reprend est donc un **site**, avant une ligne de correctif.
+
+#### Ce que la tranche NE fait pas bouger, et pourquoi c'est exact
+
+**`effects:coverage` est identique au byte, et c'est l'assertion du point 3 — mesurée, pas déduite.**
+La commande a été rejouée **sur les artefacts d'avant** puis sur ceux d'après (le dossier échangé,
+la couverture relue, l'état restauré), et les deux payloads JSON sont identiques. C'est exact plutôt
+qu'étonnant : les cinq cartes sont refusées sous `unsupported_ability: static`, donc le compilateur
+ne lit jamais ce qu'elles portent. **Une grammaire plus juste ne fait pas jouer une carte de plus —
+elle cesse de promettre au moteur quelque chose que la carte ne dit pas**, et c'est la tranche 2 qui
+lira ce que celle-ci vient de rendre lisible.
+
+**La ligne de base suivie ne bouge que d'un `generatedAt`** : `app:deck:baseline` a été rejouée et
+comparée au fichier suivi — chaque quantile au chiffre près, seul l'horodatage diffère. `Le profileur
+lit zone` disait le point 2 ; ce qui a été écrit n'est pas un `zone` mais une `namedCondition`, et
+`deck-remeasure` le confirme à **0 écart sur 429 valeurs**.
+
+**⚠️ ET LES PLAYBOOKS ANNONCENT « 26 écrit(s) » QUI NE SONT PAS LES MIENS.**
+`riftbound:playbook:derive --dry-run` rend `26 écrit(s), 0 inchangé(s)` — donc 26 fichiers suivis
+bougeraient. Le contrôle a été fait dans les deux sens plutôt que supposé : la même commande rend
+**exactement le même compte sur les artefacts d'AVANT**, et `--candidates --dry-run` rend **171
+lignes identiques** de part et d'autre. Le même passage sur `main` rend lui aussi `26 écrit(s)`.
+C'est donc un état **antérieur** du dépôt, sans rapport avec cette tranche, et il n'est **pas
+corrigé ici** : re-dériver 26 plans pour une raison étrangère à la task est exactement ce que
+`.agent/plan-de-deck.md` refuse.
+
+#### Le test, et il rougit sans le correctif
+
+`RiftboundMightModifierFidelityTest` gagne un cinquième cas — le fichier qui tient déjà les
+modificateurs de Might dont le texte imprimé porte ce que l'artefact ne porte pas, et où `En Garde`
+figure déjà comme la carte qui en est **sortie**.
+
+**Les deux bouts sont affirmés séparément**, et c'est ce qui rend le garde utile : la population est
+dérivée du **texte** (le motif `/:rb_might:\s*here\b/i`, qui rend exactement cinq cartes là où
+« here » nu en remonte **67**), et la valeur est lue dans l'**artefact** de chacune. Une extension
+qui ajoute une sixième carte fait rougir la première moitié ; une grammaire qui reperd le mot fait
+rougir la seconde. Vérifié dans les deux sens : sur les artefacts d'avant, le test échoue sur
+`ogn-243-298` avec son propre message (« *le bonus redevient GLOBAL* »).
+
+#### Mesuré
+
+`make test` 2 173 → **2 174** (41 023 assertions), `test-suites-check` 2 174 = 1356 + **218** + 499
++ 101 (la suite `cardast` passe de 217 à 218, là où le test vit) ; `make stan` **[OK] No errors**,
+`phpstan-baseline.neon` **inchangée** ; `make cs` **0 fichier sur 754** ; `make rules-check` vert
+aux **cinq** gardes après régénération de `docs/rules-citations.md` (le recensement bouge parce que
+deux citations neuves entrent — une dans `src/`, une dans `tests/` — et c'est le garde qui l'a dit
+avant qu'on y pense).
+
+**⚠️ `make test` rend « OK, but there were issues! »** — 3 notices PHPUnit, toutes **antérieures** et
+déjà nommées par les tranches 1 et 2 de la task-42.
+
+**`db-e2e`, `js-check`, `js-test` et `js-e2e` ne sont PAS rejoués, et c'est une prédiction assumée** :
+aucune ligne de JS, de CSS, de gabarit ni de projection ne bouge, et rien de ce qui est **servi** au
+navigateur ne change — les cinq cartes ne sont pas jouables et leur artefact n'atteint aucun payload.
+La seule chose qui a bougé est un champ d'artefact que le compilateur refuse de lire.
+
+#### Écarté nommément
+
+Les **huit** cartes qui restent au site, chacune sous son idiome — le `instead` d'une seconde
+statique (`Combat Experience`), le `while` d'une condition (`Crimson Pigeons`), le `for each` d'une
+échelle (`Friendship`), le « *and can't be dealt damage…* » et le « *and [Deflect 2]* » des trois
+artefacts incomplets que `.agent/moteur.md#trois-artefacts-incomplets` nomme depuis la task-41, le
+`while … with exactly one other unit` de `Hand Hammer` et le rappel de `Gemhand Hunter`. Aucune n'est
+un « here », donc aucune n'appartient à cette tranche ; deux d'entre elles sont déjà tenues par les
+listes de ce même fichier de test. Et les deux `Lonely Poro`, ci-dessus.
 
 ### Tranche 2 — la source ARITHMETIC continue (477.3, 363)
 

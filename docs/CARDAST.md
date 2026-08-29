@@ -285,6 +285,34 @@ est exactement ce que ce journal existe pour ne pas produire. Le site est descen
 même commit, `En Garde` étant réparée : c'est le contrat d'un site tenu jusqu'au bout — posé quelle
 que soit l'issue, et il ne compte plus que ce qu'il coûte encore.
 
+**ET IL EST DESCENDU À 8 LE 2026-08-29 (task-43, tranche 1), en réparant l'AUTRE direction.** Les
+cinq du « *here* » sont rendues : le mot est retiré de la queue et posé sur la **cible**, sous le
+prédicat `is_at_my_battlefield` — que le schéma définit mot pour mot comme « *shares the SAME
+battlefield location as the ability's own source* », que `TargetPhraseParser` produit déjà pour tout
+« here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche 3.
+
+**Rien n'a été ajouté au vocabulaire, et c'est la règle du §3 appliquée** : « *relire la règle citée
+avant de tarifer un site* » a une seconde moitié — relire ce que le schéma sait déjà dire avant
+d'inventer. Le cadrage de la task annonçait la forme d'`Heroic Charge` (`location_of_binding`, un
+`zone` qui désigne le lieu d'un AUTRE objet) ; elle demande un **binding**, et « here » n'en vise
+aucun — il vise la **source**, qu'une `static` ne nomme pas. La forme mesurée était donc déjà là.
+
+**Ce qui restait ouvert n'était pas la forme mais la POSITION du mot** : « *units **here** have +1
+[M]* » est lu depuis toujours, « *units have +1 [M] **here*** » tombait après la cible consommée,
+donc dans la queue du grant, où rien ne le lisait. Les deux phrases disent la même chose et se
+perdaient à deux endroits différents.
+
+**Le site ne se vide PAS pour autant, et c'est le point** : il reste **huit** cartes sur **neuf**
+idiomes — un « *instead* », un « *while …* », un « *for each …* », un « *and can't be dealt
+damage…* », un « *and [Deflect 2]* ». Un site descend parce qu'une perte est **réparée**, jamais
+parce qu'on cesse de la compter, et les trois autres sites ne bougent pas d'une carte.
+
+**Mesuré, et les deux chiffres comptent autant l'un que l'autre** : **5 artefacts** diffèrent sur
+1 180, d'une ligne chacun et purement additive (aucun `binding_N` renumérotée — l'identifiant n'est
+tiré d'aucun compteur), et `riftbound:effects:coverage --format=json` est **identique au byte** —
+19 / 123 / 1 038. Une grammaire qui dit PLUS ne fait pas jouer le moteur davantage : ces cinq cartes
+restent refusées sous `unsupported_ability: static`.
+
 **Les trois autres depuis le schéma 2.150**, dont le plus cher jamais tarifé :
 `TriggerClauseParser::subjectRestriction`, **93 cartes**. Il ne mesure pas une régression, il
 rend visible une perte qui existait depuis toujours et qu'aucun des trois rapports ne pouvait

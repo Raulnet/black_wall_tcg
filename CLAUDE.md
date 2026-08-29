@@ -177,6 +177,19 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   were deliberately EXCLUDED from the tariff ("(including me)", whose meaning the model
 #   already carries), because a site that over-reports by three is exactly the kind of wrong
 #   number this journal exists to prevent.
+#   IT IS DOWN TO **8 CARDS** SINCE 2026-08-29 (task-43, slice 1), and the five that left are
+#   exactly the ones that were losing in the UNSAFE direction — "Other friendly units have
+#   +1 Might HERE" (`Darius, Executioner` x4, `Garen, Commander`), whose artifact wrote a
+#   GLOBAL bonus where the card bounds it to a Location. The word is now handed back to the
+#   TARGET, under a predicate the corpus already carries on 102 artifacts and the engine
+#   already reads. A SITE GOES DOWN BECAUSE A LOSS WAS REPAIRED, never because it stopped
+#   being counted: the three other sites are untouched, tete pour tete, and the eight that
+#   remain are eight other idioms — the site was never one loss, it was ten.
+#   NOTHING ELSE MOVED, and that is the measurement rather than a hope: exactly 5 artifacts
+#   differ corpus-wide (one line each, purely additive), and `effects:coverage --format=json`
+#   is identical TO THE BYTE — 19 / 123 / 1 038. A grammar that says MORE does not make the
+#   engine play more: these five stay refused under `unsupported_ability: static`, which is
+#   what slices 2 to 4 of that task are for.
 #   See document/deck-analyse/roadmap.md#etape-11-onze.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal

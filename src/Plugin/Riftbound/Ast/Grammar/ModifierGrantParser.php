@@ -101,6 +101,23 @@ final class ModifierGrantParser
         $duration = $this->extractTrailingDuration($tokens);
         $tokens = $duration['remaining'];
 
+        // « *Other friendly units have +1 [M] **here**.* » (`Darius, Executioner` ×4,
+        // `Garen, Commander`) — le « here » qualifie la CIBLE et non le montant, et il était
+        // consommé sans être représenté : le nœud sortait `zone: null`, c'est-à-dire un bonus
+        // GLOBAL là où la carte le borne à une Location. Le moteur appliquerait donc PLUS que
+        // la carte, le sens NON SÛR que `.agent/moteur.md#trailing-clause-tarife` distingue de
+        // celui d'`En Garde` — deux pertes de sens opposé sous un même site de tarif.
+        //
+        // Il est retiré ICI, avant tout le reste, parce qu'il n'appartient à aucune des trois
+        // traînes qui suivent : ce n'est ni un second grant, ni un état d'entrée, ni une
+        // seconde instruction, c'est une restriction sur les objets que le grant vise. Le
+        // retirer d'abord garde donc les trois détections suivantes sur des tokens propres.
+        $narrowedToSourceLocation = $this->stripTrailingHereQualifier($tokens, $target);
+        if ($narrowedToSourceLocation !== null) {
+            $tokens = $narrowedToSourceLocation['remaining'];
+            $target = $narrowedToSourceLocation['target'];
+        }
+
         $keywordsCopyGrant = $this->tryParseMyKeywordsAndMightGrant($tokens, $target, $duration['duration']);
         if ($keywordsCopyGrant !== null) {
             return $keywordsCopyGrant;
@@ -219,6 +236,87 @@ final class ModifierGrantParser
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
             'reason' => 'grant did not match a recognized arithmetic or keyword-grant shape',
         ]];
+    }
+
+    /**
+     * « *…+1 [M] **here**.* » — le lieu que le grant vise, rendu à la CIBLE.
+     *
+     * **`is_at_my_battlefield` et non un `zone`, et c'est la mesure qui tranche.** Le cadrage
+     * de la task-43 annonçait la forme d'`Heroic Charge` et d'`En Garde` — un `zone` dont la
+     * `location` porte une `reference` `location_of_binding`. Cette forme dit « *là où CET
+     * objet-là se trouve* » et demande donc un **binding** à désigner ; ici il n'y en a aucun,
+     * parce que « here » ne renvoie pas à un autre objet de la phrase mais à la **source** de
+     * la capacité elle-même. La désigner par un binding demanderait d'en frapper un pour la
+     * source d'une `static`, c'est-à-dire une seconde façon d'écrire « là où je suis ».
+     *
+     * Le schéma en a déjà une, et son propre `$comment` la définit mot pour mot : « *checks
+     * whether the object shares the SAME battlefield location as the ability's own source* ».
+     * `TargetPhraseParser` y envoie déjà tout « here » **postnominal** (« *an enemy unit
+     * here* », 102 artefacts du corpus), et le moteur le lit depuis la task-40 tranche 3
+     * (`.agent/moteur.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une **Location**
+     * — Battlefield ou Base — plutôt que le seul battlefield que son nom dit).
+     *
+     * **Ce qui restait ouvert n'était donc pas la forme mais la POSITION du mot.** Sur ces cinq
+     * cartes le « here » ne suit pas le nom (« *units here* ») mais le **montant** (« *units
+     * have +1 [M] here* »), donc il tombe après la cible déjà consommée et aucun des deux
+     * parseurs ne le voyait : `TargetPhraseParser` avait fini, `tryParseArithmetic` n'a aucun
+     * concept de queue. Cette méthode est le pont entre les deux, et elle n'invente rien.
+     *
+     * **Elle ne coupe que si la cible peut PORTER la restriction** — un filtre qui n'a pas de
+     * `namedConditions` (la forme réduite qu'un nœud de lieu porte) laisse la queue au tarif
+     * plutôt que de la faire disparaître : un site doit continuer de compter ce qu'il perd
+     * encore. `array_key_exists` et non `??`, pour la raison de `docs/CARDAST.md` §6 — une
+     * clef présente à `null` et une clef absente ne disent pas la même chose.
+     *
+     * @param list<LexicalToken>      $tokens
+     * @param array<array-key, mixed> $target la cible déjà résolue, rendue avec sa restriction de lieu
+     *
+     * @return array{remaining: list<LexicalToken>, target: array<array-key, mixed>}|null
+     */
+    private function stripTrailingHereQualifier(array $tokens, array $target): ?array
+    {
+        if (!is_array($target['filter'] ?? null) || !array_key_exists('namedConditions', $target['filter'])) {
+            return null;
+        }
+        if (!is_array($target['filter']['namedConditions'])) {
+            return null;
+        }
+
+        $words = array_values(array_filter(
+            $tokens,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        if ($words === []) {
+            return null;
+        }
+
+        $last = $words[count($words) - 1];
+        if (mb_strtolower($last->canonical ?? $last->raw) !== 'here') {
+            return null;
+        }
+
+        $remaining = null;
+        foreach ($tokens as $i => $token) {
+            if ($token === $last) {
+                $remaining = array_slice($tokens, 0, $i);
+                break;
+            }
+        }
+
+        // « here » seul ne grante rien : sans montant devant lui il ne reste aucune
+        // instruction à qualifier, et couper produirait un `unresolved` là où le tarif disait
+        // au moins ce qui était perdu.
+        if ($remaining === null || $remaining === []) {
+            return null;
+        }
+
+        $namedConditions = $target['filter']['namedConditions'];
+        if (!in_array('is_at_my_battlefield', $namedConditions, true)) {
+            $namedConditions[] = 'is_at_my_battlefield';
+        }
+        $target['filter']['namedConditions'] = $namedConditions;
+
+        return ['remaining' => $remaining, 'target' => $target];
     }
 
     /**

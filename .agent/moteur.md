@@ -1025,6 +1025,47 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       corrige ensuite, et corriger le « *here* » de cinq cartes est un chantier de ciblage
       (`TargetPhraseParser`) et non de grant.
 
+      <a id="le-here-est-rendu"></a>
+      **✅ RÉPARÉ LE 2026-08-29 — task-43, tranche 1, et la phrase ci-dessus se trompait de
+      PARSEUR.** Le correctif n'est pas dans `TargetPhraseParser` : il ne pouvait pas y être, parce
+      que ce parseur avait **fini** son travail quand le mot arrive. « *units **here** have +1 [M]* »
+      est postnominal et il le lit depuis toujours (102 artefacts du corpus) ; « *units have +1 [M]
+      **here*** » est postposé au **montant**, donc il tombe dans la queue du grant, c'est-à-dire
+      chez `ModifierGrantParser`. Ce n'était pas un chantier de ciblage, c'était un **pont** entre
+      les deux — la cible est déjà résolue quand le mot se présente, et il ne restait qu'à la lui
+      rendre. Le site descend de **13 à 8**, et les trois autres ne bougent pas d'une carte.
+
+      **La FORME est celle du corpus et non celle du cadrage, et c'est mesuré.** Le dossier de la
+      task-43 annonçait « *le `target.zone` porte la Location de la SOURCE (`location_of_binding`,
+      l'idiome d'`Heroic Charge` et d'`En Garde`)* ». Cette forme dit « *là où CET objet-là se
+      trouve* » et demande donc un **binding** à désigner ; « here » n'en vise aucun — il vise la
+      **source** de la capacité, qu'une `static` ne nomme nulle part. Ce qui a été écrit est
+      `filter.namedConditions: ['is_at_my_battlefield']`, dont le `$comment` du schéma est la
+      définition mot pour mot (« *shares the SAME battlefield location as the ability's own
+      source* ») et que le moteur lit déjà (`#ici-lit-une-location`, où la 141.1.a.1 lui fait lire
+      une **Location** — Battlefield ou Base — plutôt que le seul battlefield que son nom dit).
+      Écrire un second idiome pour le même mot aurait été la « seconde façon de dire » que ce dépôt
+      refuse partout.
+
+      **ZÉRO SCHÉMA NE MONTE**, et ce n'est pas une économie : le prédicat est dans l'enum depuis
+      les huit cartes « *at my battlefield* », et le retenir tenait donc à une **mesure** plutôt
+      qu'à une décision — c'est ce que `docs/CARDAST.md` §3 demande (« *relire la règle citée avant
+      de tarifer un site* ») lu dans l'autre sens : relire ce que le schéma sait déjà dire avant
+      d'inventer.
+
+      **AUCUNE COLONNE NE BOUGE, et c'est L'ASSERTION de la tranche** : `riftbound:effects:coverage`
+      rend **19 / 123 / 1 038** et son `--format=json` est **identique au byte** — mesuré en rejouant
+      la commande sur les artefacts d'avant puis sur ceux d'après, et non déduit. C'est exact plutôt
+      qu'étonnant : les cinq cartes sont refusées sous `unsupported_ability: static`, donc le
+      compilateur ne lit jamais ce qu'elles portent. Une grammaire plus juste ne fait pas jouer une
+      carte de plus — elle **cesse de promettre** au moteur quelque chose que la carte ne dit pas,
+      et c'est la tranche 2 qui lira ce qu'elle vient de rendre lisible.
+
+      **Cinq artefacts diffèrent sur 1 180, d'une ligne chacun**, et aucun `binding_N` n'est
+      renumérotée : le prédicat n'est tiré d'aucun compteur, donc le diff de corpus ne porte que le
+      changement réel (`docs/CARDAST.md` §4). `deck-remeasure` rend **429 valeurs / 0 écart**, et la
+      ligne de base suivie ne bouge que d'un `generatedAt` — chaque quantile au chiffre près.
+
       **`became_mighty` (709) reste dans `UnemittedEvent`, et le refus est RECONDUIT avec son
       motif** (`UnemittedEvent` `#became-mighty-relu`). Le fait se produit désormais depuis **deux**
       endroits sans point de passage commun — la résolution d'un `modifier` et la pose d'une
@@ -1606,6 +1647,21 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       à une Location. C'est le piège que `docs/CARDAST.md` décrit — structurellement valide,
       sémantiquement faux, invisible aux trois rapports. Il ne change rien aujourd'hui (le look-back
       les refuse d'abord) et son correctif est un travail de **pipeline**, pas de moteur.
+
+      **⚠️ ET LA TASK-43 TRANCHE 1 NE LES TOUCHE PAS — mesuré, et le motif vaut d'être écrit.**
+      Elle rend son « here » à l'autre famille (`#le-here-est-rendu`) et la question posée était
+      « *est-ce le même site ?* ». **Non**, et de deux façons : leur « here » vit dans un **rappel**
+      entre parenthèses et non dans une instruction, et ce qu'il qualifie est une condition
+      d'**existence** (le prédicat `alone` de la 740.2.a) et non la cible d'un grant arithmétique.
+      Il ne passe donc jamais par `ModifierGrantParser`, dont les 13 cartes sont énumérées au
+      journal de run et ne comptent aucun Poro.
+
+      **Il n'est même pas TARIFÉ**, ce qui est le vrai renseignement : `InEffectConditionParser::
+      existenceQualifier` — le site qui perdrait ce genre de qualificatif — nomme six cartes
+      (`sfd-208-221`, `sfd-211-221`, `sfd-213-221`, `unl-211-219`, `ven-119-166`, `ven-161-166`) et
+      **aucune** n'est un Poro. Cette perte-ci n'a donc toujours aucun site, et c'est ce qu'il
+      faudra poser en premier le jour où on la reprendra — avant d'écrire une ligne de correctif,
+      la discipline du §3.
 
       <a id="pas-de-scoredthisturn"></a>
       **⚠️ ET LE ⚖️ n°2 DE LA TASK-35 N'AVAIT AUCUN PRODUCTEUR À TRANCHER.** Il opposait « écrire
