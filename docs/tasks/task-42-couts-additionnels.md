@@ -675,3 +675,16 @@ Le Power universel comme **source** (163.2.b, aucun producteur — Deflect n'a b
 (356.4.a, `Eager Apprentice` — une capacité `static`, task-43) ; les 41 bi-domaines de
 `CardCost::isRepresentable()` (une lecture du coût imprimé, pas ce chantier) ; `[Repeat]` si sa
 règle en fait autre chose qu'un coût optionnel (à mesurer avant la tranche 3).
+
+**Et la famille VOISINE, signalée par Raulnet le 2026-08-29 à la lecture du bilan : `[Flow]`
+(829), le coût ALTERNATIF.** Elle n'est pas de cette task et il faut savoir pourquoi : la 356.2
+fait payer PLUS (un coût qui s'ajoute), la 829.1.c.1 fait payer AUTRE CHOSE — « *an alternate cost
+that **replaces** the base cost of the spell to be paid during finalization* » — depuis une autre
+zone (le Trash, 829.1.b), puis bannit. ~15 sorts Vendetta la portent (`Death Mark`, `Dredge Up`,
+`Lacerate`…), tous refusés sous le motif nommé `unsupported_ability: alternate_play_cost` ×15.
+TROIS verrous, par ordre de coût : une zone d'origine Trash dans `PlayCard::begin()` (la liste de
+deux zones est délibérée — main, Champion Zone) ; un lecteur de coût qui REMPLACE au lieu
+d'ajouter (ni `AdditionalCost` ni `anyPower` ne savent le dire) ; et le bannissement de la
+829.1.b.1, un *delayed replacement effect* (367, 389) — la famille `replacement` n'a AUCUN
+producteur dans ce moteur, et c'est le verrou le plus cher. Une task à part entière, pas une
+tranche de plus ici.
