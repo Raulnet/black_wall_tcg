@@ -1,0 +1,25 @@
+# Le conteneur monte `.:/app` en volume (compose.yaml), donc le `COPY . .` du build
+# est écrasé au runtime : le contexte n'a besoin que de ce que le build lui-même lit
+# (composer.json / composer.lock / symfony.lock, et le code pour l'image de base).
+# Tout ce qui suit est du poids mort mesuré — 38 Go de contexte sans ce fichier.
+
+# Worktrees des agents (29 Go) et configuration de session
+.claude/
+
+# Caches, logs et artefacts locaux (9 Go)
+var/
+
+# Dépendances — réinstallées dans l'image par composer
+vendor/
+node_modules/
+
+# Historique git et outillage IDE
+.git/
+.idea/
+.phpunit.cache/
+
+# Dossiers locaux non suivis
+.local/
+
+# Images de cartes (611 Mo) — servies par le volume, jamais lues au build
+public/images/
