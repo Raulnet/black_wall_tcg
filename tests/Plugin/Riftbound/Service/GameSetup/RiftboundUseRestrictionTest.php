@@ -176,7 +176,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
      * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
      */
-    public function test_thirty_five_of_the_fifty_are_offerable_and_seven_of_their_cards_compile(): void
+    public function test_thirty_five_of_the_fifty_are_offerable_and_eight_of_their_cards_compile(): void
     {
         $this->skipWithoutCorpus();
 
@@ -202,6 +202,14 @@ final class RiftboundUseRestrictionTest extends TestCase
         self::assertSame(35, $offerable, 'rule 827.1.c.2 : les quinze autres sont refusées par leur coût');
         self::assertSame([
             'ven-014-166',
+            // <a id="steel-paws-a-attendu-trois-tranches"></a>
+            // **`Steel Paws` (ven-043-166) est entrée le 2026-08-29, et pas par cette task-ci** :
+            // son `[Empower]` et son Empowered Ability compilaient depuis les tranches 2 et 3 de la
+            // task-41, et c'est son `[Deflect]` imprimé qui la retenait — levé par la tranche 2 de
+            // la task-42 (809, 356.2.a.2). Un compte daté se **remesure** plutôt que de se
+            // supprimer, et ce qu'il mesure ici est qu'une carte peut attendre trois tranches sans
+            // qu'aucune ne se soit trompée : chacune a levé l'obstacle qu'elle nommait.
+            'ven-043-166',
             'ven-057-166',
             'ven-070-166',
             'ven-084-166',

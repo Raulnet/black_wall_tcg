@@ -155,9 +155,17 @@ final readonly class RiftboundEffectCompiler
     /**
      * 809 — le mot-clef qui taxe le fait d'être **choisi** par un sort adverse.
      *
-     * Il n'est **pas** dans `IGNORED_KEYWORDS` : porter Deflect rend une carte injouable ici, parce
-     * que la 356.2.a.2 en fait un coût que ce moteur ne sait pas appliquer. Ce que `carriesDeflect()`
-     * en fait est l'autre moitié — écarter la carte comme **cible** (`#deflect`).
+     * <a id="deflect-applique"></a>
+     * **Il n'est toujours PAS dans `IGNORED_KEYWORDS`, et il ne refuse plus rien** — c'est la
+     * troisième fois que ce compilateur fait ce mouvement, après `[Assault X]` (task-23) et
+     * `[Accelerate]` (task-42, tranche 1), et pour exactement la même raison : un mot-clef entre
+     * parce qu'un **lecteur** l'applique, jamais parce qu'on décide de l'ignorer. Deflect ajoute un
+     * coût (356.2.a.2), donc l'ignorer ferait jouer des sorts au mauvais prix — le mensonge que
+     * `#tout-ou-rien` refuse.
+     *
+     * Le lecteur est `deflectValueOf()` ici, et `RiftboundDeflectCost` de l'autre côté : la Deflect
+     * Value se lit sur la carte **visée** au moment où la 355.8 l'a choisie, et s'ajoute au Total
+     * Cost à l'étape 3.
      */
     public const DEFLECT_KEYWORD = 'deflect';
 
@@ -606,29 +614,77 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **809** — cette carte impose-t-elle un surcoût pour être **choisie** par un sort adverse ?
+     * **809.1.b.2 — la Deflect Value imprimée sur cette carte**, `0` quand elle ne porte pas le
+     * mot-clef.
      *
      * <a id="deflect"></a>
+     * ```
+     * 809.1.b.2. The X is referred to as the Deflect Value.
+     * 809.1.b.3. If X is omitted, it is presumed to be 1.
+     * 809.2.     If a Game Object has Deflect … and is granted Deflect by an additional source, the
+     *            Deflect Value of all granted Deflect keywords is summed.
+     * 809.3.     Deflect, and whether or not a Game Object has Deflect, is a characteristic of the
+     *            permanent and may be checked or referenced by other Game Effects.
+     * ```
+     *
      * Le troisième lecteur de mots-clefs de cette classe, et le premier qui ne parle pas d'une
      * permission mais d'un **coût** (356.2.a.2 en fait un Mandatory Additional Cost). Il est ici
      * plutôt que dans `RiftboundTargetView` pour la raison qui y met déjà `isReaction()` : lire un
      * artefact est le travail de cette classe, et un second lecteur de mots-clefs finirait par ne
      * pas répondre comme celui-ci.
      *
-     * **La réponse sert à ÉCARTER une cible, pas à la taxer** (`RiftboundTargetView` `#deflect`) :
-     * ce moteur ne sait pas augmenter un Total Cost, donc il n'offre pas la cible plutôt que de la
-     * viser au mauvais prix. La `[Deflect]` **accordée** par une passive (« *While I'm Mighty, I
-     * have Deflect* », 476.3) n'est pas lue et ne peut pas l'être : une carte à capacité `static`
-     * n'est pas exécutable (`unsupported_ability: static`), donc rien ne la met en jeu.
+     * <a id="une-valeur-et-plus-un-booleen"></a>
+     * ## Il rendait un booléen, et la réponse ÉCARTAIT la cible
      *
-     * Un artefact absent répond `false`, comme les deux autres — mais l'issue est ici l'inverse et
-     * mérite d'être dite : une carte inconnue devient **ciblable** au lieu de rester dehors. C'est
-     * cohérent avec le reste : rien de ce plateau ne vient d'ailleurs que du corpus, et un artefact
-     * manquant est un dépôt qui n'a pas généré, pas une carte mystérieuse.
+     * Jusqu'à la tranche 2 de la task-42, ce moteur ne savait pas augmenter un Total Cost : la cible
+     * n'était donc **pas offerte** plutôt que visée à un prix qu'on n'avait pas calculé
+     * (`RiftboundTargetView` `#deflect`). Le prix se calcule maintenant, donc la question a cessé
+     * d'être « en porte-t-elle » pour devenir « combien » — et un booléen aurait fait payer 1 là où
+     * huit cartes du corpus impriment `[Deflect 2]`.
+     *
+     * <a id="zero-et-pas-null"></a>
+     * **`0` plutôt que `null`, et ce n'est pas une commodité** : la 809.2 fait de la Deflect Value
+     * une **somme**, donc l'absence du mot-clef est le neutre de cette somme. C'est l'inverse de
+     * `PrintedCharacteristics::keywordValue()` `#mots-clefs`, dont le `null` distingue « il n'est pas
+     * là » d'un `[Assault 0]` imprimé — ici l'appelant additionne des surcoûts et n'a aucune décision
+     * à prendre sur une carte qui n'en porte pas.
+     *
+     * <a id="la-section-136"></a>
+     * **Il ne lit que `abilities`, et une carte du corpus le rend observable** : `Solari Sunhawk`
+     * (ven-122-166) imprime son `[Deflect]` dans son **Effect Text** (136), que la 136.2.b rend
+     * inactif tant que la carte n'est pas attachée. Le lire ferait taxer un sort pour un mot-clef
+     * qui ne s'applique pas. Mesuré : **42** cartes impriment `[Deflect]`, **41** dans `abilities`
+     * et **une** dans `effectTextAbilities`.
+     *
+     * La `[Deflect]` **accordée** (« *While I'm Mighty, I have Deflect* ») n'est pas lue et ne peut
+     * pas l'être : `GrantableKeywords` ne connaît pas ce mot-clef, donc `grant_keyword:deflect` reste
+     * refusé par sa **famille** (`AdditionalCost` `#pourquoi-pas-grantable`) et rien ne l'accorde.
+     * Mesuré : 20 cartes du corpus l'accordent, aucune n'est exécutable.
+     *
+     * Un artefact absent répond `0`, comme les deux autres lecteurs répondent `false` : rien de ce
+     * plateau ne vient d'ailleurs que du corpus, et un artefact manquant est un dépôt qui n'a pas
+     * généré, pas une carte mystérieuse.
      */
-    public function carriesDeflect(string $cardId): bool
+    public function deflectValueOf(string $cardId): int
     {
-        return $this->carriesKeyword($cardId, self::DEFLECT_KEYWORD);
+        $artifact = $this->ast->read($cardId);
+        $total = 0;
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability)
+                || ($ability['kind'] ?? null) !== 'keyword'
+                || ($ability['keywordId'] ?? null) !== self::DEFLECT_KEYWORD
+            ) {
+                continue;
+            }
+
+            // 809.1.b.3 — « *If X is omitted, it is presumed to be 1* ». Mesuré : 34 des 42 cartes
+            // du corpus impriment le mot-clef nu, donc c'est la moitié la plus fréquente.
+            $value = $ability['value'] ?? null;
+            $total += is_int($value) ? $value : 1;
+        }
+
+        return $total;
     }
 
     /** La lecture commune aux permissions de la 813.3 et au surcoût de la 809 — un mot-clef nu. */
@@ -1669,6 +1725,22 @@ final readonly class RiftboundEffectCompiler
             // non supposé — même stance que le `:valued` des redondants.
             if (($ability['value'] ?? null) !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
+            }
+
+            return;
+        }
+
+        // 809 / 356.2.a.2 — un mot-clef de coût **OBLIGATOIRE**, et le seul du dossier qui taxe un
+        // AUTRE joueur : il ne change rien à ce que sa carte fait, il renchérit ce qui la vise
+        // (`#deflect-applique`). La valeur est LÉGITIME ici, à l'inverse des deux familles
+        // ci-dessus — la 809.1.b.2 la nomme « *Deflect Value* » et huit cartes du corpus impriment
+        // `[Deflect 2]`. Un `value` non entier resterait un artefact malformé.
+        if ($keywordId === self::DEFLECT_KEYWORD) {
+            if (($ability['value'] ?? null) !== null && !is_int($ability['value'])) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedKeyword,
+                    $keywordId . ':malformed_value',
+                );
             }
 
             return;

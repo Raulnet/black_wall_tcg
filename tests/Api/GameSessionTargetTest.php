@@ -304,31 +304,129 @@ final class GameSessionTargetTest extends WebTestCase
     }
 
     /**
-     * **809 / 356.2.a.2 — une unité adverse à `[Deflect]` n'est pas offerte comme cible.**
+     * **809 / 356.2.a.2 — une unité adverse à `[Deflect]` est OFFERTE, et elle coûte un Power de
+     * plus.**
      *
-     * Deflect ne rend pas intargetable : il rend **plus cher** (« *cost an amount of Power equal to
-     * [Deflect Value] more to play as an additional cost* »), et ce surcoût s'applique à l'étape 3,
-     * après le choix de l'étape 2. Ce moteur ne sait pas augmenter un Total Cost, donc il écarte la
-     * cible plutôt que de jouer la carte au mauvais prix — un aveu nommé
-     * (`RiftboundTargetView` `#deflect`), pas un oubli.
+     * ```
+     * 356.2.a.2. The cost imposed by the Deflect keyword is a Mandatory Additional Cost.
+     * 809.1.c.   "Spells and abilities an opponent controls that target [me] cost an amount of
+     *            Power equal to [Deflect Value] more to play as an additional cost for each time
+     *            they choose [me]."
+     * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+     * ```
      *
-     * **Le test montre les deux côtés du « an opponent controls »** : la Drake sans Deflect reste
-     * offerte au même moment, donc l'écart vient bien du mot-clef et non d'un balayage qui aurait
-     * raté une zone.
+     * <a id="elle-etait-ecartee"></a>
+     * ## Ce test disait l'INVERSE jusqu'au 2026-08-29, et c'est ce que la tranche livre
+     *
+     * Il s'appelait `test_an_enemy_unit_with_deflect_is_not_offered_as_a_target` et vérifiait que la
+     * Deflect **n'était pas** une cible : ce moteur ne savait pas augmenter un Total Cost, donc il
+     * offrait *moins* que la règle plutôt que de jouer une carte au mauvais prix
+     * (`RiftboundTargetView` `#deflect`). Le prix se calcule, donc l'aveu tombe — et le test **change
+     * de sens** plutôt que de disparaître, ce qui est la seule façon de mesurer qu'il a bien changé.
+     *
+     * <a id="le-cycle-entier"></a>
+     * ## Il tient le cycle ENTIER, parce que c'est là que le surcoût peut mentir
+     *
+     * Choisir (355.5), voir le reste dû (444), payer (357), résoudre (359.3.d). Chaque pas est un
+     * endroit où le surcoût pourrait disparaître en silence : une offre qui ne le compte pas, un
+     * `detail` qui ne le dit pas, un paiement qui ne le retire pas. Le montage y est fait pour —
+     * `Final Spark` coûte 8 Energy, les huit runes sont **déjà tapées** pour l'Energy, donc le pool
+     * couvre l'imprimé et ne porte **aucun** Power. Le seul Power de la partie sera celui que le
+     * joueur recycle pour la 809, et il est **Mind** là où le sort n'a aucun domaine : c'est la
+     * 809.1.c.1 vérifiée par la couleur et pas seulement par le compte.
      */
-    public function test_an_enemy_unit_with_deflect_is_not_offered_as_a_target(): void
+    public function test_an_enemy_unit_with_deflect_is_offered_and_costs_one_power_more(): void
     {
         [$client, $sessionId] = $this->game(targets: 1, deflect: true);
         $client->loginUser($this->users[0]);
 
         $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
 
+        // 355.8 — DEUX candidates : la Drake, et la Deflect que ce moteur écartait hier.
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Target->value, $projection['awaiting']['kind']);
+        self::assertSame(
+            ['p1:' . self::TARGET_UNIT . ':0', 'p1:' . self::DEFLECT_UNIT . ':0'],
+            array_map(
+                static fn (array $candidate): string => (string) $candidate['instanceId'],
+                $projection['awaiting']['detail']['candidates'],
+            ),
+            'rule 809.1.c : la cible est plus chère, pas interdite',
+        );
+
+        $this->act($client, $sessionId, 'target:0:p1:' . self::DEFLECT_UNIT . ':0');
+
+        // 444 / 809.1.c.1 — le reste dû, et la QUATRIÈME clef : un Power sans domaine.
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind']);
+        self::assertSame(
+            ['energy' => 0, 'power' => [], 'anyPower' => 1],
+            $projection['awaiting']['detail'],
+            'rule 809.1.c.1 : le surcoût ne nomme AUCUN domaine, donc il ne peut pas vivre dans `power`',
+        );
+
+        // 444.2.c / 164.2.b — le joueur recycle une rune, et n'importe quelle couleur paie.
+        $this->act($client, $sessionId, 'add:recycle:p0:' . self::RUNE . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertSame(
+            AwaitingKind::Reaction->value,
+            $projection['awaiting']['kind'],
+            'rule 359.3.c : le surcoût est payé, donc le sort est finalisé et la fenêtre s\'ouvre',
+        );
+
+        $step = $this->resolveTheSpell($client, $sessionId);
+
+        self::assertSame(
+            [0 => 'p1:' . self::DEFLECT_UNIT . ':0'],
+            $step['detail']['targets'],
+            'rule 359.3.d : c\'est bien la Deflect qui a été visée, et elle a été payée',
+        );
+    }
+
+    /**
+     * **⚖️ n°2 (option A) — une cible que le pool ne peut PAS payer n'est pas offerte.**
+     *
+     * <a id="loffre-est-vraie"></a>
+     * L'autre issue — l'offrir et refuser ensuite — donnerait un `422` là où l'offre aurait dû se
+     * taire, et laisserait un joueur reprendre (444.2.a) une carte qu'on l'a laissé poser. C'est
+     * `.agent/moteur.md#lannulation-suit-la-ressource` appliqué à un **ciblage** : une offre doit
+     * être vraie, donc elle pose la même question que le paiement (`DeflectBudget` `#pourquoi`).
+     *
+     * <a id="pourquoi-une-base-vide"></a>
+     * **Le montage est une Base VIDE et de l'Energy flottante**, et c'est le seul plateau où un
+     * Power soit hors d'atteinte : une rune posée en offre toujours un (164.2.b), et
+     * `PaymentSource` `#deux-par-rune` dit qu'une rune **déjà épuisée** se recycle encore. L'état
+     * est réel et non fabriqué — c'est celui d'un siège qui a recyclé toutes ses runes plus tôt
+     * dans le tour et dont l'Energy flotte encore, la 316.3 ne la vidant qu'à l'entrée en Main
+     * Phase.
+     *
+     * **La Drake reste visée au même instant**, et c'est la moitié qui rend le test lisible :
+     * l'écart vient du surcoût et non d'un balayage qui aurait raté une zone. Elle reste d'ailleurs
+     * la SEULE candidate, donc la 355.10.d.2 la choisit sans demander — la carte va jusqu'au bout
+     * dans le pas qui la joue, ce qu'une attente `target` aurait interdit.
+     */
+    public function test_a_deflect_target_the_pool_cannot_pay_is_not_offered(): void
+    {
+        [$client, $sessionId] = $this->game(targets: 1, deflect: true, withoutRunes: true);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(
+            AwaitingKind::Reaction->value,
+            $projection['awaiting']['kind'],
+            'rule 358.2 : la Deflect n\'est pas une candidate, donc il n\'y avait rien à demander',
+        );
+
         $step = $this->resolveTheSpell($client, $sessionId);
 
         self::assertSame(
             [0 => 'p1:' . self::TARGET_UNIT . ':0'],
             $step['detail']['targets'],
-            'rule 809.1.c : la Drake était la seule cible, donc la Deflect n’en était pas une',
+            'rule 355.10.d.2 : une seule candidate reste, et c\'est celle qu\'on peut payer',
         );
     }
 
@@ -620,10 +718,12 @@ final class GameSessionTargetTest extends WebTestCase
      */
     /**
      * @param int  $targets      combien de `Mountain Drake` la Base du siège 1 porte
-     * @param bool $deflect      une unité à `[Deflect]` en plus, que la 809 doit écarter
+     * @param bool $deflect      une unité à `[Deflect]` en plus, que la 809 renchérit
      * @param bool $cpuSeatZero  le siège 0 est tenu par une machine, qui jouera et visera seule
      * @param bool $killSpell    `Vengeance` en main et un `Watchful Sentry` comme unique victime :
      *                           le montage de la cascade Kill → Deathknell (`#cascade`)
+     * @param bool $withoutRunes 8 Energy flottante et **aucune rune** à la Base : le seul plateau
+     *                           d'où un Power soit hors d'atteinte (`#pourquoi-une-base-vide`)
      *
      * @return array{KernelBrowser, int}
      */
@@ -632,6 +732,7 @@ final class GameSessionTargetTest extends WebTestCase
         bool $deflect = false,
         bool $cpuSeatZero = false,
         bool $killSpell = false,
+        bool $withoutRunes = false,
     ): array {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -651,7 +752,7 @@ final class GameSessionTargetTest extends WebTestCase
             $this->users[] = $user;
         }
 
-        $board = $this->board($targets, $deflect, $killSpell);
+        $board = $this->board($targets, $deflect, $killSpell, $withoutRunes);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -700,8 +801,12 @@ final class GameSessionTargetTest extends WebTestCase
         return [$client, (int) $session->getId()];
     }
 
-    private function board(int $targets, bool $deflect, bool $killSpell = false): Boardgame
-    {
+    private function board(
+        int $targets,
+        bool $deflect,
+        bool $killSpell = false,
+        bool $withoutRunes = false,
+    ): Boardgame {
         $board = Boardgame::newDuel('m-target-http', 'Seat zero', 'Seat one', rngSeed: 404);
 
         if ($killSpell) {
@@ -712,7 +817,12 @@ final class GameSessionTargetTest extends WebTestCase
 
         // 8 Energy, une rune par point (164.2.a). Une seule couleur : les huit sont tapées au
         // montage (`#deja-tape`), donc le Rune Pool couvre et ces tests-ci mesurent la 355.8.
-        for ($i = 0; $i < 8; $i++) {
+        //
+        // **Sauf pour `$withoutRunes`** : l'Energy est posée directement et la Base reste vide, le
+        // seul plateau d'où un Power soit hors d'atteinte (`#pourquoi-une-base-vide`). C'est un
+        // état de partie et non une fabrication — une rune recyclée quitte le plateau (416.1.b) et
+        // l'Energy tapée avant elle flotte jusqu'à la 317.2.d.
+        for ($i = 0; $i < ($withoutRunes ? 0 : 8); $i++) {
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
         }
 
@@ -731,6 +841,12 @@ final class GameSessionTargetTest extends WebTestCase
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
         $this->tapEverything($board, 0);
+
+        if ($withoutRunes) {
+            // 164.2.a — les huit points d'Energy que les runes auraient donnés, sans les runes.
+            // Posé APRÈS `openMainPhase()`, que la 316.3 fait vider le pool.
+            $board->player(0)->setEnergy(8);
+        }
 
         return $board;
     }

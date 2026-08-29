@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
@@ -80,7 +81,31 @@ final readonly class RiftboundTargetChoice
         private RiftboundEffectCompiler $effects,
         private RiftboundTargetView $targets,
         private RiftboundTargetActions $actions,
+        // 809.1.c — ce que les cibles DÉJÀ choisies coûtent, et ce que les suivantes coûteront au
+        // minimum (`#le-surcout-court`).
+        private RiftboundDeflectCost $deflect,
     ) {
+    }
+
+    /**
+     * **809.1.c** — le surcoût que les cibles déjà figées sur cet item imposent.
+     *
+     * <a id="le-surcout-court"></a>
+     * ## Le prix COURT d'une désignation à l'autre
+     *
+     * Une carte à plusieurs instructions choisit ses cibles un pas à la fois (`#un-pas`), et chaque
+     * choix renchérit la pose. Sans ce cumul, une seconde cible à `[Deflect]` serait offerte à un
+     * siège qui vient de dépenser son dernier Power sur la première — et l'item resterait Pending
+     * sans que personne puisse répondre. Un siège CPU ne tape pas ses runes une fois la carte posée
+     * (`.agent/moteur.md#duree-cpu-16`), donc ce serait un **gel**, pas une gêne.
+     */
+    public function committedSurchargeOn(Boardgame $board, ChainItem $item): int
+    {
+        return $this->deflect->surchargeOn(
+            $board,
+            $item->controllerIndex,
+            array_values($this->chosenOn($item)),
+        );
     }
 
     /**
@@ -91,7 +116,7 @@ final readonly class RiftboundTargetChoice
      *
      * @return array{item: ChainItem, stepIndex: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>}|null
      */
-    public function outstanding(Boardgame $board): ?array
+    public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {
         $item = $board->chain()->oldestPending();
 
@@ -99,7 +124,10 @@ final readonly class RiftboundTargetChoice
             return null;
         }
 
-        foreach ($this->requirementsOf($board, $item) as $stepIndex => $requirement) {
+        $requirements = $this->requirementsOf($board, $item);
+        $committed = $this->committedSurchargeOn($board, $item);
+
+        foreach ($requirements as $stepIndex => $requirement) {
             if ($item->choice(self::choiceKey($stepIndex)) !== null) {
                 continue;
             }
@@ -119,12 +147,83 @@ final readonly class RiftboundTargetChoice
                         // n'est à aucune Location du Board, donc `legalFor()` `#source-introuvable`
                         // n'y admet rien — et aucune carte du corpus n'y tombe (`#ici-sans-carte`).
                         $item->instanceId,
+                        $budget,
+                        // 358.2 — ce qui est déjà dû, PLUS ce que les instructions suivantes
+                        // devront au minimum (`#le-surcout-court`). Sans la seconde moitié, un
+                        // premier choix abordable pourrait rendre le suivant sans candidate.
+                        $committed + $this->cheapestElsewhere($board, $item, $requirements, $stepIndex, $budget),
                     ),
                 ),
             ];
         }
 
         return null;
+    }
+
+    /**
+     * **809.1.c / 358.2** — le surcoût minimum que les AUTRES instructions non résolues imposeront.
+     *
+     * Le minimum et pas le maximum, et c'est ce qui rend l'offre juste dans les deux sens : une
+     * seconde instruction qui a une candidate gratuite ne doit rien retirer de la première, et une
+     * qui n'en a aucune doit en retirer ce qu'elle coûtera de moins cher.
+     *
+     * <a id="le-minimum-est-exact"></a>
+     * **Il est calculé à `committed: 0` et c'est exact** : le prédicat est décroissant
+     * (`DeflectBudget` `#monotone`), donc une candidate écartée à zéro l'est à tout prix — le
+     * minimum sur ce qui reste admis EST le minimum sur ce qui est payable.
+     *
+     * @param array<int, TargetRequirement> $requirements
+     */
+    private function cheapestElsewhere(
+        Boardgame $board,
+        ChainItem $item,
+        array $requirements,
+        int $skip,
+        ?DeflectBudget $budget,
+    ): int {
+        $total = 0;
+
+        foreach ($requirements as $stepIndex => $requirement) {
+            if ($stepIndex === $skip || $item->choice(self::choiceKey($stepIndex)) !== null) {
+                continue;
+            }
+
+            $total += $this->cheapestOf($board, $item->controllerIndex, $this->targets->legalFor(
+                $board,
+                $item->controllerIndex,
+                $requirement,
+                $item->instanceId,
+                $budget,
+            ));
+        }
+
+        return $total;
+    }
+
+    /**
+     * **809.1.b.2** — la plus petite Deflect Value de cette liste de candidates, `0` si elle est
+     * vide.
+     *
+     * `0` sur une liste vide n'est pas un aveu : une instruction sans candidate rend la carte
+     * injouable par la 355.8, et c'est ce refus-là qui doit parler — pas un surcoût inventé.
+     *
+     * @param list<array<string, mixed>> $candidates
+     */
+    private function cheapestOf(Boardgame $board, int $controllerIndex, array $candidates): int
+    {
+        $cheapest = null;
+
+        foreach ($candidates as $candidate) {
+            $value = $this->deflect->valueOf(
+                $board,
+                $controllerIndex,
+                $board->findCard((string) $candidate['instanceId']),
+            );
+
+            $cheapest = $cheapest === null ? $value : min($cheapest, $value);
+        }
+
+        return $cheapest ?? 0;
     }
 
     /**
@@ -137,14 +236,26 @@ final readonly class RiftboundTargetChoice
      * 355.16 interdit de faire des choix qui rendraient la suite illégale, et le seul moyen de ne
      * pas y contrevenir est de ne pas décider en avance de ce qu'on n'a pas encore demandé.
      */
-    public function resolveObviousChoices(Boardgame $board, ChainItem $item): void
+    public function resolveObviousChoices(Boardgame $board, ChainItem $item, ?DeflectBudget $budget = null): void
     {
-        foreach ($this->requirementsOf($board, $item) as $stepIndex => $requirement) {
+        $requirements = $this->requirementsOf($board, $item);
+
+        foreach ($requirements as $stepIndex => $requirement) {
             if ($item->choice(self::choiceKey($stepIndex)) !== null) {
                 continue;
             }
 
-            $legal = $this->targets->legalFor($board, $item->controllerIndex, $requirement, $item->instanceId);
+            // 809.1.c — le cumul est relu à CHAQUE tour de boucle et non une fois d'avance : le
+            // choix qu'on vient de poser renchérit les suivants (`#le-surcout-court`).
+            $legal = $this->targets->legalFor(
+                $board,
+                $item->controllerIndex,
+                $requirement,
+                $item->instanceId,
+                $budget,
+                $this->committedSurchargeOn($board, $item)
+                    + $this->cheapestElsewhere($board, $item, $requirements, $stepIndex, $budget),
+            );
 
             if (count($legal) !== 1) {
                 return;
@@ -204,9 +315,13 @@ final readonly class RiftboundTargetChoice
      *
      * @throws TurnRuleViolationException
      */
-    public function assertSatisfiable(Boardgame $board, int $seatIndex, string $cardId): void
-    {
-        if ($this->satisfiable($board, $seatIndex, $cardId)) {
+    public function assertSatisfiable(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        ?DeflectBudget $budget = null,
+    ): void {
+        if ($this->satisfiable($board, $seatIndex, $cardId, $budget)) {
             return;
         }
 
@@ -222,8 +337,14 @@ final readonly class RiftboundTargetChoice
      * Une carte sans effet compilé, ou dont l'effet ne cible pas, est satisfaisable par vacuité :
      * c'est le cas de tout le corpus jouable d'avant cette tranche.
      */
-    public function satisfiable(Boardgame $board, int $seatIndex, string $cardId): bool
-    {
+    public function satisfiable(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        ?DeflectBudget $budget = null,
+    ): bool {
+        $cheapest = 0;
+
         foreach ($this->effects->compile($cardId)->effect?->targetRequirements() ?? [] as $requirement) {
             // <a id="ici-sans-carte"></a>
             // **Aucune source n'est passée, et c'est exact** : la question porte sur une carte
@@ -232,12 +353,20 @@ final readonly class RiftboundTargetChoice
             // `is_at_my_battlefield` du corpus vivent tous dans une capacité (`triggered` 75,
             // `static` 29, `activated` 2), et `compile()` `#une-capacite` n'accumule les pas
             // d'aucune des trois. Un test daté le tient sur le corpus entier plutôt qu'ici.
-            if ($this->targets->legalFor($board, $seatIndex, $requirement) === []) {
+            $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
+
+            if ($legal === []) {
                 return false;
             }
+
+            $cheapest += $this->cheapestOf($board, $seatIndex, $legal);
         }
 
-        return true;
+        // 358.2 / 809.1.c — chaque instruction a une candidate, et il reste à savoir si la MOINS
+        // chère de chacune tient ensemble. Un `Falling Star` qui peut taxer 1 sur chacun de ses deux
+        // pas en doit 2, et une carte offerte pour la moitié du prix serait une carte qu'on ne peut
+        // pas finir de jouer (`#le-surcout-court`).
+        return $cheapest === 0 || ($budget !== null && $budget->affords($cheapest));
     }
 
     public static function choiceKey(int $stepIndex): string

@@ -382,6 +382,17 @@ de travers :
   (`returned.readied` / `returned.takenBack`) et ce qui est parti avec (`undone`, 358.5) : l'état
   d'après une reprise est exactement l'état d'avant la pose, donc sans cette ligne rien ne dirait
   qu'une carte a été posée puis reprise ;
+- **⚠️ ET LA PUCE CI-DESSUS A CESSÉ D'ÊTRE VRAIE LE 2026-08-29** (task-42, tranche 2) : `kind = pay`
+  a **de nouveau** un producteur CPU, et pas parce qu'un siège se serait mis à activer. Le surcoût
+  de `[Deflect]` (809.1.c) dépend d'une **cible** choisie à l'étape 2 du Process of Play alors que
+  le paiement est l'étape 4, donc un siège qui tape avant d'annoncer ne peut **pas** le prévoir —
+  et il achève son paiement par la 444.2.c, comme un humain depuis la 5.1.2.
+
+  **Ce qui distingue une ligne CPU d'une ligne humaine reste `decided_by`**, et rien d'autre :
+  `most_runes_ready` pour une machine, `null` pour un joueur. `action_id` est un `add:` des deux
+  côtés, `rule` est celle du geste (429.2 / 164.2.b) des deux côtés, et le rang `pay:{n}` que la
+  5.1.3 a retiré **n'est pas revenu** — la 5.1.3 n'est donc pas défaite : ce qui change est *qui*
+  répond, jamais *par quoi*. `RiftboundAdvanceSession` `#il-tape-apres-aussi` ;
 
 Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
 peuvent pas :

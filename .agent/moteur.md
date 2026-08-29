@@ -212,6 +212,19 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > texte) aussi bien que celui d'une carte (lu des colonnes du corpus), et c'est la seule
       > branche que le ⚖️ n°1 ait coûtée sur ce chemin
       > (`RiftboundPlayableCards` `#le-cout-d-une-activation`).
+      >
+      > <a id="le-cpu-paie-de-nouveau"></a>
+      > **⚠️ ET LA TASK-42 LUI EN REND UN LE 2026-08-29, sur une carte et non sur une capacité.** La
+      > phrase ci-dessus — « *une ligne `kind = pay` reste un tap humain, ou une reprise* » — a cessé
+      > d'être vraie, et pas parce qu'un siège CPU se serait mis à activer : la 356.2.a.2 fait
+      > dépendre le Total Cost d'une **cible** (809.1.c), choisie à l'étape 2 alors que le paiement
+      > est l'étape 4. Un siège qui tape avant d'annoncer ne peut donc pas le prévoir, et il achève
+      > son paiement comme un humain depuis la 5.1.2 — même politique, même liste, même exécuteur
+      > (`RiftboundAdvanceSession` `#il-tape-apres-aussi`).
+      >
+      > **Ce qui ne revient PAS est le rang** : la réponse d'une machine reste une rune activée
+      > (`add:exhaust:`, `add:recycle:`), donc `pay:{n}` n'a toujours aucun producteur et la 5.1.3
+      > n'est pas défaite. Ce qui change est **qui** répond, jamais **par quoi**.
 - [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
       *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
       son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
@@ -2142,6 +2155,99 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       rend `[]`, donc la seconde forme n'est simplement pas énumérée — sans qu'une branche ait été
       écrite pour elles.
 
+      <a id="deflect-remesure"></a>
+      **ET 19 ET 123 DEPUIS LE 2026-08-29 — task-42, tranche 2, DEFLECT (809, 356.2.a.2).** C'est
+      la septième façon de bouger ces chiffres pour la seconde fois — un **coût** —, et le premier
+      de ce moteur dont le montant ne se lise ni sur la carte jouée ni sur ce que son contrôleur a
+      déclaré, mais sur la **cible** que la 355.8 vient de désigner.
+
+      | | task-42 tranche 1 | tranche 2 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 116 | **123** |
+      | refusées | 1 045 | **1 038** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unsupported_keyword` | 128 | **92** |
+      | dont `deflect` | **39** | **0** |
+      | `unsupported_ability` | 314 | **319** (`static` 162 → **167**) |
+      | `unsupported_effect` | 119 | **125** |
+      | `unsupported_trigger` | 70 | **74** |
+      | `unsupported_node` | 259 | **263** |
+      | `trigger_subject_unknown` | 57 | **60** |
+      | `unemitted_event` | 34 | **39** (`chosen` 5 → **10**) |
+      | `targeting_effect` | 50 | **52** (`deal_damage:determiner:any` 0 → **2**) |
+      | liste jouable, plateau vide | 66 | **70** |
+      | liste jouable, une unité au Battlefield | 73 | **77** |
+
+      **SEPT cartes entrent sur les TRENTE-NEUF que le mot-clef retenait**, et trente-deux sont
+      refusées **plus profond** — le mouvement de Ganking, d'Ambush et d'Accelerate pour la
+      **quatrième** fois, dont **trois** qui retombent sur un autre mot-clef de leur propre texte
+      (`tank` 20 → 21, `weaponmaster` 16 → 18).
+
+      | Ce qui entre | Ce qu'elle imprime |
+      |---|---|
+      | `Pouty Poro` (ogn-013-298, unl-220-219) | `[Deflect]` et **rien d'autre** |
+      | `Navori Scout` (sfd-037-221) | idem |
+      | `Rengar, Unseen` (unl-024-219, unl-024a-219) | idem |
+      | `Steel Paws` (ven-043-166) | plus un `[Empower]` que la task-41 tranche 2 a rendu offrable |
+      | `Bird` (unl-t02) | un **token** (179), donc jamais en main |
+
+      **QUATRE des sept entrent dans les deux listes de corpus** (66/73 → **70/77**) et l'ÉCART
+      reste **7** pour la dixième fois de suite : `Rengar, Unseen` (×2) demande 3 Energy + 1 Power
+      **Chaos** que les runes Mind du balayage ne produisent pas — le motif du paiement pour la
+      onzième fois —, et `Bird` est un token. Les quatre autres entrent des deux côtés : porter
+      `[Deflect]` ne fait pas cibler, ça fait **coûter à qui cible**.
+
+      <a id="un-cout-lu-sur-la-cible"></a>
+      **⚠️ ET LE COMPILATEUR N'EST PAS ASSOUPLI, pour la même raison qu'à la tranche 1** :
+      `[Deflect]` n'entre pas dans `IGNORED_KEYWORDS` — il n'est pas permissif, il **coûte**. Il
+      entre parce qu'un lecteur existe, et ce lecteur est nouveau dans ce moteur : la 809.3 en fait
+      une **caractéristique** (« *Deflect Value* »), donc `RiftboundEffectCompiler::deflectValueOf()`
+      la lit comme le `LayersResolver` lit un `[Assault X]`. La différence tient en un mot — un
+      `[Assault]` change ce que sa carte **fait**, un `[Deflect]` change ce qu'une **autre** carte
+      coûte.
+
+      **`carriesDeflect()` a cédé la place à `deflectValueOf()`**, et c'est le même écart qu'entre
+      un booléen et un compteur : la 809.2 dit que deux instances se **somment** (« *the values are
+      summed* »), donc un booléen aurait taxé une fois là où la règle taxe deux fois. Un
+      `[Deflect]` nu vaut **1** (809.1.b.3, « *X is 1 if omitted* »), et un montant qui n'est pas un
+      entier est refusé **par son nom** (`deflect:malformed_value`) — zéro occurrence au corpus,
+      refus écrit quand même, la stance des `match` qui lèvent.
+
+      <a id="sept-executables-sur-quarante-et-une"></a>
+      **⚠️ ET LA SECTION 136 N'EST PAS LUE, ce qui est mesuré et non oublié** : le corpus porte
+      **42** occurrences de `[Deflect]` sur 41 cartes, dont **une** vit dans `effectTextAbilities`
+      (`Solari Sunhawk`, ven-122-166). Un Effect Text n'est actif que sous attachement (136.2.b), et
+      la Deflect Value de la 809.3 est une caractéristique de l'objet **visé** — donc la lire là
+      demanderait de savoir à qui le gear est attaché au moment du ciblage, ce que la 718.3 sait
+      dire et qu'aucune ligne de ce chemin ne demande. `deflectValueOf()` lit `abilities` **et rien
+      d'autre**, et le dire ici est ce qui empêchera de croire que 41 = 42.
+
+      <a id="loffre-est-vraie-des-deux-cotes"></a>
+      **⚖️ n°2 (option A) — une cible trop chère n'est pas offerte, et le budget est celui des
+      SOURCES.** `DeflectBudget` pose la question au **même** `PaymentSolver` que l'offre de cartes,
+      donc sur les runes de la Base et pas sur le seul Rune Pool. C'est ce qui garde l'offre vraie
+      **dans les deux sens** : une cible qu'aucune combinaison ne paie n'est pas énumérée (355.8,
+      donc `POST /action` n'a rien à refuser et le journal ne la compte pas comme déclinée), et une
+      cible qu'un **tap** rendrait payable reste offerte — la 444.2.c laisse taper au moment de
+      payer, et la borner au pool aurait retiré à un humain une cible que la règle lui laisse.
+
+      **Et il regarde plus loin qu'une cible** : une carte qui cible plusieurs fois pourrait voir sa
+      première désignation manger le budget des suivantes, et l'attente `target` d'après n'aurait
+      alors aucune candidate — un **gel**, pas un refus. `RiftboundTargetChoice`
+      `#le-surcout-court` déduit ce qui est déjà engagé et `#le-minimum-est-exact` réserve le
+      minimum des rangs qui restent.
+
+      <a id="anypower-nest-pas-un-domaine"></a>
+      **`anyPower` EST UNE QUATRIÈME COMPOSANTE DE COÛT, et pas une clef de plus dans `power`**
+      (809.1.c.1, « *may always be of any Domain* »). Deux raisons, et la seconde n'était pas
+      prévue : les clefs de `power` sont le vocabulaire fermé des **domaines**, donc y écrire « any »
+      ferait passer un non-domaine pour un domaine ; et un surcoût rangé là ferait basculer en
+      « illisible » (`CardCost` `#domaine`) un sort **bi-domaine à Power zéro** parfaitement lisible
+      la veille — un refus fabriqué sur une carte que rien ne taxait. Il se paie **après** le
+      domaine nommé, parce qu'une couleur qui peut tout payer ne doit pas consommer la seule rune
+      que l'autre attendait.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
@@ -2169,6 +2275,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       > cible est celle d'une **capacité**, choisie une fois la carte posée), donc elles entrent des
       > deux côtés. C'est la septième fois que l'écart survit à un mouvement, et la première où il y
       > survit parce que ce qui cible n'est pas la carte.
+      >
+      > **⚠️ ET LA TRANCHE 2 DE LA TASK-42 LES DÉPLACE DE QUATRE CHACUNE — 70 / 77**, l'écart restant
+      > à **7** pour la DIXIÈME fois. Sept cartes entrent (`#deflect-remesure`) et **quatre** y
+      > arrivent : `Rengar, Unseen` (×2) demande 3 Energy + 1 Power **Chaos** que les runes Mind du
+      > balayage ne produisent pas — le motif du paiement pour la onzième fois — et `Bird` (unl-t02)
+      > est un **token**, qu'aucune main ne tient (179). L'écart survit parce que porter `[Deflect]`
+      > ne fait pas **cibler** : ça fait coûter à qui cible, ce qui est la première fois qu'une
+      > entrante de ce dossier bouge un compte sans toucher au sien.
       >
       > **⚠️ ET LA TRANCHE 1 DE LA TASK-42 LES DÉPLACE DE SIX CHACUNE — 66 / 73**, l'écart restant
       > à **7** pour la NEUVIÈME fois. **La mesure de fin de la task se trompait sur le motif** : elle
@@ -4321,6 +4435,85 @@ prête de toute la mesure** — les 44 cartes de plus sont posées épuisées, c
 bouge est le **nombre de cartes jouables**, et rien d'autre. C'est le même aveu que celui des
 activations (378, « *when and whether* »), et le premier chiffre qui dira ce que la seconde forme
 vaut appartient à la **task-44**.
+
+<a id="duree-cpu-42-2"></a>
+#### Ce que Deflect y a changé — remesuré le 2026-08-29 (task-42, tranche 2)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est mesuré plutôt que supposé : **aucun
+des deux decks ne porte de carte à `[Deflect]`** — les 41 du corpus croisées aux deux listes, zéro
+de part et d'autre.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-42 tranche 1 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+| tranche 2 | 17 / 50 / **31,4** / σ8,7 | 18 / 12 | 464 | 2 165 | 27 | 289 | 13 856 |
+
+Suite identique **graine par graine** (`22,50,30,26,37,45,35,37,36,41,19,19,35,27,23,34,23,48,41,
+28,35,17,23,34,25,32,36,38,24,22`), mêmes effets résolus (`draw` 139, `deal_damage` 96, `kill` 54),
+0 Burn Out.
+
+<a id="la-densite-de-liste-nest-pas-une-densite-de-plateau"></a>
+**⚠️ ET LA SECONDE PAIRE A D'ABORD ÉTÉ MAL CHOISIE, ce qui est le renseignement de la remesure.**
+Le premier choix était `Vex Champion Deck` — le deck le plus dense en `[Deflect]` du corpus, trois
+exemplaires (`Vex, Apathetic` en Chosen Champion, `Allay, Eager Admirer` ×2 au MainDeck) — et il
+rend **zéro écart, graine par graine** : 17 / 72 / 37,7 / σ17,5, 0-30, 374 cartes, 306 résolutions,
+avant comme après.
+
+La cause se lit dans `session_decisions` et non dans la liste : sur soixante parties, ce deck ne
+pose qu'**une seule** carte (`unl-039-219`), et pas un seul de ses `[Deflect]` n'atteint le Board —
+ils ne sont pas exécutables. **Une densité de LISTE n'est pas une densité de PLATEAU**, et c'est un
+critère de choix de plus pour les remesures à venir : la bonne question n'est pas « quel deck porte
+le plus de cartes visées » mais « quel deck en **joue** ».
+
+**Sur les 41 cartes qui impriment `[Deflect]`, SEPT sont exécutables** — exactement les sept
+entrantes de la tranche — et **quatre decks** en portent une.
+
+<a id="deux-moitiés-melees-et-dites"></a>
+#### La seconde paire, choisie sur ce que le deck JOUE
+
+`Annie Proving Grounds` porte deux `Pouty Poro`, et l'adversaire est `Lux Proving Grounds`, qui
+porte le retrait (`deal_damage`, `kill`). Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Annie Proving Grounds` / `Lux Proving Grounds` | demi-tours | **victoires** | cartes | taps | pas | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant | 17 / 76 / **42,6** / σ18,6 | **0 / 30** | 519 | 2 230 | 17 225 | 15 | 468 | 12 |
+| après | 17 / 82 / **38,9** / σ16,8 | **1 / 29** | 514 | **2 122** | 16 091 | **20** | 432 | **3** |
+
+`deal_damage` 170 → **159**, `draw` 234 → **216**, `kill` 64 → **57**.
+
+**Un deck qui perdait ses trente parties en gagne une**, et **les deux moitiés de la tranche y sont
+mêlées** — c'est dit plutôt que caché : `Pouty Poro` **entre** (une entrante), donc le deck pose
+deux cartes de plus ; et son `[Deflect]` **taxe** le retrait d'en face, donc `Lux` tue sept unités
+de moins pour cinq choix de cible de plus. Les isoler demanderait un deck qui porte un `[Deflect]`
+exécutable **sans** qu'il soit une entrante, et le corpus n'en a aucun : les sept exécutables *sont*
+les sept entrantes.
+
+**Les taps DESCENDENT (2 230 → 2 122) alors qu'un surcoût se paie**, ce qui est la lecture la moins
+intuitive du tableau et qui n'est pas une contradiction : ce ne sont pas les mêmes parties. Elles
+sont plus courtes (42,6 → 38,9 demi-tours) parce qu'un camp qui pose enfin quelque chose conteste,
+et douze Burn Out deviennent trois.
+
+<a id="un-invariant-est-tombe-avec"></a>
+**⚠️ ET UN INVARIANT DU MOTEUR EST TOMBÉ AVEC — c'est LA MESURE qui l'a trouvé.** Le premier
+passage de cette paire s'est arrêté sur « *Rule 444: seat 1 is a CPU seat and left a Pending Chain
+Item behind* », la levée que `RiftboundAdvanceSession` `#inatteignable` posait depuis la
+sous-tranche 5.1.1 de la task-19.
+
+Son motif était **mesuré** et il a cessé d'être vrai : « *un siège CPU tape ses runes AVANT de poser
+sa carte, donc le pool couvre au `play:`* » suppose que le Total Cost se lise à l'annonce, et la
+356.2.a.2 le fait dépendre d'une cible choisie à l'étape **2** — après le tap. Un siège qui tape
+d'abord ne peut donc pas le connaître ; pas « ne le calcule pas », **ne peut pas**.
+
+**La branche paie désormais**, par le chemin **humain** de la 5.1.2 : même politique
+(`most_runes_ready`), même `paymentActions()`, même `RiftboundPaymentAction`, une rune par pas. Le
+rang `pay:{n}` que la 5.1.3 a retiré ne revient pas, et `kind = pay` **retrouve un producteur CPU**
+— la première fois depuis le 2026-08-17. Détail et les deux issues écartées :
+`RiftboundAdvanceSession` `#il-tape-apres-aussi`.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt remesures précédentes : rien ici ne juge
+`first_legal_target`, qui prend la **tête** de la liste de candidates — donc un siège CPU ne
+choisit jamais une cible *parce qu'*elle est moins chère, il tombe dessus. Ce qui est mesuré est le
+nombre de cartes jouables et le prix de ce qu'on vise, jamais une stratégie.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

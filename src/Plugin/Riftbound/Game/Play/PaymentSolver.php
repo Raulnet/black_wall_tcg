@@ -58,17 +58,12 @@ final readonly class PaymentSolver
             return [];
         }
 
-        $domain = $cost->powerDomain();
         $energyPlans = $this->plansFor(
             $cost->energy - $poolEnergy,
             $this->groupsPaying($available, null),
         );
-        $powerPlans = $this->plansFor(
-            $domain === null ? 0 : $cost->power - ($poolPower[$domain] ?? 0),
-            $this->groupsPaying($available, $domain),
-        );
 
-        return $this->assemble($available, $energyPlans, $powerPlans);
+        return $this->assemble($available, $energyPlans, $this->powerPlans($cost, $available, $poolPower));
     }
 
     /**
@@ -80,6 +75,145 @@ final readonly class PaymentSolver
     public function isPayable(CardCost $cost, array $available, int $poolEnergy = 0, array $poolPower = []): bool
     {
         return $this->options($cost, $available, $poolEnergy, $poolPower) !== [];
+    }
+
+    /**
+     * **Toutes les façons de couvrir la part POWER d'un coût** — celle qui nomme un domaine (163.2)
+     * et celle qui n'en nomme aucun (809.1.c.1).
+     *
+     * <a id="any-power"></a>
+     * ## Pourquoi une répartition et pas deux additions
+     *
+     * ```
+     * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+     * ```
+     *
+     * Les deux parts puisent dans les **mêmes** runes : un sort Fury qui coûte 1 Power Fury et vise
+     * une unité à `[Deflect]` en doit deux, dont le second peut être Calm — ou Fury, si le plateau
+     * n'offre que ça. Additionner les deux dans un seul besoin exigerait deux Fury (**plus** que la
+     * règle) ; les résoudre séparément laisserait chacun compter la même rune (**moins**). La seule
+     * lecture juste est d'**essayer chaque répartition** du surcoût sur les domaines disponibles et
+     * de garder celles qui tiennent.
+     *
+     * **La liste ne grossit pas**, pour la raison de `#combien` : le nombre de domaines est borné
+     * par le deck (103.1.b.2, au plus deux) et un Deflect Value du corpus vaut 1 ou 2 — donc au plus
+     * une poignée de répartitions, dédoublonnées ensuite par `assemble()`.
+     *
+     * @param list<PaymentSource> $available
+     * @param array<string, int>  $poolPower
+     *
+     * @return list<array<string, int>>
+     */
+    private function powerPlans(CardCost $cost, array $available, array $poolPower): array
+    {
+        $domain = $cost->powerDomain();
+
+        if ($cost->anyPower === 0) {
+            return $this->plansFor(
+                $domain === null ? 0 : $cost->power - ($poolPower[$domain] ?? 0),
+                $this->groupsPaying($available, $domain),
+            );
+        }
+
+        $domains = $this->payableDomains($available, $poolPower, $domain);
+
+        $plans = [];
+        foreach ($this->spreads($cost->anyPower, $domains) as $spread) {
+            $merged = [[]];
+
+            // Sur TOUS les domaines et pas seulement ceux que la répartition sert : la part
+            // `$cost->power` est due sur celui de la carte, qu'un surcoût y tombe ou non.
+            foreach ($domains as $each) {
+                $extra = $spread[$each] ?? 0;
+                $needed = ($each === $domain ? $cost->power : 0) + $extra - ($poolPower[$each] ?? 0);
+                $forDomain = $this->plansFor($needed, $this->groupsPaying($available, $each));
+
+                if ($forDomain === []) {
+                    $merged = [];
+
+                    break;
+                }
+
+                $next = [];
+                foreach ($merged as $sofar) {
+                    foreach ($forDomain as $plan) {
+                        // Les clefs de groupe portent le domaine de la source (`PaymentSource`
+                        // `#interchangeables`), donc deux domaines n'en partagent aucune : l'union
+                        // est une somme sans recouvrement possible.
+                        $next[] = $sofar + $plan;
+                    }
+                }
+                $merged = $next;
+            }
+
+            foreach ($merged as $plan) {
+                $plans[] = $plan;
+            }
+        }
+
+        return $plans;
+    }
+
+    /**
+     * Les domaines dans lesquels un Power peut réellement arriver — ceux qu'une source alimente,
+     * ceux qui flottent déjà au pool, et celui que la carte nomme (809.1.c.1).
+     *
+     * Le domaine de la carte y figure **même s'il n'est ni au pool ni alimenté** : sans lui, la part
+     * `$cost->power` ne serait jamais réclamée et un coût impayable passerait pour payable.
+     *
+     * @param list<PaymentSource> $available
+     * @param array<string, int>  $poolPower
+     *
+     * @return list<string>
+     */
+    private function payableDomains(array $available, array $poolPower, ?string $domain): array
+    {
+        $domains = $domain === null ? [] : [$domain => true];
+
+        foreach ($available as $source) {
+            $key = $source->poolKey();
+            if ($key !== null) {
+                $domains[$key] = true;
+            }
+        }
+
+        foreach (array_keys($poolPower) as $key) {
+            $domains[(string) $key] = true;
+        }
+
+        ksort($domains);
+
+        return array_map(strval(...), array_keys($domains));
+    }
+
+    /**
+     * Toutes les façons de répartir `$amount` unités indivisibles sur `$domains`, `$domains` vide
+     * n'en rendant aucune — un surcoût qu'aucun domaine ne peut porter n'est pas payable.
+     *
+     * @param list<string> $domains
+     *
+     * @return list<array<string, int>>
+     */
+    private function spreads(int $amount, array $domains, int $at = 0): array
+    {
+        if ($amount === 0) {
+            return [[]];
+        }
+
+        if (!isset($domains[$at])) {
+            return [];
+        }
+
+        $spreads = [];
+        $last = !isset($domains[$at + 1]);
+
+        for ($take = $last ? $amount : 0; $take <= $amount; $take++) {
+            foreach ($this->spreads($amount - $take, $domains, $at + 1) as $rest) {
+                $spreads[] = $take === 0 ? $rest : [$domains[$at] => $take] + $rest;
+            }
+        }
+
+        return $spreads;
     }
 
     /**

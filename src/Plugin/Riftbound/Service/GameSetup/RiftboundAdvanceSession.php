@@ -46,7 +46,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * |---|---|---|
  * | un siège CPU doit son Mulligan | 117 | oui — quelqu'un a choisi |
  * | une tâche est imposée au moteur | 315-317 | **non** — personne n'a choisi |
- * | ~~un siège CPU doit payer une carte~~ | ~~444~~ | **retirée en 5.1.3** — voir `#inatteignable` |
+ * | un siège CPU ACHÈVE le paiement d'un item Pending | 444.2.c | oui — **revenue** le 2026-08-29, voir `#inatteignable` |
  * | un siège CPU agit en Main Phase, ou finit sa phase | 410.1 / 305 | oui — voir `#joue` |
  * | un siège CPU tape une rune pour payer sa carte | 164.2 / 444.2.c | oui, `decided_by` = le **paiement** |
  *
@@ -82,10 +82,18 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * coupe : couper ici avant que la 5.1.2 ne donne au chemin **humain** sa façon de payer aurait
  * laissé un joueur sans réponse pendant deux commits.
  *
- * **La branche reste, et elle lève.** Un item Pending devant un siège CPU serait du code moteur qui
- * a perdu le fil ; la laisser tomber dans la branche suivante lui offrirait une passe de Priority
- * que personne ne détient pendant une finalisation (312.1.b) — un défaut silencieux plutôt qu'un
- * défaut bruyant.
+ * **La branche est REVENUE le 2026-08-29 (task-42, tranche 2), et son motif d'alors a cessé d'être
+ * vrai.** Ce paragraphe disait « *la branche reste, et elle lève : un item Pending devant un siège
+ * CPU serait du code moteur qui a perdu le fil* » — exact tant que le Total Cost se lisait à
+ * l'annonce. La 356.2.a.2 le fait dépendre d'une **cible** (809.1.c), choisie à l'étape 2 du
+ * Process of Play alors que le Total Cost est l'étape 3 : un siège qui tape avant d'annoncer ne
+ * peut pas le connaître, et l'item lui reste sur les bras sans qu'aucune ligne n'ait perdu le fil.
+ *
+ * Ce qui la remplace n'est **pas** le `payCard()` retiré : ni rang `pay:{n}`, ni second
+ * énumérateur. C'est le chemin **humain** de la 5.1.2, emprunté tel quel — même politique, même
+ * `paymentActions()`, même `RiftboundPaymentAction`. Le détail vit sur `payPending()`
+ * `#il-tape-apres-aussi`, et la levée y reste pour les deux cas qu'aucune règle n'explique
+ * (`#et-il-leve-encore`).
  *
  * <a id="profil"></a>
  * **Un profil par siège, résolu UNE fois par pas.** `RiftboundSeatPolicyResolver` rend les cinq
@@ -123,6 +131,12 @@ final readonly class RiftboundAdvanceSession
         // `POST /action` vérifie (`#jamais-deux-listes`). L'inliner ici aurait produit la seconde
         // énumération que tout ce dossier refuse.
         private RiftboundOrderTriggersActions $orderActions,
+        // DOUZIÈME, et pour la même raison que la onzième : c'est l'EXÉCUTEUR de la 444.2.c, celui
+        // que `POST /action` traverse quand un humain tape sous une attente `pay`. Un siège CPU y
+        // passe désormais aussi (`#il-tape-apres-aussi`), et lui écrire un second chemin ferait
+        // exactement les deux façons de payer que `PlayCard::pay()` évite déjà en appelant le même
+        // `AddAbilities` que le geste humain.
+        private RiftboundPaymentAction $paymentAction,
     ) {
     }
 
@@ -186,14 +200,11 @@ final readonly class RiftboundAdvanceSession
             // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
-            // 444 — `#inatteignable` : un siège CPU tape ses runes AVANT de poser sa carte, donc
-            // le pool couvre au `play:` et il ne laisse aucun item Pending derrière lui. Bruyant
-            // plutôt que poli : tomber dans la branche suivante lui offrirait une passe de Priority
-            // que personne ne détient pendant une finalisation (312.1.b).
-            $board->chain()->oldestPending() !== null => throw new \LogicException(sprintf(
-                'Rule 444: seat %d is a CPU seat and left a Pending Chain Item behind.',
-                $awaited,
-            )),
+            // 444.2.c — `#il-tape-apres-aussi` : un siège CPU tape ses runes AVANT de poser sa
+            // carte, et depuis la 809.1.c ça ne suffit plus — le surcoût d'une cible naît à
+            // l'étape 2, après l'annonce. Il achève donc son paiement comme un humain le fait
+            // depuis la 5.1.2, avec la même politique et les mêmes Commands de la 164.2.
+            $board->chain()->oldestPending() !== null => $this->payPending($session, $board, $awaited, $profile),
             !$board->chainIsEmpty() => $this->passReaction($session, $board, $awaited, $profile),
             // 347.2 — la fenêtre du Showdown, lue après la Chain pour la raison que la projection
             // donne : un Showdown Closed (310.4) est d'abord une fenêtre de Reactions.
@@ -1015,6 +1026,108 @@ final readonly class RiftboundAdvanceSession
     private function scoresOf(NamedPolicy $policy, array $candidates): array
     {
         return $policy instanceof ScoringPolicy ? ['scores' => $policy->explain($candidates)] : [];
+    }
+
+    /**
+     * **444.2.c — un siège CPU achève le paiement d'un item Pending**, par le geste d'un humain.
+     *
+     * <a id="il-tape-apres-aussi"></a>
+     * ## L'invariant que cette branche remplace, et pourquoi il a cessé d'être vrai
+     *
+     * Ce `match` levait ici depuis la sous-tranche 5.1.1, sous un motif qui était **mesuré** :
+     * « *un siège CPU tape ses runes AVANT de poser sa carte, donc le pool couvre au `play:` et il
+     * ne laisse aucun item Pending derrière lui* » — 553 lignes `kind: pay` tombées à zéro
+     * (`.agent/moteur.md#duree-cpu-16`). C'était exact tant que le Total Cost se lisait à
+     * l'annonce.
+     *
+     * **La 356.2.a.2 le rend faux, et pas par un défaut de la politique** : le surcoût de
+     * `[Deflect]` dépend d'une cible choisie à l'étape **2** du Process of Play (355), alors que le
+     * Total Cost est l'étape 3 et le paiement l'étape 4. Un siège qui tape avant d'annoncer ne peut
+     * donc pas le connaître — pas « ne le calcule pas », **ne peut pas** : la cible n'existe pas
+     * encore. Prépayer le pire cas aurait fait taper des runes pour rien
+     * (`FirstPlayThenFirstMovePolicy` `#sans-add`), et restreindre l'offre de cibles au pool aurait
+     * retiré à un HUMAIN une cible que la 444.2.c lui laisse payer (`DeflectBudget` `#pourquoi`).
+     *
+     * Reste ce que la règle décrit : « *Players may activate abilities that Add resources … **at
+     * any time that they are instructed to Pay resources*** ». C'est le chemin que la 5.1.2 a
+     * ouvert pour un humain, et le siège CPU l'emprunte **tel quel** — même politique
+     * (`most_runes_ready`), même énumération (`paymentActions()`), même exécuteur.
+     *
+     * <a id="une-rune-par-pas"></a>
+     * ## Une rune par pas, et rien n'est mémorisé
+     *
+     * La stance de `RiftboundDiscretionaryAction` `#un-tap-a-la-fois`, à un moment près : chaque
+     * avance re-solve le reste dû, la politique rechoisit, et le pas est la **première source** de
+     * l'option retenue. Le pool grossit d'un tap au suivant jusqu'à ce que
+     * `RiftboundPlayCardAction` finisse la pose — donc la suite est finie, `PaymentSolver` ne
+     * rendant que des options réellement payables par les sources restantes.
+     *
+     * <a id="et-il-leve-encore"></a>
+     * **Et il LÈVE encore, sur ce qu'aucune règle n'explique** : une option vide dit « le pool
+     * couvre », donc l'item n'aurait pas dû rester Pending ; une liste vide dit qu'aucune source ne
+     * peut plus payer, ce que l'offre de cibles refuse d'énumérer (⚖️ n°2). Les deux sont du code
+     * moteur qui a perdu le fil, pas un joueur qui hésite — et tomber dans la branche suivante
+     * offrirait une passe de Priority que personne ne détient (312.1.b).
+     */
+    private function payPending(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $offer = $this->seatOffer->of($board, $seat);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $options = $this->playCard->pendingPaymentOptions($board, $seat, $base);
+        $source = $options === [] ? null : ($profile->payment->choose($options)->sources[0] ?? null);
+
+        if ($source === null) {
+            throw new \LogicException(sprintf(
+                'Rule 444: seat %d is a CPU seat and left a Pending Chain Item nothing can pay.',
+                $seat,
+            ));
+        }
+
+        $actionId = RiftboundTurnActions::actionId($source->mode->value, $source->instanceId);
+        // L'appartenance, comme sur le chemin humain : c'est la MÊME liste que la projection sert
+        // et que `POST /action` contrôle, donc une divergence se voit ici plutôt qu'à l'écran.
+        $this->seatOffer->assertLegalPayment($actionId, $offer);
+
+        $outcome = $this->paymentAction->perform($board, $seat, $actionId, $base);
+
+        // Le drain habituel : un tap n'émet rien aujourd'hui, et un pas qui ne draine pas la file
+        // laisse mourir en silence ce que son travail émettra un jour. Mais la pose que ce tap
+        // ACHÈVE, elle, émet — `card_played` part quand `complete()` finit le Process of Play.
+        $triggered = $this->triggers->detect($board);
+        $snapshot = $this->writer->write($session, $board);
+
+        $detail = [
+            ...$outcome->detail,
+            ...($triggered === [] ? [] : ['triggered' => $triggered]),
+        ];
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $profile->payment->name(),
+            alternatives: $this->seatOffer->paymentActions($offer),
+            detail: $detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $profile->payment->name(),
+            detail: $detail,
+        );
     }
 
     /**

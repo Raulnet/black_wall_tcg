@@ -312,7 +312,10 @@ final readonly class RiftboundPaymentAction
 
         $pending = $this->playables->pending($board, $seat, $fresh);
 
-        if ($pending === null || !$pending->coveredByPool()) {
+        // 809.1.c — le TOTAL et pas la forme offerte : une cible à Deflect choisie entre-temps a
+        // renchéri la pose, et `coveredByPool()` ne peut pas le savoir
+        // (`RiftboundPlayableCards` `#pas-coveredbypool`).
+        if ($pending === null || !$this->playables->poolCoversPending($board, $seat, $pending)) {
             // Le pool ne couvre toujours pas — ou le tap a rendu la carte impayable, ce que la
             // reprise de 5.1.5 défera. L'item reste Pending et l'attente `pay` continue, en
             // servant ce qui reste dû (`RiftboundPlayCardAction` `#reste-a-payer`).
