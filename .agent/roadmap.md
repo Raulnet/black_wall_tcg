@@ -213,6 +213,14 @@ s'appuie sur une de ses règles, et il n'a pas d'`#### Last Updated:` que l'inde
 index dérivé que personne n'ouvre est un fichier de plus à garder d'accord avec sa source. Ce qui
 le débloque est un premier appelant, pas une commande à écrire.
 
+**⚠️ ET UNE TROISIÈME RAISON EST TOMBÉE LE 2026-08-29** (task-45, ⚖️ n°1 rouvert), mesurée sans
+qu'on la cherche : le **découpage par section** le REFUSE. Ses règles pendent directement sous une
+partie plutôt que sous une section, donc **24 lignes numérotées** n'auraient aucun fichier — le
+répertoire rendrait 49 fichiers d'apparence complète pour un document amputé. Les deux autres
+règlements numérotés passent sans une orpheline (Cyberpunk 51 sections, le français 38). Les deux
+premières raisons portaient sur l'utilité ; celle-ci porte sur la **forme du document**, et c'est
+la seule qu'un appelant ne lèverait pas.
+
 ---
 
 ## Conventions de suivi

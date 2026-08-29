@@ -1,6 +1,6 @@
 # `tools/rules/` — l'outillage du règlement
 
-Sept scripts, Python 3 de la **bibliothèque standard** (aucune dépendance, aucune base, aucun
+Huit scripts, Python 3 de la **bibliothèque standard** (aucune dépendance, aucune base, aucun
 conteneur) plus **un** fichier JavaScript qui ne fait qu'une chose : lire un PDF. Ils vivent hors
 de `src/` parce qu'un règlement est un **fichier** et pas une donnée d'application — c'est aussi
 pourquoi `make rules-index`, `rules-check`, `rules-diff` et `rules-impact` sont les seules cibles
@@ -12,6 +12,7 @@ de ce `Makefile` à tourner sur l'**hôte**.
 | `convert-rulebook.py` | les marques du convertisseur, **comptées** puis retirées | `make rules-convert` (étape 2) |
 | `normalize-rulebook.py` | une règle = **une ligne** | `make rules-convert` (3-4), `make rules-check` |
 | `index-rulebook.py` | l'index, par **numéro de règle** | `make rules-index`, `make rules-check` |
+| `split-rulebook.py` | le règlement **découpé**, une section par fichier | `make rules-index`, `make rules-check` |
 | `diff-rulebook.py` | quels **numéros** ont changé de sens | `make rules-diff` |
 | `cite-rulebook.py` | **qui cite quoi** dans le dépôt, et de quelle nature | `make rules-index`, `make rules-check` |
 | `impact-rulebook.py` | ce que la révision **touche** — le croisement des deux précédents | `make rules-impact` |
@@ -206,6 +207,66 @@ troisième outil, c'est une **décision à prendre** et pas une ligne à ajouter
 
 ---
 
+<a id="le-decoupage-par-section"></a>
+## `split-rulebook.py` — le règlement recopié, une section par fichier
+
+Livré le 2026-08-29 (task-45, ⚖️ n°1 **rouvert**). Il écrit
+`src/Plugin/Riftbound/document/sections/` — **45 fichiers**, un par titre numéroté de rang ≥ 3,
+nommés `{numéro}-{titre}.md`. Le document suivi **ne bouge pas d'un caractère** et reste la source
+unique du parseur PHP ; ce répertoire est un **dérivé** au même titre que `RULES_INDEX.md`.
+
+**Le motif est un coût en tokens, pas une insuffisance du `grep`.** Le `grep` par numéro reste le
+premier accès. Ce que le découpage ajoute est une **borne structurelle** sur l'accident — un `Read`
+sans `offset` :
+
+| | lignes | octets | ~tokens |
+|---|---|---|---|
+| le document entier | 2 485 | 348 067 | **~87 000** |
+| un fichier, en médiane | 29 | 3 040 | **~760** |
+| le plus gros (`407-game-actions.md`) | 409 | 56 104 | ~14 000 |
+
+**26 fichiers sur 45 tiennent sous 1 000 tokens**, 40 sur 45 sous 4 000.
+
+### Ce qu'il REFUSE, et pourquoi c'est plus dur que ce que l'index tolère
+
+`index-rulebook.py` *rapporte* une ligne de forme inattendue ; celui-ci **sort en erreur** quand
+une ligne **numérotée** tombe hors de toute section. La différence est de nature : de la prose que
+l'index n'indexe pas n'est pas une perte, une règle hors section serait une règle que le découpage
+**perd en silence**, sous un répertoire d'apparence complète.
+
+Mesuré sur les quatre documents numérotés du dépôt :
+
+| Document | sections | lignes numérotées orphelines |
+|---|---|---|
+| `RiftboundCoreRules_en_EN.md` | **45** | 0 |
+| `CyberpunkTCG_CoreRules_EN.md` | 51 | 0 |
+| `RiftboundCoreRules_fr_FR.md` | 38 | 0 |
+| `RiftboundTournamentRules_en_EN.md` | 49 | **24 → REFUS** |
+
+Les règles du règlement de **tournoi** pendent directement sous une partie (`001.` sous `## 000.`),
+donc vingt-quatre d'entre elles n'auraient aucun fichier. C'est une **troisième** raison de le
+laisser dehors, à côté des deux que `.agent/roadmap.md` nomme déjà.
+
+**Seul Riftbound est câblé**, exactement comme `rules-index` — un répertoire dérivé que personne
+n'ouvre est un fichier de plus à garder d'accord avec sa source.
+
+### Les trois propriétés qui rendent ce dérivé sûr
+
+- **la perte est zéro, et elle est mesurée ligne par ligne** : les 2 332 lignes numérotées tombent
+  dans **exactement un** fichier. Ce qui reste dehors est **nommé** — le titre du document, sa ligne
+  de révision, et les quatre parties — plutôt que compté ;
+- **le corps est VERBATIM** : le découpage choisit un intervalle de lignes et n'en réécrit aucune,
+  donc la convention « une règle = une ligne » survit par construction et `grep -nE "^431\."` est
+  aussi juste dans un fichier de section que dans le document ;
+- **il RETIRE ce qu'il ne dérive plus**, et `--check` refuse un fichier **en trop** autant qu'un
+  fichier périmé. Une section retirée du règlement laisserait sinon derrière elle un fichier qui se
+  lit comme une section courante — le défaut que `riftbound:playbook:derive` a payé une fois.
+
+Ce qu'il partage avec l'index — la grammaire des titres, la ligne de révision — est **importé** et
+jamais recopié : deux motifs à tenir d'accord seraient deux vérités sur un même document.
+
+---
+
 <a id="qui-cite-quoi"></a>
 ## `cite-rulebook.py` — qui cite quoi, et la grammaire qui décide
 
@@ -287,6 +348,21 @@ Le **rapport lui-même** est dans le même cas et pour une raison plus retorse :
 périmètre, donc un rapport qui se lirait lui-même compterait ses propres tableaux comme des
 citations, et chaque régénération changerait le compte qu'elle vient d'écrire. **Un recensement
 qui ne converge pas ne dit plus rien.**
+
+**Et `document/sections/` depuis le 2026-08-29**, pour une troisième variante de la même règle :
+ce répertoire **est** le règlement, recopié verbatim par `split-rulebook.py`. C'est la seconde
+colonne qui accuse plutôt que la première :
+
+| | avec l'exclusion | sans |
+|---|---|---|
+| citations | **17 113** | 19 111 |
+| **règles citées** | **1 152** | **2 234** |
+
+Le compte de citations ne monte que de 1 998 — la grammaire est conservatrice et ne lit pas un
+`431.2.` de tête de ligne comme une citation. Mais le fichier suivi affirmerait que ce dépôt
+s'appuie sur **deux fois plus de règlement qu'il n'en lit**, dont 1 082 règles citées par
+elles-mêmes. L'exclusion porte sur un **préfixe** et non sur les 45 noms du jour : une liste
+nommée fichier par fichier se périmerait à la première section qu'un Set ajoutera, en silence.
 
 ### Les 94 citations vers un numéro que le règlement ne porte pas
 

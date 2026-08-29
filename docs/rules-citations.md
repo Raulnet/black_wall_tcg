@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 113 |
+| Citations retenues | 17 114 |
 | — structurelles | 2 115 |
 | — documentaires | 12 483 |
-| — historiques | 2 515 |
+| — historiques | 2 516 |
 | Règles distinctes citées | 1 152 |
 | Fichiers citants | 502 |
 | Citations vers un numéro **inexistant** | 94 |
-| Candidats que la grammaire ne classe pas | 2 739 |
+| Candidats que la grammaire ne classe pas | 2 764 |
 
 ## Par racine
 
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 1 178 |
 | CLAUDE.md | 85 |
-| docs | 2 818 |
+| docs | 2 819 |
 | src/Plugin/Riftbound | 8 241 |
 | tests/Api | 1 188 |
 | tests/Plugin/Riftbound | 3 603 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 113.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 114.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 6 716 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 1 670 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 222 | une date `AAAA-MM-JJ` |
-| millier | 873 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 6 722 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 1 682 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 1 231 | une date `AAAA-MM-JJ` |
+| millier | 901 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 709 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 78 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 56 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -796,7 +796,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 430.5 | — | 2 | 0 | 2 | 0 | `docs/CLAUDE_CODE_HANDOFF.md`, `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` |
 | 431 | Burn Out | 15 | 5 | 10 | 0 | `src/Plugin/Riftbound/Ast/Grammar/CostClauseParser.php`, `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`,… |
 | 431.1 | Burning Out | 6 | 4 | 2 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`, `src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json`,… |
-| 431.2 | — | 23 | 4 | 17 | 2 | `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`,… |
+| 431.2 | — | 24 | 4 | 17 | 3 | `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`,… |
 | 431.2.a | — | 2 | 1 | 1 | 0 | `src/Plugin/Riftbound/Game/Action/TurnDraw.php`, `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php` |
 | 431.2.b | — | 3 | 1 | 2 | 0 | `src/Plugin/Riftbound/Game/Action/BurnOut.php`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php` |
 | 431.2.c | — | 21 | 3 | 15 | 3 | `src/Plugin/Riftbound/Game/Action/BurnOut.php`, `tests/Plugin/Riftbound/Game/Cleanup/GameConcludesThroughCleanupTest.php`, `.agent/moteur.md` |
@@ -1347,10 +1347,10 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 136 | 79 | `.agent/database.md` — `ChainItem` — **de LAQUELLE des deux listes de capacités de sa source ce rang parle**… |
 | 422 | 77 | `.agent/database.md` — identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste… |
 | 444 | 53 | `docs/CLAUDE_CODE_HANDOFF.md` — - `444. **Pay**` est une action des règles **sans `effectId`**. Probablement… |
-| 100 | 49 | `.agent/plateau.md` — `showdown-focus`, 100 pas joués une fois en 0,965 s). |
+| 100 | 51 | `.agent/plateau.md` — `showdown-focus`, 100 pas joués une fois en 0,965 s). |
 | 116 | 45 | `.agent/moteur.md` — **ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la |
+| 409 | 40 | `.agent/moteur.md` — majuscules restent ceux du transport — authentification, payload, `409` de concurrence —… |
 | 111 | 39 | `.agent/moteur.md` — \| `unsupported_effect` \| 104 \| **111** \| |
-| 409 | 38 | `.agent/moteur.md` — majuscules restent ceux du transport — authentification, payload, `409` de concurrence —… |
 | 353 | 35 | `.agent/moteur.md` — citée** change (`338.1.a` au lieu de `353`), ce que la puce `.rb-ruleref` de l'écran… |
 | 205 | 35 | `.agent/moteur.md` — \| `Zed Look At The Moves` / `Garen` (le `[Assault 3]` de `Cleave`) \| 20,9 / **0-30** /… |
 | 103 | 32 | `.agent/moteur.md` — `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node`… |
@@ -1377,88 +1377,88 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 138 | 136 | # Effect Text (rule 136) became its own artifact section that day, and **6 |
-| 266 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
-| 267 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
-| 268 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
-| 283 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
-| 310 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
-| 320 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
-| 431 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
-| 467 | 810 | # APPLIQUER Ganking (810) par `StandardMove`, donc le compilateur cesse de refuser une carte qui le |
-| 474 | 415.3.a | # `ReadyAll` n'appliquait la 415.3.a qu'aux zones du joueur et JAMAIS à sa garnison, donc depuis la |
-| 480 | 822 | # LA TRANCHE 2 DE LA MÊME TASK REFAIT LE MÊME MOUVEMENT, à la carte près : Ambush (822) est appliqué |
-| 486 | 383.3.b | # (2026-08-26) : la 383.3.b fait du coût écrit en TÊTE d'une capacité déclenchée le coût de la |
-| 487 | 383.3.b.1 | # CAPACITÉ, payé pour la finaliser (383.3.b.1) et non exécuté à la résolution. `Traveling Merchant` |
-| 492 | 383.3.a | # font refuser plus profond — le comportement voulu. Les « you may » de la 383.3.a restent HORS |
-| 499 | 337.2 | # (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du |
-| 499 | 359.2.d | # (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du |
-| 511 | 359.3.d | # (2026-08-26) fait ÉVALUER le « if » d'une carte au rang de son instruction (359.3.d), quand le |
-| 512 | 740.2.a | # règlement NOMME la condition — ici « alone », que la 740.2.a définit comme terme de carte. Rien |
-| 522 | 708 | # CHACUNE POUR UNE RAISON DIFFÉRENTE — « is Mighty » (708) n'a qu'une carte au corpus et c'est un |
-| 524 | 190 | # ⚖️ n°1) ; « controls » (190) n'a aucune forme propre, les seize `existence` restantes demandant un |
-| 530 | 108.3 | # condition compile enfin (`ChampionZoneIsEmpty`, 108.3, la seule autre `existence` qu'un plateau |
-| 533 | 359.3.e.14 | # `conditional` mais la LIAISON de la 359.3.e.14 — « it » désigne la cible déjà choisie d'un pas |
-| 539 | 464.2.c.3 | # `gains_attacker_designation` et `gains_defender_designation` (464.2.c.3) sur la TRANSITION du |
-| 540 | 383.4.e | # marqueur — gagner un marqueur qu'on n'avait pas EST « la première fois » de la 383.4.e, donc zéro |
-| 545 | 355.9.b | # CIBLE (`targeting_effect: deal_damage:filter:namedConditions` 0 → 7), le « here » de la 355.9.b |
-| 548 | 383.2.a | # IL NE PORTE QUE SUR DES ÉVÉNEMENTS (383.2.a) : « attaquer OU défendre » n'est pas une logique, |
-| 558 | 469.1 | # (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de |
-| 558 | 466.3 | # (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de |
-| 569 | 466.3.c | # LOCALITÉ (466.3.c : ce sont les objets qui HÉRITENT du fait), les participants sont ceux à qui il |
-| 574 | 470 | # ⚠️ UN CONQUER REFUSÉ AU FINAL POINT CRIE QUAND MÊME, tranché à la règle : la 470 refuse un |
-| 576 | 471.1.b | # lieu — là où la 471.1.b refuse seulement de « GAIN A POINT through a Conquer ». Sans quoi « when I |
-| 585 | 383.3.d | # (383.3.d) a son producteur, donc LES NEUF attentes de `docs/getdesign.md` §12.12 en ont un — ce |
-| 590 | 808.2.a | # 808.2.a décrivant deux Deathknell d'un MÊME permanent. Politique CPU `offer_order`, l'aveu le plus |
-| 594 | 355.5.b | # c'est un MOMENT que le Process of Play ne savait pas offrir. La 355.5.b fait désigner la cible |
-| 595 | 383.3 | # d'une capacité DÉCLENCHÉE quand la 383.3 pose son item — l'item reste Pending, son contrôleur |
-| 605 | 141.1.a.1 | # SOURCE — et il lit une LOCATION (141.1.a.1, « a Battlefield OR THEIR BASE ») là où le nom de |
-| 607 | 346 | # 1.25 (`SuspensionStage::Target`). ⚠️ ET LA 346 A DÛ ÊTRE ÉCRITE : la Chain qui se vide pendant un |
-| 698 | 807 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
-| 698 | 814 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
-| 706 | 477.3 | # (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) — |
-| 713 | 426 | # la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur |
-| 732 | 355.8 | # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien |
-| 756 | 477.2 | # task-23 (2026-08-25) : le nœud `modifier` de la couche **Ability** (477.2, « Give a unit |
-| 763 | 806.1 | # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un |
-| 767 | 709 | # sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le |
-| 779 | 702.2.b | # dire : la task-26 (2026-08-25) écrit `Buff::spend()` (702.2.b) et son cri `buff_spent`, donc |
-| 787 | 704.1 | # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible, |
-| 788 | 357.2 | # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail : |
-| 792 | 401 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
-| 792 | 406 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
-| 804 | 357.2 | # LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29 |
-| 810 | 107.4.d | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
-| 810 | 351.1 | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
-| 813 | 107.4 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
-| 813 | 380 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
-| 816 | 338.1.a | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
-| 816 | 347.1 | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
-| 823 | 164.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
-| 823 | 429.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
-| 825 | 434 | # L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault |
-| 832 | 818.1 | # ACTIVÉE (818.1) et non un effet de Play. Et `[Equip]` n'a demandé AUCUNE ligne au chemin |
-| 834 | 818.1.c.2 | # capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit : |
-| 837 | 136 | # L'EFFECT TEXT (136) DEVIENT ACTIF SOUS ATTACHEMENT et ne déplace AUCUNE colonne — tranche 3 de la |
-| 839 | 136.2.b | # comptent pas : la tranche 2 avait transformé un silence EXACT (136.2.b rend la section inactive, |
-| 849 | 453 | # écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd |
-| 870 | 355.10.d | # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`, |
-| 871 | 355.15 | # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail. |
-| 954 | 382 | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
-| 954 | 383.3.d | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
-| 956 | 117.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
-| 956 | 340.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
-| 974 | 355.5.b | # une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a, |
-| 976 | 359.3.f.1 | # la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module |
-| 979 | 149.1 | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
-| 979 | 359.2.d | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
-| 980 | 137.3 | # l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à |
-| 984 | 383.3.b | # d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux |
-| 1073 | 164.2 | # tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de |
-| 1139 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 1141 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 1141 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 1148 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1148 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1148 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1148 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 144 | 136 | # Effect Text (rule 136) became its own artifact section that day, and **6 |
+| 285 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
+| 286 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
+| 287 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
+| 302 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
+| 329 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
+| 339 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
+| 450 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
+| 486 | 810 | # APPLIQUER Ganking (810) par `StandardMove`, donc le compilateur cesse de refuser une carte qui le |
+| 493 | 415.3.a | # `ReadyAll` n'appliquait la 415.3.a qu'aux zones du joueur et JAMAIS à sa garnison, donc depuis la |
+| 499 | 822 | # LA TRANCHE 2 DE LA MÊME TASK REFAIT LE MÊME MOUVEMENT, à la carte près : Ambush (822) est appliqué |
+| 505 | 383.3.b | # (2026-08-26) : la 383.3.b fait du coût écrit en TÊTE d'une capacité déclenchée le coût de la |
+| 506 | 383.3.b.1 | # CAPACITÉ, payé pour la finaliser (383.3.b.1) et non exécuté à la résolution. `Traveling Merchant` |
+| 511 | 383.3.a | # font refuser plus profond — le comportement voulu. Les « you may » de la 383.3.a restent HORS |
+| 518 | 337.2 | # (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du |
+| 518 | 359.2.d | # (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du |
+| 530 | 359.3.d | # (2026-08-26) fait ÉVALUER le « if » d'une carte au rang de son instruction (359.3.d), quand le |
+| 531 | 740.2.a | # règlement NOMME la condition — ici « alone », que la 740.2.a définit comme terme de carte. Rien |
+| 541 | 708 | # CHACUNE POUR UNE RAISON DIFFÉRENTE — « is Mighty » (708) n'a qu'une carte au corpus et c'est un |
+| 543 | 190 | # ⚖️ n°1) ; « controls » (190) n'a aucune forme propre, les seize `existence` restantes demandant un |
+| 549 | 108.3 | # condition compile enfin (`ChampionZoneIsEmpty`, 108.3, la seule autre `existence` qu'un plateau |
+| 552 | 359.3.e.14 | # `conditional` mais la LIAISON de la 359.3.e.14 — « it » désigne la cible déjà choisie d'un pas |
+| 558 | 464.2.c.3 | # `gains_attacker_designation` et `gains_defender_designation` (464.2.c.3) sur la TRANSITION du |
+| 559 | 383.4.e | # marqueur — gagner un marqueur qu'on n'avait pas EST « la première fois » de la 383.4.e, donc zéro |
+| 564 | 355.9.b | # CIBLE (`targeting_effect: deal_damage:filter:namedConditions` 0 → 7), le « here » de la 355.9.b |
+| 567 | 383.2.a | # IL NE PORTE QUE SUR DES ÉVÉNEMENTS (383.2.a) : « attaquer OU défendre » n'est pas une logique, |
+| 577 | 469.1 | # (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de |
+| 577 | 466.3 | # (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de |
+| 588 | 466.3.c | # LOCALITÉ (466.3.c : ce sont les objets qui HÉRITENT du fait), les participants sont ceux à qui il |
+| 593 | 470 | # ⚠️ UN CONQUER REFUSÉ AU FINAL POINT CRIE QUAND MÊME, tranché à la règle : la 470 refuse un |
+| 595 | 471.1.b | # lieu — là où la 471.1.b refuse seulement de « GAIN A POINT through a Conquer ». Sans quoi « when I |
+| 604 | 383.3.d | # (383.3.d) a son producteur, donc LES NEUF attentes de `docs/getdesign.md` §12.12 en ont un — ce |
+| 609 | 808.2.a | # 808.2.a décrivant deux Deathknell d'un MÊME permanent. Politique CPU `offer_order`, l'aveu le plus |
+| 613 | 355.5.b | # c'est un MOMENT que le Process of Play ne savait pas offrir. La 355.5.b fait désigner la cible |
+| 614 | 383.3 | # d'une capacité DÉCLENCHÉE quand la 383.3 pose son item — l'item reste Pending, son contrôleur |
+| 624 | 141.1.a.1 | # SOURCE — et il lit une LOCATION (141.1.a.1, « a Battlefield OR THEIR BASE ») là où le nom de |
+| 626 | 346 | # 1.25 (`SuspensionStage::Target`). ⚠️ ET LA 346 A DÛ ÊTRE ÉCRITE : la Chain qui se vide pendant un |
+| 717 | 807 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
+| 717 | 814 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
+| 725 | 477.3 | # (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) — |
+| 732 | 426 | # la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur |
+| 751 | 355.8 | # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien |
+| 775 | 477.2 | # task-23 (2026-08-25) : le nœud `modifier` de la couche **Ability** (477.2, « Give a unit |
+| 782 | 806.1 | # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un |
+| 786 | 709 | # sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le |
+| 798 | 702.2.b | # dire : la task-26 (2026-08-25) écrit `Buff::spend()` (702.2.b) et son cri `buff_spent`, donc |
+| 806 | 704.1 | # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible, |
+| 807 | 357.2 | # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail : |
+| 811 | 401 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
+| 811 | 406 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
+| 823 | 357.2 | # LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29 |
+| 829 | 107.4.d | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
+| 829 | 351.1 | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
+| 832 | 107.4 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
+| 832 | 380 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
+| 835 | 338.1.a | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
+| 835 | 347.1 | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
+| 842 | 164.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
+| 842 | 429.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
+| 844 | 434 | # L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault |
+| 851 | 818.1 | # ACTIVÉE (818.1) et non un effet de Play. Et `[Equip]` n'a demandé AUCUNE ligne au chemin |
+| 853 | 818.1.c.2 | # capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit : |
+| 856 | 136 | # L'EFFECT TEXT (136) DEVIENT ACTIF SOUS ATTACHEMENT et ne déplace AUCUNE colonne — tranche 3 de la |
+| 858 | 136.2.b | # comptent pas : la tranche 2 avait transformé un silence EXACT (136.2.b rend la section inactive, |
+| 868 | 453 | # écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd |
+| 889 | 355.10.d | # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`, |
+| 890 | 355.15 | # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail. |
+| 973 | 382 | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
+| 973 | 383.3.d | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
+| 975 | 117.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
+| 975 | 340.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
+| 993 | 355.5.b | # une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a, |
+| 995 | 359.3.f.1 | # la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module |
+| 998 | 149.1 | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
+| 998 | 359.2.d | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
+| 999 | 137.3 | # l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à |
+| 1003 | 383.3.b | # d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux |
+| 1092 | 164.2 | # tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de |
+| 1158 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 1160 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 1160 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 1167 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1167 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1167 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1167 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |

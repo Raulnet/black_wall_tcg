@@ -65,7 +65,7 @@ both.
 
 | Plugin | Règlement | Index | Guide de recherche |
 |---|---|---|---|
-| Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` | `src/Plugin/Riftbound/CLAUDE.md` |
+| Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
 | Cyberpunk TCG | `document/CyberpunkTCG_CoreRules_EN.md` (835 l.) | — | — |
 
@@ -86,6 +86,12 @@ Two consequences worth stating, because both have been got wrong before:
   numbers goes stale in silence the day the document gains a line, and slicing by line is what
   every plugin's index stopped doing on 2026-08-26. `make rules-index` regenerates one,
   `make rules-check` fails when it no longer matches its source.
+
+  **Since 2026-08-29 the "never read whole" is BOUNDED BY STRUCTURE and not only by this
+  sentence**: Riftbound's rulebook is also derived into one file per section
+  (`document/sections/`, 45 files), so a `Read` that skips the index costs ~760 tokens at the
+  median instead of the ~87 000 the whole document costs. It is a derived COPY — verbatim, the
+  single file stays the parser's source — and `grep` by number stays the first access.
 - **This file must not cite a rule number.** The moment the root explains what some numbered
   rule does, a second game inherits a claim that is false for it. Rule numbers belong in the
   plugin that owns them, or in code docblocks under that plugin — and this bullet deliberately
@@ -207,12 +213,25 @@ make rules-import-all                                             # magic + cybe
 # NUMBERS rather than line numbers (task-45). `tools/rules/*.py` is standard Python 3 and runs on
 # the HOST: a rulebook is a file, not application data. The one exception is named below —
 # `rules-convert`, because reading a PDF is the one thing standard Python cannot do.
-#   rules-index  regenerates the TWO derived files of the rulebook: `document/RULES_INDEX.md`
-#                (header included) and `docs/rules-citations.md`, the citation census (task-47)
-#   rules-check  four guards in one go, the free aggregate of this domain: the index still
-#                matches its source (`--check`), the census still matches the repository, the
-#                document is still one rule per line, and the tools still behave (81 unittest
-#                tests, ~4 s)
+#   rules-index  regenerates the THREE derived artifacts of the rulebook:
+#                `document/RULES_INDEX.md` (header included), `document/sections/` — the rulebook
+#                split one file per section (task-45, ⚖️ n°1 reopened 2026-08-29) — and
+#                `docs/rules-citations.md`, the citation census (task-47)
+#   rules-check  five guards in one go, the free aggregate of this domain: the index still
+#                matches its source (`--check`), the sections still match it too, the census
+#                still matches the repository, the document is still one rule per line, and the
+#                tools still behave (99 unittest tests, ~4 s)
+# THE SECTIONS ARE A COPY, NEVER A SECOND SOURCE. The tracked rulebook does not move by one
+# character and stays the single file the PHP parser reads; the split is a derived directory whose
+# bodies are the document VERBATIM, so a `grep` anchored on a rule number is as true in one as in
+# the other. It exists to BOUND AN ACCIDENT: reading the whole document costs an agent ~87 000
+# tokens, one section file ~760 at the median — a structural bound where a guideline would only be
+# a request. `grep` by number stays the first access; a section `Read` is what answers "I know the
+# chapter, not the number". Two counterparts, both measured: the split REFUSES when a numbered line
+# would fall outside every section (it would be a rule lost in silence — which is why the tournament
+# rulebook, whose rules hang straight under a part, is refused), and the census EXCLUDES the
+# directory by prefix — counting it would take the census from 1 152 to 2 234 cited rules, half of
+# them rules citing themselves.
 # It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
 # says of itself "this is a report, not a gate"; the reasoning sits on the target.
 #   rules-diff   compares two rulebooks BY RULE NUMBER (task-46) and names the one thing a text

@@ -441,6 +441,163 @@ l'index du règlement de tournoi (ci-dessus) ; l'ingestion du français (task-46
 l'incorporation de `rules-check` dans un agrégat, faute d'agrégat qui convienne
 (`#rules-check-najoute-aucun-agregat`).
 
+### ⚖️ n°1 ROUVERT le 2026-08-29 — `document/sections/`, et le motif n'est PAS celui qu'il annonçait
+
+L'option B est livrée : `tools/rules/split-rulebook.py`, son test (**17 tests**), les **45
+fichiers** de `src/Plugin/Riftbound/document/sections/`, un dix-huitième test sur le recensement,
+et un cinquième garde dans `make rules-check`. `python3 -m unittest discover -s tools/rules` passe
+de **81 à 99 tests**. Zéro moteur, zéro schéma, zéro CSS, **zéro ligne de PHP**.
+
+#### Le motif de la réouverture est un COÛT EN TOKENS, pas une insuffisance du `grep`
+
+La condition d'origine écrivait « *se rouvre si, après la task-46, la lecture par `grep` s'avère
+insuffisante **en pratique** — mesuré, pas supposé* ». **Cette condition-là n'est pas remplie**, et
+il faut le dire plutôt que de l'habiller : le `grep` par numéro suffit, il n'a jamais rendu la
+mauvaise règle, et il **reste le premier accès**.
+
+Ce qui a changé est ailleurs, et c'est la décision de Raulnet du 2026-08-29 : un agent qui ouvre le
+règlement **par accident** — un `Read` sans `offset`, un réflexe — paie le document entier. Le
+découpage BORNE cet accident par la **structure** au lieu de le borner par une consigne, ce qu'aucun
+`grep` ne peut faire. Et il ouvre un second usage que l'option A ne couvrait pas : un `Read` direct
+quand on connaît le **chapitre** sans connaître le numéro.
+
+#### ⚠️ Les deux chiffres du cadrage sont FAUX, et l'écart va dans le bon sens
+
+| | annoncé au cadrage | **mesuré** |
+|---|---|---|
+| le document entier | ~35 k tokens | **~87 000** (348 067 octets, 2 485 lignes) |
+| un fichier de section | ~700 tokens | **~760 en MÉDIANE**, ~2 030 en moyenne |
+
+Le « ~700 » du cadrage est la **médiane** et il est juste à 8 % près ; c'est la moyenne qui le
+dément, tirée par quatre sections épaisses. Le « ~35 k » est sous-estimé d'un facteur 2,5.
+
+L'accident borné se lit donc plus fort que ce que le cadrage promettait — **87 000 tokens au pire
+deviennent 14 026 au pire** (`407-game-actions.md`, 409 lignes), et **26 fichiers sur 45 tiennent
+sous 1 000 tokens**, 40 sur 45 sous 4 000.
+
+| | lignes | octets | ~tokens |
+|---|---|---|---|
+| moyenne | 58 | 8 126 | 2 031 |
+| médiane | 29 | 3 040 | **760** |
+| minimum (`001-golden-rule.md`) | 7 | 549 | 137 |
+| maximum (`407-game-actions.md`) | 409 | 56 104 | 14 026 |
+
+#### Un script FRÈRE, et les trois raisons sont des différences de NATURE
+
+Le cadrage laissait le choix entre étendre `index-rulebook.py` et écrire un frère. C'est un frère,
+et le docstring porte les trois motifs :
+
+- il écrit un **répertoire** de 45 fichiers là où l'index écrit un fichier, donc `--output` et
+  `--check` ne veulent pas dire la même chose ;
+- il doit **RETIRER ce qu'il ne dérive plus** — c'est le défaut que `riftbound:playbook:derive` a
+  payé une fois (`.agent/plan-de-deck.md`), et il se pose ici à l'identique : une section retirée du
+  règlement laisserait un fichier qui se lit comme une section **courante** ;
+- il **REFUSE** là où l'index rapporte. Une ligne de prose que l'index n'indexe pas n'est pas une
+  perte ; une ligne **numérotée** hors de toute section serait une règle que le découpage perd, en
+  silence — donc `split-rulebook.py` sort en erreur, dans les deux modes.
+
+**Ce qu'il partage avec l'index est IMPORTÉ et jamais recopié** (`HEADING`, `RULE`, `UPDATED`, via
+le `__import__('index-rulebook')` que le test de l'index emploie déjà) : deux motifs de titre à
+tenir d'accord seraient deux vérités sur un même document.
+
+**Le critère de section est celui de l'index, mot pour mot** — un titre numéroté de rang **≥ 3**,
+parce que `NumberedMarkdownRulebookParser` dit que `###` et `####` sont deux sections « *with no
+difference in meaning* ». Un test le tient par la **comparaison** plutôt que par la parole : les 45
+numéros du répertoire sont exactement ceux de la table « Sections » de l'index, dans le même ordre.
+Deux définitions de « section » auraient donné un index qui ne parle pas des mêmes fichiers que le
+répertoire.
+
+#### La perte est ZÉRO, et c'est mesuré ligne par ligne
+
+Les **2 332** lignes numérotées du règlement tombent chacune dans **exactement un** fichier — pas
+zéro, pas deux. Ce qui reste dehors est **nommé et non compté** : six lignes, et le test les
+énumère au lieu d'en vérifier le nombre.
+
+```
+# Riftbound Core Rules          ← le titre du document
+#### Last Updated: 2026-07-16   ← la révision, recopiée dans chaque en-tête
+## 000. Golden and Silver Rules ← les quatre PARTIES
+## 100. Game Concepts
+## 300. Playing the Game
+## 700. Additional Rules
+```
+
+Une septième signalerait une mise en page qui a changé. Et le corps d'un fichier est le document
+**VERBATIM** — la convention « une règle = une ligne » est préservée *par construction* : le
+découpage choisit un intervalle de lignes, il n'en réécrit aucune. Un test compare l'intervalle au
+document, section par section.
+
+#### Le nom est déterministe, et le numéro n'est jamais normalisé
+
+`{numéro}-{titre en minuscules}.md` — `001-golden-rule.md`, `407-game-actions.md`,
+`759-naming-cards-types-and-tags.md`. Le numéro est recopié **tel qu'il est écrit** (`001`, `050`,
+`800`) : c'est l'identité de la section dans le document, et un rembourrage inventé ici — ou
+retiré — produirait un nom que `grep` sur le règlement ne retrouve pas. Deux passages produisent les
+mêmes octets, ce qu'un test affirme plutôt que de le promettre.
+
+L'en-tête fait **trois lignes plus une vide** : « généré, ne pas éditer », la source **avec sa
+révision**, et la commande qui le reproduit — `--write` compris, la leçon que le `--title` de
+l'index a payée en tranche 2. Le titre de section est donc la **cinquième** ligne du fichier, ce
+qu'un test tient sur les 45 : un `Read` doit tomber sur la règle, pas sur un préambule qui
+s'allonge.
+
+<a id="le-recensement-exclut-les-sections"></a>
+#### ⚠️ LE RECENSEMENT AURAIT DOUBLÉ, et c'est la seconde colonne qui accuse
+
+`docs/rules-citations.md` (task-47) balaie `src/Plugin/Riftbound`, donc il aurait lu les 45
+fichiers. Ils **sont** le règlement, recopié : les compter ferait des règles des citations
+d'elles-mêmes. L'exclusion est la règle de `SOURCES` appliquée à un **préfixe** plutôt qu'à cinq
+fichiers nommés — une liste fichier par fichier se périmerait à la première section qu'un Set
+ajoutera, en silence.
+
+| | avec l'exclusion | sans |
+|---|---|---|
+| citations | **17 113** | 19 111 |
+| **règles citées** | **1 152** | **2 234** |
+| numéros inexistants | 94 | 94 |
+
+Le compte de citations ne monte « que » de 1 998 — la grammaire du recenseur est conservatrice et
+ne lit pas un `431.2.` de tête de ligne comme une citation. C'est le **second** chiffre qui dit le
+défaut : le fichier suivi affirmerait que ce dépôt s'appuie sur **2 234 règles** là où il en cite
+1 152, donc que **1 082 règles** sont citées par elles-mêmes. Un test le tient sur le préfixe et
+non sur les 45 noms du jour (`test_cite_rulebook.py`).
+
+#### `make rules-check` a CINQ gardes, et le nouveau en pose deux à lui seul
+
+`split-rulebook --check` ne demande pas seulement « le contenu correspond-il ? » : il refuse aussi
+un fichier **en trop**, c'est-à-dire une section que le règlement ne porte plus. Aucun des quatre
+autres gardes ne pose cette question, parce qu'aucun n'écrit un répertoire.
+
+**Mesuré** : `make rules-check` rend **6,21 / 6,32 / 6,45 s** sur trois passages contre **6,26 s**
+avant la tranche — le cinquième garde coûte **0,03 s** chronométré seul, donc l'écart des totaux
+est du bruit de machine et l'ordre de grandeur demandé (~4 s de tests, ~6 s de cible) est tenu au
+dixième près. `make rules-index` reste idempotente : quatre passages, aucun diff, ni sur les 45
+fichiers, ni sur `RULES_INDEX.md`, ni sur le recensement.
+
+**⚠️ ET LE RECENSEMENT BOUGE D'UNE CITATION, ce qui est la documentation et non le découpage** :
+17 113 → **17 114**, parce que le troisième accès de `src/Plugin/Riftbound/CLAUDE.md` réemploie
+l'exemple `grep -nE "^431\.2"`. Les **94 numéros inexistants sont inchangés**, ce qui est le
+chiffre à surveiller.
+
+#### ⚠️ ET LE RÈGLEMENT DE TOURNOI EST REFUSÉ, ce qui lui donne une TROISIÈME raison de rester dehors
+
+`.agent/roadmap.md` en nommait deux (aucun appelant, aucune ligne `Last Updated:`). La mesure en
+ajoute une, et c'est la plus dure : `RiftboundTournamentRules_en_EN.md` porte **24 lignes numérotées
+hors de toute section** — ses règles pendent directement sous une PARTIE (`001.` sous `## 000.`,
+`101.`–`102.` sous `## 100.`). Le découpage y rendrait 49 fichiers d'apparence complète pour un
+document amputé de vingt-quatre règles, donc il **refuse**. Un test le mesure.
+
+Les deux autres règlements numérotés passent : **Cyberpunk 51 sections, 0 orpheline** et le
+français de Riftbound **38 sections, 0 orpheline** — le générateur est générique comme l'index.
+**Seul Riftbound est CÂBLÉ**, exactement comme `rules-index` aujourd'hui, et un test affirme
+l'absence de `src/Plugin/CyberpunkTCG/document/sections`.
+
+#### Écarté nommément
+
+Toute modification du règlement (le fichier unique est intact au caractère près, et le parseur PHP
+n'a pas bougé d'une ligne) ; un `sections/` pour Cyberpunk ou pour le français, faute d'appelant ;
+un index **par section** qui doublerait `RULES_INDEX.md` ; et le règlement de tournoi, ci-dessus.
+
 ## Décisions ⚖️ — TRANCHÉES le 2026-08-26 (Raulnet)
 
 **n°1 = A** (pas de vues par section) ; **n°2 = ~80 caractères, VALIDÉ SUR UN EXTRAIT** — l'agent livre la tranche 1 et la table « Concepts nommés » générée, Raulnet la relit, la tranche 2 suit. **Rythme** : en parallèle de la task-40 (zéro moteur).
@@ -453,6 +610,13 @@ second jeu de fichiers dérivés est un second jeu de fichiers à garder synchro
 répertoire `document/sections/` généré (un fichier par titre `####`, ~45 fichiers) pour permettre un
 `Read` direct sans calcul. Se rouvre si, après la task-46, la lecture par `grep` s'avère
 insuffisante **en pratique** — mesuré, pas supposé.
+
+> **ROUVERT LE 2026-08-29 (décision Raulnet) — option B livrée, sous un MOTIF DIFFÉRENT de cette
+> condition.** La condition écrite ci-dessus n'est pas remplie et ne l'a jamais été : le `grep` par
+> numéro suffit et reste le premier accès. Ce qui rouvre le ⚖️ est le **coût en tokens d'un
+> accident** — un `Read` du règlement entier vaut ~87 000 tokens, un fichier de section ~760 en
+> médiane —, c'est-à-dire une borne **structurelle** qu'aucune consigne ne remplace. La livraison,
+> les mesures et les écarts au cadrage sont dans la section « ⚖️ n°1 ROUVERT » ci-dessus.
 
 **⚖️ n°2 — longueur de la description mécanique.** 80 caractères est une proposition. À valider
 avec Raulnet sur un extrait de l'index généré (la table « Concepts nommés ») avant d'écrire la
@@ -476,6 +640,8 @@ tranche 2.
 ## Hors périmètre — nommé
 
 Le découpage du fichier source (le parseur est ligne à ligne sur un fichier unique ; rouvrir
-seulement avec la ⚖️ n°1) ; le règlement FR (task-46 le mesure) ; les règles de tournoi
+seulement avec la ⚖️ n°1) — **et il n'a PAS été rouvert le 2026-08-29** : `document/sections/` est
+un **dérivé** qui recopie le document, lequel n'a pas bougé d'un caractère et reste la source
+unique du parseur PHP ; le règlement FR (task-46 le mesure) ; les règles de tournoi
 (`RiftboundTournamentRules_en_EN.md`, non indexé aujourd'hui, non indexé demain — à nommer dans
 `roadmap.md`) ; toute modification du texte du règlement.

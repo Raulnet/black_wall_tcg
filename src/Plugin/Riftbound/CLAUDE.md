@@ -46,12 +46,38 @@ les douze `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être.
 25 mots-clés (800–829), 21 sous-titres sans gras, 102 concepts nommés et 45 sections —, chacune
 avec son **numéro** et une phrase du document plutôt qu'un numéro de ligne.
 
-Deux accès, et **les deux finissent sur le même `grep`** :
+Deux accès finissent sur le même `grep`, et **c'est le chemin normal** :
 
 - **numéro connu** → `grep -nE "^431\.2" document/RiftboundCoreRules_en_EN.md`. L'ancrage `^`
   compte : sans lui, `431.` remonte 23 lignes dont les renvois « _See_ rule 431 » ;
 - **sujet ou mot-clé** → l'index donne le **numéro**, puis `grep -nE "^NNN\."` sur le document,
   qui rend la règle **et toutes ses sous-règles**.
+
+**Un TROISIÈME accès depuis le 2026-08-29 (task-45, ⚖️ n°1 rouvert) — `Read` d'un CHAPITRE.**
+`document/sections/` porte les **45 sections**, une par fichier, nommées `{numéro}-{titre}.md` :
+
+```
+Read document/sections/407-game-actions.md      # tout le bloc des Game Actions
+Read document/sections/800-keywords.md          # les 25 mots-clés, d'un coup
+ls   document/sections/                         # la table des matières, gratuite
+```
+
+Il ne **remplace** pas les deux premiers, et l'ordre compte : le `grep` par numéro reste le
+premier accès parce qu'il rend **une** règle. Ce troisième sert deux cas que les deux autres ne
+couvrent pas — on connaît le **chapitre** sans connaître le numéro, ou on veut lire une famille
+entière plutôt qu'une ligne.
+
+**Sa vraie raison est un COÛT, et il est mesuré** : le règlement entier vaut **~87 000 tokens**
+(348 067 octets), un fichier de section **~760 en médiane** — 26 des 45 tiennent sous 1 000, et
+le plus gros (`407-game-actions.md`, 409 lignes) plafonne à ~14 000. Un `Read` accidentel du
+document est donc **borné par la structure** au lieu de l'être par une consigne, ce qu'aucun
+`grep` ne sait faire.
+
+**C'est un DÉRIVÉ, jamais une seconde source.** Les fichiers sont le document **verbatim** — le
+découpage choisit un intervalle de lignes et n'en réécrit aucune, donc `grep -nE "^431\."` y est
+aussi juste que sur le document. Le règlement reste le fichier unique que `rules:import` lit, et
+`make rules-check` refuse un fichier de section périmé **ou en trop**. Ne jamais éditer l'un
+d'eux : `make rules-index` les réécrit.
 
 **Il n'y a plus de `sed -n 'DÉBUT,FINp'` sur le règlement**, et ce n'est pas une préférence de
 style : l'index s'ancrait sur des numéros de LIGNE jusqu'au 2026-08-26 (task-45), donc une
@@ -59,10 +85,11 @@ ligne ajoutée en tête du document en décalait trois cents d'un coup — et `s
 du texte, c'est-à-dire la mauvaise règle **sans aucun signal**. Un numéro de règle ne se périme
 pas, et `--check` rougit quand l'index cesse de correspondre.
 
-L'index est **dérivé mécaniquement** et ne se corrige pas à la main : `make rules-index` le
-régénère, `make rules-check` vérifie qu'il correspond encore (plus la forme du document et les
-tests de l'outil). Les deux tournent sur l'hôte — Python 3 standard, aucune base, aucun
-conteneur.
+L'index, les sections et le recensement sont **dérivés mécaniquement** et ne se corrigent pas à
+la main : `make rules-index` régénère les trois, `make rules-check` pose ses **cinq** gardes
+(l'index correspond encore, les sections aussi — contenu **et** aucun fichier en trop —, le
+recensement correspond au dépôt, le document est une règle par ligne, et les 99 tests de
+l'outillage). Les deux tournent sur l'hôte — Python 3 standard, aucune base, aucun conteneur.
 
 ### Trois conventions de nommage, pas une
 

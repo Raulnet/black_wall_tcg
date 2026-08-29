@@ -190,6 +190,21 @@ class RepositoryTest(unittest.TestCase):
                               if path.startswith(cite_rulebook.IMPACT_PREFIX)])
         self.assertNotIn(cite_rulebook.RULEBOOK, scanned)
 
+    def test_the_census_never_reads_the_rulebook_split_by_section(self):
+        """`document/sections/` EST le règlement, recopié verbatim (task-45, ⚖️ n°1 rouvert).
+
+        Mesuré : sans l'exclusion, le recensement passe de 17 113 à 19 111 citations et de
+        1 152 à **2 234 règles citées** — il double presque, et 1 082 règles y seraient citées
+        par elles-mêmes. C'est la règle de `SOURCES` appliquée à un répertoire, et le test
+        porte sur le PRÉFIXE plutôt que sur les 45 noms du jour.
+        """
+        scanned = {relative for relative, _ in cite_rulebook.scan(ROOT)}
+
+        self.assertEqual([], [path for path in scanned
+                              if path.startswith(cite_rulebook.SOURCE_DIRS)])
+        self.assertTrue(os.path.isdir(os.path.join(ROOT, cite_rulebook.SOURCE_DIRS[0])),
+                        'le répertoire exclu doit exister, sinon le garde ne garde rien')
+
 
 if __name__ == '__main__':
     unittest.main()

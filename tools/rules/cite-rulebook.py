@@ -121,6 +121,21 @@ SOURCES = (
 # Les rapports d'impact datés que `impact-rulebook.py` écrit — même raison que ci-dessus.
 IMPACT_PREFIX = 'docs/rules-impact-'
 
+# ⚠️ ET LE DÉCOUPAGE PAR SECTION AUSSI (task-45, ⚖️ n°1 rouvert le 2026-08-29). C'est la MÊME
+# règle que `SOURCES` appliquée à un répertoire plutôt qu'à cinq fichiers : `document/sections/`
+# est le règlement RECOPIÉ verbatim, une section par fichier, dérivé par `split-rulebook.py`.
+#
+# Mesuré avant d'écrire la ligne, et c'est la SECONDE colonne qui accuse : sans elle, le
+# recensement passe de 17 113 à **19 111 citations** (+1 998) et de **1 152 à 2 234 règles
+# citées**, c'est-à-dire qu'il DOUBLE presque. Mille quatre-vingt-deux règles y seraient
+# « citées » par elles-mêmes, et le fichier suivi affirmerait que ce dépôt s'appuie sur deux
+# fois plus de règlement qu'il n'en lit.
+#
+# Un PRÉFIXE et non une liste de fichiers : le répertoire gagne un fichier à chaque section
+# qu'un Set ajoutera, et une liste nommée fichier par fichier se périmerait ce jour-là en
+# silence — exactement ce que le recensement existe pour empêcher ailleurs.
+SOURCE_DIRS = ('src/Plugin/Riftbound/document/sections/',)
+
 RULEBOOK = 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md'
 OUTPUT = 'docs/rules-citations.md'
 
@@ -497,6 +512,8 @@ def scan(root: str) -> list[tuple[str, str]]:
                 if relative in SOURCES or relative in GENERATED:
                     continue
                 if relative.startswith(IMPACT_PREFIX):
+                    continue
+                if relative.startswith(SOURCE_DIRS):
                     continue
                 if relative.endswith('.json') and os.path.dirname(relative) + '/' != JSON_ROOT:
                     continue
