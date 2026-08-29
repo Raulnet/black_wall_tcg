@@ -688,3 +688,17 @@ d'ajouter (ni `AdditionalCost` ni `anyPower` ne savent le dire) ; et le bannisse
 829.1.b.1, un *delayed replacement effect* (367, 389) — la famille `replacement` n'a AUCUN
 producteur dans ce moteur, et c'est le verrou le plus cher. Une task à part entière, pas une
 tranche de plus ici.
+
+**Et un CAS PARTICULIER que la task Flow devra prévoir, signalé par Raulnet le même jour :
+`Kennen, Storm of Shuriken`** (ven-113-166, ven-113a-166) — « *When I conquer, give a spell in
+your trash **[Flow] equal to its cost** this turn* ». Trois choses qu'aucun sort à `[Flow]`
+imprimé ne pose : le mot-clef est **ACCORDÉ** et non imprimé (la famille `grant_keyword`, que
+`GrantableKeywords` devra apprendre — et l'accord vise un objet **au Trash**, une zone qu'aucun
+ciblage n'atteint aujourd'hui, la 355.9 n'énumérant que le Board) ; son montant est **DÉRIVÉ** —
+« *equal to its cost* », le coût imprimé de la carte visée, donc pas un `[Flow N]` constant mais
+une valeur lue sur la cible, la forme que le compilateur refuse ailleurs sous `stat_ref` ; et il
+porte une **DURÉE** (« *this turn* »), c'est-à-dire un accord continu sur un objet HORS du Board,
+ce que le régime des accords (relus, jamais posés) n'a jamais eu à faire. Le déclencheur, lui,
+est prêt : `conquered` a son émetteur depuis la task-40. La carte joue donc « payer le coût
+NORMAL de la carte, mais comme un Flow » — depuis le Trash, avec bannissement — et c'est le pont
+entre les deux familles : un coût alternatif dont le montant est le coût de base.

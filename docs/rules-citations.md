@@ -8,10 +8,10 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 534 |
+| Citations retenues | 17 535 |
 | — structurelles | 2 135 |
 | — documentaires | 12 787 |
-| — historiques | 2 612 |
+| — historiques | 2 613 |
 | Règles distinctes citées | 1 168 |
 | Fichiers citants | 507 |
 | Citations vers un numéro **inexistant** | 94 |
@@ -23,18 +23,18 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 1 226 |
 | CLAUDE.md | 86 |
-| docs | 2 915 |
+| docs | 2 916 |
 | src/Plugin/Riftbound | 8 414 |
 | tests/Api | 1 235 |
 | tests/Plugin/Riftbound | 3 658 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 534.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 535.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 6 900 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 6 903 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 1 765 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | date | 1 265 | une date `AAAA-MM-JJ` |
 | millier | 947 | un séparateur de milliers (« 1 072 cartes ») |
@@ -513,7 +513,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 355.6 | Targeting | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 355.7 | — | 1 | 1 | 0 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EventDictionary.json` |
 | 355.8 | — | 340 | 38 | 238 | 64 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `tests/Api/GameSessionTargetTest.php` |
-| 355.9 | — | 38 | 1 | 28 | 9 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 355.9 | — | 39 | 1 | 28 | 10 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.9.a | — | 6 | 1 | 3 | 2 | `docs/tasks/task-16-cibler-355-8.md`, `docs/tasks/task-38-jouer-un-gear.md`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php` |
 | 355.9.a.1 | — | 31 | 3 | 24 | 4 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.9.b | — | 34 | 1 | 27 | 6 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`, `docs/tasks/task-27-en-garde-then-an-additional.md`,… |
