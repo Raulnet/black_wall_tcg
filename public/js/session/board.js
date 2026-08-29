@@ -56,6 +56,34 @@ import { boardState, sideOf } from './translate.js';
  */
 const keyOf = (card, index) => (typeof card?.instanceId === 'string' ? card.instanceId : `#${index}`);
 
+/**
+ * <a id="ordre-physique"></a>
+ * L'ordre dans lequel les Battlefields sont DESSINÉS — **BF0 · BF2 · BF1** à trois, l'ordre servi
+ * en dessous (décision Raulnet, 2026-08-29).
+ *
+ * **C'est l'ordre PHYSIQUE de la table**, et rien d'autre : le troisième lieu est celui que les
+ * deux joueurs se disputent, donc il est posé AU CENTRE, entre celui de chacun. Le servir dans
+ * l'ordre de la liste le rangeait tout à droite, à côté de celui d'un seul des deux sièges — un
+ * écran qui ne ressemble pas à la table qu'il représente.
+ *
+ * **C'est une décision d'AFFICHAGE, et elle ne touche à aucun identifiant.** `battlefield:{index}`
+ * reste l'index **servi** partout — dans `data-battlefield`, dans les `move:` et `play:` que le
+ * navigateur compose, dans les libellés. Seule la POSITION du nœud change, ce qui est exactement
+ * pourquoi elle vit ici et pas dans la projection : le serveur nomme les cases, l'écran les place.
+ *
+ * Une permutation et jamais un tri : la liste sort avec les mêmes éléments, dans un ordre décidé
+ * par leur NOMBRE et pas par leur contenu. À deux — le Duel d'aujourd'hui — il n'y a pas de centre,
+ * donc rien à déplacer ; au-delà de trois, aucune règle ne dit où irait un quatrième, donc l'ordre
+ * servi est rendu tel quel plutôt qu'inventé.
+ *
+ * @template T
+ * @param {Array<T>} list les Battlefields dans l'ordre que la projection sert
+ * @returns {Array<T>} les mêmes, dans l'ordre où on les dessine
+ */
+export const physicalOrder = (list) => (list.length === 3
+    ? [list[0], list[2], list[1]]
+    : [...list]);
+
 export class BoardView {
     /**
      * @param {HTMLElement} board l'hôte `#board`, d'où TOUT est atteint par `data-*` — jamais par
@@ -157,6 +185,14 @@ export class BoardView {
      * **Le côté d'une unité vient de son contrôleur et jamais de sa position dans la liste** : la
      * 141.1.a.1 met les unités des deux joueurs au MÊME Battlefield, et `controllerIndex` dit à qui
      * chacune appartient. Une convention de position serait juste jusqu'au premier Combat.
+     *
+     * **L'ORDRE DE DESSIN N'EST PLUS CELUI DE LA LISTE** depuis le 2026-08-29 (`#ordre-physique`) :
+     * à trois lieux, le troisième est dessiné AU CENTRE. Deux positions se lisent donc désormais
+     * sur deux axes différents, et les confondre serait la faute à faire ici — le bout extérieur
+     * (`--start` / `--end`) suit la position DESSINÉE, puisque c'est une question de géométrie,
+     * tandis que l'index et la marque du lieu optionnel suivent l'index SERVI, puisque ce sont des
+     * identités. La grille du thème (`repeat(3, 1fr)`) place dans l'ordre du DOM, donc aucune ligne
+     * de CSS n'a à le savoir.
      */
     battlefields(list) {
         const host = this.board.querySelector('[data-battlefields-host]');
@@ -164,16 +200,23 @@ export class BoardView {
             return;
         }
 
-        host.replaceChildren(...list.map((battlefield, index) => {
-            const last = index === list.length - 1;
+        // L'index SERVI est résolu AVANT le réordonnancement : après lui, le rang dans la liste
+        // dessinée n'est plus celui de la projection, donc le repli ne pourrait plus être calculé.
+        const served = list.map((battlefield, index) => ({ battlefield, index: battlefield.index ?? index }));
+
+        host.replaceChildren(...physicalOrder(served).map(({ battlefield, index }, position) => {
+            const last = position === served.length - 1;
             const node = document.createElement('div');
             node.className = `rb-bd__bf rb-bd__bf--${last ? 'end' : 'start'}`;
             node.dataset.gab = '*';
             // L'INDEX, celui-là même que `PlayLocation` écrit (`battlefield:2`). Il décrit la case,
             // il n'ouvre aucun geste : c'est le moteur qui nommera les destinations légales.
             // SERVI par la projection depuis la task-23, et non plus compté ici — un écran qui
-            // numérote ses propres lignes redérive ce que le moteur nomme.
-            node.dataset.battlefield = String(battlefield.index ?? index);
+            // numérote ses propres lignes redérive ce que le moteur nomme. Et il ne suit PAS la
+            // position dessinée : c'est l'identité de la case, pas sa place.
+            node.dataset.battlefield = String(index);
+            // Le lieu optionnel est le TROISIÈME du Duel — celui d'index 2 — et il le reste où
+            // qu'il soit dessiné. Le thème le pointille et l'efface à deux lieux (`--optional`).
             if (index === 2) {
                 node.classList.add('rb-bd__bf--optional');
             }

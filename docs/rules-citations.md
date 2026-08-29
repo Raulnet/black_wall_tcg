@@ -8,9 +8,9 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 373 |
+| Citations retenues | 17 375 |
 | — structurelles | 2 131 |
-| — documentaires | 12 699 |
+| — documentaires | 12 701 |
 | — historiques | 2 543 |
 | Règles distinctes citées | 1 155 |
 | Fichiers citants | 504 |
@@ -21,7 +21,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Racine | Citations |
 |---|---|
-| .agent | 1 202 |
+| .agent | 1 204 |
 | CLAUDE.md | 86 |
 | docs | 2 846 |
 | src/Plugin/Riftbound | 8 371 |
@@ -30,13 +30,13 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 373.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 375.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 6 832 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 6 833 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 1 728 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 248 | une date `AAAA-MM-JJ` |
+| date | 1 249 | une date `AAAA-MM-JJ` |
 | millier | 918 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 726 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 78 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -1001,8 +1001,8 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 485 | — | 6 | 0 | 6 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Action/BurnOut.php`, `src/Plugin/Riftbound/document/deck-analyse/README.md` |
 | 485.1 | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 485.3 | Victory Score | 5 | 0 | 5 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/GameMode.php`, `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php` |
-| 485.4 | Battlefield Count | 17 | 2 | 15 | 0 | `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`, `src/Plugin/Riftbound/Game/Boardgame.php`,… |
-| 485.4.a | — | 22 | 4 | 18 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundDeckLegalityTest.php`, `docs/getdesign.md` |
+| 485.4 | Battlefield Count | 18 | 2 | 16 | 0 | `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`, `src/Plugin/Riftbound/Game/Boardgame.php`,… |
+| 485.4.a | — | 23 | 4 | 19 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundDeckLegalityTest.php`, `docs/getdesign.md` |
 | 485.5 | Setup | 40 | 3 | 37 | 0 | `docs/getdesign.md`, `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`, `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php` |
 | 485.7 | First Turn Process | 66 | 2 | 63 | 1 | `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php` |
 | 486 | — | 8 | 0 | 8 | 0 | `src/Plugin/Riftbound/document/deck-analyse/README.md`, `src/Plugin/Riftbound/Game/GameMode.php`,… |
