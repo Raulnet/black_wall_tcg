@@ -225,6 +225,190 @@ suite de gestes réels ne produit cet écran). Ce qui le débloquera est la **ta
 5. **Le compilateur cesse de refuser `deflect`** (809.3 : une caractéristique lue, comme Assault),
    37 cartes re-classées et nommées.
 
+### Tranche 2 — LIVRÉE (2026-08-29)
+
+**19 / 116 / 1 045 → 19 / 123 / 1 038**, déclencheurs neutralisés **6** (inchangé), listes de corpus
+**66 / 73 → 70 / 77**, ÉCART **7** (inchangé, la dixième fois de suite). `unsupported_keyword`
+**128 → 92**, `deflect` ×39 → **ZÉRO**.
+
+**SEPT cartes entrent** — celles dont `[Deflect]` était le seul obstacle :
+
+| Carte | Ce qu'elle imprime | Deflect Value |
+|---|---|---|
+| `Pouty Poro` (ogn-013-298, unl-220-219) | `[Deflect]` et **rien d'autre** | 1 (809.1.b.3) |
+| `Navori Scout` (sfd-037-221) | idem | 1 |
+| `Rengar, Unseen` (unl-024-219, unl-024a-219) | idem | 1 |
+| `Steel Paws` (ven-043-166) | `[Deflect]` + un `[Empower]` que la task-41 tranche 2 a rendu offrable | 1 |
+| `Bird` (unl-t02) | un **token** (179), donc jamais en main | 1 |
+
+**TRENTE-DEUX sont refusées PLUS PROFOND**, et la somme se referme au chiffre près (7 + 32 = 39) :
+`unsupported_ability` 314 → **319** (`static` 162 → 167), `unsupported_effect` 119 → **125**,
+`unsupported_trigger` 70 → **74**, `unsupported_node` 259 → **263**, `trigger_subject_unknown`
+57 → **60**, `targeting_effect` 50 → **52** (`deal_damage:determiner:any` 0 → 2), `unemitted_event`
+34 → **39** (`chosen` 5 → 10), et **trois** retombent sur un AUTRE mot-clef de leur propre texte
+(`tank` 20 → 21, `weaponmaster` 16 → 18). C'est le mouvement de Ganking, d'Ambush et d'Accelerate
+pour la **quatrième** fois.
+
+**`grant_keyword:deflect` reste à 1** et ne bouge pas : accorder `[Deflect]` demande à la couche
+Ability (477.2) de porter un mot-clef que `GrantableKeywords` ne connaît pas — c'est le refus **par
+la famille** que la task-41 tranche 3 avait déjà nommé, et cette tranche ne le lève pas : elle lit
+une caractéristique **imprimée** (809.3), pas une caractéristique accordée.
+
+#### Un coût qui dépend d'une CIBLE, et c'est ce qui le distingue d'Accelerate
+
+La tranche 1 déclarait son coût à l'annonce (356.2.b.1, « *in step 2* ») ; celui-ci **n'est pas
+déclaré du tout** — la 356.2.a.2 en fait un *Mandatory Additional Cost*, et son montant se lit sur
+la cible que la 355.8 vient de désigner. L'ordre du Process of Play est donc ce qui le rend
+exprimable : la 355 est l'étape **2**, la 356 l'étape **3**, la 357 l'étape **4**.
+
+C'est exactement ce que `.agent/moteur.md` écrivait sous `target` depuis la task-16, avant qu'aucune
+ligne n'existe pour l'appliquer : « *payer d'abord l'aurait rendu inexprimable pour toujours.
+L'étape est donc à sa place alors même que ce moteur ne sait pas encore l'appliquer, ce qui fera de
+son arrivée un ajout et non une reprise* ». C'est un ajout.
+
+#### `anyPower` — la QUATRIÈME composante d'un coût, et pourquoi elle n'entre pas dans `power`
+
+`CardCost` gagne `anyPower` à côté d'`energy`, `power` et `domains`. La 809.1.c.1 est catégorique —
+« *The Power used to pay this cost may always be of **any Domain*** » —, donc :
+
+- **l'écrire dans `power` aurait demandé un domaine que la règle n'exige pas.** `powerDomain()`
+  (164.2.b.1) lit *le* domaine du coût ; un surcoût rangé là aurait été payable **uniquement** dans
+  la couleur de la carte, ce qui est plus strict que le règlement ;
+- **et il aurait rendu impayable un sort bi-domaine.** `CardCost::isRepresentable()` refuse un Power
+  non nul sur deux domaines (les 41 du corpus) — un surcoût posé dans `power` aurait fait basculer
+  en « illisible » un sort à Power **zéro** parfaitement lisible. Un refus fabriqué, sur une carte
+  que rien ne taxait la veille.
+
+**Il est payé APRÈS le domaine**, et c'est une règle d'arithmétique et non de style
+(`PlayCard::payAnyPower()` `#apres-le-domaine`) : le Power d'un domaine nommé ne peut être payé que
+par sa couleur, celui de la 809.1.c.1 par n'importe laquelle. Payer le second d'abord pourrait
+consommer la seule rune que le premier attendait.
+
+#### L'attente `pay` gagne une QUATRIÈME clef, absente quand rien ne taxe
+
+`awaiting.detail` sert `{energy, power, anyPower?}`. La clef est **absente** quand aucune cible ne
+taxe — la stance de `paidWith` (357.2) mot pour mot : un `0` se lirait « on a regardé et il n'y a
+rien à payer d'autre », ce qui est une réponse, et la question ne se pose pas quand aucun
+`[Deflect]` n'a été visé.
+
+**Aucune ligne de JS ne bouge.** Le navigateur ne compose rien depuis ce champ : il l'imprime, comme
+il imprime `energy` et `power`. Un client qui l'ignore tape une rune de moins et reste devant l'item
+Pending — exactement ce que la tranche 1 disait déjà d'`energy`/`power`, et c'est pourquoi le
+reste-à-payer est **servi** plutôt que déduit.
+
+#### ⚖️ n°2 (option A) — une cible trop chère n'est pas offerte, et le budget est celui des SOURCES
+
+`DeflectBudget` répond à « ce siège peut-il encore payer si je lui ajoute ce surcoût ? », et il le
+demande au **même** `PaymentSolver` que l'offre, sur les **sources** (les runes de la Base) et pas
+sur le seul Rune Pool. C'est ce qui garde l'offre vraie dans les deux sens :
+
+- une cible qu'aucune combinaison ne paie **n'est pas énumérée** (355.8), donc `POST /action` n'a
+  pas à la refuser et le journal ne la compte pas comme « déclinée » ;
+- une cible qu'un **tap** rendrait payable **reste offerte**, parce que la 444.2.c laisse taper au
+  moment de payer. La borner au pool aurait retiré à un humain une cible que la règle lui laisse.
+
+**Et il regarde plus loin qu'une cible** (`RiftboundTargetChoice` `#le-surcout-court`,
+`#le-minimum-est-exact`) : une carte qui cible **plusieurs** fois pourrait voir sa première
+désignation manger le budget des suivantes, et l'attente `target` suivante n'aurait alors aucune
+candidate — un gel, pas un refus. Le budget déduit donc ce qui est **déjà engagé** et réserve le
+**minimum** des rangs qui restent.
+
+#### ⚠️ ET UN INVARIANT DU MOTEUR EST TOMBÉ AVEC — un siège CPU ne pouvait plus payer
+
+C'est la trouvaille de la tranche, et elle vient de la **mesure** et non d'une lecture :
+`Annie Proving Grounds / Lux Proving Grounds` s'arrêtait sur « *Rule 444: seat 1 is a CPU seat and
+left a Pending Chain Item behind* ».
+
+`RiftboundAdvanceSession` `#inatteignable` tenait depuis la sous-tranche 5.1.1 de la task-19 un
+invariant **mesuré** — « *un siège CPU tape ses runes AVANT de poser sa carte, donc le pool couvre au
+`play:`* », 553 lignes `kind: pay` tombées à zéro. Il était exact tant que le Total Cost se lisait à
+l'annonce ; la 356.2.a.2 le fait dépendre d'une cible choisie **après**, donc un siège qui tape
+d'abord ne peut pas le connaître — pas « ne le calcule pas », **ne peut pas**.
+
+**Les deux issues qui auraient été fausses, nommées :**
+
+| Ce qu'on aurait pu écrire | Pourquoi non |
+|---|---|
+| que le CPU **prépaie le pire cas** avant de poser | il taperait des runes pour rien quand il finit sur une cible gratuite — `FirstPlayThenFirstMovePolicy` `#sans-add` |
+| que le budget se borne au **pool** | un humain perdrait une cible que la 444.2.c lui laisse payer, et le test HTTP de cette tranche la paie précisément comme ça |
+
+Ce qui est écrit est ce que le cadrage annonçait (« *`most_runes_ready` paie le surcoût* ») et ce que
+la règle décrit : le siège CPU **achève** son paiement comme un humain depuis la 5.1.2 — même
+politique, même `paymentActions()`, même `RiftboundPaymentAction`, une rune par pas. Le rang
+`pay:{n}` que la 5.1.3 a retiré ne revient pas.
+
+**`kind = pay` a donc de nouveau un producteur CPU**, ce que `.agent/database.md` disait impossible
+depuis la 5.1.3. La ligne porte `decided_by = most_runes_ready` et un `action_id` en `add:`, donc une
+mesure distingue toujours un tap d'un rang.
+
+#### Mesuré
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| `make test` | 2 158 | **2 164** (39 766 assertions) |
+| `test-suites-check` | 2 158 = 1341+217+499+101 | **2 164 = 1347+217+499+101** |
+| `make stan` | [OK] | **[OK]**, baseline inchangée |
+| `make cs` | 0 / 750 | **0 / 752** |
+| `make js-check` / `js-test` | vert / 227 | **vert / 227** (aucune ligne de front ne bouge) |
+| `make db-e2e` | 462/20/123/15/118/17/46/117 | **identiques**, aucun checkpoint rouge |
+
+**`cible-attendue` n'a PAS changé de candidates**, ce que le cadrage donnait comme possible : ses
+quatre candidates sont les unités de `Garen Proving Grounds`, et aucune ne porte `[Deflect]`.
+
+##### CPU vs CPU — la paire de référence est IDENTIQUE au chiffre près
+
+`Lux Proving Grounds` / `Garen Proving Grounds` : **17 / 50 / 31,4 / σ8,7**, 18-12, 464 cartes,
+2 165 taps, 27 cibles, 289 résolutions, 13 856 pas, `draw` 139 / `deal_damage` 96 / `kill` 54, suite
+**graine par graine** identique. C'est mesuré et non supposé : **aucun des deux decks ne porte de
+carte à `[Deflect]`**, ce qui est le contrôle que le cadrage demandait.
+
+##### La seconde paire est choisie pour la carte, et la mesure a d'abord choisi la MAUVAISE
+
+**Le premier choix était `Vex Champion Deck`** — le deck le plus dense en `[Deflect]` du corpus (3
+exemplaires : `Vex, Apathetic`, `Allay, Eager Admirer` ×2) — et il rend **zéro écart, graine par
+graine**. La cause se lit dans le journal : sur soixante parties ce deck ne pose qu'**une seule**
+carte (`unl-039-219`), ses Deflect n'étant pas exécutables. Une densité de LISTE n'est pas une
+densité de PLATEAU, et c'est un critère de choix de plus pour les remesures à venir.
+
+**Sur les 41 cartes du corpus qui impriment `[Deflect]`, SEPT sont exécutables** — exactement les
+sept entrantes ci-dessus — et **quatre decks** en portent une. `Annie Proving Grounds` en porte deux
+exemplaires (`Pouty Poro`), et l'adversaire est `Lux Proving Grounds`, qui porte le retrait :
+
+| `Annie Proving Grounds` / `Lux Proving Grounds` | demi-tours | victoires | cartes | taps | pas | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant | 17 / 76 / **42,6** / σ18,6 | **0 / 30** | 519 | 2 230 | 17 225 | 15 | 468 | 12 |
+| après | 17 / 82 / **38,9** / σ16,8 | **1 / 29** | 514 | **2 122** | 16 091 | **20** | 432 | **3** |
+
+`deal_damage` 170 → **159**, `draw` 234 → **216**, `kill` 64 → **57**. Le « avant » est pris sur le
+même commit, `src/` remisé.
+
+**Un deck qui perdait ses trente parties en gagne une**, et **les deux moitiés de la tranche y sont
+mêlées** — c'est dit plutôt que caché : `Pouty Poro` **entre** (une entrante), donc le deck pose deux
+cartes de plus ; et son `[Deflect]` **taxe** le retrait d'en face, donc `Lux` tue sept unités de
+moins pour cinq choix de cible de plus. Les isoler demanderait un deck qui porte un `[Deflect]`
+exécutable sans qu'il soit une entrante, et le corpus n'en a aucun — les sept exécutables **sont**
+les sept entrantes.
+
+**Les taps DESCENDENT (2 230 → 2 122) alors qu'un surcoût se paie**, ce qui est la lecture la moins
+intuitive du tableau : ce ne sont pas les mêmes parties. Elles sont plus courtes (42,6 → 38,9
+demi-tours) parce qu'un camp qui pose enfin quelque chose conteste, et douze Burn Out deviennent
+trois.
+
+#### Écarté nommément
+
+Le Power **universel** comme SOURCE (163.2.b, aucun producteur — la 809.1.c.1 n'a besoin que du côté
+**dépense**, et c'est ce que `anyPower` porte) ; `grant_keyword:deflect` (une caractéristique
+**accordée**, refusée par sa famille — task-41 tranche 3) ; la **356.3** (cost increases) et la
+**356.5** hors Deflect ; les remises d'un **autre** objet (356.4.a, task-43) ; le surcoût sur une
+**capacité** (403.2 / 404 — `RiftboundPlayableCards` `#pas-pour-une-capacite` : son coût se paie à
+l'étape 4 de la 404, que ce moteur ne pose pour aucune capacité, et la 404.2 laisse même y renoncer,
+ce qu'aucune attente ne sait demander) ; et un plateau pré-monté `deflect-taxe` avec son parcours
+Playwright — **impossible pour la septième fois**, et le mur est le même que celui de la tranche 1 :
+`app:e2e:stage` ne fabrique aucun état, et un siège CPU choisit la **tête** de la liste de cibles,
+donc aucune suite de gestes réels ne produit l'écran où un humain hésite devant une cible taxée. Le
+geste est éprouvé au moteur, en unitaire, et de bout en bout sur le chemin HTTP
+(`GameSessionTargetTest`, `GameSessionCpuPlaysTest`).
+
 ### Tranche 3 — les passives « *as an additional cost* » (356.2.a.1, 356.2.b.1, 363)
 
 1. **Optionnelles à ressource** (6) et **`[Repeat]`** (15, si sa règle en fait un optionnel de la

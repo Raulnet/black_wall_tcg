@@ -688,8 +688,42 @@ make kpi-coverage
 # première, donc aucune unité n'entre prête dans une mesure. Détail :
 # .agent/moteur.md#accelerate-remesure, #un-cout-nest-pas-un-effet, #les-deux-formes-inexprimables
 # et #duree-cpu-42-1.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 116 sont exécutables sans rien exécuter,
-# et 1 045 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# UN SECOND COÛT déplace la même colonne, et il ne se lit ni sur la carte jouée ni sur ce que son
+# contrôleur a déclaré : sur la CIBLE (task-42, tranche 2, 2026-08-29). Le surcoût de Deflect est un
+# coût additionnel OBLIGATOIRE dont le montant naît à l'étape 2 du Process of Play, quand la cible
+# est désignée, alors que le total est l'étape 3 et le paiement l'étape 4 — donc payer d'abord
+# l'aurait rendu inexprimable pour toujours, ce que le contrat d'état annonçait depuis la task-16.
+# 19 / 116 / 1 045 → 19 / 123 / 1 038, `unsupported_keyword` 128 → 92 dont `deflect` ×39 → ZÉRO,
+# listes de corpus 66/73 → 70/77 (l'ÉCART reste 7 pour la dixième fois), déclencheurs neutralisés 6.
+# SEPT cartes entrent sur les 39 que le mot-clef retenait — `Pouty Poro` ×2, `Navori Scout`,
+# `Rengar, Unseen` ×2, `Steel Paws` et le token `Bird` — et TRENTE-DEUX sont refusées PLUS PROFOND,
+# dont TROIS par un autre mot-clef de leur propre texte : le mouvement de Ganking, d'Ambush et
+# d'Accelerate pour la QUATRIÈME fois. Le compilateur n'est pas assoupli : le mot-clef n'entre pas
+# dans la liste des purement permissifs, il entre parce qu'un LECTEUR existe — la Deflect Value est
+# une CARACTÉRISTIQUE (809.3), lue comme un mot-clef de Might l'est depuis la task-23, à un mot
+# près : un Assault change ce que sa carte FAIT, un Deflect change ce qu'une AUTRE carte coûte.
+# UN COÛT PAYABLE PAR TOUTE COULEUR entre dans le moteur avec lui, et c'est une quatrième composante
+# de coût plutôt qu'une clef de plus dans la part par domaine : les clefs de celle-ci sont un
+# vocabulaire fermé, et « n'importe lequel » n'en est pas un — l'y écrire ferait aussi basculer en
+# « illisible » un sort bi-domaine à coût nul que rien ne taxait la veille. L'attente de paiement
+# gagne donc une QUATRIÈME clef, absente quand rien ne taxe, et AUCUNE ligne de front ne bouge.
+# ⚠️ UNE CIBLE TROP CHÈRE N'EST PAS OFFERTE, et le budget est celui des SOURCES et non du pool :
+# l'offre reste vraie des deux côtés — une cible qu'aucune combinaison ne paie n'est pas énumérée,
+# une cible qu'un TAP rendrait payable reste offerte, parce que la règle laisse taper au moment de
+# payer. Et il regarde plus loin qu'une cible : une carte qui cible plusieurs fois verrait sinon sa
+# première désignation manger le budget des suivantes, ce qui GÈLE une partie au lieu de la refuser.
+# ⚠️ ET UN INVARIANT DU MOTEUR EST TOMBÉ AVEC — trouvé par la MESURE et non par une lecture : un
+# siège CPU tape ses runes AVANT de poser, donc il ne peut pas prévoir un surcoût qui naît après
+# l'annonce, et il laissait un item Pending derrière lui. Il achève désormais son paiement comme un
+# humain, avec la même politique et les mêmes gestes — le genre d'attente `pay` retrouve un
+# producteur CPU pour la première fois depuis le 2026-08-17, sans que le rang retiré alors revienne.
+# ⚠️ ET LA SECONDE PAIRE DE MESURE A D'ABORD ÉTÉ MAL CHOISIE : le deck le plus dense en Deflect du
+# corpus rend ZÉRO écart, parce qu'il ne pose qu'une seule carte de toute la mesure — une densité de
+# LISTE n'est pas une densité de PLATEAU, et sur les 41 cartes qui impriment le mot-clef, SEPT
+# seulement sont exécutables. Détail : .agent/moteur.md#deflect-remesure, #un-cout-lu-sur-la-cible,
+# #anypower-nest-pas-un-domaine, #duree-cpu-42-2 et #la-densite-de-liste-nest-pas-une-densite-de-plateau.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 123 sont exécutables sans rien exécuter,
+# et 1 038 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -732,7 +766,12 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**66 et 73** depuis que
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**70 et 77** depuis que
+# la tranche 2 de la task-42 cesse de refuser `[Deflect]` le 2026-08-29 — QUATRE entrantes de chaque
+# côté sur les SEPT que la tranche ouvre, l'ÉCART restant à 7 pour la DIXIÈME fois : les trois
+# absentes sont deux tirages d'une unité à Power Chaos que les runes Mind du balayage ne produisent
+# pas, et un TOKEN, qu'aucune main ne tient ; l'écart survit parce que porter le mot-clef ne fait
+# pas CIBLER, ça fait coûter à qui cible ; elles valaient 66 et 73 depuis que
 # la tranche 1 de la task-42 cesse de refuser `[Accelerate]` le 2026-08-27 — SIX entrantes de chaque
 # côté, l'ÉCART restant à 7 pour la NEUVIÈME fois ; la mesure de fin de la task se trompait sur le
 # motif, un coût imprimé en Energy seule se payant très bien avec des runes Mind, et le Power du

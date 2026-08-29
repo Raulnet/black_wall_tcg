@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -131,12 +132,6 @@ final readonly class RiftboundPlayCardAction
             ), '358.2', RefusalCode::CostNotPayable);
         }
 
-        // 355.8 — posée AVANT la 354 : la carte ne peut pas être mise sur la Chain si une de ses
-        // instructions n'a aucune cible légale (`RiftboundTargetChoice` `#aucune`). Le filtre de
-        // `find()` l'a déjà écartée, donc ce refus n'est atteignable que par qui contourne la
-        // liste — et il doit alors citer la 355.8 et non le coût.
-        $this->targets->assertSatisfiable($board, $seatIndex, $playable->cardId);
-
         // 355.2 — l'étape 2, faite à l'annonce. La chaîne vient de l'identifiant d'action et son
         // vocabulaire est fermé : `fromId()` refuse tout ce qui ne nomme pas une Location, ce qui
         // évite qu'un `battlefield:99` fabriqué à la main entre comme « quelque chose ».
@@ -149,6 +144,18 @@ final readonly class RiftboundPlayCardAction
         // `assertDeclaredCosts()` refuse ensuite un coût que la carte n'offre pas.
         $declared = $additionalCost === null ? null : AdditionalCost::tryFrom($additionalCost);
         $playable = $playable->withDeclared($declared);
+
+        // 355.8 — posée AVANT la 354 : la carte ne peut pas être mise sur la Chain si une de ses
+        // instructions n'a aucune cible légale (`RiftboundTargetChoice` `#aucune`). Le filtre de
+        // `find()` l'a déjà écartée, donc ce refus n'est atteignable que par qui contourne la
+        // liste — et il doit alors citer la 355.8 et non le coût.
+        //
+        // **Elle est posée APRÈS la déclaration de l'étape 2 depuis la task-42 (tranche 2)**, et
+        // l'ordre compte : le budget de la 809.1.c se mesure sur le coût **total** (356.2), donc un
+        // `[Accelerate]` déclaré rétrécit ce qu'un Deflect laisse payable. La lire avant aurait rendu
+        // ce filet plus permissif que l'offre, c'est-à-dire inutile là où il sert.
+        $budget = $this->playables->budgetFor($board, $seatIndex, $base, $playable);
+        $this->targets->assertSatisfiable($board, $seatIndex, $playable->cardId, $budget);
 
         $item = $this->playCard->begin(
             $board,
@@ -183,7 +190,7 @@ final readonly class RiftboundPlayCardAction
         // suite ; le premier vrai choix arrête le pas ici, AVANT le Total Cost (356) et le
         // paiement (357), ce qui est l'ordre du Process of Play (`RiftboundTargetChoice`
         // `#ou-dans-l-ordre`).
-        $this->targets->resolveObviousChoices($board, $item);
+        $this->targets->resolveObviousChoices($board, $item, $budget);
 
         // Ce que l'identifiant d'action portait, et que le journal doit reproduire mot pour mot :
         // `null` pour une carte qui n'entre nulle part, sinon la Location retenue. Sans ce filtre,
@@ -191,11 +198,11 @@ final readonly class RiftboundPlayCardAction
         // `alternatives` qu'on lui a présentées.
         $offered = $playable->locations() === [] ? null : $location->id();
 
-        if ($this->targets->outstanding($board) !== null) {
+        if ($this->targets->outstanding($board, $budget) !== null) {
             return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
 
-        if (!$playable->coveredByPool()) {
+        if (!$this->playables->poolCoversPending($board, $seatIndex, $playable)) {
             // 444 — le joueur paie, en tapant ses runes (444.2.c). L'item reste Pending, l'état
             // reste Closed (354.1), et `awaitedSeat()` rend ce siège-ci par la 337.1 et non par
             // Priority. Ce qu'il RESTE à payer se lit dans `awaiting.detail` (`remainingCost()`),
@@ -245,7 +252,7 @@ final readonly class RiftboundPlayCardAction
      */
     public function chooseTarget(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
     {
-        $outstanding = $this->targets->outstanding($board)
+        $outstanding = $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board))
             ?? throw new TurnRuleViolationException(
                 'Rule 355.8: there is no target left to choose.',
                 '355.8',
@@ -269,8 +276,14 @@ final readonly class RiftboundPlayCardAction
         $this->targets->record($item, $outstanding['stepIndex'], $instanceId);
 
         // Les instructions suivantes peuvent n'avoir qu'une cible : la 355.10.d.2 en fait un choix
-        // qu'on ne demande pas (`RiftboundTargetChoice` `#une-reponse`).
-        $this->targets->resolveObviousChoices($board, $item);
+        // qu'on ne demande pas (`RiftboundTargetChoice` `#une-reponse`). Le budget est relu ICI et
+        // pas gardé du pas précédent : le choix qu'on vient de poser renchérit les suivants
+        // (809.1.c), et une capacité n'en a aucun (`RiftboundPlayableCards` `#pas-pour-une-capacite`).
+        $this->targets->resolveObviousChoices(
+            $board,
+            $item,
+            $this->playables->pendingDeflectBudget($board),
+        );
 
         $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
 
@@ -318,7 +331,9 @@ final readonly class RiftboundPlayCardAction
         $playable = $this->playables->pending($board, $seatIndex, $base)
             ?? throw new \LogicException('Rule 337.1: the Pending Chain Item stopped being playable mid-choice.');
 
-        if ($this->targets->outstanding($board) !== null || !$playable->coveredByPool()) {
+        if ($this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) !== null
+            || !$this->playables->poolCoversPending($board, $seatIndex, $playable)
+        ) {
             return $outcome;
         }
 
@@ -348,7 +363,10 @@ final readonly class RiftboundPlayCardAction
      */
     public function pendingTargets(Boardgame $board): array
     {
-        return $this->targets->outstanding($board)['actions'] ?? [];
+        // 809.1.c — l'offre servie doit être celle que `POST /action` vérifie : sans budget, une
+        // cible à Deflect serait écartée ici et acceptée là, c'est-à-dire une offre fausse dans les
+        // deux sens à la fois (`.agent/moteur.md#lannulation-suit-la-ressource`).
+        return $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board))['actions'] ?? [];
     }
 
     /**
@@ -381,7 +399,7 @@ final readonly class RiftboundPlayCardAction
      */
     public function pendingTargetDetail(Boardgame $board): ?array
     {
-        $outstanding = $this->targets->outstanding($board);
+        $outstanding = $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board));
 
         if ($outstanding === null) {
             return null;
@@ -467,6 +485,24 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * **444.2.c — les façons d'ACHEVER ce paiement**, surcoût de la 809.1.c compris.
+     *
+     * Elle passe par ici plutôt que d'appeler `RiftboundPlayableCards` en direct, pour la raison de
+     * `withdraw()` : cette classe est le seul propriétaire du Process of Play côté session, et un
+     * second détenteur ferait deux façons de le conduire. Le calcul, lui, vit là où le solveur est
+     * (`RiftboundPlayableCards` `#le-meme-solveur`) — c'est la **même** énumération que l'offre,
+     * posée une étape plus tard.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<PaymentOption>
+     */
+    public function pendingPaymentOptions(Boardgame $board, int $seatIndex, array $base): array
+    {
+        return $this->playables->pendingPaymentOptions($board, $seatIndex, $base);
+    }
+
+    /**
      * **444 — ce qu'il RESTE à payer**, ou `null` quand aucun item Pending n'attend ce siège.
      *
      * <a id="reste-a-payer"></a>
@@ -485,7 +521,18 @@ final readonly class RiftboundPlayCardAction
      * relecture du coût imprimé ici : la 356 le rendra modifiable (remises, coûts additionnels), et
      * une seconde lecture divergerait ce jour-là sans que rien ne le dise.
      *
-     * @return array{energy: int, power: array<string, int>, paidWith?: list<string>}|null
+     * <a id="la-quatrieme-clef"></a>
+     * **ET UNE QUATRIÈME CLEF DEPUIS LA TASK-42 (tranche 2) — `anyPower`** (809.1.c.1). Elle est
+     * **absente** quand rien ne taxe, comme `paidWith` et pour la même raison : la question « combien
+     * de Power SANS domaine reste-t-il dû » ne se pose que si une cible à `[Deflect]` a été choisie.
+     *
+     * **Elle n'entre PAS dans `power`**, et ce n'est pas un choix de forme : les clefs de `power`
+     * sont le vocabulaire fermé des **domaines**, et « n'importe lequel » n'en est pas un. Y écrire
+     * `any` ferait passer un non-domaine pour un domaine — un écran qui dessine une icône par
+     * couleur n'en aurait aucune, et un lecteur qui somme les valeurs compterait juste par accident.
+     * C'est le refus que `CardCost` `#domaine` oppose déjà à « l'un **ou** l'autre ».
+     *
+     * @return array{energy: int, power: array<string, int>, anyPower?: int, paidWith?: list<string>}|null
      */
     public function remainingCost(Boardgame $board, int $seatIndex): ?array
     {
@@ -494,6 +541,14 @@ final readonly class RiftboundPlayCardAction
         if ($cost === null) {
             return null;
         }
+
+        $item = $board->chain()->oldestPending();
+        // 809.1.c — le surcoût des cibles DÉJÀ choisies, qui n'est pas dans `pendingCost()` : celui-ci
+        // rend le Total Cost de la 356.2.b (l'imprimé plus ce qui a été DÉCLARÉ), et un Mandatory ne
+        // se déclare pas (`AdditionalCost` `#pourquoi-pas-grantable`).
+        $cost = $cost->withAnyPower(
+            $item === null ? 0 : $this->targets->committedSurchargeOn($board, $item),
+        );
 
         $player = $board->player($seatIndex);
         $nonStandard = $this->playables->pendingNonStandardCosts($board, $seatIndex);
@@ -521,6 +576,15 @@ final readonly class RiftboundPlayCardAction
             // **Ce sont des identifiants du moteur et jamais une phrase** (`ActivationCost`), comme
             // partout dans ce payload : l'écran imprime le mot, il ne le traduit pas.
         ];
+
+        // 809.1.c.1 — voir `#la-quatrieme-clef`. Le reste dû se compte sur ce que le pool porte
+        // ENCORE une fois la part qui nomme un domaine servie, exactement comme le paiement le
+        // prend (`PlayCard::payAnyPower()` `#apres-le-domaine`).
+        $due = $cost->anyPower - max(0, array_sum($player->powerPool()) - $cost->power);
+
+        if ($due > 0) {
+            $remaining['anyPower'] = $due;
+        }
 
         if ($nonStandard !== []) {
             $remaining['paidWith'] = $nonStandard;
@@ -1187,12 +1251,20 @@ final readonly class RiftboundPlayCardAction
         // porte n'existent plus après `complete()`.
         $origin = $board->chain()->oldestPending()?->origin;
 
+        // 356.2.a.2 / 809.1.c — lu au MÊME endroit et pour la même raison que les deux au-dessus :
+        // il se calcule sur les cibles que l'item porte, et l'item n'existe plus après `complete()`.
+        // C'est du corpus (`RiftboundDeflectCost` `#qui`), donc `Game/` le reçoit au lieu d'aller le
+        // chercher — comme `carriesAmbush` et `isNonUnitGear` juste à côté.
+        $item = $board->chain()->oldestPending();
+        $deflect = $item === null ? 0 : $this->targets->committedSurchargeOn($board, $item);
+
         $this->playCard->complete(
             $board,
             $seatIndex,
             $playable->cost,
             $playable->carriesAmbush,
             isNonUnitGear: $playable->isNonUnitGear(),
+            deflectSurcharge: $deflect,
         );
 
         // 359.2.c contre 359.2.d — la règle CITÉE suit la carte, comme la règle d'un `play:` suit

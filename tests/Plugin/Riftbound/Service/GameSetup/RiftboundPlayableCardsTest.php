@@ -405,11 +405,39 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 7 pour la sixième fois de suite** : un coût additionnel ne cible rien, donc
      * les six entrent des deux côtés. C'est ce qui distingue un **coût** d'un ciblage, exactement
      * comme une permission s'en distinguait à la task-28.
+     *
+     * <a id="quatre-deflect"></a>
+     * **ET ELLE GAGNE QUATRE LIGNES LE 2026-08-29 — 66 → 70 (task-42, tranche 2)**, `[Deflect]`
+     * (809). Le même mouvement que ci-dessus et pour la même raison, à un renversement près : ce
+     * mot-clef ne coûte rien à **qui le porte**, il renchérit ce qui le **vise** (809.1.c). Il entre
+     * donc parce que la 356.2.a.2 a un lecteur, pas parce qu'on l'ignore.
+     *
+     * | Carte | Ce qu'elle porte en plus de `[Deflect]` |
+     * |---|---|
+     * | `Pouty Poro` (ogn-013-298, unl-220-219) | **rien** |
+     * | `Navori Scout` (sfd-037-221) | idem |
+     * | `Steel Paws` (ven-043-166) | un `[Empower]` (827) et une Empowered Ability (828), les deux ouverts par la task-41 |
+     *
+     * **TRENTE-DEUX des 39 porteuses sont refusées PLUS PROFOND** — dont **trois** par un AUTRE
+     * mot-clef de leur propre texte (`tank`, `weaponmaster`). C'est la cinquième fois que ce dossier
+     * l'écrit, et `Steel Paws` en est la lecture inverse : elle attendait **trois** tranches, et
+     * c'est celle-ci qui a levé son dernier obstacle.
+     *
+     * **DEUX entrent dans la couverture et PAS ici** — `Rengar, Unseen` (unl-024-219, unl-024a-219),
+     * qui coûte 3 Energy **+ 1 Power Chaos** là où le balayage ne produit que des runes Mind, le
+     * motif du paiement pour la onzième fois — et une **troisième** est un token (`Bird`, unl-t02),
+     * qu'aucune main ne tient (179).
+     *
+     * **L'ÉCART reste 7 pour la dixième fois de suite** : un `[Deflect]` imprimé ne cible rien —
+     * il **est** ciblé —, donc les quatre entrent des deux côtés. Ce que la tranche retire, elle,
+     * ne se lit dans aucune de ces deux listes : c'est une **cible** offerte ou non
+     * (`RiftboundTargetViewTest`).
      */
     private const PLAYABLE = [
         'ogn-001-298',
         'ogn-003-298',
         'ogn-010-298',
+        'ogn-013-298',
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-049-298',
@@ -433,6 +461,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-016-221',
         'sfd-030-221',
         'sfd-033-221',
+        'sfd-037-221',
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
@@ -459,11 +488,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-067-219',
         'unl-096-219',
         'unl-123-219',
+        'unl-220-219',
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
+        'ven-043-166',
         'ven-048-166',
         'ven-057-166',
         'ven-073-166',
@@ -546,12 +577,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * additionnel se paie, il ne vise rien. Une carte qui entre par son **coût** entre des deux
      * côtés, exactement comme une carte qui entrait par une **permission** (Ganking, Ambush) ; les
      * seuls mouvements qui aient jamais déplacé l'écart sont ceux du **ciblage** (355.8).
+     *
+     * <a id="les-memes-quatre"></a>
+     * **ET DE 73 À 77 LE 2026-08-29 (task-42, tranche 2) — exactement les MÊMES quatre cartes**
+     * (`PLAYABLE` `#quatre-deflect`), donc l'écart reste à **7** pour la dixième fois.
+     *
+     * ⚠️ **Et cette fois-ci l'invariant a failli ne PAS tenir**, ce qui vaut d'être écrit : cette
+     * tranche touche le ciblage pour de bon — elle décide quelles cibles sont offertes (355.8 +
+     * 358.2). Il tient parce que ce que le mot-clef fait entrer et ce qu'il retire sont deux
+     * populations **disjointes** : `[Deflect]` entre sur des cartes qui le **portent**, et il
+     * retire des cibles à des cartes qui **visent**. La seconde liste ne compte pas les cibles,
+     * donc elle ne peut pas voir le retrait — et c'est `RiftboundTargetViewTest` qui le mesure.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298',
         'ogn-003-298',
         'ogn-004-298',
         'ogn-010-298',
+        'ogn-013-298',
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-046-298',
@@ -580,6 +623,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-016-221',
         'sfd-030-221',
         'sfd-033-221',
+        'sfd-037-221',
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
@@ -607,11 +651,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-067-219',
         'unl-096-219',
         'unl-123-219',
+        'unl-220-219',
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
+        'ven-043-166',
         'ven-048-166',
         'ven-057-166',
         'ven-073-166',

@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
@@ -121,6 +122,11 @@ final readonly class RiftboundPlayableCards
         private RiftboundTargetChoice $targets,
         private AmbushPermission $ambush,
         private RiftboundPaymentSources $paymentSources,
+        // 809.1.c — la Base d'un siège, pour construire le budget d'un item DÉJÀ posé
+        // (`pendingDeflectBudget()`). Les chemins de lecture — la projection, l'avance d'un pas —
+        // n'ont pas le `$base` que `of()` reçoit, et deux façons de le résoudre finiraient par ne
+        // pas offrir la même chose (`RiftboundPaymentSources` `#pourquoi-extrait`).
+        private RiftboundBaseView $baseView,
     ) {
     }
 
@@ -283,7 +289,13 @@ final readonly class RiftboundPlayableCards
             // unité arrivera sur le plateau. Lu ici plutôt qu'après avoir posé l'item, pour la
             // raison de `PlayCard` `#avant` — la 358.5 dit « défaire », ce moteur préfère ne pas
             // faire (`RiftboundTargetChoice` `#aucune`).
-            if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'])) {
+            // 809.1.c / ⚖️ n°2 — le budget dit ce qu'un surcoût de Deflect laisse payable, donc une
+            // cible trop chère n'est pas une cible (`RiftboundTargetView` `#trop-chere`). Une carte
+            // dont **aucune** combinaison de cibles n'est payable tombe donc ici, sous la 355.8 :
+            // c'est la 358.2 qui la refuse, mais c'est le ciblage qui n'a plus de réponse.
+            $budget = new DeflectBudget($this->solver, $cost, $sources, $player->energy(), $player->powerPool());
+
+            if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'], $budget)) {
                 $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalTarget);
 
                 continue;
@@ -661,6 +673,163 @@ final readonly class RiftboundPlayableCards
         // sens strict — la même fonction ({@see AdditionalCost} `#un-seul-calcul`) —, sans quoi un
         // joueur lirait un reste-à-payer qu'un paiement refuserait ensuite.
         return $described === null ? null : AdditionalCost::totalOn($this->costOf($described), $item);
+    }
+
+    /**
+     * **809.1.c — le budget d'une carte qu'on est en train de poser**, avant que son item n'existe.
+     *
+     * Le pendant de `pendingDeflectBudget()` pour le seul appelant qui ne peut pas s'en servir : au
+     * moment où `play()` vérifie la 355.8, rien n'est encore sur la Chain. Les deux construisent la
+     * **même** valeur — le coût total, les sources du `$base`, le pool —, et c'est ce qui rend le
+     * filet de `assertSatisfiable()` aussi strict que l'offre d'`among()`, ni plus ni moins.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     */
+    public function budgetFor(
+        Boardgame $board,
+        int $seatIndex,
+        array $base,
+        RiftboundPlayableCard $playable,
+    ): DeflectBudget {
+        $player = $board->player($seatIndex);
+
+        return new DeflectBudget(
+            $this->solver,
+            $playable->totalCost(),
+            $this->sourcesOn($base),
+            $player->energy(),
+            $player->powerPool(),
+        );
+    }
+
+    /**
+     * **444.1 — le Rune Pool couvre-t-il la pose EN COURS, surcoût de Deflect compris ?**
+     *
+     * <a id="pas-coveredbypool"></a>
+     * ## Pourquoi `RiftboundPlayableCard::coveredByPool()` ne suffit plus
+     *
+     * Cette carte-là porte les façons de payer que `among()` a énumérées **avant** qu'aucune cible
+     * ne soit choisie : elle ne peut pas connaître un surcoût que la 355.8 vient d'imposer
+     * (809.1.c). L'interroger seule ferait aller le pas jusqu'au bout sur un pool qui ne couvre pas,
+     * et `PlayCard::assertCovers()` refuserait **au milieu** d'une pose que l'offre venait
+     * d'autoriser — le refus tardif que `PlayCard` `#avant` existe pour éviter.
+     *
+     * Elle pose donc la question au coût TOTAL, par la même arithmétique que le paiement
+     * (`CardCost` `#un-seul-lecteur`), et redevient exactement `coveredByPool()` quand rien ne taxe.
+     */
+    public function poolCoversPending(Boardgame $board, int $seatIndex, RiftboundPlayableCard $playable): bool
+    {
+        $item = $board->chain()->oldestPending();
+        $surcharge = $item === null ? 0 : $this->targets->committedSurchargeOn($board, $item);
+        $player = $board->player($seatIndex);
+
+        return $playable->totalCost()->withAnyPower($surcharge)->coveredBy($player->energy(), $player->powerPool());
+    }
+
+    /**
+     * **444.2.c — les façons d'ACHEVER le paiement d'un item Pending**, surcoût de Deflect compris.
+     *
+     * <a id="le-meme-solveur"></a>
+     * ## Le même solveur que l'offre, sur un coût que l'offre ne pouvait pas connaître
+     *
+     * `RiftboundPlayableCard::optionsFor()` porte ce qu'`among()` a énuméré **avant** la 355.8 :
+     * l'imprimé plus ce que l'étape 2 a déclaré (356.2.b.1). Un Mandatory ne se déclare pas
+     * (`AdditionalCost` `#pourquoi-pas-grantable`), donc le surcoût de la 809.1.c n'y est pas — et
+     * une carte dont il ne reste que lui à payer y répondrait « le pool couvre », ce qui est faux.
+     *
+     * Elle re-solve donc au coût **total**, par la même arithmétique et le même solveur : ce n'est
+     * pas une seconde énumération mais la première, posée une étape plus tard du Process of Play.
+     *
+     * <a id="pourquoi-cette-liste-existe"></a>
+     * ## Ce qu'elle sert, et pourquoi elle ne pouvait pas ne pas exister
+     *
+     * `RiftboundAdvanceSession` `#inatteignable` tenait un invariant que cette tranche **casse** :
+     * « *un siège CPU tape ses runes AVANT de poser sa carte, donc le pool couvre au `play:`* ».
+     * C'était exact tant que le Total Cost était connu à l'annonce ; la 356.2.a.2 le fait dépendre
+     * d'une cible choisie **après** (355 est l'étape 2, la 356 l'étape 3), donc un siège CPU peut
+     * désormais se retrouver devant un reste à payer qu'il n'avait aucun moyen de prévoir.
+     *
+     * La 444.2.c décrit exactement la réponse — « *Players may activate abilities that Add
+     * resources … **at any time that they are instructed to Pay resources*** » —, et c'est celle
+     * qu'un humain emprunte depuis la sous-tranche 5.1.2. Le siège CPU emprunte la **même**, avec
+     * la même politique (`most_runes_ready`) et les mêmes Commands de la 164.2.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<PaymentOption> vide quand rien n'attend ce siège **ou** quand le pool couvre
+     *                             déjà — les deux se distinguent par `pendingCost()`, pas ici
+     */
+    public function pendingPaymentOptions(Boardgame $board, int $seatIndex, array $base): array
+    {
+        $cost = $this->pendingCost($board, $seatIndex);
+
+        if ($cost === null) {
+            return [];
+        }
+
+        $item = $board->chain()->oldestPending();
+        $cost = $cost->withAnyPower(
+            $item === null ? 0 : $this->targets->committedSurchargeOn($board, $item),
+        );
+
+        $player = $board->player($seatIndex);
+
+        return $this->solver->options($cost, $this->sourcesOn($base), $player->energy(), $player->powerPool());
+    }
+
+    /**
+     * **809.1.c — de quoi dire si le surcoût d'une cible laisse la pose payable**, ou `null` quand
+     * aucun item Pending n'attend ce siège.
+     *
+     * <a id="un-seul-budget"></a>
+     * ## Pourquoi il se construit ICI et pas chez celui qui l'utilise
+     *
+     * Les trois lecteurs de l'offre de cibles — le Process of Play (`play()`, `chooseTarget()`), la
+     * projection et l'avance d'un pas — n'ont pas tous le `$base` que `of()` reçoit : les deux
+     * derniers ne connaissent que le plateau. Le résoudre chacun de son côté ferait deux offres
+     * différentes pour la même question, et l'une d'elles serait fausse
+     * (`.agent/moteur.md#lannulation-suit-la-ressource`).
+     *
+     * **Le coût engagé est le TOTAL et jamais l'imprimé** : `pendingCost()` compte déjà ce que
+     * l'étape 2 a déclaré (356.2.b.1), donc un `[Accelerate]` payé rétrécit le budget d'un Deflect,
+     * ce qui est exactement ce que la 356.2 décrit — les coûts additionnels s'additionnent.
+     *
+     * **Il ne compte PAS le surcoût des cibles déjà choisies**, et c'est une répartition et non un
+     * oubli : celui-là est relu à chaque pas par `RiftboundTargetChoice` `#le-surcout-court`, qui
+     * est le seul à savoir quels rangs sont déjà tranchés.
+     */
+    public function pendingDeflectBudget(Boardgame $board): ?DeflectBudget
+    {
+        $item = $board->chain()->oldestPending();
+
+        // <a id="pas-pour-une-capacite"></a>
+        // **403 / 404 — une CAPACITÉ n'a pas de budget, et c'est la borne de la tranche.** Son coût
+        // se paie à l'étape 4 de la 404, que ce moteur ne pose pour aucune capacité — et la 404.2
+        // laisse même son contrôleur y renoncer, ce qu'aucune attente ne sait demander. Rendre un
+        // budget ici ferait offrir une cible taxée à une capacité qui ne paierait jamais ; rendre
+        // `null` la laisse écartée, ce qu'elle était déjà (`RiftboundTargetView` `#sans-budget`).
+        if ($item === null || $item->sourceAbilityIndex !== null) {
+            return null;
+        }
+
+        // Le contrôleur de l'ITEM et jamais le siège du tour : une Reaction se joue sur le tour
+        // d'en face, et c'est celui qui l'a posée qui paiera (`RiftboundDeflectCost` `#opponent`).
+        $seatIndex = $item->controllerIndex;
+        $cost = $this->pendingCost($board, $seatIndex);
+
+        if ($cost === null) {
+            return null;
+        }
+
+        $player = $board->player($seatIndex);
+
+        return new DeflectBudget(
+            $this->solver,
+            $cost,
+            $this->sourcesOn($this->baseView->of($board, $seatIndex)),
+            $player->energy(),
+            $player->powerPool(),
+        );
     }
 
     /**

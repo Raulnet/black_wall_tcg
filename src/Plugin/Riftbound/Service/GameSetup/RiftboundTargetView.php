@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -51,16 +52,38 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * une cible à Deflect choisie sans surcoût serait une carte **jouée au mauvais prix**, ce qui ne
  * planterait rien et fausserait la partie.
  *
- * Ce moteur ne sait pas augmenter un Total Cost — les modificateurs de coût sont refusés à la
- * compilation (`unsupported_keyword: deflect`, 37 cartes ; `additional_cost`, 50). La contrainte
- * n'admet donc **pas** une cible qui porte le mot-clef, et le refus est du même genre que
- * `[Hidden]` avant lui : offrir *moins* que la règle est sûr, offrir un prix qu'on n'a pas calculé
- * ne l'est pas. Ce qui le débloque est la 356.2 — le calcul du Total Cost après le choix des
- * cibles — et pas une ligne de plus ici.
+ * **⚠️ CETTE SECTION DISAIT « la contrainte n'admet PAS une cible qui porte le mot-clef », et c'est
+ * la task-42 (tranche 2) qui l'a payé.** Le paragraphe d'origine annonçait sa propre levée mot pour
+ * mot — « *ce qui le débloque est la 356.2, le calcul du Total Cost après le choix des cibles* » —
+ * et c'est exactement ce qui est arrivé : le prix se calcule, donc la cible **est** offerte, à son
+ * prix.
+ *
+ * <a id="trop-chere"></a>
+ * ## Ce qui l'écarte désormais n'est plus le mot-clef mais le POOL — ⚖️ n°2 (option A)
+ *
+ * Une cible dont le surcoût rendrait la carte impayable **n'est pas offerte** : l'offre doit être
+ * vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc elle pose la même question que le
+ * paiement, par le même `PaymentSolver` (`DeflectBudget` `#pourquoi`). L'autre issue — l'offrir et
+ * refuser ensuite — donnerait un `422` là où l'offre aurait dû se taire, et laisserait un joueur
+ * reprendre (444.2.a) une carte qu'on l'a laissé poser.
+ *
+ * **Ce n'est pas une restriction de la 355.9**, et c'est ce qui explique où le filtre est posé : la
+ * validité d'une cible et la payabilité d'un coût sont deux questions (355.9 contre 358.2). Le
+ * filtre de prix vit donc **à côté** d'`admits()` et non dedans, et il ne s'applique que si
+ * l'appelant a un coût à renchérir.
+ *
+ * <a id="sans-budget"></a>
+ * ## Sans budget, la cible est ÉCARTÉE — et c'est la borne de la tranche
+ *
+ * `$budget === null` veut dire « *aucun coût à renchérir n'est connu ici* », et la réponse reste
+ * celle d'avant : la cible est écartée. C'est le chemin des **capacités** (399, 401-406), que cette
+ * tranche laisse dehors — un surcoût sur une capacité déclenchée demanderait l'étape 4 de la 404 et
+ * le renoncement de la 404.2, que ce moteur ne pose pour aucune capacité. Offrir *moins* que la
+ * règle est sûr ; faire résoudre une capacité qui n'a pas payé son surcoût ne l'est pas.
  *
  * **Il n'est écarté que pour un adversaire**, ce que la 809.1.c écrit : « *spells and abilities an
  * **opponent** controls* ». Viser sa propre unité à Deflect ne coûte rien de plus, donc rien ne
- * justifierait de l'écarter.
+ * justifierait de l'écarter — ni de la taxer.
  *
  * <a id="untargetable"></a>
  * ## L'Untargetability (757-758) n'a aucun producteur, et ce n'est pas un oubli
@@ -80,14 +103,17 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class RiftboundTargetView
 {
-    /**
-     * 809 — le mot-clef qui impose un Mandatory Additional Cost pour être choisi (`#deflect`).
-     */
-    public const DEFLECT_KEYWORD = 'deflect';
-
     public function __construct(
         private RiftboundHandView $cards,
-        private RiftboundEffectCompiler $effects,
+        // 809 — la Deflect Value d'une candidate et le camp qui la contrôle, lus au même endroit
+        // (`RiftboundDeflectCost` `#opponent`) que le surcoût réellement payé. Deux lectures
+        // divergeraient sur la seule carte qu'un joueur regarde de près : celle qu'il vise.
+        //
+        // **Il a REMPLACÉ le compilateur ici**, et pas seulement pour la valeur : lire un artefact
+        // reste le travail de `RiftboundEffectCompiler`, mais décider si la cible est *taxée*
+        // demande aussi de savoir qui la contrôle (809.1.c). Les deux moitiés vivent donc ensemble,
+        // et cette vue n'a plus rien à demander au corpus.
+        private RiftboundDeflectCost $deflect,
     ) {
     }
 
@@ -125,9 +151,15 @@ final readonly class RiftboundTargetView
      *
      * @param int         $chooserIndex     le **contrôleur de l'item**, jamais le joueur du tour —
      *                                      voir `TargetController` `#relatif`
-     * @param string|null $sourceInstanceId l'objet dont « *here* » parle (359.3.f.1). `null` quand
-     *                                      l'appelant n'en a pas — une carte joue depuis la Chain
-     *                                      (328), qui n'est pas une Location du Board
+     * @param string|null      $sourceInstanceId l'objet dont « *here* » parle (359.3.f.1). `null`
+     *                                           quand l'appelant n'en a pas — une carte joue depuis
+     *                                           la Chain (328), qui n'est pas une Location du Board
+     * @param DeflectBudget|null $budget         809.1.c — de quoi dire si le surcoût d'une candidate
+     *                                           est payable. `null` écarte toute cible à Deflect
+     *                                           (`#sans-budget`)
+     * @param int                $committed      809.1.c — le surcoût que les cibles DÉJÀ choisies de
+     *                                           cette même pose imposent (`#trop-chere`), et celui
+     *                                           que les instructions suivantes imposeront au minimum
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
@@ -136,6 +168,8 @@ final readonly class RiftboundTargetView
         int $chooserIndex,
         TargetRequirement $requirement,
         ?string $sourceInstanceId = null,
+        ?DeflectBudget $budget = null,
+        int $committed = 0,
     ): array {
         $candidates = [];
 
@@ -166,7 +200,7 @@ final readonly class RiftboundTargetView
                 ));
         }
 
-        return $this->admitted($candidates, $chooserIndex, $requirement);
+        return $this->admitted($candidates, $chooserIndex, $requirement, $board, $budget, $committed);
     }
 
     /**
@@ -205,8 +239,14 @@ final readonly class RiftboundTargetView
      *
      * @return list<array<string, mixed>>
      */
-    private function admitted(array $candidates, int $chooserIndex, TargetRequirement $requirement): array
-    {
+    private function admitted(
+        array $candidates,
+        int $chooserIndex,
+        TargetRequirement $requirement,
+        Boardgame $board,
+        ?DeflectBudget $budget,
+        int $committed,
+    ): array {
         $described = $this->cards->describe(array_map(
             static fn (array $candidate): CardInstance => $candidate[0],
             $candidates,
@@ -220,12 +260,41 @@ final readonly class RiftboundTargetView
                 continue;
             }
 
+            if (!$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
+                continue;
+            }
+
             $card['instanceId'] = $instance->instanceId;
             $card['location'] = $location;
             $legal[] = $card;
         }
 
         return $legal;
+    }
+
+    /**
+     * **809.1.c / 358.2** — le surcoût de cette candidate laisse-t-il la pose payable ?
+     *
+     * Séparée d'`admits()` **et pas fondue dedans**, parce que ce n'est pas la même règle : la 355.9
+     * dit ce qu'une cible peut être, la 358.2 ce qu'un coût doit couvrir (`#trop-chere`). Une
+     * candidate qui ne taxe rien n'y perd rien — le prédicat rend `true` sans consulter le solveur.
+     */
+    private function affordable(
+        Boardgame $board,
+        int $chooserIndex,
+        CardInstance $instance,
+        ?DeflectBudget $budget,
+        int $committed,
+    ): bool {
+        $value = $this->deflect->valueOf($board, $chooserIndex, $instance);
+
+        if ($value === 0) {
+            return true;
+        }
+
+        // `#sans-budget` — aucun coût à renchérir ici, donc aucun prix calculable : la cible est
+        // écartée, comme elle l'était pour tout le monde avant cette tranche.
+        return $budget !== null && $budget->affords($committed + $value);
     }
 
     /**
@@ -252,8 +321,8 @@ final readonly class RiftboundTargetView
             return false;
         }
 
-        // 809 — voir `#deflect` : écartée plutôt que visée à un prix qu'on n'a pas calculé.
-        return $instance->controllerIndex() === $chooserIndex
-            || !$this->effects->carriesDeflect((string) $card['cardId']);
+        // 809 a quitté cette méthode avec la task-42 (tranche 2) : ce n'est pas une restriction de
+        // ciblage (355.9) mais un coût (358.2), donc il se lit dans `affordable()` (`#trop-chere`).
+        return true;
     }
 }

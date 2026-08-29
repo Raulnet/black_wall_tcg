@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -384,6 +385,11 @@ final readonly class PlayCard
      *                             donc jamais à additionner par l'appelant
      * @param list<ActivationCost> $nonStandardCosts 357.2 — ce que la SOURCE paie avec elle-même,
      *                                               vide pour une carte (`#deux-familles`)
+     * @param int $deflectSurcharge 356.2.a.2 / 809.1.c — le Power que les cibles CHOISIES imposent
+     *                              en plus, de n'importe quel domaine (809.1.c.1). Il arrive en
+     *                              argument comme `$isNonUnitGear` et pour la même raison : la
+     *                              Deflect Value est **imprimée sur la carte visée**, donc du
+     *                              corpus, que `Game/` ne lit pas (`RiftboundDeflectCost` `#qui`)
      *
      * @return CardInstance|null l'instance telle qu'elle est arrivée sur le plateau — le journal a
      *                           besoin de la carte, pas d'un booléen — ou `null` pour un sort, qui
@@ -399,6 +405,7 @@ final readonly class PlayCard
         bool $ambushes = false,
         array $nonStandardCosts = [],
         bool $isNonUnitGear = false,
+        int $deflectSurcharge = 0,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -411,7 +418,12 @@ final readonly class PlayCard
         // **Étape 3 (356)** — le Total Cost, et il est déterminé ICI plutôt que reçu : l'imprimé
         // arrive du corpus, les additionnels se lisent sur l'item qui les a déclarés à l'étape 2
         // (`#la-356`). Une seule addition pour tous les lecteurs (`AdditionalCost` `#un-seul-calcul`).
-        $total = AdditionalCost::totalOn($cost, $item);
+        // 356.2.a.2 / 809.1.c — le coût additionnel OBLIGATOIRE, à côté des optionnels et sans ordre
+        // imposé entre les deux (356.2 : « *in any order* »). Un obligatoire ne se DÉCLARE pas — il
+        // s'applique —, donc il n'a rien à lire sur l'item : il découle des cibles que la 355.8 vient
+        // de faire choisir, et l'appelant l'a calculé pour cette raison (`AdditionalCost`
+        // `#pourquoi-pas-grantable` distingue les deux familles).
+        $total = AdditionalCost::totalOn($cost, $item)->withAnyPower($deflectSurcharge);
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
         // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette
@@ -1200,6 +1212,53 @@ final readonly class PlayCard
             // Bruyant plutôt que poli, comme partout où deux lectures doivent s'accorder.
             throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
         }
+
+        $this->payAnyPower($player, $cost->anyPower);
+    }
+
+    /**
+     * **809.1.c.1** — le surcoût de Deflect, pris dans le pool **après** la part qui nomme un
+     * domaine.
+     *
+     * <a id="apres-le-domaine"></a>
+     * ## L'ordre des deux n'est pas une préférence
+     *
+     * Payer le Power « de n'importe quel domaine » en premier lui laisserait manger la couleur que
+     * `$cost->power` exige, et le paiement échouerait sur un pool qui le couvrait. La part contrainte
+     * passe donc d'abord, et celle-ci prend ce qui reste.
+     *
+     * <a id="un-choix-non-offert"></a>
+     * ## Dans QUEL domaine, quand plusieurs restent — un choix que ce moteur ne pose pas
+     *
+     * L'ordre de drainage est celui des clefs (`ksort`), donc déterministe et arbitraire. Il ne
+     * décide de quelque chose que si le pool porte, **après** la part contrainte, plus de Power qu'il
+     * n'en faut dans deux domaines — c'est-à-dire si le joueur a tapé plus que nécessaire. C'est la
+     * stance de `PaymentSolver` `#pool-dabord` un cran plus loin : la 317.2.d vide le pool à la fin
+     * du tour, donc ce qu'on y garde est déjà perdu. Ce qui l'ouvrirait est une carte qui rende
+     * précieux de conserver une couleur dans le tour, et il n'y en a aucune que ce moteur exécute.
+     */
+    private function payAnyPower(Player $player, int $amount): void
+    {
+        $pool = $player->powerPool();
+        ksort($pool);
+
+        foreach ($pool as $each => $held) {
+            if ($amount === 0) {
+                return;
+            }
+
+            $take = min($amount, $held);
+            if ($take > 0 && !$player->spendPower((string) $each, $take)) {
+                throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
+            }
+
+            $amount -= $take;
+        }
+
+        if ($amount > 0) {
+            // Même stance que ci-dessus : `assertCovers()` vient de répondre oui.
+            throw new \LogicException('Rule 809.1.c.1: the Rune Pool did not hold the Deflect surcharge.');
+        }
     }
 
     /**
@@ -1210,12 +1269,12 @@ final readonly class PlayCard
     private function assertCovers(Boardgame $game, int $seatIndex, CardCost $cost): void
     {
         $player = $game->player($seatIndex);
-        $energy = $player->energy();
-        $power = $player->powerPool();
 
-        $domain = $cost->isRepresentable() ? $cost->powerDomain() : null;
-
-        if (!$cost->isRepresentable() || $energy < $cost->energy || ($domain !== null && ($power[$domain] ?? 0) < $cost->power)) {
+        // `CardCost` `#un-seul-lecteur` — la MÊME arithmétique que celle qui décide si le pas va
+        // jusqu'au bout (`RiftboundPlayableCards::poolCoversPending()`). Deux lectures du pool
+        // divergeraient sur le troisième composant, c'est-à-dire sur un refus au milieu d'une pose
+        // que l'offre venait d'autoriser.
+        if (!$cost->coveredBy($player->energy(), $player->powerPool())) {
             throw new TurnRuleViolationException(
                 'Rule 358.2: this payment does not cover the card\'s Total Cost.',
                 '358.2',

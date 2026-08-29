@@ -66,6 +66,18 @@ final class GameSessionCpuPlaysTest extends WebTestCase
     /** Le Total Cost de `VANILLA_UNIT` (356), donc le nombre de runes à taper pour la poser. */
     private const UNIT_COST = 3;
 
+    /** `Final Spark` — un sort qui vise **une unité** (355.9.a), sans restriction de Location. */
+    private const TARGETING_SPELL = 'ogs-022-024';
+
+    /** Son Total Cost imprimé : 8 Energy et **aucun** Power (356) — voir `deflectBoard()`. */
+    private const SPELL_COST = 8;
+
+    /** Une rune Mind : elle donne 1 Energy (164.2.a) ou 1 Power **Mind** (164.2.b). */
+    private const MIND_RUNE = 'ogn-089-298';
+
+    /** `Allay, Eager Admirer` — `[Deflect]` nu, donc Deflect Value **1** (809.1.b.3). */
+    private const DEFLECT_UNIT = 'unl-041-219';
+
     /** Assez de pas pour deux tours complets et le Move au troisième, et un plafond qui lève. */
     private const MAX_STEPS = 80;
 
@@ -284,6 +296,18 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      * **Le test porte sur l'ABSENCE, et c'est ce qu'il faut ici** : la sous-tranche ne supprime rien
      * (`RiftboundAdvanceSession` `#inatteignable` dit pourquoi 5.1.3 le fera), elle rend
      * inatteignable — et une branche inatteignable ne se constate que comme ça.
+     *
+     * <a id="plus-jamais-a-cesse-detre-vrai"></a>
+     * **⚠️ ET « PLUS JAMAIS » A CESSÉ D'ÊTRE VRAI LE 2026-08-29** (task-42, tranche 2), sans qu'une
+     * assertion de ce test bouge : ce plateau-ci n'a **aucun** `[Deflect]`, donc le Total Cost y est
+     * toujours connu à l'annonce et le siège n'y répond effectivement plus jamais. Ce qui a changé
+     * est la **portée** de la phrase — la 809.1.c fait naître un surcoût à l'étape 2, après le tap,
+     * et le siège l'achève alors comme un humain (`RiftboundAdvanceSession` `#il-tape-apres-aussi`,
+     * mesuré par {@see self::test_a_cpu_seat_finishes_paying_a_deflect_surcharge_it_could_not_foresee()}).
+     *
+     * Les deux tests se lisent donc ensemble, et c'est ce qui les rend précis : celui-ci dit
+     * qu'aucun surcoût n'invente une attente là où il n'y en a pas, l'autre dit que le siège sait
+     * répondre quand il y en a une.
      */
     public function test_a_cpu_seat_never_answers_a_payment_request_any_more(): void
     {
@@ -315,6 +339,94 @@ final class GameSessionCpuPlaysTest extends WebTestCase
                 self::assertStringStartsWith('add:', (string) $alternative['id']);
             }
         }
+    }
+
+    /**
+     * **444.2.c / 809.1.c — un siège CPU achève un paiement qu'il ne pouvait PAS prévoir.**
+     *
+     * ```
+     * 444.2.c.   Players may activate abilities that Add resources … at any time that they are
+     *            instructed to Pay resources.
+     * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+     * ```
+     *
+     * <a id="ce-quil-ne-pouvait-pas-savoir"></a>
+     * ## Ce que ce test constate, et qu'aucun test unitaire ne peut dire
+     *
+     * `most_runes_ready` tape ses runes **avant** de poser (`RiftboundDiscretionaryAction`
+     * `#tape-puis-pose`), et jusqu'ici ça suffisait — le Total Cost se lisait à l'annonce. La
+     * 356.2.a.2 le fait dépendre d'une cible choisie à l'étape **2** du Process of Play, donc le
+     * siège tape huit runes pour huit Energy, pose, découvre un Power dû, et n'a plus qu'à faire ce
+     * que la 444.2.c décrit.
+     *
+     * Le plateau est monté pour que ce soit la **seule** lecture possible (`deflectBoard()`) : neuf
+     * runes pour un sort à huit, une cible unique, et un surcoût de 1. Ce qui est vérifié n'est pas
+     * « la partie ne plante pas » mais que le pas **existe, est journalisé, et porte le nom de la
+     * politique qui a répondu** — sans quoi une mesure ne saurait pas distinguer une machine qui
+     * paie d'une machine qui abandonne sa carte.
+     *
+     * **Le sort RÉSOUT au bout**, et c'est la moitié qui garde le test honnête : un `pay` suivi
+     * d'un item Pending éternel satisferait tout le reste.
+     */
+    public function test_a_cpu_seat_finishes_paying_a_deflect_surcharge_it_could_not_foresee(): void
+    {
+        [$client, $sessionId] = $this->game(prebuilt: $this->deflectBoard());
+
+        $seq = 0;
+        $kinds = [];
+        for ($guard = 0; $guard < self::MAX_STEPS; $guard++) {
+            $client->jsonRequest('POST', sprintf('/api/sessions/%d/advance', $sessionId), ['seq' => $seq]);
+            self::assertResponseIsSuccessful();
+
+            $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            $step = $body['data']['step'];
+            if ($step === null) {
+                break;
+            }
+
+            $seq = $step['sequence'];
+            $kinds[] = (string) $step['kind'];
+
+            // Le sort a résolu : la 359.3.d l'envoie au Trash, donc la Chain est vide et la carte
+            // n'est plus nulle part ailleurs. C'est là qu'on s'arrête, pas au premier `pay:`.
+            if (($body['data']['state']['players'][0]['trash']['count'] ?? 0) > 0) {
+                break;
+            }
+        }
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+        $payments = array_values(array_filter(
+            $entries,
+            static fn (array $e): bool => $e['kind'] === AwaitingKind::Pay->value,
+        ));
+
+        self::assertNotSame(
+            [],
+            $payments,
+            'rule 444.2.c : le siège devait achever un paiement que son tap initial ne couvrait pas',
+        );
+
+        foreach ($payments as $payment) {
+            self::assertSame(MostRunesReadyPolicy::NAME, $payment['decidedBy']);
+            // 164.2 — la réponse est une rune activée, jamais un rang énuméré pour lui : c'est ce
+            // que la 5.1.3 a retiré et que cette branche ne ramène pas.
+            self::assertStringStartsWith('add:', (string) $payment['actionId']);
+        }
+
+        // 359.3.d — le sort a fini son Process of Play. Sans cette ligne, un item Pending éternel
+        // satisferait tout ce qui précède.
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+        self::assertSame(
+            [],
+            $state['state']['chain']['items'] ?? [],
+            'rule 340 : la Chain est vide, donc la pose est allée jusqu’au bout',
+        );
     }
 
     /**
@@ -409,14 +521,14 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      *
      * @return array{0: KernelBrowser, 1: int}
      */
-    private function game(array $runes = [], int $poolEnergy = 0): array
+    private function game(array $runes = [], int $poolEnergy = 0, ?Boardgame $prebuilt = null): array
     {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
         $this->skipWithoutCorpus($entityManager);
 
-        $board = $this->board($runes, $poolEnergy);
+        $board = $prebuilt ?? $this->board($runes, $poolEnergy);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -547,6 +659,38 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         // Pool à l'ouverture de la phase, donc une Energy posée avant serait perdue sans qu'un test
         // ne le dise.
         $board->player(0)->setEnergy($poolEnergy);
+
+        return $board;
+    }
+
+    /**
+     * Le plateau de `#il-tape-apres-aussi` : un sort à cible unique, et cette cible TAXE.
+     *
+     * `Final Spark` coûte **8 Energy** et rien d'autre ; la Base porte **neuf** runes, donc le
+     * siège tape ses huit, pose, et il lui en reste exactement une — celle que la 164.2.b recyclera
+     * pour le Power que la 809.1.c réclame. Un dixième aurait rendu la mesure muette (il aurait pu
+     * en taper une de trop sans que ça se voie) et un huitième aurait rendu la pose impayable.
+     *
+     * **Une seule cible, et c'est ce qui rend le pas lisible** : la 355.10.d.2 la choisit sans
+     * poser de question, donc le surcoût arrive dans le même pas que la pose et l'item reste
+     * Pending pour cette seule raison.
+     */
+    private function deflectBoard(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-cpu-deflect', 'Seat zero', 'Seat one', rngSeed: 4243);
+
+        $board->player(0)->hand->add($this->instance(0, self::TARGETING_SPELL, ZoneId::Hand));
+
+        for ($copy = 0; $copy < self::SPELL_COST + 1; $copy++) {
+            $board->player(0)->base->add($this->instance(0, self::MIND_RUNE, ZoneId::Base, $copy));
+        }
+
+        $board->player(1)->base->add($this->instance(1, self::DEFLECT_UNIT, ZoneId::Base));
+
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
 
         return $board;
     }

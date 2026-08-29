@@ -142,6 +142,66 @@ final class PaymentSolverTest extends TestCase
     }
 
     /**
+     * **809.1.c.1 — le surcoût de `[Deflect]` se paie dans N'IMPORTE QUEL domaine.**
+     *
+     * ```
+     * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+     * ```
+     *
+     * C'est le **premier** coût de ce moteur qui ne nomme aucun domaine, et c'est pour ça qu'il ne
+     * vit pas dans `CardCost::$power` — celui-là est lu sur `powerDomain()` (164.2.b.1) et
+     * demanderait le domaine de la carte, c'est-à-dire **plus** que la règle n'exige.
+     *
+     * Les deux moitiés sont tenues ensemble : une rune **Calm** paie le surcoût d'un sort **Fury**
+     * (ce qu'aucun autre coût de ce moteur n'autorise), et les deux paiements se cumulent sur des
+     * runes distinctes — trois runes pour un Power Fury imprimé plus un Power quelconque.
+     */
+    public function test_the_deflect_surcharge_is_paid_by_any_domain(): void
+    {
+        $solver = new PaymentSolver();
+
+        self::assertTrue(
+            $solver->isPayable((new CardCost(0, 0))->withAnyPower(1), $this->runes(calm: 1)),
+            'rule 809.1.c.1 : un Power quelconque se paie avec la couleur qu\'on a',
+        );
+
+        self::assertTrue(
+            $solver->isPayable(
+                (new CardCost(0, 1, ['fury']))->withAnyPower(1),
+                $this->runes(fury: 1, calm: 1),
+            ),
+            'rule 164.2.b.1 + 809.1.c.1 : l\'imprimé dans SON domaine, le surcoût dans un autre',
+        );
+
+        self::assertFalse(
+            $solver->isPayable(
+                (new CardCost(0, 1, ['fury']))->withAnyPower(1),
+                $this->runes(fury: 1),
+            ),
+            'une seule rune ne paie pas deux Power : la même rune ne se recycle qu\'une fois',
+        );
+    }
+
+    /**
+     * **Le surcoût est refusé quand AUCUNE source de Power n'existe**, et c'est le bord qui rend
+     * l'offre vraie (`DeflectBudget` `#pourquoi`).
+     *
+     * Une rune **déjà épuisée** se recycle encore (`PaymentSource` `#deux-par-rune`), donc le seul
+     * plateau d'où un Power soit hors d'atteinte est celui qui n'a **aucune rune** — ce que ce test
+     * monte en ne passant aucune source.
+     */
+    public function test_the_deflect_surcharge_is_refused_without_a_power_source(): void
+    {
+        $solver = new PaymentSolver();
+
+        self::assertFalse($solver->isPayable((new CardCost(0, 0))->withAnyPower(1), []));
+        self::assertTrue(
+            $solver->isPayable(new CardCost(0, 0), []),
+            'sans surcoût, un coût vide reste payable — c\'est bien le Power qui manque',
+        );
+    }
+
+    /**
      * Les deux sources que la 164.2 donne à chaque rune, plus rien d'autre.
      *
      * Une rune épuisée n'offre plus que le Recycle : la 415.1 interdit d'épuiser deux fois, la

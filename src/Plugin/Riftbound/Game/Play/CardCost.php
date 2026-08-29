@@ -43,20 +43,46 @@ namespace App\Plugin\Riftbound\Game\Play;
  * pas offerte** plutôt que jouée sur une supposition. Écarter est permis, écarter en silence ne
  * l'est pas : c'est nommé dans `.agent/roadmap.md`, et ce qui le débloque est une lecture du coût
  * imprimé (`publicCode`/l'image), pas un choix ici.
+ *
+ * <a id="any-power"></a>
+ * ## Un TROISIÈME composant depuis la task-42 (tranche 2) — le Power SANS domaine
+ *
+ * ```
+ * 809.1.c.   "Spells and abilities an opponent controls that target [me] cost an amount of Power
+ *            equal to [Deflect Value] more to play as an additional cost for each time they
+ *            choose [me]."
+ * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+ * ```
+ *
+ * `$power` est un nombre de symboles **d'une couleur** — celle que `powerDomain()` lit sur la carte.
+ * Le surcoût de la 809 n'en a aucune, et c'est la **première** fois que ce moteur doit dire « un
+ * Power, quel qu'il soit ». Les deux ne peuvent pas partager le champ : ajouter le surcoût à
+ * `$power` demanderait un Power du domaine de la CARTE, c'est-à-dire **plus** que ce que la règle
+ * demande — et sur un sort bi-domaine à Power imprimé nul, ça ferait basculer
+ * `isRepresentable()` à `false` et rendrait la carte injouable alors que rien ne l'interdit.
+ *
+ * **C'est un coût, jamais une source.** Le Power **Universal** de la 163.2.b est la question
+ * symétrique — une rune qui paie n'importe quelle couleur — et il reste sans producteur
+ * (`PaymentSolver` `#groupsPaying`) : cette tranche n'ouvre que le côté DÉPENSE.
+ *
+ * **Il ne pèse pas sur `isRepresentable()`**, et c'est ce qui le distingue de `$power` : un Power
+ * sans domaine n'a rien à désambiguïser, donc il est lisible même sur une carte bi-domaine.
  */
 final readonly class CardCost
 {
     /**
-     * @param int          $energy  356/163.1 — la part générique, sans domaine
-     * @param int          $power   356/163.2 — combien de symboles de Power
-     * @param list<string> $domains les domaines de la carte, dont le Power tire sa couleur
+     * @param int          $energy   356/163.1 — la part générique, sans domaine
+     * @param int          $power    356/163.2 — combien de symboles de Power, du domaine de la carte
+     * @param list<string> $domains  les domaines de la carte, dont le Power tire sa couleur
+     * @param int          $anyPower 809.1.c.1 — combien de Power **de n'importe quel domaine**
      */
     public function __construct(
         public int $energy,
         public int $power,
         public array $domains = [],
+        public int $anyPower = 0,
     ) {
-        if ($energy < 0 || $power < 0) {
+        if ($energy < 0 || $power < 0 || $anyPower < 0) {
             // 356.6 — « Energy and Power costs can't be reduced below 0 ». Un coût négatif serait
             // une remise mal appliquée, pas une carte qui rapporte.
             throw new \InvalidArgumentException('Rule 356.6: a cost cannot be negative.');
@@ -78,7 +104,21 @@ final readonly class CardCost
 
     public function isFree(): bool
     {
-        return $this->energy === 0 && $this->power === 0;
+        return $this->energy === 0 && $this->power === 0 && $this->anyPower === 0;
+    }
+
+    /**
+     * **809.1.c / 356.2.a.2** — ce coût, plus `$amount` Power de n'importe quel domaine.
+     *
+     * La 356.2 applique les coûts additionnels « *in any order* », donc cette addition commute avec
+     * celle d'`AdditionalCost::totalOn()` et l'ordre des deux appels n'a aucune conséquence. Le
+     * domaine ne bouge pas : le surcoût n'en nomme aucun (`#any-power`).
+     */
+    public function withAnyPower(int $amount): self
+    {
+        return $amount === 0
+            ? $this
+            : new self($this->energy, $this->power, $this->domains, $this->anyPower + $amount);
     }
 
     /**
@@ -105,5 +145,38 @@ final readonly class CardCost
     public function isRepresentable(): bool
     {
         return $this->power === 0 || count($this->domains) === 1;
+    }
+
+    /**
+     * **444.1 / 358.2 — ce Rune Pool suffit-il à payer ce coût ?**
+     *
+     * <a id="un-seul-lecteur"></a>
+     * ## Une seule arithmétique pour deux questions qui doivent s'accorder
+     *
+     * `PlayCard::assertCovers()` la pose avant de payer (358.2) et l'offre la pose pour décider si
+     * le pas va jusqu'au bout (`RiftboundPlayableCards::poolCoversPending()`). Les deux vivaient
+     * séparément tant que le coût n'avait que deux composants ; le troisième (`#any-power`) les
+     * aurait fait diverger sur exactement le cas où la question se pose — un refus au milieu d'une
+     * pose que l'offre venait d'autoriser.
+     *
+     * **L'ordre du calcul est celui du paiement** (`PlayCard::payAnyPower()` `#apres-le-domaine`) :
+     * la part qui nomme un domaine se sert d'abord, le reste du pool répond du `anyPower`.
+     *
+     * @param array<string, int> $powerPool le Power flottant, par domaine
+     */
+    public function coveredBy(int $energy, array $powerPool): bool
+    {
+        if (!$this->isRepresentable() || $energy < $this->energy) {
+            return false;
+        }
+
+        $domain = $this->powerDomain();
+
+        if ($domain !== null && ($powerPool[$domain] ?? 0) < $this->power) {
+            return false;
+        }
+
+        // 809.1.c.1 — ce qui reste au pool une fois la couleur servie, sans regarder laquelle.
+        return array_sum($powerPool) - ($domain === null ? 0 : $this->power) >= $this->anyPower;
     }
 }

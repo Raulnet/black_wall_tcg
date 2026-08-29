@@ -1522,6 +1522,74 @@ final class PlayCardTest extends TestCase
         self::assertTrue($game->chainIsEmpty(), 'rule 330 : et aucune Chain n’a été ouverte');
     }
 
+    /**
+     * **809.1.c / 356.2.a.2 — le surcoût de `[Deflect]` s'ajoute au Total Cost, en Power de
+     * n'importe quel domaine.**
+     *
+     * ```
+     * 356.2.a.2. The cost imposed by the Deflect keyword is a Mandatory Additional Cost.
+     * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
+     * ```
+     *
+     * **Le témoin est le domaine et non le compte** : le sort n'a aucun coût imprimé, et le seul
+     * Power du plateau est **Calm**. Un surcoût rangé dans `CardCost::$power` aurait demandé le
+     * domaine de la carte (164.2.b.1) et refusé cette rune ; il est payé, donc c'est bien la
+     * 809.1.c.1 qui s'applique et pas la règle générale.
+     *
+     * **Et l'Energy n'est pas touchée**, ce qui est l'autre moitié : la 809.1.c dit « *an amount of
+     * **Power*** », donc un moteur qui aurait pris le plus disponible aurait été vert sur un
+     * plateau ordinaire.
+     */
+    public function test_the_deflect_surcharge_is_added_to_the_total_and_paid_by_any_domain(): void
+    {
+        $game = $this->board(runes: 3);
+        $this->fillPool($game, 1);
+        (new AddAbilities($this->cleanup()))->recycle($game, 0, 'p0:rune:1', 'calm');
+
+        $play = $this->playCard();
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        $entered = $play->complete($game, 0, new CardCost(0, 0), deflectSurcharge: 1);
+
+        self::assertNotNull($entered);
+        self::assertSame(
+            0,
+            $game->player(0)->powerAvailable('calm'),
+            'rule 809.1.c.1 : un Power Calm a payé le surcoût d’un sort sans domaine',
+        );
+        self::assertSame(1, $game->player(0)->energy(), 'rule 809.1.c : le surcoût est du POWER');
+    }
+
+    /**
+     * **358.2 — un surcoût que le pool ne couvre pas refuse la pose, et n'entame rien.**
+     *
+     * C'est le motif de la 358.2 inchangé, comme pour `[Accelerate]` : un coût additionnel n'ouvre
+     * pas un second code de refus, il change le **nombre** que la 357 compare. Ce qui distingue ce
+     * test du sien est le montage — le pool couvre l'imprimé **et n'a aucun Power du tout**, donc
+     * seul le surcoût manque.
+     *
+     * **Ce refus ne doit jamais être atteint en partie réelle**, et c'est la moitié qui compte : le
+     * ⚖️ n°2 (option A) fait que `RiftboundTargetView` **n'offre pas** une cible trop chère
+     * (`DeflectBudget` `#pourquoi`). La garde reste écrite pour qui contourne la liste, exactement
+     * comme `assertLegal` reste derrière une offre plus juste (`#lannulation-suit-la-ressource`).
+     */
+    public function test_a_deflect_surcharge_the_pool_cannot_pay_refuses_the_play(): void
+    {
+        $game = $this->board(runes: 3);
+        $this->fillPool($game, 1);
+
+        $play = $this->playCard();
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        $refusal = $this->refusalOf(
+            fn () => $play->complete($game, 0, new CardCost(1, 0), deflectSurcharge: 1),
+        );
+
+        self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
+        self::assertSame('358.2', $refusal->rule);
+        self::assertSame(1, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+    }
+
     private function boardWithAGarrison(): Boardgame
     {
         $game = $this->board(runes: 3);
