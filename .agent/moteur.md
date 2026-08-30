@@ -5010,6 +5010,162 @@ activation dont la cible disparaît *entre* l'offre et l'exécution retomberait 
 plutôt que sur un gel — mais aucun pas ne s'insère entre les deux aujourd'hui, donc ce cas n'a
 aucun occupant et aucune ligne n'est écrite pour lui.
 
+<a id="duree-cpu-44-2"></a>
+#### Le SECOND run de l'optimiseur — deux vecteurs, deux paires (task-44, tranche 2, 2026-08-30)
+
+**LE COÛT EST PUBLIÉ AVANT, et c'est la commande qui le publie** : 12 individus (4 élites) × 8
+générations × 8 graines, mutation σ 1,20, graine de run **7** — **768 parties simulées** par run,
+1 536 au total. Mesuré : **426,4 s** et **470,0 s**, soit ~1,7 partie/s.
+
+**Les deux runs partagent TOUT sauf la paire** (⚖️ n°2, option A) — mêmes réglages, **même graine
+de run** —, donc l'écart entre eux est celui des decks et de rien d'autre. C'est « faire varier une
+chose à la fois » appliqué à un optimiseur.
+
+| Run | Paire | Courbe (taux par génération) | Meilleur |
+|---|---|---|---|
+| `fiora-v1` (#1) | `Fiora Champion Deck` / `Garen Proving Grounds` | 0,125 / 0,125 / 0,250 / **0** / 0,125 / 0,375 / 0,125 / 0,125 | **3/8** |
+| `lux-v3` (#2) | `Lux Proving Grounds` / `Garen Proving Grounds` | 0,125 / 0,125 / 0,250 / 0,375 / 0,500 / 0,625 / 0,125 / 0,625 | **5/8** |
+
+**Les deux vecteurs retenus, et le signe qui compte est le même dans les deux :**
+
+| lecture | `fiora-v1` | `lux-v3` |
+|---|---|---|
+| `might` | +3,41 | −0,55 |
+| `enemy_controlled` | −2,61 | +3,82 |
+| `contested_battlefield` | +1,25 | +0,65 |
+| `exhausted` | +0,98 | +2,49 |
+| `in_combat` | +0,70 | −2,08 |
+| `energy_cost` | +1,31 | +3,62 |
+| **`on_board`** | **−1,73** | **−4,18** |
+| **`might_bonus`** (task-44) | **+1,17** | **+2,42** |
+
+**`on_board` est NÉGATIF dans les deux**, et c'est la troisième fois que la mesure retrouve seule la
+connaissance qu'un humain avait codée en dur (`ORDER = [Play, Move]`, `#le-pas-etait-trop-court`).
+La **huitième** lecture est positive dans les deux — donc l'attache pèse dans le même sens des deux
+côtés — et c'est tout ce qu'on peut en dire : deux runs ne font pas une distribution.
+
+<a id="lux-v2-nest-pas-confrontable"></a>
+**⚠️ `lux-v2` N'EST PAS CONFRONTABLE, et le cadrage le demandait.** Le dossier écrit « *confronter
+les deux vecteurs à l'aveu **et à `lux-v2`*** » ; c'est impossible, pour **deux** raisons dont une
+seule suffirait :
+
+- **il n'existe dans aucune base.** `optimizer_runs` et `heuristic_weights` ne sont pas dérivés d'un
+  fichier de code (`.agent/database.md`), donc `make db` n'en rejoue aucun — un run se **refait**,
+  il ne se reconstruit pas. La base jetable de la task-36 est morte avec sa mesure ;
+- **ses poids ne sont publiés qu'à moitié.** Le dossier de la task-44 en cite **cinq** sur sept
+  (`on_board`, `exhausted`, `energy_cost`, `contested_battlefield`, `in_combat`) ; `might` et
+  `enemy_controlled` ne sont écrits nulle part. Et même complet, le recréer par l'import serait
+  **impossible par construction** : l'import ne peut pas forger un `measured`.
+
+**`lux-v3` le REMPLACE, et c'est la substitution honnête** : mêmes réglages, même graine, même
+paire — seul le **moteur** a changé (quatre tranches depuis la task-36). Ce qui est perdu est la
+comparaison directe des deux vecteurs ; ce qui est gagné est une ligne de plus dans le tableau de
+`#duree-cpu-36`, mesurée sur le moteur d'aujourd'hui.
+
+<a id="la-confrontation-44"></a>
+#### La confrontation, graines VIERGES 1..30, sur les DEUX paires
+
+Le siège 0 porte le profil nommé, le siège 1 `deck_plan`. Les graines de l'optimiseur sont tirées
+entre 1 et 10⁹ ; celles-ci sont 1..30, donc vierges — la vérification de `#le-taux-du-run-est-optimiste`.
+
+| siège 0 | `Lux` / `Garen` | `Fiora` / `Garen` |
+|---|---|---|
+| `deck_plan` — **l'aveu** | **16 / 14** | **1 / 29** |
+| `best_score:uniform` | **0 / 30** | **0 / 30** |
+| `best_score:fiora-v1` | **12 / 18** | **7 / 23** |
+| **`best_score:lux-v3`** | **17 / 13** | **9 / 21** |
+
+Le détail des deux lignes mesurées, à côté de l'aveu :
+
+| Relevé | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| `Lux` — `deck_plan` | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| `Lux` — `lux-v3` | 17 / 50 / **28,2** / σ7,9 | **17 / 13** | **463** | 2 247 | **39** | 272 | 13 114 |
+| `Lux` — `fiora-v1` | 17 / 49 / **28,5** / σ9,3 | 12 / 18 | 468 | 2 260 | 43 | 277 | 13 216 |
+| `Fiora` — `deck_plan` | 17 / 27 / **19,0** / σ2,1 | 1 / 29 | 315 | — | — | — | 7 557 |
+| `Fiora` — `fiora-v1` | 17 / 39 / **20,4** / σ4,3 | **7 / 23** | 318 | 1 352 | 36 | 194 | 8 985 |
+| `Fiora` — `lux-v3` | 17 / 39 / **20,8** / σ4,2 | **9 / 21** | 321 | — | 21 | 229 | — |
+| `Fiora` — `uniform` | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 238 | — | 7 | 8 | — |
+
+<a id="uniform-a-huit-lectures-ne-bouge-pas"></a>
+**⚠️ ET LA BASE JETABLE PORTAIT UN `uniform` À SEPT POIDS — trouvé avant de lire un seul chiffre.**
+Elle avait été montée **avant** que la tranche 1 n'ajoute la huitième lecture, donc son `uniform`
+n'en pondérait que sept. `riftbound:ai:profiles:import` rejoué le porte à **8 `neutral`**, ce qui
+**vérifie en base** le compte que la tranche 1 documente.
+
+**Et le relevé ne bouge pas d'un chiffre** : `uniform` à huit lectures rend `17 / 22 / 18,5 / σ1,3`,
+**0-30**, **238 cartes** sur `Fiora / Garen` — identique au relevé de la tranche 1. C'est le
+contrôle qui isole le ⚖️ n°1 : **une lecture de plus au poids 1 ne déplace rien**, donc tout ce que
+les vecteurs mesurés déplacent vient de leurs **poids** et non de la lecture qu'on leur a ajoutée.
+
+<a id="les-activations-sont-prises"></a>
+#### Les ACTIVATIONS sont prises — c'est la réponse à la question de la task
+
+Compté sur les 60 parties de chaque vecteur (les deux paires), en interrogeant `session_decisions` :
+
+| politique | `activate:` **retenus** | décisions où une activation était **offerte** | décisions |
+|---|---|---|---|
+| `best_score:lux-v3` | **201** | 224 | 1 691 |
+| `best_score:fiora-v1` | **167** | 225 | 1 630 |
+| `best_score:uniform` | **0** | 6 | 5 572 |
+
+**TOUTES sur `Fiora / Garen`, et ZÉRO sur `Lux / Garen`** — exact et non étonnant :
+`Lux Proving Grounds` ne porte aucun Gear, donc aucune capacité activable n'atteint son Board.
+
+**Les six lignes d'`uniform` sont un ARTEFACT des runs PLANTÉS**, et c'est mesuré plutôt que
+supposé : elles vivent dans les sessions **1 à 6**, celles des sondes d'avant le correctif de la
+402.3. Après lui, `uniform` prend **zéro** activation — ce qui confirme l'écart n°3 de la tranche 1
+en le chiffrant : c'étaient exactement les `[Equip]` illégaux.
+
+**LE ZÉRO D'`uniform` ET LES 201 DE `lux-v3` ONT LA MÊME CAUSE, et c'est le renseignement de la
+tranche.** `uniform` joue **238 cartes** et tape **4 150** runes : il ne développe pas, donc aucune
+unité amie n'est là quand un `[Equip]` se propose, donc la 402.3 le retire de l'offre. Les vecteurs
+mesurés jouent **318 / 321** cartes : leurs unités sont posées, l'attache devient légale, et ils la
+prennent. **Faire NOTER les activations ne suffisait pas — il fallait un vecteur assez bon pour que
+la question se pose.**
+
+<a id="le-defaut-ne-change-pas-et-la-condition-est-remplie"></a>
+#### ⚖️ n°3 — la condition littérale est REMPLIE, et le défaut ne change PAS
+
+`lux-v3` bat l'aveu sur les **deux** paires : **17-13 contre 16-14** sur `Lux / Garen`, **9-21
+contre 1-29** sur `Fiora / Garen`. C'est ce que l'option A demande, et c'est la première fois de ce
+dépôt qu'un vecteur mesuré y parvient — la task-36 avait **égalé** l'aveu (20-10 et 21-9) sans le
+battre.
+
+**Le défaut reste `deck_plan`, pour une raison que le ⚖️ n'avait pas envisagée et qui est
+STRUCTURELLE** : `best_score:lux-v3` nomme un profil `measured`, et une base fraîche n'en porte
+**aucun** — `make db` ne rejoue aucun run (`.agent/database.md`), et
+`RiftboundSeatPolicyResolver::weightsIn()` `#liste-fermée` refuse un nom inconnu en **`422` à la
+création de la partie**. Le poser en défaut ferait échouer **toute** création de siège CPU sur une
+installation neuve, y compris `make db-test` et `make db-e2e`.
+
+**Et la marge est d'UNE partie sur trente** sur la paire de référence, c'est-à-dire à l'intérieur du
+bruit (σ ≈ 2,7 pour trente tirages équiprobables). Le ⚖️ dit « battre » sans dire « de combien », et
+`#le-taux-du-run-est-optimiste` a déjà montré qu'un taux surestime ce qu'un vecteur vaut. Les deux
+motifs sont publiés ensemble ; **le premier suffirait seul**, et c'est lui qui décide.
+
+**Ce qui débloquerait le changement de défaut est donc nommé** : un chemin par lequel un profil
+`measured` existe dans une base fraîche — soit un run **rejoué** par `make db` (ce que la doctrine
+« une mesure ne se reconstruit pas » interdit), soit un vecteur **promu en `design`** dans
+`DesignedProfiles`, ce qui lui retirerait précisément l'étiquette qui le fonde. C'est un ⚖️ à part,
+et il n'appartient pas à cette task.
+
+<a id="le-transfert-est-mesure"></a>
+**⚠️ ET LE TRANSFERT REND LE RÉSULTAT INVERSE DE CE QU'ON ATTENDRAIT** (⚖️ n°2, la question qu'un
+run par paire existe pour poser) : `lux-v3`, réglé sur `Lux`, **bat `fiora-v1` sur la paire de
+`fiora-v1`** — 9-21 contre 7-23. Le run dédié n'est donc pas meilleur chez lui, et l'inverse n'est
+pas vrai (`fiora-v1` fait 12-18 sur `Lux`, en dessous de l'aveu).
+
+La lecture honnête est qu'**une aptitude sur huit graines ne distingue pas deux vecteurs** : `lux-v3`
+a trouvé une pente plus profonde (courbe 0,125 → 0,625 contre un plateau à 0,375), et ce qu'il a
+appris n'est pas propre à sa liste. C'est le contraire de ce que `#duree-cpu-36` laissait craindre
+(« un vecteur réglé contre une liste n'est pas un verdict sur le jeu ») — et une mesure, pas une
+conclusion : deux runs ne font pas une distribution.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-trois remesures précédentes, retournée pour
+la seconde fois : rien ici ne juge le **principe** du score ni les huit lectures. Ce qui est mesuré
+est **deux** vecteurs, réglés contre **deux** paires, avec **un** budget de 768 parties chacun.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes

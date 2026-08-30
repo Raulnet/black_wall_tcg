@@ -198,6 +198,18 @@ Processus offline, déclenché via Symfony Messenger.
 > la recherche ne peut pas atteindre la région où un poids **négatif** exprime « poser avant
 > bouger ». Une courbe plate n'y était pas un manque de générations mais un **pas trop court**, et
 > `--mutation` est exposée pour ça. Le résultat mesuré se lit dans `.agent/moteur.md#duree-cpu-36`.
+>
+> **⚠️ ET LE SECOND PASSAGE (task-44, tranche 2, 2026-08-30) A BATTU L'AVEU** — `lux-v3`, 17-13 et
+> 9-21 sur graines vierges contre 16-14 et 1-29 — **sans que le défaut change**, pour une raison qui
+> n'est pas une mesure : un défaut ne peut pas nommer un profil `measured`, qu'aucune base fraîche
+> ne porte. Le raisonnement complet et les deux vecteurs sont dans `.agent/moteur.md#duree-cpu-44-2`.
+>
+> **Deux choses que ces deux runs ajoutent à l'algorithme ci-dessous, et aucune n'y change une
+> ligne** : le poids `on_board` **négatif** est retrouvé une seconde et une troisième fois (−1,73 et
+> −4,18), donc ce n'est pas un accident de la task-36 ; et le **transfert** rend le résultat inverse
+> de l'attendu — le vecteur réglé sur une paire bat, **sur l'autre paire**, celui qui y avait été
+> réglé. Une aptitude sur huit graines ne distingue donc pas deux vecteurs, ce que
+> `#le-taux-du-run-est-optimiste` annonçait d'un run isolé et qui vaut aussi entre deux.
 
 ### Algorithme :
 1. Générer N individus (chacun = un jeu de poids `HeuristicWeight`)

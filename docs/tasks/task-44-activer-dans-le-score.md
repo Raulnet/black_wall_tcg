@@ -204,3 +204,81 @@ près la valeur **publiée** par `#duree-cpu-43-2`) ; et `best_score:uniform` su
 **INCHANGÉE**, `make cs` 0 fichier sur 760, `make rules-check` vert aux cinq gardes après
 régénération — `docs/rules-citations.md` 17 861 → **17 958** citations, **94** numéros inexistants
 (inchangé).
+
+---
+
+## Tranche 2 — LIVRÉE (2026-08-30)
+
+### Les deux runs, coût publié AVANT
+
+12 individus (4 élites) × 8 générations × 8 graines, mutation **σ 1,20**, graine de run **7** —
+**768 parties simulées** par run, 1 536 au total. Mesuré : **426,4 s** (`fiora-v1`) et **470,0 s**
+(`lux-v3`), ~1,7 partie/s.
+
+**⚠️ Le coût annoncé au lancement était 1 152 et la commande en publie 768** : le chiffre de
+`lux-v2` dans `#duree-cpu-36` ne se recompose pas de ces réglages. C'est celui de la **commande**
+qui est publié ici, parce que c'est lui qui décide.
+
+| Run | Paire | Meilleur | `optimizer_runs` |
+|---|---|---|---|
+| `fiora-v1` | `Fiora Champion Deck` / `Garen Proving Grounds` | 3/8 | **#1** |
+| `lux-v3` | `Lux Proving Grounds` / `Garen Proving Grounds` | 5/8 | **#2** |
+
+Les deux partagent **tout sauf la paire** — mêmes réglages, **même graine de run** —, ce que le
+⚖️ n°2 (un run par paire, transfert mesuré) demande pour que l'écart soit imputable.
+
+### La confrontation, graines vierges 1..30
+
+| siège 0 | `Lux` / `Garen` | `Fiora` / `Garen` |
+|---|---|---|
+| `deck_plan` — l'aveu | **16 / 14** | **1 / 29** |
+| `best_score:uniform` | 0 / 30 | 0 / 30 |
+| `best_score:fiora-v1` | 12 / 18 | 7 / 23 |
+| **`best_score:lux-v3`** | **17 / 13** | **9 / 21** |
+
+Le détail, les deux vecteurs, les activations prises et les quatre ⚠️ :
+`.agent/moteur.md#duree-cpu-44-2`.
+
+### ⚖️ n°3 — la condition est REMPLIE et le défaut ne change pas
+
+`lux-v3` bat l'aveu **sur les deux paires**, ce que l'option A demande, et c'est la première fois de
+ce dépôt. **Le défaut reste `deck_plan`**, pour un motif que le ⚖️ n'avait pas envisagé : un défaut
+ne peut pas nommer un profil `measured` — aucune base fraîche n'en porte, et un `behaviour` inconnu
+est refusé en `422` à la **création** de la partie. La marge d'une partie sur trente est publiée à
+côté et ne décide de rien.
+
+### La réponse à la question de la task
+
+**Les activations sont PRISES** — `lux-v3` 201, `fiora-v1` 167, `uniform` **0**, toutes sur
+`Fiora / Garen` — et le zéro d'`uniform` et les 201 de `lux-v3` ont la **même** cause : un vecteur
+qui ne développe pas n'a jamais d'unité amie quand un `[Equip]` se propose, donc la 402.3 le retire
+de l'offre. Faire *noter* les activations ne suffisait pas ; il fallait un vecteur assez bon pour
+que la question se pose.
+
+### ⚠️ Écarts au cadrage de la tranche 2
+
+1. **`lux-v2` N'EST PAS CONFRONTABLE**, et le cadrage le demandait. Deux raisons dont une seule
+   suffirait : il n'existe dans aucune base (un run ne se reconstruit pas), et ses poids ne sont
+   publiés qu'à **cinq sur sept**. Même complet, l'import ne peut pas forger un `measured`.
+   `lux-v3` le **remplace** — mêmes réglages, même graine, même paire, moteur d'aujourd'hui ;
+2. **la base jetable portait un `uniform` à SEPT poids** (montée avant la tranche 1). Ré-importée,
+   elle en porte **huit** — ce qui **vérifie en base** le compte que la tranche 1 documente — et le
+   relevé ne bouge **pas d'un chiffre** (0-30, 238 cartes). Une lecture de plus au poids 1 ne
+   déplace rien : tout ce que les vecteurs mesurés déplacent vient de leurs **poids** ;
+3. **le transfert rend le résultat INVERSE de l'attendu** : `lux-v3`, réglé sur `Lux`, bat
+   `fiora-v1` sur la paire de `fiora-v1`. Une aptitude sur huit graines ne distingue pas deux
+   vecteurs ;
+4. **le coût publié** (768 et non 1 152), ci-dessus.
+
+### Écarté nommément
+
+- **aucun round-robin, aucun siège alterné, aucun Messenger** — le hors-périmètre de ce dossier n'a
+  pas bougé ;
+- **`DesignedProfiles` n'est pas touché** : les quatre profils de conception ne pondèrent toujours
+  que deux lectures, et `might_bonus` leur est absente comme les cinq autres.
+
+### Ce qui n'a pas été rejoué
+
+`make db-e2e`, `make js-check`, `make js-test` et `make js-e2e` — cette tranche n'écrit **aucune
+ligne de `src/`**, de JS, de CSS ni de gabarit : elle lance deux commandes et documente. C'est une
+prédiction, pas une mesure.

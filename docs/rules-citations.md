@@ -8,37 +8,37 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 958 |
+| Citations retenues | 17 961 |
 | — structurelles | 2 170 |
-| — documentaires | 13 137 |
-| — historiques | 2 651 |
+| — documentaires | 13 139 |
+| — historiques | 2 652 |
 | Règles distinctes citées | 1 169 |
 | Fichiers citants | 513 |
 | Citations vers un numéro **inexistant** | 94 |
-| Candidats que la grammaire ne classe pas | 2 954 |
+| Candidats que la grammaire ne classe pas | 2 967 |
 
 ## Par racine
 
 | Racine | Citations |
 |---|---|
-| .agent | 1 270 |
+| .agent | 1 272 |
 | CLAUDE.md | 90 |
-| docs | 2 954 |
+| docs | 2 955 |
 | src/Plugin/Riftbound | 8 593 |
 | tests/Api | 1 270 |
 | tests/Plugin/Riftbound | 3 781 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 958.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 961.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 7 105 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 1 874 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 283 | une date `AAAA-MM-JJ` |
-| millier | 1 001 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 754 | un nombre hors de toute plage du règlement, sans preuve |
+| carte | 7 147 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 1 925 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 1 287 | une date `AAAA-MM-JJ` |
+| millier | 1 006 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 763 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 80 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 56 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 39 | un pourcentage |
@@ -654,7 +654,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 402 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 402.1 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-29-capacites-activees.md` |
 | 402.2 | — | 15 | 0 | 14 | 1 | `tests/Api/GameSessionActivateTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
-| 402.3 | — | 32 | 6 | 18 | 8 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationNeedsATargetTest.php`, `.agent/moteur.md`, `docs/tasks/task-44-activer-dans-le-score.md` |
+| 402.3 | — | 35 | 6 | 20 | 9 | `.agent/moteur.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationNeedsATargetTest.php`, `docs/tasks/task-44-activer-dans-le-score.md` |
 | 403 | — | 7 | 0 | 7 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`, `src/Plugin/Riftbound/Game/Play/ActivationCosts.php`,… |
 | 403.1.a | Activated Abilities | 19 | 0 | 17 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivateAction.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivation.php`,… |
 | 403.2 | — | 14 | 1 | 8 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `.agent/moteur.md`, `docs/tasks/task-41-empower.md` |
@@ -1259,11 +1259,11 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 
 | Règle citée | Nature | Fichier | Ligne | Contexte |
 |---|---|---|---|---|
-| 472.x | documentaire | `.agent/roadmap.md` | 183 | numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée — `472.x`… |
-| 741.x | documentaire | `.agent/roadmap.md` | 184 | (20 occurrences, elles sont en 473-480 aujourd'hui), `741.x` pour « *alone* »… |
-| 181.1 | documentaire | `.agent/roadmap.md` | 185 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
-| 182.1.d | documentaire | `.agent/roadmap.md` | 185 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
-| 184.5 | documentaire | `.agent/roadmap.md` | 185 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
+| 472.x | documentaire | `.agent/roadmap.md` | 202 | numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée — `472.x`… |
+| 741.x | documentaire | `.agent/roadmap.md` | 203 | (20 occurrences, elles sont en 473-480 aujourd'hui), `741.x` pour « *alone* »… |
+| 181.1 | documentaire | `.agent/roadmap.md` | 204 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
+| 182.1.d | documentaire | `.agent/roadmap.md` | 204 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
+| 184.5 | documentaire | `.agent/roadmap.md` | 204 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
 | 355.2.a.1 | documentaire | `.agent/routing.md` | 513 | entrer à sa Base (355.2.a.1) et y être équipée, donc la question s'y pose à… |
 | 169.10.c | documentaire | `docs/CLAUDE_CODE_HANDOFF.md` | 512 | \| « to an **occupied** … battlefield » (Maduli) \| `lacksNamedConditions:… |
 | 472.1.a.1 | documentaire | `docs/CLAUDE_CODE_HANDOFF.md` | 810 | VALEUR" (rule 472.1.a.1 : assignation de Might, pas un delta arithmétique… |
@@ -1362,7 +1362,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 117 | 93 | `.agent/database.md` — 117 — et `canBeginPlay()` répondrait non pour toujours. |
 | 136 | 86 | `.agent/database.md` — `ChainItem` — **de LAQUELLE des deux listes de capacités de sa source ce rang parle**… |
-| 422 | 79 | `.agent/database.md` — identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste… |
+| 422 | 82 | `.agent/database.md` — identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste… |
 | 444 | 52 | `docs/CLAUDE_CODE_HANDOFF.md` — - `444. **Pay**` est une action des règles **sans `effectId`**. Probablement… |
 | 100 | 51 | `.agent/plateau.md` — `showdown-focus`, 100 pas joués une fois en 0,965 s). |
 | 116 | 47 | `.agent/moteur.md` — **ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la |
@@ -1379,9 +1379,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 195 | 29 | `.agent/moteur.md` — descend est celle qu'on visait : `unsupported_keyword` **224 → 195**, et `tank` (815)… |
 | 200 | 29 | `.agent/moteur.md` — \| `unsupported_keyword` \| 195 \| **200** (`grant_keyword:*` ×5 entre) \| |
 | 110 | 29 | `.agent/moteur.md` — **ET 19 ET 110 DEPUIS LE 2026-08-27 — task-41, tranche 3, l'EMPOWERED ABILITY (828).**… |
+| 201 | 29 | `.agent/moteur.md` — \| temps \| **201,5 s** (2,86 partie/s) \| **466,7 s** (2,47 partie/s) \| |
 | 118 | 28 | `.agent/moteur.md` — \| `unsupported_effect` \| 118 \| **119** \| |
 | 102 | 26 | `.agent/moteur.md` — est postnominal et il le lit depuis toujours (102 artefacts du corpus) ; « *units have… |
-| 201 | 26 | `.agent/moteur.md` — \| temps \| **201,5 s** (2,86 partie/s) \| **466,7 s** (2,47 partie/s) \| |
 | 108 | 25 | `.agent/moteur.md` — `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node`… |
 | 429 | 25 | `.agent/moteur.md` — changement réel (`docs/CARDAST.md` §4). `deck-remeasure` rend **429 valeurs / 0 écart**,… |
 | 114 | 25 | `docs/getdesign.md` — \| 114 \| Mélange des deux decks \| Automatique \| Sur le plateau, animée \| |
