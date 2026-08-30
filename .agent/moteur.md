@@ -2395,6 +2395,78 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       `#un-invariant-est-tombe-avec` pour la seconde fois : un invariant du moteur trouvé par une
       mesure et jamais par une lecture.
 
+      <a id="static-ability-remesure"></a>
+      **ET 19 ET 125 DEPUIS LE 2026-08-30 — task-43, tranche 3, la couche ABILITY d'une passive
+      amie (477.2, 363).** C'est la **même** sixième source, qui gagne la moitié qu'elle n'avait
+      pas encore : un `assertIsArithmetic()` refusait tout pas `grant_keyword` **avant** de
+      regarder sa cible, et c'est ce garde de forme qui tombe — pas un nouveau lecteur.
+
+      | | tranche 2 | tranche 3 |
+      |---|---|---|
+      | jouables avec effet | 19 | **19** |
+      | exécutables sans effet | 124 | **125** |
+      | refusées | 1 037 | **1 036** |
+      | déclencheurs neutralisés | 6 | **6** |
+      | `unsupported_ability` | 318 | **308** |
+      | dont `static:operation:grant_keyword` | **21** | **0** |
+      | `static:target:filter:tags` | 2 | **8** |
+      | `static:target:each:any` | 3 | **5** |
+      | `static:target:self` | 1 | **4** |
+      | `unsupported_keyword` | 92 | **101** |
+      | listes de corpus | 70 / 77 | **70 / 77** |
+
+      **UNE SEULE carte entre — `Captain Farron`** (ogn-015-298, « *Other friendly units here have
+      [Assault]* »), et **aucune ne sort** ; comme `Garen, Commander`, elle entre dans la
+      **seconde** colonne — une passive n'exécute rien.
+
+      <a id="operation-neuf-nest-plus-une-ligne"></a>
+      **⚠️ LE CADRAGE ANNONÇAIT HUIT ENTRANTES, LE COMPILATEUR RÉEL EN RETIENT UNE.** Une sonde
+      posée sur `PassiveAbility::friendlyGrantsIn()` **en isolation** avait laissé croire à huit
+      cartes gagnées ; le compte qui compte est celui du **même** `RiftboundEffectCompiler::
+      compile()` qu'appelle `effects:coverage`, et il ne bouge que d'une. Mesuré sur les 52
+      capacités `static` à `operation: grant_keyword` : **14** sont des Dependent Abilities de la
+      828 (routées ailleurs), et sur les 38 qui restent, **12** ont une condition non nulle. Des 26
+      à condition nulle, **DEUX** compilent en isolation — `Captain Farron` et `Taric, Protector`
+      (ogn-074-298, un `[Shield]` « here ») — et **une seule** entre réellement : Taric imprime
+      `[Tank]` sur une AUTRE de ses capacités, rencontrée **avant** dans la liste, donc elle reste
+      refusée sous `unsupported_keyword: tank` — le mouvement de Ganking, d'Ambush, d'Accelerate et
+      de Deflect **relu à l'envers**, un obstacle qui n'était pas le seul et qui reste seul en
+      poste.
+
+      **SIX cartes de plus refusent sous un champ que le ⚖️ n°1 ne couvrait pas** — `tags` :
+      `Rumble, Hotheaded`, `Mechanized Menace`, `Purifier` visent « *each friendly unit with the
+      Mech/Equipment tag* », un sous-ensemble que la 363 permet et que « *each friendly unit* » nu
+      ne couvre pas. Et **treize occurrences sur onze cartes** retombent sur un mot-clef que
+      `GrantableKeywords` ne connaît pas (`deflect`, `vision`, `accelerate`, `quick_draw`,
+      `weaponmaster`) — dont **trois masquées** par une capacité plus ancienne de la même carte
+      (`Gemcraft Seer` → `unsupported_keyword: vision` imprimé, `Petricite Monument` →
+      `: temporary` accordé ailleurs, `Lillia, Protector of Dreams` → `unsupported_trigger:
+      filter.namedConditions`) et **neuf réelles**. L'addition se referme au chiffre près :
+      21 = 6 (`tags`) + 2 (`each:any`) + 3 (`self`) + 9 (`unsupported_keyword`) + 1 (`effectFree`).
+
+      **LES DEUX LISTES DE CORPUS NE BOUGENT PAS — 70 / 77**, l'écart restant à **7** pour la
+      **douzième** fois : `Captain Farron` coûte 4 Energy **+ 1 Power Fury**, que les runes
+      **Mind** du balayage ne produisent pas.
+
+      <a id="duree-cpu-43-3"></a>
+      #### Ce que la couche Ability y a changé — remesuré le 2026-08-30 (task-43, tranche 3)
+
+      **RIEN, et le motif est structurel** : `Captain Farron` n'est dans **AUCUNE** des 36 listes
+      du corpus, donc il n'y a pas de paire à choisir — le cas de `Fae Dragon`/`buff_spent` et de
+      `combat_won` pour la troisième fois.
+
+      | `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+      |---|---|---|---|---|---|---|---|
+      | task-43 tranche 2 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+      | tranche 3 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+      Suite identique **graine par graine**, mêmes effets résolus (`draw` 129, `deal_damage` 92,
+      `kill` 48), 0 Burn Out — vérifié par `git stash` sur les trois fichiers de la tranche.
+
+      **Ce que ça ne dit PAS**, et c'est la phrase des vingt-trois remesures précédentes : rien ici
+      ne juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il ne bouge
+      pas — la seconde entrante de la task n'a simplement aucun deck pour la porter.
+
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
       corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un

@@ -8,11 +8,13 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
+use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
@@ -65,6 +67,18 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /** Une passive dont le filtre porte un TAG (« *Mech units* ») — un champ que rien ne lit. */
     private const TAGGED = 'sfd-089-221';
+
+    /** `Taric, Protector` — accorde `[Shield]` et compile, mais sa carte reste refusée ailleurs. */
+    private const TARIC = 'ogn-074-298';
+
+    /** `Spirit's Refuge` — accorde `[Deflect]`, hors du vocabulaire fermé d'un résolveur. */
+    private const SPIRITS_REFUGE = 'ogn-063-298';
+
+    /** `Ancient Warmonger` — « *I have [Assault]* », portée `self` et condition nulle. */
+    private const ANCIENT_WARMONGER = 'sfd-131-221';
+
+    /** `Rumble, Hotheaded` — « *Other friendly **Mech** units have [Assault]* », un tag non lu. */
+    private const RUMBLE_HOTHEADED = 'sfd-026-221';
 
     /**
      * **La mesure d'entrée, verrouillée** : 57 passives portent un modificateur de Might, et la
@@ -210,20 +224,171 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
-     * **477.2 — la couche ABILITY d'une passive amie est la tranche 3**, et elle est refusée ici
-     * par son OPÉRATION plutôt que par une liste de mots-clefs.
+     * **477.2 — la couche ABILITY d'une passive amie, LEVÉE à la tranche 3.**
      *
-     * Sans ce refus, `Captain Farron` entrerait **par accident** : le résolveur somme déjà les
-     * accords de couche Ability depuis la task-41 (`PassiveAbility::assertIsArithmetic()`).
+     * `Captain Farron` (« *Other friendly units have [Assault] here* ») rend UN accord Ability,
+     * avec les mêmes trois prédicats qu'un accord Arithmetic (`#here-yields-one-bounded-grant`) —
+     * seuls `layer` et `keyword` changent de famille.
      */
-    public function test_a_granted_keyword_is_refused_by_its_operation(): void
+    public function test_a_granted_keyword_compiles_as_an_ability_grant(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::GRANT_KEYWORD);
+
+        self::assertCount(1, $grants);
+        self::assertSame(EffectLayer::Ability, $grants[0]->grant->layer);
+        self::assertSame(MightKeyword::Assault, $grants[0]->grant->keyword);
+        self::assertSame(1, $grants[0]->grant->amount, 'rule 807.1.b.3 : X = 1 si omis');
+        self::assertTrue($grants[0]->unitsOnly, 'rule 141.1 : « *units* »');
+        self::assertTrue($grants[0]->excludesSource, '355.9 : « *Other* »');
+        self::assertTrue($grants[0]->atSourceLocation, 'rule 359.3.f.1 : « *here* »');
+    }
+
+    /**
+     * <a id="taric-est-deja-refusee-ailleurs"></a>
+     * **⚠️ `Taric, Protector` COMPILE ICI, et pourtant sa carte n'entre pas — mesuré au
+     * compilateur réel** (`PassiveAbility` `#taric-est-deja-refusee-ailleurs`).
+     *
+     * Sa troisième capacité (« *Other friendly units have [Shield] here* ») rend un accord
+     * exactement comme `Captain Farron`. Ce que CE test ne peut pas voir — et qu'il ne doit pas
+     * feindre de voir — est que la carte imprime `[Tank]` sur une AUTRE capacité, rencontrée
+     * avant celle-ci dans `RiftboundEffectCompiler::compile()`, et que ce mot-clef est refusé par
+     * son nom (815, `MightKeyword` `#tank`). C'est pourquoi ce test lit `PassiveAbility` seule :
+     * le refus de la carte entière vit ailleurs, et `RiftboundEffectCompilerTest` le tient.
+     */
+    public function test_taric_protector_grants_shield_even_though_his_card_stays_refused(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::TARIC);
+
+        self::assertCount(1, $grants);
+        self::assertSame(EffectLayer::Ability, $grants[0]->grant->layer);
+        self::assertSame(MightKeyword::Shield, $grants[0]->grant->keyword);
+        self::assertTrue($grants[0]->atSourceLocation, 'rule 359.3.f.1 : « *here* »');
+    }
+
+    /**
+     * **Un mot-clef que `GrantableKeywords` ne connaît pas refuse SOUS SON PROPRE NOM**, pas sous
+     * celui de la passive qui l'accorde (`ContinuousGrantShape::abilityGrant()`).
+     *
+     * `Spirit's Refuge` accorde `[Deflect]` — hors du vocabulaire fermé des mots-clefs qu'un
+     * résolveur sait appliquer (`GrantableKeyword` `#pas-de-predicat`) — et c'est mesuré comme le
+     * refus RÉEL de sa carte (`#treize-refus-neuf-visibles`, aucun masquage pour celle-ci).
+     */
+    public function test_an_unknown_granted_keyword_refuses_by_its_own_name(): void
     {
         $this->skipWithoutCorpus();
 
         $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:operation:grant_keyword');
+        $this->expectExceptionMessage('grant_keyword:deflect');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::GRANT_KEYWORD, 0));
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0));
+    }
+
+    /**
+     * **La portée `self` refuse un mot-clef accordé comme elle refuse un montant** — même contrôle,
+     * même motif (`PassiveAbility` `#pas-la-portee-self-non-plus-pour-un-mot-clef`).
+     *
+     * `Ancient Warmonger` imprime « *I have [Assault]* », à condition nulle et portée `self` : la
+     * mesure du corpus le confirme comme un des trois seuls cas de cette forme.
+     */
+    public function test_a_self_scoped_granted_keyword_is_refused_like_a_self_scoped_amount(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('static:target:self');
+
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::ANCIENT_WARMONGER, 0));
+    }
+
+    /**
+     * **Un sous-ensemble par ÉTIQUETTE reste hors périmètre** (`PassiveAbility`
+     * `#les-six-a-tags-un-gap-nomme`) : « *Mech* » et « *Equipment* » sont un `tags` que
+     * `assertNothingElseIsFiltered()` refuse par son nom plutôt que d'ignorer, ce qui appliquerait
+     * le bonus à TOUTES les unités amies — le sens non sûr une fois de plus.
+     */
+    public function test_a_tag_restricted_keyword_grant_refuses_by_the_unread_field(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('static:target:filter:tags');
+
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::RUMBLE_HOTHEADED, 0));
+    }
+
+    /**
+     * <a id="la-population-exacte-de-grant-keyword"></a>
+     * **La population EXACTE mesurée au corpus** (`PassiveAbility` `#une-seule-entre-mesure-au-compilateur-reel`),
+     * verrouillée pour qu'un set qui en ajoute une le fasse savoir ici plutôt que dans un rapport.
+     *
+     * Cinquante-deux capacités `static` portent un pas `operation: grant_keyword` ; quatorze sont
+     * des Dependent Abilities de la 828 (`EmpoweredAbility::isDependentAbility()`) ; parmi les
+     * trente-huit restantes, douze portent une condition non nulle (`#la-condition-na-aucun-occupant`)
+     * et vingt-six une condition nulle.
+     */
+    public function test_the_corpus_carries_exactly_this_grant_keyword_population(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $total = 0;
+        $dependent = 0;
+        $conditionNonNull = 0;
+        $conditionNull = 0;
+
+        foreach ($this->corpusIds() as $cardId) {
+            foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
+                if (!$this->carriesAGrantKeywordStep($ability)) {
+                    continue;
+                }
+
+                ++$total;
+
+                if (EmpoweredAbility::isDependentAbility($ability)) {
+                    ++$dependent;
+
+                    continue;
+                }
+
+                ($ability['condition'] ?? null) === null ? ++$conditionNull : ++$conditionNonNull;
+            }
+        }
+
+        self::assertSame(52, $total, 'rule 477.2 : la population totale');
+        self::assertSame(14, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
+        self::assertSame(12, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
+        self::assertSame(26, $conditionNull, 'ce que cette famille a réellement à lire');
+    }
+
+    /**
+     * @param mixed $ability
+     */
+    private function carriesAGrantKeywordStep(mixed $ability): bool
+    {
+        if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+            return false;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+        if (!is_array($modifier)) {
+            return false;
+        }
+
+        $steps = ($modifier['kind'] ?? null) === 'sequence' ? ($modifier['steps'] ?? []) : [$modifier];
+        if (!is_array($steps)) {
+            return false;
+        }
+
+        foreach ($steps as $step) {
+            if (is_array($step) && ($step['operation'] ?? null) === 'grant_keyword') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -367,6 +532,44 @@ final class RiftboundPassiveAbilityTest extends TestCase
         }
 
         self::assertSame([], $disagreements, 'rule 363 : `#un-seul-lecteur`');
+    }
+
+    /**
+     * **`#un-seul-lecteur` une seconde fois, pour la couche ABILITY** — la précédente ne porte que
+     * sur `arithmeticMightSteps()`, qui exclut par construction un `operation: grant_keyword`.
+     * `Captain Farron` ne serait donc jamais vu par elle, et c'est exactement le trou que ce test
+     * ferme.
+     *
+     * **Une Dependent Ability (828) est écartée du « carries »** : `readFriendlyGrants()` la
+     * saute délibérément (elle a son propre lecteur, `EmpoweredAbility::grantsIn()`), donc une
+     * carte dont le SEUL `grant_keyword` est une 828 — `Shadow Fiend`, `Brutal Hunter`,
+     * `Kinkou Lifeblade` (task-41, tranche 3) — n'a rien à faire dire à `friendlyGrants()`.
+     */
+    public function test_the_compiler_and_the_printed_source_agree_on_grant_keyword_cards_too(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $printed = $this->printed();
+        $disagreements = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            $carries = false;
+            foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
+                $carries = $carries
+                    || ($this->carriesAGrantKeywordStep($ability) && !EmpoweredAbility::isDependentAbility($ability));
+            }
+
+            if (!$carries || !$compiler->compile($cardId)->isExecutable) {
+                continue;
+            }
+
+            if ($printed->friendlyGrants($this->unit($cardId)) === []) {
+                $disagreements[] = $cardId;
+            }
+        }
+
+        self::assertSame([], $disagreements, 'rule 477.2 : `#un-seul-lecteur`');
     }
 
     /**

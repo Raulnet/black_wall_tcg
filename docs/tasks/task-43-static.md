@@ -420,7 +420,7 @@ les **trois prédicats du ⚖️ n°1**, sans occupant ; les **montants dérivé
 **section 136** (3 passives, toutes `self`) ; et les 39 autres lignes du tableau, chacune sous son
 nom.
 
-### Tranche 3 — la couche ABILITY continue (477.2)
+### Tranche 3 — la couche ABILITY continue (477.2) — **LIVRÉE (2026-08-30)**
 
 1. `grant_keyword` sur `self` (8) et `each friendly` (20), lus comme la tranche 2 pour la Might :
    `[Assault]`/`[Shield]` (sommés, 807.2), `[Ganking]` (redondant, 810.2), `[Tank]` refusé par son
@@ -428,7 +428,128 @@ nom.
    décide, comme la 1.20.
 2. Le point fixe de la 476 avec une source continue : un test qui **borne**.
 
-### Tranche 4 — la mesure et le corpus
+#### Ce qui a été livré
+
+Un `assertIsArithmetic()` refusait ici **tout** pas dont l'opération était `grant_keyword`, avant
+même de regarder sa cible — c'est ce qui empêchait `Captain Farron` (ogn-015-298, « *Other friendly
+units have [Assault] here* ») d'entrer **par accident** tant que `ContinuousGrantShape` ne savait
+lire que la couche Arithmetic pour la 828. Depuis que la tranche 2 lit les DEUX couches pour les
+deux familles (`PassiveAbility` `#deux-familles-un-lecteur`), ce garde ne protégeait plus rien
+qu'un refus de **forme** : la méthode gagne un ordre d'arguments et perd une ligne — `self::
+targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX))`, la cible et le mot-clef
+refermant désormais le même travail, chacun sous son propre nom.
+
+**LayersResolver n'a demandé AUCUN changement** : `abilityLayer()` sommait déjà les
+`ContinuousGrant` de couche Ability depuis la task-41 tranche 3 (l'Empowered Ability), et une
+passive amie de cette couche traverse le **même** code que le Dependent Ability `[Empowered]` —
+c'est ce que « deux familles, un lecteur » voulait dire. Aucun `SCHEMA_VERSION` ne monte, pour la
+même raison qu'à la tranche 2 : un accord continu se relit, il ne se pose jamais.
+
+#### ⚠️ ÉCART AU CADRAGE — HUIT entrantes annoncées, la MESURE en retient UNE
+
+Une première sonde, posée sur `PassiveAbility::friendlyGrantsIn()` **en isolation**, avait laissé
+croire à huit cartes gagnées. Le compte qui compte est celui de
+`RiftboundEffectCompiler::compile()` — le **même** appelé par `riftbound:effects:coverage` — et il
+ne bouge que d'**UNE** : `effectFree` 124 → **125**, refusées 1 037 → **1 036**, `playable`
+inchangé à 19. `--format=json` diffère à un seul endroit du côté `effectFree` : `ogn-015-298`
+(`Captain Farron`) et rien d'autre.
+
+**Mesuré au compilateur RÉEL et non en isolation** (sonde jetable appelant
+`EmpoweredAbility::isDependentAbility()` puis `PassiveAbility::friendlyGrantsIn()` sur les
+1 180 artefacts, puis `RiftboundEffectCompiler::compile()` sur les candidates) : sur les **52**
+capacités `static` non-Empowered qui portent un pas `operation: grant_keyword`, **14** sont des
+Dependent Abilities de la 828 (routées ailleurs), et sur les **38** qui restent, **12** ont une
+condition non nulle (`static:condition:*`, hors du ⚖️ n°1). Des **26** à condition nulle, **DEUX**
+compilent en isolation — `Captain Farron` (`assault`, `here`) et `Taric, Protector` (ogn-074-298,
+`shield`, `here`, sa **troisième** capacité) — et **une seule** de ces deux cartes entre réellement.
+
+**`Taric, Protector` ne bouge PAS, et ce n'est pas cette capacité qui la refuse.** Le compilateur
+affirme `unsupported_keyword: tank` — pas `grant_keyword:tank`, la forme qu'`abilityGrant()`
+écrirait — parce que Taric imprime `[Tank]` **directement** sur une AUTRE de ses capacités (815, un
+« faux frère » refusé par son nom depuis la task-23 parce qu'il change l'assignation des dégâts et
+non le Might), rencontrée **avant** la passive amie dans la liste. C'est le mouvement de Ganking,
+d'Ambush, d'Accelerate et de Deflect **relu à l'envers** : un mot-clef qui refuse une carte n'est
+pas toujours son seul obstacle, et ici c'est un AUTRE obstacle qui reste seul en poste.
+
+#### ⚠️ SIX CARTES REFUSENT SOUS UN CHAMP QUE LE ⚖️ n°1 NE COUVRAIT PAS — `tags`
+
+`Rumble, Hotheaded` (sfd-026-221, `-a`), `Mechanized Menace` (sfd-181-221, sfd-240-221) et
+`Purifier` (sfd-183-221, sfd-241-221) visent « *each friendly unit with the **Mech** tag* » ou
+« *… with the **Equipment** tag* » — un sous-ensemble **par étiquette**, que la 363 permet et que
+le ⚖️ n°1 n'a jamais couvert (« *each friendly unit* » sans restriction). `static:target:filter:tags`
+est le refus RÉEL des six cartes, mesuré au compilateur, aucune n'étant masquée par une autre
+capacité. Ce qui le débloquerait est nommé et hors périmètre : un quatrième prédicat sur
+`FriendlyGrant`, filtrant par tag plutôt que par type.
+
+#### ⚠️ TREIZE REFUS `unsupported_keyword`, et NEUF SEULEMENT changent le verdict de leur carte
+
+Les autres retombent sur un mot-clef que `GrantableKeywords` ne connaît pas — `deflect`, `vision`,
+`accelerate`, `quick_draw`, `weaponmaster`, `tank` — treize occurrences sur onze cartes. **Mesuré
+au compilateur réel** : trois sont MASQUÉES par une capacité plus ancienne de la même carte.
+
+| Carte | Cette capacité dirait | Le compilateur dit RÉELLEMENT |
+|---|---|---|
+| `Gemcraft Seer` (ogn-100-298) | `grant_keyword:vision` | `unsupported_keyword: vision` — un `[Vision]` imprimé, plus tôt |
+| `Petricite Monument` (sfd-104-221) | `grant_keyword:deflect` | `unsupported_keyword: temporary` — un `[Temporary]` (816) accordé ailleurs |
+| `Lillia, Protector of Dreams` (unl-058-219, `-a`) | `grant_keyword:tank` | `unsupported_trigger: filter.namedConditions` — une capacité déclenchée, plus tôt |
+
+Les **neuf** qui restent sont le refus réel de leur carte, sans masquage : `Spirit's Refuge`
+(ogn-063-298, `deflect`), `Breakneck Mech` (sfd-071-221, `deflect`), `Forecaster` (sfd-065-221,
+`vision`), `Rek'Sai, Breacher` (sfd-029-221, `-a`, `accelerate`), `Jax, Unmatched` (sfd-054-221,
+`-a`, `quick_draw`), `Emperor of the Sands` (sfd-197-221, sfd-247-221, `weaponmaster`). Ce qui les
+débloquerait est nommé et hors périmètre : `GrantableKeywords` ne connaît que les quatre familles
+de Might/Move dont un résolveur sait faire quelque chose.
+
+#### Mesuré
+
+`riftbound:effects:coverage` **19 / 124 / 1 037 → 19 / 125 / 1 036**, déclencheurs neutralisés
+**6** inchangés. `static:operation:grant_keyword` (21 cartes) **disparaît en entier**, et
+l'addition se referme au chiffre près sur les EFFETS RÉELS de la levée du garde :
+
+| Ligne | avant | après |
+|---|---|---|
+| `unsupported_ability: static:operation:grant_keyword` | 21 | **0** |
+| `unsupported_ability: static:target:filter:tags` | 2 | **8** |
+| `unsupported_ability: static:target:each:any` | 3 | **5** |
+| `unsupported_ability: static:target:self` | 1 | **4** |
+| `unsupported_keyword: grant_keyword:accelerate` | 0 | **2** |
+| `unsupported_keyword: grant_keyword:deflect` | 1 | **3** |
+| `unsupported_keyword: grant_keyword:quick_draw` | 0 | **2** |
+| `unsupported_keyword: grant_keyword:vision` | 0 | **1** |
+| `unsupported_keyword: grant_keyword:weaponmaster` | 0 | **2** |
+| `effectFree` (compilée) | — | **+1** (`Captain Farron`) |
+
+`unsupported_ability` **318 → 308** (−21 + 6 + 2 + 3 = −10) et `unsupported_keyword` **92 → 101**
+(+9) : les deux mouvements ferment sur le seul `effectFree` gagné — 21 = 6 + 2 + 3 + 9 + 1.
+
+**Les deux listes de corpus ne bougent PAS — 70 / 77**, écart à **7** pour la **douzième** fois :
+`Captain Farron` coûte **4 Energy + 1 Power Fury**, que les runes **Mind** du balayage ne
+produisent pas.
+
+`make test` **2 210 → 2 216** ; `make stan` **[OK] No errors**, baseline inchangée ; `make cs`
+**0 fichier sur 758** (aucun fichier neuf à cette tranche) ; `make rules-check` vert aux cinq
+gardes après régénération (17 762 → **17 847** citations, 1 169 règles, **94** numéros inexistants
+— INCHANGÉ) ;
+`deck-remeasure --fail-on-drift` **429 valeurs / 0 écart**.
+
+#### La remesure CPU vs CPU
+
+**RIEN, et le motif est structurel** : `Captain Farron` n'est dans **aucune** des 36 listes du
+corpus (grep sur `Resources/Decks/*.txt`), donc il n'y a pas de paire à choisir — le cas de
+`Fae Dragon`/`buff_spent` et de `combat_won` reproduit à l'identique. La paire de référence
+(`Lux Proving Grounds` / `Garen Proving Grounds`) rend **17 / 50 / 27,1 / σ7,8, 16-14, 448 cartes,
+2 173 taps, 36 cibles, 269 résolutions, 12 648 pas**, suite graine par graine **identique** avant
+et après (stash sur `src/`), au chiffre près déjà publié sous `#duree-cpu-43-2` — la preuve que la
+tranche ne déplace aucune partie.
+
+#### Écarté nommément
+
+La portée `tags` (six cartes, `static:target:filter:tags`) ; les cinq mots-clefs que
+`GrantableKeywords` ne connaît pas (`deflect`, `vision`, `accelerate`, `quick_draw`,
+`weaponmaster` — treize occurrences, neuf visibles) ; `[Tank]` accordé, refusé par son nom comme le
+`[Tank]` imprimé (`MightKeyword` `#tank`).
+
+### Tranche 4 — la mesure et le corpus — **LIVRÉE (2026-08-30)**
 
 1. `effects:coverage` : `static` 146 → N, chaque famille restante nommée avec son travail
    (`restrict_permission`, `grant_permission`, `cost_modifier`, `replacement`…).
@@ -436,6 +557,64 @@ nom.
    entrent), écart nommé.
 3. La projection sert déjà la Might **courante** partout : rien à écrire, un test le constate sur
    une unité sous passive amie (Base et garnison).
+
+#### Ce qui a été livré
+
+**Les deux listes de corpus NE BOUGENT PAS**, contrairement à ce que le point 2 annonçait —
+`Captain Farron` coûte 1 Power **Fury**, que les runes Mind du balayage ne produisent pas, le motif
+du paiement pour la **douzième** fois de ce dossier
+(`.agent/moteur.md#liste-jouable-plateau`). `RiftboundPlayableCardsTest` (26 tests) reste vert au
+chiffre près.
+
+**Le point 3 était déjà vrai, et un test le rend vérifiable plutôt que supposé** :
+`tests/Api/GameSessionFriendlyPassiveTest.php`, quatre tests, exerce ce que
+`RiftboundPassiveAbilityTest` `#ce-que-ce-fichier-ne-tient-pas` réservait — la Might **servie par
+la projection** pour un objet sous une passive de couche Ability, aux DEUX Locations et dans les
+DEUX états de désignation :
+
+- **au Battlefield, SANS la désignation Attaquant** : la Might servie reste l'imprimée — le mot-clef
+  accordé existe déjà dans `abilityLayer()`, mais `keywordIncreases()` ne le somme que si
+  `CardInstance::statusMarkers()` porte `Showdown::ATTACKER` (807.1.d.1) ;
+- **au Battlefield, AVEC la désignation** (posée directement sur l'instance — la même discipline de
+  montage que `LayersResolverTest` `#chaque-ami` pour la même raison) : la Might servie monte de
+  **+1** (807.1.b.3, X = 1 si omis) ;
+- **à la Base** : la Might servie reste l'imprimée quel que soit ce que le commandant accorde à
+  côté, parce qu'**aucune unité de Base ne porte jamais l'attacker designation** (464.2.c est un
+  fait de Combat, donc de Battlefield) ;
+- **355.9 — « *Other* »** : le commandant ne se renforce jamais lui-même, même désigné attaquant —
+  le pendant exact, côté Ability, du test que `GameSessionBattlefieldsTest` tient déjà pour la
+  couche Arithmetic.
+
+**Ce n'est PAS un doublon de `GameSessionBattlefieldsTest::
+test_a_friendly_passive_raises_the_served_might_at_both_locations`** (déjà livré à la tranche 2,
+`Garen, Commander`) : ce test-là éprouve la couche **Arithmetic**, dont le grant ne dépend d'aucun
+état de l'objet visé ; celui-ci éprouve la couche **Ability**, dont le grant ne pèse sur la Might
+servie **que si l'objet porte la désignation** — une question que la couche Arithmetic ne pose pas.
+
+#### Mesuré
+
+`make test` **2 216 → 2 220** (26 tests / 119 assertions pour `RiftboundPlayableCardsTest`, 4 tests
+/ 10 assertions pour `GameSessionFriendlyPassiveTest`) ; `make stan` **[OK] No errors** ; `make cs`
+**0 fichier sur 759** ; `test-suites-check` **2 220 = 1 402 (engine) + 218 (cardast) + 499 (deck) +
+101 (core)** ; `make rules-check` vert aux cinq gardes ; `deck-remeasure --fail-on-drift` **429
+valeurs / 0 écart**.
+
+**Quinze échecs PRÉ-EXISTANTS et SANS RAPPORT** — `tests/Api/DeckChainsControllerTest.php`,
+identiques au caractère près sur `main` (3ac293b) et sur cette tranche, vérifiés dans les deux sens
+par `git stash` : le fichier ne touche ni `PassiveAbility`, ni `KeywordsResolver`, ni la projection
+de Battlefield/Base. **3 notices PHPUnit**, toutes antérieures, déjà nommées par les tranches 1 et
+2 de la task-42.
+
+**`make db-e2e` / `make js-e2e` n'ont pas été rejoués** — la même prédiction que la tranche 2 :
+aucune ligne de JS, de CSS, de gabarit ni de champ de projection ne bouge (`might` était déjà servi
+correctement pour toute source Ability depuis la task-41 tranche 3, qui applique déjà l'Empowered
+Ability par le même code). Ce que cette tranche ajoute est un **test**, pas un rendu — à vérifier
+au merge, comme documenté depuis la task-42.
+
+#### Écarté nommément
+
+Rien de neuf : les deux listes de corpus ne bougeant pas, l'écart de la tranche 3 (portée `tags`,
+cinq mots-clefs non connus, `[Tank]` accordé) reste le même.
 
 ## Décisions ⚖️ — TRANCHÉS
 
@@ -457,18 +636,60 @@ avait déjà distingué. **B** — refuser ces cinq cartes par leur nom dans le 
 absente sur un `each` ») et livrer la grammaire à part : un refus par nom dans le compilateur, ce
 que ce dépôt refuse partout.
 
-## Mesure de fin
+## Mesure de fin — BILAN DE LA TASK ENTIÈRE (2026-08-30, quatre tranches livrées)
 
-`report-gaps` : le site `trailingClause` **descend** ; `unsupported_ability: static` 146 → N, chaque
-reste nommé ; les colonnes de `effects:coverage` par tranche ; `make test` +N, stan, cs, suites,
-`deck-remeasure` et baseline (un diff expliqué) ; `db-e2e` sept plateaux (une Might servie peut
-changer sur `equipement-offert` — un checkpoint qui rougit se dit) ; Lux/Garen : **attendu que ça
-bouge** si `Garen Proving Grounds` porte `Garen, Commander` — mesuré avant/après ; `js-e2e`.
+`riftbound:effects:coverage` **19 / 123 / 1 038 (avant la task) → 19 / 125 / 1 036** (`inert` 6
+inchangé) — deux entrantes sur toute la task, `Garen, Commander` (tranche 2, couche Arithmetic) et
+`Captain Farron` (tranche 3, couche Ability), et **aucune sortante**. `unsupported_ability: static`
+comptait **167 cartes** sous un seul mot avant la task et en compte **ZÉRO** : remplacé par **44**
+lignes nommées, chacune disant le travail qui la rouvrirait (`cost_modifier` 26,
+`restrict_permission` 18, `grant_permission` 8, `comparison` 8, `triggered` 8, `target:filter:tags`
+8, `optional` 7, `trigger_amplifier` 5, `would_instead` 5, `target:each:any` 5, `target:self` 4,
+`action` 4, `conditional` 4, et vingt-cinq lignes de un à trois).
 
-## Hors périmètre — nommé
+**Le résolveur de couches gagne SA SIXIÈME source**, et c'est la seule de ce dossier qui ne se lise
+ni sur l'objet demandé, ni sur ce qui lui est attaché, ni sur son propre statut : elle balaie le
+**plateau** du contrôleur (`LayersResolver` `#chaque-ami`). **ZÉRO schéma ne monte sur toute la
+task** — `Boardgame::SCHEMA_VERSION` reste à **1.26** du premier au dernier commit — parce qu'un
+accord continu se relit à chaque calcul et ne se pose jamais (le régime du Might Bonus, task-30,
+appliqué une troisième fois après l'Empowered Ability de la task-41).
 
-`restrict_permission` (30 : « *can't be chosen* », « *can't move* » — une garde d'offre ET une garde
-de cible, task à part), `grant_permission` (15), `cost_modifier` (27, la 356.4 depuis un autre
-objet), `replacement` / `would_instead` (14, la 158), les amplificateurs de déclenchement (7), les
-montants dérivés (« *for each* », 479), le snapshotting (477.3.b), la couche Trait (477.1), les
-18 `triggered` rangés en `static` (un défaut d'artefact à tarifer, pas à contourner).
+**Le namer est UN pour les DEUX familles de passives continues** (828 et 363) depuis la tranche 2,
+et la tranche 3 en tire la conséquence prévue : ouvrir la couche Ability pour l'une ouvre le même
+code pour l'autre, sans une ligne de `LayersResolver`. C'est la troisième fois que ce dossier
+vérifie « deux lecteurs pour un même nœud finiraient par diverger », après `ContinuousGrantShape`
+et `AdditionalCostShape`.
+
+**Chaque tranche a MESURÉ avant d'écrire, et chaque fois la mesure a contredit un chiffre du
+cadrage** : la tranche 2 a trouvé et réparé une collision d'identifiants plus vieille que la task
+(`#un-invariant-est-tombe-avec`) ; la tranche 3 a trouvé que huit entrantes annoncées se réduisaient
+à une, les sept autres étant refusées par un obstacle plus profond que celui visé. Les deux paires
+CPU vs CPU mesurées le confirment : `Garen, Commander` (dans une seule liste sur 36) déplace la
+paire de référence et la seconde paire choisie sur ce que le deck adverse JOUE ; `Captain Farron`
+(dans AUCUNE liste) ne déplace rien, ce qui est la mesure et non une absence de résultat.
+
+`make test` **2 173 (avant la task) → 2 220** ; `make stan` **[OK] No errors** aux quatre tranches,
+`phpstan-baseline.neon` inchangée du premier au dernier commit ; `make cs` **0 fichier** à chaque
+tranche ; `make rules-check` vert aux cinq gardes à chaque régénération, **94 numéros inexistants —
+INCHANGÉ** sur toute la task ; `deck-remeasure --fail-on-drift` **429 valeurs / 0 écart** aux quatre
+tranches ; `test-suites-check` **2 220 = 1 402 + 218 + 499 + 101**.
+
+**⚠️ À VÉRIFIER AU MERGE — `make db-e2e` et `make js-e2e` n'ont pas été rejoués depuis la
+tranche 1** : aucune ligne de JS, de CSS, de gabarit ni de champ de projection ne bouge sur les
+tranches 2 à 4 (`might` était déjà servi correctement pour toute source du résolveur), donc la
+prédiction reste que les huit plateaux pré-montés passent inchangés — sauf ceux qui jouent
+`Garen, Commander` (task-42 tranche 3 avait déjà déplacé `cible-attendue` et `move-et-showdown` de
+six pas chacun ; la tranche 2 de cette task les a re-mesurés à 123/117 puis 131/125). C'est une
+prédiction et non une mesure.
+
+## Hors périmètre — nommé, et RE-MESURÉ à la fin (le cadrage se trompait sur les quatre comptes)
+
+`restrict_permission` (**18**, pas 30 : « *can't be chosen* », « *can't move* » — une garde d'offre
+ET une garde de cible, task à part), `grant_permission` (**8**, pas 15), `cost_modifier` (**26**,
+pas 27, la 356.4 depuis un autre objet), `replacement` **et** `would_instead` (**2 + 5 = 7**, pas
+14, la 158), les amplificateurs de déclenchement (**5**, pas 7), la portée `tags` (**8**, ouverte
+par le ⚖️ n°1 sans être couverte), les cinq mots-clefs que `GrantableKeywords` ne connaît pas
+(**13** occurrences), les montants dérivés (« *for each* », 479), le snapshotting (477.3.b), la
+couche Trait (477.1), les `triggered` rangés en `static` — **18 déclenchements sur 8 cartes**
+(`static:triggered`, la ligne du rapport compte les cartes), un défaut d'artefact à tarifer plutôt
+qu'à contourner.

@@ -34,14 +34,16 @@ use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
  * ici, sans aucune dépendance, et les deux l'appellent.
  *
  * <a id="ce-quelle-sert"></a>
- * ## UNE forme servie, et onze qui ne le sont pas — mesuré sur le corpus
+ * ## DEUX formes servies, et le reste refusé par son nom — mesuré sur le corpus
  *
  * Les 167 cartes de `unsupported_ability: static` portent 284 capacités, et cette classe n'en
- * ouvre qu'une famille : le `modifier` **arithmétique** de Might, sans condition, visant **chaque
- * unité amie** (740.1.a), avec ou sans « *here* » (359.3.f.1). Tout le reste est refusé **par son
- * nom**, et chaque nom dit le travail qui l'ouvrirait — c'est le mouvement de la task-29
- * (`activated`, dix familles), de la task-35 (`conditional`, huit lignes) et de la task-41 tranche
- * 2 (`use_restriction`, trois lignes), pour la cinquième fois.
+ * ouvre que ce que la 363 partage avec la 828 (`ContinuousGrantShape`) : un `modifier`, sans
+ * condition, visant **chaque unité amie** (740.1.a), avec ou sans « *here* » (359.3.f.1) — soit un
+ * accord **Arithmetic** de Might (477.3, depuis la tranche 2), soit un accord **Ability** qui
+ * accorde un mot-clef connu (477.2, depuis la tranche 3, `#operation-ouverte`). Tout le reste est
+ * refusé **par son nom**, et chaque nom dit le travail qui l'ouvrirait — c'est le mouvement de la
+ * task-29 (`activated`, dix familles), de la task-35 (`conditional`, huit lignes) et de la task-41
+ * tranche 2 (`use_restriction`, trois lignes), pour la cinquième et sixième fois.
  *
  * <a id="pas-la-portee-self"></a>
  * ## ⚠️ La portée `self` n'est PAS ouverte, et le motif est mesuré plutôt que choisi
@@ -70,12 +72,113 @@ use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
  * pour la condition qu'elle rendra lisible. `RiftboundPassiveAbilityTest` `#crimson-pigeons` tient
  * le refus **daté** — il rougit le jour où l'artefact change.
  *
+ * <a id="pas-la-portee-self-non-plus-pour-un-mot-clef"></a>
+ * ## ⚠️ ET ELLE NE L'EST PAS NON PLUS POUR UN MOT-CLEF ACCORDÉ — mesuré à la tranche 3
+ *
+ * `targetOf()` refuse `self` **avant** de savoir si le pas accorde un nombre ou un mot-clef : le
+ * même contrôle vaut donc pour les deux couches, sans une ligne de plus. Trois cartes du corpus
+ * portent « *I have [Assault]* » ou « *I have [Shield]* » à condition **nulle** et portée `self` —
+ * `Ancient Warmonger` (sfd-131-221), `Repair Specialist` (ven-076-166), `Disciple of Shen`
+ * (ven-117-166) — et les trois tombent sous `static:target:self`, à côté de `Crimson Pigeons`.
+ * Aucune n'a de `while` perdu ni de montant dérivé à faire valoir : elles s'appliqueraient à leur
+ * propre source, ce que la 363 laisse à la 828 (`ContinuousGrantShape` `#ce-quelle-ne-lit-pas`) —
+ * une Dependent Ability EXISTE déjà pour « *I have [Text]* », et c'est elle qui les lirait le jour
+ * où leur artefact porterait la bonne condition.
+ *
+ * <a id="operation-ouverte"></a>
+ * ## ⚠️ L'OPÉRATION N'EST PLUS UNE ligne à elle — LEVÉE À LA TRANCHE 3, et UNE SEULE CARTE ENTRE
+ *
+ * Un `assertIsArithmetic()` refusait ici tout pas dont l'opération était `grant_keyword`, **avant**
+ * même de regarder sa cible — c'est ce qui empêchait `Captain Farron` (« *Other friendly units have
+ * [Assault] here* », ogn-015-298) d'entrer **par accident** tant que `ContinuousGrantShape` ne
+ * savait lire que la couche Arithmetic pour la 828. Depuis que `#deux-familles-un-lecteur` lit les
+ * DEUX couches pour les deux familles, ce garde ne protégeait plus rien qu'un refus de forme : la
+ * cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`, appelé par
+ * `ContinuousGrantShape::abilityGrant()`) referment le même travail, chacun sous son propre nom.
+ *
+ * <a id="une-seule-entre-mesure-au-compilateur-reel"></a>
+ * ## ⚠️ LE CADRAGE ANNONÇAIT HUIT ENTRANTES, LE COMPILATEUR RÉEL EN RETIENT UNE — écart mesuré
+ *
+ * Une première sonde, posée sur `PassiveAbility::friendlyGrantsIn()` **en isolation**, avait
+ * laissé croire à huit cartes gagnées. Le compte qui compte est celui de
+ * `RiftboundEffectCompiler::compile()` — le **même** appelé par `riftbound:effects:coverage` — et
+ * il ne bouge que d'**UNE** : `effectFree` 124 → **125**, refusées 1 037 → **1 036**, `playable`
+ * inchangé à 19. `--format=json` diffère à un seul endroit du côté `effectFree` :
+ * `ogn-015-298` (`Captain Farron`) et RIEN d'autre.
+ *
+ * **Mesuré au code et non à la main** (sonde jetable sur les 1 180 artefacts,
+ * `EmpoweredAbility::isDependentAbility()` puis `PassiveAbility::friendlyGrantsIn()` appelés
+ * directement) : sur les **52** capacités `static` non-Empowered qui portent un pas
+ * `operation: grant_keyword`, **14** sont des Dependent Abilities de la 828 (routées ailleurs), et
+ * sur les **38** qui restent, **12** ont une condition non nulle (`static:condition:*`, hors du
+ * ⚖️ n°1). Des **26** à condition nulle, **DEUX** compilent en isolation — `Captain Farron`
+ * (ogn-015-298, `assault`, `here`) et `Taric, Protector` (ogn-074-298, `shield`, `here`, sa
+ * troisième capacité) — et **une seule** de ces deux cartes entre réellement.
+ *
+ * <a id="taric-est-deja-refusee-ailleurs"></a>
+ * ## ⚠️ `Taric, Protector` NE bouge PAS, et ce n'est pas cette capacité qui la refuse
+ *
+ * Le compilateur affirme `ogn-074-298 => unsupported_keyword: tank` — pas `grant_keyword:tank`,
+ * la forme qu'`abilityGrant()` écrirait. C'est le mot-clef `[Tank]` que Taric imprime **directement**
+ * sur une AUTRE de ses capacités (815, `MightKeyword` `#tank`, un « faux frère » refusé par son nom
+ * depuis la task-23 parce qu'il change l'assignation des dégâts et non le Might), et cette capacité
+ * est rencontrée **avant** la passive amie dans la liste. C'est le mouvement de Ganking, d'Ambush,
+ * d'Accelerate et de Deflect **relu à l'envers** : un mot-clef qui refuse une carte n'est pas
+ * toujours son seul obstacle, et ici c'est un AUTRE obstacle qui reste seul en poste — la carte
+ * entrerait bel et bien si `[Tank]` avait un lecteur, mais ce n'est ni le sujet ni le périmètre de
+ * cette tranche.
+ *
+ * <a id="les-six-a-tags-un-gap-nomme"></a>
+ * ## ⚠️ SIX CARTES REFUSENT SOUS UN CHAMP QUE LE ⚖️ N°1 NE COUVRAIT PAS — `tags`
+ *
+ * `Rumble, Hotheaded` (sfd-026-221 et son tirage `-a`), `Mechanized Menace` (sfd-181-221 et
+ * sfd-240-221) et `Purifier` (sfd-183-221 et sfd-241-221) visent « *each friendly unit with the
+ * **Mech** tag* » ou « *… with the **Equipment** tag* » — un sous-ensemble **par étiquette**, que
+ * la 363 permet et que le ⚖️ n°1 n'a jamais couvert (« *each friendly unit* » sans restriction).
+ * `assertNothingElseIsFiltered()` refuse le champ `tags` **par son nom**
+ * (`static:target:filter:tags`, `#le-filtre`), et c'est le refus RÉEL des six cartes — mesuré au
+ * compilateur, aucune n'est masquée par une autre capacité. Ce que ça débloquerait est nommé et
+ * n'est pas écrit ici : un quatrième prédicat sur `FriendlyGrant`, filtrant la collecte du
+ * `LayersResolver` par tag plutôt que par type — hors périmètre de cette tranche, dont le ⚖️ n°1
+ * bornait la portée au « *each friendly unit* » nu.
+ *
+ * <a id="treize-refus-neuf-visibles"></a>
+ * ## Treize refus `unsupported_keyword`, et NEUF SEULEMENT changent le verdict de leur carte
+ *
+ * Les autres retombent sur un mot-clef que `GrantableKeywords` ne connaît pas — `deflect`,
+ * `vision`, `accelerate`, `quick_draw`, `weaponmaster`, `tank` — treize occurrences sur onze
+ * cartes. **Mesuré au compilateur réel, et non en isolation** : trois d'entre elles sont
+ * MASQUÉES par une capacité plus ancienne de la même carte, ce que confirme le motif RÉEL rendu
+ * par `compile()`, jamais celui de cette passive :
+ *
+ * | Carte | Cette capacité dirait | Le compilateur dit RÉELLEMENT |
+ * |---|---|---|
+ * | `Gemcraft Seer` (ogn-100-298) | `grant_keyword:vision` | `unsupported_keyword: vision` — un `[Vision]` **imprimé**, plus tôt dans la liste |
+ * | `Petricite Monument` (sfd-104-221) | `grant_keyword:deflect` | `unsupported_keyword: temporary` — un `[Temporary]` (816) accordé ailleurs |
+ * | `Lillia, Protector of Dreams` (unl-058-219, `-a`) | `grant_keyword:tank` | `unsupported_trigger: filter.namedConditions` — une capacité déclenchée, plus tôt |
+ *
+ * Les **neuf** qui restent sont le refus réel de leur carte, sans masquage : `Spirit's Refuge`
+ * (ogn-063-298, `deflect`), `Breakneck Mech` (sfd-071-221, `deflect`), `Forecaster` (sfd-065-221,
+ * `vision`), `Rek'Sai, Breacher` (sfd-029-221 et `-a`, `accelerate`), `Jax, Unmatched`
+ * (sfd-054-221 et `-a`, `quick_draw`), `Emperor of the Sands` (sfd-197-221 et sfd-247-221,
+ * `weaponmaster`). C'est ce que confirme la mesure du rapport agrégé : `unsupported_keyword`
+ * gagne exactement **+9** (92 → 101), et `unsupported_ability` perd exactement **−10**
+ * (318 → 308 : −21 pour `static:operation:grant_keyword` qui disparaît, +6 `filter:tags`, +2
+ * `each:any`, +3 `target:self`) — les deux mouvements se referment au chiffre près sur le seul
+ * `effectFree` gagné.
+ *
+ * Ce qui débloquerait ces neuf est nommé et hors périmètre : un `[Deflect]`/`[Vision]`/
+ * `[Accelerate]`/`[Quick-Draw]`/`[Weaponmaster]` **accordé** demanderait que `GrantableKeywords`
+ * les connaisse — aujourd'hui son vocabulaire fermé ne porte que les quatre familles de Might/Move
+ * dont un résolveur sait faire quelque chose (`GrantableKeyword` `#pas-de-predicat`).
+ *
  * <a id="lordre-des-refus"></a>
  * ## L'ORDRE des contrôles décide de ce qu'un rapport donne à LIRE
  *
  * Un refus se pose sur la **première** chose qui bloque, donc l'ordre choisit quelle ligne compte
- * une carte. Il est ici : la **sorte** du nœud, puis la **condition**, puis l'opération, la durée,
- * le montant, et enfin la cible.
+ * une carte. Il est ici : la **sorte** du nœud, puis la **condition**, puis — par pas — la durée,
+ * la couche, l'opération et le montant ou le mot-clef (`ContinuousGrantShape::grantOf()`), et
+ * enfin la cible.
  *
  * La sorte passe devant parce que les familles que la task-43 laisse hors périmètre sont des
  * **familles** et non des conditions : les 18 déclenchements que la grammaire range sous un
@@ -84,6 +187,13 @@ use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
  * ligne qui parle d'autre chose — et le dossier de la task demande de les **nommer**, pas de les
  * contourner. La cible passe en dernier pour la raison inverse : c'est la ligne la plus fine, et
  * elle ne doit compter que ce que rien d'autre n'explique.
+ *
+ * **Le montant ou le mot-clef passent AVANT la cible, et c'est un ordre d'ARGUMENTS et non de
+ * lignes** : `self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX))` évalue le
+ * second argument en premier, donc un mot-clef que rien ne connaît (`unsupported_keyword`) parle
+ * avant qu'une cible mal formée (`static:target:*`) n'ait la chance de le faire — `Spirit's Refuge`
+ * (ogn-063-298, `deflect` **et** un filtre `namedConditions: is_buffed` que rien ne lit) est refusée
+ * sous `grant_keyword:deflect`, jamais sous `target:filter:namedConditions:is_buffed`.
  *
  * <a id="le-filtre"></a>
  * ## Le filtre est lu champ par champ, et un champ non lu REFUSE
@@ -131,9 +241,6 @@ final class PassiveAbility
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
     private const HERE = 'is_at_my_battlefield';
 
-    /** 477.2 — la couche Ability d'une passive amie, bornée à la tranche 3 (`assertIsArithmetic`). */
-    private const GRANT_KEYWORD = 'grant_keyword';
-
     /**
      * Les champs de `filter` que cette lecture SAIT honorer — tout autre champ non vide refuse
      * (`#le-filtre`).
@@ -174,8 +281,12 @@ final class PassiveAbility
         $grants = [];
 
         foreach ($steps as $step) {
-            self::assertIsArithmetic($step);
-
+            // ⚠️ `assertIsArithmetic()` vivait ici jusqu'à la tranche 3 — elle refusait tout pas
+            // `operation: grant_keyword` avant même de regarder sa cible (`#operation-ouverte`).
+            // `ContinuousGrantShape::grantOf()` sait désormais lire les DEUX couches (477.2 comme
+            // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
+            // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
+            // le même travail, chacun sous son propre nom.
             $grants[] = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX));
         }
 
@@ -183,41 +294,15 @@ final class PassiveAbility
     }
 
     /**
-     * **477.3 seulement — la couche ABILITY d'une passive amie est la tranche 3**, et elle est
-     * refusée ici par son opération.
-     *
-     * ```
-     * 477.2. Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
-     * 477.3. Arithmetic … the mathematics of increasing and decreasing the numeric values.
-     * ```
-     *
-     * `ContinuousGrantShape` sait lire les **deux** couches — c'est ce que la famille de la 828 lui
-     * demande depuis la task-41 —, donc sans ce refus « *Other friendly units here have [Assault]* »
-     * (`Captain Farron`, ogn-015-298) entrerait **par accident** : le résolveur somme déjà les
-     * accords de couche Ability (`LayersResolver` `#ability`), et la carte deviendrait exécutable
-     * sans qu'aucune mesure ne l'ait annoncée.
-     *
-     * Ce n'est pas une limite de moteur mais une **borne de tranche**, et elle a un coût de règle :
-     * un mot-clef accordé n'est pas qu'une Might. `[Ganking]` (810) est une permission de Move que
-     * `KeywordsResolver` lit ailleurs, `[Tank]` (815) change l'assignation des dégâts et non le
-     * Might (`MightKeyword` `#tank`), et le point fixe de la 476 devient observable dès qu'une
-     * couche Ability dépend d'une Arithmetic. Les servir demande de mesurer les trois, ce qui est
-     * exactement ce que la tranche 3 fait.
-     *
-     * @param array<string, mixed> $step
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function assertIsArithmetic(array $step): void
-    {
-        if (($step['operation'] ?? null) === self::GRANT_KEYWORD) {
-            throw self::refuse('operation:'.self::GRANT_KEYWORD);
-        }
-    }
-
-    /**
      * **740.1.a / 359.3.f.1 — QUI cette passive vise**, réduit aux trois prédicats de
      * `FriendlyGrant`.
+     *
+     * ~~Un `assertIsArithmetic()` refusait ici tout `operation: grant_keyword` avant d'atteindre
+     * cette méthode~~ — LEVÉ à la tranche 3 (`#operation-ouverte`). Un mot-clef accordé n'est pas
+     * qu'une Might : `[Ganking]` (810) est une permission de Move que `KeywordsResolver` lit
+     * ailleurs, `[Tank]` (815) change l'assignation des dégâts et non le Might
+     * (`MightKeyword` `#tank`), et le point fixe de la 476 devient observable dès qu'une couche
+     * Ability dépend d'une Arithmetic — les trois sont mesurés à `#operation-ouverte`.
      *
      * @param array<string, mixed> $step
      *

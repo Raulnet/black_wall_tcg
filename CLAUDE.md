@@ -818,8 +818,46 @@ make kpi-coverage
 # carte n'est que dans UNE liste sur 36 —, où l'écart-type s'effondre de σ5,5 à σ1,8. Détail :
 # .agent/moteur.md#static-arithmetic-remesure, #pas-la-portee-self, #la-collision-didentifiants et
 # #duree-cpu-43-2.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 124 sont exécutables sans rien exécuter,
-# et 1 037 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# LA COUCHE ABILITY D'UNE PASSIVE AMIE ne déplace la SECONDE colonne que d'UNE carte, et c'est la
+# MÊME sixième source qui gagne la moitié qu'elle n'avait pas encore (task-43, tranche 3,
+# 2026-08-30) : un `assertIsArithmetic()` refusait tout pas `grant_keyword` AVANT de regarder sa
+# cible, et c'est ce garde de FORME qui tombe — pas un nouveau lecteur, `LayersResolver::
+# abilityLayer()` sommait déjà les accords continus de cette couche depuis la task-41 (l'Empowered
+# Ability). 19 / 124 / 1 037 → 19 / 125 / 1 036, listes de corpus 70/77 inchangées, déclencheurs
+# neutralisés 6.
+# ⚠️ LE CADRAGE ANNONÇAIT HUIT ENTRANTES, LE COMPILATEUR RÉEL EN RETIENT UNE — `Captain Farron`
+# (ogn-015-298, « Other friendly units here have [Assault] »). Une sonde posée EN ISOLATION avait
+# laissé croire à huit cartes ; le compte qui compte est celui du MÊME `RiftboundEffectCompiler::
+# compile()` qu'appelle cette commande. Sur les 52 capacités à `operation: grant_keyword`, 14 sont
+# des Dependent Abilities de la 828 (routées ailleurs), 12 des 38 restantes ont une condition non
+# nulle, et sur les 26 à condition nulle SEULES DEUX compilent en isolation — Captain Farron et
+# `Taric, Protector`, qui n'entre PAS : il imprime `[Tank]` sur une AUTRE de ses capacités,
+# rencontrée avant dans la liste, donc `unsupported_keyword: tank` reste son motif réel — le
+# mouvement de Ganking, d'Ambush, d'Accelerate et de Deflect RELU À L'ENVERS.
+# `unsupported_ability: static:operation:grant_keyword` (21 cartes) DISPARAÎT EN ENTIER, remplacé
+# par six cartes sous `static:target:filter:tags` (un champ que le ⚖️ n°1 ne couvrait pas), cinq
+# sous `static:target:each:any`/`:self`, et NEUF sous `unsupported_keyword` pour un mot-clef que
+# `GrantableKeywords` ne connaît pas (`deflect`, `vision`, `accelerate`, `quick_draw`,
+# `weaponmaster` — trois autres cartes MASQUÉES par un obstacle plus ancien de la même carte).
+# L'addition se referme au chiffre près : 21 = 6 + 2 + 3 + 9 + 1 (l'entrante).
+# LES DEUX LISTES DE CORPUS NE BOUGENT PAS — 70/77, l'écart restant à 7 pour la DOUZIÈME fois :
+# `Captain Farron` coûte 4 Energy + 1 Power FURY, que les runes Mind du balayage ne produisent pas.
+# ET LA REMESURE CPU VS CPU NE BOUGE RIEN, ET LE MOTIF EST STRUCTUREL : `Captain Farron` n'est dans
+# AUCUNE des 36 listes du corpus — le cas de `Fae Dragon`/`buff_spent` et de `combat_won` pour la
+# troisième fois. Détail : .agent/moteur.md#static-ability-remesure et #duree-cpu-43-3.
+# LA PROJECTION SERT DÉJÀ LA MIGHT COURANTE POUR CETTE SOURCE, ET UN TEST LE CONSTATE PLUTÔT QUE DE
+# LE SUPPOSER (task-43, tranche 4, le même jour) : `tests/Api/GameSessionFriendlyPassiveTest.php`,
+# quatre tests, exerce la Might servie par la projection pour un objet sous une passive de couche
+# ABILITY — au Battlefield SANS la désignation Attaquant (Might imprimée, le mot-clef accordé
+# existe déjà dans `abilityLayer()` mais `keywordIncreases()` ne le somme que si l'objet porte la
+# marque, 807.1.d.1), au Battlefield AVEC elle (+1, 807.1.b.3), et à la BASE (Might imprimée
+# toujours, aucune unité de Base ne portant jamais l'attacker designation, un fait de Combat). Ce
+# n'est PAS un doublon de `GameSessionBattlefieldsTest` (la couche Arithmetic de `Garen, Commander`,
+# livrée à la tranche 2) : l'Ability ne pèse sur la Might que SI l'objet porte la désignation, une
+# question que l'Arithmetic ne pose pas. Les deux listes de corpus ne bougent pas (motif du
+# paiement, douzième fois), donc RIEN à écrire côté JS/CSS/gabarit — à vérifier au merge.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 125 sont exécutables sans rien exécuter,
+# et 1 036 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au

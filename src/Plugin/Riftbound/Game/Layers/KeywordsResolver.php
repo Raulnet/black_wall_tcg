@@ -110,6 +110,24 @@ final readonly class KeywordsResolver
      * réponse est la même. Le contrôle est posé en **dernier** pour la seule raison qui compte
      * ici — c'est le seul des trois qui lise un statut de l'objet en plus du corpus, donc le plus
      * cher, et le premier `true` court-circuite.
+     *
+     * <a id="pas-la-passive-amie"></a>
+     * ## ⚠️ ELLE NE LIT PAS `friendlyGrants()`, et c'est un aveu MESURÉ plutôt qu'un oubli
+     *
+     * La 363 (`PassiveAbility`) sait depuis la task-43 accorder un `MoveKeyword`/`PlayKeyword` tout
+     * autant qu'un `MightKeyword` — `GrantableKeywords::tryFrom()` ne distingue pas la famille —,
+     * mais cette méthode ne relit que `empoweredGrants()` (828). Une passive amie qui accorderait
+     * `[Ganking]` ou `[Ambush]` échapperait donc à `has()`, exactement le défaut que
+     * `#un-seul-lecteur` existe pour éviter s'il avait un occupant.
+     *
+     * **Il n'en a aucun aujourd'hui, mesuré sur les 1 180 artefacts** : les capacités `static` non
+     * conditionnées qui accordent un mot-clef (52 nœuds) portent `assault`, `shield`, `deflect`,
+     * `vision`, `accelerate`, `quick_draw`, `weaponmaster` ou `tank` — jamais `ganking` ni
+     * `ambush`. C'est pourquoi `abilityLayer()` (`LayersResolver`) applique déjà `friendlyGrants()`
+     * sans qu'il ait fallu toucher ce fichier : `MightKeyword::cases()` couvre tout ce que le
+     * corpus accorde par cette voie. Le jour où une carte accordera une permission de Move par une
+     * passive amie, c'est ICI qu'il faudra ajouter la boucle manquante — pas dans
+     * `LayersResolver`, qui ne connaît que les mots-clefs de Might.
      */
     private function grantedByAContinuousAbility(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
     {
