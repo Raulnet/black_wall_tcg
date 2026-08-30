@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -367,6 +368,94 @@ final readonly class RiftboundTargetChoice
         // pas en doit 2, et une carte offerte pour la moitié du prix serait une carte qu'on ne peut
         // pas finir de jouer (`#le-surcout-court`).
         return $cheapest === 0 || ($budget !== null && $budget->affords($cheapest));
+    }
+
+    /**
+     * **402.3 — cette CAPACITÉ a-t-elle au moins une cible légale par instruction ?**
+     *
+     * <a id="la-402-3-a-un-producteur"></a>
+     * ## Le pendant de la 355.8, et il a attendu quinze tasks
+     *
+     * La règle est explicite — « *If legal options are not available for an Activated Ability, it
+     * is not legal to activate it* » — et la task-29 tranche 1 l'avait nommée **sans sujet** :
+     * « *la 402.3 sans sujet (aucune activation compilable du corpus ne cible)* ». Sa tranche 2 a
+     * fait entrer les `[Equip]` (818), donc quarante activations qui ciblent (818.1.b.1) — et le
+     * trou est resté **inatteignable** pour une seule raison : `FirstPlayThenFirstMovePolicy`
+     * `#never-activates`, aucun siège CPU n'activait jamais.
+     *
+     * **La task-44 le rend atteignable en faisant NOTER les activations**, et il s'est manifesté
+     * comme un **plantage** et non comme un silence — mesuré sur `Fiora Champion Deck` /
+     * `Garen Proving Grounds`, graine 1 : un `[Equip]` offert alors qu'aucune unité amie n'est sur
+     * le Board pose son item, la 402.2 ouvre un rang de cible à **zéro candidate**, et plus rien ne
+     * peut avancer — `RiftboundActivateAction` rendait la main sur `outstanding() !== null` pendant
+     * que `RiftboundPlayCardAction::pendingTargets()` lisait `['actions'] === []` et laissait le
+     * moteur tomber sur le paiement, qui levait à son tour. **Deux lecteurs du même fait qui ne
+     * répondaient pas la même chose**, ce que `#jamais-deux-listes` nomme ailleurs — et la cause
+     * n'était ni l'un ni l'autre : c'est l'offre qui n'aurait pas dû énumérer cette activation.
+     *
+     * <a id="la-source-est-sur-le-board"></a>
+     * ## Ce qui la distingue de `satisfiable()`, et ce n'est pas seulement l'index
+     *
+     * Une carte en main n'a ni instance sur le Board ni Location (`#ici-sans-carte`), donc la 355.8
+     * se demande **sans source**. Une capacité, elle, a une source qui n'a pas bougé (377.3.a.1) et
+     * qui est *quelque part* : son `instanceId` est donc passé à `legalFor()`, ce qui rend le
+     * « *here* » de la 359.3.f.1 lisible — les **deux** `is_at_my_battlefield` que le corpus porte
+     * dans une capacité `activated` en dépendent, et les omettre offrirait une activation dont
+     * aucune candidate ne serait à la bonne Location.
+     *
+     * **Aucun budget de Deflect ne s'y applique** : la 809.1.c taxe qui **joue une carte** (356.2),
+     * et `RiftboundPlayableCards` `#pas-pour-une-capacite` le dit déjà de l'autre côté.
+     *
+     * Une capacité qui ne cible rien est satisfaisable **par vacuité**, comme une carte — c'est le
+     * cas des 105 `exhaust:self` du corpus.
+     */
+    /**
+     * **402.3 — la même question avec exception**, posée là où l'activation commence.
+     *
+     * Le doublon volontaire d'`assertSatisfiable()` et pour la raison qu'il énonce : « *une liste
+     * peut être contournée, une règle non* ». Il est posé **avant** que `PlayCard::activate()` ne
+     * pose l'item — la 358.5 dit « défaire », ce moteur préfère ne pas faire (`PlayCard` `#avant`)
+     * —, et c'est ce qui l'empêche de laisser derrière lui l'item que cette tranche a mesuré :
+     * Pending, avec un rang de cible à zéro candidate, que plus aucun pas ne pouvait finir.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assertSatisfiableAbility(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        int $abilityIndex,
+        string $sourceInstanceId,
+    ): void {
+        if ($this->satisfiableAbility($board, $seatIndex, $cardId, $abilityIndex, $sourceInstanceId)) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(sprintf(
+            'Rule 402.3: ability #%d of "%s" has no legal target, so it cannot be activated.',
+            $abilityIndex,
+            $cardId,
+        ), '402.3', RefusalCode::NoLegalTarget);
+    }
+
+    public function satisfiableAbility(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        int $abilityIndex,
+        string $sourceInstanceId,
+        AbilitySection $section = AbilitySection::RulesText,
+    ): bool {
+        $requirements = $this->effects->compileAbility($cardId, $abilityIndex, $section)
+            ->effect?->targetRequirements() ?? [];
+
+        foreach ($requirements as $requirement) {
+            if ($this->targets->legalFor($board, $seatIndex, $requirement, $sourceInstanceId) === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static function choiceKey(int $stepIndex): string

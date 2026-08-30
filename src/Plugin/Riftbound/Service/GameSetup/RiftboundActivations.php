@@ -97,6 +97,11 @@ final readonly class RiftboundActivations
         private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
         private RiftboundPaymentSources $paymentSources,
+        // 402.3 — voir `#ciblable`. Le MÊME prédicat que celui qui énumérera les candidates une
+        // fois l'item posé (`RiftboundTargetChoice` `#la-402-3-a-un-producteur`) : une seconde
+        // lecture aurait fini par offrir ce que l'autre refuse, et c'est exactement le désaccord
+        // que cette tranche a mesuré.
+        private RiftboundTargetChoice $targets,
     ) {
     }
 
@@ -194,6 +199,13 @@ final readonly class RiftboundActivations
                 // permission EXIGÉE, et la capacité doit la porter : hors de la Main Phase, une
                 // capacité nue n'a aucun chemin jusqu'ici.
                 if ($window !== null && !$activation->carries($window)) {
+                    continue;
+                }
+
+                // 402.3 — voir `#ciblable`. Après le coût et le moment, avant la restriction : une
+                // capacité qu'aucune cible ne satisfait n'est pas activable du tout, donc elle ne
+                // s'offre ni ne se grise (`#restriction` ne parle que d'un obstacle d'ÉTAT).
+                if (!$this->targetable($board, $seatIndex, $card, $activation)) {
                     continue;
                 }
 
@@ -352,6 +364,39 @@ final readonly class RiftboundActivations
         // n'est exigée ici : c'est la fenêtre par défaut, et les deux mots-clefs y sont inclusifs
         // (806.2, 813.2).
         return $board->turnPlayerIndex() === $seatIndex ? null : false;
+    }
+
+    /**
+     * <a id="ciblable"></a>
+     * **402.3 — cette capacité a-t-elle de quoi cibler, ici et maintenant ?**
+     *
+     * « *If legal options are not available for an Activated Ability, it is not legal to activate
+     * it* » : le pendant exact de la 355.8 pour une carte, que `RiftboundPlayableCards` consulte
+     * déjà par `satisfiable()`. Les deux appellent le **même** service, donc l'offre et
+     * l'énumération des candidates ne peuvent pas diverger
+     * ({@see RiftboundTargetChoice::satisfiableAbility()} `#la-402-3-a-un-producteur`).
+     *
+     * **La SOURCE est passée, et c'est ce qui la distingue de la 355.8** : une capacité n'a pas
+     * quitté sa zone (377.3.a.1), donc son « *here* » a un référent (359.3.f.1) — là où une carte
+     * en main n'en a aucun (`RiftboundTargetChoice` `#ici-sans-carte`).
+     *
+     * **Elle est lue APRÈS le coût et le moment**, pour la raison qui met `#restriction` en
+     * dernier : chaque garde suppose que les précédentes ont répondu, donc l'ordre est ce qui rend
+     * un refus attribuable à ce qu'il nomme.
+     */
+    private function targetable(
+        Boardgame $board,
+        int $seatIndex,
+        CardInstance $card,
+        RiftboundActivation $activation,
+    ): bool {
+        return $this->targets->satisfiableAbility(
+            $board,
+            $seatIndex,
+            $card->cardId,
+            $activation->abilityIndex,
+            $card->instanceId,
+        );
     }
 
     /**

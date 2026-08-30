@@ -54,10 +54,18 @@ Ils sont lus au démarrage de chaque partie et cachés en mémoire pour la duré
 >
 > **Ce qui est fidèle**, en revanche : les poids sont **injectés** et jamais écrits dans une
 > politique (« ne jamais coder de score en dur »), et le Core ne connaît **aucune** notion de jeu —
-> les **sept** lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant
+> les **huit** lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant
 > sa règle : `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1),
-> `exhausted` (414.1), `in_combat` (464.2.c), `energy_cost` (163.1) et — depuis la task-36 —
-> `on_board` (106). ⚖️ n°3 de la task-31, option A.
+> `exhausted` (414.1), `in_combat` (464.2.c), `energy_cost` (163.1), — depuis la task-36 —
+> `on_board` (106), et — depuis la task-44 — `might_bonus` (137). ⚖️ n°3 de la task-31, option A.
+>
+> **La HUITIÈME est entrée pour une raison symétrique de la septième** (task-44, ⚖️ n°1, option A) :
+> celle-là rendait exprimable un **ordre de genres**, celle-ci rend distinguables deux actions du
+> **même** genre. Les sept d'avant lisent un `[Equip]` (818) et un « *exhaust : draw 1* » portés par
+> la même carte avec un vecteur **identique** — même Might, même contrôleur, même épuisement, même
+> Location, même coût —, donc un profil pouvait préférer l'un à l'autre sans jamais le faire *pour
+> ce qu'il fait*. Elle passe le test d'entrée ci-dessous sans indulgence : le `LayersResolver` somme
+> déjà les Might Bonus des cartes attachées (137.3) depuis la task-30.
 >
 > **La septième porte ce que `ORDER = [Play, Move]` codait en dur**, et elle a été ajoutée pour
 > qu'un vecteur puisse **exprimer** l'aveu : un poids négatif sur `on_board` dit « poser avant
@@ -107,15 +115,16 @@ Chaque profil modifie le comportement global de l'arbre :
 | Combo     | 0.6             | 0.4            | mid/late        |
 
 > **Ces quatre profils sont en BASE depuis le 2026-08-25 (task-31, tranche 2), étiquetés `design`,
-> et ils ne pondèrent que DEUX des sept lectures.** Ce tableau publie trois valeurs par profil dont
+> et ils ne pondèrent que DEUX des huit lectures.** Ce tableau publie trois valeurs par profil dont
 > **deux seulement sont des nombres** : `attack_threshold` est posé sur `in_combat` (464.2.c, « à
 > quel point ce profil engage »), `risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul
 > lieu où un coup puisse être puni), et `preferred_phase` sur **rien** — « early » n'est pas un
 > nombre, et en fabriquer un serait le seuil choisi que ce fichier interdit deux sections plus bas.
 >
-> **Les quatre autres lectures leur sont ABSENTES**, et l'absence est la réponse : ce tableau n'en
+> **Les SIX autres lectures leur sont ABSENTES**, et l'absence est la réponse : ce tableau n'en
 > dit rien, donc elles ne contribuent pas. En dériver six par une formule aurait été de l'invention
-> habillée en dérivation.
+> habillée en dérivation — et c'est ce qui fait qu'une lecture de PLUS au vocabulaire ne les touche
+> pas : `might_bonus` (task-44) leur est absente comme les cinq autres l'étaient déjà.
 >
 > **La conséquence est assumée** : ces profils jugent peu et produiront beaucoup d'ex æquo, donc
 > beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*` déguisé. C'est

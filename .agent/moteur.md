@@ -4899,6 +4899,117 @@ effet que la moyenne seule aurait caché, comme la pioche de `Scrapheap` à la t
 et la Might qu'elle donne aux autres, jamais une stratégie — et personne ne **vise** un commandant
 pour le protéger, ce qu'un `CardScorer` saurait faire.
 
+<a id="duree-cpu-44"></a>
+#### Ce que les ACTIVATIONS notées y ont changé — remesuré le 2026-08-30 (task-44, tranche 1)
+
+**RIEN sous `deck_plan`, et c'est mesuré des DEUX côtés plutôt que déduit** — le ⚖️ n°3 exige que le
+défaut ne bouge que sur un chiffre, donc la première chose à établir est qu'il n'a pas bougé du tout.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-43 tranche 2 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-44 tranche 1 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+Suite identique **graine par graine** (`22,50,30,28,25,20,29,31,31,32,19,19,22,25,31,32,23,48,32,28,
+35,17,21,17,19,23,25,34,24,22`), mêmes effets résolus (`draw` 129, `deal_damage` 92, `kill` 48),
+0 Burn Out. **La ligne « avant » est la valeur PUBLIÉE** et non un second passage : c'est ce qui rend
+le contrôle utile — un chiffre du dossier qui se reproduit au caractère près.
+
+**La seconde paire est celle de la task, et son « avant » est pris au `git stash`** — `Fiora
+Champion Deck` porte les dix Gear dont les `[Equip]` sont les activations visées :
+
+| `Fiora Champion Deck` / `Garen Proving Grounds`, `deck_plan` / `deck_plan` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| avant (`src/` remisé) | 17 / 27 / **19,0** / σ2,1 | 1 / 29 | 315 | 1 164 | 22 | 31 | 7 557 |
+| après | 17 / 27 / **19,0** / σ2,1 | 1 / 29 | 315 | 1 164 | 22 | 31 | 7 557 |
+
+Identique, suite comprise. **`deck_plan` ne bouge pas**, et le motif est structurel :
+`FirstPlayThenFirstMovePolicy` `#never-activates` n'active jamais, donc ce que la tranche retire de
+l'offre (402.3, ci-dessous) ne touche que les `alternatives` du journal — pas une décision.
+
+<a id="le-cadrage-comptait-2-28"></a>
+**⚠️ ET LE CADRAGE DONNAIT « 2-28 avec 298 cartes » POUR CETTE PAIRE, la mesure dit 1-29 avec 315.**
+Ce n'est pas une régression : le chiffre du dossier est celui de `#duree-cpu-38` (2026-08-26), et
+**quatre tranches** ont déplacé le moteur depuis — la cible d'une capacité déclenchée (task-40
+tranche 3), l'Empowered Ability (41), les deux coûts additionnels (42) et les deux passives (43).
+Une paire de mesure se **re-mesure** à chaque dossier plutôt que d'être recopiée, ce que
+`EventProducer` `#vacuite` demande déjà des affirmations de vacuité.
+
+<a id="zero-activation-mesure"></a>
+#### Ce que le siège qui NOTE en fait — et le zéro est le résultat
+
+| `Fiora Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | `activate:` |
+|---|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 27 / 19,0 / σ2,1 | 1 / 29 | 315 | 1 164 | 22 | **0** — `#never-activates` |
+| `best_score:uniform` / `deck_plan` **avant** | *aucune* | *aucune* | — | — | — | **la mesure ne finit pas** |
+| `best_score:uniform` / `deck_plan` **après** | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 238 | 1 764 | 7 | **0** |
+
+**La ligne du milieu n'a pas de chiffres, et c'est le résultat de la tranche** : avant elle, ce
+relevé **plantait** à la graine 1 (`#la-402-3-avait-un-trou`). « Avant » n'est donc pas un nombre
+qu'on compare, c'est une mesure qui n'existait pas — le seul cas de ce dossier où une case du
+tableau se lit ainsi.
+
+**ET LE `0` DE LA TROISIÈME LIGNE EST MESURÉ, pas subi.** Le siège qui note prend **zéro**
+activation sur trente parties une fois la 402.3 écrite, et la cause se lit dans la colonne d'à
+côté : il joue **238** cartes contre 315 pour l'aveu, donc il pose moins d'unités — et un `[Equip]`
+sans unité amie n'est plus offert du tout. Les 2 activations que la mesure d'entrée avait comptées
+étaient exactement celles-là : des `[Equip]` que **rien ne pouvait équiper**.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-trois remesures précédentes : rien ici ne
+juge le scoreur. Ce qui est mesuré est un vecteur **uniforme**, c'est-à-dire celui qui refuse de
+choisir, et `energy_cost` y est une **grandeur** qui écrase les booléens (`ActionFeature`
+`#pourquoi-des-flottants`) — un `play:` cher bat presque toujours une activation. C'est ce que la
+tranche 2 confronte à un vecteur **réglé**.
+
+<a id="la-402-3-avait-un-trou"></a>
+### La 402.3 n'avait aucun producteur, et c'est un PLANTAGE qui l'a dit (task-44, tranche 1)
+
+```
+402.3.     If legal options are not available for an Activated Ability, it is not legal to
+           activate it.
+818.1.b.1. [Equip] attaches the gear to a UNIT you control.
+```
+
+**La task-29 tranche 1 l'avait nommée « sans sujet », et elle avait raison de SON corpus** : aucune
+activation compilable ne ciblait alors. Sa tranche 2 a fait entrer les quarante `[Equip]`, qui
+ciblent **tous** — et le trou est resté **inatteignable** pendant quinze tasks pour une seule
+raison, `FirstPlayThenFirstMovePolicy` `#never-activates` : aucun siège CPU n'activait jamais.
+
+**Cette task le rend atteignable en faisant NOTER les activations**, et il ne s'est pas manifesté
+comme un silence mais comme un **arrêt** — `Fiora Champion Deck` / `Garen Proving Grounds`,
+graine 1, à la première mesure d'entrée : « *Rule 444: seat 0 is a CPU seat and left a Pending Chain
+Item nothing can pay.* »
+
+**Ce que la sonde a montré et qu'aucune lecture n'aurait montré**, en trois nombres :
+`step=0 actions=0 covered=true`. Un `[Equip]` était offert alors qu'**aucune unité amie** n'était
+sur le Board ; son item posé, la 402.2 ouvrait un rang de cible à **zéro candidate** ; et **deux
+lecteurs du même fait ne répondaient pas la même chose** — `RiftboundActivateAction` rendait la main
+sur `outstanding() !== null` pendant que `RiftboundPlayCardAction::pendingTargets()` lisait
+`['actions'] === []` et laissait le moteur tomber sur le paiement, qui levait à son tour.
+
+**Ni l'un ni l'autre n'avait tort, et c'est ce qui rend le correctif petit** : c'est l'**offre** qui
+n'aurait pas dû énumérer cette activation. `RiftboundTargetChoice::satisfiableAbility()` est donc le
+pendant exact de `satisfiable()` (355.8) — le **même** service, donc l'offre et l'énumération des
+candidates ne peuvent plus diverger (`#jamais-deux-listes`) —, et `RiftboundActivations` `#ciblable`
+la consulte après le coût et le moment.
+
+**Ce qui la distingue de la 355.8 est la SOURCE, et ce n'est pas cosmétique** : une carte en main
+n'a ni instance ni Location (108.7), donc son « *here* » n'a aucun référent
+(`RiftboundTargetChoice` `#ici-sans-carte`) ; une capacité n'a pas bougé (377.3.a.1), donc son
+`instanceId` est passé à `legalFor()` et la 359.3.f.1 est lisible. Les **deux**
+`is_at_my_battlefield` que le corpus porte dans une capacité `activated` en dépendent.
+
+**Le refus est DOUBLÉ à l'exécution** (`assertSatisfiableAbility()`), la stance d'`assertSatisfiable`
+mot pour mot — « une liste peut être contournée, une règle non » — et posé **avant** que l'item ne
+soit placé, parce que la 358.5 dit « défaire » et que ce moteur préfère ne pas faire. Il cite la
+**402.3** et rend le code fermé `no_legal_target` : deux règles derrière un même code, ce que
+`RefusalCode` autorise nommément.
+
+**Ce qu'il ne referme PAS, et c'est nommé** : la 402.3 est désormais lue **à l'offre**, donc une
+activation dont la cible disparaît *entre* l'offre et l'exécution retomberait sur le refus doublé
+plutôt que sur un gel — mais aucun pas ne s'insère entre les deux aujourd'hui, donc ce cas n'a
+aucun occupant et aucune ligne n'est écrite pour lui.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes

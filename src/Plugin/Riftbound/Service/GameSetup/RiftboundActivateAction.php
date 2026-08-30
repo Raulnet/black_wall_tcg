@@ -62,6 +62,19 @@ final readonly class RiftboundActivateAction
     ): TurnTaskOutcome {
         $activation = $this->among($activations, $instanceId, $abilityIndex);
 
+        // 402.3 — AVANT de poser l'item, et c'est ce qui distingue ce refus du précédent : `among()`
+        // dit que l'offre ne portait pas ce geste, celui-ci dit que la RÈGLE ne l'autorise pas.
+        // L'offre l'a déjà écarté (`RiftboundActivations` `#ciblable`), donc il n'est atteignable
+        // qu'en contournant la liste — la stance d'`assertSatisfiable()` pour une carte, mot pour
+        // mot (`RiftboundTargetChoice` `#la-402-3-a-un-producteur`).
+        $this->targets->assertSatisfiableAbility(
+            $board,
+            $seatIndex,
+            $activation->cardId,
+            $abilityIndex,
+            $instanceId,
+        );
+
         // 401.1 — l'item est posé, rien ne bouge, l'état se ferme.
         //
         // La permission vient de la CAPACITÉ et jamais de la fenêtre appelante (`RiftboundActivation`

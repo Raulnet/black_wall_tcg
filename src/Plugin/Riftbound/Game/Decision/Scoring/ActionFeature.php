@@ -18,14 +18,19 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * {@see SeatWeights} porte, et `uniform` refuse d'en choisir un.
  *
  * Le test d'entrée est donc : *le moteur fait-il déjà cette lecture pour une raison de règle ?* Les
- * six ci-dessous répondent oui, chacune avec son numéro et son lecteur existant. Une septième qui
- * ne le pourrait pas — « cette carte est-elle bonne », « ce plateau est-il en danger » — serait une
- * heuristique déguisée en donnée, et c'est ce que `docs/PROJECT_GUIDELINES.md` refuse.
+ * **huit** ci-dessous répondent oui, chacune avec son numéro et son lecteur existant. Une neuvième
+ * qui ne le pourrait pas — « cette carte est-elle bonne », « ce plateau est-il en danger » — serait
+ * une heuristique déguisée en donnée, et c'est ce que `docs/PROJECT_GUIDELINES.md` refuse.
+ *
+ * **Le compte a bougé DEUX fois, et jamais pour améliorer une mesure** : `on_board` (106) est
+ * entrée avec la task-36 pour qu'un vecteur puisse **exprimer** l'aveu `ORDER = [Play, Move]`, et
+ * `might_bonus` (137) avec la task-44 pour qu'une **activation** cesse d'être indiscernable d'une
+ * autre (`#pourquoi-une-huitieme`). Les deux fois, la lecture existait déjà dans le moteur.
  *
  * <a id="pourquoi-des-flottants"></a>
  * ## Deux natures dans un seul type
  *
- * Quatre de ces lectures sont des **booléens** (`0.0` / `1.0`), deux sont des **grandeurs**. Elles
+ * Cinq de ces lectures sont des **booléens** (`0.0` / `1.0`), trois sont des **grandeurs**. Elles
  * partagent le type `float` parce que le contrat du Core n'en connaît qu'un
  * ({@see \App\Core\Contract\FeatureScorerInterface}), et la conséquence est à connaître avant de
  * lire une mesure : sous des poids **uniformes**, une grandeur écrase un booléen — une unité à
@@ -161,6 +166,39 @@ enum ActionFeature: string
      */
     case OnBoard = 'on_board';
 
+    /**
+     * 137 — le **Might Bonus imprimé** de l'objet que cette action touche, c'est-à-dire ce qu'il
+     * donnerait à un porteur en lui étant Attaché (137.3).
+     *
+     * <a id="pourquoi-une-huitieme"></a>
+     * ## Pourquoi il en fallait une huitième, et pourquoi c'est celle-là
+     *
+     * ⚖️ n°1 de la task-44 (option A, Raulnet 2026-08-26). La task fait entrer les **activations**
+     * dans ce qu'une politique note, et les sept lectures d'avant ne savaient pas les distinguer :
+     * un `[Equip]` (818) et un « *exhaust : draw 1* » portés par la même carte se lisent avec le
+     * MÊME vecteur — même Might, même contrôleur, même épuisement, même Location, même coût. Un
+     * profil pouvait donc préférer l'un à l'autre, jamais **pour ce qu'il fait**.
+     *
+     * **C'est une LECTURE et pas une opinion**, et c'est le test d'entrée de
+     * `#lecture-jamais-opinion` : le `LayersResolver` la fait déjà pour de bon — `mightBonus()`
+     * somme les Might Bonus des cartes attachées dans la couche Arithmetic (477.3) depuis la
+     * task-30 —, et la 137.2 en fait une caractéristique imprimée comme la Might. « Un gros bonus
+     * vaut mieux qu'un petit » reste une **opinion**, elle vit dans le poids et `uniform` refuse
+     * d'en choisir un.
+     *
+     * <a id="imprimee-et-non-courante"></a>
+     * **Elle lit l'IMPRIMÉ là où `might` lit le COURANT, et l'asymétrie est celle de la règle** :
+     * la 142.4.b définit une Might courante que quatre sources modulent, alors que la 137.2 ne
+     * connaît qu'un nombre écrit sur le carton — rien au règlement ne module un Might Bonus. Lire
+     * une valeur « courante » ici demanderait donc un résolveur qui n'a rien à résoudre.
+     *
+     * **Absente pour tout ce qui n'en porte pas** (`#absente`), c'est-à-dire pour l'immense
+     * majorité du corpus : un Might Bonus est imprimé sur un Equipment (150.2), et la 137.2
+     * autorise `+0`, qui est un fait et se pose donc à `0.0` — le `null` d'une carte qui n'en a
+     * pas est ce qui reste sans clef.
+     */
+    case MightBonus = 'might_bonus';
+
     /** La règle qui fonde cette lecture — comme partout ici, chaque valeur cite la sienne. */
     public function rule(): string
     {
@@ -172,6 +210,7 @@ enum ActionFeature: string
             self::InCombat => '464.2.c',
             self::EnergyCost => '163.1',
             self::OnBoard => '106',
+            self::MightBonus => '137',
         };
     }
 

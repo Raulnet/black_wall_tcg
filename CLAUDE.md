@@ -396,14 +396,19 @@ php bin/console riftbound:playbook:derive --deck="Zed Lex 1" --dry-run
 # source est un fichier de code, la commande est idempotente, elle RETIRE ce qui n'est plus déclaré,
 # et rien ne s'y saisit à la main. Câblée dans `make db`, `make db-test` et `make db-e2e` APRÈS
 # `game:create`, parce qu'une ligne porte un `game_id`.
-# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les SEPT
+# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les HUIT
 # lectures à 1, c'est-à-dire l'ABSENCE de choix — le seul profil comparable), les quatre de
-# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des sept lectures, parce que ce tableau
-# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les cinq autres
+# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des huit lectures, parce que ce tableau
+# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les six autres
 # lectures leur sont absentes, et l'absence est la réponse.
 # `heuristic_weights.provenance` est la colonne qui compte, et elle n'a d'équivalent nulle part
 # ailleurs dans ce schéma : ce dépôt interdit le seuil choisi, donc il doit pouvoir COMPTER ceux
-# qu'il porte quand même. Sur une base fraîche : 7 poids `neutral`, 8 `design`, ZÉRO `measured`.
+# qu'il porte quand même. Sur une base fraîche : 8 poids `neutral`, 8 `design`, ZÉRO `measured`.
+# LE COMPTE `neutral` EST PASSÉ DE 7 À 8 LE 2026-08-30 (task-44, ⚖️ n°1) et c'est la SECONDE fois
+# après `on_board` : `might_bonus` (137) entre dans le vocabulaire fermé, et `uniform` est exhaustif
+# par CONSTRUCTION — un poids de plus n'y est pas une opinion de plus, c'est toujours l'absence de
+# choix, sur une lecture de plus. Les quatre profils de conception, eux, ne bougent pas d'une ligne :
+# ce tableau ne publie toujours que deux nombres.
 # CE ZÉRO NE SE LIT PLUS COMME AVANT depuis la task-36 : il disait « cette colonne n'a pas de
 # producteur », il dit maintenant « aucun run n'a été gardé dans cette base » — `make db` ne rejoue
 # aucun run, parce qu'un run est une MESURE et qu'une mesure ne se reconstruit pas. Ce qu'un test

@@ -123,3 +123,84 @@ Un `BehaviorTree` (les trois colonnes de `.agent/ai.md` restent hors base) ; le 
 individus (une seconde aptitude) ; le siège alterné ; Messenger ; noter les fenêtres (`pass_always`,
 `pass_focus_always` — la 338.1 et la 347 restent des aveux : une troisième politique `best_score`
 par fenêtre est une task à part) ; noter l'ordre des déclenchements (task-40, aveu `offer_order`).
+
+---
+
+## Tranche 1 — LIVRÉE (2026-08-30)
+
+### ⚠️ La PRÉMISSE du cadrage était fausse, et c'est le premier renseignement
+
+Le dossier écrit « *`MainPhaseActionKind::Activate` n'est pas dans ses candidates* ». **Il y est
+depuis la task-29** (commit `79bc440`), c'est-à-dire **avant** que la task-31 n'écrive le scoreur :
+`MainPhaseView::candidates()` n'exclut que `Undo`, donc une activation était déjà notée, avec un
+vecteur de lectures complet.
+
+**Ce qui se produisait réellement quand `best_score` en prenait une était un PLANTAGE**, reproduit à
+la graine 1 de `Fiora Champion Deck` / `Garen Proving Grounds` : « *Rule 444: seat 0 is a CPU seat
+and left a Pending Chain Item nothing can pay.* » La mesure d'entrée de la tranche n'a donc pas pu
+être prise — elle s'arrête à la première partie.
+
+**Le vrai trou est la 402.3**, qui n'avait aucun producteur : un `[Equip]` était offert sans qu'une
+seule unité amie soit sur le Board. Le raisonnement complet, les trois nombres de la sonde et le
+correctif : `.agent/moteur.md#la-402-3-avait-un-trou`.
+
+### Ce qui est écrit
+
+| Fichier | Ce qu'il gagne |
+|---|---|
+| `ActionFeature` | une **huitième** lecture, `might_bonus` (137), imprimée et non courante (⚖️ n°1, option A) |
+| `RiftboundActionFeatures` | la lit par `PrintedCharacteristics::mightBonusOf()`, **absente** quand la carte n'en porte pas |
+| `RiftboundTargetChoice` | `satisfiableAbility()` / `assertSatisfiableAbility()` — la 402.3, pendant exact de la 355.8 |
+| `RiftboundActivations` | consulte la 402.3 **après** le coût et le moment, **avant** la restriction |
+| `RiftboundActivateAction` | double le refus à l'exécution, **avant** que l'item soit posé |
+
+**AUCUN schéma, AUCUNE ligne de CSS, AUCUNE ligne de JS** — ce que le cadrage annonçait, et il avait
+raison sur ce point.
+
+### Les colonnes de couverture
+
+`riftbound:effects:coverage` rend **19 / 125 / 1 036** avant comme après, et son `--format=json` est
+identique. C'est exact plutôt qu'étonnant : la 402.3 est une garde d'**offre** et de **plateau**, et
+cette commande compte des **compilations**, qui ne dépendent d'aucun plateau.
+
+### Les mesures
+
+Les deux tableaux, les suites graine par graine et le zéro d'activations mesuré :
+`.agent/moteur.md#duree-cpu-44` et `#zero-activation-mesure`.
+
+En résumé — `deck_plan` **ne bouge pas**, sur les deux paires (dont l'une reproduit au caractère
+près la valeur **publiée** par `#duree-cpu-43-2`) ; et `best_score:uniform` sur `Fiora / Garen`
+**termine ses 30 parties** là où il plantait, en prenant **zéro** activation.
+
+### ⚠️ Écarts au cadrage, mesurés
+
+1. **la prémisse** ci-dessus — `Activate` était déjà candidate depuis la task-29 ;
+2. **la mesure d'entrée du dossier est périmée** : il donne « 2-28, 298 cartes » pour
+   `Fiora / Garen` (le chiffre de `#duree-cpu-38`, 2026-08-26) et la mesure du jour rend
+   **1-29, 315 cartes** — quatre tranches ont déplacé le moteur entre les deux
+   (`.agent/moteur.md#le-cadrage-comptait-2-28`) ;
+3. **les « 2 activations » de la première sonde n'existent pas** : elles avaient été comptées sur
+   des sessions laissées par les runs **plantés**. Sur le run propre, le compte est **0** ;
+4. **`RefusalCode` gagne un second site** pour `NoLegalTarget` et non un code neuf — deux règles
+   derrière un même code (355.8 et 402.3), ce que `RefusalCodeTest` autorise nommément et que le
+   précédent `not_your_seat` (117 et 316.5.b) avait déjà installé.
+
+### Écarté nommément
+
+- **la portée de la 402.3 est l'OFFRE**, pas un contrôle continu : une cible qui disparaîtrait
+  *entre* l'offre et l'exécution retombe sur le refus doublé, et aucun pas ne s'insère entre les
+  deux aujourd'hui — donc ce cas n'a aucun occupant et aucune ligne n'est écrite pour lui ;
+- **`might_bonus` lit l'IMPRIMÉ (137.2) et jamais le courant** : la 137.2 ne connaît qu'un nombre
+  écrit sur la carte, et `might` (142.4.b) sert déjà la valeur résolue. Deux lectures d'un même
+  nombre seraient deux choses à tenir d'accord ;
+- **les quatre profils `design` ne pondèrent PAS la huitième** : ils n'en pondèrent que deux, et
+  `.agent/ai.md` dit pourquoi — ce tableau ne publie que deux nombres par profil. `uniform` la
+  porte, parce qu'il est exhaustif par construction.
+
+### Les gardes
+
+`make test` **2 220 → 2 224** (41 174 assertions, 3 notices antérieures), `test-suites-check`
+2 224 = 1406 + 218 + 499 + 101, `make stan` `[OK] No errors` avec `phpstan-baseline.neon`
+**INCHANGÉE**, `make cs` 0 fichier sur 760, `make rules-check` vert aux cinq gardes après
+régénération — `docs/rules-citations.md` 17 861 → **17 958** citations, **94** numéros inexistants
+(inchangé).

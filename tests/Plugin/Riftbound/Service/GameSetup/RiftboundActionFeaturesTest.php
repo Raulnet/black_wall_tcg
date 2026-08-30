@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Les sept lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
+ * **Les huit lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
  *
  * `ActionFeature` `#absente` pose la règle (« *une lecture qui n'avait pas lieu d'être est absente,
  * jamais à zéro* ») et ce fichier la vérifie aux deux bouts, parce que les deux se comportent
@@ -29,6 +29,15 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
 {
     private const BATTLEFIELD = 'ogn-283-298';
     private const UNIT = 'ogn-052-298';
+
+    /**
+     * 137 / 150.2 — un Equipment, c'est-à-dire le seul genre de carte qui imprime un Might Bonus.
+     *
+     * `sfd-095-221` n'est pas pris au hasard : c'est la carte que la mesure d'entrée de la task-44
+     * a trouvée en plantant (`.agent/moteur.md#la-402-3-avait-un-trou`), et son `[Equip]` est
+     * l'activation que cette tranche fait enfin distinguer d'une autre.
+     */
+    private const GEAR = 'sfd-095-221';
 
     /**
      * **305 — un `pass` ne touche aucun objet, donc il n'a AUCUNE lecture.** C'est le cas qui
@@ -197,6 +206,35 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
         self::assertSame(0.0, $read[ActionFeature::OnBoard->value]);
     }
 
+    /**
+     * **137 — la HUITIÈME lecture, et elle est tenue dans les DEUX sens** (task-44, ⚖️ n°1).
+     *
+     * Une seule assertion ne suffirait pas ici, et c'est tout l'intérêt du test : ce que la lecture
+     * doit rendre possible est de **distinguer** deux activations d'une même source
+     * ({@see ActionFeature::MightBonus} `#pourquoi-une-huitieme`), donc il faut montrer qu'elle
+     * répond pour un Equipment **et** qu'elle se tait pour ce qui n'en est pas un. Un test qui ne
+     * ferait que la première moitié resterait vert si la clef était posée partout à `0.0`, ce qui
+     * est exactement l'erreur que `#absente-jamais-zero` interdit.
+     */
+    public function test_a_gear_reads_its_printed_might_bonus_and_a_unit_reads_none(): void
+    {
+        $board = $this->boardWithBattlefield();
+        $board->player(0)->base->add(new CardInstance('p0:gear:0', self::GEAR, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:unit:0', self::UNIT, 0, 0, ZoneId::Base));
+
+        $read = $this->features()->forOffers($board, 0, [
+            ['id' => 'activate:p0:gear:0:0', 'type' => 'discretionary', 'rule' => '377', 'instanceId' => 'p0:gear:0'],
+            ['id' => 'move:p0:unit:0:battlefield:0', 'type' => 'discretionary', 'rule' => '144', 'instanceId' => 'p0:unit:0'],
+        ]);
+
+        self::assertSame(2.0, $read['activate:p0:gear:0:0'][ActionFeature::MightBonus->value]);
+        self::assertArrayNotHasKey(
+            ActionFeature::MightBonus->value,
+            $read['move:p0:unit:0:battlefield:0'],
+            '137 — une unité n’imprime aucun Might Bonus : la clef est absente, pas à zéro',
+        );
+    }
+
     /** Une instance que le plateau ne connaît pas ne se lit pas — pas de clef inventée. */
     public function test_an_unknown_instance_reads_nothing(): void
     {
@@ -216,10 +254,14 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
 
         // Une Might DÉCLARÉE plutôt que lue du corpus : ce test mesure ce que la feature RECOPIE,
         // pas ce que le résolveur calcule (`LayersResolverTest` tient l'autre moitié).
-        return new RiftboundActionFeatures(
-            new LayersResolver(new DeclaredCharacteristics([self::UNIT => 4], [])),
-            $hands,
-        );
+        //
+        // 137 — le MÊME objet sert de `PrintedCharacteristics` au troisième argument, et c'est ce
+        // qui garde le test honnête : la lecture de Might Bonus vient de la même déclaration que
+        // celle de Might, donc `self::GEAR` porte 2 et `self::UNIT` n'en porte aucun — l'absence
+        // que `#absente-jamais-zero` exige est ainsi DÉCLARÉE plutôt que simulée.
+        $printed = new DeclaredCharacteristics([self::UNIT => 4], [], [self::GEAR => 2]);
+
+        return new RiftboundActionFeatures(new LayersResolver($printed), $hands, $printed);
     }
 
     private function board(): Boardgame

@@ -234,7 +234,11 @@ final class RefusalCodeTest extends TestCase
         // légale empêche de poser la carte sur la Chain. L'énumération l'écarte déjà, donc ce refus
         // ne s'écrit que pour qui contourne la liste — et il doit alors citer la règle qui refuse.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetChoice.php' => [
-            'NoLegalTarget',          // 355.8
+            'NoLegalTarget',          // 355.8 — une CARTE sans cible légale
+            // 402.3 — la même chose pour une CAPACITÉ (task-44). Deux règles derrière un même
+            // code, ce que ce fichier autorise nommément (`not_your_seat` le fait déjà pour la 117
+            // et la 316.5.b) : le code dit CE QUI n'allait pas, la règle dit QUI a refusé.
+            'NoLegalTarget',
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
             'ActionNotOffered',       // 316.5.a — la Main Phase

@@ -249,7 +249,7 @@ valeurs, et une seule autorise un verdict :
 colonne disait « *aucun — l'optimiseur génétique (phase 5)* » et l'optimiseur est écrit
 (`riftbound:ai:optimize`). C'est le seul écrivain du dépôt qui pose un nombre sous cette étiquette.
 
-**Mesuré aujourd'hui sur une base fraîche : 7 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le
+**Mesuré aujourd'hui sur une base fraîche : 8 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le
 zéro ne se lit plus comme avant. Il ne dit plus « *cette colonne n'a pas de producteur* » mais
 « *aucun run n'a été gardé dans cette base* », ce qui est une propriété de l'installation et non du
 dépôt : `make db` ne rejoue aucun run, parce qu'un run est une **mesure** et qu'une mesure ne se
@@ -264,6 +264,16 @@ s'obtient que par un run, avec sa graine, ses réglages et sa paire de decks.
 septième lecture (`on_board`, 106) est entrée dans le vocabulaire fermé du plugin, et `uniform` est
 exhaustif par construction. Un poids de plus dans `uniform` n'est pas une opinion de plus — c'est
 toujours l'absence de choix, sur une lecture de plus.
+
+**Et de 7 à 8 le 2026-08-30** (task-44, tranche 1, ⚖️ n°1) : une **huitième** lecture,
+`might_bonus` (137), pour que deux activations d'une même source cessent d'être indiscernables
+(`ActionFeature::MightBonus` `#pourquoi-une-huitieme`). Le raisonnement du paragraphe ci-dessus vaut
+mot pour mot, et c'est la seconde fois qu'il sert — ce qui en fait une **propriété** de `uniform` et
+non un accident : son compte suit le vocabulaire, donc il montera encore.
+
+**Les quatre profils de CONCEPTION ne bougent pas**, et l'asymétrie est celle de leur source : ils
+ne pondèrent que les deux lectures dont `.agent/ai.md` publie un nombre, donc une lecture de plus
+leur est **absente** de plus. `design` reste à 8.
 
 **Une ligne par lecture, jamais un JSON de poids** : un blob se relirait aussi bien et ne saurait pas
 répondre à la question ci-dessus. La provenance est par **poids** et non par profil, parce qu'un

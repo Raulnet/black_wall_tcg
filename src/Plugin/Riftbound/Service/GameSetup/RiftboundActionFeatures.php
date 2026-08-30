@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -29,7 +30,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
  * C'est le montage exact de `MainPhaseViewFactory` `#pas-un-masque`, un cran plus loin : cette
  * classe-ci ne masque rien non plus, elle **traduit** ce que l'offre a déjà énuméré. Une machine ne
  * voit donc toujours pas une carte de plus qu'un joueur — elle voit les mêmes actions, décrites par
- * six lectures que le moteur fait déjà pour d'autres raisons.
+ * huit lectures que le moteur fait déjà pour d'autres raisons.
  *
  * <a id="une-requete"></a>
  * ## Une requête pour toute l'offre, jamais une par action
@@ -52,6 +53,12 @@ final readonly class RiftboundActionFeatures
     public function __construct(
         private UnitMight $might,
         private RiftboundHandView $hands,
+        // 137 — le Might Bonus imprimé (`ActionFeature::MightBonus` `#pourquoi-une-huitieme`). La
+        // MÊME implémentation que celle dont le `LayersResolver` somme les attachés, et jamais une
+        // seconde lecture du corpus : deux sources pour un même nombre imprimé finiraient par se
+        // contredire (`#jamais-deux-listes`). Elle mémorise par `cardId`
+        // (`RiftboundPrintedCharacteristics::mightBonusOf()`), donc elle ne rouvre pas `#une-requete`.
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -104,7 +111,7 @@ final readonly class RiftboundActionFeatures
     }
 
     /**
-     * Les six lectures d'un objet, celles qui s'appliquent seulement.
+     * Les huit lectures d'un objet, celles qui s'appliquent seulement.
      *
      * @param array<string, float> $energy      le coût imprimé par identifiant de corpus
      * @param mixed                $destination la Location que cette action vise, quand elle en
@@ -177,6 +184,16 @@ final readonly class RiftboundActionFeatures
         // rend vraie des trois fenêtres notées sans un cas particulier, la Champion Zone (108.3)
         // comprise.
         $features[ActionFeature::OnBoard->value] = $card->zone()->isOnBoard() ? 1.0 : 0.0;
+
+        // 137 — le Might Bonus IMPRIMÉ, celui que le résolveur somme sur les attachés (137.3).
+        // `null` couvre les deux absences que la 137.2 rend équivalentes — une carte introuvable et
+        // une carte qui n'en porte pas —, donc la clef n'est pas posée ; un `+0` imprimé est un
+        // FAIT et se pose (`#absente-jamais-zero`, `ActionFeature::MightBonus`
+        // `#imprimee-et-non-courante`).
+        $mightBonus = $this->printed->mightBonusOf($card);
+        if ($mightBonus !== null) {
+            $features[ActionFeature::MightBonus->value] = (float) $mightBonus;
+        }
 
         return $features;
     }
