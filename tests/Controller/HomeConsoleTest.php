@@ -114,6 +114,32 @@ final class HomeConsoleTest extends WebTestCase
     }
 
     /**
+     * **La ligne de santé du moteur** (task-50) — les trois chiffres que chaque tranche du
+     * chantier déplace, et qui ne se lisaient que dans un terminal.
+     *
+     * Ce qui est affirmé ici est le LIEN, parce que c'est la seule moitié qu'un test unitaire
+     * ne peut pas tenir : la ligne pointe vers une ancre, et l'ancre est posée par un autre
+     * fichier (le gabarit). Les deux se cassent en silence — un `href` vers un `id` absent ne
+     * lève rien, il ne fait rien.
+     */
+    public function test_the_engine_line_lands_on_the_table_that_breaks_it_down(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        $line = $crawler->filter('.rb-health')->reduce(
+            static fn ($node): bool => str_contains($node->text(), 'Cards the engine plays'),
+        );
+
+        self::assertCount(1, $line, 'Une ligne, et une seule.');
+        $target = (string) $line->filter('a')->attr('href');
+        self::assertSame('#engine-refusals', $target);
+        self::assertCount(1, $crawler->filter($target), 'Un lien vers un id absent ne lève rien : il ne fait rien.');
+    }
+
+    /**
      * **Le tableau des motifs de refus** (task-49). Ce que le moteur refuse ne se lisait que
      * dans un terminal : `riftbound:effects:coverage` écrit son journal à chaque passage — avec
      * « un écran lit une mesure, il n'en recalcule jamais une » dans son propre docblock — et

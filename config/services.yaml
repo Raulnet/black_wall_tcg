@@ -179,6 +179,14 @@ services:
     # Le journal de `riftbound:effects:coverage`, injecté par son chemin comme les deux autres
     # journaux : il n'est pas versionné (`var/`), son absence est un cas nominal que le lecteur
     # sait dire, et un test doit pouvoir le pointer ailleurs.
+    #
+    # UN SEUL FICHIER, DEUX LECTEURS, JAMAIS DEUX VÉRITÉS : le premier répond « où en est-on »
+    # (les trois chiffres, task-50), le second « de quoi ce chiffre est-il fait » (le tableau
+    # des motifs, task-49).
+    App\Plugin\Riftbound\Service\EffectsCoverageHealth:
+        arguments:
+            $journalPath: '%kernel.project_dir%/var/effects-coverage-run.json'
+
     App\Plugin\Riftbound\Service\EffectsCoverageRefusals:
         arguments:
             $journalPath: '%kernel.project_dir%/var/effects-coverage-run.json'

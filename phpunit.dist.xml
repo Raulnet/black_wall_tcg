@@ -52,6 +52,7 @@
                 lisent le journal de `riftbound:effects:coverage`, c'est à dire ce que le
                 MOTEUR sait jouer.
             -->
+            <file>tests/Plugin/Riftbound/Service/EffectsCoverageHealthTest.php</file>
             <file>tests/Plugin/Riftbound/Service/EffectsCoverageRefusalsTest.php</file>
         </testsuite>
 

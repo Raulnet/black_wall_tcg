@@ -1047,6 +1047,9 @@ make kpi-coverage
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
 # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.
+# ET LA HOMEPAGE LIT CE JOURNAL DEPUIS LES TASKS 49 / 50 (2026-08-30) — le tableau des neuf motifs
+# et la ligne « 19 / 125 / 1 036 », datés, lus dans `var/effects-coverage-run.json` et jamais
+# recalculés ; il était écrit à chaque passage et personne ne l'ouvrait.
 php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
 make effects-coverage
