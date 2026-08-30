@@ -176,6 +176,13 @@ services:
         arguments:
             $journalPath: '%kernel.project_dir%/var/kpi-coverage-run.json'
 
+    # Le journal de `riftbound:effects:coverage`, injecté par son chemin comme les deux autres
+    # journaux : il n'est pas versionné (`var/`), son absence est un cas nominal que le lecteur
+    # sait dire, et un test doit pouvoir le pointer ailleurs.
+    App\Plugin\Riftbound\Service\EffectsCoverageRefusals:
+        arguments:
+            $journalPath: '%kernel.project_dir%/var/effects-coverage-run.json'
+
     # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
     App\User\Fixtures\PasswordFakerProvider:
         tags: ['nelmio_alice.faker.provider']

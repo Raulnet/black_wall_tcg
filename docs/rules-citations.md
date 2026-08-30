@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 17 961 |
+| Citations retenues | 17 963 |
 | — structurelles | 2 170 |
-| — documentaires | 13 139 |
-| — historiques | 2 652 |
+| — documentaires | 13 140 |
+| — historiques | 2 653 |
 | Règles distinctes citées | 1 169 |
-| Fichiers citants | 513 |
+| Fichiers citants | 515 |
 | Citations vers un numéro **inexistant** | 94 |
-| Candidats que la grammaire ne classe pas | 2 967 |
+| Candidats que la grammaire ne classe pas | 2 982 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 1 272 |
 | CLAUDE.md | 90 |
-| docs | 2 955 |
-| src/Plugin/Riftbound | 8 593 |
+| docs | 2 956 |
+| src/Plugin/Riftbound | 8 594 |
 | tests/Api | 1 270 |
 | tests/Plugin/Riftbound | 3 781 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 961.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 17 963.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 7 147 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 7 166 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 1 925 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 287 | une date `AAAA-MM-JJ` |
-| millier | 1 006 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 763 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 1 294 | une date `AAAA-MM-JJ` |
+| millier | 1 022 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 767 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 80 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 56 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 39 | un pourcentage |
@@ -319,7 +319,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 305 | — | 105 | 25 | 67 | 13 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php`,… |
 | 306 | — | 5 | 2 | 3 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Api/GameSessionAdvanceControllerTest.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php` |
 | 307 | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
-| 308 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/TurnState.php` |
+| 308 | — | 3 | 0 | 2 | 1 | `docs/tasks/task-49-le-tableau-des-motifs-sur-laccueil.md`, `src/Plugin/Riftbound/Game/TurnState.php`,… |
 | 308.1 | — | 12 | 0 | 12 | 0 | `src/Plugin/Riftbound/Game/Combat/Showdown.php`, `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 308.1.a | — | 46 | 7 | 32 | 7 | `tests/Api/GameSessionShowdownTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`,… |
 | 308.2 | — | 5 | 1 | 4 | 0 | `src/Plugin/Riftbound/Game/TurnState.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Game/PriorityAndFocus.php` |
@@ -1368,9 +1368,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 116 | 47 | `.agent/moteur.md` — **ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la |
 | 409 | 40 | `.agent/moteur.md` — majuscules restent ceux du transport — authentification, payload, `409` de concurrence —… |
 | 111 | 39 | `.agent/moteur.md` — \| `unsupported_effect` \| 104 \| **111** \| |
+| 101 | 37 | `.agent/moteur.md` — \| `unsupported_keyword` \| 92 \| **101** \| |
 | 353 | 35 | `.agent/moteur.md` — citée** change (`338.1.a` au lieu de `353`), ce que la puce `.rb-ruleref` de l'écran… |
 | 205 | 35 | `.agent/moteur.md` — \| `Zed Look At The Moves` / `Garen` (le `[Assault 3]` de `Cleave`) \| 20,9 / **0-30** /… |
-| 101 | 34 | `.agent/moteur.md` — \| `unsupported_keyword` \| 92 \| **101** \| |
 | 363 | 34 | `.agent/moteur.md` — 356.2.b.1, 363) portent restent refusées, désormais sous **seize** lignes nommées — et ce |
 | 123 | 33 | `.agent/moteur.md` — rend **19 / 123 / 1 038** et son `--format=json` est **identique au byte** — mesuré en… |
 | 709 | 32 | `.agent/database.md` — **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir… |
@@ -1380,8 +1380,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 200 | 29 | `.agent/moteur.md` — \| `unsupported_keyword` \| 195 \| **200** (`grant_keyword:*` ×5 entre) \| |
 | 110 | 29 | `.agent/moteur.md` — **ET 19 ET 110 DEPUIS LE 2026-08-27 — task-41, tranche 3, l'EMPOWERED ABILITY (828).**… |
 | 201 | 29 | `.agent/moteur.md` — \| temps \| **201,5 s** (2,86 partie/s) \| **466,7 s** (2,47 partie/s) \| |
+| 102 | 28 | `.agent/moteur.md` — est postnominal et il le lit depuis toujours (102 artefacts du corpus) ; « *units have… |
 | 118 | 28 | `.agent/moteur.md` — \| `unsupported_effect` \| 118 \| **119** \| |
-| 102 | 26 | `.agent/moteur.md` — est postnominal et il le lit depuis toujours (102 artefacts du corpus) ; « *units have… |
 | 108 | 25 | `.agent/moteur.md` — `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node`… |
 | 429 | 25 | `.agent/moteur.md` — changement réel (`docs/CARDAST.md` §4). `deck-remeasure` rend **429 valeurs / 0 écart**,… |
 | 114 | 25 | `docs/getdesign.md` — \| 114 \| Mélange des deux decks \| Automatique \| Sur le plateau, animée \| |

@@ -113,6 +113,57 @@ final class HomeConsoleTest extends WebTestCase
         self::assertStringContainsString('Corpus baseline', $panel, 'La ligne de base dérive en silence sans elle.');
     }
 
+    /**
+     * **Le tableau des motifs de refus** (task-49). Ce que le moteur refuse ne se lisait que
+     * dans un terminal : `riftbound:effects:coverage` écrit son journal à chaque passage — avec
+     * « un écran lit une mesure, il n'en recalcule jamais une » dans son propre docblock — et
+     * personne ne le lisait.
+     *
+     * Deux choses sont affirmées, et ce sont les deux façons de perdre ce tableau : il porte
+     * les **neuf** motifs (une table à moitié serait pire que rien), et il les imprime **tels
+     * quels** — traduire `unsupported_ability` à l'écran ferait un troisième vocabulaire à côté
+     * de la commande et de `.agent/moteur.md`.
+     *
+     * Le journal vit dans `var/`, qui n'est pas versionné : sur un arbre où il n'a jamais été
+     * écrit, le test constate l'état d'absence de §14.3 — la commande exacte — plutôt que de
+     * sauter, parce que c'est l'état d'un clone frais et qu'il doit s'afficher aussi.
+     */
+    public function test_the_engine_refusals_are_broken_down_in_the_engines_own_words(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        $block = $crawler->filter('#engine-refusals');
+        self::assertCount(1, $block, 'Un bloc, et une ancre stable que la ligne de santé vise.');
+
+        $page = $crawler->html();
+        self::assertStringContainsString('php bin/console riftbound:effects:coverage', $page);
+
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+        self::assertIsString($projectDir);
+        $journal = $projectDir . '/var/effects-coverage-run.json';
+
+        if (!is_file($journal)) {
+            self::assertStringContainsString('Never measured here', $page);
+
+            return;
+        }
+
+        $rows = $crawler->filter('table.rb-table')->last()->filter('tbody tr');
+        self::assertGreaterThan(0, $rows->count());
+
+        $measure = json_decode((string) file_get_contents($journal), true);
+        self::assertIsArray($measure);
+        self::assertIsArray($measure['refusals']);
+        self::assertCount(count($measure['refusals']), $rows, 'Une table à moitié serait pire que rien.');
+
+        foreach (array_keys($measure['refusals']) as $reason) {
+            self::assertStringContainsString((string) $reason, $page, 'Imprimé tel quel, jamais traduit.');
+        }
+    }
+
     /** Un deck vide suffit : ce qui est mesuré est l'absence d'analyse, pas son contenu. */
     private function createDeck(): void
     {

@@ -171,6 +171,75 @@
         </div>
 
         {#
+            La répartition d'un des chiffres de santé, juste sous lui — et **pas** un quatrième
+            bloc au sens de §8.4, qui en compte trois : c'est le détail de « Santé du pipeline »,
+            donc il reste contigu à elle et devant les raccourcis. L'ordre de §8.4 suit la
+            probabilité d'usage, et personne ne va aux tuiles pour savoir pourquoi le moteur
+            refuse une carte.
+
+            Pleine largeur, parce que la colonne de droite ne peut pas la porter : neuf lignes
+            dont la troisième colonne porte quatre sous-motifs (« unsupported_ability ×26,
+            … ») — dans 5/12 de large, la table déborderait à chaque ligne.
+
+            Chaque libellé est l'identifiant du moteur, imprimé TEL QUEL et jamais traduit :
+            c'est ce qui garde `riftbound:effects:coverage`, `.agent/moteur.md` et cet écran
+            d'accord sur le même mot. Le traduire ici ferait trois vocabulaires pour une chose.
+        #}
+        {% for breakdown in breakdowns %}
+            <h2 class="rb-hud-title" id="{{ breakdown.anchor }}">{{ breakdown.title }}</h2>
+            <p class="text-body-secondary">{{ breakdown.summary }}</p>
+
+            {#
+                Table §15.2 : conteneur scrollable obligatoire (le `thead` collant exige un
+                ancêtre scrollable et échoue silencieusement sans lui), `caption` annoncé aux
+                lecteurs d'écran. Aucune colonne triable : l'ordre est celui du service, qui
+                range par ce qu'il compte, et un tri d'écran ferait décider au navigateur de
+                ce que la mesure dit.
+            #}
+            <div class="rb-table-wrap rb-table-wrap--auto mb-3">
+                <table class="table rb-table">
+                    <caption class="visually-hidden">{{ breakdown.summary }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Refusal</th>
+                            <th scope="col" class="rb-num">Cards</th>
+                            <th scope="col">Leading detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in breakdown.rows %}
+                            <tr>
+                                <td>{{ row.label }}</td>
+                                <td class="rb-num">{{ row.count }}</td>
+                                <td class="text-body-secondary">{{ row.detail }}</td>
+                            </tr>
+                        {% else %}
+                            {# Table vide : le `thead` RESTE affiché (§15.2), sinon la page saute. #}
+                            <tr>
+                                <td colspan="3">
+                                    <div class="rb-empty">
+                                        <p class="rb-empty__title">Never measured here</p>
+                                        <p class="rb-empty__text">
+                                            The journal lives in <code>var/</code>, which is not versioned.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {#
+                §8.4 : chaque chiffre mène à sa source. Celle-ci n'est pas un écran mais une
+                commande, donc §14.3 s'applique — et elle est affichée que le tableau soit
+                plein ou vide, parce qu'elle est ce qui l'a écrit ET ce qui en sort le détail
+                carte par carte (`--refusal=…`).
+            #}
+            <code class="rb-empty__cmd d-block mb-5">{{ breakdown.command }}</code>
+        {% endfor %}
+
+        {#
             Raccourcis, pas navigation. Quatre tuiles, ce que §8.4 prévoit — la quatrième est
             arrivée le jour où le règlement a eu son écran, pas avant. La règle n'a pas changé :
             chacune doit mener à un écran qui existe, et l'import de deck comme la recherche

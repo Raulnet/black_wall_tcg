@@ -64,6 +64,15 @@ final class RiftboundReportEffectCoverageCommand extends Command
      * Le journal, écrit à **chaque** passage — même contrat que `var/kpi-coverage-run.json` et
      * `var/cardast-run.json` : un écran lit une mesure, il n'en recalcule jamais une. Balayer
      * 1 180 artefacts n'a rien à faire dans le rendu d'une page.
+     *
+     * **IL A UN LECTEUR DEPUIS LA TASK-49 (2026-08-30)**, et il valait la peine de le dire :
+     * la phrase ci-dessus était écrite pour un lecteur qui n'était jamais venu — aucun service,
+     * aucun écran ne l'ouvrait. L'accueil en tire désormais le tableau des motifs de refus
+     * (`EffectsCoverageRefusals`).
+     *
+     * **La forme du journal ne bouge pas d'une clef**, et c'est ce qui rendait la task petite :
+     * `measuredAt`, `totals`, `playable`, `refusals` (motif → sous-motif → nombre de CARTES) et
+     * `inert` portaient déjà tout ce qu'un tableau demande. Ce qui a changé est qu'on le lit.
      */
     private const JOURNAL = '/var/effects-coverage-run.json';
 

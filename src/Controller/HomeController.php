@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Contract\PipelineBreakdownInterface;
 use App\Core\Contract\PipelineHealthInterface;
 use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Health\DeckAnalysisHealth;
@@ -35,6 +36,12 @@ final class HomeController extends AbstractController
      * Rien n'est recalculé ici : chaque chiffre est lu, soit en base, soit dans un journal
      * qu'une commande a écrit. Un accueil qui relance un pipeline est un accueil qu'on
      * n'ouvre plus.
+     *
+     * **Un SECOND contrat de plugin depuis la task-49** (`PipelineBreakdownInterface`), et il
+     * répond à l'autre question : `checks()` dit « où en est cette chose », `breakdowns()` dit
+     * « de quoi ce chiffre est-il fait ». Les fusionner aurait demandé à `HealthCheck` de
+     * porter des lignes — donc à tout lecteur d'une ligne de santé de savoir qu'elle peut en
+     * cacher neuf.
      */
     #[Route('/', name: 'app_home')]
     public function index(
@@ -44,6 +51,7 @@ final class HomeController extends AbstractController
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
         PipelineHealthInterface $pipelineHealth,
+        PipelineBreakdownInterface $pipelineBreakdown,
         DeckAnalysisHealth $analysisHealth,
         DeckAnalysisFreshness $freshness,
     ): Response {
@@ -65,6 +73,7 @@ final class HomeController extends AbstractController
             'ruleCounts' => $ruleCounts,
             'recentDecks' => $deckRepository->findRecentlyAnalysed(4),
             'health' => [...$analysisHealth->checks($survey), ...$pipelineHealth->checks()],
+            'breakdowns' => $pipelineBreakdown->breakdowns(),
         ]);
     }
 }
