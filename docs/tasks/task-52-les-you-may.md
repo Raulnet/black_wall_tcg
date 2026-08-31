@@ -217,6 +217,152 @@ donc la task-44 — la phrase des vingt-cinq remesures précédentes, sur un gen
    `kind` (une confirmation oui/non) est un amendement de §12.12, pas une invention en passant.
    La remontée se rédige dans le dossier, elle ne s'implémente pas.
 
+### Tranche 2 — LIVRÉE (2026-08-31), et c'est le REPLI, mesuré avant d'être choisi
+
+**Le point 1 du cadrage a été mesuré avant d'écrire une ligne**, par une sonde jetable : le
+compilateur patché pour rendre le nœud `optional` **transparent** (il aplatit son `effect` au lieu
+de refuser), la couverture relue, la sonde retirée. Sur les **32** cartes de premier obstacle :
+
+| Ce que l'enveloppe ouverte donnerait | Combien |
+|---|---|
+| **entreraient** | **2** — `ogn-224-298` (jouable), `sfd-032-221` (exécutable) |
+| tomberaient **plus profond** | **30** |
+
+`19 / 144 / 1 017` deviendrait `20 / 145 / 1 015`, et les trente se répartiraient sur dix motifs
+(`unsupported_effect:play` +7, `:move` +6, `:return` +5, `:reveal` +2 ; `unsupported_node:cost_gated`
++3, `:choose` +2, `:conditional:matches_filter` +1 ; `targeting_effect:deal_damage:zone:battlefield`
++2, `:kill:filter:statComparisons` +1 ; `unsupported_field:channel.target` +1). **La somme se
+referme : 30 + 2 = 32.**
+
+#### Où le « you may » se pose, mesuré carte par carte
+
+| Où l'`optional` se trouve | Cartes | Règle | Quand la question se pose |
+|---|---|---|---|
+| **première** partie de l'Effect d'une **capacité déclenchée** | **29** | 383.3.a | à la **finalisation** |
+| dans un **`spell_effect`** | **3** | 359.3.d | à la **résolution** |
+| plus loin dans l'Effect (en plus de la première) | 2 (`sfd-170-221`, `sfd-170a-221`) | 383.3.a.3 | à la **résolution** |
+| niché plus bas (`ogn-281-298`) | 1 | — | — |
+
+#### Le point 2 : la piste `target` est REFUTÉE par la règle, pas écartée par prudence
+
+Le cadrage demandait de lire la **359.3.e** avant de l'écrire. Elle s'intitule « *Handling illegal
+and impossible instructions* » et ne parle **que** de ça :
+
+```
+359.3.e.6.  Instructions that can't be followed, either because of illegal targets or other
+            circumstances, are ignored.
+359.3.e.7.  If all of an instruction's Targets become Invalid or Unavailable …, that instruction
+            will not execute.
+359.3.e.9.  The process for a card's choice becoming Invalid or Unavailable is referred to as
+            mistargeting.
+```
+
+Une instruction **ignorée faute de cible** et une instruction **déclinée par son contrôleur** sont
+deux faits opposés, et la 359.3.e ne connaît que le premier. Répondre au « you may » par une porte
+« aucune » de l'attente `target` ferait **du mistargeting le vocabulaire d'une décision** — et la
+383.3.a.1 dit le contraire en toutes lettres : « *The decision of "may" … is solely whether or not
+to **perform** said triggered ability* ». La décision porte sur la **capacité**, jamais sur une
+cible. **La piste n'est donc pas écrite**, ce que le point 2 du cadrage demandait explicitement.
+
+**Et les DEUX entrantes le confirment plutôt que d'y échapper** : `sfd-032-221` est un 383.3.a nu
+(« *When you play me, you may kill a gear* ») — un oui/non **sans coût**, donc l'attente `pay` ne
+peut pas le servir : son `detail` vaudrait `{energy: 0, power: []}`, c'est-à-dire « *on a regardé et
+il ne reste rien à payer* », la réponse exacte que `.agent/routing.md` interdit de fabriquer.
+`ogn-224-298` est un **sort**, donc sa question se pose à la résolution, plus loin encore de toute
+attente existante.
+
+#### Ce que la tranche écrit : la SEPTIÈME scission, somme close
+
+`unsupported_node: optional` passe de **32 cartes à ZÉRO**, remplacé par **onze** lignes nommées par
+l'**effet interne** — parce que c'est lui qui dit le travail, les 30 tombant de toute façon plus
+profond une fois l'enveloppe ouverte :
+
+| ligne | cartes | | ligne | cartes |
+|---|---|---|---|---|
+| `optional:play` | **7** | | `optional:deal_damage` | 2 |
+| `optional:move` | **6** | | `optional:reveal` | 2 |
+| `optional:return` | **5** | | `optional:channel` | 1 |
+| `optional:kill` | 3 | | `optional:ready` | 1 |
+| `optional:discard` | 3 | | `optional:sequence` | 1 |
+| | | | `optional:choose` | 1 |
+
+**7 + 6 + 5 + 3 + 3 + 2 + 2 + 1 + 1 + 1 + 1 = 32**, et un test DATÉ l'affirme sur le corpus entier
+(`RiftboundPlayableCardsTest` `#optional-somme-close`) : il rougit le jour où une carte entre, où
+une ligne apparaît, ou où un handler d'effet interne en fait tomber une plus profond.
+
+**AUCUNE colonne ne bouge** — 19 / 144 / 1 017, déclencheurs neutralisés 6, listes de corpus
+76 / 83 — et c'est la SEPTIÈME fois qu'un refus opaque devient des lignes nommées sans qu'une carte
+n'entre, après `activated` (task-29), `conditional` (task-35), son `existence`, `use_restriction`
+(task-41 T2), les coûts additionnels (task-42 T3) et la passive amie (task-43 T2).
+
+<a id="remontee-dixieme-kind"></a>
+## REMONTÉE AU DESIGN — le dixième `AwaitingKind` : une confirmation OUI/NON
+
+**Elle est rédigée ici et ne s'implémente pas** (⚖️ n°1 du cadrage : le vocabulaire de §12.12 est
+fermé côté design, et un dixième `kind` est un **amendement de la spécification**, pas une invention
+en passant).
+
+### Ce que la règle demande
+
+```
+383.3.a.   If a Triggered Ability says "you may" or "they may" as the first part of its Effect,
+           the controller of its source will choose whether or not to perform the Triggered
+           Ability during finalization.
+383.3.a.1. The decision of "may" when it appears in this way is solely whether or not to perform
+           said triggered ability.
+383.3.a.2. If the controller … chooses not to perform …, it is removed from the chain and is
+           considered to have not triggered.
+383.3.a.3. If "you may" … appears in any later part of the Effect …, it is decided on resolution.
+```
+
+Une question **binaire, sans coût, sans cible, sans candidate à énumérer**, posée au contrôleur
+d'un item — à la **finalisation** (383.3.a) ou **pendant une résolution** (383.3.a.3, 359.3.d pour
+un sort).
+
+### Pourquoi aucune des neuf ne la sert
+
+| Attente | Ce qu'elle sert | Pourquoi elle se tordrait |
+|---|---|---|
+| `pay` (444) | un **reste-à-payer** `{energy, power}` | le servir à `{0, []}` dirait « *on a regardé, il ne reste rien* » — une réponse, et une réponse fausse |
+| `target` (355.8) | une **désignation** que la règle exige pour poser | 383.3.a.1 décide de la capacité, pas d'une cible ; et une porte « aucune » ferait du **mistargeting** (359.3.e.9) le mot d'une décision |
+| `choice` (422.1.a) | des candidates **de la main** | il n'y a aucune carte à désigner |
+| `order_triggers` (382) | une **permutation** | un ordre d'un élément n'en est pas un, et il n'y a rien à ordonner |
+| les cinq autres | mulligan, réaction, showdown, discrétionnaire, `none` | aucune ne pose une question sur un item Pending |
+
+### Ce que la tranche 1 a servi sous `pay`, et pourquoi ça N'EST PAS ce cas
+
+La tranche 1 sert **le « you may **payer** »** — un 383.3.a dont la première instruction est un
+coût en **ressources**. Il y a alors un reste-à-payer réel, les `add:` de la 444.2.c y répondent, et
+`basecost:pay:` / `basecost:decline:` sont les deux issues. **Le oui/non NU n'a pas ce nombre**, et
+c'est toute la différence : servir `{0, []}` serait affirmer qu'on a mesuré quelque chose.
+
+### La forme proposée, à trancher par le design
+
+- **`kind: confirm`** (383.3.a / 383.3.a.3), `seat` = le contrôleur de l'item ;
+- **`detail` = `{stepIndex, source: {instanceId, cardId, name, location}}`** — la forme de la 7a
+  moins les `candidates`, parce qu'il n'y a rien à énumérer. **Aucune clef `id`** : le navigateur
+  compose, comme partout ;
+- **deux actions dans l'offre** : `confirm:yes:{instance}` et `confirm:no:{instance}`, la seconde
+  appliquant la 383.3.a.2 (`withdrawPendingAbility()`, déjà écrit) à la finalisation, et
+  l'instruction **ignorée** (359.3.e.6) à la résolution ;
+- **servi aux deux sièges** : la Chain pose ses cartons face visible (328), donc « il doit répondre »
+  est public ; il n'y a **rien** de privé à masquer, ce qui distingue cette attente de `choice` ;
+- **`SuspensionStage`** gagnerait une **cinquième** valeur pour le cas 383.3.a.3 / 359.3.d (une
+  suspension **pendant** une résolution qui n'attend ni carte de main ni cible), le cas 383.3.a
+  réutilisant le moment de la tranche 1 ;
+- **politique CPU** : un aveu de plus, sur le modèle de `declines_optional_costs` — et le même
+  arbitrage, un siège CPU **décline toujours** tant qu'aucun `CardScorer` ne sait comparer un effet
+  à rien.
+
+### Ce que ça vaut, chiffré
+
+**DEUX cartes** sur 1 180 entreraient aujourd'hui (`sfd-032-221` par la 383.3.a, `ogn-224-298` par
+la 359.3.d), et **trente** attendraient un handler d'effet interne. C'est le chiffre à mettre en
+regard du coût — un `kind` de plus dans un vocabulaire fermé, une branche de projection, une
+politique, un moment de suspension, et **la première ligne de JS de plateau depuis la task-40**
+(aucun des neuf modules ne sait rendre une confirmation). **Le dossier publie le nombre, il ne
+recommande rien** : c'est au design de dire si deux cartes valent une dixième attente.
+
 ### Mesures de fin
 
 Coverage avant/après (somme close par ligne scindée, entrantes listées, refusées-plus-profond

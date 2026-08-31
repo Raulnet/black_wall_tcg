@@ -928,6 +928,27 @@ make kpi-coverage
 # `combat_won` et de `Captain Farron` pour la QUATRIÈME fois. Et même avec une liste qui la
 # porterait, `declines_optional_costs` décline toujours (⚖️ n°2). Détail :
 # .agent/moteur.md#le-cout-optionnel, #le-cout-optionnel-remesure et #duree-cpu-52.
+# ET LE « you may » NU SE SCINDE SANS QU'UNE CARTE N'ENTRE (task-52, tranche 2, le même jour),
+# ce qui est la SEPTIÈME fois qu'un refus opaque devient des lignes NOMMÉES : `unsupported_node:
+# optional` passe de 32 cartes à ZÉRO, remplacé par ONZE lignes dont la somme est 32 au chiffre
+# près — `optional:play` 7, `:move` 6, `:return` 5, `:kill` 3, `:discard` 3, `:deal_damage` 2,
+# `:reveal` 2, `:channel` 1, `:ready` 1, `:sequence` 1, `:choose` 1. Les trois colonnes ne bougent
+# pas (19 / 144 / 1 017), les listes de corpus non plus (76 / 83).
+# LE NOM EST CELUI DE L'EFFET INTERNE ET PAS CELUI DE L'ENVELOPPE, et c'est MESURÉ par une SONDE
+# JETABLE — l'`optional` rendu transparent, la couverture relue, la sonde retirée (le motif de la
+# task-37 et de la task-42 tranche 3) : TRENTE des 32 tomberaient de toute façon plus profond une
+# fois l'enveloppe ouverte, leur `play`, `move`, `return` ou `reveal` n'ayant aucun handler.
+# ⚠️ ET LA PISTE QUE LE CADRAGE DONNAIT À INSTRUIRE EST RÉFUTÉE PAR LA RÈGLE : répondre à un
+# « you may » qui CIBLE par l'attente `target` avec une porte « aucune » ferait du MISTARGETING
+# (359.3.e.9) le vocabulaire d'une DÉCISION — la 359.3.e ne connaît qu'une instruction IGNORÉE
+# faute de cible, et la 383.3.a.1 dit que la décision porte sur la CAPACITÉ et jamais sur une
+# cible. Les deux cartes que l'enveloppe ouverte ferait entrer le confirment : l'une est un 383.3.a
+# NU (donc sans reste-à-payer — `pay` servirait {0, []}, une réponse fausse), l'autre est un SORT
+# dont le « you may » se décide à la résolution (359.3.d).
+# LE DIXIÈME `AwaitingKind` EST DONC UNE REMONTÉE AU DESIGN, rédigée et NON implémentée — forme
+# proposée, les cinq raisons pour lesquelles aucune des neuf ne sert la question, et le chiffre
+# qu'elle vaut (DEUX cartes sur 1 180) : docs/tasks/task-52-les-you-may.md#remontee-dixieme-kind.
+# Détail : .agent/moteur.md#loptionnel-se-scinde et #la-piste-target-est-refutee.
 # Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 144 sont exécutables sans rien exécuter,
 # et 1 017 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de

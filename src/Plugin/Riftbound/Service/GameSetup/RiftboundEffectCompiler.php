@@ -2423,11 +2423,61 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 383.3.a / 383.3.a.3 — le « *you may* » NU, refusé sous le nom de ce qu'il enveloppe
+        // plutôt que sous le sien (`#optional-se-scinde`).
+        if ($kind === 'optional') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'optional:' . $this->optionalInnerName($node['effect'] ?? null),
+            );
+        }
+
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
         $this->push($steps, $bindings, $this->step($node, $bindings), $node);
+    }
+
+    /**
+     * <a id="optional-se-scinde"></a>
+     * ## Ce qu'un « *you may* » enveloppe, et pourquoi c'est CE nom-là que le refus porte
+     *
+     * La 383.3.a fait décider au contrôleur, **à la finalisation**, s'il exécute une capacité
+     * déclenchée dont l'Effect commence par « *you may* » — et la 383.3.a.1 dit que la décision est
+     * « *solely whether or not to **perform** said triggered ability* », donc un **oui/non NU**,
+     * sans coût, sans cible et sans rien à servir. La 383.3.a.3 déplace le même oui/non **à la
+     * résolution** quand le « you may » vient plus loin dans l'Effect ; un `spell_effect` le pose
+     * ailleurs encore (359.3.d).
+     *
+     * **Aucune des neuf attentes ne sert cette question sans se tordre** (§12.12), et c'est mesuré
+     * plutôt que supposé : l'attente `pay` sert un **reste-à-payer** — son `detail` vaudrait ici
+     * `{energy: 0, power: []}`, c'est-à-dire « *on a regardé et il ne reste rien à payer* », la
+     * réponse exacte que `.agent/routing.md` interdit de fabriquer ; et `target` sert une
+     * **désignation** que la 355.8 exige pour poser, alors que la 383.3.a.1 décide de la capacité
+     * et non d'une cible. Le dixième `kind` est donc une **remontée au design** et non une
+     * invention en passant : `docs/tasks/task-52-les-you-may.md` la rédige.
+     *
+     * **D'ici là le refus porte le nom de l'EFFET INTERNE**, parce que c'est lui qui dit le travail :
+     * sur les 32 cartes du corpus, **30** tomberaient de toute façon plus profond une fois
+     * l'enveloppe ouverte (mesuré par une sonde jetable — `optional` rendu transparent, couverture
+     * relue, sonde retirée), leur `play`, `move`, `return` ou `reveal` n'ayant aucun handler. Nommer
+     * l'enveloppe aurait dit « une question sans porte » de trente cartes dont ce n'est pas le
+     * premier obstacle.
+     */
+    private function optionalInnerName(mixed $inner): string
+    {
+        if (!is_array($inner)) {
+            return 'malformed';
+        }
+
+        $kind = is_string($inner['kind'] ?? null) ? $inner['kind'] : 'malformed';
+
+        if ($kind !== 'action') {
+            return $kind;
+        }
+
+        return is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
     }
 
     /**

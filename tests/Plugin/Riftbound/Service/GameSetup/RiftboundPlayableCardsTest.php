@@ -180,7 +180,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
     private const DESIGNATION_HERE_LISTENERS = [
         'ogn-279-298' => 'unsupported_node:choose',       // Fortified Position — « choose a unit »
-        'ogn-285-298' => 'unsupported_node:optional',     // Reaver's Row — « you may move a friendly unit »
+        'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
         'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
         'sfd-126-221' => 'trigger_subject_unknown:any/unrecorded', // Loyal Pup — « when you defend at a battlefield »
     ];
@@ -1426,6 +1426,74 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.
         self::assertSame(GameEvent::BecameEmpowered, GameEvent::emitted('became_empowered'));
         self::assertNull(UnemittedEvent::of('became_empowered'));
+    }
+
+    /**
+     * **383.3.a / 383.3.a.3 — le « *you may* » NU se scinde en ONZE lignes, somme CLOSE (task-52, T2).**
+     *
+     * <a id="optional-somme-close"></a>
+     * `unsupported_node: optional` comptait **32 cartes** sous un seul mot ; il en compte **zéro**,
+     * et les onze lignes qui le remplacent totalisent 32 au chiffre près. C'est la SEPTIÈME fois
+     * qu'un refus opaque devient des lignes nommées, et la seconde de cette task.
+     *
+     * **Le nom est celui de l'EFFET INTERNE et pas celui de l'enveloppe**, parce que c'est lui qui
+     * dit le travail : une sonde jetable (l'`optional` rendu transparent, la couverture relue, la
+     * sonde retirée) mesure que **30 des 32** tomberaient de toute façon plus profond — leur `play`,
+     * `move`, `return` ou `reveal` n'a aucun handler. Les DEUX seules qui entreraient
+     * (`ogn-224-298` en jouable, `sfd-032-221` en exécutable) enveloppent un `kill`, et **aucune
+     * attente existante ne sert leur question** : voir `RiftboundEffectCompiler`
+     * `#optional-se-scinde`, et la remontée au design dans `docs/tasks/task-52-les-you-may.md`.
+     *
+     * **Ce test est DATÉ** : il rougit le jour où une carte entre, où une ligne apparaît, ou où un
+     * handler d'effet interne fait tomber une de ces cartes plus profond — les trois sont des
+     * mouvements voulus, et chacun demande de relire ce tableau plutôt que de le corriger.
+     */
+    public function test_the_bare_you_may_splits_into_named_lines_that_sum_to_the_old_count(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        $tally = [];
+        $counted = 0;
+        foreach ($this->wholeCorpus() as $cardId) {
+            $compilation = $compiler->compile($cardId);
+
+            if ($compilation->isExecutable) {
+                continue;
+            }
+
+            if ($compilation->refusal !== EffectCompilationRefusal::UnsupportedNode) {
+                continue;
+            }
+
+            $detail = (string) $compilation->detail;
+            if (!str_starts_with($detail, 'optional')) {
+                continue;
+            }
+
+            $tally[$detail] = ($tally[$detail] ?? 0) + 1;
+            ++$counted;
+        }
+
+        ksort($tally);
+
+        self::assertSame([
+            'optional:channel' => 1,
+            'optional:choose' => 1,
+            'optional:deal_damage' => 2,
+            'optional:discard' => 3,
+            'optional:kill' => 3,
+            'optional:move' => 6,
+            'optional:play' => 7,
+            'optional:ready' => 1,
+            'optional:return' => 5,
+            'optional:reveal' => 2,
+            'optional:sequence' => 1,
+        ], $tally, '383.3.a — onze lignes nommées, et pas un `optional` nu qui survivrait');
+
+        self::assertSame(32, $counted, 'la somme est CLOSE : 32 cartes avant, 32 après');
     }
 
     /**
