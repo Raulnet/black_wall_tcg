@@ -244,7 +244,8 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  *
  * @see PrintedCharacteristics ce qu'il enveloppe — la couche 0
  * @see MightKeyword           le vocabulaire fermé qu'il applique (807, 814)
- * @see UnitMight              la question qu'il répond, et ses deux lecteurs (Cleanup, Combat)
+ * @see AssignmentKeyword      815 — la seconde question, `hasTank()` (`#hasTank`, task-54)
+ * @see UnitMight              les deux questions qu'il répond, et leurs lecteurs (Cleanup, Combat)
  */
 final readonly class LayersResolver implements UnitMight
 {
@@ -313,6 +314,58 @@ final readonly class LayersResolver implements UnitMight
             $card->instanceId,
             self::MAX_PASSES,
         ));
+    }
+
+    /**
+     * **815 / 815.3 — cet objet a-t-il Tank ?**, la question de `UnitMight` `#hasTank`.
+     *
+     * ```
+     * 815.2. Multiple instances of Tank are redundant.
+     * 815.3. Tank … may be checked or referenced by other Game Effects.
+     * ```
+     *
+     * <a id="hasTank"></a>
+     * ## Les mêmes trois sources que la Might, sans la couche Arithmetic — 815.2 contre 807.2
+     *
+     * Tank n'a pas de X (`AssignmentKeyword` `#redondant-et-booleen`), donc il n'entre jamais dans
+     * `abilityLayer()` — cette méthode boucle sur `MightKeyword::cases()` et un `AssignmentKeyword`
+     * n'y répondrait à aucun `===` — ni dans `arithmetic()`, qui ne connaît que des sommes. La
+     * question est un **constat**, pas un calcul : l'imprimé, un effet à durée de la couche Ability,
+     * ou un accord continu (`continuousGrants()`, la même liste qu'`abilityLayer()` reçoit déjà).
+     *
+     * **`continuousGrants()` est réutilisée telle quelle**, et c'est ce qui répond au ⚖️ n°1 de la
+     * task-54 : « *le prédicat lit l'imprimé + les accords continus de la couche Ability — les six
+     * sources du résolveur, rien de neuf* ». Aucune boucle n'est dupliquée pour Tank ; celle qui
+     * collecte déjà les passives amies et l'Empowered Ability sert deux questions au lieu d'une.
+     *
+     * **Hors du Board, seule la couche 0 répond** (711, `#hors-board`) : un objet qui a quitté le
+     * Board n'a plus d'effet actif ni d'accord continu qui tienne (124.1, 441.2), donc l'imprimé est
+     * la seule source qui reste — court-circuiter évite de construire `continuousGrants()` pour
+     * une carte dont la question ne se pose plus.
+     */
+    public function hasTank(Boardgame $game, CardInstance $card): bool
+    {
+        if ($this->printed->hasKeyword($card, AssignmentKeyword::Tank)) {
+            return true;
+        }
+
+        if (!$card->zone()->isOnBoard()) {
+            return false;
+        }
+
+        foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === AssignmentKeyword::Tank) {
+                return true;
+            }
+        }
+
+        foreach ($this->continuousGrants($game, $card) as $grant) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === AssignmentKeyword::Tank) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

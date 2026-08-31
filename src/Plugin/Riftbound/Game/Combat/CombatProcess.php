@@ -54,11 +54,13 @@ use App\Plugin\Riftbound\Game\TurnState;
  *   d'émetteur pour eux. Même arbitrage que les deux tâches vides du tour (315.2.a.1, 317.1.a) ;
  * - **464.2.e — les Triggered Abilities de l'établissement des désignations**, et donc la Combat
  *   Chain de la 464.2.f. Rien ne se déclenche sur une désignation, faute d'événement ;
- * - **465.2.c.2 à 465.2.c.10 — l'ORDRE d'assignation des dégâts.** Neuf sous-règles qui décrivent
- *   les contraintes que `Tank`, `Backline` et les replacement effects posent sur l'ordre. Aucun de
- *   ces mots-clefs n'est compilé, donc l'ordre est libre et l'assignation suit celui des unités —
- *   déterministe et arbitraire, exactement comme l'ordre intra-siège des déclenchements (383.3.d).
- *   Ce qui le débloquera est un `LayersResolver`, pas une règle qui manque ;
+ * - **465.2.c.2 — l'ordre ENTRE unités qui ne portent aucune contrainte** reste libre et suit celui
+ *   des unités du plateau — déterministe et arbitraire, exactement comme l'ordre intra-siège des
+ *   déclenchements (383.3.d). Ce que Tank contraint est écrit, lui, depuis la task-54 (`#assign`) ;
+ * - **465.2.c.5 à 465.2.c.10 — le RESTE de l'ordre.** Cinq sous-règles qui décrivent les
+ *   contraintes que `Backline` et les replacement effects posent, en plus de Tank. Aucun des deux
+ *   n'est compilé, donc elles restent hors périmètre — ce qui les débloquera est leur propre
+ *   lecteur, sur le modèle de `hasTank()` ;
  * - **466.1.a.2 (3d) — le Recall des Attackers si des Defenders restent.** Écrit, lui : c'est ce
  *   qui distingue un assaut repoussé d'un assaut victorieux, et la 466.3.d en fait la condition du
  *   « No Result » ;
@@ -730,6 +732,7 @@ final class CombatProcess
     }
 
     /**
+     * <a id="assign"></a>
      * 465.2.c.3 / 465.2.c.4 — répartir `$amount` de dégâts sur `$targets`, **de quoi être létal et
      * pas plus**, une unité à la fois.
      *
@@ -742,7 +745,8 @@ final class CombatProcess
      *
      * Les deux ensemble décrivent un algorithme et pas une préférence : on remplit une unité
      * jusqu'au létal, puis on passe à la suivante, et le reliquat va sur la dernière quand il n'y a
-     * plus personne. L'**ordre** entre unités, lui, est libre ici (`#ecarte`, 465.2.c.2).
+     * plus personne. L'**ordre** entre unités qui ne portent aucune contrainte, lui, reste libre ici
+     * (`#ecarte`, 465.2.c.2) ; celui que Tank impose est posé par `tankFirst()` avant la boucle.
      *
      * @param list<CardInstance> $targets
      *
@@ -750,6 +754,7 @@ final class CombatProcess
      */
     private function assign(Boardgame $game, int $amount, array $targets): array
     {
+        $targets = $this->tankFirst($game, $targets);
         $assigned = [];
 
         foreach ($targets as $position => $target) {
@@ -770,5 +775,54 @@ final class CombatProcess
         }
 
         return $assigned;
+    }
+
+    /**
+     * **815.1.b / 815.1.c.2 — les porteurs de Tank d'ABORD**, dans un ordre stable sinon.
+     *
+     * ```
+     * 815.1.b.   [Tank] is functionally short for "I must be assigned lethal damage before any
+     *            other unit with the same controller as me that does not have [Tank]."
+     * 815.1.c.2. If more than one unit with Tank is present with the same controller in Combat,
+     *            damage may be assigned to any of them. Units without Tank are invalid assignments
+     *            until all units with Tank have lethal damage assigned to them.
+     * ```
+     *
+     * <a id="pourquoi-une-partition"></a>
+     * ## Une partition STABLE, jamais un tri qui départagerait les Tanks entre eux
+     *
+     * La 815.1.c.2 laisse le contrôleur assigner « *to any of them* » entre plusieurs porteurs de
+     * Tank — ce n'est PAS un ordre imposé, c'est une absence de contrainte, exactement comme
+     * `#ecarte` le dit déjà des unités qui n'en portent aucune. Trier les Tanks entre eux inventerait
+     * donc une règle ; la partition garde l'ordre du plateau à l'intérieur de chaque groupe, ce qui
+     * revient au comportement d'avant la task-54 dès que `$targets` n'a qu'une seule sorte d'unité.
+     *
+     * <a id="pourquoi-pas-un-filtre"></a>
+     * ## Elle épuise le budget sur les Tanks avant que le reste ne soit atteignable — 815.1.c.2
+     *
+     * « *Units without Tank are invalid assignments until all units with Tank have lethal damage
+     * assigned to them* » : `assign()` n'a rien de plus à faire pour l'honorer, parce que la boucle
+     * remplit ses cibles dans l'ordre où elle les reçoit. Poser les Tanks en tête suffit donc à
+     * rendre les non-Tanks injoignables tant que le budget n'a pas rempli les premiers — la même
+     * garantie qu'un filtre séparé aurait demandé d'écrire à la main.
+     *
+     * @param list<CardInstance> $targets
+     *
+     * @return list<CardInstance>
+     */
+    private function tankFirst(Boardgame $game, array $targets): array
+    {
+        $tanks = [];
+        $others = [];
+
+        foreach ($targets as $target) {
+            if ($this->might->hasTank($game, $target)) {
+                $tanks[] = $target;
+            } else {
+                $others[] = $target;
+            }
+        }
+
+        return [...$tanks, ...$others];
     }
 }

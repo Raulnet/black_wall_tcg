@@ -68,10 +68,17 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * <a id="tank"></a>
  * ## Ce qui n'est PAS ici, et pourquoi chacun est une autre task
  *
- * `[Tank]` (815) est le faux frère à ne pas laisser entrer : il porte lui aussi sur un Combat,
- * mais il change **l'assignation** des dégâts (465.2.c) et non le Might. `[Deflect]` (809) taxe le
- * fait d'être choisi (356.2.a.2), `[Accelerate]` (805) est un coût additionnel (355.1.a). Aucun
- * n'est une caractéristique, tous restent refusés sous leur propre nom.
+ * `[Deflect]` (809) taxe le fait d'être choisi (356.2.a.2), `[Accelerate]` (805) est un coût
+ * additionnel (355.1.a) : ni l'un ni l'autre n'est une caractéristique, et les deux restent refusés
+ * sous leur propre nom.
+ *
+ * **`[Tank]` (815) N'EST PLUS le faux frère depuis la task-54 (2026-08-31).** Il porte bien sur un
+ * Combat, et il change bien **l'assignation** des dégâts (465.2.c) et non le Might — ce qui reste
+ * vrai, et c'est exactement pourquoi il n'a jamais pu rejoindre CETTE liste. Il est entré par sa
+ * propre famille, `AssignmentKeyword`, sous le même `GrantableKeyword` : voir
+ * `GrantableKeyword` `#une-interface-trois-familles` (devenue quatre familles) et
+ * `AssignmentKeyword` `#troisieme-famille` pour ce qui l'applique et pourquoi ce n'est ni
+ * `LayersResolver` ni `KeywordsResolver`.
  *
  * <a id="plus-la-seule-famille"></a>
  * ## Elle n'est plus la seule famille depuis la task-28, et elle n'a pas bougé d'une ligne

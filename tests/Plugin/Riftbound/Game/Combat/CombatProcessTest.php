@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 final class CombatProcessTest extends TestCase
 {
     /** 143.2 — le Might déclaré, comme partout où ce chemin n'a pas de base de données. */
-    private const MIGHT = ['strong' => 3, 'weak' => 1, 'harmless' => 0];
+    private const MIGHT = ['strong' => 3, 'weak' => 1, 'harmless' => 0, 'weak_tank' => 1];
 
     /**
      * La file **vidée une seule fois** par test, parce que `drainEvents()` lit ET vide
@@ -132,6 +132,16 @@ final class CombatProcessTest extends TestCase
      * passer à la suivante, la 465.2.c.4 interdit d'en mettre plus qu'il n'en faut. Le résultat est
      * donc 1/1/1 et pas 3/0/0 ni 2/1/0.
      */
+    /**
+     * **465.2.c.3 / 465.2.c.4 — sur un plateau SANS Tank, l'assignation est celle d'avant la
+     * task-54, au chiffre près.**
+     *
+     * Aucune des cartes déclarées ici ne porte `tank` (`combat()` sans troisième argument), donc
+     * `CombatProcess::tankFirst()` `#pourquoi-une-partition` rend `$targets` dans l'ordre où il les
+     * a reçus — la partition est un `[...$tanks, ...$others]` où `$tanks` est vide. C'est le test de
+     * NON-RÉGRESSION de la 815 : `dealCombatDamage()` est au cœur de toutes les parties, et rien de
+     * ce qu'il assignait ne doit bouger tant qu'aucune unité ne porte le mot-clef.
+     */
     public function test_combat_damage_is_assigned_to_the_minimum_lethal_amount(): void
     {
         $game = $this->contestedBoard();
@@ -153,6 +163,49 @@ final class CombatProcessTest extends TestCase
         // Et en retour : trois défenseurs à 1 Might font 3, l'attaquant à 3 Might les encaisse.
         self::assertSame(3, $battlefield->unitsOf(1)[0]->damage(), 'rule 465.2.b');
         self::assertSame(CombatStep::Resolution, $game->showdown()?->step(), 'rule 465.3');
+    }
+
+    /**
+     * **815.1.b / 815.1.c.2 — le porteur de Tank reçoit les dégâts EN PREMIER**, même posé en
+     * DERNIER sur le plateau — la preuve que l'ordre vient de `tankFirst()` et non d'un hasard
+     * d'insertion.
+     *
+     * Le siège 0 aligne trois défenseurs à 1 Might : deux sans mot-clef, **posés en tête**, et un
+     * `weak_tank` **posé en dernier**. L'attaquant ne porte que 1 Might — de quoi tuer une seule
+     * unité. Sans la task-54, l'unité qui recevrait ce point serait la première de la liste, donc
+     * l'un des deux non-Tank ; avec elle, c'est `weak_tank` — la 815.1.c.2 le dit mot pour mot :
+     * « *Units without Tank are invalid assignments until all units with Tank have lethal damage
+     * assigned to them* ».
+     */
+    public function test_a_tank_bearing_unit_is_assigned_lethal_damage_before_the_others(): void
+    {
+        $game = $this->contestedBoard();
+        $battlefield = $game->battlefieldAt(0);
+        $battlefield->units->add($this->unit(0, 'weak', 1));
+        $tank = $this->unit(0, 'weak_tank', 2);
+        $battlefield->units->add($tank);
+
+        // L'attaquant du siège 1 est ramené à 1 Might : tout juste de quoi tuer UNE unité.
+        $battlefield->units->remove($battlefield->unitsOf(1)[0]->instanceId);
+        $battlefield->units->add($this->unit(1, 'weak', 0));
+
+        $combat = $this->combat(['weak_tank' => ['tank' => 1]]);
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        self::assertSame(1, $tank->damage(), 'rule 815.1.b: le porteur de Tank est frappé en premier');
+        foreach ($battlefield->unitsOf(0) as $defender) {
+            if ($defender->instanceId === $tank->instanceId) {
+                continue;
+            }
+            self::assertSame(
+                0,
+                $defender->damage(),
+                'rule 815.1.c.2: invalide tant que le porteur de Tank n’a pas son létal',
+            );
+        }
     }
 
     /**

@@ -31,6 +31,11 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * pense — ce qui est exactement la propriété que `MightKeyword` `#pourquoi-un-enum` avait déjà
  * obtenue pour une famille, généralisée à toutes.
  *
+ * **Une CINQUIÈME famille depuis la task-54 (2026-08-31)** : `AssignmentKeyword` (815, Tank),
+ * qui ne pèse ni sur une caractéristique ni sur une permission de geste mais sur l'**ordre**
+ * d'assignation des dégâts de Combat (465.2.c). Les trois lecteurs ci-dessus la reçoivent de la
+ * même façon, sans qu'aucun n'ait eu à changer — c'est ce que le registre existe pour garantir.
+ *
  * <a id="pas-de-collision"></a>
  * ## Les identifiants ne se recouvrent pas, et c'est vérifié plutôt que supposé
  *
@@ -54,6 +59,7 @@ final class GrantableKeywords
         MightKeyword::class,
         MoveKeyword::class,
         PlayKeyword::class,
+        AssignmentKeyword::class,
     ];
 
     /**

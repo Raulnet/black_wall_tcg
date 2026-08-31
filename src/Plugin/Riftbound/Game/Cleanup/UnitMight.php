@@ -80,10 +80,37 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * `RiftboundTriggerDetector` `#introuvable` : ne pas savoir décrire un objet n'autorise pas à agir
  * dessus.
  *
+ * <a id="hasTank"></a>
+ * ## Elle gagne une SECONDE question depuis la task-54 (2026-08-31) — Tank et l'assignation
+ *
+ * ```
+ * 465.2.c.   Starting with the Attacker, players must assign damage equal to the total Might of
+ *            their Units to the opposing Units.
+ * 815.1.b.   [Tank] is functionally short for "I must be assigned lethal damage before any other
+ *            unit with the same controller as me that does not have [Tank]."
+ * 815.1.c.2. If more than one unit with Tank is present with the same controller in Combat,
+ *            damage may be assigned to any of them. Units without Tank are invalid assignments
+ *            until all units with Tank have lethal damage assigned to them.
+ * ```
+ *
+ * `CombatProcess::assign()` (465.2.c.3/c.4) répartissait ses cibles dans l'ordre du plateau, arbitraire
+ * et documenté comme tel (`CombatProcess` `#ecarte`). Ce n'est plus tout à fait vrai : il doit
+ * d'abord épuiser les porteurs de Tank d'un camp avant d'atteindre les autres, ce qui est une
+ * question sur les objets à assigner et non sur leur Might — d'où une **seconde** méthode plutôt
+ * qu'un paramètre de plus sur `of()`, qui reste la seule question de la 142.4.b.
+ *
+ * **Elle vit sur cette interface et pas sur une seconde**, pour la raison qui garde `Cleanup` et
+ * `Combat` d'accord sur un seul résolveur : les deux questions naissent du même appareil (473-480,
+ * `PrintedCharacteristics`, les accords continus), et les séparer en deux dépendances aurait ouvert
+ * la possibilité qu'un appelant en tienne une à jour sans l'autre. `false` pour une carte que la
+ * source ne connaît pas, même stance que `#null`.
+ *
  * @see \App\Plugin\Riftbound\Game\Layers\LayersResolver           la seule implémentation de moteur
  * @see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics   ce qu'elle interroge (la couche 0)
  * @see \App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics  pour les chemins sans corpus
  * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics pour celui qui l'a
+ * @see \App\Plugin\Riftbound\Game\Layers\AssignmentKeyword        815 — le vocabulaire de `hasTank()`
+ * @see \App\Plugin\Riftbound\Game\Combat\CombatProcess            le seul appelant de `hasTank()`
  */
 interface UnitMight
 {
@@ -93,4 +120,11 @@ interface UnitMight
      * @param Boardgame $game l'état d'où sortent les effets qui s'appliquent (`#le-plateau-entre`)
      */
     public function of(Boardgame $game, CardInstance $card): ?int;
+
+    /**
+     * 815 — cet objet a-t-il Tank ? (`#hasTank`), un booléen jamais un compte (815.2).
+     *
+     * @param Boardgame $game l'état d'où sortent les accords continus (`#hasTank`)
+     */
+    public function hasTank(Boardgame $game, CardInstance $card): bool;
 }

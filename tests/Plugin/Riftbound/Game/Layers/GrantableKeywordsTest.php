@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -48,16 +49,21 @@ final class GrantableKeywordsTest extends TestCase
     {
         self::assertSame(MightKeyword::Assault, GrantableKeywords::tryFrom('assault'));
         self::assertSame(MoveKeyword::Ganking, GrantableKeywords::tryFrom('ganking'));
+        self::assertSame(AssignmentKeyword::Tank, GrantableKeywords::tryFrom('tank'), '815 — task-54');
     }
 
     /**
      * **`null` veut dire « ce moteur ne l'accorde pas »**, jamais « il n'existe pas » : le corpus
      * porte vingt-cinq mots-clefs (800-829) et chacun de ceux qui manquent ici est refusé sous son
      * propre nom, avec la task qui l'ouvrira.
+     *
+     * `backline` (465.2.c.6 — la sœur de Tank dans l'ordre d'assignation, `CombatProcess` `#ecarte`)
+     * remplace `tank` comme exemple depuis la task-54 : ce dernier a désormais sa famille, et
+     * `test_each_identifier_resolves_to_its_own_family` en tient l'assertion positive.
      */
     public function test_an_unknown_identifier_is_null(): void
     {
-        self::assertNull(GrantableKeywords::tryFrom('tank'), '815 — une assignation, pas une couche');
+        self::assertNull(GrantableKeywords::tryFrom('backline'), '465.2.c.6 — hors périmètre, task-54');
         self::assertNull(GrantableKeywords::tryFrom(''));
     }
 
@@ -71,7 +77,7 @@ final class GrantableKeywordsTest extends TestCase
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('477.2');
 
-        GrantableKeywords::from('tank');
+        GrantableKeywords::from('backline');
     }
 
     /** Toute famille implémente le contrat, et chaque valeur cite sa règle. */

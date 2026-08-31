@@ -5504,6 +5504,80 @@ montent ne porte pas le bon **TYPE** d'objet, et non parce qu'il est vide ou imp
 une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et les cartes qu'il déplace
 ne sont dans aucun deck.
 
+<a id="duree-cpu-54"></a>
+#### Ce que `[Tank]` (815) y a changé — remesuré le 2026-08-31 (task-54)
+
+**LA PAIRE DE RÉFÉRENCE BOUGE, et c'est la troisième fois de ce dossier** (après `Garen, Commander`
+task-43 tranche 2, et `Garen Proving Grounds` / `Zed Champion Deck` en seconde paire de la même
+tranche). `Lux Proving Grounds` porte **3 `Lecturing Yordle`** au MainDeck — un `[Tank]` imprimé qui
+pioche « draw 1 » à l'entrée —, vérifié AVANT de mesurer, comme le cadrage l'exigeait.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds`, `deck_plan` / `deck_plan` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-53 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-54 | 17 / 34 / **24,5** / σ5,2 | **20 / 10** | **497** | **2 326** | **57** | **335** | 12 443 |
+
+Suite « avant » reproduite au chiffre près sur `main` (`git stash`, même base) avant de mesurer
+« après ». `draw` 129 → **190** (+61 — trois `Lecturing Yordle` piochent chacun à l'entrée),
+`deal_damage` 92 → **93**, `kill` 48 → **52**. Les parties raccourcissent (σ7,8 → σ5,2, max 50 → 34)
+et Lux **gagne quatre parties de plus** (16-14 → 20-10) : trois unités de plus par partie en
+moyenne développent son plateau plus vite, sans qu'aucune politique n'ait changé — c'est le
+**nombre de cartes jouables** qui bouge, jamais une stratégie.
+
+<a id="la-densite-de-liste-nest-pas-une-densite-de-plateau-54"></a>
+**La SECONDE PAIRE est choisie sur ce que le deck JOUE**, la leçon de
+`#la-densite-de-liste-nest-pas-une-densite-de-plateau` une fois de plus : `Vex Champion Deck` porte
+2 `Mutated Mouser` + 2 `Vex, Mocking`, quatre Tanks au MainDeck. Son `.playbook.json` est
+**périmé** (`event:unit_stunned` n'est plus apparié — un état antérieur du dépôt, sans rapport avec
+cette task), donc les deux sièges tournent sous `unplayable_first_turn` plutôt que `deck_plan`,
+exactement comme `riftbound:game:measure` refuse un critère qu'un deck ne peut plus courir.
+L'adversaire est `Lux Proving Grounds`, qui porte le retrait (`deal_damage`, `kill`).
+
+| `Vex Champion Deck` / `Lux Proving Grounds`, `unplayable_first_turn` / `unplayable_first_turn` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant (`main`) | 17 / 72 / **37,7** / σ17,5 | **0 / 30** | 376 | 1 737 | 13 | 306 | 14 185 | **10** |
+| après (task-54) | 17 / 49 / **26,5** / σ8,9 | **5 / 25** | 400 | 1 759 | **29** | 297 | 11 608 | **1** |
+
+**C'est le plus gros déplacement d'issue du dossier après Assault/Shield** (`#duree-cpu-23`) : un
+deck qui perdait ses **trente** parties en gagne **cinq**, et le mécanisme se lit dans les Burn Out
+— **10 → 1**. Sans Tank, les `Mutated Mouser` et `Vex, Mocking` de Vex mouraient au premier coup
+porté par le retrait de Lux (l'assignation était libre entre toutes les unités), leur plateau ne
+développait jamais, et le deck s'épuisait avant d'avoir pu se battre ; avec Tank, ils absorbent les
+dégâts en premier (815.1.b) et le reste de la garnison survit assez pour contester des Battlefields
+— les parties se terminent désormais par les points au lieu du Burn Out, exactement ce que la 815
+existe pour produire. Les choix de cible plus que doublent (13 → 29) : `Block`, `Mutated Mouser` et
+`Vex, Mocking` compilent désormais et ciblent une unité amie pour lui donner Shield/Tank.
+
+<a id="lecart-bouge-pour-la-premiere-fois"></a>
+**ET L'ÉCART ENTRE LES DEUX LISTES DE CORPUS BOUGE POUR LA PREMIÈRE FOIS EN QUATORZE MESURES** —
+`RiftboundPlayableCardsTest` : il valait **7** depuis la task-40 tranche 3 (dix mouvements
+consécutifs sans le déplacer, `#quatre-entrent-et-les-listes-ne-bougent-pas` et les neuf qui
+suivent), il vaut **8** depuis cette tranche.
+
+| | avant | après |
+|---|---|---|
+| liste jouable, plateau vide | 76 | **81** |
+| liste jouable, une unité au Battlefield | 83 | **89** |
+| écart | 7 | **8** |
+
+**CINQ cartes entrent des DEUX côtés** — `Sunlit Guardian`, `Lecturing Yordle`, `Mutated Mouser`,
+`Towering Combatant`, `Horns of the Dragon`, des unités/gear qui ne ciblent rien — et **`Block`
+entre SEUL dans la seconde** : son `grant_keyword` vise une unité (355.8), donc il n'est offert que
+sur un plateau qui en porte une. C'est la deuxième fois que l'écart bouge, après le passage de 6 à
+7 le 2026-08-25 (task-35, `En Garde`) — et pour la MÊME raison : une entrante qui **cible** grandit
+la seconde liste sans grandir la première, quand toutes les précédentes entraient des deux côtés ou
+d'aucun.
+
+`Taric, Protector`, `Vex, Mocking` ×2 et `Eye of Twilight` ×2 n'entrent dans **aucune** des deux
+listes : `Taric` reste refusé par le `[Tank]` d'une AUTRE de ses capacités (le motif qui persiste,
+détail sous `#static-ability-remesure`), les quatre autres pour le motif du **paiement** —
+`Vex, Mocking` demande un Power **Chaos**, `Eye of Twilight` un Power **Fury**, que les runes
+**Mind** du balayage ne produisent pas (164.2.a), pour la QUINZIÈME fois.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-sept remesures précédentes : rien ici ne
+juge `unplayable_first_turn` ni `first_legal_target`. Ce qui est mesuré est le **nombre de cartes
+jouables** et l'effet mécanique de la 815 sur l'assignation des dégâts, jamais une stratégie.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes

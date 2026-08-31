@@ -26,6 +26,11 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
  * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
+ * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts de Combat — 465.2.c | `CombatProcess::assign()` |
+ *
+ * **La quatrième est arrivée par la task-54 (2026-08-31)**, sans qu'aucune des trois précédentes ne
+ * bouge : Tank ne pèse ni sur une caractéristique ni sur une permission de geste, donc il ne pouvait
+ * rejoindre aucune des trois — voir `AssignmentKeyword` `#troisieme-famille`.
  *
  * **Ce que B achète, et qui se vérifie plutôt que se promet** : `LayersResolver::abilityLayer()`
  * boucle sur `MightKeyword::cases()` et compare l'effet par `===`, donc un `MoveKeyword` accordé
@@ -59,10 +64,11 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * @property-read string $value l'identifiant du corpus, toujours une chaîne
  *
- * @see GrantableKeywords le registre qui nomme les familles, et le seul endroit qui les liste
- * @see MightKeyword      807 / 814 — la famille cumulative
- * @see MoveKeyword       810 — la famille redondante des permissions de Move
- * @see PlayKeyword       822 — celle des permissions de pose, dont un `[Reaction]` conditionnel
+ * @see GrantableKeywords  le registre qui nomme les familles, et le seul endroit qui les liste
+ * @see MightKeyword        807 / 814 — la famille cumulative
+ * @see MoveKeyword         810 — la famille redondante des permissions de Move
+ * @see PlayKeyword         822 — celle des permissions de pose, dont un `[Reaction]` conditionnel
+ * @see AssignmentKeyword   815 — la famille redondante de l'ordre d'assignation des dégâts
  */
 interface GrantableKeyword extends \BackedEnum
 {

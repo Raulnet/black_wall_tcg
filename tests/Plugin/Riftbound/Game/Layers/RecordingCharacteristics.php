@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
@@ -44,14 +45,15 @@ final class RecordingCharacteristics implements PrintedCharacteristics
 
     /**
      * **Elle délègue et ne compte PAS** — le point fixe de la 476 est celui de la Might, et un
-     * mot-clef de permission (810) n'y entre pas : `LayersResolver` ne l'interroge jamais, donc un
-     * appel compté ici fausserait `passes()` sans rien mesurer de plus.
+     * mot-clef de permission (810, et depuis la task-54 815) n'y entre pas : `LayersResolver` ne
+     * l'interroge jamais par `abilityLayer()`, donc un appel compté ici fausserait `passes()` sans
+     * rien mesurer de plus.
      *
      * C'est la propriété que le ⚖️ n°1 de la task-28 achète et que ce compteur vérifie par
      * l'absurde : si le résolveur se mettait à lire une seconde famille, `passes()` deviendrait
      * faux et le test du point fixe rougirait.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword $keyword): bool
     {
         return $this->inner->hasKeyword($card, $keyword);
     }

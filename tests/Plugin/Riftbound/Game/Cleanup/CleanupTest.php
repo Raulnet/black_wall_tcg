@@ -225,6 +225,13 @@ final class CleanupTest extends TestCase
 
                 return null;
             }
+
+            // 815, sans rapport avec ce test de réentrance du Cleanup — le double n'a qu'à
+            // satisfaire l'interface `UnitMight`, jamais interrogé par `Cleanup::observeMight()`.
+            public function hasTank(Boardgame $game, CardInstance $card): bool
+            {
+                return false;
+            }
         };
 
         $reentrant->cleanup = new Cleanup($reentrant, new Kill());

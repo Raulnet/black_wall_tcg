@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
@@ -151,7 +152,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * diverger : un `[Ganking]` que `readKeywords()` retiendrait sans que celle-ci le voie serait
      * une permission perdue en silence.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword $keyword): bool
     {
         return array_key_exists(
             $keyword->value,

@@ -976,8 +976,24 @@ make kpi-coverage
 # le cas de `Fae Dragon` pour la CINQUIÈME fois — la seconde paire mesure donc la SORTANTE et rend
 # zéro écart graine par graine. Détail : .agent/moteur.md#return-et-move-remesure,
 # #returned-remesure, #return-na-aucune-game-action et #duree-cpu-53.
-# Aujourd'hui : 21 cartes sur 1 180 COMPILENT un effet, 144 sont exécutables sans rien exécuter,
-# et 1 015 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# `[Tank]` (815) CHANGE L'ASSIGNATION DES DÉGÂTS (465.2.c) ET NON LE MIGHT, la QUATRIÈME famille de
+# `GrantableKeyword` après Might, Move et Play (task-54, 2026-08-31) — l'imprimé et l'accord
+# continu (couche Ability) lisent les SIX sources déjà écrites du résolveur, rien de neuf. L'ordre
+# d'assignation reste AUTOMATIQUE (⚖️ n°2) : `CombatProcess::assign()` trie les cibles à Tank en
+# tête par une partition STABLE, sans ouvrir d'attente — le choix humain de l'ordre est HORS
+# PÉRIMÈTRE, une task à part. 21 / 144 / 1 015 → 21 / 155 / 1 003, `unsupported_keyword` perd
+# EXACTEMENT ses 24 occurrences de `tank` (21 imprimés, 3 `grant_keyword:tank`) — 24 = 12 cartes
+# qui QUITTENT le refus (1 jouable, 11 exécutables) + 12 refusées PLUS PROFOND (6
+# `unsupported_ability`, 2 `unsupported_trigger`, 1 chacune de `unsupported_node`,
+# `unsupported_effect`, `unsupported_field`, `trigger_subject_unknown`). Détail carte par carte :
+# .agent/moteur.md#duree-cpu-54.
+# ⚠️ ET L'ÉCART ENTRE LES DEUX LISTES DE CORPUS BOUGE POUR LA PREMIÈRE FOIS EN QUATORZE MESURES —
+# 76/83 → 81/89, écart 7 → 8 : `Block` (grant_keyword ciblant une unité) n'entre que dans la
+# SECONDE, les cinq autres entrantes (des unités/gear qui ne ciblent rien) dans les DEUX. C'est le
+# second mouvement de cet écart après celui d'`En Garde` (task-35, 6 → 7), pour la MÊME raison —
+# une entrante qui CIBLE grandit la seconde liste sans grandir la première.
+# Aujourd'hui : 21 cartes sur 1 180 COMPILENT un effet, 155 sont exécutables sans rien exécuter,
+# et 1 003 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -1020,13 +1036,17 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**76 et 83** — la task-53
-# les laisse INTACTES le 2026-08-31 alors qu'elle fait entrer trois cartes, et les motifs sont DEUX :
-# `Rebuke` et `Sinister Poro` demandent un Power CHAOS que les runes Mind du balayage ne produisent
-# pas (le paiement, pour la quatorzième fois), et `Factory Recall` — 1 Energy et rien d'autre — vise
-# un GEAR (355.8) quand les deux plateaux du balayage ne portent qu'une UNITÉ. C'est la première
-# fois qu'une carte manque à ces listes parce que le plateau qu'elles montent ne porte pas le bon
-# TYPE d'objet ; elles valaient déjà 76 et 83 depuis que
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**81 et 89**, ÉCART **8**
+# depuis le 2026-08-31 — la task-54 fait `[Tank]` (815) le PREMIER mouvement de cet écart en
+# quatorze mesures : cinq entrantes de chaque côté, plus `Block` (un `grant_keyword` CIBLANT une
+# unité) dans la SECONDE seule, ce qui fait passer l'écart de 7 à 8 — la même raison que le
+# passage de 6 à 7 d'`En Garde` (task-35) ; elles valaient 76 et 83 depuis que
+# la task-53 les laisse INTACTES le 2026-08-31 alors qu'elle fait entrer trois cartes, et les motifs
+# sont DEUX : `Rebuke` et `Sinister Poro` demandent un Power CHAOS que les runes Mind du balayage ne
+# produisent pas (le paiement, pour la quatorzième fois), et `Factory Recall` — 1 Energy et rien
+# d'autre — vise un GEAR (355.8) quand les deux plateaux du balayage ne portent qu'une UNITÉ. C'est
+# la première fois qu'une carte manque à ces listes parce que le plateau qu'elles montent ne porte
+# pas le bon TYPE d'objet ; elles valaient déjà 76 et 83 depuis que
 # la tranche 1 de la task-52 fait compiler le « you may » de la 383.3.a le 2026-08-31 — DEUX
 # entrantes de chaque côté, l'ÉCART restant à 7 pour la TREIZIÈME fois : aucune des deux ne cible
 # depuis une MAIN ; elles valaient 74 et 81 depuis que la tranche 1 de la task-51 fait résoudre un

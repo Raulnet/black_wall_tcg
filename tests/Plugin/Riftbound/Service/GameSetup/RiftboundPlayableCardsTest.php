@@ -479,7 +479,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039a-298',
         'ogn-049-298',
         'ogn-052-298',
+        'ogn-054-298',
         'ogn-083-298',
+        'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
@@ -524,11 +526,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-002-219',
         'unl-006-219',
         'unl-019-219',
+        'unl-036-219',
         'unl-039-219',
         'unl-065-219',
         'unl-067-219',
         'unl-093-219',
         'unl-096-219',
+        'unl-099-219',
         'unl-123-219',
         'unl-220-219',
         'unl-225-219',
@@ -544,6 +548,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-084a-166',
         'ven-093-166',
         'ven-094-166',
+        'ven-118-166',
         'ven-122-166',
         'ven-123-166',
         'ven-sp1-006',
@@ -643,9 +648,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-046-298',
         'ogn-049-298',
         'ogn-052-298',
+        'ogn-054-298',
+        'ogn-057-298',
         'ogn-058-298',
         'ogn-083-298',
         'ogn-085-298',
+        'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
@@ -692,12 +700,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-002-219',
         'unl-006-219',
         'unl-019-219',
+        'unl-036-219',
         'unl-039-219',
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
         'unl-093-219',
         'unl-096-219',
+        'unl-099-219',
         'unl-123-219',
         'unl-220-219',
         'unl-225-219',
@@ -713,6 +723,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-084a-166',
         'ven-093-166',
         'ven-094-166',
+        'ven-118-166',
         'ven-122-166',
         'ven-123-166',
         'ven-sp1-006',
@@ -753,6 +764,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `ogn-046-298` En Garde REVIENT avec la task-35 : le `conditional` que la task-27 avait
         // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
         'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
+        // `ogn-057-298` Block ENTRE avec la task-54 : `[Tank]` est une famille de
+        // `GrantableKeyword` à part (815, l'assignation des dégâts) et cesse de refuser la carte.
+        'ogn-057-298',   // Block — `grant_keyword` [Shield 3] et [Tank], task-54
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`
         'ogs-003-024',   // Incinerate — `deal_damage`
@@ -1492,14 +1506,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'optional:discard' => 3,
             'optional:kill' => 3,
             'optional:move' => 6,
-            'optional:play' => 7,
+            'optional:play' => 8,
             'optional:ready' => 1,
             'optional:return' => 5,
             'optional:reveal' => 2,
             'optional:sequence' => 1,
         ], $tally, '383.3.a — onze lignes nommées, et pas un `optional` nu qui survivrait');
 
-        self::assertSame(32, $counted, 'la somme est CLOSE : 32 cartes avant, 32 après');
+        // 32 → 33 avec la task-54 : une carte que `[Tank]` (815) refusait plus tôt sous
+        // `unsupported_keyword` retombe maintenant sur son `optional:play`, le premier obstacle
+        // suivant — le mouvement de Ganking, d'Ambush, d'Accelerate et de Deflect une fois de plus.
+        self::assertSame(33, $counted, 'la somme est CLOSE : 32 cartes avant task-54, 33 après');
     }
 
     /**

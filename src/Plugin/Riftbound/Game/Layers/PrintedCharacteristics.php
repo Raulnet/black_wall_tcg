@@ -108,8 +108,12 @@ interface PrintedCharacteristics
      *
      * `false` pour une carte que la source ne connaît pas, même stance que le `null` de
      * `mightOf()` : ne pas savoir décrire un objet n'autorise pas à lui accorder une permission.
+     *
+     * **Et depuis la task-54, `AssignmentKeyword` (815) répond au même contrat** : la 815.2 dit
+     * elle aussi « *redundant* », donc Tank n'a pas plus de X que Ganking ou Ambush — la 810.3 et la
+     * 815.3 emploient d'ailleurs le même mot, « *characteristic* ».
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool;
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword $keyword): bool;
 
     /**
      * **137 — le Might Bonus imprimé sur cette carte**, ou `null` si elle n'en porte pas.
