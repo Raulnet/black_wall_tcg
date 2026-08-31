@@ -889,8 +889,47 @@ make kpi-coverage
 # d'`add_resource` n'a lieu — `FirstPlayThenFirstMovePolicy` n'active jamais, la task-38 des Gear
 # pour la quatrième fois. Détail : .agent/moteur.md#add-resource-ouvre-sans-ouvrir et
 # #duree-cpu-51.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 142 sont exécutables sans rien exécuter,
-# et 1 019 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# LE « you may » DE LA 383.3.a A SON PRODUCTEUR (task-52, tranche 1, 2026-08-31), et c'est la
+# SIXIÈME fois qu'un refus opaque devient des lignes NOMMÉES — la première où le mouvement
+# s'accompagne d'ENTRANTES : `unsupported_node: cost_gated:optional` passe de 22 cartes à ZÉRO, et
+# la somme se referme au chiffre près — 14 refusées PAR LEUR NOM (`:kill` 5, `:exhaust` 3,
+# `:composite` 2, `:burn` 1, `:discard` 1, `:disempower` 1, `:spend_buff` 1), SIX refusées PLUS
+# PROFOND (`unsupported_effect:play` +2, `:move` +1, `unsupported_node:create_token` +1,
+# `targeting_effect:grant_keyword:determiner:self` +1, `:ready:determiner:each` +1) et DEUX
+# entrantes : 19 / 142 / 1 019 → 19 / 144 / 1 017, déclencheurs neutralisés 6, listes de corpus
+# 74/81 → 76/83 (l'ÉCART reste 7 pour la TREIZIÈME fois — ni l'une ni l'autre ne cible depuis une
+# MAIN, leur cible étant celle d'une capacité choisie une fois la carte posée).
+# AUCUN DIXIÈME `AwaitingKind`, et c'est le ⚖️ n°1 : la question est servie par l'attente `pay`
+# — même genre, même `detail` {energy, power}, mêmes `add:` de la 444.2.c — plus DEUX actions dans
+# la même offre, `basecost:pay:{instance}` (383.3.a, offerte SEULEMENT si le pool couvre) et
+# `basecost:decline:{instance}` (383.3.a.2, TOUJOURS offerte). C'est le mouvement de la task-39
+# pour `choice` et de la task-40 pour `target` : une SECONDE SOURCE d'une attente existante.
+# UN OPTIONNEL NE S'AUTO-RÉPOND JAMAIS (⚖️ n°3) : l'attente se pose MÊME quand le pool couvre, à
+# l'inverse de la 444 — payer sans demander déciderait « oui » à la place du contrôleur. Et la
+# sortie « non » n'est PAS un `unplay:` : la 444.2.a défait un ACTE DE JEU (358.5), or personne n'a
+# joué cette capacité — la 383.3.a.2 la retire de la Chain et la déclare « to have not triggered ».
+# LE SCHÉMA MONTE À 1.27 sans une clef de plus : `suspended.stage` gagne une QUATRIÈME valeur
+# (`optional_cost`), parce que les quatre arrêts écrivent le MÊME objet et que « lequel est ouvert »
+# n'est lisible nulle part ailleurs — une partie reprise ici finaliserait GRATUITEMENT une capacité
+# dont personne n'a dit s'il la payait. Un payload 1.26 se lit « tout arrêt de ce plateau est une
+# résolution, un coût de base ou une cible », ce qui est EXACT et non un défaut.
+# ⚠️ ET UNE DES DEUX ENTRANTES N'ATTEINT JAMAIS CE CHEMIN, mesuré : `Mask Mother` (ven-094-166)
+# écoute sa PROPRE défausse, donc sa capacité devrait partir depuis le Trash — or
+# `GameEvent::looksBack()` ne concède le look-back qu'à `permanent_killed` (808.1.d.3). Elle
+# compile, elle est jouable, et son « you may » est inatteignable : le cas de `Fae Dragon` /
+# `buff_spent` sous une autre forme. `Icevale Archer` (unl-065-219) est le SEUL occupant réel.
+# ⚠️ ET LES DEUX ACTIONS NE PORTENT PAS D'`instanceId`, ce qui est un écart au cadrage NOMMÉ : la
+# clef dit « ce geste se fait SUR cette carte », vrai des neuf verbes du menu contextuel et FAUX
+# ici — ce qu'on décide porte sur la CAPACITÉ, que la 383.3.a.2 retire sans que la carte bouge
+# (377.3.a.1). Le navigateur compose depuis `chain.items[]`, là où `unplay:` est déjà composé ;
+# cette ligne de front n'est PAS écrite, et l'écart est daté comme celui de `target` avant la 7a.
+# LA REMESURE CPU VS CPU NE BOUGE RIEN ET AUCUNE SECONDE PAIRE N'EST MESURABLE : ni `Icevale
+# Archer` ni `Mask Mother` n'est dans AUCUNE des 36 listes du corpus — le cas de `Fae Dragon`, de
+# `combat_won` et de `Captain Farron` pour la QUATRIÈME fois. Et même avec une liste qui la
+# porterait, `declines_optional_costs` décline toujours (⚖️ n°2). Détail :
+# .agent/moteur.md#le-cout-optionnel, #le-cout-optionnel-remesure et #duree-cpu-52.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 144 sont exécutables sans rien exécuter,
+# et 1 017 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -933,7 +972,14 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**70 et 77** depuis que
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**76 et 83** depuis que
+# la tranche 1 de la task-52 fait compiler le « you may » de la 383.3.a le 2026-08-31 — DEUX
+# entrantes de chaque côté, l'ÉCART restant à 7 pour la TREIZIÈME fois : aucune des deux ne cible
+# depuis une MAIN ; elles valaient 74 et 81 depuis que la tranche 1 de la task-51 fait résoudre un
+# `add_resource` (429.2) le même jour — QUATRE entrantes de chaque côté, l'ÉCART restant à 7 pour
+# la DOUZIÈME fois, et c'est `compile()` qui refuse la carte ENTIÈRE dès qu'UNE de ses capacités
+# échoue, donc un refus sur l'ACTIVATION bloquait aussi le simple fait d'ENTRER sur le plateau ;
+# elles valaient 70 et 77 depuis que
 # la tranche 2 de la task-42 cesse de refuser `[Deflect]` le 2026-08-29 — QUATRE entrantes de chaque
 # côté sur les SEPT que la tranche ouvre, l'ÉCART restant à 7 pour la DIXIÈME fois : les trois
 # absentes sont deux tirages d'une unité à Power Chaos que les runes Mind du balayage ne produisent

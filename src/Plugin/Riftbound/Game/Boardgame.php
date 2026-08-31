@@ -397,8 +397,38 @@ final class Boardgame implements \JsonSerializable
      * plutôt qu'un défaut : la 441.3.a réserve l'Empower aux Game Effects, l'effet `empower`
      * n'avait aucun handler, et rien d'autre au règlement ne pose ce statut — aucun plateau 1.25
      * ne pouvait donc en porter un.
+     *
+     * La **1.27** (task-52, tranche 1, 2026-08-31) n'a ajouté **aucune clef** : elle a élargi le
+     * **vocabulaire** de `suspended.stage`. La 383.3.a fait décider au contrôleur d'une capacité
+     * déclenchée s'il paie le coût écrit derrière son « *you may* », donc ce champ peut porter
+     * `"optional_cost"` là où un payload 1.26 ne pouvait porter que `"resolution"` (419.3),
+     * `"base_cost"` (383.3.b) ou `"target"` (355.5.b).
+     *
+     * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
+     * c'est l'argument de la 1.18, de la 1.20 et de la 1.25 pour la quatrième fois : ce n'est pas la
+     * lecture ancienne qui décide, c'est **ce qu'un payload peut porter**. Un 1.26 se lit « *tout
+     * arrêt de ce plateau est une résolution, un coût de base ou une cible* », ce qui est la lecture
+     * **EXACTE** et non un défaut — le compilateur refusait tout `cost_gated` optionnel sous
+     * `unsupported_node: cost_gated:optional`, donc rien ne pouvait ouvrir un arrêt de cette sorte.
+     *
+     * **Elle est stockée pour la raison de la 1.23, à un cran de plus** : les **quatre** arrêts
+     * écrivent le même objet — même item, même siège, même compte dû, un `stepIndex` entier dans
+     * les quatre cas —, donc *lequel est ouvert* n'est lisible nulle part ailleurs. Une partie
+     * reprise sur un coût optionnel aurait vu `RiftboundPlayCardAction::pendingAbility()` la
+     * **finaliser gratuitement** : le contrôleur n'a rien payé et n'a rien décliné, donc le moteur
+     * exécuterait un effet dont la carte fait dépendre l'existence d'un « you may ».
+     *
+     * **Elle n'ajoute AUCUN champ à `ChainItem`**, comme les 1.23, 1.24 et 1.25 et pour le même
+     * motif : `awaitsController` dit qu'un joueur a des **étapes de jeu** à accomplir (404) ;
+     * personne n'a « joué » un déclenchement, donc il n'y a rien à défaire par la 358.5 — et ce que
+     * la 383.3.a.2 fait d'un refus n'est pas une reprise mais un **retrait**
+     * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard::withdrawPendingAbility()} `#retiree`).
+     *
+     * **Et la relecture LÈVE toujours sur une valeur inconnue** ({@see
+     * \App\Plugin\Riftbound\Game\Play\SuspensionStage::from()}) : un arrêt d'une cinquième sorte ne
+     * doit pas se lire comme une résolution.
      */
-    public const SCHEMA_VERSION = '1.26';
+    public const SCHEMA_VERSION = '1.27';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

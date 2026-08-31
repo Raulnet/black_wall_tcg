@@ -75,6 +75,133 @@ Règles par `grep` sur `document/sections/` : 383.3, 356.2.b, 359.3.e.
    la discipline de la 1.25 (la relecture LÈVE sur une valeur inconnue, la lecture ancienne est
    EXACTE et dite). Si l'existant suffit, le dire et pourquoi.
 
+### Tranche 1 — LIVRÉE (2026-08-31)
+
+**La mesure d'entrée du cadrage est CONFIRMÉE**, rejouée avant d'écrire une ligne de `src/` :
+`cost_gated` **126 nœuds / 123 cartes**, `optional` **104 / 96**, et en **premier obstacle**
+`cost_gated:optional` **22 cartes**, `optional` **32**. Un seul chiffre est affiné, et il ne
+change aucun périmètre : le « coût resource ×51 » du cadrage est **46 purs + 5 mixtes**
+(`exhaust` **et** `resource` dans le même nœud), donc le périmètre réel de la tranche est les
+**9** cartes de premier obstacle dont le coût est une ressource **et rien d'autre**.
+
+#### Ce que la couverture rend, somme CLOSE
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 142 | **144** |
+| refusées | 1 019 | **1 017** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_node: cost_gated:optional` | **22** | **0** |
+
+Les 22 se répartissent **au chiffre près** — `14 + 6 + 2 = 22` :
+
+| Ce qui arrive | Combien | Détail |
+|---|---|---|
+| refusées **par leur nom** | **14** | `:kill` 5, `:exhaust` 3, `:composite` 2, `:burn` 1, `:discard` 1, `:disempower` 1, `:spend_buff` 1 |
+| refusées **plus profond** | **6** | `unsupported_effect:play` +2, `:move` +1, `unsupported_node:create_token` +1, `targeting_effect:grant_keyword:determiner:self` +1, `:ready:determiner:each` +1 |
+| **entrent** | **2** | `Icevale Archer` (unl-065-219), `Mask Mother` (ven-094-166) |
+
+C'est la **sixième** fois qu'un refus opaque devient des lignes nommées — après `activated`
+(task-29), `conditional` (task-35), son `existence`, `use_restriction` (task-41 T2) et les coûts
+additionnels (task-42 T3) — et la première où le mouvement s'accompagne d'entrantes.
+
+**Les deux listes de corpus gagnent les MÊMES deux cartes** — 74 / 81 → **76 / 83**, l'écart
+restant à **7** pour la treizième fois : ni l'une ni l'autre ne cible **depuis une main**, leur
+cible étant celle d'une capacité choisie une fois la carte posée.
+
+<a id="mask-mother-nentre-que-dans-la-couverture"></a>
+#### ⚠️ Une des deux entrantes n'atteint JAMAIS ce chemin, et c'est mesuré
+
+`Mask Mother` lit « *When you discard **me**, you may pay [1] to …* » : elle écoute sa **propre**
+défausse, donc sa capacité devrait partir depuis le **Trash**. Or `GameEvent::looksBack()` ne
+concède le *look-back* qu'à `permanent_killed` (808.1.d.3), et le détecteur n'écoute que la Base,
+la Legend Zone et les Battlefields. Elle **compile**, elle est **jouable**, et son « you may » est
+inatteignable — le cas de `Fae Dragon`/`buff_spent` sous une autre forme.
+
+`Icevale Archer` (« *When I attack, you may pay [1] to give a unit here -1 [M] this turn* ») est
+donc le **seul** occupant réel de la tranche, et c'est elle que le test HTTP déroule.
+
+#### Ce que la tranche a écrit, et les deux points de forme
+
+- **AUCUN dixième `AwaitingKind`** (⚖️ n°1). La question est servie par l'attente **`pay`** — même
+  genre, même `detail` `{energy, power}`, mêmes `add:` de la 444.2.c — plus **deux actions** dans
+  la même offre : `basecost:pay:{instance}` (383.3.a, offerte **seulement** si le pool couvre) et
+  `basecost:decline:{instance}` (383.3.a.2, **toujours** offerte). C'est le mouvement de la
+  task-39 pour `choice` et de la task-40 pour `target` : une seconde source d'une attente
+  existante.
+- **Un optionnel ne s'auto-répond jamais** (⚖️ n°3) : l'attente se pose **même quand le pool
+  couvre**, à l'inverse de la 444. `PlayCard::openOptionalBaseCost()` `#toujours-ouvert` porte le
+  motif — payer sans demander déciderait *oui* à la place du contrôleur.
+- **La sortie « non » n'est PAS un `unplay:`** : elle applique la 383.3.a.2 par
+  `withdrawPendingAbility()`. `PlayCard::declineOptionalBaseCost()` `#pas-une-reprise` :
+  la 444.2.a défait un **acte de jeu** (358.5), or personne n'a joué cette capacité.
+- **La politique CPU est l'aveu `declines_optional_costs`** (⚖️ n°2), livrée dans le même commit
+  que le chemin humain. Elle est le **neuvième** champ de `ResolvedSeatProfile` et **la seule que
+  `policyFor()` ne rende pas** — cette fonction associe UNE politique à un genre, et `Pay` en a
+  déjà une (444, `most_runes_ready`). Les deux répondent sous ce genre sans répondre à la même
+  question ; les fondre ferait consigner `most_runes_ready` pour une décision qu'elle n'a pas
+  prise. `SeatDecisionContractTest` exige son nom comme celui des huit autres.
+
+<a id="le-schema-monte"></a>
+#### Le schéma monte — Boardgame **1.27**, et la discipline de la 1.25 tenue
+
+`suspended.stage` gagne une **quatrième** valeur, `optional_cost`. Aucune clef n'est ajoutée : les
+**quatre** arrêts écrivent le même objet — même item, même siège, même compte dû —, donc *lequel
+est ouvert* n'est lisible nulle part ailleurs. Sans lui, une partie reprise ici verrait
+`pendingAbility()` finaliser **gratuitement** une capacité dont personne n'a dit s'il la payait.
+
+Un payload **1.26** se lit « *tout arrêt de ce plateau est une résolution, un coût de base ou une
+cible* », et c'est la lecture **EXACTE** plutôt qu'un défaut : le compilateur refusait tout
+`cost_gated:optional` par son nom, donc rien ne pouvait ouvrir un arrêt de cette sorte. La
+relecture **LÈVE** toujours sur une valeur inconnue (`SuspensionStage::from()`).
+
+<a id="pas-un-geste-de-carte-52"></a>
+#### ⚠️ ÉCART AU CADRAGE, nommé : les deux actions ne portent PAS d'`instanceId`
+
+Le cadrage annonçait « *zéro CSS, zéro JS* », et une entrée d'offre porteuse d'`instanceId` le
+rendait **impossible** : `RiftboundSeatGestures` `#vocabulaire` **lève** sur un verbe qu'il ne
+connaît pas, donc les deux nouvelles actions auraient exigé deux `KINDS` **et** deux branches de
+`context-menu.js`. Trouvé en exécutant le premier test HTTP, jamais par lecture.
+
+Ce qui a été écrit n'est pas un contournement mais la lecture juste du champ : la clef
+`instanceId` d'une entrée d'offre dit « *ce geste se fait SUR cette carte* », ce qui est vrai des
+neuf verbes que ce menu connaît — et **faux ici**. La carte est la **source** d'une capacité (400)
+et ce que le contrôleur décide porte sur la **capacité** : la 383.3.a.2 la retire de la Chain sans
+que la carte bouge d'un pouce (377.3.a.1). Poser « Décliner » dans le menu d'une unité qui est au
+Battlefield en train de se battre serait exactement l'entrée qu'un menu ne doit pas faire croire.
+`RiftboundTurnActions` `#pas-un-geste-de-carte` porte le raisonnement.
+
+**Le navigateur ne perd rien de composable** : l'identifiant se dérive de `chain.items[]`, là où la
+surimpression de §12.13 dessine déjà l'item Pending et où `unplay:` est composé depuis la
+sous-tranche 5.3. **Ce qui reste à écrire est une ligne de front**, nommée ici plutôt que
+promise — c'est l'écart daté que la 5.5 avait laissé à `target` avant la 7a, et il ne concerne
+aucun siège CPU.
+
+#### Les mesures de fin
+
+| Mesure | Résultat |
+|---|---|
+| `riftbound:effects:coverage` | **19 / 144 / 1 017**, somme close ci-dessus |
+| listes de corpus | **76 / 83**, écart 7 |
+| `riftbound:game:measure` Lux/Garen | **17 / 50 / 27,1 / σ7,8**, 16-14, 12 648 pas, 448 cartes, 2 173 taps, 36 cibles, 269 résolutions, `draw` 129 / `deal_damage` 92 / `kill` 48 — **identique à la valeur publiée** (task-43 T2/T3), suite **graine par graine** comprise |
+| seconde paire | **aucune n'est mesurable** — voir ci-dessous |
+| `make test` | **2 253 tests, 41 375 assertions**, OK (3 notices PHPUnit **antérieures**) |
+| `test-suites-check` | 2 253 = 1 433 + 218 + 499 + 103 |
+| `make stan` | **[OK] No errors**, `phpstan-baseline.neon` **INCHANGÉE** |
+| `make cs` | 2 fichiers reformatés (imports), 0 restant |
+
+<a id="aucune-seconde-paire"></a>
+**⚠️ ET AUCUNE SECONDE PAIRE N'EST MESURABLE, ce qui EST la mesure** : ni `Icevale Archer` ni
+`Mask Mother` n'est dans **aucune** des 36 listes du corpus. C'est le cas de `Fae Dragon` avec
+`buff_spent` (`#duree-cpu-26`), de `combat_won` (task-40 T2) et de `Captain Farron`
+(`#duree-cpu-43-3`) pour la **quatrième** fois : il n'y a pas de paire à choisir, et le dire est
+la mesure. Le relevé de référence vaut donc comme **preuve de non-régression** et rien d'autre.
+
+**Et même avec une liste qui la porterait, un siège CPU ne paierait pas** : `declines_optional_costs`
+décline toujours (⚖️ n°2). Le premier chiffre que ce coût déplacera demandera un `CardScorer`,
+donc la task-44 — la phrase des vingt-cinq remesures précédentes, sur un genre de question de plus.
+
 ### Tranche 2 — l'optionnel EN RÉSOLUTION (383.3.a.3), bornée par la mesure
 
 1. **Mesurer d'abord** : parmi les 32 cartes en premier obstacle `optional`, lesquelles enveloppent

@@ -808,6 +808,179 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="cout-optionnel"></a>
+     * **383.3.a — le « *you may* » de tête, ouvert à son contrôleur** (task-52, tranche 1).
+     *
+     * ```
+     * 383.3.a. If a Triggered Ability says "you may" … as the first part of its Effect, the
+     *          controller of the Ability chooses whether or not to perform the Triggered Ability
+     *          during finalization.
+     * ```
+     *
+     * <a id="toujours-ouvert"></a>
+     * ## Il s'ouvre TOUJOURS, et c'est ce qui le distingue de la 444
+     *
+     * `openBaseCost()` rend `false` quand il n'y a rien à demander, et `PlayCard::complete()` paie
+     * une carte **sans insérer de pas** dès que le pool couvre : dans les deux cas personne n'a de
+     * décision à prendre. Ici la décision **est** la question — la 383.3.a la confie au contrôleur,
+     * donc un pool qui couvre ne referme rien. Cette méthode ne rend donc pas de booléen : elle
+     * ouvre, toujours (⚖️ n°3 de la task-52).
+     *
+     * **Aucune vérification de payabilité n'est faite ici non plus**, et c'est la seconde
+     * différence avec la 383.3.b.1 : un coût de base obligatoire qu'on ne peut pas payer RETIRE la
+     * capacité (`#impayable`), alors qu'un coût optionnel qu'on ne peut pas payer laisse le
+     * contrôleur décliner — et il pourra taper ses runes d'ici là (444.2.c). Retirer la capacité
+     * ici lui volerait ce tap.
+     *
+     * `stepIndex` y vaut **0**, le rang du nœud de coût : la 383.3.b ne parle que du coût « *at the
+     * beginning of the effect* », et le corpus n'en écrit qu'un par capacité. `remaining` y vaut
+     * **1** — une décision, prise une fois.
+     *
+     * @throws \LogicException si une autre question est déjà ouverte ({@see SuspensionStage}
+     *                        `#jamais-les-deux`)
+     */
+    public function openOptionalBaseCost(Boardgame $game, ChainItem $item): void
+    {
+        if ($game->suspendedResolution() !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 383.3.a: chain item "%s" cannot ask for an optional cost while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            0,
+            1,
+            SuspensionStage::OptionalCost,
+        ));
+    }
+
+    /**
+     * <a id="oui"></a>
+     * **383.3.a — le contrôleur paie, donc la capacité se finalisera.**
+     *
+     * Le retrait est le **même** que celui d'une carte ou d'une capacité activée ({@see
+     * PlayCard::pay()} un cran plus bas dans ce fichier) : la 444.1 ne connaît qu'une façon de
+     * vider un Rune Pool, et en écrire une seconde pour ce moment-là ferait deux arithmétiques à
+     * tenir d'accord.
+     *
+     * **La question se referme ici et la finalisation se fait AILLEURS**, comme pour la 422.1.a
+     * (`#une-carte-a-la-fois`) : répondre est un pas du joueur, finaliser est un pas du moteur.
+     * Les enchaîner ferait qu'un seul `POST /action` traverse la fenêtre de la 359.3.c.
+     *
+     * @throws TurnRuleViolationException 383.3.a / 337.1 — rien n'attend, pas ce siège, ou le pool
+     *                                    ne porte pas ce qui a été promis
+     */
+    public function payOptionalBaseCost(Boardgame $game, int $seatIndex, CardCost $cost): void
+    {
+        $this->assertOptionalCostIsOpen($game, $seatIndex);
+
+        $player = $game->player($seatIndex);
+        $domain = $cost->powerDomain();
+
+        if ($player->energy() < $cost->energy
+            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->power)
+        ) {
+            // L'offre ne propose « payer » que si le pool couvre ({@see PendingOptionalCost}
+            // `#couvert-nest-pas-paye`), donc y arriver quand même est un contournement de la
+            // liste — le refus est posé par la RÈGLE, comme partout où une liste peut être évitée.
+            throw new TurnRuleViolationException(
+                'Rule 444.1: the Rune Pool does not hold this optional cost.',
+                '444.1',
+                RefusalCode::CostNotPayable,
+            );
+        }
+
+        $this->pay($game, $seatIndex, $cost);
+        $game->answerSuspendedResolution();
+    }
+
+    /**
+     * <a id="non"></a>
+     * **383.3.a.2 — le contrôleur décline, donc la capacité N'A PAS déclenché.**
+     *
+     * ```
+     * 383.3.a.2. If the controller chooses not to perform the Triggered Ability, it is removed from
+     *            the chain and is considered to have not triggered.
+     * ```
+     *
+     * <a id="pas-une-reprise"></a>
+     * ## Ce n'est PAS un `unplay:` (444.2.a → 358.5), et la nuance est une règle
+     *
+     * La reprise défait un **acte de jeu** : elle rend la carte à sa zone d'origine, ramène les
+     * runes dont le produit est encore au pool, et retire ce qui avait été posé au-dessus. Ici
+     * personne n'a joué quoi que ce soit — la 383.3 pose l'item toute seule, `awaitsController` vaut
+     * `false`, et il n'y a **aucun acte à défaire**. Ce que la 383.3.a.2 décrit est un **retrait**,
+     * exactement celui qu'une cible introuvable produit déjà (`#retiree`).
+     *
+     * **Rien ne revient au joueur**, et c'est ce que la règle dit : les runes qu'il aurait tapées
+     * pendant l'attente restent tapées, leur produit reste au pool jusqu'à la 316.3. Les rendre
+     * serait la reprise de la 444.2.a, qui n'a rien à voir avec ce geste.
+     *
+     * **La question se referme AVANT le retrait** : `withdrawPendingAbility()` rend deux Cleanups
+     * Outstanding (319), et la 321 en interdit un tant qu'une question est ouverte.
+     *
+     * @return ChainItem la capacité retirée, pour que le pas dise ce qu'il a défait
+     *
+     * @throws TurnRuleViolationException 383.3.a / 337.1 — rien n'attend, ou pas ce siège
+     */
+    public function declineOptionalBaseCost(Boardgame $game, int $seatIndex): ChainItem
+    {
+        $item = $this->assertOptionalCostIsOpen($game, $seatIndex);
+
+        $game->clearSuspendedResolution();
+        $this->withdrawPendingAbility($game, $item);
+
+        return $item;
+    }
+
+    /**
+     * Le contrôle de siège des deux réponses ci-dessus, écrit une fois.
+     *
+     * **Doublon volontaire du contrôle de la couche session**, pour la raison que `discard()` donne
+     * déjà : une liste peut être contournée, une règle non. La 383.3.a nomme « *the controller of
+     * the Ability* », et c'est le contrôleur de l'item Pending (337.1).
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertOptionalCostIsOpen(Boardgame $game, int $seatIndex): ChainItem
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null
+            || $suspended->stage !== SuspensionStage::OptionalCost
+            || $suspended->isAnswered()
+        ) {
+            throw new TurnRuleViolationException(
+                'Rule 383.3.a: no triggered ability is waiting for an optional cost to be decided.',
+                '383.3.a',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 383.3.a: seat %d controls this ability, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '383.3.a', RefusalCode::NotYourSeat);
+        }
+
+        $item = $game->chain()->oldestPending();
+
+        if ($item === null || $item->instanceId !== $suspended->instanceId) {
+            throw new \LogicException(sprintf(
+                'Rule 383.3.a: chain item "%s" is no longer the oldest Pending item.',
+                $suspended->instanceId,
+            ));
+        }
+
+        return $item;
+    }
+
+    /**
      * <a id="cible-declenchee"></a>
      * **355.5.b / 355.8 — la CIBLE d'une capacité déclenchée, demandée à son contrôleur**
      * (task-40, tranche 3).

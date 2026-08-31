@@ -455,7 +455,7 @@ final readonly class RiftboundEffectCompiler
             // 383.3.b — le coût de base est SÉPARÉ de ce qui s'exécute, parce que les deux ne se
             // produisent ni au même moment ni sous la même règle (`#cout-de-base`). L'appelant le
             // paie à la finalisation (337.1) ; les pas rendus ici sont ceux de la résolution.
-            [$baseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+            [$baseCost, $optionalBaseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
 
             // <a id="cible-capacite"></a>
             // **355.5.b — LE MOMENT A UN PRODUCTEUR DEPUIS LE 2026-08-27 (task-40, tranche 3).**
@@ -480,6 +480,7 @@ final readonly class RiftboundEffectCompiler
             $steps === [] ? null : new CompiledEffect($steps),
             [],
             $baseCost,
+            $optionalBaseCost,
         );
     }
 
@@ -878,7 +879,7 @@ final readonly class RiftboundEffectCompiler
                 // serait **jamais inscrite** : son `cost_gated` ferait lever `flatten()`, donc la
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
-                [, $effectNode] = $this->triggeredBaseCost($node['effect'] ?? null);
+                [, , $effectNode] = $this->triggeredBaseCost($node['effect'] ?? null);
                 $this->flatten($effectNode, $this->looksBack($listener));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
@@ -948,7 +949,7 @@ final readonly class RiftboundEffectCompiler
                 // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
                 // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
                 // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
-                [, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+                [, , $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
                 $this->flatten($effectNode, $this->looksBack($verdict));
 
                 continue;
@@ -1099,7 +1100,7 @@ final readonly class RiftboundEffectCompiler
 
         // 383.3.b — le coût de base est retiré avant l'aplatissement, comme dans les deux autres
         // chemins d'une capacité déclenchée (`#cout-de-base`).
-        [, $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
+        [, , $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
         $this->flatten($effectNode, $this->looksBack($verdict));
 
         return null;
@@ -1289,14 +1290,17 @@ final readonly class RiftboundEffectCompiler
      *
      * @param mixed $node l'effet de la capacité déclenchée, tel que l'artefact l'écrit
      *
-     * @return array{0: CompiledEffect|null, 1: mixed} le coût de base, et ce qu'il reste à exécuter
+     * @return array{0: CompiledEffect|null, 1: CardCost|null, 2: mixed} le coût de base OBLIGATOIRE
+     *                                                                  (383.3.b.1), le coût de base
+     *                                                                  OPTIONNEL (383.3.a), et ce
+     *                                                                  qu'il reste à exécuter
      *
      * @throws EffectNotCompilable
      */
     private function triggeredBaseCost(mixed $node): array
     {
         if (!is_array($node) || ($node['kind'] ?? null) !== 'cost_gated') {
-            return [null, $node];
+            return [null, null, $node];
         }
 
         // 383.3.a — voir `#cout-de-base-optional`. Un artefact d'avant le schéma 2.152 n'écrit pas
@@ -1307,19 +1311,26 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:unrecorded');
         }
 
-        if ($optional) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional');
+        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — une seconde branche que la
+        // 383.3 ne décrit ni pour un coût obligatoire ni pour un « you may », et qu'aucun nœud du
+        // corpus ne porte. Lue AVANT le partage optionnel/obligatoire parce qu'elle les concerne
+        // tous les deux : une branche `else` fait exécuter quelque chose quand on ne paie PAS,
+        // c'est-à-dire exactement ce que la 383.3.a.2 remplace par un retrait.
+        if (($node['else'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $optional ? 'cost_gated:optional:else' : 'cost_gated:else',
+            );
         }
 
-        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — une seconde branche que la
-        // 383.3.b ne décrit pas, et qu'aucun coût obligatoire du corpus ne porte.
-        if (($node['else'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:else');
+        $cost = $node['cost'] ?? null;
+
+        if ($optional) {
+            return [null, $this->optionalBaseCost($cost), $node['then'] ?? null];
         }
 
         // 356.7 — un coût composite (« *pay [E]1 AND exhaust me* ») demanderait de payer deux
         // gestes dans un ordre que la 357.2 laisse libre, et aucun coût obligatoire n'en est un.
-        $cost = $node['cost'] ?? null;
         if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
         }
@@ -1331,7 +1342,105 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return [new CompiledEffect([$this->discardCostStep($cost)]), $node['then'] ?? null];
+        return [new CompiledEffect([$this->discardCostStep($cost)]), null, $node['then'] ?? null];
+    }
+
+    /**
+     * <a id="you-may"></a>
+     * **383.3.a — le coût qu'un « *you may* » de TÊTE laisse décliner** (task-52, tranche 1).
+     *
+     * ```
+     * 383.3.a. If a Triggered Ability says "you may" or something similar as the first part of its
+     *          Effect, the controller of the Ability chooses whether or not to perform the
+     *          Triggered Ability during finalization.
+     * ```
+     *
+     * ## Un seul genre de coût passe, et c'est MESURÉ plutôt que choisi
+     *
+     * Le périmètre est le coût en **ressources** — l'Energy et le Power d'un domaine nommé, les
+     * deux formes que {@see CardCost} sait dire et que le Rune Pool sait rendre. C'est le seul
+     * genre dont la question « veux-tu payer ? » se serve par l'attente **existante** de la 444,
+     * qui sert déjà un reste-à-payer et offre déjà les `add:` de la 444.2.c
+     * ({@see \App\Plugin\Riftbound\Game\AwaitingKind::Pay}).
+     *
+     * **Tout le reste est refusé PAR SON NOM**, et le motif est le ⚖️ n°1 de la task-52 : un
+     * `exhaust`, un `kill`, un `spend_buff` posent un oui/non **nu**, qu'aucune des neuf attentes ne
+     * porte — et le vocabulaire de `AwaitingKind` est fermé côté design (§12.12 : « *les énumérer
+     * toutes est ce qui empêche d'en inventer une dixième en passant* »). Les servir demanderait
+     * cette dixième attente, qui est une **remontée au design** et non une ligne de code.
+     *
+     * Mesuré au corpus le 2026-08-31, sur les **22** cartes dont c'était le premier obstacle :
+     * `kill` 5, `exhaust` 3, un composite de resources et un `recall`+`resource` (2), `discard`,
+     * `spend_buff`, `disempower`, `burn` (1 chacun) — et **9** en ressources pures, dont **2**
+     * entrent réellement, les 7 autres tombant sur un refus plus profond.
+     *
+     * <a id="composite-optionnel"></a>
+     * **Un coût composite est refusé même quand ses parts sont TOUTES des ressources.** `Power
+     * Nexus` (sfd-214-221) écrit quatre `power` sans domaine dans une liste : les additionner
+     * demanderait de décider *dans quelle couleur*, ce que `CardCost` refuse déjà de deviner pour
+     * un bi-domaine (`#domaine`) et ce que la 163.2.b réserve au Power universel, sans producteur.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalBaseCost(mixed $cost): CardCost
+    {
+        if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:composite',
+            );
+        }
+
+        if ($cost['kind'] !== 'resource') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:' . $cost['kind'],
+            );
+        }
+
+        $amount = $cost['amount'] ?? null;
+        if (!is_int($amount) || $amount < 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:resource:amount',
+            );
+        }
+
+        $resource = $cost['resource'] ?? null;
+        $domain = $cost['domain'] ?? null;
+
+        if ($resource === 'energy') {
+            // 163.1 — l'Energy n'a pas de couleur, donc un `domain` posé à côté d'elle décrirait
+            // autre chose que ce que le pool retirera. Aucun nœud du corpus n'en porte, et le refus
+            // est écrit quand même : c'est la stance des `match` qui lèvent.
+            if ($domain !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'cost_gated:optional:resource:energy_with_domain',
+                );
+            }
+
+            return new CardCost($amount, 0);
+        }
+
+        if ($resource !== 'power') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:resource:' . (is_string($resource) ? $resource : 'malformed'),
+            );
+        }
+
+        // 163.2.b — le Power **Universal**, payable dans n'importe quelle couleur, n'a aucune source
+        // dans ce moteur (`PaymentSolver` l'écarte de ses sources plutôt que de le mal filtrer).
+        // C'est le même refus que `activated_cost:power_without_domain` porte depuis la task-29.
+        if (!is_string($domain) || $domain === '') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:power_without_domain',
+            );
+        }
+
+        return new CardCost(0, $amount, [$domain]);
     }
 
     /**

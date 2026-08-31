@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -84,6 +85,20 @@ final readonly class RiftboundPlayCardAction
         // 402.2 (task-29, tranche 2) — l'item pendant peut être une capacité (`#carte-ou-capacite`).
         private RiftboundActivations $activations,
         private RiftboundActivateAction $activateAction,
+        // <a id="onze-dependances"></a>
+        // **383.3.a (task-52) — la ONZIÈME, au-delà des dix de `.agent/conventions.md`**, et c'est
+        // écrit plutôt que découpé pour la raison que ce seuil énonce lui-même : il signale une
+        // classe qui **accumule des responsabilités**, or celle-ci n'en a qu'une — finir le Process
+        // of Play d'un item Pending — et son compte suit mécaniquement le nombre de **natures**
+        // qu'un tel item peut avoir. La 401.1 en a donné une seconde (une capacité activée,
+        // `#carte-ou-capacite`), la 383.3.a en donne une troisième : une déclenchée dont le
+        // contrôleur doit décider.
+        //
+        // **Ce n'est PAS une seconde lecture du compilateur** que `$effects` porte déjà : c'est le
+        // lecteur UNIQUE d'un fait que l'offre, la projection et l'exécution doivent lire pareil
+        // ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`). Le recalculer ici avec `$effects`
+        // ferait exactement la divergence que cette classe-là existe pour empêcher.
+        private RiftboundOptionalBaseCost $optionalCosts,
     ) {
     }
 
@@ -485,6 +500,42 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * **383.3.a — le contrôleur PAIE le coût optionnel**, donc la capacité se finalise.
+     *
+     * Elle passe par ici plutôt que d'appeler `PlayCard` en direct, pour la raison de
+     * `withdraw()` : cette classe est le seul propriétaire du Process of Play côté session, et un
+     * second détenteur ferait deux façons de le conduire.
+     *
+     * **Le coût arrive en ARGUMENT et n'est pas relu ici**, ce qui est la stance du surcoût de
+     * `[Deflect]` (356.2.a.2) : son montant est écrit sur la CARTE et non par la règle, donc
+     * `Game/` — qui ne lit pas le corpus (§7.3) — ne peut pas le connaître. Le seul lecteur est
+     * {@see RiftboundOptionalBaseCost} `#un-seul-lecteur`.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function payOptionalBaseCost(Boardgame $board, int $seatIndex, CardCost $cost): void
+    {
+        $this->playCard->payOptionalBaseCost($board, $seatIndex, $cost);
+    }
+
+    /**
+     * **383.3.a.2 — le contrôleur DÉCLINE**, et la capacité quitte la Chain sans avoir déclenché.
+     *
+     * **Ce n'est PAS une reprise** ({@see PlayCard} `#pas-une-reprise`) : la 444.2.a défait l'acte
+     * de *jouer* une carte que quelqu'un a jouée (358.5), là où personne n'a joué une capacité
+     * déclenchée — la 383.3 l'a posée toute seule. Rendre `WithdrawnPlay` ici ferait chercher à
+     * l'appelant une carte à rendre à une main où elle n'a jamais été.
+     *
+     * @return ChainItem l'item retiré, pour que le pas puisse le nommer
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function declineOptionalBaseCost(Boardgame $board, int $seatIndex): ChainItem
+    {
+        return $this->playCard->declineOptionalBaseCost($board, $seatIndex);
+    }
+
+    /**
      * **444.2.c — les façons d'ACHEVER ce paiement**, surcoût de la 809.1.c compris.
      *
      * Elle passe par ici plutôt que d'appeler `RiftboundPlayableCards` en direct, pour la raison de
@@ -536,6 +587,19 @@ final readonly class RiftboundPlayCardAction
      */
     public function remainingCost(Boardgame $board, int $seatIndex): ?array
     {
+        // <a id="la-seconde-question"></a>
+        // **383.3.a — l'attente `pay` a une SECONDE question depuis la task-52**, et elle se lit en
+        // premier : un « *you may* » suspend un item Pending que `pendingCost()` ne décrit pas —
+        // celui-ci lit le coût d'une CARTE jouée ou d'une capacité ACTIVÉE (403.1.a), et une
+        // déclenchée n'est ni l'un ni l'autre. Sans cette branche le `detail` vaudrait `null`, ce
+        // que le contrat de ce genre-là interdit (`#reste-a-payer` : les deux clefs sont toujours
+        // là quand un item est Pending).
+        $optional = $this->optionalCosts->pendingOn($board, $seatIndex);
+
+        if ($optional !== null) {
+            return $this->remainingOptionalCost($board, $seatIndex, $optional->cost);
+        }
+
         $cost = $this->playables->pendingCost($board, $seatIndex);
 
         if ($cost === null) {
@@ -965,6 +1029,16 @@ final readonly class RiftboundPlayCardAction
             }
         }
 
+        if ($answered !== SuspensionStage::OptionalCost) {
+            // 383.3.a — le « *you may* » de tête. Il vient APRÈS le coût obligatoire, et l'ordre
+            // n'arbitre jamais rien : un nœud `cost_gated` est optionnel **ou** obligatoire, donc
+            // le compilateur n'en rend qu'un des deux ({@see EffectCompilation} `#cout-optionnel`).
+            $optional = $this->optionalBaseCostStep($board, $item);
+            if ($optional !== null) {
+                return $optional;
+            }
+        }
+
         $this->chain->finalize($board);
 
         return new TurnTaskOutcome(
@@ -1229,6 +1303,75 @@ final readonly class RiftboundPlayCardAction
                 // Ce que la capacité demande, et non ce que la main peut donner : c'est le second
                 // qui décide de l'issue, et le premier qui explique pourquoi (422.5).
                 'due' => $due,
+            ],
+        );
+    }
+
+    /**
+     * **383.3.a — ce qu'il reste à payer d'un coût OPTIONNEL**, dans la forme exacte de la 444.
+     *
+     * Les deux clefs sont les mêmes et portent la même chose : ce que le pool ne couvre pas encore.
+     * `anyPower` et `paidWith` sont **absentes** — un coût optionnel du corpus n'a ni surcoût de
+     * `[Deflect]` (356.2.a.2 taxe qui CIBLE, pas qui paie un « you may ») ni coût non standard
+     * (`RiftboundEffectCompiler` `#you-may` les refuse tous par leur nom).
+     *
+     * **Aucune clef ne dit que c'est optionnel**, et c'est délibéré : ce que l'attente doit dire
+     * est ce qui reste dû, jamais une façon d'y répondre (`#reste-a-payer`). Le choix se lit dans
+     * l'**offre**, où `basecost:decline:` figure à côté des `add:` — c'est là qu'un client va
+     * chercher ce qu'il peut faire, et y répondre deux fois serait deux vérités à tenir d'accord.
+     *
+     * @return array{energy: int, power: array<string, int>}
+     */
+    private function remainingOptionalCost(Boardgame $board, int $seatIndex, CardCost $cost): array
+    {
+        $player = $board->player($seatIndex);
+        $domain = $cost->powerDomain();
+        $duePower = $domain === null ? 0 : $cost->power - (int) ($player->powerPool()[$domain] ?? 0);
+
+        return [
+            'energy' => (int) max(0, $cost->energy - $player->energy()),
+            'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
+        ];
+    }
+
+    /**
+     * <a id="ouvrir-le-you-may"></a>
+     * **383.3.a — ouvrir la question, et rien d'autre.**
+     *
+     * Rend `null` quand la capacité ne porte aucun coût optionnel, et un pas quand la question
+     * vient d'être posée. **Il n'y a pas de troisième issue**, à la différence de `baseCostStep()`
+     * qui peut retirer la capacité sur-le-champ : un coût optionnel impayable **maintenant** n'est
+     * pas un refus, le contrôleur pouvant taper ses runes pendant l'attente (444.2.c) puis décider
+     * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#toujours-ouvert`).
+     *
+     * **Ouvrir est un pas de MOTEUR et non une décision** : personne n'a choisi, la 383.3.a impose
+     * seulement qu'on demande — donc aucune ligne de `session_decisions`, le régime d'une tâche
+     * imposée. Ce que le siège répond ensuite, lui, est une décision et se consigne.
+     */
+    private function optionalBaseCostStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
+    {
+        $cost = $this->optionalCosts->costOf($board, $item);
+
+        if ($cost === null) {
+            return null;
+        }
+
+        $this->playCard->openOptionalBaseCost($board, $item);
+
+        return new TurnTaskOutcome(
+            actionId: 'chain:await_optional_cost',
+            rule: '383.3.a',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                // Ce que la capacité DEMANDE, et non ce que le pool peut donner : le second décide
+                // de ce qui est offert, le premier explique pourquoi on demande (383.3.a).
+                'energy' => $cost->energy,
+                'power' => $cost->power,
+                'domain' => $cost->powerDomain(),
             ],
         );
     }

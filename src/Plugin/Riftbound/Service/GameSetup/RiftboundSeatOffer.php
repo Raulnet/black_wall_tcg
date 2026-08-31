@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * | `of()` | toujours — l'offre est un fait, pas un moment | 316.5.a, 353 |
  * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 410.1, 316.5.b |
  * | `reactionActions()` / `assertLegalReaction()` | Closed State, la fenêtre de la 359.3.c | 338.1, 813.1.c.1 |
- * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c, 444.2.a |
+ * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c, 444.2.a, 383.3.a |
  *
  * C'est **la vue de paiement indépendante de la phase** que `.agent/roadmap.md` nommait comme le
  * seul obstacle à l'offre de Reaction : il ne manquait pas une règle, il manquait de séparer ces
@@ -69,6 +69,7 @@ final readonly class RiftboundSeatOffer
         private RiftboundTurnActions $actions,
         private RiftboundMoveView $moves,
         private RiftboundActivations $activations,
+        private RiftboundOptionalBaseCost $optionalCosts,
     ) {
     }
 
@@ -101,7 +102,7 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -128,6 +129,14 @@ final readonly class RiftboundSeatOffer
             // disparu.
             'restricted' => $activations['restricted'],
             'pending' => $this->pendingOf($board, $seatIndex),
+            // 383.3.a — la HUITIÈME clef, et la seule qui décrive une **question ouverte** plutôt
+            // que ce qu'un siège tient : le « you may » d'une capacité déclenchée attend son
+            // contrôleur. `null` partout ailleurs, ce qui couvre l'immense majorité des plateaux.
+            //
+            // Elle est lue ici et non dans `paymentActions()` pour la raison qui a fait naître
+            // cette classe : une seule énumération, servie à la projection, au chemin humain et au
+            // journal ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`).
+            'optionalCost' => $this->optionalCosts->pendingOn($board, $seatIndex),
         ];
     }
 
@@ -429,7 +438,7 @@ final readonly class RiftboundSeatOffer
      * **reprise** de l'acte de jouer (358.5). `unplay:{instance}` la porte, sur l'item de `#pending`
      * et sur lui seul.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null, optionalCost?: PendingOptionalCost|null} $offer
      *
      * @return list<array<string, mixed>>
      */
@@ -438,7 +447,11 @@ final readonly class RiftboundSeatOffer
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        return $this->actions->forPayment($base, $offer['pending'] ?? null);
+        return $this->actions->forPayment(
+            $base,
+            $offer['pending'] ?? null,
+            $offer['optionalCost'] ?? null,
+        );
     }
 
     /**
@@ -450,7 +463,7 @@ final readonly class RiftboundSeatOffer
      * faire ici (331.1.a). `AddAbilities` revérifie derrière pour un tap — mais il vérifie autre
      * chose : que la rune est bien dans l'état où le geste la prend (415.1, 416.1.b).
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null, optionalCost?: PendingOptionalCost|null} $offer
      *
      * @throws SessionActionRefusedException
      */

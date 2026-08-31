@@ -162,6 +162,14 @@ enum RefusalCode: string
      * `#payable`), et le moteur revérifie derrière — mais il vérifie autre chose. La liste répond
      * « ce coût était payable au moment où je l'ai construite » ; ce refus répond « ce paiement-ci
      * couvre ce coût-ci », ce qu'un client en retard d'un pas rate.
+     *
+     * **Une SECONDE règle depuis la task-52 — la 444.1**, et c'est le même « ce qui n'allait pas »
+     * : le Rune Pool ne porte pas ce que le geste promettait. `PlayCard::payOptionalBaseCost()`
+     * (383.3.a) le pose quand un contrôleur accepte un coût optionnel que son pool ne couvre pas —
+     * un geste que l'offre n'énumère que couvert ({@see
+     * \App\Plugin\Riftbound\Service\GameSetup\PendingOptionalCost} `#couvert-nest-pas-paye`),
+     * donc y arriver est un contournement de la liste. Deux règles derrière un même code, ce que
+     * `#codes` prévoit explicitement.
      */
     case CostNotPayable = 'cost_not_payable';
 

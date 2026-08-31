@@ -2192,23 +2192,97 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **383.3.a — un « *you may* » reste HORS PÉRIMÈTRE**, ⚖️ n°1 de la task-39 tranché B par
-     * Raulnet le 2026-08-25.
+     * **383.3.a — un « *you may* » en RESSOURCES compile depuis la task-52**, et c'est ce que le
+     * ⚖️ n°1 de la task-39 (option B) laissait explicitement pour plus tard.
      *
-     * Le refus se lit `cost_gated:optional`, et il n'existe que depuis le schéma CardAst **2.152** :
-     * avant lui, `Grand Duelist` (« *you may exhaust me to channel 1* ») et `Traveling Merchant`
-     * (« *discard 1, then draw 1* ») produisaient le **même** nœud. Mesuré : 71 des 80 `cost_gated`
-     * en tête d'une déclenchée sont optionnels.
+     * Le champ `optional` du schéma CardAst **2.152** est ce qui rend le cas distinguable : avant
+     * lui, `Grand Duelist` (« *you may exhaust me to channel 1* ») et `Traveling Merchant`
+     * (« *discard 1, then draw 1* ») produisaient le **même** nœud, donc les traiter autrement
+     * était impossible.
+     *
+     * **Le coût est porté À CÔTÉ de l'effet et jamais dedans** : `$optionalBaseCost` est un
+     * `CardCost` que rien n'exécute — la 383.3.a le fait payer *pour finaliser*, comme la 383.3.b.1
+     * le fait du coût obligatoire, et l'effet qui suit reste ce que la résolution exécutera.
      */
-    public function test_an_optional_base_cost_is_refused_by_name(): void
+    public function test_an_optional_base_cost_in_resources_compiles_beside_the_effect(): void
     {
-        $this->artifact('grand-duelist', [$this->triggeredOn(
-            'became_mighty',
+        $this->artifact('clockwork', [$this->triggeredOn(
+            'card_played',
             TriggerSubject::self(),
-            $this->costGated($this->discardCost(1), $this->action('draw', 1), optional: true),
+            $this->costGated($this->resourceCost('energy', 1), $this->action('draw', 1), optional: true),
         )]);
 
-        $this->assertRefused('grand-duelist', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional');
+        $ability = $this->compiler()->compileAbility('clockwork', 0);
+
+        self::assertNotNull($ability->optionalBaseCost, 'la 383.3.a porte un coût à décider');
+        self::assertSame(1, $ability->optionalBaseCost->energy);
+        self::assertSame(0, $ability->optionalBaseCost->power);
+        self::assertNull($ability->baseCost, "la 383.3.b n'est PAS le même coût : celui-ci se décline");
+        self::assertNotNull($ability->effect, "et l'effet reste ce que la résolution exécutera");
+    }
+
+    /**
+     * **Et TOUTE autre forme est refusée PAR SON NOM** — le livrable de lisibilité de la tranche.
+     *
+     * `cost_gated:optional` comptait ses cartes sous un seul mot et ne disait jamais quel travail
+     * les rouvrirait. Chaque famille porte désormais le sien, exactement comme la task-29 l'a fait
+     * d'`unsupported_ability: activated` et la task-35 de `conditional`.
+     *
+     * @param array<string, mixed> $cost
+     */
+    #[DataProvider('provideRefusedOptionalCosts')]
+    public function test_every_other_optional_base_cost_is_refused_by_its_own_name(
+        string $cardId,
+        array $cost,
+        string $detail,
+    ): void {
+        $this->artifact($cardId, [$this->triggeredOn(
+            'became_mighty',
+            TriggerSubject::self(),
+            $this->costGated($cost, $this->action('draw', 1), optional: true),
+        )]);
+
+        $this->assertRefused($cardId, EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * Les formes que le corpus écrit, plus les deux que ce moteur refuse **par leur nom** sans
+     * qu'aucune carte ne les porte (la stance des `match` qui lèvent) : l'Energy à domaine et le
+     * Power sans domaine (163.2.b, le Power Universal qu'aucune source ne produit).
+     *
+     * @return iterable<string, array{string, array<string, mixed>, string}>
+     */
+    public static function provideRefusedOptionalCosts(): iterable
+    {
+        yield 'la défausse de Grand Duelist' => [
+            'grand-duelist',
+            ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => 1]],
+            'cost_gated:optional:discard',
+        ];
+
+        yield 'un exhaust' => [
+            'exhausteur',
+            ['kind' => 'exhaust'],
+            'cost_gated:optional:exhaust',
+        ];
+
+        yield 'un cout composite' => [
+            'composite',
+            ['kind' => []],
+            'cost_gated:optional:composite',
+        ];
+
+        yield 'le Power Universal, sans producteur (163.2.b)' => [
+            'universel',
+            ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+            'cost_gated:optional:power_without_domain',
+        ];
+
+        yield "de l'Energy a laquelle un domaine est accole (163.1)" => [
+            'colore',
+            ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => 'fury'],
+            'cost_gated:optional:resource:energy_with_domain',
+        ];
     }
 
     /**

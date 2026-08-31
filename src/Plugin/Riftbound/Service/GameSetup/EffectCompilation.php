@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 
 /**
  * Ce que `RiftboundEffectCompiler` répond d'une carte — **trois issues, pas deux**.
@@ -60,6 +61,32 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
  * Il est `null` pour tout le reste, `$effect` portant alors le texte entier : une capacité
  * **activée** paie ses coûts par un autre chemin (404, {@see ActivationCost}), et une carte n'a
  * pas de coût de base au sens de la 383.3.
+ *
+ * <a id="cout-optionnel"></a>
+ * ## `optionalBaseCost` — le même moment, et une DÉCISION en plus (383.3.a)
+ *
+ * ```
+ * 383.3.a.   If a Triggered Ability says "you may" … as the first part of its Effect, the
+ *            controller of the Ability chooses whether or not to perform the Triggered Ability
+ *            during finalization.
+ * 383.3.a.2. [décliné] the Triggered Ability is removed from the chain and is considered to have
+ *            not triggered.
+ * ```
+ *
+ * **Un second champ et non une variante du premier**, et les deux ne peuvent jamais être posés
+ * ensemble : un nœud `cost_gated` est optionnel **ou** obligatoire, jamais les deux, donc le
+ * compilateur en rend au plus un ({@see RiftboundEffectCompiler::triggeredBaseCost()}).
+ *
+ * Ce qui les sépare n'est pas le montant mais **ce qu'un refus produit** : un coût obligatoire
+ * impayable retire la capacité sans que personne ait choisi (383.3.b.1), un coût optionnel est
+ * **décliné** par son contrôleur (383.3.a.2). Les réunir sous un seul champ ferait payer d'office
+ * ce que la carte laisse refuser — et un booléen posé à côté aurait donné deux vérités à tenir
+ * d'accord là où le `null` de l'autre champ suffit.
+ *
+ * **C'est un `CardCost` et pas une liste de pas**, à la différence du coût obligatoire : ce qu'il
+ * faut payer est de l'Energy et du Power (163), c'est-à-dire ce que le Rune Pool retire — pas une
+ * `ExecutableEffect`. Le porter en pas aurait demandé un `effectId` qu'aucun dictionnaire ne
+ * déclare pour « dépenser des ressources ».
  */
 final readonly class EffectCompilation
 {
@@ -74,6 +101,7 @@ final readonly class EffectCompilation
         public ?string $detail,
         public array $inertTriggers = [],
         public ?CompiledEffect $baseCost = null,
+        public ?CardCost $optionalBaseCost = null,
     ) {
     }
 
@@ -84,13 +112,17 @@ final readonly class EffectCompilation
      * @param list<InertTrigger>  $inertTriggers voir `#inerte`
      * @param CompiledEffect|null $baseCost      383.3.b — le **coût de base** d'une capacité
      *                                           déclenchée, `null` partout ailleurs (`#cout-de-base`)
+     * @param CardCost|null $optionalBaseCost     383.3.a — le coût qu'un « *you may* » de tête
+     *                                            laisse DÉCLINER, `null` partout ailleurs
+     *                                            (`#cout-optionnel`)
      */
     public static function executable(
         ?CompiledEffect $effect,
         array $inertTriggers = [],
         ?CompiledEffect $baseCost = null,
+        ?CardCost $optionalBaseCost = null,
     ): self {
-        return new self(true, $effect, null, null, $inertTriggers, $baseCost);
+        return new self(true, $effect, null, null, $inertTriggers, $baseCost, $optionalBaseCost);
     }
 
     /**

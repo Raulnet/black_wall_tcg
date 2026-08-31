@@ -75,6 +75,15 @@ final class RefusalCodeTest extends TestCase
             'NoPriority',             // 312.1
         ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
+            // 383.3.a (task-52) — payer le coût OPTIONNEL d'une capacité déclenchée. Le même code
+            // que la 358.2 plus bas, et pour la raison qui l'y met déjà : le `rule` dit QUI refuse
+            // (la 444.1 ici), le code dit CE QUI n'allait pas.
+            'CostNotPayable',
+            // 383.3.a — et les deux gardes de l'ouverture : rien n'attend de réponse, ou ce n'est
+            // pas ce siège-là. Ils arrivent AVANT ceux de la 422.1.a parce que la question du coût
+            // optionnel se pose avant qu'aucune résolution ait commencé.
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 422.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
             // n'est pas ce siège-là qu'on attend.
             'NobodyIsAwaited',

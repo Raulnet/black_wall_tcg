@@ -350,6 +350,19 @@ Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politi
 qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
 lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.
 
+**Un aveu de PLUS depuis la task-52 (2026-08-31), et celui-là a bien sa valeur** :
+`declines_optional_costs` — un siège CPU ne paie jamais un « *you may* » (383.3.a), parce que
+comparer une **ressource** à un **effet** est le jugement que la 378 formule pour l'activation et
+que ce moteur ne sait pas porter. C'est le neuvième nom de politique de cette colonne, et il répond
+sous `kind = pay` **à côté** de `most_runes_ready` : les deux servent la même attente sans répondre
+à la même question — « quelles runes taper » (444.2.c) contre « veux-tu payer celui-ci » (383.3.a).
+
+**Il porte le nom de la politique même quand le pool ne couvre PAS**, et ce n'est pas
+`only_legal_action` : `basecost:pay:` n'est alors pas offert, mais les **taps** de la 444.2.c le
+sont — il restait donc un geste à faire, et ce siège ne le fait pas *parce que sa politique ne paie
+jamais*. `alternatives` porte les deux, donc une mesure distingue après coup « il ne pouvait pas
+payer » de « il a choisi de ne pas payer », ce que la task-12 a donné à `pass_always`.
+
 **Un aveu de plus depuis la task-29, et il n'a PAS de valeur à lui dans cette colonne** :
 `never_activates` — un siège CPU n'active jamais une capacité (377), parce que la 378 dit
 « *when and whether* » et que ce jugement demande un `CardScorer`. Il ne s'écrit nulle part ici
@@ -540,7 +553,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.26** (task-41, 2026-08-27) ; les quatorze précédentes se lisent
+La dernière est la **1.27** (task-52, 2026-08-31) ; les quinze précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -834,6 +847,39 @@ la **zone** là où la 705 nommait le geste, donc la condition déjà écrite da
 qu'un défaut : la 441.3.a réserve l'Empower aux Game Effects, l'effet `empower` n'avait aucun
 handler, et rien d'autre au règlement ne pose ce statut — aucun plateau 1.25 ne pouvait donc en
 porter un.
+
+La **1.27** (task-52, tranche 1, 2026-08-31) n'a ajouté **aucune clef** : elle a élargi le
+**vocabulaire** de `suspended.stage` une seconde fois. La 383.3.a fait décider au contrôleur s'il
+paie le coût **optionnel** d'une capacité déclenchée, donc ce champ peut porter `"optional_cost"`
+là où un payload 1.26 ne pouvait porter que `"resolution"` (419.3), `"base_cost"` (383.3.b) ou
+`"target"` (355.5.b).
+
+**Une valeur de plus dans un champ existant est une montée de version comme une autre**, et c'est
+l'argument de la 1.18, de la 1.20 et de la 1.25 pour la quatrième fois : ce n'est pas la lecture
+ancienne qui décide, c'est **ce qu'un payload peut porter**. Un 1.26 se lit « *tout arrêt de ce
+plateau est une résolution, un coût de base ou une cible* », ce qui est la lecture **EXACTE** et
+non un défaut — le compilateur refusait tout `cost_gated:optional` par son nom, donc rien ne
+pouvait ouvrir un arrêt de cette sorte.
+
+**Elle est stockée pour la raison de la 1.23, à un cran de plus** : les **quatre** arrêts écrivent
+le même objet — même item, même siège, même compte dû, un `stepIndex` entier dans les quatre cas —,
+donc *lequel est ouvert* n'est lisible nulle part ailleurs. Une partie reprise sur un coût optionnel
+aurait vu `RiftboundPlayCardAction::pendingAbility()` **finaliser gratuitement** une capacité dont
+personne n'a dit s'il la payait, ce qui est exactement le silence que ce champ existe pour éviter.
+
+**Les deux prédicats de la 1.25 le rangent sans une ligne neuve** (`SuspensionStage` `#deux-axes`) :
+il attend **avant** la Chain (`onAPendingItem()` répond `true`, comme `base_cost` et `target`) et
+ses candidates ne sont **pas** une main (`asksForACardInHand()` répond `false`, comme `target`) —
+ce qu'il demande est un oui/non sur des ressources, donc il n'y a rien à masquer (166.3).
+
+**Elle n'ajoute AUCUN champ à `ChainItem`**, comme les 1.23, 1.24 et 1.25 et pour le même motif :
+`awaitsController` dit qu'un joueur a des **étapes de jeu** à accomplir (404) ; personne n'a « joué »
+un déclenchement, donc il n'y a rien à défaire par la 358.5. Ce qui fait attendre le siège est la
+**suspension**, que `RiftboundTurnEngine::awaitedSeat()` lit déjà en premier.
+
+**Et la relecture LÈVE toujours sur une valeur inconnue** (`SuspensionStage::from()`) : un arrêt
+d'une cinquième sorte ne doit pas se lire comme une résolution, sans quoi le moteur reprendrait une
+exécution que personne n'a commencée.
 
 La **1.19** (task-25, 2026-08-25) a ajouté `lastObservedMight` sur chaque `CardInstance` — la
 **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir `CardInstance::$lastObservedMight`).

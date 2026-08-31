@@ -171,6 +171,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
         'ogn-130-298',
         'sfd-016-221',
+        // 383.3.a (task-52) — `Icevale Archer` : « *When I attack, you may pay [1] to stun a unit
+        // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
+        // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
+        // autre chose que sa cible.
+        'unl-065-219',
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [
@@ -514,6 +519,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-006-219',
         'unl-019-219',
         'unl-039-219',
+        'unl-065-219',
         'unl-067-219',
         'unl-093-219',
         'unl-096-219',
@@ -531,6 +537,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-084-166',
         'ven-084a-166',
         'ven-093-166',
+        'ven-094-166',
         'ven-122-166',
         'ven-123-166',
         'ven-sp1-006',
@@ -680,6 +687,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-006-219',
         'unl-019-219',
         'unl-039-219',
+        'unl-065-219',
         'unl-066-219',
         'unl-067-219',
         'unl-093-219',
@@ -698,6 +706,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-084-166',
         'ven-084a-166',
         'ven-093-166',
+        'ven-094-166',
         'ven-122-166',
         'ven-123-166',
         'ven-sp1-006',
@@ -1735,7 +1744,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         self::assertSame([
-            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unsupported_node', 'cost_gated:optional'],
+            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unsupported_node', 'cost_gated:optional:kill'],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
             // rendant les cardTypes ET les superTypes. `basic` est celui d'une rune de base (164),

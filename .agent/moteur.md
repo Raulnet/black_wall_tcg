@@ -821,6 +821,49 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       avec `first_card_in_hand` (`#duree-cpu-39`). Les autres genres de coût sont refusés par leur
       nom, et les « *you may* » de la 383.3.a restent **hors périmètre** (⚖️ n°1, option B) sous
       `cost_gated:optional` — 71 nœuds sur 80.
+
+      <a id="le-cout-optionnel"></a>
+      **✅ ET LE « *you may* » A SON PRODUCTEUR DEPUIS LE 2026-08-31 — 383.3.a, task-52 tranche 1**,
+      c'est-à-dire ce que le ⚖️ n°1 de la task-39 avait explicitement laissé pour plus tard. C'est
+      la **quatrième** source de suspension et la **troisième** de l'attente `pay`, et rien n'a été
+      inventé pour elle :
+
+      ```
+      383.3.a.   If a Triggered Ability contains an optional cost within instructions at the
+                 beginning of the effect …, the controller chooses whether to pay that cost.
+      383.3.a.2. If they decline …, the Triggered Ability is removed from the chain and is
+                 considered to have not triggered.
+      ```
+
+      **AUCUN dixième `AwaitingKind`** (⚖️ n°1 de la task-52) : la question est servie par l'attente
+      **`pay`** — même genre, même `detail` `{energy, power}`, mêmes `add:` de la 444.2.c — plus
+      **deux actions** dans la même offre, `basecost:pay:{instance}` (383.3.a, offerte seulement si
+      le pool couvre) et `basecost:decline:{instance}` (383.3.a.2, **toujours** offerte). C'est le
+      mouvement que la task-39 avait fait pour `choice` et la task-40 pour `target`.
+
+      Quatre choses, et chacune est une façon de se tromper :
+
+      - **un optionnel ne s'auto-répond JAMAIS** (⚖️ n°3) : le « le pool couvre → le moteur paie
+        sans insérer de pas » de la 444 ne vaut pas ici, parce que payer sans demander déciderait
+        **oui** à la place du contrôleur. L'attente se pose même à coût couvert
+        (`PlayCard::openOptionalBaseCost()` `#toujours-ouvert`) ;
+      - **décliner n'est PAS un `unplay:`** : la 444.2.a défait un **acte de jeu** (358.5), or
+        personne n'a joué cette capacité — la 383.3 l'a posée toute seule. La sortie applique la
+        383.3.a.2 par `withdrawPendingAbility()`, écrit depuis la task-40 tranche 3 ;
+      - **le plateau porte LEQUEL des quatre arrêts est ouvert** — schéma **1.27**,
+        `SuspensionStage::OptionalCost`. Sans lui, une partie reprise ici verrait
+        `pendingAbility()` finaliser **gratuitement** une capacité dont personne n'a dit s'il la
+        payait ;
+      - **la politique CPU est l'aveu `declines_optional_costs`**, livrée dans le même commit que
+        le chemin humain. C'est la **seule** politique du profil que `policyFor()` ne rende pas :
+        cette fonction associe UNE politique à un genre, et `Pay` en a déjà une (444,
+        `most_runes_ready`) — les deux répondent sous ce genre sans répondre à la même question
+        ({@see OptionalCostPolicy} `#une-seconde-question-sous-pay`).
+
+      **Mesuré** : `cost_gated:optional` **22 → 0**, remplacé par **14** cartes sous sept lignes
+      nommées, **6** refusées plus profond et **2** entrantes — somme close. 19 / 142 / 1 019 →
+      **19 / 144 / 1 017**, listes de corpus 74/81 → **76/83** (l'écart reste 7 pour la treizième
+      fois). Détail : `#le-cout-optionnel-remesure`.
 - [x] `order_triggers` (**382**, et la 383.3.d qui en est la sous-règle) — **producteur écrit par
       la tranche 2b de la task-40** (2026-08-26), et c'était **la dernière des neuf valeurs de ce
       vocabulaire à n'en avoir aucun**. Les neuf attentes ont désormais un producteur *et* un
@@ -5218,6 +5261,68 @@ l'issue, parce que ce qu'elle rend possible demande un `CardScorer` qui n'existe
 juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il bouge du côté
 attendu — un `compile()` qui refuse la carte entière sur l'échec d'UNE capacité cesse de le faire
 quand cette capacité devient exécutable, même quand personne ne l'active jamais.
+
+<a id="le-cout-optionnel-remesure"></a>
+#### Ce que le « you may » de la 383.3.a y a changé — task-52, tranche 1 (2026-08-31)
+
+**19 / 142 / 1 019 → 19 / 144 / 1 017**, et c'est la **sixième** fois qu'un refus opaque devient
+des lignes nommées — mais la **première** où le mouvement s'accompagne d'entrantes.
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 142 | **144** |
+| refusées | 1 019 | **1 017** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_node: cost_gated:optional` | **22** | **0** |
+| listes de corpus | 74 / 81 | **76 / 83** |
+
+**La somme se referme au chiffre près — `14 + 6 + 2 = 22`** :
+
+| Ce qui arrive aux 22 | Combien | Détail |
+|---|---|---|
+| refusées **par leur nom** | **14** | `:kill` 5, `:exhaust` 3, `:composite` 2, `:burn` 1, `:discard` 1, `:disempower` 1, `:spend_buff` 1 |
+| refusées **plus profond** | **6** | `unsupported_effect:play` +2, `:move` +1, `unsupported_node:create_token` +1, `targeting_effect:grant_keyword:determiner:self` +1, `:ready:determiner:each` +1 |
+| **entrent** | **2** | `Icevale Archer` (unl-065-219), `Mask Mother` (ven-094-166) |
+
+<a id="mask-mother-nentre-que-dans-la-couverture"></a>
+**⚠️ ET UNE DES DEUX ENTRANTES N'ATTEINT JAMAIS CE CHEMIN, mesuré** : `Mask Mother` lit « *When you
+discard **me*** », donc sa capacité devrait partir depuis le **Trash** — or `GameEvent::looksBack()`
+ne concède le *look-back* qu'à `permanent_killed` (808.1.d.3) et le détecteur n'écoute que la Base,
+la Legend Zone et les Battlefields. Elle **compile**, elle est **jouable**, et son « you may » est
+inatteignable. C'est le cas de `Fae Dragon`/`buff_spent` sous une autre forme : une carte entre
+dans la couverture sans que ce que la tranche ouvre la concerne.
+
+`Icevale Archer` (« *When I attack, you may pay [1] to give a unit here -1 [M] this turn* ») est
+donc le **seul** occupant réel, et c'est elle que `GameSessionOptionalCostTest` déroule de bout en
+bout sur le chemin HTTP — désignation de la cible (355.5.b), ouverture du coût, `pay` puis
+`decline`, et la Might qui baisse.
+
+<a id="duree-cpu-52"></a>
+#### La remesure CPU contre CPU — et il n'y a QU'UNE paire (task-52, tranche 1)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-51 tranche 1 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-52 tranche 1 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+Suite identique **graine par graine** (`22,50,30,28,25,20,29,31,31,32,19,19,22,25,31,32,23,48,32,
+28,35,17,21,17,19,23,25,34,24,22`), mêmes effets résolus (`draw` 129, `deal_damage` 92, `kill` 48),
+0 Burn Out. **La ligne « avant » est la valeur PUBLIÉE** et non un second passage : un chiffre du
+dossier qui se reproduit au caractère près est ce qui rend le contrôle utile.
+
+**⚠️ ET AUCUNE SECONDE PAIRE N'EST MESURABLE, ce qui EST la mesure** : ni `Icevale Archer` ni
+`Mask Mother` n'est dans **aucune** des 36 listes du corpus. C'est le cas de `Fae Dragon` avec
+`buff_spent` (`#duree-cpu-26`), de `combat_won` (task-40, tranche 2) et de `Captain Farron`
+(`#duree-cpu-43-3`) pour la **quatrième** fois : il n'y a pas de paire à choisir, et le dire est
+la mesure.
+
+**Et même avec une liste qui la porterait, rien ne bougerait** : `declines_optional_costs` décline
+toujours (⚖️ n°2), donc aucun coût optionnel n'est jamais payé dans une mesure. C'est la phrase
+des vingt-cinq remesures précédentes sur un genre de question de plus — le premier chiffre que ce
+coût déplacera demandera un `CardScorer`, donc la task-44.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

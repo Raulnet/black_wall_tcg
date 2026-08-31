@@ -73,6 +73,7 @@ final readonly class RiftboundPaymentAction
         private RiftboundAddAbilityAction $addAbility,
         private RiftboundPlayCardAction $playCard,
         private RiftboundPlayableCards $playables,
+        private RiftboundOptionalBaseCost $optionalCosts,
         private RiftboundBaseView $baseView,
         private RiftboundActivations $activations,
         private RiftboundActivateAction $activateAction,
@@ -94,6 +95,16 @@ final readonly class RiftboundPaymentAction
             return $this->withdraw($board, $seat, $withdrawn);
         }
 
+        // <a id="troisieme-et-quatrieme"></a>
+        // **383.3.a — les deux réponses au « *you may* » d'une capacité déclenchée** (task-52).
+        // Elles sortent du processus comme la reprise, et pour la raison inverse : celle-là défait
+        // un acte de jeu, celles-ci **décident** si la capacité en aura un. Le préfixe est disjoint
+        // des deux autres, donc l'ordre de lecture n'arbitre rien ici non plus.
+        $baseCost = RiftboundTurnActions::parseBaseCost($actionId);
+        if ($baseCost !== null) {
+            return $this->decideOptionalCost($board, $seat, $baseCost['verb']);
+        }
+
         $add = RiftboundTurnActions::parse($actionId)
             // L'appartenance a été contrôlée en amont par `RiftboundSeatOffer::assertLegalPayment()`,
             // et cette offre ne porte que des `add:` et la reprise (`#deux-reponses`) : un
@@ -105,6 +116,81 @@ final readonly class RiftboundPaymentAction
             ));
 
         return $this->tap($board, $seat, $add['verb'], $add['instanceId'], $base);
+    }
+
+    /**
+     * <a id="oui-ou-non"></a>
+     * **383.3.a / 383.3.a.2 — le contrôleur dit s'il paie, et la capacité vit ou n'a pas déclenché.**
+     *
+     * <a id="le-cout-est-relu"></a>
+     * ## Le coût est RELU du corpus et jamais du geste
+     *
+     * L'identifiant ne porte qu'un verbe et une instance ({@see RiftboundTurnActions}
+     * `#ni-play-ni-unplay`) : ce qu'il en coûte se recompile ({@see RiftboundOptionalBaseCost}
+     * `#recompile`), exactement comme le Total Cost d'une carte ne voyage pas dans `play:`. Un
+     * montant dans l'identifiant obligerait le navigateur à connaître le coût, donc à en tenir une
+     * seconde définition — ce que `#deux-formes` refuse déjà pour la pose.
+     *
+     * **Ce service est le SEUL des trois lecteurs à écrire**, et c'est ce qui rend le doublon
+     * inoffensif : `pendingOn()` répond de la même question à l'offre et à la projection, donc un
+     * geste offert est un geste que ce pas peut exécuter. Ce que le moteur revérifie derrière est
+     * autre chose — que le pool porte encore ce que l'offre a promis (`PlayCard` `#oui`).
+     *
+     * @param 'pay'|'decline' $verb
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function decideOptionalCost(Boardgame $board, int $seat, string $verb): TurnTaskOutcome
+    {
+        $pending = $this->optionalCosts->pendingOn($board, $seat)
+            // L'appartenance a été contrôlée en amont par `RiftboundSeatOffer::assertLegalPayment()`,
+            // et cette offre ne porte ces deux gestes que si la question est ouverte : y arriver
+            // sans elle est du code moteur qui a perdu le fil.
+            ?? throw new \LogicException(sprintf(
+                'Rule 383.3.a: seat %d has no optional cost to decide.',
+                $seat,
+            ));
+
+        $item = $pending->item;
+
+        if ($verb === 'decline') {
+            $this->playCard->declineOptionalBaseCost($board, $seat);
+
+            return new TurnTaskOutcome(
+                actionId: RiftboundTurnActions::declineBaseCostActionId($item->instanceId),
+                // La règle du GESTE : la 383.3.a.2 dit ce que devient la capacité déclinée.
+                rule: '383.3.a.2',
+                seatIndex: $seat,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'instanceId' => $item->instanceId,
+                    'abilityIndex' => $item->sourceAbilityIndex,
+                    // 383.3.a.2 — « *considered to have not triggered* » : le pas dit que la
+                    // capacité a QUITTÉ la Chain, ce qu'aucune lecture d'après ne retrouverait.
+                    'withdrawn' => true,
+                ],
+            );
+        }
+
+        $this->playCard->payOptionalBaseCost($board, $seat, $pending->cost);
+        $player = $board->player($seat);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::payBaseCostActionId($item->instanceId),
+            rule: '383.3.a',
+            seatIndex: $seat,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+                // 166.3 — Energy et Power n'ont aucun marqueur physique : les écrire est la seule
+                // façon de relire une partie et de savoir ce que ce paiement a coûté.
+                'energy' => $player->energy(),
+                'power' => $player->powerPool(),
+            ],
+        );
     }
 
     /**

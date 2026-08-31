@@ -40,6 +40,8 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `play:{id}:{location}:{coût}` | 356.2.b.1 — la même, en **déclarant** un coût additionnel optionnel |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
  * | `unplay:{id}` | 444.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
+ * | `basecost:pay:{id}` | 383.3.a — accepter le coût optionnel d'une capacité déclenchée |
+ * | `basecost:decline:{id}` | 383.3.a.2 — le décliner, donc **retirer** la capacité de la Chain |
  *
  * <a id="deux-formes"></a>
  * **`play` a DEUX formes, et c'est la 355.2 qui décide laquelle.** « *For Units, choose a valid
@@ -195,6 +197,26 @@ final readonly class RiftboundTurnActions
      * le choix avec elle.
      */
     public const UNPLAY = 'unplay';
+
+    /**
+     * **383.3.a — les DEUX réponses au « *you may* » d'une capacité déclenchée** (task-52).
+     *
+     * <a id="ni-play-ni-unplay"></a>
+     * ## Un préfixe à eux, et c'est une règle plutôt qu'un rangement
+     *
+     * `basecost:pay:` n'est pas un `add:` : taper une rune **remplit** le pool (164.2), accepter le
+     * coût le **vide** (444.1), et les deux sont offerts en même temps sous la même attente. Et
+     * `basecost:decline:` n'est surtout pas un `unplay:` — la 444.2.a défait un **acte de jeu**
+     * (358.5 : la carte revient, les runes reviennent), là où la 383.3.a.2 **retire** une capacité
+     * que personne n'a jouée ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#pas-une-reprise`).
+     * Leur prêter `unplay:` leur prêterait une reprise, donc la promesse que quelque chose revient.
+     *
+     * **Ils portent l'instance de la SOURCE**, comme `unplay:` porte celle de la carte : c'est ce
+     * que `chain.items[].source` nomme déjà à l'écran (400), et un pas de journal doit dire sur
+     * quoi il a agi. Le rang de la capacité n'y figure pas — la 337.1 ne fait finir que le **plus
+     * ancien** item Pending, donc l'instance suffit à le désigner sans ambiguïté.
+     */
+    public const BASE_COST = 'basecost';
 
     /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
     public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
@@ -372,11 +394,17 @@ final readonly class RiftboundTurnActions
      * @param ChainItem|null $pending 337.1 — l'item que CE siège doit finir de jouer, déjà filtré
      *                                par `RiftboundSeatOffer::of()` : une capacité déclenchée et
      *                                l'item d'en face n'en sont jamais
+     * @param PendingOptionalCost|null $optionalCost 383.3.a — la question ouverte d'un « you may »,
+     *                                               déjà filtrée par siège et par sorte d'arrêt
+     *                                               ({@see RiftboundOptionalBaseCost::pendingOn()})
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
-    public function forPayment(array $base = self::NOTHING, ?ChainItem $pending = null): array
-    {
+    public function forPayment(
+        array $base = self::NOTHING,
+        ?ChainItem $pending = null,
+        ?PendingOptionalCost $optionalCost = null,
+    ): array {
         $actions = $this->addActions($base, AwaitingKind::Pay->value, '444.2.c', '444.2.c');
 
         if ($pending !== null) {
@@ -390,6 +418,55 @@ final readonly class RiftboundTurnActions
             ];
         }
 
+        // <a id="deux-reponses-de-plus"></a>
+        // **383.3.a — la DEUXIÈME question que cette attente peut poser** (task-52). Elle n'arrive
+        // jamais en même temps que la reprise ci-dessus : `pendingOf()` écarte une capacité
+        // déclenchée (`#pending-activation`), et c'est exactement ce que celle-ci concerne.
+        //
+        // **`pay` n'est offert que si le pool couvre** ({@see PendingOptionalCost}
+        // `#couvert-nest-pas-paye`) : une offre doit être vraie, et un geste qui échouerait serait
+        // un `422` promis. `decline` l'est toujours — la 383.3.a laisse renoncer quel que soit le
+        // pool, et c'est même la seule sortie quand rien ne peut plus payer.
+        //
+        // <a id="pas-un-geste-de-carte"></a>
+        // **⚠️ ET NI L'UNE NI L'AUTRE NE PORTE D'`instanceId`, alors que leur IDENTIFIANT en
+        // contient un** — c'est la seule entrée de ce fichier dans ce cas, et c'est une décision.
+        // La clef `instanceId` d'une entrée d'offre dit « *ce geste se fait SUR cette carte* » :
+        // c'est ce que {@see RiftboundSeatGestures} `#vocabulaire` en tire pour poser le menu
+        // contextuel, et c'est vrai des neuf verbes qu'il connaît — `play:`, `move:`, `activate:`,
+        // `unplay:`, `target:` et les quatre `add:` agissent tous sur la carte qu'ils nomment.
+        //
+        // Ici, non : la carte est la **source** d'une capacité (400), et ce que le contrôleur
+        // décide porte sur la CAPACITÉ — la 383.3.a.2 la retire de la Chain sans que la carte
+        // bouge d'un pouce (377.3.a.1). La poser en geste de carte ferait apparaître « Décliner »
+        // dans le menu d'une unité qui est au Battlefield en train de se battre, ce qui est
+        // exactement le genre d'entrée qu'un menu ne doit pas faire croire.
+        //
+        // **Le navigateur ne perd rien** : l'identifiant se compose depuis `chain.items[]`, là où
+        // la surimpression de §12.13 dessine déjà l'item Pending et où `unplay:` est composé depuis
+        // la sous-tranche 5.3. C'est l'asymétrie de `choice` (422.1.a) relue d'un cran :
+        // `RiftboundSeatGestures` `#deux-questions-hors-offre` la range hors du menu parce que ses
+        // candidates sont une main ; celle-ci en sort parce que sa cible n'est pas une carte.
+        if ($optionalCost !== null) {
+            $instanceId = $optionalCost->item->instanceId;
+
+            if ($optionalCost->covered) {
+                $actions[] = [
+                    'id' => self::payBaseCostActionId($instanceId),
+                    'type' => AwaitingKind::Pay->value,
+                    'rule' => '383.3.a',
+                ];
+            }
+
+            $actions[] = [
+                'id' => self::declineBaseCostActionId($instanceId),
+                'type' => AwaitingKind::Pay->value,
+                // La règle du GESTE, comme pour la reprise : la 383.3.a autorise à payer, la
+                // 383.3.a.2 dit ce que devient la capacité qu'on décline.
+                'rule' => '383.3.a.2',
+            ];
+        }
+
         return $actions;
     }
 
@@ -397,6 +474,39 @@ final readonly class RiftboundTurnActions
     public static function unplayActionId(string $instanceId): string
     {
         return sprintf('%s:%s', self::UNPLAY, $instanceId);
+    }
+
+    /** Voir `#ni-play-ni-unplay` — 383.3.a, le contrôleur accepte le coût optionnel. */
+    public static function payBaseCostActionId(string $instanceId): string
+    {
+        return sprintf('%s:pay:%s', self::BASE_COST, $instanceId);
+    }
+
+    /** Voir `#ni-play-ni-unplay` — 383.3.a.2, le contrôleur le décline. */
+    public static function declineBaseCostActionId(string $instanceId): string
+    {
+        return sprintf('%s:decline:%s', self::BASE_COST, $instanceId);
+    }
+
+    /**
+     * L'instance et le verbe qu'une réponse à la 383.3.a désigne, ou `null` si ce n'en est pas une.
+     *
+     * **Aucune découpe par la droite** (`#decoupe`), pour la raison de `parseUnplay()` : tout ce qui
+     * suit le second deux-points est l'instance, deux-points compris.
+     *
+     * @return array{verb: 'pay'|'decline', instanceId: string}|null
+     */
+    public static function parseBaseCost(string $actionId): ?array
+    {
+        foreach (['pay', 'decline'] as $verb) {
+            $prefix = self::BASE_COST . ':' . $verb . ':';
+
+            if (str_starts_with($actionId, $prefix) && $actionId !== $prefix) {
+                return ['verb' => $verb, 'instanceId' => substr($actionId, strlen($prefix))];
+            }
+        }
+
+        return null;
     }
 
     /**

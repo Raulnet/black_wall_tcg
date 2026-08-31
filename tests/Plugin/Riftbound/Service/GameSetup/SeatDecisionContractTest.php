@@ -175,6 +175,42 @@ final class SeatDecisionContractTest extends KernelTestCase
         }
     }
 
+    /**
+     * **383.3.a — la SEULE politique du profil que `policyFor()` ne rende pas, et elle est nommée
+     * quand même** (task-52).
+     *
+     * <a id="hors-de-la-fonction"></a>
+     * Les deux moitiés du contrat tiennent, et c'est ce que ce test affirme plutôt que de le
+     * promettre en prose :
+     *
+     * - la moitié **humaine** est `basecost:` dans `RiftboundApplySessionAction`, servi sous
+     *   l'attente `pay` — donc `test_every_produced_awaiting_has_a_human_path()` la couvre déjà par
+     *   `AwaitingKind::Pay`, sans qu'un dixième `kind` ait été inventé (⚖️ n°1) ;
+     * - la moitié **CPU** est ce champ, et il est hors de `policyFor()` parce que cette fonction
+     *   associe **une** politique à un genre et que `Pay` en a déjà une (444, `most_runes_ready`).
+     *   Les deux répondent sous ce genre-là sans répondre à la même question
+     *   ({@see \App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy}
+     *   `#une-seconde-question-sous-pay`).
+     *
+     * **Ce que le test garde est le NOM**, comme pour les huit autres : sans lui, une décision de
+     * `session_decisions` serait prise par du code anonyme, donc ni rejouable ni contredisable.
+     */
+    public function test_the_optional_cost_policy_is_named_although_policy_for_does_not_serve_it(): void
+    {
+        $profile = $this->profile(RiftboundSeatPolicyResolver::DEFAULT);
+
+        self::assertNotSame('', $profile->optionalCost->name(), 'la politique de la 383.3.a doit se nommer');
+        self::assertNotSame(
+            $profile->payment->name(),
+            $profile->optionalCost->name(),
+            'deux politiques répondant sous `pay` doivent se distinguer dans `decided_by`',
+        );
+
+        // Un `behaviour` nommé est un profil COMPLET, celle-ci comprise : sans elle, une mesure
+        // montée avec `keep` se bloquerait au premier « you may ».
+        self::assertNotSame('', $this->profile('keep')->optionalCost->name());
+    }
+
     private function profile(string $behaviour): ResolvedSeatProfile
     {
         /** @var RiftboundSeatPolicyResolver $resolver */

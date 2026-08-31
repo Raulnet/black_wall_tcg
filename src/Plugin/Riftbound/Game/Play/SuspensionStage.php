@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 /**
  * **À quel MOMENT du parcours d'un Chain Item la question a été posée** — la seule chose qui
- * distingue les deux arrêts que ce moteur sache produire, et elle décide de ce qui se passe quand
+ * distingue les arrêts que ce moteur sache produire, et elle décide de ce qui se passe quand
  * la réponse arrive.
  *
  * <a id="pourquoi-un-champ"></a>
@@ -31,10 +31,10 @@ namespace App\Plugin\Riftbound\Game\Play;
  * pendant une résolution — « *A cleanup cannot occur during a Resolution* » — donc aucun
  * déclenchement n'est posé pendant qu'une résolution attend, et rien ne résout pendant qu'une
  * finalisation attend (337.1 fait finir le plus ancien Pending d'abord). Le champ n'a donc jamais à
- * arbitrer entre deux arrêts simultanés : il dit lequel des trois est ouvert.
+ * arbitrer entre deux arrêts simultanés : il dit lequel des quatre est ouvert.
  *
  * <a id="deux-axes"></a>
- * ## Trois arrêts, DEUX questions à leur poser — et elles sont orthogonales
+ * ## Quatre arrêts, DEUX questions à leur poser — et elles sont orthogonales
  *
  * Les deux prédicats de cette énumération ne se déduisent pas l'un de l'autre, et c'est ce qui
  * empêche un appelant de lire l'un pour répondre à l'autre :
@@ -44,6 +44,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * | `Resolution` (419.3) | non — il résout (340.1) | oui — 422.1.a |
  * | `BaseCost` (383.3.b.1) | oui | oui — 422.1.a |
  * | `Target` (355.5.b) | oui | **non** — un objet du Board (355.9.a.1) |
+ * | `OptionalCost` (383.3.a) | oui | **non** — des ressources, ou un renoncement |
  *
  * La première décide **qui referme** l'arrêt : `RiftboundPlayCardAction::pendingAbility()` pour un
  * item Pending, `resumeResolution()` pour une résolution. La seconde décide **quelle question**
@@ -105,6 +106,45 @@ enum SuspensionStage: string
      */
     case Target = 'target';
 
+    /**
+     * **383.3.a** — un « *you may* » en TÊTE d'effet : le contrôleur dit s'il paie, sur un item
+     * encore Pending (task-52).
+     *
+     * ```
+     * 383.3.a.   If a Triggered Ability says "you may" … as the first part of its Effect, the
+     *            controller … chooses whether or not to perform the Triggered Ability during
+     *            finalization.
+     * 383.3.a.2. [décliné] the Triggered Ability is removed from the chain and is considered to
+     *            have not triggered.
+     * ```
+     *
+     * <a id="pourquoi-un-quatrieme"></a>
+     * ## Ce qu'aucun des trois autres ne disait
+     *
+     * Il aurait été tentant de réemployer {@see self::BaseCost} : les deux paient pour finaliser, et
+     * la 383.3.b range bien le coût qui suit le « you may » parmi les coûts de base. Mais les deux
+     * arrêts ne se **referment pas pareil**, et c'est ce qu'un `stage` existe pour dire :
+     *
+     * | | `BaseCost` (383.3.b.1) | `OptionalCost` (383.3.a) |
+     * |---|---|---|
+     * | ne pas pouvoir payer | la capacité est RETIRÉE, sans que personne ait choisi | — |
+     * | ne pas VOULOIR payer | n'existe pas : le coût est obligatoire | la capacité est retirée (383.3.a.2) |
+     * | la réponse | une carte de la main (422.1.a) | **payer ou renoncer**, deux gestes composés |
+     *
+     * Les confondre ferait chercher une main à qui l'on demande des ressources, et surtout ferait
+     * **payer** un coût que la carte laisse décliner — l'exact défaut que `CostGatedEffectNode.
+     * optional` (CardAst 2.152) a été écrit pour empêcher à la task-39.
+     *
+     * <a id="jamais-auto-repondu"></a>
+     * ## Il s'ouvre TOUJOURS, même quand le pool couvre — ⚖️ n°3 de la task-52
+     *
+     * La 444 fait payer le moteur **sans insérer de pas** quand le Rune Pool couvre le coût d'une
+     * carte : personne n'a rien à décider, l'annonce valant engagement. Ici c'est l'inverse — la
+     * 383.3.a donne le choix au contrôleur, donc payer d'office déciderait **oui** à sa place. Un
+     * pool qui couvre ne referme donc rien : il rend seulement le geste « payer » offrable.
+     */
+    case OptionalCost = 'optional_cost';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -112,6 +152,7 @@ enum SuspensionStage: string
             self::Resolution => '419.3',
             self::BaseCost => '383.3.b.1',
             self::Target => '355.5.b',
+            self::OptionalCost => '383.3.a',
         };
     }
 
@@ -128,7 +169,7 @@ enum SuspensionStage: string
     {
         return match ($this) {
             self::Resolution => false,
-            self::BaseCost, self::Target => true,
+            self::BaseCost, self::Target, self::OptionalCost => true,
         };
     }
 
@@ -145,7 +186,9 @@ enum SuspensionStage: string
     {
         return match ($this) {
             self::Resolution, self::BaseCost => true,
-            self::Target => false,
+            // 383.3.a — la réponse est un geste sur des RESSOURCES (payer) ou un renoncement, donc
+            // il n'y a aucune main à décrire : `RiftboundDiscardChoice` ne doit rien servir ici.
+            self::Target, self::OptionalCost => false,
         };
     }
 }

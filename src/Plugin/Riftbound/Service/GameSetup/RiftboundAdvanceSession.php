@@ -14,6 +14,7 @@ use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
@@ -1029,6 +1030,90 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
+     * **383.3.a — un siège CPU répond au « *you may* » d'une capacité déclenchée** (task-52).
+     *
+     * <a id="avant-les-runes"></a>
+     * ## Pourquoi cette branche passe AVANT le paiement et pas après
+     *
+     * C'est l'ordre du Process of Play : la 383.3.a fait décider *pendant la finalisation*, et il
+     * n'y a de coût à couvrir qu'une fois la réponse donnée. Taper d'abord épuiserait une rune pour
+     * un coût que le pas suivant peut décliner — exactement le « tap pour rien » que
+     * `FirstPlayThenFirstMovePolicy` `#sans-add` refuse déjà en Main Phase.
+     *
+     * <a id="le-nom-est-le-meme-des-deux-cotes"></a>
+     * ## `decided_by` porte la politique dans les DEUX cas, et c'est un choix
+     *
+     * Quand le pool couvre, la question a deux réponses et la politique tranche. Quand il ne couvre
+     * pas, `pay` n'est pas offert ({@see PendingOptionalCost} `#couvert-nest-pas-paye`) — mais les
+     * **taps** de la 444.2.c le sont, donc ce n'est pas {@see RiftboundTurnActions::FORCED} : il
+     * restait un geste à faire, celui de préparer une rune, et ce siège ne le fait pas **parce que
+     * sa politique ne paie jamais**. Y écrire `only_legal_action` affirmerait qu'aucun choix
+     * n'existait, ce qui serait faux ; y écrire le nom de la politique dit ce qui a réellement
+     * répondu, et `alternatives` porte les taps qu'elle a déclinés — la distinction que la task-12
+     * a donnée à `pass_always`.
+     *
+     * <a id="et-il-leve-aussi"></a>
+     * **Et il LÈVE si l'action composée n'est pas offerte** : `assertLegalPayment()` interroge la
+     * même liste que `POST /action`, donc une divergence entre ce que la politique répond et ce que
+     * l'offre énumère se voit ici plutôt qu'à l'écran.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null, optionalCost?: PendingOptionalCost|null} $offer
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     */
+    private function answerOptionalCost(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+        array $offer,
+        array $base,
+        PendingOptionalCost $optionalCost,
+    ): AdvancedStep {
+        $pays = $optionalCost->covered && $profile->optionalCost->pays($optionalCost->cost);
+
+        $actionId = $pays
+            ? RiftboundTurnActions::payBaseCostActionId($optionalCost->item->instanceId)
+            : RiftboundTurnActions::declineBaseCostActionId($optionalCost->item->instanceId);
+
+        $this->seatOffer->assertLegalPayment($actionId, $offer);
+
+        $outcome = $this->paymentAction->perform($board, $seat, $actionId, $base);
+
+        // Le drain habituel — et il compte ici plus qu'ailleurs : décliner RETIRE la capacité de la
+        // Chain (383.3.a.2), et payer la finalise, donc les deux issues peuvent faire repartir un
+        // Cleanup dont les cris ne doivent pas mourir avec le pas.
+        $triggered = $this->triggers->detect($board);
+        $snapshot = $this->writer->write($session, $board);
+
+        $detail = [
+            ...$outcome->detail,
+            ...($triggered === [] ? [] : ['triggered' => $triggered]),
+        ];
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $profile->optionalCost->name(),
+            alternatives: $this->seatOffer->paymentActions($offer),
+            detail: $detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $profile->optionalCost->name(),
+            detail: $detail,
+        );
+    }
+
+    /**
      * **444.2.c — un siège CPU achève le paiement d'un item Pending**, par le geste d'un humain.
      *
      * <a id="il-tape-apres-aussi"></a>
@@ -1078,6 +1163,22 @@ final readonly class RiftboundAdvanceSession
         $offer = $this->seatOffer->of($board, $seat);
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
+
+        // 383.3.a — la question passe AVANT les runes, et l'ordre est celui du Process of Play :
+        // tant que le contrôleur n'a pas dit s'il paie, il n'y a pas de coût à couvrir. Taper
+        // d'abord ferait épuiser une rune pour un coût que le pas suivant peut décliner.
+        $optionalCost = $offer['optionalCost'] ?? null;
+        if ($optionalCost !== null) {
+            return $this->answerOptionalCost(
+                $session,
+                $board,
+                $seat,
+                $profile,
+                $offer,
+                $base,
+                $optionalCost,
+            );
+        }
 
         $options = $this->playCard->pendingPaymentOptions($board, $seat, $base);
         $source = $options === [] ? null : ($profile->payment->choose($options)->sources[0] ?? null);

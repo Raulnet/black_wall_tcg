@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\OptionalCost\DeclinesOptionalCostsPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferOrderPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
@@ -168,6 +169,7 @@ final readonly class RiftboundSeatPolicyResolver
             target: new FirstLegalTargetPolicy(),
             choice: new FirstCardInHandPolicy(),
             orderTriggers: new OfferOrderPolicy(),
+            optionalCost: new DeclinesOptionalCostsPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );
@@ -278,6 +280,13 @@ final readonly class RiftboundSeatPolicyResolver
             // devrait donc noter autre chose que ce que ce dépôt sait lire, c'est-à-dire inventer
             // une opinion — ce que le ⚖️ n°3 de la task-31 refuse.
             orderTriggers: $base->orderTriggers,
+            // 383.3.a — **l'aveu est gardé sous un profil qui note, pour la seconde fois**, et le
+            // motif est celui de la ligne au-dessus lu à l'envers : les huit lectures
+            // d'`ActionFeature` notent une ACTION qui désigne un objet, et « payer ou renoncer » ne
+            // désigne rien — c'est un OUI ou un NON sur un coût. Un `BestScoreOptionalCostPolicy`
+            // devrait donc comparer une ressource à un effet, c'est-à-dire porter l'opinion que le
+            // ⚖️ n°3 de la task-31 lui interdit d'inventer.
+            optionalCost: $base->optionalCost,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
         );

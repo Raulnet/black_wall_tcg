@@ -108,7 +108,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
             'layer' => 'not_executable',
             'reason' => 'unsupported_node',
             'rule' => '340.1',
-            'detail' => 'cost_gated:optional',
+            'detail' => 'cost_gated:optional:kill',
         ], $card['unplayable']);
     }
 

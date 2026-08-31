@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\ChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
@@ -33,7 +34,7 @@ use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
  * dès qu'un genre gagnerait un producteur.
  *
  * <a id="ensemble"></a>
- * **Les neuf champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
+ * **Les DIX champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
  * pourrait exposer une méthode par genre, et deux lectures répondant à « qui décide pour ce siège »
  * finiraient un jour par ne pas dire la même chose — un playbook rechargé entre deux appels, un
  * repli pris d'un côté et pas de l'autre. Un objet unique rend la divergence **impossible à
@@ -63,6 +64,18 @@ final readonly class ResolvedSeatProfile
         public TargetPolicy $target,
         public ChoicePolicy $choice,
         public OrderTriggersPolicy $orderTriggers,
+        // <a id="hors-policyfor"></a>
+        // **383.3.a (task-52) — la SEULE politique de ce profil que `policyFor()` ne rende pas**,
+        // et c'est une propriété de la fonction plutôt qu'une exception : elle associe UNE politique
+        // à un genre d'attente, et `AwaitingKind::Pay` en a déjà une (444, `$payment`). Les deux
+        // répondent sous ce genre-là sans répondre à la même question — « quelles runes taper »
+        // contre « veux-tu payer celui-ci » — et {@see OptionalCostPolicy}
+        // `#une-seconde-question-sous-pay` dit pourquoi les fondre ferait consigner
+        // `most_runes_ready` pour une décision qu'elle n'a pas prise.
+        //
+        // Elle reste un champ du PROFIL — donc nommée, donc consignée, donc comparable — et
+        // `SeatDecisionContractTest` l'exige comme les huit autres.
+        public OptionalCostPolicy $optionalCost,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {
