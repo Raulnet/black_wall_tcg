@@ -11,10 +11,13 @@ use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ReturnToHand;
+use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 
 /**
  * **340.1 / 359.3.d** — exécuter les effets de jeu d'un Chain Item qui résout. Le no-op que
@@ -140,6 +143,11 @@ final readonly class EffectExecutor
         // 429.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
         // que `[Add]` généralisé (task-51) ne repose jamais une seconde représentation du pool.
         private AddAbilities $addAbilities,
+        // 124.1 / 420 — les deux gestes de zone de la task-53. `StandardMove` est le MÊME
+        // service que le geste discrétionnaire de la 144 : `byInstruction()` partage sa
+        // machinerie plutôt que d'en reposer une seconde (`#la-meme-machinerie`).
+        private ReturnToHand $returnToHand,
+        private StandardMove $standardMove,
     ) {
     }
 
@@ -307,6 +315,8 @@ final readonly class EffectExecutor
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::Move => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
 
             // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
             // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet
@@ -544,6 +554,84 @@ final readonly class EffectExecutor
      * décrit : l'instance qu'un appelant interne portait sur le pas, sinon le choix de la 355 que
      * le `ChainItem` a figé. Elles ne coexistent jamais — la construction du pas le refuse.
      */
+    /**
+     * **124.1 — renvoyer l'objet désigné dans la main de son propriétaire** (task-53).
+     *
+     * Une ligne, parce que le geste et son cri vivent dans `ReturnToHand` — et le **booléen** qu'il
+     * rend est ignoré ici, pour la raison qui fait ignorer celui de `Buff::place()` : ne rien faire
+     * n'est pas un échec de l'instruction, c'est une cible qui a quitté le plateau et que la
+     * 359.3.e.5 laisse simplement non affectée.
+     *
+     * **La source est lue comme celle d'un `empower`** (`#la-quatrieme`) : la 355.10.d fait de
+     * « *return ME to my owner's hand* » un objet programmatiquement désigné plutôt qu'une cible,
+     * donc le pas ne porte aucune `requirement` et `$chosen` y vaut `null`.
+     */
+    private function returnToHand(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        if ($card !== null) {
+            $this->returnToHand->perform($game, $card);
+        }
+    }
+
+    /**
+     * **449 — déplacer l'objet désigné vers la Base de SON contrôleur** (task-53).
+     *
+     * <a id="la-destination-se-derive"></a>
+     * ## La destination n'est pas portée par le pas, et c'est ce qui la rend sûre
+     *
+     * `EffectStep` ne gagne aucun champ : la seule forme que le compilateur accepte écrit
+     * `toZone: {zoneId: base, owner: {role: controller_of_binding, targetBindingId: <sa propre
+     * cible>}}` — ou, quand l'instruction nomme sa source, `owner: {role: controller}`, qui désigne
+     * le même siège puisque l'objet EST la source. Dans les deux cas la destination est une
+     * **fonction de l'objet déplacé**, donc elle se relit ici plutôt que de voyager.
+     *
+     * C'est le régime du Might Bonus appliqué à un pas (`LayersResolver` `#might-bonus`) : ce qui se
+     * dérive ne se range pas. Le champ arrivera avec la **seconde** destination — un Battlefield
+     * lié —, que `RiftboundEffectCompiler::moveDestination()` refuse aujourd'hui par son nom.
+     *
+     * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : un objet qui n'est plus
+     * sur une Location du Board (446.1) est une instruction que la 359.3.e.5 laisse tomber.
+     */
+    private function moveToBase(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        if ($card !== null) {
+            $this->standardMove->byInstruction($game, $card, PlayLocation::base());
+        }
+    }
+
+    /**
+     * L'objet sur lequel l'instruction agit — **la source quand elle se nomme, la cible sinon**.
+     *
+     * C'est la branche d'`empower()` extraite, parce que trois effets la partagent désormais et que
+     * la recopier une troisième fois ferait diverger trois lectures d'un même champ
+     * (`EffectStep` `#la-quatrieme`). Elle rend `null` pour un objet qui a quitté le Board, ce que
+     * `#ignorees` traite partout de la même façon.
+     */
+    private function actedUpon(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): ?CardInstance {
+        $card = $step->onSource
+            ? $game->findCard((string) $sourceInstanceId)
+            : $this->onBoard($game, $step, $chosen);
+
+        return $card !== null && $card->zone()->isOnBoard() ? $card : null;
+    }
+
     private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance
     {
         $card = $game->findCard((string) ($step->targetInstanceId ?? $chosen));

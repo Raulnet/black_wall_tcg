@@ -176,6 +176,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
         // autre chose que sa cible.
         'unl-065-219',
+        // 420 (task-53) — `Sinister Poro` : « *When I attack, you may pay [1] to move an enemy
+        // unit here to its base* ». Elle entre par le handler `move`, donc par son EFFET et non
+        // par son sujet : son « you may » est le coût en ressources que la task-52 a ouvert, et
+        // c'est le Move d'EFFET qui la retenait derrière. Deuxième auditeur d'une désignation à
+        // entrer par autre chose que sa cible, et le premier par une Game Action de déplacement.
+        'unl-137-219',
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [

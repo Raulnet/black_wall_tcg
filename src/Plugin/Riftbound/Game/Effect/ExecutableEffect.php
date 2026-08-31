@@ -232,6 +232,67 @@ enum ExecutableEffect: string implements CompiledInstruction
     case AddResource = 'add_resource';
 
     /**
+     * **Le *bounce*** — un objet du Board repart dans la main de son **propriétaire** (task-53).
+     *
+     * <a id="sans-game-action"></a>
+     * ## Le SEUL handler de cet enum dont la règle ne soit pas une Game Action 4xx
+     *
+     * Les douze autres citent un numéro de `408`-`444` ; celui-ci n'en a aucun. Le corpus imprime
+     * « *return it to its owner's hand* », `EffectDictionary.json` le nomme `return` et le classe
+     * `MOVE_ZONE`, et le règlement **ne définit ce verbe nulle part** — la 454-458 ne couvre que le
+     * **Recall**, qui va toujours à la Base et que la 456 déclare ne pas être un Move. Le
+     * dictionnaire l'écrit lui-même : « *no dedicated rule section of its own* ».
+     *
+     * Ce qui est cité à la place est la règle du **fait** : la **124.1**, ce qui arrive à un Game
+     * Object qui franchit la frontière du Board — et c'est exactement ce que le geste produit.
+     * `ExecutableEffectTest` porte donc l'exception **nommée** plutôt qu'un motif relâché : un
+     * quatorzième handler sans Game Action devra se justifier là, et pas se glisser dans un `\d`.
+     *
+     * **Il CIBLE** (`targeting.required: true` au dictionnaire, 355.10.a donnant en exemple
+     * « *Return a unit from your trash to your hand* »), et **il peut nommer sa propre source** —
+     * `mayNameItsSource()`, sous la **355.10.d** cette fois et non la 827.1.b.1 : « *programmatically
+     * selected … rather than chosen by the spell or ability's controller* », que la 355.10.d.1 borne
+     * à « *objects for which no choice is ever possible* ». « *Return me to my owner's hand* » n'en
+     * offre aucun.
+     *
+     * **Il ne prend AUCUN nombre** : le dictionnaire lui donne un paramètre `destination` et pas
+     * d'`amount` — « *Return 2* » n'existe pas, et « *return two units* » serait un nombre de
+     * CIBLES, comme pour `Kill` et `Buff`.
+     */
+    case Return = 'return';
+
+    /**
+     * **420 / 449 — le Move causé par un EFFET**, c'est-à-dire un objet qui change de Location sur
+     * le Board sans que personne n'ait pris de Standard Move (task-53).
+     *
+     * ```
+     * 420.2.   Moving is a Limited Action.
+     * 420.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
+     * 449.     Spells, Abilities, or other effects may cause a Move to occur.
+     * ```
+     *
+     * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `move` est un
+     * `effectId` réel du vocabulaire fermé (`targeting.required: true`) **et** sa règle est la Game
+     * Action **420**, dont la 420.2.a décrit précisément cet appelant-ci.
+     *
+     * <a id="pas-une-seconde-implementation"></a>
+     * ## Il ne réécrit RIEN — c'est `StandardMove` qui bouge la carte
+     *
+     * `StandardMove::byInstruction()` `#la-meme-machinerie` : Contested (450), le Showdown et le
+     * Combat (451-452), le Cleanup (453), les attachés (719.3.a) et le cri `move_completed` sont
+     * gratuits parce que les deux causes du Move partagent une seule implémentation. Ce que le
+     * handler apporte est la **destination**, et rien d'autre.
+     *
+     * **Il peut nommer sa propre source** (`mayNameItsSource()`), sous la même 355.10.d que
+     * `Return` : « *move me to my base* » ne laisse aucun choix. La forme existe au corpus — 22 des
+     * 81 nœuds `move` écrivent `determiner: self`.
+     *
+     * **Il ne prend AUCUN nombre** : `destination` est son seul paramètre au dictionnaire, et
+     * « *move two units* » serait un nombre de cibles.
+     */
+    case Move = 'move';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -260,6 +321,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => '434',
             self::Empower => '441',
             self::AddResource => '429',
+            // 420.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
+            self::Move => '420',
+            // Aucune Game Action ne nomme le *bounce* — voir `#sans-game-action`.
+            self::Return => '124.1',
         };
     }
 
@@ -285,8 +350,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 441.1 — « *Empowering is the act of rendering one or more Game Objects Empowered* » :
             // le dictionnaire dit `targeting.required: true`. La forme du mot-clef nomme sa propre
             // source, ce que `mayNameItsSource()` porte et non ce booléen (`#sa-propre-source`).
+            // 355.10.a — « *Return a unit from your trash to your hand* targets a unit card* » ;
+            // 449 — un Move d'effet désigne l'objet qu'il déplace. Les deux nomment parfois leur
+            // propre source, ce que `mayNameItsSource()` porte et non ce booléen.
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
-            self::Attach, self::Empower => true,
+            self::Attach, self::Empower, self::Return, self::Move => true,
         };
     }
 
@@ -308,7 +376,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
-            self::AddResource => 'target',
+            self::AddResource, self::Return, self::Move => 'target',
         };
     }
 
@@ -353,7 +421,15 @@ enum ExecutableEffect: string implements CompiledInstruction
      */
     public function mayNameItsSource(): bool
     {
-        return $this === self::Empower;
+        return $this === self::Empower
+            // 355.10.d / 355.10.d.1 — « *programmatically selected … rather than chosen* », borné
+            // aux objets « *for which no choice is ever possible* ». « Return ME to my owner's
+            // hand » et « move ME to my base » n'en offrent aucun (task-53, `Return`
+            // `#sans-game-action`). C'est une SECONDE règle sous le même axe, et non la 827.1.b.1
+            // étendue : celle-là est une clause du mot-clef `[Empower]`, celle-ci une exception
+            // générale de la 355.10.
+            || $this === self::Return
+            || $this === self::Move;
     }
 
     /**
@@ -373,7 +449,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 434.1.b.1 — plusieurs attachés sont plusieurs attaches, jamais une quantité.
             // 441.1.a — un état BINAIRE : « *Empower 2* » n'existe pas, et « *Empower two units* »
             // serait un nombre de cibles (`#sa-propre-source`).
-            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower => false,
+            // Le dictionnaire ne leur donne qu'un paramètre `destination` : « *Return 2* » et
+            // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
+            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
+            self::Return, self::Move => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
@@ -393,7 +472,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource => true,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
-            self::Empower => false,
+            self::Empower, self::Return, self::Move => false,
         };
     }
 

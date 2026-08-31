@@ -17,7 +17,9 @@ use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -27,6 +29,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -527,6 +530,11 @@ final class CleanupTimingTest extends TestCase
                 // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()`, la stance de
                 // `AddAbilities` `#menage`.
                 new AddAbilities($cleanup),
+                // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
+                // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
+                // impose (`StandardMove` `#la-meme-machinerie`).
+                new ReturnToHand(),
+                new StandardMove($cleanup, new KeywordsResolver(new DeclaredCharacteristics())),
             ),
             new Discard(),
             new AmbushPermission(),

@@ -2975,7 +2975,7 @@ d'événement sans verdict, pas de verdict sans carte qui l'écoute.
 
 | Cas | Ce que la table constate | Issue | Corpus |
 |---|---|---|---|
-| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `returned`, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **6** capacités |
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`stun` 423.2.a, `card_seen_while_looking`… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | **5** capacités |
 | ~~**2 — auto-produit**~~ | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte était jouable et **son Move refusé** | **0 depuis le 2026-08-25** |
 | | *(la neuvième du cas 1 est arrivée le 2026-08-25 : `Nocturne, Horrifying` (ogn-194-298) entre avec Ganking, et son `card_seen_while_looking` n'a aucun émetteur — `#ganking-remesure`)* | | |
 | **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
@@ -2987,6 +2987,13 @@ lisible des trois — « *on défend parce que l'adversaire attaque* » (464.2.c
 phrase pour dire ce qu'un cas 3 constate, et elle n'a jamais été un motif de **silence** : ce qui
 refusait la carte était l'absence de cri, pas la règle. Le compte à jour se lit sous
 `#designations-remesure` — `unemitted_event` **102 → 80**.
+
+**⚠️ ET `returned` A QUITTÉ CET EXEMPLE LE 2026-08-31** (task-53) : le handler `return` et son
+émetteur sont écrits dans le même commit, donc le fait a un producteur et l'unique écoutante du
+corpus (`Ripper's Bay`, unl-214-219) **retourne au refus**. Le compte de cette ligne descend de
+**6 à 5** et l'exemple est retiré de la parenthèse plutôt que gardé barré — un cas 1 se juge sur
+l'existence d'un **émetteur**, donc un événement qui en gagne un n'y a plus rien à faire. Détail :
+`#returned-remesure`.
 
 **ET `conquered` (469.1) A SUIVI LE MÊME JOUR** (tranche 2) : les **trois** exemples que cette ligne
 citait ont désormais deux émetteurs sur trois, et il ne lui reste que la **pioche** (413.2.a). Ce
@@ -5379,6 +5386,123 @@ elle ne change **qu'une chaîne de refus** sur des cartes qui sont refusées ava
 aucun plateau ne peut différer. C'est une preuve de non-régression qu'on aurait pu déduire, et qui
 est **mesurée** parce que la déduire est exactement ce que ce dossier a payé une fois
 (`#long-etait-vert-sur-un-gel`).
+
+<a id="return-et-move-remesure"></a>
+#### ET 21 ET 144 DEPUIS LE 2026-08-31 — task-53, `return` (124.1) et le `move` d'EFFET (449)
+
+**C'est la PREMIÈRE fois depuis la task-35 que la colonne de GAUCHE bouge**, et le mouvement est
+double : deux sorts entrent par un handler neuf, une unité entre par un second, et une carte
+**revient au refus** parce que l'émetteur né avec le handler a cessé de la laisser inerte.
+
+| | task-52 | task-53 |
+|---|---|---|
+| jouables avec effet | 19 | **21** |
+| exécutables sans effet | 144 | **144** |
+| refusées | 1 017 | **1 015** |
+| déclencheurs neutralisés | 6 | **5** |
+| `unsupported_effect` | 111 | **91** (`return` 21 → **0**, `move` 13 → **0**) |
+| `targeting_effect` | 54 | **67** |
+| `unsupported_node` | 256 | **259** (`create_token` 26 → 29) |
+| `unsupported_field` | 14 | **15** (`channel.target` 4 → 5) |
+| `unsupported_trigger` | 74 | **75** (`role:none` 19 → 20) |
+| listes de corpus | 76 / 83 | **76 / 83** |
+
+| Ce qui entre | Où | Ce qu'elle imprime |
+|---|---|---|
+| `Factory Recall` (sfd-135-221) | **jouable** | « *[Action] — Return a gear to its owner's hand* » |
+| `Rebuke` (ogn-172-298) | **jouable** | « *Return a unit at a battlefield to its owner's hand* » |
+| `Sinister Poro` (unl-137-219) | **exécutable** | « *When I attack, you may pay [1] to move an enemy unit here to its base* » — l'entrante du `move`, par le « you may » de la task-52 |
+
+**Les deux sommes se referment au chiffre près** — `return` 21 = **5** refusées par leur FORME
+(`:from:trash` 4, `:to:hand:owner:foreign_binding` 1) + **14** plus profond + **2** entrantes ;
+`move` 13 = **9** par leur forme (`:to:none` 5, `:from:battlefield` 2, `:to:battlefield` 1,
+`:to:base:owner:controller` 1) + **3** plus profond + **1** entrante.
+
+<a id="returned-remesure"></a>
+**ET LE QUINZIÈME ÉMETTEUR FAIT REMONTER LE COMPTE DES NEUTRALISÉS**, pour la cinquième fois après
+`card_discarded`, `unit_buffed`, `became_mighty` et `move_completed` : `ReturnToHand::perform()`
+crie `returned` sur le geste accompli, donc l'événement quitte `UnemittedEvent` pour `GameEvent`
+(14 émetteurs → **15**, 20 verdicts → **19**) et l'unique écoutante du corpus cesse d'être inerte.
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Ripper's Bay` (unl-214-219) | `unsupported_trigger: role:none` |
+
+C'est le **cas 1** de `#grain-action` lu à l'envers, et le compte descend de **6 à 5** — la seule
+ligne de ce document dont une baisse du côté « neutralisés » soit une bonne nouvelle.
+
+<a id="return-na-aucune-game-action"></a>
+**⚠️ ET `return` N'A AUCUNE GAME ACTION, donc son handler cite le FAIT.** La 454-458 ne couvre que
+le **Recall** — toujours vers la Base, et la 456 dit qu'un Recall n'est **pas** un Move —, le corpus
+imprime « *return it to its owner's hand* », et `EffectDictionary.json` écrit lui-même que cet effet
+n'a « *no dedicated rule section of its own* ». `ExecutableEffect::Return->rule()` cite donc la
+**124.1**, la règle du changement de zone qui efface dégâts, compteur, statuts et attaches — et
+`ExecutableEffectTest` gagne une **exception nommée** plutôt qu'un motif relâché, pour qu'un
+quinzième handler sans Game Action ait à se justifier là.
+
+<a id="le-move-deffet-est-la-meme-machinerie"></a>
+**LE `move` D'EFFET PASSE PAR `StandardMove`, ET TROIS GARDES SONT CONTOURNÉES PAR LEUR RÈGLE.**
+`byInstruction()` appelle le **même** `complete()` que `perform()`, donc Contested (450),
+Showdown/Combat (451-452), le Cleanup (453), les attachés (719.3.a) et le cri `move_completed` sont
+**gratuits** — une seconde implémentation les aurait perdus un par un en silence. Ce qui diffère est
+nommé : la 144.1 (le moment — un geste **discrétionnaire** est borné à la Main Phase, la 449 ne
+borne rien), la 144.2/420.3.a (le coût — un Standard Move **épuise**, un Move d'effet non) et la
+144.4 (les destinations — elle énumère ce qu'un **joueur** choisit, pas ce qu'une instruction
+écrit). **La seule garde CONSERVÉE est l'origine** : l'objet doit être sur le Board (141.1.a.1).
+
+**ZÉRO SCHÉMA NE MONTE**, et c'est le ⚖️ n°2 qui l'assure : les deux destinations ouvertes sont des
+**fonctions de l'objet déplacé** — la main de son propriétaire (108.7) et la Base de son contrôleur
+—, donc il n'y a rien à stocker. Un `battlefield` à Location **liée** reste refusé par son nom : sa
+destination est un binding à résoudre et non une propriété de la cible.
+
+<a id="duree-cpu-53"></a>
+#### Ce que `return` et le `move` d'effet y ont changé — remesuré le 2026-08-31 (task-53)
+
+**La paire de référence ne bouge pas d'un chiffre, et la ligne « avant » est la valeur PUBLIÉE** —
+un chiffre du dossier qui se reproduit au caractère près est ce qui rend le contrôle utile.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-52 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-53 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+Suite identique **graine par graine** (`22,50,30,28,25,20,29,31,31,32,19,19,22,25,31,32,23,48,32,
+28,35,17,21,17,19,23,25,34,24,22`), mêmes effets résolus (`draw` 129, `deal_damage` 92, `kill` 48),
+0 Burn Out.
+
+**⚠️ ET AUCUNE PAIRE NE PEUT MESURER LES TROIS ENTRANTES, ce qui EST la mesure** : ni
+`Factory Recall`, ni `Rebuke`, ni `Sinister Poro` n'est dans **aucune** des 36 listes du corpus.
+C'est le cas de `Fae Dragon`/`buff_spent` (`#duree-cpu-26`), de `combat_won`, de `Captain Farron`
+(`#duree-cpu-43-3`) et d'`Icevale Archer` (`#duree-cpu-52`) pour la **cinquième** fois.
+
+**LA SECONDE PAIRE MESURE DONC LA SORTANTE**, la seule des quatre cartes déplacées qu'un deck du
+corpus porte : `Ripper's Bay` est dans les Battlefields de `Lux Infinite Combo` et de
+`Vex Champion Deck`. Le « avant » est pris par **WIP-commit temporaire** — `git checkout HEAD~1 --
+src/`, mesure, puis retour — et jamais par un `git stash` nu.
+
+| `Lux Infinite Combo` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | résolutions | pas |
+|---|---|---|---|---|---|---|
+| avant | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 210 | 906 | 94 | 7 458 |
+| après | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 210 | 906 | 94 | 7 458 |
+
+Identique **graine par graine**, `draw` 89 / `deal_damage` 5 des deux côtés. C'est le résultat
+attendu et il vaut d'être écrit : `Ripper's Bay` est un **Battlefield** que le montage pose, son
+déclenchement était inerte avant et ne compile pas après — son changement de camp ne touche donc
+aucun geste, ce qui est exactement ce qu'un retour au refus doit produire quand la carte concernée
+n'était jouée par personne.
+
+<a id="le-type-de-lobjet-borne-aussi"></a>
+**⚠️ ET LES DEUX LISTES DE CORPUS NE BOUGENT PAS — 76 / 83, l'écart restant à 7 pour la QUATORZIÈME
+fois — avec un motif NEUF.** Deux des trois entrantes en sont absentes pour le **paiement**
+(`Rebuke` 2 Energy + 2 Power **Chaos**, `Sinister Poro` 2 + 1 Chaos, que les runes **Mind** du
+balayage ne produisent pas). La troisième ne l'est pas : `Factory Recall` coûte **1 Energy et rien
+d'autre**, et il vise un **GEAR** (355.8) — or les deux plateaux du balayage ne portent qu'une
+**unité**. C'est la première fois qu'une carte manque à ces listes parce que le plateau qu'elles
+montent ne porte pas le bon **TYPE** d'objet, et non parce qu'il est vide ou impayable.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-six remesures précédentes : rien ici ne juge
+une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et les cartes qu'il déplace
+ne sont dans aucun deck.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

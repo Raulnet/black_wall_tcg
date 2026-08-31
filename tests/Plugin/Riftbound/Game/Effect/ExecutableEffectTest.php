@@ -105,10 +105,27 @@ final class ExecutableEffectTest extends TestCase
         }
     }
 
-    /** Chaque handler cite la Game Action (408-444) qu'il effectue — jamais une chaîne vide. */
+    /**
+     * Chaque handler cite la Game Action (408-444) qu'il effectue — jamais une chaîne vide.
+     *
+     * **UNE exception, NOMMÉE plutôt que tolérée par un motif relâché** (task-53) : `return` n'a
+     * aucune Game Action au règlement — le corpus imprime « *return it to its owner's hand* », le
+     * dictionnaire le nomme et écrit lui-même « *no dedicated rule section of its own* », et la
+     * 454-458 ne couvre que le **Recall** (toujours à la Base, et la 456 dit qu'un Recall n'est pas
+     * un Move). Il cite donc la règle du **FAIT**, la 124.1.
+     *
+     * L'écrire en exception plutôt qu'en `/^\d/` est le point : un quatorzième handler sans Game
+     * Action devra se justifier ICI, et ne pourra pas se glisser dans un motif large.
+     */
     public function test_every_handler_cites_its_game_action(): void
     {
         foreach (ExecutableEffect::cases() as $case) {
+            if ($case === ExecutableEffect::Return) {
+                self::assertSame('124.1', $case->rule(), 'return cite le fait, faute de Game Action');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }
@@ -116,10 +133,11 @@ final class ExecutableEffectTest extends TestCase
     /** « Pas de handler » est une réponse normale que la couverture compte, pas une erreur. */
     public function test_an_unknown_effect_id_has_no_handler(): void
     {
-        // `return` est du dictionnaire fermé (41 entrées) et n'a pas de handler : c'est le cas
-        // que la couverture compte. Il a remplacé `kill`, qui en a un depuis la task-16 — un
-        // exemple choisi doit être remplacé quand il cesse d'être un exemple.
-        self::assertNull(ExecutableEffect::handlerFor('return'));
+        // `banish` (427) est du dictionnaire fermé (41 entrées) et n'a pas de handler : c'est le
+        // cas que la couverture compte. Il a remplacé `return`, qui en a un depuis la task-53,
+        // lequel avait remplacé `kill`, qui en a un depuis la task-16 — un exemple choisi doit
+        // être remplacé quand il cesse d'être un exemple, et c'est la DEUXIÈME fois ici.
+        self::assertNull(ExecutableEffect::handlerFor('banish'));
         self::assertNull(ExecutableEffect::handlerFor('not_an_effect_at_all'));
         self::assertSame(ExecutableEffect::Draw, ExecutableEffect::handlerFor('draw'));
     }

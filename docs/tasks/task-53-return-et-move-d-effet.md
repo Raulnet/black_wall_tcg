@@ -89,3 +89,185 @@ change des issues : σ et victoires peuvent bouger — publier tel quel) ; `make
 `each`/`up_to`/`any` ; `place_in_zone`/`play` depuis une zone ; toute politique CPU nouvelle (un
 Move d'effet est résolu par l'instruction, pas choisi — et sa CIBLE passe par `first_legal_target`
 comme les autres) ; le front (un Move d'effet se voit par la projection existante).
+
+---
+
+## Tranche LIVRÉE — 2026-08-31
+
+**`riftbound:effects:coverage` rend 19 / 144 / 1 017 → 21 / 144 / 1 015**, déclencheurs neutralisés
+**6 → 5**, listes de corpus **76 / 83 INCHANGÉES**. C'est la **première fois depuis la task-35** que
+la PREMIÈRE colonne bouge, et le cadrage l'avait annoncé.
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 19 | **21** |
+| exécutables sans effet | 144 | **144** |
+| refusées | 1 017 | **1 015** |
+| déclencheurs neutralisés | 6 | **5** (`returned` disparaît) |
+| `unsupported_effect` | 111 | **91** (`return` 21 → 0, `move` 13 → 0) |
+| `targeting_effect` | 54 | **67** |
+| `unsupported_node` | 256 | **259** (`create_token` 26 → 29) |
+| `unsupported_field` | 14 | **15** (`channel.target` 4 → 5) |
+| `unsupported_trigger` | 74 | **75** (`role:none` 19 → 20) |
+| listes de corpus | 76 / 83 | **76 / 83** |
+
+### La mesure d'entrée est CONFIRMÉE au chiffre près
+
+`return` **40 nœuds / 38 cartes**, `move` **81 nœuds / 69 cartes**, `returned` dans
+`inert.no_producer` sur **une** carte. Rien du cadrage ne change de périmètre.
+
+**Le motif `unsupported_effect: return` valait 21 cartes et `move` 13** — le cadrage disait « ~21 »
+et « ~12 », donc un de plus pour le second. Un motif compte les cartes dont c'est le **premier**
+obstacle, jamais les nœuds : 38 cartes portent un `return` et 21 seulement s'y arrêtent.
+
+### Les deux sommes se referment au chiffre près
+
+**`return`, 21 = 5 + 14 + 2** :
+
+| | cartes | détail |
+|---|---|---|
+| refusées **par leur FORME**, nommément | **5** | `return:from:trash` 4, `return:to:hand:owner:foreign_binding` 1 |
+| refusées **plus profond** | **14** | `targeting_effect: return:*` 10 (`determiner:each` 2, `:up_to` 2, `:any` 1, `filter:excludes` 2, `:tags` 1, `:hasKeywordIds` 1, `:statComparisons` 1), `unsupported_node: create_token` +3, `unsupported_field: channel.target` +1 |
+| **entrent** | **2** | `Factory Recall` (sfd-135-221), `Rebuke` (ogn-172-298) |
+
+**`move`, 13 = 9 + 3 + 1** :
+
+| | cartes | détail |
+|---|---|---|
+| refusées **par leur FORME**, nommément | **9** | `move:to:none` 5, `move:from:battlefield` 2, `move:to:battlefield` 1, `move:to:base:owner:controller` 1 |
+| refusées **plus profond** | **3** | `targeting_effect: move:determiner:any` 2, `:up_to` 1 |
+| **entre** | **1** | `Sinister Poro` (unl-137-219), dans la SECONDE colonne |
+
+### L'émetteur `returned` fait le mouvement inverse, et c'est le ⚖️ n°3 tenu
+
+`ReturnToHand::perform()` crie `returned` sur le **geste accompli**, donc l'événement quitte
+`UnemittedEvent` pour `GameEvent` (14 émetteurs → **15**, 20 verdicts → **19**) et l'unique
+écoutante du corpus cesse d'être inerte : `Ripper's Bay` (unl-214-219) **RETOURNE au refus**, sous
+`unsupported_trigger: role:none`. C'est le mouvement de `card_discarded`, d'`unit_buffed`, de
+`became_mighty` et de `move_completed` pour la cinquième fois, et le compte des neutralisés remonte
+comme `.agent/moteur.md#grain-action` le demande — « le seul chiffre du dépôt dont une remontée soit
+une bonne nouvelle ».
+
+<a id="return-na-aucune-game-action"></a>
+### ⚠️ ÉCART — `return` n'a AUCUNE Game Action, donc il cite le FAIT (124.1)
+
+Le cadrage renvoie à la 449-455 pour le `move` et ne dit rien de la règle du `return`. Elle
+**n'existe pas** : la 454-458 ne couvre que le **Recall** (toujours vers la Base, et la 456 dit
+qu'un Recall n'est **pas** un Move), le corpus imprime « *return it to its owner's hand* », et
+`EffectDictionary.json` écrit lui-même que cet effet n'a « *no dedicated rule section of its own* ».
+
+`ExecutableEffect::Return->rule()` cite donc **124.1**, la règle du fait — le changement de zone qui
+efface dégâts, compteur, statuts et attaches. Et `ExecutableEffectTest::
+test_every_handler_cites_its_game_action()` gagne une **exception NOMMÉE** plutôt qu'un motif
+relâché : un quinzième handler sans Game Action devra se justifier là, et ne pourra pas se glisser
+dans un `/^\d/`.
+
+<a id="la-meme-machinerie"></a>
+### Le `move` d'effet passe par `StandardMove`, et TROIS gardes sont contournées PAR LEUR RÈGLE
+
+`StandardMove::byInstruction()` appelle le **même** `complete()` que `perform()` — donc Contested
+(450), Showdown/Combat (451-452), le Cleanup (453), les attachés (719.3.a) et le cri
+`move_completed` sont **gratuits**, ce que le ⚖️ n°1 exige. Ce qui diffère est nommé une par une :
+
+| Garde contournée | Ce que la règle dit |
+|---|---|
+| 144.1 (le moment) | un geste **discrétionnaire** est borné à la Main Phase ; la 449 ne borne rien |
+| 144.2 / 420.3.a (le coût) | un Standard Move **épuise** l'unité ; un Move d'effet ne le fait pas |
+| 144.4 (les destinations) | la 144.4 énumère ce qu'un **joueur** peut choisir ; la destination d'un effet est celle que l'instruction écrit |
+
+**La seule garde CONSERVÉE est l'origine** : l'objet doit être sur le Board (141.1.a.1), sans quoi
+il n'y a pas de Move à faire.
+
+<a id="deux-formes-et-pas-une-de-plus"></a>
+### ⚖️ n°2 — DEUX destinations, et le reste refusé par son nom
+
+`assertZoneShape()` n'accepte que ce qui est une **fonction de l'objet déplacé**, donc rien à
+stocker et **zéro schéma ne monte** :
+
+- **`return`** : `toZone: hand` + `owner: owner_of_binding` dont le binding est **celui de la cible
+  elle-même** (108.7 — la main du PROPRIÉTAIRE). Un binding **étranger** est refusé par son nom
+  (`return:to:hand:owner:foreign_binding`, une carte) ;
+- **`move`** : `toZone: base` + `controller_of_binding` de la cible, ou `owner: controller` quand le
+  pas agit sur sa **source**.
+
+**Un `battlefield` à Location liée n'est PAS ouvert**, et c'est le ⚖️ n°2 lu à la lettre : sa
+destination n'est pas une fonction de l'objet mais un **binding à résoudre**, donc
+`move:to:battlefield` (une carte) attend la table de liaisons. Un `fromZone` est refusé par son nom
+(`:from:trash`, `:from:battlefield`) : la 449 ne fait pas d'une zone d'origine une condition.
+
+<a id="namesitssource-resserre"></a>
+### ⚠️ ÉCART — `namesItsSource()` a dû être RESSERRÉ, et il couvre deux `empower` au passage
+
+`return`/`move` peuvent viser leur propre source (`determiner: self`, la forme de la 827.1.b.1 que
+la task-41 avait écrite pour `empower`), mais le corpus écrit aussi `determiner: self` avec une
+`reference: {role: target_binding}` — c'est-à-dire la **liaison** de la 359.3.e.14, « *it* », qui
+désigne la cible d'un pas antérieur et **pas** la source.
+
+`namesItsSource()` demande donc désormais `determiner === self` **ET** (aucune référence, ou
+`role === 'self'`). Mesuré : sur les **64** nœuds `empower` à `determiner: self`, **62** portent une
+référence nulle ou `self` et **2** un `target_binding` — donc ce resserrement couvre deux nœuds
+`empower` au passage, un silence réparé. **Et zéro carte ne bouge** : le `--format=json` ne diffère
+nulle part ailleurs que dans les lignes de `return` et de `move`.
+
+### La remesure CPU contre CPU
+
+**La paire de référence ne bouge pas d'un chiffre, et la ligne « avant » est la valeur PUBLIÉE** :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-52 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-53 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+Suite identique **graine par graine** (`22,50,30,28,25,20,29,31,31,32,19,19,22,25,31,32,23,48,32,
+28,35,17,21,17,19,23,25,34,24,22`), mêmes effets résolus (`draw` 129, `deal_damage` 92, `kill` 48),
+0 Burn Out.
+
+**⚠️ ET AUCUNE PAIRE NE PEUT MESURER LES TROIS ENTRANTES, ce qui EST la mesure** : ni
+`Factory Recall`, ni `Rebuke`, ni `Sinister Poro` n'est dans **aucune** des 36 listes du corpus.
+C'est le cas de `Fae Dragon`/`buff_spent`, de `combat_won`, de `Captain Farron` et d'`Icevale
+Archer` pour la **cinquième** fois : il n'y a pas de paire à choisir, et le dire est la mesure.
+
+**La SECONDE paire mesure donc la SORTANTE**, la seule des quatre cartes déplacées qu'un deck du
+corpus porte — `Ripper's Bay` est dans les Battlefields de `Lux Infinite Combo` et de
+`Vex Champion Deck`. Le « avant » est pris par WIP-commit temporaire (`git checkout HEAD~1 -- src/`,
+puis retour), jamais par un `git stash` nu :
+
+| `Lux Infinite Combo` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | résolutions | pas |
+|---|---|---|---|---|---|---|
+| avant | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 210 | 906 | 94 | 7 458 |
+| après | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 210 | 906 | 94 | 7 458 |
+
+Identique **graine par graine**, `draw` 89 / `deal_damage` 5 des deux côtés — et c'est le résultat
+attendu : `Ripper's Bay` est un **Battlefield** que le montage pose, son déclenchement était inerte
+avant et ne compile pas après, donc son changement de camp ne touche aucun geste.
+
+### Les deux listes de corpus ne bougent PAS — 76 / 83, l'écart restant à 7
+
+Et les trois entrantes en sont absentes pour **deux** motifs différents, mesurés :
+
+- **le paiement**, pour la quatorzième fois : `Rebuke` (2 Energy + 2 Power **Chaos**) et
+  `Sinister Poro` (2 + 1 Chaos) ne se paient pas avec les runes **Mind** du balayage ;
+- **la CIBLE**, et c'est un motif neuf pour ces deux listes : `Factory Recall` coûte 1 Energy et
+  rien d'autre, mais il vise un **GEAR** (355.8) — or les deux plateaux du balayage ne portent
+  qu'une **unité**. C'est la première fois qu'une carte manque à ces listes parce que le plateau
+  qu'elles montent ne porte pas le bon TYPE d'objet.
+
+### Écarté nommément
+
+- **`recall` (455)** — ⚖️ n°4, hors périmètre et refusé par son nom s'il se présentait ;
+- **« return a spell »** — le dictionnaire l'autorise dans ses `targetTypes` ; la Chain n'est pas
+  une zone de départ de ce chemin, donc la forme n'entre pas ;
+- **les determiners `each` / `up_to` / `any`** — ils tombent déjà sur `requirement()` (la FORME de
+  la cible), et rien n'a été écrit pour eux : les treize lignes `targeting_effect:` ci-dessus le
+  mesurent plutôt que de le promettre ;
+- **`move:to:battlefield` à Location liée** (une carte) — voir `#deux-formes-et-pas-une-de-plus` ;
+- **le front** : aucune ligne de JS, de CSS ni de gabarit. Un `return` et un `move` d'effet se
+  voient par la projection existante — `seats[i].hand` et `battlefields[].units[]` — donc rien de ce
+  qui est servi au navigateur ne change de forme.
+
+### À vérifier au merge
+
+`make db-e2e`, `make js-check`, `make js-test` et `make js-e2e` n'ont **pas** été rejoués : aucune
+ligne de JS, de CSS, de gabarit ni de projection ne bouge, et les trois entrantes ne sont dans aucun
+deck du corpus — donc aucun plateau pré-monté ne peut changer. C'est une **prédiction**, pas une
+mesure.

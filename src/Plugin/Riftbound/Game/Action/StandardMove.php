@@ -247,9 +247,83 @@ final class StandardMove
             );
         }
 
-        // 144.2 — le Coût, payé avant le déplacement comme tout coût (444).
+        // 144.2 — le Coût, payé avant le déplacement comme tout coût (444). **C'est la SEULE ligne
+        // que `byInstruction()` ne partage pas** : la 420.3.a en fait le coût du geste
+        // DISCRÉTIONNAIRE, et un Move causé par un effet (420.2.a, 449) n'en a aucun.
         $unit->setExhausted(true);
 
+        return $this->complete($game, $seatIndex, $unit, $destination);
+    }
+
+    /**
+     * **449 — le Move causé par un SORT, une CAPACITÉ ou un EFFET** (task-53).
+     *
+     * ```
+     * 420.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
+     * 420.3.   The Standard Move inherent to Units is a Discretionary Action.
+     * 420.3.a. The Cost is Exhausting one or more Units.
+     * 449.     Spells, Abilities, or other effects may cause a Move to occur.
+     * 449.1.   The source of the Move will provide details on any restrictions on legality for
+     *          Destination.
+     * ```
+     *
+     * <a id="la-meme-machinerie"></a>
+     * ## La MÊME machinerie, jamais une seconde (⚖️ n°1 de la task-53)
+     *
+     * Contested (450), le Showdown et le Combat que la garnison déclenche (451-452), le Cleanup
+     * (453), les attachés qui suivent (719.3.a) et le cri `move_completed` sont **gratuits** ici :
+     * les deux appelants passent par `complete()`, donc aucun d'eux ne peut en perdre un en
+     * silence. Une seconde implémentation les aurait perdus **un par un** — c'est le motif qui a
+     * déjà fait partager `Kill` entre ses deux causes (428.1.a, `#deux-appelants`).
+     *
+     * <a id="trois-gardes-contournees"></a>
+     * ## Ce qui DIFFÈRE est la permission, et chaque garde contournée se nomme par sa règle
+     *
+     * | Garde de `perform()` | Règle | Pourquoi elle ne s'applique pas ici |
+     * |---|---|---|
+     * | `isLegallyTimed()` | **144.1** | elle borne *le Standard Move*, une Discretionary Action (420.3). Un effet résout où il résout — un Attack Trigger vit dans un Combat, que la 144.1.c interdit |
+     * | `setExhausted(true)` | **144.2 / 420.3.a** | c'est le **coût** du geste discrétionnaire. La 449 n'en écrit aucun, donc en imposer un ferait payer une carte pour ce que son texte donne |
+     * | `offers(destinations())` | **144.4** | « *The Destinations where Units can Move to **with their Standard Move*** ». La 449.1 dit l'inverse : « *the SOURCE of the Move will provide details* » — c'est l'instruction qui borne, pas la liste |
+     *
+     * **Les DEUX restrictions qui valent pour tous les Moves sont vides en Duel**, et c'est mesuré
+     * plutôt que supposé : la 447.2.a, la 447.2.b et la 449.2 parlent toutes de « *2 other players*
+     * » ou de coéquipiers, que `GameMode::Duel1v1` ne produit jamais. `isValidDestination()` le dit
+     * déjà pour le Standard Move (« *une condition vide plutôt qu'un contrôle manquant* »), et la
+     * 447.2.c — qui ferait **Recaller** un Move impossible — n'a donc aucun occupant non plus.
+     *
+     * **L'ORIGINE est vérifiée, elle** (446.1) : ce qui n'est sur aucune Location du Board n'a rien
+     * à déplacer, et la 359.3.e.2 traite une cible qui a changé de zone comme une instruction qu'on
+     * ne peut pas suivre. C'est un `false` rendu et jamais une levée — l'appelant est une
+     * résolution, pas un joueur.
+     *
+     * @return bool `false` quand la carte n'est sur aucune Location du Board (446.1)
+     */
+    public function byInstruction(Boardgame $game, CardInstance $unit, PlayLocation $destination): bool
+    {
+        if ($this->origin($game, $unit) === null) {
+            return false;
+        }
+
+        // 189 / 383.4.a — le siège responsable du Move est le CONTRÔLEUR de l'objet déplacé, et
+        // jamais celui de l'instruction : la 411.4 attribue un Game Action à qui le performe, et
+        // c'est ce siège que Contested (450) et le cri (453) portent.
+        $this->complete($game, $unit->controllerIndex(), $unit, $destination);
+
+        return true;
+    }
+
+    /**
+     * **447 → 450 → 453** — ce qu'un Move fait une fois qu'il est autorisé, quelle que soit sa
+     * cause (`#la-meme-machinerie`).
+     *
+     * @return list<string> les instanceId déplacés — voir le `@return` de `perform()`
+     */
+    private function complete(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $unit,
+        PlayLocation $destination,
+    ): array {
         $this->relocate($game, $unit, $destination);
 
         // 450 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
@@ -269,12 +343,12 @@ final class StandardMove
         // Le siège porté est le **contrôleur** de l'unité (189) et le sujet est l'unité elle-même :
         // « *when I move* » a besoin de savoir laquelle (383.4.a). Un gear emporté par la 719.3.a
         // n'y figure pas — voir le `@return` ci-dessus.
-        $game->emit(new EmittedEvent(GameEvent::MoveCompleted, $seatIndex, $instanceId));
+        $game->emit(new EmittedEvent(GameEvent::MoveCompleted, $seatIndex, $unit->instanceId));
 
         // 453 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
-        return [$instanceId];
+        return [$unit->instanceId];
     }
 
     /**

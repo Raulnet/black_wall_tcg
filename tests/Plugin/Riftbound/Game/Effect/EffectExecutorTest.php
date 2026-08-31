@@ -13,6 +13,8 @@ use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ReturnToHand;
+use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -26,6 +28,7 @@ use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
@@ -642,6 +645,13 @@ final class EffectExecutorTest extends TestCase
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.
             new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill())),
+            // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est la MÊME
+            // instance que le geste discrétionnaire de la 144 (`#la-meme-machinerie`).
+            new ReturnToHand(),
+            new StandardMove(
+                new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()),
+                new KeywordsResolver(new DeclaredCharacteristics()),
+            ),
         );
     }
 

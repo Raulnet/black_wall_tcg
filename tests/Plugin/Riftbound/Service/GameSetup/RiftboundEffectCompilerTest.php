@@ -1152,17 +1152,19 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 41 entrées au dictionnaire, sept handlers : la différence est ce motif.
+     * 41 entrées au dictionnaire, quatorze handlers : la différence est ce motif.
      *
-     * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) : `return`
-     * l'a remplacé, et le remplacer était nécessaire plutôt que cosmétique — un test qui garde un
-     * exemple périmé mesure la mauvaise chose sans le dire.
+     * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) ; `return`
+     * l'a remplacé, puis la **task-53** lui en a donné un à son tour, et c'est `banish` (427) qui
+     * prend la place. Le remplacer est nécessaire plutôt que cosmétique — un test qui garde un
+     * exemple périmé mesure la mauvaise chose sans le dire, et c'est la **deuxième** fois que ce
+     * fichier le paie.
      */
     public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
     {
-        $this->artifact('ret', [$this->spellEffect($this->action('return', null))]);
+        $this->artifact('ban', [$this->spellEffect($this->action('banish', null))]);
 
-        $this->assertRefused('ret', EffectCompilationRefusal::UnsupportedEffect, 'return');
+        $this->assertRefused('ban', EffectCompilationRefusal::UnsupportedEffect, 'banish');
     }
 
     /**

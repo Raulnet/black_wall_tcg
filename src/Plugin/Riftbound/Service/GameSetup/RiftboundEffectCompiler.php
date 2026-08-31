@@ -3285,6 +3285,16 @@ final readonly class RiftboundEffectCompiler
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
         $credit = $effect === ExecutableEffect::AddResource ? $this->addResourceCredit($node, $effectId) : null;
 
+        // 124.1 / 449 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
+        // discipline que `target`/`attachTo`/`resource` : un effet qui ne change pas de zone ne les
+        // porte pas, et le contrôle de représentabilité continue de les refuser pour tous les
+        // autres (`#zone-de-destination`).
+        $movesZone = $effect === ExecutableEffect::Return || $effect === ExecutableEffect::Move;
+
+        if ($movesZone) {
+            $this->assertZoneShape($node, $effect, $effectId, $onSource);
+        }
+
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
                 && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
@@ -3301,6 +3311,12 @@ final readonly class RiftboundEffectCompiler
             // 429.1 — voir `#credit` : `resource` et `domain` sont ce que `addResourceCredit()`
             // vient de lire, pour le seul effet qui en ait besoin.
             if (($field === 'resource' || $field === 'domain') && $credit !== null) {
+                continue;
+            }
+
+            // 124.1 / 449 — voir `#zone-de-destination` : `assertZoneShape()` vient de les lire, et
+            // `fromZone` y est vérifié NUL plutôt qu'ignoré.
+            if (($field === 'toZone' || $field === 'fromZone') && $movesZone) {
                 continue;
             }
 
@@ -3408,7 +3424,143 @@ final readonly class RiftboundEffectCompiler
     {
         $target = $node[$field] ?? null;
 
-        return is_array($target) && ($target['determiner'] ?? null) === self::SELF_DETERMINER;
+        if (!is_array($target) || ($target['determiner'] ?? null) !== self::SELF_DETERMINER) {
+            return false;
+        }
+
+        // 359.3.e.14 — une RÉFÉRENCE À UNE LIAISON n'est pas la source, c'est la cible qu'un pas
+        // antérieur a déjà choisie (`#liaisons`). Les deux formes portent le même `determiner:
+        // self`, donc les confondre ferait agir sur la carte qui parle plutôt que sur celle dont
+        // elle parle — un « return IT » qui renverrait la source, sans erreur et sans trace.
+        //
+        // **DEUX nœuds `empower` du corpus portent cette forme** (mesuré : 62 en `role: self`,
+        // 2 en `role: target_binding`), donc ce garde ne s'ajoute pas pour la task-53 seule — il
+        // répare un silence que le `determiner` nu laissait passer depuis la task-41. Ce qu'ils
+        // deviennent est un `boundToStep()` ordinaire, c'est-à-dire ce que leur texte dit.
+        $reference = $target['reference'] ?? null;
+
+        return $reference === null
+            || (is_array($reference) && ($reference['role'] ?? null) === self::SELF_DETERMINER);
+    }
+
+    /**
+     * <a id="zone-de-destination"></a>
+     * **124.1 / 449 — la ZONE que ce nœud vise est-elle une que le moteur sache honorer ?**
+     *
+     * Deux effets de la task-53 déplacent un objet, et ils ne portent leur destination ni dans
+     * `target` ni dans un paramètre : `toZone` la dit, `fromZone` restreint parfois l'origine. Les
+     * deux étaient jusqu'ici refusés en bloc par le contrôle de représentabilité
+     * (`unsupported_field: return.toZone`), ce qui était exact et muet.
+     *
+     * <a id="deux-formes-et-pas-une-de-plus"></a>
+     * ## DEUX formes passent, et chacune est une FONCTION de l'objet déplacé
+     *
+     * | Effet | `toZone` accepté | Ce que ça veut dire |
+     * |---|---|---|
+     * | `return` | `hand` + `owner: {role: owner_of_binding, targetBindingId: <sa propre cible>}` | « *return it to **its owner's** hand* » (108.7, 127.1) |
+     * | `move` | `base` + `owner: {role: controller_of_binding, targetBindingId: <sa propre cible>}`, ou `owner: {role: controller}` **quand le nœud nomme sa source** | « *move it to **its controller's** base* » (141.1.a.1) |
+     *
+     * **C'est ce qui permet à `EffectStep` de ne gagner AUCUN champ** : les deux destinations se
+     * relisent depuis l'objet au moment de l'exécution
+     * (`EffectExecutor` `#la-destination-se-derive`). Un `toZone` qui nommerait un troisième siège
+     * ne serait pas dérivable, et c'est exactement ce que le contrôle du **binding** refuse :
+     * l'`owner` doit désigner la cible de CE pas, jamais une autre.
+     *
+     * <a id="le-binding-doit-etre-le-sien"></a>
+     * ## Pourquoi le binding est vérifié plutôt que lu
+     *
+     * `owner_of_binding` porte un `targetBindingId`, et rien ne garantit qu'il désigne la cible du
+     * nœud : le corpus écrit `unl-169-219` avec un `banished_card_1` venu d'un pas antérieur. Le
+     * comparer à la liaison que la cible porte elle-même (`bindingId`, ou celle que sa `reference`
+     * cite) est donc la seule façon de dire « *son* propriétaire » sans le supposer.
+     *
+     * <a id="fromzone-est-refuse"></a>
+     * ## Un `fromZone` est refusé PAR SON NOM, et c'est le sens sûr
+     *
+     * « *Move a unit **from a battlefield** to its controller's base* » restreint l'origine, et
+     * `TargetRequirement` ne porte pas cette restriction-là. L'ignorer offrirait une unité déjà à sa
+     * Base — donc **plus** que la carte, le sens non sûr que la task-43 tranche 1 a payé une fois.
+     * Le refuser rend la carte au refus avec un détail qui dit le travail.
+     *
+     * Tout le reste est refusé avec un détail qui dit ce qu'il faudrait, jamais un `default`
+     * silencieux : un `battlefield` demanderait de résoudre une **Location** liée, ce que la table
+     * de liaisons (`#liaisons`) ne sait pas faire — elle rend le rang d'un PAS, pas l'index d'un
+     * lieu.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertZoneShape(array $node, ExecutableEffect $effect, string $effectId, bool $onSource): void
+    {
+        if (($node['fromZone'] ?? null) !== null) {
+            $from = is_array($node['fromZone']) ? $node['fromZone'] : [];
+            $origin = is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':from:' . $origin,
+            );
+        }
+
+        $to = $node['toZone'] ?? null;
+
+        if (!is_array($to)) {
+            // 449.1 — « *The source of the Move will provide details … for Destination* » : un nœud
+            // sans destination ne dit pas où, donc l'honorer serait choisir à la place de la carte.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':to:none');
+        }
+
+        $zoneId = is_string($to['zoneId'] ?? null) ? $to['zoneId'] : 'malformed';
+        $expected = $effect === ExecutableEffect::Return ? 'hand' : 'base';
+
+        if ($zoneId !== $expected) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':to:' . $zoneId);
+        }
+
+        $owner = is_array($to['owner'] ?? null) ? $to['owner'] : [];
+        $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+        $bound = $effect === ExecutableEffect::Return ? 'owner_of_binding' : 'controller_of_binding';
+
+        // 141.1.a.1 — quand l'instruction nomme sa propre source, « son contrôleur » et « le
+        // contrôleur de la capacité » sont le MÊME siège, donc `role: controller` y est exact.
+        if ($onSource && $role === 'controller') {
+            return;
+        }
+
+        if ($role !== $bound) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':to:' . $zoneId . ':owner:' . $role,
+            );
+        }
+
+        if (($owner['targetBindingId'] ?? null) !== $this->ownBindingOf($node)) {
+            // Voir `#le-binding-doit-etre-le-sien` : la destination se dérive de l'objet déplacé, et
+            // un `owner` qui en désigne un autre n'est pas dérivable.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':to:' . $zoneId . ':owner:foreign_binding',
+            );
+        }
+    }
+
+    /**
+     * La liaison que la CIBLE de ce nœud porte — la sienne, ou celle que sa référence cite.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function ownBindingOf(array $node): ?string
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        if (is_string($target['bindingId'] ?? null)) {
+            return $target['bindingId'];
+        }
+
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+
+        return is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
     }
 
     /**

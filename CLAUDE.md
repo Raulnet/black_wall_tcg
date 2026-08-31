@@ -949,8 +949,35 @@ make kpi-coverage
 # proposée, les cinq raisons pour lesquelles aucune des neuf ne sert la question, et le chiffre
 # qu'elle vaut (DEUX cartes sur 1 180) : docs/tasks/task-52-les-you-may.md#remontee-dixieme-kind.
 # Détail : .agent/moteur.md#loptionnel-se-scinde et #la-piste-target-est-refutee.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 144 sont exécutables sans rien exécuter,
-# et 1 017 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# `return` (124.1) ET LE `move` D'EFFET (449) DÉPLACENT LA PREMIÈRE COLONNE, ce qui n'était plus
+# arrivé depuis la task-35 : 19 / 144 / 1 017 → 21 / 144 / 1 015 (task-53, 2026-08-31), déclencheurs
+# neutralisés 6 → 5, listes de corpus 76 / 83 INCHANGÉES. `unsupported_effect` 111 → 91 —
+# `return` ×21 et `move` ×13 disparaissent en entier — et les DEUX sommes se referment au chiffre
+# près : `return` 21 = 5 refusées par leur FORME (`:from:trash` 4, `:to:hand:owner:foreign_binding`
+# 1) + 14 plus profond + 2 entrantes ; `move` 13 = 9 par leur forme (`:to:none` 5,
+# `:from:battlefield` 2, `:to:battlefield` 1, `:to:base:owner:controller` 1) + 3 plus profond + 1.
+# TROIS cartes entrent — `Factory Recall` et `Rebuke` (jouables, un bounce), `Sinister Poro`
+# (exécutable, le `move`) — et UNE revient au refus : l'émetteur `returned` naît AVEC son handler
+# (le précédent `buff`/`unit_buffed` mot pour mot), donc `Ripper's Bay` cesse d'être inerte et
+# retombe sous `unsupported_trigger: role:none`. Le vocabulaire du rapport passe `move` et `return`
+# de « sans handler » à « écrit, inatteignable (355.8) », avec leurs règles 420 et 124.1.
+# ⚠️ ET `return` N'A AUCUNE GAME ACTION : la 454-458 ne couvre que le Recall (toujours vers la Base,
+# et la 456 dit qu'un Recall n'est PAS un Move), donc le handler cite le FAIT — la 124.1, le
+# changement de zone qui efface dégâts, compteur, statuts et attaches. Le test qui exige une Game
+# Action de chaque handler gagne une exception NOMMÉE plutôt qu'un motif relâché.
+# LE `move` D'EFFET PASSE PAR `StandardMove` ET N'EN ÉCRIT PAS UN SECOND : Contested (450),
+# Showdown/Combat (451-452), le Cleanup (453), les attachés (719.3.a) et le cri `move_completed`
+# sont GRATUITS ; ce qui diffère est nommé par sa règle — la 144.1 (le moment), la 144.2/420.3.a
+# (l'épuisement) et la 144.4 (les destinations) bornent un geste DISCRÉTIONNAIRE, pas une
+# instruction. ZÉRO SCHÉMA NE MONTE : les deux destinations ouvertes sont des fonctions de l'objet
+# déplacé (la main de son PROPRIÉTAIRE, 108.7 ; la Base de son contrôleur), donc rien à stocker — un
+# `battlefield` à Location LIÉE reste refusé par son nom, sa destination étant un binding à
+# résoudre. AUCUNE PAIRE NE MESURE LES TROIS ENTRANTES : aucune n'est dans les 36 listes du corpus,
+# le cas de `Fae Dragon` pour la CINQUIÈME fois — la seconde paire mesure donc la SORTANTE et rend
+# zéro écart graine par graine. Détail : .agent/moteur.md#return-et-move-remesure,
+# #returned-remesure, #return-na-aucune-game-action et #duree-cpu-53.
+# Aujourd'hui : 21 cartes sur 1 180 COMPILENT un effet, 144 sont exécutables sans rien exécuter,
+# et 1 015 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -993,7 +1020,13 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**76 et 83** depuis que
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**76 et 83** — la task-53
+# les laisse INTACTES le 2026-08-31 alors qu'elle fait entrer trois cartes, et les motifs sont DEUX :
+# `Rebuke` et `Sinister Poro` demandent un Power CHAOS que les runes Mind du balayage ne produisent
+# pas (le paiement, pour la quatorzième fois), et `Factory Recall` — 1 Energy et rien d'autre — vise
+# un GEAR (355.8) quand les deux plateaux du balayage ne portent qu'une UNITÉ. C'est la première
+# fois qu'une carte manque à ces listes parce que le plateau qu'elles montent ne porte pas le bon
+# TYPE d'objet ; elles valaient déjà 76 et 83 depuis que
 # la tranche 1 de la task-52 fait compiler le « you may » de la 383.3.a le 2026-08-31 — DEUX
 # entrantes de chaque côté, l'ÉCART restant à 7 pour la TREIZIÈME fois : aucune des deux ne cible
 # depuis une MAIN ; elles valaient 74 et 81 depuis que la tranche 1 de la task-51 fait résoudre un

@@ -64,11 +64,20 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * et jamais sur le corpus : le geste existe, à un endroit nommé, et c'est tout ce que l'enum
  * d'en face demande. `unit_buffed` et `buff_spent` y sont entrés dans les mêmes termes.
  *
+ * <a id="returned-est-parti"></a>
+ * **⚠️ Et `returned` est parti le 2026-08-31 (task-53)** : le handler `return` est écrit
+ * (`ExecutableEffect::Return`) et son geste avec lui (`ReturnToHand::perform()`), donc l'événement a
+ * rejoint `GameEvent` avec son docblock (`GameEvent::Returned` `#returned-releve`). C'est le
+ * **premier** départ de ce fichier dont la règle citée ne soit **pas un numéro de Game Action** —
+ * aucune règle ne nomme un « retour en main », la 454-458 ne couvrant que le Recall (qui va toujours
+ * à la Base et que la 456 déclare ne pas être un Move). Ce que `GameEvent` cite à la place est la
+ * règle du **fait** : la 124.1, l'objet qui franchit la frontière du Board.
+ *
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
  * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (**14**, qui ont un émetteur) et cet enum (**20**, qui n’en ont pas) —
+ * `GameEvent` (**15**, qui ont un émetteur) et cet enum (**19**, qui n’en ont pas) —
  * `UnemittedEventTest`
  * le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
@@ -202,14 +211,6 @@ enum UnemittedEvent: string
     case Recycle = 'recycle';
 
     /**
-     * Une carte est renvoyée **en main** — distinct d'un Recall (454-458), qui va toujours à la
-     * Base.
-     *
-     * Aucun handler `return` (`unsupported_effect: return`, 17 cartes).
-     */
-    case Returned = 'returned';
-
-    /**
      * 424 — une carte est présentée à tous les joueurs depuis une zone privée.
      *
      * 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
@@ -268,7 +269,6 @@ enum UnemittedEvent: string
             self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged,
-            self::Returned,
             self::Reveal,
             self::UnitStunned => EventProducer::NoProducer,
 
@@ -306,9 +306,6 @@ enum UnemittedEvent: string
             self::MainPhaseStarted => '316',
             self::MightChanged => '710',
             self::Recycle => '416',
-            // Aucune règle ne nomme un « retour en main » : la 454-458 ne couvre que le Recall,
-            // qui va toujours à la Base. Le dictionnaire d'événements l'écrit déjà.
-            self::Returned => '—',
             self::Reveal => '424',
             self::ShowdownStarted => '344',
             self::UnitReadied => '415',

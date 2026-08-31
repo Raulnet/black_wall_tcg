@@ -645,6 +645,47 @@ enum GameEvent: string
      */
     case BecameEmpowered = 'became_empowered';
 
+    /**
+     * Une carte du Board est renvoyée **en main** — le *bounce* que le corpus écrit `return`
+     * (task-53).
+     *
+     * <a id="returned-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-08-31**, et son docblock est déménagé ici plutôt
+     * qu'effacé — précédent de `CardDiscarded`, d'`UnitBuffed`, de `BuffSpent`, de `BecameMighty`,
+     * d'`Attached`, de `MoveCompleted`, des deux désignations, de `Conquered` et de
+     * `BecameEmpowered`. Il disait ceci :
+     *
+     * > Une carte est renvoyée **en main** — distinct d'un Recall (454-458), qui va toujours à la
+     * > Base.
+     * >
+     * > Aucun handler `return` (`unsupported_effect: return`, 17 cartes).
+     *
+     * Le handler existe (`ExecutableEffect::Return`) et le geste avec lui
+     * (`ReturnToHand::perform()`), donc l'événement entre.
+     *
+     * <a id="pas-de-numero"></a>
+     * **C'est le SEUL événement de cette énumération dont la règle ne soit pas un numéro de Game
+     * Action**, et l'aveu est le même que celui qu'`UnemittedEvent` portait : aucune règle ne nomme
+     * un « retour en main » — la 454-458 ne couvre que le **Recall**, qui va toujours à la Base et
+     * que la 456 déclare explicitement ne pas être un Move. Ce que ce moteur cite est donc la règle
+     * du **fait** plutôt que celle du verbe : la **124.1**, qui décrit ce qui arrive à un Game
+     * Object qui franchit la frontière du Board — et c'est exactement ce que le geste produit.
+     *
+     * <a id="apres-le-geste"></a>
+     * **Il est crié APRÈS le déplacement**, à l'inverse de `PermanentKilled` (`#look-back`) : la
+     * 808.1.d.2 fait annoncer une mort avant que la carte ne bouge parce qu'un `[Deathknell]` vit
+     * sur la carte morte, et rien de tel n'existe ici — les trois écoutantes du corpus sont un
+     * **Battlefield** (`Ripper's Bay`, unl-214-219) et deux `replacement` de Vendetta, aucune n'est
+     * la carte qui part. Le jour où une carte dira « *quand je suis renvoyée en main* », c'est
+     * `looksBack()` qu'il faudra ouvrir, et pas l'ordre de ces deux lignes.
+     *
+     * **Il n'est PAS émis quand rien n'a bougé**, la quatrième fois que ce moteur écrit cette
+     * phrase après `UnitBuffed` `#pas-si-deja`, `BuffSpent` `#pas-si-nu` et
+     * `BecameEmpowered` `#pas-si-deja-empowered` : `ReturnToHand::perform()` rend un booléen, et
+     * une cible qui a déjà quitté le Board (359.3.e.2) n'est pas une carte qu'on vient de renvoyer.
+     */
+    case Returned = 'returned';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -663,6 +704,8 @@ enum GameEvent: string
             self::CombatWon => '466.3',
             self::Conquered => '469.1',
             self::BecameEmpowered => '441.2.a',
+            // Aucune Game Action ne nomme un « retour en main » — voir `#pas-de-numero`.
+            self::Returned => '124.1',
         };
     }
 
