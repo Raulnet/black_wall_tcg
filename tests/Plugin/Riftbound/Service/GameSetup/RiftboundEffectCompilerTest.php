@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -301,19 +302,36 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **`[Tank]` (815) est le faux frère**, et il reste refusé : il porte lui aussi sur un Combat,
-     * mais il change l'**assignation** des dégâts (465.2.c) et non le Might. Vingt cartes du corpus
-     * le portent, et les laisser entrer par ressemblance aurait été le mensonge que la tranche
-     * évite précisément en fermant la liste sur `MightKeyword`.
+     * **`[Tank]` (815) ÉTAIT le faux frère, et il a désormais son applicateur — ce test est la
+     * vérification OPPOSÉE de celui qu'il remplace (task-54, 2026-08-31).**
+     *
+     * Il s'appelait `test_the_neighbouring_combat_keyword_is_still_refused` et disait : « *il porte
+     * lui aussi sur un Combat, mais il change l'**assignation** des dégâts (465.2.c) et non le
+     * Might … les laisser entrer par ressemblance aurait été le mensonge que la tranche évite
+     * précisément en fermant la liste sur `MightKeyword`* ». **Les deux moitiés de cette phrase
+     * restent vraies** — ce qui a changé est qu'un lecteur existe : `CombatProcess::assign()` trie
+     * les cibles à Tank en tête (815.1.b, 815.1.c.2), donc le mot-clef n'est plus refusé.
+     *
+     * **Il n'entre PAS par ressemblance, et c'est exactement ce que le garde protégeait** : il
+     * entre sous une **quatrième famille**, `AssignmentKeyword`, et jamais sous `MightKeyword`.
+     * C'est le mouvement d'`[Assault X]` (task-23) et de `[Ganking]` (task-28) pour la troisième
+     * fois — un mot-clef entre le jour où quelque chose l'applique, jamais parce qu'il ressemble à
+     * un voisin.
+     *
+     * **Ce que ce test affirme est ce que SEUL le compilateur peut dire** : une carte qui imprime
+     * `[Tank]` et rien d'autre est exécutable. La séparation des familles, elle, est tenue par le
+     * TYPE et vérifiée là où elle vit (`GrantableKeywordsTest` — `tryFrom('tank')` rend
+     * `AssignmentKeyword::Tank`), donc le résolveur ne peut pas l'additionner à une Might : il
+     * compare par `===` contre `MightKeyword::cases()`.
      */
-    public function test_the_neighbouring_combat_keyword_is_still_refused(): void
+    public function test_the_neighbouring_combat_keyword_is_applied_rather_than_refused(): void
     {
         $this->artifact('tanky', [
             ['kind' => 'keyword', 'keywordId' => 'tank', 'value' => null],
             $this->spellEffect($this->action('draw', 1)),
         ]);
 
-        $this->assertRefused('tanky', EffectCompilationRefusal::UnsupportedKeyword, 'tank');
+        self::assertTrue($this->compiler()->compile('tanky')->isExecutable, '815 — Tank est appliqué depuis la task-54');
     }
 
     /**
@@ -1891,6 +1909,13 @@ final class RiftboundEffectCompilerTest extends TestCase
      * lecteur — `KeywordsResolver` la lit, `StandardMove` l'applique à la 144.4.c.1. Le garde a donc
      * fait exactement ce que son docblock annonçait, un jour après avoir été écrit, et la ligne
      * suivante le remplace par la vérification opposée.
+     *
+     * **⚠️ ET UNE SECONDE FOIS, le 2026-08-31 : `tank` a quitté cette liste** (task-54). Il y
+     * figurait sous le motif « une règle d'assignation (465.2.c) », et cette règle a désormais son
+     * lecteur — `CombatProcess::assign()` trie les cibles à Tank en tête (815.1.b). Deux des cinq
+     * motifs de ce docblock sont donc consommés, chacun par la task qu'il annonçait, et
+     * `test_a_granted_assignment_keyword_compiles_without_a_value()` est sa vérification opposée.
+     * Il en reste **trois**, et chacun reste une autre task.
      */
     #[DataProvider('grantableKeywordsWithoutAReader')]
     public function test_a_granted_keyword_nothing_applies_is_refused_by_its_name(string $keywordId): void
@@ -1905,9 +1930,61 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function grantableKeywordsWithoutAReader(): iterable
     {
-        foreach (['deflect', 'tank', 'temporary', 'repeat', 'flow'] as $keywordId) {
+        foreach (['deflect', 'temporary', 'repeat', 'flow'] as $keywordId) {
             yield $keywordId => [$keywordId];
         }
+    }
+
+    /**
+     * **815 / 477.2 — un `[Tank]` ACCORDÉ compile, et il ne porte aucun X** (task-54, 2026-08-31).
+     *
+     * C'est la vérification **opposée** de la ligne que `tank` vient de quitter au provider
+     * ci-dessus, et elle est écrite pour la raison qui a fait écrire celle de `[Ganking]` : un
+     * mot-clef retiré d'une liste de refus laisse un trou si rien n'affirme ce qu'il fait
+     * désormais — le provider ne couvrait la forme accordée que **par accident**, en la refusant.
+     *
+     * Trois assertions, et chacune est une façon de se tromper :
+     *
+     * - le mot-clef est un **`AssignmentKeyword`** et pas une chaîne, donc
+     *   `LayersResolver::abilityLayer()` ne peut pas l'additionner à une Might — il compare par
+     *   `===` contre `MightKeyword::cases()`, et c'est ce que le « faux frère » de la task-23
+     *   protégeait ;
+     * - le montant est **0** et non `MightKeyword::IMPLICIT_VALUE` : la 815.2 dit « *redundant* »
+     *   mot pour mot comme la 810.2 pour Ganking, donc il n'y a pas de X à impliquer, et un `1`
+     *   s'y lirait comme celui de la 807.1.b.3 ;
+     * - le libellé nomme la famille dans l'identifiant du pas, comme celui d'un `[Assault]`.
+     */
+    public function test_a_granted_assignment_keyword_compiles_without_a_value(): void
+    {
+        $this->artifact('give-tank', [$this->spellEffect($this->grantKeyword('tank', null))]);
+
+        $compilation = $this->compiler()->compile('give-tank');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame(AssignmentKeyword::Tank, $step->effect->keyword);
+        self::assertSame(EffectLayer::Ability, $step->effect->layer);
+        self::assertSame(0, $step->amount, '815.2 — un mot-clef redondant n’a pas de X');
+        self::assertSame('modifier:grant_keyword:tank:this_turn', $step->effect->label());
+    }
+
+    /**
+     * **815.2 — un `[Tank X]` accordé est refusé, et le refus dit la famille.**
+     *
+     * « *Multiple instances of Tank are redundant* » : deux sources n'en contraignent pas l'ordre
+     * deux fois plus fort, donc un montant est une forme que rien ne lit. C'est le pendant exact
+     * du `:valued` de `[Ganking]` (810.2), et c'est aussi ce que le provider ci-dessus rendait
+     * **par hasard** quand `tank` y figurait — il passait un `1` et récoltait ce refus-ci sous un
+     * autre nom. Le garder nommé est ce qui distingue « refusé parce que rien ne l'applique » de
+     * « refusé parce que la règle ne lui donne pas de X ».
+     */
+    public function test_a_granted_assignment_keyword_with_a_value_is_refused(): void
+    {
+        $this->artifact('give-tank-2', [$this->spellEffect($this->grantKeyword('tank', 2))]);
+
+        $this->assertRefused('give-tank-2', EffectCompilationRefusal::UnsupportedNode, 'grant_keyword:tank:valued');
     }
 
     /**

@@ -45,13 +45,25 @@ use PHPUnit\Framework\TestCase;
  * `RiftboundActivateAction::immediateEffectOf()` est le seul endroit qui lit le corpus pour le
  * décider (`CompiledEffect::onlyAddsResources()`).
  *
- * **Ce que ça NE change PAS à ce fichier** : les 39 cartes restantes n'atteignent toujours ni
- * l'une ni l'autre fenêtre, donc l'offre qu'il éprouve reste sans occupant réel — les deux
- * émetteurs, leur règle citée, et le fait que la liste d'une fenêtre grandisse, ce que le Smart
- * Pass lit, restent vérifiés sur des activations synthétiques. Le chemin d'exécution, lui, est
- * celui de la Main Phase et il n'a pas changé d'une ligne (`RiftboundApplySessionAction`
- * `#une-seule-porte`) — une capacité qui Add des ressources n'a d'ailleurs jamais eu besoin
- * d'aucune des deux fenêtres pour résoudre, exactement comme la 429.2 le dit d'une carte.
+ * **Ce que ça NE changeait PAS à ce fichier** : ces dix-sept n'atteignent ni l'une ni l'autre
+ * fenêtre — une capacité qui Add des ressources n'a jamais eu besoin d'aucune des deux pour
+ * résoudre, exactement comme la 429.2 le dit d'une carte.
+ *
+ * <a id="loffre-a-enfin-un-occupant"></a>
+ * **⚠️ ET « SANS OCCUPANT RÉEL » A CESSÉ D'ÊTRE VRAI LE 2026-08-31 (task-54).** Ce paragraphe
+ * écrivait que « *l'offre qu'il éprouve reste sans occupant réel* » et que tout y était « *vérifié
+ * sur des activations synthétiques* ». Les deux `Eye of Twilight` (ven-147-166, ven-193-166)
+ * compilent depuis que `[Tank]` (815) est appliqué, et elles portent `[Action]` seul sur un effet
+ * qui n'est **pas** un Add : leur item Pending attend donc la fenêtre ordinaire (406.4), et la
+ * 347.1 a enfin de quoi offrir. Ce sont des **Legends** (107.4.d) — le montage les pose, donc un
+ * Showdown réel les rencontre.
+ *
+ * **Ce qui n'a PAS bougé pour autant, et c'est ce qui garde ce fichier tel quel** : les deux
+ * émetteurs, leur règle citée et le fait que la liste d'une fenêtre grandisse restent éprouvés sur
+ * des activations **synthétiques**, parce que ce sont des propriétés de l'offre et non de ces deux
+ * cartes-là. Le chemin d'exécution est celui de la Main Phase et n'a pas changé d'une ligne
+ * (`RiftboundApplySessionAction` `#une-seule-porte`). Le compte à jour se lit dans
+ * `#tranche-3-sans-carte`, qui partitionne désormais les dix-neuf exécutables.
  */
 final class RiftboundActivationWindowsTest extends TestCase
 {
@@ -163,29 +175,50 @@ final class RiftboundActivationWindowsTest extends TestCase
 
     /**
      * <a id="tranche-3-sans-carte"></a>
-     * **⚠️ DIX-SEPT CARTES DU CORPUS ATTEIGNENT DÉSORMAIS CES FENÊTRES SANS LES OUVRIR, et c'est
-     * mesuré plutôt que supposé (task-51, tranche 1, 2026-08-31).**
+     * **⚠️ DEUX CARTES DU CORPUS ATTEIGNENT ENFIN CES FENÊTRES — et c'est le jour que ce test
+     * annonçait (task-54, 2026-08-31).**
+     *
+     * La task-51 écrivait de ce test qu'il « *reste DATÉ : il rougira le jour où une capacité de
+     * la 338.1.a/347.1 ELLE-MÊME (hors du chemin `add_resource`) deviendra exécutable* ». Ce jour
+     * est arrivé, et il n'est pas venu d'un chantier d'activation : `[Tank]` (815) devient un
+     * `GrantableKeyword` appliqué, donc `Eye of Twilight` (ven-147-166 et son second tirage
+     * ven-193-166) compile — « *[Action] : Exhaust me — Give a friendly unit [Tank] this turn* ».
+     *
+     * **Un garde se REPREND pour la réalité d'après, jamais ne s'affaiblit** : la liste des
+     * dix-sept n'est pas allongée de deux lignes, elle est SCINDÉE en deux populations que la
+     * production distingue elle-même. Les ajouter à la première aurait affirmé de deux `[Action]`
+     * ce que la 429.2 ne dit que d'un `[Add]`, c'est-à-dire exactement la carte « *qui atteint
+     * réellement l'une des deux fenêtres* » que le commentaire de la task-51 interdisait d'y
+     * mettre.
+     *
+     * **LE CRITÈRE EST CELUI DE LA PRODUCTION, jamais une classification écrite ici** :
+     * `CompiledEffect::onlyAddsResources()` `#only-adds-resources` est le prédicat que
+     * `RiftboundActivateAction::immediateEffectOf()` consulte pour décider d'une résolution
+     * immédiate (337.2 / 429.2). Le lire d'ici garantit que ce test et le moteur ne peuvent pas
+     * diverger — une seconde lecture du corpus aurait été une seconde vérité à tenir d'accord.
      *
      * **56 cartes** portent toujours une capacité activée à permission — le compte de la task-29
-     * ne bouge pas, `#tranche-3-sans-carte` mesurait une **fenêtre**, pas un effet. Ce qui a changé
-     * est le motif de refus de la plus grosse famille : `unsupported_effect: add_resource`
-     * comptait 23 cartes et en compte **zéro** — chacune n'ADD que des ressources (429.1), donc la
-     * 337.2/429.2 la font résoudre **immédiatement** à sa finalisation, comme un Unit ou un Gear,
-     * sans jamais atteindre ni la 338.1.a ni la 347.1. Dix-sept d'entre elles sont exécutables ;
-     * les six autres restent refusées par un second obstacle (`use_restriction`, un mot-clef, un
-     * autre nœud) — un refus se pose sur la première chose qui bloque, jamais sur la plus profonde.
+     * ne bouge pas, ce test mesure une **fenêtre** et pas un effet. **Dix-neuf** sont désormais
+     * exécutables, et la partition est nette :
      *
-     * Les **trente-neuf** cartes restantes n'atteignent toujours ni l'une ni l'autre fenêtre :
-     * `activated:use_restriction` (12, la 377.2.b) et neuf motifs de un à trois, inchangés.
+     * - **17 n'ADDent QUE des ressources** (429.1), donc la 337.2/429.2 les fait résoudre
+     *   **immédiatement** à leur finalisation, comme un Unit ou un Gear — elles n'ouvrent ni la
+     *   338.1.a ni la 347.1, et c'est la liste que la task-51 avait mesurée, inchangée ;
+     *   toutes portent `[Reaction]` ;
+     * - **2 les ATTEIGNENT pour de bon** — les deux `Eye of Twilight`, `[Action]` seul (806.1.c.2),
+     *   dont l'effet est un `modifier: grant_keyword` : rien n'y est un Add, donc leur item
+     *   Pending attend la fenêtre ordinaire (406.4). Ce sont des **Legends** (107.4.d), donc le
+     *   montage les pose et un Showdown réel peut les offrir.
      *
-     * **Aucune des dix-sept exécutables ne prouve que CE fichier soit atteignable** — c'est le
-     * point qui distingue ce test-ci de la mesure de coverage : une capacité qui n'ADD que des
-     * ressources ne pose **jamais** de Pending Item en attente d'une fenêtre (429.2), donc les 17
-     * cartes ci-dessous n'ouvrent ni `338.1.a` ni `347.1` plus qu'avant. Ce test reste **daté** : il
-     * rougira le jour où une capacité de la 338.1.a/347.1 ELLE-MÊME (hors du chemin `add_resource`)
-     * deviendra exécutable.
+     * Les **trente-sept** cartes restantes n'atteignent toujours ni l'une ni l'autre fenêtre :
+     * `activated:use_restriction` (377.2.b) et les motifs de un à trois, inchangés.
+     *
+     * **Ce test reste DATÉ dans les DEUX sens depuis cette reprise** : une carte de plus dans la
+     * première liste doit n'ADDer que des ressources, et une carte de plus dans la seconde est une
+     * fenêtre de plus réellement ouverte — donc une raison de relire ce que ce fichier éprouve sur
+     * des activations synthétiques.
      */
-    public function test_no_corpus_card_reaches_these_windows_today(): void
+    public function test_exactly_two_corpus_cards_reach_these_windows_today(): void
     {
         if (!is_dir(self::CORPUS)) {
             self::markTestSkipped('Les artefacts CardAst ne sont pas générés.');
@@ -193,7 +226,8 @@ final class RiftboundActivationWindowsTest extends TestCase
 
         $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader(self::CORPUS), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()));
         $carriers = [];
-        $executable = [];
+        $resolveImmediately = [];
+        $reachTheWindows = [];
 
         foreach (glob(self::CORPUS.'/*.json') ?: [] as $file) {
             /** @var array<string, mixed> $artifact */
@@ -211,10 +245,25 @@ final class RiftboundActivationWindowsTest extends TestCase
                 }
 
                 $carriers[$cardId] = true;
+            }
 
-                if ($compiler->compile($cardId)->isExecutable) {
-                    $executable[$cardId] = true;
+            if (!isset($carriers[$cardId]) || !$compiler->compile($cardId)->isExecutable) {
+                continue;
+            }
+
+            foreach ($compiler->activations($cardId, 'p0:'.$cardId.':0') as $activation) {
+                if ($activation->permission() === null) {
+                    continue;
                 }
+
+                // 337.2 / 429.2 — le MÊME prédicat que `RiftboundActivateAction::immediateEffectOf()`.
+                if ($activation->effect?->onlyAddsResources() === true) {
+                    $resolveImmediately[$cardId] = true;
+
+                    continue;
+                }
+
+                $reachTheWindows[$cardId] = true;
             }
         }
 
@@ -222,8 +271,9 @@ final class RiftboundActivationWindowsTest extends TestCase
 
         // task-51 tranche 1 — 429.2 : ces dix-sept n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
-        // 347.1 même en devenant exécutables. Une carte de plus ici doit être une carte de plus
-        // dans cette liste, jamais une carte qui atteint réellement l'une des deux fenêtres.
+        // 347.1 même en étant exécutables. Une carte de plus ICI doit n'ADDer que des ressources,
+        // jamais une carte qui atteint réellement l'une des deux fenêtres — celle-là appartient à
+        // la seconde liste.
         self::assertSame(
             [
                 'ogn-040-298',
@@ -244,8 +294,17 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'sfd-238-221',
                 'unl-093-219',
             ],
-            array_keys($executable),
+            array_keys($resolveImmediately),
             'rule 429.2 : exécutables, mais elles résolvent hors des deux fenêtres — aucune ne les ouvre',
+        );
+
+        // task-54 (2026-08-31) — les DEUX PREMIÈRES du corpus à atteindre ces fenêtres, et c'est
+        // `[Tank]` qui les y amène : `Eye of Twilight` accorde le mot-clef à une unité amie, donc
+        // son effet n'est pas un Add et son item Pending attend la 347.1 (806.1.c.2).
+        self::assertSame(
+            ['ven-147-166', 'ven-193-166'],
+            array_keys($reachTheWindows),
+            'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',
         );
     }
 
