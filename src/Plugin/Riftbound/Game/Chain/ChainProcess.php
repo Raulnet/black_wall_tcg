@@ -83,8 +83,19 @@ final readonly class ChainProcess
      * c'est pour ça que jouer une unité est **un seul pas** alors que jouer un sort en fait trois :
      * le critère de découpe est la fenêtre d'opportunité, et il n'y en a pas ici. Un sort, lui,
      * « lingers on the chain » (359.3) et la 359.3.c ouvre la fenêtre.
+     *
+     * <a id="ability-resolvesimmediately"></a>
+     * **`$resolvesImmediately` porte la TROISIÈME moitié de la 337.2 — « *an ability that Adds
+     * resources* » — depuis task-51.** `ChainItemKind::resolvesOnFinalize()` ne peut pas le dire :
+     * son propre docblock nomme le manque (« *ça, c'est la 429.2, une propriété de ce que la
+     * capacité **fait**, pas de ce qu'elle est* »), et « ce qu'elle fait » suppose d'avoir compilé
+     * son texte — un fait du corpus que `Game/` ne lit jamais (§7.3). L'appelant qui PEUT le lire
+     * (`RiftboundActivateAction`, via `RiftboundActivation::$effect`) le passe donc en argument, la
+     * même forme que `$isNonUnitGear` sur `PlayCard::complete()` — jamais un champ de plus sur
+     * `ChainItem`, ce qui aurait monté `Boardgame::SCHEMA_VERSION` pour un fait qui ne survit pas
+     * au pas où il se décide.
      */
-    public function finalize(Boardgame $game): ?ChainItem
+    public function finalize(Boardgame $game, bool $resolvesImmediately = false): ?ChainItem
     {
         $item = $game->chain()->oldestPending();
 
@@ -95,8 +106,9 @@ final readonly class ChainProcess
         // 329.3 — l'item n'est plus Pending.
         $item->finalize();
 
-        // 337.2 — voir `#immediat` : on saute à l'étape 4, donc pas de Priority à accorder.
-        if ($item->kind->resolvesOnFinalize()) {
+        // 337.2 — voir `#immediat` et `#ability-resolvesimmediately` : on saute à l'étape 4, donc
+        // pas de Priority à accorder.
+        if ($item->kind->resolvesOnFinalize() || $resolvesImmediately) {
             return $item;
         }
 

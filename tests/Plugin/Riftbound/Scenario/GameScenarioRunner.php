@@ -836,7 +836,17 @@ final class GameScenarioRunner
         return new PlayCard(
             $this->chain(),
             $this->cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach(), new Empower()),
+            new EffectExecutor(
+                new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+                new Channel(),
+                new Kill(),
+                new Buff(),
+                new Attach(),
+                new Empower(),
+                // 429.1 (task-51) — la même instance de `Cleanup` mémorisée que `cleanup()`, la
+                // stance de `AddAbilities` `#menage`.
+                new AddAbilities($this->cleanup()),
+            ),
             new Discard(),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.

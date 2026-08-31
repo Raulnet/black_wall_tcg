@@ -432,6 +432,32 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * il **est** ciblé —, donc les quatre entrent des deux côtés. Ce que la tranche retire, elle,
      * ne se lit dans aucune de ces deux listes : c'est une **cible** offerte ou non
      * (`RiftboundTargetViewTest`).
+     *
+     * <a id="quatre-add-resource"></a>
+     * **ET ELLE GAGNE QUATRE LIGNES DE PLUS LE 2026-08-31 (task-51, tranche 1) — 70 → 74**, sans
+     * qu'aucune de ces quatre cartes n'ADD elle-même une seule ressource sur ce plateau. La cause
+     * n'est pas leur EFFET DE JOUE mais leur **capacité activée** : `compile()` `#compile-toutes-
+     * les-capacites` refusait la carte ENTIÈRE dès qu'UNE de ses capacités — activée comprise —
+     * échouait à compiler (`fromAbilities()` lève sur la première qui refuse), donc
+     * `unsupported_effect: add_resource` sur un `[Exhaust]: [Add] …` bloquait aussi le simple fait
+     * d'entrer sur le plateau. La 429.1/429.2 étant lue depuis la tranche 1, la carte ENTIÈRE
+     * redevient compilable — pas seulement l'activation.
+     *
+     * | Carte | Ce qu'elle porte |
+     * |---|---|
+     * | `ogn-098-298`, `ogn-120-298`, `unl-093-219` | `[Exhaust]: [Add] {Energy/Power}` — rien d'autre |
+     * | `sfd-229-221` | idem |
+     *
+     * **TREIZE des dix-sept ne sont PAS ici**, et c'est exact : elles ne sont ni au main deck de ce
+     * balayage, ni offertes par un coût que des runes **Mind** peuvent payer, ou elles ne sont pas
+     * des Units/Gear/sorts jouables depuis une main (Legend, `[Assault]`/`[Ambush]` sans autre
+     * porte…). Ce n'est pas une régression de cette liste : c'est la même distinction que le
+     * dossier répète depuis la task-16 — cette commande compte des cartes **offertes depuis une
+     * main**, `riftbound:effects:coverage` compte des **compilations**.
+     *
+     * **L'ÉCART reste 7 pour la onzième fois de suite** : une capacité `[Add]` ne cible rien, donc
+     * les quatre entrent des deux côtés — le mouvement d'une permission ou d'un coût, pour la
+     * cinquième fois.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -446,7 +472,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
+        'ogn-098-298',
         'ogn-114-298',
+        'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
@@ -481,11 +509,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-153-221',
         'sfd-156-221',
         'sfd-161-221',
+        'sfd-229-221',
         'unl-002-219',
         'unl-006-219',
         'unl-019-219',
         'unl-039-219',
         'unl-067-219',
+        'unl-093-219',
         'unl-096-219',
         'unl-123-219',
         'unl-220-219',
@@ -606,7 +636,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
+        'ogn-098-298',
         'ogn-114-298',
+        'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
@@ -643,12 +675,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-153-221',
         'sfd-156-221',
         'sfd-161-221',
+        'sfd-229-221',
         'unl-002-219',
         'unl-006-219',
         'unl-019-219',
         'unl-039-219',
         'unl-066-219',
         'unl-067-219',
+        'unl-093-219',
         'unl-096-219',
         'unl-123-219',
         'unl-220-219',

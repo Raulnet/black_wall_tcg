@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
@@ -135,6 +137,9 @@ final readonly class EffectExecutor
         private Buff $buff,
         private Attach $attach,
         private Empower $empower,
+        // 429.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
+        // que `[Add]` généralisé (task-51) ne repose jamais une seconde représentation du pool.
+        private AddAbilities $addAbilities,
     ) {
     }
 
@@ -302,6 +307,16 @@ final readonly class EffectExecutor
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+
+            // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
+            // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet
+            // porte. `RiftboundEffectCompiler::addResourceCredit()` a déjà validé le couple, donc
+            // le constructeur d'`AddAbility` ne peut pas lever ici.
+            ExecutableEffect::AddResource => $this->addAbilities->add(
+                $game,
+                $seatIndex,
+                new AddAbility((string) $step->resource, $step->domain, (int) $step->amount),
+            ),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
             // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le

@@ -75,4 +75,29 @@ final readonly class CompiledEffect
     {
         return $this->targetRequirements() !== [];
     }
+
+    /**
+     * <a id="only-adds-resources"></a>
+     * **337.2 / 429.2 (task-51) — cette capacité N'ADD-t-elle QUE des ressources ?**
+     *
+     * C'est le prédicat qui décide si `PlayCard::complete()` doit résoudre l'activation
+     * **immédiatement**, comme une Unit ou un Gear (`ChainProcess`
+     * `#ability-resolvesimmediately`), plutôt que d'ouvrir la fenêtre d'une capacité activée
+     * ordinaire (406.4). Il ne teste pas « le premier pas », il teste **tous** : une capacité qui
+     * Add PUIS fait autre chose (un `sequence`) doit garder sa fenêtre, sans quoi son second pas
+     * résoudrait sans que personne n'ait pu réagir au premier.
+     *
+     * Un `CompiledEffect` ne contient jamais zéro pas (`#constructeur`), donc ce prédicat ne peut
+     * jamais répondre `true` par vacuité.
+     */
+    public function onlyAddsResources(): bool
+    {
+        foreach ($this->steps as $step) {
+            if ($step->effect !== ExecutableEffect::AddResource) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

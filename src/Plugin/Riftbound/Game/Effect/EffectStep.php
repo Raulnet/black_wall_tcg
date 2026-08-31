@@ -84,6 +84,19 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * pas qui la porterait avec une `requirement` demanderait à un joueur de désigner ce que la règle
  * vient de lui refuser de choisir.
  *
+ * <a id="resource"></a>
+ * ## `$resource` / `$domain` sont arrivés avec le CINQUIÈME effet, et lui seul (task-51)
+ *
+ * ```
+ * 429.1. Adding is the action of putting resources into a player's Rune Pool.
+ * ```
+ *
+ * `ExecutableEffect::AddResource` `#pas-runes` est le seul de ce moteur dont l'exécution dépende
+ * de *quoi* créditer et pas seulement de *combien* — `$amount` porte le nombre (429.5), ces deux
+ * champs portent le reste. Ils ne sont **pas** une cinquième façon de porter un objet : ils ne
+ * désignent rien sur le plateau, ils décrivent la ressource elle-même, et c'est pour ça qu'ils
+ * vivent à côté d'`$amount` plutôt qu'aux côtés des quatre de `#deux-cibles`.
+ *
  * <a id="deux-instructions"></a>
  * ## Deux natures d'instruction, une seule forme de pas
  *
@@ -112,6 +125,10 @@ final readonly class EffectStep
      *                              voir `#la-troisieme`
      * @param bool $onSource l'instruction agit sur sa propre SOURCE, qui n'est pas une cible
      *                       (827.1.b.1) — voir `#la-quatrieme`
+     * @param string|null $resource 429.1 — voir `#resource`. `null` pour tout ce qui n'est pas
+     *                              `ExecutableEffect::AddResource`
+     * @param string|null $domain 163.2.a — le domaine du Power crédité, `null` pour de l'Energy
+     *                            (163.1.a) — voir `#resource`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -120,6 +137,8 @@ final readonly class EffectStep
         public ?TargetRequirement $requirement = null,
         public ?int $boundToStep = null,
         public bool $onSource = false,
+        public ?string $resource = null,
+        public ?string $domain = null,
     ) {
         $this->assertCoherent();
     }
@@ -193,6 +212,26 @@ final readonly class EffectStep
                 $this->effect->rule(),
                 $this->effect->label(),
                 $this->amount,
+            ));
+        }
+
+        // 429.1 — voir `#resource` : le SEUL effet qui porte ces deux champs, et il les porte
+        // toujours (son handler ne sait pas créditer une ressource qu'on ne lui a pas dite).
+        $isAddResource = $this->effect === ExecutableEffect::AddResource;
+
+        if ($isAddResource && $this->resource === null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" credits a resource and none was given.',
+                $this->effect->rule(),
+                $this->effect->label(),
+            ));
+        }
+
+        if (!$isAddResource && ($this->resource !== null || $this->domain !== null)) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" does not credit a resource, yet one was given.',
+                $this->effect->rule(),
+                $this->effect->label(),
             ));
         }
     }

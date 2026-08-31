@@ -121,3 +121,157 @@ précédent « pas une clef de `power` »), `TurnTaskId::MainRunePool` (316.3 �
 Le Power universel au pool ; les ressources fléchées ; `chosen_amount` ; les 2 nœuds `static` ;
 toute politique CPU qui ACTIVE (task-44 l'a donnée à `best_score`, le défaut n'active pas) ; les
 annulations d'un Add de carte ; `recycle`/`channel` (d'autres effets).
+
+## Tranche 1 — LIVRÉE (2026-08-31)
+
+**La mesure d'entrée est CONFIRMÉE, avec un seul écart mineur qui ne change pas le périmètre** :
+sur les 47 nœuds `add_resource`, **ZÉRO** porte `add_resource:amount:chosen` en sortie — le
+cadrage en annonçait 2 (« les 2 « pay X » », `Hextech Anomaly` sfd-083-221). Les deux nœuds à
+montant `chosen_amount` existent bien au corpus (l'entrée l'affirmait déjà), mais leur carte est
+refusée PLUS TÔT par un autre obstacle avant d'atteindre le contrôle de l'`add_resource` — la
+somme close (25 = 17 exécutables + 4 `power_without_domain` + 4 `spend_restriction`) le confirme :
+zéro carte manque à l'appel, zéro carte compte deux fois. Rien à corriger, rien à re-cadrer.
+
+### Ce qui a été livré, point par point
+
+1. **Le handler** — `ExecutableEffect::AddResource` (429), `EffectStep` porte `resource`/`domain`,
+   `RiftboundEffectCompiler::addResourceCredit()` valide le couple à la compilation, et
+   `EffectExecutor` dispatche vers `AddAbilities::add()` (rendue **publique**, `#pourquoi-public`)
+   — la MÊME écriture que la 164.2, jamais une seconde représentation du pool.
+2. **Les trois refus nommés** — `add_resource:power_without_domain` (4 cartes),
+   `add_resource:spend_restriction` (4 cartes), `add_resource:amount:chosen` (0 carte, mesuré
+   ci-dessus). Zéro assouplissement ailleurs.
+3. **La voie de la 429.2** — `ChainProcess::finalize(Boardgame $game, bool $resolvesImmediately =
+   false)` porte un booléen d'appel, jamais un champ de schéma ; `PlayCard::complete()` reçoit un
+   `?CompiledEffect $immediateAbilityEffect` en dernier paramètre et, quand il est non nul,
+   l'exécute au lieu de poser l'objet sur le Board, sans jamais ouvrir la fenêtre de la 338.1.a ni
+   celle de la 347.1 — le mouvement de la 337.2 pour les Units/Gear, étendu à une troisième sorte.
+   `RiftboundActivateAction::immediateEffectOf()` est le SEUL endroit qui lit le corpus pour le
+   décider (`CompiledEffect::onlyAddsResources()`), en s'appuyant sur `RiftboundActivation::
+   $effect`, déjà précalculé par l'offre — zéro lecture de corpus ajoutée à `PlayCard`, qui reste
+   une fonction pure du plateau (§7.3).
+4. **Les fenêtres gagnent leurs premiers occupants, et ils passent SANS LES OUVRIR** : 17 des 56
+   cartes à permission deviennent exécutables (liste ci-dessous), et le garde daté
+   (`RiftboundActivationWindowsTest::test_no_corpus_card_reaches_these_windows_today`,
+   `#tranche-3-sans-carte`) est réécrit pour l'affirmer — les 39 autres restent inatteignables sous
+   d'autres motifs. **Le Smart Pass n'a rien demandé** : `RiftboundSeatOffer::smartPasses()` lit
+   déjà la liste entière d'une fenêtre (`#la-liste-entiere`, task-29), et aucune des 17 n'atteint
+   jamais l'une ou l'autre fenêtre — il n'y avait donc rien de nouveau à lui faire lire.
+5. **L'annulation** — vérifié PAR CONSTRUCTION et non par une garde ajoutée :
+   `AddAbilities::add()` écrit directement `Player::setEnergy()`/`addPower()` sans jamais toucher
+   `Boardgame::$floatingRunes` (le seul état que `add:ready:`/`add:takeback:` lisent), et le coût
+   `exhaust:self` d'une activation (`PlayCard::payNonStandardCost()`) pose `$source->
+   setExhausted(true)` directement, sans passer par `AddAbilities::exhaust()`. Les deux gestes de
+   la 164.2 restent donc étrangers au chemin général de la 429, et aucune ligne n'a dû les exclure
+   — ils ne s'y présentaient jamais.
+6. **La 316.3 devient observable** — `RiftboundTurnEngineTest::
+   test_a_resource_added_outside_the_main_phase_floats_until_it_is_wiped` crédite un Power via
+   `AddAbilities::add()` (429.2, un geste RÉEL et non un pool posé à la main) pendant
+   `Phase::Beginning`, avant que le siège n'ouvre sa propre Main Phase, puis fait tourner
+   `MainRunePool` et affirme que ce que 316.3 efface EST ce que 429.2 avait réellement ajouté.
+
+### Mesure de fin
+
+**`riftbound:effects:coverage`** — 19 jouables avec effet (INCHANGÉ), 125 → **142** exécutables
+sans effet, 1036 → **1019** refusées, 6 déclencheurs neutralisés (INCHANGÉ). `--format=json` :
+seuls les trois totaux et le détail de `unsupported_effect`/`add_resource` bougent.
+
+| | avant | après |
+|---|---|---|
+| `unsupported_effect: add_resource` | 25 | **0** |
+| `unsupported_effect: add_resource:power_without_domain` | — | **4** |
+| `unsupported_effect: add_resource:spend_restriction` | — | **4** |
+| `unsupported_effect: add_resource:amount:chosen` | — | **0** (mesuré, voir ci-dessus) |
+
+**Les dix-sept entrantes** (Gear « Seal », un Gear « Energy Conduit », un sort « Hand of Noxus »
+sur ses trois tirages, un sort « Dragonsoul Sage ») :
+
+`ogn-040-298`, `ogn-081-298`, `ogn-098-298`, `ogn-120-298`, `ogn-163-298`, `ogn-204-298`,
+`ogn-245-298`, `ogn-253-298`, `ogn-302-298`, `ogn-302-star-298`, `sfd-222-221`, `sfd-226-221`,
+`sfd-229-221`, `sfd-231-221`, `sfd-234-221`, `sfd-238-221`, `unl-093-219`.
+
+**Les listes de corpus (`RiftboundPlayableCardsTest`) BOUGENT, et c'est mesuré plutôt que
+supposé** — le cadrage prévoyait qu'elles ne bougeraient pas (« une capacité activée ne se joue
+pas depuis une main »), et c'est vrai de la CAPACITÉ, faux de la CARTE : `compile($cardId)` refuse
+la carte ENTIÈRE dès qu'UNE de ses capacités échoue à compiler (`fromAbilities()` lève sur la
+première qui refuse), donc `unsupported_effect: add_resource` sur l'activation bloquait aussi le
+simple fait d'ENTRER sur le plateau. Quatre des dix-sept (celles dont c'est la SEULE capacité,
+sans effet de jeu à côté) rejoignent les deux listes :
+
+- `PLAYABLE` (plateau vide) : 70 → **74** — `ogn-098-298`, `ogn-120-298`, `sfd-229-221`,
+  `unl-093-219`.
+- `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` : 77 → **81** — les mêmes quatre.
+- L'ÉCART reste **7** pour la ONZIÈME fois : une capacité `[Add]` ne cible rien.
+
+**`riftbound:game:measure`** — reproduit sur la stack `bwt_t51` (voir note d'environnement
+ci-dessous) :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| avant (task-43 tranche 3) | 17 / 50 / 27,1 / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+| après (task-51 tranche 1) | 17 / 50 / 27,1 / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+
+**IDENTIQUE au chiffre près, suite graine par graine incluse** — ni `Lux Proving Grounds` ni
+`Garen Proving Grounds` ne porte l'une des dix-sept, preuve de non-régression attendue.
+
+Seconde paire, choisie sur ce que le deck JOUE (`#la-densite-de-liste-nest-pas-une-densite-de-plateau`) :
+`Orn Power Nexus 9 Seals` (3 `Seal of Focus` + 3 `Seal of Insight` au MainDeck) contre `Garen
+Proving Grounds`, `git stash` des fichiers `src/` pour isoler l'effet de la tranche seule :
+
+| | demi-tours | victoires | cartes | taps | résolutions |
+|---|---|---|---|---|---|
+| avant (`src/` sur `main`) | 17 / 22 / 18,5 / σ1,3 | 0 / 30 | 242 | 1 040 | 63 (`draw` 63) |
+| après (task-51 tranche 1) | 17 / 22 / 18,5 / σ1,3 | 0 / 30 | **340** | **1 138** | 63 (`draw` 63) |
+
+**QUATRE-VINGT-DIX-HUIT cartes jouées de plus, ZÉRO résolution d'`add_resource`, suite identique
+graine par graine, même issue.** Les six Seals entrent enfin sur le Board (98 cartes ≈ six
+exemplaires × la fréquence de pioche sur trente parties), et leur `[Exhaust]: [Reaction] — [Add]`
+n'est **jamais activé** : un siège CPU n'active jamais (`FirstPlayThenFirstMovePolicy
+#never-activates`), le même aveu que Ganking, Ambush, Accelerate et Deflect avant lui. C'est
+exactement le résultat de la task-38 (les 24 Gear) relu une quatrième fois : une carte entre, rien
+ne change à l'issue, parce que ce qu'elle rend possible demande un `CardScorer` qui n'existe pas
+(task-44).
+
+**`make test`** — 2 241 → **2 242** (une capacité de plus), 0 échec, 3 notices PHPUnit
+(ANTÉRIEURES, déjà nommées par les tranches des task-42/43). **`make test-suites-check`** —
+2 242 = 1 422 (engine) + 218 (cardast) + 499 (deck) + 103 (core). **`make stan`** — [OK] No
+errors, `phpstan-baseline.neon` INCHANGÉE. **`make cs`** — 0 fichier sur 767. **`make
+rules-check`** — cinq gardes verts après régénération du census : `docs/rules-citations.md`
+17 963 → **18 081** citations (1 169 règles, **94** numéros inexistants — INCHANGÉ), l'index et
+les 45 sections régénérés sans un octet de diff.
+
+⚠️ **ET UNE FAUSSE MESURE A ÉTÉ CORRIGÉE EN COURS DE ROUTE — l'environnement, pas le code.** Un
+premier passage sur une stack Docker isolée montée à la main (`compose.agent51.yml`, retiré)
+rendait 15 échecs sur `DeckChainsControllerTest`, lus à tort comme « pré-existants sur `main` »
+faute d'avoir rejoué la vérification sur la bonne stack. La cause réelle :
+`src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json` (gitignored, généré par
+`riftbound:index:build`) était ABSENT du worktree — jamais construit dans cette copie fraîche —,
+et non un défaut de `main`. Reconstruit (`riftbound:index:build`, 1 180 cartes indexées) sur la
+stack `bwt_t51` (le nommage de projet Docker déjà établi par les tasks précédentes, `var/
+compose.wt.yaml` pour l'isolation des ports, jamais un fichier racine), la suite entière est
+VERTE : `make test` 2 242 / 0 échec / 3 notices, reproduit deux fois. Aucun test de ce dépôt ni
+aucune ligne de `src/` n'a eu besoin d'être touchée pour ça — c'était un manque de provisioning,
+pas un bug.
+
+**`db-e2e`/`js-*`** — non rejoués : zéro schéma, zéro CSS, zéro JS dans cette tranche, et aucun
+champ de `projection` ne bouge. C'est une prédiction et non une mesure, comme le CLAUDE.md racine
+le fait pour chaque tranche qui ne touche rien de servi au navigateur.
+
+### Écarts au cadrage, mesurés
+
+- **`add_resource:amount:chosen` compte ZÉRO et non 2** — voir la confirmation d'entrée ci-dessus.
+  Ce n'est pas un changement de périmètre : les deux nœuds `chosen_amount` existent, leur carte est
+  refusée par un obstacle antérieur, la somme reste close.
+- **Les listes de corpus BOUGENT** — le cadrage prévoyait « elles ne bougeront pas » ; quatre
+  cartes y entrent parce que `compile()` refuse la carte entière sur l'échec d'UNE capacité, pas
+  seulement l'activation elle-même. Détail ci-dessus.
+
+### Hors périmètre, nommé (inchangé du cadrage)
+
+Le Power universel au pool ; les ressources fléchées ; toute politique CPU qui ACTIVE (task-44) ;
+les annulations d'un Add de carte (vérifiées absentes, point 5) ; `recycle`/`channel`.
+
+### Ce qui n'a pas été rejoué
+
+`make db-e2e`, `make js-check`, `make js-test`, `make js-e2e` — nommément, pour la raison
+ci-dessus (rien de servi ne bouge).

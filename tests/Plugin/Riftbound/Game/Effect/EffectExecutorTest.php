@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
@@ -15,14 +16,17 @@ use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -627,7 +631,18 @@ final class EffectExecutorTest extends TestCase
 
     private function executor(): EffectExecutor
     {
-        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach(), new Empower());
+        return new EffectExecutor(
+            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new Channel(),
+            new Kill(),
+            new Buff(),
+            new Attach(),
+            new Empower(),
+            // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
+            // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
+            // compilateur, donc un `Cleanup` jetable suffit.
+            new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill())),
+        );
     }
 
     private function board(): Boardgame

@@ -304,8 +304,16 @@ final class AddAbilities
         return $rune;
     }
 
-    /** 429.1 — put the resources in, wherever they came from. */
-    private function add(Boardgame $game, int $seatIndex, AddAbility $adds): void
+    /**
+     * 429.1 — put the resources in, wherever they came from.
+     *
+     * <a id="pourquoi-public"></a>
+     * **Public since task-51**, and for the reason `ExecutableEffect::AddResource` `#pas-runes`
+     * names: the general pipeline's `[Add]` handler (`EffectExecutor`) credits through this exact
+     * method rather than reposing a second write to the pool — the one thing `.agent/moteur.md`
+     * (activées-fenetres) pointed at as the family this class already covered.
+     */
+    public function add(Boardgame $game, int $seatIndex, AddAbility $adds): void
     {
         $player = $game->player($seatIndex);
 

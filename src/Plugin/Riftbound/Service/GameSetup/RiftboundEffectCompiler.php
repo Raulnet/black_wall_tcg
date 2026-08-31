@@ -2292,6 +2292,18 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 429.1 / 356.2 — « *Spend this Energy only during Showdowns* » (task-51). Ce n'est pas un
+        // pas de plus qui suivrait l'`add_resource` qu'il restreint : c'est le SEUL nœud produit
+        // par `SequenceEffectParser::tryParseAddedResourceSpendRestriction()`, et une ressource
+        // FLÉCHÉE demanderait au pool de se souvenir d'un filtre — la machinerie sans entrée tant
+        // que le reste de la famille n'entre pas (`ExecutableEffect::AddResource` `#formes-sures`).
+        // Intercepté ICI et non dans `abilityModifier()` pour porter le nom que la carte mérite :
+        // c'est `add_resource` que la carte refuse, pas un `modifier:operation:restrict_permission`
+        // générique qui ne dirait rien de ce qui l'a produit.
+        if (($node['permissionId'] ?? null) === 'spend_added_resource') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, 'add_resource:spend_restriction');
+        }
+
         // 473-480 — un nœud `modifier` n'est PAS une Game Action : il ne fait rien au plateau, il
         // pose un effet qui s'y appliquera (`ModifierInstruction` `#pas-un-effet`). D'où une
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
@@ -3109,6 +3121,11 @@ final readonly class RiftboundEffectCompiler
         // que le nombre, parce que c'est tout ce que la forme acceptée dit de plus.
         $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
 
+        // 429.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
+        // que `target`/`attachTo` : un nœud qui ne credite rien ne porte ni l'un ni l'autre, et
+        // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
+        $credit = $effect === ExecutableEffect::AddResource ? $this->addResourceCredit($node, $effectId) : null;
+
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
                 && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
@@ -3119,6 +3136,12 @@ final readonly class RiftboundEffectCompiler
             // 434 — `attachTo` porte la cible de la 355.8 pour ce seul effet, donc il est consommé
             // par `requirement()` au lieu d'être refusé (`ExecutableEffect` `#deux-selecteurs`).
             if ($field === 'attachTo' && $effect === ExecutableEffect::Attach) {
+                continue;
+            }
+
+            // 429.1 — voir `#credit` : `resource` et `domain` sont ce que `addResourceCredit()`
+            // vient de lire, pour le seul effet qui en ait besoin.
+            if (($field === 'resource' || $field === 'domain') && $credit !== null) {
                 continue;
             }
 
@@ -3137,7 +3160,64 @@ final readonly class RiftboundEffectCompiler
             requirement: $requirement,
             boundToStep: $bound,
             onSource: $onSource,
+            resource: $credit?->resource,
+            domain: $credit?->domain,
         );
+    }
+
+    /**
+     * <a id="credit"></a>
+     * **429.1 — ce que ce nœud `add_resource` crédite**, ou un refus nommé (task-51, tranche 1,
+     * `ExecutableEffect::AddResource` `#formes-sures`).
+     *
+     * Trois formes SÛRES et rien de plus : un montant **constant** (les `chosen_amount` du corpus
+     * demanderaient une question que ce moteur ne sait pas poser à l'annonce d'un `[Add]`, 429.2
+     * le résolvant sans fenêtre), une Energy sans domaine ou un Power **nommé** (163.1.a / 163.2.a
+     * — le Power **Universal** de la 163.2.b, sans domaine, n'a aucun lecteur de pool ici et reste
+     * refusé sous son propre nom plutôt que d'être confondu avec un domaine manquant).
+     *
+     * `AddAbility` porte la même validation ENERGY/domaine dans son constructeur — ce contrôle-ci
+     * ne la double pas, il la précède : refuser AVANT de construire l'objet nomme la carte, quand
+     * l'`InvalidArgumentException` d'`AddAbility` ne nommerait qu'un contrat de code.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function addResourceCredit(array $node, string $effectId): AddAbility
+    {
+        $amount = $node['amount'] ?? null;
+        $amountKind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
+
+        if ($amountKind !== 'constant' || !is_int($amount['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':amount:' . ($amountKind === 'chosen_amount' ? 'chosen' : $amountKind),
+            );
+        }
+
+        $resource = is_string($node['resource'] ?? null) ? $node['resource'] : 'malformed';
+        $domain = is_string($node['domain'] ?? null) ? $node['domain'] : null;
+
+        if ($resource !== AddAbility::ENERGY && $resource !== AddAbility::POWER) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':resource:' . $resource);
+        }
+
+        // 163.2.b — un Power **Universal** n'a pas de domaine imprimé, et `PaymentSolver` `#`
+        // l'écarte déjà de ses sources : le représenter ici offrirait un crédit qu'aucun paiement
+        // ne sait dépenser depuis le pool où il atterrirait (`AddAbility::poolKey()`).
+        if ($resource === AddAbility::POWER && $domain === null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':power_without_domain');
+        }
+
+        // 163.1.a — « Energy has no Domain. » Aucune carte du corpus ne porte cette forme
+        // aujourd'hui ; le refus est écrit quand même, la stance des `match` qui lèvent
+        // (`AddAbility`'s own constructor guard, lu ici avant de construire l'objet).
+        if ($resource === AddAbility::ENERGY && $domain !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':energy_with_domain');
+        }
+
+        return new AddAbility($resource, $domain, $amount['amount']);
     }
 
     /**

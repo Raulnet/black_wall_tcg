@@ -334,6 +334,20 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       > sur la fenêtre appelante. C'est le ⚖️ n°1 (un seul Process of Play) tenu jusqu'au bout — la
       > tranche 3 n'avait qu'une **offre** à ouvrir.
 
+      <a id="add-resource-ouvre-sans-ouvrir"></a>
+      > **⚠️ ET LA PLUS GROSSE FAMILLE CESSE D'ÊTRE UN REFUS LE 2026-08-31, SANS JAMAIS ATTEINDRE LA
+      > FENÊTRE — task-51, tranche 1.** `unsupported_effect: add_resource` comptait **23** cartes
+      > ici ; le corpus réel en porte **25** au moment où la task-51 mesure (les deux nombres
+      > diffèrent d'un décompte antérieur périmé, non d'un mouvement), et les **17** dont l'effet
+      > compile ne le font PAS en atteignant `338.1.a` ou `347.1` : la 337.2/429.2 les fait résoudre
+      > **immédiatement** à leur finalisation, comme un Unit ou un Gear, exactement ce que le
+      > paragraphe qui ouvre cette entrée disait déjà de la 164.2 elle-même (« *cette famille
+      > résout dès sa finalisation et ne laisse passer ni Priority ni Focus* »). Ce chantier
+      > n'était donc pas « où chercher ensuite » pour ouvrir la fenêtre — c'était le chantier qui
+      > allait démontrer que cette famille n'a **jamais** besoin d'elle. `RiftboundActivationWindowsTest`
+      > `#tranche-3-sans-carte` porte la liste des 17 exécutables et affirme dans le même test
+      > qu'aucune n'atteint l'une ou l'autre fenêtre. Détail : `#duree-cpu-51`.
+
       <a id="reaction-conditionnelle"></a>
       **✅ LA SECONDE MOITIÉ A UN PRODUCTEUR DEPUIS LE 2026-08-25, et ce n'est PAS la 811.6 —
       task-28, tranche 2.** La prédiction ci-dessus était juste sur la **forme** et fausse sur la
@@ -5165,6 +5179,45 @@ conclusion : deux runs ne font pas une distribution.
 **Ce que ça ne dit PAS**, et c'est la phrase des vingt-trois remesures précédentes, retournée pour
 la seconde fois : rien ici ne juge le **principe** du score ni les huit lectures. Ce qui est mesuré
 est **deux** vecteurs, réglés contre **deux** paires, avec **un** budget de 768 parties chacun.
+
+<a id="duree-cpu-51"></a>
+#### Ce que `add_resource` (429) y a changé — remesuré le 2026-08-31 (task-51, tranche 1)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression
+attendue : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des dix-sept
+entrantes.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-43 tranche 3 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+| task-51 tranche 1 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+
+Identique au chiffre près.
+
+**La SECONDE paire est CHOISIE POUR CE QUE LE DECK JOUE**, la leçon de
+`#la-densite-de-liste-nest-pas-une-densite-de-plateau` appliquée d'entrée : `Orn Power Nexus 9
+Seals` porte **3 `Seal of Focus` + 3 `Seal of Insight`** au MainDeck — deux des dix-sept, un
+`[Exhaust]: [Reaction] — [Add] {Domain} Power` chacune et rien d'autre. L'adversaire reste `Garen
+Proving Grounds`, et le « avant » est pris sur `main` (`src/` remisé).
+
+| `Orn Power Nexus 9 Seals` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | résolutions |
+|---|---|---|---|---|---|
+| avant (`src/` sur `main`) | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 242 | 1 040 | 63 (`draw` 63) |
+| après (task-51 tranche 1) | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | **340** | **1 138** | 63 (`draw` 63) |
+
+**QUATRE-VINGT-DIX-HUIT cartes jouées de plus, ZÉRO résolution d'`add_resource`, suite identique
+graine par graine, même issue.** Les six Seals entrent sur le Board — leur seconde capacité (le
+Gear lui-même) cessait de refuser la carte ENTIÈRE dès que son unique activation échouait à
+compiler, `fromAbilities()` levant sur la première capacité refusée. Et leur `[Add]` n'est
+**jamais activé** : un siège CPU n'active jamais (`FirstPlayThenFirstMovePolicy
+#never-activates`), le même aveu que Ganking, Ambush, Accelerate et Deflect avant lui — la
+task-38 des Gear pour une quatrième fois, mot pour mot : une carte entre, rien ne change à
+l'issue, parce que ce qu'elle rend possible demande un `CardScorer` qui n'existe pas (task-44).
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-quatre remesures précédentes : rien ici ne
+juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il bouge du côté
+attendu — un `compile()` qui refuse la carte entière sur l'échec d'UNE capacité cesse de le faire
+quand cette capacité devient exécutable, même quand personne ne l'active jamais.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

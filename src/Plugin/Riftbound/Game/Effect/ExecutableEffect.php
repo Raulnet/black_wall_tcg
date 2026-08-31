@@ -193,6 +193,45 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Empower = 'empower';
 
     /**
+     * **429 — Add** : créditer le Rune Pool du contrôleur (429.1), pour la partie du vocabulaire
+     * que la 164.2 généralisée laissait sans handler (task-51, tranche 1).
+     *
+     * ```
+     * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
+     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are
+     *          finalized.
+     * ```
+     *
+     * <a id="pas-runes"></a>
+     * ## Ce n'est PAS le chemin des runes, et les deux restent séparés
+     *
+     * `AddAbilities` (`Game/Action/`) reste l'unique implémentation qui crédite un pool — cette
+     * Game Action l'appelle plutôt que d'en reposer une seconde. Ce que ce `case` apporte est le
+     * chemin **général** : une capacité du corpus compilée par `RiftboundEffectCompiler`, activée
+     * ou déclenchée, plutôt que la seule mécanique de la 164.2 (une rune, ou un Gear qui la mime)
+     * que `RiftboundActivatedAdds` lisait déjà à part.
+     *
+     * <a id="formes-sures"></a>
+     * ## Trois refus PAR LEUR NOM bornent la tranche aux formes SÛRES
+     *
+     * `RiftboundEffectCompiler::step()` refuse nommément un montant qui n'est pas une constante
+     * (`add_resource:amount:chosen`), un Power sans domaine (`add_resource:power_without_domain`)
+     * et une restriction sur ce que la ressource ajoutée peut payer
+     * (`add_resource:spend_restriction`, le pas `spend_added_resource` — une ressource FLÉCHÉE
+     * demanderait au pool de se souvenir d'un filtre, la machinerie sans entrée tant que le reste
+     * n'entre pas). Les capacités dont la restriction porte sur *l'usage de la capacité elle-même*
+     * (`useRestriction`) restent refusées plus tôt, par `activationRestriction()`, inchangé.
+     *
+     * **Il ne cible jamais** (429.1 ne parle que d'un Rune Pool, qui n'est pas un objet du Board),
+     * et il prend un nombre — celui de la 429.5 (« *Add [2]* » veut dire 2 Energy), donc
+     * `takesAmount()`/`needsAmount()` valent `true` comme pour `Draw`. Ce que ce `case` ajoute à
+     * `EffectStep` est deux champs de plus, `$resource` et `$domain` (`EffectStep` `#resource`) :
+     * le nombre seul ne dit pas *quoi* créditer, à la différence de `Draw` où « combien de cartes »
+     * suffit.
+     */
+    case AddResource = 'add_resource';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -220,6 +259,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Buff => '426',
             self::Attach => '434',
             self::Empower => '441',
+            self::AddResource => '429',
         };
     }
 
@@ -236,7 +276,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 422.1.a — une défausse fait choisir, mais pas une CIBLE (`Discard` `#pas-une-cible`) :
             // le dictionnaire dit `targeting.required: false` et `choosesFromHand()` porte l'autre
             // axe.
-            self::Draw, self::Channel, self::Discard => false,
+            // 429.1 — un Rune Pool n'est pas un objet du Board : rien à désigner (`#pas-runes`).
+            self::Draw, self::Channel, self::Discard, self::AddResource => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -266,7 +307,8 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
-            self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower => 'target',
+            self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
+            self::AddResource => 'target',
         };
     }
 
@@ -333,7 +375,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // serait un nombre de cibles (`#sa-propre-source`).
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
-            self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard => true,
+            // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
+            self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
+            self::AddResource => true,
         };
     }
 
@@ -347,7 +391,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function needsAmount(): bool
     {
         return match ($this) {
-            self::Draw, self::Channel, self::DealDamage, self::Discard => true,
+            self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource => true,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower => false,
         };

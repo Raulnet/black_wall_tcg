@@ -517,7 +517,17 @@ final class CleanupTimingTest extends TestCase
         return new PlayCard(
             new ChainProcess(),
             $cleanup,
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill(), new Buff(), new Attach(), new Empower()),
+            new EffectExecutor(
+                new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+                new Channel(),
+                new Kill(),
+                new Buff(),
+                new Attach(),
+                new Empower(),
+                // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()`, la stance de
+                // `AddAbilities` `#menage`.
+                new AddAbilities($cleanup),
+            ),
             new Discard(),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.

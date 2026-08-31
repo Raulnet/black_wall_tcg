@@ -861,8 +861,36 @@ make kpi-coverage
 # livrée à la tranche 2) : l'Ability ne pèse sur la Might que SI l'objet porte la désignation, une
 # question que l'Arithmetic ne pose pas. Les deux listes de corpus ne bougent pas (motif du
 # paiement, douzième fois), donc RIEN à écrire côté JS/CSS/gabarit — à vérifier au merge.
-# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 125 sont exécutables sans rien exécuter,
-# et 1 036 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# LE HANDLER `add_resource` (429) NE DÉPLACE AUCUNE COLONNE et c'est la HUITIÈME façon de bouger
+# ces chiffres — la première qui ne le fait qu'à moitié (task-51, tranche 1, 2026-08-31).
+# `unsupported_effect: add_resource` disparaît en entier (25 → 0) au profit de trois lignes
+# NOMMÉES — `:power_without_domain` 4, `:spend_restriction` 4, `:amount:chosen` 0 (mesuré, les deux
+# nœuds à montant choisi du corpus sont refusés PLUS TÔT par un autre obstacle) — et DIX-SEPT
+# cartes deviennent exécutables : 19 / 142 / 1 019, déclencheurs neutralisés 6.
+# LA 429.2 EST LA VOIE, ET C'EST LE MOUVEMENT DE LA 337.2 UNE TROISIÈME FOIS : une capacité activée
+# ou déclenchée dont l'effet compile et qui ADD des ressources résout DÈS SA FINALISATION, sans
+# jamais ouvrir la fenêtre de la 338.1.a ni celle de la 347.1 — le mouvement que la task-29 tranche
+# 3 avait ouvert pour les capacités qui ciblent, et que cette famille-ci n'a JAMAIS emprunté.
+# `ChainProcess::finalize()` porte un booléen d'appel et non un champ de schéma (le seul lecteur du
+# corpus est `RiftboundActivateAction::immediateEffectOf()`, via `CompiledEffect::
+# onlyAddsResources()`), donc ZÉRO SCHÉMA NE MONTE.
+# ⚠️ ET LES DIX-SEPT CARTES NE CIBLENT PAS ET N'ATTEIGNENT AUCUNE DES DEUX FENÊTRES DE LA TASK-29 :
+# le refus opaque `unsupported_effect: add_resource` que `#activees-fenetres` posait comme
+# « où chercher ensuite » se referme SANS QU'UNE SEULE de ses cartes n'ouvre `338.1.a` ou `347.1` —
+# `RiftboundActivationWindowsTest` le garde daté (`#tranche-3-sans-carte`), 56 porteuses de
+# permission inchangées, 17 désormais exécutables et ZÉRO qui atteigne la fenêtre qu'elles portent.
+# ⚠️ ET LES LISTES DE CORPUS BOUGENT LÀ OÙ LE CADRAGE ANNONÇAIT LE CONTRAIRE : `compile()` refuse la
+# carte ENTIÈRE dès qu'UNE de ses capacités échoue à compiler, donc `unsupported_effect:
+# add_resource` sur l'ACTIVATION bloquait aussi le simple fait d'ENTRER sur le plateau — quatre
+# cartes (deux Seal Gear sur leurs deux tirages) rejoignent les deux listes de bout de plateau,
+# 70 → 74 et 77 → 81, l'ÉCART restant à 7 pour la ONZIÈME fois : une capacité `[Add]` ne cible rien.
+# LA REMESURE CPU VS CPU LE CONFIRME SANS QU'UN SIÈGE N'ACTIVE JAMAIS : sur un deck qui joue trois
+# `Seal of Focus` + trois `Seal of Insight`, 98 cartes de plus sont posées et ZÉRO résolution
+# d'`add_resource` n'a lieu — `FirstPlayThenFirstMovePolicy` n'active jamais, la task-38 des Gear
+# pour la quatrième fois. Détail : .agent/moteur.md#add-resource-ouvre-sans-ouvrir et
+# #duree-cpu-51.
+# Aujourd'hui : 19 cartes sur 1 180 COMPILENT un effet, 142 sont exécutables sans rien exécuter,
+# et 1 019 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au

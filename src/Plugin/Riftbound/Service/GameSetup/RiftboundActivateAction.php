@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -108,14 +109,14 @@ final readonly class RiftboundActivateAction
         }
 
         // 404.1 → 406 — payer achève la déclaration : l'item est finalisé et devient un Finalized
-        // Chain Item (406.2), puis la 406.4 ouvre la fenêtre. `complete()` ne le résout PAS —
-        // `ChainItemKind::Ability` répond `false` à `resolvesOnFinalize()` (337.2 n'y fait
-        // d'exception que pour un `[Add]`, 400.2, qui ne passe pas par ici du tout).
+        // Chain Item (406.2), puis la 406.4 ouvre la fenêtre — SAUF pour un `[Add]` généralisé
+        // (task-51), qui résout dès sa finalisation comme une Unit ou un Gear (`#immediate`).
         $this->playCard->complete(
             $board,
             $seatIndex,
             $activation->cost(),
             nonStandardCosts: $activation->nonStandardCosts(),
+            immediateAbilityEffect: $this->immediateEffectOf($activation),
         );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
@@ -136,9 +137,27 @@ final readonly class RiftboundActivateAction
             $seatIndex,
             $activation->cost(),
             nonStandardCosts: $activation->nonStandardCosts(),
+            immediateAbilityEffect: $this->immediateEffectOf($activation),
         );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
+    }
+
+    /**
+     * <a id="immediate"></a>
+     * **337.2 / 429.2 (task-51) — cette activation Add-t-elle SEULEMENT des ressources ?**
+     *
+     * Le seul endroit qui lit le corpus sur ce chemin (`RiftboundActivation::$effect`, déjà
+     * compilé par `RiftboundEffectCompiler::activations()`), pour que `PlayCard::complete()`
+     * reste une fonction pure d'un plateau (§7.3). `null` couvre les deux cas où la fenêtre
+     * ordinaire s'applique : aucun effet compilé, ou un effet qui fait autre chose qu'Add
+     * (`CompiledEffect` `#only-adds-resources`).
+     */
+    private function immediateEffectOf(RiftboundActivation $activation): ?CompiledEffect
+    {
+        $effect = $activation->effect;
+
+        return $effect !== null && $effect->onlyAddsResources() ? $effect : null;
     }
 
     /**

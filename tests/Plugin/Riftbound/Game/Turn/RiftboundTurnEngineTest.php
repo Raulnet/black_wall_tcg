@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Turn;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
@@ -348,6 +350,55 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertSame('305', $outcome->rule);
         self::assertSame(Phase::Ending, $game->currentPhase());
         self::assertSame(Step::Ending, $game->currentStep());
+    }
+
+    /**
+     * **316.3 becomes observable for the first time with a REAL credit (task-51, tranche 1)**,
+     * where the test above only ever set a pool value by hand.
+     *
+     * `.agent/moteur.md` names the condition exactly: this rule's effect "*reste invisible tant
+     * que rien ne peut ajouter de ressources entre la 317.2.d et elle*", and the day it stops
+     * being invisible is "*la première capacité activable **hors** de la Main Phase*" — the
+     * generalised `[Add]` of an activated ability with `[Reaction]` (429.2, 813.1.b), resolving
+     * during a Chain that is open on someone else's turn rather than during its owner's own Main
+     * Phase.
+     *
+     * This test doesn't reopen a whole activation to get there — `PlayCardTest` and
+     * `RiftboundActivateAction` already hold that path end to end. It goes straight to what 429.2
+     * makes those abilities resolve THROUGH — `AddAbilities::add()`, the one writer 429.1 has —
+     * called on a board sitting in `Phase::Beginning`, standing in for any moment a Reaction
+     * window can open before this seat's own Main Phase does. The resource is real, it floats
+     * past that phase, and it is 316.3 — not this test — that makes it disappear the next time
+     * seat 1 opens a Main Phase.
+     */
+    public function test_a_resource_added_outside_the_main_phase_floats_until_it_is_wiped(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Beginning);
+        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
+
+        // 429.2 — a genuine credit, not a hand-set pool value, landing while seat 1 is not even
+        // the active player's own Main Phase.
+        (new AddAbilities($cleanup))->add($game, 1, new AddAbility(AddAbility::POWER, 'chaos', 1));
+
+        self::assertSame(['chaos' => 1], $game->player(1)->powerPool(), '429.1 — the credit really happened');
+
+        // The turn moves on without anyone touching that Power — nothing in this engine reads or
+        // clears a Rune Pool outside the 316.3 task itself.
+        $game->setPhase(Phase::Main);
+        $engine = $this->engine();
+
+        self::assertSame(TurnTaskId::MainRunePool, $engine->outstanding($game), 'rule 316.3');
+
+        $outcome = $engine->perform($game, TurnTaskId::MainRunePool);
+
+        self::assertSame('316.3', $outcome->rule);
+        self::assertSame([], $game->player(1)->powerPool(), 'rule 167.1 — the floated credit is gone');
+        self::assertSame(
+            ['energy' => 0, 'power' => ['chaos' => 1]],
+            $outcome->detail['emptied'][1],
+            'ce que 316.3 a perdu est bien ce que 429.2 avait réellement ajouté',
+        );
     }
 
     /**

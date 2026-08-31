@@ -37,12 +37,21 @@ use PHPUnit\Framework\TestCase;
  * <a id="pourquoi-pas-une-partie"></a>
  * ## Pourquoi ce fichier ne monte AUCUNE partie, et c'est mesuré
  *
- * Aucune carte du corpus n'atteint ces deux fenêtres (`#tranche-3-sans-carte`), donc il n'existe
- * pas de suite de gestes réels qui les produise. Ce qui est éprouvé ici est donc l'**offre** — les
- * deux émetteurs, leur règle citée, et le fait que la liste d'une fenêtre grandisse, ce que le
- * Smart Pass lit — plus le garde daté qui rougira le jour où une carte s'ouvrira. Le chemin
- * d'exécution, lui, est celui de la Main Phase et il n'a pas changé d'une ligne
- * (`RiftboundApplySessionAction` `#une-seule-porte`).
+ * **Ce jour est arrivé — task-51, tranche 1 (2026-08-31).** Dix-sept des 56 cartes que
+ * `#tranche-3-sans-carte` recensait sont devenues exécutables : leur capacité activée n'**ajoute
+ * que des ressources** (429.1), et la 337.2/429.2 la font résoudre **immédiatement** à sa
+ * finalisation, comme un Unit ou un Gear — sans ouvrir la fenêtre que ce fichier éprouve.
+ * `ChainProcess::finalize()` `#ability-resolvesimmediately` porte le mécanisme, et
+ * `RiftboundActivateAction::immediateEffectOf()` est le seul endroit qui lit le corpus pour le
+ * décider (`CompiledEffect::onlyAddsResources()`).
+ *
+ * **Ce que ça NE change PAS à ce fichier** : les 39 cartes restantes n'atteignent toujours ni
+ * l'une ni l'autre fenêtre, donc l'offre qu'il éprouve reste sans occupant réel — les deux
+ * émetteurs, leur règle citée, et le fait que la liste d'une fenêtre grandisse, ce que le Smart
+ * Pass lit, restent vérifiés sur des activations synthétiques. Le chemin d'exécution, lui, est
+ * celui de la Main Phase et il n'a pas changé d'une ligne (`RiftboundApplySessionAction`
+ * `#une-seule-porte`) — une capacité qui Add des ressources n'a d'ailleurs jamais eu besoin
+ * d'aucune des deux fenêtres pour résoudre, exactement comme la 429.2 le dit d'une carte.
  */
 final class RiftboundActivationWindowsTest extends TestCase
 {
@@ -154,21 +163,27 @@ final class RiftboundActivationWindowsTest extends TestCase
 
     /**
      * <a id="tranche-3-sans-carte"></a>
-     * **⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CES DEUX FENÊTRES, et c'est mesuré plutôt que supposé.**
+     * **⚠️ DIX-SEPT CARTES DU CORPUS ATTEIGNENT DÉSORMAIS CES FENÊTRES SANS LES OUVRIR, et c'est
+     * mesuré plutôt que supposé (task-51, tranche 1, 2026-08-31).**
      *
-     * **55 capacités activées** portent une permission — 34 `[Reaction]`, 18 `[Action]`, 3
-     * `[Reaction]` accompagnées d'un `[Legion]` — réparties sur **56 cartes**, et **aucune** de ces
-     * cartes n'est exécutable. La plus grosse famille est la plus instructive : **23** sont refusées
-     * sous `unsupported_effect: add_resource`, c'est-à-dire des capacités qui **ajoutent des
-     * ressources** — la famille de la 164.2 généralisée, que la 429.2 fait résoudre hors de la
-     * Chain. Les autres se partagent `activated:use_restriction` (12, la 377.2.b) et neuf motifs de
-     * un à trois.
+     * **56 cartes** portent toujours une capacité activée à permission — le compte de la task-29
+     * ne bouge pas, `#tranche-3-sans-carte` mesurait une **fenêtre**, pas un effet. Ce qui a changé
+     * est le motif de refus de la plus grosse famille : `unsupported_effect: add_resource`
+     * comptait 23 cartes et en compte **zéro** — chacune n'ADD que des ressources (429.1), donc la
+     * 337.2/429.2 la font résoudre **immédiatement** à sa finalisation, comme un Unit ou un Gear,
+     * sans jamais atteindre ni la 338.1.a ni la 347.1. Dix-sept d'entre elles sont exécutables ;
+     * les six autres restent refusées par un second obstacle (`use_restriction`, un mot-clef, un
+     * autre nœud) — un refus se pose sur la première chose qui bloque, jamais sur la plus profonde.
      *
-     * C'est le TROISIÈME « écrit et inatteignable » de cette task après la tranche 1
-     * (`.agent/moteur.md#tranche-1-sans-carte`), et le quatrième du dépôt après `discard` et
-     * `buff`. Ce test est **daté** : il rougira le jour où une carte s'ouvrira, ce qui est
-     * exactement le moment où un scénario rejouable et un parcours navigateur deviendront
-     * écrivables.
+     * Les **trente-neuf** cartes restantes n'atteignent toujours ni l'une ni l'autre fenêtre :
+     * `activated:use_restriction` (12, la 377.2.b) et neuf motifs de un à trois, inchangés.
+     *
+     * **Aucune des dix-sept exécutables ne prouve que CE fichier soit atteignable** — c'est le
+     * point qui distingue ce test-ci de la mesure de coverage : une capacité qui n'ADD que des
+     * ressources ne pose **jamais** de Pending Item en attente d'une fenêtre (429.2), donc les 17
+     * cartes ci-dessous n'ouvrent ni `338.1.a` ni `347.1` plus qu'avant. Ce test reste **daté** : il
+     * rougira le jour où une capacité de la 338.1.a/347.1 ELLE-MÊME (hors du chemin `add_resource`)
+     * deviendra exécutable.
      */
     public function test_no_corpus_card_reaches_these_windows_today(): void
     {
@@ -204,7 +219,34 @@ final class RiftboundActivationWindowsTest extends TestCase
         }
 
         self::assertCount(56, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
-        self::assertSame([], array_keys($executable), 'rule 338.1.a / 347.1 : aucune n\'est exécutable');
+
+        // task-51 tranche 1 — 429.2 : ces dix-sept n'ADDent que des ressources et résolvent
+        // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
+        // 347.1 même en devenant exécutables. Une carte de plus ici doit être une carte de plus
+        // dans cette liste, jamais une carte qui atteint réellement l'une des deux fenêtres.
+        self::assertSame(
+            [
+                'ogn-040-298',
+                'ogn-081-298',
+                'ogn-098-298',
+                'ogn-120-298',
+                'ogn-163-298',
+                'ogn-204-298',
+                'ogn-245-298',
+                'ogn-253-298',
+                'ogn-302-298',
+                'ogn-302-star-298',
+                'sfd-222-221',
+                'sfd-226-221',
+                'sfd-229-221',
+                'sfd-231-221',
+                'sfd-234-221',
+                'sfd-238-221',
+                'unl-093-219',
+            ],
+            array_keys($executable),
+            'rule 429.2 : exécutables, mais elles résolvent hors des deux fenêtres — aucune ne les ouvre',
+        );
     }
 
     private function activation(bool $reaction = false, bool $action = false): RiftboundActivation

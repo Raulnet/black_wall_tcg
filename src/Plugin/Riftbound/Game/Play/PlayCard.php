@@ -390,10 +390,19 @@ final readonly class PlayCard
      *                              argument comme `$isNonUnitGear` et pour la même raison : la
      *                              Deflect Value est **imprimée sur la carte visée**, donc du
      *                              corpus, que `Game/` ne lit pas (`RiftboundDeflectCost` `#qui`)
+     * @param CompiledEffect|null $immediateAbilityEffect 337.2 / 429.2 (task-51) — non-`null`
+     *                            **uniquement** pour une capacité **activée** dont l'effet compilé
+     *                            n'ADD que des ressources (`ExecutableEffect::AddResource`
+     *                            `#pas-runes`) : elle résout dès sa finalisation, sans fenêtre,
+     *                            comme une Unit ou un Gear — voir `ChainProcess`
+     *                            `#ability-resolvesimmediately`. C'est un fait de ce que la
+     *                            capacité *fait* (compilé par `RiftboundActivateAction`, qui seul
+     *                            lit le corpus), jamais relu ici (§7.3)
      *
      * @return CardInstance|null l'instance telle qu'elle est arrivée sur le plateau — le journal a
      *                           besoin de la carte, pas d'un booléen — ou `null` pour un sort, qui
-     *                           n'a encore rien résolu
+     *                           n'a encore rien résolu, **ou pour une capacité** (`$immediateAbilityEffect`),
+     *                           dont la source ne bouge pas (377.3.a.1)
      *
      * @throws TurnRuleViolationException 358.2 — le Rune Pool ne couvre pas le coût, ou 414.4 /
      *                                    702.2.b.1 — un coût non standard ne peut pas être complété
@@ -406,6 +415,7 @@ final readonly class PlayCard
         array $nonStandardCosts = [],
         bool $isNonUnitGear = false,
         int $deflectSurcharge = 0,
+        ?CompiledEffect $immediateAbilityEffect = null,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -434,11 +444,13 @@ final readonly class PlayCard
         $this->pay($game, $seatIndex, $total);
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
-        // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2.
-        $this->chain->finalize($game);
+        // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2. Une
+        // capacité qui n'Add que des ressources (task-51) suit le même chemin — `$resolvesImmediately`
+        // le dit à `finalize()` sans que `ChainItemKind` ait à le savoir (`#ability-resolvesimmediately`).
+        $this->chain->finalize($game, resolvesImmediately: $immediateAbilityEffect !== null);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemFinalized);
 
-        if (!$item->kind->resolvesOnFinalize()) {
+        if (!$item->kind->resolvesOnFinalize() && $immediateAbilityEffect === null) {
             // 359.3 / 359.3.c — le sort reste sur la Chain et l'étape 2 s'ouvre : `finalize()` a
             // déjà accordé Priority (337.4). Le pas s'arrête ici, parce que c'est exactement là
             // qu'une fenêtre d'opportunité s'ouvre.
@@ -452,7 +464,23 @@ final readonly class PlayCard
         $this->chain->resolveImmediate($game, $item);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
-        $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear);
+        // 400.2 / 429.2 — une capacité n'est pas une carte : sa source reste où elle est
+        // (377.3.a.1), donc rien n'entre sur le Board pour elle. `EffectExecutor::execute()` fait
+        // le crédit lui-même (`ExecutableEffect::AddResource`), et il ne peut jamais s'ARRÊTER ici
+        // — un `AddResource` ne cible rien et ne choisit rien dans une main (`#formes-sures`).
+        if ($immediateAbilityEffect !== null) {
+            $suspendedAt = $this->effects->execute($game, $seatIndex, $immediateAbilityEffect);
+
+            if ($suspendedAt !== null) {
+                throw new \LogicException(
+                    'Rule 429.1: an AddResource-only ability cannot suspend its own resolution.',
+                );
+            }
+
+            $card = null;
+        } else {
+            $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear);
+        }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
         // 340.2 — la Chain est vide, on repart en Open State.
