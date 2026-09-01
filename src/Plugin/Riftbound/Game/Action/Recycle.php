@@ -33,6 +33,14 @@ final class Recycle
     /** The RNG operation 416.5's random order draws from, e.g. `recycle:mulligan:0`. */
     public const OPERATION = 'recycle';
 
+    public function __construct(
+        // 185.2.e / 186.1 (task-55) — « *Token units, gear, and spells will be recycled to the
+        // Main Deck* », donc un token a bien une destination de recyclage… ou il cesse d'exister en
+        // y arrivant. Le point de passage porte les deux gestes ({@see ZoneTransfer}).
+        private readonly ZoneTransfer $zones,
+    ) {
+    }
+
     /**
      * Rule 416.5 — "If 2 or more cards are Recycled to the Main Deck simultaneously, they are
      * placed on the bottom of that deck in a random order."
@@ -69,8 +77,7 @@ final class Recycle
         // Inserted back to front so the list's own order survives: each insertAt(0) pushes the
         // previous one up, so walking it in reverse leaves $cards[0] as the very bottom card.
         foreach (array_reverse($cards) as $card) {
-            $card->moveTo(ZoneId::MainDeck);
-            $owner->mainDeck->insertAt(0, $card);
+            $this->zones->underneath($card, ZoneId::MainDeck, $owner->mainDeck);
         }
     }
 }

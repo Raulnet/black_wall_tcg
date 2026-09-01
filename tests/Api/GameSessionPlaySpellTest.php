@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -714,7 +715,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
         // Construit à la main plutôt que pris au conteneur : ce montage court **avant**
         // `createClient()`, et amorcer le noyau plus tôt le ferait lever. Le `Cleanup` qu'il
         // demande est inerte ici — la Base ne porte que des runes, qu'aucune règle ne condamne.
-        $adds = new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()));
+        $adds = new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer())));
 
         foreach ($board->player($seat)->base->cards() as $index => $rune) {
             if ($index === 0 && $powerDomain !== null) {

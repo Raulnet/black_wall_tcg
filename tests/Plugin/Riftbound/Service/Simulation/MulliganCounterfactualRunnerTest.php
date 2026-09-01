@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\TurnOnePlayability;
@@ -129,12 +130,12 @@ final class MulliganCounterfactualRunnerTest extends TestCase
             new RiftboundGameSetup(
                 $compositions,
                 new MulliganViewFactory(),
-                new PerformMulligan(new Draw(), new Recycle()),
+                new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer())),
                 new Draw(),
             ),
             $compositions,
             new MulliganViewFactory(),
-            new PerformMulligan(new Draw(), new Recycle()),
+            new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer())),
             new ProjectedPlayability(new TurnOnePlayability()),
         );
 

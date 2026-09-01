@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
@@ -246,7 +247,7 @@ final class MulliganMeasurementRunnerTest extends TestCase
             new RiftboundGameSetup(
                 $compositions,
                 new MulliganViewFactory(),
-                new PerformMulligan(new Draw(), new Recycle()),
+                new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer())),
                 new Draw(),
             ),
             $compositions,

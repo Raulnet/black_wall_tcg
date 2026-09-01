@@ -469,6 +469,30 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 7 pour la onzième fois de suite** : une capacité `[Add]` ne cible rien, donc
      * les quatre entrent des deux côtés — le mouvement d'une permission ou d'un coût, pour la
      * cinquième fois.
+     *
+     * <a id="cinq-create-token"></a>
+     * **ET ELLE GAGNE CINQ LIGNES LE 2026-08-31 — 81 → 86 (task-55)**, `create_token` (180-187).
+     * Le handler `create_object` (439) fait entrer des cartes qui **posent un objet sur le Board**
+     * sans qu'aucune main ne le tienne, et les cinq qui arrivent ici sont exactement celles dont le
+     * token était le seul obstacle :
+     *
+     * | Carte | Ce qu'elle crée |
+     * |---|---|
+     * | `Plundering Poro` (sfd-069-221, unl-222-219) | « *when I conquer, play a Gold gear token **exhausted*** » (187.5) |
+     * | `Treasure Hunter` (sfd-130-221) | le même Gold, sur un Move |
+     * | `Honest Broker` (sfd-155-221) | le même Gold, sur un `[Deathknell]` |
+     * | `Carrion Dredger` (unl-153-219) | « *play a 1 [M] Bird unit token with [Deflect] to your base* » (187.7) |
+     *
+     * **L'ÉCART passe de 7 à 8… puis à 9, et c'est la SECONDE moitié du mouvement** : une SIXIÈME
+     * entrante, `Wages of Pain` (sfd-070-221), **cible** — elle crée un Gold puis inflige 3 — donc
+     * elle n'entre que dans {@see self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD}. C'est le troisième
+     * mouvement de cet écart en quinze mesures, après `En Garde` (task-35) et `Block` (task-54), et
+     * **toujours pour la même raison** (`TARGETED_SPELLS` `#une-de-plus-encore`).
+     *
+     * **L'ÉTAT D'ENTRÉE EST CELUI QUE LA CARTE ÉCRIT, et c'est ce qui rend ces cinq lignes
+     * honnêtes** : quatre d'entre elles impriment « *exhausted* », que la 184.1 autorise à
+     * contredire le défaut de la 359.2.d (un gear entre PRÊT). Le dériver du type aurait rendu ce
+     * Gold tapable le tour même — plus que la carte (`CreatedToken` `#le-descripteur-ecrit-letat`).
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -506,6 +530,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
         'sfd-073-221',
         'sfd-086-221',
         'sfd-087-221',
@@ -517,9 +542,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
+        'sfd-130-221',   // Treasure Hunter — le Gold sur un Move, task-55
         'sfd-133-221',
         'sfd-134-221',
         'sfd-153-221',
+        'sfd-155-221',   // Honest Broker — le Gold sur un [Deathknell], task-55
         'sfd-156-221',
         'sfd-161-221',
         'sfd-229-221',
@@ -534,7 +561,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-096-219',
         'unl-099-219',
         'unl-123-219',
+        'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
         'unl-220-219',
+        'unl-222-219',   // Plundering Poro (second tirage), task-55
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
@@ -680,6 +709,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
+        'sfd-070-221',   // Wages of Pain — elle CIBLE, donc seconde liste seule (task-55)
         'sfd-073-221',
         'sfd-086-221',
         'sfd-087-221',
@@ -691,9 +722,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
+        'sfd-130-221',   // Treasure Hunter — le Gold sur un Move, task-55
         'sfd-133-221',
         'sfd-134-221',
         'sfd-153-221',
+        'sfd-155-221',   // Honest Broker — le Gold sur un [Deathknell], task-55
         'sfd-156-221',
         'sfd-161-221',
         'sfd-229-221',
@@ -709,7 +742,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-096-219',
         'unl-099-219',
         'unl-123-219',
+        'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
         'unl-220-219',
+        'unl-222-219',   // Plundering Poro (second tirage), task-55
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
@@ -756,6 +791,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **seul** (806.1) — donc la première qu'un **Showdown** puisse offrir
      * (`RiftboundSeatOfferTest` `#une-action-enfin`).
      *
+     * <a id="une-de-plus-encore"></a>
+     * **Et de huit à NEUF le 2026-08-31** (task-55) : `Wages of Pain` (sfd-070-221) crée un token
+     * Gold (187.5) **puis** inflige 3 à une unité, donc elle rejoint la seconde liste seule là où
+     * les cinq autres entrantes de la task — des unités qui posent un Gold ou un Bird — entrent des
+     * deux côtés. C'est le TROISIÈME mouvement de cet écart après `En Garde` (task-35, 6 → 7) et
+     * `Block` (task-54, 7 → 8), et **toujours pour la même raison** : une entrante qui CIBLE
+     * grandit la seconde liste sans grandir la première.
+     *
      * C'est la limite que `#faux-balayage` décrit sous un autre angle : une main entière et un
      * plateau donné ne mesurent que ce que ce plateau-là permet.
      */
@@ -771,6 +814,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-085-298',   // Falling Comet — `deal_damage`
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
+        // `sfd-070-221` Wages of Pain ENTRE avec la task-55 : son `create_token` (Gold) compile,
+        // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
+        'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
     ];
 
@@ -783,8 +829,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * unit* » tout court, donc la 355.9.a.1 leur donne tout le Board. La liste est ici plutôt que
      * dérivée d'un `array_diff` sur un témoin unique, parce que la proportion s'est inversée le
      * 2026-08-25 : cinq sur six restreignaient, deux sur six restreignent.
+     *
+     * **TROIS sur neuf depuis le 2026-08-31** (task-55) : `Wages of Pain` imprime « *Deal 3 to a
+     * unit **at a battlefield**. Play a Gold gear token exhausted.* », donc c'est bien son premier
+     * pas — et non son `create_token` — qui décide de ce que ce balayage lui offre.
      */
-    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogs-003-024'];
+    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogs-003-024', 'sfd-070-221'];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
     private const PLAY_EFFECT_UNIT = 'ven-048-166';

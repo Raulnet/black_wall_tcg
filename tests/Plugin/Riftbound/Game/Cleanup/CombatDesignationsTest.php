@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Cleanup;
 
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -285,7 +286,7 @@ final class CombatDesignationsTest extends TestCase
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new LayersResolver(new DeclaredCharacteristics([self::UNIT => 3], [])), new Kill());
+        return new Cleanup(new LayersResolver(new DeclaredCharacteristics([self::UNIT => 3], [])), new Kill(new ZoneTransfer()));
     }
 
     private function board(): Boardgame

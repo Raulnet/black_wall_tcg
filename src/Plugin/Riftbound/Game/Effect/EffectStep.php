@@ -97,6 +97,22 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * désignent rien sur le plateau, ils décrivent la ressource elle-même, et c'est pour ça qu'ils
  * vivent à côté d'`$amount` plutôt qu'aux côtés des quatre de `#deux-cibles`.
  *
+ * <a id="token"></a>
+ * ## `$token` est arrivé avec le SIXIÈME effet, et lui seul (task-55)
+ *
+ * ```
+ * 439.3. An effect that Creates a Game Object will specify the state and nature of the Game
+ *        Object created.
+ * ```
+ *
+ * `ExecutableEffect::CreateObject` est le seul de ce moteur dont l'exécution ait besoin de savoir
+ * **quoi** produire — les cinq autres agissent sur un objet qui existe déjà. Le raisonnement est
+ * mot pour mot celui de `#resource` : ce n'est **pas** une cinquième façon de porter un objet
+ * (`#deux-cibles`), parce qu'il ne désigne rien sur le plateau — il décrit l'objet qui n'y est pas
+ * encore. D'où sa place à côté d'`$amount` plutôt qu'aux côtés des quatre.
+ *
+ * Voir {@see CreatedToken} pour ce qu'il porte et, surtout, pour ce qu'il ne porte pas.
+ *
  * <a id="deux-instructions"></a>
  * ## Deux natures d'instruction, une seule forme de pas
  *
@@ -129,6 +145,8 @@ final readonly class EffectStep
      *                              `ExecutableEffect::AddResource`
      * @param string|null $domain 163.2.a — le domaine du Power crédité, `null` pour de l'Energy
      *                            (163.1.a) — voir `#resource`
+     * @param CreatedToken|null $token 439.3 — voir `#token`. `null` pour tout ce qui n'est pas
+     *                                 `ExecutableEffect::CreateObject`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -139,6 +157,7 @@ final readonly class EffectStep
         public bool $onSource = false,
         public ?string $resource = null,
         public ?string $domain = null,
+        public ?CreatedToken $token = null,
     ) {
         $this->assertCoherent();
     }
@@ -230,6 +249,26 @@ final readonly class EffectStep
         if (!$isAddResource && ($this->resource !== null || $this->domain !== null)) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" does not credit a resource, yet one was given.',
+                $this->effect->rule(),
+                $this->effect->label(),
+            ));
+        }
+
+        // 439.3 — voir `#token` : le SEUL effet qui décrive l'objet qu'il produit, et il le décrit
+        // toujours (son handler ne sait pas créer un objet dont personne ne lui a dit la nature).
+        $isCreate = $this->effect === ExecutableEffect::CreateObject;
+
+        if ($isCreate && $this->token === null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" creates a Game Object and none was described.',
+                $this->effect->rule(),
+                $this->effect->label(),
+            ));
+        }
+
+        if (!$isCreate && $this->token !== null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" creates nothing, yet a token was described.',
                 $this->effect->rule(),
                 $this->effect->label(),
             ));

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -16,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
@@ -635,23 +637,26 @@ final class EffectExecutorTest extends TestCase
     private function executor(): EffectExecutor
     {
         return new EffectExecutor(
-            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new Channel(),
-            new Kill(),
+            new Kill(new ZoneTransfer()),
             new Buff(),
             new Attach(),
             new Empower(),
             // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.
-            new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill())),
+            new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()))),
             // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est la MÊME
             // instance que le geste discrétionnaire de la 144 (`#la-meme-machinerie`).
-            new ReturnToHand(),
+            new ReturnToHand(new ZoneTransfer()),
             new StandardMove(
-                new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()),
+                new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer())),
                 new KeywordsResolver(new DeclaredCharacteristics()),
             ),
+            // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+            // ce constructeur à ne déplacer aucune carte.
+            new CreateToken(),
         );
     }
 

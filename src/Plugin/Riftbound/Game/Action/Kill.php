@@ -62,6 +62,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class Kill
 {
+    public function __construct(
+        // 186.1 (task-55) — le point de passage d'un changement de zone : il porte le `moveTo()`
+        // que `toTrash()` écrivait, plus la cessation d'un token que la 186.1 impose.
+        private ZoneTransfer $zones,
+    ) {
+    }
+
     /**
      * **323.4 / 428.1.a.1.b / 808.1.d.2** — noter la mort **avant** que la carte ne bouge.
      *
@@ -103,8 +110,9 @@ final readonly class Kill
         }
 
         $zone->remove($card->instanceId);
-        $card->moveTo(ZoneId::Trash);
-        $game->player($card->ownerIndex())->trash->add($card);
+        // 124.1 (les dégâts tombent ici) et 186.1 (un token cesse d'exister au Trash), les deux
+        // portées par le point de passage unique ({@see ZoneTransfer}).
+        $this->zones->into($card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
 
         return true;
     }

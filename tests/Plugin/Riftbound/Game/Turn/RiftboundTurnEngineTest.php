@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -375,7 +376,7 @@ final class RiftboundTurnEngineTest extends TestCase
     {
         $game = $this->board();
         $game->setPhase(Phase::Beginning);
-        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
+        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
         // 429.2 — a genuine credit, not a hand-set pool value, landing while seat 1 is not even
         // the active player's own Main Phase.
@@ -570,13 +571,13 @@ final class RiftboundTurnEngineTest extends TestCase
 
     private function engine(): RiftboundTurnEngine
     {
-        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill());
+        $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
         return new RiftboundTurnEngine(
             new ReadyAll(),
             new ScoreHolds(),
             new Channel(),
-            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new ExpireTurn($cleanup),
             $cleanup,
         );

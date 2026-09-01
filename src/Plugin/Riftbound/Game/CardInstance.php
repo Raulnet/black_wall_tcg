@@ -177,6 +177,30 @@ final class CardInstance implements \JsonSerializable
         private ZoneId $zone,
         private bool $exhausted = false,
         private ?string $attachedToInstanceId = null,
+        /**
+         * **185.1 — « *"Token" is an intrinsic category of Game Objects, in the same way "card"
+         * is* »** (task-55).
+         *
+         * <a id="un-fait-de-linstance"></a>
+         * ## Pourquoi c'est un champ de l'INSTANCE et non une lecture du corpus
+         *
+         * Le corpus porte bien un `superType: token` sur ses 14 cartes token, et le lire ici serait
+         * la seconde façon de répondre à une question qui n'en admet qu'une : `Game/` ne lit pas le
+         * corpus (§7.3), donc la 186.1 s'écrirait dans un service qui, lui, le peut — c'est-à-dire
+         * ailleurs que sur le point de passage unique qui existe pour la porter
+         * ({@see \App\Plugin\Riftbound\Game\Action\ZoneTransfer} `#pourquoi-un-point-de-passage`).
+         *
+         * **Et un identifiant préfixé n'aurait pas suffi non plus.** Les instances créées portent
+         * un préfixe distinct (`RiftboundGameSetup` `#identifiants`), mais la moitié du dépôt monte
+         * ses plateaux sur des identifiants écrits à la main (`u1`, `p0:card:0`) : un test de
+         * préfixe se tromperait en silence le jour où un double de test en choisirait un qui
+         * ressemble. Le champ dit le fait plutôt que de le deviner.
+         *
+         * **`readonly` par la 185.1.a** — « *Token Game Objects cannot lose their token nature by
+         * any means* », et la 185.1.b dit l'inverse pour une carte. C'est la seule propriété de
+         * cette classe dont le règlement écrive lui-même l'immuabilité.
+         */
+        public readonly bool $isToken = false,
     ) {
     }
 
@@ -554,6 +578,10 @@ final class CardInstance implements \JsonSerializable
             'zone' => $this->zone->value,
             'exhausted' => $this->exhausted,
             'attachedToInstanceId' => $this->attachedToInstanceId,
+            // 185.1 — la catégorie intrinsèque, TOUJOURS écrite (`false` compris) : « c'est une
+            // carte » et « la question ne se pose pas » sont la même réponse, donc une clef absente
+            // serait une seconde façon d'écrire `false` (`$isToken` `#un-fait-de-linstance`).
+            'isToken' => $this->isToken,
             'statusMarkers' => $this->statusMarkers,
             'damage' => $this->damage,
             // 702 — le compteur de la 426, un booléen parce que la 702.3 en borne le compte à un.
@@ -580,6 +608,11 @@ final class CardInstance implements \JsonSerializable
             zone: ZoneId::from($data['zone']),
             exhausted: $data['exhausted'] ?? false,
             attachedToInstanceId: $data['attachedToInstanceId'] ?? null,
+            // 185.1.a — la nature ne change jamais, donc elle passe par le constructeur là où les
+            // quatre états ci-dessous sont écrits directement. Un payload 1.27 n'a pas la clef et
+            // se lit « aucun objet n'est un token », ce qui est la lecture EXACTE : rien ne pouvait
+            // en créer un avant la task-55 (`Boardgame::SCHEMA_VERSION`, la 1.28).
+            isToken: (bool) ($data['isToken'] ?? false),
         );
         foreach ($data['statusMarkers'] ?? [] as $marker) {
             $instance->addStatusMarker($marker);

@@ -427,8 +427,34 @@ final class Boardgame implements \JsonSerializable
      * **Et la relecture LÈVE toujours sur une valeur inconnue** ({@see
      * \App\Plugin\Riftbound\Game\Play\SuspensionStage::from()}) : un arrêt d'une cinquième sorte ne
      * doit pas se lire comme une résolution.
+     *
+     * ---
+     *
+     * La **1.28** (task-55, 2026-09-01) ajoute **DEUX** choses pour un seul fait — un Game Object
+     * que rien n'avait jamais créé (439.1) :
+     *
+     * - **`CardInstance::$isToken`** — la catégorie intrinsèque de la **185.1**, « *in the same way
+     *   "card" is* ». Elle est **stockée parce que rien ne la redérive** *dans `Game/`* : le corpus
+     *   la porte bien (`superType: token` sur ses 14 cartes), mais `Game/` ne le lit pas (§7.3), et
+     *   c'est là que la **186.1** doit vivre — sur le point de passage d'un changement de zone
+     *   ({@see \App\Plugin\Riftbound\Game\Action\ZoneTransfer} `#pourquoi-un-point-de-passage`).
+     *   C'est la stance de `buffed` (1.17) et d'`empowered` (1.26) à un mot près : les deux sont un
+     *   **état** qu'un geste écrit, celle-ci est une **nature** que la 185.1.a déclare immuable ;
+     * - **`$tokensCreated`** — combien de tokens ce plateau a produits, c'est-à-dire le compteur
+     *   dont les identifiants d'instance sont tirés. Il est stocké **pour la raison de la 1.19**
+     *   (`lastObservedMight`) : c'est un fait du PASSÉ, et aucune lecture du plateau ne le retrouve
+     *   — un token créé puis mort (186.1) ne laisse rien derrière lui, donc compter les objets
+     *   présents rendrait un identifiant **déjà donné**. La 119 en fait alors deux Game Objects
+     *   indiscernables, ce que la task-43 tranche 2 a payé une fois
+     *   (`.agent/moteur.md#la-collision-didentifiants`) : le défaut n'y plantait qu'au moment où
+     *   une carte devenait exécutable, et il était invisible avant.
+     *
+     * **Un payload 1.27 se lit « aucun objet n'est un token, et ce plateau n'en a créé aucun »**, et
+     * c'est la lecture **EXACTE** plutôt qu'un défaut : la 186 réserve la Création aux effets de jeu,
+     * l'effet `create_object` n'avait aucun handler, et rien d'autre au règlement ne produit un
+     * token — aucun plateau 1.27 ne pouvait donc en porter un.
      */
-    public const SCHEMA_VERSION = '1.27';
+    public const SCHEMA_VERSION = '1.28';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -691,6 +717,15 @@ final class Boardgame implements \JsonSerializable
      * @var list<ActiveEffect>
      */
     private array $activeEffects = [];
+
+    /**
+     * **119 / 439.1** — combien de tokens ce plateau a CRÉÉS depuis son montage.
+     *
+     * Voir `nextTokenOrdinal()` `#compteur-de-tokens` : ce qu'il garantit est qu'un identifiant
+     * d'instance ne soit jamais donné deux fois, y compris après qu'un token a cessé d'exister
+     * (186.1) et ne laisse plus rien sur le plateau qui dise qu'il a été là.
+     */
+    private int $tokensCreated = 0;
 
     /**
      * **470** — « *A player may only Score, from either method, once per Battlefield per turn.* »
@@ -1167,6 +1202,33 @@ final class Boardgame implements \JsonSerializable
     public function addActiveEffect(ActiveEffect $effect): void
     {
         $this->activeEffects[] = $effect;
+    }
+
+    /**
+     * <a id="compteur-de-tokens"></a>
+     * **119 — le rang du PROCHAIN token créé sur ce plateau**, consommé par le geste qui le crée.
+     *
+     * ```
+     * 119. Each physical copy of a card is a separate Game Object.
+     * ```
+     *
+     * **Il compte les tokens CRÉÉS et non les tokens PRÉSENTS**, et c'est toute la raison d'être du
+     * champ : la 186.1 fait cesser d'exister un token qui atteint une Non-Board Zone, donc un
+     * plateau qui vient d'en perdre un ne porte plus rien qui dise qu'il a existé. Un compteur
+     * dérivé des objets présents rendrait alors un rang **déjà donné**, et la 119 ferait de deux
+     * objets distincts un seul identifiant — le défaut que la task-43 tranche 2 a payé une fois
+     * (`.agent/moteur.md#la-collision-didentifiants`), invisible jusqu'au jour où une carte le
+     * rendait atteignable.
+     *
+     * **Il est sur le PLATEAU et non par siège**, à l'inverse du compteur de mise en place
+     * (`RiftboundGameSetup`, clefé par `(siège, carte)`) : ce qu'il garantit est l'unicité d'un
+     * identifiant dans une partie, et deux sièges qui compteraient chacun de leur côté se
+     * croiseraient au premier token que les deux créeraient (`Recruit` est dans onze listes du
+     * corpus). Un compteur unique n'a pas cette question à se poser.
+     */
+    public function nextTokenOrdinal(): int
+    {
+        return $this->tokensCreated++;
     }
 
     /**
@@ -1985,6 +2047,9 @@ final class Boardgame implements \JsonSerializable
             // 473-480 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
             // de la 480.1.a. Voir la propriété `#effets-actifs`.
             'activeEffects' => $this->activeEffects,
+            // 119 / 439.1 — combien de tokens ce plateau a créés, et jamais combien il en porte :
+            // voir la propriété `#compteur-de-tokens`.
+            'tokensCreated' => $this->tokensCreated,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -2093,6 +2158,12 @@ final class Boardgame implements \JsonSerializable
         // 312.2.a grants Priority from the position, so a state written before this field is a
         // state where nothing had to be recorded.
         $game->priority = PriorityAndFocus::fromArray($data['priority'] ?? []);
+
+        // Absent d'un état 1.27, et **zéro** en est la lecture EXACTE : la 186 réserve la Création
+        // aux effets de jeu, l'effet `create_object` n'avait aucun handler, donc aucun plateau plus
+        // ancien ne pouvait avoir produit un token — et le compteur reprend là où il en était plutôt
+        // que là où le plateau en est (`#compteur-de-tokens`).
+        $game->tokensCreated = max(0, (int) ($data['tokensCreated'] ?? 0));
 
         return $game;
     }

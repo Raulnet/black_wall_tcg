@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
@@ -21,6 +22,7 @@ use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
@@ -504,7 +506,7 @@ final class CleanupTimingTest extends TestCase
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])), new Kill());
+        return new Cleanup(new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])), new Kill(new ZoneTransfer()));
     }
 
     /** Les quatre gestes de la 164.2, avec le Cleanup qu'ils rendent Outstanding (`#menage`). */
@@ -521,9 +523,9 @@ final class CleanupTimingTest extends TestCase
             new ChainProcess(),
             $cleanup,
             new EffectExecutor(
-                new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+                new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Channel(),
-                new Kill(),
+                new Kill(new ZoneTransfer()),
                 new Buff(),
                 new Attach(),
                 new Empower(),
@@ -533,13 +535,16 @@ final class CleanupTimingTest extends TestCase
                 // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
-                new ReturnToHand(),
+                new ReturnToHand(new ZoneTransfer()),
                 new StandardMove($cleanup, new KeywordsResolver(new DeclaredCharacteristics())),
+                // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+                // ce constructeur à ne déplacer aucune carte.
+                new CreateToken(),
             ),
-            new Discard(),
+            new Discard(new ZoneTransfer()),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
-            new Kill(),
+            new Kill(new ZoneTransfer()),
             new Buff(),
         );
     }
@@ -552,7 +557,7 @@ final class CleanupTimingTest extends TestCase
             new ReadyAll(),
             new ScoreHolds(),
             new Channel(),
-            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new ExpireTurn($cleanup),
             $cleanup,
         );

@@ -553,7 +553,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.27** (task-52, 2026-08-31) ; les quinze précédentes se lisent
+La dernière est la **1.28** (task-55, 2026-08-31) ; les seize précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -880,6 +880,33 @@ un déclenchement, donc il n'y a rien à défaire par la 358.5. Ce qui fait atte
 **Et la relecture LÈVE toujours sur une valeur inconnue** (`SuspensionStage::from()`) : un arrêt
 d'une cinquième sorte ne doit pas se lire comme une résolution, sans quoi le moteur reprendrait une
 exécution que personne n'a commencée.
+
+La **1.28** (task-55, 2026-08-31) a ajouté **deux** champs, et c'est la première montée de version
+de ce dossier qui en porte plus d'un — parce qu'un token demande deux choses qu'aucun plateau ne
+savait dire : **qui il est** et **combien on en a déjà fait**.
+
+- **`CardInstance::$isToken`** — « *cet objet est un token* » (180.1). C'est un fait de
+  l'**INSTANCE** et jamais une relecture du corpus, ce que `Game/` ne fait pas (§7.3) : la 186.1
+  (« *a token in a Non-Board zone ceases to exist* ») se lit au point de passage unique de la 124.1
+  (`Game/Action/ZoneTransfer`), donc elle demande la réponse **sur l'objet qui traverse**, au moment
+  où il traverse. Le déduire d'un `cardId` obligerait ce passage à ouvrir un artefact ;
+- **`Boardgame::$tokensCreated`** — le compteur qui numérote les identifiants (`t{n}:{cardId}`,
+  119). Il est **du plateau** et non par carte, et c'est la collision de la task-43 tranche 2 lue à
+  l'avance (`.agent/moteur.md#la-collision-didentifiants`) : un compteur par carte donnerait deux
+  fois `t0:sfd-t03` à deux Golds créés par deux sources différentes, et rien ne le dirait — la
+  partie planterait un tour plus tard, sur un `findCard()` qui rend le mauvais objet.
+
+**Un payload 1.27 se lit « aucun objet n'est un token, et aucun token n'a été créé »**, ce qui est la
+lecture **EXACTE** plutôt qu'un défaut : la 439.2.b réserve la création aux Game Effects, l'effet
+`create_object` n'avait **aucun handler** (`unsupported_node: create_token` comptait 29 cartes), et
+rien d'autre au règlement ne pose un token — aucun plateau 1.27 ne pouvait donc en porter un. Les
+deux champs sont **toujours écrits**, `false` et `0` compris, la stance d'`awaitsController` (1.21) :
+ici « ce n'est pas un token » et « la question ne se pose pas » sont la même réponse.
+
+**Le compteur ne DÉCROÎT jamais**, et c'est ce qui le rend sûr : un token détruit cesse d'exister
+(186.1) mais son numéro reste consommé, sans quoi le suivant reprendrait un identifiant que le
+journal cite déjà. C'est la stance de `randomizerFor()` — un compteur d'occurrences qui voyage dans
+le payload et ne se rejoue pas.
 
 La **1.19** (task-25, 2026-08-25) a ajouté `lastObservedMight` sur chaque `CardInstance` — la
 **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir `CardInstance::$lastObservedMight`).

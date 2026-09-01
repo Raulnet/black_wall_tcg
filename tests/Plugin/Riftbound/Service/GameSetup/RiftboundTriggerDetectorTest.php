@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -608,7 +609,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     private function detector(array $corpus = []): RiftboundTriggerDetector
     {
         return new RiftboundTriggerDetector(
-            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics())),
+            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json')),
             new RiftboundHandView($this->entityManager($corpus)),
         );
     }

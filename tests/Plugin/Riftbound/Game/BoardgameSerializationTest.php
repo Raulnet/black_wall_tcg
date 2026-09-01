@@ -854,6 +854,48 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * **Schéma 1.28 — le COMPTEUR de tokens fait l'aller-retour, et il ne se recompte pas.**
+     *
+     * ```
+     * 119.    Each physical copy of a card is a separate Game Object.
+     * 186.1.  If a token is put into a Non-Board zone besides the chain, it ceases to exist
+     *         immediately after it finishes moving.
+     * ```
+     *
+     * Il est **stocké** parce que rien ne le redérive : un token qui a cessé d'exister ne laisse
+     * aucune trace, donc recompter les objets présents rendrait un rang **déjà donné** — deux Game
+     * Objects porteraient le même identifiant, ce qui est précisément la collision que la task-43
+     * a payée une fois (`.agent/moteur.md#la-collision-didentifiants`).
+     */
+    public function testTheTokenCounterSurvivesARoundTrip(): void
+    {
+        $game = $this->populatedGame();
+        $game->nextTokenOrdinal();
+        $game->nextTokenOrdinal();
+
+        $rebuilt = Boardgame::fromArray($this->payloadOf($game));
+
+        self::assertSame(2, $rebuilt->nextTokenOrdinal(), 'rule 119 : le rang suivant, jamais le premier');
+    }
+
+    /**
+     * **Un payload 1.27 se lit « aucun token créé », et c'est la lecture EXACTE.**
+     *
+     * L'effet `create_token` n'avait aucun handler avant la task-55 et rien d'autre au règlement ne
+     * pose un token (439.3.a le réserve aux Game Effects), donc **aucun plateau 1.27 ne pouvait en
+     * porter un**. Le zéro n'est pas un défaut de lecture : c'est ce que ce plateau disait.
+     */
+    public function testABoardWrittenBeforeTheCounterReadsAsHavingCreatedNoToken(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        unset($payload['tokensCreated']);
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertSame(0, $rebuilt->nextTokenOrdinal(), 'un plateau 1.27 n’avait aucun token');
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function payloadOf(Boardgame $game): array

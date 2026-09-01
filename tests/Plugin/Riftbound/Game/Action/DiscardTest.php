@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -36,7 +37,7 @@ final class DiscardTest extends TestCase
         $game = $this->board();
         $card = $this->inHand($game, 0);
 
-        $discarded = (new Discard())->fromHand($game, 0, $card->instanceId);
+        $discarded = (new Discard(new ZoneTransfer()))->fromHand($game, 0, $card->instanceId);
 
         self::assertSame($card, $discarded);
         self::assertSame(0, $game->player(0)->hand->count(), 'rule 422.1 : elle a quitté la main');
@@ -57,7 +58,7 @@ final class DiscardTest extends TestCase
         $game = $this->board();
         $card = $this->inHand($game, 1);
 
-        (new Discard())->fromHand($game, 1, $card->instanceId);
+        (new Discard(new ZoneTransfer()))->fromHand($game, 1, $card->instanceId);
 
         $events = $game->drainEvents();
 
@@ -81,7 +82,7 @@ final class DiscardTest extends TestCase
         $this->inHand($game, 0);
 
         try {
-            (new Discard())->fromHand($game, 0, 'p1:elsewhere:0');
+            (new Discard(new ZoneTransfer()))->fromHand($game, 0, 'p1:elsewhere:0');
         } catch (TurnRuleViolationException $refusal) {
             self::assertSame('422.1', $refusal->rule);
             self::assertSame(RefusalCode::NotInHand->value, $refusal->refusalCode);
@@ -106,7 +107,7 @@ final class DiscardTest extends TestCase
         $card = new CardInstance('p1:borrowed:0', 'ogn-175-298', ownerIndex: 1, controllerIndex: 0, zone: ZoneId::Hand);
         $game->player(0)->hand->add($card);
 
-        (new Discard())->fromHand($game, 0, $card->instanceId);
+        (new Discard(new ZoneTransfer()))->fromHand($game, 0, $card->instanceId);
 
         self::assertSame(0, $game->player(0)->trash->count(), 'le contrôleur ne reçoit rien');
         self::assertSame(1, $game->player(1)->trash->count(), 'rule 127.1 : le Trash du propriétaire');

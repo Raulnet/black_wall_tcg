@@ -122,6 +122,15 @@ services:
     App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics
 
+    # 187 (task-55) — l'appariement d'un descripteur de token à la carte du corpus qui le décrit.
+    # Le corpus NORMALISÉ et non la base, la stance des quatre index ci-dessous : il répond à la
+    # compilation, à côté d'un `RiftboundCardAstReader` qui lit déjà des fichiers, et une seule
+    # lecture garantit qu'un test unitaire sans base mesure la même couverture que la commande
+    # (`RiftboundTokenIdentity` `#pourquoi-le-corpus-et-pas-la-base`).
+    App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'
+
     # Les playbooks, DÉRIVÉS de l'étude du deck et posés à côté de la liste qu'ils décrivent
     # (`.agent/plan-de-deck.md` « Le cycle du plan »). Le dossier est celui des listes, et il est normal
     # qu'il soit clairsemé : le dériveur refuse d'écrire un plan qu'aucune mesure ne fonde, et un

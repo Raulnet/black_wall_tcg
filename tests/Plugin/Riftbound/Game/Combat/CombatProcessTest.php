@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Combat;
 
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -708,6 +709,6 @@ final class CombatProcessTest extends TestCase
     {
         $resolver = new LayersResolver(new DeclaredCharacteristics(self::MIGHT, $keywords));
 
-        return new CombatProcess(new Cleanup($resolver, new Kill()), $resolver);
+        return new CombatProcess(new Cleanup($resolver, new Kill(new ZoneTransfer())), $resolver);
     }
 }

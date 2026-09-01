@@ -992,8 +992,41 @@ make kpi-coverage
 # SECONDE, les cinq autres entrantes (des unités/gear qui ne ciblent rien) dans les DEUX. C'est le
 # second mouvement de cet écart après celui d'`En Garde` (task-35, 6 → 7), pour la MÊME raison —
 # une entrante qui CIBLE grandit la seconde liste sans grandir la première.
-# Aujourd'hui : 21 cartes sur 1 180 COMPILENT un effet, 155 sont exécutables sans rien exécuter,
-# et 1 003 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# `create_token` (180-187) FAIT NAÎTRE UN OBJET QUI N'A PAS DE CARTE, la HUITIÈME façon de bouger
+# ces chiffres et la première qui ne porte ni sur ce qu'une carte fait, ni sur ce qu'elle coûte, ni
+# sur ce qu'elle vaut (task-55, 2026-08-31) : 22 / 155 / 1 003 → 23 / 165 / 992, `inert` 7
+# INCHANGÉ, et le motif opaque `unsupported_node: create_token` passe de 29 cartes à ZÉRO. La somme
+# se referme au chiffre près — 29 = 12 refusées PAR LEUR NOM (`:battlefield` 3,
+# `:destination:choice` 3, `:destination:battlefield` 2, `:no_corpus_card:Sand Soldier` 2,
+# `:no_corpus_card:Shadow Clone` 2) + 6 refusées PLUS PROFOND + 11 ENTRANTES, dont une seule dans
+# la première colonne. Le vocabulaire du rapport bouge d'une ligne : `create_object` passe de
+# « sans handler » à « EXÉCUTABLE », règle 439.
+# LE MOT-CLEF DE LA GRAMMAIRE N'EST PAS UN MOT DU MOTEUR : `create_token` compile vers l'effet
+# `create_object` qui existait DÉJÀ, donc aucun mot n'entre dans le dictionnaire, aucune exception
+# n'est ajoutée à `ExecutableEffectTest`, et il n'y a pas de troisième `CompiledInstruction` — la
+# 439.2.b dit qu'un objet créé « is not played », donc ni Chain ni Process of Play. AUCUN événement
+# `token_created` n'est écrit, mesuré : ZÉRO capacité du corpus l'écoute, et `EventProducer`
+# `#vacuite` demande de re-mesurer cette vacuité au prochain chantier plutôt que de la tenir pour
+# acquise.
+# ⚠️ ET L'ÉTAT D'ENTRÉE NE SE DÉRIVE PAS DU TYPE — le cadrage disait « `entersReady` : zéro occupant,
+# pas de branche » et la mesure dit l'inverse : 30 des 32 nœuds Gold viennent d'une carte qui
+# imprime « play a Gold gear token EXHAUSTED », c'est-à-dire une 184.1 en toutes lettres. Dériver de
+# la 359.2.d (un gear entre PRÊT) aurait rendu ce Gold tapable le tour même, donc PLUS que la carte.
+# Le descripteur est LU, et le refus `create_token:enters_ready` n'existe pas — les 13 `true` du
+# corpus butent tous plus tôt. L'APPARIEMENT descripteur ↔ carte token est `type + nom + Might`
+# (la Might pour les seules unités, `null` n'étant JAMAIS un joker), déterministe par le premier
+# identifiant trié — le corpus porte QUATORZE cartes token et non dix, les tirages multiples de
+# `Recruit` et de `Sprite` rendant l'appariement ambigu par construction. Schéma 1.28
+# (`CardInstance::$isToken`, `Boardgame::$tokensCreated`), et la 186.1 (« un token hors du Board
+# CESSE d'exister ») vit UNE fois, au point de passage unique de la 124.1 que `Kill`, `Discard`,
+# `ReturnToHand` et `Recycle` adoptent. Détail : .agent/moteur.md#create-token-remesure,
+# #le-descripteur-ecrit-letat, #la-186-1-a-un-point-de-passage et #duree-cpu-55.
+# Aujourd'hui : 23 cartes sur 1 180 COMPILENT un effet, 165 sont exécutables sans rien exécuter,
+# et 992 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
+# était PÉRIMÉ D'UNE CARTE : la mesure d'entrée de la task-55, rejouée, rend 22 / 155 / 1 003 — et
+# c'est le dossier de la task-54 qui avait raison, pas cette ligne.) Les déclencheurs neutralisés
+# valent SEPT, et le détail est publié plutôt que résumé : `unit_stunned` ×6,
+# `card_seen_while_looking` ×1. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert — sauf quand un ÉMETTEUR naît, ce qui est le cas de
 # la ligne suivante et s'est produit pour la première fois le 2026-08-24 (tranche 7b de la
 # task-19 : le handler `discard` et son émetteur `card_discarded`, quatre cartes retournées au
@@ -1036,8 +1069,16 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**81 et 89**, ÉCART **8**
-# depuis le 2026-08-31 — la task-54 fait `[Tank]` (815) le PREMIER mouvement de cet écart en
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**86 et 95**, ÉCART **9**
+# depuis le 2026-08-31 — la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de cet
+# écart en quinze mesures : CINQ entrantes de chaque côté (des unités qui posent un Gold ou un Bird
+# et ne visent rien), plus `Wages of Pain` (sfd-070-221) dans la SECONDE seule — elle CIBLE
+# (« Deal 3 to a unit at a battlefield »), ce qui la fait aussi entrer dans `TARGETED_SPELLS` 8 → 9
+# et dans `AT_A_BATTLEFIELD_SPELLS` 2 → 3 (355.10.b). Les cinq autres entrantes de la task ne sont
+# dans aucune des deux listes : deux Battlefields, une Legend et deux tirages qu'un Power d'un autre
+# domaine retient. C'est la MÊME raison que les deux mouvements précédents — une entrante qui CIBLE
+# grandit la seconde liste sans grandir la première ; elles valaient 81 et 89 depuis que
+# la task-54 fait `[Tank]` (815) le PREMIER mouvement de cet écart en
 # quatorze mesures : cinq entrantes de chaque côté, plus `Block` (un `grant_keyword` CIBLANT une
 # unité) dans la SECONDE seule, ce qui fait passer l'écart de 7 à 8 — la même raison que le
 # passage de 6 à 7 d'`En Garde` (task-35) ; elles valaient 76 et 83 depuis que

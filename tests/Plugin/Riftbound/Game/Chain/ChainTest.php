@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Chain;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\Chain;
@@ -226,6 +227,6 @@ final class ChainTest extends TestCase
      */
     private function abilities(): AddAbilities
     {
-        return new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill()));
+        return new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer())));
     }
 }

@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
+use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
@@ -344,6 +345,11 @@ final readonly class RiftboundEffectCompiler
         // (`UnitIsAlone` `#un-aveu-qui-fait-agir`). Le compilateur le porte parce qu'un prédicat
         // est construit une fois par carte, comme une instruction — il n'en lit jamais rien.
         private UnitMight $might,
+        // 187 — l'appariement d'un descripteur de token à la carte du corpus qui le DÉCRIT
+        // (`RiftboundTokenIdentity` `#appariement`). Il est lu **à la compilation** et jamais à
+        // l'exécution : le pas porte la chaîne résolue, donc `Game/` n'a aucun identifiant de carte
+        // en dur (⚖️ n°1 de la task-55).
+        private RiftboundTokenIdentity $tokens,
     ) {
     }
 
@@ -2423,6 +2429,15 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 439 — produire un Game Object qui n'existait pas (`#create-token`). Ce n'est pas un nœud
+        // `action` : la grammaire lui donne sa propre sorte parce qu'il porte un DESCRIPTEUR
+        // (439.3) là où une action porte une cible, donc il a sa porte comme le `modifier`.
+        if ($kind === 'create_token') {
+            $this->push($steps, $bindings, $this->createTokenStep($node), $node);
+
+            return;
+        }
+
         // 383.3.a / 383.3.a.3 — le « *you may* » NU, refusé sous le nom de ce qu'il enveloppe
         // plutôt que sous le sien (`#optional-se-scinde`).
         if ($kind === 'optional') {
@@ -2478,6 +2493,236 @@ final readonly class RiftboundEffectCompiler
         }
 
         return is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
+    }
+
+    /**
+     * <a id="create-token"></a>
+     * **439 — un nœud `create_token` compilé**, ou un refus qui nomme la forme qui a bloqué.
+     *
+     * ```
+     * 439.1.   Create is the action of creating a new Game Object that did not exist before.
+     * 185.2.d. Tokens follow all rules for their type.
+     * 187.     [les caractéristiques des tokens standard — 1 [M] Recruit, Gold gear, 1 [M] Bird…]
+     * ```
+     *
+     * ## Ce que le pas porte, et ce qu'il ne porte PAS
+     *
+     * Un `EffectStep` de cet effet ne porte **qu'une identité et un état d'entrée**
+     * ({@see CreatedToken}) : pas de cible (439.2 crée sans désigner), pas de montant (deux
+     * Recruits sont un `repeat` autour d'UN nœud, `ExecutableEffect::CreateObject` `#pas-un-cas-de-plus`),
+     * pas de destination (le périmètre n'ouvre que la Base, et un champ à valeur unique ne dit rien).
+     *
+     * ## L'ORDRE des refus est ce qui décide du nom que chaque carte reçoit
+     *
+     * Un refus se pose sur la **première** chose qui bloque, donc l'ordre écrit ici est une
+     * décision et pas une commodité : la FORME du nœud d'abord (ce que la grammaire a écrit), les
+     * mots-clefs ensuite (ce que le moteur sait appliquer), l'IDENTITÉ après (ce que le corpus
+     * décrit), la DESTINATION en dernier (ce que la règle laisse choisir).
+     *
+     * | Ce qui bloque | Le nom rendu | Le travail qu'il nomme |
+     * |---|---|---|
+     * | une **copie** (185.3.a.2, `copySource`) | `create_token:copy` | copier les caractéristiques d'un autre objet |
+     * | un `battlefield` créé (107.2) | `create_token:battlefield` | une **zone** de plus sur le Board, pas un objet à la Base |
+     * | « *only if there is no …* » (`onlyIfAbsent`) | `create_token:only_if_absent` | une condition d'existence à évaluer au rang de l'instruction |
+     * | un mot-clef accordé que rien n'applique | `unsupported_keyword: {mot}` | l'appliquer, exactement comme s'il était imprimé |
+     * | aucune carte du corpus (187) | `create_token:no_corpus_card:{nom}` | une carte token, pas une ligne de code |
+     * | une destination que la règle laisse CHOISIR (439.2.b.1) | `create_token:destination:choice` | une attente que rien ne sert |
+     * | une destination liée à une Location | `create_token:destination:battlefield` | résoudre la Location de la source |
+     *
+     * <a id="le-mot-clef-est-la-meme-question"></a>
+     * ## Un mot-clef ACCORDÉ par la 187 pose la MÊME question qu'un mot-clef imprimé
+     *
+     * La 185.2.d fait suivre à un token « *all rules for their type* », donc `[Deflect]` sur un Bird
+     * (187.7) et `[Deflect]` imprimé sur une unité sont le même fait — et le second est déjà
+     * arbitré, par la liste fermée d'{@see assertIgnorableKeyword()}. Le contrôle passe donc par
+     * **elle** plutôt que par un littéral tenu ici : la liste appartient à ceux qui appliquent
+     * (`GrantableKeywords` `#une-seule-liste`), et écrire un second registre en ferait deux à tenir
+     * d'accord.
+     *
+     * **Ce que ça produit est mesuré** : `deflect` passe (809.3 en fait une caractéristique, lue
+     * depuis la task-42), `temporary` non — donc les onze nœuds Sprite du corpus sont refusés sous
+     * `unsupported_keyword: temporary`, et le token qu'ils créeraient serait **permanent** faute
+     * d'un lecteur de la 816. C'est le côté NON sûr — le moteur appliquerait PLUS que la carte —,
+     * l'exact opposé du Gold dont la capacité activée n'est pas offerte (⚖️ n°2 de la task-55).
+     *
+     * <a id="le-nom-et-pas-le-tag"></a>
+     * ## Le `tags[0]` du descripteur est le NOM que la 187 écrit, jamais un tag
+     *
+     * Mesuré, et c'est ce qui décide de la clef d'appariement ({@see TokenIdentity} `#appariement`) :
+     * un descripteur de Gold écrit `tags: ['Gold']` là où les deux cartes Gold du corpus n'ont
+     * **aucun** tag, et un descripteur de Sprite écrit `tags: ['Sprite']` là où la carte porte le
+     * tag **Fae** que la 187.2 lui donne. Le champ porte donc le nom du token, et l'apparier au
+     * tag rendrait zéro carte pour le Gold.
+     *
+     * **Le `domains` du descripteur n'entre pas dans la clef** : il vaut `[]` sur les 100 nœuds et
+     * `['colorless']` sur les 14 cartes — le même fait (185.2.b, un token est *domainless*) écrit
+     * dans deux vocabulaires, donc jamais un critère.
+     *
+     * <a id="le-bindingid-nest-pas-enregistre"></a>
+     * ## Le `bindingId` du nœud n'entre PAS dans la table des liaisons
+     *
+     * `push()` ne retient que le `bindingId` d'un **sélecteur de cible** (`#liaisons`), et un
+     * `create_token` n'en porte aucun : le sien nomme l'objet qu'il vient de **produire**, ce qui
+     * n'est pas la cible désignée d'un pas antérieur que la 359.3.e.14 décrit. Une instruction
+     * suivante qui le citerait retombe donc sur le refus ordinaire (`targeting_effect: …:reference`),
+     * c'est-à-dire un refus nommé et jamais un silence.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function createTokenStep(array $node): EffectStep
+    {
+        // 185.3.a.2 — une COPIE prend les caractéristiques d'un autre objet, donc rien de ce que la
+        // 187 écrit ne la décrit. C'est aussi le seul nœud du corpus dont le descripteur est nul.
+        if (($node['copySource'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:copy');
+        }
+
+        $token = is_array($node['token'] ?? null) ? $node['token'] : null;
+
+        if ($token === null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:descriptor:none');
+        }
+
+        $types = $this->tokenTypes($token);
+
+        // 107.2 — un Battlefield est une ZONE du Board et non un objet posé à une Location, donc le
+        // créer demanderait de faire naître la zone elle-même. Trois nœuds du corpus (Baron Pit).
+        if (in_array('battlefield', $types, true)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:battlefield');
+        }
+
+        // 184.2 — « *only if you control no …* » : une condition d'existence, évaluée au rang de
+        // l'instruction (359.3.d). Elle ne porte aujourd'hui que sur les trois nœuds refusés
+        // au-dessus, et le contrôle est écrit quand même — sans lui, un `create_token` conditionnel
+        // d'un Set à venir créerait son token SANS condition, en silence.
+        if (($node['onlyIfAbsent'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:only_if_absent');
+        }
+
+        foreach ($token['grantedKeywordIds'] ?? [] as $granted) {
+            $this->assertIgnorableKeyword(['keywordId' => $granted]);
+        }
+
+        $tags = $token['tags'] ?? null;
+        $name = is_array($tags) && is_string($tags[0] ?? null) ? $tags[0] : null;
+
+        if ($name === null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:unnamed');
+        }
+
+        $might = $token['might'] ?? null;
+        $cardId = $this->tokens->cardIdFor($name, $types, is_int($might) ? $might : null);
+
+        if ($cardId === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'create_token:no_corpus_card:' . $name,
+            );
+        }
+
+        // 359.2.c / 359.2.d — la DESTINATION se lit sur le TYPE, dans l'ordre où le règlement pose
+        // la question : « *Non-Unit Gear* » dit `unit` d'abord (la seule carte du corpus qui soit
+        // les deux est refusée par son texte, `.agent/moteur.md#la-seule-unite-gear`).
+        $isUnit = in_array('unit', $types, true);
+        $this->assertTokenDestination($node, $isUnit);
+
+        // 184.1 — l'état d'entrée est CELUI QUE L'EFFET ÉCRIT, et le descripteur le porte
+        // (`CreatedToken` `#le-descripteur-ecrit-letat`). Mesuré : les 32 nœuds Gold disent
+        // `entersReady: false` et 30 d'entre eux viennent d'une carte qui imprime « exhausted » —
+        // le dériver du type (359.2.d, un gear entre PRÊT) ferait entrer prête une carte qui dit
+        // le contraire, c'est-à-dire PLUS que la carte.
+        return new EffectStep(
+            ExecutableEffect::CreateObject,
+            token: new CreatedToken($cardId, entersReady: ($token['entersReady'] ?? null) === true),
+        );
+    }
+
+    /**
+     * Les types de carte d'un descripteur de token, en chaînes.
+     *
+     * @param array<string, mixed> $token
+     *
+     * @return list<string>
+     */
+    private function tokenTypes(array $token): array
+    {
+        $types = [];
+
+        foreach ($token['cardTypeIds'] ?? [] as $type) {
+            if (is_string($type)) {
+                $types[] = $type;
+            }
+        }
+
+        return $types;
+    }
+
+    /**
+     * **439.2 — OÙ le token arrive**, ou un refus qui nomme ce qu'il faudrait pour l'ouvrir.
+     *
+     * ```
+     * 439.2.b.   If a zone is not specified by the effect, the Game Object will be created to the
+     *            appropriate zone for its type.
+     * 439.2.b.1. Game objects created to the board … at any location on the Board that they can be
+     *            played to, chosen by the controller.
+     * 359.2.d.   If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * ```
+     *
+     * **Une destination absente ne veut donc pas dire la même chose selon le TYPE**, et c'est la
+     * seule subtilité de cette méthode : pour un Gear la 359.2.d **fixe** la Base, donc il n'y a
+     * rien à demander ; pour une unité la 439.2.b.1 en fait un **CHOIX du contrôleur**, c'est-à-dire
+     * une question qu'aucune attente de `docs/getdesign.md` §12.12 ne sert aujourd'hui. Les dix
+     * nœuds d'unité à destination nulle du corpus sont refusés par ce nom-là, et pas par un autre.
+     *
+     * **Une destination ÉCRITE est honorée quand elle nomme la Base du contrôleur**, ce que le
+     * corpus écrit `{owner: {role: controller}, zoneId: 'base'}` — la Location que la 355.2.a
+     * donne déjà à toute unité posée. Un `battlefield` est refusé par son nom : les six nœuds du
+     * corpus le lient à la Location de leur **source** (`reference.role: self`), donc l'ouvrir
+     * demanderait de résoudre un objet que ce pas ne reçoit pas.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertTokenDestination(array $node, bool $isUnit): void
+    {
+        $destination = $node['destination'] ?? null;
+
+        if ($destination === null) {
+            if ($isUnit) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'create_token:destination:choice',
+                );
+            }
+
+            return;
+        }
+
+        $zoneId = is_array($destination) && is_string($destination['zoneId'] ?? null)
+            ? $destination['zoneId']
+            : 'malformed';
+
+        if ($zoneId !== 'base') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'create_token:destination:' . $zoneId,
+            );
+        }
+
+        // 439.2.c — « *created under the control of the player who controlled the source* ». Le
+        // corpus n'écrit que ce rôle-là ; un autre désignerait un siège que ce pas ne connaît pas.
+        $owner = is_array($destination['owner'] ?? null) ? $destination['owner'] : [];
+        $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+
+        if ($role !== 'controller') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'create_token:destination:base:owner:' . $role,
+            );
+        }
     }
 
     /**

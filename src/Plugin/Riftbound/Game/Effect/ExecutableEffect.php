@@ -293,6 +293,51 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Move = 'move';
 
     /**
+     * **439 — Create** : produire un Game Object qui n'existait pas (task-55).
+     *
+     * ```
+     * 439.1.   Creating is the act of producing a Game Object that previously did not exist in
+     *          the game.
+     * 439.6.   Creating is a Limited Action.
+     * 439.6.a. Players may only Create Game Objects when directed to by Game Effects.
+     * ```
+     *
+     * <a id="pas-un-case-de-plus"></a>
+     * ## Le nœud s'appelle `create_token`, l'effet s'appelle `create_object`, et l'alias EXISTAIT
+     *
+     * `NodeEffect::ALIASES` apparie les deux **depuis l'étape 14.2** — « *`create_token` est le nœud
+     * dédié que le parseur produit là où `create_object` est l'entrée du vocabulaire fermé* ». Ce
+     * `case` ne décide donc rien : il reprend la traduction que la couche d'index avait déjà écrite,
+     * sous la règle qu'elle cite (439.1 + 351.1). C'est ce qui évite les deux issues que ce dépôt
+     * refuse — un mot de plus dans `EffectDictionary.json` (un vocabulaire fermé ne s'étend pas pour
+     * la commodité d'un moteur), et une troisième `CompiledInstruction` pour un geste qui **est** une
+     * Game Action numérotée.
+     *
+     * <a id="ce-quil-ne-cree-pas"></a>
+     * ## Il crée un TOKEN, et le corpus n'en connaît pas d'autre forme
+     *
+     * `create_object` est le nom **générique** du dictionnaire ; les 101 nœuds du corpus sont tous
+     * des `create_token`, et **zéro** carte écrit un `action` / `effectId: create_object` — mesuré,
+     * et c'est un écart au docblock de `NodeEffect`, qui en annonçait trois (la grammaire a changé
+     * depuis). Le jour où une carte en écrira un, elle passera par ce même `case` : c'est
+     * l'appariement qui l'y amènera, pas une branche de plus.
+     *
+     * **Il ne CIBLE pas** — `targeting.required: false` au dictionnaire, et la 439.2 dit pourquoi :
+     * un objet créé va « *directly to the zones in question* », donc il n'y a rien à désigner. C'est
+     * la 185.2.a lue à l'endroit : un token « *can be played* », mais le **créer** n'est pas le
+     * jouer.
+     *
+     * **Il ne prend AUCUN nombre** : le dictionnaire lui donne `objectType` et `zone`, jamais un
+     * `amount`. « *Play TWO 1 [M] Tentacle unit tokens* » est un nœud `repeat` qui enveloppe UN
+     * `create_token` (`RiftboundRecursionProfiler` le dit depuis longtemps), donc deux tokens sont
+     * deux exécutions et jamais une quantité.
+     *
+     * Ce que le pas porte à la place est {@see EffectStep::$token} — l'identité de corpus et l'état
+     * d'entrée, les deux seules choses qu'un handler ait besoin de savoir (`CreatedToken`).
+     */
+    case CreateObject = 'create_object';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -325,6 +370,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Move => '420',
             // Aucune Game Action ne nomme le *bounce* — voir `#sans-game-action`.
             self::Return => '124.1',
+            // 439.1 — « *the act of producing a Game Object that previously did not exist* ».
+            self::CreateObject => '439',
         };
     }
 
@@ -342,7 +389,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // le dictionnaire dit `targeting.required: false` et `choosesFromHand()` porte l'autre
             // axe.
             // 429.1 — un Rune Pool n'est pas un objet du Board : rien à désigner (`#pas-runes`).
-            self::Draw, self::Channel, self::Discard, self::AddResource => false,
+            // 439.2 — un objet créé va « *directly to the zones in question* » : rien à désigner
+            // (`#ce-quil-ne-cree-pas`).
+            self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -376,7 +425,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
-            self::AddResource, self::Return, self::Move => 'target',
+            self::AddResource, self::Return, self::Move, self::CreateObject => 'target',
         };
     }
 
@@ -451,8 +500,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // serait un nombre de cibles (`#sa-propre-source`).
             // Le dictionnaire ne leur donne qu'un paramètre `destination` : « *Return 2* » et
             // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
+            // 439 — le dictionnaire ne lui donne que `objectType` et `zone` ; deux tokens sont un
+            // `repeat` autour d'UN nœud, jamais une quantité (`#ce-quil-ne-cree-pas`).
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
-            self::Return, self::Move => false,
+            self::Return, self::Move, self::CreateObject => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
@@ -472,7 +523,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource => true,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
-            self::Empower, self::Return, self::Move => false,
+            self::Empower, self::Return, self::Move, self::CreateObject => false,
         };
     }
 

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -148,6 +149,9 @@ final readonly class EffectExecutor
         // machinerie plutôt que d'en reposer une seconde (`#la-meme-machinerie`).
         private ReturnToHand $returnToHand,
         private StandardMove $standardMove,
+        // 439 — le seul geste de ce dossier qui produise un Game Object au lieu d'en déplacer un
+        // (task-55, `CreateToken` `#ni-un-play-ni-un-transfert`).
+        private CreateToken $createToken,
     ) {
     }
 
@@ -317,6 +321,17 @@ final readonly class EffectExecutor
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Move => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+
+            // 439 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
+            // ici que le geste : `$step->token` ne peut pas être nul, `EffectStep::assertCoherent()`
+            // refusant un `create_object` sans objet à produire.
+            ExecutableEffect::CreateObject => $this->createToken->forSeat(
+                $game,
+                $seatIndex,
+                $step->token ?? throw new \LogicException(
+                    'Rule 439.3: a Create instruction reached execution without a described object.',
+                ),
+            ),
 
             // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
             // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet

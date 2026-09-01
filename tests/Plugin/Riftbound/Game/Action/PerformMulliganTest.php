@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -273,7 +274,7 @@ final class PerformMulliganTest extends TestCase
      */
     private function perform(Boardgame $game, int $seat, array $indices, string $policy = 'test'): MulliganOutcome
     {
-        $action = new PerformMulligan(new Draw(), new Recycle());
+        $action = new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer()));
 
         return $action->apply($game, $seat, new MulliganDecision($policy, $indices));
     }
@@ -300,7 +301,7 @@ final class PerformMulliganTest extends TestCase
         $setup = new RiftboundGameSetup(
             new RiftboundDeckCompositionBuilder(),
             new MulliganViewFactory(),
-            new PerformMulligan(new Draw(), new Recycle()),
+            new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer())),
             new Draw(),
         );
         $decks = [$this->buildDeck(0, $mainDeckSize), $this->buildDeck(1, $mainDeckSize)];

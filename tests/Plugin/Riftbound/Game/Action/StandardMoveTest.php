@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -516,7 +517,7 @@ final class StandardMoveTest extends TestCase
         $printed = new DeclaredCharacteristics([], $keywords);
 
         return new StandardMove(
-            new Cleanup(new LayersResolver($printed), new Kill()),
+            new Cleanup(new LayersResolver($printed), new Kill(new ZoneTransfer())),
             new KeywordsResolver($printed),
         );
     }

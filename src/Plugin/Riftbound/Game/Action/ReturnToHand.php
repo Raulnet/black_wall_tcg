@@ -62,6 +62,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class ReturnToHand
 {
+    public function __construct(
+        // 186.1 (task-55) — le point de passage d'un changement de zone. Il porte le `moveTo()` que
+        // cette classe écrivait, plus la cessation d'un token, et c'est ce qui empêche la 186.1
+        // d'être écrite dans un handler et muette dans les cinq autres.
+        private ZoneTransfer $zones,
+    ) {
+    }
+
     /**
      * **Renvoie la carte dans la main de son propriétaire**, et crie le fait s'il a eu lieu.
      *
@@ -78,10 +86,11 @@ final readonly class ReturnToHand
         }
 
         $zone->remove($card->instanceId);
-        // 124.1 — dégâts, compteur, statut, Might observée et attache tombent ici (`#la-124-1-est-gratuite`).
-        $card->moveTo(ZoneId::Hand);
+        // 124.1 — dégâts, compteur, statut, Might observée et attache tombent ici
+        // (`#la-124-1-est-gratuite`) ; 186.1 — un TOKEN cesse d'y exister, et c'est le point de
+        // passage qui le porte plutôt que cette ligne ({@see ZoneTransfer}).
         // 108.7 / 127.1 — la main du PROPRIÉTAIRE (`#le-proprietaire`).
-        $game->player($card->ownerIndex())->hand->add($card);
+        $this->zones->into($card, ZoneId::Hand, $game->player($card->ownerIndex())->hand);
 
         $game->emit(new EmittedEvent(
             GameEvent::Returned,

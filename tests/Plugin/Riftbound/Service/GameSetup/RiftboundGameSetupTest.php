@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
@@ -342,7 +343,7 @@ final class RiftboundGameSetupTest extends TestCase
         $setup = new RiftboundGameSetup(
             new RiftboundDeckCompositionBuilder(),
             new MulliganViewFactory(),
-            new PerformMulligan(new Draw(), new Recycle()),
+            new PerformMulligan(new Draw(), new Recycle(new ZoneTransfer())),
             new Draw(),
         );
 

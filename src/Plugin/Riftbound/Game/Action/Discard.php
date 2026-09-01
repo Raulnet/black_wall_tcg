@@ -58,6 +58,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class Discard
 {
+    public function __construct(
+        // 186.1 (task-55) — voir {@see ZoneTransfer} : la 124.1 était déjà gratuite, la 186.1 ne
+        // pouvait pas l'être, et elle vit désormais au même endroit pour les six appelants.
+        private ZoneTransfer $zones,
+    ) {
+    }
+
     /**
      * **422.1** — la carte quitte la main pour le Trash de son **propriétaire**, puis le fait est
      * crié (422.1.b, `#apres`).
@@ -85,8 +92,7 @@ final readonly class Discard
         }
 
         $hand->remove($instanceId);
-        $card->moveTo(ZoneId::Trash);
-        $game->player($card->ownerIndex())->trash->add($card);
+        $this->zones->into($card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
 
         // 422.1.b — **après**, et c'est la règle qui le dit (`#apres`). L'événement porte l'objet
         // défaussé pour la même raison que celui d'un Kill : un déclenchement qui dit « quand JE

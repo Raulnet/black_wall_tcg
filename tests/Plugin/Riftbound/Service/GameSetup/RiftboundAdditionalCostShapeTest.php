@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -296,6 +297,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             new RiftboundCardAstReader(self::CORPUS),
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
+            new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
         );
     }
 

@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -421,6 +422,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
             new RiftboundCardAstReader(self::CORPUS),
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
+            new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
         );
     }
 

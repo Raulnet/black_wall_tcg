@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use PHPUnit\Framework\TestCase;
 
@@ -224,7 +225,7 @@ final class RiftboundActivationWindowsTest extends TestCase
             self::markTestSkipped('Les artefacts CardAst ne sont pas générés.');
         }
 
-        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader(self::CORPUS), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()));
+        $compiler = new RiftboundEffectCompiler(new RiftboundCardAstReader(self::CORPUS), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'));
         $carriers = [];
         $resolveImmediately = [];
         $reachTheWindows = [];

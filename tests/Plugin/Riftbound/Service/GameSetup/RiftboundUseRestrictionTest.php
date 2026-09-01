@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatGestures;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -392,6 +393,7 @@ final class RiftboundUseRestrictionTest extends TestCase
             new RiftboundCardAstReader(self::CORPUS),
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
+            new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
         );
     }
 
