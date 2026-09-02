@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
  * plateau, « *et elle vise volontiers une unité amie* » — la 355.9.b ne restreint le contrôleur que
  * quand la carte l'écrit, la 141.1.a.1 met les deux camps au même endroit, donc une machine se
  * brûle elle-même. Deux remesures CPU vs CPU finissent sur ce constat sans pouvoir l'imputer :
- * `.agent/moteur.md#duree-cpu-23-2` (un `+2 [M]` de `Discipline` posé sur une amie) et
+ * `.agent/mesures.md#duree-cpu-23-2` (un `+2 [M]` de `Discipline` posé sur une amie) et
  * `#duree-cpu-23-4` (un `[Assault 3]` de `Cleave` sur une amie **au repos**, où un bonus
  * d'attaquant ne vaut rien).
  *

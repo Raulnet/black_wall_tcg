@@ -26,7 +26,7 @@ en dur**, réglés contre un taux de victoire mesuré.
   (⚖️ task-07 : un mot, un profil).
 - `resources/deck-baseline/` — la seule forme de seuil autorisée : une position dans une
   distribution mesurée, jamais une note.
-- `.agent/moteur.md#duree-cpu-23-2`, `#duree-cpu-23-4` — les deux paires où une politique qui ne
+- `.agent/mesures.md#duree-cpu-23-2`, `#duree-cpu-23-4` — les deux paires où une politique qui ne
   juge rien a gaspillé un `+2` et un `[Assault 3]` sur une amie au repos.
 
 ## Existant

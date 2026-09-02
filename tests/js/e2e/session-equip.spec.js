@@ -27,7 +27,7 @@
  *    endroit entre épuisée — deux cartes, un geste, deux alinéas de la même règle ;
  *  - **le gear posé porte aussitôt son `[Equip]`** dans le menu contextuel, sans qu'une ligne de JS
  *    ait été écrite pour lui : `gestures` est une projection de l'offre, et l'offre le contient
- *    depuis la task-30 (`.agent/moteur.md#equip-zero-ligne`) ;
+ *    depuis la task-30 (`.agent/mesures.md#equip-zero-ligne`) ;
  *  - **la Might servie MONTE** quand l'attache se pose (137.3), et `data-attachments` apparaît sur
  *    l'unité — le quatrième état de la remontée `.agent/plateau.md#unite-blessee`, dont c'est le
  *    premier plateau porteur.

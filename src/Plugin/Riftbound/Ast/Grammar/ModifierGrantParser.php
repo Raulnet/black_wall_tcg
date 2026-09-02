@@ -105,7 +105,7 @@ final class ModifierGrantParser
         // `Garen, Commander`) — le « here » qualifie la CIBLE et non le montant, et il était
         // consommé sans être représenté : le nœud sortait `zone: null`, c'est-à-dire un bonus
         // GLOBAL là où la carte le borne à une Location. Le moteur appliquerait donc PLUS que
-        // la carte, le sens NON SÛR que `.agent/moteur.md#trailing-clause-tarife` distingue de
+        // la carte, le sens NON SÛR que `.agent/mesures.md#trailing-clause-tarife` distingue de
         // celui d'`En Garde` — deux pertes de sens opposé sous un même site de tarif.
         //
         // Il est retiré ICI, avant tout le reste, parce qu'il n'appartient à aucune des trois
@@ -253,7 +253,7 @@ final class ModifierGrantParser
      * whether the object shares the SAME battlefield location as the ability's own source* ».
      * `TargetPhraseParser` y envoie déjà tout « here » **postnominal** (« *an enemy unit
      * here* », 102 artefacts du corpus), et le moteur le lit depuis la task-40 tranche 3
-     * (`.agent/moteur.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une **Location**
+     * (`.agent/mesures.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une **Location**
      * — Battlefield ou Base — plutôt que le seul battlefield que son nom dit).
      *
      * **Ce qui restait ouvert n'était donc pas la forme mais la POSITION du mot.** Sur ces cinq

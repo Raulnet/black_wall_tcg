@@ -59,7 +59,7 @@ final class RiftboundSimulateGameCommand extends Command
 {
     private const GAME_SLUG = 'riftbound';
 
-    /** La paire de `.agent/moteur.md#duree-cpu-16`, celle que `game:measure` prend aussi par défaut. */
+    /** La paire de `.agent/mesures.md#duree-cpu-16`, celle que `game:measure` prend aussi par défaut. */
     private const DEFAULT_DECK_ONE = 'Lux Proving Grounds';
 
     private const DEFAULT_DECK_TWO = 'Garen Proving Grounds';

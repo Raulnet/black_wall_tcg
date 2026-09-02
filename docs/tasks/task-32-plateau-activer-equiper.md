@@ -291,7 +291,7 @@ qu'ils aient rougi est exactement ce qu'on attendait d'eux.
 `cards.js applyState()` `#la-troisieme-marque`, pour une raison de **couverture** : le serveur sert
 `attachments` sur les **deux** Locations du Board — la garnison d'un Battlefield *et* la Base — et la
 Base passe par `flow()`, qui ne pose aucune des trois marques de `strip()`. Or une unité s'équipe le
-plus souvent **chez elle** avant de marcher (`.agent/moteur.md#might-a-la-base`) : le poser côté
+plus souvent **chez elle** avant de marcher (`.agent/mesures.md#might-a-la-base`) : le poser côté
 garnison seulement aurait laissé le cas le plus fréquent aveugle.
 
 Il porte le **nombre** là où `data-buffed` est une présence nue, et c'est la règle qui décide : la
@@ -305,7 +305,7 @@ soit une ou plusieurs **autres cartes** plutôt qu'un nombre posé sur celle-ci.
 `gestures: [{kind: 'activate', rule: '377', unavailable: null, abilityIndex: 0}]`. Le menu n'a donc
 **pas une ligne** pour l'équipement — il dessine ce que `gestures` porte, `gestures` est une
 projection de l'offre, et l'offre contient cette activation depuis la task-30. C'est
-`.agent/moteur.md#equip-zero-ligne` vérifié un cran plus loin : la 818.1.c.2 fait de `[Equip]` un
+`.agent/mesures.md#equip-zero-ligne` vérifié un cran plus loin : la 818.1.c.2 fait de `[Equip]` un
 raccourci d'écriture pour « *[Cost]: Attach this gear to a unit you control* », donc rien ne devait
 le nommer nulle part — et rien ne le nomme.
 

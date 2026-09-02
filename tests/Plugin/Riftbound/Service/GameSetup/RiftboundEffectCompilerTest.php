@@ -968,7 +968,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * C'est le cas 2 lu à l'envers : **ce qui interdisait la carte l'autorise**.
      *
      * **Le corpus n'en profite pas**, et c'est mesuré : ses 44 écoutantes de `move_completed` sont
-     * toutes refusées ailleurs (`.agent/moteur.md#move-completed-remesure`). Cet artefact-ci est
+     * toutes refusées ailleurs (`.agent/mesures.md#move-completed-remesure`). Cet artefact-ci est
      * monté à la main, donc il éprouve le **moteur** — ce que ce fichier fait partout.
      */
     public function test_a_trigger_on_anyone_else_s_move_now_compiles_and_listens(): void
@@ -1146,7 +1146,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * **Un `or` dont UN des événements n'a pas d'émetteur retombe sur le refus de l'événement**, et
-     * c'est ce qui déplace le gros du corpus (`.agent/moteur.md#designations-remesure`).
+     * c'est ce qui déplace le gros du corpus (`.agent/mesures.md#designations-remesure`).
      *
      * `inertOrRefused()` le dit déjà pour un événement seul — « *un déclencheur qui écoute AUSSI un
      * événement émis n'est jamais inerte* » —, et l'acceptation du `or` rend cette branche
@@ -1155,7 +1155,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **L'exemple ÉTAIT `conquered|held`, et il a cessé d'en être un le 2026-08-26** : c'était la
      * forme des **onze** capacités du corpus qui écoutent « *conquer ou hold* », et la tranche 2
      * de la task-40 leur a donné leur émetteur — les onze ne sont donc plus refusées ici du tout
-     * (`.agent/moteur.md#conquered-remesure`). Le couple retenu à sa place garde exactement la
+     * (`.agent/mesures.md#conquered-remesure`). Le couple retenu à sa place garde exactement la
      * propriété que ce test mesure — un émetteur d'un côté (`card_played`, 353), aucun de l'autre
      * (`draw`, 413.2.a) — et le refus doit nommer **le muet**, jamais celui qui parle.
      */

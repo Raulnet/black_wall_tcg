@@ -37,7 +37,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * **Sa capacité ne part pas pour autant**, et c'est mesuré plutôt que supposé : le cri n'a **aucun
  * auditeur** au corpus — les 44 écoutantes de `move_completed` sont refusées à la compilation, 41
  * sur la forme nichée de leur `reference.role`. Ce que la levée du cas 2 donne est donc un **Move**,
- * pas un effet (`.agent/moteur.md#move-completed-sans-auditeur`).
+ * pas un effet (`.agent/mesures.md#move-completed-sans-auditeur`).
  *
  * **Ce qui disparaît est le verdict, jamais la DOCTRINE.** « Un refus se pose sur la plus petite
  * action qui mentirait » est intact, et le cas 2 reste une **issue possible** — le jour où un
@@ -59,7 +59,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `riftbound:effects:coverage` compte ces cartes **à part** plutôt que de les fondre dans les
  * jouables, et pourquoi une tranche d'émetteurs re-mesure en les livrant — ce que la task-40 a fait
  * le 2026-08-26 pour les deux désignations de Combat, sans qu'aucune carte n'en profite
- * (`.agent/moteur.md#designations-sans-auditeur`).
+ * (`.agent/mesures.md#designations-sans-auditeur`).
  *
  * L'argument de vacuité n'est jamais « je n'ai pas trouvé » : le règlement range la plupart de ces
  * actions en **Limited Actions** que seul un Game Effect déclenche (423.2.a, 424.2.a, 426.2.a,

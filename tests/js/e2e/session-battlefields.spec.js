@@ -65,7 +65,7 @@ test('la projection DÉCRIT les battlefields, garnison comprise', async ({ page 
     expect(typeof moved.might).toBe('number');
     // 426 / 704 — le compteur de Buff (task-23, tranche 3). Il vaut `false` ici et il ne peut PAS
     // valoir autre chose sur un plateau pré-monté : aucune carte du corpus ne compile encore une
-    // instruction `buff` (`.agent/moteur.md#buff-sans-carte`). Ce que l'assertion tient est donc la
+    // instruction `buff` (`.agent/mesures.md#buff-sans-carte`). Ce que l'assertion tient est donc la
     // PRÉSENCE de la clef — un champ qui cesserait d'être servi rendrait `undefined`, pas `false`.
     expect(moved.buffed).toBe(false);
     // 718 / 719 — les cartes ATTACHÉES (task-30, tranche 1). `[]` ici, et il ne peut PAS valoir

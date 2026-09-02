@@ -532,7 +532,7 @@ La cause tient en une ligne : `Garen Proving Grounds` porte **sept cartes** qu'i
 jouer la veille (3 `Daring Poro`, 2 `Petty Officer`, 2 `Garen, Rugged`). Le camp qui subissait depuis
 la task-16 joue enfin. **28 graines sur 30 raccourcissent, aucune ne s'allonge**, et les deux
 immobiles (10 et 29) sont les deux parties les plus courtes de l'ancienne mesure. Détail et lecture :
-`.agent/moteur.md#duree-cpu-23`.
+`.agent/mesures.md#duree-cpu-23`.
 
 **Compteurs** : `make test` **1 596 → 1 615** (34 372 → 34 430 assertions), suite `engine` 816 →
 **835** (`test-suites-check` : 1 615 = 835 + 195 + 497 + 88). `js-test` **inchangé à 205** — la
@@ -852,7 +852,7 @@ changent de motif** :
 
 Les **deux revenantes** : `Mistfall` (ogn-152-298, désormais `unsupported_trigger:
 filter.controller`) et `Simian Ancestor` (sfd-047-221, `targeting_effect: ready:determiner:self`).
-Les **huit** qui changent de motif et le détail de chacune sont dans `.agent/moteur.md#buff-sans-carte` ;
+Les **huit** qui changent de motif et le détail de chacune sont dans `.agent/mesures.md#buff-sans-carte` ;
 la plus proche d'être jouable est `Stand United` (ogn-053-298), dont le `buff` compile et que seule
 la phrase suivante retient (`modifier:determiner:each`).
 
@@ -1017,7 +1017,7 @@ Les **neuf** cartes que `modifier:layer:ability` retenait, et ce qui les retient
 `Cleave` est jouable ; `Block` sous `grant_keyword:tank`, `Vault Breaker` et `Gem Jammer` sous
 `:ganking`, `Fading Memories` et `Turn to Dust` sous `:temporary` ; `Brynhir Thundersong` et
 `Decree of Rage` sous `modifier:operation:restrict_permission`, `Decree of Insight` sous
-`:ignore_keyword`. Détail dans `.agent/moteur.md#grant-keyword-remesure`.
+`:ignore_keyword`. Détail dans `.agent/mesures.md#grant-keyword-remesure`.
 
 **Pourquoi UNE seule sur les trente-six porteuses d'un `[Assault]`/`[Shield]` accordé** : le motif
 ne comptait que **9 cartes**, les autres étant déjà refusées plus haut. Les sept qui portaient
@@ -1174,5 +1174,5 @@ maintenant est ce qui empêche de croire que la task les a couvertes.
 | le **Might Bonus** des Equipment (137, 477.3.d) | `modifier:duration:while_attached` | le handler `attach`, avec l'Effect Text de la task-20 |
 | `became_mighty` (709) | `UnemittedEvent`, 4 capacités inertes | un détecteur de **transition** — quatre sources de franchissement, aucun point de passage commun |
 | `spend_buff` (702.2.b) | `UnemittedEvent::BuffSpent` | un handler, dont la règle n'est pas une Game Action `4xx` |
-| **`En Garde` incomplet** | rien — la carte est jouable | un trou de **grammaire** : l'artefact ne porte que le premier `+1` de « *then an additional +1* », avec zéro diagnostic. Le moteur applique **moins** que la carte, jamais plus (`.agent/moteur.md#en-garde-incomplet`) |
+| **`En Garde` incomplet** | rien — la carte est jouable | un trou de **grammaire** : l'artefact ne porte que le premier `+1` de « *then an additional +1* », avec zéro diagnostic. Le moteur applique **moins** que la carte, jamais plus (`.agent/mesures.md#en-garde-incomplet`) |
 | toute politique CPU qui **choisit** en lisant une Might | `first_legal_target` reste un aveu | `CardScorer` — et c'est précisément la mesure que cette task rend possible : depuis la tranche 2, un choix de cible **change une caractéristique** au lieu de retirer un objet |

@@ -533,7 +533,7 @@ garnison est une liste de cartes **décrites** portant chacune `controller`, `ex
   **Il est servi à la BASE aussi** (`seats[i].permanents`), et la 827.1.a dit pourquoi : `[Empower]`
   est « *normally present on permanents and legends* », c'est-à-dire là où ils sont posés. Le servir
   au seul Battlefield ferait un écran muet sur le cas le plus fréquent — le défaut exact que la
-  Might de la Base a coûté une fois (`.agent/moteur.md#might-a-la-base`).
+  Might de la Base a coûté une fois (`.agent/mesures.md#might-a-la-base`).
 
   **⚠️ Et `buffed`, LUI, n'est toujours pas servi à la Base** — un défaut antérieur, trouvé en
   écrivant la ligne ci-dessus, nommé dans `RiftboundBaseView` `#le-buff-manque-ici` et **non

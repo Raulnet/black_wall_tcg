@@ -132,7 +132,7 @@ sont des placeholders vides jusqu'à leur développement effectif.
 **égale** la politique d'aveu sur des graines vierges (20-10 et 21-9, deux paires) et ne la bat pas,
 donc **le défaut ne change pas**. Il referme en revanche tout l'écart que le score avait creusé
 (3-27 → 20-10) en retrouvant par la mesure une connaissance qu'un humain avait codée en dur.
-`.agent/moteur.md#duree-cpu-36`.
+`.agent/mesures.md#duree-cpu-36`.
 
 **⚠️ ET LE SECOND PASSAGE LE BAT — task-44, tranche 2 (2026-08-30), et le défaut ne change QUAND
 MÊME PAS.** Deux runs de plus (`fiora-v1` et `lux-v3`, 768 parties chacun, σ 1,2, même graine de
@@ -151,7 +151,7 @@ publiée à côté, dans le bruit, et ne décide de rien : le premier motif suff
 `measured` existe dans une base fraîche. Les deux formes possibles se contredisent chacune avec une
 doctrine de ce dépôt (rejouer un run à chaque `make db` ; promouvoir un vecteur en `design`, ce qui
 lui retire l'étiquette qui le fonde), donc c'est un **⚖️ à part** et pas une ligne de code.
-`.agent/moteur.md#duree-cpu-44-2`.
+`.agent/mesures.md#duree-cpu-44-2`.
 
 ---
 

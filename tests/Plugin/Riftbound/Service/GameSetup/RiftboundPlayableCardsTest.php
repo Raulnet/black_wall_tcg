@@ -322,7 +322,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **Aucune n'entre dans la colonne des jouables avec effet**, et c'est mesuré : les 44
      * écoutantes de `move_completed` du corpus sont **toutes** refusées, 41 sur leur
      * `reference.role` et les trois autres sur leur rôle ou leur effet
-     * (`.agent/moteur.md#move-completed-remesure`).
+     * (`.agent/mesures.md#move-completed-remesure`).
      */
     /**
      * <a id="vingt-quatre-gear"></a>
@@ -432,7 +432,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **TRENTE-TROIS des 39 porteuses sont refusées PLUS PROFOND** et n'entrent donc ni ici ni dans
      * la couverture — un mot-clef qui refusait une carte n'était pas son seul obstacle, c'était le
-     * premier rencontré (`.agent/moteur.md#ganking-remesure`, pour la quatrième fois).
+     * premier rencontré (`.agent/mesures.md#ganking-remesure`, pour la quatrième fois).
      *
      * **L'ÉCART reste 7 pour la sixième fois de suite** : un coût additionnel ne cible rien, donc
      * les six entrent des deux côtés. C'est ce qui distingue un **coût** d'un ciblage, exactement
@@ -664,7 +664,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *   où il naît (dix idiomes distincts), et **13** après ce correctif. Cinq d'entre elles
      *   (`Darius, Executioner` ×4, `Garen, Commander`) perdent un « *here* » et lisent donc un
      *   bonus GLOBAL là où la carte le borne à un battlefield — l'élargissement, c'est-à-dire le
-     *   côté NON sûr. Détail : `.agent/moteur.md#en-garde-incomplet`.
+     *   côté NON sûr. Détail : `.agent/mesures.md#en-garde-incomplet`.
      *
      * <a id="les-memes-huit"></a>
      * **ET DE 35 À 27 LE 2026-08-25 (task-37) — exactement les MÊMES huit cartes que la liste du

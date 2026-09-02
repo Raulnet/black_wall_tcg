@@ -3,7 +3,7 @@
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Pipeline **CardAst**, pas moteur : une
 tranche, zéro schéma de partie, zéro CSS. Quatrième des huit suites du plan, et la seule qui touche
 la grammaire. Elle est ici parce qu'elle corrige un artefact **livré en connaissance de cause**
-(`.agent/moteur.md#en-garde-incomplet`) avant que d'autres « *, then* » n'entrent dans le moteur.
+(`.agent/mesures.md#en-garde-incomplet`) avant que d'autres « *, then* » n'entrent dans le moteur.
 
 ## Le fait
 
@@ -31,7 +31,7 @@ perdu en silence.
 - `SequenceEffectParser` (« *, then* » → `sequence`), `ConditionalEffectParser` (le nœud
   `conditional`, 26 cartes refusées sous ce nom), le vocabulaire des conditions.
 - Règlement : 355.9.b (« *here* »), 477.3 (le `modifier`), 143.2 (Might).
-- `.agent/moteur.md#en-garde-incomplet`, `#modifier-remesure`.
+- `.agent/mesures.md#en-garde-incomplet`, `#modifier-remesure`.
 
 ## Existant
 

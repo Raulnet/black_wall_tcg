@@ -80,7 +80,7 @@ final class RiftboundMightModifierFidelityTest extends TestCase
      * Les quatre `Darius, Executioner` et `Garen, Commander` écrivaient `zone: null` avec un
      * filtre nu, c'est-à-dire un bonus **GLOBAL** là où la carte le borne à une Location : le
      * moteur y appliquerait **PLUS** que la carte, quand les trois cartes ci-dessus lui en font
-     * appliquer **MOINS**. C'est ce que `.agent/moteur.md#trailing-clause-tarife` nomme comme la
+     * appliquer **MOINS**. C'est ce que `.agent/mesures.md#trailing-clause-tarife` nomme comme la
      * trouvaille du site — « *un site peut tarifer des pertes de sens OPPOSÉ* » — et c'est
      * pourquoi elles ne pouvaient pas entrer dans les deux listes ci-dessus.
      *
@@ -224,7 +224,7 @@ final class RiftboundMightModifierFidelityTest extends TestCase
      * **`is_at_my_battlefield` et non un `zone`, et le choix est mesuré.** Le schéma définit ce
      * prédicat mot pour mot comme « *shares the SAME battlefield location as the ability's own
      * source* », `TargetPhraseParser` y envoie déjà tout « here » postnominal, et le moteur le
-     * lit (`.agent/moteur.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une Location
+     * lit (`.agent/mesures.md#ici-lit-une-location`, où la 141.1.a.1 lui fait lire une Location
      * — Battlefield ou Base). La forme `location_of_binding` que le cadrage annonçait dit autre
      * chose : « *là où CET objet-là est* », et demande un binding que la source d'une `static`
      * n'a pas.

@@ -892,7 +892,7 @@ savait dire : **qui il est** et **combien on en a déjà fait**.
   où il traverse. Le déduire d'un `cardId` obligerait ce passage à ouvrir un artefact ;
 - **`Boardgame::$tokensCreated`** — le compteur qui numérote les identifiants (`t{n}:{cardId}`,
   119). Il est **du plateau** et non par carte, et c'est la collision de la task-43 tranche 2 lue à
-  l'avance (`.agent/moteur.md#la-collision-didentifiants`) : un compteur par carte donnerait deux
+  l'avance (`.agent/mesures.md#la-collision-didentifiants`) : un compteur par carte donnerait deux
   fois `t0:sfd-t03` à deux Golds créés par deux sources différentes, et rien ne le dirait — la
   partie planterait un tour plus tard, sur un `findCard()` qui rend le mauvais objet.
 

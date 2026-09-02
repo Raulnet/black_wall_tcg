@@ -272,7 +272,7 @@ final class GameSessionEquipTest extends WebTestCase
      * contenu : le menu contextuel n'a pas une ligne pour l'équipement. Il dessine ce que `gestures`
      * porte, `gestures` est une projection de l'offre, et l'offre contient déjà cette activation
      * depuis la task-30 — « *`[Equip]` n'a demandé AUCUNE ligne au chemin d'activation* »
-     * (`.agent/moteur.md#equip-zero-ligne`), parce que la 818.1.c.2 en fait un raccourci d'écriture
+     * (`.agent/mesures.md#equip-zero-ligne`), parce que la 818.1.c.2 en fait un raccourci d'écriture
      * pour « *[Cost]: Attach this gear to a unit you control* » et non un mécanisme.
      *
      * Ce test tient donc la **chaîne entière** en une assertion : une capacité que le moteur offre

@@ -446,7 +446,7 @@ final class Boardgame implements \JsonSerializable
      *   — un token créé puis mort (186.1) ne laisse rien derrière lui, donc compter les objets
      *   présents rendrait un identifiant **déjà donné**. La 119 en fait alors deux Game Objects
      *   indiscernables, ce que la task-43 tranche 2 a payé une fois
-     *   (`.agent/moteur.md#la-collision-didentifiants`) : le défaut n'y plantait qu'au moment où
+     *   (`.agent/mesures.md#la-collision-didentifiants`) : le défaut n'y plantait qu'au moment où
      *   une carte devenait exécutable, et il était invisible avant.
      *
      * **Un payload 1.27 se lit « aucun objet n'est un token, et ce plateau n'en a créé aucun »**, et
@@ -1217,7 +1217,7 @@ final class Boardgame implements \JsonSerializable
      * plateau qui vient d'en perdre un ne porte plus rien qui dise qu'il a existé. Un compteur
      * dérivé des objets présents rendrait alors un rang **déjà donné**, et la 119 ferait de deux
      * objets distincts un seul identifiant — le défaut que la task-43 tranche 2 a payé une fois
-     * (`.agent/moteur.md#la-collision-didentifiants`), invisible jusqu'au jour où une carte le
+     * (`.agent/mesures.md#la-collision-didentifiants`), invisible jusqu'au jour où une carte le
      * rendait atteignable.
      *
      * **Il est sur le PLATEAU et non par siège**, à l'inverse du compteur de mise en place

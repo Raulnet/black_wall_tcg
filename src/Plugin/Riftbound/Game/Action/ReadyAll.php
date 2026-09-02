@@ -53,7 +53,7 @@ use App\Plugin\Riftbound\Game\Zone;
  * **Le correctif est dans la tranche qui l'a trouvé**, et pas repoussé : sans lui, Ganking serait
  * écrit et inatteignable en partie réelle — une unité à un Battlefield n'ayant aucune destination,
  * la 144.4.c.1 n'aurait jamais eu de sujet. Ce que ça déplace est mesuré à part
- * (`.agent/moteur.md#duree-cpu-28-1`) : **aucun des deux decks de la paire de référence ne porte
+ * (`.agent/mesures.md#duree-cpu-28-1`) : **aucun des deux decks de la paire de référence ne porte
  * Ganking**, donc tout écart y est imputable à cette correction seule.
  */
 final class ReadyAll

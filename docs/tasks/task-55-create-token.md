@@ -157,7 +157,7 @@ compte **aucun** `create_object`, ce qui est exact — la 485.4 ne place que **d
 Duel, et celui-là n'est pas de la partie.
 
 **LA SECONDE PAIRE EST CHOISIE SUR CE QUE LE DECK JOUE**, la leçon de
-`.agent/moteur.md#la-densite-de-liste-nest-pas-une-densite-de-plateau` appliquée d'entrée : les
+`.agent/mesures.md#la-densite-de-liste-nest-pas-une-densite-de-plateau` appliquée d'entrée : les
 **36 listes** ont été balayées avant de choisir, et `Rumble Champion Deck` est la seule à porter
 **trois** entrantes au MainDeck (3 `Plundering Poro`, 2 `Wages of Pain`, 1 `Treasure Hoard`).
 L'adversaire est `Lux Proving Grounds`, qui n'en porte aucune, pour ne faire varier qu'une chose.

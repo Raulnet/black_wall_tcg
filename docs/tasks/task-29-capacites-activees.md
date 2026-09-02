@@ -612,7 +612,7 @@ qu'elle lit.
 ce coût le coût de base, donc la tranche 2 la rouvre* ». Les quatre cartes concernées sont refusées
 sous `unsupported_trigger: role:none` — `Grand Duelist` (sfd-205-221, sfd-251-221) et
 `Fiora, Worthy` (sfd-180-221, sfd-180a-221) —, exactement ce que la task-25 avait déjà mesuré et
-publié (`.agent/moteur.md#pas-cost-gated`). Leur coût `exhaust:self` est bien réel et
+publié (`.agent/mesures.md#pas-cost-gated`). Leur coût `exhaust:self` est bien réel et
 `ActivationCost::Exhaust` le servirait ; le compilateur refuse **plus tôt**, sur le sujet du
 déclenchement.
 

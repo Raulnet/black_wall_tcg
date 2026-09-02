@@ -118,7 +118,7 @@ seule chose que cette tranche ajoute côté écran, et elle n'a toujours ni pixe
 exécutable du corpus à porter `[Action]` seul, donc la première qu'un **Showdown** puisse offrir
 (347.1). Un joueur qui tient un Showdown y voyait toujours « Passer le Focus » et rien d'autre ; il
 peut désormais y jouer une carte, par le glissé de la 5.2 et sans une ligne de JS de plus — l'offre
-vient du serveur, et l'écran ne fait que la dessiner (`.agent/moteur.md#une-action-enfin`).
+vient du serveur, et l'écran ne fait que la dessiner (`.agent/mesures.md#une-action-enfin`).
 
 **Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
 instruction de défausse (`.agent/moteur.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
@@ -334,7 +334,7 @@ Deux choses valent d'être retenues :
 >
 > Un **troisième** mur est tombé avec eux, et il n'était dans aucun cadrage : le détecteur
 > n'écoutait pas la **garnison** d'un Battlefield, donc une unité qui vient d'y marcher cessait
-> d'écouter (`.agent/moteur.md#move-completed-sans-auditeur`).
+> d'écouter (`.agent/mesures.md#move-completed-sans-auditeur`).
 >
 > **Le geste a été vu dans un navigateur** : le glissé du marchand vers un Battlefield ouvre une
 > question de défausse — le premier Move de ce dossier à en poser une —, on y répond par le glissé
@@ -359,7 +359,7 @@ Rien de tout ça n'est montable, et **pour deux raisons dont une seule aurait su
    réels ne le pose sur le Board — et `app:e2e:stage` monte par `GameSessionService` et déroule par
    le vrai moteur, exactement comme la vue de partie ;
 2. **sa capacité ne compile pas**, donc même posé à la main il ne poserait aucune question :
-   l'émetteur n'a **aucun auditeur** au corpus (`.agent/moteur.md#move-completed-sans-auditeur`).
+   l'émetteur n'a **aucun auditeur** au corpus (`.agent/mesures.md#move-completed-sans-auditeur`).
 
 **C'est le mur de la tranche 2 de la task-32 (`equipement-offert`) et celui de la 7b avant
 `Chemtech Enforcer`**, pour la troisième fois — et il se raconte de la même façon : le geste est
@@ -916,7 +916,7 @@ chose et se lirait comme un état.
       **ET IL EST POSÉ SUR LE NŒUD DEPUIS LA TASK-32 (tranche 2)** : `cards.js applyState()`
       `#la-troisieme-marque` écrit `data-attachments="{n}"` par PRÉSENCE, sur les **deux** Locations
       du Board — la garnison d'un Battlefield *et* la Base, parce qu'une unité s'équipe le plus
-      souvent chez elle avant de marcher (`.agent/moteur.md#might-a-la-base`) et que la Base ne passe
+      souvent chez elle avant de marcher (`.agent/mesures.md#might-a-la-base`) et que la Base ne passe
       pas par `strip()`. Il porte le NOMBRE là où `data-buffed` est une présence nue : la 702.3 borne
       un compteur à un, la 434.1.b.1 ne borne pas les attachés. **Aucun pixel ne le dessine**, et
       aucun plateau ne peut le porter aujourd'hui — un Gear n'est pas jouable depuis une main
@@ -945,7 +945,7 @@ chose et se lirait comme un état.
 
       **Rien n'est visible aujourd'hui de toute façon**, et c'est nommé plutôt que caché : aucune
       carte du corpus ne compile encore une instruction `buff`
-      (`.agent/moteur.md#buff-sans-carte`), donc aucun plateau — pré-monté ou joué — ne peut porter
+      (`.agent/mesures.md#buff-sans-carte`), donc aucun plateau — pré-monté ou joué — ne peut porter
       un compteur. `session-battlefields.spec.js` tient la **forme** (la clef est servie, l'attribut
       est absent) et pas une valeur, ce que son propre docblock dit.
 
@@ -965,7 +965,7 @@ chose et se lirait comme un état.
 
       **Rien n'est visible aujourd'hui non plus**, et pour un motif de plus : le geste qui pose le
       statut est l'**activation** d'un `[Empower]` (827), que la tranche 2 ouvrira — aucune carte du
-      corpus ne l'atteint (`.agent/moteur.md#empower-remesure`), donc aucun plateau pré-monté ne
+      corpus ne l'atteint (`.agent/mesures.md#empower-remesure`), donc aucun plateau pré-monté ne
       peut le porter.
 
       **⚠️ ET CE CINQUIÈME ÉTAT A CESSÉ D'ÊTRE MUET LE 2026-08-27** (task-41, tranche 3) : il ne
@@ -984,7 +984,7 @@ chose et se lirait comme un état.
       **Rien n'est visible pour autant**, et la raison a changé de camp : ce n'est plus le corpus
       qui borne (sept cartes entrent, trois decks les portent) mais la **politique** — un siège CPU
       n'active jamais, donc `app:e2e:stage` ne peut pas produire un plateau qui porte le statut.
-      C'est la **task-44** qui le débloquera (`.agent/moteur.md#empowered-ability-remesure`).
+      C'est la **task-44** qui le débloquera (`.agent/mesures.md#empowered-ability-remesure`).
 
       <a id="deplacer-une-unite"></a>
       **Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même

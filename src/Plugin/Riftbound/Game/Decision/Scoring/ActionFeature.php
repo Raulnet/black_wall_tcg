@@ -69,7 +69,7 @@ enum ActionFeature: string
      * écrit qu'« *elle vise volontiers une unité amie* » parce que la 355.9.b ne restreint le
      * contrôleur que quand la carte l'écrit, et la 141.1.a.1 met les unités des deux camps au même
      * endroit — donc la tête d'une liste de plateau est aussi souvent amie qu'ennemie.
-     * `.agent/moteur.md#duree-cpu-23-2` et `#duree-cpu-23-4` finissent tous deux sur ce constat :
+     * `.agent/mesures.md#duree-cpu-23-2` et `#duree-cpu-23-4` finissent tous deux sur ce constat :
      * un `+2 [M]` et un `[Assault 3]` gaspillés sur une amie au repos.
      *
      * **Ce n'est toujours pas une opinion** : le champ dit *à qui c'est*, jamais s'il faut viser

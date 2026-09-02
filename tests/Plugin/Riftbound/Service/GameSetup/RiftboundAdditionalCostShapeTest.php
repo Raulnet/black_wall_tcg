@@ -145,7 +145,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      * Ce que la mesure a montré et qu'aucune lecture n'aurait dit : la forme que le mécanisme de la
      * tranche 1 porte **verbatim** — un coût optionnel en ressources déclaré à l'étape 2 — a **onze**
      * occupants au corpus et **aucun** dont ce soit le seul obstacle. Détail :
-     * `.agent/moteur.md#la-356-2-na-aucun-occupant`.
+     * `.agent/mesures.md#la-356-2-na-aucun-occupant`.
      */
     public function test_not_one_of_the_fifty_four_becomes_executable(): void
     {

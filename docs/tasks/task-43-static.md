@@ -5,7 +5,7 @@
 tranche est un correctif de pipeline que la task-27 a tarifé et laissé en l'état (le « *here* »
 perdu), sans lequel une capacité continue appliquerait **plus** que sa carte. **Quatre tranches**,
 zéro schéma attendu (une capacité continue se **dérive**, elle ne se stocke pas — la doctrine du
-Might Bonus, `.agent/moteur.md#might-bonus`), zéro CSS, zéro JS.
+Might Bonus, `.agent/mesures.md#might-bonus`), zéro CSS, zéro JS.
 
 ## Le fait
 
@@ -54,7 +54,7 @@ formes — `is_at_battlefield`, `resource_spent … this_turn`, `is_empowered` (
 - `Ast/…/TargetPhraseParser` et `ModifierGrantParser::trailingClause` (le site qui tarife le
   « *here* » : 13 cartes / 10 idiomes), `docs/CARDAST.md` (la discipline : les trois rapports, la
   mesure du corpus entier, `report-gaps` qui doit **descendre**), `docs/tasks/task-27-…`.
-- `.agent/moteur.md#might-bonus` (le régime « source recalculée, jamais un effet posé »),
+- `.agent/mesures.md#might-bonus` (le régime « source recalculée, jamais un effet posé »),
   `#trailing-clause-tarife`, `#le-here-des-poros`, `RiftboundMightModifierFidelityTest`.
 - 363, 477.3, 478-480, 141.1.a.1 (« *here* » = la Location), 740.2.a.
 
@@ -113,7 +113,7 @@ ability's own source* ». Trois choses la retiennent, toutes vérifiables :
 - **`TargetPhraseParser` la produit déjà** pour tout « here » **postnominal** (« *an enemy unit
   here* »), et le corpus la porte sur **102** artefacts. Un second idiome pour le même mot aurait
   été deux vérités à tenir d'accord ;
-- **le moteur la lit** depuis la task-40 tranche 3 (`.agent/moteur.md#ici-lit-une-location`), où la
+- **le moteur la lit** depuis la task-40 tranche 3 (`.agent/mesures.md#ici-lit-une-location`), où la
   141.1.a.1 lui fait lire une **Location** — Battlefield **ou Base** — plutôt que le seul
   battlefield que son nom dit. La forme écrite est donc celle qu'un lecteur existe pour honorer ;
 - **elle est dans l'enum depuis les huit cartes « *at my battlefield* »**, donc **zéro schéma ne
@@ -200,7 +200,7 @@ La seule chose qui a bougé est un champ d'artefact que le compilateur refuse de
 Les **huit** cartes qui restent au site, chacune sous son idiome — le `instead` d'une seconde
 statique (`Combat Experience`), le `while` d'une condition (`Crimson Pigeons`), le `for each` d'une
 échelle (`Friendship`), le « *and can't be dealt damage…* » et le « *and [Deflect 2]* » des trois
-artefacts incomplets que `.agent/moteur.md#trois-artefacts-incomplets` nomme depuis la task-41, le
+artefacts incomplets que `.agent/mesures.md#trois-artefacts-incomplets` nomme depuis la task-41, le
 `while … with exactly one other unit` de `Hand Hammer` et le rappel de `Gemhand Hunter`. Aucune n'est
 un « here », donc aucune n'appartient à cette tranche ; deux d'entre elles sont déjà tenues par les
 listes de ce même fichier de test. Et les deux `Lonely Poro`, ci-dessus.
@@ -314,7 +314,7 @@ décale d'un — le Champion garde `:0`, la 111/112 le plaçant avant la 114.
 d'avant. L'attribution est donc propre — tout ce que la remesure ci-dessous montre vient de
 `Garen, Commander`, et rien du correctif.
 
-C'est le motif de `.agent/moteur.md#un-invariant-est-tombe-avec` (task-42, tranche 2) pour la seconde
+C'est le motif de `.agent/mesures.md#un-invariant-est-tombe-avec` (task-42, tranche 2) pour la seconde
 fois : un invariant du moteur trouvé par une **mesure** et jamais par une lecture.
 
 #### Mesuré

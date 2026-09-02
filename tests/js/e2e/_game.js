@@ -95,7 +95,7 @@ export const ERROR_TOAST = '[data-toasts] .rb-toast--error';
  * Les deux listes des parcours de plateau.
  *
  * `Lux Proving Grounds` porte des cartes que le moteur sait exécuter, `Zed Champion Deck` n'en
- * porte **aucune** (`.agent/moteur.md#duree-cpu`). C'est la paire dont la roadmap a mesuré les
+ * porte **aucune** (`.agent/mesures.md#duree-cpu`). C'est la paire dont la roadmap a mesuré les
  * parties les plus courtes — le Conquer n'est pas contesté, donc la partie finit par les points
  * plutôt que de s'étirer —, et une partie courte est ce qu'un parcours qui la déroule d'un bout à
  * l'autre demande. Les identifiants sont résolus par NOM à l'exécution : `{jeu}:decks:import`

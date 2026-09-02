@@ -655,7 +655,7 @@ tranche 2), **6** sur leur `[Text]` sous une ligne `static:empowered:*` nommée,
 - seconde paire **`Zed Champion Deck` / `Garen Proving Grounds`** — celle de la tranche 1, reprise
   parce qu'elle porte **deux** des sept entrantes au MainDeck : **0-30 → 4-26**, 134 → **201**
   cartes, 6 846 → **7 772** pas, neuf graines sur trente qui changent de longueur. Le « avant » est
-  pris sur le même commit, `src/` remisé. Détail : `.agent/moteur.md#duree-cpu-41-3` ;
+  pris sur le même commit, `src/` remisé. Détail : `.agent/mesures.md#duree-cpu-41-3` ;
 - base de mesure supprimée.
 
 **⚠️ `make test` rend « OK, but there were issues! » — 3 notices PHPUnit**, toutes **antérieures**

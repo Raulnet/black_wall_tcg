@@ -23,7 +23,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console riftbound:game:measure` — **la remesure CPU contre CPU**, reproductible
- * (`.agent/moteur.md#duree-cpu-16`).
+ * (`.agent/mesures.md#duree-cpu-16`).
  *
  * <a id="pourquoi-une-commande"></a>
  * ## Pourquoi c'est une COMMANDE, et pas un script à la racine
@@ -115,7 +115,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Rien ici ne juge une politique. `first_legal_target` vise la première unité de la liste, y compris
  * une amie ; les kills comptés mesurent qu'il s'en produit, jamais qu'ils soient bons. Et une mesure
  * CPU contre CPU reste d'abord une mesure de **ce que le corpus laisse jouer**
- * (`.agent/moteur.md#duree-cpu-16`) : changer de paire change la question.
+ * (`.agent/mesures.md#duree-cpu-16`) : changer de paire change la question.
  */
 #[AsCommand(
     name: 'riftbound:game:measure',

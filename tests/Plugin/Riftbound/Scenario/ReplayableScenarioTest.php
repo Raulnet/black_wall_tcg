@@ -1240,7 +1240,7 @@ final class ReplayableScenarioTest extends TestCase
      * **Le compteur est posé par `board:` et non par un sort joué**, comme la blessure du scénario
      * voisin : cette famille court **sans base de données** (`GameScenarioRunner` `#cout-declare`),
      * donc elle ne peut lire aucun artefact — et le corpus ne compile de toute façon aucune
-     * instruction `buff` aujourd'hui (`.agent/moteur.md#buff-sans-carte`). Ce que ce scénario
+     * instruction `buff` aujourd'hui (`.agent/mesures.md#buff-sans-carte`). Ce que ce scénario
      * éprouve est le **ménage**, qu'aucun test unitaire ne voit passer dans un vrai tour.
      */
     private static function aBuffCounterOutlivesTheTurn(): GameScenario

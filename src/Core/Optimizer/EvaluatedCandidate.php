@@ -14,7 +14,7 @@ namespace App\Core\Optimizer;
  * ⚖️ n°3 de la task-36 (Raulnet, 2026-08-25, option A). La tentation permanente est d'y mêler la
  * longueur — « *une victoire plus courte vaut plus* » — et c'est une **opinion** que rien n'a
  * mesurée : elle suppose qu'un plan rapide soit meilleur, ce qui est vrai de certains decks et faux
- * d'autres (`.agent/moteur.md#duree-cpu-16` mesure exactement l'inverse sur une paire à retrait).
+ * d'autres (`.agent/mesures.md#duree-cpu-16` mesure exactement l'inverse sur une paire à retrait).
  *
  * `averageTurns` voyage donc **à côté** et n'entre dans aucun tri, comme `.agent/moteur.md` publie
  * ses demi-tours à côté de ses victoires depuis la task-07. Le jour où quelqu'un voudra les

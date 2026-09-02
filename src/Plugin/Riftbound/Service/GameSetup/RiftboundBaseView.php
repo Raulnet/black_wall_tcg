@@ -223,7 +223,7 @@ final readonly class RiftboundBaseView
      * que `#might-a-la-base` : un champ que la garnison sert et que la Base a oublié.
      *
      * Il est **inatteignable aujourd'hui** — aucune carte du corpus ne compile un `buff`
-     * (`.agent/moteur.md#buff-sans-carte`) —, et le corriger déplacerait un payload servi pour une
+     * (`.agent/mesures.md#buff-sans-carte`) —, et le corriger déplacerait un payload servi pour une
      * raison sans rapport avec l'Empower. Le jour où une carte buffe, c'est cette ligne-ci qu'il
      * faudra relire.
      *

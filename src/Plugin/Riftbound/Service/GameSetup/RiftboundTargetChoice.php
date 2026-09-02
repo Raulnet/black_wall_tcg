@@ -98,7 +98,7 @@ final readonly class RiftboundTargetChoice
      * choix renchérit la pose. Sans ce cumul, une seconde cible à `[Deflect]` serait offerte à un
      * siège qui vient de dépenser son dernier Power sur la première — et l'item resterait Pending
      * sans que personne puisse répondre. Un siège CPU ne tape pas ses runes une fois la carte posée
-     * (`.agent/moteur.md#duree-cpu-16`), donc ce serait un **gel**, pas une gêne.
+     * (`.agent/mesures.md#duree-cpu-16`), donc ce serait un **gel**, pas une gêne.
      */
     public function committedSurchargeOn(Boardgame $board, ChainItem $item): int
     {

@@ -44,7 +44,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * ## Et il mesure une SECONDE chose, qui est le résultat honnête de la tranche
  *
  * Le Move crie, et **aucune capacité ne part** : les 44 écoutantes de `move_completed` du corpus
- * sont toutes refusées à la compilation (`.agent/moteur.md#move-completed-remesure`), `Traveling
+ * sont toutes refusées à la compilation (`.agent/mesures.md#move-completed-remesure`), `Traveling
  * Merchant` la première — sur son `reference.role` puis sur son effet `cost_gated`. C'est un
  * **émetteur écrit et sans auditeur**, exactement comme `became_mighty` depuis la task-25.
  *

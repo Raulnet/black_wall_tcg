@@ -235,7 +235,7 @@ ajoute deux tables qu'aucun écran ne lit.
 - **`--mutation` exposée** — la commande promettait que les cinq réglages l'étaient, et c'était
   faux ; le premier run réel a montré que celui-là décide de ce que la recherche peut **atteindre**.
 - **La confrontation sur graines vierges**, deux paires, publiée dans
-  `.agent/moteur.md#duree-cpu-36`.
+  `.agent/mesures.md#duree-cpu-36`.
 - **Le garde « zéro `measured` » RÉÉCRIT** : il affirmait un compte de base que l'optimiseur rend
   caduc ; il affirme désormais que **l'import ne peut jamais forger un `measured`**, ce qui est plus
   durable et vaut autant.

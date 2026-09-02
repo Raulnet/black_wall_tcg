@@ -394,7 +394,7 @@ chose quand il change, sinon un joueur lit un motif que le moteur ne rend plus.
 
 ### Remesure CPU contre CPU
 
-`.agent/moteur.md#duree-cpu-40-1`. La paire de référence est **identique graine par graine**
+`.agent/mesures.md#duree-cpu-40-1`. La paire de référence est **identique graine par graine**
 (17/50/32,1/σ9,5, 20-10, 427 cartes, 13 630 pas) ; une seconde paire a été choisie **pour la carte
 qui entre** — `Jinx Champion Deck Origin` porte 3 `Scrapheap` — et y gagne **41 pioches**, sept
 graines de longueur différente, aucun changement de gagnant.
@@ -543,7 +543,7 @@ la 2b**, dont le lot de déclenchements restait obstinément vide.
 
 ### Remesure CPU contre CPU
 
-`.agent/moteur.md#duree-cpu-40-2`. La paire de référence est **identique graine par graine**
+`.agent/mesures.md#duree-cpu-40-2`. La paire de référence est **identique graine par graine**
 (17/50/32,1/σ9,5, 20-10, 427 cartes, 13 630 pas) ; une seconde paire est choisie pour la carte qui
 entre — `Zed Champion Deck` porte `Zaun Warrens` — et y gagne **22 pioches** et 22 questions de la
 422.1.a, pour deux graines de longueur différente et aucun changement de gagnant.

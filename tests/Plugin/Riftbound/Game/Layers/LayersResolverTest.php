@@ -1004,7 +1004,7 @@ final class LayersResolverTest extends TestCase
      * Le contrôle qui compte est négatif : une unité amie posée au Battlefield **1** ne reçoit rien
      * d'un commandant du Battlefield **0**. Une lecture qui oublierait le prédicat passerait le test
      * précédent et échouerait ici — c'est exactement le sens NON SÛR que la tranche 1 a réparé dans
-     * la grammaire (`.agent/moteur.md#le-here-est-rendu`).
+     * la grammaire (`.agent/mesures.md#le-here-est-rendu`).
      */
     public function test_here_stops_at_the_location_boundary(): void
     {
@@ -1020,7 +1020,7 @@ final class LayersResolverTest extends TestCase
      * source posée à sa Base y désigne donc la Base.
      *
      * C'est la lecture que la task-40 tranche 3 a tranchée pour le ciblage
-     * (`.agent/moteur.md#ici-lit-une-location`), reprise telle quelle : le nom du prédicat dit
+     * (`.agent/mesures.md#ici-lit-une-location`), reprise telle quelle : le nom du prédicat dit
      * « battlefield », la règle dit Location, et la règle gagne.
      */
     public function test_here_reads_a_location_and_not_only_a_battlefield(): void

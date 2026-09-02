@@ -351,7 +351,7 @@ final class RiftboundGameSetup
      * une exécutable, et la collision est devenue une partie qui **plante** — `findCard()` rendait
      * l'exemplaire du Main Deck quand le Move demandait celui du Board, donc un Standard Home offert
      * puis refusé (144.4). Trouvé par `{jeu}:game:measure` et pas par une lecture, comme l'invariant
-     * de paiement de la task-42 (`.agent/moteur.md#un-invariant-est-tombe-avec`).
+     * de paiement de la task-42 (`.agent/mesures.md#un-invariant-est-tombe-avec`).
      *
      * **Ce que le compteur unique préserve** : une carte qu'une seule section porte garde ses
      * identifiants au caractère près (`:0` à `:n-1`), donc les 25 autres listes ne bougent pas. Seul

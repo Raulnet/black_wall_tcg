@@ -66,7 +66,7 @@ final class GameSessionShowdownTest extends WebTestCase
      * **La seule carte du corpus qui puisse tenir la moitié « il a une réponse » de ce fichier**, et
      * elle n'existe que depuis la tranche 4 de la task-23 : sa couche Ability (477.2) compile, donc
      * la carte devient exécutable, donc la 347.1 a enfin quelque chose à offrir dans un Showdown
-     * (`.agent/moteur.md#une-action-enfin`). Sans elle, la task-24 n'aurait pas pu être écrite —
+     * (`.agent/mesures.md#une-action-enfin`). Sans elle, la task-24 n'aurait pas pu être écrite —
      * le Smart Pass aurait fait disparaître la fenêtre entière.
      */
     private const ACTION_SPELL = 'ogn-004-298';

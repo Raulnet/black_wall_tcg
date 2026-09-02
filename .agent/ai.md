@@ -184,7 +184,7 @@ Processus offline, déclenché via Symfony Messenger.
 >
 > **Le point 3 est le taux de victoire SEUL** (⚖️ n°3, option A). La longueur est mesurée et publiée
 > à côté (`heuristic_snapshots.average_turns`), et elle ne pèse dans aucun tri : « une victoire plus
-> courte vaut mieux » est une opinion que rien n'a mesurée, et que `.agent/moteur.md#duree-cpu-16`
+> courte vaut mieux » est une opinion que rien n'a mesurée, et que `.agent/mesures.md#duree-cpu-16`
 > contredit même sur une paire à retrait.
 >
 > **Ce qui fait jouer les individus est un simulateur SANS BASE**, écrit à côté de
@@ -197,12 +197,12 @@ Processus offline, déclenché via Symfony Messenger.
 > d'`uniform` (tous les poids à +1), une mutation d'écart-type 0,35 ne franchit zéro qu'à ~3σ, donc
 > la recherche ne peut pas atteindre la région où un poids **négatif** exprime « poser avant
 > bouger ». Une courbe plate n'y était pas un manque de générations mais un **pas trop court**, et
-> `--mutation` est exposée pour ça. Le résultat mesuré se lit dans `.agent/moteur.md#duree-cpu-36`.
+> `--mutation` est exposée pour ça. Le résultat mesuré se lit dans `.agent/mesures.md#duree-cpu-36`.
 >
 > **⚠️ ET LE SECOND PASSAGE (task-44, tranche 2, 2026-08-30) A BATTU L'AVEU** — `lux-v3`, 17-13 et
 > 9-21 sur graines vierges contre 16-14 et 1-29 — **sans que le défaut change**, pour une raison qui
 > n'est pas une mesure : un défaut ne peut pas nommer un profil `measured`, qu'aucune base fraîche
-> ne porte. Le raisonnement complet et les deux vecteurs sont dans `.agent/moteur.md#duree-cpu-44-2`.
+> ne porte. Le raisonnement complet et les deux vecteurs sont dans `.agent/mesures.md#duree-cpu-44-2`.
 >
 > **Deux choses que ces deux runs ajoutent à l'algorithme ci-dessous, et aucune n'y change une
 > ligne** : le poids `on_board` **négatif** est retrouvé une seconde et une troisième fois (−1,73 et

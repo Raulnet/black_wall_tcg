@@ -28,7 +28,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
  * `first_play_then_first_move` ?* ».
  *
  * **Le siège n'est pas alterné**, et c'est un écart nommé plutôt qu'un oubli : la task-31 a mesuré
- * que le côté compte (`.agent/moteur.md#pas-un-effet-de-siege` — le même profil gagne deux parties
+ * que le côté compte (`.agent/mesures.md#pas-un-effet-de-siege` — le même profil gagne deux parties
  * en siège 1 et en perd sept en siège 0), donc alterner mélangerait deux mesures dans un seul
  * nombre. Ce qu'il faudrait est **deux** aptitudes, une par côté, et la question de savoir laquelle
  * pèse — c'est-à-dire un second ⚖️ que cette task n'a pas.

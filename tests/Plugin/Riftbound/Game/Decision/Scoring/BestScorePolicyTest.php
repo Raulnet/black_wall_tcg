@@ -130,7 +130,7 @@ final class BestScorePolicyTest extends TestCase
     /**
      * **Le genre où la notation a le plus à dire** : sous des poids uniformes, une unité ennemie à
      * un Battlefield contesté bat une amie au repos — l'écart exact que
-     * `.agent/moteur.md#duree-cpu-23-2` et `#duree-cpu-23-4` constatent sans pouvoir l'imputer
+     * `.agent/mesures.md#duree-cpu-23-2` et `#duree-cpu-23-4` constatent sans pouvoir l'imputer
      * ({@see BestScoreTargetPolicy} `#le-genre-ou-le-score-dit-le-plus`).
      */
     public function test_a_target_policy_prefers_the_enemy_unit_that_is_actually_fighting(): void

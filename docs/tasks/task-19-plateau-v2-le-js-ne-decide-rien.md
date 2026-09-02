@@ -4862,7 +4862,7 @@ d'assertions oscille de deux unités d'un passage à l'autre, ce qui **précède
 6,9 min**, `make js-e2e-full` **44 verts** (le `@long` seul en 18,7 min).
 
 **Ce qui N'A PAS été refait, et qui est nommé** : la mesure CPU vs CPU de
-`.agent/moteur.md#duree-cpu-16` (30 parties par paire). Elle déroule le **vrai** chemin
+`.agent/mesures.md#duree-cpu-16` (30 parties par paire). Elle déroule le **vrai** chemin
 (`POST /advance` en boucle) sans jamais consulter `advanceable()`, donc ses longueurs et ses issues
 sont indemnes du défaut — ce que le correctif déplace est ce qu'un **écran** en voit, et c'est
 justement ce qu'aucune de ces 30 parties ne mesurait.

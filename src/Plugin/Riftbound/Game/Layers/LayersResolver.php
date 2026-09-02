@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  * Il ne connaissait que la **couche 0** — ce que la carte imprime — et rendait donc exactement ce
  * que `RiftboundPrintedCharacteristics` rendait avant lui. Ce n'était pas une étape ratée : le livrable de
  * cette tranche-là était la **couture**, et sa preuve est que rien ne bougeait. `make test`, les
- * scénarios rejouables et les trente parties CPU vs CPU de `.agent/moteur.md#duree-cpu-16` étaient
+ * scénarios rejouables et les trente parties CPU vs CPU de `.agent/mesures.md#duree-cpu-16` étaient
  * reproduits au chiffre près, ce qui est le seul contrôle capable de dire qu'un branchement n'a
  * rien changé — un test qui affirmerait « la Might vaut 3 » passerait aussi bien avec les deux
  * implémentations et ne prouverait rien du câblage.

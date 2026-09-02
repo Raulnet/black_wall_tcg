@@ -23,7 +23,7 @@ namespace App\Plugin\Riftbound\Game\Decision\OrderTriggers;
  * une unité qu'une autre épargnerait. Celle-ci reproduit **exactement** le comportement d'avant, et
  * c'est vérifiable plutôt que promis : une partie CPU contre CPU jouée avant et après cette tranche
  * doit être identique graine par graine, ce que la remesure de la task-40 mesure
- * (`.agent/moteur.md#duree-cpu-40-2`). L'attente est donc **ouverte pour un humain** sans qu'une
+ * (`.agent/mesures.md#duree-cpu-40-2`). L'attente est donc **ouverte pour un humain** sans qu'une
  * machine change d'avis — ce qui est exactement ce qu'un producteur d'attente doit faire quand la
  * règle qu'il applique était jusque-là tranchée arbitrairement.
  *

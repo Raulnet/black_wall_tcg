@@ -865,7 +865,7 @@ final class BoardgameSerializationTest extends TestCase
      * Il est **stocké** parce que rien ne le redérive : un token qui a cessé d'exister ne laisse
      * aucune trace, donc recompter les objets présents rendrait un rang **déjà donné** — deux Game
      * Objects porteraient le même identifiant, ce qui est précisément la collision que la task-43
-     * a payée une fois (`.agent/moteur.md#la-collision-didentifiants`).
+     * a payée une fois (`.agent/mesures.md#la-collision-didentifiants`).
      */
     public function testTheTokenCounterSurvivesARoundTrip(): void
     {

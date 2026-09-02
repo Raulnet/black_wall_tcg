@@ -53,7 +53,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * **Un producteur réel n'est pas une instruction du corpus qui l'atteint**, et deux valeurs le
  * montrent : `unit_buffed` est crié par un handler qu'aucune carte ne compile
- * (`.agent/moteur.md#buff-sans-carte`), et `buff_spent` par une Game Action dont le premier
+ * (`.agent/mesures.md#buff-sans-carte`), et `buff_spent` par une Game Action dont le premier
  * appelant sera le coût de la 357.2 (`Buff` `#hors-effectexecutor`). La condition d'entrée porte
  * sur le **moteur**, jamais sur le corpus — c'est `riftbound:effects:coverage` qui mesure l'autre
  * moitié, et le refus d'une carte qui écouterait est ce que `UnemittedEvent` empêche.

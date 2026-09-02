@@ -126,6 +126,10 @@ importés ici pour être chargés à chaque session :
 @.agent/plan-de-deck.md
 @.agent/plateau.md
 
+Note : `.agent/mesures.md` existe depuis le 2026-09-02 et n'est **PAS** importé ici — c'est la
+moitié mesurée de `.agent/moteur.md` (les remesures datées, `#duree-cpu-NN` et `#…-remesure`), qui
+se consulte **à la demande** par `grep` sur son ancre plutôt que d'être chargée à chaque session.
+
 Note : `.agent/lua.md` décrit une couche runtime pas encore implémentée (exécution de la
 logique des effets de cartes), distincte du pipeline CardAst ci-dessous qui, lui, sert au
 calcul des coups par l'IA (offline).
@@ -451,7 +455,7 @@ make game-simulate
 # « poser avant bouger » — n'est atteint qu'à ~3σ. Huit générations à 0,35 rendent `uniform`
 # inchangé, courbe plate ; à σ 1,2 la courbe monte de 0,25 à 0,875. Ce n'était pas un manque de
 # générations mais un PAS TROP COURT.
-# LE RÉSULTAT MESURÉ EST PUBLIÉ TEL QUEL : .agent/moteur.md#duree-cpu-36.
+# LE RÉSULTAT MESURÉ EST PUBLIÉ TEL QUEL : .agent/mesures.md#duree-cpu-36.
 php bin/console riftbound:ai:optimize --name=lux-v2 --seed=7 --mutation=1.2 --seeds=8
 php bin/console riftbound:ai:optimize --dry-run --population=4 --generations=2 --seeds=2 --elites=2
 make ai-optimize NAME=lux-v2
@@ -499,26 +503,26 @@ make kpi-coverage
 # 1 103 → 1 104 refusées, `unsupported_node: conditional` 26 → 27, liste jouable avec une unité
 # 33 → 32 (plateau vide inchangé à 26). `RiftboundEffectCompiler` n'a pas bougé d'une ligne, et
 # c'est le résultat correct : le moteur cessait de jouer une carte à moitié. Détail :
-# .agent/moteur.md#en-garde-repare.
+# .agent/mesures.md#en-garde-repare.
 # UN APPLICATEUR DE PLUS, et c'est le second du dépôt : la tranche 1 de la task-28 (2026-08-25) fait
 # APPLIQUER Ganking (810) par `StandardMove`, donc le compilateur cesse de refuser une carte qui le
 # porte ou l'accorde — `unsupported_keyword` 200 → 182, 18 jouables / 61 exécutables / 1 101
 # refusées. TROIS cartes seulement quittent le refus sur les 26 qui l'impriment et les 29 qui
 # l'accordent : les quinze autres sont refusées PLUS PROFOND, chacune par sa propre capacité. Un
 # mot-clef qui refusait une carte n'était pas son seul obstacle, c'était le premier rencontré —
-# détail carte par carte : .agent/moteur.md#ganking-remesure.
+# détail carte par carte : .agent/mesures.md#ganking-remesure.
 # LA MÊME TRANCHE A TROUVÉ UN DÉFAUT PLUS VIEUX QU'ELLE, et c'est ce qui déplace les parties :
 # `ReadyAll` n'appliquait la 415.3.a qu'aux zones du joueur et JAMAIS à sa garnison, donc depuis la
 # task-06 une unité qui atteignait un Battlefield restait épuisée pour le reste de la partie et ne
 # pouvait plus jamais bouger. Personne ne l'avait vu parce que rien n'avait besoin qu'une unité bouge
 # DEUX fois — Ganking est le premier mécanisme qui rende un second Move utile. Corrigé dans la même
 # tranche (sans lui la permission serait écrite et inatteignable), mesuré à part :
-# .agent/moteur.md#duree-cpu-28-1.
+# .agent/mesures.md#duree-cpu-28-1.
 # LA TRANCHE 2 DE LA MÊME TASK REFAIT LE MÊME MOUVEMENT, à la carte près : Ambush (822) est appliqué
 # par `AmbushPermission`, donc `unsupported_keyword` 182 → 161 (`ambush` ×21 disparaît en entier),
 # 18 jouables / 63 exécutables / 1 099 refusées. DEUX cartes entrent sur les 21 que le mot-clef
 # retenait — `Inferna` (unl-002-219, `[Ambush]` ET `[Assault 2]`) et `Soulspinner` (ven-123-166,
-# `[Ambush]` nu) — et 19 sont refusées plus profond. Détail : .agent/moteur.md#ambush-remesure.
+# `[Ambush]` nu) — et 19 sont refusées plus profond. Détail : .agent/mesures.md#ambush-remesure.
 # UN COÛT DE BASE fait entrer des cartes sans qu'aucun handler ne naisse, et c'est la task-39
 # (2026-08-26) : la 383.3.b fait du coût écrit en TÊTE d'une capacité déclenchée le coût de la
 # CAPACITÉ, payé pour la finaliser (383.3.b.1) et non exécuté à la résolution. `Traveling Merchant`
@@ -530,7 +534,7 @@ make kpi-coverage
 # PÉRIMÈTRE sous `cost_gated:optional` (71 nœuds sur 80, ⚖️ n°1 option B). Ça a demandé de toucher
 # la GRAMMAIRE : le parseur consommait le « you may » et le jetait, donc `Grand Duelist` et le
 # marchand produisaient le MÊME nœud — CardAst 2.152 ajoute `CostGatedEffectNode.optional`, requis.
-# Détail : .agent/moteur.md#cout-de-base-remesure.
+# Détail : .agent/mesures.md#cout-de-base-remesure.
 # UNE CLASSIFICATION NE DÉPLACE AUCUNE COLONNE ET DOUBLE LA LISTE JOUABLE, ce qui n'était jamais
 # arrivé : la task-38 (2026-08-26) fait classer le `gear` par `RiftboundPlayableCards::kindOf()`
 # (337.2 le met dans la même phrase que l'unité, 359.2.d dit où il arrive), donc les 115 Gear du
@@ -565,12 +569,12 @@ make kpi-coverage
 # et en compte zéro, remplacé par quatre lignes plus `conditional:look_back` ×4 — et UN seul refus
 # se déplace, vers plus profond : `Hallowed Tomb` passe à `unsupported_node: optional`, parce que sa
 # condition compile enfin (`ChampionZoneIsEmpty`, 108.3, la seule autre `existence` qu'un plateau
-# sache honorer). Détail : .agent/moteur.md#conditional-tranche-2 et #le-look-back-est-reel.
+# sache honorer). Détail : .agent/mesures.md#conditional-tranche-2 et #le-look-back-est-reel.
 # La vraie dépendance n'était pas le
 # `conditional` mais la LIAISON de la 359.3.e.14 — « it » désigne la cible déjà choisie d'un pas
 # antérieur, ce que `requirement()` refusait sous `targeting_effect: …:reference` et que son propre
 # docblock réclamait depuis la task-16. Détail carte par carte, et les deux ⚖️ dont l'un n'avait
-# aucun producteur à trancher : .agent/moteur.md#conditional-remesure et #la-liaison-manquait.
+# aucun producteur à trancher : .agent/mesures.md#conditional-remesure et #la-liaison-manquait.
 # DEUX ÉMETTEURS DE PLUS ne font entrer AUCUNE des cartes qu'ils visaient, et c'est le résultat de
 # la tranche 1 de la task-40 (2026-08-26) : `Cleanup::assignCombatDesignations()` crie
 # `gains_attacker_designation` et `gains_defender_designation` (464.2.c.3) sur la TRANSITION du
@@ -589,7 +593,7 @@ make kpi-coverage
 # produits » et qu'une liste répondrait vrai au premier. `unsupported_trigger: logic` 24 → ZÉRO, et
 # `Scrapheap` (ogn-182-298, « when this is played, discarded, or killed, draw 1 ») devient la
 # TREIZIÈME écoutante réelle du corpus : 89 → 90 exécutables, listes de corpus 48/54 → 49/56.
-# Détail : .agent/moteur.md#designations-remesure, #designations-sans-auditeur et
+# Détail : .agent/mesures.md#designations-remesure, #designations-sans-auditeur et
 # #le-logic-or-fait-entrer-une-carte.
 # DEUX ÉMETTEURS DE PLUS FONT ENTRER QUATRE CARTES, et c'est la tranche 2 de la task-40
 # (2026-08-26) : `conquered` (469.1) et `combat_won` (466.3) — les douzième et treizième de
@@ -616,7 +620,7 @@ make kpi-coverage
 # DRAINAIT PAS la file d'événements, depuis la task-06. Un `[Deathknell]` sur une unité tuée EN
 # COMBAT ne partait donc jamais, en silence — et aucun test ne faisait mourir `Watchful Sentry`
 # pendant un Combat. Il n'était pas trouvable avant : ce pas n'avait rien à drainer tant que le
-# Combat n'émettait rien de son cru. Détail : .agent/moteur.md#conquered-remesure,
+# Combat n'émettait rien de son cru. Détail : .agent/mesures.md#conquered-remesure,
 # #le-final-point-conquiert-quand-meme et #un-combat-ne-drainait-rien.
 # LA TRANCHE 2b NE DÉPLACE AUCUNE COLONNE et ferme le contrat d'état : `AwaitingKind::OrderTriggers`
 # (383.3.d) a son producteur, donc LES NEUF attentes de `docs/getdesign.md` §12.12 en ont un — ce
@@ -626,7 +630,7 @@ make kpi-coverage
 # `order:{rangs}` sur le modèle de `declared:0,2` — une PERMUTATION et pas une désignation, la
 # 808.2.a décrivant deux Deathknell d'un MÊME permanent. Politique CPU `offer_order`, l'aveu le plus
 # vérifiable des huit : il reprend l'ordre que le moteur prenait seul, et la remesure le MESURE.
-# Aucune ligne de JS. Détail : .agent/moteur.md#duree-cpu-40-2 et .agent/routing.md.
+# Aucune ligne de JS. Détail : .agent/mesures.md#duree-cpu-40-2 et .agent/routing.md.
 # LA TRANCHE 3 DÉPLACE LA SECONDE COLONNE DE NEUF, et ce n'est ni un émetteur ni un applicateur :
 # c'est un MOMENT que le Process of Play ne savait pas offrir. La 355.5.b fait désigner la cible
 # d'une capacité DÉCLENCHÉE quand la 383.3 pose son item — l'item reste Pending, son contrôleur
@@ -644,7 +648,7 @@ make kpi-coverage
 # 1.25 (`SuspensionStage::Target`). ⚠️ ET LA 346 A DÛ ÊTRE ÉCRITE : la Chain qui se vide pendant un
 # Showdown ne rendait la parole à personne, donc 10 PARTIES SUR 30 GELAIENT sans qu'une ligne ne
 # plante — la règle était nommée comme non écrite depuis la task-06 avec sa condition de levée, que
-# cette tranche remplit. Détail : .agent/moteur.md#cible-declenchee-remesure, #duree-cpu-40-3 et
+# cette tranche remplit. Détail : .agent/mesures.md#cible-declenchee-remesure, #duree-cpu-40-3 et
 # #cible-capacite-datee.
 # UN QUATORZIÈME ÉMETTEUR NE DÉPLACE AUCUNE COLONNE, et il est le premier SANS AUDITEUR à en
 # avoir : la task-41 (2026-08-27) écrit le statut Empowered, sa Game Action, son handler d'effet et
@@ -659,7 +663,7 @@ make kpi-coverage
 # seul obstacle. Ce qui bouge est DEUX lignes du rapport : le vocabulaire passe `empower` de « sans
 # handler » à « écrit, inatteignable », et QUATRE cartes changent de motif sans changer de camp —
 # vers un refus plus TÔT et non plus profond, leur déclencheur cessant d'être inerte. Schéma 1.26.
-# Détail : .agent/moteur.md#empower-remesure et #quatre-changent-de-parole.
+# Détail : .agent/mesures.md#empower-remesure et #quatre-changent-de-parole.
 # LA TRANCHE 2 NE DÉPLACE AUCUNE COLONNE NON PLUS, et c'est la QUATRIÈME fois qu'un refus opaque
 # devient des lignes NOMMÉES sans qu'une carte n'entre (2026-08-27) : le mot-clef `[Empower]` est une
 # capacité ACTIVÉE dont la condition d'usage se lit enfin, donc `activated:use_restriction` passe de
@@ -678,7 +682,7 @@ make kpi-coverage
 # CETTE AUTRE unité n'est pas Empowered » comme une condition sur soi. Le verdict est servi GRISÉ
 # dans `gestures`, et seulement quand la restriction est le SEUL obstacle : une capacité impayable ET
 # restreinte n'a aucune entrée, parce que la griser nommerait le second obstacle en taisant le
-# premier. Détail : .agent/moteur.md#use-restriction-remesure et #la-dependent-ability-retient-tout.
+# premier. Détail : .agent/mesures.md#use-restriction-remesure et #la-dependent-ability-retient-tout.
 # LA TRANCHE 3 DÉPLACE ENFIN UNE COLONNE, et c'est la SIXIÈME façon de bouger ces chiffres après
 # l'émetteur, l'applicateur, l'artefact réparé, la classification et le prédicat de plateau : une
 # capacité CONTINUE (2026-08-27). Le mot-clef `[Empowered]` dénote une Dependent Ability — « tant
@@ -700,7 +704,7 @@ make kpi-coverage
 # détecteur comme l'attache l'est déjà. ⚠️ TROIS des sept entrantes ont un artefact INCOMPLET
 # (« +3 Might ET ne peut pas subir de dégâts hors combat » n'en porte que la moitié, zéro
 # diagnostic) : le moteur applique MOINS que la carte, ce qui est le côté sûr, et le correctif est
-# un travail de pipeline. Détail : .agent/moteur.md#empowered-ability-remesure,
+# un travail de pipeline. Détail : .agent/mesures.md#empowered-ability-remesure,
 # #la-cinquieme-source, #la-828-1-d-na-aucun-producteur et #trois-artefacts-incomplets.
 # UN COÛT DÉPLACE LA SECONDE COLONNE, et c'est la SEPTIÈME façon de bouger ces chiffres — la
 # première qui ne porte pas sur ce qu'une carte FAIT mais sur ce qu'elle COÛTE (task-42, tranche 1,
@@ -723,7 +727,7 @@ make kpi-coverage
 # l'autre » n'existe — les deux tombent sur des gardes antérieures sans qu'une branche soit écrite.
 # ⚠️ ET UN SIÈGE CPU NE DÉCLARE JAMAIS : l'offre range la forme nue en tête et la politique prend la
 # première, donc aucune unité n'entre prête dans une mesure. Détail :
-# .agent/moteur.md#accelerate-remesure, #un-cout-nest-pas-un-effet, #les-deux-formes-inexprimables
+# .agent/mesures.md#accelerate-remesure, #un-cout-nest-pas-un-effet, #les-deux-formes-inexprimables
 # et #duree-cpu-42-1.
 # UN SECOND COÛT déplace la même colonne, et il ne se lit ni sur la carte jouée ni sur ce que son
 # contrôleur a déclaré : sur la CIBLE (task-42, tranche 2, 2026-08-29). Le surcoût de Deflect est un
@@ -757,7 +761,7 @@ make kpi-coverage
 # ⚠️ ET LA SECONDE PAIRE DE MESURE A D'ABORD ÉTÉ MAL CHOISIE : le deck le plus dense en Deflect du
 # corpus rend ZÉRO écart, parce qu'il ne pose qu'une seule carte de toute la mesure — une densité de
 # LISTE n'est pas une densité de PLATEAU, et sur les 41 cartes qui impriment le mot-clef, SEPT
-# seulement sont exécutables. Détail : .agent/moteur.md#deflect-remesure, #un-cout-lu-sur-la-cible,
+# seulement sont exécutables. Détail : .agent/mesures.md#deflect-remesure, #un-cout-lu-sur-la-cible,
 # #anypower-nest-pas-un-domaine, #duree-cpu-42-2 et #la-densite-de-liste-nest-pas-une-densite-de-plateau.
 # LA TRANCHE 3 NE DÉPLACE AUCUNE COLONNE et c'est la CINQUIÈME fois qu'un refus opaque devient des
 # lignes NOMMÉES sans qu'une carte n'entre (2026-08-29) : les passives « as an additional cost »
@@ -785,7 +789,7 @@ make kpi-coverage
 # 15 (et sa règle en fait bien un coût optionnel, donc la condition posée est remplie) ; la carte
 # donnée comme l'exemple d'un coût OBLIGATOIRE est en fait OPTIONNELLE, les quatre obligatoires
 # étant tous un « kill » qui CIBLE ; la famille compte 55 nœuds sur 55 cartes et non 47 ; et le
-# motif valait 54 cartes et non 53. Détail : .agent/moteur.md#la-356-2-na-aucun-occupant,
+# motif valait 54 cartes et non 53. Détail : .agent/mesures.md#la-356-2-na-aucun-occupant,
 # #clockwork-keeper-est-la-plus-proche et #qui-ecrit-le-montant.
 # UNE PASSIVE AMIE déplace la SECONDE colonne d'un cran, et c'est la SIXIÈME façon de bouger ces
 # chiffres après l'émetteur, l'applicateur, l'artefact réparé, la classification, le prédicat de
@@ -821,7 +825,7 @@ make kpi-coverage
 # LA PAIRE DE RÉFÉRENCE BOUGE pour la seconde fois du dossier : 31,4 → 27,1 demi-tours, 18-12 →
 # 16-14, 27 → 36 choix de cible. Et la seconde paire change d'ADVERSAIRE plutôt que de porteur — la
 # carte n'est que dans UNE liste sur 36 —, où l'écart-type s'effondre de σ5,5 à σ1,8. Détail :
-# .agent/moteur.md#static-arithmetic-remesure, #pas-la-portee-self, #la-collision-didentifiants et
+# .agent/mesures.md#static-arithmetic-remesure, #pas-la-portee-self, #la-collision-didentifiants et
 # #duree-cpu-43-2.
 # LA COUCHE ABILITY D'UNE PASSIVE AMIE ne déplace la SECONDE colonne que d'UNE carte, et c'est la
 # MÊME sixième source qui gagne la moitié qu'elle n'avait pas encore (task-43, tranche 3,
@@ -849,7 +853,7 @@ make kpi-coverage
 # `Captain Farron` coûte 4 Energy + 1 Power FURY, que les runes Mind du balayage ne produisent pas.
 # ET LA REMESURE CPU VS CPU NE BOUGE RIEN, ET LE MOTIF EST STRUCTUREL : `Captain Farron` n'est dans
 # AUCUNE des 36 listes du corpus — le cas de `Fae Dragon`/`buff_spent` et de `combat_won` pour la
-# troisième fois. Détail : .agent/moteur.md#static-ability-remesure et #duree-cpu-43-3.
+# troisième fois. Détail : .agent/mesures.md#static-ability-remesure et #duree-cpu-43-3.
 # LA PROJECTION SERT DÉJÀ LA MIGHT COURANTE POUR CETTE SOURCE, ET UN TEST LE CONSTATE PLUTÔT QUE DE
 # LE SUPPOSER (task-43, tranche 4, le même jour) : `tests/Api/GameSessionFriendlyPassiveTest.php`,
 # quatre tests, exerce la Might servie par la projection pour un objet sous une passive de couche
@@ -948,7 +952,7 @@ make kpi-coverage
 # LE DIXIÈME `AwaitingKind` EST DONC UNE REMONTÉE AU DESIGN, rédigée et NON implémentée — forme
 # proposée, les cinq raisons pour lesquelles aucune des neuf ne sert la question, et le chiffre
 # qu'elle vaut (DEUX cartes sur 1 180) : docs/tasks/task-52-les-you-may.md#remontee-dixieme-kind.
-# Détail : .agent/moteur.md#loptionnel-se-scinde et #la-piste-target-est-refutee.
+# Détail : .agent/mesures.md#loptionnel-se-scinde et #la-piste-target-est-refutee.
 # `return` (124.1) ET LE `move` D'EFFET (449) DÉPLACENT LA PREMIÈRE COLONNE, ce qui n'était plus
 # arrivé depuis la task-35 : 19 / 144 / 1 017 → 21 / 144 / 1 015 (task-53, 2026-08-31), déclencheurs
 # neutralisés 6 → 5, listes de corpus 76 / 83 INCHANGÉES. `unsupported_effect` 111 → 91 —
@@ -974,7 +978,7 @@ make kpi-coverage
 # `battlefield` à Location LIÉE reste refusé par son nom, sa destination étant un binding à
 # résoudre. AUCUNE PAIRE NE MESURE LES TROIS ENTRANTES : aucune n'est dans les 36 listes du corpus,
 # le cas de `Fae Dragon` pour la CINQUIÈME fois — la seconde paire mesure donc la SORTANTE et rend
-# zéro écart graine par graine. Détail : .agent/moteur.md#return-et-move-remesure,
+# zéro écart graine par graine. Détail : .agent/mesures.md#return-et-move-remesure,
 # #returned-remesure, #return-na-aucune-game-action et #duree-cpu-53.
 # `[Tank]` (815) CHANGE L'ASSIGNATION DES DÉGÂTS (465.2.c) ET NON LE MIGHT, la QUATRIÈME famille de
 # `GrantableKeyword` après Might, Move et Play (task-54, 2026-08-31) — l'imprimé et l'accord
@@ -986,7 +990,7 @@ make kpi-coverage
 # qui QUITTENT le refus (1 jouable, 11 exécutables) + 12 refusées PLUS PROFOND (6
 # `unsupported_ability`, 2 `unsupported_trigger`, 1 chacune de `unsupported_node`,
 # `unsupported_effect`, `unsupported_field`, `trigger_subject_unknown`). Détail carte par carte :
-# .agent/moteur.md#duree-cpu-54.
+# .agent/mesures.md#duree-cpu-54.
 # ⚠️ ET L'ÉCART ENTRE LES DEUX LISTES DE CORPUS BOUGE POUR LA PREMIÈRE FOIS EN QUATORZE MESURES —
 # 76/83 → 81/89, écart 7 → 8 : `Block` (grant_keyword ciblant une unité) n'entre que dans la
 # SECONDE, les cinq autres entrantes (des unités/gear qui ne ciblent rien) dans les DEUX. C'est le
@@ -1019,7 +1023,7 @@ make kpi-coverage
 # `Recruit` et de `Sprite` rendant l'appariement ambigu par construction. Schéma 1.28
 # (`CardInstance::$isToken`, `Boardgame::$tokensCreated`), et la 186.1 (« un token hors du Board
 # CESSE d'exister ») vit UNE fois, au point de passage unique de la 124.1 que `Kill`, `Discard`,
-# `ReturnToHand` et `Recycle` adoptent. Détail : .agent/moteur.md#create-token-remesure,
+# `ReturnToHand` et `Recycle` adoptent. Détail : .agent/mesures.md#create-token-remesure,
 # #le-descripteur-ecrit-letat, #la-186-1-a-un-point-de-passage et #duree-cpu-55.
 # LES DETERMINERS `self` ET `each` (355.10.d) AGISSENT SANS DÉSIGNER, et c'est la NEUVIÈME façon
 # de bouger ces chiffres — la PREMIÈRE qui n'ajoute AUCUN handler (task-56, 2026-09-02) : les huit
@@ -1063,7 +1067,7 @@ make kpi-coverage
 # de la task-23 tranche 1) : les deux listes de la paire de référence portent une entrante, donc la
 # partie CPU dont `attaque-cible` était dérivé n'existe plus — graine 14 → 15, 462 pas → 158, et
 # HUIT décisions du relevé CPU ne sont pas rejouables par un humain parce que le SMART PASS les
-# accomplit pour lui. Détail : .agent/moteur.md#determiners-remesure, #self-nest-pas-une-cible,
+# accomplit pour lui. Détail : .agent/mesures.md#determiners-remesure, #self-nest-pas-une-cible,
 # #le-meme-evaluateur, #each-zone-battlefield, #les-refus-nommes-tiennent et #duree-cpu-56.
 # Aujourd'hui : 29 cartes sur 1 180 COMPILENT un effet, 177 sont exécutables sans rien exécuter,
 # et 974 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
@@ -1081,7 +1085,7 @@ make kpi-coverage
 # cartes entrent (57 → 65, 1 111 → 1 103), `unsupported_keyword` descend de 224 à 195, et vingt et
 # une autres se font refuser plus PROFOND, ce qui est le comportement voulu. Aucune n'entre dans
 # les douze : un mot-clef de Might n'exécute rien, il modifie une caractéristique. Détail carte par
-# carte : .agent/moteur.md#assault-shield-remesure.
+# carte : .agent/mesures.md#assault-shield-remesure.
 # UN HANDLER DE PLUS déplace la PREMIÈRE colonne, ce qui n'était plus arrivé depuis la task-16 :
 # la tranche 2 de la task-23 (2026-08-25) compile le nœud `modifier` arithmétique à durée
 # (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) —
@@ -1089,7 +1093,7 @@ make kpi-coverage
 # BAISSE de Might de ce moteur. `unsupported_node` descend de 186 à 169 (`modifier` ×34 quitte la
 # tête du rapport) et DOUZE cartes se font refuser plus profond, dix d'entre elles sous
 # `targeting_effect` — leur `modifier` compile, c'est leur cible qui les retient. Détail carte par
-# carte, et l'artefact incomplet d'`En Garde` : .agent/moteur.md#modifier-remesure.
+# carte, et l'artefact incomplet d'`En Garde` : .agent/mesures.md#modifier-remesure.
 # UN ÉMETTEUR DE PLUS déplace la TROISIÈME colonne dans l'autre sens, et c'est la seconde fois :
 # la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur
 # `unit_buffed` dans le même commit, donc les DEUX capacités qui l'écoutaient cessent d'être inertes
@@ -1098,7 +1102,7 @@ make kpi-coverage
 # `discard` l'a été entre la 7b et la tranche 1. Les HUIT porteuses d'un `buff` changent de motif
 # vers un refus plus précis (`unsupported_effect` 77 → 69, `targeting_effect` 33 → 42) — leur
 # instruction compile, c'est la FORME de leur cible qui les retient. Détail carte par carte :
-# .agent/moteur.md#buff-sans-carte, et la remesure .agent/moteur.md#buff-remesure.
+# .agent/mesures.md#buff-sans-carte, et la remesure .agent/mesures.md#buff-remesure.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
 # non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
@@ -1179,8 +1183,8 @@ make kpi-coverage
 # mouvement du chantier : les neuf cartes que la couche retenait sont refusées plus profond pour
 # huit d'entre elles. Elle apporte pourtant une PREMIÈRE que personne n'avait prévue — c'est la
 # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un
-# Showdown puisse offrir. Détail carte par carte : .agent/moteur.md#grant-keyword-remesure, et la
-# conséquence sur le Smart Pass : .agent/moteur.md#une-action-enfin.
+# Showdown puisse offrir. Détail carte par carte : .agent/mesures.md#grant-keyword-remesure, et la
+# conséquence sur le Smart Pass : .agent/mesures.md#une-action-enfin.
 # UN TROISIÈME ÉMETTEUR fait remonter la TROISIÈME colonne, et c'est le seul du dépôt livré SEUL —
 # sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le
 # premier détecteur de TRANSITION du moteur. Il ne suit aucun geste : le Cleanup compare la Might
@@ -1192,7 +1196,7 @@ make kpi-coverage
 # dans un seul des quatre producteurs se tairait pour les trois autres — et sa condition de levée
 # (« il arrive avec les quatre producteurs ») était écrite avec lui. Le motif de refus mesuré n'est
 # PAS celui que le cadrage annonçait (`unsupported_trigger: role:none` et non `cost_gated`, `role:none`
-# 20 → 24) : détail carte par carte, .agent/moteur.md#became-mighty-remesure et #pas-cost-gated.
+# 20 → 24) : détail carte par carte, .agent/mesures.md#became-mighty-remesure et #pas-cost-gated.
 # UN QUATRIÈME ÉMETTEUR NE DÉPLACE RIEN DU TOUT, et c'est le premier du dépôt dont on puisse le
 # dire : la task-26 (2026-08-25) écrit `Buff::spend()` (702.2.b) et son cri `buff_spent`, donc
 # l'événement quitte `UnemittedEvent` pour `GameEvent` (6 émetteurs → 7, 28 verdicts → 27) — et les
@@ -1204,7 +1208,7 @@ make kpi-coverage
 # le SEUL obstacle ; celle-ci en a deux. Le handler `spend_buff` n'existe d'ailleurs pas et ne peut
 # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible,
 # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail :
-# .agent/moteur.md#spend-buff-remesure et #fae-dragon-ne-bouge-pas.
+# .agent/mesures.md#spend-buff-remesure et #fae-dragon-ne-bouge-pas.
 # UN PROCESSUS DE PLUS ne déplace AUCUNE colonne et rend pourtant 172 refus lisibles, ce qui est un
 # quatrième mouvement possible : la tranche 1 de la task-29 (2026-08-25) écrit le Process of Play
 # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus
@@ -1218,7 +1222,7 @@ make kpi-coverage
 # Mastermind`, que sa troisième capacité `static` refuse. C'est le troisième « écrit et
 # inatteignable » du dépôt après `discard` et `buff`, et la tranche 2 l'ouvrira : `exhaust:self` est
 # le coût de 105 des 106 coûts non standard et rend SEPT cartes exécutables. Détail :
-# .agent/moteur.md#activees-remesure et #tranche-1-sans-carte.
+# .agent/mesures.md#activees-remesure et #tranche-1-sans-carte.
 # LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29
 # (2026-08-25) en ouvre HUIT : `exhaust:self` (105 des 106 coûts `exhaust` du corpus), `kill:self` et
 # `spend_buff:self` sont payés par la SOURCE, donc sans rien demander à personne — 18 / 71 / 1 091,
@@ -1230,7 +1234,7 @@ make kpi-coverage
 # spectaculaire. ET C'EST CETTE MESURE QUI A TROUVÉ UNE ZONE MANQUANTE : la Legend Zone est sur le
 # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux
 # Battlefields, et les capacités d'un Legend auraient été inatteignables POUR TOUJOURS plutôt que
-# tard. Détail : .agent/moteur.md#activees-couts-remesure et #la-legend-zone-est-sur-le-board.
+# tard. Détail : .agent/mesures.md#activees-couts-remesure et #la-legend-zone-est-sur-le-board.
 # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE
 # COLONNE — 18 / 71 / 1 091, chaque motif tête pour tête, les deux listes de corpus à 29 et 35. Ce
 # n'est ni un échec ni une surprise : la tranche ne touche ni au compilateur ni à la liste jouable,
@@ -1251,7 +1255,7 @@ make kpi-coverage
 # d'activation de la task-29 — `fromKeywordId` n'est lu nulle part dans `src/`, donc ces quarante
 # capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit :
 # « Equip is functionally short for "[Cost]: Attach this gear to a unit you control" » — un
-# raccourci d'écriture, pas un mécanisme. Détail carte par carte : .agent/moteur.md#attach-remesure.
+# raccourci d'écriture, pas un mécanisme. Détail carte par carte : .agent/mesures.md#attach-remesure.
 # L'EFFECT TEXT (136) DEVIENT ACTIF SOUS ATTACHEMENT et ne déplace AUCUNE colonne — tranche 3 de la
 # task-30 (2026-08-25), 18 / 93 / 1 069 inchangé. Ce qui bouge est une OFFRE que ces colonnes ne
 # comptent pas : la tranche 2 avait transformé un silence EXACT (136.2.b rend la section inactive,
@@ -1262,7 +1266,7 @@ make kpi-coverage
 # 29 le perdent ; sur les 25 exécutables, trois restent équipables. ⚠️ ET UNE SEULE CARTE DU CORPUS
 # ÉCOUTE par sa section 136 — `Sacred Shears`, `permanent_killed` → `draw` ; les quatorze autres
 # sont bloquées par leur événement, par leur effet, ou par les deux. Détail :
-# .agent/moteur.md#effect-text-actif et #une-seule-ecoute.
+# .agent/mesures.md#effect-text-actif et #une-seule-ecoute.
 # UN ÉMETTEUR DE PLUS ferme un CAS ENTIER, ce qui n'était jamais arrivé : la task-37 (2026-08-25)
 # écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd
 # HUIT cartes et la troisième les gagne. Elles écoutaient leur PROPRE Move et étaient jouables
@@ -1281,7 +1285,7 @@ make kpi-coverage
 # rôle pour se faire refuser par son effet. Le cadrage annonçait 47 écoutantes et prévoyait que les
 # huit deviennent « jouables ET mobiles » : les deux moitiés sont fausses, mesurées.
 # Détail carte par carte, la forme nichée et sa sonde chiffrée :
-# .agent/moteur.md#move-completed-remesure, #le-role-est-niche, #le-marchand-a-deux-murs.
+# .agent/mesures.md#move-completed-remesure, #le-role-est-niche, #le-marchand-a-deux-murs.
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; elles
 # sont 42 depuis que le `modifier` puis le `buff` compilent — le compte a REMONTÉ parce que dix cartes y sont
 # ARRIVÉES d'un refus plus grossier (`unsupported_node: modifier`), et chacune est désormais refusée
@@ -1294,7 +1298,7 @@ php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
 make effects-coverage
 
-# La REMESURE CPU contre CPU, reproductible (`.agent/moteur.md#duree-cpu-16`) — N parties montées
+# La REMESURE CPU contre CPU, reproductible (`.agent/mesures.md#duree-cpu-16`) — N parties montées
 # et déroulées par le VRAI chemin (`RiftboundStartGameSession` puis `advance()` en boucle, un
 # snapshot par pas), graines 1..N, et un tableau de ce qui s'y est produit : demi-tours, victoires,
 # cartes jouées, taps, cibles, choix, résolutions par effet, Burn Out, et la suite des longueurs
@@ -1320,7 +1324,7 @@ make effects-coverage
 # de genres (jouer avant bouger) que le vecteur uniforme n'a pas, donc le siège qui note bouge au
 # lieu de poser et développe moins. Ce n'est pas un défaut du scoreur : c'est ce qu'« aucun poids
 # choisi » veut dire. Détail, contrôle de siège et les deux autres paires :
-# .agent/moteur.md#duree-cpu-31 et #pourquoi-le-score-fait-pire.
+# .agent/mesures.md#duree-cpu-31 et #pourquoi-le-score-fait-pire.
 # La base jetable prend une étape de plus depuis la task-31 — `riftbound:ai:profiles:import` —,
 # sans quoi un `--behaviour` `best_score:…` échoue avant la première partie. Les sept lignes qui la
 # montent sont dans le docblock de la commande.
@@ -1466,7 +1470,7 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 # `js-e2e-full` de **16 min 50** (52 verts). La cause n'a rien à voir avec le défaut ci-dessus :
 # la tranche 1 de la task-23 fait APPLIQUER `[Assault X]` et `[Shield X]`, donc le camp qui subissait
 # joue enfin sept cartes de plus et les parties CPU vs CPU sont deux fois plus courtes
-# (`.agent/moteur.md#duree-cpu-23`, 62,4 → 29,2 demi-tours sur 30 graines). Le « 45 / T46 » de ce
+# (`.agent/mesures.md#duree-cpu-23`, 62,4 → 29,2 demi-tours sur 30 graines). Le « 45 / T46 » de ce
 # jour-là RESSEMBLE au faux chiffre du 2026-08-16 et n'a rien de commun avec lui : celui-ci porte
 # l'assertion `lifecycle === 'finished'`, et la partie est bien conclue. Le plafond du parcours n'a
 # PAS été rabaissé — il garde ses quarante minutes, parce qu'un plafond protège d'un moteur qui

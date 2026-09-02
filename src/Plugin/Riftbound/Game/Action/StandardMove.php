@@ -72,7 +72,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * refusées à la compilation — 41 sur la forme NICHÉE de leur `reference.role`, que ce compilateur ne
  * lit pas, et le marchand en plus sur son effet `cost_gated`. C'est un émetteur écrit et **sans
  * auditeur**, exactement comme `became_mighty` depuis la task-25, et les deux murs sont chiffrés
- * dans `.agent/moteur.md#move-completed-sans-auditeur`.
+ * dans `.agent/mesures.md#move-completed-sans-auditeur`.
  *
  * <a id="pas-le-type"></a>
  * ## Il ne vérifie PAS que la carte est une Unit, et c'est une frontière, pas un trou

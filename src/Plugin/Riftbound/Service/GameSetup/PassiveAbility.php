@@ -59,7 +59,7 @@ use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
  * - **la quatorzième est `Crimson Pigeons`** (unl-154-219), dont le texte imprimé est « *I have +2
  *   [M] **while I'm attacking with another unit*** » et dont l'artefact ne porte **ni** condition
  *   **ni** durée conditionnelle : le `while` a été perdu au site que la tranche 1 tarife
- *   (`ModifierGrantParser::trailingClause`, 8 cartes après elle, `.agent/moteur.md#trailing-clause-tarife`
+ *   (`ModifierGrantParser::trailingClause`, 8 cartes après elle, `.agent/mesures.md#trailing-clause-tarife`
  *   la nomme). L'appliquer donnerait +2 **en permanence** à une unité que sa carte ne renforce
  *   qu'en attaquant accompagnée — c'est-à-dire appliquer **PLUS** que la carte, le sens NON SÛR que
  *   `#en-garde-incomplet` distingue depuis la task-23 et que la tranche 1 de cette task existait
@@ -400,7 +400,7 @@ final class PassiveAbility
     /**
      * 359.3.f.1 / 141.1.a.1 — « *here* », que la grammaire écrit `is_at_my_battlefield` et que le
      * moteur lit comme une **Location** depuis la task-40 tranche 3
-     * (`.agent/moteur.md#ici-lit-une-location`).
+     * (`.agent/mesures.md#ici-lit-une-location`).
      *
      * Toute autre `namedCondition` refuse par son nom : `is_buffed`, `is_token`, `is_stunned` sont
      * des états que rien ne relit ici, et les servir à moitié renforcerait des unités que la carte

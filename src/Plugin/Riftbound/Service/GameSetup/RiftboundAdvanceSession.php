@@ -533,7 +533,7 @@ final readonly class RiftboundAdvanceSession
      * cette famille : ce pas n'avait rien à drainer tant que le Combat n'émettait rien de son cru.
      * La tranche 2 de la task-40 lui donne `combat_won` (466.3) et `conquered` (469.1), donc le
      * silence a cessé d'être inoffensif — et c'est en écrivant le test de la 2b qu'il s'est vu.
-     * Corrigé ici, et la remesure publie ce que ça déplace (`.agent/moteur.md#duree-cpu-40-2`).
+     * Corrigé ici, et la remesure publie ce que ça déplace (`.agent/mesures.md#duree-cpu-40-2`).
      */
     private function combatStep(GameSession $session, Boardgame $board, CombatTaskId $task): AdvancedStep
     {
@@ -1122,7 +1122,7 @@ final readonly class RiftboundAdvanceSession
      * Ce `match` levait ici depuis la sous-tranche 5.1.1, sous un motif qui était **mesuré** :
      * « *un siège CPU tape ses runes AVANT de poser sa carte, donc le pool couvre au `play:` et il
      * ne laisse aucun item Pending derrière lui* » — 553 lignes `kind: pay` tombées à zéro
-     * (`.agent/moteur.md#duree-cpu-16`). C'était exact tant que le Total Cost se lisait à
+     * (`.agent/mesures.md#duree-cpu-16`). C'était exact tant que le Total Cost se lisait à
      * l'annonce.
      *
      * **La 356.2.a.2 le rend faux, et pas par un défaut de la politique** : le surcoût de

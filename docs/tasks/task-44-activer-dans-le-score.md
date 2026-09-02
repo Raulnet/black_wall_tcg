@@ -19,7 +19,7 @@ jugement qu'un `CardScorer` porterait, et qu'aucune ligne de ce moteur ne sait p
 existe depuis la task-31 (`ScoringPolicy`, sept lectures), et **`MainPhaseActionKind::Activate` n'est
 pas dans ses candidates** — la task-38 l'a mesuré en cent trente-six poses : « *136 cartes qui sortent
 d'une main et n'y font plus rien* », parce qu'aucun `[Equip]` n'est jamais activé
-(`.agent/moteur.md#duree-cpu-38`).
+(`.agent/mesures.md#duree-cpu-38`).
 
 L'optimiseur (task-36) a **égalé** l'aveu sans le battre, en retrouvant seul `ORDER = [Play, Move]`.
 Ce qu'il ne pouvait pas trouver est un coup que **personne** ne lui offrait : activer.
@@ -46,7 +46,7 @@ Ce qu'il ne pouvait pas trouver est un coup que **personne** ne lui offrait : ac
   `#tape-puis-pose`), `RiftboundPlayableCards` `#le-cout-d-une-activation`, `RiftboundActivations`.
 - `src/Core/Optimizer/` (`GeneticOptimizer`, `OptimizerSettings` `#pourquoi-ces-valeurs`,
   `#les-ex-aequo`, `CandidateEvaluator`, `WeightUpdater` `#deux-flush`), `riftbound:ai:optimize`,
-  `riftbound:game:simulate`, `.agent/moteur.md#duree-cpu-36` (`#le-pas-etait-trop-court`,
+  `riftbound:game:simulate`, `.agent/mesures.md#duree-cpu-36` (`#le-pas-etait-trop-court`,
   `#le-taux-du-run-est-optimiste`), `#duree-cpu-31` (`#pourquoi-le-score-fait-pire`).
 - `.agent/ai.md` (les deux écarts datés de l'algorithme), `.agent/database.md` (`provenance`).
 
@@ -115,7 +115,7 @@ Fiora/Garen : le nombre d'`activate:` pris par `best_score` (0 → N), l'issue a
 ?) ; Lux/Garen sous `deck_plan` identique ; deux runs publiés (`optimizer_runs`,
 `heuristic_snapshots`, deux profils `measured`), le tableau de confrontation sur graines vierges ;
 `make test` +N, stan, cs ; `db-e2e` sept plateaux inchangés (aucun plateau ne joue `best_score`) ;
-`.agent/moteur.md#duree-cpu-44`, `.agent/ai.md`, `.agent/roadmap.md` phase 5.
+`.agent/mesures.md#duree-cpu-44`, `.agent/ai.md`, `.agent/roadmap.md` phase 5.
 
 ## Hors périmètre — nommé
 
@@ -166,7 +166,7 @@ cette commande compte des **compilations**, qui ne dépendent d'aucun plateau.
 ### Les mesures
 
 Les deux tableaux, les suites graine par graine et le zéro d'activations mesuré :
-`.agent/moteur.md#duree-cpu-44` et `#zero-activation-mesure`.
+`.agent/mesures.md#duree-cpu-44` et `#zero-activation-mesure`.
 
 En résumé — `deck_plan` **ne bouge pas**, sur les deux paires (dont l'une reproduit au caractère
 près la valeur **publiée** par `#duree-cpu-43-2`) ; et `best_score:uniform` sur `Fiora / Garen`
@@ -178,7 +178,7 @@ près la valeur **publiée** par `#duree-cpu-43-2`) ; et `best_score:uniform` su
 2. **la mesure d'entrée du dossier est périmée** : il donne « 2-28, 298 cartes » pour
    `Fiora / Garen` (le chiffre de `#duree-cpu-38`, 2026-08-26) et la mesure du jour rend
    **1-29, 315 cartes** — quatre tranches ont déplacé le moteur entre les deux
-   (`.agent/moteur.md#le-cadrage-comptait-2-28`) ;
+   (`.agent/mesures.md#le-cadrage-comptait-2-28`) ;
 3. **les « 2 activations » de la première sonde n'existent pas** : elles avaient été comptées sur
    des sessions laissées par les runs **plantés**. Sur le run propre, le compte est **0** ;
 4. **`RefusalCode` gagne un second site** pour `NoLegalTarget` et non un code neuf — deux règles
@@ -237,7 +237,7 @@ Les deux partagent **tout sauf la paire** — mêmes réglages, **même graine d
 | **`best_score:lux-v3`** | **17 / 13** | **9 / 21** |
 
 Le détail, les deux vecteurs, les activations prises et les quatre ⚠️ :
-`.agent/moteur.md#duree-cpu-44-2`.
+`.agent/mesures.md#duree-cpu-44-2`.
 
 ### ⚖️ n°3 — la condition est REMPLIE et le défaut ne change pas
 

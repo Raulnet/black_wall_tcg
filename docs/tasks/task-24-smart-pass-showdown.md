@@ -4,7 +4,7 @@
 (Raulnet) : option A partout — le Combat Showdown est dans la fenêtre, et le scénario task-22 se
 re-dérive avec un deck qui porte `Cleave`.** Pur moteur, une tranche, zéro schéma, zéro CSS, zéro JS. C'est la première des huit suites
 planifiées dans `.local/last_task_reporting.md`, et la plus petite : une dette **datée** que
-`.agent/moteur.md#une-action-enfin` porte depuis la tranche 4 de la task-23.
+`.agent/mesures.md#une-action-enfin` porte depuis la tranche 4 de la task-23.
 
 > **Note d'exécution** : la task touche `src/`, donc elle se mène en **worktree**
 > (`.claude/worktrees/agent-a7b1a2f7fc541526d`, `reset --hard main` d'abord — `vendor`, `CardAst`,

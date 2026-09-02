@@ -32,7 +32,7 @@ Le corpus porte `spend_buff` sous **deux formes** que la grammaire produit déj�
 - `Game/CardInstance.php` — `$buffed`, `placeBuff()`, `isBuffed()`.
 - `Game/Trigger/UnemittedEvent.php` `BuffSpent`, `GameEvent.php` `UnitBuffed`.
 - `Game/Effect/EffectExecutor.php` et le handler `buff` — la forme d'un handler à cible.
-- `.agent/moteur.md#buff-remesure`, `#buff-sans-carte`.
+- `.agent/mesures.md#buff-remesure`, `#buff-sans-carte`.
 
 ## Existant
 
@@ -191,7 +191,7 @@ précisément pour que ce coût-là « *se branche sur un geste qui existe* ».
   `create_token` ;
 - **et elle est refusée depuis la tranche 3 de la task-23**, sous `targeting_effect:
   buff:determiner:up_to` — par son **autre** capacité, celle qui *pose* un compteur sur « *up to 4
-  friendly units* » (355.13, `.agent/moteur.md#buff-sans-carte`).
+  friendly units* » (355.13, `.agent/mesures.md#buff-sans-carte`).
 
 Ce n'est pas un détail de comptage, c'est la **borne du cas 1 de `#grain-action`** : la vacuité ne
 rend jouable qu'une carte dont le déclencheur inerte est le **seul** obstacle. Les trois émetteurs

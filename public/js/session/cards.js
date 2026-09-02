@@ -153,7 +153,7 @@ export function face(card, { variant = null } = {}) {
  * le serveur sert `attachments` sur les **deux** Locations du Board — la garnison d'un Battlefield
  * *et* la Base (`.agent/routing.md`) — et la Base passe par `flow()`, qui ne pose aucune de ces
  * trois-là. Une unité s'équipe le plus souvent **chez elle** avant de marcher
- * (`.agent/moteur.md#might-a-la-base`), donc la poser côté garnison seulement aurait laissé le cas
+ * (`.agent/mesures.md#might-a-la-base`), donc la poser côté garnison seulement aurait laissé le cas
  * le plus fréquent aveugle.
  *
  * Le NOMBRE est écrit, là où `data-buffed` est une présence nue : la 702.3 borne un compteur à un,

@@ -186,7 +186,7 @@ qu'aucune politique n'ait changé — c'est le nombre de cartes jouables qui bou
 stratégie.
 
 **Une seconde paire, choisie sur ce que le deck JOUE et non sur la densité de sa liste**
-(`.agent/moteur.md#la-densite-de-liste-nest-pas-une-densite-de-plateau`) : `Vex Champion Deck`
+(`.agent/mesures.md#la-densite-de-liste-nest-pas-une-densite-de-plateau`) : `Vex Champion Deck`
 porte 2 `Mutated Mouser` + 2 `Vex, Mocking` — quatre Tanks au MainDeck —, et son `.playbook.json`
 est PÉRIMÉ (`event:unit_stunned` n'est plus apparié), donc les deux sièges tournent sous
 `unplayable_first_turn` plutôt que `deck_plan`, pour la même raison de mesure que
@@ -199,7 +199,7 @@ est PÉRIMÉ (`event:unit_stunned` n'est plus apparié), donc les deux sièges t
 | après (task-54) | 17 / 49 / **26,5** / σ8,9 | **5 / 25** | 400 | 1 759 | **29** | 297 | 11 608 | **1** |
 
 **C'est le plus gros déplacement d'issue de tout ce dossier après Assault/Shield**
-(`.agent/moteur.md#duree-cpu-23`) : un deck qui perdait ses **trente** parties en gagne **cinq**, et
+(`.agent/mesures.md#duree-cpu-23`) : un deck qui perdait ses **trente** parties en gagne **cinq**, et
 le mécanisme se lit dans les Burn Out — **10 → 1**. Sans Tank, les Mutated Mouser et Vex Mocking de
 Vex mouraient au premier coup porté (le retrait de Lux les assignait librement), leur plateau ne
 développait jamais, et le deck s'épuisait avant d'avoir pu se battre ; avec Tank, ils absorbent les
@@ -226,7 +226,7 @@ domaine (`InteractionIndex`, `DeckChainsController`, `RiftboundDeckInteractions`
 
 ### Documentation
 
-`.agent/moteur.md#duree-cpu-54` (la remesure des deux paires), le bloc `effects:coverage` du
+`.agent/mesures.md#duree-cpu-54` (la remesure des deux paires), le bloc `effects:coverage` du
 `CLAUDE.md` racine (narrative de mouvement + ligne « Aujourd'hui »), `CombatProcess::assign()` et
 son `#ecarte` (déjà repris dans le code : la 465.2.c.2 n'est plus écartée, la 815.1.c.5+ et
 `Backline` le restent, nommément), `MightKeyword::TANK` (déjà repris : « n'est plus le faux frère

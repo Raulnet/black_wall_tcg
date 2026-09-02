@@ -224,7 +224,7 @@ le pose avec la désignation d'attaquant, le seul montage où une confusion prod
 **Trois cartes quittent le refus** — `Vault Breaker` (unl-010-219, jouable avec effet),
 `Laurent Bladekeeper` (sfd-096-221) et `Nocturne, Horrifying` (ogn-194-298, par le cas 1 de
 `#grain-action`) — et **quinze changent de motif**, chacune vers un refus plus profond. Détail carte
-par carte : `.agent/moteur.md#ganking-remesure`.
+par carte : `.agent/mesures.md#ganking-remesure`.
 
 **⚠️ ÉCART AU CADRAGE : `Gem Jammer` (sfd-007-221) n'entre PAS.** Le dossier la nommait avec
 `Vault Breaker` comme l'une des deux entrantes ; son `grant_keyword` compile bien, et c'est sa
@@ -239,7 +239,7 @@ parties **rallongent**, ce qui est le sens qu'on attend d'une garnison qui peut 
 Conquer cesse d'être définitif par accident. `Vi Champion Deck` (2 `Vault Breaker`) contre le même
 `Garen` isole l'autre moitié : **27 résolutions de `modifier:grant_keyword:ganking:this_turn`**, et
 la suite des demi-tours est **identique graine par graine** avant comme après. Détail et lecture :
-`.agent/moteur.md#duree-cpu-28-1` et `#duree-cpu-28-2`. Base de mesure supprimée.
+`.agent/mesures.md#duree-cpu-28-1` et `#duree-cpu-28-2`. Base de mesure supprimée.
 
 **`make db-e2e` a ROUGI, bruyamment, et c'est ce qu'on lui demandait.** Le plateau pré-monté
 `cible-attendue` offrait **4 candidates** à la 355.8 ; il en offre **3**, dans un autre ordre, parce
@@ -356,7 +356,7 @@ Location offerte, et la Base est première. Corrigé dans la même tranche, avec
 `Soulspinner` (ven-123-166, `[Ambush]` nu) — et **19 sont refusées plus profond**, sur six motifs.
 C'est **exactement la forme** du mouvement de Ganking, et c'est ce que la task apprend en deux fois :
 un mot-clef qui refusait une carte n'était pas son seul obstacle. Détail :
-`.agent/moteur.md#ambush-remesure`.
+`.agent/mesures.md#ambush-remesure`.
 
 **CPU vs CPU.** La paire de référence ne bouge **pas d'un chiffre** (32,1 / σ9,5, 20-10, 427 cartes,
 suite identique graine par graine) — ni `Lux` ni `Garen` ne porte `[Ambush]`. La seconde paire est

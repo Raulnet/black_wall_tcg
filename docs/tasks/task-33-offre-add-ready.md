@@ -164,7 +164,7 @@ aurait affirmé l'inverse, et il n'existe pas.
 `draw` 138 / `deal_damage` 84 / `kill` 54. Un écart aurait été un défaut ; il n'y en a aucun.
 
 **Le chiffre qui dit ce que l'offre mentait**, mesuré sur les deux mêmes bases jetables à un
-`git stash` près (`.agent/moteur.md#duree-cpu-33`) :
+`git stash` près (`.agent/mesures.md#duree-cpu-33`) :
 
 | `session_decisions`, `kind = discretionary` | avant | après |
 |---|---|---|
