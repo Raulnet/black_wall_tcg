@@ -1244,6 +1244,63 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **355.10.d — « *buff me* » n'est pas une cible**, et c'est la ligne que la task-56 a retirée
+     * de la table ci-dessous.
+     *
+     * ```
+     * 355.10.d.   It is programmatically selected based on its characteristics rather than chosen
+     *             by the spell or ability's controller.
+     * 355.10.d.1. This exception applies solely to objects for which no choice is ever possible.
+     * ```
+     *
+     * C'est la forme d'`#empower-self` sur un autre effet, et les deux assertions ne disent pas la
+     * même chose : la première dit que la carte entre, la seconde que **personne n'a de question à
+     * poser** — un pas qui porterait une `requirement` demanderait au joueur de désigner ce que la
+     * règle lui refuse de choisir. `ExecutableEffect::mayNameItsSource()` répond `true` pour `Buff`
+     * parce que **18 nœuds du corpus l'écrivent**, jamais parce que la 355.10.d le distinguerait
+     * d'un autre : elle ne nomme aucun effet.
+     */
+    public function test_a_buff_that_names_its_own_source_compiles_without_a_target(): void
+    {
+        $this->artifact('self-buffer', [$this->spellEffect(
+            array_merge($this->action('buff', null), ['target' => $this->selfTargetNode()]),
+        )]);
+
+        $compilation = $this->compiler()->compile('self-buffer');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertTrue($compilation->effect->steps[0]->onSource);
+        self::assertNull($compilation->effect->steps[0]->requirement, '355.10.d : ce n’est pas une cible');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **359.3.e.14 — et le resserrement de la task-53 ne se défait PAS avec elle.**
+     *
+     * Un `determiner: self` dont la `reference` nomme une **liaison** n'est pas la source : c'est
+     * la cible qu'un pas antérieur a déjà choisie. Les deux formes portent le même déterminant,
+     * donc les confondre ferait buffer la carte qui parle plutôt que celle dont elle parle — sans
+     * erreur et sans trace. Le test le dit sur `buff`, l'effet que la task-56 vient d'ajouter à la
+     * famille : ce qu'elle élargit est la LISTE des effets, jamais le prédicat
+     * (`RiftboundEffectCompiler::namesItsSource()` `#nomme-sa-source`).
+     *
+     * **La ligne `buff:determiner:self` n'a donc pas disparu du vocabulaire** — elle a cessé de
+     * décrire la forme que le corpus écrit. C'est ce que ce test constate, et c'est pourquoi il
+     * assère le détail plutôt que le seul refus.
+     */
+    public function test_a_buff_whose_self_names_a_binding_is_not_its_source(): void
+    {
+        $target = $this->selfTargetNode();
+        $target['reference'] = ['role' => 'target_binding'];
+        $this->artifact('bound-buffer', [$this->spellEffect(
+            array_merge($this->action('buff', null), ['target' => $target]),
+        )]);
+
+        $this->assertRefused('bound-buffer', EffectCompilationRefusal::TargetingEffect, 'buff:determiner:self');
+    }
+
+    /**
      * <a id="buff-sans-carte"></a>
      * **Les formes de cible qu'un `buff` du corpus prend et que ce moteur REFUSE, datées.**
      *
@@ -1254,7 +1311,6 @@ final class RiftboundEffectCompilerTest extends TestCase
      * | Carte | Détail du refus | Ce que la règle demande |
      * |---|---|---|
      * | `Fae Dragon`, `Kinkou Monk` | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
-     * | `Peak Guardian` | `buff:determiner:self` | « *buff **me*** », 355.15 |
      * | `Pit Rookie` | `buff:filter:excludes` | « *another* friendly unit », 355.9.b |
      * | `Showstopper` | `buff:zone:base` | « *in your base* », une seconde zone de candidats |
      * | `Arena Bar` | `buff:filter:namedConditions:is_exhausted` | 414.1 — un état de la candidate |
@@ -1269,6 +1325,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      * entre. `Spirit's Refuge` (ogn-063-298) entre avec elle, sous `triggered:buff`, qui n'existe
      * plus : une capacité déclenchée qui cible compile. **Deux lignes ont donc quitté cette table
      * en gagnant leur producteur**, et c'est ce que ce test existe pour rendre visible.
+     *
+     * **⚠️ ET UNE TROISIÈME L'A QUITTÉE LE 2026-09-02 (task-56)** : « *buff **me*** » n'est pas une
+     * cible (355.10.d — « *for which no choice is ever possible* »), donc son pas nomme sa source
+     * et la ligne `buff:determiner:self` a **cessé d'exister**. Elle est remplacée par sa
+     * vérification OPPOSÉE, {@see self::test_a_buff_that_names_its_own_source_compiles_without_a_target()} —
+     * la stance des tasks 28 et 54 : un garde « refusé » devient un garde « appliqué », il ne
+     * s'efface pas. `Peak Guardian` (ogn-223-298), la carte qui portait cette ligne, reste refusée
+     * et **plus profond** — « *buff me. **Then, if I am at a battlefield**, buff all other friendly
+     * units there* » : son premier pas compile, et c'est la condition du second qui la retient
+     * (`unsupported_node: conditional:named:is_at_battlefield`).
      *
      * @param array<string, mixed> $overrides
      */
@@ -1297,8 +1363,6 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
 
         // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
-        yield 'self' => [['determiner' => 'self'], 'buff:determiner:self'];
-
         // `Arena Bar` (ogn-124-298) — « an exhausted friendly unit » : le prédicat se lit sur la CANDIDATE
         // (414.1) et non sur sa Location, donc il demande une lecture que `TargetRequirement` n'a
         // pas. C'est la forme qui a remplacé `here` ici le 2026-08-27 (`#ici-nomme`) : le refus ne
@@ -1347,9 +1411,15 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **355.8** — tout ce que la contrainte ne représente pas reste refusé, et le détail **nomme la
      * forme** plutôt que l'effet.
      *
-     * C'est ce qui rend le refus actionnable : `determiner:each` (355.10.d) et `filter:excludes`
+     * C'est ce qui rend le refus actionnable : `determiner:up_to` (355.13) et `filter:excludes`
      * (355.9.b) ne se ferment pas par le même travail, là où un détail `deal_damage` disait
      * seulement « une cible », ce que le motif dit déjà.
+     *
+     * **⚠️ `determiner:each` A QUITTÉ CETTE LISTE LE 2026-09-02 (task-56)** et n'y est pas remplacé
+     * par un synonyme : la 355.10.d en fait un **ensemble** et non une cible, donc il compile —
+     * {@see self::test_a_deal_damage_on_each_object_describes_a_set()} est sa vérification opposée.
+     * Ce qui prend sa place ici est `determiner:any` (355.11), une forme que le corpus écrit et que
+     * la contrainte ne porte toujours pas.
      *
      * @param array<string, mixed> $overrides
      */
@@ -1365,6 +1435,99 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * <a id="un-each-decrit-un-ensemble"></a>
+     * **355.10.d — « *deal 1 to each enemy unit* » DÉCRIT un ensemble et ne demande rien.**
+     *
+     * ```
+     * 355.10.d.   It is programmatically selected based on its characteristics rather than chosen
+     *             by the spell or ability's controller. e.g., "Kill all units at battlefields"
+     *             doesn't target anything.
+     * ```
+     *
+     * Les trois assertions ne disent pas la même chose, et c'est le point : la contrainte est
+     * **construite** (c'est la même description, 355.9.b, lue par la même méthode), elle est portée
+     * par le champ qui ne produit **aucune question** (`EffectStep` `#pourquoi-pas-le-meme-champ`),
+     * et `targetRequirements()` — la lecture dont l'attente `target` sort — ne la voit pas. Une
+     * seule des trois manquerait et le moteur demanderait à un joueur de désigner ce que la
+     * 355.10.d lui refuse de choisir.
+     */
+    public function test_a_deal_damage_on_each_object_describes_a_set(): void
+    {
+        $target = array_merge($this->targetNode(), ['determiner' => 'each']);
+        $this->artifact('sweeper', [$this->spellEffect(
+            array_merge($this->action('deal_damage', 1), ['target' => $target]),
+        )]);
+
+        $compilation = $this->compiler()->compile('sweeper');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertNotNull($compilation->effect->steps[0]->eachRequirement, '355.10.d — l’ensemble est décrit');
+        self::assertSame(['unit'], $compilation->effect->steps[0]->eachRequirement->cardTypeIds);
+        self::assertNull($compilation->effect->steps[0]->requirement, 'aucune cible');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **355.10.b contre 355.10.d — un `each` BORNÉ À UN BATTLEFIELD reste refusé, par son nom.**
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * 355.10.d. e.g., "Kill all units at battlefields" doesn't target anything.
+     * ```
+     *
+     * Les deux phrases ne décrivent pas le même coup — l'une fait choisir **un** lieu, l'autre les
+     * balaie **tous** — et l'artefact leur écrit le **même** nœud de zone. L'accepter appliquerait
+     * l'instruction à tout le plateau pour la première, c'est-à-dire **plus** que la carte : le
+     * sens non sûr que la task-43 tranche 1 a payé une fois. Le refus dit ce qui le débloquerait, et
+     * c'est la **grammaire** et non le moteur (`RiftboundEffectCompiler::requirement()`
+     * `#each-sans-zone`). Mesuré : **3 cartes** du corpus s'y arrêtent.
+     */
+    public function test_a_set_bounded_to_a_battlefield_is_refused_by_its_name(): void
+    {
+        $target = array_merge($this->targetNode(), [
+            'determiner' => 'each',
+            'zone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => null],
+        ]);
+        $this->artifact('sweeper-there', [$this->spellEffect(
+            array_merge($this->action('deal_damage', 1), ['target' => $target]),
+        )]);
+
+        $this->assertRefused(
+            'sweeper-there',
+            EffectCompilationRefusal::TargetingEffect,
+            'deal_damage:each:zone:battlefield',
+        );
+    }
+
+    /**
+     * **Et un `each` dont le FILTRE n'est pas lisible reste refusé sur son filtre**, jamais accepté
+     * à moitié.
+     *
+     * C'est la moitié de `#un-each-decrit-un-ensemble` qui garantit qu'aucun assouplissement n'a eu
+     * lieu : la description d'un ensemble et celle d'une cible passent par la **même** méthode,
+     * donc tout ce qu'elle refuse d'une cible, elle le refuse d'un ensemble — avec le détail qui
+     * nomme la forme. Un `each` accepté sur un filtre qu'on ne sait pas évaluer appliquerait
+     * l'instruction à des objets que la carte exclut.
+     */
+    public function test_a_set_whose_filter_is_unreadable_is_refused_on_its_filter(): void
+    {
+        $target = array_merge($this->targetNode(), [
+            'determiner' => 'each',
+            'filter' => [...self::plainFilter(), 'excludes' => ['role' => 'self']],
+        ]);
+        $this->artifact('sweeper-but-me', [$this->spellEffect(
+            array_merge($this->action('deal_damage', 1), ['target' => $target]),
+        )]);
+
+        $this->assertRefused(
+            'sweeper-but-me',
+            EffectCompilationRefusal::TargetingEffect,
+            'deal_damage:filter:excludes',
+        );
+    }
+
+    /**
      * Les formes mesurées sur le corpus, une par ligne de la table de
      * `RiftboundEffectCompiler::requirement()` `#cible`.
      *
@@ -1372,8 +1535,11 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function unsupportedTargetShapes(): iterable
     {
-        // 355.10.d — « Kill all gear » n'est pas un choix : rien n'est jamais à décider.
-        yield 'each' => [['determiner' => 'each'], 'deal_damage:determiner:each'];
+        // 355.11 — « any number of » ne dit ni combien ni lesquels : la 355.13 pose un min/max que
+        // l'attente ne sait pas porter. C'est la ligne qui a remplacé `each` ici le 2026-09-02
+        // (task-56), le `each` ayant cessé d'être une cible pour devenir un ensemble
+        // (`#un-each-decrit-un-ensemble`).
+        yield 'any' => [['determiner' => 'any'], 'deal_damage:determiner:any'];
 
         // 355.13 — « up to 2 » veut dire zéro à deux cibles, donc un min/max sur l'attente.
         yield 'up to' => [
@@ -1525,10 +1691,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Et la FORME reste refusée, elle, à l'identique** — c'est ce qui distingue « le producteur
      * existe » de « le ciblage est assoupli ».
      *
-     * Un `determiner: each` (355.10.d) n'est pas une cible : il n'y a rien à désigner, donc rien
-     * qu'une attente puisse demander. Le refus vaut au niveau de la **carte** et pas seulement de
-     * l'écoute, pour la raison que `fromAbilities()` écrit — une unité jouable dont la capacité ne
-     * partirait jamais promettrait un texte qui ne s'exécute pas.
+     * Un `determiner: up_to` (355.13) n'est pas une cible unique : « *up to 2* » veut dire zéro à
+     * deux, donc un min/max que l'attente ne sait pas porter. Le refus vaut au niveau de la
+     * **carte** et pas seulement de l'écoute, pour la raison que `fromAbilities()` écrit — une
+     * unité jouable dont la capacité ne partirait jamais promettrait un texte qui ne s'exécute pas.
+     *
+     * **⚠️ LA FORME CITÉE A CHANGÉ LE 2026-09-02 (task-56)** : ce test s'appuyait sur
+     * `determiner: each`, que la 355.10.d fait compiler depuis — voir sa vérification opposée,
+     * {@see self::test_a_triggered_ability_that_affects_a_set_compiles()}. Ce qu'il tient n'a pas
+     * bougé d'un mot : une forme que le ciblage ne porte pas refuse la carte entière, et non
+     * seulement sa capacité.
      */
     public function test_a_triggered_ability_whose_target_form_is_refused_still_refuses_the_card(): void
     {
@@ -1536,11 +1708,40 @@ final class RiftboundEffectCompilerTest extends TestCase
             'card_played',
             ['object' => 'self', 'filter' => null, 'location' => 'any'],
             array_merge($this->action('deal_damage', 1), [
-                'target' => ['determiner' => 'each', 'filter' => ['cardTypeIds' => ['unit']]],
+                'target' => array_merge($this->targetNode(), [
+                    'determiner' => 'up_to',
+                    'quantity' => ['kind' => 'constant', 'amount' => 2],
+                ]),
             ]),
         )]);
 
-        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'deal_damage:determiner:each');
+        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'deal_damage:determiner:up_to');
+    }
+
+    /**
+     * **355.10.d — et une capacité déclenchée qui affecte un ENSEMBLE compile**, elle.
+     *
+     * C'est la vérification opposée du test ci-dessus, et la moitié qui dit que la task-56 n'a rien
+     * assoupli du chemin des capacités : ce qui change est **la forme lue**, jamais l'endroit où le
+     * refus se pose. Une capacité qui balaie ne pose aucune attente — donc rien à demander à un
+     * siège, humain ou CPU, et aucune ligne de front.
+     */
+    public function test_a_triggered_ability_that_affects_a_set_compiles(): void
+    {
+        $this->artifact('sweeping-drake', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            array_merge($this->action('deal_damage', 1), [
+                'target' => array_merge($this->targetNode(), ['determiner' => 'each']),
+            ]),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('sweeping-drake', 0);
+
+        self::assertTrue($ability->isExecutable);
+        self::assertNotNull($ability->effect);
+        self::assertNotNull($ability->effect->steps[0]->eachRequirement);
+        self::assertSame([], $ability->effect->targetRequirements(), '355.10.d — rien à désigner');
     }
 
     /**
@@ -1825,17 +2026,57 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.10.d** — un `modifier` qui vise « *each enemy unit* » est refusé comme une cible, et
-     * c'est le motif juste : le travail qui l'ouvrirait est un pas **sans** cible qui balaie une
-     * zone, pas une couche de plus.
+     * **355.10.d** — un `modifier` qui vise « *each friendly unit* » décrit un ENSEMBLE, et son pas
+     * ne cible rien.
+     *
+     * **Ce test disait le contraire jusqu'au 2026-09-02**, et son ancien commentaire nommait
+     * exactement le travail que la task-56 a fait : « *le travail qui l'ouvrirait est un pas
+     * **sans** cible qui balaie une zone, pas une couche de plus* ». C'est ce pas-là qui existe —
+     * `EffectStep::$eachRequirement` (`#la-cinquieme`), énuméré à la résolution — et la couche, elle,
+     * n'a pas bougé d'une ligne.
      */
-    public function test_a_modifier_that_affects_everyone_is_refused_as_a_target(): void
+    public function test_a_modifier_that_affects_everyone_describes_a_set(): void
     {
         $node = $this->modifier(2);
         $node['target']['determiner'] = 'each';
         $this->artifact('sweep', [$this->spellEffect($node)]);
 
-        $this->assertRefused('sweep', EffectCompilationRefusal::TargetingEffect, 'modifier:determiner:each');
+        $compilation = $this->compiler()->compile('sweep');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertNotNull($compilation->effect->steps[0]->eachRequirement, '355.10.d');
+        self::assertNull($compilation->effect->steps[0]->requirement, 'aucune cible');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **355.10.d — et un `modifier` qui nomme sa propre SOURCE compile aussi** (« *I get +2 [M]
+     * this turn* »).
+     *
+     * `ModifierInstruction::mayNameItsSource()` répondait `false` et son docblock disait « *seule
+     * une Game Action peut nommer sa source* » : c'était une description du corpus atteignable de la
+     * task-41, jamais une règle. La règle générale est la 355.10.d, celle-là même qui a fait entrer
+     * `Return` et `Move` à la task-53. Mesuré : **103 nœuds `modifier:increase`** et **49
+     * `grant_keyword`** du corpus écrivent cette forme.
+     *
+     * **Ce n'est PAS la portée `self` d'une PASSIVE** — une passive ne s'exécute jamais, elle se
+     * relit (363, `PassiveAbility`), et son refus est daté par la task-43 (`#pas-la-portee-self`).
+     * Ce test porte sur un `spell_effect`, c'est-à-dire une instruction EXÉCUTÉE.
+     */
+    public function test_a_modifier_that_names_its_own_source_compiles_without_a_target(): void
+    {
+        $node = $this->modifier(2);
+        $node['target'] = $this->selfTargetNode();
+        $this->artifact('self-buff', [$this->spellEffect($node)]);
+
+        $compilation = $this->compiler()->compile('self-buff');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertTrue($compilation->effect->steps[0]->onSource);
+        self::assertNull($compilation->effect->steps[0]->requirement, '355.10.d : ce n’est pas une cible');
+        self::assertSame([], $compilation->effect->targetRequirements());
     }
 
     /**
@@ -2104,16 +2345,54 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.10.d** — la cible d'un `grant_keyword` est refusée sous son propre nom, ce qui distingue
-     * « la couche manque » de « la cible manque » dans le rapport de couverture.
+     * **355.10.d** — un `grant_keyword` qui vise « *each friendly unit* » décrit un ENSEMBLE, comme
+     * son voisin arithmétique.
+     *
+     * **Ce test refusait cette forme jusqu'au 2026-09-02**, et ce qu'il constate maintenant est ce
+     * qui a rendu la task-56 petite : les deux couches lisent leur cible par la **même** méthode
+     * (`RiftboundEffectCompiler::modifierOn()`), donc la seconde est gratuite — exactement comme la
+     * task-23 tranche 4 l'avait été pour le pas lui-même (`ModifierInstruction` `#deux-couches`).
+     *
+     * **Le mot-clef accordé, lui, reste vérifié par `GrantableKeywords`** : un `each` sur un mot
+     * qu'aucune famille ne connaît est refusé par le NOM du mot-clef et non par sa cible — le
+     * mouvement de la task-43 tranche 3, que
+     * {@see self::test_a_granted_keyword_on_a_set_still_checks_the_keyword()} tient.
      */
-    public function test_a_granted_keyword_that_affects_everyone_is_refused_as_a_target(): void
+    public function test_a_granted_keyword_that_affects_everyone_describes_a_set(): void
     {
         $node = $this->grantKeyword('assault', 2);
         $node['target']['determiner'] = 'each';
         $this->artifact('grant-sweep', [$this->spellEffect($node)]);
 
-        $this->assertRefused('grant-sweep', EffectCompilationRefusal::TargetingEffect, 'grant_keyword:determiner:each');
+        $compilation = $this->compiler()->compile('grant-sweep');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertNotNull($compilation->effect->steps[0]->eachRequirement, '355.10.d');
+        self::assertNull($compilation->effect->steps[0]->requirement, 'aucune cible');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **Et un mot-clef qu'aucune famille de `GrantableKeywords` ne connaît reste refusé par SON
+     * nom**, que la cible soit un ensemble ou pas.
+     *
+     * C'est ce qui empêche la task-56 d'ouvrir par la bande ce que la task-43 tranche 3 avait
+     * mesuré : neuf cartes du corpus sont refusées sous `unsupported_keyword` pour un mot-clef
+     * accordé que rien n'applique, et un `determiner: each` ne les fait pas entrer — le contrôle du
+     * mot-clef passe **avant** celui de la cible.
+     */
+    public function test_a_granted_keyword_on_a_set_still_checks_the_keyword(): void
+    {
+        $node = $this->grantKeyword('deflect', 2);
+        $node['target']['determiner'] = 'each';
+        $this->artifact('grant-sweep-unknown', [$this->spellEffect($node)]);
+
+        $this->assertRefused(
+            'grant-sweep-unknown',
+            EffectCompilationRefusal::UnsupportedKeyword,
+            'grant_keyword:deflect',
+        );
     }
 
     /**

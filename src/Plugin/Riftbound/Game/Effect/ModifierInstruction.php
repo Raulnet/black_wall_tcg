@@ -117,13 +117,33 @@ final readonly class ModifierInstruction implements CompiledInstruction
     }
 
     /**
-     * 827.1.b.1 — **non** : seule une Game Action peut nommer sa source, et une seule le fait
-     * (`ExecutableEffect` `#troisieme-axe`). Un effet de couche vise ce que la 355.8 lui a fait
-     * désigner, ou la liaison d'un pas antérieur.
+     * <a id="sa-propre-source"></a>
+     * **355.10.d — OUI depuis la task-56**, et ce docblock disait le contraire.
+     *
+     * ```
+     * 355.10.d.   It is programmatically selected based on its characteristics rather than chosen
+     *             by the spell or ability's controller.
+     * 355.10.d.1. This exception applies solely to objects for which no choice is ever possible.
+     * ```
+     *
+     * Il disait « *seule une Game Action peut nommer sa source, et une seule le fait* », ce qui
+     * décrivait le **corpus atteignable** de la task-41 et jamais une règle : la 827.1.b.1 est une
+     * clause du mot-clef `[Empower]`, et la règle générale est la 355.10.d — « *I get +2 [M] this
+     * turn* » n'offre **aucun** choix, donc son sujet n'est pas une cible. C'est la même règle qui
+     * a fait entrer `Return` et `Move` à la task-53.
+     *
+     * **Mesuré sur le corpus** : 103 nœuds `modifier:increase` et 49 `modifier:grant_keyword`
+     * écrivent `determiner: self` avec `reference.role: self` — la forme que
+     * `RiftboundEffectCompiler::namesItsSource()` accepte, et la seule.
+     *
+     * **Ce n'est PAS la portée `self` d'une PASSIVE**, et les confondre rouvrirait un refus daté :
+     * une passive (363) ne s'exécute jamais, elle se relit — elle passe par `PassiveAbility` et non
+     * par ce pas-ci —, et la task-43 l'a refusée sur une mesure (`.agent/moteur.md
+     * #pas-la-portee-self`). Ce prédicat ne parle que de l'instruction **exécutée**.
      */
     public function mayNameItsSource(): bool
     {
-        return false;
+        return true;
     }
 
     /**

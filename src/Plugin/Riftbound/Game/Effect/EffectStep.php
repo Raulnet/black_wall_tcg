@@ -113,6 +113,31 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  *
  * Voir {@see CreatedToken} pour ce qu'il porte et, surtout, pour ce qu'il ne porte pas.
  *
+ * <a id="la-cinquieme"></a>
+ * ## La cinquième est arrivée avec le `each`, et elle ne désigne PAS un objet — elle en décrit N
+ *
+ * ```
+ * 355.10.d.   It is programmatically selected based on its characteristics rather than chosen by
+ *             the spell or ability's controller.
+ * 355.10.d.1. This exception applies solely to objects for which no choice is ever possible.
+ * ```
+ *
+ * « *Give friendly units +2 [M] this turn* » n'affecte pas **un** objet mais **tous** ceux qui
+ * satisfont sa description, et la 355.10.d dit qu'aucun d'eux n'est une cible. `$eachRequirement`
+ * porte donc la même {@see TargetRequirement} que `$requirement` — c'est la même description
+ * (355.9.b) — et le champ qui la porte dit ce qu'on en fait : `EffectExecutor` l'énumère par
+ * {@see AffectedObjects} au moment d'exécuter, plutôt que de la faire figurer dans une question.
+ *
+ * <a id="pourquoi-pas-le-meme-champ"></a>
+ * **Pourquoi un CHAMP de plus et pas un booléen à côté de `$requirement`** : `CompiledEffect::
+ * targetRequirements()` lit `$requirement` pour dire ce qu'il faudra **choisir** avant de finaliser
+ * l'item (355.8). Un `each` rangé là ferait poser l'attente `target` sur un ensemble que la
+ * 355.10.d déclare non choisi — c'est-à-dire demanderait à un joueur de désigner ce que la règle
+ * lui refuse de choisir. Le champ séparé rend l'erreur **impossible** plutôt qu'évitée : la lecture
+ * qui produit l'attente ne le voit pas.
+ *
+ * **Elle compte pour UNE des façons de porter un objet**, donc les cinq restent exclusives.
+ *
  * <a id="deux-instructions"></a>
  * ## Deux natures d'instruction, une seule forme de pas
  *
@@ -147,6 +172,9 @@ final readonly class EffectStep
      *                            (163.1.a) — voir `#resource`
      * @param CreatedToken|null $token 439.3 — voir `#token`. `null` pour tout ce qui n'est pas
      *                                 `ExecutableEffect::CreateObject`
+     * @param TargetRequirement|null $eachRequirement 355.10.d — ce que les objets affectés doivent
+     *                                                être, quand l'instruction les décrit tous au
+     *                                                lieu d'en désigner un — voir `#la-cinquieme`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -158,6 +186,7 @@ final readonly class EffectStep
         public ?string $resource = null,
         public ?string $domain = null,
         public ?CreatedToken $token = null,
+        public ?TargetRequirement $eachRequirement = null,
     ) {
         $this->assertCoherent();
     }
@@ -172,7 +201,9 @@ final readonly class EffectStep
             + ($this->boundToStep !== null ? 1 : 0)
             // 827.1.b.1 — la source n'est pas une cible, et c'est quand même la quatrième façon de
             // désigner l'objet sur lequel l'instruction agit (`#la-quatrieme`).
-            + ($this->onSource ? 1 : 0);
+            + ($this->onSource ? 1 : 0)
+            // 355.10.d — la cinquième, et la seule qui en désigne PLUSIEURS (`#la-cinquieme`).
+            + ($this->eachRequirement !== null ? 1 : 0);
 
         if ($this->onSource && !$this->effect->mayNameItsSource()) {
             throw new \LogicException(sprintf(

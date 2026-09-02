@@ -462,7 +462,13 @@ enum ExecutableEffect: string implements CompiledInstruction
      * 827.1.b.1. The source game object is not a target of the Empower ability.
      * ```
      *
-     * `true` pour le seul `Empower`, et c'est une réponse étroite exprès. `Attach` écrit lui aussi
+     * **La règle GÉNÉRALE est la 355.10.d et non celle-ci** (`ModifierInstruction`
+     * `#sa-propre-source`) : la 827.1.b.1 est une clause du mot-clef `[Empower]`, la 355.10.d
+     * l'exception qui couvre tous les autres — « *for which no choice is ever possible* ». Cette
+     * méthode répond `true` pour cinq effets, et la liste s'allonge par la MESURE : un effet y
+     * entre le jour où une carte du corpus est refusée sur son `determiner:self`, jamais avant.
+     *
+     * `Attach` écrit lui aussi
      * `target: {determiner: self}` sur ses quarante Equipment et n'est **pas** dans ce cas : sa
      * cible de la 355.8 vit dans un second champ (`#deux-selecteurs`), donc son pas en porte une et
      * son `target` est jeté par un garde à lui. Répondre `true` pour lui ferait un pas sans cible
@@ -478,7 +484,20 @@ enum ExecutableEffect: string implements CompiledInstruction
             // étendue : celle-là est une clause du mot-clef `[Empower]`, celle-ci une exception
             // générale de la 355.10.
             || $this === self::Return
-            || $this === self::Move;
+            || $this === self::Move
+            // 355.10.d encore, et c'est la task-56 : « *ready me* » et « *buff me* » n'offrent
+            // aucun choix non plus. Ils entrent parce que le corpus les ÉCRIT — 55 nœuds `ready` et
+            // 18 nœuds `buff` en `determiner: self` + `reference.role: self` —, pas parce que la
+            // règle les distinguerait des autres : la 355.10.d ne nomme aucun effet.
+            //
+            // **Les autres restent dehors faute d'OCCUPANT, jamais par une borne de règle**, et
+            // c'est mesuré : `deal_damage` (2 nœuds), `kill` (10) et `heal` (0) écrivent aussi
+            // cette forme, et aucune de leurs cartes n'est refusée là-dessus — elles butent avant.
+            // Les ajouter serait la machinerie sans entrée que la task-04 a écrite puis retirée ;
+            // le jour où l'une d'elles est refusée sur `determiner:self`, elle s'ajoute ici avec sa
+            // mesure.
+            || $this === self::Ready
+            || $this === self::Buff;
     }
 
     /**

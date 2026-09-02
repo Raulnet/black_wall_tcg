@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
@@ -34,6 +35,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Tests\Plugin\Riftbound\Game\Effect\Condition\AlwaysAnswers;
@@ -634,7 +636,7 @@ final class EffectExecutorTest extends TestCase
         new CompiledEffect([]);
     }
 
-    private function executor(): EffectExecutor
+    private function executor(?AffectedObjects $affected = null): EffectExecutor
     {
         return new EffectExecutor(
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
@@ -657,6 +659,9 @@ final class EffectExecutorTest extends TestCase
             // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
             // ce constructeur à ne déplacer aucune carte.
             new CreateToken(),
+            // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
+            // (`DeclaredAffectedObjects` `#le-meme-aveu`).
+            $affected ?? new DeclaredAffectedObjects(),
         );
     }
 
@@ -732,6 +737,106 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertFalse($unit->isExhausted(), '359.3.e.6 — l’instruction est ignorée');
+    }
+
+    /**
+     * **355.10.d — l'instruction s'applique à CHAQUE objet de l'ensemble** (`EffectExecutor`
+     * `#chacun`).
+     *
+     * L'ensemble est **déclaré** ici : décider qu'une carte est une « unité » demande le corpus, que
+     * `Game/` ne lit pas (§7.3), donc ce test parle de ce que l'exécuteur FAIT d'un ensemble et
+     * jamais de la façon dont on le calcule ({@see DeclaredAffectedObjects} `#le-meme-aveu`).
+     */
+    public function test_an_each_applies_the_step_to_every_affected_object(): void
+    {
+        $game = $this->board();
+        $first = $this->onBoard($game, 1);
+        $second = new CardInstance('p1:unit:1', 'ogn-175-298', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($second);
+
+        $this->executor(new DeclaredAffectedObjects([$first, $second]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, eachRequirement: new TargetRequirement(['unit'])),
+        ]));
+
+        self::assertTrue($game->player(1)->trash->contains($first->instanceId));
+        self::assertTrue($game->player(1)->trash->contains($second->instanceId));
+        self::assertSame(0, $game->player(1)->base->count(), '355.10.d — tous, pas un');
+    }
+
+    /**
+     * **Un ensemble VIDE ne fait rien, sans erreur, et la résolution CONTINUE.**
+     *
+     * ```
+     * 359.3.e. [Handling illegal and impossible instructions]
+     * ```
+     *
+     * La 359.3.e décrit ce qui arrive à une instruction dont les **cibles** sont devenues invalides ;
+     * un `each` n'en a aucune (355.10.d), donc rien n'y est « ignoré » — « *deal 1 to each enemy
+     * unit* » sur un plateau sans unité ennemie fait exactement ce que le texte dit
+     * ({@see AffectedObjects} `#vide`). Le pas suivant est ce qui rend la nuance observable : une
+     * exception ou un arrêt le priverait de son exécution, et les deux se liraient comme « la carte
+     * n'a rien fait ».
+     */
+    public function test_an_each_whose_set_is_empty_does_nothing_and_lets_the_resolution_continue(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, eachRequirement: new TargetRequirement(['unit'])),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]));
+
+        self::assertSame(1, $game->player(0)->hand->count(), 'le pas suivant s’exécute');
+    }
+
+    /**
+     * **L'ORDRE d'application est celui de l'ensemble**, et il est observable par les événements.
+     *
+     * Aucune règle n'impose d'ordre — la 355.10.d dit *quels* objets sont affectés et jamais dans
+     * quel ordre —, donc c'est celui du plateau ({@see AffectedObjects} `#ordre`). Il est **tenu**
+     * plutôt que laissé au hasard pour une raison de mesure : deux parties de même graine doivent
+     * appliquer le même `each` dans le même ordre, sans quoi deux relevés cesseraient d'être
+     * comparables.
+     */
+    public function test_an_each_applies_in_the_order_the_set_gives(): void
+    {
+        $game = $this->board();
+        $first = $this->onBoard($game, 1);
+        $second = new CardInstance('p1:unit:1', 'ogn-175-298', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($second);
+
+        $this->executor(new DeclaredAffectedObjects([$second, $first]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, eachRequirement: new TargetRequirement(['unit'])),
+        ]));
+
+        self::assertSame(
+            [$second->instanceId, $first->instanceId],
+            array_map(static fn (object $e): ?string => $e->sourceInstanceId, $game->drainEvents()),
+            '808.1.d.3 — les morts sont annoncées dans l’ordre de l’ensemble',
+        );
+    }
+
+    /**
+     * **Un membre qui a QUITTÉ le plateau entre-temps est ignoré**, comme n'importe quelle cible.
+     *
+     * Le cas est réel et il est la raison pour laquelle l'ensemble est **matérialisé** avant d'être
+     * appliqué : « *Kill all gear* » retire du plateau ce qu'il vient d'énumérer, donc une itération
+     * paresseuse sauterait un objet sur deux. Chaque application revérifie de toute façon son objet
+     * (`EffectExecutor` `#ignorees`), ce que ce test constate sur un membre qui n'a jamais été là.
+     */
+    public function test_an_each_ignores_a_member_that_is_no_longer_on_the_board(): void
+    {
+        $game = $this->board();
+        $present = $this->onBoard($game, 1);
+        $gone = new CardInstance('p1:gone:0', 'ogn-175-298', 1, 1, ZoneId::Base);
+
+        $this->executor(new DeclaredAffectedObjects([$gone, $present]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, eachRequirement: new TargetRequirement(['unit'])),
+        ]));
+
+        self::assertTrue($game->player(1)->trash->contains($present->instanceId));
+        self::assertFalse($game->player(1)->trash->contains($gone->instanceId), '359.3.e.2 — ignoré');
     }
 
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */

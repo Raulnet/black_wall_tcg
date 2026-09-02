@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -101,7 +102,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * sans entrée. Il s'écrira avec le `LayersResolver` (473-480), qui est ce qui rendra la 758.1
  * (mistarget à la résolution) observable en même temps.
  */
-final readonly class RiftboundTargetView
+final readonly class RiftboundTargetView implements AffectedObjects
 {
     public function __construct(
         private RiftboundHandView $cards,
@@ -171,6 +172,72 @@ final readonly class RiftboundTargetView
         ?DeflectBudget $budget = null,
         int $committed = 0,
     ): array {
+        return $this->admitted(
+            $this->collect($board, $requirement, $sourceInstanceId),
+            $chooserIndex,
+            $requirement,
+            $board,
+            $budget,
+            $committed,
+        );
+    }
+
+    /**
+     * **355.10.d — les objets qu'un `each` affecte** ({@see AffectedObjects}), c'est-à-dire les
+     * mêmes candidats que ci-dessus, sans la question du prix.
+     *
+     * <a id="pas-taxe"></a>
+     * ## Pourquoi le filtre de Deflect ne s'applique PAS ici, et c'est une règle
+     *
+     * ```
+     * 809.1.c. "Spells and abilities an opponent controls THAT TARGET [me] cost an amount of Power
+     *          equal to [Deflect Value] more to play…"
+     * ```
+     *
+     * Le surcoût de la 809 se déclenche sur un **ciblage**, et un `each` n'en est pas un (355.10.d).
+     * Une unité à `[Deflect]` prise dans un « *deal 1 to each enemy unit* » ne renchérit donc rien,
+     * et l'écarter faute de budget — ce que `#sans-budget` fait pour une cible — retirerait de
+     * l'ensemble un objet que la carte affecte. Le moteur appliquerait **moins** que la carte.
+     *
+     * **C'est la SEULE différence avec `legalFor()`**, et elle est de règle et non de commodité : la
+     * collecte (141.1.a.1), le filtre de Location (359.3.f.1) et l'admission (355.9.b) sont la
+     * **même** méthode pour les deux, parce que « quelles unités ennemies sont ici » n'a qu'une
+     * réponse ({@see AffectedObjects} `#le-meme-evaluateur`).
+     *
+     * **Il rend des instances et non des cartes décrites** : personne ne montre cet ensemble à un
+     * joueur — il n'y a rien à choisir —, donc la description du corpus est une lecture de plus
+     * pour rien. Ce que l'exécuteur veut est l'objet sur lequel agir.
+     *
+     * @return list<CardInstance>
+     */
+    public function matching(
+        Boardgame $board,
+        int $seatIndex,
+        TargetRequirement $requirement,
+        ?string $sourceInstanceId = null,
+    ): array {
+        $candidates = $this->collect($board, $requirement, $sourceInstanceId);
+        $positions = $this->admittedPositions($candidates, $this->describe($candidates), $seatIndex, $requirement);
+
+        return array_map(
+            static fn (int $position): CardInstance => $candidates[$position][0],
+            $positions,
+        );
+    }
+
+    /**
+     * Les objets du Board que la contrainte peut concerner, **avant** tout filtre de carte.
+     *
+     * Extraite pour que `legalFor()` et `matching()` balaient les mêmes zones dans le même ordre :
+     * c'est la moitié de `#le-meme-evaluateur` qui ne dépend pas du corpus.
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function collect(
+        Boardgame $board,
+        TargetRequirement $requirement,
+        ?string $sourceInstanceId,
+    ): array {
         $candidates = [];
 
         if (!$requirement->atBattlefield) {
@@ -200,7 +267,7 @@ final readonly class RiftboundTargetView
                 ));
         }
 
-        return $this->admitted($candidates, $chooserIndex, $requirement, $board, $budget, $committed);
+        return $candidates;
     }
 
     /**
@@ -247,29 +314,67 @@ final readonly class RiftboundTargetView
         ?DeflectBudget $budget,
         int $committed,
     ): array {
-        $described = $this->cards->describe(array_map(
-            static fn (array $candidate): CardInstance => $candidate[0],
-            $candidates,
-        ));
+        $described = $this->describe($candidates);
 
         $legal = [];
-        foreach ($described as $position => $card) {
+        foreach ($this->admittedPositions($candidates, $described, $chooserIndex, $requirement) as $position) {
             [$instance, $location] = $candidates[$position];
-
-            if (!$this->admits($requirement, $card, $instance, $chooserIndex)) {
-                continue;
-            }
 
             if (!$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
                 continue;
             }
 
+            $card = $described[$position];
             $card['instanceId'] = $instance->instanceId;
             $card['location'] = $location;
             $legal[] = $card;
         }
 
         return $legal;
+    }
+
+    /**
+     * Le corpus, demandé **une fois** pour tout un lot (`RiftboundHandView::describe()`).
+     *
+     * @param list<array{0: CardInstance, 1: string}> $candidates
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function describe(array $candidates): array
+    {
+        return $this->cards->describe(array_map(
+            static fn (array $candidate): CardInstance => $candidate[0],
+            $candidates,
+        ));
+    }
+
+    /**
+     * **355.9.b** — les RANGS des candidats que la contrainte admet.
+     *
+     * Le prédicat d'admission est **commun** aux deux lectures : une cible (355.8) et un ensemble
+     * (355.10.d) ne sont pas admis différemment — seul ce qu'on en fait ensuite diffère
+     * ({@see matching()} `#pas-taxe`). Il rend des **rangs** parce que ses deux appelants veulent
+     * deux choses du même candidat : la description pour l'un, l'instance pour l'autre.
+     *
+     * @param list<array{0: CardInstance, 1: string}> $candidates
+     * @param list<array<string, mixed>>              $described
+     *
+     * @return list<int>
+     */
+    private function admittedPositions(
+        array $candidates,
+        array $described,
+        int $chooserIndex,
+        TargetRequirement $requirement,
+    ): array {
+        $positions = [];
+        foreach ($described as $position => $card) {
+            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex)) {
+                $positions[] = $position;
+            }
+        }
+
+        return $positions;
     }
 
     /**

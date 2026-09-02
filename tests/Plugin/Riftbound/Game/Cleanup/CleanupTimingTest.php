@@ -41,6 +41,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\ZoneId;
+use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -540,6 +541,9 @@ final class CleanupTimingTest extends TestCase
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(),
+                // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
+                // (`DeclaredAffectedObjects` `#vide-par-defaut`).
+                new DeclaredAffectedObjects(),
             ),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),

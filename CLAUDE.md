@@ -1021,8 +1021,52 @@ make kpi-coverage
 # CESSE d'exister ») vit UNE fois, au point de passage unique de la 124.1 que `Kill`, `Discard`,
 # `ReturnToHand` et `Recycle` adoptent. Détail : .agent/moteur.md#create-token-remesure,
 # #le-descripteur-ecrit-letat, #la-186-1-a-un-point-de-passage et #duree-cpu-55.
-# Aujourd'hui : 23 cartes sur 1 180 COMPILENT un effet, 165 sont exécutables sans rien exécuter,
-# et 992 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
+# LES DETERMINERS `self` ET `each` (355.10.d) AGISSENT SANS DÉSIGNER, et c'est la NEUVIÈME façon
+# de bouger ces chiffres — la PREMIÈRE qui n'ajoute AUCUN handler (task-56, 2026-09-02) : les huit
+# précédentes écrivaient un émetteur, un applicateur, un artefact réparé, une classification, un
+# prédicat de plateau, un coût, une passive ou un objet sans carte ; celle-ci apprend seulement au
+# compilateur à DÉSIGNER L'OBJET AUTREMENT. 23 / 165 / 992 → 29 / 177 / 974, déclencheurs
+# neutralisés SEPT inchangé, listes de corpus 86 / 95 → 91 / 100 (l'ÉCART reste 9), et le
+# vocabulaire du rapport ne bouge d'AUCUNE ligne — la clef `effects` du --format=json est
+# identique au byte. LA SOMME SE REFERME AU CHIFFRE PRÈS : 35 = 18 ENTRANTES (six jouables —
+# `Thermo Beam`, `Grand Strategem`, `Decisive Strike`, `Downwell`, `On the Hunt`, `The Ruination` —
+# et douze exécutables) + 3 refusées PAR LEUR NOM (`deal_damage:each:zone:battlefield`) + 14 PLUS
+# PROFOND, dont huit qui changent de catégorie et six qui restent sous `targeting_effect` sur leur
+# FILTRE. `targeting_effect` perd EXACTEMENT 26 cartes (69 → 43) = 18 entrantes + 8 déplacées.
+# `self` COMPILE EN PAS `onSource` — la forme de la task-41 réutilisée telle quelle, donc aucune
+# `requirement`, aucune attente, aucun mistargeting : « me » n'est pas une cible. ⚠️ Et la règle
+# citée n'est PAS celle du cadrage : la 827.1.b.1 le dit pour `[Empower]`, la règle GÉNÉRALE est la
+# 355.10.d (« programmatically selected … rather than chosen »). Le resserrement `namesItsSource()`
+# de la task-53 n'est pas défait — un `self` accompagné d'une `reference` qui n'est ni nulle ni
+# `role: self` reste refusé (359.3.e.14). ⚠️ Et DEUX effets entrent là où le cadrage en nommait un :
+# `ready` (55 nœuds) et `buff` (18) portent la même forme que le `modifier` ; `deal_damage` (2),
+# `kill` (10) et `heal` (0) butent PLUS TÔT et n'ont donc aucune branche.
+# `each` SE LIT À LA RÉSOLUTION PAR LE MÊME ÉVALUATEUR QUE LES CANDIDATES — `AffectedObjects`, une
+# interface de `Game/` dont l'unique implémentation de production est `RiftboundTargetView`, celle
+# qui énumère déjà les candidates de la 355.8. C'est `#jamais-deux-listes` appliqué à un ENSEMBLE
+# plutôt qu'à une offre, et la SEULE différence est une règle : le budget de `[Deflect]` n'est pas
+# appliqué, la 809.1.c ne taxant qu'un CIBLAGE. `EffectStep` gagne sa CINQUIÈME façon de porter
+# l'objet affecté, comptée dans la somme d'exclusivité. Un ensemble VIDE n'est ni un refus ni une
+# instruction ignorée (la 359.3.e ne connaît que des CIBLES devenues invalides) : l'instruction
+# fait ce que le texte dit, c'est-à-dire rien, sans erreur.
+# ⚠️ `each:zone:battlefield` EST REFUSÉ PAR SON NOM, et le motif est une AMBIGUÏTÉ DE L'ARTEFACT :
+# la 355.10.b fait de « all units at A battlefield » un ciblage DU battlefield, la 355.10.d dit que
+# « all units at battlefields » ne cible rien — et la grammaire écrit la MÊME forme dans les deux
+# cas. Trois cartes, deux au pluriel et deux au singulier ; ce qui l'ouvrira est une GRAMMAIRE.
+# `all` reste refusé par son nom pour une raison MESURÉE : 3 nœuds contre 161 `each`.
+# ⚠️ ET LA PORTÉE `self` DES PASSIVES N'EST PAS ROUVERTE — `static:target:self` compte 4 cartes et
+# `static:target:each:any` 5, tête pour tête : le refus daté de la task-43 tient, et le périmètre
+# est l'instruction EXÉCUTÉE. Ce qui reste refusé est nommé et mesuré : `up_to` 7 (355.13),
+# `any` 6, `exactly` 1, les `filter:*` non lus 25, et 15 `grant_keyword:{mot}` qu'aucune famille de
+# `GrantableKeywords` ne connaît. ⚠️ Et les AUDITEURS DE DÉSIGNATION passent de quatre à HUIT, ce
+# que le cadrage n'avait pas prévu. ⚠️ ET UN PLATEAU PRÉ-MONTÉ A DÛ ÊTRE RE-DÉRIVÉ (le précédent
+# de la task-23 tranche 1) : les deux listes de la paire de référence portent une entrante, donc la
+# partie CPU dont `attaque-cible` était dérivé n'existe plus — graine 14 → 15, 462 pas → 158, et
+# HUIT décisions du relevé CPU ne sont pas rejouables par un humain parce que le SMART PASS les
+# accomplit pour lui. Détail : .agent/moteur.md#determiners-remesure, #self-nest-pas-une-cible,
+# #le-meme-evaluateur, #each-zone-battlefield, #les-refus-nommes-tiennent et #duree-cpu-56.
+# Aujourd'hui : 29 cartes sur 1 180 COMPILENT un effet, 177 sont exécutables sans rien exécuter,
+# et 974 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
 # était PÉRIMÉ D'UNE CARTE : la mesure d'entrée de la task-55, rejouée, rend 22 / 155 / 1 003 — et
 # c'est le dossier de la task-54 qui avait raison, pas cette ligne.) Les déclencheurs neutralisés
 # valent SEPT, et le détail est publié plutôt que résumé : `unit_stunned` ×6,
@@ -1069,8 +1113,15 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**86 et 95**, ÉCART **9**
-# depuis le 2026-08-31 — la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de cet
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**91 et 100**, ÉCART **9**
+# depuis le 2026-09-02 — la task-56 fait entrer CINQ cartes de chaque côté sans toucher à l'écart,
+# ce qui est la seizième mesure et la onzième fois qu'il survit : les cinq (`ogn-197-298`/`a` Teemo
+# Scout, `ogs-006-024` Lux Illuminated, `sfd-020-221`/`a` Draven Vanquisher) ne CIBLENT pas depuis
+# une main — leur `self` désigne leur propre source, donc elles entrent des DEUX côtés. Les treize
+# autres entrantes de la task sont dehors pour le PAIEMENT (un Power Fury, Order, Body, Chaos ou
+# Calm que les runes Mind du balayage ne produisent pas) pour la SEIZIÈME fois, sauf
+# `sfd-210-221` (Hall of Legends), qui est un BATTLEFIELD et qu'aucune main ne tient ; elles
+# valaient 86 et 95 depuis que la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de cet
 # écart en quinze mesures : CINQ entrantes de chaque côté (des unités qui posent un Gold ou un Bird
 # et ne visent rien), plus `Wages of Pain` (sfd-070-221) dans la SECONDE seule — elle CIBLE
 # (« Deal 3 to a unit at a battlefield »), ce qui la fait aussi entrer dans `TARGETED_SPELLS` 8 → 9

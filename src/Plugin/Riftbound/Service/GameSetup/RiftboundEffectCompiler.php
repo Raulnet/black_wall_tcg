@@ -222,6 +222,23 @@ final readonly class RiftboundEffectCompiler
     private const SELF_DETERMINER = 'self';
 
     /**
+     * **355.10.d** — le déterminant qui décrit TOUS les objets satisfaisant un filtre, plutôt que
+     * d'en faire désigner un.
+     *
+     * « *programmatically selected based on its characteristics rather than chosen* », borné par la
+     * 355.10.d.1 aux objets « *for which no choice is ever possible* ». C'est le seul autre que
+     * `requirement()` sache lire (`#each`), et il n'en ressort **pas** comme une cible.
+     *
+     * **`all` reste refusé PAR SON NOM, et ce n'est pas un oubli** : le corpus en écrit **3** face
+     * aux **161** `each` (mesuré), et rien ne dit que la grammaire leur donne le même sens — un
+     * `all` pourrait porter le « *all units at **a** battlefield* » de la 355.10.b, que
+     * `#each-sans-zone` refuse précisément parce qu'il est ambigu. Les confondre sur leur
+     * ressemblance appliquerait à trois cartes ce que personne n'a mesuré ; le jour où l'une d'elles
+     * est refusée là-dessus, on lira son texte avant de l'ajouter.
+     */
+    private const EACH_DETERMINER = 'each';
+
+    /**
      * **441.1.a** — l'identifiant que `namedConditions` donne au statut Empowered, et le seul que
      * `#restriction-lue` sache lire.
      *
@@ -3233,13 +3250,53 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
-        $bound = $this->boundToStep($node['target'] ?? null, $bindings);
+        return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
+    }
+
+    /**
+     * **355.9 / 355.10.d** — sur QUOI ce `modifier` s'applique, dans les cinq formes que
+     * `EffectStep` `#deux-cibles` énumère.
+     *
+     * Extraite parce que les deux couches (477.3 et 477.2) posent exactement la même question et
+     * qu'elles la posaient déjà en deux copies : la task-56 leur ajoutait deux façons chacune, donc
+     * quatre lectures d'un même champ à tenir d'accord. Le nom de l'effet reste un **paramètre** —
+     * `modifier` d'un côté, `grant_keyword` de l'autre — parce que c'est lui qui nomme le refus, et
+     * que les deux lignes du rapport ne disent pas le même travail.
+     *
+     * <a id="modifier-sa-source"></a>
+     * **Un `modifier` peut nommer sa source depuis la task-56** (355.10.d, `ModifierInstruction`
+     * `#sa-propre-source`) : « *I get +2 [M] this turn* » n'offre aucun choix. C'est le même
+     * prédicat que pour une Game Action, donc la même méthode le lit — et le même resserrement
+     * s'applique, une `reference` qui n'est ni nulle ni `role: self` restant une **liaison**
+     * (359.3.e.14) et non la source.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierOn(
+        array $node,
+        array $bindings,
+        ModifierInstruction $instruction,
+        int $amount,
+        string $effectId,
+    ): EffectStep {
+        $onSource = $this->namesItsSource($node, 'target');
+        $bound = $onSource ? null : $this->boundToStep($node['target'] ?? null, $bindings);
+        $onEach = !$onSource && $bound === null && $this->namesEachObject($node, 'target');
+
+        $described = !$onSource && $bound === null
+            ? $this->requirement($node, 'target', $effectId, $onEach)
+            : null;
 
         return new EffectStep(
             $instruction,
-            $this->modifierAmount($node),
-            requirement: $bound === null ? $this->requirement($node, 'target', 'modifier') : null,
+            $amount,
+            requirement: $onEach ? null : $described,
             boundToStep: $bound,
+            onSource: $onSource,
+            eachRequirement: $onEach ? $described : null,
         );
     }
 
@@ -3305,13 +3362,12 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::MODIFIER_UNREPRESENTED_FIELDS);
 
-        $bound = $this->boundToStep($node['target'] ?? null, $bindings);
-
-        return new EffectStep(
+        return $this->modifierOn(
+            $node,
+            $bindings,
             $instruction,
             $this->grantedKeywordValue($node, $keyword),
-            requirement: $bound === null ? $this->requirement($node, 'target', 'grant_keyword') : null,
-            boundToStep: $bound,
+            'grant_keyword',
         );
     }
 
@@ -3509,9 +3565,18 @@ final readonly class RiftboundEffectCompiler
         $bound = !$onSource && $effect->needsTarget()
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
             : null;
-        $requirement = !$onSource && $effect->needsTarget() && $bound === null
-            ? $this->requirement($node, $effect->targetField(), $effectId)
+
+        // 355.10.d — « *deal 1 to each enemy unit* » décrit un ENSEMBLE et ne demande rien
+        // (`#each`). La description est lue par la même méthode que celle d'une cible ; c'est le
+        // CHAMP qui la reçoit qui dit ce qu'on en fait (`EffectStep` `#la-cinquieme`).
+        $onEach = !$onSource && $bound === null && $effect->needsTarget()
+            && $this->namesEachObject($node, $effect->targetField());
+
+        $described = !$onSource && $effect->needsTarget() && $bound === null
+            ? $this->requirement($node, $effect->targetField(), $effectId, $onEach)
             : null;
+
+        $requirement = $onEach ? null : $described;
 
         // 818.1.b — « *Equip … Attaches THE CARD WITH EQUIP to a chosen Unit* » : la carte attachée
         // est la source, ce que l'artefact écrit `target: {determiner: self}` sur les quarante
@@ -3542,7 +3607,7 @@ final readonly class RiftboundEffectCompiler
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
-                && ($requirement !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
+                && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
             ) {
                 continue;
             }
@@ -3582,6 +3647,7 @@ final readonly class RiftboundEffectCompiler
             onSource: $onSource,
             resource: $credit?->resource,
             domain: $credit?->domain,
+            eachRequirement: $onEach ? $described : null,
         );
     }
 
@@ -3686,6 +3752,29 @@ final readonly class RiftboundEffectCompiler
 
         return $reference === null
             || (is_array($reference) && ($reference['role'] ?? null) === self::SELF_DETERMINER);
+    }
+
+    /**
+     * **355.10.d — ce nœud décrit-il TOUS les objets d'un ensemble plutôt qu'une cible ?**
+     *
+     * <a id="decrit-un-ensemble"></a>
+     * Un prédicat, jamais un refus — la stance de `#nomme-sa-source` : ce qu'il rend `false` retombe
+     * sur `requirement()` et s'y fait refuser par la forme de son ciblage, avec le détail qui dit
+     * laquelle. Il ne lit que le **déterminant** ; tout le reste (le filtre, la zone, la référence)
+     * est vérifié par `requirement()` lui-même, appelé avec `$each: true` — sans quoi deux lectures
+     * d'un même nœud finiraient par ne plus dire la même chose.
+     *
+     * **Il ne s'applique qu'à un effet qui CIBLE** (`needsTarget()`), et c'est l'appelant qui le
+     * garde : un `draw` ou un `channel` ne porte aucun nœud de cible, donc « chacun » n'y a pas de
+     * sens et un `each` y serait un champ que le contrôle de représentabilité doit refuser.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function namesEachObject(array $node, string $field): bool
+    {
+        $target = $node[$field] ?? null;
+
+        return is_array($target) && ($target['determiner'] ?? null) === self::EACH_DETERMINER;
     }
 
     /**
@@ -3951,7 +4040,7 @@ final readonly class RiftboundEffectCompiler
      *
      * | Détail | Ce que ça veut dire | Ce qui le débloque |
      * |---|---|---|
-     * | `determiner:each` / `:all` | 355.10.d — affecte tout, ne cible rien | un pas sans cible qui balaie une zone |
+     * | `determiner:all` | 355.10.d — affecte tout, ne cible rien | la même lecture que `each`, sur un determiner que le corpus n'écrit pas |
      * | `determiner:up_to` / `:any` | 355.13 / 355.11 — zéro à N cibles | un choix multiple, donc un `min`/`max` sur l'attente |
      * | `filter:excludes` etc. | une restriction de plus (355.9.b) | un champ de plus sur `TargetRequirement`, mesuré |
      * | `reference:…` | 355.15 — une cible **déjà choisie**, rejouée plus loin | une table de liaisons, pas un choix |
@@ -3961,11 +4050,48 @@ final readonly class RiftboundEffectCompiler
      * répond à « quel travail ferme cette ligne » et que la réponse est la même pour toutes :
      * élargir le ciblage. Le détail, lui, dit dans quel ordre s'y prendre.
      *
+     * <a id="each"></a>
+     * ## `determiner: each` passe par ICI et n'en ressort pas comme une cible (task-56)
+     *
+     * ```
+     * 355.10.d. It is programmatically selected based on its characteristics rather than chosen by
+     *           the spell or ability's controller.
+     * ```
+     *
+     * La **description** est la même — « *each enemy unit* » et « *an enemy unit* » se filtrent par
+     * les mêmes champs (355.9.b) —, donc c'est la même méthode qui la lit et les mêmes refus qui la
+     * nomment. Ce qui change est **ce que l'appelant en fait** : `step()` range la contrainte d'un
+     * `each` dans `EffectStep::$eachRequirement`, que rien ne transforme en question
+     * (`EffectStep` `#pourquoi-pas-le-meme-champ`).
+     *
+     * <a id="each-sans-zone"></a>
+     * **Un `each` BORNÉ À UN BATTLEFIELD est refusé par son nom, et c'est un trou de GRAMMAIRE**
+     * mesuré carte par carte :
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * 355.10.d. e.g., "Kill all units at battlefields" doesn't target anything.
+     * ```
+     *
+     * Les deux phrases ne décrivent pas le même coup — l'une fait choisir **un** lieu, l'autre les
+     * balaie **tous** — et l'artefact leur écrit le **même** `zone: {zoneId: battlefield, owner:
+     * null, location: null}`. Mesuré : `Flurry of Blades` et `Unchecked Power` disent « *at
+     * battlefields* » (pluriel), `Firestorm` et `Bullet Time` disent « *at **a** battlefield* »
+     * (singulier), et rien dans le nœud ne les sépare. L'accepter appliquerait l'instruction à tout
+     * le plateau pour les deux dernières, c'est-à-dire **plus** que la carte — le sens non sûr que
+     * la task-43 tranche 1 a payé une fois. Le refus dit `…:each:zone:battlefield`, et ce qui le
+     * débloque est la grammaire, pas le moteur.
+     *
+     * Le « *here* » de la 359.3.f.1, lui, passe : il ne borne pas à un lieu **choisi** mais à celui
+     * de la source, donc il n'a pas d'ambiguïté à lever.
+     *
+     * @param bool $each 355.10.d — lire la description d'un ENSEMBLE plutôt que d'une cible
+     *
      * @param array<string, mixed> $node
      *
      * @throws EffectNotCompilable
      */
-    private function requirement(array $node, string $field, string $effectId): TargetRequirement
+    private function requirement(array $node, string $field, string $effectId, bool $each = false): TargetRequirement
     {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -3979,8 +4105,9 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':no_target');
         }
 
+        $expected = $each ? self::EACH_DETERMINER : self::SUPPORTED_DETERMINER;
         $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
-        if ($determiner !== self::SUPPORTED_DETERMINER || ($target['quantity'] ?? null) !== null) {
+        if ($determiner !== $expected || ($target['quantity'] ?? null) !== null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':determiner:' . $determiner,
@@ -3991,12 +4118,21 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':reference');
         }
 
-        return new TargetRequirement(
-            $this->targetTypes($target, $effectId),
-            $this->targetController($target, $effectId),
-            $this->targetIsAtABattlefield($target, $effectId),
-            $this->targetIsHere($target),
-        );
+        $types = $this->targetTypes($target, $effectId);
+        $controller = $this->targetController($target, $effectId);
+        $atBattlefield = $this->targetIsAtABattlefield($target, $effectId);
+
+        // 355.10.b contre 355.10.d — voir `#each-sans-zone`. Lu APRÈS le filtre, pour que la carte
+        // dont la description est illisible ET le lieu ambigu soit refusée sur le motif le plus
+        // profond : un refus plus profond est un refus plus juste.
+        if ($each && $atBattlefield) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':each:zone:' . self::BATTLEFIELD_ZONE,
+            );
+        }
+
+        return new TargetRequirement($types, $controller, $atBattlefield, $this->targetIsHere($target));
     }
 
     /**

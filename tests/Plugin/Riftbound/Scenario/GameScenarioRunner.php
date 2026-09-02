@@ -62,6 +62,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
+use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
 
 /**
  * Runs a `GameScenario` the way the simulator does — **`RiftboundGameSetup` and the turn engine,
@@ -857,6 +858,11 @@ final class GameScenarioRunner
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(),
+                // 355.10.d (task-56) — un `each` affecte ce qu'un scénario DÉCLARE, et aucun n'en
+                // déclare : ce chemin ne lit pas le corpus (`#cout-declare`), donc il ne peut pas
+                // dire qu'une carte est une « unité ». L'ensemble vide fait ce que le texte dit —
+                // rien, sans erreur (`DeclaredAffectedObjects` `#vide-par-defaut`).
+                new DeclaredAffectedObjects(),
             ),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),

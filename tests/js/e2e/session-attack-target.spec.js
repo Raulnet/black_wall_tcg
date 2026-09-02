@@ -21,8 +21,18 @@
  * L'état dont ce geste a besoin coûte une partie de vingt tours : un Mulligan, un `Crackshot
  * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec DEUX unités, un Showdown
  * qui devient un Combat (323.14), et le Cleanup qui désigne l'Attacker (464.2.c.3). `make db-e2e`
- * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 462 pas), et
+ * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 158 pas), et
  * chaque test d'ici le **reprend** par `resumeStaged()`.
+ *
+ * **Le scénario a été RE-DÉRIVÉ le 2026-09-02 (task-56)**, et il a changé de graine : les deux
+ * listes portent une entrante des `determiner` (`Lux, Illuminated` et `Decisive Strike`), donc la
+ * graine 14 ne pose plus aucune cible de capacité au siège 0. La dérivation est celle de la
+ * task-40 mot pour mot — trente parties CPU vs CPU, `session_decisions` interrogée pour le seul
+ * choix de cible d'une capacité du siège 0 —, et elle rend la graine **15**, la plus courte des
+ * cinq qui la posent. **HUIT décisions du relevé CPU ne sont PAS rejouables par un humain** et
+ * ont été retirées : ce sont des `chain:pass_priority` et des `showdown:pass_focus` que le Smart
+ * Pass (338.1 / 347.2) accomplit pour un siège humain sans rien lui demander — un siège CPU les
+ * consigne, un joueur ne les voit jamais.
  *
  * Comme partout dans ce dossier, **rien n'est compté en dur** : un plateau pré-monté sert plusieurs
  * passages, donc chaque test relit la question servie plutôt que de la supposer.

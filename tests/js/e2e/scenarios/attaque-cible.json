@@ -1,5 +1,5 @@
 {
-  "seed": 14,
+  "seed": 15,
   "decks": [
     "Garen Proving Grounds",
     "Lux Proving Grounds"
@@ -20,7 +20,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "declared:0,1"
+        "action": "declared:0,2"
       }
     },
     {
@@ -29,169 +29,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:5"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:1"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "play:p0:ogn-130-298:1:base"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:base"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:base"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
+        "action": "add:exhaust:p0:ven-r04:2"
       }
     },
     {
@@ -201,96 +39,6 @@
       "act": {
         "seat": 0,
         "action": "add:exhaust:p0:ven-r06:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:5"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:1"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:4"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:3"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "play:p0:ogn-215-298:0:base"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-215-298:0:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:5"
       }
     },
     {
@@ -335,7 +83,34 @@
     {
       "act": {
         "seat": 0,
-        "action": "pass"
+        "action": "add:exhaust:p0:ven-r04:2"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "add:exhaust:p0:ven-r04:3"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "add:exhaust:p0:ven-r04:5"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "add:exhaust:p0:ven-r04:1"
       }
     },
     {
@@ -353,7 +128,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:5"
+        "action": "add:exhaust:p0:ven-r06:4"
       }
     },
     {
@@ -362,7 +137,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "play:p0:ogn-210-298:0:base"
+        "action": "add:recycle:p0:ven-r06:0"
       }
     },
     {
@@ -371,52 +146,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:5"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "add:exhaust:p0:ven-r06:1"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "play:p0:ogn-130-298:2:base"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-210-298:0:battlefield:0"
+        "action": "play:p0:ogs-013-024:0:base"
       }
     },
     {
@@ -434,7 +164,61 @@
     {
       "act": {
         "seat": 0,
-        "action": "move:p0:ogn-130-298:2:battlefield:0"
+        "action": "add:exhaust:p0:ven-r04:2"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "add:exhaust:p0:ven-r06:4"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "add:exhaust:p0:ven-r06:3"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "play:p0:ogn-130-298:0:base"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "move:p0:ogs-013-024:0:battlefield:0"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "pass"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "move:p0:ogn-130-298:0:battlefield:0"
       }
     },
     {
@@ -451,14 +235,14 @@
           "awaiting.seat": 0,
           "awaiting.rule": "355.8",
           "awaiting.detail.stepIndex": 0,
-          "awaiting.detail.source.instanceId": "p0:ogn-130-298:2",
+          "awaiting.detail.source.instanceId": "p0:ogn-130-298:0",
           "awaiting.detail.source.cardId": "ogn-130-298",
           "awaiting.detail.source.name": "Crackshot Corsair",
-          "awaiting.detail.candidates.0.instanceId": "p1:ogn-210-298:0",
-          "awaiting.detail.candidates.0.cardId": "ogn-210-298",
+          "awaiting.detail.candidates.0.instanceId": "p1:ogn-219-298:1",
+          "awaiting.detail.candidates.0.cardId": "ogn-219-298",
           "awaiting.detail.candidates.0.location": "battlefield:0",
-          "awaiting.detail.candidates.1.instanceId": "p1:ogn-210-298:2",
-          "awaiting.detail.candidates.1.cardId": "ogn-210-298",
+          "awaiting.detail.candidates.1.instanceId": "p1:ogn-087-298:0",
+          "awaiting.detail.candidates.1.cardId": "ogn-087-298",
           "awaiting.detail.candidates.1.location": "battlefield:0",
           "awaiting.detail.candidates.2.instanceId": null,
           "state.closed": true,

@@ -167,10 +167,26 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * task-40 avait publié : un émetteur écrit et sans auditeur, le quatrième du dépôt. Le
      * remplacer par une liste plutôt que de relever le zéro est ce qui garde le test vrai quand
      * elle grandira.
+     *
+     * **ELLE DOUBLE LE 2026-09-02 (task-56) — 4 → 8**, et c'est le plus gros mouvement qu'elle ait
+     * connu. Aucun émetteur n'a été écrit : ce que les quatre entrantes avaient en commun est un
+     * effet qui **agit sur la source du déclenchement** (« *give **me** +2 [M]* », « *ready
+     * **me*** ») ou qui **balaie un ensemble** (« *deal 3 to all enemy units here* »), c'est-à-dire
+     * les deux formes que la 355.10.d déclare non choisies. Un Attack Trigger n'avait donc pas
+     * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
         'ogn-130-298',
+        // 355.10.d (task-56) — `Anivia, Primal` : « *when I attack, deal 3 to all enemy units
+        // here* ». La seule des quatre entrantes qui décrive un ENSEMBLE plutôt que sa source, et
+        // la preuve que le « here » de la 359.3.f.1 vaut pour un `each` comme pour une cible.
+        'ogn-148-298',
         'sfd-016-221',
+        // 355.10.d — `Draven, Vanquisher` ×2 : « *when I attack or defend, you may pay [Fury]. If
+        // you do, give **me** +2 [M] this turn* ». Son « you may » est le coût en ressources de la
+        // task-52 ; ce qui la retenait derrière était le `determiner: self` de son `modifier`.
+        'sfd-020-221',
+        'sfd-020a-221',
         // 383.3.a (task-52) — `Icevale Archer` : « *When I attack, you may pay [1] to stun a unit
         // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
         // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
@@ -182,6 +198,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // c'est le Move d'EFFET qui la retenait derrière. Deuxième auditeur d'une désignation à
         // entrer par autre chose que sa cible, et le premier par une Game Action de déplacement.
         'unl-137-219',
+        // 355.10.d (task-56) — `Baccai Reaper` : « *when I attack, you may pay [Fury] to give
+        // **me** [Assault 2] this turn* ». La forme de `Draven` sur la couche Ability (477.2)
+        // plutôt qu'arithmétique — les deux passent par le même lecteur de cible, ce qui est ce qui
+        // a rendu la seconde gratuite.
+        'ven-009-166',
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [
@@ -518,12 +539,22 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
+        // 355.10.d (task-56) — « *ready me* » et « *I get +2 [M]* » n'offrent aucun choix, donc leur
+        // pas nomme sa source. Les deux tirages de `Teemo, Scout` entrent par là.
+        'ogn-197-298',
+        'ogn-197a-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
+        // 355.10.d — `Lux, Illuminated` : son coût est 6 Energy + 1 Power MIND, le seul domaine que
+        // les runes de ce balayage produisent (164.2.a).
+        'ogs-006-024',
         'sfd-007-221',
         'sfd-009-221',
         'sfd-016-221',
+        // 355.10.d — `Draven, Vanquisher` ×2, la même forme.
+        'sfd-020-221',
+        'sfd-020a-221',
         'sfd-030-221',
         'sfd-033-221',
         'sfd-037-221',
@@ -695,14 +726,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
+        // 355.10.d (task-56) — « *ready me* » et « *I get +2 [M]* » n'offrent aucun choix, donc leur
+        // pas nomme sa source. Les deux tirages de `Teemo, Scout` entrent par là.
+        'ogn-197-298',
+        'ogn-197a-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
         'ogs-003-024',
+        // 355.10.d — `Lux, Illuminated` : son coût est 6 Energy + 1 Power MIND, le seul domaine que
+        // les runes de ce balayage produisent (164.2.a).
+        'ogs-006-024',
         'ogs-022-024',
         'sfd-007-221',
         'sfd-009-221',
         'sfd-016-221',
+        // 355.10.d — `Draven, Vanquisher` ×2, la même forme.
+        'sfd-020-221',
+        'sfd-020a-221',
         'sfd-030-221',
         'sfd-033-221',
         'sfd-037-221',

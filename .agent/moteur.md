@@ -5695,6 +5695,110 @@ l'envers, pour la **sixième** fois.
 c'est exactement ce qui rend l'appariement **ambigu par construction** et impose le choix canonique
 ci-dessus.
 
+<a id="determiners-remesure"></a>
+#### ET 29 ET 177 DEPUIS LE 2026-09-02 — task-56, les determiners `self` (355.10.d) et `each` (355.10.d.1)
+
+**C'est la NEUVIÈME façon de bouger ces chiffres, et c'est la première qui n'ajoute AUCUN
+handler** : les huit précédentes écrivaient un émetteur, un applicateur, un artefact réparé, une
+classification, un prédicat de plateau, un coût, une passive ou un objet sans carte. Celle-ci
+n'apprend au compilateur qu'une chose — **désigner l'objet autrement**. Le vocabulaire du rapport
+ne bouge donc d'**aucune ligne**, et c'est le contrôle qui le dit : la clef `effects` du
+`--format=json` est identique au byte.
+
+| | task-55 | task-56 |
+|---|---|---|
+| jouables avec effet | 23 | **29** |
+| exécutables sans effet | 165 | **177** |
+| refusées | 992 | **974** |
+| déclencheurs neutralisés | 7 | **7** |
+| `targeting_effect` | 69 | **43** |
+| `unsupported_ability` | 314 | **316** |
+| `unsupported_keyword` | 80 | **83** |
+| `unsupported_node` | 243 | **245** |
+| `unsupported_effect` | 93 | **94** |
+| listes de corpus | 86 / 95 | **91 / 100** (écart **9**) |
+
+**LA SOMME SE REFERME AU CHIFFRE PRÈS — 35 = 18 + 3 + 14** : **dix-huit** entrent (six jouables —
+`Thermo Beam`, `Grand Strategem`, `Decisive Strike`, `Downwell`, `On the Hunt`, `The Ruination` —
+et douze exécutables), **trois** sont refusées **par leur nom** (`deal_damage:each:zone:battlefield`)
+et **quatorze** plus profond, dont huit qui changent de catégorie et six qui restent sous
+`targeting_effect` **sur leur FILTRE**. Le croisement se referme aussi : `targeting_effect` perd
+**26** cartes = 18 entrantes + 8 déplacées.
+
+<a id="self-nest-pas-une-cible"></a>
+**`self` COMPILE EN PAS `onSource`, ET C'EST LA FORME DE LA TASK-41 RÉUTILISÉE TELLE QUELLE**
+(⚖️ n°1) : « *me* » n'est pas une cible, donc il n'y a **aucune** `requirement`, aucune attente,
+aucun mistargeting — la 355.10.d dit qu'un objet « *programmatically selected … rather than
+chosen* » n'en est pas une. `EffectStep` ne gagne **pas** un champ : c'est la **quatrième** façon
+de désigner un objet, écrite pour Empower et qui accueille ici deux effets de plus.
+
+**⚠️ ET LA RÈGLE CITÉE N'EST PAS CELLE DU CADRAGE.** Il nommait la **827.1.b.1**, qui dit
+« *this n'est pas une cible* » **pour `[Empower]`** ; la règle générale est la **355.10.d**, et
+c'est elle que `ModifierInstruction::mayNameItsSource()` cite. Le resserrement
+`namesItsSource()` de la task-53 n'est **pas** défait : un `self` accompagné d'une `reference`
+qui n'est ni nulle ni `role: self` reste refusé (359.3.e.14, la liaison).
+
+**⚠️ ET DEUX EFFETS ENTRENT, LÀ OÙ LE CADRAGE EN NOMMAIT UN**, mesuré avant d'écrire :
+`ready` (55 nœuds) et `buff` (18) portent la même forme que le `modifier` (103 `increase` + 49
+`grant_keyword`). `deal_damage` (2 nœuds), `kill` (10) et `heal` (0) butent **plus tôt** et n'ont
+donc aucune branche — la stance « aucune machinerie sans entrée » que la task-04 a payée une fois.
+
+<a id="le-meme-evaluateur"></a>
+**`each` SE LIT À LA RÉSOLUTION, PAR LE MÊME ÉVALUATEUR QUE LES CANDIDATES** (⚖️ n°2) —
+`AffectedObjects`, une interface de `Game/` dont l'unique implémentation de production est
+**`RiftboundTargetView`**, celle qui énumère déjà les candidates de la 355.8. C'est
+`#jamais-deux-listes` appliqué à un **ensemble** plutôt qu'à une offre : la collecte des zones
+(141.1.a.1), le filtre de Location (359.3.f.1) et le prédicat d'admission (355.9.b) sont
+**partagés**, et deux façons de dire « quelles unités ennemies sont ici » auraient fini par ne plus
+coïncider — le désaccord se lisant comme « l'instruction n'a rien fait ».
+
+**LA SEULE DIFFÉRENCE EST UNE RÈGLE, jamais une commodité** : le budget de `[Deflect]` n'est
+**pas** appliqué (`RiftboundTargetView` `#pas-taxe`), parce que la 809.1.c taxe un **ciblage** et
+qu'un `each` n'en est pas un. `EffectStep` gagne donc sa **CINQUIÈME** façon de porter l'objet
+affecté (`$eachRequirement`), comptée dans la somme d'exclusivité d'`assertCoherent()`.
+
+**UN ENSEMBLE VIDE N'EST NI UN REFUS NI UNE INSTRUCTION IGNORÉE** : la 359.3.e décrit ce qui
+arrive à une instruction dont les **cibles** sont devenues invalides, et un `each` n'en a aucune.
+« *Deal 1 to each enemy unit* » sur un plateau sans unité ennemie fait donc **ce que le texte
+dit** — rien, à personne, sans erreur. L'ordre d'application est celui du **plateau** (aucune
+règle n'en impose un), et l'ensemble est **matérialisé avant d'être appliqué** : « *Kill all
+gear* » retire ce qu'il vient d'énumérer.
+
+<a id="each-zone-battlefield"></a>
+**⚠️ `each:zone:battlefield` EST REFUSÉ PAR SON NOM, ET LE MOTIF EST UNE AMBIGUÏTÉ DE
+L'ARTEFACT.** La **355.10.b** fait de « *all units at **a** battlefield* » un ciblage **du
+battlefield** ; la 355.10.d dit qu'« *all units at battlefields* » ne cible rien. La grammaire
+écrit la **même** forme dans les deux cas, donc l'accepter ferait résoudre sans désignation une
+instruction que la règle fait désigner. Trois cartes, toutes en `deal_damage` — deux au pluriel
+(`Flurry of Blades`, `Unchecked Power`), deux au singulier (`Firestorm`, `Bullet Time`) : le
+corpus écrit les deux sens sous une seule forme, et ce qui l'ouvrira est une **grammaire**.
+
+**ET `all` RESTE REFUSÉ PAR SON NOM**, mesuré plutôt que déduit : le corpus écrit **3** nœuds
+`all` contre **161** `each`. L'assimiler aurait ouvert trois cartes sur une forme que la grammaire
+distingue — la mesure décide, pas l'analogie.
+
+<a id="les-refus-nommes-tiennent"></a>
+**CE QUI RESTE REFUSÉ EST NOMMÉ ET MESURÉ, chacun avec son travail** : `determiner:up_to` **7**
+cartes (355.13, une attente multi-désignation), `determiner:any` **6**, `determiner:exactly` **1**,
+les `filter:*` non lus **25** (`excludes` 10, `statComparisons` 8, `namedConditions:*` 3, `tags` 2,
+`domainIds` 1, `hasKeywordIds` 1), et **15** `grant_keyword:{mot}` qu'aucune famille de
+`GrantableKeywords` ne connaît (`deflect` 6, `weaponmaster`/`temporary`/`quick_draw`/`accelerate`
+2, `vision` 1) — le mouvement de la task-43 tranche 3.
+
+**⚠️ ET LA PORTÉE `self` DES PASSIVES N'EST PAS ROUVERTE** : `static:target:self` compte **4**
+cartes et `static:target:each:any` **5**, tête pour tête. Le refus daté de la task-43
+(`#pas-la-portee-self`) tient, et c'est la borne du périmètre — cette task lit l'instruction
+**EXÉCUTÉE**, jamais la passive, dont le montant dérivé serait refusé de toute façon par la
+dépendance de la 478-479.
+
+<a id="quatre-oreilles-de-plus"></a>
+**ET LES AUDITEURS DE DÉSIGNATION PASSENT DE QUATRE À HUIT**, ce que le cadrage n'avait pas
+prévu : `ogn-148-298` (Anivia, Primal), `sfd-020-221`/`a` (Draven, Vanquisher) et `ven-009-166`
+(Baccai Reaper) écoutent `gains_attacker_designation` et **compilent** désormais. Le test daté
+`#designations-sans-auditeur` de la task-40 tenait le zéro des 65 écoutantes ; il est repris pour
+ce qu'il mesure réellement — combien d'entre elles compilent — et non affaibli.
+
+
 <a id="duree-cpu-55"></a>
 #### Ce que `create_token` y a changé — remesuré le 2026-08-31 (task-55)
 
@@ -5742,6 +5846,61 @@ carte qui pose un token **sans** cibler et qu'un deck du corpus joue ; il n'en e
 `unplayable_first_turn`. Ce qui est mesuré est le **nombre de cartes jouables** et les objets
 qu'elles posent — et **personne ne CHOISIT de créer un token**, il vient avec la carte, ce qui rend
 ce relevé indépendant de toute politique pour la première fois de ce dossier.
+
+<a id="duree-cpu-56"></a>
+#### Ce que les determiners y ont changé — remesuré le 2026-09-02 (task-56)
+
+**LA PAIRE DE RÉFÉRENCE BOUGE, et c'est la QUATRIÈME fois de ce dossier** — et pour un motif
+neuf : **les DEUX listes portent une entrante**, vérifié AVANT de mesurer. `Lux Proving Grounds`
+porte 2 `Lux, Illuminated` (`ogs-006-024`) et `Garen Proving Grounds` 2 `Decisive Strike`
+(`ogs-024-024`), donc l'écart mesuré n'est imputable à aucun des deux sièges seul.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-55 (publié, **reproduit**) | 17 / 34 / **24,5** / σ5,2 | 20 / 10 | 497 | 2 326 | 57 | 335 | 12 443 |
+| task-56 | 17 / 34 / **23,5** / σ4,5 | **21 / 9** | **506** | **2 433** | **55** | **349** | 12 378 |
+
+`draw` 190 → **186**, `deal_damage` 93 → **91**, `kill` 52 → **50**, et une **quatrième ligne
+apparaît** — `modifier:might:increase:this_turn` **0 → 22**, c'est-à-dire `Decisive Strike`, la
+seule des deux entrantes qui exécute quelque chose. 0 Burn Out des deux côtés.
+
+`22,31,19,28,25,34,29,27,28,30,19,19,19,27,23,28,21,20,26,28,34,17,26,17,19,34,17,23,24,22`
+→ `22,18,19,28,25,21,29,27,28,19,19,19,19,27,23,28,23,20,26,28,34,17,26,17,25,32,17,23,24,22`
+
+**SIX graines sur trente changent de longueur** (2, 6, 10, 17, 25, 26), vingt-quatre sont
+identiques, et **une partie change de gagnant**. La ligne « avant » est la valeur **PUBLIÉE** de la
+task-55 et elle a été **reproduite au chiffre près** — c'est ce qui rend le contrôle utile.
+
+<a id="la-seconde-paire-est-choisie-sur-ce-quun-deck-joue-56"></a>
+**LA SECONDE PAIRE EST CHOISIE SUR CE QUE LE DECK JOUE**, et les **36 listes** ont été balayées
+**avant** de choisir — la leçon de `#la-densite-de-liste-nest-pas-une-densite-de-plateau`
+appliquée d'entrée. Six listes seulement portent une entrante au MainDeck, et
+`Teemo Turbo Tempo` en est la plus dense avec **trois `Teemo, Scout`** (`ogn-197-298`, un
+`modifier:determiner:self` déclenché). L'adversaire est `Zed Champion Deck`, qui n'en porte
+**aucune**. Le « avant » est pris par **WIP-commit temporaire** (`git checkout HEAD~1 -- src/
+config/services.yaml`, mesure, retour) et jamais par un `git stash` nu.
+
+| `Teemo Turbo Tempo` / `Zed Champion Deck` | demi-tours | victoires | cartes | taps | résolutions | `modifier` | choix 422.1.a |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 40 / **23,8** / σ6,7 | **15 / 15** | 183 | 696 | 174 | **0** | 92 |
+| après | 17 / 40 / **21,5** / σ5,6 | **16 / 14** | **218** | **742** | **215** | **47** | 87 |
+
+**QUARANTE-SEPT résolutions de `modifier:might:increase:this_turn` là où il n'y en avait aucune**,
+et **onze graines sur trente** changent de longueur (1, 2, 4, 10, 11, 13, 17, 20, 22, 28, 30).
+C'est un `self` qui s'exécute : `Teemo, Scout` se donne sa propre Might, donc l'unité survit à ce
+qui la tuait et le deck cesse de subir — les parties raccourcissent (23,8 → 21,5) et l'écart-type
+descend, ce qui est le sens attendu d'un camp qui développe.
+
+**⚠️ ET LES DEUX MOITIÉS SONT SÉPARABLES ICI, ce qui est rare** : `Teemo, Scout` entre dans la
+**seconde** colonne (elle n'exécute rien à la pose) et ce qu'elle résout est un `self` **déclenché**
+— aucune cible n'est désignée de toute la mesure (`Choix de cible` reste à **0** des deux côtés).
+C'est la première remesure de ce dossier où un `determiner` déplace une partie **sans qu'aucune
+désignation n'ait lieu**.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-neuf remesures précédentes : rien ici ne
+juge une politique. Ce qui est mesuré est le **nombre de cartes jouables** et ce qu'un `self`
+applique — et **personne ne CHOISIT** un `self` ni un `each` : ils viennent avec l'instruction, ce
+qui rend ces deux relevés indépendants de toute politique pour la seconde fois après la task-55.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais

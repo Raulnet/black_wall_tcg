@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
  * **340.1 / 359.3.d** — exécuter les effets de jeu d'un Chain Item qui résout. Le no-op que
@@ -152,6 +153,11 @@ final readonly class EffectExecutor
         // 439 — le seul geste de ce dossier qui produise un Game Object au lieu d'en déplacer un
         // (task-55, `CreateToken` `#ni-un-play-ni-un-transfert`).
         private CreateToken $createToken,
+        // 355.10.d — les objets qu'un `each` affecte, énumérés à la RÉSOLUTION (task-56). C'est le
+        // MÊME évaluateur que les candidates d'une cible (`AffectedObjects` `#le-meme-evaluateur`),
+        // et c'est une interface pour la raison qui en fait une d'`UnitMight` : décider qu'une
+        // carte est une « unité » demande le corpus, que `Game/` ne lit pas (§7.3).
+        private AffectedObjects $affected,
     ) {
     }
 
@@ -280,6 +286,70 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
+        // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
+        if ($step->eachRequirement !== null) {
+            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId);
+
+            return;
+        }
+
+        $this->apply($game, $seatIndex, $step, $chosen, $sourceInstanceId);
+    }
+
+    /**
+     * <a id="chacun"></a>
+     * **355.10.d — appliquer l'instruction à CHAQUE objet qu'elle décrit** (task-56).
+     *
+     * ```
+     * 355.10.d.   It is programmatically selected based on its characteristics rather than chosen
+     *             by the spell or ability's controller.
+     * 355.10.d.1. This exception applies solely to objects for which no choice is ever possible.
+     * ```
+     *
+     * **Aucune attente, aucun mistargeting.** Rien n'a été choisi (355.10.d), donc rien n'a pu
+     * devenir illégal : la 359.3.e décrit ce qui arrive à une instruction dont les **cibles** ne
+     * sont plus valides, et celle-ci n'en a aucune. Un ensemble **vide** fait donc exactement ce que
+     * le texte dit — rien, sans erreur ({@see AffectedObjects} `#vide`).
+     *
+     * **L'ensemble est lu UNE fois, puis appliqué**, et le cas est réel : « *Kill all gear* » retire
+     * du plateau ce qu'il vient d'énumérer, donc une itération paresseuse sauterait un objet sur
+     * deux. Chaque application revérifie de toute façon que son objet est encore là
+     * (`#ignorees`) — ce que ce moteur fait pour toute cible depuis la task-16 —, donc un objet
+     * qu'un membre précédent aurait fait partir est simplement ignoré.
+     *
+     * **`$seatIndex` est le contrôleur de l'item**, jamais le joueur du tour : c'est lui que
+     * « friendly » et « enemy » désignent (355.9.b, `TargetController` `#relatif`).
+     */
+    private function eachOf(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        TargetRequirement $requirement,
+        ?string $sourceInstanceId,
+    ): void {
+        $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId);
+
+        foreach ($affected as $card) {
+            $this->apply($game, $seatIndex, $step, $card->instanceId, $sourceInstanceId);
+        }
+    }
+
+    /**
+     * Le pas appliqué à **un** objet — celui qu'on a désigné, ou l'un de ceux qu'un `each` décrit.
+     *
+     * Extraite de `perform()` par la task-56, sans qu'une ligne de son corps ne change : c'est
+     * exactement ce que ce moteur faisait déjà, appelé une fois de plus par membre de l'ensemble.
+     * Elle ne reçoit **pas** la table de cibles — la cible lui arrive résolue, ce qui est ce qui
+     * permet à un `each` de la lui donner N fois.
+     */
+    private function apply(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
         // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
         // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.

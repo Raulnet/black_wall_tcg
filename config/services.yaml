@@ -34,6 +34,14 @@ services:
     App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCriterion:
         alias: App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion
 
+    # 355.10.d (task-56) — les objets qu'un `each` affecte, énumérés à la résolution. Un alias
+    # EXPLICITE et non un autowiring : l'interface vit dans `Game/` et son implémentation de
+    # production dans `Service/GameSetup/`, donc rien ne les relie par le nom. Elle est la MÊME
+    # instance que celle qui énumère les candidates d'une cible, ce qui est tout l'intérêt —
+    # `AffectedObjects` `#le-meme-evaluateur`.
+    App\Plugin\Riftbound\Game\Effect\AffectedObjects:
+        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView
+
     # Quels profils qui NOTENT ce jeu déclare (task-31, tranche 2). Un alias explicite et non un
     # autowiring : l'interface a deux implémentations depuis le premier jour — celle qui lit
     # `heuristic_weights` et celle qu'un scénario sans base annonce (`DeclaredSeatWeights`) —, donc
