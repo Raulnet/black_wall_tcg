@@ -64,14 +64,26 @@ final class RiftboundMightModifierFidelityTest extends TestCase
     private const UNGUARDED = ['unl-154-219', 'ven-018-166'];
 
     /**
-     * L'**échelle** perdue — « pour chaque » rendu par une constante.
+     * L'**échelle** perdue — « pour chaque » rendu par une constante. **VIDE depuis la task-58.**
      *
-     * - `unl-046-219` `Friendship` — « +1 Might this turn **for each of the following tags** ».
-     *   Seule de sa famille : `Spiderling`, `Kayle`, `Ornn`, `Sett`, `Petal Pixie`, `Illaoi` et
-     *   `Against the Odds` sont écrites en `binary`, `Dr. Mundo` en `count`, `Draven` en
-     *   `stat_ref`. La grammaire sait donc l'exprimer, et ne le fait pas ici.
+     * - `unl-046-219` `Friendship` — « +1 Might this turn **for each of the following tags** » —
+     *   était la seule de sa famille : `Spiderling`, `Kayle`, `Ornn`, `Sett`, `Petal Pixie`,
+     *   `Illaoi` et `Against the Odds` sont écrites en `binary`, `Dr. Mundo` en `count`,
+     *   `Draven` en `stat_ref`. La grammaire savait donc l'exprimer, et ne le faisait pas ici.
+     *
+     * **Réparée par la T1 de la task-58** (2026-09-03) : `ModifierGrantParser::
+     * matchTagCoverageScale()` rend la clause à un `tag_coverage_count`, le nœud que le schéma
+     * porte depuis la **2.124** pour `Daisy!` (unl-196-219) — dont le texte écrit ce même
+     * « *for each of the following tags among your units* » sur une réduction de coût. Deux
+     * sites, un idiome, une sorte de nœud, et **aucun schéma ne monte**.
+     *
+     * **La liste vide est le garde, pas son absence** : une échelle perdue d'une SIXIÈME forme
+     * ferait rougir ce test au premier artefact qui la porte, ce qu'un test supprimé ne ferait
+     * plus. C'est la stance de `HERE_BOUND`, qui garde ses cinq identifiants réparés.
+     *
+     * @var list<string>
      */
-    private const LOST_SCALE = ['unl-046-219'];
+    private const LOST_SCALE = [];
 
     /**
      * Le **lieu** rendu — « *Other friendly units have +1 [M] **here*** », la cinquième famille
@@ -134,7 +146,14 @@ final class RiftboundMightModifierFidelityTest extends TestCase
             self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate`.');
         }
 
-        self::assertSame(self::LOST_SCALE, $found, 'La liste des échelles de Might perdues a changé.');
+        self::assertSame(
+            self::LOST_SCALE,
+            $found,
+            "La liste des échelles de Might perdues a changé.\n"
+            . "Elle est VIDE depuis la task-58 : une entrée qui revient est une régression de "
+            . "`ModifierGrantParser::matchTagCoverageScale()`, une entrée NOUVELLE est une "
+            . "sixième forme de « pour chaque » que la grammaire aplatit en constante.",
+        );
     }
 
     /**

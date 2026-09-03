@@ -132,6 +132,7 @@ final class AstAssemblerFactory
             $conditionParser,
             $targetPhraseParser,
             $keywordLookup,
+            $discardJournal,
         );
 
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);

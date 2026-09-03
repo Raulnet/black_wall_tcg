@@ -2076,7 +2076,7 @@ final class TargetPhraseParser
         // `lacksKeywordIds` is at the schema and had NO producer anywhere in `src/`; it is
         // the has/lacks pairing `lacksTags` and `lacksNamedConditions` already carry, so
         // nothing moves but this parser.
-        if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'without') {
+        if ($this->keywordLookup !== null && $pos !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'without') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
                 $lacksKeywordIds[] = $keywordWord;

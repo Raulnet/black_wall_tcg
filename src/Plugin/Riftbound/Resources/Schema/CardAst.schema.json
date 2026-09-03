@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.152"
+                "2.153"
             ]
         },
         "cardId": {
@@ -726,6 +726,10 @@
                         }
                     ],
                     "$comment": "Set when this 'target' is not a fresh filtered selection at all but a pronoun referring back to something already established - 'it'/'them' (role=target_binding), 'me'/'this' (role=self), 'its controller' (role=controller_of_binding). When non-null, determiner/filter/quantity/zone are placeholder defaults (determiner='self', filter={}, quantity=null, zone=null) and carry no real meaning - 'reference' is the actual content. Added after realizing every ActionEffectNode/ModifierEffectNode/cost target that resolved to a pronoun had nowhere valid to put that fact: 'target' is typed as TargetNode only (not ReferenceNode), so a bare ReferenceNode could never have been used directly without widening every 'target' field across the schema. Adding one field to TargetNode itself was the narrower fix."
+                },
+                "unrecordedRestriction": {
+                    "const": true,
+                    "$comment": "Schema 2.153. An AVEU, and the only field of this node that describes the GRAMMAR rather than the card: the text qualifies which objects may be chosen (rule 355.5) and the qualifier landed in no field, so this selection admits MORE objects than the card does. Nine corpus cards, all of them a Choose whose trailing clause `TargetPhraseParser` could not read - `Decree of Focus` (ven-040-166, 'a friendly unit THAT'S IN COMBAT WITH AN ENEMY FURY UNIT OR THAT'S BEING CHOSEN BY AN ENEMY FURY SPELL') is the widest. The same statement `TriggerNode.subject: unrecorded` makes about a trigger clause, and for the same reason: an artifact that LOST a restriction must not read like an artifact that never had one. Key omitted entirely when nothing was lost, which is every other selector in the corpus; the loss is also priced, card by card, at the `SequenceEffectParser::chooseObjectQualifier` site of the run journal."
                 },
                 "fromAmong": {
                     "anyOf": [
@@ -2869,6 +2873,10 @@
                     "items": {
                         "$ref": "#/$defs/EffectNode"
                     }
+                },
+                "modeRestriction": {
+                    "const": "unrecorded",
+                    "$comment": "Schema 2.153. An AVEU: the card restricts WHICH mode may be taken (rule 355.3 makes the choice, the restriction is a text of the card) and the grammar has not recorded it, so this node offers every mode where the card offers a subset. Five corpus cards under TWO idioms whose scope differs - 'you've not chosen this turn' (Udyr, ogn-157-298) and 'that hasn't been chosen this turn' (Aphelios, Exalted, sfd-049-221/sfd-224-221/sfd-224-star-221) bound the choice to a TURN, while 'you haven't already chosen' (Curtain Call, unl-182-219) bounds it to the repeats of one spell ([Repeat], rule 820). A key named after either idiom would state the other one falsely, which is why this is an admission rather than a named restriction, on the model of TriggerNode.subject: unrecorded. Key omitted entirely when the card restricts nothing, which is the other fifteen choice nodes; the loss is also priced at the `SequenceEffectParser::choiceModeRestriction` site of the run journal."
                 }
             }
         },

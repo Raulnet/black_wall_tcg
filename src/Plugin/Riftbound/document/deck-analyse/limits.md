@@ -788,24 +788,38 @@ Sur les 33 statiques nues, l'immense majorité est **juste** : « Other friendly
 ce sont des **filtres de cible** et un `range` avec son plancher, tous correctement écrits. Ce
 que j'avais pris pour des conditions perdues sont des filtres présents.
 
-**Il reste trois cartes**, et `docs/CARDAST.md` dit qu'un site à trois cartes peut rester :
+**Il reste DEUX cartes depuis le 2026-09-03**, et `docs/CARDAST.md` dit qu'un site à trois cartes
+peut rester :
 
 | Carte | Texte imprimé | Ce que l'artefact écrit | Nature |
 |---|---|---|---|
 | `Crimson Pigeons` | « +2 [M] **while I'm attacking with another unit** » | +2 permanent, sans condition | condition perdue |
 | `Rage Amplifier` | « +1 [M]. **If I'm [Empowered]**, +2 **instead** » | deux statiques nues, donc +3 | condition perdue |
-| `Friendship` | « +1 [M] this turn **for each of the following tags** » | constante 1 | échelle perdue |
 
-Ce qu'un site à trois cartes ne peut pas faire, c'est rester **silencieux** : aucune des trois
+**⚠️ `Friendship` (unl-046-219) EST SORTIE DE CETTE TABLE — task-58, T1.** Elle y portait la seule
+**échelle** perdue du corpus (« *+1 [M] this turn **for each of the following tags among your
+units — Bird, Cat, Dog, and Poro*** » écrit `constant: 1`), et le correctif n'a demandé **aucun
+champ de schéma** : `tag_coverage_count` est au schéma depuis la **2.124**, écrit pour `Daisy!`
+(unl-196-219) dont le texte porte cette clause **mot pour mot** sur une réduction de coût. Deux
+sites, un idiome, une sorte de nœud — ce que `docs/CARDAST.md` §3 demande de vérifier avant de
+tarifer un site (« *relire la règle citée* ») rendu à la lettre : le schéma savait le dire.
+
+Elle était aussi la seule carte que **deux** canaux tarifaient à la fois — cette table et le site
+`ModifierGrantParser::trailingClause` du journal, qui descend de **8 à 7 cartes** avec elle. La
+liste `LOST_SCALE` de `RiftboundMightModifierFidelityTest` est donc **vide**, et le test reste :
+une liste vide est le garde, son absence n'en serait plus un.
+
+Ce qu'un site à deux cartes ne peut pas faire, c'est rester **silencieux** : ni l'une ni l'autre
 ne laisse de `_unparsedContext`, de diagnostic ni d'entrée au journal, si bien que l'artefact
 affirme tranquillement quelque chose de faux. `Crimson Pigeons` est à +0 la plupart du temps.
 `RiftboundMightModifierFidelityTest` compare donc les **deux listes complètes** au corpus :
-une quatrième carte apparue avec une extension fait rougir le test sans que personne y pense, et
-une correction de grammaire aussi — c'est le signal recherché, pas une gêne.
+une troisième carte apparue avec une extension fait rougir le test sans que personne y pense, et
+une correction de grammaire aussi — c'est le signal recherché, pas une gêne, et c'est exactement
+ce que la task-58 a récolté en réparant `Friendship`.
 
 **Ce que ça ne coûte pas aujourd'hui.** L'[étape 8](roadmap.md#etape-8) compte des copies et ne
 somme aucun montant, précisément parce que ces défauts existent. Aucun KPI ne propage donc ces
-trois affirmations fausses ; elles attendent un lecteur qui voudrait additionner, et il n'y en a
+deux affirmations fausses ; elles attendent un lecteur qui voudrait additionner, et il n'y en a
 pas.
 
 <a id="determiner-self"></a>

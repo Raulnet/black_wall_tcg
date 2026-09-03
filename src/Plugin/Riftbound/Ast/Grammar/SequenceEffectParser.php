@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
@@ -76,6 +77,8 @@ final class SequenceEffectParser
         private readonly InEffectConditionParser $conditionParser,
         private readonly TargetPhraseParser $targetParser,
         private readonly ?KeywordIdLookupInterface $keywordLookup = null,
+        /** Null outside the generator; see AstDiscardJournal. */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -300,9 +303,13 @@ final class SequenceEffectParser
                             $secondTarget = $secondMatch['target'];
                             $secondTarget['bindingId'] = $secondBindingId;
                             $steps[] = ['kind' => 'choose', 'target' => $secondTarget];
+                            $afterSecond = array_slice($afterFirst, 1 + $secondMatch['consumed']);
                         }
                     }
                 }
+
+                $this->priceChooseObjectResidue($steps, $targetWords, $match, $afterSecond ?? null);
+                unset($afterSecond);
                 $i++;
                 continue;
             }
@@ -1805,6 +1812,71 @@ final class SequenceEffectParser
         }
 
         return $node;
+    }
+
+    /**
+     * Prices — and CONFESSES — the words qualifying a chosen object that landed in no field.
+     *
+     * The FIFTH `SILENT_DISCARD` site of the pipeline, and it is posted on the branch that
+     * reads the 355.5 ("*If a card requires you to specifically choose one or more Game
+     * Objects, that choice is made now*"). What it prices is the classic trap of
+     * `docs/CARDAST.md` §2: `TargetPhraseParser` stops in front of a qualifier it cannot
+     * read, the caller keeps the target it did build, and the artifact says "any friendly
+     * unit" where the card says "a friendly unit *that's in combat with an enemy Fury
+     * unit*" — WIDER than the card, with zero diagnostic and an empty `_unparsedContext`.
+     *
+     * Two channels, both needed and neither sufficient. The journal PRICES the site so a
+     * reader can see it is worth eight cards rather than one; the aveu `unrecordedRestriction`
+     * MARKS the artifact so a consumer stops reading a lost restriction as an absent one —
+     * exactly what `TriggerNode.subject: unrecorded` does at the other end of the same
+     * grammar, and what `link: indeterminate` says of a chain the corpus could not qualify.
+     *
+     * The aveu lands on the LAST Choose this sentence built, because the residue trails the
+     * whole phrase: on "Choose a unit and another unit *at a different location*" it is the
+     * second object the clause qualifies, on `Decree of Focus` there is only one.
+     *
+     * The guard is "nobody read it" and not "words are left", the lesson
+     * `ModifierGrantParser::trailingClause` already paid: the two-object branch above consumes
+     * its own tail, so counting the whole residue would confuse a partial representation with
+     * a total loss.
+     *
+     * @param list<array<string, mixed>> $steps       appended-to by the caller
+     * @param list<string>               $targetWords the canonicals after "Choose"
+     * @param array<string, mixed>|null  $match       the first target's parse
+     * @param list<string>|null          $afterSecond what is left after a second object was read
+     */
+    private function priceChooseObjectResidue(array &$steps, array $targetWords, ?array $match, ?array $afterSecond): void
+    {
+        if ($match === null) {
+            return;
+        }
+
+        $residue = $afterSecond ?? array_slice($targetWords, $match['consumed']);
+        // "and <second object>" is read by the branch above, so its own leftovers arrive here
+        // through $afterSecond instead; a residue that still opens on "and" is one that branch
+        // declined, and it IS a loss.
+        if ($residue === []) {
+            return;
+        }
+
+        $lastChoose = null;
+        for ($k = count($steps) - 1; $k >= 0; $k--) {
+            if (($steps[$k]['kind'] ?? null) === 'choose') {
+                $lastChoose = $k;
+                break;
+            }
+        }
+        if ($lastChoose === null) {
+            return;
+        }
+
+        $steps[$lastChoose]['target']['unrecordedRestriction'] = true;
+
+        $this->discardJournal?->record(
+            'SequenceEffectParser::chooseObjectQualifier',
+            'a clause qualifying the object a Choose designates (355.5) is consumed without being represented, so the artifact admits more objects than the card does',
+            implode(' ', $residue),
+        );
     }
 
     /**
@@ -3457,6 +3529,23 @@ final class SequenceEffectParser
             return 0;
         }
 
+        // Everything between "Choose one" and the em-dash restricts WHICH mode may be taken,
+        // and nothing in the node can say it. Measured across the corpus, it is FIVE cards
+        // under TWO idioms whose scope is not the same — "you've not chosen this turn" (Udyr,
+        // ogn-157-298) and "that hasn't been chosen this turn" (`Aphelios, Exalted` ×3) bound
+        // the choice to a TURN, while "you haven't already chosen" (`Curtain Call`,
+        // unl-182-219) bounds it to the repeats of one spell ([Repeat], 820). Naming the key
+        // after either idiom would state the other one falsely, so it is an AVEU and not a
+        // named restriction: `modeRestriction: unrecorded`, the form
+        // `TriggerNode.subject: unrecorded` established, which lets the compiler refuse the
+        // card BY ITS NAME instead of offering a choice wider than the card's.
+        $restrictionWords = array_values(array_filter(
+            array_slice($sentence, 0, $dashIndex),
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        // 2 for "Choose one" itself, which every card in this shape prints.
+        $restrictionWords = array_slice($restrictionWords, 2);
+
         // "Choose one — Choose up to 3 cards from opponents' trashes.
         // Their owners recycle them.\nDraw 1." (Disposal Order,
         // unl-103-219, the only corpus card where a single bulleted option
@@ -3540,7 +3629,16 @@ final class SequenceEffectParser
             return 0;
         }
 
-        $steps[] = ['kind' => 'choice', 'modes' => $modes];
+        $choice = ['kind' => 'choice', 'modes' => $modes];
+        if ($restrictionWords !== []) {
+            $choice['modeRestriction'] = 'unrecorded';
+            $this->discardJournal?->record(
+                'SequenceEffectParser::choiceModeRestriction',
+                'a restriction on WHICH mode may be chosen (355.3) is consumed without being represented, so the artifact offers every mode where the card offers a subset',
+                implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $restrictionWords)),
+            );
+        }
+        $steps[] = $choice;
 
         return $consumed;
     }
