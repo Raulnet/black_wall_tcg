@@ -685,6 +685,49 @@ spécification doit corriger — la surcharge place les deux enfants expliciteme
 où vit l'étiquette d'une case vide de ce genre, et ce qu'un porte-carte 5/7 tireté partage avec
 `.rb-bd__slot.is-empty`, dont il emprunte le vocabulaire sans en être un.
 
+<a id="refonte-chaine-et-trash"></a>
+### À REFAIRE APRÈS LES MÉCANIQUES — le HTML de la Chain, et un Trash qu'on parcourt et où l'on choisit (décision Raulnet, 2026-09-03)
+
+**Deux remontées au design, datées et NON commencées** : elles attendent que les mécaniques du plan 5
+et de sa réserve soient livrées, parce que ce qu'elles doivent afficher n'a pas encore tous ses
+producteurs. Elles sont écrites ici pour que la spécification parte de ce que le moteur SERVIRA, et
+jamais d'une maquette qui devinerait.
+
+**1. La surimpression de la Chain (§12.13) manque de lisibilité.** Ce qu'elle rend est juste — la
+pile entière à l'envers, « résout du haut », le nom de la source d'une capacité, l'état suspendu —
+et c'est devenu trop dense pour se lire pendant une partie : une pile de trois items dont deux sont
+des capacités synthétisées (`[Temporary]`, task-57) ou déclenchées (task-40), avec leurs cibles,
+leurs coûts de base et leurs questions ouvertes, ne se distingue plus d'un coup d'œil. Le HTML est à
+**refaire**, pas à surcharger dans `app.css` (`.agent/frontend.md`) — c'est une spécification à
+produire, avec les données que `projection.chain` sert déjà (`items[].card/source/status/
+suspended/choices`) et rien d'autre.
+
+**2. Le Trash doit devenir une vue où l'on PARCOURT et où l'on CHOISIT.** Aujourd'hui le tiroir
+(`trash.js`, tranche 8) **liste et n'envoie rien** — il ouvre sur `seats[i].trash` et referme. Trois
+familles de cartes vont lui demander une SÉLECTION, et toutes désignent des cartes d'une zone
+**publique** (108.2.d), donc servies aux deux sièges sans le masquage de la main :
+
+| Carte | Ce que le joueur fera dans le Trash | Ce que le moteur servira |
+|---|---|---|
+| `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) |
+| `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | la même attente, `remaining: 2` (422.5) |
+| `[Flow]` (829, **18 cartes**), `Immortal Phoenix`, `Death from Below` (419.3) — jouer une carte DEPUIS le Trash | choisir la carte à jouer, puis la payer | une **zone d'origine** de plus dans `PlayCard::begin()` (`fromOrigin()` n'en connaît que deux, 419.1.a), et l'offre qui l'énumère — donc `gestures` sur les cartes du Trash |
+
+Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un
+Trash grand** (trente cartes au tour 15 est ordinaire — défilement, pagination ou filtre par type,
+et la 108.2.d ne borne rien) ; **marquer les candidates** dans une liste où toutes ne le sont pas
+(`.fx-target` a été écrite pour une carte du plateau, la 7b l'emploie déjà hors cadre sur une main —
+troisième contexte) ; **choisir PLUSIEURS** avec un compte servi (`remaining`) et confirmer ; et
+**distinguer** « je regarde le Trash » (le tiroir d'aujourd'hui, les deux sièges) de « je choisis
+dans le Trash » (une question posée au seul siège attendu) — la discipline « la question ouverte
+gagne le nœud » vaut ici une troisième fois, la case Trash portant déjà deux gestes (`#deux-gestes-
+une-case`).
+
+**Ce que la remontée ne demande PAS au moteur** : rien de neuf côté données pour les deux premières
+lignes (une attente `choice` avec des candidates servies, la forme de la 7b), et la troisième est une
+task moteur à part (`[Flow]`, 829 — réserve du plan 5) dont la vue attendra le producteur. **Zéro
+ligne de JS ni de CSS tant que la spécification n'existe pas.**
+
 <a id="touches"></a>
 ### Convention des touches du plateau — la règle, pas la note (2026-08-25)
 
