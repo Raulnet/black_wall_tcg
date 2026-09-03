@@ -160,6 +160,44 @@ nombre de blocs déménagés par dossier de task ; les 65 renvois corrigés et v
 context-size` inchangé par ce point (le fichier n'est pas importé — le dire, pour ne pas compter deux
 fois).
 
+## Second amendement du 2026-09-04 (décision Raulnet) — un fichier importé décrit l'INSTANT T, et rien d'autre
+
+Raulnet : « *Il est important de limiter la taille de fichier au strict nécessaire. Aucune raison de
+charger des data et des specs du mois de juillet si elles ont été modifiées en septembre. Ne garder que
+la doc/data de l'instant T, et au besoin remonter l'historique dans les ADR dédiés.* »
+
+Ce que ça change à la table « Ce qui va où », et c'est plus fort que le tri par nature :
+
+- **une DOCTRINE PÉRIMÉE ne reste pas** — un paragraphe qu'une date ultérieure a rendu faux (« *⚠️ CE
+  PARAGRAPHE DÉCRIT UN MOTEUR QUI N'EXISTE PLUS, et il est gardé pour ça* », « *a cessé d'être vrai
+  le …* », « *barrée plutôt que retirée* », « *ce chiffre est PÉRIMÉ* ») est **REMPLACÉ par l'état
+  courant**, en une phrase, et le récit du changement — l'ancien texte, la date, la raison — devient un
+  ADR dont le corps est le texte d'origine mot pour mot. Deux vérités empilées sous un `⚠️` sont
+  exactement ce qu'un agent recharge pour rien : il lit l'ancienne, puis la correction, pour apprendre
+  ce qu'une ligne aurait dit ;
+- **un bloc DOUTEUX ne reste plus par défaut** : il part en ADR (ou dans le dossier de task), le
+  fichier importé garde un lien. « *Garder coûte quelques centaines de tokens* » était le mauvais sens
+  du doute — multiplié par le nombre de blocs et par chaque appel d'outil, c'est le poste entier ;
+- **un compteur ou un tableau daté ne reste que s'il est CELUI D'AUJOURD'HUI** — la ligne « 31 / 180 /
+  969 » reste avec sa date, les trente lignes qui racontent comment on y est arrivé partent. Un chiffre
+  qui a bougé depuis n'est pas une doctrine, c'est une mesure, et une mesure a un dossier.
+
+**La règle « mot pour mot » ne bouge pas, elle change de sujet** : elle vaut pour le CORPS d'un ADR et
+pour un bloc déménagé — rien de ce qui part n'est résumé. Ce qui reste dans un fichier importé, lui,
+est RÉÉCRIT au présent quand il portait son histoire, parce que l'histoire est désormais ailleurs et
+qu'un lien y mène. C'est la différence entre déplacer et perdre : l'ADR garde le texte, le fichier
+importé garde l'état.
+
+**Mesures de fin ajoutées** : le nombre de marques « *cessé d'être vrai* / *n'existe plus* / *gardé
+pour ça* / *périmé* / *barré* » dans les sept fichiers avant/après — **zéro après**, ou chaque
+survivante nommée avec sa raison ; et la cible de `make context-size` est relue à la baisse par le
+rapport lui-même si le déménagement la dépasse : « strict nécessaire » n'est pas un seuil, c'est ce
+qu'il reste quand tout ce qui a un autre foyer y est parti.
+
+**`.agent/conventions.md` gagne la phrase, à côté de celle du point 10** : *un fichier importé par le
+`CLAUDE.md` décrit l'instant T — quand une chose change, on remplace, on ne superpose pas ; l'ancien
+état et la raison du changement vont dans un ADR.*
+
 ## Hors périmètre — nommé
 
 Réécrire ou résumer un corps d'ADR (l'en-tête est composé, le corps est d'origine) ; le `CLAUDE.md`
