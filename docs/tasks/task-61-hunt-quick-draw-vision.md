@@ -129,8 +129,8 @@ n'est pas une Game Action 4xx — précédent `return`, task-53), `RiftboundSess
    omis (436.3.a). 817.2 : chaque instance part
    SÉPARÉMENT (l'inverse de 816.2/819.2) — `Gemcraft Seer` + une unité qui l'imprime = deux
    capacités, et 817.2.b dit qu'elles verront la même carte si rien ne bouge entre les deux.
-9. **⚖️ n°1 (tranché par la règle et le précédent — À CONFIRMER PAR RAULNET avant le lancement,
-   parce qu'il touche le contrat d'état §12.12)** : Predict est une **décision** (« *choosing
+9. **⚖️ n°1 (tranché par la règle et le précédent — CONFIRMÉ par Raulnet le 2026-09-04 :
+   troisième source de `choice`, aucun dixième `AwaitingKind`)** : Predict est une **décision** (« *choosing
    whether or not to Recycle* ») pendant une résolution, sur une information PRIVÉE (on regarde le
    dessus de SON deck). C'est la forme exacte de la 422.1.a — `AwaitingKind::Choice`, `detail`
    `{stepIndex, remaining, source, candidates}` masqué au siège attendu, candidates = les **X**

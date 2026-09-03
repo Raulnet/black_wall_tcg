@@ -198,6 +198,8 @@ qu'il reste quand tout ce qui a un autre foyer y est parti.
 `CLAUDE.md` décrit l'instant T — quand une chose change, on remplace, on ne superpose pas ; l'ancien
 état et la raison du changement vont dans un ADR.*
 
+**Modèle** : Sonnet (tranché par Raulnet le 2026-09-04). **Ordre** : lancée dès le merge de la 58, puis 59 → 60 → 61 enchaînées sans pause (décision Raulnet, même jour).
+
 ## Hors périmètre — nommé
 
 Réécrire ou résumer un corps d'ADR (l'en-tête est composé, le corps est d'origine) ; le `CLAUDE.md`
