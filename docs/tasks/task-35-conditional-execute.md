@@ -382,3 +382,231 @@ supprimée.
 
 Comme la tranche 1 : `make js-e2e`, `make js-test`, `make js-e2e-full` et les trois rapports CardAst
 n'ont pas été rejoués — aucune ligne de JS, de CSS, de projection ni de grammaire ne bouge.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="en-garde-revient"></a>
+**✅ ET ELLE REVIENT LE 2026-08-26 — task-35, avec sa seconde instruction cette fois.** Le
+`conditional` compile : sa condition est le prédicat `alone` que la **740.2.a** définit comme
+terme de carte, et sa branche vise la **liaison** du premier pas (359.3.e.14). La carte
+exécute donc `modifier:might:increase:this_turn → conditional:alone`, c'est-à-dire ce que son
+texte imprime — jouables **18 → 19**, refusées 1 073 → **1 072**, liste jouable avec une unité
+54 → **55**.
+
+**Le trajet complet de cette carte vaut d'être lu d'un bloc**, parce qu'il montre les trois
+façons de déplacer ces chiffres à la suite : elle est ENTRÉE à la task-23 tranche 2 avec un
+artefact incomplet (un handler), elle est SORTIE à la task-27 quand l'artefact a été réparé
+(une grammaire), et elle revient ici quand le moteur sait enfin lire ce que l'artefact porte
+(un prédicat). À aucun moment le compilateur n'a été assoupli : c'est ce qu'il **sait faire**
+qui a grandi.
+
+<a id="trailing-clause-tarife"></a>
+**⚠️ ET « ELLE EST SEULE » NE DÉCRIVAIT QU'UN IDIOME, PAS LA PERTE.** Le site
+`ModifierGrantParser::trailingClause`, posé pour la tarifer, en a compté **14** au moment de
+sa naissance et **13** après le correctif — sur **dix idiomes** sans rapport les uns avec les
+autres. `En Garde` était **une ligne sur quatorze**. Ce qui avait été relu est la forme
+« *then an additional* », jamais ce que la branche jetait ; le compte se fait en instrumentant,
+et personne ne l'avait fait.
+
+**Cinq des treize perdent dans l'AUTRE sens, et c'est le renseignement de la tranche** :
+`Darius, Executioner` (×4) et `Garen, Commander` impriment « *Other friendly units have +1 [M]
+**here*** » et leur artefact écrit `zone: null` — un bonus **GLOBAL** là où la carte le borne
+à un battlefield. Le moteur y appliquerait donc **PLUS** que la carte, l'exact contraire de
+l'arbitrage sûr que la deuxième puce invoque. Les huit autres se lisent une par une dans
+`report-gaps` ; deux d'entre elles (`Crimson Pigeons`, `Friendship`) sont celles que
+`RiftboundMightModifierFidelityTest` tenait déjà **sans qu'aucun journal ne les compte**, ce
+que son propre docblock reprochait et qui est désormais faux.
+
+**Rien de tout ça n'est réparé ici, et c'est délibéré** : un site se tarife d'abord, se
+corrige ensuite, et corriger le « *here* » de cinq cartes est un chantier de ciblage
+(`TargetPhraseParser`) et non de grant.
+
+<a id="conditional-remesure"></a>
+**ET 19 ET 89 DEPUIS LE 2026-08-26 — task-35, le `conditional` EXÉCUTÉ (740, 359.3.d).** C'est
+la **cinquième** façon de déplacer ces chiffres, après l'émetteur, l'applicateur, l'artefact
+réparé et la classification : un **prédicat de plateau**. Rien n'a été assoupli — le nœud
+`conditional` reste refusé, sa condition ne l'est plus quand le règlement la nomme.
+
+| | task-38 | task-35 |
+|---|---|---|
+| jouables avec effet | 18 | **19** |
+| exécutables sans effet | 89 | **89** |
+| refusées | 1 073 | **1 072** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_node` | 190 | **189** |
+| dont `conditional` | **32, opaque** | **0** — scindé en huit lignes nommées |
+| liste jouable, plateau vide | 48 | **48** |
+| liste jouable, une unité au Battlefield | 54 | **55** |
+
+**UNE SEULE carte entre — `En Garde`** (`#en-garde-revient`), et c'est ce que la mesure
+d'entrée annonçait : sur les 38 nœuds `conditional` qui bloquent une carte, **un seul** porte
+le prédicat `alone` de la 740.2.a.
+
+**Ce qui bouge vraiment est la LISIBILITÉ du refus**, et c'est le mouvement que la task-29
+tranche 1 avait fait pour `unsupported_ability: activated` : `conditional` comptait 32 cartes
+sans jamais dire quel travail les rouvrirait. Il en compte **zéro**, et huit lignes le
+remplacent — `conditional:existence` 18, `conditional:replaces_previous` 6,
+`conditional:comparison` 2, `conditional:event_occurred:*` 2, `conditional:logical` 1,
+`conditional:within_range` 1, `conditional:named:is_mighty` 1.
+
+<a id="conditional-tranche-2"></a>
+**ET RIEN NE BOUGE À LA TRANCHE 2 — 19 / 89 / 1 072 au chiffre près, et c'est le résultat.**
+Les **trois** formes que le cadrage désignait sont bloquées, chacune pour une raison
+**différente**, et aucune n'est celle qu'il annonçait :
+
+| Ce qui était demandé | Ce que le corpus en dit |
+|---|---|
+| `statComparison` sur Might (708) | **une carte**, `Unsung Hero`, et c'est « *If I **was** Mighty* » — un Deathknell, donc un look-back |
+| `controls` (190) | **aucune forme propre** — les seize `existence` restantes demandent un compte, un tag, un type ou un état nommé |
+| `event_occurred` sur `scoredThisTurn` | **aucun producteur** (`#pas-de-scoredthisturn`) |
+
+**Ce qui bouge est la lisibilité, une seconde fois** : `conditional:existence` comptait 18
+cartes sous un mot et en compte **zéro**, remplacé par quatre lignes —
+`:named_conditions` 7, `:count` 3, `:reference` 2, `:tags` 2 — plus **`conditional:look_back`
+4**. Onze lignes nommées là où la task-35 en a trouvé une.
+
+**Un seul refus se déplace, et c'est un refus plus PROFOND** : `Hallowed Tomb` passe de
+`conditional:existence` à `unsupported_node: optional` (16 → 17), parce que sa condition
+compile désormais — `ChampionZoneIsEmpty` (108.3), la seule autre `existence` qu'un plateau
+sache honorer, trouvée par la mesure et non prévue.
+
+<a id="le-look-back-est-reel"></a>
+**⚠️ ET LA 708 N'EST PAS BLOQUÉE PAR LE RÉSOLVEUR MAIS PAR LA ZONE.** Le cadrage écrivait
+« *`statComparison` sur Might (708, **le résolveur**)* », donc supposait que le travail était
+de lire une Might. `Unsung Hero` est un **Deathknell** : quand sa capacité résout, sa carte est
+déjà au Trash (808.1.d.2), la 711 y rend la Might **imprimée** et la 359.3.e.12 la déclare
+indéfinie. Un prédicat y répondrait **toujours faux**, donc la carte serait jouable en
+promettant une condition qui ne tient jamais — le silence que `#tout-ou-rien` refuse.
+
+**Le ⚖️ n°1 valait donc plus cher qu'annoncé** : il nommait le look-back sur
+`Death from Below`, dont la 419.3 est de toute façon sans producteur, et le corpus en compte
+**quatre capacités réelles et atteignables** — `Unsung Hero`, les deux `Lonely Poro` et
+`Loyal Poro`. La détection est `GameEvent::looksBack()` et jamais un temps grammatical : c'est
+l'ÉVÉNEMENT qui dit que l'objet a pu quitter sa zone.
+
+<a id="le-here-des-poros"></a>
+**⚠️ ET LA GRAMMAIRE PERD LE « *here* » DES DEUX `Lonely Poro`** — trouvé en mesurant, nommé et
+**non corrigé**. Leur rappel imprime « *I'm alone if there are no other friendly units
+**here*** » et leur artefact écrit `zone: null` : un compte **global** là où la carte le borne
+à une Location. C'est le piège que `docs/CARDAST.md` décrit — structurellement valide,
+sémantiquement faux, invisible aux trois rapports. Il ne change rien aujourd'hui (le look-back
+les refuse d'abord) et son correctif est un travail de **pipeline**, pas de moteur.
+
+**⚠️ ET LA TASK-43 TRANCHE 1 NE LES TOUCHE PAS — mesuré, et le motif vaut d'être écrit.**
+Elle rend son « here » à l'autre famille (`#le-here-est-rendu`) et la question posée était
+« *est-ce le même site ?* ». **Non**, et de deux façons : leur « here » vit dans un **rappel**
+entre parenthèses et non dans une instruction, et ce qu'il qualifie est une condition
+d'**existence** (le prédicat `alone` de la 740.2.a) et non la cible d'un grant arithmétique.
+Il ne passe donc jamais par `ModifierGrantParser`, dont les 13 cartes sont énumérées au
+journal de run et ne comptent aucun Poro.
+
+**Il n'est même pas TARIFÉ**, ce qui est le vrai renseignement : `InEffectConditionParser::
+existenceQualifier` — le site qui perdrait ce genre de qualificatif — nomme six cartes
+(`sfd-208-221`, `sfd-211-221`, `sfd-213-221`, `unl-211-219`, `ven-119-166`, `ven-161-166`) et
+**aucune** n'est un Poro. Cette perte-ci n'a donc toujours aucun site, et c'est ce qu'il
+faudra poser en premier le jour où on la reprendra — avant d'écrire une ligne de correctif,
+la discipline du §3.
+
+<a id="pas-de-scoredthisturn"></a>
+**⚠️ ET LE ⚖️ n°2 DE LA TASK-35 N'AVAIT AUCUN PRODUCTEUR À TRANCHER.** Il opposait « écrire
+`event_occurred` sur un fait de tour **déjà stocké** (`scoredThisTurn`) » à « un journal de
+tour ». Les **quatre** `event_occurred` du corpus nomment `reveal` (×2), `card_played` et
+`permanent_killed` — **aucun** n'est `scoredThisTurn`. L'option A s'applique donc
+intégralement, et il n'y avait pas de moitié à écrire : c'est une mesure qui a répondu à un
+arbitrage, pas un arbitrage qui a décidé d'une mesure.
+
+<a id="la-liaison-manquait"></a>
+**⚠️ ET LA VRAIE DÉPENDANCE N'ÉTAIT PAS LE `conditional` MAIS LA LIAISON (359.3.e.14).**
+`En Garde` ne pouvait pas entrer par le seul prédicat : sa seconde instruction vise « *it* »,
+que l'artefact écrit `reference: {role: target_binding}` et que `requirement()` refusait sous
+`targeting_effect: …:reference`. Le docblock de cette méthode nommait le travail depuis la
+task-16 — « *355.15 — une cible **déjà choisie**, rejouée plus loin : une table de liaisons,
+pas un choix* » — et c'est cette table qui a été écrite
+(`RiftboundEffectCompiler::flattenInto()` `#liaisons`). Le cadrage de la task ne la mentionnait
+pas.
+
+**Ce qu'elle ouvre au-delà de cette carte est nommé et non mesuré** : `Hidden Blade` (« *Kill
+a unit at a battlefield. Its controller draws 2.* ») est l'exemple que la 359.3.e.14 donne
+elle-même, et la liaison vaut désormais pour tout pas de tête de liste — mais aucune autre
+carte du corpus n'en profite aujourd'hui, ce que le compte de refus dit par son immobilité.
+
+<a id="duree-cpu-35"></a>
+#### Ce que le `conditional` y a changé — remesuré le 2026-08-26 (task-35)
+
+**RIEN, sur les DEUX paires — et le second zéro a une cause qu'aucune remesure de ce dossier
+n'avait encore rencontrée.**
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-33 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-35 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine**, mêmes effets résolus (`draw` 138, `deal_damage` 84,
+`kill` 54), 0 Burn Out. Ni l'un ni l'autre ne porte `En Garde` — preuve de non-régression. **La
+tranche 2 rend les mêmes chiffres à l'identique**, et pour une raison plus forte : elle n'ouvre
+aucune carte du tout (`#conditional-tranche-2`).
+
+**DEUX decks du corpus la portent, et AUCUN des deux ne fait une seconde paire.** C'est la première
+fois que ce dossier doit l'écrire, et les deux motifs sont différents :
+
+- **`Yi Proving Grounds` (3 exemplaires) NE SE MONTE PAS** — « *has no Champion Legend to place in
+  the Legend Zone* ». Sa ligne `Legend:` nomme « Master Yi, Wuju Bladesman », **que le corpus ne
+  contient pas** : il connaît `Master Yi, Tempered` et `Master Yi, Unstoppable`. Défaut de liste
+  **antérieur** à cette task, constaté ici et non corrigé ;
+- **`Azir Emperor Of The Sands Germany Rocklho` (3 exemplaires) se monte et ne la joue JAMAIS.**
+
+| `Azir …` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | 324 | 811 | 17 | 39 (`draw` 39, `modifier` 39) |
+| après | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | 324 | 811 | 17 | 39 (`draw` 39, `modifier` 39) |
+
+<a id="une-cible-que-le-deck-ne-produit-pas"></a>
+**La cause est STRUCTURELLE et se mesure en une ligne : ce deck n'a aucune unité que le moteur
+sache poser.** Ses seules cartes jouables au main deck sont **six Gear** (task-38), les runes, plus
+`Discipline` et `En Garde`. Or la 355.8 exige une cible légale pour poser la carte sur la Chain, et
+`En Garde` demande une unité **amie** (740.1.a) — elle n'est donc jamais offerte à ce siège. Les 39
+`modifier` sont ceux de `Discipline`, qui vise « *a unit* » tout court et peut donc viser l'unité
+**adverse**.
+
+C'est la phrase que ce dossier écrit depuis la task-07 — « *une mesure CPU vs CPU est d'abord une
+mesure de ce que le corpus laisse jouer* » — dans sa forme la plus stricte, et par un chemin neuf :
+ce n'est pas le deck qui manque la carte, c'est la carte qui manque une **cible** que ce deck ne
+produit jamais. Les huit remesures précédentes disaient « aucun des deux decks ne porte la carte » ;
+celle-ci dit « le deck la porte, et son plateau ne peut pas la satisfaire ».
+
+**Ce que ça ne dit PAS** : rien ici ne juge `first_play_then_first_move`, et rien ne mesure ce que
+le prédicat vaut. Ce que la tranche ouvre se lit dans la couverture (`#conditional-remesure`) et
+dans les deux scénarios rejouables, pas dans une graine.
+
+<a id="lecart-bouge-pour-la-premiere-fois"></a>
+**ET L'ÉCART ENTRE LES DEUX LISTES DE CORPUS BOUGE POUR LA PREMIÈRE FOIS EN QUATORZE MESURES** —
+`RiftboundPlayableCardsTest` : il valait **7** depuis la task-40 tranche 3 (dix mouvements
+consécutifs sans le déplacer, `#quatre-entrent-et-les-listes-ne-bougent-pas` et les neuf qui
+suivent), il vaut **8** depuis cette tranche.
+
+| | avant | après |
+|---|---|---|
+| liste jouable, plateau vide | 76 | **81** |
+| liste jouable, une unité au Battlefield | 83 | **89** |
+| écart | 7 | **8** |
+
+**CINQ cartes entrent des DEUX côtés** — `Sunlit Guardian`, `Lecturing Yordle`, `Mutated Mouser`,
+`Towering Combatant`, `Horns of the Dragon`, des unités/gear qui ne ciblent rien — et **`Block`
+entre SEUL dans la seconde** : son `grant_keyword` vise une unité (355.8), donc il n'est offert que
+sur un plateau qui en porte une. C'est la deuxième fois que l'écart bouge, après le passage de 6 à
+7 le 2026-08-25 (task-35, `En Garde`) — et pour la MÊME raison : une entrante qui **cible** grandit
+la seconde liste sans grandir la première, quand toutes les précédentes entraient des deux côtés ou
+d'aucun.
+
+`Taric, Protector`, `Vex, Mocking` ×2 et `Eye of Twilight` ×2 n'entrent dans **aucune** des deux
+listes : `Taric` reste refusé par le `[Tank]` d'une AUTRE de ses capacités (le motif qui persiste,
+détail sous `#static-ability-remesure`), les quatre autres pour le motif du **paiement** —
+`Vex, Mocking` demande un Power **Chaos**, `Eye of Twilight` un Power **Fury**, que les runes
+**Mind** du balayage ne produisent pas (164.2.a), pour la QUINZIÈME fois.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-sept remesures précédentes : rien ici ne
+juge `unplayable_first_turn` ni `first_legal_target`. Ce qui est mesuré est le **nombre de cartes
+jouables** et l'effet mécanique de la 815 sur l'assignation des dégâts, jamais une stratégie.

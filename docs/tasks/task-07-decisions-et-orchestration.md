@@ -168,3 +168,40 @@ d'insertion est défini ici, pas leur contenu) ; `.rb-bd__waiting` ; les décisi
   vue et n'en ont pas besoin : leur seule implémentation ne juge rien. Leur donner une vue
   aujourd'hui serait écrire la signature d'un profil d'IA qui n'existe pas — c'est `#deux-choix`
   sur `ReactionPolicy`, et la task-07 n'a trouvé aucune raison de le contredire.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu"></a>
+#### Combien dure une partie CPU vs CPU — mesuré le 2026-08-15 (task-07)
+
+> **Cette section est datée d'avant le producteur de la 355.8**, et elle est gardée telle quelle :
+> la remesure de la task-16 est juste en dessous (`#duree-cpu-16`), et l'écart entre les deux est
+> lui-même le résultat. Un chiffre remplacé en silence ne dirait pas ce qui l'a déplacé.
+
+30 parties par paire, graines 1-30, montées et déroulées par le **vrai** chemin
+(`RiftboundStartGameSession` puis `POST /advance` en boucle, un snapshot par pas), sur une base
+jetable. **Toutes se terminent.**
+
+| Paire | demi-tours (min / max / moy. / σ) | fins par points | fins par Burn Out | cartes jouées | Moves | Combats |
+|---|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Zed Champion Deck` | 19 / 64 / **28,9** / 10,1 | **30/30** | 0 | 114 | 54 | 60 |
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 19 / 63 / **27,0** / 10,2 | **30/30** | 0 | 168 | 85 | 156 |
+
+**Le chiffre de la task-06 est remplacé** : 71 demi-tours à variance nulle, 100 % Burn Out, un
+chiffre daté d'avant les politiques actives. Ce qui l'a déplacé n'est pas la longueur mais la
+**source des points** : un Conquer (469.1) donne le contrôle d'un Battlefield, et son détenteur
+score ensuite un point par tour au Scoring Step (469.2) — le premier Conquer réussi vaut donc les
+huit points en sept tours. La variance nulle a disparu avec lui : elle venait de ce que personne ne
+jouait rien, donc la longueur ne dépendait que de la taille des decks.
+
+**Une découverte qui n'est pas une conséquence de la tranche, et qu'il faut lire comme telle** : sur
+la première paire, `Lux Proving Grounds` gagne **30/30 dans les deux sens de siège**, et le journal
+dit pourquoi — `Zed Champion Deck` ne joue **aucune** carte, ni ne bouge, de toute la partie. Ce
+n'est ni un défaut de la politique ni un avantage de position : le corpus n'a que **douze cartes
+exécutables** (`riftbound:effects:coverage`), et cette liste n'en contient aucune. La seconde paire
+est là pour ça — les deux decks en portent, les deux sièges agissent, et les victoires se répartissent
+21/9. **Toute mesure CPU vs CPU est donc d'abord une mesure de ce que le corpus laisse jouer**, et une
+paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté.

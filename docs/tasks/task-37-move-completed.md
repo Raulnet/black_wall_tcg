@@ -275,3 +275,82 @@ remesure de ce dépôt à montrer un retrait après `became_mighty`. Base de mes
   ne se jouait pas et ne se joue toujours pas, et sept autres qui bougent enfin ;
 - **la partie réelle de la recette n°6 n'a pas été jouée à la main**, les deux moitiés étant
   éprouvées par les tests d'API et les plateaux pré-montés existants.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="move-completed-remesure"></a>
+**ET LE HUITIÈME ÉMETTEUR EST NÉ LE 2026-08-25 — task-37, `move_completed` (453), et c'est le SEUL
+qui ferme un CAS entier.** `StandardMove::perform()` crie quand le Move est accompli, donc
+l'événement a quitté `UnemittedEvent` pour `GameEvent` (8 émetteurs → **9**, 26 verdicts → **25**) —
+et avec lui **le cas 2 de `#grain-action`**, dont il était l'unique porteur
+(`#le-cas-2-na-plus-dexemple`).
+
+Les **huit** cartes dont le déclencheur écoutait leur propre Move cessent d'être inertes et
+retournent au refus. C'est le mouvement des trois émetteurs précédents, à une différence près qui
+change tout : elles étaient jouables **contre une retenue**, donc elles gagnent leur Move en perdant
+leur jouabilité — le même échange vu des deux côtés.
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Traveling Merchant` (ogn-185-298) | `unsupported_trigger: role:none`, puis `unsupported_node: cost_gated` |
+| `Apprentice Smith` (sfd-041-221), `Stellacorn Herder` (sfd-048-221) | `unsupported_trigger: role:none` |
+| `Treasure Hunter` (sfd-130-221), `Imposing Challenger` (unl-105-219) | idem |
+| `Hwei, Brooding Painter` (unl-080-219) | idem — et c'était un **Chosen Champion** exécutable |
+| `Pakaa Protector` (ven-033-166), `Shadow Order Disciple` (ven-095-166) | idem |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 93 | **85** |
+| refusées | 1 069 | **1 077** |
+| déclencheurs neutralisés | 14 | **6** (`own_standard_move` 8 → **0**, `no_producer` inchangé à 6) |
+| `unsupported_trigger` | 93 | **112** (`role:none` 24 → **43**) |
+| `unemitted_event` | 113 | **102** (`move_completed` ×11 disparaît) |
+| liste jouable, plateau vide | 29 | **21** |
+| liste jouable, une unité au Battlefield | 35 | **27** |
+
+<a id="duree-cpu-37"></a>
+#### Ce que l'émetteur `move_completed` y a changé — remesuré le 2026-08-25 (task-37)
+
+**La paire de référence ne bouge pas d'un chiffre**, pour la raison qui vaut depuis la tranche 2 de
+la task-23 : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des huit cartes que
+la tranche déplace.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-32 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-37 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`) et mêmes effets résolus (`draw` 138, `deal_damage` 84,
+`kill` 54).
+
+**La SECONDE paire est CHOISIE POUR LA CARTE**, et c'est la cinquième fois que ce dossier le fait :
+`Zed Champion Deck` porte **2 `Traveling Merchant`**, l'adversaire reste `Garen Proving Grounds` pour
+ne faire varier qu'une chose. Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Zed Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | pas |
+|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | **0 / 30** | **157** | **515** | 6 914 |
+| après | 17 / 39 / **20,9** / σ5,7 | **0 / 30** | **97** | **395** | 6 734 |
+
+**Soixante cartes jouées de moins, et AUCUNE issue ne bouge** — la suite des demi-tours est identique
+graine par graine, les trente parties se finissent au même tour avec le même gagnant. C'est
+exactement ce qu'on attend d'une carte qui **sort** de la liste jouable : le marchand n'est plus posé
+(il est refusé, `#move-completed-remesure`), donc soixante poses et cent vingt taps disparaissent —
+et rien d'autre.
+
+**C'est la seconde fois qu'une remesure de ce dossier montre un RETRAIT**, après `became_mighty`
+(`#duree-cpu-25`, huit cartes de moins). La direction est la seule qu'un émetteur puisse donner
+(`#grain-action`), et l'écart est ici plus gros parce que le marchand coûte 2 Energy — donc il était
+posé souvent.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des dix remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
+stratégie. Et rien ici ne peut voir ce que la tranche **ouvre** — un Move qui crie — puisque aucune
+carte du corpus n'écoute ce cri (`#move-completed-sans-auditeur`).

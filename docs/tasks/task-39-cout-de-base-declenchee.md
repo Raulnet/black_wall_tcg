@@ -293,3 +293,131 @@ lisible). Base de mesure **supprimée**.
 - **`compose.yaml` est restauré** (ports 8000/5432) et n'entre pas dans le commit ; les artefacts
   CardAst sont gitignorés et régénérés par `riftbound:ast:generate`, le scénario pré-monté
   `marchand-bouge.json` est **suivi**.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="cout-de-base-remesure"></a>
+**ET 18 / 89 / 1 073 DEPUIS LE 2026-08-26** — task-39, le coût de base d'une capacité déclenchée
+(383.3.b) et le rôle **niché** du déclencheur. **Quatre cartes entrent, aucune ne sort**, et c'est
+la lecture à l'envers de la table ci-dessus : ce que la 37 avait retiré, la 39 le rend.
+
+| | task-37 | task-39 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 85 | **89** |
+| refusées | 1 077 | **1 073** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_trigger` | 112 | **84** (`role:none` 43 → **15**) |
+| `unsupported_node` | 182 | **190** (`cost_gated` 26 → **12**, plus `cost_gated:optional` **8**) |
+| liste jouable, plateau vide | 21 | **24** |
+| liste jouable, une unité au Battlefield | 27 | **30** |
+
+| Ce qui entre | Ce qu'elle imprime | Ce qui la refusait |
+|---|---|---|
+| `Traveling Merchant` (ogn-185-298) | « *When I move, discard 1, then draw 1* » | `role:none`, **puis** `cost_gated` |
+| `Undercover Agent` (ogn-178-298) | « *[Deathknell] — Discard 2, then draw 2* » | `cost_gated` |
+| `Evershade Stalker` (unl-123-219) | « *When you play me, discard 1, then draw 1* » | `cost_gated` |
+| `Doran's Ring` (sfd-124-221) | la même chose, en **section 136** (`effectTextAbilities`) | `cost_gated` |
+| `Stellacorn Herder` (sfd-048-221) | — | `role:none` **seul** — elle n'entre que dans les deux listes de corpus |
+
+**`unsupported_node` MONTE et c'est le comportement voulu** : les 28 cartes que le rôle niché
+débloque se font refuser **plus profond**, ce qu'un refus plus juste doit faire. Et le `cost_gated`
+se **scinde** — 12 qui ne sont pas en tête d'une déclenchée (donc `flatten()` les refuse comme
+avant), 8 qui le sont et portent un « *you may* » (383.3.a, hors périmètre par le ⚖️ n°1 de la
+task-39, option B).
+| Chosen Champions exécutables | 3 cartes / 3 noms | **2 / 2** |
+
+**Les deux listes perdent les MÊMES huit cartes**, donc leur écart reste à **6** : les huit sont des
+unités qui ne ciblent rien, donc elles étaient offertes des deux côtés et sortent des deux côtés.
+
+<a id="move-completed-sans-auditeur"></a>
+> **✅ FERMÉ LE 2026-08-26 (task-39) : l'émetteur a ses auditeurs.** Le paragraphe ci-dessous reste
+> écrit parce qu'il a chiffré les deux murs et que la sonde qu'il décrit est ce qui a rendu la
+> task-39 cadrable. Ce qui a changé : le **rôle niché** est lu (`role:none` 43 → **15**), et le
+> `cost_gated` du marchand est lu comme le **coût de base** de la 383.3.b — donc `Traveling
+> Merchant` compile, écoute, et son cycle a été vu dans un navigateur (`#le-cout-de-base`).
+>
+> **Un TROISIÈME mur est tombé avec eux, et il n'était dans aucun cadrage** : le détecteur
+> n'écoutait pas la **garnison** d'un Battlefield (`RiftboundTriggerDetector`
+> `#la-garnison-ecoute`). Une unité qui vient de marcher sur un lieu quittait `base` et cessait
+> d'écouter — invisible tant qu'aucun événement n'avait pour objet une unité qui vient d'arriver là.
+
+**⚠️ AUCUNE DES 44 ÉCOUTANTES NE COMPILE, et c'est un émetteur écrit et SANS AUDITEUR** — le cas de
+`became_mighty` (task-25) reproduit à l'identique. Le cadrage de la task annonçait « 47 écoutantes »
+et prévoyait que les huit deviennent « jouables ET mobiles » ; les deux moitiés sont fausses, et
+c'est mesuré :
+
+- **elles sont 44 et non 47** (42 en `abilities`, 2 en `effectTextAbilities`), sur 44 cartes ;
+- **41 sont refusées sur `role:none`**, 2 sur `role:opponent` (`ogn-158-298` et son tirage), et
+  **une seule** passe le contrôle de rôle pour se faire refuser par son effet (`unl-133-219`,
+  `cost_gated`).
+
+<a id="le-role-est-niche"></a>
+**LA CAUSE DES 41 EST UNE FORME D'ARTEFACT, pas une propriété de ces cartes**, et elle dément une
+phrase du dossier. La task-25 écrivait que le compilateur refuse `Fiora, Worthy` « *sur le
+`reference.role` du déclenchement, **absent de l'artefact*** ». Il n'est pas absent : il est
+**niché**. Le compilateur lit `trigger.reference.role`, et l'artefact écrit souvent
+`trigger.reference.reference.role` — une `TargetPhrase` complète (`bindingId: trigger_subject`,
+`determiner: self`, `filter: {}`, `zone: null`) dont le rôle est au second étage.
+
+Mesuré sur tout le corpus : **363 déclenchements portent la forme plate, 179 la forme nichée**, et
+les 179 sont **uniformes** (`determiner: self`, `quantity: null`, `filter` vide, `zone: null`,
+`innerRole: self`). Ce n'est donc pas une particularité de `move_completed` — 39 de ses 44
+écoutantes la portent, mais 140 autres déclenchements du corpus aussi, sur d'autres événements.
+
+**Une sonde jetable a chiffré ce que l'accepter coûterait**, plutôt que de le supposer : `role:none`
+tomberait de 43 à **15**, 28 cartes iraient vers un refus **plus profond** (`unsupported_node`
+182 → 196, `conditional` 27 → 32, `cost_gated` 24 → 26, `create_token` 17 → 19) — et **une seule
+carte entrerait** (exécutables 85 → 86, jouables inchangées à 18). La sonde a été **retirée** : elle
+déplace 28 cartes pour en ouvrir une, et surtout elle **n'ouvre pas le marchand**, qui reste refusé
+sous `cost_gated`. C'est une tranche à elle seule, avec sa propre mesure.
+
+> **ÉCRITE LE 2026-08-26 (task-39), et la sonde avait raison au chiffre près** : `role:none` 43 →
+> **15**, `unsupported_node` 182 → 196 par le seul rôle niché, **une** carte gagnée
+> (`Stellacorn Herder`, sfd-048-221). La forme nichée est aplatie **seulement si l'enveloppe ne
+> restreint rien** — `determiner: self`, filtre vide, `zone: null` —, sans quoi l'aplatir jetterait
+> une restriction en silence ; une enveloppe qui porterait autre chose retombe sur `role:none`, son
+> refus d'avant. Un test daté tient les deux formes et le refus
+> (`RiftboundEffectCompilerTest` `#role-niche`).
+
+<a id="duree-cpu-39"></a>
+#### Ce que le coût de base y a changé — remesuré le 2026-08-26 (task-39)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des quatre cartes que la tranche
+ouvre.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-37 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-39 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine**, mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill`
+54), 0 Burn Out.
+
+**La seconde paire est celle de la task-37, reprise pour la lire à l'envers** : `Zed Champion Deck`
+(2 × `Traveling Merchant`) contre le même `Garen`, avant et après sur le même commit
+(`git stash` sur `src/`).
+
+| | demi-tours | victoires | cartes | taps | pas | choix 422.1.a | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 39 / **20,9** / σ5,7 | 0 / 30 | **97** | 395 | 6 734 | **0** | **0** |
+| après | 17 / 39 / **22,3** / σ6,8 | 0 / 30 | **128** | 483 | 7 661 | **40** | **40** (`draw` 40) |
+
+**LE COMPTE DE CARTES REMONTE, et c'est la première fois de ce dossier.** La task-37 avait mesuré
+157 → 97 en **retirant** sa jouabilité au marchand (`#duree-cpu-37`), et écrivait que c'était « le
+contraire de ce qui était demandé » ; il repasse à 128. Il ne revient pas à 157, et ce n'est pas un
+manque : le marchand **bouge** désormais et sa capacité **part**, donc les parties divergent au lieu
+de rejouer les mêmes — six graines sur trente changent de longueur, vingt-quatre sont identiques.
+
+**Les 40 réponses `choice` sont la mesure qui compte** : c'est un siège **CPU** qui paie le coût de
+base, par `first_card_in_hand`, et les 40 `draw` disent que le `then` a résolu derrière. Le cycle
+complet de la 383.3.b tourne donc quarante fois sans qu'aucun humain n'intervienne.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des onze remesures précédentes : rien ici ne juge
+`first_card_in_hand`, qui jette la tête de la main. Les 40 réponses disent qu'il s'en produit,
+jamais qu'elles soient bonnes — et **aucune graine ne change de gagnant** (0-30 avant comme après,
+un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible).

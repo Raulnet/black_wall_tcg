@@ -5038,3 +5038,38 @@ suite passe de 44 à **45** parcours (`js-e2e-full` 45 → 46).
 tranche sans geste de jeu. `make test` complet non rejoué non plus : `SUITE=engine` porte
 `SessionPlayPageTest`, et rien d'autre du dépôt PHP n'a été touché. Zéro couleur littérale, zéro
 `style=""`, zéro lecture `state.*` nouvelle.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="7b-remesure"></a>
+**ET C'EST ARRIVÉ POUR LA PREMIÈRE FOIS — tranche 7b de la task-19, 2026-08-24.** Le handler
+`discard` (422) et son émetteur `card_discarded` sont écrits, donc l'événement a quitté
+`UnemittedEvent` pour `GameEvent` (3 émetteurs → **4**, 31 verdicts → **30**) et les **quatre**
+capacités qui l'écoutaient ont cessé d'être inertes. Leurs cartes sont **retournées au refus**, sous
+un motif plus profond que celui qu'elles n'avaient plus :
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Flame Chompers` (ogn-006-298) | `unsupported_node: cost_gated` |
+| `Mask Mother` (ven-094-166) | `unsupported_node: cost_gated` |
+| `Jinx, Rebel` (ogn-202-298 et ogn-202a-298) | `targeting_effect: ready:determiner:self` |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| exécutables sans effet | 61 | **57** |
+| refusées | 1 107 | **1 111** |
+| déclencheurs neutralisés | 26 | **22** (`no_producer` 18 → **14**) |
+| liste jouable, plateau vide | 24 | **22** |
+| liste jouable, une unité au Battlefield | 27 | **25** |
+| Chosen Champions exécutables | 8 cartes / 4 noms | **6 / 3** |
+
+**Aucune carte n'est entrée en échange**, et c'est l'écart au cadrage de la tranche : le handler
+`discard` est écrit et **inatteignable depuis le corpus** (`#7b-sans-carte`). Le seul mouvement
+positif est un refus plus **précis** — `Get Excited!` (ogn-008-298) passe de
+`unsupported_effect: discard` à `unsupported_node: stat_ref`, c'est-à-dire que son pas de défausse
+compile désormais et que seule la seconde instruction la retient.

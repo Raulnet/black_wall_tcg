@@ -738,3 +738,226 @@ sur le tour d'en face, et la fenêtre par défaut qui reste ouverte à qui porte
   le chemin HTTP, ni dans un scénario : le corpus ne le permet pas. Ce qui le débloquera est une
   **carte**, et la mesure dit laquelle chercher — une capacité à `add_resource` avec son handler, ou
   l'une des douze que `useRestriction` retient.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="activees-remesure"></a>
+**ET 18 ET 63 LE 2026-08-25 — task-29, tranche 1, les capacités activées (377, 399, 401-406).**
+**AUCUNE colonne ne bouge**, et c'est le premier mouvement de ce dossier dont la mesure
+d'entrée l'avait annoncé **avant** la première ligne de code.
+
+| | task-28 | task-29 tranche 1 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 63 | **63** |
+| refusées | 1 099 | **1 099** |
+| déclencheurs neutralisés | 17 | **17** |
+| listes de corpus | 29 / 35 | **29 / 35** |
+
+**Ce qui bouge est la PRÉCISION des refus**, et c'est le seul mouvement de ce genre depuis que
+la task-04 a remplacé 361 `unsupported_ability: triggered` opaques par des motifs nommés : les
+**172** `unsupported_ability: activated` deviennent **140 refus nommés sur dix familles**, et
+**32 cartes** tombent sur un motif plus profond (`unsupported_effect` 69 → **97**, `attach`
+×28 arrivant en tête ; `targeting_effect` 45 → **49**). `unsupported_ability` descend de 410 à
+**378**.
+
+| Famille | cartes | Ce qu'elle demande |
+|---|---|---|
+| `activated_cost:exhaust` | **58** | 357.2 — un coût non standard, et **105 des 106** du corpus sont un `exhaust:self` |
+| `activated:use_restriction` | **56** | 377.2.b / 383.3.e — une condition qui décide *quand* le geste est offert |
+| `activated_cost:disempower` | 6 | 357.2 |
+| `activated_cost:recycle` | 5 | 357.2 |
+| `activated_cost:kill` | 4 | 357.2 |
+| `activated:cost_modifier` | 4 | 403.2 / 403.3 — la 356.4 vue depuis l'autre porte |
+| `activated_cost:power_without_domain` | 3 | 163.2.b — le Power Universal, qu'aucune source ne produit |
+| `activated_cost:discard` | 2 | 357.2 |
+| `activated_cost:spend_buff` | 1 | 702.2.b — et c'est le **premier appelant** que `Buff::spend()` attendait |
+| `activated_cost:xp` | 1 | 163 ne compte que l'Energy et le Power ; `unl-126-219` est seule |
+
+<a id="tranche-1-sans-carte"></a>
+**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE PROCESSUS AUJOURD'HUI**, et c'est un ÉCART AU CADRAGE
+**mesuré avant d'écrire** plutôt que découvert après. Sur les 242 capacités activées du corpus,
+**97 ont un coût standard** (Energy / Power seuls) et **deux seulement** portent un effet que ce
+moteur compile — les deux de `Renata Glasc, Mastermind` (sfd-088-221 et son tirage jumeau). Or
+cette carte porte une **troisième** capacité `static` (« *Use my abilities only while I'm at a
+battlefield* », une 377.2.b), donc `#grain-action` la refuse entière.
+
+C'est le troisième « écrit et inatteignable » de ce dépôt après `discard` (7b,
+`#7b-sans-carte`) et `buff` (`#buff-sans-carte`), et les deux précédents ont été ouverts par
+une tranche ultérieure. **Celle-ci le sera par la tranche 2** : `exhaust:self` ouvre **sept**
+cartes — `Blind Monk` ×2, `Bounty Hunter` ×2 et leurs deux tirages `-star`, `Heart of Dark
+Ice` — et deux de plus avec `discard` et `kill` (`Poro Snax`, `Sky Cruiser`).
+
+<a id="activees-couts-remesure"></a>
+**ET 18 ET 71 LE 2026-08-25 — task-29, tranche 2, les coûts NON STANDARD de la 357.2.**
+**HUIT cartes entrent**, et les deux listes de corpus ne bougent PAS — ce qui n'est pas une
+contradiction mais la distinction que ce fichier énonce depuis la task-16 : cette commande
+compte des **compilations**, les deux listes comptent ce qu'une **main** peut offrir.
+
+| | tranche 1 | tranche 2 |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 63 | **71** |
+| refusées | 1 099 | **1 091** |
+| déclencheurs neutralisés | 17 | **17** |
+| `unsupported_ability` | 378 | **318** (`activated_cost:exhaust` ×58 disparaît en entier) |
+| listes de corpus | 29 / 35 | **29 / 35** |
+
+**Les huit sont des LEGENDS et des GEAR**, et c'est ce qui explique les listes immobiles :
+`Blind Monk` (ogn-257-298, ogn-304-298 + `-star`) et `Bounty Hunter` (ogn-267-298,
+ogn-309-298 + `-star`) sont des **Legends**, `Poro Snax` (sfd-046-221) et `Heart of Dark Ice`
+(sfd-052-221) des **Gear**. Aucune n'arrive par une main — les premières par la 107.4.d, les
+secondes parce que `RiftboundPlayableCards::kindOf()` ne classe pas encore les Gear (351.1).
+
+<a id="la-legend-zone-est-sur-le-board"></a>
+**⚠️ ET C'EST CETTE MESURE QUI A TROUVÉ UNE ZONE MANQUANTE** : la 107 est « *The Board* » et la
+108 « *Non-Board Zones* » — la **107.4** y met la **Legend Zone**, et la 107.4.c dit que le
+Champion Legend qui s'y trouve « *is a Game Object* ». La tranche 1 ne cherchait ses sources
+qu'à la Base et aux Battlefields, donc la 380 (« *while on the Board* ») était appliquée à deux
+zones sur trois.
+
+**Ce n'est pas un retard, c'était une impasse** : un Legend n'arrive JAMAIS par une main — le
+montage le pose (104) et rien ne l'en sort (107.4.d) —, donc ses capacités activées auraient
+été écrites et **inatteignables pour toujours**, sans qu'aucun test de main ne rougisse. Les
+deux lecteurs sont corrigés ensemble, l'offre et le refus (`RiftboundMoveView` `#retenue`).
+
+<a id="trois-fois-le-meme-defaut"></a>
+**⚠️ ET LE MÊME DÉFAUT S'EST PRÉSENTÉ TROIS FOIS SUR CE CHANTIER** — « un lecteur qui suppose
+que l'item pendant est une **carte** » — et il ne s'annonce pas de la même façon, ce qui est le
+renseignement :
+
+| Où | Comment il se manifeste |
+|---|---|
+| `RiftboundTargetChoice::requirementsOf()` | **silencieux** — `[]` se lit « elle ne cible rien », donc résolution en visant `null` (359.3.e.6) |
+| `RiftboundSessionProjection::targetDetail()` | **bruyant** — « *no card in the Chain zone* » |
+| `RiftboundPlayCardAction::chooseTarget()` | **bruyant** — « *stopped being playable mid-choice* » |
+
+Les deux derniers ont été trouvés **par le premier test sur une carte réelle** et pas par
+lecture ; le premier, corrigé en tranche 1 « avant d'en avoir besoin », aurait tenu
+indéfiniment sans rien dire. C'est l'argument de `docs/CARDAST.md` transposé au moteur : un
+défaut bruyant se trouve, un défaut silencieux se cherche.
+
+<a id="might-bonus"></a>
+**UNE QUATRIÈME SOURCE D'ARITHMETIC DEPUIS LA TASK-30 (tranche 1, 2026-08-25) — le Might
+Bonus d'une carte ATTACHÉE (137, 718.4, 434.1.d), et elle ne déplace AUCUNE colonne.**
+C'est la première entrée du calcul de la 477.3 qui ne se lise pas sur l'objet dont on demande
+la Might : elle se lit sur les cartes qui lui sont attachées (`Boardgame::attachedTo()`), donc
+c'est la seule qui ait besoin du plateau.
+
+**Le régime est celui du Buff et pas celui d'un effet** — ⚖️ n°1 de la task-30 (Raulnet,
+option A) : une **source** recalculée à chaque lecture, jamais un `ActiveEffect` posé à
+l'attache. La 137.3.a ne laisse pas vraiment le choix, « *stops applying **as soon as** the
+card … is no longer Attached* » : la durée d'un Might Bonus n'est pas une durée, c'est
+l'**attache elle-même**. Stocké, il aurait fallu le retirer, et un chemin de détachement
+oublié l'aurait fait survivre à son gear. L'assertion qui distingue les deux options n'est
+donc pas la valeur — un effet stocké rendrait le même 6 — mais l'**absence** : un test affirme
+que `activeEffects` reste vide (`LayersResolverTest`).
+
+**AUCUN SCHÉMA NE MONTE, et c'est mesuré plutôt que décidé** : `CardInstance::$attachedToInstanceId`
+**existait déjà**, sérialisé dans les deux sens depuis longtemps, et n'avait **aucun
+écrivain** — le grep que le docblock d'`UnemittedEvent::Attach` promettait. La tranche a donc
+trouvé son champ écrit et sa version inchangée à **1.21** ; ce qu'elle ajoute est un
+**lecteur** et deux règles de ménage, pas une donnée.
+
+**La 719.5 est écrite en DEUX endroits, et le partage est celui de la 124.1 mot pour mot** :
+la moitié qui porte sur l'objet lui-même vit dans `CardInstance::moveTo()` (un attaché qui
+quitte le Board cesse d'être attaché — fondé sur la 719.3, « *at the same location* », puisque
+le règlement ne dit rien en propre de ce cas-là), et celle qui porte sur les **autres** objets
+vit au Cleanup (`Cleanup::detachFromAbsentTopMost()`), parce qu'une `CardInstance` ne connaît
+pas le plateau (§7.3). Le mot qui les distingue de la 124.1 est « *remaining* » : la 124.1
+**efface**, la 719.5 ne fait que **couper le lien** — un gear dont l'unité meurt reste
+exactement où il était.
+
+**Et un Move emporte les attachés** (719.3.a), dans `StandardMove::relocate()`. Le pas rendu
+ne nomme que l'unité : la 718.5.c dit qu'un attaché « *cannot be moved separately* » et la
+434.4.a que le changement de location d'une attache « *is not a Move* », donc l'inscrire ferait
+crier `move_completed` (453) pour une carte que personne n'a bougée.
+
+**Couverture INCHANGÉE au chiffre près** — 18 jouables / 71 exécutables / 1 091 refusées, 17
+déclencheurs neutralisés, les deux listes de corpus à 29 et 35 : la tranche ne touche ni au
+compilateur ni à l'offre, elle apprend au résolveur à lire un état que rien ne pose encore.
+
+<a id="duree-cpu-29-1"></a>
+#### Ce que les capacités activées y ont changé — remesuré le 2026-08-25 (task-29, tranche 1)
+
+**RIEN, et il n'y a qu'UNE paire** — le même cas que `spend_buff` (`#duree-cpu-26`), pour une raison
+un cran plus forte.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-28 tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 0 |
+| task-29 tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 0 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), 13 630 pas, et les trois effets résolus aussi (`draw` 138,
+`deal_damage` 84, `kill` 54).
+
+**Aucune SECONDE paire n'est mesurable, et ce n'est pas faute d'avoir cherché** : les quatre
+remesures de la task-23 et celles des task-25 et task-28 en choisissaient une « *pour la carte* ».
+Ici il n'y a **aucune carte** — la tranche n'en ouvre pas une seule (`#tranche-1-sans-carte`), donc
+il n'existe pas de deck à choisir. `spend_buff` était le cas voisin (une carte, dans aucun des 36
+decks) ; celui-ci est plus net encore, et le dire **est** la mesure.
+
+**Ce zéro se lit comme une preuve de non-régression** et non comme une limite : un Process of Play de
+plus, un schéma de plus et quatre services de plus n'ont bougé aucune partie. Le premier chiffre qui
+bougera est celui de la tranche 2, quand `exhaust:self` ouvrira sept cartes.
+
+<a id="duree-cpu-29-2"></a>
+#### Ce que les coûts non standard y ont changé — remesuré le 2026-08-25 (task-29, tranche 2)
+
+**RIEN, sur les DEUX paires — et ce zéro a DEUX causes indépendantes**, ce qui le distingue de tous
+les précédents de ce dossier.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 |
+
+**La seconde paire est CHOISIE POUR LES CARTES** — `Ornn Poro Attack Force` porte **3 `Poro Snax` +
+2 `Heart of Dark Ice`** —, et son « avant » est pris sur le commit de la tranche 1, `src/` remisé :
+
+| `Ornn Poro Attack Force` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps |
+|---|---|---|---|---|
+| avant | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+| après | 17 / 34 / **20,0** / 3,7 | 4 / 26 | 129 | 440 |
+
+Suites identiques **graine par graine** des deux côtés.
+
+**Les deux causes, et chacune suffirait :**
+
+1. **un siège CPU n'active jamais** — `FirstPlayThenFirstMovePolicy` `#never-activates`, l'aveu de
+   la tranche 1. Aucune offre d'activation ne peut donc être prise, quelle qu'elle soit ;
+2. **et même s'il le faisait**, les huit entrantes ne sont pas jouables depuis une main
+   (`#activees-couts-remesure`), donc elles n'arrivent sur le Board que si le montage les y met.
+
+**Une mesure CPU vs CPU ne pourra rien dire de cette task avant un `CardScorer`**, et c'est une
+limite à nommer plutôt qu'un défaut à corriger : la 378 dit « *when and whether* », donc décider
+d'activer EST le jugement que ce moteur ne sait pas porter. C'est la même phrase que les six
+remesures précédentes — « une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse
+jouer » — poussée jusqu'à son cas limite : ici ce n'est plus le corpus qui borne, c'est la politique.
+
+<a id="duree-cpu-29-3"></a>
+#### Ce que les deux fenêtres y ont changé — remesuré le 2026-08-25 (task-29, tranche 3)
+
+**RIEN, et il n'y a qu'UNE paire** — le cas de la tranche 1 poussé d'un cran de plus.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| tranche 3 | 17 / 50 / **32,1** / 9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), et les trois effets résolus aussi (`draw` 138,
+`deal_damage` 84, `kill` 54).
+
+**Aucune seconde paire n'est mesurable, et la raison a changé depuis la tranche 2** : il n'y a pas
+de deck à choisir parce qu'il n'y a **aucune carte** à choisir — les 56 porteuses d'une permission
+sont toutes refusées (`#activees-fenetres`). Le dire **est** la mesure, comme pour `spend_buff`
+(`#duree-cpu-26`).
+
+**Ce zéro est le plus surdéterminé du dossier** : un siège CPU n'active jamais
+(`#never-activates`), les huit entrantes de la tranche 2 ne sont pas jouables depuis une main, et
+aucune capacité du corpus ne porte une permission exécutable. **Chacune des trois suffirait.**

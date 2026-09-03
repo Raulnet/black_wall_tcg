@@ -501,3 +501,54 @@ Base de mesure **supprimée** (`black_wall_tcg_measure_test`), geste explicite c
 - **personne n'a joué une partie réelle sous `best_score:uniform` dans un navigateur.** Le profil est
   offert à la création, `GameSessionScoredSeatTest` le déroule sur le chemin HTTP, et 90 parties CPU
   vs CPU l'ont joué — mais aucun humain ne s'y est mesuré.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-31"></a>
+#### La PREMIÈRE comparaison de deux politiques — mesurée le 2026-08-25 (task-31)
+
+**Huit remesures de suite ont fini sur la même phrase** — « *rien ici ne juge la politique ;
+comparer deux politiques demandera un `CardScorer`* » (`#duree-cpu-16`, `#duree-cpu-23-2`,
+`#duree-cpu-23-4`…). Elle cesse d'être vraie ici : `riftbound:game:measure` porte
+`--behaviour1/--behaviour2`, donc un relevé oppose enfin **deux profils sur les mêmes graines**.
+
+**L'instrument est vérifié d'abord** : `deck_plan / deck_plan` reproduit la task-30 au chiffre près
+(17/50/32,1/σ9,5, 20-10, 427 cartes, 2 047 taps, 26 cibles, 276 résolutions, 13 630 pas, suite
+graine par graine identique). Deux relevés d'un même outil, donc, et non deux outils.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | cibles | résolutions |
+|---|---|---|---|---|---|
+| `deck_plan` / `deck_plan` | 17 / 50 / **32,1** / σ9,5 | **20 / 10** | 427 | 26 | 276 |
+| **`best_score:uniform`** / `deck_plan` | 17 / 52 / **27,7** / σ9,4 | **13 / 17** | **290** | 14 | 126 |
+| `deck_plan` / **`best_score:uniform`** | 17 / 55 / **32,2** / σ9,6 | **18 / 12** | 425 | — | 272 |
+
+**LE SIÈGE QUI NOTE PERD SEPT PARTIES**, et le résultat est publié tel quel : le dossier prévoyait
+« *le résultat peut être **pas mieux*** ». ⚖️ n°1 (option A) est donc confirmé **par le chiffre** et
+non par prudence — `deck_plan` garde `first_play_then_first_move`, `first_legal_target` et
+`first_card_in_hand`.
+
+Deux autres paires, choisies pour les cartes que les remesures précédentes nommaient :
+
+| Paire | `deck_plan` | `best_score:uniform` au siège 0 |
+|---|---|---|
+| `Lee Sin Champion Deck` / `Garen` (le `+2 [M]` de `Discipline`) | 21,8 / **21-9** / 246 cartes | 22,1 / **15-15** / 242 cartes |
+| `Zed Look At The Moves` / `Garen` (le `[Assault 3]` de `Cleave`) | 20,9 / **0-30** / 205 cartes / 34 cibles / 17 `grant_keyword` | 22,6 / **0-30** / **223** cartes / **42** cibles / **22** |
+
+<a id="pourquoi-le-score-fait-pire"></a>
+**POURQUOI, et c'est la trouvaille de la task.** La colonne « cartes jouées » le dit : **427 → 290**.
+`FirstPlayThenFirstMovePolicy` déclare `ORDER = [Play, Move]` — jouer avant bouger — avec un motif de
+règle (« *un Move suppose une unité posée, et rien d'autre que la 353 ne l'y met* », 141.1.a.1,
+359.2.c). `best_score` **n'a aucun ordre de genre** : un `move:` et un `play:` concourent au même
+score, et sous des poids uniformes une unité **déjà sur le plateau** l'emporte presque toujours —
+elle porte `might` **et** `energy_cost` comme la carte en main, **plus** `contested_battlefield`
+quand elle marche vers un lieu disputé. Le siège qui note **bouge au lieu de poser**, donc il
+développe moins.
+
+**Ce n'est pas un défaut du scoreur, c'est ce que `uniform` EST** : six lectures au même rang faute
+d'une mesure qui dise laquelle compte, et « ne préférer aucune » n'est pas « bien jouer ». Ce que la
+mesure établit est plus intéressant que le score lui-même — **l'ordre de genre codé en dur de la
+politique d'aveu portait une connaissance du jeu que le vecteur uniforme n'a pas**, et aucune lecture
+de code ne l'aurait montré.

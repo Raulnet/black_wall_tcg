@@ -195,3 +195,54 @@ Il demandait « un Deathknell qui tue une autre Unit enchaîne un second Cleanup
 - `make cs-check` propre ;
 - le scénario rejouable `a spell kills a unit outright` **tombe** quand on retire la déclaration de
   cible, donc il porte bien quelque chose.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-16"></a>
+#### Ce que la 355.8 y a changé — remesuré le 2026-08-15 (task-16)
+
+**Mêmes graines, même chemin, même script** : la ligne « avant » a été reproduite à l'identique sur
+le commit d'avant la tranche (27,0 / σ 10,2 / 21-9), ce qui est ce qui rend la comparaison
+lisible — deux mesures d'un même outil et non deux outils.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours (min / max / moy. / σ) | fins par points | cartes jouées | choix de cible | résolutions avec kill | victoires |
+|---|---|---|---|---|---|---|
+| avant (task-07) | 19 / 63 / **27,0** / 10,2 | 30/30 | 168 | 0 | 0 | 21 / 9 |
+| après (task-16) | 19 / 78 / **62,4** / 17,3 | 30/30 | **1 210** | 21 | 107 | **29 / 1** |
+
+**Trois chiffres bougent ensemble, et le troisième explique les deux autres.** Les parties durent
+2,3 fois plus longtemps, sept fois plus de cartes sont jouées, et le déséquilibre passe de 21-9 à
+29-1. La cause est le **retrait** : `Lux Proving Grounds` porte des sorts qui blessent et qui tuent,
+`Garen Proving Grounds` non — donc les unités qui prennent un Battlefield en sont désormais
+délogées, la 190.4.c en retire le contrôle au ménage suivant (323.6), et le Hold cesse de rapporter.
+Un Conquer n'est plus définitif, ce qui rallonge la partie ; et le camp qui peut défaire un Conquer
+adverse gagne presque toujours.
+
+**Ce que ça confirme, plutôt que ce que ça découvre** : la task-07 écrivait qu'« une paire dont un
+seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté ». La seconde paire avait été
+ajoutée pour que les deux camps agissent — elle mesure maintenant qu'un seul camp peut *retirer*, et
+la phrase vaut à l'identique un cran plus loin. **Une mesure CPU vs CPU reste d'abord une mesure de
+ce que le corpus laisse jouer**, et il faudra une paire dont les deux camps portent du retrait pour
+mesurer autre chose.
+
+**Ce que ça ne dit PAS, et qu'il ne faut pas y lire** : rien de ces chiffres ne juge
+`first_legal_target`. Elle vise la première unité de la liste, y compris une amie
+(`FirstLegalTargetPolicy` `#aveu`), donc les 107 kills et les 21 choix ne mesurent pas une
+stratégie — ils mesurent qu'il s'en produit. Comparer deux politiques de cible demandera une
+seconde politique, donc un `CardScorer`.
+
+**Ces chiffres ont été REPRODUITS À L'IDENTIQUE le 2026-08-17** (sous-tranche 5.1.1 de la task-19,
+qui fait taper ses runes à une machine avant qu'elle ne pose sa carte), et c'est le résultat : mêmes
+graines, même paire, **62,4 / σ 17,3, 30/30, 657 cartes jouées, 21 choix de cible, 107 kills,
+29-1**. Aucune colonne d'issue ne bouge — la décision est la même, seule sa forme a changé. Ce qui
+monte est ce que la forme ajoute : **3 697 taps**, snapshots 21 319 → **24 463** et
+`session_decisions` 5 057 → **8 201** (+3 144 chacun), dont **`kind: pay` 553 → 0**. L'arithmétique
+se referme — 3 697 taps moins 553 pas de paiement disparus font exactement les 3 144 pas gagnés.
+
+**Une colonne de la table ci-dessus se lit autrement depuis** : « cartes jouées 1 210 » comptait des
+**pas** `play:`, et une carte payable de plusieurs façons en produisait deux (l'annonce puis le
+paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau complet est dans
+`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, section 5.1.1.

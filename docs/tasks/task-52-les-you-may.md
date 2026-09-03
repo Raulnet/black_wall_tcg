@@ -379,3 +379,113 @@ Les coûts optionnels non-ressource (exhaust/kill/recycle/xp — refusés par le
 nu et le dixième `AwaitingKind` (remontée au design) ; les `optional` de `static` (×9, la famille
 des passives) ; les 356.2.b sur une CARTE jouée (task-42 T3 les a tarifés — `Clockwork Keeper`
 attend son lecteur de montant) ; toute politique CPU qui PAIE un optionnel (task-44/`CardScorer`).
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="le-cout-optionnel-remesure"></a>
+#### Ce que le « you may » de la 383.3.a y a changé — task-52, tranche 1 (2026-08-31)
+
+**19 / 142 / 1 019 → 19 / 144 / 1 017**, et c'est la **sixième** fois qu'un refus opaque devient
+des lignes nommées — mais la **première** où le mouvement s'accompagne d'entrantes.
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 19 | **19** |
+| exécutables sans effet | 142 | **144** |
+| refusées | 1 019 | **1 017** |
+| déclencheurs neutralisés | 6 | **6** |
+| `unsupported_node: cost_gated:optional` | **22** | **0** |
+| listes de corpus | 74 / 81 | **76 / 83** |
+
+**La somme se referme au chiffre près — `14 + 6 + 2 = 22`** :
+
+| Ce qui arrive aux 22 | Combien | Détail |
+|---|---|---|
+| refusées **par leur nom** | **14** | `:kill` 5, `:exhaust` 3, `:composite` 2, `:burn` 1, `:discard` 1, `:disempower` 1, `:spend_buff` 1 |
+| refusées **plus profond** | **6** | `unsupported_effect:play` +2, `:move` +1, `unsupported_node:create_token` +1, `targeting_effect:grant_keyword:determiner:self` +1, `:ready:determiner:each` +1 |
+| **entrent** | **2** | `Icevale Archer` (unl-065-219), `Mask Mother` (ven-094-166) |
+
+<a id="loptionnel-se-scinde"></a>
+#### Ce que le « you may » NU y a changé — task-52, tranche 2 (2026-08-31)
+
+**RIEN dans les trois colonnes** — 19 / 144 / 1 017, déclencheurs neutralisés 6, listes de corpus
+76 / 83 — et c'est la **SEPTIÈME** fois qu'un refus opaque devient des lignes nommées sans qu'une
+carte n'entre. `unsupported_node: optional` comptait **32 cartes** sous un seul mot et en compte
+**ZÉRO**, remplacé par **onze** lignes dont la somme est 32 au chiffre près :
+
+| ligne | cartes | ligne | cartes |
+|---|---|---|---|
+| `optional:play` | **7** | `optional:deal_damage` | 2 |
+| `optional:move` | **6** | `optional:reveal` | 2 |
+| `optional:return` | **5** | `optional:channel` | 1 |
+| `optional:kill` | 3 | `optional:ready` | 1 |
+| `optional:discard` | 3 | `optional:sequence` | 1 |
+| | | `optional:choose` | 1 |
+
+**Le nom est celui de l'EFFET INTERNE et pas celui de l'enveloppe**, et c'est mesuré plutôt que
+choisi : une **sonde jetable** — l'`optional` rendu transparent dans `flattenInto()`, la couverture
+relue, la sonde retirée, le motif de la task-37 et de la task-42 tranche 3 — dit que **30 des 32**
+tomberaient de toute façon plus profond une fois l'enveloppe ouverte, leur `play`, `move`, `return`
+ou `reveal` n'ayant aucun handler. Nommer l'enveloppe aurait dit « une question sans porte » de
+trente cartes dont ce n'est pas le premier obstacle.
+
+<a id="la-piste-target-est-refutee"></a>
+**⚠️ ET LA PISTE QUE LE CADRAGE DONNAIT À INSTRUIRE EST RÉFUTÉE PAR LA RÈGLE, pas écartée par
+prudence.** Elle proposait de répondre à un « you may » qui CIBLE par l'attente `target` avec une
+porte « aucune ». La **359.3.e** s'intitule « *Handling illegal and impossible instructions* » et ne
+connaît qu'un seul mécanisme — une instruction **ignorée** parce que ses cibles sont devenues
+invalides (359.3.e.6, e.7), ce que la e.9 appelle le **mistargeting**. Décliner **volontairement**
+est le fait opposé, et la **383.3.a.1** le dit : « *The decision of "may" … is solely whether or not
+to **perform** said triggered ability* » — la décision porte sur la **capacité**, jamais sur une
+cible. Une porte « aucune » ferait du mistargeting le vocabulaire d'une décision.
+
+**Les DEUX cartes que l'enveloppe ouverte ferait entrer le confirment** : `sfd-032-221` est un
+383.3.a **nu** (« *when you play me, you may kill a gear* »), donc **sans coût** — l'attente `pay`
+servirait `{energy: 0, power: []}`, c'est-à-dire « *on a regardé et il ne reste rien à payer* », la
+réponse exacte que `.agent/routing.md` interdit de fabriquer ; et `ogn-224-298` est un **sort**,
+dont le « you may » se décide à la **résolution** (359.3.d), plus loin encore de toute attente.
+
+**LE DIXIÈME `AwaitingKind` EST DONC UNE REMONTÉE AU DESIGN, rédigée et non implémentée** — forme
+proposée, les cinq raisons pour lesquelles aucune des neuf ne sert la question, et le chiffre qu'elle
+vaut (DEUX cartes sur 1 180) : `docs/tasks/task-52-les-you-may.md#remontee-dixieme-kind`.
+
+**Où le « you may » se pose, mesuré carte par carte** : **29** des 32 sont la **première** partie de
+l'Effect d'une capacité déclenchée (383.3.a, décidé à la finalisation — le moment que la tranche 1 a
+ouvert), **3** vivent dans un `spell_effect` (359.3.d, décidé à la résolution), **2** en portent un
+SECOND plus loin (383.3.a.3), et **1** est niché plus bas.
+
+<a id="duree-cpu-52"></a>
+#### La remesure CPU contre CPU — et il n'y a QU'UNE paire (task-52, tranches 1 ET 2)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression attendue.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-51 tranche 1 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-52 tranche 1 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+| task-52 tranche 2 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 12 648 |
+
+Suite identique **graine par graine** (`22,50,30,28,25,20,29,31,31,32,19,19,22,25,31,32,23,48,32,
+28,35,17,21,17,19,23,25,34,24,22`), mêmes effets résolus (`draw` 129, `deal_damage` 92, `kill` 48),
+0 Burn Out. **La ligne « avant » est la valeur PUBLIÉE** et non un second passage : un chiffre du
+dossier qui se reproduit au caractère près est ce qui rend le contrôle utile.
+
+**⚠️ ET AUCUNE SECONDE PAIRE N'EST MESURABLE, ce qui EST la mesure** : ni `Icevale Archer` ni
+`Mask Mother` n'est dans **aucune** des 36 listes du corpus. C'est le cas de `Fae Dragon` avec
+`buff_spent` (`#duree-cpu-26`), de `combat_won` (task-40, tranche 2) et de `Captain Farron`
+(`#duree-cpu-43-3`) pour la **quatrième** fois : il n'y a pas de paire à choisir, et le dire est
+la mesure.
+
+**Et même avec une liste qui la porterait, rien ne bougerait** : `declines_optional_costs` décline
+toujours (⚖️ n°2), donc aucun coût optionnel n'est jamais payé dans une mesure. C'est la phrase
+des vingt-cinq remesures précédentes sur un genre de question de plus — le premier chiffre que ce
+coût déplacera demandera un `CardScorer`, donc la task-44.
+
+**La tranche 2 rend le relevé au CARACTÈRE près**, et son zéro est d'une nature encore plus forte :
+elle ne change **qu'une chaîne de refus** sur des cartes qui sont refusées avant comme après, donc
+aucun plateau ne peut différer. C'est une preuve de non-régression qu'on aurait pu déduire, et qui
+est **mesurée** parce que la déduire est exactement ce que ce dossier a payé une fois
+(`#long-etait-vert-sur-un-gel`).

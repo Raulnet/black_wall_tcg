@@ -441,3 +441,61 @@ que la tranche retire se compte en clics, donc en parties humaines. `#duree-cpu-
 - **la correction du fait publié** (« Trouvé » n°1) touche deux paragraphes de `.agent/moteur.md`
   écrits la veille : ils sont **gardés et démentis** plutôt que réécrits, et c'est un choix à
   relire.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="une-action-enfin"></a>
+**⚠️ ET C'EST LA PREMIÈRE CARTE EXÉCUTABLE DU CORPUS À PORTER `[Action]` SEUL** (806.1), ce que
+la tranche n'avait pas prévu. `.agent/moteur.md` écrivait sous `showdown` que « *aucune carte
+exécutable du corpus ne porte `[Action]` seul* » et que « *le lecteur existe
+(`RiftboundEffectCompiler::isAction()`), il n'a simplement pas d'`[Action]` pure à trouver* » ;
+il en a une. **Un Showdown offre donc enfin autre chose que la passe du Focus** (347.1), et
+`RiftboundSeatOfferTest` `#une-action-enfin` le constate sur un plateau réel.
+
+> **⚠️ FAUX, MESURÉ ET CORRIGÉ LE LENDEMAIN (task-24, 2026-08-25).** `Cleave` est la
+> **neuvième** et non la première : sur les dix-huit cartes exécutables, neuf portent
+> `[Action]` seul, et six d'entre elles compilent depuis la **task-16** — `Falling Comet`
+> (ogn-085-298), `Final Spark`, `Hextech Ray`, `Incinerate`, `Void Seeker`, `Blast of Power`.
+> Ce qui a été relu ici est la phrase de la task-06, jamais le corpus ; le compte se fait en
+> une ligne (les cartes de `riftbound:effects:coverage --format=json` dont le texte imprime
+> `[Action]` et pas `[Reaction]`) et personne ne l'avait fait.
+>
+> **Ce que la tranche 4 a réellement apporté reste vrai et se dit autrement** : `Cleave` est la
+> première carte à porter `[Action]` seul dont l'effet soit un **`grant_keyword`**, et la
+> première dont la cible se satisfasse d'une unité à la **Base** (355.9.a.1) — les six de la
+> task-16 exigent « *at a battlefield* » ou tuent. Ce qui est faux est le « première » nu.
+
+**Ce que ça déclenchait est FAIT — task-24, le 2026-08-25.** La même entrée disait « *le jour
+où une `[Action]` deviendra exécutable, c'est aussi ce jour-là qu'il faudra étendre le Smart
+Pass (task-12) à cette fenêtre* » ; c'est écrit, avec la mesure qui montre que le jour en
+question était le 2026-08-15. Un siège humain sans `[Action]` payable ne voit plus le
+Showdown : le moteur passe pour lui, sans ligne de journal, et ce qui disparaît est l'attente
+et jamais l'événement (la 347.2.a compte toujours ses deux passes).
+
+<a id="duree-cpu-24"></a>
+#### Ce que le Smart Pass du Showdown y a changé — remesuré le 2026-08-25 (task-24)
+
+**RIEN, et ce zéro-là ne se lit pas comme les précédents.** Les quatre remesures de la task-23
+disaient « aucun des deux decks ne porte la carte que la tranche ouvre » ; celle-ci dit quelque
+chose de plus fort et de structurel : **une mesure CPU vs CPU n'a aucun siège humain**, donc elle ne
+peut par construction rien voir de ce que cette tranche écrit.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-23 tranche 4 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| task-24 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+La suite des demi-tours est identique **graine par graine** (`17,52,30,26,43,20,22,37,24,19,19,19,
+29,36,42,41,23,20,40,30,37,17,23,34,44,32,36,21,22,20`), et les trois effets résolus aussi
+(`draw` 127, `deal_damage` 77, `kill` 50). C'est donc une **preuve de non-régression** et rien
+d'autre : `RiftboundSeatOffer::smartPasses()` ne regarde pas le contrôleur du siège
+(`#hors-smart-pass`), mais son appelant le fait — un siège CPU garde son `passFocus()` et sa ligne de
+journal, et c'est exactement ce qu'on veut voir ne pas bouger.
+
+**Ce qu'aucune paire ne pourra jamais mesurer ici** : le clic retiré. Il se compte en parties
+**humaines**, et le seul chiffre disponible est celui que la task-24 cite du corpus — 60 Combats sur
+30 parties, deux passes chacun, plus les Showdowns sans Step. La mesure de ce que ça vaut demande un
+joueur, pas une graine.

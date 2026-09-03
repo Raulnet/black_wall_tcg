@@ -278,3 +278,54 @@ Base de mesure supprimée.
 - **la partie réelle n'a pas été jouée à la main** — mais, comme pour la 39, **le geste A ÉTÉ VU
   dans un navigateur** : un Gear lâché à la Base, son `[Equip]` ouvert au clic droit, la cible posée
   sans question (355.10.d.2), une rune recyclée pour le payer, et la Might qui passe de 3 à 6.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-38"></a>
+#### Ce que les Gear y ont changé — remesuré le 2026-08-26 (task-38)
+
+**La paire de référence ne bouge pas d'un chiffre**, et la raison est la plus nette de toutes celles
+que ce dossier ait écrites : **ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte un seul
+Gear** — mesuré sur les deux listes, zéro sur 15 entrées de main deck chacune.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-39 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-38 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out.
+
+**La SECONDE paire est CHOISIE POUR LES CARTES**, et c'est la sixième fois que ce dossier le fait :
+`Fiora Champion Deck` porte **dix Gear** — 3 `B.F. Sword`, 3 `Doran's Blade`, 3 `Warmog's Armor`,
+1 `Sacred Shears` —, l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+Le « avant » est pris sur le même commit, `src/` remisé.
+
+| `Fiora Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | **cartes** | taps | pas | cibles | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant | 17 / 43 / **22,9** / σ6,7 | 2 / 28 | **162** | 664 | 7 894 | 19 | 35 |
+| après | 17 / 43 / **23,7** / σ7,1 | **2 / 28** | **298** | 989 | 8 608 | 19 | 37 |
+
+**CENT TRENTE-SIX CARTES JOUÉES DE PLUS, et c'est le plus gros écart de cartes jamais mesuré ici** —
+plus gros que les 60 du marchand (`#duree-cpu-37`) et que les 29 d'Ambush. Ce sont les Gear, et rien
+d'autre : dix exemplaires par liste, à 1, 2 et 4 Energy, qu'un siège CPU n'avait jamais pu poser.
+
+**Et pourtant DEUX graines sur trente seulement changent de longueur** (la 6 : 18 → 38, la 26 :
+17 → 23), les vingt-huit autres sont identiques, et **aucune ne change de gagnant** (2-28 avant comme
+après). C'est ce qu'on attend de cartes que rien n'attache : un Gear posé à la Base ne conteste
+aucun Battlefield (190.3.a.1), ne se bat pas, et ne fait rien tant que son `[Equip]` n'est pas
+activé — or **un siège CPU n'active jamais** (`FirstPlayThenFirstMovePolicy` `#never-activates`).
+Les 136 poses sont donc 136 cartes qui sortent d'une main et n'y font plus rien.
+
+**C'est la première remesure de ce dossier où « beaucoup de cartes jouées » et « rien ne bouge » se
+lisent ensemble**, et c'est exactement ce qu'une classification doit faire : elle ouvre une porte,
+elle ne décide de rien derrière. Le jour où un `CardScorer` fera activer un `[Equip]`, ce sont ces
+136 poses qui deviendront 136 `mightBonus` — et cette ligne-là sera à relire.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des douze remesures précédentes : rien ici ne juge
+`first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
+stratégie.

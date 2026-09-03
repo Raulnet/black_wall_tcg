@@ -275,3 +275,47 @@ les annulations d'un Add de carte (vérifiées absentes, point 5) ; `recycle`/`c
 
 `make db-e2e`, `make js-check`, `make js-test`, `make js-e2e` — nommément, pour la raison
 ci-dessus (rien de servi ne bouge).
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-51"></a>
+#### Ce que `add_resource` (429) y a changé — remesuré le 2026-08-31 (task-51, tranche 1)
+
+**La paire de référence ne bouge pas d'un chiffre**, et c'est la preuve de non-régression
+attendue : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte l'une des dix-sept
+entrantes.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-43 tranche 3 (publié) | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+| task-51 tranche 1 | 17 / 50 / **27,1** / σ7,8 | 16 / 14 | 448 | 2 173 | 36 | 269 | 0 |
+
+Identique au chiffre près.
+
+**La SECONDE paire est CHOISIE POUR CE QUE LE DECK JOUE**, la leçon de
+`#la-densite-de-liste-nest-pas-une-densite-de-plateau` appliquée d'entrée : `Orn Power Nexus 9
+Seals` porte **3 `Seal of Focus` + 3 `Seal of Insight`** au MainDeck — deux des dix-sept, un
+`[Exhaust]: [Reaction] — [Add] {Domain} Power` chacune et rien d'autre. L'adversaire reste `Garen
+Proving Grounds`, et le « avant » est pris sur `main` (`src/` remisé).
+
+| `Orn Power Nexus 9 Seals` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | résolutions |
+|---|---|---|---|---|---|
+| avant (`src/` sur `main`) | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | 242 | 1 040 | 63 (`draw` 63) |
+| après (task-51 tranche 1) | 17 / 22 / **18,5** / σ1,3 | 0 / 30 | **340** | **1 138** | 63 (`draw` 63) |
+
+**QUATRE-VINGT-DIX-HUIT cartes jouées de plus, ZÉRO résolution d'`add_resource`, suite identique
+graine par graine, même issue.** Les six Seals entrent sur le Board — leur seconde capacité (le
+Gear lui-même) cessait de refuser la carte ENTIÈRE dès que son unique activation échouait à
+compiler, `fromAbilities()` levant sur la première capacité refusée. Et leur `[Add]` n'est
+**jamais activé** : un siège CPU n'active jamais (`FirstPlayThenFirstMovePolicy
+#never-activates`), le même aveu que Ganking, Ambush, Accelerate et Deflect avant lui — la
+task-38 des Gear pour une quatrième fois, mot pour mot : une carte entre, rien ne change à
+l'issue, parce que ce qu'elle rend possible demande un `CardScorer` qui n'existe pas (task-44).
+
+**Ce que ça ne dit PAS**, et c'est la phrase des vingt-quatre remesures précédentes : rien ici ne
+juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il bouge du côté
+attendu — un `compile()` qui refuse la carte entière sur l'échec d'UNE capacité cesse de le faire
+quand cette capacité devient exécutable, même quand personne ne l'active jamais.

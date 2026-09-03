@@ -1176,3 +1176,356 @@ maintenant est ce qui empêche de croire que la task les a couvertes.
 | `spend_buff` (702.2.b) | `UnemittedEvent::BuffSpent` | un handler, dont la règle n'est pas une Game Action `4xx` |
 | **`En Garde` incomplet** | rien — la carte est jouable | un trou de **grammaire** : l'artefact ne porte que le premier `+1` de « *then an additional +1* », avec zéro diagnostic. Le moteur applique **moins** que la carte, jamais plus (`.agent/mesures.md#en-garde-incomplet`) |
 | toute politique CPU qui **choisit** en lisant une Might | `first_legal_target` reste un aveu | `CardScorer` — et c'est précisément la mesure que cette task rend possible : depuis la tranche 2, un choix de cible **change une caractéristique** au lieu de retirer un objet |
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="assault-shield-remesure"></a>
+**ET 12 ET 65 DEPUIS LE 2026-08-25** — tranche 1 de la task-23, Assault (807) et Shield (814).
+**Huit** cartes entrent dans la seconde colonne, aucune dans la première : un mot-clef de Might
+n'exécute rien, il **modifie** une caractéristique, donc la carte qui le porte reste « jouable
+sans rien exécuter ». C'est le premier mouvement de ce compte depuis le 2026-08-16 dont la
+cause soit un **applicateur** et non un émetteur, et le seul du dépôt où une carte entre parce
+qu'un autre composant fait le travail (`RiftboundEffectCompiler` `#appliques`).
+
+| Ce qui entre | Ce qu'elle imprime |
+|---|---|
+| `Chemtech Enforcer` (ogn-003-298) | `[Assault 2]` **et** « *when you play me, discard 1* » — la carte qui rend la 7b atteignable (`#7b-atteint`) |
+| `Stalwart Poro` (ogn-052-298), `Zephyr Sage` (ogs-005-024) | `[Shield]` nu, donc X = 1 (814.1.b.3) |
+| `Daring Poro` (ogn-210-298, unl-225-219), `Petty Officer` (ogn-215-298) | `[Assault]` nu |
+| `Laurent Duelist` (sfd-156-221) | `[Assault 2]` |
+| `Garen, Rugged` (ogs-007-024) | `[Assault 2]` **et** `[Shield 2]` — le seul du corpus à porter les deux |
+
+**Vingt et une autres changent de MOTIF sans changer de camp**, et c'est le comportement voulu
+— un refus plus profond est un refus plus juste : `unsupported_ability` 388 → **397**,
+`unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node` 184 →
+**186**, `trigger_subject_unknown` 31 → **32**, `unsupported_field` 8 → **9**. La ligne qui
+descend est celle qu'on visait : `unsupported_keyword` **224 → 195**, et `tank` (815) monte en
+tête des restes avec ses 20 cartes — le faux frère que `MightKeyword` `#tank` refuse
+nommément, parce qu'il change l'**assignation** des dégâts (465.2.c) et non le Might.
+
+**Les Chosen Champions exécutables passent de 6 cartes / 3 noms à 7 / 4** : `Garen, Rugged`
+entre. Il n'est pas dans les listes ci-dessous pour la raison qui les borne — elles mettent le
+corpus **en main** et la Champion Zone y est vide.
+
+<a id="modifier-remesure"></a>
+**ET 17 ET 65 DEPUIS LE 2026-08-25 AU SOIR** — tranche 2 de la task-23, le `modifier`
+arithmétique à durée (477.3). C'est la **première** fois depuis la task-16 que la colonne de
+gauche bouge, et le mouvement est propre : **cinq cartes entrent, aucune ne sort, douze
+changent de motif**, et `unsupported_node` descend de **186 à 169** — `modifier` (×34) quitte
+la tête du rapport.
+
+| Ce qui entre | Ce qu'elle exécute | Ce qui la refusait |
+|---|---|---|
+| `En Garde` (ogn-046-298) | `modifier:might:increase:this_turn` | `unsupported_node: modifier` |
+| `Discipline` (ogn-058-298) | le même, **puis** `draw` (359.3.d, deux pas dans l'ordre du texte) | idem |
+| `Primal Strength` (ogn-154-298) | `+7 [M] this turn` | idem |
+| `Punch First` (sfd-097-221) | `+5 [M] this turn` | idem |
+| `Moonlight Affliction` (unl-066-219) | `-10 [M] this turn` — la **première baisse** de ce moteur (477.3.e.2) | idem |
+
+**Douze cartes changent de motif**, toutes vers un refus plus profond : dix passent sous
+`targeting_effect` (leur `modifier` compile désormais, et c'est leur **cible** qui les retient
+— `determiner:each` de la 355.10.d, `determiner:self`) et deux sous `unsupported_effect`. Les
+compteurs : `targeting_effect` 23 → **33**, `unsupported_effect` 75 → **77**,
+`unsupported_node` 186 → **169**, refusées 1 103 → **1 098**.
+
+<a id="en-garde-incomplet"></a>
+**⚠️ UNE DES CINQ ENTRE AVEC UN ARTEFACT INCOMPLET, et c'est nommé plutôt que caché.**
+`En Garde` lit « *Give a friendly unit +1 [M] this turn, **then an additional +1 [M] this turn
+if it is the only unit you control there*** » ; son artefact ne porte **que le premier `+1`**,
+avec zéro diagnostic et un `_unparsedContext` vide — le piège que `docs/CARDAST.md` décrit en
+toutes lettres (« structurellement valide, sémantiquement faux », invisible aux trois
+rapports). Le compilateur ne peut pas le voir : il lit l'artefact, pas le texte.
+
+Trois choses, dans l'ordre où elles comptent :
+
+- **c'est un trou de GRAMMAIRE et non de moteur.** Le corriger est un travail de pipeline (un
+  site de `report-gaps`, puis une régénération), pas une exclusion par nom dans le
+  compilateur — ce dépôt en refuse partout ;
+- **le moteur applique MOINS que la carte, jamais plus**, et c'est le côté sûr : le même
+  arbitrage que `[Hidden]` plus haut dans ce fichier (« aujourd'hui le moteur offre *moins*
+  que la règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses
+  restrictions, ce qui serait faux ») ;
+- **elle est SEULE dans ce cas**, mesuré : une seule carte du corpus porte « *then an
+  additional* », et les cinq autres textes en « *, then* » sont des `cost_gated` refusés en
+  bloc, donc rien n'y est perdu en silence.
+
+<a id="buff-remesure-offre"></a>
+**ET 17 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 3 de la task-23, le compteur de **Buff**
+(426, 701-704). C'est le mouvement du **cas 1** de `#grain-action` pour la seconde fois de ce
+dépôt : **aucune carte n'entre, deux reviennent au refus, huit changent de motif**.
+
+| | tranche 2 | tranche 3 |
+|---|---|---|
+| jouables avec effet | 17 | **17** |
+| exécutables sans effet | 65 | **63** |
+| refusées | 1 098 | **1 100** |
+| `unsupported_effect` | 77 | **69** |
+| `targeting_effect` | 33 | **42** |
+| déclencheurs neutralisés | 22 | **20** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **34** |
+
+**Les deux listes de corpus ne bougent PAS**, et c'est exact : les deux cartes retournées au
+refus (`Mistfall`, `Simian Ancestor`) n'y étaient pas — la première est un **Gear** à 3 Energy
+que le balayage n'offre pas, la seconde une unité à 6 Energy + 1 Power d'un domaine que les
+runes Mind du balayage ne produisent pas, le même motif que les sorts absents depuis la
+task-16.
+
+<a id="buff-sans-carte"></a>
+**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE HANDLER AUJOURD'HUI**, exactement comme la 7b avant
+que la tranche 1 ne lui ouvre `Chemtech Enforcer` (`#7b-sans-carte`, `#7b-atteint`). Les
+**huit** porteuses d'une instruction `buff` sont refusées par la **forme de leur cible**, et
+chaque ligne dit son travail :
+
+| Carte | Détail du refus | Ce que la règle demande |
+|---|---|---|
+| `Fae Dragon` (sfd-101-221), `Kinkou Monk` (ogn-141-298) | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
+| `Navori Fighting Pit` (ogn-283-298) | `buff:filter:namedConditions` | « *a unit **here*** » (355.9.b) |
+| `Peak Guardian` (ogn-223-298) | `buff:determiner:self` | « *buff **me*** » (355.15) |
+| `Pit Rookie` (ogn-136-298) | `buff:filter:excludes` | « *another* friendly unit » (355.9.b) |
+| `Showstopper` (ogn-270-298) | `buff:zone:base` | « *in your base* », une seconde source de candidats |
+| `Spirit's Refuge` (ogn-063-298) | `triggered:buff` | 355.5.b — une capacité déclenchée qui cible |
+| `Stand United` (ogn-053-298) | `modifier:determiner:each` | son **second** pas, pas son Buff |
+
+**`Stand United` est la plus proche** : son `buff` compile pour de bon, et seule la phrase
+suivante la retient (« *Buffs give an additional +1 [M] to friendly units this turn* », un
+`modifier` à cible `each`). Ce qui la débloquerait est donc un pas de la 355.10.d et non le
+Buff. `RiftboundEffectCompilerTest` `#buff-sans-carte` verrouille ces sept formes une par une,
+**daté** : le jour où l'une s'ouvre, ce test rougit.
+
+<a id="grant-keyword-remesure"></a>
+**ET 18 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 4 de la task-23, la couche **Ability**
+(477.2) et le point fixe de la 476. **Une seule carte entre**, huit changent de motif ou de
+détail, aucune ne sort — le plus petit mouvement de tout ce chantier, et il est mesuré plutôt
+qu'espéré.
+
+| | tranche 3 | tranche 4 |
+|---|---|---|
+| jouables avec effet | 17 | **18** |
+| exécutables sans effet | 63 | **63** |
+| refusées | 1 100 | **1 099** |
+| déclencheurs neutralisés | 20 | **20** |
+| `unsupported_node` | 169 | **163** (`modifier:layer:ability` ×9 disparaît) |
+| `unsupported_keyword` | 195 | **200** (`grant_keyword:*` ×5 entre) |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **35** |
+
+**L'entrante est `Cleave`** (ogn-004-298), « *[Action] — Give a unit [Assault 3] this turn* »,
+1 Energy. Les **neuf** cartes que `modifier:layer:ability` retenait se répartissent ainsi, et
+chaque ligne dit ce qui la retient *maintenant* :
+
+| Carte | Ce qui la refuse après la tranche 4 |
+|---|---|
+| `Cleave` (ogn-004-298) | **rien** — elle est jouable |
+| `Block` (ogn-057-298) | `unsupported_keyword: grant_keyword:tank` (815, une assignation) |
+| `Vault Breaker` (unl-010-219), `Gem Jammer` (sfd-007-221) | `grant_keyword:ganking` (une permission de Move) |
+| `Fading Memories` (ogn-180-298), `Turn to Dust` (unl-070-219) | `grant_keyword:temporary` (816, un Kill de fin de tour) |
+| `Brynhir Thundersong` (ogn-026-298), `Decree of Rage` (ven-015-166) | `modifier:operation:restrict_permission` |
+| `Decree of Insight` (ven-061-166) | `modifier:operation:ignore_keyword` |
+
+**Pourquoi UNE seule et pas les trente-six porteuses d'un `[Assault]`/`[Shield]` accordé** :
+`modifier:layer:ability` ne retenait que **9 cartes**, les autres étant déjà refusées plus
+haut. Les sept qui portaient pourtant la forme acceptée (cible unique, montant constant,
+durée connue) restent dehors pour une raison qui n'a rien à voir avec la couche —
+`additional_cost` pour trois (`Blood Rush`, `Square Up`, `Gust Monk`),
+`trigger_subject_unknown` pour deux (`Heart of the Tempest` ×2), et un `grant_keyword`
+d'un autre mot-clef sur la même carte pour les deux dernières.
+
+<a id="buff-remesure"></a>
+**ET UN SECOND ÉMETTEUR EST NÉ LE 2026-08-25 — tranche 3 de la task-23, `unit_buffed` (426).** Le
+handler `buff` et son émetteur sont écrits dans le même commit (la règle de cette section), donc
+l'événement a quitté `UnemittedEvent` pour `GameEvent` (4 émetteurs → **5**, 30 verdicts → **29**)
+et les **deux** capacités qui l'écoutaient ont cessé d'être inertes. Leurs cartes sont **retournées
+au refus**, sous un motif plus profond que celui qu'elles n'avaient plus :
+
+| Carte | Ce qui la refuse maintenant |
+|---|---|
+| `Mistfall` (ogn-152-298) | `unsupported_trigger: filter.controller` |
+| `Simian Ancestor` (sfd-047-221) | `targeting_effect: ready:determiner:self` |
+
+Mesuré, dans le commit qui déplace les chiffres :
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 17 | **17** |
+| exécutables sans effet | 65 | **63** |
+| refusées | 1 098 | **1 100** |
+| déclencheurs neutralisés | 22 | **20** (`no_producer` 14 → **12**) |
+| `unsupported_effect` | 77 | **69** (`buff` ×8 disparaît) |
+| `targeting_effect` | 33 | **42** |
+| liste jouable, plateau vide | 28 | **28** |
+| liste jouable, une unité au Battlefield | 34 | **34** |
+
+**Aucune carte n'est entrée en échange**, comme pour la 7b (`#7b-remesure`) : le handler `buff` est
+écrit et **inatteignable depuis le corpus** (`#buff-sans-carte`). Les huit porteuses d'un `buff`
+changent toutes de motif vers un refus plus **précis** — leur instruction compile, c'est la **forme
+de leur cible** qui les retient.
+
+
+**Une émission de plus est aussi une émission de MOINS ailleurs, et il faut le savoir** : l'émetteur
+suit le **geste** et non l'instruction. La 426.1.c le dit en toutes lettres (« *If that unit is
+chosen for a game effect that would buff it and it is already buffed, its ability will **not
+trigger*** »), donc `Buff::place()` rend un booléen et `unit_buffed` ne part que si le compteur a
+réellement été posé. C'est le premier émetteur de ce moteur dont le fait **ne se produit pas à
+chaque fois qu'on le demande**, et un cri inconditionnel aurait produit un plateau strictement
+conforme (le compteur reste unique) avec une partie fausse.
+
+<a id="duree-cpu-23"></a>
+#### Ce qu'Assault et Shield y ont changé — remesuré le 2026-08-25 (task-23, tranche 1)
+
+**Mêmes graines, même paire, même chemin**, et cette fois l'instrument aussi est le même d'une
+mesure à l'autre : `riftbound:game:measure` a remplacé le script de la tranche 0 et a reproduit ses
+chiffres au chiffre près avant de servir ici (`#pourquoi-une-commande`).
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours (min / max / moy. / σ) | victoires | cartes jouées | taps | cibles | résolutions | kill / deal_damage | Burn Out |
+|---|---|---|---|---|---|---|---|---|
+| avant (task-16 → task-23 tranche 0) | 19 / 78 / **62,4** / 17,3 | **29 / 1** | 657 | 3 697 | 21 | 612 | 107 / 199 | 49 |
+| après (tranche 1) | 17 / 52 / **29,2** / 9,6 | **17 / 13** | 399 | 1 918 | 33 | 254 | 50 / 77 | **0** |
+
+**C'est le plus gros déplacement d'issue que ce dépôt ait mesuré**, et il se lit dans une seule
+colonne : `Garen Proving Grounds` porte **3 `Daring Poro` + 2 `Petty Officer` + 2 `Garen, Rugged`**,
+c'est-à-dire sept cartes qu'il ne pouvait pas jouer la veille. Le camp qui subissait depuis la
+task-16 joue enfin, et le 29-1 redevient un 17-13.
+
+**Les parties sont deux fois plus courtes, et la cause n'est pas Assault** : c'est que les deux camps
+posent des unités, donc un Battlefield change de mains au lieu d'être tenu sans opposition. Les
+**49 Burn Out tombent à 0** dans le même mouvement — plus aucune partie ne va assez loin pour épuiser
+un deck. La suite des demi-tours est **plus courte sur 28 graines sur 30**, jamais plus longue, et
+les deux qui ne bougent pas (10 et 29) sont les deux parties les plus courtes de l'ancienne mesure —
+elles finissaient avant qu'aucune de ces cartes ne soit posée.
+
+`68,78,38,64,73,61,77,72,72,19,73,71,63,72,72,76,75,72,77,44,52,19,48,77,71,71,72,67,22,55`
+→ `17,52,30,26,43,20,22,37,24,19,19,19,29,36,42,41,23,20,40,30,37,17,23,34,44,32,36,21,22,20`
+
+**Ce que ça CONFIRME, une troisième fois** : la task-07 écrivait qu'« une paire dont un seul camp
+peut agir ne mesure que la vitesse d'un Conquer non contesté », la task-16 l'a relu un cran plus loin
+(« un seul camp peut *retirer* »), et cette mesure-ci en donne la contraposée — dès que le second
+camp peut agir, l'écart de victoires s'effondre. **Une mesure CPU vs CPU reste d'abord une mesure de
+ce que le corpus laisse jouer.**
+
+**Ce que ça ne dit PAS** : rien ici ne juge `first_play_then_first_move` ni ne mesure la valeur d'un
+`[Assault 2]`. Les 33 choix de cible et les 50 kills disent qu'il s'en produit, jamais qu'ils soient
+bons — et le déplacement mesuré est celui du **nombre de cartes jouables**, pas celui d'une
+stratégie. Comparer deux politiques demandera un `CardScorer`.
+
+**Et il déplace les plateaux pré-montés de la task-22**, ce qui n'était pas prévisible : les deux
+scénarios de la graine 26001 ont dû être **re-dérivés** — le siège CPU pose désormais un `Daring
+Poro` au tour 4, le mène au Battlefield 0, et un Showdown s'ouvre sur le tour adverse. Le siège
+humain y répond par `showdown:pass_focus` là où il passait son tour, et l'état `cible-attendue` offre
+**4 candidates au lieu de 2**. Un checkpoint qui affirme ses valeurs fait rougir `make db-e2e`
+bruyamment, ce qui est exactement l'ordre dans lequel on veut l'apprendre.
+
+<a id="duree-cpu-23-2"></a>
+#### Ce que le `modifier` à durée y a changé — remesuré le 2026-08-25 (task-23, tranche 2)
+
+**La paire de référence ne bouge PAS D'UN CHIFFRE**, et c'est le résultat plutôt qu'une absence de
+résultat :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| tranche 1 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| tranche 2 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+La suite des demi-tours est identique **graine par graine**, et la raison est vérifiable en une
+ligne : **aucun des deux decks ne porte l'une des cinq cartes que la tranche ouvre**. C'est la
+quatrième fois que ce dossier écrit la même phrase — « une mesure CPU vs CPU est d'abord une mesure
+de ce que le corpus laisse jouer » —, et la première fois qu'elle se lit comme une **preuve de
+non-régression** plutôt que comme une limite : une tranche qui ajoute une instruction ne doit rien
+déplacer là où l'instruction n'est jamais exécutée.
+
+**Une SECONDE paire a donc été mesurée, sur son propre axe**, et c'est elle qui montre ce que la
+tranche fait. `Lee Sin Champion Deck` porte 3 `Discipline` (« *Give a unit +2 [M] this turn. Draw
+1.* ») ; l'adversaire est le même `Garen Proving Grounds`, pour ne faire varier qu'une chose :
+
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| avant (tranche 1) | 17 / 30 / **21,3** / 3,2 | **17 / 13** | 199 | 810 | **0** | 75 | 0 |
+| après (tranche 2) | 17 / 29 / **21,5** / 3,3 | **18 / 12** | 247 | 917 | **23** | 120 | **40** |
+
+**Quarante résolutions de `modifier` sur trente parties**, et l'écart est petit partout ailleurs :
+**deux graines sur trente** changent de longueur (1 : 30 → 28, 2 : 20 → 29), les vingt-huit autres
+sont identiques, et **une seule partie change de gagnant**. C'est ce qu'on attend d'un `+2 [M] this
+turn` posé par une politique qui ne juge rien : il ne change une issue que lorsqu'il tombe sur une
+unité qui va se battre, ce qui est rare quand personne ne le vise pour ça.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux trois mesures précédentes : rien ici ne
+juge `first_legal_target`, qui prend la tête d'une liste et **vise volontiers une unité amie** —
+ici, c'est même le seul cas où le `+2` sert. Les 40 résolutions disent qu'il s'en produit, jamais
+qu'elles soient bonnes. Comparer deux politiques demandera un `CardScorer`, et cette tranche est ce
+qui rend la comparaison possible : c'est la première fois qu'un choix de cible **change une
+caractéristique** plutôt que de retirer un objet.
+
+<a id="duree-cpu-23-3"></a>
+#### Ce que le compteur de Buff y a changé — remesuré le 2026-08-25 (task-23, tranche 3)
+
+**RIEN, sur les DEUX paires, et le second zéro est celui qui coûte le plus cher à obtenir.**
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| tranche 3 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `modifier` |
+|---|---|---|---|---|---|---|---|
+| tranche 2 | 17 / 29 / **21,5** / 3,3 | 18 / 12 | 247 | 917 | 23 | 120 | 40 |
+| tranche 3 | 17 / 29 / **21,5** / 3,3 | 18 / 12 | 247 | 917 | 23 | 120 | 40 |
+
+Les deux suites de demi-tours sont identiques **graine par graine**, et la première l'était déjà
+attendue : aucun des deux decks de référence ne porte l'une des dix cartes que la tranche déplace.
+
+**La seconde paire, elle, en porte une — et c'est là que la mesure apprend quelque chose.**
+`Lee Sin Champion Deck` est le seul deck du corpus (sur 36) à contenir `Mistfall` (ogn-152-298), la
+carte que l'émetteur `unit_buffed` fait **retourner au refus** ; il porte aussi 5 exemplaires des
+huit cartes à instruction `buff`. Il a donc été mesuré exprès, et le zéro se lit précisément :
+
+- **`Mistfall` atteint une main dans 13 des 30 parties**, et n'apparaît **dans aucune décision** —
+  ni comme action retenue, ni parmi les `alternatives` (deux requêtes sur `session_decisions`, 0 et
+  0). Elle n'était donc **pas offerte avant non plus**, ce que l'identité des deux suites confirme
+  par l'autre bout : une carte jouée puis retirée aurait déplacé au moins une graine ;
+- **les huit cartes à `buff` ne sont pas offertes** puisqu'aucune ne compile (`#buff-sans-carte`),
+  donc elles ne pouvaient rien déplacer.
+
+**Ce que ça dit, et c'est la cinquième fois que ce dossier l'écrit** : une mesure CPU vs CPU est
+d'abord une mesure de ce que le corpus laisse jouer. Ici elle vaut comme **preuve de
+non-régression** — un handler et un émetteur de plus n'ont bougé aucune partie — et elle ne peut
+rien dire de plus tant qu'une carte n'atteint pas le handler.
+
+<a id="duree-cpu-23-4"></a>
+#### Ce que la couche Ability y a changé — remesuré le 2026-08-25 (task-23, tranche 4)
+
+**La paire de référence ne bouge pas d'un chiffre**, pour la raison qui vaut depuis la tranche 2 :
+ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte `Cleave`, la seule carte que la tranche
+ouvre.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|
+| tranche 3 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+| tranche 4 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 |
+
+**La seconde paire est CHOISIE POUR LA CARTE**, et c'est la troisième fois que ce dossier le fait :
+`Zed Look At The Moves` est l'un des **deux** decks du corpus (sur 36) à porter `Cleave` — deux
+exemplaires —, l'adversaire reste `Garen Proving Grounds` pour ne faire varier qu'une chose.
+
+| `Zed Look At The Moves` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | dont `grant_keyword` |
+|---|---|---|---|---|---|---|---|
+| avant (tranche 3) | 17 / 39 / **20,9** / 5,7 | **0 / 30** | 188 | 605 | 24 | 14 | 0 |
+| après (tranche 4) | 17 / 39 / **20,9** / 5,7 | **0 / 30** | **205** | **622** | **34** | **31** | **17** |
+
+**Dix-sept résolutions de `modifier:grant_keyword:assault:this_turn` sur trente parties**, et
+**aucune graine ne change de longueur ni de gagnant** — la suite des demi-tours est identique.
+C'est un résultat et non une absence de résultat : `Cleave` est jouée dix-sept fois, dont dix avec
+un vrai choix de cible (les sept autres n'avaient qu'une candidate, 355.10.d.2), et le `[Assault 3]`
+qu'elle accorde ne change une issue que s'il tombe sur une unité qui va **se battre**.
+
+**Ce que ça ne dit PAS**, et c'est la même phrase qu'aux quatre mesures précédentes :
+`first_legal_target` prend la tête d'une liste et vise volontiers une unité amie **au repos**, donc
+un bonus d'attaquant y est presque toujours perdu. Les dix-sept résolutions disent qu'il s'en
+produit, jamais qu'elles soient bonnes — et c'est précisément le genre de coup qu'un `CardScorer`
+saurait placer, ce que cette tranche rend mesurable pour la suivante.
+
+**Le 0/30 des deux relevés est antérieur à la tranche** et n'est pas son résultat : `Zed Look At The
+Moves` perd ses trente parties avant comme après, ce qui est ce qui rend la comparaison lisible —
+une paire déséquilibrée mesure ce qu'on y ajoute sans que le déséquilibre bouge.

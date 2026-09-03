@@ -225,3 +225,27 @@ Champion Legend) — dit plutôt que contourné. Base de mesure supprimée.
   moitié qui pouvait bouger. C'est une **prédiction, pas une mesure** ;
 - **la baseline suivie porte un mouvement réel** (`resources/deck-baseline/riftbound.json`, une
   valeur et son q3). Le relire est le geste que le fichier existe pour provoquer.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="en-garde-repare"></a>
+**✅ RÉPARÉ LE 2026-08-25 — task-27, et la troisième puce ci-dessus était FAUSSE.** L'artefact
+porte désormais les deux instructions : une `sequence` dont le second pas est un `conditional`
+(`ModifierGrantParser` `#tryStripAdditionalConditionalGrant`). **Zéro champ de schéma n'a
+monté**, et c'est ce qui a tranché le ⚖️ n°1 vers l'option A : la condition « *le seul que
+vous contrôliez là* » est celle que le règlement NOMME (740.2.a, « *A unit is **alone** when
+there are no other friendly units at the same location* »), et la forme qui la porte existait
+déjà — une `existence` NIÉE sur les unités amies, `excludes` retirant l'unité visée, que SIX
+matcheurs `alone` d'`InEffectConditionParser` et de `StaticAbilityParser` construisent depuis
+longtemps. Le lieu est l'idiome d'`Heroic Charge` pour « *at its location* »
+(`location_of_binding`), et le lien entre les deux instructions est la 359.3.e.14.
+
+**Conséquence moteur, annoncée et mesurée dans le même sens** : `En Garde` **SORT** de la
+liste jouable — le compilateur refuse tout `conditional`. Jouables avec effet **18 → 17**,
+refusées **1 103 → 1 104**, `unsupported_node: conditional` **26 → 27**, liste jouable avec
+une unité **33 → 32** (plateau vide inchangé à 26). `RiftboundEffectCompiler` n'a pas bougé
+d'une ligne. C'est le résultat correct : le moteur cessait de jouer une carte à moitié, et
+c'est la seule direction qu'un artefact réparé pouvait donner ici.

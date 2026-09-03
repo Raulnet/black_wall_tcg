@@ -297,3 +297,86 @@ un `make test` rouge se raconte.
 CSS ni de projection ne bouge sur les trois tranches, et `make db-e2e` remonte les sept plateaux
 inchangés (mesuré, celui-là). Le parcours `@long` déroule Lux contre Garen sous `deck_plan`, dont la
 remesure est identique graine par graine : une prédiction, pas une mesure.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-36"></a>
+#### La PREMIÈRE comparaison d'un vecteur MESURÉ à l'aveu — mesurée le 2026-08-26 (task-36)
+
+**La task-31 avait produit le premier chiffre d'un profil qui note, et il perdait** (`#duree-cpu-31`,
+13-17 contre 20-10). Celle-ci produit le premier chiffre d'un vecteur **réglé** — `provenance:
+measured`, écrit par `riftbound:ai:optimize` — et la question qu'elle pose est celle que la task-31
+laissait ouverte : *quel vecteur bat `first_play_then_first_move` ?*
+
+**LE RUN, publié avec ses réglages** — c'est ce qui le rend refaisable, et c'est la condition d'un
+`measured` :
+
+| | `lux-v1` | `lux-v2` |
+|---|---|---|
+| réglages | 12 × 8 × 6, σ 0,35, graine 1 | 12 × 8 × **8**, σ **1,2**, graine 7 |
+| parties simulées | 576 | 1 152 |
+| temps | **201,5 s** (2,86 partie/s) | **466,7 s** (2,47 partie/s) |
+| courbe (taux par génération) | 0 / 0 / 0 / **0,167** / 0 / 0 / 0 / 0 | 0,250 / 0,375 / 0,375 / 0,625 / **0,875** / 0,875 / 0,625 / 0,625 |
+| vecteur retenu | **`uniform` inchangé** | `on_board −1,03`, `exhausted −1,94`, … |
+
+<a id="le-pas-etait-trop-court"></a>
+**⚠️ LE PREMIER RUN N'A RIEN TROUVÉ, ET LA CAUSE N'ÉTAIT PAS LE NOMBRE DE GÉNÉRATIONS.** Sa courbe
+est plate et son « meilleur » est le vecteur de départ. La population part d'`uniform`, c'est-à-dire
+de poids à **+1** ; une mutation d'écart-type 0,35 ne franchit zéro qu'à ~3σ, donc **la région où un
+poids est NÉGATIF était pratiquement hors d'atteinte** — et c'est la seule qui exprime « poser avant
+bouger », la connaissance que `ORDER = [Play, Move]` code en dur.
+
+Ce n'était donc pas un manque de budget mais un **pas trop court**. `--mutation` est exposée pour
+ça, et le second run le montre : à σ 1,2 la courbe monte de 0,250 à 0,875, et le vecteur retenu
+porte `on_board` **négatif**. C'est la découverte de la tranche, et elle n'était dans aucun cadrage.
+
+**LA CONFRONTATION, sur des graines que l'optimiseur N'A PAS VUES.** Les siennes sont tirées entre
+1 et 10⁹ (les huit blocs relevés vont de 35 177 904 à 996 756 948) ; `riftbound:game:measure` joue
+les graines **1 à 30**. La virginité est donc vérifiée et non supposée.
+
+| Siège 0 | Lux / Garen | Lee Sin / Garen |
+|---|---|---|
+| `deck_plan` — **l'aveu** | **20 / 10** | **21 / 9** |
+| `best_score:uniform` (6 lectures, task-31) | 13 / 17 | — |
+| `best_score:uniform` (7 lectures, tranche 1) | **3 / 27** | — |
+| **`best_score:lux-v2`** (mesuré) | **20 / 10** | **21 / 9** |
+
+**LE VECTEUR MESURÉ ÉGALE L'AVEU ET NE LE BAT PAS**, sur les deux paires, et le résultat est publié
+tel quel — la task écrivait que « *le résultat peut être « pas mieux », et il se publie* ». **Le
+défaut ne change donc pas** : `deck_plan` garde `first_play_then_first_move`, et le ⚖️ n°1 de la
+task-31 (« *ce dépôt change un défaut sur un chiffre* ») est respecté par le chiffre lui-même.
+
+**Ce que ça vaut quand même, et c'est considérable** : l'optimiseur a refermé **tout** l'écart que
+le score avait creusé — de 3-27 à 20-10, dix-sept victoires. Il a donc **retrouvé par la mesure**
+une connaissance qu'un humain avait codée en dur, sans qu'on la lui donne : le vecteur retenu porte
+`on_board` négatif, c'est-à-dire « poser avant bouger », qui **est** `ORDER = [Play, Move]` écrit
+comme un poids.
+
+**Ce n'est PAS le même chemin pour autant**, et c'est ce que la suite par graine dit :
+**14 graines sur 30 changent de longueur** sur Lux/Garen, 16 sont identiques. Le total est le même,
+les parties non — et le vecteur joue **plus** que l'aveu (461 cartes contre 427, 31 choix de cible
+contre 26, 302 résolutions contre 276) pour le même nombre de victoires.
+
+**LA SECONDE PAIRE MESURE UN TRANSFERT, et c'est la question que `OptimizerRun` porte la paire pour
+poser** : `lux-v2` a été réglé contre `Lux / Garen`, donc l'appliquer à `Lee Sin / Garen` demande
+s'il a appris quelque chose du jeu ou de cette liste-là. Réponse : **il ne change rien du tout** —
+246 cartes, 919 taps, 21 cibles, 98 résolutions, **identiques au chiffre près**, et seules **3
+graines sur 30** changent de longueur sans qu'aucune ne change de gagnant. Sur cette paire, le
+vecteur et l'aveu prennent les mêmes décisions.
+
+<a id="le-taux-du-run-est-optimiste"></a>
+**⚠️ ET LE TAUX DU RUN EST OPTIMISTE — mesuré, et c'est exactement pourquoi les graines vierges
+existent.** `lux-v2` rend **0,875** sur ses propres graines et **0,667** (20/30) sur les vierges.
+L'écart n'est pas une erreur : une aptitude sur huit parties ne prend que neuf valeurs, la sélection
+retient le meilleur de douze individus sur ce petit échantillon, et ce qu'elle retient est en partie
+de la chance. C'est la raison pour laquelle la commande écrit sa propre mise en garde à la fin de
+chaque run, et pour laquelle un `provenance: measured` ne vaut que confronté.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des treize remesures précédentes, retournée une seconde
+fois : rien ici ne juge le **principe** du score, ni les sept lectures, ni l'algorithme. Ce qui est
+mesuré est **un** vecteur, réglé contre **une** paire, avec **un** budget de 1 152 parties — et le
+budget est nommé comme la limite la plus probable (`OptimizerSettings` `#pourquoi-ces-valeurs` : il
+ne balaie pas un espace à sept dimensions, il en descend une pente locale).

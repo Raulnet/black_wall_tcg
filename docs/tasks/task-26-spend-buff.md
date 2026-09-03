@@ -309,3 +309,57 @@ bougé aucune partie parce que rien ne l'appelle encore.
   `riftbound:ast:generate` et `riftbound:index:build` après `make db-test` / `make db`. Sans le
   second, quinze tests de `DeckChainsControllerTest` échouent d'une façon qui ressemble à une
   régression et n'en est pas.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="spend-buff-remesure"></a>
+**ET LE PENDANT EST ARRIVÉ LE 2026-08-25 — task-26, `buff_spent` (702.2.b), le SEPTIÈME émetteur.**
+`Buff::spend()` retire le compteur que `place()` pose, et l'événement a quitté `UnemittedEvent` pour
+`GameEvent` (6 émetteurs → **7**, 28 verdicts → **27**). C'est la seconde moitié de la 702.2 —
+« *Buffs can be added **or spent*** » — et le miroir tient jusqu'au booléen : le cri suit le geste,
+donc une unité **sans** compteur ne fait rien et ne crie rien (702.2.b.1, `GameEvent::BuffSpent`
+`#pas-si-nu`).
+
+**ET C'EST LE PREMIER ÉMETTEUR DU DÉPÔT QUI NE DÉPLACE AUCUN CHIFFRE. Mesuré :**
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 18 | **18** |
+| exécutables sans effet | 59 | **59** |
+| refusées | 1 103 | **1 103** |
+| déclencheurs neutralisés | 16 | **16** (`no_producer` **8**, inchangé) |
+| tous les motifs de refus | — | **inchangés, tête pour tête** |
+| listes de corpus | 26 / 33 | **26 / 33** |
+
+Le rapport `--format=json` est **identique au byte près** avant et après.
+
+<a id="duree-cpu-26"></a>
+#### Ce que `spend_buff` y a changé — remesuré le 2026-08-25 (task-26)
+
+**RIEN, et il n'y a qu'UNE paire cette fois** — c'est ce qui distingue cette remesure des cinq
+précédentes, et c'est mesuré plutôt que choisi.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|
+| task-25 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+| task-26 | 17 / 52 / **29,2** / 9,6 | 17 / 13 | 399 | 1 918 | 33 | 254 | 0 |
+
+Suite identique **graine par graine** (`17,52,30,26,43,20,22,37,24,19,19,19,29,36,42,41,23,20,40,
+30,37,17,23,34,44,32,36,21,22,20`), 12 013 pas, et les trois effets résolus aussi (`draw` 127,
+`deal_damage` 77, `kill` 50).
+
+**Aucune SECONDE paire n'est mesurable, et c'est un fait du corpus** : les quatre remesures de la
+task-23 et celle de la task-25 en choisissaient une « *pour la carte* » — le deck qui porte
+`Discipline`, celui qui porte `Cleave`, celui qui porte les deux `Fiora`. Ici la carte serait
+`Fae Dragon` (sfd-101-221), la seule écoutante de `buff_spent`, et **aucun des 36 decks du corpus ne
+la porte** (grep sur `Resources/Decks/*.txt`, zéro résultat). Il n'y a donc pas de paire à choisir,
+et le dire est la mesure.
+
+**Ce zéro se lit comme celui de la tranche 3 de la task-23 et non comme celui de la task-24** : il
+n'est pas structurel (une mesure CPU vs CPU verrait très bien un compteur dépensé, c'est un fait de
+plateau et non un clic humain), il est une **preuve de non-régression** — une Game Action de plus
+n'a bougé aucune partie parce que rien ne l'appelle encore. Le premier chiffre qui bougera est celui
+de la task-29, quand le coût de la 357.2 fera dépenser des compteurs pour de bon.

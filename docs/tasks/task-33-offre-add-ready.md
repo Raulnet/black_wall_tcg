@@ -215,3 +215,49 @@ dans la **même** projection).
 - **`riftbound:effects:coverage` n'a pas été rejouée** : la tranche ne touche ni le compilateur, ni
   la grammaire, ni la liste jouable — aucun de ses trois compteurs n'a de chemin vers ce code. Là
   encore, une prédiction plutôt qu'une mesure.
+
+## Mesures
+
+Blocs déménagés depuis `.agent/mesures.md` le 2026-09-04 (task-62), mot pour
+mot, ancres conservées.
+
+<a id="duree-cpu-33"></a>
+#### Ce que l'offre des annulations y a changé — remesuré le 2026-08-26 (task-33)
+
+**RIEN de ce que ce tableau compte, et c'est la seule issue acceptable** : une tranche qui retire
+d'une offre un geste qu'aucune politique ne prenait ne doit déplacer aucune partie. Un écart aurait
+été un défaut.
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | demi-tours | victoires | cartes | taps | cibles | résolutions | pas |
+|---|---|---|---|---|---|---|---|
+| task-38 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+| task-33 | 17 / 50 / **32,1** / σ9,5 | 20 / 10 | 427 | 2 047 | 26 | 276 | 13 630 |
+
+Suite identique **graine par graine** (`22,50,30,26,45,45,35,37,24,19,19,21,29,34,31,43,23,49,40,
+30,39,17,23,34,44,32,36,41,24,22`), mêmes effets résolus (`draw` 138, `deal_damage` 84, `kill` 54),
+0 Burn Out.
+
+**CE QUI BOUGE N'EST DANS AUCUNE COLONNE DE CE TABLEAU, et c'est le chiffre de la tranche** — les
+`alternatives` du journal, mesurées sur les deux mêmes bases jetables, à un `git stash` près :
+
+| `session_decisions`, `kind = discretionary` | avant | après |
+|---|---|---|
+| décisions de Main Phase | 3 894 | **3 894** |
+| `alternatives` portant `add:ready:` | 10 489 | **7 497** |
+| `alternatives` portant `add:takeback:` | 264 | **84** |
+| `alternatives`, toutes formes | 83 916 | **80 744** |
+
+**L'arithmétique se referme** : 2 992 + 180 = 3 172, exactement ce que le total perd. Ce sont
+3 172 gestes que le journal consignait comme « déclinés » et que le moteur aurait refusés — la
+mesure de ce que l'offre mentait, que le ⚖️ n°1 (option A) laisse **dans les parties passées**
+plutôt que de réécrire un snapshot.
+
+**Les `add:ready:` qui RESTENT sont légitimes, et leur nombre le dit** : 7 497 sur 10 489, c'est-à-
+dire 71 %. Une politique tape ses runes **avant** de poser sa carte
+(`RiftboundDiscretionaryAction` `#tape-puis-pose`), donc entre deux taps l'Energy est au pool et
+l'annulation est réellement ouverte. La garde ne retire que ce qui suit la **dépense**.
+
+**Aucune SECONDE paire n'est mesurable**, et la raison est celle de `#duree-cpu-24` : un siège CPU
+ne prend jamais une annulation — `MainPhaseActionKind::Undo` est hors des candidates d'un score
+(task-31) et `first_play_then_first_move` ne prend aucune action `[Add]`. Ce que la tranche retire
+se compte en **clics humains** et en lignes de journal, pas en graines.
