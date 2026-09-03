@@ -286,6 +286,15 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 355.5 — la désignation a eu lieu à l'ÉTAPE 2, avant le Total Cost et bien avant cette
+        // résolution : sa cible est déjà dans la table figée de la 355.15, et les pas liés la
+        // lisent par leur `boundToStep`. Il n'y a donc rien à faire à ce rang, et le traiter par son
+        // TYPE comme le `conditional` juste au-dessus est ce qui évite un `effectId` fantôme dans le
+        // `match` des Game Actions (`DesignationInstruction` `#rien-a-faire-au-rang`).
+        if ($step->effect instanceof DesignationInstruction) {
+            return;
+        }
+
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {

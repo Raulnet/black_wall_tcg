@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
+use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
@@ -2485,6 +2486,21 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 355.5 — désigner un objet en pas SÉPARÉ, sans rien exécuter au rang qu'il occupe
+        // (`DesignationInstruction` `#elle-designe-elle-nexecute-pas`). Sa porte est ici et non
+        // dans `step()` pour la raison du `modifier` : le vocabulaire fermé des effets n'a pas
+        // d'`effectId` pour une désignation, et lui en fabriquer un casserait `ExecutableEffectTest`
+        // en même temps que la définition d'une Game Action.
+        //
+        // `push()` retient la liaison que sa cible porte EXACTEMENT comme pour les autres pas, donc
+        // les instructions suivantes la lisent par `boundToStep` sans une ligne de plus — c'est ce
+        // qui fait de cette tranche un pas de plus et non un mécanisme de plus.
+        if ($kind === 'choose') {
+            $this->push($steps, $bindings, $this->designationStep($node), $node);
+
+            return;
+        }
+
         // 439 — produire un Game Object qui n'existait pas (`#create-token`). Ce n'est pas un nœud
         // `action` : la grammaire lui donne sa propre sorte parce qu'il porte un DESCRIPTEUR
         // (439.3) là où une action porte une cible, donc il a sa porte comme le `modifier`.
@@ -2820,6 +2836,28 @@ final readonly class RiftboundEffectCompiler
         }
 
         return false;
+    }
+
+    /**
+     * **355.5 — le pas qui désigne**, et la seule chose qu'il ait à décider est sa cible.
+     *
+     * Elle passe par le MÊME `requirement()` que celle d'une action, ce qui n'est pas une économie
+     * mais le ⚖️ n°1 : la 355.7 fait de la désignation un *Targeting*, donc tout ce qu'un ciblage
+     * refuse ici est refusé pour la même raison et sous le même nom — `choose:determiner:up_to`
+     * (355.13), `choose:filter:no_type` pour les neuf nœuds qui choisissent un battlefield, un
+     * joueur ou un sort, `choose:filter:excludes`, `choose:reference` (359.3.e.14, une désignation
+     * qui citerait un pas antérieur ne désignerait rien de neuf).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designationStep(array $node): EffectStep
+    {
+        return new EffectStep(
+            effect: new DesignationInstruction(),
+            requirement: $this->requirement($node, 'target', 'choose'),
+        );
     }
 
     /**
@@ -4178,6 +4216,20 @@ final readonly class RiftboundEffectCompiler
 
         if (($target['reference'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':reference');
+        }
+
+        // CardAst 2.153 — l'AVEU de la task-58 T1 : la carte restreint les objets qu'on peut
+        // désigner et la grammaire n'a pas enregistré la restriction. Honorer un tel sélecteur
+        // viserait PLUS que la carte — `Decree of Focus` (ven-040-166) donnerait +4 à n'importe
+        // quelle unité amie là où son texte demande « *in combat with an enemy Fury unit or being
+        // chosen by an enemy Fury spell* » —, c'est-à-dire le sens NON sûr que la tranche 1 de la
+        // task-43 existait déjà pour éviter. Le refus est ce que l'aveu sert à produire : sans lui,
+        // un artefact amputé se lit exactement comme un artefact sans restriction.
+        if (($target['unrecordedRestriction'] ?? null) === true) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':unrecorded_restriction',
+            );
         }
 
         $types = $this->targetTypes($target, $effectId);

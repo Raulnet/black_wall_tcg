@@ -206,7 +206,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [
-        'ogn-279-298' => 'unsupported_node:choose',       // Fortified Position — « choose a unit »
+        // Task-58 : son `choose` COMPILE désormais (355.5), donc elle est refusée PLUS PROFOND —
+        // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
+        'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
         'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
         'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
         'sfd-126-221' => 'trigger_subject_unknown:any/unrecorded', // Loyal Pup — « when you defend at a battlefield »
