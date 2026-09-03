@@ -144,10 +144,22 @@ final class ChainItem implements \JsonSerializable
      * **Un item-carte n'a pas besoin du champ et ne le lit pas** : la 337.1 s'applique à lui sans
      * condition, d'où le `||` plutôt qu'un remplacement. Le laisser décider d'un item-carte aurait
      * fait dépendre la 337.1 d'un booléen qu'un appelant peut oublier.
+     *
+     * <a id="cest-le-kind-qui-dit-carte"></a>
+     * **⚠️ ET « c'est une carte » SE LIT SUR LE `kind`, ce que cette ligne faisait de travers**
+     * (task-57). Elle lisait `sourceAbilityIndex === null`, exact tant qu'une capacité en portait
+     * toujours un — et faux d'une capacité **synthétisée** par un mot-clef, qui n'en a aucun
+     * (816.1.b, `#capacite-synthetisee`). Un `[Temporary]` était donc pris pour une carte : la
+     * 337.1 le rendait à son contrôleur, qui recevait une attente `pay` sur une capacité que le
+     * moteur doit finaliser seul, et la partie gelait sur une question sans réponse.
+     *
+     * C'est la lecture que `RiftboundChainView` `#source` énonce depuis la task-19 — « *c'est le
+     * `kind` qui décide et surtout pas `sourceAbilityIndex`* » —, appliquée ici pour la seconde
+     * fois de cette task après `RiftboundPlayCardAction::resolving()`.
      */
     public function awaitsItsController(): bool
     {
-        return $this->sourceAbilityIndex === null || $this->awaitsController;
+        return $this->kind !== ChainItemKind::Ability || $this->awaitsController;
     }
 
     /**

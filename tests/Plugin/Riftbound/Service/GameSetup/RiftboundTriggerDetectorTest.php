@@ -617,7 +617,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->player(0)->base->add($this->instance('p0:sprite', 'sprite'));
         $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
 
-        $placed = $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board);
+        $placed = $this->detector(printed: ['sprite' => ['temporary' => 0]])->detect($board);
 
         self::assertCount(1, $placed, 'rule 816.1.b');
         self::assertNull($placed[0]['abilityIndex'], 'aucune liste où compter un rang');
@@ -654,7 +654,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
 
         self::assertCount(
             1,
-            $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board),
+            $this->detector(printed: ['sprite' => ['temporary' => 0]])->detect($board),
             'rule 816.2: redundant',
         );
     }
@@ -690,7 +690,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->player(1)->base->add(new CardInstance('p1:sprite', 'sprite', 1, 1, ZoneId::Base));
         $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
 
-        self::assertSame([], $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board));
+        self::assertSame([], $this->detector(printed: ['sprite' => ['temporary' => 0]])->detect($board));
     }
 
     /**
@@ -707,7 +707,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->setBattlefields([$battlefield]);
         $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
 
-        self::assertCount(1, $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board), 'rule 141.1.a.1');
+        self::assertCount(1, $this->detector(printed: ['sprite' => ['temporary' => 0]])->detect($board), 'rule 141.1.a.1');
     }
 
     private function board(): Boardgame
@@ -726,7 +726,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
 
     /**
      * @param array<string, array{0: string, 1: int}> $corpus  `cardId => [classification, énergie]`
-     * @param array<string, array<string, bool>>       $printed `cardId => [keywordId => true]` — 816.3
+     * @param array<string, array<string, int>>        $printed `cardId => [keywordId => valeur]` — 816.3, la valeur d'un mot-clef REDONDANT n'a aucun lecteur (816.2)
      */
     private function detector(array $corpus = [], array $printed = []): RiftboundTriggerDetector
     {

@@ -669,6 +669,13 @@ final class BoardgameSerializationTest extends TestCase
      * A stored 1.9 payload carries no `sourceAbilityIndex`, and `null` is its EXACT reading: no
      * triggered ability could reach the Chain before this slice, the whole family being refused at
      * compile time.
+     *
+     * **⚠️ ET IL N'AFFIRME PLUS « donc c'est une carte » (task-57)**, parce que ce n'était pas ce
+     * que l'absence disait : c'est le **`kind`** qui distingue une carte d'une capacité
+     * (`ChainItem` `#cest-le-kind-qui-dit-carte`), et une capacité SYNTHÉTISÉE par un mot-clef n'a
+     * pas d'index non plus (816.1.b). Le rang répond à « *laquelle* des capacités », jamais à
+     * « *est-ce* une capacité » — la lecture d'avant confondait les deux, et un `[Temporary]` était
+     * rendu à son contrôleur avec une attente `pay` que rien ne pouvait satisfaire.
      */
     public function testAChainItemWrittenBeforeTheAbilityIndexReadsAsACard(): void
     {
@@ -682,7 +689,11 @@ final class BoardgameSerializationTest extends TestCase
         self::assertNotSame([], $rebuilt->chain()->items());
         foreach ($rebuilt->chain()->items() as $item) {
             self::assertNull($item->sourceAbilityIndex);
-            self::assertTrue($item->awaitsItsController());
+            self::assertSame(
+                $item->kind !== ChainItemKind::Ability,
+                $item->awaitsItsController(),
+                'rule 337.1 : c’est le `kind` qui dit « carte », jamais l’absence de rang',
+            );
         }
     }
 
@@ -743,9 +754,10 @@ final class BoardgameSerializationTest extends TestCase
         foreach ($items as $item) {
             self::assertFalse($item->awaitsController);
             // 337.1 reste inconditionnelle pour un item-CARTE : le champ ne la décide pas, d'où le
-            // `||` de `awaitsItsController()` plutôt qu'un remplacement.
+            // `||` de `awaitsItsController()` plutôt qu'un remplacement. Et « carte » se lit sur le
+            // `kind` depuis la task-57 (`ChainItem` `#cest-le-kind-qui-dit-carte`).
             self::assertSame(
-                $item->sourceAbilityIndex === null,
+                $item->kind !== ChainItemKind::Ability,
                 $item->awaitsItsController(),
             );
         }
@@ -922,8 +934,9 @@ final class BoardgameSerializationTest extends TestCase
         $rebuilt = Boardgame::fromArray($this->payloadOf($game));
         $item = $rebuilt->topChainItem();
 
-        self::assertSame(TriggeredKeyword::Temporary, $item?->sourceKeyword, 'rule 816.1.b');
-        self::assertNull($item?->sourceAbilityIndex, 'aucune liste où compter un rang');
+        self::assertNotNull($item);
+        self::assertSame(TriggeredKeyword::Temporary, $item->sourceKeyword, 'rule 816.1.b');
+        self::assertNull($item->sourceAbilityIndex, 'aucune liste où compter un rang');
     }
 
     /**

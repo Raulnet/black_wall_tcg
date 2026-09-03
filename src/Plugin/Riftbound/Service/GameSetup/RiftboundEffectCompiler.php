@@ -2657,7 +2657,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:only_if_absent');
         }
 
-        // 183.1 — « *A token's characteristics are defined by the effect that creates it* ». La
+        // 184.3 — « *The effect may grant temporary abilities or modifications to the token* ». La
         // task-55 VALIDAIT ces identifiants sans les lire ; ils sont désormais portés jusqu'au
         // geste (`CreatedToken` `#les-mots-clefs-du-token`).
         //

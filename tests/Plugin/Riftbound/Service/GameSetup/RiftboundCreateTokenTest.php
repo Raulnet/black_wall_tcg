@@ -122,7 +122,7 @@ final class RiftboundCreateTokenTest extends TestCase
         self::assertSame(
             [TriggeredKeyword::Temporary],
             $token->grantedKeywords,
-            'rule 183.1: the effect defines the token characteristics',
+            'rule 184.3: the effect grants them, the token card prints nothing',
         );
     }
 

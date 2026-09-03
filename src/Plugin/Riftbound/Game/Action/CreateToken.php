@@ -84,13 +84,13 @@ final readonly class CreateToken
 
         $game->player($seatIndex)->base->add($card);
 
-        // 183.1 — « *A token's characteristics are defined by the effect that creates it* ». Les
+        // 184.3 — « *The effect may grant temporary abilities or modifications to the token* ». Les
         // mots-clefs que le descripteur nomme entrent AVEC l'objet, et pas comme une propriété de
         // plus : un accord de la couche Ability est ce que `KeywordsResolver::has()` lit déjà, donc
         // un Sprite `[Temporary]` se lit par le MÊME chemin qu'une unité que `Fading Memories`
         // aurait rendue temporaire (`CreatedToken` `#les-mots-clefs-du-token`).
         //
-        // **`permanent` et pas `this_turn`** : rien dans la 183.1 ne borne la caractéristique d'un
+        // **`permanent` et pas `this_turn`** : rien dans la 184.3 ne borne la caractéristique d'un
         // token à un tour, et l'y borner ferait survivre au Cleanup de fin de tour (317.2.c) un
         // Sprite que la 816.1.b doit tuer au tour suivant.
         //

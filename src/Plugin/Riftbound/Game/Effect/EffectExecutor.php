@@ -385,7 +385,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Ready => $this->setExhausted($game, $step, $chosen, false),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
-            ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
+            ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
@@ -513,12 +513,19 @@ final readonly class EffectExecutor
      * la 428.1.a.2 — voir `Kill` `#deux-appelants` pour pourquoi ils ne peuvent pas être écrits
      * deux fois.
      *
-     * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`) : `onBoard()` rend `null` et
-     * rien ne part. C'est la 359.3.e.2 comme partout ailleurs ici, et non un `if` de prudence.
+     * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`) : `actedUpon()` rend `null`
+     * et rien ne part. C'est la 359.3.e.2 comme partout ailleurs ici, et non un `if` de prudence.
+     *
+     * <a id="le-kill-peut-nommer-sa-source"></a>
+     * **⚠️ Et il lit `actedUpon()` depuis la task-57**, c'est-à-dire la QUATRIÈME façon d'`EffectStep`
+     * de porter l'objet : la 816.1.b écrit « *kill **this*** », donc l'objet n'est pas une cible
+     * mais la source elle-même (355.10.d). Lire `onBoard()` ici rendait `null` sur un pas
+     * `onSource` — la capacité résolvait **sans rien tuer**, en silence, ce qui est exactement le
+     * genre de perte que `#ignorees` ne doit jamais couvrir.
      */
-    private function kill(Boardgame $game, EffectStep $step, ?string $chosen): void
+    private function kill(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
     {
-        $card = $this->onBoard($game, $step, $chosen);
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
             $this->kill->byInstruction($game, $card);

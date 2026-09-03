@@ -53,10 +53,16 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * `repeat` que le compilateur refuse, donc ils n'atteignent jamais ce pas) et un `false` y serait de
  * toute façon du côté sûr : le token entre épuisé là où la carte ne dit rien.
  *
- * **`true` n'a aucun occupant atteignable**, et il est honoré quand même plutôt que refusé : ses
- * treize occurrences sont neuf Sprite et quatre Reflection, que le compilateur refuse plus tôt
- * (`unsupported_keyword: temporary`, `create_token:no_corpus_card`). Lire le champ ne coûte pas une
- * branche — refuser `true` en aurait coûté une, pour un cas que rien n'atteint.
+ * **`true` n'avait aucun occupant atteignable**, et il est honoré quand même plutôt que refusé :
+ * ses treize occurrences étaient neuf Sprite et quatre Reflection, que le compilateur refusait plus
+ * tôt (`unsupported_keyword: temporary`, `create_token:no_corpus_card`). Lire le champ ne coûte pas
+ * une branche — refuser `true` en aurait coûté une, pour un cas que rien n'atteignait.
+ *
+ * **⚠️ ET IL EN A DEPUIS LA TASK-57** : les neuf Sprite ne sont plus refusés, donc un token entre
+ * réellement **PRÊT** — le premier de ce dossier. C'est la 184.1 dans son sens littéral (« *if that
+ * state is contrary to the default* ») : la 359.2.c fait entrer une unité **épuisée**, et ces
+ * cartes-là écrivent le contraire. La branche existait, elle a maintenant un occupant, et c'est ce
+ * que « lire le champ ne coûte pas une branche » promettait.
  *
  * <a id="pas-de-destination"></a>
  * ## Aucune destination : elle est décidée par la RÈGLE et pas par le nœud
@@ -80,13 +86,13 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * ## `$grantedKeywords` — ce que le token PORTE et que sa carte n'imprime pas (task-57)
  *
  * ```
- * 183.1. A token's characteristics are defined by the effect that creates it.
+ * 184.3. The effect may grant temporary abilities or modifications to the token.
  * ```
  *
  * La task-55 lisait le descripteur et **laissait ce champ de côté**, ce qui refusait les onze nœuds
  * Sprite par leur nom. Il est lu depuis : un token dont l'effet dit « *un Sprite 3 [M] avec
  * [Temporary]* » entre avec le mot-clef, et la carte `ven-t02` qui lui donne son nom ne l'imprime
- * nulle part — c'est bien l'**effet** qui définit la caractéristique, exactement comme la 183.1
+ * nulle part — c'est bien l'**effet** qui définit la caractéristique, exactement comme la 184.3
  * l'écrit.
  *
  * **Ce sont des `GrantableKeyword` et non des chaînes**, pour la raison qui vaut partout ailleurs :
@@ -103,7 +109,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * les deux cartes Sprite (`ogn-274-298`, `unl-t07`) impriment `[Temporary]`. Un token créé aujourd'hui
  * aurait donc la caractéristique **sans** ce champ, par `PrintedCharacteristics::hasKeyword()`.
  *
- * **Il est lu parce que la 183.1 le dit, pas parce que le corpus l'exige**, et c'est
+ * **Il est lu parce que la 184.3 le dit, pas parce que le corpus l'exige**, et c'est
  * `#lidentite-vient-du-corpus-les-stats-de-la-regle` appliqué jusqu'au bout : le `cardId` est une
  * **identité** et jamais une source de caractéristiques. S'appuyer sur ce que la carte imprime
  * ferait dépendre une règle d'une coïncidence — le jour où un descripteur accordera un mot-clef que
@@ -120,7 +126,7 @@ final readonly class CreatedToken
      * @param string $cardId la carte token du corpus qui DÉCRIT cet objet — jamais sa source de
      *                       statistiques, voir `#lidentite-vient-du-corpus-les-stats-de-la-regle`
      * @param bool $entersReady 184.1 — lu sur le DESCRIPTEUR, voir `#le-descripteur-ecrit-letat`
-     * @param list<GrantableKeyword> $grantedKeywords 183.1 — ce que le token PORTE sans que sa
+     * @param list<GrantableKeyword> $grantedKeywords 184.3 — ce que le token PORTE sans que sa
      *                                                carte l'imprime, voir `#les-mots-clefs-du-token`
      */
     public function __construct(
