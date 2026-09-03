@@ -553,8 +553,12 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.29** (task-57, 2026-09-03) ; les dix-sept précédentes se lisent
-dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
+La dernière est la **1.30** (task-58, 2026-09-04) : `suspended.stage` gagne une **cinquième**
+valeur, `"mode"` (355.3) — un payload 1.29 se lit « *tout arrêt de ce plateau est une résolution, un
+coût de base, une cible ou un coût optionnel* », ce qui est **exact** puisque rien ne pouvait alors
+ouvrir un arrêt de cette sorte ; le rang retenu vit dans `ChainItem::$choices` et l'effet n'est
+stocké nulle part (`docs/tasks/task-58-les-choix-de-letape-2.md`). Les dix-huit précédentes se
+lisent dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
 La **1.12** (task-06, 2026-08-15) a donné au Battlefield les deux choses que la règle lui prête

@@ -699,7 +699,8 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       ce qui rend un test à un seul ennemi trompeur : « aucune question » y est aussi satisfaite par
       « rien ne s'est produit ». `GameSessionTriggeredTargetTest` affirme donc les deux ensemble —
       pas d'attente, et la capacité **a bien atteint la Chain**.
-- [x] `choice` (**422.1.a**, et non la 355.3) — **producteur écrit par la tranche 7b de la
+- [x] `choice` (**422.1.a**, la 383.3.b et la 355.3 — trois questions sous un genre, séparées par
+      l'identifiant) — **producteur écrit par la tranche 7b de la
       task-19** (2026-08-24), et c'est la première attente de ce moteur posée **pendant** une
       résolution plutôt qu'avant.
 
@@ -923,10 +924,16 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **Le chemin HUMAIN côté navigateur n'est PAS écrit**, et c'est nommé : aucune ligne de JS dans
       cette tranche. Ce que le front devra composer est `order:{rangs}` depuis les `rank` servis, sur
       le modèle exact de la modale de Mulligan.
-- [ ] Les **modes à puces de la 355.3** — l'autre moitié de ce que `choice` pourrait un jour poser,
-      et qui reste sans producteur : aucune carte exécutable du corpus n'en porte. Le jour où l'une
-      arrivera, c'est le **producteur** qui devra servir la règle plutôt que l'enum, comme le Process
-      of Play le fait déjà pour `play:`.
+- [x] Les **modes à puces de la 355.3** — écrits, et c'est la **troisième source** de l'attente
+      `choice`, qui retrouve ici sa règle d'origine. Le contrôleur d'un item **Pending** tranche une
+      liste à puces avant tout ciblage : `SuspensionStage::Mode` (cinquième arrêt, schéma **1.30**)
+      se lit **avant** `Target`, parce qu'un mode décide *quelles instructions existent*. Le rang
+      retenu vit dans `ChainItem::$choices` (355.15) et rien de l'effet n'est stocké — une
+      compilation reste une fonction pure de (`cardId`, choix figés). L'action est
+      `mode:{stepIndex}:{rank}` et pas `choice:`, qui porte déjà une **instance**. La politique CPU
+      est l'aveu `first_mode`, hors de `policyFor()` — le genre `Choice` porte deux questions.
+      Forme servie et masquage : `.agent/routing.md`. Mesures et écarts :
+      `docs/tasks/task-58-les-choix-de-letape-2.md`.
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -945,8 +952,8 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 La dernière suppose l'ordre des déclenchements d'un même siège (383.3.d), dont **aucune paire
 n'existe au corpus** — ce n'est donc plus `LayersResolver` qui manque mais une carte qui pose la
 question. Une valeur sans producteur **lève** plutôt que de figurer dans un `match` qui ne
-s'exécute jamais. Les modes à puces de la 355.3 sont dans le même cas, et ils ont cessé d'être la
-règle de `choice` : cette attente cite la 422.1.a depuis la tranche 7b. `AwaitingKindProducerTest`
+s'exécute jamais. L'attente `choice`, elle, porte **trois** questions et cite la règle de celle qui
+est ouverte : la 422.1.a (une carte de la main), la 383.3.b (un coût de base) et la 355.3 (un mode). `AwaitingKindProducerTest`
 vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
 dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.
 

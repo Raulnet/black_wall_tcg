@@ -228,3 +228,209 @@ le `[Repeat]` (820, `Rocket Barrage`, `Curtain Call` — sa propre salve de choi
 la 355.4 ; `Resonating Strike` choisit un battlefield = `no_type`) ; tout JS/CSS (la porte
 navigateur du mode est une tranche de plateau à part, datée) ; `replacement`, `[Flow]`,
 `static:cost_modifier` (task-59), les émetteurs de phase (task-60).
+
+---
+
+## LIVRÉE — 2026-09-04
+
+`31 / 180 / 969` → **`32 / 180 / 968`**, `inert` **7 inchangé**, vocabulaire du rapport
+(`--format=json`, clef `effects`) **identique**, listes de corpus `92 / 101` → **`92 / 102`**
+(l'ÉCART passe de 9 à **10**). CardAst **2.153**, schéma `Boardgame` **1.30**.
+
+### Les DEUX sommes closes, au chiffre près
+
+**`unsupported_node: choose` 44 → 0** — **20** refusées PAR LEUR NOM
+(`choose:filter:no_type` ×9, `choose:unrecorded_restriction` ×5, puis `choose:filter:excludes`,
+`choose:filter:lacksKeywordIds`, `choose:filter:namedConditions:is_attached`, `choose:filter:tags`,
+`choose:zone:base`, `choose:zone:battlefield` à une chacune), **24** refusées PLUS PROFOND, **ZÉRO**
+entrante. La somme des vingt-quatre lignes qui montent ailleurs vaut exactement 24
+(`unsupported_field: deal_damage.source` +3, `delayed` +2, `modifier:layer:trait` +2,
+`unsupported_effect: counter` +2, et quinze lignes à +1).
+
+**`unsupported_node: choice` 11 → 0** — **10** refusées PAR LEUR NOM, **UNE** entrante, **ZÉRO**
+plus profond :
+
+| Carte | Motif |
+|---|---|
+| `Unforgiven` ×3 (ogn-259-298, ogn-305-298, ogn-305-star-298) | `choice:mode:1:unsupported_effect:move:from:base` |
+| `Udyr, Wildman` (ogn-157-298) | `choice:restriction:unrecorded` (l'aveu de T1) |
+| `Qiyana, Victorious` (ogn-155-298) | `choice:mode:1:unsupported_field:channel.target` |
+| `Royal Entourage` (sfd-039-221) | `choice:mode:0:targeting_effect:ready:no_target` |
+| `Buhru Captain` (sfd-091-221) | `choice:mode:0:unsupported_node:optional:draw` |
+| `Flurry of Feathers` (unl-044-219) | `choice:mode:0:unsupported_effect:counter` |
+| `Disposal Order` (unl-103-219) | `choice:mode:0:targeting_effect:choose:determiner:up_to` |
+| `Sanction` (ven-035-166) | `choice:mode:0:unsupported_node:delayed_ability` |
+| **`Mesmerize` (ven-052-166)** | **ENTRANTE** — `mode:0(return)` / `mode:1(modifier:might:decrease:this_turn)` |
+
+### Écarts au cadrage, nommés
+
+- **ZÉRO entrante pour `choose`**, là où la sonde d'entrée en annonçait trois. `Shadow's Call`
+  (unl-165-219) est bien réparée par T1 et **reste refusée par son nom** :
+  `requirement()` ne lit pas `filter.lacksKeywordIds`, exactement le cas que la mesure de fin
+  demandait de dire. Les deux autres tombent sur `choose:filter:tags` et `choose:filter:no_type`.
+- **`choice:nested` n'a AUCUN occupant**, alors que le corpus porte bien un `choice` niché (une
+  carte sur vingt, `Angle Shot` sfd-011-221) : son `choose` extérieur est refusé **avant**
+  (`choose:filter:tags`), donc le refus nommé est écrit et inatteignable. Le vingtième nœud existe,
+  sa ligne de refus non.
+- **`choice:restriction:unrecorded` vaut UNE carte et non cinq** : cinq artefacts portent l'aveu de
+  T1, et quatre sont refusés plus tôt par un autre obstacle. Le docblock de `modeStep()` annonçait
+  « quatre » et a été corrigé sur la mesure.
+- **`modeStep()` — la branche d'ARRÊT d'une capacité modale — est écrite et sans occupant.** Sept
+  des vingt nœuds `choice` vivent dans une capacité et les sept sont refusées, chacune par un mode
+  différent (table ci-dessus) ; l'unique occupant réel de la 355.3 est un **sort**. Elle est écrite
+  parce que sans elle la 383.3 finaliserait en silence avec un mode que personne n'a choisi.
+- **AUCUNE ligne de JS**, comme le cadrage l'exige : le `detail` de `choice` est lu par
+  `discard.js` pour une **main**, et la porte navigateur du mode est **datée** ici comme celle de
+  `target` avant la 7a et celle de `basecost:` à la task-52. Le navigateur composerait
+  `mode:{stepIndex}:{rank}` depuis les `rank` servis ; rien n'est écrit.
+- **`ModeQuestion` n'est PAS une cinquième nature d'instruction** (⚖️ n°2 lu jusqu'au bout) : un
+  mode n'a pas de rang dans l'ordre du texte, il décide l'effet ENTIER — d'où une question posée
+  **à côté** de l'effet, `EffectCompilation::$effect` valant `null` tant qu'elle est ouverte.
+
+### Mesures rejouées
+
+- `make effects-coverage` : 32 / 180 / 968, `inert` 7, clef `effects` identique au byte.
+- `riftbound:game:measure` Lux/Garen, 30 graines, **avant (7335f01) et après** :
+  **identiques**, graine par graine — 17/34/23,5/σ4,5, 21-9, 12 378 pas, 506 cartes, 2 433 taps,
+  55 cibles, 349 résolutions, 0 Burn Out. Suite identique.
+- **Le nombre de modes choisis par un siège CPU est ZÉRO, et la cause est STRUCTURELLE** : le
+  balayage des 36 listes du corpus ne trouve `Mesmerize` dans **aucune**, donc aucune paire ne peut
+  la mesurer — le cas de `Fae Dragon`, de `combat_won`, de `Captain Farron` et d'`Icevale Archer`
+  pour la cinquième fois. `first_mode` est livrée avec son chemin humain et n'a aucun producteur en
+  partie CPU.
+- `make test` 2 308 verts / 41 585 assertions, `test-suites-check` (1 488 + 218 + 499 + 103 =
+  2 308), `make stan` **[OK]** baseline inchangée, `make cs` 0 fichier corrigé,
+  `make db-e2e` : les **huit** plateaux pré-montés remontent avec des empreintes **identiques** à
+  celles de `main` — aucun ne diverge, rien à re-dériver.
+
+---
+
+## Mesures
+
+<a id="choix-remesure"></a>
+### Les choix de l'étape 2 (355.3 et 355.5) — DEUX sommes closes, une entrante (task-58, 2026-09-04)
+
+`31 / 180 / 969` → **`32 / 180 / 968`**, `inert` **SEPT inchangé**, listes de corpus `92 / 101` →
+**`92 / 102`** (l'ÉCART passe de 9 à **10**), et la clef `effects` du `--format=json` est
+**identique au byte** — ni `choose` ni `choice` n'est un `effectId`, le précédent
+`create_token → create_object` pour la seconde fois.
+
+**La 355 est UNE étape**, et c'est ce que cette task mesure : la 355.3 (les modes) et la 355.5 (un
+objet désigné en pas séparé) sont deux alinéas du même moment, tranchés par le même décideur, et
+elles ont été ouvertes ensemble.
+
+#### `unsupported_node: choose` 44 → ZÉRO, et AUCUNE carte n'entre
+
+C'est la **huitième** fois qu'un refus opaque devient des lignes nommées, et la seconde sans une
+seule entrante après la tranche 2 de la task-52. La somme se referme au chiffre près :
+
+| | cartes |
+|---|---|
+| refusées **par leur nom** | **20** |
+| refusées **plus profond** | **24** |
+| entrantes | **0** |
+
+Les vingt : `choose:filter:no_type` **×9** (un `TargetNode` sans type — un battlefield, un joueur,
+un sort — n'est pas une cible que `RiftboundTargetView` énumère), `choose:unrecorded_restriction`
+**×5** (l'aveu de la T1 : la clause qui qualifie l'objet et que rien ne lit), puis
+`choose:filter:excludes`, `choose:filter:lacksKeywordIds`,
+`choose:filter:namedConditions:is_attached`, `choose:filter:tags`, `choose:zone:base` et
+`choose:zone:battlefield` à **une** chacune.
+
+**La désignation pure passe par le MÊME `requirement()` qu'une action**, ce qui est le ⚖️ n°1 tenu
+par la forme : les vingt refus ci-dessus sont ceux qu'une cible d'action recevrait, sous le nom
+`choose:`. Rien n'a été assoupli et rien n'a été écrit deux fois.
+
+**⚠️ ET LES TROIS ENTRANTES ANNONCÉES PAR LA SONDE D'ENTRÉE N'ENTRENT PAS**, ce qui est l'écart
+principal de la task. `Shadow's Call` (unl-165-219) est bien **réparée** par la T1 — son
+« *without [Temporary]* » existe enfin dans l'artefact, sous `filter.lacksKeywordIds`, un champ du
+schéma qui n'avait aucun producteur — et elle reste refusée **par son nom** : `requirement()` ne
+lit pas ce champ. La grammaire dit MOINS faux et le moteur n'en fait rien de plus, ce qui est
+exactement la distinction que ce dossier tient depuis la task-43 tranche 1.
+
+#### `unsupported_node: choice` 11 → ZÉRO, et UNE carte entre
+
+La somme se referme sans aucun « plus profond », ce qui n'était jamais arrivé : **10** refusées par
+leur nom, **1** entrante, **0** déplacée.
+
+| Carte | Motif |
+|---|---|
+| `Unforgiven` ×3 (ogn-259-298, ogn-305-298, ogn-305-star-298) | `choice:mode:1:unsupported_effect:move:from:base` |
+| `Udyr, Wildman` (ogn-157-298) | `choice:restriction:unrecorded` |
+| `Qiyana, Victorious` (ogn-155-298) | `choice:mode:1:unsupported_field:channel.target` |
+| `Royal Entourage` (sfd-039-221) | `choice:mode:0:targeting_effect:ready:no_target` |
+| `Buhru Captain` (sfd-091-221) | `choice:mode:0:unsupported_node:optional:draw` |
+| `Flurry of Feathers` (unl-044-219) | `choice:mode:0:unsupported_effect:counter` |
+| `Disposal Order` (unl-103-219) | `choice:mode:0:targeting_effect:choose:determiner:up_to` |
+| `Sanction` (ven-035-166) | `choice:mode:0:unsupported_node:delayed_ability` |
+| **`Mesmerize` (ven-052-166)** | **ENTRANTE** |
+
+**LE MOTIF PORTE LE RANG DU MODE**, et c'est ce qui rend la ligne utile : `choice:mode:1:…` dit
+**lequel** des deux modes rouvrira la carte. Tous les modes doivent compiler ou la carte est
+refusée — offrir « *Choose one — A. B.* » avec B absent appliquerait MOINS que la carte, et le
+refus se pose sur la plus petite action qui mentirait (`#grain-action`), qui est ici la **carte**
+puisque le mode se choisit à l'annonce.
+
+**⚠️ `choice:nested` N'A AUCUN OCCUPANT**, alors que le corpus porte bien un `choice` niché — une
+carte sur vingt, `Angle Shot` (sfd-011-221). Son `choose` extérieur est refusé **avant**
+(`choose:filter:tags`), donc le refus nommé est **écrit et inatteignable**. C'est le quatrième
+« écrit et inatteignable » de ce genre, et le premier qui porte sur un refus plutôt que sur un
+handler.
+
+**⚠️ ET `choice:restriction:unrecorded` VAUT UNE CARTE ET NON CINQ** : cinq artefacts portent
+l'aveu d'unicité que la T1 a posé (CardAst 2.153), et quatre sont refusés plus tôt par un autre
+obstacle. Un aveu de grammaire ne devient un motif de moteur que s'il est le PREMIER obstacle.
+
+#### L'entrante est un SORT, et les sept capacités modales sont refusées
+
+`Mesmerize` (ven-052-166) est l'unique occupant réel de la 355.3 — « *rendre une unité amie à sa
+main* » **ou** « *donner -2 Might à une unité ennemie* ». Elle est la première carte de ce dossier
+à entrer sans qu'on sache ENCORE quelle instruction elle exécutera : `satisfiable()` `#par-mode` la
+refuse sur un plateau vide et l'admet dès qu'une unité s'y trouve, parce que ses **deux** modes
+ciblent. D'où le mouvement des deux listes de corpus — `92 / 101` → `92 / 102` — et le
+**quatrième** mouvement de leur écart en dix-huit mesures, après `En Garde` (task-35), `Block`
+(task-54) et `Wages of Pain` (task-55) : une entrante qui CIBLE grandit la seconde liste sans
+grandir la première.
+
+**Les SEPT nœuds `choice` que le corpus range dans une capacité** — Udyr et les trois Unforgiven en
+activée, Qiyana, Royal Entourage et Buhru Captain en déclenchée — sont refusées, chacune par un
+mode différent. La branche d'arrêt d'une capacité modale (`modeStep()`, `SuspensionStage::Mode`)
+est donc **écrite et sans occupant** : elle existe parce que sans elle la 383.3 finaliserait en
+silence une capacité dont personne n'a dit ce qu'elle fait, et la résolution exécuterait le premier
+mode. Pas parce qu'une carte l'atteint.
+
+<a id="duree-cpu-58"></a>
+### La remesure ne bouge d'AUCUN chiffre, et le zéro de modes a une cause structurelle (task-58)
+
+`riftbound:game:measure` sur la paire de référence, 30 graines, **avant (le commit de T1) et
+après** :
+
+| | avant | après |
+|---|---|---|
+| Demi-tours (min / max / moy / σ) | 17 / 34 / 23,5 / σ 4,5 | **identique** |
+| Victoires | 21 – 9 | **identique** |
+| Pas au total | 12 378 | **identique** |
+| Cartes jouées | 506 | **identique** |
+| Taps (`add:`) | 2 433 | **identique** |
+| Choix de cible | 55 | **identique** |
+| Choix (422.1.a) | 0 | **identique** |
+| Résolutions | 349 | **identique** |
+| Burn Out | 0 | **identique** |
+
+La suite graine par graine est identique elle aussi, et c'est elle — jamais la moyenne — qui dit
+que deux relevés décrivent la même partie.
+
+**LE NOMBRE DE MODES CHOISIS PAR UN SIÈGE CPU EST ZÉRO, ET LA CAUSE EST MESURÉE** : le balayage des
+**36** listes du corpus ne trouve `Mesmerize` dans **aucune**. Aucune seconde paire n'est donc
+mesurable, et le cadrage demandait de balayer avant de choisir une paire — c'est fait, et la
+réponse est qu'il n'y en a pas. C'est le cas de `Fae Dragon` / `buff_spent`, de `combat_won`, de
+`Captain Farron` et d'`Icevale Archer` pour la **cinquième** fois.
+
+`first_mode` est donc livrée avec son chemin humain (le contrat des deux moitiés, task-07) et
+**n'a aucun producteur en partie CPU**. Ce que l'aveu coûte reste mesurable le jour où une liste la
+portera : `alternatives` consigne les modes déclinés, donc « il n'avait qu'un mode » et « il a pris
+le premier des deux » se distinguent après coup.
+
+**Les huit plateaux pré-montés remontent avec des empreintes IDENTIQUES** à celles de `main`
+(`app:e2e:stage`, manifeste comparé empreinte par empreinte) : aucune re-dérivation, à l'inverse du
+précédent de la task-56.

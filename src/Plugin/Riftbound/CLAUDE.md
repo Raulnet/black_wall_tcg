@@ -339,6 +339,13 @@ empty, so a green test run on a fresh clone does **not** mean those guards ran.
   `ChainLink` walk the artifact from its root and were free; `ChainCeiling` and `ChainYield` name
   the list and had to be repaired in the same commit. The engine (`RiftboundEffectCompiler`,
   `RiftboundCardAstReader`) reads `abilities` **on purpose** and a test holds it there.
+- **Two fields of schema 2.153 are AVOWALS, not descriptions** (2026-09-03): `TargetNode
+  .unrecordedRestriction` (9 cards) says the clause qualifying a `choose` object (355.5) was seen and
+  not recorded, and `ChoiceEffectNode.modeRestriction: unrecorded` (5) says the same of the clause
+  restricting *which* mode may be taken (355.3). Neither is a named field, and the second one
+  deliberately so: the five cards carry TWO idioms of different scope (per TURN, per spell
+  repetition), so naming one would assert the other falsely. The engine refuses both by name
+  (`choose:unrecorded_restriction`, `choice:restriction:unrecorded`) rather than guessing.
 - **When you diff the corpus, canonicalise the binding ids first.** `binding_N` /
   `cost_binding_N` come from a counter global to a whole run (`PlayCostAbilityParser` says so),
   so anything that parses one extra node renumbers every card after it. Task-20 measured 249

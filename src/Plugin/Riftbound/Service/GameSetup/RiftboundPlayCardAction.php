@@ -1366,13 +1366,16 @@ final readonly class RiftboundPlayCardAction
      * finalisée avec un mode que personne n'a choisi, et la résolution exécuterait le premier.
      * D'où la même garde de forme que `targetStep()` : `sourceAbilityIndex === null` sort.
      *
-     * **AUCUNE carte du corpus n'y tombe aujourd'hui**, et c'est mesuré : les cinq capacités
-     * modales — `Udyr` (ogn-157-298), `Aphelios, Exalted` ×3, `Unforgiven` (ogn-305-298) — sont
-     * refusées, quatre par leur propre aveu d'unicité (`choice:restriction:unrecorded`) et
-     * `Unforgiven` par le `move:from:base` de son second mode. L'unique occupant réel de la 355.3
-     * est un SORT (`Mesmerize`, ven-052-166), qui ne passe pas par ici. La branche est écrite parce
-     * que sans elle la 383.3 finaliserait en silence, ce qui est le défaut que ce dossier refuse —
-     * pas parce qu'une carte l'atteint.
+     * **AUCUNE carte du corpus n'y tombe aujourd'hui**, et c'est mesuré carte par carte : SEPT des
+     * onze nœuds `choice` du corpus vivent dans une capacité — `Udyr, Wildman` (ogn-157-298) et les
+     * trois `Unforgiven` (ogn-259-298, ogn-305-298, ogn-305-star-298) en activée, `Qiyana,
+     * Victorious` (ogn-155-298), `Royal Entourage` (sfd-039-221) et `Buhru Captain` (sfd-091-221)
+     * en déclenchée — et les sept sont refusées, **chacune par un mode différent** :
+     * `choice:restriction:unrecorded` pour Udyr, `choice:mode:1:unsupported_effect:move:from:base`
+     * pour les trois Unforgiven, `:channel.target`, `:ready:no_target` et `:optional:draw` pour les
+     * trois autres. L'unique occupant réel de la 355.3 est un SORT (`Mesmerize`, ven-052-166), qui
+     * ne passe pas par ici. La branche est écrite parce que sans elle la 383.3 finaliserait en
+     * silence, ce qui est le défaut que ce dossier refuse — pas parce qu'une carte l'atteint.
      */
     private function modeStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
     {

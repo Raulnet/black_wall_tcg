@@ -162,7 +162,7 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   the two cards read by hand (`Battering Ram`, `Shadowblade Lurker`) turned out to be
 #   **11**, the nine others found only by the site nobody had asked for. Fixed the same day
 #   (12 artifacts), leaving one card whose condition nothing can represent. report-gaps
-#   therefore sits at 3 SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
+#   therefore sits at SIX SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
 #   priced, named loss looks like, and the CARD counts must go DOWN, never up. Adding a
 #   site is how a loss stops being invisible — never delete one to get the report green.
 #   The third site (TriggerClauseParser::subjectRestriction, 93 cards, 2026-08-13) is the
@@ -1114,8 +1114,13 @@ make kpi-coverage
 # pour la neuvième fois. Les lots `order_triggers` valent zéro pour la même raison — deux Temporary
 # vivants ensemble n'existent qu'au chemin HTTP. Détail : .agent/mesures.md#temporary-remesure,
 # #le-sprite-meurt-avant-son-tour et #duree-cpu-57.
-# Aujourd'hui : 31 cartes sur 1 180 COMPILENT un effet, 180 sont exécutables sans rien exécuter,
-# et 969 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
+# LES CHOIX DE L'ÉTAPE 2 (355) sont écrits depuis le 2026-09-04 (task-58) : la 355.5 compile en
+# DÉSIGNATION PURE — quatrième nature de `CompiledInstruction`, elle désigne et n'exécute pas, et sa
+# cible passe par le MÊME `requirement()` qu'une action — et la 355.3 (les modes à puces) est la
+# TROISIÈME source de l'attente `choice`, à laquelle on répond par `mode:{stepIndex}:{rank}`.
+# Détail, sommes closes et écarts : docs/tasks/task-58-les-choix-de-letape-2.md.
+# Aujourd'hui : 32 cartes sur 1 180 COMPILENT un effet, 180 sont exécutables sans rien exécuter,
+# et 968 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
 # était PÉRIMÉ D'UNE CARTE : la mesure d'entrée de la task-55, rejouée, rend 22 / 155 / 1 003 — et
 # c'est le dossier de la task-54 qui avait raison, pas cette ligne.) Les déclencheurs neutralisés
 # valent SEPT, et le détail est publié plutôt que résumé : `unit_stunned` ×6,
@@ -1162,8 +1167,10 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**92 et 101**, ÉCART **9**
-# depuis le 2026-09-03 — la task-57 fait entrer UNE carte de chaque côté sans toucher à l'écart, ce
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**92 et 102**, ÉCART **10**
+# depuis le 2026-09-04 — `ven-052-166` (Mesmerize) entre dans la SECONDE seule : ses deux modes
+# ciblent, donc elle est refusée sur un plateau vide et admise dès qu'une unité s'y trouve
+# (docs/tasks/task-58-les-choix-de-letape-2.md) ; elles valaient 92 et 101 depuis le 2026-09-03 — la task-57 fait entrer UNE carte de chaque côté sans toucher à l'écart, ce
 # qui est la dix-septième mesure et la douzième fois qu'il survit : `unl-070-219` (Turn to Dust) est
 # un sort qui ne CIBLE pas, donc il entre des DEUX côtés. Les trois autres entrantes de la task sont
 # dehors pour deux motifs — `ogn-274-298` et `unl-t07` sont des cartes TOKEN, qu'aucune main ne
