@@ -8,38 +8,38 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 19 543 |
+| Citations retenues | 19 572 |
 | — structurelles | 2 278 |
-| — documentaires | 14 327 |
-| — historiques | 2 938 |
+| — documentaires | 14 353 |
+| — historiques | 2 941 |
 | Règles distinctes citées | 1 218 |
 | Fichiers citants | 541 |
-| Citations vers un numéro **inexistant** | 97 |
-| Candidats que la grammaire ne classe pas | 3 197 |
+| Citations vers un numéro **inexistant** | 98 |
+| Candidats que la grammaire ne classe pas | 3 210 |
 
 ## Par racine
 
 | Racine | Citations |
 |---|---|
-| .agent | 1 386 |
-| CLAUDE.md | 159 |
-| docs | 3 241 |
+| .agent | 1 399 |
+| CLAUDE.md | 172 |
+| docs | 3 244 |
 | src/Plugin/Riftbound | 9 327 |
 | tests/Api | 1 354 |
 | tests/Plugin/Riftbound | 4 076 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 19 543.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 19 572.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 7 881 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 2 190 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 392 | une date `AAAA-MM-JJ` |
-| millier | 1 114 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 809 | un nombre hors de toute plage du règlement, sans preuve |
-| unite | 81 | une unité collée (`px`, `ms`, `Mo`…) |
+| carte | 7 922 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 2 219 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 1 398 | une date `AAAA-MM-JJ` |
+| millier | 1 118 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 817 | un nombre hors de toute plage du règlement, sans preuve |
+| unite | 82 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 56 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 39 | un pourcentage |
 | url | 12 | une adresse |
@@ -273,13 +273,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 174.4 | Legends | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
 | 174.6 | Legends | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
 | 174.8 | Legends | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
-| 179 | Tokens | 10 | 0 | 9 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
+| 179 | Tokens | 11 | 0 | 10 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 180 | Tokens | 11 | 0 | 9 | 2 | `CLAUDE.md`, `docs/tasks/task-55-create-token.md`, `.agent/mesures.md` |
 | 182 | — | 5 | 1 | 4 | 0 | `tests/Plugin/Riftbound/Game/Action/CreateTokenTest.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php` |
 | 183 | — | 5 | 1 | 4 | 0 | `src/Plugin/Riftbound/Ast/Grammar/TargetPhraseParser.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`,… |
 | 184.1 | — | 19 | 3 | 12 | 4 | `src/Plugin/Riftbound/Game/Effect/CreatedToken.php`, `docs/tasks/task-55-create-token.md`, `tests/Plugin/Riftbound/Game/Action/CreateTokenTest.php` |
 | 184.2 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
-| 184.3 | — | 8 | 1 | 7 | 0 | `src/Plugin/Riftbound/Game/Effect/CreatedToken.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`,… |
+| 184.3 | — | 9 | 1 | 7 | 1 | `src/Plugin/Riftbound/Game/Effect/CreatedToken.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`, `docs/tasks/task-57-temporary.md` |
 | 185 | — | 4 | 1 | 3 | 0 | `tests/Plugin/Riftbound/Ast/InteractionIndexTest.php`, `src/Plugin/Riftbound/Ast/Index/NodeEffect.php`,… |
 | 185.1 | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Boardgame.php`,… |
 | 185.1.a | — | 5 | 1 | 4 | 0 | `src/Plugin/Riftbound/Game/CardInstance.php`, `tests/Plugin/Riftbound/Game/Action/CreateTokenTest.php`, `src/Plugin/Riftbound/Game/Boardgame.php` |
@@ -372,7 +372,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 315.1.b | — | 15 | 2 | 12 | 1 | `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `tests/Api/GameSessionTriggerTest.php`,… |
 | 315.2 | — | 14 | 2 | 10 | 2 | `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`, `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 315.2.a | — | 2 | 0 | 2 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Trigger/GameEvent.php` |
-| 315.2.a.1 | — | 19 | 1 | 12 | 6 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `.agent/moteur.md` |
+| 315.2.a.1 | — | 20 | 1 | 13 | 6 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `.agent/moteur.md` |
 | 315.2.b | — | 3 | 0 | 2 | 1 | `docs/getdesign.md`, `docs/tasks/task-57-temporary.md` |
 | 315.2.b.2 | — | 6 | 1 | 5 | 0 | `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 315.3 | — | 2 | 1 | 1 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Resources/Knowledge/EventDictionary.json` |
@@ -394,7 +394,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 316.7 | Combat | 2 | 0 | 1 | 1 | `docs/getdesign.md`, `docs/tasks/task-46-ingestion-d-un-nouveau-reglement.md` |
 | 317 | Ending Phase | 17 | 1 | 16 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php`,… |
 | 317.1 | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
-| 317.1.a | — | 10 | 1 | 7 | 2 | `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `.agent/moteur.md`, `docs/tasks/task-57-temporary.md` |
+| 317.1.a | — | 11 | 1 | 8 | 2 | `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `.agent/moteur.md`, `docs/tasks/task-57-temporary.md` |
 | 317.2 | — | 9 | 2 | 6 | 1 | `src/Plugin/Riftbound/Game/Action/ExpireTurn.php`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `docs/getdesign.md` |
 | 317.2.a | — | 4 | 1 | 3 | 0 | `src/Plugin/Riftbound/Game/Action/ExpireTurn.php`, `src/Plugin/Riftbound/Game/Cleanup/SpecialCleanup.php` |
 | 317.2.b | — | 25 | 0 | 22 | 3 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `.agent/moteur.md` |
@@ -427,7 +427,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 323.2.c | — | 10 | 1 | 8 | 1 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `tests/Plugin/Riftbound/Game/Cleanup/CombatDesignationsTest.php`,… |
 | 323.3 | — | 7 | 0 | 7 | 0 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 323.4 | — | 31 | 1 | 23 | 7 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `.agent/moteur.md`, `docs/tasks/task-05-cleanup.md` |
-| 323.5 | — | 74 | 3 | 59 | 12 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `.agent/moteur.md` |
+| 323.5 | — | 76 | 3 | 61 | 12 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `.agent/moteur.md` |
 | 323.6 | — | 26 | 1 | 19 | 6 | `docs/tasks/task-06-move-combat-showdown.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
 | 323.7 | — | 36 | 2 | 25 | 9 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `docs/tasks/task-38-jouer-un-gear.md`, `tests/Plugin/Riftbound/Game/Cleanup/CleanupTest.php` |
 | 323.8 | — | 30 | 2 | 24 | 4 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `docs/tasks/task-06-move-combat-showdown.md`, `src/Plugin/Riftbound/Game/Battlefield.php` |
@@ -614,13 +614,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 377.2.a | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 377.2.b | — | 73 | 3 | 59 | 11 | `docs/tasks/task-41-empower.md`, `tests/Api/GameSessionEmpowerTest.php`, `.agent/mesures.md` |
 | 377.3.a | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
-| 377.3.a.1 | — | 45 | 9 | 32 | 4 | `tests/Api/GameSessionActivateTest.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
+| 377.3.a.1 | — | 46 | 9 | 33 | 4 | `tests/Api/GameSessionActivateTest.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
 | 377.3.b.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 378 | — | 19 | 0 | 15 | 4 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `.agent/database.md`,… |
 | 380 | — | 29 | 4 | 22 | 3 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivations.php`,… |
 | 381 | — | 50 | 11 | 31 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `docs/tasks/task-29-capacites-activees.md` |
 | 382 | — | 16 | 3 | 4 | 9 | `docs/tasks/task-04-effets-et-triggers.md`, `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Game/AwaitingKind.php` |
-| 383 | Triggered Abilities | 27 | 0 | 20 | 7 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`,… |
+| 383 | Triggered Abilities | 29 | 0 | 22 | 7 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `.agent/mesures.md`,… |
 | 383.1 | Triggered Abilities | 8 | 0 | 8 | 0 | `docs/CLAUDE_CODE_HANDOFF.md`, `src/Plugin/Riftbound/Ast/Grammar/AbilityShapeClassifier.php`, `src/Plugin/Riftbound/Ast/Grammar/AstAssembler.php` |
 | 383.2 | Triggered Abilities | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Service/GameSetup/EffectCompilationRefusal.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`,… |
 | 383.2.a | — | 6 | 0 | 6 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `.agent/mesures.md`, `CLAUDE.md` |
@@ -1029,7 +1029,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 477.3.e.2 | — | 7 | 2 | 5 | 0 | `src/Plugin/Riftbound/Game/Layers/ModifierOperation.php`, `tests/Api/GameSessionOptionalCostTest.php`, `.agent/mesures.md` |
 | 477.3.e.2.a | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `src/Plugin/Riftbound/Game/Layers/ModifierOperation.php` |
 | 478 | — | 20 | 0 | 9 | 11 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-43-static.md`, `.agent/mesures.md` |
-| 479 | — | 27 | 0 | 13 | 14 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-43-static.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php` |
+| 479 | — | 26 | 0 | 12 | 14 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-43-static.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php` |
 | 479.2 | — | 3 | 0 | 0 | 3 | `docs/tasks/task-46-ingestion-d-un-nouveau-reglement.md` |
 | 480 | — | 58 | 0 | 48 | 10 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `src/Plugin/Riftbound/Game/Boardgame.php`, `.agent/database.md` |
 | 480.1 | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Layers/ActiveEffect.php`,… |
@@ -1155,7 +1155,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 806.4 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
 | 806.4.a | — | 1 | 0 | 0 | 1 | `docs/tasks/task-29-capacites-activees.md` |
 | 806.4.b | — | 3 | 0 | 1 | 2 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-33-offre-add-ready.md`, `src/Plugin/Riftbound/Game/Chain/ChainItemStatus.php` |
-| 807 | Assault | 48 | 5 | 36 | 7 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Game/Layers/MightKeyword.php` |
+| 807 | Assault | 50 | 5 | 38 | 7 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Game/Layers/MightKeyword.php` |
 | 807.1 | — | 3 | 1 | 2 | 0 | `src/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommand.php`, `src/Plugin/Riftbound/Game/Layers/MightKeyword.php`,… |
 | 807.1.a | — | 11 | 3 | 8 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEmpoweredAbilityTest.php`, `src/Plugin/Riftbound/Game/Effect/ModifierInstruction.php`,… |
 | 807.1.b | — | 10 | 1 | 9 | 0 | `tests/Api/GameSessionFriendlyPassiveTest.php`, `src/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommand.php`,… |
@@ -1178,7 +1178,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 809.1.d | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundDeflectCost.php` |
 | 809.2 | — | 5 | 0 | 3 | 2 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `.agent/mesures.md` |
 | 809.3 | — | 7 | 0 | 5 | 2 | `.agent/mesures.md`, `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
-| 810 | Ganking | 30 | 3 | 24 | 3 | `src/Plugin/Riftbound/Game/Layers/MoveKeyword.php`, `docs/tasks/task-28-ganking-ambush.md`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php` |
+| 810 | Ganking | 32 | 3 | 26 | 3 | `src/Plugin/Riftbound/Game/Layers/MoveKeyword.php`, `.agent/mesures.md`, `CLAUDE.md` |
 | 810.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Layers/MoveKeyword.php` |
 | 810.1.a | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Game/Layers/MoveKeyword.php`,… |
 | 810.1.b | — | 11 | 0 | 9 | 2 | `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `docs/tasks/task-28-ganking-ambush.md`, `src/Plugin/Riftbound/Game/Action/StandardMove.php` |
@@ -1213,13 +1213,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 813.3.a | — | 8 | 0 | 6 | 2 | `docs/tasks/task-38-jouer-un-gear.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundApplySessionAction.php` |
 | 813.4 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
 | 813.4.b | — | 2 | 0 | 1 | 1 | `docs/tasks/task-33-offre-add-ready.md`, `src/Plugin/Riftbound/Game/Chain/ChainItemStatus.php` |
-| 814 | Shield | 37 | 2 | 27 | 8 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Game/Layers/MightKeyword.php`, `.agent/database.md` |
+| 814 | Shield | 39 | 2 | 29 | 8 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Game/Layers/MightKeyword.php`, `.agent/database.md` |
 | 814.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Layers/MightKeyword.php` |
 | 814.1.b | — | 5 | 0 | 5 | 0 | `src/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommand.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 814.1.b.3 | — | 12 | 0 | 12 | 0 | `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundCardProfile.php`, `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundRecursionProfiler.php`,… |
 | 814.1.c | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-board.md`,… |
 | 814.2 | — | 5 | 0 | 3 | 2 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-28-ganking-ambush.md`,… |
-| 815 | Tank | 32 | 2 | 24 | 6 | `.agent/mesures.md`, `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php`, `docs/tasks/task-23-layers-resolver-la-might-derivee.md` |
+| 815 | Tank | 34 | 2 | 26 | 6 | `.agent/mesures.md`, `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php`, `CLAUDE.md` |
 | 815.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php` |
 | 815.1.a | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php` |
 | 815.1.b | — | 16 | 1 | 12 | 3 | `docs/tasks/task-54-tank.md`, `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`, `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php` |
@@ -1228,13 +1228,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 815.1.c.2 | — | 15 | 1 | 9 | 5 | `docs/tasks/task-54-tank.md`, `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`, `tests/Plugin/Riftbound/Game/Combat/CombatProcessTest.php` |
 | 815.2 | — | 14 | 1 | 10 | 3 | `docs/tasks/task-54-tank.md`, `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php`,… |
 | 815.3 | — | 8 | 0 | 6 | 2 | `src/Plugin/Riftbound/Game/Layers/AssignmentKeyword.php`, `docs/tasks/task-54-tank.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php` |
-| 816 | Temporary | 21 | 2 | 14 | 5 | `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
-| 816.1 | — | 7 | 0 | 3 | 4 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `tests/Api/GameSessionTemporaryTest.php` |
+| 816 | Temporary | 23 | 2 | 16 | 5 | `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 816.1 | — | 9 | 0 | 5 | 4 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `.agent/mesures.md` |
 | 816.1.a | — | 6 | 0 | 4 | 2 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`,… |
-| 816.1.b | — | 40 | 4 | 35 | 1 | `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `tests/Api/GameSessionTemporaryTest.php`,… |
-| 816.1.c | — | 13 | 0 | 11 | 2 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetectorTest.php`, `docs/tasks/task-57-temporary.md`,… |
+| 816.1.b | — | 45 | 4 | 38 | 3 | `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `tests/Api/GameSessionTemporaryTest.php`,… |
+| 816.1.c | — | 14 | 0 | 12 | 2 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetectorTest.php`, `docs/tasks/task-57-temporary.md`,… |
 | 816.2 | — | 11 | 1 | 7 | 3 | `docs/tasks/task-57-temporary.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetectorTest.php`,… |
-| 816.3 | — | 14 | 0 | 10 | 4 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`,… |
+| 816.3 | — | 15 | 0 | 11 | 4 | `docs/tasks/task-57-temporary.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`,… |
 | 817 | Vision | 2 | 1 | 1 | 0 | `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json` |
 | 818 | Equip | 19 | 1 | 12 | 6 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `src/Plugin/Riftbound/Ast/Grammar/KeywordAbilityResolver.php`,… |
 | 818.1 | Equip | 11 | 2 | 7 | 2 | `tests/Api/GameSessionEquipTest.php`, `.agent/mesures.md`, `CLAUDE.md` |
@@ -1261,7 +1261,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 821 | Weaponmaster | 5 | 1 | 1 | 3 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `docs/tasks/task-20-effect-text-et-might-bonus.md`,… |
 | 821.1.b | Weaponmaster | 3 | 0 | 3 | 0 | `.agent/plan-de-deck.md`, `src/Plugin/Riftbound/document/deck-analyse/limits.md`, `tests/Plugin/Riftbound/Ast/InteractionIndexTest.php` |
 | 821.1.c | Weaponmaster | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/document/deck-analyse/limits.md` |
-| 822 | Ambush | 17 | 2 | 12 | 3 | `src/Plugin/Riftbound/Game/Layers/PlayKeyword.php`, `docs/tasks/task-28-ganking-ambush.md`, `.agent/mesures.md` |
+| 822 | Ambush | 19 | 2 | 14 | 3 | `src/Plugin/Riftbound/Game/Layers/PlayKeyword.php`, `.agent/mesures.md`, `CLAUDE.md` |
 | 822.1 | Ambush | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Layers/PlayKeyword.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
 | 822.1.a | — | 9 | 0 | 9 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 822.1.b | — | 59 | 7 | 43 | 9 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOfferTest.php`, `docs/tasks/task-28-ganking-ambush.md`,… |
@@ -1338,6 +1338,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 431.6 | historique | `docs/tasks/task-47-impact-d-un-diff-de-regles.md` | 308 | qu'un Set produit — insérer `431.6`, renuméroter `432-435` → `433-436`,… |
 | 431.6 | historique | `docs/tasks/task-47-impact-d-un-diff-de-regles.md` | 319 | \| **ajoutée** \| **225** numéros, dont **431.6**, en §5 « à tarifer » \| |
 | 815.1.c.5 | historique | `docs/tasks/task-54-tank.md` | 231 | son `#ecarte` (déjà repris dans le code : la 465.2.c.2 n'est plus écartée, la… |
+| 183.1 | historique | `docs/tasks/task-57-temporary.md` | 186 | 4. **Un numéro de règle a été inventé puis corrigé** : la première rédaction… |
 | 472.1.c | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 24 | * 472.1.c/472.2.b), a structurally different node. Not handled here. |
 | 472.2.b | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 24 | * 472.1.c/472.2.b), a structurally different node. Not handled here. |
 | 181.1 | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 1646 | // couldn't..." - rule 181.1's trailing STATE modifier on the object |
@@ -1415,12 +1416,12 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 117 | 94 | `.agent/database.md` — 117 — et `canBeginPlay()` répondrait non pour toujours. |
 | 136 | 89 | `.agent/database.md` — `ChainItem` — **de LAQUELLE des deux listes de capacités de sa source ce rang parle**… |
 | 422 | 84 | `.agent/database.md` — identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste… |
-| 100 | 59 | `.agent/mesures.md` — \| listes de corpus \| 86 / 95 \| **91 / 100** (écart **9**) \| |
+| 100 | 62 | `.agent/mesures.md` — \| listes de corpus \| 86 / 95 \| **91 / 100** (écart **9**) \| |
 | 444 | 57 | `.agent/moteur.md` — cette fonction associe UNE politique à un genre, et `Pay` en a déjà une (444, |
 | 116 | 47 | `.agent/mesures.md` — **ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la |
+| 101 | 46 | `.agent/mesures.md` — \| `unsupported_keyword` \| 92 \| **101** \| |
 | 111 | 42 | `.agent/mesures.md` — \| `unsupported_effect` \| 104 \| **111** \| |
-| 101 | 42 | `.agent/mesures.md` — \| `unsupported_keyword` \| 92 \| **101** \| |
-| 103 | 40 | `.agent/mesures.md` — `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node`… |
+| 103 | 41 | `.agent/mesures.md` — `unemitted_event` 103 → **108**, `unsupported_trigger` 75 → **78**, `unsupported_node`… |
 | 409 | 40 | `.agent/moteur.md` — majuscules restent ceux du transport — authentification, payload, `409` de concurrence —… |
 | 144 | 38 | `.agent/mesures.md` — **19 / 142 / 1 019 → 19 / 144 / 1 017**, et c'est la **sixième** fois qu'un refus… |
 | 123 | 36 | `.agent/mesures.md` — rend **19 / 123 / 1 038** et son `--format=json` est **identique au byte** — mesuré en… |
@@ -1442,7 +1443,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où la racine explique ce que fait telle règle numérotée, un second jeu hérite d'une affirmation qui est fausse pour lui* ».
 
-**159 écarts**, listés et **non corrigés ici** — les reprendre est un travail de rédaction, pas de recensement.
+**172 écarts**, listés et **non corrigés ici** — les reprendre est un travail de rédaction, pas de recensement.
 
 | Ligne | Règle | Contexte |
 |---|---|---|
@@ -1550,58 +1551,71 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 | 1057 | 355.10.b | # la 355.10.b fait de « all units at A battlefield » un ciblage DU battlefield, la 355.10.d dit que |
 | 1057 | 355.10.d | # la 355.10.b fait de « all units at A battlefield » un ciblage DU battlefield, la 355.10.d dit que |
 | 1063 | 355.13 | # est l'instruction EXÉCUTÉE. Ce qui reste refusé est nommé et mesuré : `up_to` 7 (355.13), |
-| 1083 | 807 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
-| 1083 | 814 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
-| 1091 | 477.3 | # (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) — |
-| 1098 | 426 | # la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur |
-| 1117 | 355.8 | # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien |
-| 1128 | 180 | # valaient 86 et 95 depuis que la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de… |
-| 1128 | 187 | # valaient 86 et 95 depuis que la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de… |
-| 1132 | 355.10.b | # et dans `AT_A_BATTLEFIELD_SPELLS` 2 → 3 (355.10.b). Les cinq autres entrantes de la task ne sont |
-| 1136 | 815 | # la task-54 fait `[Tank]` (815) le PREMIER mouvement de cet écart en |
-| 1143 | 355.8 | # d'autre — vise un GEAR (355.8) quand les deux plateaux du balayage ne portent qu'une UNITÉ. C'est |
-| 1146 | 383.3.a | # la tranche 1 de la task-52 fait compiler le « you may » de la 383.3.a le 2026-08-31 — DEUX |
-| 1149 | 429.2 | # `add_resource` (429.2) le même jour — QUATRE entrantes de chaque côté, l'ÉCART restant à 7 pour |
-| 1178 | 477.2 | # task-23 (2026-08-25) : le nœud `modifier` de la couche **Ability** (477.2, « Give a unit |
-| 1185 | 806.1 | # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un |
-| 1189 | 709 | # sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le |
-| 1201 | 702.2.b | # dire : la task-26 (2026-08-25) écrit `Buff::spend()` (702.2.b) et son cri `buff_spent`, donc |
-| 1209 | 704.1 | # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible, |
-| 1210 | 357.2 | # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail : |
-| 1214 | 401 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
-| 1214 | 406 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
-| 1226 | 357.2 | # LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29 |
-| 1232 | 107.4.d | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
-| 1232 | 351.1 | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
-| 1235 | 107.4 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
-| 1235 | 380 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
-| 1238 | 338.1.a | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
-| 1238 | 347.1 | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
-| 1245 | 164.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
-| 1245 | 429.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
-| 1247 | 434 | # L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault |
-| 1254 | 818.1 | # ACTIVÉE (818.1) et non un effet de Play. Et `[Equip]` n'a demandé AUCUNE ligne au chemin |
-| 1256 | 818.1.c.2 | # capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit : |
-| 1259 | 136 | # L'EFFECT TEXT (136) DEVIENT ACTIF SOUS ATTACHEMENT et ne déplace AUCUNE colonne — tranche 3 de la |
-| 1261 | 136.2.b | # comptent pas : la tranche 2 avait transformé un silence EXACT (136.2.b rend la section inactive, |
-| 1271 | 453 | # écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd |
-| 1292 | 355.10.d | # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`, |
-| 1293 | 355.15 | # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail. |
-| 1379 | 382 | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
-| 1379 | 383.3.d | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
-| 1381 | 117.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
-| 1381 | 340.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
-| 1399 | 355.5.b | # une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a, |
-| 1401 | 359.3.f.1 | # la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module |
-| 1404 | 149.1 | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
-| 1404 | 359.2.d | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
-| 1405 | 137.3 | # l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à |
-| 1409 | 383.3.b | # d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux |
-| 1498 | 164.2 | # tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de |
-| 1564 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 1566 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 1566 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 1573 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1573 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1573 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 1573 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1072 | 816 | # `[Temporary]` (816) EST UNE CAPACITÉ QUE LE RÈGLEMENT ÉCRIT ET QU'AUCUN ARTEFACT NE PORTE, la |
+| 1074 | 816.1 | # la 816.1 en fait un *Triggered Ability keyword*, donc il ne modifie RIEN — ni la Might (807/814), |
+| 1074 | 807 | # la 816.1 en fait un *Triggered Ability keyword*, donc il ne modifie RIEN — ni la Might (807/814), |
+| 1074 | 814 | # la 816.1 en fait un *Triggered Ability keyword*, donc il ne modifie RIEN — ni la Might (807/814), |
+| 1075 | 810 | # ni une permission de Move (810) ou de Play (822), ni l'assignation des dégâts (815) — il fait |
+| 1075 | 822 | # ni une permission de Move (810) ou de Play (822), ni l'assignation des dégâts (815) — il fait |
+| 1075 | 815 | # ni une permission de Move (810) ou de Play (822), ni l'assignation des dégâts (815) — il fait |
+| 1076 | 383 | # PARTIR une capacité (383). 29 / 177 / 974 → 31 / 180 / 969, `inert` SEPT INCHANGÉ, listes de |
+| 1085 | 315.2.a.1 | # vides du tour à recevoir un producteur depuis la task-04 : `beginning_phase_started` (315.2.a.1) |
+| 1088 | 317.1.a | # toutes (`subject.object: any`, mesuré). Il ne reste qu'UNE tâche vide (317.1.a) ; les quatre… |
+| 1107 | 816.1.b | # source que depuis cette task, et son premier occupant est LE RÈGLEMENT (816.1.b) plutôt qu'un nœud |
+| 1112 | 323.5 | # `first_play_then_first_move` mène le token au Battlefield le tour même et le Combat le tue (323.5) |
+| 1128 | 807 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
+| 1128 | 814 | # la tranche 1 de la task-23 (2026-08-25) fait APPLIQUER `[Assault X]` (807) et `[Shield X]` (814) |
+| 1136 | 477.3 | # (« Give a unit +2 [M] this turn », 477.3), donc CINQ sorts entrent (12 → 17, 1 103 → 1 098) — |
+| 1143 | 426 | # la tranche 3 de la task-23 (2026-08-25) écrit le handler `buff` (426) et son émetteur |
+| 1162 | 355.8 | # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien |
+| 1170 | 179 | # tient (179), et `ogn-180-298` demande un Power d'un domaine que les runes Mind du balayage ne |
+| 1179 | 180 | # valaient 86 et 95 depuis que la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de… |
+| 1179 | 187 | # valaient 86 et 95 depuis que la task-55 fait `create_token` (180-187) le TROISIÈME mouvement de… |
+| 1183 | 355.10.b | # et dans `AT_A_BATTLEFIELD_SPELLS` 2 → 3 (355.10.b). Les cinq autres entrantes de la task ne sont |
+| 1187 | 815 | # la task-54 fait `[Tank]` (815) le PREMIER mouvement de cet écart en |
+| 1194 | 355.8 | # d'autre — vise un GEAR (355.8) quand les deux plateaux du balayage ne portent qu'une UNITÉ. C'est |
+| 1197 | 383.3.a | # la tranche 1 de la task-52 fait compiler le « you may » de la 383.3.a le 2026-08-31 — DEUX |
+| 1200 | 429.2 | # `add_resource` (429.2) le même jour — QUATRE entrantes de chaque côté, l'ÉCART restant à 7 pour |
+| 1229 | 477.2 | # task-23 (2026-08-25) : le nœud `modifier` de la couche **Ability** (477.2, « Give a unit |
+| 1236 | 806.1 | # première carte exécutable du corpus à porter `[Action]` seul (806.1), donc la première qu'un |
+| 1240 | 709 | # sans handler, sans carte qui entre : la task-25 (2026-08-25) écrit `became_mighty` (709), le |
+| 1252 | 702.2.b | # dire : la task-26 (2026-08-25) écrit `Buff::spend()` (702.2.b) et son cri `buff_spent`, donc |
+| 1260 | 704.1 | # pas exister aujourd'hui — sa règle n'est pas une Game Action 4xx et la 704.1 lui refuse une cible, |
+| 1261 | 357.2 | # donc son premier appelant sera le COÛT de la 357.2 (task-29). Détail : |
+| 1265 | 401 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
+| 1265 | 406 | # d'une capacité ACTIVÉE (399, 401-406), et les trois colonnes restent à 18 / 63 / 1 099. Le refus |
+| 1277 | 357.2 | # LES COÛTS NON STANDARD (357.2) déplacent la SECONDE colonne, et la tranche 2 de la task-29 |
+| 1283 | 107.4.d | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
+| 1283 | 351.1 | # main — un Legend est posé par le montage (107.4.d), un Gear n'est pas encore classé jouable… |
+| 1286 | 107.4 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
+| 1286 | 380 | # BOARD (107.4), donc la 380 la vise — l'offre de la tranche 1 ne cherchait qu'à la Base et aux |
+| 1289 | 338.1.a | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
+| 1289 | 347.1 | # LES DEUX FENÊTRES (338.1.a, 347.1) ouvrent la tranche 3 de la même task et NE DÉPLACENT AUCUNE |
+| 1296 | 164.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
+| 1296 | 429.2 | # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail : |
+| 1298 | 434 | # L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault |
+| 1305 | 818.1 | # ACTIVÉE (818.1) et non un effet de Play. Et `[Equip]` n'a demandé AUCUNE ligne au chemin |
+| 1307 | 818.1.c.2 | # capacités étaient déjà offertes et seul leur effet les refusait. La 818.1.c.2 le dit : |
+| 1310 | 136 | # L'EFFECT TEXT (136) DEVIENT ACTIF SOUS ATTACHEMENT et ne déplace AUCUNE colonne — tranche 3 de la |
+| 1312 | 136.2.b | # comptent pas : la tranche 2 avait transformé un silence EXACT (136.2.b rend la section inactive, |
+| 1322 | 453 | # écrit `move_completed` (453) dans `StandardMove`, donc 18 / 85 / 1 077 — la seconde colonne perd |
+| 1343 | 355.10.d | # par sa FORME de cible et non par son effet (`determiner:each` de la 355.10.d, `determiner:self`, |
+| 1344 | 355.15 | # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail. |
+| 1430 | 382 | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
+| 1430 | 383.3.d | # composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une |
+| 1432 | 117.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
+| 1432 | 340.1 | # l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans |
+| 1450 | 355.5.b | # une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a, |
+| 1452 | 359.3.f.1 | # la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module |
+| 1455 | 149.1 | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
+| 1455 | 359.2.d | # à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et |
+| 1456 | 137.3 | # l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à |
+| 1460 | 383.3.b | # d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux |
+| 1549 | 164.2 | # tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de |
+| 1615 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 1617 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 1617 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 1624 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1624 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1624 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 1624 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |

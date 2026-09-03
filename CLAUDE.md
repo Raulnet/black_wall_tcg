@@ -1069,8 +1069,53 @@ make kpi-coverage
 # HUIT décisions du relevé CPU ne sont pas rejouables par un humain parce que le SMART PASS les
 # accomplit pour lui. Détail : .agent/mesures.md#determiners-remesure, #self-nest-pas-une-cible,
 # #le-meme-evaluateur, #each-zone-battlefield, #les-refus-nommes-tiennent et #duree-cpu-56.
-# Aujourd'hui : 29 cartes sur 1 180 COMPILENT un effet, 177 sont exécutables sans rien exécuter,
-# et 974 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
+# `[Temporary]` (816) EST UNE CAPACITÉ QUE LE RÈGLEMENT ÉCRIT ET QU'AUCUN ARTEFACT NE PORTE, la
+# CINQUIÈME famille de `GrantableKeyword` et la première nommée par sa NATURE (task-57, 2026-09-03) :
+# la 816.1 en fait un *Triggered Ability keyword*, donc il ne modifie RIEN — ni la Might (807/814),
+# ni une permission de Move (810) ou de Play (822), ni l'assignation des dégâts (815) — il fait
+# PARTIR une capacité (383). 29 / 177 / 974 → 31 / 180 / 969, `inert` SEPT INCHANGÉ, listes de
+# corpus 91 / 100 → 92 / 101 (l'ÉCART reste 9, dix-septième mesure), `GameEvent` 16 → 17.
+# LES DEUX SOMMES SE REFERMENT AU CHIFFRE PRÈS : le mot-clef vaut 11 = 4 ENTRANTES (`ogn-180-298`
+# Fading Memories et `unl-070-219` Turn to Dust jouables ; `ogn-274-298` Sprite et `unl-t07`
+# exécutables, deux cartes TOKEN qu'aucune main ne tient) + 7 refusées PLUS PROFOND, dont UNE
+# (`sfd-104-221`) par un AUTRE mot-clef de son propre texte (`grant_keyword:deflect`) — le mouvement
+# de Ganking, d'Ambush, d'Accelerate, de Deflect et de Tank pour la SIXIÈME fois ; et l'événement
+# vaut 9 = 1 entrante (`unl-084-219` Sprite Queen, exécutable) + 8 plus profond.
+# LA TÂCHE `BeginningEffects` CESSE D'ÊTRE VIDE, et c'est la première des deux tâches nommées et
+# vides du tour à recevoir un producteur depuis la task-04 : `beginning_phase_started` (315.2.a.1)
+# est le QUINZIÈME émetteur du dépôt et le PREMIER QUI NE NOMME AUCUN OBJET — une phase n'est pas un
+# Game Object, donc `sourceInstanceId` vaut `null`, ce que les neuf écoutantes du corpus autorisent
+# toutes (`subject.object: any`, mesuré). Il ne reste qu'UNE tâche vide (317.1.a) ; les quatre autres
+# émetteurs de phase sont hors périmètre nommé (task-60).
+# ⚠️ AUCUNE CARTE NE RETOURNE AU REFUS, ce qui n'était jamais arrivé avec un émetteur : les neuf
+# écoutantes n'étaient pas comptées INERTES mais refusées sous `unemitted_event`, donc leur cri les
+# fait ENTRER au lieu de les rendre — `inert` ne bouge pas d'un cran, là où `became_mighty` (task-25)
+# et `returned` (task-53) faisaient remonter la troisième colonne.
+# LE SCHÉMA MONTE À 1.29 et c'est la capacité SYNTHÉTISÉE qui l'impose : sur les 15 porteuses,
+# SEPT impriment le mot-clef (dont deux tokens) et HUIT l'accordent par un `grant_keyword` en couche
+# Ability, donc plus de la MOITIÉ des Temporary d'une partie n'ont aucune capacité à lire.
+# `ChainItem::$sourceKeyword` et `PendingTrigger::$keyword` portent « c'est le MOT-CLEF qui écrit
+# cette capacité », et `abilityIndex` devient NULLABLE — il n'existe AUCUNE liste où compter un rang.
+# Un TROISIÈME `AbilitySection` aurait été le geste évident et il est FAUX : l'artefact n'en porte
+# que deux, et lui en inventer une troisième affirmerait qu'il contient cette capacité.
+# ⚠️ ET DEUX DÉFAUTS PLUS VIEUX QUE LA TASK SONT TOMBÉS AVEC, tous deux inatteignables avant elle :
+# `ChainItem::awaitsItsController()` lisait `sourceAbilityIndex === null` pour dire « c'est une
+# carte » — ce que `RiftboundChainView` `#source` contredisait depuis la task-19 — donc une capacité
+# synthétisée GELAIT la partie sous une attente `pay` à `detail: null` ; et `EffectExecutor::kill()`
+# passait par `onBoard()`, qui IGNORE `onSource`, donc la résolution rendait `steps: ["kill"]` sans
+# que rien ne meure. Le second était latent depuis la task-56 : `Kill` n'avait le droit de nommer sa
+# source que depuis cette task, et son premier occupant est LE RÈGLEMENT (816.1.b) plutôt qu'un nœud
+# du corpus — les dix `kill:determiner:self` du corpus butent tous plus tôt.
+# ⚠️ ET LE NOMBRE DE KILL PAR TEMPORARY EN PARTIE CPU EST ZÉRO, publié AVEC sa cause mesurée : sur
+# 34 sessions portant un Sprite, 22 le montrent mort avec une désignation de Combat et `damage: 4`
+# sur `might: 3`, et 33 le voient disparaître en phase MAIN — jamais à une Beginning Phase.
+# `first_play_then_first_move` mène le token au Battlefield le tour même et le Combat le tue (323.5)
+# avant que sa Beginning Phase n'arrive. Ce qui borne la mesure est la POLITIQUE et non le corpus,
+# pour la neuvième fois. Les lots `order_triggers` valent zéro pour la même raison — deux Temporary
+# vivants ensemble n'existent qu'au chemin HTTP. Détail : .agent/mesures.md#temporary-remesure,
+# #le-sprite-meurt-avant-son-tour et #duree-cpu-57.
+# Aujourd'hui : 31 cartes sur 1 180 COMPILENT un effet, 180 sont exécutables sans rien exécuter,
+# et 969 sont refusées, groupées par motif. (Le « 21 » que ce bloc publiait au titre de la task-54
 # était PÉRIMÉ D'UNE CARTE : la mesure d'entrée de la task-55, rejouée, rend 22 / 155 / 1 003 — et
 # c'est le dossier de la task-54 qui avait raison, pas cette ligne.) Les déclencheurs neutralisés
 # valent SEPT, et le détail est publié plutôt que résumé : `unit_stunned` ×6,
@@ -1117,8 +1162,14 @@ make kpi-coverage
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**91 et 100**, ÉCART **9**
-# depuis le 2026-09-02 — la task-56 fait entrer CINQ cartes de chaque côté sans toucher à l'écart,
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (**92 et 101**, ÉCART **9**
+# depuis le 2026-09-03 — la task-57 fait entrer UNE carte de chaque côté sans toucher à l'écart, ce
+# qui est la dix-septième mesure et la douzième fois qu'il survit : `unl-070-219` (Turn to Dust) est
+# un sort qui ne CIBLE pas, donc il entre des DEUX côtés. Les trois autres entrantes de la task sont
+# dehors pour deux motifs — `ogn-274-298` et `unl-t07` sont des cartes TOKEN, qu'aucune main ne
+# tient (179), et `ogn-180-298` demande un Power d'un domaine que les runes Mind du balayage ne
+# produisent pas, pour la DIX-SEPTIÈME fois ; elles valaient 91 et 100 depuis que
+# la task-56 fait entrer CINQ cartes de chaque côté sans toucher à l'écart,
 # ce qui est la seizième mesure et la onzième fois qu'il survit : les cinq (`ogn-197-298`/`a` Teemo
 # Scout, `ogs-006-024` Lux Illuminated, `sfd-020-221`/`a` Draven Vanquisher) ne CIBLENT pas depuis
 # une main — leur `self` désigne leur propre source, donc elles entrent des DEUX côtés. Les treize

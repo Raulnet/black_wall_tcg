@@ -154,3 +154,64 @@ task-56). Documentation : dossier (« livrée », écarts), **`.agent/mesures.md
 HUMAIN d'un lot de Temporary côté navigateur (le geste existe depuis la task-40, zéro JS attendu —
 vérifier que rien de servi ne change de forme) ; `[Flow]`, `[Repeat]`, `replacement`, `choose`
 (plan 5 et réserve) ; tout JS/CSS.
+
+---
+
+## LIVRÉE — 2026-09-03
+
+**Coverage 29 / 177 / 974 → 31 / 180 / 969**, `inert` **SEPT INCHANGÉ**, listes de corpus
+**91 / 100 → 92 / 101** (écart 9), `GameEvent` **16 → 17**, schéma **1.28 → 1.29**.
+Les deux sommes se referment au chiffre près : **11 = 4 + 0 + 7** et **9 = 1 + 0 + 8**.
+`make test` **2 291 → 2 303** verts, suites 2 303 = 1 483 + 218 + 499 + 103, PHPStan propre
+(baseline **inchangée**), `cs` propre, `rules-check` vert, `db-e2e` reconstruite et les **huit**
+plateaux pré-montés remontés. Détail : `.agent/mesures.md#temporary-remesure` et `#duree-cpu-57`.
+
+### Écarts au cadrage — nommés
+
+1. **`inert` ne bouge pas, et le cadrage prévoyait qu'il PUISSE monter ou descendre.** Les neuf
+   écoutantes de `beginning_phase_started` n'étaient pas comptées inertes mais refusées sous
+   `unemitted_event`, donc leur cri les fait **entrer** au lieu de les **rendre**. C'est le premier
+   émetteur du dossier dont aucune carte ne retourne au refus.
+
+2. **Le schéma monte pour une raison que le cadrage n'avait pas nommée.** Il annonçait un
+   élargissement du vocabulaire d'`activeEffects[].keyword` (précédent 1.20) — c'est vrai, et
+   **insuffisant** : une capacité que la 816.1.b **synthétise** n'est dans aucune des deux listes de
+   l'artefact, donc `ChainItem` et `PendingTrigger` ont eu besoin d'un champ neuf
+   (`sourceKeyword`) et `abilityIndex` a dû devenir **nullable**. Un troisième `AbilitySection`
+   aurait été le geste évident et il est faux.
+
+3. **Le premier occupant de « `Kill` peut nommer sa source » est LE RÈGLEMENT** (816.1.b) et non un
+   nœud du corpus : les dix `kill:determiner:self` que la task-56 a mesurés butent tous plus tôt.
+
+4. **Un numéro de règle a été inventé puis corrigé** : la première rédaction citait `183.1` pour les
+   mots-clefs d'un token. Il n'existe pas — la règle est la **184.3** (« *The effect may grant
+   temporary abilities or modifications to the token* »). Détecté par le recensement de citations
+   (`docs/rules-citations.md`, les « numéros inexistants »), corrigé dans quatre fichiers, le
+   recensement rendant **97** avant comme après.
+
+5. **`order_triggers` n'a toujours PAS d'occupant en partie CPU**, là où le cadrage espérait « son
+   premier occupant RÉEL ». Il en a un sur le chemin **HTTP** (`GameSessionTemporaryTest` monte deux
+   Temporary d'un même siège et constate l'attente), et zéro en partie — voir le point suivant.
+
+6. **Le nombre de Kill par Temporary en partie CPU est ZÉRO, avec sa cause mesurée** : le Sprite
+   naît à la Base, `first_play_then_first_move` le mène à un Battlefield le tour même, et le Combat
+   le tue avant sa Beginning Phase (22 des 34 sessions le montrent mort avec une désignation de
+   Combat et `damage: 4` sur Might 3 ; 33 sur 34 disparaissent en phase Main).
+   `.agent/mesures.md#le-sprite-meurt-avant-son-tour`.
+
+### Deux défauts plus vieux que la task, tombés avec elle
+
+- **`ChainItem::awaitsItsController()` lisait `sourceAbilityIndex === null`** pour distinguer une
+  carte d'une capacité, là où `RiftboundChainView` `#source` dit depuis la task-19 que le
+  discriminant est `kind`. Une capacité synthétisée (qui n'a pas de rang) était donc lue comme une
+  **carte** et **gelait la partie** sous une attente `pay` à `detail: null` ;
+- **`EffectExecutor::kill()` passait par `onBoard()`**, qui ignore `onSource` : la résolution
+  rendait `steps: ["kill"]` et **rien ne mourait**. Latent depuis la task-56, inatteignable tant
+  que `Kill` n'avait pas le droit de nommer sa source.
+
+### Ce qui n'a pas pu être vérifié depuis un worktree
+
+`make js-e2e` : un worktree frais ne porte que les fichiers suivis, donc il lui manque les 611 Mo
+de `public/images/game/*/cards/`. Le contrôle qui le remplace est celui du bloc `js-test` du
+`CLAUDE.md` racine, et **aucune ligne de JS/CSS n'a été écrite** — le geste d'ordre existe depuis
+la task-40 et rien de servi ne change de forme.

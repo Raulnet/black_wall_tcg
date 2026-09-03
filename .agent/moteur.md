@@ -1651,20 +1651,32 @@ activation dont la cible disparaît *entre* l'offre et l'exécution retomberait 
 plutôt que sur un gel — mais aucun pas ne s'insère entre les deux aujourd'hui, donc ce cas n'a
 aucun occupant et aucune ligne n'est écrite pour lui.
 
-> Remesure : [.agent/mesures.md#duree-cpu-44-2](../.agent/mesures.md#duree-cpu-44-2) — et les onze
-> relevés qui la suivent, jusqu'à `#duree-cpu-56` (déménagés le 2026-09-02).
+> Remesure : [.agent/mesures.md#duree-cpu-44-2](../.agent/mesures.md#duree-cpu-44-2) — et les douze
+> relevés qui la suivent, jusqu'à `#duree-cpu-57` (déménagés le 2026-09-02, la task-57 écrivant
+> directement dans `.agent/mesures.md` depuis le découpage).
 
-- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
-      vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
-      aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
-      écoutent `card_played`, `held` et `permanent_killed` ; `beginning_phase_started` et sa famille
-      attendent leurs émetteurs, et un effet **continu** attend une **passive exécutable** — le
-      résolveur, lui, applique quatre sources depuis la task-23 (`#le-resolveur-existe`), mais
-      aucune n'est une capacité continue : la 479 en fait l'exemple de la dépendance, et
-      `unsupported_ability: static` en compte 134. Les deux positions consomment
-      quand même un snapshot chacune, pour la raison qui n'a pas bougé : un tour qui sauterait
-      d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
-      doivent aller — c'est désormais une place réellement occupée ailleurs (le Scoring Step émet).
+- [x] **315.2.a.1 — ÉCRITE (task-57, 2026-09-03), et il n'en reste qu'UNE des deux.** La tâche
+      `BeginningEffects` cesse d'être vide : elle **émet** `beginning_phase_started`, que la 816.1.c
+      fait la Trigger Condition de `[Temporary]` — donc un game effect a bel et bien lieu là. C'est
+      le **quinzième** émetteur de `GameEvent` (16 → 17 avec lui) et le **premier qui ne nomme aucun
+      objet** : une phase n'est pas un Game Object, donc son `sourceInstanceId` est `null` et les
+      neuf écoutantes du corpus portent toutes `subject.object: any`.
+
+      **Ses NEUF écoutantes cessent d'être refusées sans qu'AUCUNE ne revienne au refus**, ce qui
+      distingue cet émetteur des cinq précédents : elles n'étaient pas comptées **inertes** mais
+      refusées sous `unemitted_event`, donc le cri les fait ENTRER (une exécutable) ou les laisse
+      tomber PLUS PROFOND (huit) — `inert` reste à **SEPT** au chiffre près, là où `became_mighty`
+      (task-25) et `returned` (task-53) faisaient remonter la troisième colonne.
+      Détail : `.agent/mesures.md#temporary-remesure`.
+
+- [ ] **317.1.a** — « game effects take place », et c'est la **dernière** tâche vide du tour. La
+      raison n'a pas bougé : aucune capacité du corpus n'écoute la fin d'un tour, et rien de ce que
+      ce moteur fait à ce moment-là ne crie quoi que ce soit. Elle consomme quand même un snapshot,
+      pour le motif qui n'a jamais bougé — un tour qui sauterait d'Awaken à Scoring aurait l'air
+      complet et personne ne saurait plus où les déclenchements doivent aller. Les **quatre autres**
+      émetteurs de phase (`cleanup_started`, `unit_readied`, `main_phase_started`,
+      `showdown_started`, `combat_opened`) sont **hors périmètre nommé** de la task-57 et
+      appartiennent à la task-60 : celle-ci n'a écrit QUE celui que `[Temporary]` écoute.
 - [x] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Écrite par la
       task-03** (`TurnTaskId::MainRunePool`), et elle a coûté une subtilité qu'il vaut mieux avoir
       lue : 316.2 rend la tâche Outstanding **dans** la Main Phase, donc cette position du tour est

@@ -553,7 +553,7 @@ Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un pla
 exacte plutôt qu'un défaut** : c'est la discipline que chaque montée de version doit tenir, et elle
 se justifie à chaque fois dans le docblock de la constante, pas ici.
 
-La dernière est la **1.28** (task-55, 2026-08-31) ; les seize précédentes se lisent
+La dernière est la **1.29** (task-57, 2026-09-03) ; les dix-sept précédentes se lisent
 dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
 lui manque.
 
@@ -907,6 +907,51 @@ ici « ce n'est pas un token » et « la question ne se pose pas » sont la mêm
 (186.1) mais son numéro reste consommé, sans quoi le suivant reprendrait un identifiant que le
 journal cite déjà. C'est la stance de `randomizerFor()` — un compteur d'occurrences qui voyage dans
 le payload et ne se rejoue pas.
+
+La **1.29** (task-57, 2026-09-03) a élargi **deux** champs et n'en a ajouté qu'un seul de
+neuf — parce qu'une capacité **SYNTHÉTISÉE** par le règlement pose une question qu'aucun plateau ne
+savait poser : *de quoi cette capacité est-elle faite, quand aucun artefact ne la porte ?*
+
+```
+816.1.b. Temporary is functionally short for "At the start of this permanent's controller's
+         Beginning Phase, before scoring, kill this."
+816.3.   Temporary is a characteristic.
+```
+
+- **`ChainItem::$sourceKeyword`** et **`PendingTrigger::$keyword`** — le `TriggeredKeyword` qui
+  **ÉCRIT** la capacité, `null` quand elle se lit dans un artefact. C'est la clef neuve, et elle
+  arrive avec son corollaire : **`PendingTrigger::$abilityIndex` devient NULLABLE**, parce qu'il
+  n'existe **aucune liste** où compter un rang ;
+- **`activeEffects[].keyword`** peut désormais porter `"temporary"` — le vocabulaire s'élargit une
+  cinquième fois après `assault`/`shield` (1.18), `ganking` (1.20), `tank` et les mots-clefs de Play.
+
+**UN TROISIÈME `AbilitySection` AURAIT ÉTÉ LE GESTE ÉVIDENT, ET IL EST FAUX.** La 1.22 a appris que
+« *un rang seul a cessé d'être une adresse* » parce que l'artefact porte **deux** listes (schéma
+CardAst 2.151) ; ici il n'y en a pas une troisième — la capacité n'est dans **aucune** des deux, et
+lui inventer une section affirmerait qu'un artefact la contient. Le champ dit donc ce qui est vrai :
+c'est le **mot-clef** qui la définit, et le compilateur la fabrique
+(`RiftboundEffectCompiler::compileKeywordAbility()`).
+
+**Elle est stockée parce que rien ne la redérive**, et c'est le motif de la 1.21 à un cran de plus :
+deux items de capacité posés sur la Chain sont **indiscernables** une fois écrits — même `kind`,
+même `origin: null`, même source qui ne bouge pas (377.3.a.1) —, donc *par quoi celui-ci est
+défini* n'est lisible nulle part ailleurs. Une partie reprise sur un Temporary en attente irait
+chercher `abilities[null]` et **lèverait**, ou pire, résoudrait la mauvaise capacité de la source.
+
+**MESURÉ, et c'est ce qui a rendu le champ obligatoire plutôt que commode** : sur les 15 porteuses
+du corpus, **7 impriment** le mot-clef (dont **deux cartes token**) et **8 l'accordent** par un
+`grant_keyword` en couche Ability — donc **plus de la moitié** des Temporary d'une partie n'ont
+aucune capacité à lire, par construction.
+
+**Un payload 1.28 se lit « aucune capacité n'est écrite par un mot-clef »**, et c'est la lecture
+**EXACTE** plutôt qu'un défaut : `compileKeywordAbility()` n'existait pas, `[Temporary]` était
+refusé par son nom (`unsupported_keyword: temporary`, 9 cartes) et `beginning_phase_started`
+n'avait aucun émetteur — aucun plateau 1.28 ne pouvait donc porter une capacité synthétisée.
+
+**Et la relecture LÈVE sur une valeur inconnue** (`TriggeredKeyword::from()`), la stance
+d'`AbilitySection::from()`, de `SuspensionStage::from()` et de `GrantableKeywords::from()` : un
+mot-clef d'une sixième famille ne doit pas se lire comme un `null`, sans quoi le moteur résoudrait
+une capacité que personne n'a écrite.
 
 La **1.19** (task-25, 2026-08-25) a ajouté `lastObservedMight` sur chaque `CardInstance` — la
 **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709, voir `CardInstance::$lastObservedMight`).

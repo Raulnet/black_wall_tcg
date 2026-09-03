@@ -4292,3 +4292,107 @@ désignation n'ait lieu**.
 juge une politique. Ce qui est mesuré est le **nombre de cartes jouables** et ce qu'un `self`
 applique — et **personne ne CHOISIT** un `self` ni un `each` : ils viennent avec l'instruction, ce
 qui rend ces deux relevés indépendants de toute politique pour la seconde fois après la task-55.
+
+<a id="temporary-remesure"></a>
+#### Ce que `[Temporary]` (816) a déplacé — remesuré le 2026-09-03 (task-57)
+
+**`riftbound:effects:coverage` rend 29 / 177 / 974 → 31 / 180 / 969**, `inert` **SEPT INCHANGÉ**
+(`unit_stunned` ×6, `card_seen_while_looking` ×1), listes de corpus **91 / 100 → 92 / 101**
+(l'ÉCART reste **9**, pour la dix-septième mesure). `GameEvent` passe de **16 à 17** émetteurs et
+`UnemittedEvent` perd `beginning_phase_started`.
+
+**LES DEUX SOMMES SE REFERMENT AU CHIFFRE PRÈS**, et c'est ce que le cadrage demandait :
+
+| Somme | Total | Entrantes | Refusées PAR LEUR NOM | Refusées PLUS PROFOND |
+|---|---|---|---|---|
+| le mot-clef (`temporary` 9 + `grant_keyword:temporary` 2) | **11** | **4** | 0 | **7** |
+| l'événement (`unemitted_event: beginning_phase_started`) | **9** | **1** | 0 | **8** |
+
+Les quatre entrantes du mot-clef : `ogn-180-298` (Fading Memories) et `unl-070-219` (Turn to Dust)
+**jouables**, `ogn-274-298` (Sprite) et `unl-t07` **exécutables** — les deux dernières sont des
+cartes TOKEN, donc aucune main ne les tient. Sur les sept refusées plus profond, **six** changent
+de catégorie et **une** — `sfd-104-221` — tombe sous `unsupported_keyword: grant_keyword:deflect`,
+c'est-à-dire un AUTRE mot-clef de son propre texte : le mouvement de Ganking, d'Ambush,
+d'Accelerate, de Deflect et de Tank pour la **sixième** fois.
+
+L'entrante de l'événement est `unl-084-219` (Sprite Queen), **exécutable**.
+
+**AUCUNE CARTE NE RETOURNE AU REFUS**, ce qui distingue cet émetteur des cinq précédents : les
+neuf écoutantes de `beginning_phase_started` n'étaient pas comptées **inertes** — elles étaient
+refusées sous `unemitted_event`, donc leur cri les fait ENTRER au lieu de les rendre. C'est
+pourquoi `inert` ne bouge pas d'un cran, là où `became_mighty` (task-25) et `returned` (task-53)
+faisaient remonter la troisième colonne.
+
+**LE MOT-CLEF EST LA CINQUIÈME FAMILLE DE `GrantableKeyword`**, après Might (807/814), Move (810),
+Play (822) et Assignment (815) — et la première nommée par sa **NATURE** plutôt que par ce qu'elle
+modifie : la 816.1 en fait un *Triggered Ability keyword*, donc il ne modifie **rien** et fait
+PARTIR une capacité (383). Les trois lecteurs du registre l'ont reçue **sans qu'aucun ne bouge
+d'une ligne**, pour la seconde fois consécutive après `AssignmentKeyword`.
+
+**LA CAPACITÉ EST SYNTHÉTISÉE PAR LE MOTEUR ET N'EST DANS AUCUN ARTEFACT** (816.1.b), et c'est ce
+qui a coûté le champ de schéma : sur les 15 porteuses, **7 impriment** le mot-clef (dont deux
+tokens) et **8 l'accordent** par un `grant_keyword` en couche Ability — un Temporary accordé, ou
+porté par un token, n'a **aucune** capacité à lire. `ChainItem::$sourceKeyword` et
+`PendingTrigger::$keyword` portent donc « c'est le MOT-CLEF qui écrit cette capacité », et
+`abilityIndex` devient nullable : il n'y a **aucune liste** où compter un rang. Un troisième
+`AbilitySection` aurait été le geste évident et il est FAUX — l'artefact n'en porte que deux.
+
+<a id="duree-cpu-57"></a>
+#### La remesure CPU contre CPU — 2026-09-03 (task-57)
+
+**LA PAIRE DE RÉFÉRENCE NE BOUGE PAS D'UN CHIFFRE**, graine par graine :
+
+| `Lux Proving Grounds` / `Garen Proving Grounds`, 30 graines | demi-tours | victoires | pas | cartes | taps | cibles | résolutions |
+|---|---|---|---|---|---|---|---|
+| avant (`main` `e67d6b8`) | 17 / 34 / 23,5 / σ 4,5 | 21 – 9 | 12 378 | 506 | 2 433 | 55 | 349 |
+| après | 17 / 34 / 23,5 / σ 4,5 | 21 – 9 | 12 378 | 506 | 2 433 | 55 | 349 |
+
+Le motif est **structurel et non chanceux** : aucune des deux listes ne porte une des 15 porteuses
+du mot-clef ni un créateur de Sprite, donc rien de cette task ne peut y partir. C'est le cas de
+`Fae Dragon`, de `combat_won`, de `Captain Farron` et d'`Icevale Archer` pour la **sixième** fois.
+
+**LA SECONDE PAIRE A DONC ÉTÉ CHOISIE SUR CE QUE LE DECK JOUE**, en balayant les 36 listes contre
+les porteuses : `Jayce Aurora Blue 1` (3 × Turn to Dust, 1 × Sprite Queen, 2 × Sprite Burst) contre
+`Garen Proving Grounds`.
+
+| 30 graines | demi-tours | victoires | pas | cartes | taps | résolutions |
+|---|---|---|---|---|---|---|
+| avant | 17 / 22 / 18,5 / σ 1,3 | 0 – 30 | 6 515 | 143 | 652 | **0** |
+| après | 17 / 23 / 18,7 / σ 1,6 | **1 – 29** | 6 839 | 154 | 734 | **11** (`create_object` 10, `deal_damage` 1) |
+
+**Trois graines sur trente diffèrent** (3, 11, 18), et le siège 0 gagne sa **première** partie de
+cette paire. Les résolutions passent de **zéro à onze** : c'est la première fois que ce deck
+exécute quoi que ce soit.
+
+<a id="le-sprite-meurt-avant-son-tour"></a>
+**⚠️ ET LE NOMBRE DE KILL PAR TEMPORARY EST ZÉRO — la cause est MESURÉE et non supposée.** Le
+cadrage demandait de le publier, zéro compris ; le publier sans son motif aurait laissé croire à un
+émetteur muet, ce qu'il n'est pas.
+
+Trois sondes, dans l'ordre où elles ont été faites :
+
+- **`Jayce` / `Garen`, 30 graines** : `create_object` 10, **aucune** ligne `kill` ;
+- **`Jayce` / `Lux`, 60 graines** : `create_object` 24 et `kill` **74** — et ces 74 ne sont PAS des
+  Temporary : la paire de référence porte **déjà `kill` 50 AVANT** la task, donc ce sont les sorts
+  de Lux. Une colonne qui monte n'est pas une colonne qu'on a fait monter ;
+- **la base de mesure, interrogée directement** : **34** sessions portent un Sprite
+  (`t0:ogn-274-298`, la carte qui IMPRIME le mot-clef). Sur le dernier instantané où le token
+  existe encore, **22 sur 34** portent une désignation de Combat **et** des dégâts (`damage: 4` sur
+  `lastObservedMight: 3`), et **33 sur 34** disparaissent en phase **MAIN** — jamais à une
+  Beginning Phase.
+
+Le Sprite naît à la Base, `first_play_then_first_move` le mène à un Battlefield **le tour même**,
+et le Combat le tue par la 323.5 (dégâts létaux) avant que la Beginning Phase de son contrôleur
+n'arrive. **Ce qui borne cette mesure est la POLITIQUE CPU et non le corpus**, pour la neuvième
+fois du dossier — et c'est le pendant exact de `#never-activates` : un aveu nommé déplace un
+chiffre qu'aucune règle ne déplace.
+
+**LES LOTS `order_triggers` VALENT ZÉRO EUX AUSSI**, et pour la même raison : deux Temporary d'un
+même siège au même Beginning Phase demandent deux tokens **vivants** en même temps, ce que la
+phrase ci-dessus rend impossible. Le producteur RÉEL que le cadrage espérait n'est donc pas
+atteint par une partie CPU — il l'est par le chemin HTTP, où `GameSessionTemporaryTest` monte deux
+Temporary d'un même siège et constate l'attente.
+
+**Ce que ça ne dit PAS**, et c'est la phrase des trente remesures précédentes : rien ici ne juge une
+politique. Ce qui est mesuré est le nombre de cartes jouables et ce qu'un `[Temporary]` tue — jamais
+qu'il soit bon de créer un Sprite.
