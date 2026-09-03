@@ -42,6 +42,15 @@ et une question). Le quatrième, `Weaponmaster` (821, 18 cartes), dépend de la 
 | `quick_draw` | 4 / 2 | 4 | aucun | les 2 accordés le sont par `Jax, Unmatched` à « *each Equipment in your HAND* » — une passive sur une zone hors Board |
 | `vision` | 13 / 2 | 13 | `predict` (`unsupported_effect` ×11 — dont `Diana, Lunari`, task-60) | les 2 accordés : `Gemcraft Seer` (« *other friendly units have* ») et `Forecaster` (« *your Mechs have* », un tag) |
 
+**Le texte entre parenthèses est le RAPPEL du mot-clef, jamais une règle de carte** (précision
+Raulnet, 2026-09-03) : « *(When you play me, look at the top card of your Main Deck. You may recycle
+it.)* » est la définition de `[Vision]`, et `[Vision 2]` voudrait dire « regarde les deux premières,
+recycle celles que tu veux ». La grammaire le range déjà dans `reminderText` sans le parser
+(`KeywordAbilityResolver`, `AstAssembler`) — un test le tient. Le moteur lit le **mot-clef et sa
+valeur**, jamais le rappel : `[Hunt 2]`/`[Hunt 3]` existent au corpus (6 + 1), `[Vision]` y est
+toujours nu (13, `value: null`) — X vaut 1 quand il est omis (436.3.a, et le rappel de `[Hunt]`
+« *gain 1 XP* »), et **tout ce qui suit est écrit pour X**, pas pour 1.
+
 **`Player::$xp` EXISTE (`Player.php` ligne 40) avec un lecteur (`xp()`) et AUCUN écrivain** dans
 `src/` — le champ est en avance sur son producteur, le cas d'`attachedToInstanceId` avant la
 task-30. **`Recycle` existe** (`Game/Action/Recycle`), le regard sur le dessus du Main Deck aussi
@@ -116,20 +125,26 @@ n'est pas une Game Action 4xx — précédent `return`, task-53), `RiftboundSess
 8. **Synthèse** : `TriggeredKeyword::Vision`, oreille sur l'entrée sur le Board de la source
    (817.1.c « *the permanent entering the Board* » — `card_played` pour une carte jouée ; un token
    créé ou un objet `return`é ENTRE aussi : mesurer si un événement d'entrée existe, sinon
-   `card_played` seul et le dire), effet `predict 1` (436.3.a). 817.2 : chaque instance part
+   `card_played` seul et le dire), effet `predict X` — X la valeur du mot-clef, 1 quand il est
+   omis (436.3.a). 817.2 : chaque instance part
    SÉPARÉMENT (l'inverse de 816.2/819.2) — `Gemcraft Seer` + une unité qui l'imprime = deux
    capacités, et 817.2.b dit qu'elles verront la même carte si rien ne bouge entre les deux.
 9. **⚖️ n°1 (tranché par la règle et le précédent — À CONFIRMER PAR RAULNET avant le lancement,
    parce qu'il touche le contrat d'état §12.12)** : Predict est une **décision** (« *choosing
    whether or not to Recycle* ») pendant une résolution, sur une information PRIVÉE (on regarde le
    dessus de SON deck). C'est la forme exacte de la 422.1.a — `AwaitingKind::Choice`, `detail`
-   `{stepIndex, remaining, source, candidates}` masqué au siège attendu, candidates = les X cartes
-   du dessus du Main Deck (recomputées depuis l'ordre du deck, RIEN à stocker : `SuspendedResolution`
-   porte déjà le rang et le compte dû, schéma 1.15) — avec **une action de plus dans la même
-   offre** : `predict:{stepIndex}:keep` (436.1.a « *any number … including zero* » — la sortie
-   « je n'en recycle aucune », le précédent de `basecost:decline:` à la task-52). `choice:{step}:
-   {instance}` recycle UNE carte (416, `Game/Action/Recycle`) et redemande tant que `remaining > 0`
-   (422.5 pour la troisième fois) ; `keep` referme. **Ce n'est PAS la piste réfutée de la task-52
+   `{stepIndex, remaining, source, candidates}` masqué au siège attendu, candidates = les **X**
+   cartes du dessus du Main Deck (recomputées depuis l'ordre du deck, RIEN à stocker :
+   `SuspendedResolution` porte déjà le rang et le compte dû, schéma 1.15) — avec **une action de
+   plus dans la même offre** : `predict:{stepIndex}:keep` (436.1.a « *any number … including
+   zero* » — la sortie « je garde le reste », le précédent de `basecost:decline:` à la task-52).
+   `choice:{step}:{instance}` recycle UNE des candidates (416, `Game/Action/Recycle`) et redemande
+   sur celles qui restent tant que `remaining > 0` (422.5 pour la troisième fois) ; `keep` referme
+   à tout moment, zéro recyclée compris. **Écrit pour X et non pour 1** : un `[Vision 2]` n'existe
+   pas encore au corpus, mais la forme est celle de la famille (`[Hunt 2]`), et un handler qui ne
+   saurait que 1 serait la machinerie à réécrire au premier Set. Les cartes gardées restent dans
+   leur ordre — la 436.1.a laisse les remettre « *in any order* », une question d'ORDRE sans
+   occupant (X = 1 partout au corpus), nommée hors périmètre et non écrite. **Ce n'est PAS la piste réfutée de la task-52
    T2** : la réfutation portait sur `target` (355.8, des objets du Board, où « aucune » aurait fait
    du mistargeting un vocabulaire de décision) ; ici la règle ÉCRIT que zéro est une réponse.
    `asksForACardInHand()` : la zone est le Main Deck et non la main — étendre le prédicat au sens
@@ -137,8 +152,7 @@ n'est pas une Game Action 4xx — précédent `return`, task-53), `RiftboundSess
    **Politique CPU, un aveu** : `keeps_top_card` (ne recycle jamais) — hors `policyFor()`, le
    précédent d'`OptionalCostPolicy`. **Zéro JS** : le module `discard.js` répond à `choice:` par le
    glissé main → Trash, il ne connaît ni le deck ni `keep` — l'écart est DATÉ ici, la porte
-   navigateur de Predict est une tranche de plateau à part (la remise en ordre de 436.1.a n'a aucun
-   occupant : mesurer que tous les `predict` du corpus valent X = 1 ; sinon refuser `predict:X>1`).
+   navigateur de Predict est une tranche de plateau à part.
 10. **Handler `predict`** : les 11 nœuds `predict` du corpus (dont `Diana, Lunari` de la 60) le
     partagent — Vision n'est qu'un producteur de plus. 436.4 : moins de cartes que X → autant que
     possible, sans Burn Out (436.4.a). Règle 436 = Limited Action (436.2) : pas une 4xx non plus →
