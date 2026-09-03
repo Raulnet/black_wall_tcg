@@ -1,115 +1,124 @@
-# Task 62 — Alléger le contexte auto-chargé : le journal déménage, la doctrine reste
+# Task 62 — Le `CLAUDE.md` et les `.agent/*.md` ne portent plus d'historique : les décisions vont en ADR, les livraisons dans leur dossier, les mesures dans `mesures.md`
 
-**Cadrée le 2026-09-03 (décision Raulnet, sur mesure), à lancer ENTRE la 58 et la 59 — une task de
-DOCUMENTATION, zéro ligne de `src/`.** Modèle à trancher par Raulnet (Sonnet suffit à un
-déménagement mot pour mot ; le précédent du 2026-09-02 était Opus). **Discipline de contexte** : les
-fichiers à déménager sont GROS par définition — ne jamais en lire un en entier, travailler par
-`grep -n "^### \|^<a id\|^\*\*"` puis `sed -n` par tranches ≤ 80 lignes, déplacer par script et
-non par copier-coller à la main. **Elle attend le merge de la 58**, qui écrit dans quatre des
-fichiers concernés (`moteur.md`, `routing.md`, `database.md`, `CLAUDE.md`) — la lancer avant
-produirait un conflit sur chacun.
+**Cadrée le 2026-09-03 (décision Raulnet), RECADRÉE le même jour** : la première version déménageait
+le journal dans `.agent/historique/`, un fichier par source. **Raulnet a tranché autrement, et c'est
+une règle de dépôt** : *l'historique des tasks et des choix de conception se stocke dans des ADR sous
+`docs/adr/`, et le `CLAUDE.md` ne contient au maximum que des liens vers ces ADR.* Une task de
+DOCUMENTATION, zéro ligne de `src/`, à lancer **ENTRE la 58 et la 59** (la 58 écrit dans quatre des
+fichiers concernés). Modèle à trancher par Raulnet (Sonnet proposé). **Discipline de contexte** : les
+fichiers sont GROS par définition — jamais en entier, `grep -n "^### \|^<a id\|^\*\*\|⚖️"` puis
+`sed -n` par tranches ≤ 80 lignes, déplacements par script.
 
 ## Le fait
 
-Le `CLAUDE.md` racine importe douze fichiers `.agent/*.md`, et cet ensemble est renvoyé au modèle
-**à chaque appel d'outil**, pour chaque agent comme pour la session qui le supervise. Mesuré le
-2026-09-03 sur `main` `9bd778d` :
+Le `CLAUDE.md` racine importe douze fichiers `.agent/*.md`, renvoyés au modèle **à chaque appel
+d'outil**, pour chaque agent comme pour la session qui le supervise. Mesuré le 2026-09-03 :
 
-| Fichier | Tokens par tour (≈ octets / 4) | Part de journal daté |
+| Fichier | Tokens par tour | Journal daté | Arbitrages `⚖️` |
+|---|---|---|---|
+| `.agent/moteur.md` | 45 100 | **70 %** | 24 |
+| `CLAUDE.md` racine | 35 600 | bloc `## Commands` : 33 000 dont **1 600 de commandes** et 31 400 de commentaires | 17 |
+| `.agent/plateau.md` | 25 700 | **64 %** | 13 |
+| `.agent/database.md` | 19 300 | 31 % (dix-huit récits de version) | 10 |
+| `.agent/routing.md` | 18 400 | 39 % | 13 |
+| `.agent/plan-de-deck.md` | 10 000 | 49 % | 11 |
+| `.agent/ai.md` | 4 000 | 67 % | 7 |
+| les cinq autres | 8 500 | — | — |
+| **Total** | **≈ 168 000** | | **≈ 95**, dont 16 « décision Raulnet » |
+
+L'agent de la task-58 au même moment : **387 appels**, ≈ 103 000 tokens de résultats CUMULÉS, ≈ 400
+de texte émis — son travail propre pèse moins d'un pour cent de ce qu'on lui recharge
+(387 × 168 000 ≈ 65 millions, servis du cache pour l'essentiel). L'effort medium n'a pas touché ce
+poste, qui n'est pas un poste de réflexion.
+
+**Ce que ce journal EST, et pourquoi il n'a rien à faire dans un fichier de doctrine** : chaque
+« *⚠️ … LE 2026-… (task-NN, ⚖️ n°K)* » est le récit d'une DÉCISION (le ⚖️, ses options, celle qui a
+été prise et pourquoi) suivi d'une LIVRAISON (ce qui a bougé, mesuré). La première est un ADR qui n'a
+pas encore sa forme ; la seconde est déjà dans `docs/tasks/task-NN-*.md` (64 dossiers, chacun avec sa
+section « LIVRÉE ») ou dans `.agent/mesures.md` (73 blocs de remesure). Les fichiers importés
+portent donc en double ce que le dépôt range déjà ailleurs — moins bien, parce qu'un récit inséré
+dans un paragraphe de contrat n'a ni titre, ni statut, ni date en tête.
+
+## Ce qui va où — la règle, pas seulement le tri
+
+| Nature du bloc | Destination | Forme |
 |---|---|---|
-| `.agent/moteur.md` | 45 100 | **70 %** |
-| `CLAUDE.md` racine | 35 600 | le bloc `## Commands` seul : **33 000**, dont 1 600 de commandes et **31 400 de commentaires** |
-| `.agent/plateau.md` | 25 700 | **64 %** |
-| `.agent/database.md` | 19 300 | 31 % (les dix-huit versions du schéma) |
-| `.agent/routing.md` | 18 400 | 39 % |
-| `.agent/plan-de-deck.md` | 10 000 | 49 % |
-| `.agent/ai.md` | 4 000 | 67 % |
-| les cinq autres | 8 500 | — |
-| **Total** | **≈ 168 000** | |
+| une DÉCISION (un `⚖️` tranché, une « décision Raulnet », une doctrine adoptée à une date) | **`docs/adr/NNNN-titre.md`**, un fichier par décision | en-tête ADR composé + le texte d'origine **mot pour mot** en corps |
+| une LIVRAISON (« *La tranche N (date) …* », « *✅ … DEPUIS LE* », « *Deux choses valent d'être retenues* ») | le dossier `docs/tasks/task-NN-*.md` de la task qui l'a livrée | mot pour mot, dans sa section « LIVRÉE » ou une section « Journal des .agent » ajoutée — jamais deux copies |
+| une MESURE (« *Mesuré : …* », un tableau de remesure, un compte avant/après) | `.agent/mesures.md`, qui existe pour ça | mot pour mot, ancre conservée |
+| la DOCTRINE (un contrat, un invariant, une règle citée avec ce qu'elle décide, l'état COURANT d'une chose, un tableau « écarté / pourquoi / ce qui le débloque ») | **reste** dans le fichier importé | inchangée, suivie d'un lien vers l'ADR qui l'a décidée |
+| un bloc DOUTEUX | **reste** | le rapport le nomme — garder coûte quelques centaines de tokens, déménager coûte de n'être lu par personne |
 
-L'agent de la task-58, mesuré au même moment : **387 appels d'outils**, ≈ 103 000 tokens de
-résultats CUMULÉS (aucun au-dessus de 8 Ko), ≈ 400 tokens de texte émis. Son travail propre pèse
-moins d'un pour cent de ce qu'on lui recharge : 387 × 168 000 ≈ **65 millions** de tokens d'entrée,
-servis du cache pour l'essentiel, comptés quand même. Passer l'effort en medium n'a pas touché ce
-poste, parce que ce n'est pas un poste de réflexion.
-
-**Le précédent est le découpage du 2026-09-02** (décision Raulnet du 2026-09-01) : les 73 blocs de
-remesure de `moteur.md` ont déménagé MOT POUR MOT dans `.agent/mesures.md`, non importé, consulté par
-`grep` sur son ancre — 470 Ko → 176 Ko. Cette task fait la même chose une couche plus loin, sur les
-sept fichiers, avec la même règle : **rien n'est résumé, reformulé ni « amélioré » en passant**. Un
-journal qu'on réécrit en le déplaçant cesse d'être une mesure.
-
-## Le critère de tri — ce qui reste, ce qui part
-
-**Reste** (la doctrine) : un contrat (la forme d'un champ servi, une clef et sa règle), un invariant
-(« *jamais deux listes* », « *une version dit ce qu'un payload peut PORTER* »), un « ne jamais », une
-règle citée avec ce qu'elle décide, l'**état courant** d'une chose (la version du schéma d'aujourd'hui,
-les neuf attentes et leur règle, la liste des commandes et ce que chacune fait en trois lignes), et
-les tableaux « écarté / pourquoi / ce qui le débloque ».
-
-**Part** (le journal) : tout paragraphe qui raconte UNE tranche à UNE date — « *La tranche N
-(2026-…) …* », « *⚠️ … LE 2026-…* », « *✅ … DEPUIS LE …* », « *Mesuré : …* », les remesures, les
-« *Deux choses valent d'être retenues* » d'une livraison, les dix-huit récits de montée de version de
-`database.md` (chacun réduit à UNE ligne dans la table des versions : le numéro, la task, ce qu'un
-payload plus ancien se lit), et le journal de chantier du bloc `## Commands`.
-
-**Un bloc DOUTEUX reste en place.** Le sens sûr est de garder : déménager un paragraphe de doctrine
-lui coûte d'être lu par personne, garder un paragraphe de journal coûte quelques centaines de tokens.
-Le rapport nomme les blocs laissés par doute.
+**Le corps d'un ADR est le texte d'origine, jamais une réécriture** : c'est la règle du découpage du
+2026-09-02 (« *mot pour mot, sans réécriture* »), et un journal qu'on résume en le déplaçant cesse
+d'être une mesure. Seul l'**en-tête** est composé, et il ne dit rien que le corps ne dise déjà.
 
 ## Spécification
 
-1. **Destinations, NON importées** (la stance de `mesures.md`) : un répertoire `.agent/historique/`
-   avec un fichier par source — `moteur.md`, `plateau.md`, `database.md`, `routing.md`,
-   `plan-de-deck.md`, `ai.md`, et `commandes.md` pour le bloc du `CLAUDE.md` racine. `mesures.md` ne
-   bouge pas (il est déjà là où il doit être) ; un renvoi vers lui reste un renvoi vers lui.
-2. **Déménagement MOT POUR MOT, par script** : chaque bloc déplacé est copié tel quel, ses ancres
-   `<a id="…">` comprises (32 dans `moteur.md`, 20 dans `plateau.md` — **aucune ne change d'un
-   caractère**), et laisse derrière lui **UNE ligne de renvoi** dans le fichier d'origine, à
-   l'endroit exact : « *> Journal : [.agent/historique/plateau.md#ancre](…) — déménagé le
-   2026-09-… .* ». Une ancre qui n'a pas de bloc à elle en reçoit une avant de partir.
-3. **Les 22 références externes** (`src`, `docs`, `tests`, `CLAUDE.md`, `.agent`) qui citent
-   `.agent/{fichier}.md#ancre` sont corrigées par `sed`, jamais à la main, et VÉRIFIÉES : un script
-   `tools/docs/check_anchors.py` (Python 3 standard, sur l'hôte, la stance de `tools/rules/`) liste
-   toute référence `.agent/…#ancre` du dépôt et échoue si l'ancre n'existe pas dans le fichier cité
-   — il est lancé AVANT le déménagement (il doit être vert sur `main`, sinon le dire) et après.
-4. **Le bloc `## Commands`** garde chaque commande et un commentaire de **trois lignes au plus** —
-   ce qu'elle fait, ce qu'elle ne fait pas, où lire le reste — et pointe vers
-   `.agent/historique/commandes.md` par section. Conséquence à écrire : le paragraphe « *⚠️ AND THIS
-   FILE BREAKS ITS OWN RULE* » (task-47 — les citations de règles du `CLAUDE.md` racine sont TOUTES
-   dans ce bloc) change de vérité : les citations partent avec le journal, le compte du recensement
-   descend, et le paragraphe le dit avec le chiffre d'après plutôt que d'être supprimé.
-5. **`database.md`** : la section des versions du schéma devient une TABLE (version, task, date, ce
-   qu'un payload plus ancien se lit, où lire le récit) + le paragraphe de discipline qui la précède ;
-   les dix-huit récits partent. Le docblock de `Boardgame::SCHEMA_VERSION` reste la source du
-   raisonnement, comme la section le dit déjà.
-6. **`.agent/mesures.md` et `CLAUDE.md`** : la note « *`.agent/mesures.md` existe depuis le
-   2026-09-02 et n'est PAS importé* » s'élargit au répertoire `historique/`, en une phrase.
-7. **Une MESURE, pas un seuil** : une cible `make context-size` (`tools/docs/context_size.py`)
-   imprime les tokens par fichier importé et le total — la stance de `deck-baseline` : ce dépôt
-   n'écrit pas de plafond choisi, il publie un nombre et le diff dit s'il a bougé. Le rapport de la
-   task publie avant/après ; la cible reste pour les suivantes.
-8. **`make rules-index` puis `make rules-check`** : le recensement des citations compte PAR FICHIER
-   (task-47), donc déplacer des paragraphes qui citent des règles le déplace — régénérer, et
-   vérifier que le TOTAL de citations ne bouge pas (un journal déménagé cite autant qu'avant) : c'est
-   l'assertion « mot pour mot » vérifiée par un outil qui existe déjà.
+1. **La forme d'un ADR** (`docs/adr/0000-format-des-adr.md`, le premier, qui se décrit lui-même) :
+   `# ADR NNNN — Titre`, puis **Date** (celle de la décision, pas celle du déménagement), **Statut**
+   (`acceptée` / `remplacée par ADR-…` / `écartée`), **Décideur** (Raulnet, ou « tranché par la règle
+   N »), **Task** (`docs/tasks/task-NN-…`), **Contexte** (une phrase), **Décision** (une phrase),
+   **Conséquences** (une phrase par conséquence nommée dans le corps), **Corps** (le texte d'origine,
+   mot pour mot, ses ancres comprises), **Origine** (le fichier et l'ancre d'où il vient, avec le
+   commit). Numérotation **chronologique par date de décision** (`0001` = la plus ancienne), quatre
+   chiffres. Un `docs/adr/README.md` généré liste les ADR par numéro avec date et titre — **généré**,
+   jamais tenu à la main (`tools/docs/adr_index.py`, Python 3 standard sur l'hôte, la stance de
+   `tools/rules/`).
+2. **Inventaire AVANT de déplacer** : un script parcourt les sept fichiers, découpe par paragraphe,
+   classe chaque bloc dans une des cinq natures par ses marques (`⚖️`, « décision Raulnet », date,
+   « Mesuré », « La tranche », `✅`, `⚠️`) et produit un tableau **publié dans le dossier** : combien
+   de blocs, de tokens, vers où. Le tri automatique est une PROPOSITION ; la lecture bloc par bloc
+   décide, et un bloc où décision et livraison se mêlent se coupe à la phrase — la décision en ADR, la
+   livraison dans le dossier, un lien de l'un vers l'autre.
+3. **Déménagement par script, mot pour mot**, ancres comprises (32 dans `moteur.md`, 20 dans
+   `plateau.md` — **aucune ne change d'un caractère**, elle suit son bloc). Chaque bloc parti laisse
+   **UNE ligne** à sa place : « *> Décidé : [ADR 0012 — Le grain d'un refus est l'action](../docs/adr/
+   0012-….md)* » ou « *> Livré : task-40 T3, [dossier](…)#…* » ou « *> Mesuré : [mesures.md#ancre]* ».
+   Les **22 références externes** `.agent/{fichier}.md#ancre` (`src`, `docs`, `tests`, `CLAUDE.md`,
+   `.agent`) sont corrigées par `sed` et VÉRIFIÉES par `tools/docs/check_anchors.py` : toute
+   référence `…/x.md#ancre` du dépôt doit résoudre, avant (vert sur `main`, sinon le dire) et après.
+4. **Le `CLAUDE.md` racine** : le bloc `## Commands` garde chaque commande avec **une ligne** de
+   propos et **un lien** — vers l'ADR qui l'a décidée ou le dossier qui l'a livrée — et rien d'autre ;
+   les 31 400 tokens de commentaires partent selon la table ci-dessus. Les autres sections du fichier
+   suivent la même règle : une doctrine reste, un récit part, un lien reste. Conséquence à écrire : le
+   paragraphe « *⚠️ AND THIS FILE BREAKS ITS OWN RULE* » (task-47, les citations de règles du racine
+   sont toutes dans le bloc `Commands`) change de vérité — le recensement descend, le paragraphe le dit
+   avec le chiffre d'après.
+5. **`database.md`** : les dix-huit récits de version du schéma deviennent dix-huit ADR (chacun EST
+   une décision de forme, datée, avec « ce qu'un payload plus ancien se lit ») et la section garde une
+   **TABLE** (version, date, task, lecture d'un payload ancien, lien ADR) plus le paragraphe de
+   discipline qui la précède. Le docblock de `Boardgame::SCHEMA_VERSION` reste la source, comme la
+   section le dit déjà.
+6. **`.agent/conventions.md` gagne la règle**, en quelques lignes, pour les tasks suivantes : *une
+   décision de conception s'écrit en ADR sous `docs/adr/`, une livraison dans son dossier de task, une
+   mesure dans `.agent/mesures.md` ; un fichier importé par le `CLAUDE.md` ne porte que la doctrine
+   courante et des liens.* Sans elle, le poids remonte tranche après tranche — la 58 écrit en ce moment
+   dans quatre de ces fichiers, selon l'ancienne habitude, et son merge PRÉCÈDE cette task exprès :
+   ses paragraphes seront déménagés avec les autres.
+7. **Une MESURE, pas un seuil** : `make context-size` (`tools/docs/context_size.py`) imprime les
+   tokens par fichier importé et le total — la stance de `deck-baseline`. Le rapport publie
+   avant/après ; la cible reste pour les suivantes.
+8. **`make rules-index` puis `make rules-check`** : le recensement compte PAR FICHIER (task-47) ; le
+   total de citations ne doit pas bouger d'une unité — c'est « mot pour mot » vérifié par un outil qui
+   existe déjà. `docs/adr/` entre dans le périmètre du recensement comme `docs/tasks/` y est.
 
 ### Mesures de fin
 
-`make context-size` avant/après, par fichier et total — cible **≈ 168 000 → 80 000 à 90 000** (la
-doctrine de `moteur.md` et `plateau.md` est réellement longue ; annoncer 60 000 serait un chiffre
-choisi) ; `tools/docs/check_anchors.py` vert ; `make rules-check` vert avec un total de citations
-inchangé ; `git diff --stat` : les fichiers importés perdent, `historique/` gagne, la somme des
-lignes déplacées est publiée ; `make test SUITE=core` (les tests Twig lisent des gabarits, aucun ne
-lit `.agent/`, le vérifier) ; **aucun fichier de `src/`, `public/`, `templates/`, `tests/`** dans le
-diff hors `tests/` si un test d'ancres y est posé. Documentation : le dossier (« livrée », les blocs
-laissés par doute), le `CLAUDE.md` racine (la note du point 6), `.agent/conventions.md` (une ligne :
-un journal daté vit dans `historique/`, une doctrine dans le fichier importé — la règle pour les
-tasks suivantes, sans quoi le poids remonte tranche après tranche).
+`make context-size` avant/après, par fichier et total — cible **≈ 168 000 → 60 000 à 70 000**
+(plus bas que la première version du cadrage, parce que les décisions partent aussi, et non les seuls
+récits de livraison ; annoncer moins serait un chiffre choisi) ; le nombre d'ADR créés et leur
+index généré ; `tools/docs/check_anchors.py` vert ; `make rules-check` vert avec un total de
+citations **inchangé** ; le tableau d'inventaire (blocs, tokens, destination, blocs laissés par
+doute) ; `git diff --stat` publié ; `make test SUITE=core` ; **aucun fichier de `src/`, `public/`,
+`templates/`** dans le diff. Documentation : le dossier (« livrée »), `docs/adr/README.md` généré,
+`.agent/conventions.md` (la règle), le `CLAUDE.md` racine (la note sur `mesures.md` élargie aux ADR,
+en une phrase).
 
 ## Hors périmètre — nommé
 
-Toute RÉÉCRITURE (un paragraphe déménagé garde ses fautes) ; le `CLAUDE.md` du plugin (23 Ko, chargé
-seulement sous `src/Plugin/Riftbound/`, et c'est un runbook) ; `docs/CARDAST.md` et
-`docs/CLAUDE_CODE_HANDOFF.md` (non importés) ; les dossiers `docs/tasks/` ; le second levier — moins
-de tours par agent — qui est une ligne dans `.claude/agents/opus-moteur.md` et pas une task.
+Réécrire ou résumer un corps d'ADR (l'en-tête est composé, le corps est d'origine) ; le `CLAUDE.md`
+du plugin (23 Ko, chargé seulement sous `src/Plugin/Riftbound/`, un runbook — à relire avec la même
+règle dans une task à part) ; `docs/CARDAST.md`, `docs/CLAUDE_CODE_HANDOFF.md`, `docs/getdesign.md`
+(non importés) ; les 64 dossiers `docs/tasks/` eux-mêmes (ils REÇOIVENT, ils ne bougent pas) ; le
+second levier — moins de tours par agent — déjà appliqué dans `.claude/agents/opus-moteur.md`.
