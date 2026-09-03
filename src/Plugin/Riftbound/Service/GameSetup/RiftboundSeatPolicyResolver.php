@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\Mode\FirstModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
@@ -170,6 +171,7 @@ final readonly class RiftboundSeatPolicyResolver
             choice: new FirstCardInHandPolicy(),
             orderTriggers: new OfferOrderPolicy(),
             optionalCost: new DeclinesOptionalCostsPolicy(),
+            mode: new FirstModePolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );
@@ -287,6 +289,12 @@ final readonly class RiftboundSeatPolicyResolver
             // devrait donc comparer une ressource à un effet, c'est-à-dire porter l'opinion que le
             // ⚖️ n°3 de la task-31 lui interdit d'inventer.
             optionalCost: $base->optionalCost,
+            // 355.3 — **l'aveu est gardé sous un profil qui note, pour la troisième fois**, et le
+            // motif est celui des deux lignes au-dessus : un mode n'est pas une action qui désigne
+            // un objet, c'est une BRANCHE de texte. Les huit lectures d'`ActionFeature` n'ont rien
+            // à en dire, donc un `BestScoreModePolicy` devrait comparer deux effets — l'opinion que
+            // le ⚖️ n°3 de la task-31 lui interdit d'inventer.
+            mode: $base->mode,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
         );

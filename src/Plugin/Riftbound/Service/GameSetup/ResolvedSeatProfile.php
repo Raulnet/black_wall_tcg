@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\Mode\ModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy;
@@ -76,6 +77,13 @@ final readonly class ResolvedSeatProfile
         // Elle reste un champ du PROFIL — donc nommée, donc consignée, donc comparable — et
         // `SeatDecisionContractTest` l'exige comme les huit autres.
         public OptionalCostPolicy $optionalCost,
+        // 355.3 — **la SECONDE hors de `policyFor()`**, et pour la raison de la précédente lue sous
+        // un autre genre : `AwaitingKind::Choice` a déjà une politique (422.1.a, `$choice`), et les
+        // deux répondent sous ce genre sans répondre à la même question — « quelle carte je
+        // défausse » contre « quel mode je prends » ({@see ModePolicy}
+        // `#une-seconde-question-sous-choice`). Les fondre ferait consigner `first_card_in_hand`
+        // pour une décision qu'elle n'a pas prise.
+        public ModePolicy $mode,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {

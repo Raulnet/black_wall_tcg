@@ -170,20 +170,36 @@ final class RiftboundReportEffectCoverageCommand extends Command
                 }
             }
 
-            if ($compilation->effect === null) {
+            // 355.3 — une carte MODALE compile un effet ; lequel est une décision de son
+            // contrôleur à l'étape 2 (`ModeQuestion`). La compter « exécutable sans rien exécuter »
+            // dirait qu'elle n'a rien à faire, ce qui est faux : elle en a plusieurs, et cette
+            // colonne compte des COMPILATIONS, qui ne dépendent d'aucun plateau.
+            if ($compilation->effect === null && $compilation->mode === null) {
                 $effectFree[] = $cardId;
 
                 continue;
             }
 
+            // Les modes s'impriment `mode:0(return)`, dans l'ordre où la carte les écrit : ce sont
+            // les instructions de CHAQUE branche, et rien n'y est aplati en une seule liste — un
+            // lecteur qui sommerait les pas d'une carte modale compterait un effet qu'elle
+            // n'exécute jamais en entier.
+            $steps = $compilation->mode !== null
+                ? array_map(
+                    static fn (int $rank, array $labels): string => 'mode:' . $rank . '(' . implode(',', $labels) . ')',
+                    array_keys($compilation->mode->modes),
+                    $compilation->mode->modes,
+                )
+                : array_map(
+                    static fn (object $step): string => $step->effect->label(),
+                    $compilation->effect->steps,
+                );
+
             $playable[] = [
                 'cardId' => $cardId,
                 'name' => (string) ($card['name'] ?? $cardId),
                 'type' => implode('+', array_column($card['classification']['cardTypes'] ?? [], 'id')),
-                'steps' => array_map(
-                    static fn (object $step): string => $step->effect->label(),
-                    $compilation->effect->steps,
-                ),
+                'steps' => $steps,
             ];
         }
 

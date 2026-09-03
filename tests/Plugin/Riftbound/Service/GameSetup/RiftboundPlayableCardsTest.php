@@ -801,6 +801,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-027-166',
         'ven-043-166',
         'ven-048-166',
+        // 355.3 (task-58) — `Mesmerize`, l'unique carte du corpus dont un MODE se choisit, et
+        // elle n'entre QUE dans cette liste : ses DEUX modes ciblent (« *return a friendly
+        // unit* », « *give an enemy unit -2* »), donc `satisfiable()` `#par-mode` la refuse
+        // sur un plateau vide et l'admet dès qu'une unité s'y trouve. L'ÉCART entre les deux
+        // listes passe donc de 9 à 10, pour la raison qui l'a déjà fait bouger trois fois —
+        // une entrante qui CIBLE grandit la seconde sans grandir la première.
+        'ven-052-166',
         'ven-057-166',
         'ven-073-166',
         'ven-084-166',
@@ -867,6 +874,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
+        // `ven-052-166` Mesmerize ENTRE avec la task-58 : c'est la première carte de cette
+        // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
+        // (355.3) ciblent, donc `satisfiable()` `#par-mode` l'admet dès qu'un des deux a une
+        // candidate, et le rang se choisit à l'étape 2 une fois la carte annoncée.
+        'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
     ];
 
     /**

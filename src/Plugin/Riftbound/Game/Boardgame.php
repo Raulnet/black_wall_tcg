@@ -482,8 +482,39 @@ final class Boardgame implements \JsonSerializable
      * `SuspensionStage::from()` : une capacité synthétisée d'une seconde sorte ne doit pas se lire
      * comme un Temporary, sans quoi le moteur **tuerait** une source que la règle voulait seulement
      * faire piocher.
+     *
+     * La **1.30** (task-58, 2026-09-03) n'ajoute **aucune clef** : elle élargit le **vocabulaire**
+     * de `suspended.stage` une troisième fois, après la 1.25 (`target`) et la 1.27
+     * (`optional_cost`). La 355.3 fait choisir au contrôleur le **mode** d'un sort ou d'une
+     * capacité à puces, donc ce champ peut porter `"mode"` là où un payload 1.29 ne pouvait porter
+     * que `"resolution"` (419.3), `"base_cost"` (383.3.b), `"target"` (355.5.b) ou
+     * `"optional_cost"` (383.3.a).
+     *
+     * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
+     * c'est l'argument de la 1.18, de la 1.20, de la 1.25 et de la 1.27 pour la cinquième fois : ce
+     * n'est pas la lecture ancienne qui décide, c'est **ce qu'un payload peut porter**. Un 1.29 se
+     * lit « *tout arrêt de ce plateau est une résolution, un coût de base, une cible ou un coût
+     * optionnel* », ce qui est la lecture **EXACTE** et non un défaut — le compilateur refusait
+     * tout nœud `choice` par son nom (11 cartes), donc rien ne pouvait ouvrir un arrêt de cette
+     * sorte.
+     *
+     * **Elle est stockée pour la raison de la 1.23, à un cran de plus** : les **cinq** arrêts
+     * écrivent le même objet — même item, même siège, même compte dû, un `stepIndex` entier dans
+     * les cinq cas —, donc *lequel est ouvert* n'est lisible nulle part ailleurs. Une partie
+     * reprise sur un mode ouvert verrait `pendingAbility()` finaliser une capacité dont **personne
+     * n'a dit ce qu'elle fait**, et la résolution exécuterait le premier mode.
+     *
+     * **Le rang retenu, lui, vit dans `ChainItem::$choices`** sous la clef `mode:{rang du nœud}`,
+     * là où la 355 range déjà la Location d'une unité (355.2) et les cibles (355.5) : la 355.15 en
+     * fait un choix figé de l'étape 2, et une compilation reste une fonction pure de (`cardId`,
+     * choix figés) — donc l'effet lui-même n'est stocké nulle part
+     * ({@see \App\Plugin\Riftbound\Game\Effect\ModeQuestion}).
+     *
+     * **Et la relecture LÈVE toujours sur une valeur inconnue** (`SuspensionStage::from()`) : un
+     * arrêt d'une sixième sorte ne doit pas se lire comme une résolution, sans quoi le moteur
+     * reprendrait une exécution que personne n'a commencée.
      */
-    public const SCHEMA_VERSION = '1.29';
+    public const SCHEMA_VERSION = '1.30';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

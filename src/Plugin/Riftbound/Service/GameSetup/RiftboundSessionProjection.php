@@ -396,6 +396,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
             // sont pas encore (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
+            // 355.3 AVANT 355.8, l'ordre des deux alinéas de l'étape 2 : un mode décide **quelles
+            // instructions existent**, donc quelles cibles seront demandées
+            // (`RiftboundModeChoice` `#avant-la-cible`). C'est la SECONDE source d'`AwaitingKind::
+            // Choice`, et elle lui rend sa règle d'ORIGINE (`AwaitingKind` `#pas-355-3`).
+            $this->playCard->pendingModes($board) !== [] => AwaitingKind::Choice,
             // 355.8 avant 444, parce que la 355 est l'étape 2 du Process of Play et la 357
             // l'étape 4 — l'ordre du règlement, pas une préférence
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
@@ -433,7 +438,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). La clef est
             // **absente** — ni `null`, ni un objet vide — pour qui n'est pas le siège attendu.
             // Voir `choiceDetail()`.
-            ...($kind === AwaitingKind::Choice && $awaited === $forSeat
+            // **355.3 — la SECONDE source de ce genre, et elle est servie aux DEUX sièges**
+            // (task-58). C'est la seule attente du dossier dont le `detail` change de FORME sous un
+            // même `kind`, et le masquage change avec lui : les modes sont **imprimés sur la
+            // carte**, que la 328 pose face visible (`RiftboundModeChoice` `#rien-a-masquer`), là
+            // où les candidates d'une défausse sont une main (108.7). Lue AVANT la branche de la
+            // 422.1.a, parce que les deux ne peuvent pas être ouvertes ensemble — une suspension de
+            // résolution suppose un item Finalized, un mode un item Pending.
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingModes($board) !== []
+                ? ['detail' => $this->modeDetail($board)]
+                : []),
+            ...($kind === AwaitingKind::Choice
+                && $this->playCard->pendingModes($board) === []
+                && $awaited === $forSeat
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
             // **383.3.d — les capacités à ordonner**, et c'est la quatrième attente à porter un
@@ -506,6 +523,46 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return ['triggers' => $triggers];
+    }
+
+    /**
+     * <a id="detail-de-mode"></a>
+     * **355.3 — les modes à trancher**, dans la forme que `.agent/routing.md` décrit.
+     *
+     * La source est décrite ici et non par `RiftboundPlayCardAction`, pour la raison de
+     * `targetDetail()` : décrire une carte demande le corpus, et ce service est le seul de la
+     * chaîne à le lire pour l'écran.
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, modes: list<array{rank: int, steps: list<string>}>}
+     */
+    private function modeDetail(Boardgame $board): array
+    {
+        $detail = $this->playCard->modeDetail($board)
+            // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingModes()` non
+            // vide, par le même service. Bruyant plutôt que muet.
+            ?? throw new \LogicException('Rule 355.3: the mode decision vanished between two reads of the same board.');
+
+        $instanceId = $detail['sourceInstanceId'];
+        // Les deux zones, comme pour une défausse : un sort attend dans la zone de la Chain (328),
+        // la source d'une capacité n'a pas bougé (377.3.a.1).
+        $card = $board->chain()->zone->find($instanceId)
+            ?? $board->findCard($instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 355.3: the modal item "%s" is nowhere to be found.',
+                $instanceId,
+            ));
+
+        $described = $this->hands->describe([$card])[0];
+
+        return [
+            'stepIndex' => $detail['stepIndex'],
+            'source' => [
+                'instanceId' => (string) $described['instanceId'],
+                'cardId' => (string) $described['cardId'],
+                'name' => (string) $described['name'],
+            ],
+            'modes' => $detail['modes'],
+        ];
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -209,6 +210,16 @@ final readonly class RiftboundEffectCompiler
      */
     private const TRIGGER_LOGIC_OR = 'or';
 
+    /** 355.3 — la clef de `ChainItem::$choices` qui porte le rang du mode retenu. */
+    public const MODE_CHOICE_KEY = 'mode:';
+
+    /**
+     * Le rang du nœud `choice` que ce moteur sait lire — **zéro**, c'est-à-dire la racine de
+     * l'effet. Mesuré : 19 des 20 nœuds du corpus y sont, et le vingtième est refusé
+     * (`choice:nested`, voir `#modes`).
+     */
+    public const ROOT_MODE_STEP = 0;
+
     /**
      * Le seul `determiner` qu'un sujet filtré puisse porter ici — les dix cas du corpus l'écrivent
      * tous (`#filtre`). Un `each` ou un `the` dirait autre chose de la quantité.
@@ -372,7 +383,14 @@ final readonly class RiftboundEffectCompiler
     ) {
     }
 
-    public function compile(string $cardId): EffectCompilation
+    /**
+     * @param array<string, mixed> $choices 355.15 — les choix DÉJÀ figés de l'item, quand il y en a
+     *                                      un. Une compilation reste une fonction pure de
+     *                                      (`cardId`, choix), donc elle se refait depuis un
+     *                                      snapshot — c'est ce qui permet de ne rien stocker de
+     *                                      l'effet lui-même ({@see ModeQuestion})
+     */
+    public function compile(string $cardId, array $choices = []): EffectCompilation
     {
         $artifact = $this->ast->read($cardId);
 
@@ -380,10 +398,16 @@ final readonly class RiftboundEffectCompiler
             return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, $cardId);
         }
 
-        try {
-            $compiled = $this->fromAbilities($artifact['abilities']);
+        // Une variable locale et jamais une propriété : ce service est `readonly` et
+        // `retainedMode()` rappelle `flatten()` pour valider chaque mode, donc une compilation est
+        // RÉENTRANTE — un état porté par l'instance ferait dire à la carte extérieure ce que sa
+        // propre validation a trouvé.
+        $mode = null;
 
-            return EffectCompilation::executable($compiled['effect'], $compiled['inert']);
+        try {
+            $compiled = $this->fromAbilities($artifact['abilities'], $choices, $mode);
+
+            return EffectCompilation::executable($compiled['effect'], $compiled['inert'], mode: $mode);
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -446,11 +470,19 @@ final readonly class RiftboundEffectCompiler
         ]));
     }
 
+    /**
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item, voir `compile()`
+     */
     public function compileAbility(
         string $cardId,
         int $abilityIndex,
         AbilitySection $section = AbilitySection::RulesText,
+        array $choices = [],
     ): EffectCompilation {
+        // Locale et jamais une propriété : ce service est `readonly` et une compilation est
+        // réentrante — voir `compile()`.
+        $mode = null;
+
         $artifact = $this->ast->read($cardId);
         // 136 — le rang seul avait cessé d'être une adresse (`AbilitySection`
         // `#un-rang-ne-suffit-plus`) : les deux listes se numérotent à partir de zéro, donc c'est
@@ -493,12 +525,15 @@ final readonly class RiftboundEffectCompiler
         // est vrai de la branche déclenchée aussi : les deux ne diffèrent plus que par le sujet.
         if ($kind === 'activated') {
             try {
-                $steps = $this->flatten($ability['effect'] ?? null);
+                $steps = $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
             }
 
-            return EffectCompilation::executable($steps === [] ? null : new CompiledEffect($steps));
+            return EffectCompilation::executable(
+                $steps === [] ? null : new CompiledEffect($steps),
+                mode: $mode,
+            );
         }
 
         try {
@@ -534,7 +569,7 @@ final readonly class RiftboundEffectCompiler
             // `filter:namedConditions:{prédicat}`… exactement comme pour une carte. Une capacité
             // déclenchée et une carte compilent donc la même chose depuis la même méthode, et la
             // branche `activated` cesse d'être « *la seule ligne où les deux branches diffèrent* ».
-            $steps = $this->flatten($effectNode, $this->looksBack($verdict));
+            $steps = $this->flatten($effectNode, $this->looksBack($verdict), $choices, $mode);
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -544,6 +579,7 @@ final readonly class RiftboundEffectCompiler
             [],
             $baseCost,
             $optionalBaseCost,
+            $mode,
         );
     }
 
@@ -957,13 +993,14 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * @param array<mixed> $abilities
+     * @param array<mixed>         $abilities
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item, voir `compile()`
      *
      * @return array{effect: CompiledEffect|null, inert: list<InertTrigger>}
      *
      * @throws EffectNotCompilable
      */
-    private function fromAbilities(array $abilities): array
+    private function fromAbilities(array $abilities, array $choices = [], ?ModeQuestion &$mode = null): array
     {
         $steps = [];
         $inert = [];
@@ -1061,7 +1098,7 @@ final readonly class RiftboundEffectCompiler
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
             }
 
-            $steps = [...$steps, ...$this->fromSpellEffect($ability)];
+            $steps = [...$steps, ...$this->fromSpellEffect($ability, $choices, $mode)];
         }
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
@@ -2366,12 +2403,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * @param array<string, mixed> $ability
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item, voir `compile()`
      *
      * @return list<EffectStep>
      *
      * @throws EffectNotCompilable
      */
-    private function fromSpellEffect(array $ability): array
+    private function fromSpellEffect(array $ability, array $choices = [], ?ModeQuestion &$mode = null): array
     {
         // 356/357 — un coût additionnel change ce qu'il faut payer, pas ce qui résout, et rien dans
         // cette tranche ne sait le demander. C'est le MÊME nœud qu'une capacité de sorte
@@ -2397,24 +2435,113 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return $this->flatten($ability['effect'] ?? null);
+        return $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
     }
 
     /**
      * 359.3.d — « *from top to bottom of the rules text* » : un `sequence` s'aplatit dans l'ordre.
      *
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item, voir `compile()`
+     *
      * @return list<EffectStep>
      *
      * @throws EffectNotCompilable
      */
-    private function flatten(mixed $node, bool $looksBack = false): array
-    {
+    private function flatten(
+        mixed $node,
+        bool $looksBack = false,
+        array $choices = [],
+        ?ModeQuestion &$mode = null,
+    ): array {
         $steps = [];
         $bindings = [];
+
+        // 355.3 — les modes se lisent AVANT tout aplatissement, parce que ce qu'ils choisissent est
+        // l'effet ENTIER et non un pas de plus (`ModeQuestion` `#pourquoi-pas-un-pas`).
+        $node = $this->retainedMode($node, $looksBack, $choices, $mode);
+
+        if ($node === null) {
+            // Une question ouverte : la carte est exécutable et ce qu'elle exécute n'est pas encore
+            // décidé, donc AUCUNE cible n'est demandée et aucune résolution n'est offerte tant que
+            // le rang n'est pas figé.
+            return [];
+        }
 
         $this->flattenInto($node, $steps, $bindings, $looksBack);
 
         return $steps;
+    }
+
+    /**
+     * <a id="modes"></a>
+     * **355.3 — le mode retenu, ou la question posée.**
+     *
+     * Rend le nœud à aplatir : le nœud reçu quand la carte n'a pas de modes, la **branche** que
+     * `choices['mode:{rang}']` désigne quand elle en a et qu'ils sont tranchés, et `null` quand la
+     * question est ouverte — l'appelant en fait alors un effet vide et `$pendingMode` porte ce qu'il
+     * faut demander.
+     *
+     * **TOUS les modes doivent compiler, ou la carte est refusée** sous
+     * `choice:mode:{rang}:{motif}`, et c'est une règle plutôt qu'une prudence : offrir « *Choose
+     * one — A. B.* » avec B absent ferait appliquer MOINS que la carte, et le refus se pose sur la
+     * plus petite action qui mentirait (`.agent/moteur.md#grain-action`) — ici la carte, puisque le
+     * mode est choisi à l'annonce et que rien de plus petit n'est offert. Le motif porte le rang et
+     * le refus du mode, donc il dit **lequel** rouvrira la carte.
+     *
+     * **Un `choice` NICHÉ est refusé par son nom** (`choice:nested`, une carte au corpus,
+     * `Angle Shot` sfd-011-221) : la branche retenue prend la place du nœud, donc les rangs des pas
+     * qui la suivent dépendraient du mode choisi — et la table des cibles est clefée par le rang
+     * (`CompiledEffect` `#par-rang`). L'ouvrir demande de rendre cette clef composite, ce qui est
+     * un chantier à part avec sa propre mesure.
+     *
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item
+     *
+     * @throws EffectNotCompilable
+     */
+    private function retainedMode(mixed $node, bool $looksBack, array $choices, ?ModeQuestion &$mode): mixed
+    {
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'choice') {
+            return $node;
+        }
+
+        $modes = is_array($node['modes'] ?? null) ? array_values($node['modes']) : [];
+
+        // CardAst 2.153 — l'AVEU de la T1 : la carte restreint QUEL mode peut être pris (« *choose
+        // one you've not chosen this turn* ») et la grammaire ne l'a pas enregistré. Offrir les
+        // quatre modes d'`Udyr` à chaque activation appliquerait PLUS que la carte.
+        if (($node['modeRestriction'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'choice:restriction:' . (is_string($node['modeRestriction']) ? $node['modeRestriction'] : 'malformed'),
+            );
+        }
+
+        $labels = [];
+        // La variable de boucle porte un autre nom que le paramètre par référence : `$mode` est la
+        // question qu'on rendra, une branche n'en est pas une, et les confondre écraserait la
+        // réponse de l'appelant par un tableau de nœuds.
+        foreach ($modes as $rank => $branch) {
+            try {
+                $steps = $this->flatten($branch, $looksBack);
+            } catch (EffectNotCompilable $refusal) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'choice:mode:' . $rank . ':' . $refusal->refusal->value . ':' . $refusal->detail,
+                );
+            }
+
+            $labels[] = array_map(static fn (EffectStep $step): string => $step->effect->label(), $steps);
+        }
+
+        $chosen = $choices[self::MODE_CHOICE_KEY . self::ROOT_MODE_STEP] ?? null;
+
+        if (is_int($chosen) && array_key_exists($chosen, $modes)) {
+            return $modes[$chosen];
+        }
+
+        $mode = new ModeQuestion(self::ROOT_MODE_STEP, $labels);
+
+        return null;
     }
 
     /**
@@ -2517,6 +2644,12 @@ final readonly class RiftboundEffectCompiler
                 EffectCompilationRefusal::UnsupportedNode,
                 'optional:' . $this->optionalInnerName($node['effect'] ?? null),
             );
+        }
+
+        // 355.3 — un `choice` atteint ICI est forcément NICHÉ : `flatten()` lit celui de la racine
+        // avant tout aplatissement (`#modes`). Il porte donc son propre nom plutôt que le mot nu.
+        if ($kind === 'choice') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'choice:nested');
         }
 
         if ($kind !== 'action') {

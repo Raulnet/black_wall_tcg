@@ -1028,6 +1028,38 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="mode-ouvert"></a>
+     * **355.3 — la question du MODE, posée sur un item encore Pending.**
+     *
+     * Le jumeau exact d'`openTriggeredTarget()`, à la règle près : l'item reste Pending (329), son
+     * contrôleur répond, et `pendingAbility()` reprend au pas suivant là où il s'était interrompu.
+     * `remaining` vaut **1** parce qu'une liste à puces se tranche d'un coup — la 355.3 fait choisir
+     * « *the appropriate choices* » et le corpus n'en écrit qu'une par capacité.
+     *
+     * **Il ne s'auto-répond jamais**, à l'inverse de la 444 quand le pool couvre et de la 355.10.d.2
+     * sur une cible unique : le schéma CardAst exige au moins deux modes, donc il y a toujours
+     * quelque chose à décider. Un `choice` à un seul mode n'existe pas et
+     * {@see \App\Plugin\Riftbound\Game\Effect\ModeQuestion} le refuse à la construction.
+     */
+    public function openMode(Boardgame $game, ChainItem $item, int $stepIndex): void
+    {
+        if ($game->suspendedResolution() !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 355.3: chain item "%s" cannot ask for a mode while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            $stepIndex,
+            1,
+            SuspensionStage::Mode,
+        ));
+    }
+
+    /**
      * <a id="retiree"></a>
      * **Une capacité Pending qui ne peut PAS être finalisée quitte la Chain**, et les deux causes
      * que ce moteur connaît le disent chacune de son côté :

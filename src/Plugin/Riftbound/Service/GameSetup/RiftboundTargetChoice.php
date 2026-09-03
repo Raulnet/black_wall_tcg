@@ -344,9 +344,33 @@ final readonly class RiftboundTargetChoice
         string $cardId,
         ?DeflectBudget $budget = null,
     ): bool {
+        $compilation = $this->effects->compile($cardId);
+
+        // <a id="par-mode"></a>
+        // **355.3 avant 355.8 — une carte MODALE est satisfaisable si l'UN de ses modes l'est.**
+        //
+        // Tant que le rang n'est pas figé, `compile()` ne rend aucun pas ({@see ModeQuestion}
+        // `#pourquoi-pas-un-pas`), donc la boucle ci-dessous ne verrait aucune cible et offrirait la
+        // carte sur un plateau où **aucun** mode ne peut être joué — une offre fausse, ce que
+        // `.agent/moteur.md#lannulation-suit-la-ressource` interdit d'un mot. Le contrôleur choisit
+        // son mode APRÈS avoir annoncé (étape 2), donc ce qui rend l'annonce légale est qu'**au
+        // moins une** branche ait ses cibles ; c'est la 355.8 lue par mode et non un assouplissement.
+        //
+        // Le refus reste doublé à l'exécution : le mode retenu recompile en pas ordinaires, et une
+        // branche dont la cible a disparu entre-temps retombe sur la 359.3.e.6.
+        if ($compilation->mode !== null) {
+            foreach (array_keys($compilation->mode->modes) as $rank) {
+                if ($this->satisfiableWithMode($board, $seatIndex, $cardId, $rank, $budget)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         $cheapest = 0;
 
-        foreach ($this->effects->compile($cardId)->effect?->targetRequirements() ?? [] as $requirement) {
+        foreach ($compilation->effect?->targetRequirements() ?? [] as $requirement) {
             // <a id="ici-sans-carte"></a>
             // **Aucune source n'est passée, et c'est exact** : la question porte sur une carte
             // **en main**, qui n'a ni instance sur le Board ni Location (108.7). Un « *here* » y
@@ -367,6 +391,36 @@ final readonly class RiftboundTargetChoice
         // chère de chacune tient ensemble. Un `Falling Star` qui peut taxer 1 sur chacun de ses deux
         // pas en doit 2, et une carte offerte pour la moitié du prix serait une carte qu'on ne peut
         // pas finir de jouer (`#le-surcout-court`).
+        return $cheapest === 0 || ($budget !== null && $budget->affords($cheapest));
+    }
+
+    /**
+     * 355.3 / 355.8 — la même question, posée d'une **branche** que le contrôleur pourrait prendre.
+     *
+     * Elle recompile la carte avec le rang figé et retombe sur la boucle ordinaire : c'est le même
+     * lecteur et le même `legalFor()`, donc l'offre et l'énumération ne peuvent pas diverger
+     * (`#jamais-deux-listes` appliqué à un mode).
+     */
+    private function satisfiableWithMode(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        int $rank,
+        ?DeflectBudget $budget,
+    ): bool {
+        $choices = [RiftboundEffectCompiler::MODE_CHOICE_KEY . RiftboundEffectCompiler::ROOT_MODE_STEP => $rank];
+        $cheapest = 0;
+
+        foreach ($this->effects->compile($cardId, $choices)->effect?->targetRequirements() ?? [] as $requirement) {
+            $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
+
+            if ($legal === []) {
+                return false;
+            }
+
+            $cheapest += $this->cheapestOf($board, $seatIndex, $legal);
+        }
+
         return $cheapest === 0 || ($budget !== null && $budget->affords($cheapest));
     }
 
@@ -496,8 +550,15 @@ final readonly class RiftboundTargetChoice
 
             return $source === null
                 ? []
-                : $this->effects->compileAbility($source->cardId, $item->sourceAbilityIndex, $item->sourceAbilitySection)
-                    ->effect?->targetRequirements() ?? [];
+                // 355.15 — les choix DÉJÀ figés voyagent avec l'item : sans eux, une capacité modale
+                // recompilerait sans son mode et n'aurait aucune cible à demander
+                // (`ModeQuestion` `#pourquoi-pas-un-pas`).
+                : $this->effects->compileAbility(
+                    $source->cardId,
+                    $item->sourceAbilityIndex,
+                    $item->sourceAbilitySection,
+                    $item->choices(),
+                )->effect?->targetRequirements() ?? [];
         }
 
         $card = $board->chain()->zone->find($item->instanceId);
@@ -506,6 +567,6 @@ final readonly class RiftboundTargetChoice
             return [];
         }
 
-        return $this->effects->compile($card->cardId)->effect?->targetRequirements() ?? [];
+        return $this->effects->compile($card->cardId, $item->choices())->effect?->targetRequirements() ?? [];
     }
 }

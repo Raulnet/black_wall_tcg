@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
+use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
@@ -198,6 +199,10 @@ final readonly class RiftboundAdvanceSession
             // le moteur finiraient par ne pas attendre la même chose du même siège.
             $board->pendingTriggers()->awaitedSeat() !== null
                 => $this->orderTriggers($session, $board, $awaited, $profile),
+            // 355.3 avant 355.5 : les deux alinéas de l'étape 2, dans l'ordre du règlement — un
+            // mode décide quelles instructions existent, donc quelles cibles seront demandées
+            // (`RiftboundModeChoice` `#avant-la-cible`).
+            $this->playCard->pendingModes($board) !== [] => $this->chooseMode($session, $board, $awaited, $profile),
             // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
@@ -700,6 +705,66 @@ final readonly class RiftboundAdvanceSession
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * **355.3 — un siège CPU prend son mode**, et la ligne de journal le nomme.
+     *
+     * Une décision et non un pas de moteur, la distinction de `#l-ordre-est-une-decision` : la
+     * 355.3 dit « *make the appropriate choices* », donc quelqu'un choisit — et `alternatives`
+     * porte les modes déclinés, ce qui rend l'aveu de {@see FirstModePolicy} mesurable après coup.
+     *
+     * **Aucun `scores` n'est écrit**, et c'est la seconde politique du dossier dont on puisse le
+     * dire par construction, après `offer_order` : un mode ne désigne aucun objet, donc les huit
+     * lectures d'`ActionFeature` n'ont rien à y lire. La clef est **absente** plutôt que `{}`, la
+     * stance du `detail` de la 422.1.a appliquée à une clef.
+     */
+    private function chooseMode(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $alternatives = $this->playCard->pendingModes($board);
+        $detail = $this->playCard->modeDetail($board)
+            ?? throw new \LogicException('Rule 355.3: a mode step was entered with nothing to choose.');
+
+        $view = new ModeView($seat, $detail['stepIndex'], $detail['modes']);
+        $rank = $profile->mode->choose($view);
+
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $this->seatOffer->of($board, $seat)['base'];
+
+        $outcome = $this->playCard->chooseMode(
+            $board,
+            $seat,
+            RiftboundModeActions::actionId($detail['stepIndex'], $rank),
+            $base,
+        );
+
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $profile->mode->name(),
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $profile->mode->name(),
+            detail: $outcome->detail,
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 
 /**
@@ -102,6 +103,15 @@ final readonly class EffectCompilation
         public array $inertTriggers = [],
         public ?CompiledEffect $baseCost = null,
         public ?CardCost $optionalBaseCost = null,
+        /**
+         * 355.3 — les modes que le contrôleur doit trancher à l'étape 2, `null` partout ailleurs.
+         *
+         * Quand il est non-`null`, `$effect` vaut **`null`** : la carte est exécutable et *ce
+         * qu'elle exécute* n'est pas encore décidé ({@see ModeQuestion} `#pourquoi-pas-un-pas`).
+         * Aucune cible n'est donc demandée et aucune résolution n'est offerte tant que le rang
+         * n'est pas figé dans `ChainItem::$choices`.
+         */
+        public ?ModeQuestion $mode = null,
     ) {
     }
 
@@ -115,14 +125,16 @@ final readonly class EffectCompilation
      * @param CardCost|null $optionalBaseCost     383.3.a — le coût qu'un « *you may* » de tête
      *                                            laisse DÉCLINER, `null` partout ailleurs
      *                                            (`#cout-optionnel`)
+     * @param ModeQuestion|null $mode 355.3 — les modes à trancher à l'étape 2, `null` partout ailleurs
      */
     public static function executable(
         ?CompiledEffect $effect,
         array $inertTriggers = [],
         ?CompiledEffect $baseCost = null,
         ?CardCost $optionalBaseCost = null,
+        ?ModeQuestion $mode = null,
     ): self {
-        return new self(true, $effect, null, null, $inertTriggers, $baseCost, $optionalBaseCost);
+        return new self(true, $effect, null, null, $inertTriggers, $baseCost, $optionalBaseCost, $mode);
     }
 
     /**

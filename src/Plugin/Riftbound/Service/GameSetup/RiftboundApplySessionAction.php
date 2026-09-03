@@ -299,7 +299,14 @@ final readonly class RiftboundApplySessionAction
             $outcome = match ($kind) {
                 // 422.1.a — le siège dit *quelle carte* il défausse, et la résolution reprendra au
                 // pas suivant (`RiftboundPlayCardAction` `#detail-de-defausse`).
-                AwaitingKind::Choice => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
+                // 355.3 / 422.1.a — DEUX questions sous un même genre depuis la task-58, et
+                // l'identifiant les sépare : `mode:` répond d'un rang de branche (355.3),
+                // `choice:` d'une carte de la main (422.1.a). Le genre est le même parce que la
+                // question l'est — « le contrôleur désigne » —, et le préfixe parce que ce qu'on
+                // désigne ne l'est pas (`RiftboundModeActions` `#mode-et-pas-choice`).
+                AwaitingKind::Choice => str_starts_with($actionId, 'mode:')
+                    ? $this->modeChoice($board, $bySeat, $actionId, $offer)
+                    : $this->playCard->chooseDiscard($board, $bySeat, $actionId),
                 // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
                 // placement reprend là où il s'était arrêté
                 // (`RiftboundTriggerDetector` `#l-ecart-est-ferme`).
@@ -382,6 +389,10 @@ final readonly class RiftboundApplySessionAction
             // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
             // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
+            // 355.3 avant 355.5 : les deux alinéas de l'étape 2, dans l'ordre du règlement. Le même
+            // que la projection et qu'`awaitedSeat()`, sans quoi l'écran et le routeur ne diraient
+            // pas la même chose du même plateau (`RiftboundModeChoice` `#avant-la-cible`).
+            $this->playCard->pendingModes($board) !== [] => AwaitingKind::Choice,
             // 355.8 — l'étape 2 du Process of Play, donc AVANT la 444 qui est l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
@@ -528,7 +539,13 @@ final readonly class RiftboundApplySessionAction
             // 422.1.a — les cartes qu'il n'a PAS jetées, ce qui est ce qui rend la mesure lisible :
             // « il en avait cinq en main et a pris la première » se lit, là où une liste à un
             // élément confondrait un choix avec une réponse imposée.
-            AwaitingKind::Choice => $this->playCard->pendingChoices($board),
+            // 355.3 / 422.1.a — DEUX questions sous un même genre : les modes déclinés quand un
+            // mode est ouvert, les cartes non jetées sinon. La lecture suit celle de la projection,
+            // sans quoi le journal consignerait comme « déclinée » une carte que personne n'a
+            // offerte.
+            AwaitingKind::Choice => $this->playCard->pendingModes($board) !== []
+                ? $this->playCard->pendingModes($board)
+                : $this->playCard->pendingChoices($board),
             // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :
             // « il en avait deux et a gardé celui de l'offre » se lit, là où une liste à un élément
             // confondrait un choix avec une réponse imposée.
@@ -611,6 +628,23 @@ final readonly class RiftboundApplySessionAction
             // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
             $play['additionalCost'],
         );
+    }
+
+    /**
+     * **355.3 — le siège dit QUEL mode il prend**, et le Process of Play reprend là où il en était.
+     *
+     * Le jumeau de `targetChoice()` ci-dessous, à la question près : les deux répondent à un choix
+     * de l'étape 2 et laissent l'item dans le même état, donc les deux traversent la même
+     * continuation (`RiftboundPlayCardAction` `#apres-une-reponse`).
+     *
+     * @param array<string, mixed> $offer
+     */
+    private function modeChoice(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return $this->playCard->chooseMode($board, $seat, $actionId, $base);
     }
 
     /**

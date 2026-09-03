@@ -145,6 +145,26 @@ enum SuspensionStage: string
      */
     case OptionalCost = 'optional_cost';
 
+    /**
+     * <a id="mode"></a>
+     * **355.3 — le contrôleur choisit son MODE** (task-58), le cinquième arrêt et le premier posé
+     * par l'étape 2 sur une capacité qui n'a encore ni coût ni cible à décider.
+     *
+     * ```
+     * 355.3. For Spells and Abilities with a bulleted list of modes to choose from, make the
+     *        appropriate choices now.
+     * ```
+     *
+     * Il se lit **avant** {@see self::Target}, et l'ordre est celui du règlement plutôt qu'une
+     * commodité : un mode décide *quelles instructions existent*, donc *quelles cibles* seront
+     * demandées. L'inverse ferait désigner la cible d'une branche que le joueur n'a pas prise.
+     *
+     * **Aucune main n'est décrite** (`asksForACardInHand()` faux) : la réponse est un **rang** dans
+     * une liste imprimée sur la carte, que la 328 pose face visible sur la Chain — donc rien à
+     * masquer, à l'inverse de la 422.1.a.
+     */
+    case Mode = 'mode';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -153,6 +173,7 @@ enum SuspensionStage: string
             self::BaseCost => '383.3.b.1',
             self::Target => '355.5.b',
             self::OptionalCost => '383.3.a',
+            self::Mode => '355.3',
         };
     }
 
@@ -169,7 +190,7 @@ enum SuspensionStage: string
     {
         return match ($this) {
             self::Resolution => false,
-            self::BaseCost, self::Target, self::OptionalCost => true,
+            self::BaseCost, self::Target, self::OptionalCost, self::Mode => true,
         };
     }
 
@@ -188,7 +209,7 @@ enum SuspensionStage: string
             self::Resolution, self::BaseCost => true,
             // 383.3.a — la réponse est un geste sur des RESSOURCES (payer) ou un renoncement, donc
             // il n'y a aucune main à décrire : `RiftboundDiscardChoice` ne doit rien servir ici.
-            self::Target, self::OptionalCost => false,
+            self::Target, self::OptionalCost, self::Mode => false,
         };
     }
 }

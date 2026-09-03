@@ -183,6 +183,13 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundChoiceActions.php' => [
             'ActionNotOffered',       // 422.1.a
         ],
+        // 355.3 — l'appartenance d'un `mode:{rang}:{rang}` à ce que la carte offrait. Même code que
+        // ses deux jumeaux de la 355.8 et de la 422.1.a : la liste a été construite une fois, et un
+        // identifiant bien formé n'est pas un identifiant offert
+        // (`RiftboundModeActions` `#mode-et-pas-choice`).
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundModeActions.php' => [
+            'ActionNotOffered',       // 355.3
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
             // ⚠️ Cette entrée en portait DEUX jusqu'au 2026-08-25 (task-37), et la première est
             // partie avec son site : `ListenerEventUnemitted` était « le Move retenu de la décision
@@ -211,6 +218,12 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 355.3 — plus aucun mode à trancher, alors qu'on répond à une attente `choice`
+            // (task-58). Un client en retard d'un pas, pas une règle en tort.
+            'NobodyIsAwaited',
+            // 337.1 — le mode est un DEVOIR du contrôleur de l'item, la même lecture que les choix
+            // de la 355 plus bas dans ce fichier.
+            'NotYourSeat',
             'CostNotPayable',         // 358.2
             // 355.8 — plus aucune cible à choisir, alors qu'on répond à une attente `target`. Un
             // client en retard d'un pas, pas une règle en tort.

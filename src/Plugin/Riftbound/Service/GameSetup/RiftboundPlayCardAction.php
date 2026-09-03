@@ -100,7 +100,117 @@ final readonly class RiftboundPlayCardAction
         // ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`). Le recalculer ici avec `$effects`
         // ferait exactement la divergence que cette classe-là existe pour empêcher.
         private RiftboundOptionalBaseCost $optionalCosts,
+        // 355.3 (task-58) — la DOUZIÈME, et le raisonnement de `#onze-dependances` vaut mot pour
+        // mot : c'est une **nature de plus** qu'un item Pending peut avoir — un sort ou une
+        // capacité à puces dont le contrôleur n'a pas encore dit ce qu'elle fait —, et le lecteur
+        // est UNIQUE pour que l'offre, la projection et l'exécution lisent le même mode.
+        private RiftboundModeChoice $modes,
+        private RiftboundModeActions $modeActions,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-mode"></a>
+     * **355.3 — les modes offerts sur l'item Pending**, dans la forme que `legalActions` et
+     * `session_decisions.alternatives` portent toutes les deux.
+     *
+     * Rend `[]` quand aucun mode n'est attendu, ce qui est la réponse et non un manque : c'est elle
+     * que la projection lit pour savoir si l'attente est `choice`, `target` ou `pay`.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>
+     */
+    public function pendingModes(Boardgame $board): array
+    {
+        return $this->modes->outstanding($board)['actions'] ?? [];
+    }
+
+    /**
+     * <a id="detail-de-mode"></a>
+     * **355.3 — la QUESTION posée**, servie aux DEUX sièges (`RiftboundModeChoice`
+     * `#rien-a-masquer`).
+     *
+     * Trois clefs, toujours les trois : `stepIndex` (à quel nœud on répond), la source qui demande
+     * et `modes` (les branches, chacune avec son `rank` et les identifiants d'instruction qu'elle
+     * exécuterait). **Aucune entrée ne porte d'`id`** : le navigateur compose
+     * `mode:{stepIndex}:{rank}`, et `POST /action` vérifie l'appartenance à l'offre — la discipline
+     * de la tranche 7a pour la sixième fois.
+     *
+     * La source est rendue en **identifiant d'instance** et décrite par la projection, exactement
+     * comme celle d'une cible (`#detail-de-cible`) : décrire une carte demande le corpus, et ce
+     * service ne le lit que pour compiler.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, modes: list<array{rank: int, steps: list<string>}>}|null
+     */
+    public function modeDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->modes->outstanding($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        return [
+            'stepIndex' => $outstanding['stepIndex'],
+            'sourceInstanceId' => $outstanding['item']->instanceId,
+            'modes' => $this->modeActions->offeredModes($outstanding['actions']),
+        ];
+    }
+
+    /**
+     * **355.3 — le siège dit QUEL mode il prend**, et le rang est figé (355.15).
+     *
+     * Un pas et une décision consignée, comme un choix de cible. La réponse **ne finalise pas**
+     * l'item : `pendingAbility()` le fera au pas suivant, et c'est la même séparation que la 7b —
+     * répondre est un geste de joueur, avancer est un pas du moteur.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseMode(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
+    {
+        $outstanding = $this->modes->outstanding($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 355.3: no chain item is waiting for a mode to be chosen.',
+                '355.3',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $item = $outstanding['item'];
+
+        if ($item->controllerIndex !== $seatIndex) {
+            // 355.3 — « *make the appropriate choices* » s'adresse au contrôleur de l'item (337.1),
+            // et une liste peut être contournée alors qu'une règle non (la stance
+            // d'`assertSatisfiable`).
+            throw new TurnRuleViolationException(
+                sprintf('Rule 355.3: seat %d does not control this chain item.', $seatIndex),
+                '355.3',
+                RefusalCode::NotYourSeat,
+            );
+        }
+
+        $rank = $this->modeActions->rankFor($actionId, $outstanding['actions']);
+
+        $this->modes->record($item, $outstanding['stepIndex'], $rank);
+
+        // 355.5 — le mode figé, les cibles de la BRANCHE deviennent lisibles, et celles qui n'ont
+        // qu'une candidate sont posées sans qu'on demande (355.10.d.2).
+        $this->targets->resolveObviousChoices($board, $item, $this->playables->pendingDeflectBudget($board));
+
+        $outcome = new TurnTaskOutcome(
+            actionId: RiftboundModeActions::actionId($outstanding['stepIndex'], $rank),
+            rule: '355.3',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'stepIndex' => $outstanding['stepIndex'],
+                'mode' => $rank,
+            ],
+        );
+
+        return $this->continueAfterAnswer($board, $seatIndex, $base, $outcome, SuspensionStage::Mode);
     }
 
     /**
@@ -214,6 +324,15 @@ final readonly class RiftboundPlayCardAction
         // `alternatives` qu'on lui a présentées.
         $offered = $playable->locations() === [] ? null : $location->id();
 
+        // **Étape 2, moitié modes (355.3)** — et elle vient AVANT celle des cibles, parce qu'un
+        // mode décide quelles instructions existent (`RiftboundModeChoice` `#avant-la-cible`). Le
+        // pas s'arrête ici sans qu'aucun arrêt ne soit posé : un item Pending attend déjà son
+        // contrôleur par la 337.1, donc rien ne le finaliserait tout seul
+        // (`#modes-sans-arret`).
+        if ($this->modes->outstanding($board) !== null) {
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
+        }
+
         if ($this->targets->outstanding($board, $budget) !== null) {
             return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
@@ -303,6 +422,30 @@ final readonly class RiftboundPlayCardAction
 
         $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex'], $instanceId);
 
+        return $this->continueAfterAnswer($board, $seatIndex, $base, $outcome, SuspensionStage::Target);
+    }
+
+    /**
+     * <a id="apres-une-reponse"></a>
+     * **Ce que le Process of Play fait APRÈS qu'un choix de l'étape 2 a été posé** — un mode
+     * (355.3) ou une cible (355.5), et le même chemin pour les deux.
+     *
+     * Extraite de `chooseTarget()` par la task-58 **sans qu'une ligne de son corps ne change** :
+     * répondre à l'une ou à l'autre laisse l'item exactement dans le même état — un Pending dont il
+     * reste peut-être un choix, peut-être un coût, peut-être rien. Deux copies de ce tail auraient
+     * fini par diverger sur la question qui compte : quand la carte est-elle finie de jouer.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function continueAfterAnswer(
+        Boardgame $board,
+        int $seatIndex,
+        array $base,
+        TurnTaskOutcome $outcome,
+        SuspensionStage $answered,
+    ): TurnTaskOutcome {
         // <a id="declenchee-ou-jouee"></a>
         // **355.5.b — une capacité DÉCLENCHÉE ne s'enchaîne sur rien** (task-40, tranche 3).
         // Personne ne l'a jouée : il n'y a ni Location à relire, ni Rune Pool à consulter, ni carte
@@ -312,7 +455,7 @@ final readonly class RiftboundPlayCardAction
         // que quelqu'un est en train de jouer quelque chose : `playables->pending()` LÈVERAIT ici
         // (« *stopped being playable mid-choice* »), le défaut que `#trois-fois-le-meme-defaut`
         // décrit et qui se présente pour la quatrième fois sur ce chemin.
-        if ($board->suspendedResolution()?->stage === SuspensionStage::Target) {
+        if ($board->suspendedResolution()?->stage === $answered) {
             $board->answerSuspendedResolution();
 
             return $outcome;
@@ -1016,6 +1159,17 @@ final readonly class RiftboundPlayCardAction
         // qu'on vient de désigner (`RiftboundTargetChoice` `#ou-dans-l-ordre`). Aucune capacité du
         // corpus ne porte les deux aujourd'hui ; l'ordre est écrit quand même, parce qu'il est celui
         // du règlement et non une commodité.
+        // 355.3 AVANT 355.5, et c'est l'ordre du règlement plutôt qu'une commodité : un mode décide
+        // **quelles instructions existent**, donc quelles cibles seront demandées. Lu dans l'autre
+        // sens, ce moteur ferait désigner la cible d'une branche que personne n'a prise — et la
+        // 355.15 la figerait (`RiftboundModeChoice` `#avant-la-cible`).
+        if ($answered !== SuspensionStage::Mode) {
+            $mode = $this->modeStep($board, $item);
+            if ($mode !== null) {
+                return $mode;
+            }
+        }
+
         $target = $this->targetStep($board, $item);
         if ($target !== null) {
             return $target;
@@ -1158,12 +1312,16 @@ final readonly class RiftboundPlayCardAction
             // 816.1.b — la capacité que le mot-clef ÉCRIT : aucun artefact à ouvrir, aucun rang à
             // lire (`RiftboundEffectCompiler` `#capacite-de-mot-clef`).
             $item->sourceKeyword !== null => $this->effects->compileKeywordAbility($item->sourceKeyword),
+            // 355.15 — les choix figés de l'étape 2 voyagent avec l'item, donc une carte MODALE
+            // recompile la BRANCHE retenue (`ModeQuestion` `#pourquoi-pas-un-pas`). Sans eux, la
+            // résolution exécuterait le premier mode quel que soit celui qu'on a pris.
             $isAbility => $this->effects->compileAbility(
                 $card->cardId,
                 (int) $item->sourceAbilityIndex,
                 $item->sourceAbilitySection,
+                $item->choices(),
             ),
-            default => $this->effects->compile($card->cardId),
+            default => $this->effects->compile($card->cardId, $item->choices()),
         };
 
         if (!$compilation->isExecutable) {
@@ -1198,6 +1356,41 @@ final readonly class RiftboundPlayCardAction
      * avant d'arriver. Ses coûts non standard sont ceux de la 357.2 ({@see ActivationCost}), payés
      * par la source au moment où on la déclare.
      */
+    /**
+     * <a id="modes-sans-arret"></a>
+     * **355.3 — ouvrir la question du mode pour une CAPACITÉ**, et pour une capacité seulement.
+     *
+     * Un **sort** n'en a pas besoin : son item Pending attend déjà son contrôleur par la 337.1
+     * (`awaitsItsController()`), donc le moteur ne finalise rien et la projection lit l'offre. Une
+     * **capacité** déclenchée, elle, est finalisée par le moteur (383.3) — sans arrêt, elle serait
+     * finalisée avec un mode que personne n'a choisi, et la résolution exécuterait le premier.
+     * D'où la même garde de forme que `targetStep()` : `sourceAbilityIndex === null` sort.
+     *
+     * **AUCUNE carte du corpus n'y tombe aujourd'hui**, et c'est mesuré : les cinq capacités
+     * modales — `Udyr` (ogn-157-298), `Aphelios, Exalted` ×3, `Unforgiven` (ogn-305-298) — sont
+     * refusées, quatre par leur propre aveu d'unicité (`choice:restriction:unrecorded`) et
+     * `Unforgiven` par le `move:from:base` de son second mode. L'unique occupant réel de la 355.3
+     * est un SORT (`Mesmerize`, ven-052-166), qui ne passe pas par ici. La branche est écrite parce
+     * que sans elle la 383.3 finaliserait en silence, ce qui est le défaut que ce dossier refuse —
+     * pas parce qu'une carte l'atteint.
+     */
+    private function modeStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
+    {
+        if ($item->sourceAbilityIndex === null && $item->sourceKeyword === null) {
+            return null;
+        }
+
+        $outstanding = $this->modes->outstanding($board);
+
+        if ($outstanding === null || $outstanding['item'] !== $item) {
+            return null;
+        }
+
+        $this->playCard->openMode($board, $item, $outstanding['stepIndex']);
+
+        return $this->abilityOutcome($board, $item, 'chain:await_mode', '355.3', $outstanding['stepIndex']);
+    }
+
     /**
      * <a id="cible-declenchee"></a>
      * **355.5.b / 355.8 — la CIBLE que cette capacité déclenchée doit encore désigner**, ou `null`

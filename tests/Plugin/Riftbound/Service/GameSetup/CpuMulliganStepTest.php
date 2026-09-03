@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\Mode\FirstModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\DeclinesOptionalCostsPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferOrderPolicy;
@@ -79,6 +80,7 @@ final class CpuMulliganStepTest extends TestCase
             choice: new FirstCardInHandPolicy(),
             orderTriggers: new OfferOrderPolicy(),
             optionalCost: new DeclinesOptionalCostsPolicy(),
+            mode: new FirstModePolicy(),
             planSlug: $slug,
             planVersion: $version,
         );
