@@ -1054,6 +1054,7 @@ final class TargetPhraseParser
 
         $cardTypeIds = [];
         $hasKeywordIds = [];
+        $lacksKeywordIds = [];
         /** Keyword words spliced out of the working list mid-loop; added back to `consumed`. */
         $keywordAfterConnectorWords = 0;
         // "[Hidden] cards" - a keyword NAME used adjectivally before a noun,
@@ -2066,6 +2067,23 @@ final class TargetPhraseParser
             }
         }
 
+        // "a friendly unit WITHOUT [Temporary]" (`Shadow's Call`, unl-165-219) - the exact
+        // mirror of the branch above, and the reason it had to be written is what its absence
+        // produced: `without` is no qualifier this parser knows, so $pos stopped in front of
+        // it and the two words fell off the end of the phrase. The artifact then said "any
+        // friendly unit", which is WIDER than the card - the unsafe direction - with zero
+        // diagnostic and an empty `_unparsedContext`, the trap `docs/CARDAST.md` §2 names.
+        // `lacksKeywordIds` is at the schema and had NO producer anywhere in `src/`; it is
+        // the has/lacks pairing `lacksTags` and `lacksNamedConditions` already carry, so
+        // nothing moves but this parser.
+        if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'without') {
+            $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
+            if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
+                $lacksKeywordIds[] = $keywordWord;
+                $pos += 2;
+            }
+        }
+
         // "Spells with [Flow] YOU PLAY FROM YOUR TRASH cost [E]2 less..."
         // (Stargazer, ven-098-166) - a relative clause naming both WHO plays
         // the object and the zone it is played from. Without it the subject
@@ -2184,6 +2202,12 @@ final class TargetPhraseParser
         // node in the corpus for nothing.
         if ($domainIds !== []) {
             $filter['domainIds'] = $domainIds;
+        }
+        // One corpus card states it, so the key stays off the other ~1000 selectors rather
+        // than carrying an unconditional empty array - same convention as domainIds above,
+        // and the reason the corpus diff of this repair is one line on one artifact.
+        if ($lacksKeywordIds !== []) {
+            $filter['lacksKeywordIds'] = $lacksKeywordIds;
         }
         if ($includesAbilities) {
             $filter['includesAbilities'] = true;

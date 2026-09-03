@@ -250,7 +250,14 @@ final class SequenceEffectParser
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
-                $targetParser = new TargetPhraseParser();
+                // The INJECTED parser, not a fresh one. A `new TargetPhraseParser()` here got
+                // none of the three optional collaborators the factory wires - the keyword
+                // lookup first among them - so every `with [Keyword]` / `without [Keyword]`
+                // qualifier on a Choose's object was silently unreadable AT THIS SITE ALONE,
+                // while the very same phrase read fine anywhere else in the grammar. Found by
+                // `Shadow's Call` (unl-165-219, "a friendly unit WITHOUT [Temporary]"), whose
+                // repair in `TargetPhraseParser` changed nothing until this line changed too.
+                $targetParser = $this->targetParser;
                 $match = $targetParser->parse($targetWords);
                 $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null];
                 $target['bindingId'] = $bindingId;

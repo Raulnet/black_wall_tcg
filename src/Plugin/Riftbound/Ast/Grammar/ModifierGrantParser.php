@@ -658,6 +658,16 @@ final class ModifierGrantParser
             // `matchEmpoweredCountScale()` for why that silence was worse than a failure.
             $forEachScale = $this->matchEmpoweredCountScale(array_slice($restWords, 2));
 
+            // "for each OF THE FOLLOWING TAGS AMONG YOUR UNITS - Bird, Cat, Dog, and Poro"
+            // (`Friendship`, unl-046-219) - tried before the generic object parse for the same
+            // reason as the Empowered scale above: what follows "for each" is not an OBJECT, so
+            // the target parser answers null, the scale stays null, and the whole clause was
+            // tarifed at `trailingClause` while the modifier flattened to a bare `+1`. The node
+            // it produces is not new - `tag_coverage_count` is at the schema since 2.124, written
+            // for `Daisy!` (unl-196-219), whose text carries this clause WORD FOR WORD on a cost
+            // reduction instead of a Might grant. Two sites, one idiom, one node kind.
+            $forEachScale ??= $this->matchTagCoverageScale(array_slice($restWords, 2), $rest);
+
             if ($forEachScale === null) {
                 $scaleMatch = $this->targetParser->parse(array_slice($restWords, 2));
                 if ($scaleMatch !== null) {
@@ -883,6 +893,65 @@ final class ModifierGrantParser
         }
 
         return $grants;
+    }
+
+    /**
+     * "for each of the following tags among your units - Bird, Cat, Dog, and Poro".
+     *
+     * The COLLECTIVE coverage count of card text: how many of a NAMED list of tags appear on
+     * at least one object matching "among", never how many objects match a filter (that is
+     * `CountValueNode`, and it answers a different question - four Birds would count four
+     * there and one here). `TagCoverageCountValueNode` is at the schema since 2.124, written
+     * for `Daisy!` (unl-196-219), whose text carries this clause WORD FOR WORD on a cost
+     * reduction instead of a Might grant; this is its second occupant, and no schema moves.
+     *
+     * The tags are read from the RAW tokens and not from the canonicals: a tag is an OPEN
+     * vocabulary validated against `TagDictionary.json`, the same exception
+     * `SelectorFilterNode.tags` takes, so lowercasing them here would produce a tag no
+     * dictionary carries.
+     *
+     * @param list<string>       $phrase canonicals after "for each", punctuation removed
+     * @param list<LexicalToken> $rest   the same span as tokens, punctuation INCLUDED
+     *
+     * @return array<string, mixed>|null a ValueNode, or null if this is not that phrase
+     */
+    private function matchTagCoverageScale(array $phrase, array $rest): ?array
+    {
+        if (array_slice($phrase, 0, 7) !== ['of', 'the', 'following', 'tags', 'among', 'your', 'unit']) {
+            return null;
+        }
+
+        $words = array_values(array_filter(
+            $rest,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+
+        // 2 for "for each" (which $phrase does not carry), then the seven words matched above.
+        $tags = [];
+        foreach (array_slice($words, 9) as $idx => $token) {
+            if (($phrase[7 + $idx] ?? null) === 'and') {
+                continue;
+            }
+            $tags[] = $token->raw;
+        }
+
+        if (count($tags) < 2) {
+            return null;
+        }
+
+        return [
+            'kind' => 'tag_coverage_count',
+            'tags' => $tags,
+            'among' => [
+                'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                ],
+                'zone' => null, 'reference' => null,
+            ],
+        ];
     }
 
     /**
