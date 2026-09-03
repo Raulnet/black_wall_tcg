@@ -115,6 +115,51 @@ doute) ; `git diff --stat` publié ; `make test SUITE=core` ; **aucun fichier de
 `.agent/conventions.md` (la règle), le `CLAUDE.md` racine (la note sur `mesures.md` élargie aux ADR,
 en une phrase).
 
+## Amendement du 2026-09-04 (décision Raulnet) — `mesures.md` aussi, et plus AUCUN historique de task dans un fichier `.agent/`
+
+**Le fait ajouté** : `.agent/mesures.md` pèse **293 Ko**, 175 ancres, 65 fichiers du dépôt y
+renvoient. Il n'est pas importé, donc il ne coûte rien par tour — mais un agent qui l'ouvre pour UNE
+ancre (`Read` d'un bloc, `grep -A`) en charge un morceau qu'il ne relit jamais, et la règle du point 6
+telle qu'écrite le fait GROSSIR à chaque task : la 58 y ajoute deux blocs en ce moment. Raulnet :
+« *moteur.md et mesures.md sont trop grands ; il faut les réduire mais surtout ne plus mettre
+d'historique de task dedans, ce n'est pas leur rôle. L'historique et les choix techniques doivent être
+dans des ADR dédiés, pour que l'agent ne charge pas tout l'historique à chaque fois.* »
+
+**Ce qui change dans la table « Ce qui va où »** — une seule ligne :
+
+| Nature du bloc | Destination | Forme |
+|---|---|---|
+| une MESURE | **le dossier `docs/tasks/task-NN-*.md` de la task qui l'a produite**, section « Mesures » | mot pour mot, ancre conservée |
+
+Une mesure n'est pas une décision, donc pas un ADR ; c'est le RÉSULTAT d'une task, et le dossier de
+la task est déjà ce qui REÇOIT ses résultats. Un bloc `#duree-cpu-NN` ou `#…-remesure` porte le numéro
+de sa task dans son ancre ou dans sa première ligne — le tri est mécanique, la lecture bloc par bloc
+le vérifie comme au point 2.
+
+**Ce qui s'ajoute à la spécification :**
+
+9. **`.agent/mesures.md` est DISSOUS dans les dossiers de task**, par le même script que le point 3,
+   mot pour mot, ancre par ancre. Ce qui reste sous ce nom est un **INDEX GÉNÉRÉ**
+   (`tools/docs/measures_index.py`, Python 3 standard, la stance de `adr_index.py`) : une ligne par
+   ancre — `#duree-cpu-40-3 → docs/tasks/task-40-…md#duree-cpu-40-3`, avec la date et le titre du
+   bloc — et rien d'autre. Les **65 fichiers** qui renvoient `mesures.md#ancre` sont corrigés par
+   `sed` vers le dossier, et `check_anchors.py` les vérifie ; l'index reste pour qu'un lien externe au
+   dépôt (une session, une mémoire) résolve encore. Un bloc dont la task n'est pas identifiable reste
+   dans l'index avec son texte, et le rapport le nomme — comme un bloc douteux du point 2.
+10. **La règle du point 6 se lit désormais** : *une décision de conception s'écrit en ADR sous
+    `docs/adr/`, une livraison ET ses mesures dans son dossier de task, un fichier importé par le
+    `CLAUDE.md` ne porte que la doctrine courante et des liens, et `mesures.md` est un index qu'on
+    régénère.* Le cadrage d'une task (le gabarit de « Mesures de fin ») cesse de nommer
+    `.agent/mesures.md` comme destination ; la 58 est la dernière à y écrire, et ses deux blocs sont
+    déménagés avec les autres.
+11. **La note du `CLAUDE.md` racine sur `mesures.md`** (« *existe depuis le 2026-09-02 et n'est PAS
+    importé* ») dit ce qu'il est devenu : un index, et où lire une mesure.
+
+**Mesures de fin ajoutées** : la taille de `mesures.md` avant/après (293 Ko → l'index seul) ; le
+nombre de blocs déménagés par dossier de task ; les 65 renvois corrigés et vérifiés ; `make
+context-size` inchangé par ce point (le fichier n'est pas importé — le dire, pour ne pas compter deux
+fois).
+
 ## Hors périmètre — nommé
 
 Réécrire ou résumer un corps d'ADR (l'en-tête est composé, le corps est d'origine) ; le `CLAUDE.md`
