@@ -453,8 +453,37 @@ final class Boardgame implements \JsonSerializable
      * c'est la lecture **EXACTE** plutôt qu'un défaut : la 186 réserve la Création aux effets de jeu,
      * l'effet `create_object` n'avait aucun handler, et rien d'autre au règlement ne produit un
      * token — aucun plateau 1.27 ne pouvait donc en porter un.
+     *
+     * La **1.29** (task-57, 2026-09-03) porte **une clef de plus et une valeur de plus**, et les
+     * deux viennent du même mot-clef — `[Temporary]` (816), la CINQUIÈME famille de
+     * `GrantableKeyword` :
+     *
+     * - **`chain.items[].sourceKeyword`** et son jumeau `pendingTriggers[].keyword` — le mot-clef
+     *   qui **ÉCRIT** une capacité que nul artefact ne porte (816.1.b : « *functionally short for
+     *   "…kill this"* »). `sourceAbilityIndex` répond à « **laquelle** des capacités de la source »
+     *   et suppose donc une **liste** où compter un rang ; les deux tiers des occurrences du
+     *   mot-clef n'en ont aucune — un `grant_keyword` pose la capacité sur une **autre** carte, un
+     *   descripteur de token sur une carte qui ne l'imprime nulle part (`ChainItem`
+     *   `#capacite-synthetisee`) ;
+     * - **`activeEffects[].keyword`** peut porter `"temporary"`, là où un payload 1.28 ne pouvait
+     *   porter que les quatre familles précédentes. C'est l'argument de la **1.20** (Ganking) mot
+     *   pour mot, pour la **cinquième** fois : ce n'est pas la lecture ancienne qui décide, c'est
+     *   **ce qu'un payload peut porter**.
+     *
+     * **Un payload 1.28 se lit « aucune capacité n'est synthétisée, et aucun accord n'est un
+     * Temporary »**, ce qui est la lecture **EXACTE** plutôt qu'un défaut : le compilateur refusait
+     * le mot-clef par son nom (`unsupported_keyword: temporary`, 9 cartes ;
+     * `grant_keyword:temporary`, 2), et la 315.2 n'avait **aucun émetteur** — donc rien ne pouvait
+     * ni poser l'accord ni faire partir la capacité. Les deux clefs sont **absentes** d'un payload
+     * plus ancien et s'y relisent `null`, ce que ce plateau disait.
+     *
+     * **La relecture LÈVE sur une valeur inconnue** dans les deux cas (`TriggeredKeyword::from()`,
+     * `GrantableKeywords::from()`), la stance d'`AbilitySection::from()` et de
+     * `SuspensionStage::from()` : une capacité synthétisée d'une seconde sorte ne doit pas se lire
+     * comme un Temporary, sans quoi le moteur **tuerait** une source que la règle voulait seulement
+     * faire piocher.
      */
-    public const SCHEMA_VERSION = '1.28';
+    public const SCHEMA_VERSION = '1.29';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

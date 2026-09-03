@@ -9,7 +9,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 
@@ -100,13 +103,14 @@ final readonly class RiftboundTriggerDetector
     public function __construct(
         private RiftboundEffectCompiler $effects,
         private RiftboundHandView $cards,
+        private KeywordsResolver $keywords,
     ) {
     }
 
     /**
      * Draine ce qui vient de se produire et pose sur la Chain les capacités qui partent (383.3).
      *
-     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int, event: string}>
+     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int|null, event: string}>
      *         ce qui est parti, dans l'ordre où la Chain l'a reçu — la narration d'un pas, jamais
      *         une action rejouable
      */
@@ -149,7 +153,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param PendingTriggers $pending ce qui reste à placer, dans l'ordre de la 383.3.d.1
      *
-     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int, event: string}>
+     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int|null, event: string}>
      */
     public function place(Boardgame $board, PendingTriggers $pending, int $owed = 0): array
     {
@@ -170,6 +174,8 @@ final readonly class RiftboundTriggerDetector
                 kind: ChainItemKind::Ability,
                 sourceAbilityIndex: $trigger->abilityIndex,
                 sourceAbilitySection: $trigger->section,
+                // 816.1.b — `null` pour tout ce qui se lit dans un artefact (`#temporary-synthetise`).
+                sourceKeyword: $trigger->keyword,
             ));
 
             $placed[] = [
@@ -199,7 +205,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<int> $order
      *
-     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int, event: string}>
+     * @return list<array{cardId: string, instanceId: string, seatIndex: int, abilityIndex: int|null, event: string}>
      */
     public function resume(Boardgame $board, array $order): array
     {
@@ -254,6 +260,114 @@ final readonly class RiftboundTriggerDetector
                         event: $event->event->value,
                     );
                 }
+            }
+        }
+
+        foreach ($this->synthesized($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * **816.1.b — la capacité que le MOT-CLEF écrit, et qu'aucun artefact ne porte.**
+     *
+     * ```
+     * 816.1.b. It is functionally short for "At the start of this permanent's controller's
+     *          Beginning Phase, before scoring, kill this."
+     * 816.1.c. The Trigger Condition is the controller of the permanent's Beginning Phase starting.
+     * 816.3.   Temporary … is a characteristic of the permanent.
+     * ```
+     *
+     * <a id="temporary-synthetise"></a>
+     * ## Pourquoi elle est SYNTHÉTISÉE et jamais lue — ⚖️ n°1 de la task-57, tranché par la règle
+     *
+     * La boucle d'au-dessus lit les capacités d'un **artefact**, à un rang. `[Temporary]` n'en a
+     * pas, et ce n'est pas un trou de grammaire : la 816.3 en fait une **caractéristique**, donc
+     * elle s'attrape par trois chemins dont deux ne touchent aucun artefact de la carte concernée.
+     * Mesuré sur les 1 180 artefacts, les dix-huit occurrences du mot-clef se répartissent ainsi :
+     *
+     * | Origine | Combien | Ce que l'artefact de l'objet porte |
+     * |---|---|---|
+     * | **imprimée** (`kind: keyword`) | 7 cartes | un nœud nu, qui ne dit rien de plus que le mot |
+     * | **accordée** (`grant_keyword`, 477.2) | 8 cartes | rien : la capacité est sur l'AUTRE carte |
+     * | **portée par un token** (`grantedKeywordIds`) | 11 nœuds | rien : le token n'imprime pas le mot |
+     *
+     * Lire l'artefact ne servirait donc **que le premier tiers**, et ferait mourir une unité que
+     * `Fading Memories` a rendue temporaire sans que rien ne le dise. C'est
+     * `KeywordsResolver::has()` qui répond, sur les trois sources d'un mot-clef, et le détecteur
+     * fabrique la capacité depuis la réponse.
+     *
+     * **La grammaire connaît pourtant la forme**, et c'est mesuré plutôt que supposé :
+     * `KeywordAbilityResolver` sait déplier `temporary` en `triggered(beginning_phase_started)`,
+     * et **aucune** des sept imprimeuses ne porte cette expansion dans son artefact — les sept
+     * portent un `keyword` nu. La brancher n'aurait donc rien changé pour elles, et rien du tout
+     * pour les deux autres tiers.
+     *
+     * <a id="une-par-permanent"></a>
+     * ## UNE par permanent, jamais une par instance du mot-clef (816.2)
+     *
+     * « *Multiple instances of Temporary are redundant* » : une unité qui l'imprime **et** se le
+     * fait accorder meurt une fois. `has()` rend un booléen et non un compte, donc la redondance
+     * est tenue par le type plutôt que par une déduplication (`GrantableKeyword` `#pas-de-predicat`).
+     *
+     * **Le contrôleur de l'item est celui du PERMANENT** (816.1.c : « *this permanent's
+     * controller* »), qui est ici le siège dont la phase commence — la 315.2 n'en ouvre qu'une.
+     *
+     * <a id="ou-cherche-t-on"></a>
+     * ## Où l'on cherche — la Base et les garnisons, jamais la Legend Zone
+     *
+     * La 816.1.a dit « *present on Permanents* », et les permanents d'un siège vivent aux deux
+     * Locations de la 141.1.a.1 : sa Base et les Battlefields. La Legend Zone est sur le Board
+     * (107.4) et n'est pas une Location de permanent — une Legend ne se joue pas (107.4.d) et rien
+     * ne la tue —, donc elle n'est pas visitée.
+     *
+     * **Les runes ne sont pas filtrées, et c'est mesuré plutôt que négligé** : elles partagent la
+     * Base avec les permanents (161.1.a dit expressément qu'une rune n'en est pas un), et **aucune**
+     * ne peut porter la caractéristique — les sept imprimeuses sont des unités ou des tokens, et les
+     * huit accords visent « *a unit or gear* », « *a gear* » ou leur propre source. `has()` répond
+     * donc `false` pour chacune, par le corpus et non par un `if`. Le jour où un effet accorderait
+     * `[Temporary]` à une rune, c'est la 161.1.a qu'il faudra lire ici — pas un filtre à deviner.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function synthesized(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            if ($event->event !== GameEvent::BeginningPhaseStarted) {
+                continue;
+            }
+
+            $seat = $event->seatIndex;
+            $player = $board->player($seat);
+
+            $permanents = $player->base->cards();
+            foreach ($board->battlefields() as $battlefield) {
+                foreach ($battlefield->unitsOf($seat) as $unit) {
+                    $permanents[] = $unit;
+                }
+            }
+
+            foreach ($permanents as $permanent) {
+                if (!$this->keywords->has($board, $permanent, TriggeredKeyword::Temporary)) {
+                    continue;
+                }
+
+                $triggered[] = new PendingTrigger(
+                    instanceId: $permanent->instanceId,
+                    seatIndex: $seat,
+                    // 816.1.b — aucune liste où compter un rang (`ChainItem`
+                    // `#capacite-synthetisee`).
+                    abilityIndex: null,
+                    section: AbilitySection::RulesText,
+                    event: $event->event->value,
+                    keyword: TriggeredKeyword::Temporary,
+                );
             }
         }
 

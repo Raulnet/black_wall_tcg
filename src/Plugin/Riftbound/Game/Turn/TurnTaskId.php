@@ -128,11 +128,19 @@ enum TurnTaskId: string
      * **`false` is a measurement, not a shrug.** It is the same discipline `AwaitingKind::
      * hasProducer()` applies to the other side of the contract, and it is what lets a caller —
      * or a test — count how much of a turn is real without reading seven docblocks.
+     *
+     * <a id="il-nen-reste-quune"></a>
+     * **⚠️ And there is only ONE left since 2026-09-03 (task-57).** `BeginningEffects` (315.2.a.1)
+     * answers `true`: it emits `beginning_phase_started`, which rule 816.1.c makes the Trigger
+     * Condition of `[Temporary]` — so a game effect really does take place there now
+     * (`RiftboundTurnEngine::beginningEffects()`). `EndingEffects` (317.1.a) stays `false`, and it
+     * stays measured rather than assumed: nothing this engine does at the end of a turn cries
+     * anything a corpus ability listens for, and the four other phase emitters are task-60's.
      */
     public function hasProducer(): bool
     {
         return match ($this) {
-            self::BeginningEffects, self::EndingEffects => false,
+            self::EndingEffects => false,
             default => true,
         };
     }

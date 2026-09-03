@@ -11,8 +11,14 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -589,6 +595,121 @@ final class RiftboundTriggerDetectorTest extends TestCase
         ];
     }
 
+    /**
+     * **816.1.b — `[Temporary]` part SANS qu'aucun artefact ne porte sa capacité.**
+     *
+     * ```
+     * 816.1.b. It is functionally short for "At the start of this permanent's controller's
+     *          Beginning Phase, before scoring, kill this."
+     * 816.1.c. The Trigger Condition is the controller of the permanent's Beginning Phase starting.
+     * ```
+     *
+     * L'artefact de la carte est **vide de capacités** dans ce montage, et c'est le point : la
+     * capacité est synthétisée depuis la **caractéristique** (816.3) que
+     * `KeywordsResolver::has()` lit, jamais depuis une liste d'un artefact
+     * (`RiftboundTriggerDetector` `#temporary-synthetise`).
+     */
+    public function test_a_temporary_permanent_triggers_without_any_ability_in_its_artifact(): void
+    {
+        $this->artifact('sprite', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:sprite', 'sprite'));
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+
+        $placed = $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board);
+
+        self::assertCount(1, $placed, 'rule 816.1.b');
+        self::assertNull($placed[0]['abilityIndex'], 'aucune liste où compter un rang');
+        self::assertSame(
+            TriggeredKeyword::Temporary,
+            $board->chain()->items()[0]->sourceKeyword,
+            'rule 816.1.b',
+        );
+    }
+
+    /**
+     * **816.2 — deux instances du mot-clef font UNE capacité, pas deux.**
+     *
+     * « *Multiple instances of Temporary are redundant* » : `has()` rend un booléen et non un
+     * compte, donc la redondance est tenue par le TYPE (`GrantableKeyword` `#pas-de-predicat`) et
+     * non par une déduplication qu'il faudrait penser à écrire.
+     */
+    public function test_a_permanent_that_prints_and_is_granted_temporary_triggers_once(): void
+    {
+        $this->artifact('sprite', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:sprite', 'sprite'));
+        $board->addActiveEffect(new ActiveEffect(
+            sourceInstanceId: null,
+            targetInstanceId: 'p0:sprite',
+            layer: EffectLayer::Ability,
+            operation: ModifierOperation::GrantKeyword,
+            amount: 0,
+            duration: EffectDuration::Permanent,
+            keyword: TriggeredKeyword::Temporary,
+        ));
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+
+        self::assertCount(
+            1,
+            $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board),
+            'rule 816.2: redundant',
+        );
+    }
+
+    /**
+     * **Un permanent SANS le mot-clef ne part pas**, et c'est la moitié qui rend la précédente
+     * lisible : sans elle, « le Temporary déclenche » se lirait aussi bien « le début de phase fait
+     * partir tout le monde ».
+     */
+    public function test_a_permanent_without_the_keyword_is_left_alone(): void
+    {
+        $this->artifact('unite', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:unite', 'unite'));
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+
+        self::assertSame([], $this->detector()->detect($board));
+    }
+
+    /**
+     * **816.1.c — c'est la phase de SON contrôleur, jamais celle d'en face.**
+     *
+     * Le permanent du siège 1 survit au Beginning Phase du siège 0 : la 315.2 n'ouvre qu'une phase,
+     * et la 816.1.c la borne à « *this permanent's controller* ». Sans ce contrôle, un Sprite
+     * mourrait au premier début de tour venu, c'est-à-dire deux fois plus vite que la carte.
+     */
+    public function test_a_temporary_permanent_of_the_other_seat_is_left_alone(): void
+    {
+        $this->artifact('sprite', []);
+
+        $board = $this->board();
+        $board->player(1)->base->add(new CardInstance('p1:sprite', 'sprite', 1, 1, ZoneId::Base));
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+
+        self::assertSame([], $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board));
+    }
+
+    /**
+     * **La GARNISON compte aussi** (141.1.a.1) — une unité *à* un Battlefield est un permanent de
+     * son contrôleur au même titre qu'à sa Base, et la 816.1.a ne distingue pas les deux Locations.
+     */
+    public function test_a_temporary_unit_at_a_battlefield_triggers_too(): void
+    {
+        $this->artifact('sprite', []);
+
+        $board = $this->board();
+        $battlefield = new Battlefield($this->instance('bf:ionia', 'lieu', ZoneId::Battlefield));
+        $battlefield->units->add(new CardInstance('p0:sprite', 'sprite', 0, 0, ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+
+        self::assertCount(1, $this->detector(printed: ['sprite' => ['temporary' => true]])->detect($board), 'rule 141.1.a.1');
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);
@@ -604,13 +725,18 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * @param array<string, array{0: string, 1: int}> $corpus `cardId => [classification, énergie]`
+     * @param array<string, array{0: string, 1: int}> $corpus  `cardId => [classification, énergie]`
+     * @param array<string, array<string, bool>>       $printed `cardId => [keywordId => true]` — 816.3
      */
-    private function detector(array $corpus = []): RiftboundTriggerDetector
+    private function detector(array $corpus = [], array $printed = []): RiftboundTriggerDetector
     {
         return new RiftboundTriggerDetector(
             new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json')),
             new RiftboundHandView($this->entityManager($corpus)),
+            // 816.3 — le lecteur de la caractéristique, qui n'a rien à lire dans ce montage :
+            // `DeclaredCharacteristics` sans entrée n'imprime aucun mot-clef, donc aucun
+            // `[Temporary]` n'est synthétisé et ces cas mesurent ce qu'ils mesuraient.
+            new KeywordsResolver(new DeclaredCharacteristics(keywordsByCardId: $printed)),
         );
     }
 

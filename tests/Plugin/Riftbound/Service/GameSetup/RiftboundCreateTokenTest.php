@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
@@ -95,21 +96,34 @@ final class RiftboundCreateTokenTest extends TestCase
     }
 
     /**
-     * **⚠️ ET LE MÊME CONTRÔLE REFUSE LE SPRITE — `[Temporary]` (816) n'a aucun lecteur.**
+     * **⚠️ LE SPRITE ÉTAIT REFUSÉ ET IL ENTRE — `[Temporary]` (816) a un lecteur depuis la
+     * task-57**, et ce test est retourné plutôt que retiré.
      *
-     * C'est la moitié qui rend la précédente lisible : sans elle, « le mot-clef est vérifié » se
-     * lirait aussi bien « aucun mot-clef ne bloque ». Créer un Sprite **sans** son `[Temporary]`
-     * poserait sur le Board une unité de 3 Might **permanente** là où la 187.2 la fait mourir au
-     * tour suivant — le moteur appliquerait alors PLUS que la carte, ce qui n'est jamais le côté
-     * sûr.
+     * Il s'appelait `test_a_sprite_is_refused_by_the_keyword_nobody_applies` et affirmait le
+     * contraire, sous un motif qui a cessé d'être vrai : `TriggeredKeyword` est la cinquième
+     * famille de `GrantableKeywords`, donc le **même** contrôle qui laissait passer `[Deflect]`
+     * laisse passer `[Temporary]`. Le refus tombe parce qu'un lecteur existe
+     * (`KeywordsResolver::has()`), jamais parce qu'on aurait relâché le contrôle.
+     *
+     * **La crainte que l'ancienne rédaction portait est ce que la task LÈVE** : « *créer un Sprite
+     * sans son `[Temporary]` poserait sur le Board une unité de 3 Might **permanente*** ». Elle ne
+     * l'est plus — le token porte le mot-clef (`CreateToken` `#les-mots-clefs-du-token`) et la
+     * 816.1.b le tue au Beginning Phase suivant de son contrôleur.
      */
-    public function test_a_sprite_is_refused_by_the_keyword_nobody_applies(): void
+    public function test_a_sprite_compiles_and_carries_its_temporary(): void
     {
         $node = $this->createToken(['unit'], 'Sprite', 3, ['temporary']);
         $node['destination'] = ['zoneId' => 'base', 'owner' => ['role' => 'controller']];
         $this->artifact('sprite', [$this->spellEffect($node)]);
 
-        $this->assertRefused('sprite', EffectCompilationRefusal::UnsupportedKeyword, 'temporary');
+        $token = $this->compiler()->compile('sprite')->effect?->steps[0]->token;
+
+        self::assertNotNull($token, 'rule 187.7');
+        self::assertSame(
+            [TriggeredKeyword::Temporary],
+            $token->grantedKeywords,
+            'rule 183.1: the effect defines the token characteristics',
+        );
     }
 
     /**

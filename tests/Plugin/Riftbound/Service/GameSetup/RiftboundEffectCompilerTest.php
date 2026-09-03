@@ -2157,7 +2157,14 @@ final class RiftboundEffectCompilerTest extends TestCase
      * lecteur — `CombatProcess::assign()` trie les cibles à Tank en tête (815.1.b). Deux des cinq
      * motifs de ce docblock sont donc consommés, chacun par la task qu'il annonçait, et
      * `test_a_granted_assignment_keyword_compiles_without_a_value()` est sa vérification opposée.
-     * Il en reste **trois**, et chacun reste une autre task.
+     *
+     * **⚠️ ET UNE TROISIÈME FOIS, le 2026-09-03 : `temporary` a quitté cette liste** (task-57). Il y
+     * figurait sous le motif « un Kill de fin de tour (816) », et ce Kill a désormais son
+     * producteur — la 315.2 est criée (`GameEvent::BeginningPhaseStarted`), le détecteur synthétise
+     * la capacité que la 816.1.b écrit, et `KeywordsResolver` lit la caractéristique de la 816.3.
+     * Trois des cinq motifs de ce docblock sont donc consommés, chacun par la task qu'il annonçait.
+     * Il en reste **deux** — `deflect` et `repeat` sont des coûts, `flow` une permission de zone —
+     * et chacun reste une autre task.
      */
     #[DataProvider('grantableKeywordsWithoutAReader')]
     public function test_a_granted_keyword_nothing_applies_is_refused_by_its_name(string $keywordId): void
@@ -2172,7 +2179,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function grantableKeywordsWithoutAReader(): iterable
     {
-        foreach (['deflect', 'temporary', 'repeat', 'flow'] as $keywordId) {
+        foreach (['deflect', 'repeat', 'flow'] as $keywordId) {
             yield $keywordId => [$keywordId];
         }
     }

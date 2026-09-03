@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Chain;
 
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -42,6 +43,26 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * instance). Les nommer un par un ferait grossir cette classe d'un champ nullable par forme de
  * carte du corpus.
  *
+ * <a id="capacite-synthetisee"></a>
+ * ## `sourceKeyword` — la capacité qu'aucun artefact ne porte (816.1.b, task-57)
+ *
+ * `sourceAbilityIndex` répond à « **laquelle** des capacités de la source », et cette question
+ * suppose qu'il y ait une **liste** où compter. Un `[Temporary]` n'en a pas : la 816.1.b dit que le
+ * mot-clef *est* la capacité (« *functionally short for "…kill this"* »), et le corpus le confirme
+ * — sur les dix-huit occurrences du mot-clef, **sept** sont un nœud `keyword` nu qui ne dit rien de
+ * plus, **huit** sont un `grant_keyword` posé sur une AUTRE carte, et **onze** sont un descripteur
+ * de token dont la carte n'imprime rien. Dans les deux derniers cas il n'existe **aucun artefact**
+ * où un rang pourrait pointer.
+ *
+ * D'où un champ à côté du rang, et non un rang fabriqué : `null` dit « cette capacité se lit dans
+ * un artefact », un `TriggeredKeyword` dit « c'est la règle qui l'écrit ». Les deux ne peuvent pas
+ * être renseignés ensemble, et le détecteur est le seul à poser le second
+ * (`RiftboundTriggerDetector` `#temporary-synthetise`).
+ *
+ * **Ce n'est PAS un troisième `AbilitySection`**, et la nuance décide de ce qui se relit : cet enum
+ * répond à « de laquelle des **deux listes** de l'artefact » (136), donc une troisième valeur y
+ * affirmerait une troisième liste. Il n'y en a pas — il n'y a pas de liste du tout.
+ *
  * <a id="origin"></a>
  * ## `origin` — d'où la carte est partie, et pourquoi ce n'est PAS un `choice`
  *
@@ -69,6 +90,7 @@ final class ChainItem implements \JsonSerializable
      * @param AbilitySection $sourceAbilitySection de LAQUELLE des deux listes ce rang parle (136, `AbilitySection` `#un-rang-ne-suffit-plus`) — les deux se numérotent à partir de zéro, donc le rang seul est ambigu
      * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
      * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
+     * @param TriggeredKeyword|null $sourceKeyword 816.1.b — le mot-clef qui ÉCRIT cette capacité, quand aucun artefact ne la porte — voir `#capacite-synthetisee`
      */
     public function __construct(
         public readonly string $instanceId,
@@ -80,6 +102,7 @@ final class ChainItem implements \JsonSerializable
         public readonly ?ZoneId $origin = null,
         public readonly bool $awaitsController = false,
         public readonly AbilitySection $sourceAbilitySection = AbilitySection::RulesText,
+        public readonly ?TriggeredKeyword $sourceKeyword = null,
     ) {
     }
 
@@ -221,6 +244,9 @@ final class ChainItem implements \JsonSerializable
             // Rules Text disent la même chose par ce champ, et l'omettre ferait de son absence une
             // seconde façon d'écrire `rules_text`.
             'sourceAbilitySection' => $this->sourceAbilitySection->value,
+            // 816.1.b — voir `#capacite-synthetisee`. `null` dit « cette capacité se lit dans un
+            // artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
+            'sourceKeyword' => $this->sourceKeyword?->value,
         ];
     }
 
@@ -280,6 +306,18 @@ final class ChainItem implements \JsonSerializable
             sourceAbilitySection: isset($data['sourceAbilitySection'])
                 ? AbilitySection::from((string) $data['sourceAbilitySection'])
                 : AbilitySection::RulesText,
+            // Absent d'un état 1.28, et `null` en est la lecture EXACTE et non un défaut : aucune
+            // capacité SYNTHÉTISÉE n'avait de producteur avant la task-57 — le compilateur refusait
+            // `[Temporary]` par son nom (`unsupported_keyword: temporary`), donc toute capacité
+            // d'un plateau 1.28 se lit dans un artefact, à un rang que ce payload porte déjà.
+            //
+            // **La relecture LÈVE sur une valeur inconnue** (`TriggeredKeyword::from()`), la stance
+            // d'`AbilitySection::from()` et de `GrantableKeywords::from()` : une capacité
+            // synthétisée d'une seconde sorte ne doit pas se lire comme un Temporary, sans quoi le
+            // moteur tuerait une source que la règle voulait seulement faire piocher.
+            sourceKeyword: isset($data['sourceKeyword'])
+                ? TriggeredKeyword::from((string) $data['sourceKeyword'])
+                : null,
         );
     }
 }

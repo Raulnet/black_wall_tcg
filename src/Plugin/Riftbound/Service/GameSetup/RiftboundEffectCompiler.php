@@ -25,6 +25,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
@@ -406,6 +407,44 @@ final readonly class RiftboundEffectCompiler
      * `RiftboundPlayCardAction::resolve()` donne déjà : c'est une fonction pure du `cardId`, donc
      * la relire rend la même réponse et ne peut pas se désynchroniser d'un snapshot.
      */
+    /**
+     * **816.1.b — la capacité qu'un MOT-CLEF écrit, et qu'aucun artefact ne porte** (task-57).
+     *
+     * ```
+     * 816.1.b. It is functionally short for "At the start of this permanent's controller's
+     *          Beginning Phase, before scoring, kill this."
+     * ```
+     *
+     * <a id="capacite-de-mot-clef"></a>
+     * ## Elle ne lit AUCUN artefact, et c'est ce qui la distingue de `compileAbility()`
+     *
+     * Sa voisine lit `abilities[$rang]` d'une carte ; celle-ci n'a rien à lire. Le texte de la
+     * capacité **est dans le règlement**, donc la compilation est une constante — et c'est
+     * précisément pourquoi elle doit exister : deux tiers des occurrences du mot-clef ne sont pas
+     * dans l'artefact de l'objet concerné (`RiftboundTriggerDetector` `#temporary-synthetise`).
+     *
+     * **Un pas `kill` sur sa propre SOURCE**, et rien d'autre : « *kill this* » ne désigne rien
+     * (355.10.d), donc `onSource` et jamais une `requirement`. C'est la forme que la task-56 a
+     * posée pour `determiner: self`, réutilisée telle quelle — aucune attente, aucun mistargeting,
+     * et le même `Game/Action/Kill` (428.1.a.1) que tout le reste du moteur.
+     *
+     * **Elle passe par `EffectExecutor` comme les autres**, et c'est le point : un `match` qui
+     * aurait tué directement depuis la résolution aurait été un SECOND chemin d'exécution, ce que
+     * `#jamais-deux-listes` refuse. Un Deathknell sur l'objet tué part donc tout seul (808), et un
+     * token cesse d'exister (186.1) par le point de passage unique de la 124.1.
+     */
+    public function compileKeywordAbility(TriggeredKeyword $keyword): EffectCompilation
+    {
+        return EffectCompilation::executable(new CompiledEffect([
+            match ($keyword) {
+                TriggeredKeyword::Temporary => new EffectStep(
+                    effect: ExecutableEffect::Kill,
+                    onSource: true,
+                ),
+            },
+        ]));
+    }
+
     public function compileAbility(
         string $cardId,
         int $abilityIndex,
@@ -2618,8 +2657,27 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:only_if_absent');
         }
 
+        // 183.1 — « *A token's characteristics are defined by the effect that creates it* ». La
+        // task-55 VALIDAIT ces identifiants sans les lire ; ils sont désormais portés jusqu'au
+        // geste (`CreatedToken` `#les-mots-clefs-du-token`).
+        //
+        // **L'acceptation ne bouge pas d'un cas**, et c'est délibéré : `assertIgnorableKeyword()`
+        // pose exactement la question qu'un mot-clef IMPRIMÉ doit passer — « quelqu'un
+        // l'applique-t-il ? » —, et un token n'a aucune raison d'être plus exigeant qu'une carte.
+        // La resserrer à `GrantableKeywords` aurait refusé les sept nœuds `Bird` du corpus, dont le
+        // `[Deflect]` est lu par le budget de la 809.1.c et non par la couche Ability.
+        //
+        // **Seuls ceux qu'une FAMILLE connaît deviennent un accord**, parce que ce sont les seuls
+        // qu'un lecteur ira chercher là (`KeywordsResolver::has()`). Les autres restent ce qu'ils
+        // étaient : une redondance du descripteur avec ce que la carte token imprime déjà.
+        $grantedKeywords = [];
         foreach ($token['grantedKeywordIds'] ?? [] as $granted) {
             $this->assertIgnorableKeyword(['keywordId' => $granted]);
+
+            $keyword = is_string($granted) ? GrantableKeywords::tryFrom($granted) : null;
+            if ($keyword !== null) {
+                $grantedKeywords[] = $keyword;
+            }
         }
 
         $tags = $token['tags'] ?? null;
@@ -2652,7 +2710,11 @@ final readonly class RiftboundEffectCompiler
         // le contraire, c'est-à-dire PLUS que la carte.
         return new EffectStep(
             ExecutableEffect::CreateObject,
-            token: new CreatedToken($cardId, entersReady: ($token['entersReady'] ?? null) === true),
+            token: new CreatedToken(
+                $cardId,
+                entersReady: ($token['entersReady'] ?? null) === true,
+                grantedKeywords: $grantedKeywords,
+            ),
         );
     }
 

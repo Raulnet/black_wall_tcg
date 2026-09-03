@@ -497,7 +497,18 @@ enum ExecutableEffect: string implements CompiledInstruction
             // le jour où l'une d'elles est refusée sur `determiner:self`, elle s'ajoute ici avec sa
             // mesure.
             || $this === self::Ready
-            || $this === self::Buff;
+            || $this === self::Buff
+            // 816.1.b — et celui-ci entre pour la raison INVERSE des quatre précédents : son
+            // occupant n'est pas un nœud du corpus mais **le règlement lui-même**. « *kill this* »
+            // est le texte que la 816.1.b donne à `[Temporary]`, donc la capacité que
+            // `RiftboundEffectCompiler::compileKeywordAbility()` synthétise n'a aucune autre forme
+            // possible. Le paragraphe ci-dessus annonçait « *le jour où l'une d'elles est refusée
+            // sur `determiner:self`, elle s'ajoute ici avec sa mesure* » : celle-ci s'ajoute sans
+            // qu'aucune carte ne le demande, parce qu'une RÈGLE l'écrit.
+            //
+            // Les dix nœuds `kill:determiner:self` du corpus en profitent-ils ? **Non**, et c'est
+            // mesuré : ils butent tous plus tôt, exactement comme avant (`#mesure-de-la-task-56`).
+            || $this === self::Kill;
     }
 
     /**

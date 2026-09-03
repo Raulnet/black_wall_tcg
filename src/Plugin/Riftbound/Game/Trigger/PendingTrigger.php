@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **Une capacité qui est PARTIE et qui n'est pas encore sur la Chain** (383.3) — l'entre-deux que
@@ -53,7 +54,8 @@ final readonly class PendingTrigger implements \JsonSerializable
      *                                   source)
      * @param int            $seatIndex  383 — le contrôleur de la capacité, celui que la 383.3.d
      *                                   interroge. Voir `#le-siege-est-ici`
-     * @param int            $abilityIndex le rang dans la liste que `$section` désigne
+     * @param int|null       $abilityIndex le rang dans la liste que `$section` désigne, `null` pour une capacité SYNTHÉTISÉE (816.1.b)
+     * @param TriggeredKeyword|null $keyword le mot-clef qui ÉCRIT la capacité, quand aucun artefact ne la porte
      * @param AbilitySection $section    136 — `abilities` ou `effectTextAbilities`, et un rang seul
      *                                   a cessé d'être une adresse au schéma 1.22
      * @param string         $event      l'identifiant du fait qui l'a fait partir, gardé pour la
@@ -63,14 +65,15 @@ final readonly class PendingTrigger implements \JsonSerializable
     public function __construct(
         public string $instanceId,
         public int $seatIndex,
-        public int $abilityIndex,
+        public ?int $abilityIndex,
         public AbilitySection $section,
         public string $event,
+        public ?TriggeredKeyword $keyword = null,
     ) {
     }
 
     /**
-     * @return array{instanceId: string, seatIndex: int, abilityIndex: int, section: string, event: string}
+     * @return array{instanceId: string, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null}
      */
     public function jsonSerialize(): array
     {
@@ -80,6 +83,9 @@ final readonly class PendingTrigger implements \JsonSerializable
             'abilityIndex' => $this->abilityIndex,
             'section' => $this->section->value,
             'event' => $this->event,
+            // 816.1.b — voir `ChainItem` `#capacite-synthetisee`. `null` dit « cette capacité se
+            // lit dans un artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
+            'keyword' => $this->keyword?->value,
         ];
     }
 
@@ -91,11 +97,16 @@ final readonly class PendingTrigger implements \JsonSerializable
         return new self(
             instanceId: (string) $data['instanceId'],
             seatIndex: (int) $data['seatIndex'],
-            abilityIndex: (int) $data['abilityIndex'],
+            // 816.1.b — `null` sous un `keyword`, faute de liste où compter un rang.
+            abilityIndex: isset($data['abilityIndex']) ? (int) $data['abilityIndex'] : null,
             // La stance d'`AbilitySection::from()` : une valeur inconnue LÈVE. Résoudre la
             // mauvaise liste attacherait un gear là où il faut piocher, sans erreur et sans trace.
             section: AbilitySection::from((string) $data['section']),
             event: (string) $data['event'],
+            // Absent d'un état 1.28, et `null` en est la lecture EXACTE : aucune capacité
+            // synthétisée n'avait de producteur. La relecture LÈVE sur une valeur inconnue, la
+            // stance d'`AbilitySection::from()` juste au-dessus.
+            keyword: isset($data['keyword']) ? TriggeredKeyword::from((string) $data['keyword']) : null,
         );
     }
 }

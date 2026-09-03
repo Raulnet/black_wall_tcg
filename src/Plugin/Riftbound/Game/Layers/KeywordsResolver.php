@@ -50,8 +50,23 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * `#retenue` énonce pour la retenue de Move — « *deux réponses tirées de deux lectures finiraient
  * par diverger* » — appliquée à la permission plutôt qu'au refus.
  *
+ * <a id="une-troisieme-famille"></a>
+ * ## Une TROISIÈME famille depuis la task-57 — et elle n'est pas une permission
+ *
+ * `TriggeredKeyword` (816, Temporary) rejoint l'union sans qu'une ligne de corps ne bouge, et
+ * c'est ce que `#un-seul-lecteur` promettait. La 816.3 écrit exactement la phrase que la 810.3
+ * écrit pour Ganking — « *is a characteristic of the permanent and may be checked or referenced by
+ * other Game Effects* » —, donc la question posée est la **même** : imprimé, accordé à durée,
+ * accordé en continu, un booléen (816.2 : « *redundant* »).
+ *
+ * Ce qui change est **qui demande** : les deux permissions sont lues par un geste qui va être
+ * offert (`StandardMove`, `AmbushPermission`), celle-ci par le **détecteur de déclenchements**, qui
+ * s'en sert pour fabriquer une capacité que nul artefact ne porte (`RiftboundTriggerDetector`
+ * `#temporary-synthetise`). La lecture est la même ; ce qu'on en fait ne l'est pas.
+ *
  * @see MoveKeyword       810 — la première famille qui passe par ici
  * @see PlayKeyword       822 — la seconde, arrivée à la tranche 2
+ * @see TriggeredKeyword  816 — la troisième, et la première qui n'accorde aucune permission
  * @see GrantableKeywords le registre des familles
  */
 final readonly class KeywordsResolver
@@ -73,8 +88,11 @@ final readonly class KeywordsResolver
      * `LayersResolver::abilityLayer()` cherche le sien : c'est la même liste, dans le même ordre,
      * et la 3d (317.2.c) les en retire au même moment.
      */
-    public function has(Boardgame $game, CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
-    {
+    public function has(
+        Boardgame $game,
+        CardInstance $card,
+        MoveKeyword|PlayKeyword|TriggeredKeyword $keyword,
+    ): bool {
         if ($this->printed->hasKeyword($card, $keyword)) {
             return true;
         }
@@ -128,9 +146,19 @@ final readonly class KeywordsResolver
      * corpus accorde par cette voie. Le jour où une carte accordera une permission de Move par une
      * passive amie, c'est ICI qu'il faudra ajouter la boucle manquante — pas dans
      * `LayersResolver`, qui ne connaît que les mots-clefs de Might.
+     *
+     * **⚠️ ET LA TROISIÈME FAMILLE NE CHANGE RIEN À CET AVEU, re-mesuré le 2026-09-03** (task-57) :
+     * sur les **huit** cartes du corpus qui accordent `[Temporary]`, **zéro** le fait par une
+     * passive (363) ou par un `[Empowered] >` (828) — les huit l'accordent depuis un `spell_effect`
+     * ou une capacité `triggered`, c'est-à-dire par un `modifier` exécuté à la résolution, qui
+     * atterrit dans `Boardgame::activeEffectsOn()` et que la première boucle lit déjà. L'aveu reste
+     * donc exact pour les trois familles, et il reste **daté** : c'est une vacuité du corpus, pas
+     * une borne de règle (`EventProducer` `#vacuite`).
      */
-    private function grantedByAContinuousAbility(CardInstance $card, MoveKeyword|PlayKeyword $keyword): bool
-    {
+    private function grantedByAContinuousAbility(
+        CardInstance $card,
+        MoveKeyword|PlayKeyword|TriggeredKeyword $keyword,
+    ): bool {
         // 441.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
         // `#cinq-sources`). Sans lui, une unité accorderait sa permission avant de l'avoir gagnée.
         if (!$card->isEmpowered()) {

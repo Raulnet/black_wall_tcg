@@ -588,6 +588,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-039-219',
         'unl-065-219',
         'unl-067-219',
+        // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
+        // `beginning_phase_started` sans émetteur (task-57).
+        'unl-084-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',
@@ -779,6 +782,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
+        // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
+        // `beginning_phase_started` sans émetteur (task-57).
+        'unl-084-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',

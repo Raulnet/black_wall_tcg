@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -152,7 +153,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * diverger : un `[Ganking]` que `readKeywords()` retiendrait sans que celle-ci le voie serait
      * une permission perdue en silence.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword $keyword): bool
     {
         return array_key_exists(
             $keyword->value,

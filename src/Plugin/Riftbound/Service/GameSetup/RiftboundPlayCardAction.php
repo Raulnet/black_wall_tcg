@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
@@ -1134,7 +1135,14 @@ final readonly class RiftboundPlayCardAction
         $item = $board->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
-        $isAbility = $item->sourceAbilityIndex !== null;
+        // 400 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, ce que
+        // `RiftboundChainView` `#source` énonce depuis la task-19 et que cette ligne lisait de
+        // travers : le rang répond à « *laquelle* des capacités », pas à « est-ce une capacité ».
+        // Les deux réponses coïncidaient tant qu'une capacité en portait toujours un ; une
+        // capacité SYNTHÉTISÉE par un mot-clef n'en a aucun (816.1.b, `ChainItem`
+        // `#capacite-synthetisee`), donc l'ancienne lecture serait allée chercher sa source dans
+        // la zone de la Chain, où une capacité n'est jamais.
+        $isAbility = $item->kind === ChainItemKind::Ability;
 
         // 383.3 / `ChainItem` `#zone` — la **source** d'une capacité ne quitte pas sa zone : elle
         // est sur le plateau, pas dans la zone de la Chain. La chercher là où un sort attend
@@ -1146,9 +1154,17 @@ final readonly class RiftboundPlayCardAction
                 $item->instanceId,
             ));
 
-        $compilation = $isAbility
-            ? $this->effects->compileAbility($card->cardId, (int) $item->sourceAbilityIndex, $item->sourceAbilitySection)
-            : $this->effects->compile($card->cardId);
+        $compilation = match (true) {
+            // 816.1.b — la capacité que le mot-clef ÉCRIT : aucun artefact à ouvrir, aucun rang à
+            // lire (`RiftboundEffectCompiler` `#capacite-de-mot-clef`).
+            $item->sourceKeyword !== null => $this->effects->compileKeywordAbility($item->sourceKeyword),
+            $isAbility => $this->effects->compileAbility(
+                $card->cardId,
+                (int) $item->sourceAbilityIndex,
+                $item->sourceAbilitySection,
+            ),
+            default => $this->effects->compile($card->cardId),
+        };
 
         if (!$compilation->isExecutable) {
             throw new \LogicException(sprintf(

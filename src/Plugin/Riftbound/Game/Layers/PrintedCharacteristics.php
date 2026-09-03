@@ -113,7 +113,7 @@ interface PrintedCharacteristics
      * elle aussi « *redundant* », donc Tank n'a pas plus de X que Ganking ou Ambush — la 810.3 et la
      * 815.3 emploient d'ailleurs le même mot, « *characteristic* ».
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword $keyword): bool;
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword $keyword): bool;
 
     /**
      * **137 — le Might Bonus imprimé sur cette carte**, ou `null` si elle n'en porte pas.

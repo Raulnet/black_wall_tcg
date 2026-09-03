@@ -123,9 +123,6 @@ enum UnemittedEvent: string
      */
     case Banish = 'banish';
 
-    /** 315.2 — la Beginning Phase d'un joueur commence, à chaque tour. */
-    case BeginningPhaseStarted = 'beginning_phase_started';
-
     /**
      * 440 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
      *
@@ -273,7 +270,6 @@ enum UnemittedEvent: string
             self::UnitStunned => EventProducer::NoProducer,
 
             self::AbilityActivated,
-            self::BeginningPhaseStarted,
             self::Chosen,
             self::CleanupStarted,
             self::CombatEnded,
@@ -293,7 +289,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::AbilityActivated => '399',
             self::Banish => '427',
-            self::BeginningPhaseStarted => '315.2',
             self::Burn => '440',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',

@@ -7,6 +7,10 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -79,6 +83,32 @@ final readonly class CreateToken
         );
 
         $game->player($seatIndex)->base->add($card);
+
+        // 183.1 — « *A token's characteristics are defined by the effect that creates it* ». Les
+        // mots-clefs que le descripteur nomme entrent AVEC l'objet, et pas comme une propriété de
+        // plus : un accord de la couche Ability est ce que `KeywordsResolver::has()` lit déjà, donc
+        // un Sprite `[Temporary]` se lit par le MÊME chemin qu'une unité que `Fading Memories`
+        // aurait rendue temporaire (`CreatedToken` `#les-mots-clefs-du-token`).
+        //
+        // **`permanent` et pas `this_turn`** : rien dans la 183.1 ne borne la caractéristique d'un
+        // token à un tour, et l'y borner ferait survivre au Cleanup de fin de tour (317.2.c) un
+        // Sprite que la 816.1.b doit tuer au tour suivant.
+        //
+        // **`amount: 0`** — la famille est redondante (816.2), donc elle ne porte aucun X, ce que
+        // `ActiveEffect` `#coherence` vérifie à la relecture.
+        foreach ($token->grantedKeywords as $keyword) {
+            $game->addActiveEffect(new ActiveEffect(
+                // 439.2.b — l'objet créé n'a pas de « source » qui lui survive : c'est l'EFFET qui
+                // le définit, et l'effet a fini de résoudre. `null` est l'aveu exact.
+                sourceInstanceId: null,
+                targetInstanceId: $card->instanceId,
+                layer: EffectLayer::Ability,
+                operation: ModifierOperation::GrantKeyword,
+                amount: 0,
+                duration: EffectDuration::Permanent,
+                keyword: $keyword,
+            ));
+        }
 
         return $card;
     }

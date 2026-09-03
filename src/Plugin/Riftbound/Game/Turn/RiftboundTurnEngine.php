@@ -16,6 +16,8 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * The structure of a turn (rules 314-317), as a **pure function of a `Boardgame`** — rule 118 and
@@ -396,10 +398,42 @@ final readonly class RiftboundTurnEngine
             TurnTaskId::DrawCard => $this->turnDraw->forTurnPlayer($game),
             TurnTaskId::MainRunePool => $this->openMainPhase($game),
             TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
-            // 315.2.a.1 and 317.1.a: game effects take place, and there are none to take place.
-            // The empty detail IS the report — see `TurnTaskId::hasProducer()`.
-            TurnTaskId::BeginningEffects, TurnTaskId::EndingEffects => [],
+            TurnTaskId::BeginningEffects => $this->beginningEffects($game, $turnPlayer),
+            // 317.1.a: game effects take place, and there are none to take place. The empty detail
+            // IS the report — see `TurnTaskId::hasProducer()`. It is the LAST of the two, and the
+            // four other phase emitters are task-60's (`GameEvent::BeginningPhaseStarted`).
+            TurnTaskId::EndingEffects => [],
         };
+    }
+
+    /**
+     * Rule 315.2.a.1 — "game effects take place", and this is where one finally does.
+     *
+     * <a id="le-premier-cri-de-phase"></a>
+     * ## The task stops being empty, and it is the FIRST of the two to do so (task-57)
+     *
+     * `TurnTaskId::hasProducer()` answered `false` for both `BeginningEffects` and `EndingEffects`
+     * since task-03, and `.agent/moteur.md` has said since task-04 that they were waiting for "an
+     * emitter of their family". This one has it: rule 816.1.c makes the start of the controller's
+     * Beginning Phase the Trigger Condition of `[Temporary]`, so the fact has to be cried for the
+     * keyword to have anything to hear. `EndingEffects` stays empty and stays measured — the four
+     * other phase emitters are task-60's.
+     *
+     * **It cries for the TURN PLAYER and no one else** (`GameEvent::BeginningPhaseStarted`
+     * `#le-siege-est-celui-du-TOUR`): 315.2 opens one phase, that of one seat. Emitting per seat
+     * would fire every `role: controller` listener twice a turn.
+     *
+     * **The detail names the seat rather than staying empty**, the stance of `openMainPhase()`: a
+     * replayed game must be able to say whose phase started without deriving it from a turn number
+     * that an extra-turn effect would one day make wrong.
+     *
+     * @return array{seatIndex: int}
+     */
+    private function beginningEffects(Boardgame $game, int $turnPlayer): array
+    {
+        $game->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, $turnPlayer));
+
+        return ['seatIndex' => $turnPlayer];
     }
 
     /**

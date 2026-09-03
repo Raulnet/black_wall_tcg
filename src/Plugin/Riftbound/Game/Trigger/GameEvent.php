@@ -686,6 +686,54 @@ enum GameEvent: string
      */
     case Returned = 'returned';
 
+    /**
+     * **315.2 — la Beginning Phase d'un joueur commence**, et c'est le PREMIER émetteur de PHASE de
+     * ce moteur (task-57, 2026-09-03).
+     *
+     * ```
+     * 315.2.   The Beginning Phase has two steps.
+     * 315.2.a. The first step is the Beginning Step … a1. Game effects take place.
+     * ```
+     *
+     * <a id="une-phase-nest-pas-un-objet"></a>
+     * ## Il ne nomme AUCUN objet, et c'est le premier de cet enum dans ce cas
+     *
+     * Les quinze précédents disent « *ceci est arrivé à cette carte* » : une carte jouée (353), un
+     * battlefield conquis (469.1), une unité qui devient Mighty (709). Celui-ci dit « *un moment du
+     * tour a commencé* », donc son `EmittedEvent` porte un `sourceInstanceId` **`null`** et rien
+     * d'autre que le siège. Ce n'est pas une information manquante : la 315.2 ne parle d'aucun
+     * objet, et un `instanceId` fabriqué (« la Legend du joueur ») ferait satisfaire un sujet
+     * `self` à une carte que la règle ne nomme pas.
+     *
+     * Le corpus est d'accord, mesuré : les **quatorze** capacités qui l'écoutent portent toutes
+     * `subject.object: any`, et se départagent par le seul `reference.role` — `controller` (onze)
+     * ou `each_player` (trois). Aucune ne demande « *me* ».
+     *
+     * <a id="le-siege-est-celui-du-TOUR"></a>
+     * ## Le siège est celui dont la phase commence, jamais « les deux »
+     *
+     * La 315.2 ouvre la Beginning Phase **du joueur du tour** : une seule phase commence, celle
+     * d'un seul siège. `role: each_player` (trois capacités) n'en fait pas deux événements — c'est
+     * la capacité qui dit « peu importe de qui », pas le fait qui arriverait deux fois. Émettre par
+     * siège ferait partir chaque capacité `controller` **deux fois par tour**, une fois pour un
+     * tour qui n'est pas le sien.
+     *
+     * <a id="temporary-le-lit"></a>
+     * ## C'est la Trigger Condition de `[Temporary]` (816.1.c), et c'est pour ça qu'il est écrit
+     *
+     * La 816.1.c dit « *The Trigger Condition is the controller of the permanent's Beginning Phase
+     * starting* » : cet événement **est** la condition du mot-clef. Il n'est donc pas écrit pour
+     * ses quatorze écoutantes du corpus — dont aucune n'entre par lui — mais parce que sans lui le
+     * mot-clef n'a rien à écouter. La règle « *un cri arrive avec ce qui l'écoute* » est tenue par
+     * `TriggeredKeyword`, pas par les artefacts.
+     *
+     * **Les quatre autres émetteurs de phase restent DEHORS** (`cleanup_started`, `main_phase_started`,
+     * `showdown_started`, `combat_opened`) et c'est le périmètre de la task-57 : cette task n'émet
+     * que celui-ci, parce que c'est celui que `[Temporary]` écoute. Ils gardent leur verdict
+     * `EngineFact` dans `UnemittedEvent`, donc leurs écoutantes restent refusées.
+     */
+    case BeginningPhaseStarted = 'beginning_phase_started';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -706,6 +754,8 @@ enum GameEvent: string
             self::BecameEmpowered => '441.2.a',
             // Aucune Game Action ne nomme un « retour en main » — voir `#pas-de-numero`.
             self::Returned => '124.1',
+            // Pas une Game Action non plus : une STRUCTURE de tour (`#une-phase-nest-pas-un-objet`).
+            self::BeginningPhaseStarted => '315.2',
         };
     }
 

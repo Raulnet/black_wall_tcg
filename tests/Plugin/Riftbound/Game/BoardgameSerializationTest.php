@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -893,6 +894,86 @@ final class BoardgameSerializationTest extends TestCase
         $rebuilt = Boardgame::fromArray($payload);
 
         self::assertSame(0, $rebuilt->nextTokenOrdinal(), 'un plateau 1.27 n’avait aucun token');
+    }
+
+    /**
+     * **Schéma 1.29 — la capacité SYNTHÉTISÉE d'un mot-clef fait l'aller-retour** (816.1.b).
+     *
+     * ```
+     * 816.1.b. It is functionally short for "…kill this."
+     * ```
+     *
+     * Elle est stockée parce que rien ne la redérive : deux items de capacité posés sur la Chain
+     * sont **indiscernables** une fois écrits — même `kind`, même contrôleur, même `origin: null` —,
+     * donc *par quel chemin celui-ci est arrivé* n'est lisible nulle part ailleurs. Une partie
+     * reprise ici irait chercher un rang qui n'existe pas (`ChainItem` `#capacite-synthetisee`).
+     */
+    public function testASynthesizedKeywordAbilitySurvivesARoundTrip(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:sprite:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: null,
+            sourceKeyword: TriggeredKeyword::Temporary,
+        ));
+
+        $rebuilt = Boardgame::fromArray($this->payloadOf($game));
+        $item = $rebuilt->topChainItem();
+
+        self::assertSame(TriggeredKeyword::Temporary, $item?->sourceKeyword, 'rule 816.1.b');
+        self::assertNull($item?->sourceAbilityIndex, 'aucune liste où compter un rang');
+    }
+
+    /**
+     * **Un payload 1.28 se lit « aucune capacité n'est synthétisée », et c'est la lecture EXACTE.**
+     *
+     * Le compilateur refusait `[Temporary]` par son nom (`unsupported_keyword: temporary`, 9 cartes)
+     * et la 315.2 n'avait **aucun émetteur**, donc rien ne pouvait faire partir cette capacité :
+     * toute capacité d'un plateau 1.28 se lit dans un artefact, à un rang que le payload porte.
+     */
+    public function testAChainItemWrittenBeforeTheKeywordReadsAsComingFromAnArtifact(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:unit:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: 0,
+        ));
+
+        $payload = $this->payloadOf($game);
+        unset($payload['chain']['items'][0]['sourceKeyword']);
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertNull($rebuilt->topChainItem()?->sourceKeyword, 'un plateau 1.28 n’en portait aucune');
+    }
+
+    /**
+     * **Et la relecture LÈVE sur un mot-clef qu'aucune famille ne connaît** — la stance
+     * d'`AbilitySection::from()` et de `SuspensionStage::from()`.
+     *
+     * Une capacité synthétisée d'une seconde sorte ne doit pas se lire comme un Temporary : le
+     * moteur **tuerait** une source que la règle voulait seulement faire piocher.
+     */
+    public function testAnUnknownSynthesizedKeywordIsRefusedRatherThanReadAsATemporary(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:unit:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceKeyword: TriggeredKeyword::Temporary,
+        ));
+
+        $payload = $this->payloadOf($game);
+        $payload['chain']['items'][0]['sourceKeyword'] = 'deathknell';
+
+        $this->expectException(\ValueError::class);
+
+        Boardgame::fromArray($payload);
     }
 
     /**

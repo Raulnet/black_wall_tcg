@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
+
 /**
  * **Ce qu'un pas `create_object` a besoin de savoir du token qu'il produit** (439.3, task-55).
  *
@@ -73,6 +75,44 @@ namespace App\Plugin\Riftbound\Game\Effect;
  *
  * Un champ « destination » qui ne pourrait valoir que `base` serait donc un champ qui ne dit rien —
  * la stance de `paidWith` retournée : ce qui n'a qu'une valeur ne s'écrit pas.
+ *
+ * <a id="les-mots-clefs-du-token"></a>
+ * ## `$grantedKeywords` — ce que le token PORTE et que sa carte n'imprime pas (task-57)
+ *
+ * ```
+ * 183.1. A token's characteristics are defined by the effect that creates it.
+ * ```
+ *
+ * La task-55 lisait le descripteur et **laissait ce champ de côté**, ce qui refusait les onze nœuds
+ * Sprite par leur nom. Il est lu depuis : un token dont l'effet dit « *un Sprite 3 [M] avec
+ * [Temporary]* » entre avec le mot-clef, et la carte `ven-t02` qui lui donne son nom ne l'imprime
+ * nulle part — c'est bien l'**effet** qui définit la caractéristique, exactement comme la 183.1
+ * l'écrit.
+ *
+ * **Ce sont des `GrantableKeyword` et non des chaînes**, pour la raison qui vaut partout ailleurs :
+ * le registre appartient à ceux qui appliquent (`GrantableKeywords` `#une-seule-liste`). Un
+ * mot-clef qu'aucune famille ne connaît n'est donc **pas porté** — il reste accepté par le contrôle
+ * qu'un mot-clef imprimé passe déjà, et c'est le cas des sept nœuds `Bird`, dont le `[Deflect]` est
+ * lu par le budget de la 809.1.c et jamais par la couche Ability.
+ *
+ * <a id="redondant-avec-la-carte-aujourdhui"></a>
+ * ## ⚠️ Il ne change RIEN au corpus d'aujourd'hui, et il est lu quand même — mesuré
+ *
+ * Les deux descripteurs qui remplissent ce champ nomment un mot-clef que **la carte token imprime
+ * déjà** : `unl-t02` (Bird) porte « *[Deflect] (Opponents must pay…)* » dans son propre texte, et
+ * les deux cartes Sprite (`ogn-274-298`, `unl-t07`) impriment `[Temporary]`. Un token créé aujourd'hui
+ * aurait donc la caractéristique **sans** ce champ, par `PrintedCharacteristics::hasKeyword()`.
+ *
+ * **Il est lu parce que la 183.1 le dit, pas parce que le corpus l'exige**, et c'est
+ * `#lidentite-vient-du-corpus-les-stats-de-la-regle` appliqué jusqu'au bout : le `cardId` est une
+ * **identité** et jamais une source de caractéristiques. S'appuyer sur ce que la carte imprime
+ * ferait dépendre une règle d'une coïncidence — le jour où un descripteur accordera un mot-clef que
+ * sa carte token n'imprime pas, le silence serait total.
+ *
+ * **Ils deviennent un `ActiveEffect` de la couche Ability et pas une propriété de `CardInstance`**
+ * (⚖️ n°1 de la task-28, option B relue) : c'est ce que `KeywordsResolver::has()` lit déjà pour un
+ * mot-clef accordé, donc le token est lu par le **même** chemin qu'une unité que `Fading Memories`
+ * aurait rendue temporaire. Une seconde propriété aurait fait deux lectures d'un même fait.
  */
 final readonly class CreatedToken
 {
@@ -80,10 +120,13 @@ final readonly class CreatedToken
      * @param string $cardId la carte token du corpus qui DÉCRIT cet objet — jamais sa source de
      *                       statistiques, voir `#lidentite-vient-du-corpus-les-stats-de-la-regle`
      * @param bool $entersReady 184.1 — lu sur le DESCRIPTEUR, voir `#le-descripteur-ecrit-letat`
+     * @param list<GrantableKeyword> $grantedKeywords 183.1 — ce que le token PORTE sans que sa
+     *                                                carte l'imprime, voir `#les-mots-clefs-du-token`
      */
     public function __construct(
         public string $cardId,
         public bool $entersReady,
+        public array $grantedKeywords = [],
     ) {
     }
 }
