@@ -219,6 +219,29 @@ interface PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array;
 
     /**
+     * <a id="la-huitieme"></a>
+     * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde, et sous quel SEUIL d'XP.**
+     *
+     * ```
+     * 824.1.b.1. It is functionally short for "While you have [N] or more XP, this card gains '[Text]'."
+     * 824.1.c.   As long as the controlling player has [N] XP, then the Dependent Ability will be Active.
+     * ```
+     *
+     * La seconde Dependent Ability après la 828, et elle suit `empoweredGrants()` mot pour mot —
+     * même lecteur partagé avec le compilateur (`LevelAbility` `#la-seconde-dependent-ability`),
+     * même mémoire par `cardId`, et même stance sur un refus : une carte dont **un** niveau n'est
+     * pas lisible n'en accorde **aucun**.
+     *
+     * **Ce qui la distingue est que la condition VOYAGE avec l'accord** (`LevelGrant`
+     * `#pourquoi-pas-sur-la-carte`) : la 828.1.c se lit sur l'objet et le résolveur la vérifie
+     * lui-même, la 824.1.c se lit sur le joueur avec un seuil **écrit sur la carte** dont une même
+     * carte porte plusieurs valeurs.
+     *
+     * @return list<LevelGrant>
+     */
+    public function levelGrants(CardInstance $card): array;
+
+    /**
      * <a id="la-septieme"></a>
      * **356.3 / 356.4 — ce que cette carte change au COÛT d'une carte jouée.**
      *

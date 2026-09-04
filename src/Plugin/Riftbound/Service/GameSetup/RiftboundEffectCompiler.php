@@ -1290,6 +1290,17 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 824 — la SECONDE Dependent Ability, routée APRÈS la passive de coût (un `[Level N]`
+            // qui remise est une passive de COÛT, lue ci-dessus) et AVANT la passive amie : sa
+            // condition est une comparaison, que `PassiveAbility` refuserait sous
+            // `static:condition:comparison` — un motif qui dit la forme du nœud et pas le travail.
+            // Ce qui est rendu ici est jeté, comme pour les deux autres passives.
+            if (LevelAbility::isDependentAbility($ability)) {
+                LevelAbility::grantsIn($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might

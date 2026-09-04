@@ -103,6 +103,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                            `#chaque-ami`). Une carte absente
      *                                                            n'accorde rien, ce qui est
      *                                                            exactement `[]`
+     * @param array<string, list<LevelGrant>> $levelGrantsByCardId 824.1.b.1 — ce que le
+     *                                                            `[Level N]` de cette carte lui
+     *                                                            accorde, et sous quel SEUIL. Une
+     *                                                            SEPTIÈME map, et la seule dont
+     *                                                            la valeur porte sa propre
+     *                                                            condition : le seuil est écrit
+     *                                                            sur la carte et une même carte en
+     *                                                            porte plusieurs (`LevelGrant`
+     *                                                            `#pourquoi-pas-sur-la-carte`)
      * @param array<string, list<CostModifier>> $costModifiersByCardId 356.3 / 356.4 — ce que la
      *                                                                 passive de cette carte change
      *                                                                 au COÛT d'une carte jouée. Une
@@ -130,6 +139,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $mightBonusByCardId = [],
         private array $empoweredGrantsByCardId = [],
         private array $friendlyGrantsByCardId = [],
+        private array $levelGrantsByCardId = [],
         private array $costModifiersByCardId = [],
         private array $typesByCardId = [],
         private array $tagsByCardId = [],
@@ -196,6 +206,21 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array
     {
         return $this->friendlyGrantsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 824.1.b.1 — les accords de niveau déclarés, `[]` pour une carte que le scénario n'a pas
+     * nommée (`PrintedCharacteristics` `#la-huitieme`).
+     *
+     * Chacun porte **son** seuil (`LevelGrant` `#pourquoi-pas-sur-la-carte`), donc un scénario qui
+     * déclare deux niveaux sur une même carte les déclare avec deux prédicats distincts — c'est ce
+     * qui rend un test de bande écrivable sans plateau.
+     *
+     * @return list<LevelGrant>
+     */
+    public function levelGrants(CardInstance $card): array
+    {
+        return $this->levelGrantsByCardId[$card->cardId] ?? [];
     }
 
     /**

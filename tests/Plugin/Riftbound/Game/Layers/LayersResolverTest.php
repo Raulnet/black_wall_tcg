@@ -8,6 +8,9 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpAtLeast;
+use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpBelow;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
@@ -15,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -67,6 +71,12 @@ final class LayersResolverTest extends TestCase
 
     /** 828.1.b.1 — « *[Empowered] > I have +1 [M] and [Ganking]* » : les DEUX couches (`Kinkou Lifeblade`). */
     private const EMPOWERED_MIGHT_AND_GANKING = 'empowered-might-and-ganking';
+
+    /** 824.1.b.1 — « *[Level 11] I have +3 [M]* » (`Targonian Visionary`, unl-098-219). */
+    private const LEVEL_11_PLUS_THREE = 'level-eleven-plus-three';
+
+    /** 824.1.b.1 — deux niveaux sur une même carte, en BANDES disjointes (`Master Yi, Tempered`). */
+    private const LEVEL_BANDS = 'level-bands';
 
     /** 363 / 740.1.a — « *Other friendly units have +1 [M] **here*** » (`Garen, Commander`). */
     private const COMMANDER_HERE = 'commander-here';
@@ -844,6 +854,95 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
+     * <a id="le-niveau-monte-et-redescend"></a>
+     * **824.1.c / 824.1.d — la Might monte quand l'XP franchit le seuil, et REDESCEND quand il est
+     * dépensé.**
+     *
+     * ```
+     * 824.1.c. As long as the controlling player has [N] XP, then the Dependent Ability will be Active.
+     * 824.1.d. … Inactive as soon as the controlling player has less than [N] XP.
+     * 730.2.   To Spend XP, reduce the value of XP marked on the Player.
+     * ```
+     *
+     * Les deux sens sont tenus dans le **même** test, et c'est ce qui justifie qu'aucun
+     * `ActiveEffect` ne soit posé : la descente n'a demandé aucun chemin de retrait — c'est la
+     * RELECTURE qui est le mécanisme (`LevelGrant` `#derive-jamais-stocke`).
+     */
+    public function test_a_level_ability_follows_the_controllers_xp_in_both_directions(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::LEVEL_11_PLUS_THREE, ZoneId::Battlefield);
+        $resolver = $this->resolver();
+
+        self::assertSame(3, $resolver->of($game, $unit));
+
+        $game->player(0)->addXp(11);
+        self::assertSame(6, $resolver->of($game, $unit));
+
+        // 730.2 — un seul XP dépensé, et la 824.1.d s'applique au calcul suivant.
+        $game->player(0)->addXp(-1);
+        self::assertSame(3, $resolver->of($game, $unit));
+    }
+
+    /**
+     * **824.1.c.1 — l'XP lue est celle du contrôleur COURANT.**
+     *
+     * L'adversaire a l'XP, pas le contrôleur : c'est la seule façon de distinguer « le joueur du
+     * tour » de « le contrôleur de la carte » (740.1.a), et le résolveur ne connaît que le second.
+     */
+    public function test_a_level_ability_reads_the_current_controller_and_no_one_else(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::LEVEL_11_PLUS_THREE, ZoneId::Battlefield);
+        $game->player(1)->addXp(20);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+
+        $unit->setController(1);
+
+        self::assertSame(6, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **Deux niveaux d'une même carte sont deux nœuds INDÉPENDANTS, jamais « le plus haut ».**
+     *
+     * `Master Yi, Tempered` porte 6 et 11, et la grammaire désucre les niveaux qui se **remplacent**
+     * en bandes disjointes (`xp >= 6 et xp < 11`). C'est elle qui décide s'ils s'empilent, pas le
+     * résolveur : celui-ci évalue chaque condition seule et additionne ce qui est vrai
+     * (`LevelAbility` `#deux-niveaux-sont-deux-noeuds`).
+     */
+    public function test_two_levels_on_one_card_are_two_independent_nodes(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::LEVEL_BANDS, ZoneId::Battlefield);
+        $resolver = $this->resolver();
+
+        self::assertSame(3, $resolver->of($game, $unit));
+
+        // La bande basse seule : 3 + 1.
+        $game->player(0)->addXp(6);
+        self::assertSame(4, $resolver->of($game, $unit));
+
+        // La bande basse se ferme et la haute s'ouvre : 3 + 3, et jamais 3 + 1 + 3.
+        $game->player(0)->addXp(5);
+        self::assertSame(6, $resolver->of($game, $unit));
+    }
+
+    /**
+     * **711 / 359.3.e.12 — hors du Board, un niveau n'accorde rien**, XP ou pas.
+     *
+     * La garde du résolveur couvre la septième source comme les six autres, et il fallait le
+     * constater : la condition, elle, est vraie — c'est la ZONE qui refuse, pas l'XP.
+     */
+    public function test_a_level_ability_grants_nothing_outside_the_board(): void
+    {
+        $game = $this->board();
+        $game->player(0)->addXp(11);
+
+        self::assertSame(3, $this->resolver()->of($game, $this->unit(self::LEVEL_11_PLUS_THREE, ZoneId::Hand)));
+    }
+
+    /**
      * **828.1.c — la Dependent Ability est INACTIVE tant que le statut n'est pas là**, et c'est la
      * moitié qui compte : elle est écrite sur la carte depuis toujours et ne s'applique pas.
      */
@@ -1197,6 +1296,7 @@ final class LayersResolverTest extends TestCase
                 self::ASSAULT_2 => 2, self::SHIELD_1 => 3, self::PLAIN => 3,
                 self::EMPOWERED_PLUS_TWO => 3, self::EMPOWERED_ASSAULT_3 => 2,
                 self::EMPOWERED_MIGHT_AND_GANKING => 3,
+                self::LEVEL_11_PLUS_THREE => 3, self::LEVEL_BANDS => 3,
                 // 363 — les deux commandants sont des UNITÉS : leur passive vise les autres, et
                 // leur propre Might reste la leur (`FriendlyGrant`, « *Other* »).
                 self::COMMANDER_HERE => 5, self::COMMANDER_GLOBAL => 5,
@@ -1265,6 +1365,29 @@ final class LayersResolverTest extends TestCase
                         unitsOnly: false,
                         excludesSource: true,
                         atSourceLocation: false,
+                    ),
+                ],
+            ],
+            // 824.1.b.1 — ce que le `[Level N]` accorde, et SON seuil. L'XP n'est PAS déclaré ici :
+            // il vit sur le joueur (729.1), et c'est le résolveur qui le lit sur le contrôleur
+            // courant de la carte (824.1.c.1).
+            [
+                self::LEVEL_11_PLUS_THREE => [
+                    new LevelGrant(
+                        new PlayerXpAtLeast(11),
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 3),
+                    ),
+                ],
+                // Les BANDES que la grammaire produit quand deux niveaux se remplacent : la borne
+                // haute est la 824.1.d, et `AllOf` compose sans lire aucun plateau.
+                self::LEVEL_BANDS => [
+                    new LevelGrant(
+                        new AllOf([new PlayerXpAtLeast(6), new PlayerXpBelow(11)]),
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),
+                    ),
+                    new LevelGrant(
+                        new PlayerXpAtLeast(11),
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 3),
                     ),
                 ],
             ],

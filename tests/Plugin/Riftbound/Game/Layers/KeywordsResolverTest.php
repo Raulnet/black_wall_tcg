@@ -6,12 +6,14 @@ namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpAtLeast;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -33,6 +35,9 @@ final class KeywordsResolverTest extends TestCase
 
     /** 828.1.b.1 — « *[Empowered] > I have [Ganking]* » (`Kinkou Lifeblade`, ven-093-166). */
     private const EMPOWERED_GANKER = 'empowered-ganking-unit';
+
+    /** 824.1.b.1 — « *[Level 3] I have +1 [M] and [Ganking]* » (`Gustwalker`, unl-075-219). */
+    private const LEVEL_GANKER = 'level-three-ganking-unit';
 
     /** 810.1.a — le mot-clef **imprimé**, la couche 0. */
     public function test_a_printed_keyword_is_read(): void
@@ -144,6 +149,61 @@ final class KeywordsResolverTest extends TestCase
         self::assertFalse($this->resolver()->has($game, $this->unit(self::EMPOWERED_GANKER), MoveKeyword::Ganking));
     }
 
+    /**
+     * <a id="le-niveau"></a>
+     * **824.1.c — la QUATRIÈME source, et la seule qui demande le PLATEAU.**
+     *
+     * `Gustwalker` (unl-075-219) écrit « *[Level 3] I have +1 [M] and [Ganking]* », et cette moitié
+     * de la carte est celle que `LayersResolver` ne voit **jamais** : il ne boucle que sur
+     * `MightKeyword::cases()`. Sans cette lecture, la carte serait offerte en promettant une
+     * permission de Move que rien n'accorderait — le silence exact que `#un-seul-lecteur` interdit.
+     *
+     * Les deux bords sont tenus sur le **même** objet, comme pour la 828 : ce qui les sépare est
+     * ici une ressource du **joueur** (729) et non un statut de l'objet.
+     */
+    public function test_a_level_grant_is_read_only_above_the_threshold(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::LEVEL_GANKER);
+
+        self::assertFalse($this->resolver()->has($game, $unit, MoveKeyword::Ganking));
+
+        $game->player(0)->addXp(3);
+
+        self::assertTrue($this->resolver()->has($game, $unit, MoveKeyword::Ganking));
+
+        // 730.2 — l'XP se DÉPENSE, donc la 824.1.d s'applique sans qu'aucun chemin n'ait à retirer
+        // quoi que ce soit : la condition est RELUE, jamais posée en `ActiveEffect`.
+        $game->player(0)->addXp(-1);
+
+        self::assertFalse($this->resolver()->has($game, $unit, MoveKeyword::Ganking));
+    }
+
+    /**
+     * **824.1.c.1 — le changement de contrôleur, et il est gratuit.**
+     *
+     * ```
+     * 824.1.c.1. If the controller of the card with Level changes, then the Dependent Ability will
+     *            be rendered Active or Inactive based on the new controller's XP.
+     * ```
+     *
+     * Le siège interrogé est `controllerIndex()` lu **maintenant** : c'est la relecture qui rend la
+     * règle vraie, et non une ligne écrite pour elle. Un `ActiveEffect` posé au franchissement du
+     * seuil aurait suivi la carte chez l'adversaire en gardant l'XP de l'ancien contrôleur.
+     */
+    public function test_a_level_grant_follows_the_current_controller(): void
+    {
+        $game = $this->board();
+        $unit = $this->unit(self::LEVEL_GANKER);
+        $game->player(0)->addXp(3);
+
+        self::assertTrue($this->resolver()->has($game, $unit, MoveKeyword::Ganking));
+
+        $unit->setController(1);
+
+        self::assertFalse($this->resolver()->has($game, $unit, MoveKeyword::Ganking));
+    }
+
     private function resolver(): KeywordsResolver
     {
         return new KeywordsResolver(new DeclaredCharacteristics(
@@ -156,6 +216,18 @@ final class KeywordsResolverTest extends TestCase
                 ModifierOperation::GrantKeyword,
                 MoveKeyword::Ganking,
                 0,
+            )]],
+            [],
+            // 824.1.b.1 — ce que le `[Level 3]` accorde, et SON seuil : la condition voyage avec
+            // l'accord (`LevelGrant` `#pourquoi-pas-sur-la-carte`), l'XP vit sur le joueur.
+            [self::LEVEL_GANKER => [new LevelGrant(
+                new PlayerXpAtLeast(3),
+                new ContinuousGrant(
+                    EffectLayer::Ability,
+                    ModifierOperation::GrantKeyword,
+                    MoveKeyword::Ganking,
+                    0,
+                ),
             )]],
         ));
     }

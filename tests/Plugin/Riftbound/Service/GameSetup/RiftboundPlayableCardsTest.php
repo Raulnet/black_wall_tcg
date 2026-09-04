@@ -533,6 +533,30 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 11** : `[Weaponmaster]` fait désigner un Equipment **du Board**, pas à la
      * pose — la carte est jouable qu'il y en ait un ou non, et la 383.3.a.2 retire la capacité si
      * aucun ne se trouve. C'est la stance de `[Quick-Draw]` mot pour mot.
+     *
+     * <a id="quatre-level"></a>
+     * **ET ELLE GAGNE QUATRE LIGNES LE 2026-09-04 — 112 → 116 (task-64)**, `[Level]` (824). La
+     * grammaire ayant DÉSUCRÉ le mot-clef, ces quatre-là ne portaient aucun
+     * `unsupported_keyword: level` : elles tombaient sous la FORME de leur condition
+     * (`static:condition:comparison`) ou de leur remise (`static:cost_modifier:condition:logical`),
+     * c'est-à-dire sous un motif qui disait la tête du nœud et jamais le travail qu'il demandait.
+     *
+     * | Carte | Ce que son niveau lui donne |
+     * |---|---|
+     * | `Concentrate` (unl-091-219) | une REMISE sur son propre coût (356.4), entrée en tranche 1 |
+     * | `Gustwalker` (unl-075-219) | « *[Level 3] I have +1 [M] and [Ganking]* » — les deux couches de la 477 dans un seul nœud |
+     * | `Gemhand Hunter` (unl-094-219) | « *[Level 6] I have +1 [M]* » |
+     * | `Targonian Visionary` (unl-098-219) | « *[Level 11] I have +3 [M]* » |
+     *
+     * **QUINZE des dix-neuf cartes de Level n'entrent PAS, et c'est le résultat attendu** : une
+     * carte n'entre que si TOUS ses nœuds compilent, et douze des vingt-neuf nœuds de niveau du
+     * corpus ont pour corps une **NATURE** (`replacement`, `activated`, `action`, `triggered`,
+     * `restrict_permission`) plutôt qu'un modificateur — une capacité GAGNÉE sous condition, que le
+     * hors-périmètre de la task-64 nomme. Elles se comptent désormais sous `static:level:{sorte}`,
+     * là où on les cherche.
+     *
+     * **L'ÉCART reste 11** : un accord de niveau ne cible rien, donc les quatre entrent des deux
+     * côtés — le mouvement d'une passive, pour la sixième fois.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -612,10 +636,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-062-219',
         'unl-065-219',
         'unl-067-219',
+        'unl-075-219',
         'unl-084-219',
+        'unl-091-219',
         'unl-092-219',
         'unl-093-219',
+        'unl-094-219',
         'unl-096-219',
+        'unl-098-219',
         'unl-099-219',
         'unl-100-219',
         'unl-123-219',
@@ -820,10 +848,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
+        'unl-075-219',
         'unl-084-219',
+        'unl-091-219',
         'unl-092-219',
         'unl-093-219',
+        'unl-094-219',
         'unl-096-219',
+        'unl-098-219',
         'unl-099-219',
         'unl-100-219',
         'unl-123-219',

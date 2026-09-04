@@ -102,6 +102,18 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->friendlyGrants($card);
     }
 
+    /**
+     * 824.1.b.1 — les accords de niveau, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
+     * deux autres familles d'accords continus : ce que cet espion mesure est le nombre de passages
+     * du point fixe de la 476, et un accord continu n'en relance aucun.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\LevelGrant>
+     */
+    public function levelGrants(CardInstance $card): array
+    {
+        return $this->inner->levelGrants($card);
+    }
+
     /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */
     public function passes(): int
     {

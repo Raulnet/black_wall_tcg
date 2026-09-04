@@ -13,8 +13,10 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
+use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
@@ -520,7 +522,16 @@ final class RiftboundPassiveAbilityTest extends TestCase
         foreach ($this->corpusIds() as $cardId) {
             $carries = false;
             foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
-                $carries = $carries || $this->arithmeticMightSteps($ability) !== [];
+                // 824 — la SECONDE Dependent Ability, écartée du « carries » exactement comme la
+                // 828 l'est du suivant : son accord est rendu par `levelGrants()` et jamais par
+                // `friendlyGrants()`, donc le compter ici ferait rougir `#un-seul-lecteur` sur un
+                // lecteur qui n'est pas le sien. Elle est écartée ICI et non dans
+                // `arithmeticMightSteps()`, qui est un COMPTEUR de corpus (`#la-mesure`) : y
+                // toucher ferait bouger une mesure publiée sans qu'aucune passive ait bougé.
+                $carries = $carries
+                    || (is_array($ability)
+                        && !LevelAbility::isDependentAbility($ability)
+                        && $this->arithmeticMightSteps($ability) !== []);
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {
@@ -558,7 +569,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
             $carries = false;
             foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
                 $carries = $carries
-                    || ($this->carriesAGrantKeywordStep($ability) && !EmpoweredAbility::isDependentAbility($ability));
+                    || ($this->carriesAGrantKeywordStep($ability)
+                        && !EmpoweredAbility::isDependentAbility($ability)
+                        && !LevelAbility::isDependentAbility($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {
@@ -571,6 +584,81 @@ final class RiftboundPassiveAbilityTest extends TestCase
         }
 
         self::assertSame([], $disagreements, 'rule 477.2 : `#un-seul-lecteur`');
+    }
+
+    /**
+     * <a id="un-seul-lecteur-du-niveau"></a>
+     * **`#un-seul-lecteur` une TROISIÈME fois, pour la Level Ability (824)** — et c'est le seul
+     * défaut que la task-64 tranche 2 puisse produire.
+     *
+     * Une carte que le compilateur accepte parce que son `[Level N]` est lisible, mais dont
+     * `levelGrants()` ne rendrait rien, serait jouable en promettant une Might qui ne monterait
+     * jamais : le silence exact que les deux tests précédents existent pour empêcher, sur la
+     * troisième famille de passives.
+     *
+     * **Un `cost_modifier` de niveau est écarté du « carries »**, et pas par commodité : c'est une
+     * passive de COÛT (356.4), lue par `CostModifierShape` et appliquée par `CostResolver`, qui ne
+     * pèse sur aucune couche de la 477. `Concentrate` (unl-091-219) est exactement ce cas — elle
+     * compile, et `levelGrants()` rend `[]` **à raison**.
+     */
+    public function test_the_compiler_and_the_printed_source_agree_on_level_cards(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $compiler = $this->compiler();
+        $printed = $this->printed();
+        $disagreements = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            $carries = false;
+            foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
+                $carries = $carries
+                    || (is_array($ability)
+                        && LevelAbility::isDependentAbility($ability)
+                        && !CostModifierShape::isCostAbility($ability));
+            }
+
+            if (!$carries || !$compiler->compile($cardId)->isExecutable) {
+                continue;
+            }
+
+            if ($printed->levelGrants($this->unit($cardId)) === []) {
+                $disagreements[] = $cardId;
+            }
+        }
+
+        self::assertSame([], $disagreements, 'rule 824.1.c : `#un-seul-lecteur-du-niveau`');
+    }
+
+    /**
+     * **Et le MÊME balayage dans l'autre sens : les trois cartes de niveau que le corpus fait
+     * réellement entrer**, nommées plutôt que comptées.
+     *
+     * `Gustwalker` porte les DEUX couches de la 477 dans un seul nœud (« *+1 [M] and [Ganking]* »),
+     * ce qui est la forme la plus complète du corpus et la seule qui éprouve les deux résolveurs à
+     * la fois.
+     *
+     * **QUATRE ici et TROIS dans les listes de corpus, et l'écart est le fait à retenir** :
+     * `Scorchclaw` (unl-016-219) accorde bel et bien son `[Level 3]`, et la carte reste **refusée**
+     * — elle porte une seconde capacité que ce moteur ne sait pas exécuter. Une source PRÊTE sur une
+     * carte qu'aucune main n'offre n'est pas une contradiction : la lecture est une propriété de
+     * l'artefact, l'offre une propriété du moteur entier, et c'est justement ce que
+     * `#un-seul-lecteur-du-niveau` mesure dans l'autre sens.
+     */
+    public function test_exactly_these_corpus_cards_grant_something_at_a_level(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $printed = $this->printed();
+        $granting = [];
+
+        foreach ($this->corpusIds() as $cardId) {
+            if ($printed->levelGrants($this->unit($cardId)) !== []) {
+                $granting[] = $cardId;
+            }
+        }
+
+        self::assertSame(['unl-016-219', 'unl-075-219', 'unl-094-219', 'unl-098-219'], $granting);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
+use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
@@ -103,6 +104,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<FriendlyGrant>> 363 / 740.1.a — ce que la passive accorde aux amis */
     private array $friendlyCache = [];
+
+    /** @var array<string, list<LevelGrant>> 824.1.b.1 — ce que le `[Level N]` accorde, et sous quel seuil */
+    private array $levelCache = [];
 
     /** @var array<string, list<CostModifier>> 356.3 / 356.4 — ce que la passive change au coût */
     private array $costCache = [];
@@ -288,6 +292,60 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function costModifiers(CardInstance $card): array
     {
         return $this->costCache[$card->cardId] ??= $this->readCostModifiers($card->cardId);
+    }
+
+    /**
+     * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde**, lu dans l'artefact.
+     *
+     * Elle suit `empoweredGrants()` mot pour mot (`#un-seul-lecteur-de-la-828`,
+     * `#un-refus-nacorde-rien`, `#cache`), et pour les mêmes raisons — la lecture vit dans
+     * `LevelAbility`, que le compilateur appelle aussi, donc les deux ne peuvent pas diverger.
+     *
+     * @return list<LevelGrant>
+     */
+    public function levelGrants(CardInstance $card): array
+    {
+        return $this->levelCache[$card->cardId] ??= $this->readLevelGrants($card->cardId);
+    }
+
+    /**
+     * 824 — les accords de la Level Ability, ou `[]` (`#un-refus-nacorde-rien`).
+     *
+     * `abilities` seul, et c'est la 136.2.b comme pour les trois autres lectures : une capacité de
+     * la section 136 appartient à la carte **attachée** et son « *this card* » désignerait le
+     * porteur (718.3). **Mesuré** : une carte du corpus porte son `[Level 3]` en
+     * `effectTextAbilities` (`Soul Sword`, unl-039-219), donc cette borne écarte **un** nœud — et
+     * elle l'écarte du même geste que les trois autres familles, plutôt que d'ouvrir ici seule une
+     * section dont personne d'autre ne lit les passives.
+     *
+     * @return list<LevelGrant>
+     */
+    private function readLevelGrants(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $grants = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || !LevelAbility::isDependentAbility($ability)) {
+                continue;
+            }
+
+            // 356.4 — un `cost_modifier` de niveau est une passive de COÛT : elle a son lecteur,
+            // ses refus et son résolveur, et ne pèse sur aucune couche de la 477. C'est le même
+            // aiguillage que le compilateur fait, dans le même ordre.
+            if (CostModifierShape::isCostAbility($ability)) {
+                continue;
+            }
+
+            try {
+                $grants = [...$grants, ...LevelAbility::grantsIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $grants;
     }
 
     public function cardTypesOf(CardInstance $card): array

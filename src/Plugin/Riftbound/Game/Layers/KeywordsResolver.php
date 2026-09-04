@@ -103,7 +103,7 @@ final readonly class KeywordsResolver
             }
         }
 
-        return $this->grantedByAContinuousAbility($card, $keyword);
+        return $this->grantedByAContinuousAbility($game, $card, $keyword);
     }
 
     /**
@@ -154,11 +154,45 @@ final readonly class KeywordsResolver
      * atterrit dans `Boardgame::activeEffectsOn()` et que la première boucle lit déjà. L'aveu reste
      * donc exact pour les trois familles, et il reste **daté** : c'est une vacuité du corpus, pas
      * une borne de règle (`EventProducer` `#vacuite`).
+     *
+     * <a id="le-niveau"></a>
+     * ## ⚠️ LA QUATRIÈME FAMILLE, ELLE, A UN OCCUPANT — et c'est pourquoi elle est lue ici
+     *
+     * ```
+     * 824.1.b.1. It is functionally short for "While you have [N] or more XP, this card gains '[Text]'."
+     * 824.1.c.   As long as the controlling player has [N] XP, then the Dependent Ability will be Active.
+     * ```
+     *
+     * Une Level Ability (824) accorde bel et bien une permission de Move dans le corpus :
+     * `Gustwalker` (unl-075-219) écrit « *[Level 3] I have +1 [M] and [Ganking]* », et `[Ganking]`
+     * est un `MoveKeyword` que `LayersResolver::abilityLayer()` ne voit **jamais** — il ne boucle
+     * que sur `MightKeyword::cases()`. L'aveu de `#pas-la-passive-amie` cessait donc d'être sans
+     * conséquence pour cette famille-là : la carte aurait été jouable en promettant une permission
+     * que rien n'aurait accordée, le silence exact que `#un-seul-lecteur` existe pour empêcher.
+     *
+     * **C'est la seule des quatre qui demande le PLATEAU**, et `has()` le reçoit déjà : la condition
+     * est un prédicat sur une ressource du **joueur** (`PlayerXpAtLeast`), pas un booléen de
+     * l'objet.
      */
     private function grantedByAContinuousAbility(
+        Boardgame $game,
         CardInstance $card,
         MoveKeyword|PlayKeyword|TriggeredKeyword $keyword,
     ): bool {
+        // 824.1.c — la QUATRIÈME origine, et la seconde Dependent Ability (`#le-niveau`). Elle est
+        // lue AVANT l'Empowered parce qu'elle ne demande aucun statut : les deux sont indépendantes
+        // et la 810.2 rend l'ordre indifférent, mais lire d'abord celle qui n'a pas de garde évite
+        // de faire dépendre une permission de niveau d'un statut sans rapport.
+        foreach ($this->printed->levelGrants($card) as $level) {
+            if ($level->grant->layer !== EffectLayer::Ability || $level->grant->keyword !== $keyword) {
+                continue;
+            }
+
+            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId)) {
+                return true;
+            }
+        }
+
         // 441.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
         // `#cinq-sources`). Sans lui, une unité accorderait sa permission avant de l'avoir gagnée.
         if (!$card->isEmpowered()) {

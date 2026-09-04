@@ -464,7 +464,7 @@ final readonly class LayersResolver implements UnitMight
      */
     private function continuousGrants(Boardgame $game, CardInstance $card): array
     {
-        $grants = $this->friendlyGrants($game, $card);
+        $grants = [...$this->friendlyGrants($game, $card), ...$this->levelGrants($game, $card)];
 
         // 441.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
         // capacité de ce moteur qui s'applique sans condition (828.1.c).
@@ -473,6 +473,52 @@ final readonly class LayersResolver implements UnitMight
         }
 
         return [...$grants, ...$this->printed->empoweredGrants($card)];
+    }
+
+    /**
+     * <a id="sept-sources"></a>
+     * **824.1.c — la SEPTIÈME source, et la seconde Dependent Ability.**
+     *
+     * ```
+     * 824.1.b.1. It is functionally short for "While you have [N] or more XP, this card gains '[Text]'."
+     * 824.1.c.   As long as the controlling player has [N] XP, then the Dependent Ability will be Active.
+     * 824.1.c.1. If the controller of the card with Level changes, then the Dependent Ability will be
+     *            rendered Active or Inactive based on the new controller's XP.
+     * ```
+     *
+     * **Elle se range à côté de la cinquième et suit son régime mot pour mot** (`#cinq-sources`) :
+     * une source **relue** à chaque calcul, jamais un `ActiveEffect` posé — la condition n'est pas
+     * un champ que `ActiveEffect` porte, et l'XP peut **baisser** (730.2) sans qu'aucun chemin
+     * n'ait à retirer quoi que ce soit.
+     *
+     * **La 824.1.c.1 est vraie sans une ligne**, et c'est ce que la relecture donne gratuitement :
+     * le siège interrogé est `controllerIndex()` lu **maintenant**, donc un objet qui change de
+     * contrôleur est réévalué sur l'XP du nouveau, exactement comme la règle l'écrit.
+     *
+     * **Elle ne relance PAS le point fixe de la 476**, pour la raison de la cinquième : la
+     * condition est une **ressource du joueur** et non une Might. Aucun accord de niveau ne dépend
+     * d'une valeur que les couches calculent, donc le nombre de passages ne bouge pas d'un cran.
+     *
+     * **Deux niveaux d'une même carte sont deux accords indépendants** (`LevelAbility`
+     * `#deux-niveaux-sont-deux-noeuds`) : chacun porte sa condition, et c'est la grammaire — pas
+     * ce résolveur — qui décide s'ils s'empilent ou se remplacent (des bandes disjointes).
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function levelGrants(Boardgame $game, CardInstance $card): array
+    {
+        $grants = [];
+
+        foreach ($this->printed->levelGrants($card) as $level) {
+            // 824.1.c — le « *you* » est le contrôleur COURANT de la carte portante, jamais celui
+            // du tour (740.1.a). C'est la même lecture que `friendlyGrants()` `#chaque-ami` fait
+            // pour collecter ses sources, posée ici sur un joueur plutôt que sur un Board.
+            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId)) {
+                $grants[] = $level->grant;
+            }
+        }
+
+        return $grants;
     }
 
     /**
