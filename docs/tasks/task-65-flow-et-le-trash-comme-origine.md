@@ -470,6 +470,26 @@ c AS (SELECT jsonb_array_elements(st->'players'->p->'banishment'->'cards')->>'ca
 SELECT card, count(*) FROM c GROUP BY card ORDER BY 2 DESC;
 ```
 
+<a id="e2e"></a>
+### `make js-e2e` — 66 verts, 2 rouges QUE MON CODE NE CAUSE PAS, et deux artefacts absents
+
+`make db-e2e` puis `make js-e2e` : **66 passés, 2 échoués**, les deux dans
+`e2e/session-activate.spec.js` (377 — le menu d'un Legend, et le cycle activer → payer → résoudre).
+
+**Ils reproduisent à l'identique avec `src/` remis au commit de base**, ce qui est la seule chose
+qu'un worktree isolé permette d'affirmer : le même parcours sur le `src/` d'`e75e65f` rend **4
+passés sur 6** et les deux mêmes rouges. Ce sont donc des rouges de cet **ENVIRONNEMENT** et non de
+cette task — et **non reproduits par moi hors du worktree**, où je n'ai rien lancé.
+
+<a id="interaction-index"></a>
+**ET UN SECOND ROUGE DU MÊME GENRE A ÉTÉ DIAGNOSTIQUÉ, LUI** — c'est probablement celui que les
+tasks 64 et 66 ont rapporté le même soir. `make test` ouvrait sur **15 échecs** dans
+`tests/Api/DeckChainsControllerTest.php` ; la cause est
+`src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json`, un artefact **gitignoré** qu'un
+worktree neuf ne porte pas et que **`make ast-generate` ne produit pas** — il faut
+`php bin/console riftbound:index:build`. Une fois joué, les 23 tests passent. Rien à corriger dans
+le dépôt : c'est un geste de mise en route qu'aucun `make` ne réunit aujourd'hui.
+
 <a id="http"></a>
 ### Le chemin HTTP, de bout en bout
 
