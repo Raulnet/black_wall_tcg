@@ -4054,7 +4054,13 @@ final readonly class RiftboundEffectCompiler
         $effect = ExecutableEffect::handlerFor($effectId);
 
         if ($effect === null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
+            // 419.3 — `play` est le seul effet sans handler dont le refus dise QUEL travail il
+            // demande : la carte, la zone, le prix et le rang sont quatre questions distinctes, et
+            // le mot seul les mélangeait ({@see PlayEffectShape} `#pourquoi-une-classe`).
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId === 'play' ? PlayEffectShape::nameOf($node) : $effectId,
+            );
         }
 
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la

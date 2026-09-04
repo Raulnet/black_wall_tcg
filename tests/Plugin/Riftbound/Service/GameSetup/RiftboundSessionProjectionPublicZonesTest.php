@@ -9,6 +9,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionProjection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,6 +37,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
 {
+    /** 829 — `Dredge Up`, un `[Flow]` que le moteur sait jouer et payer avec des runes Mind. */
+    private const A_FLOW_SPELL = 'ven-049-166';
+
+    /** La même zone, sans `[Flow]` : la 419.1.a ne l'ouvre pas, donc aucun geste. */
+    private const A_PLAIN_CARD = 'ogn-083-298';
+
+    private const MIND_RUNE = 'ogn-089-298';
+
     /**
      * 108.2.d — le Trash est public, donc il sort en entier, pour les deux sièges.
      */
@@ -59,6 +68,51 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
             $seats[1]['trash'][0]['name'],
             'décrit par le serveur : un nom de carte n’est pas quelque chose que le navigateur assemble',
         );
+    }
+
+    /**
+     * **829.1.b — une carte du Trash porte un `gestures` NON VIDE quand un `[Flow]` l'autorise.**
+     *
+     * <a id="le-producteur-de-la-remontee"></a>
+     * C'est le producteur que `.agent/plateau.md#refonte-chaine-et-trash` attendait pour sa
+     * troisième ligne : « *jouer une carte DEPUIS le Trash* » demandait « *une zone d'origine de
+     * plus dans `PlayCard::begin()`, et l'offre qui l'énumère — donc `gestures` sur les cartes du
+     * Trash* ». Les trois existent depuis la task-65, et **zéro ligne de projection** a été écrite
+     * pour ça : `pose()` pose déjà `gestures` sur tout nœud à `instanceId`, donc l'offre a suffi.
+     *
+     * Deux assertions, et la seconde est la moitié qui pourrait se perdre : la carte SANS Flow du
+     * même Trash garde un `gestures` **vide**, ce qui est une réponse (« rien à faire de
+     * celle-ci ») et non une absence.
+     */
+    public function test_a_flow_card_in_the_trash_carries_a_play_gesture(): void
+    {
+        $board = Boardgame::newDuel('m-flow', 'Alice', 'Bo', rngSeed: 7);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $board->player(0)->trash->add($this->instance(self::A_FLOW_SPELL, 'flow'));
+        $board->player(0)->trash->add($this->instance(self::A_PLAIN_CARD, 'plain'));
+
+        for ($i = 0; $i < 4; $i++) {
+            $board->player(0)->base->add($this->instance(self::MIND_RUNE, 'rune:'.$i, zone: ZoneId::Base));
+        }
+
+        $trash = $this->project($board)['seats'][0]['trash'];
+        $gestures = [];
+
+        foreach ($trash as $card) {
+            $gestures[(string) $card['cardId']] = $card['gestures'];
+        }
+
+        self::assertNotSame([], $gestures[self::A_FLOW_SPELL] ?? [], '829.1.b — le geste est servi');
+        self::assertSame(
+            'play',
+            $gestures[self::A_FLOW_SPELL][0]['kind'] ?? null,
+            '353 — le MÊME geste que depuis la main : c’est l’origine qui change',
+        );
+        self::assertSame([], $gestures[self::A_PLAIN_CARD] ?? null, 'et « rien » est une réponse');
     }
 
     /**
