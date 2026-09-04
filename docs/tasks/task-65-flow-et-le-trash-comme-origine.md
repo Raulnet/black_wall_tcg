@@ -1,7 +1,8 @@
 # Task 65 — `[Flow]` (829) et le Trash comme TROISIÈME zone d'origine (419.1.a)
 
 **Cadrée le 2026-09-04, QUATRIÈME task du plan 6 (après la 64) — affectée à OPUS** (`opus-moteur`,
-effort medium). Aucun prérequis de task : ce qu'elle ouvre est une ZONE, et c'est la task que
+effort medium). **Les quatre ⚖️ de ce dossier sont CONFIRMÉS par Raulnet le 2026-09-04.**
+Aucun prérequis de task : ce qu'elle ouvre est une ZONE, et c'est la task que
 `.agent/moteur.md` nomme depuis la task-04 (« *une seconde zone d'origine dans `PlayCard::begin()`* »)
 et que `.agent/plateau.md#refonte-chaine-et-trash` attend comme producteur. **Discipline de
 contexte** : jamais un fichier >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` par

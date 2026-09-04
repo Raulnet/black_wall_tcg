@@ -1,7 +1,8 @@
 # Task 64 — `[Level]` (824) : la première Dependent Ability lue sur une ressource du JOUEUR, et l'XP qui se dépense (730.2)
 
 **Cadrée le 2026-09-04, TROISIÈME task du plan 6 (après la 63) — affectée à OPUS** (`opus-moteur`,
-effort medium). **Prérequis : la task-61 mergée** — sa T1 (`[Hunt]`, 823) a écrit le premier
+effort medium). **Le ⚖️ n°1 de ce dossier est CONFIRMÉ par Raulnet le 2026-09-04.**
+**Prérequis : la task-61 mergée** — sa T1 (`[Hunt]`, 823) a écrit le premier
 écrivain de `Player::$xp` (`gain_xp`, 730.1) et sert `projection.seats[i].xp` ; sans lui, une
 condition sur l'XP serait vraie ou fausse pour toujours. **Discipline de contexte** : jamais un fichier
 >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` par tranches ≤ 80 lignes ;

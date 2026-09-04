@@ -1,7 +1,8 @@
 # Task 63 — `[Weaponmaster]` (821) : le Play Effect qui équipe à prix réduit
 
 **Cadrée le 2026-09-04, DEUXIÈME task du plan 6 (après la 61) — affectée à OPUS** (`opus-moteur`,
-effort medium). **Prérequis : la task-61 mergée** — sa tranche T2 (`[Quick-Draw]`, 819) est le
+effort medium). **Les trois ⚖️ de ce dossier sont CONFIRMÉS par Raulnet le 2026-09-04.**
+**Prérequis : la task-61 mergée** — sa tranche T2 (`[Quick-Draw]`, 819) est le
 GABARIT exact de celle-ci : une capacité synthétisée depuis un mot-clef, à l'oreille sur le
 `card_played` de la source elle-même, dont l'effet est un `attach`. **Discipline de contexte** :
 jamais un fichier >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` par tranches
