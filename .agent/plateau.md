@@ -167,14 +167,18 @@ aucun geste ne la lit), et **aucun pixel ne la rend** :
 | État | Champ servi | Attribut posé | Ce qui le distingue des autres |
 |---|---|---|---|
 | **blessée** | `damage` (143.1) + `might` (142.4.b) | `data-damage` / `data-might` | un **couple** et pas un chiffre : 2 dégâts sur 3 de Might et 2 sur 5 ne sont pas le même état, donc servir le numérateur sans le dénominateur serait pire que rien |
-| **renforcée** | `might` seule | `data-might` | la Might bouge **sans** qu'aucun dégât soit marqué — et sous un mot-clef accordé elle ne monte que **pendant un Combat** (807.1.d.1), donc la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown |
+| **renforcée** | `might` seule | `data-might` | la Might bouge **sans** qu'aucun dégât soit marqué — et sous un mot-clef accordé elle ne monte que **pendant un Combat** (807.1.d.1), donc la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown. **Depuis la task-64 elle monte aussi avec l'XP du contrôleur** (`[Level N]`, 824.1.c) : une unité inchangée gagne sa Might quand son joueur franchit un seuil, et la reperd s'il dépense (730.2) — la seule des causes de ce tableau qui ne soit **écrite nulle part sur la carte rendue** |
 | **porteuse d'un compteur** | `buffed` (426, 704) | `data-buffed`, par **présence** | un compteur est un **objet** posé sur la carte, pas un nombre : la 702.2.b le dépense, la 705 l'emporte, un déclenchement l'écoute |
 | **équipée** | `attachments[]` (718, 719) avec `mightBonus` | `data-attachments="{n}"` | une ou plusieurs **autres cartes** posées dessous — la 434.1.b décrit un **empilement** dont seuls les Effect Texts et les Might Bonuses dépassent, pas une pastille ; la 434.1.b.1 ajoute qu'il peut y en avoir plusieurs et que leur ordre ne veut rien dire |
 | **Empowered** | `empowered` (441.1.a) | `data-empowered`, par **présence** | il ne pèse sur **aucun nombre servi** : ce qu'il change est ce que la carte **fait** (828.1.b.1), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil — sauf quand une Empowered Ability fait monter la `might`, et alors les deux marques bougent **ensemble**, pour la même cause |
 
-**Ce qu'une spécification doit trancher** : **quatre** producteurs différents font bouger la même
+**Ce qu'une spécification doit trancher** : **cinq** producteurs différents font bouger la même
 `might` (un `+X this turn` 477.3, un compteur 703, un Might Bonus d'attaché 137, une Empowered
-Ability), donc un écran qui les dessinerait séparément afficherait deux fois le même fait.
+Ability, et depuis la task-64 un **niveau d'XP** 824.1.c), donc un écran qui les dessinerait
+séparément afficherait deux fois le même fait. Le cinquième est le seul dont la cause vive sur le
+**joueur** et non sur l'objet — l'XP est déjà servi (`seats[i].xp`) et déjà une remontée ouverte
+(`#lxp-nest-pas-dessinee`), donc « la Might a monté » et « le seuil est atteint » sont deux faits que
+l'écran devra relier sans les compter deux fois.
 
 <a id="lxp-nest-pas-dessinee"></a>
 **L'XP D'UN JOUEUR EST SERVI ET AUCUN PIXEL NE LE REND** (task-61 T1). `projection.seats[i].xp`

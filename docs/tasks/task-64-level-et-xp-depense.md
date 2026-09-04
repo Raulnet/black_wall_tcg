@@ -173,3 +173,185 @@ de la 61 (mesuré, publié, non expliqué ici) ; `Crimson Pigeons` et toute pass
 condition n'est pas une ressource ; un `right` dérivé dans la comparaison ; une politique CPU qui
 active ; tout JS/CSS (l'affichage de l'XP est une remontée de la 61, celui d'un Level actif en est
 une de plus : « ce niveau est atteint » est une DONNÉE servie via `might`, pas un pixel).
+
+---
+
+## Livrée — 2026-09-04
+
+Trois tranches, trois commits WIP, sur `d468f50`.
+
+| Tranche | Ce qui est écrit |
+|---|---|
+| **T1** (`90a0065`) | `PlayerXpAtLeast`, `PlayerXpBelow`, `AllOf` — les deux premiers `BoardPredicate` à lire une ressource du **joueur** (729) et non un objet du plateau (731) ; `XpConditionShape`, le lecteur PARTAGÉ des deux familles ; `xp` entre au dictionnaire de `CostModifierShape` |
+| **T2** (`557d1d6`) | `LevelAbility` (le lecteur du `[Text]`, partagé entre le compilateur et la source imprimée), `LevelGrant` (un `ContinuousGrant` + son SEUIL), `PrintedCharacteristics::levelGrants()` — la **septième** source du `LayersResolver` et la **quatrième** du `KeywordsResolver` |
+| **T3** (`473db42`) | `Player::spendXp()` (730.2), `ActivationCosts::$xp`, `PlayCard::assertXpPayable()`, `paidWith` qui gagne `xp:{n}` |
+
+### Les trois écarts au cadrage, nommés
+
+1. **`PlayerXpBelow` n'était pas demandé** (T1) : les cinq conditions `logical` du corpus sont des
+   **bandes** (`xp >= 3 et xp < 6`) que la grammaire produit en désucrant des niveaux successifs, et
+   la borne haute est la 824.1.d. Sans elle, la tranche n'aurait fait entrer personne.
+2. **L'XP est un CHAMP d'`ActivationCosts` et non un `case` d'`ActivationCost`** (T3). Le cadrage
+   écrit « `ActivationCosts` gagne la forme `xp` à côté d'`exhaust`, `kill`, `spend_buff` » ; cette
+   énumération est fermée par une phrase — « *la source paie avec elle-même* » (`#self`) — et l'XP
+   est marqué sur le **JOUEUR** (729.1) sans être un Game Object (731). Lui donner un `case`
+   rendrait fausse la seule phrase qui borne la famille, et « cet objet peut-il payer ? » n'aurait
+   plus de réponse uniforme. Il porte en outre un **montant**, qu'un `case` ne transporte pas. Il se
+   paie **quand même** à la 357.2 et voyage dans le **même** `paidWith`.
+3. **La 821 refuse un coût d'`[Equip]` en XP** (T3) : `equipCostOf()` rend `null` sur une composante
+   XP. Un `[Equip]` se paie **sans activer la capacité** (821.1.c.6), donc ce chemin rend un
+   `CardCost` que `PaymentSolver` couvre et n'a **aucun site** où dépenser autre chose. Le coût est
+   LU (la 729 le compte depuis cette task) et reste **illisible pour la 821** —
+   `Shepherd's Heirloom` (unl-158-219) en est l'unique occupant, et le recensement des 40 Equipment
+   reste à **32** lisibles avec un motif renommé.
+
+### Ce que le CADRAGE annonçait et que la MESURE corrige
+
+- **`Shepherd's Heirloom` n'écrit PAS son XP dans un `costChoices`** : elle l'écrit en coût
+  d'activation ordinaire (`abilities[].costs[]`), et c'est `Conscription` (unl-140-219) qui porte le
+  `costChoices`. Le cadrage avait interverti les deux.
+- **`Scorchclaw` (unl-016-219) accorde son `[Level 3]` et reste refusée** — quatre cartes accordent,
+  trois entrent dans les listes de corpus. La lecture est une propriété de l'**artefact**, l'offre
+  une propriété du **moteur entier**, et `RiftboundPassiveAbilityTest`
+  `#un-seul-lecteur-du-niveau` mesure l'écart dans les deux sens.
+
+## Mesures
+
+<a id="coverage-64"></a>
+### `riftbound:effects:coverage` — entrée et sortie
+
+Entrée mesurée sur `d468f50` (le point de départ du worktree), sortie sur `473db42`.
+
+| | jouables | sans effet | refusées | inertes |
+|---|---|---|---|---|
+| **entrée** (`d468f50`) | 34 | 205 | 941 | 7 |
+| après **T1** | 35 | 205 | 940 | 7 |
+| après **T2** | 35 | 208 | 937 | 7 |
+| après **T3** (sortie) | **35** | **215** | **930** | **7** |
+
+**`inert` ne bouge pas d'un cran** et `GameEvent` non plus : aucun émetteur n'est né, aucun
+déclencheur n'a changé de verdict. **Zéro schéma ne monte** — rien n'est stocké : la condition de
+niveau est **relue** à chaque calcul (`ActiveEffect` n'a pas de champ condition), et l'XP était déjà
+dans le payload depuis la task-61.
+
+Les motifs qui bougent, somme close :
+
+| Motif | entrée → sortie | Ce qu'il dit |
+|---|---|---|
+| `static:condition:comparison` | 14 → **3** | la condition d'un niveau n'est plus la forme d'un nœud mais un prédicat |
+| `static:cost_modifier:condition:logical` | 3 → **0** | les bandes de `Concentrate` et `Master Yi, Unstoppable` |
+| `activated_cost:xp` | 10 → **0** | la 729 est comptée |
+| `static:level:target:each` | 0 → **3** | `Wuju Master` ×3 — « *Your units have…* » sous une condition de joueur |
+| `static:level:operation:restrict_permission` | 0 → **2** | `Master Yi, Unstoppable`, son Level 16 |
+| `static:level:{replacement,duration,action,triggered}` | 0 → **1** chacun | les quatre autres natures, hors périmètre et nommées |
+| `replacement` | 30 → 31, `static:triggered` 9 → 8, `static:action` 4 → 3, `static:replacement` 2 → 1 | des refus qui descendent d'une couche |
+
+**Les DEUX listes de corpus gagnent HUIT lignes chacune, et l'écart reste 11** :
+112 → **120** (plateau vide) et 123 → **131** (une unité au Board).
+
+| Entrante | Par quelle tranche | Ce qui la bloquait |
+|---|---|---|
+| `Concentrate` (unl-091-219) | T1 | une remise sur son propre coût, sous une bande d'XP |
+| `Gustwalker` (unl-075-219) | T2 | « *[Level 3] I have +1 [M] and [Ganking]* » — les deux couches de la 477 |
+| `Gemhand Hunter` (unl-094-219) | T2 | « *[Level 6] I have +1 [M]* » |
+| `Targonian Visionary` (unl-098-219) | T2 | « *[Level 11] I have +3 [M]* » |
+| `Crowd Favorite` (unl-102-219) | T3 | « *Spend 2 XP:* » |
+| `Megatusk` (unl-126-219) | T3 | « *Spend 3 XP:* » |
+| `Shepherd's Heirloom` (unl-158-219) | T3 | « *Spend 1 XP:* » sur son `[Equip]` |
+| `Enthralling Protector` (unl-162-219) | T3 | « *Spend 2 XP:* » |
+
+**La somme close du cadrage tient : 19 + 19.** Dix-neuf cartes portent un `[Level]` désucré
+(29 nœuds) et dix-neuf un coût `resource: xp` — dont **douze** en coût d'ACTIVATION, les seules que
+T3 couvre ; les sept autres l'écrivent dans un `costChoices` ou dans un `cost` d'instruction (419.3)
+et restent dehors. Aucune carte n'est dans les deux ensembles.
+
+<a id="cpu-64"></a>
+### La remesure CPU contre CPU
+
+`riftbound:game:measure`, 30 parties, graines 1..30.
+
+**Paire de référence, `deck_plan` des deux côtés — RIEN NE BOUGE, au chiffre près :**
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | task-63 | task-64 |
+|---|---|---|
+| Résultat | 24-6, 30/30 | **24-6, 30/30** |
+| Demi-tours (min/max/moy/σ) | 17 / 40 / 23,7 / 4,9 | **17 / 40 / 23,7 / 4,9** |
+| Pas | 12 645 | **12 645** |
+| Effets résolus | `draw` 185, `deal_damage` 96, `kill` 51, `modifier:might` 19 | **identiques** |
+
+C'est le résultat attendu et il se lit : **aucun des deux decks ne porte de `[Level]` ni de coût en
+XP**, donc trois tranches de moteur ne déplacent pas une graine.
+
+**La paire qui PORTE les deux mécaniques**, `Vex Champion Deck` contre elle-même — 5 cartes de
+niveau, 3 de `[Hunt]` (l'écrivain d'XP de la task-61) et 1 coût en XP dans la même liste :
+
+| | avant (`d468f50`) | après (`473db42`) |
+|---|---|---|
+| Résultat | 22-8, 30/30 | 19-11, 30/30 |
+| Demi-tours (min/max/moy/σ) | 17 / 51 / 22,6 / 6,6 | 17 / 39 / **23,3** / 5,2 |
+| Pas | 8 520 | **9 104** |
+| Cartes jouées | 199 | **230** |
+| Taps (`add:`) | 705 | **905** |
+| Résolutions | 98 | **101** |
+| `gain_xp` résolus | 98 | **101** |
+
+⚠️ **Elle ne se joue PAS sous `deck_plan`, et le motif est un défaut ANTÉRIEUR à cette task** :
+`ChainCriteriaFactory` refuse le playbook de `Vex Champion Deck` (« *carries no chain
+`event:unit_stunned`* … *It does carry: nothing at all* ») — **sur `d468f50` comme sur cette
+branche**. La mesure est donc prise sous `unplayable_first_turn` des deux côtés, une politique
+nommée, et les deux colonnes sont comparables entre elles et à rien d'autre.
+
+**+31 cartes jouées et +200 taps pour 30 parties**, soit environ une carte de plus par partie : c'est
+`Megatusk`, le seul exemplaire de cette liste que T3 fait entrer. Les cinq cartes de niveau de ce
+deck ne compilent toujours pas.
+
+<a id="lxp-en-partie"></a>
+### L'XP en partie, lue dans les snapshots
+
+`select max((state->'players'->i->>'xp')::int) …` sur les 30 sessions de chaque bloc :
+
+| | avant | après |
+|---|---|---|
+| XP maximal atteint | **10** | **10** |
+| parties où un siège atteint **3** (le seuil de `[Level 3]`) | 22 / 30 | **22 / 30** |
+| parties où un siège atteint **6** | 8 / 30 | 5 / 30 |
+
+**Le seuil le plus bas est franchi dans 22 parties sur 30, et AUCUN accord de niveau ne s'applique
+jamais** — c'est la mesure la plus utile de ce dossier, et elle est négative :
+
+- **aucun deck du corpus ne porte l'une des trois cartes de niveau qui compilent**
+  (`Gustwalker`, `Gemhand Hunter`, `Targonian Visionary`) — vérifié sur les 36 listes ;
+- **un siège CPU n'active jamais** (`.agent/moteur.md`), donc la dépense d'XP de T3 n'a **aucun
+  occupant** en partie CPU contre CPU non plus.
+
+Les deux mécanismes sont donc éprouvés au **moteur** (unitaire) et sur le **chemin HTTP** depuis un
+plateau monté à la main, jamais par une partie réelle. **Ce qui le débloquerait n'est pas une carte
+mais une politique CPU qui active** — le même mur que `order_triggers`, `[Accelerate]` et
+`[Empower]` (`.agent/plateau.md`).
+
+Le chiffre qui MONTE de 98 à 101 est `gain_xp`, c'est-à-dire la task-61 : les parties divergent dès
+que l'offre change, donc trois déclenchements de plus sont du bruit de divergence et non un effet
+mesuré de cette task.
+
+### Ce que la documentation gagne, et ce qu'elle ne gagne pas
+
+`EffectDictionary.json` et `KeywordDictionary.json` **ne bougent pas** : `gain_xp` (740, RESOURCE)
+et `level` (824, avec son paramètre `threshold`) y sont déjà exacts, et **dépenser de l'XP est un
+COÛT et non un effet** — il n'a rien à faire dans un dictionnaire d'effets.
+
+`docs/rules-citations.md` est régénéré (`make rules-index`) : 21 653 → **21 913** citations,
+1 272 → **1 274** règles distinctes, et les **115** citations vers un numéro inexistant sont
+**inchangées** — cette task n'en ajoute aucune.
+
+## Hors périmètre — ce qui reste dehors après la livraison
+
+Tout ce que le cadrage nomme, plus deux constats de mesure :
+
+- les **12 nœuds** de niveau dont le corps est une NATURE (`replacement`, `activated`, `action`,
+  `triggered`, `restrict_permission`) — désormais comptés sous `static:level:{sorte}` ;
+- les **7 cartes** dont le coût en XP vit dans un `costChoices` ou dans un `cost` d'instruction ;
+- **le playbook de `Vex Champion Deck`**, qui déclare une chaîne que la liste ne porte pas
+  (défaut antérieur, reproduit sur `d468f50`) ;
+- **15 tests de `tests/Api/DeckChainsControllerTest.php`** rouges **sur `d468f50` comme ici**, en
+  base de test reconstruite — probablement le même défaut que le précédent. Aucun n'est touché par
+  cette task, et aucun n'a été « réparé » pour rendre un rapport vert.

@@ -64,6 +64,15 @@ pool qui couvre (444), une cible légale unique (355.10.d.2), un lot d'un seul d
 que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette validation, et les
 `alternatives` du journal. [ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md).
 
+**L'XP se DÉPENSE (730.2), et c'est la QUATRIÈME forme de coût non standard de la 357.2** — à côté
+d'`exhaust`, `kill` et `spend_buff`, mais **pas dans la même énumération** : ces trois-là sont
+fermées par « *la source paie avec elle-même* », or l'XP est marqué sur le **joueur** (729.1) et
+n'est pas un Game Object (731). Il voyage donc dans un champ à lui, avec son **montant**, et se sert
+dans le même `paidWith` sous `xp:{n}`. L'offre le vérifie comme elle vérifie un `exhaust` — une
+capacité impayable n'est pas offerte —, et `PlayCard::assertXpPayable()` double le refus pour qui
+contournerait la liste. **Un `[Equip]` n'en paie aucun** : la 821.1.c.6 le fait payer sans activer la
+capacité, donc ce chemin rend un `CardCost` et refuse une composante XP.
+
 **Les runes se tapent AVANT ou APRÈS la pose, jamais à la place du joueur.** Le chemin humain répond
 par les `add:*` de la 444.2.c (le `detail` sert le **reste-à-payer**, jamais une combinaison
 composée pour lui) ; le siège CPU tape d'abord et **achève** son paiement quand un surcoût naît de
@@ -411,8 +420,26 @@ c'est `ending_step_started` qu'elles écoutent.
 
 **Ce que le résolveur de couches ne fait PAS** est nommé où le code est : le *snapshotting*
 (477.3.b), la dépendance (478-479) et la couche Trait (477.1) n'ont **aucun producteur** et aucune
-branche (`LayersResolver` `#snapshotting`). Ses six sources écrites, et ce que chacune a coûté, sont
-dans les dossiers des tasks 23, 28, 30, 41 et 43.
+branche (`LayersResolver` `#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté,
+sont dans les dossiers des tasks 23, 28, 30, 41, 43 et 64.
+
+**La SEPTIÈME est la SECONDE Dependent Ability** — `[Level N]` (824), la Might et le mot-clef qu'un
+seuil d'**XP** rend actifs. Elle suit le régime d'Empowered (828) mot pour mot : **relue** à chaque
+calcul et jamais posée en `ActiveEffect`, donc l'XP peut baisser (730.2) sans qu'aucun chemin n'ait
+à retirer quoi que ce soit, et la 824.1.c.1 (changement de contrôleur) est vraie sans une ligne — le
+siège interrogé est `controllerIndex()` lu **maintenant**. Elle ne relance **pas** le point fixe de
+la 476 : sa condition est une ressource du **joueur**, jamais une Might que les couches calculent.
+
+**`KeywordsResolver` la lit AUSSI, et ce n'était pas facultatif** : `Gustwalker` écrit « *[Level 3]
+I have +1 [M] et [Ganking]* », et `LayersResolver::abilityLayer()` ne boucle que sur
+`MightKeyword::cases()`. Sans cette quatrième origine, la carte aurait été offerte en promettant une
+permission de Move que rien n'accordait.
+
+**`BoardPredicate` lit désormais une ressource du JOUEUR** (`PlayerXpAtLeast`, `PlayerXpBelow`,
+composés par `AllOf`) : le `seatIndex` qu'il recevait déjà EST le contrôleur (740.1.a), donc le
+« *you* » de la 824.1.b arrive sans changer une signature. Aucun accord de niveau ne s'applique dans
+une partie CPU du corpus, et c'est **mesuré** : aucun deck ne porte l'une des trois cartes qui
+compilent (`docs/tasks/task-64-level-et-xp-depense.md#lxp-en-partie`).
 
 <a id="la-402-3-avait-un-trou"></a>
 ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution
