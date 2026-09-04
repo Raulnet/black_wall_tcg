@@ -1497,7 +1497,12 @@ final readonly class RiftboundPlayCardAction
      */
     private function targetStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
     {
-        if ($item->sourceAbilityIndex === null) {
+        // 400 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, la correction
+        // que `resolving()` `#deux-compilations` a déjà faite : une capacité SYNTHÉTISÉE par un
+        // mot-clef (816.1.b, 819.1.c, 821.1.c) n'a aucun rang, donc l'ancienne lecture la traitait
+        // comme une carte et ne lui demandait jamais sa cible — l'attache résolvait alors en visant
+        // `null` (359.3.e.6), sans erreur et sans trace.
+        if ($item->kind !== ChainItemKind::Ability) {
             return null;
         }
 

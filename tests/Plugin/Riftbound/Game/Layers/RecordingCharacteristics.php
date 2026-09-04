@@ -119,4 +119,9 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     {
         return $this->inner->cardTypesOf($card);
     }
+
+    public function tagsOf(CardInstance $card): array
+    {
+        return $this->inner->tagsOf($card);
+    }
 }

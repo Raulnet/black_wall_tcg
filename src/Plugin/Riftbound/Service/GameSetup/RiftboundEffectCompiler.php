@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
@@ -493,6 +494,35 @@ final readonly class RiftboundEffectCompiler
                 TriggeredKeyword::Vision => new EffectStep(
                     effect: ExecutableEffect::Predict,
                     amount: $this->printedKeywordValue($cardId, $keyword),
+                ),
+                // 821.1.c — « *you may choose a Card you control with the Equipment tag … to
+                // attach it to this unit* » : la MÊME attache que la 819, la polarité inversée.
+                // Là-bas la source EST ce qui s'attache et le porteur se désigne ; ici la source
+                // est le PORTEUR et ce qui se désigne est l'Equipment, d'où `attachesChosen`
+                // ({@see EffectStep} `#la-polarite-de-l-attache`).
+                //
+                // **Le tag est le critère de la règle, le type est une borne mesurée** : la
+                // 821.1.c dit « *a Card … with the Equipment tag* » et ne nomme aucun type, mais
+                // une contrainte sans type n'existe pas (355.9.a). `gear` est donc écrit à côté du
+                // tag, et il n'écarte rien aujourd'hui — **40 cartes taguées `Equipment`, 40 de
+                // type `gear`**, mesuré le 2026-09-04. Le jour où un Equipment d'un autre type
+                // s'imprimera, c'est cette ligne qui devra bouger, pas le filtre de tag.
+                //
+                // **Rien n'exclut la source**, et ce n'est pas un oubli : une unité qui porte
+                // `[Weaponmaster]` devrait aussi porter le tag `Equipment` pour se désigner
+                // elle-même, ce qu'**aucune des 18 du corpus** ne fait (mesuré). La 434.1.g rendrait
+                // de toute façon `false` sans rien changer au plateau.
+                //
+                // **Aucun Equipment ami → la capacité est RETIRÉE** (383.3.a.2), la stance de la
+                // 819 mot pour mot : l'unité reste posée, rien ne s'attache.
+                TriggeredKeyword::Weaponmaster => new EffectStep(
+                    effect: ExecutableEffect::Attach,
+                    requirement: new TargetRequirement(
+                        ['gear'],
+                        TargetController::Friendly,
+                        tag: TargetTag::Equipment,
+                    ),
+                    attachesChosen: true,
                 ),
             },
         ]));

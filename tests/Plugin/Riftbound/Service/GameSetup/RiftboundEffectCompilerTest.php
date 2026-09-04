@@ -25,6 +25,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
@@ -297,6 +298,57 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNotNull($step->requirement);
         self::assertSame(['unit'], $step->requirement->cardTypeIds, 'rule 818.1.b.1');
         self::assertSame(TargetController::Friendly, $step->requirement->controller);
+    }
+
+    /**
+     * **821.1.c — la capacité que `[Weaponmaster]` écrit, et sa POLARITÉ est l'inverse de la 819.**
+     *
+     * Chez Quick-Draw la source EST ce qui s'attache et le porteur se désigne ; ici la source est
+     * l'unité (« *attach it to **this unit*** ») et ce qui se désigne est l'Equipment. Les deux
+     * pas portent le MÊME `ExecutableEffect::Attach` : ce qui les sépare est `attachesChosen`, et
+     * le confondre attacherait l'unité à son propre équipement.
+     */
+    public function test_a_synthesized_weaponmaster_attaches_a_chosen_equipment_to_its_source(): void
+    {
+        $compilation = $this->compiler()->compileKeywordAbility(TriggeredKeyword::Weaponmaster, 'peu-importe');
+
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+
+        self::assertSame(ExecutableEffect::Attach, $step->effect, 'rule 821.1.c');
+        self::assertTrue($step->attachesChosen, 'rule 821.1.c : la SOURCE est le Top-Most');
+        self::assertFalse($step->onSource, '821.1.c : l’objet désigné reste une cible de la 355.8');
+        self::assertNotNull($step->requirement);
+        self::assertSame(['gear'], $step->requirement->cardTypeIds, '40 Equipment du corpus, 40 gear');
+        self::assertSame(TargetController::Friendly, $step->requirement->controller);
+        self::assertSame(TargetTag::Equipment, $step->requirement->tag, 'rule 821.1.c : le tag');
+    }
+
+    /**
+     * **821 n'est PLUS un motif de refus par son nom** — le pendant de la 819 : dès qu'une famille
+     * connaît le mot, `assertIgnorableKeyword()` cesse de refuser la carte, et ce qui décide
+     * ensuite est le reste de son texte.
+     */
+    public function test_a_printed_weaponmaster_no_longer_refuses_its_card(): void
+    {
+        $this->artifact('wm', [
+            ['kind' => 'keyword', 'keywordId' => 'weaponmaster', 'value' => null],
+        ]);
+
+        self::assertTrue($this->compiler()->compile('wm')->isExecutable, 'rule 821');
+    }
+
+    /**
+     * **`[Weaponmaster 2]` n'existe pas** : la 821 ne compte rien — elle désigne un Equipment et
+     * en paie l'`[Equip]`. Un montant imprimé est donc un artefact malformé, pas une variante.
+     */
+    public function test_a_valued_weaponmaster_is_refused(): void
+    {
+        $this->artifact('wm2', [
+            ['kind' => 'keyword', 'keywordId' => 'weaponmaster', 'value' => 2],
+        ]);
+
+        $this->assertRefused('wm2', EffectCompilationRefusal::UnsupportedKeyword, 'weaponmaster:valued');
     }
 
     /** Un mot-clef paramétré ne peut pas être « seulement une permission » : sa valeur dit quelque chose. */

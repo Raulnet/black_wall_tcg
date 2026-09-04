@@ -175,6 +175,9 @@ final readonly class EffectStep
      * @param TargetRequirement|null $eachRequirement 355.10.d — ce que les objets affectés doivent
      *                                                être, quand l'instruction les décrit tous au
      *                                                lieu d'en désigner un — voir `#la-cinquieme`
+     * @param bool $attachesChosen 821.1.c — sur une attache seulement : l'objet DÉSIGNÉ est ce qui
+     *                             s'attache et la SOURCE est le Top-Most, l'inverse de la 819.1.c
+     *                             — voir `#la-polarite-de-l-attache`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -187,6 +190,7 @@ final readonly class EffectStep
         public ?string $domain = null,
         public ?CreatedToken $token = null,
         public ?TargetRequirement $eachRequirement = null,
+        public bool $attachesChosen = false,
     ) {
         $this->assertCoherent();
     }
@@ -209,6 +213,20 @@ final readonly class EffectStep
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" cannot name its own source.',
                 $this->effect->rule(),
+                $this->effect->label(),
+            ));
+        }
+
+        // <a id="la-polarite-de-l-attache"></a>
+        // **Une attache a deux bouts, et le pas dit lequel est la SOURCE** (434.1). La 819.1.c en
+        // fait la carte attachée — le gear que l'on vient de jouer —, la 821.1.c le Top-Most —
+        // l'unité qui porte le mot-clef. Le champ ne désigne donc **aucun objet de plus** : il dit
+        // dans quel sens lire les deux qu'il y a déjà, et c'est pourquoi il ne compte pas dans
+        // `$named`. Le poser sur autre chose qu'une attache n'aurait aucun sens à lire, donc c'est
+        // un refus et pas une valeur ignorée.
+        if ($this->attachesChosen && $this->effect !== ExecutableEffect::Attach) {
+            throw new \LogicException(sprintf(
+                'Rule 434.1: effect "%s" is not an attachment, so it has no polarity to invert.',
                 $this->effect->label(),
             ));
         }

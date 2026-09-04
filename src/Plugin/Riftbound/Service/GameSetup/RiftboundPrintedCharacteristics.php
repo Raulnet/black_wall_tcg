@@ -82,6 +82,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 {
+    /**
+     * 150.2 — la catégorie que l'import de cartes pose sur une classification qui est un **tag**,
+     * par opposition à `cardType` et `superType`. Une constante plutôt qu'un littéral parce que
+     * c'est un mot de la donnée importée et non de ce moteur.
+     */
+    private const TAG_CATEGORY = 'tag';
+
     /** @var array<string, int|null> */
     private array $mightCache = [];
 
@@ -102,6 +109,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
+
+    /** @var array<string, list<string>> 150.2 — les tags imprimés, catégorie `tag` de la même table */
+    private array $tagCache = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -299,6 +309,36 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->typeCache[$card->cardId];
+    }
+
+    /**
+     * **150.2** — les tags de cette carte, et eux seuls.
+     *
+     * La MÊME table que `cardTypesOf()` juste au-dessus, filtrée par sa colonne `category` :
+     * `unit` y est de catégorie `cardType`, `equipment` de catégorie `tag`. Le filtre est la seule
+     * différence entre les deux lectures, et il vaut d'être écrit plutôt que d'être supposé — la
+     * lecture des types, elle, ne filtre pas, ce qui est une imprécision antérieure à cette
+     * tranche et que la 821 n'a pas à corriger en passant.
+     */
+    public function tagsOf(CardInstance $card): array
+    {
+        if (!array_key_exists($card->cardId, $this->tagCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $tags = [];
+            foreach ($found?->getClassifications() ?? [] as $classification) {
+                $originId = $classification->getOriginId();
+
+                if ($originId !== null && $classification->getCategory() === self::TAG_CATEGORY) {
+                    $tags[] = $originId;
+                }
+            }
+
+            $this->tagCache[$card->cardId] = $tags;
+        }
+
+        return $this->tagCache[$card->cardId];
     }
 
     /**

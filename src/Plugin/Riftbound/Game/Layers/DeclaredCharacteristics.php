@@ -116,6 +116,13 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                                 touche (356.4.a), et un
      *                                                                 scénario qui n'en déclare
      *                                                                 aucune ne remise rien
+     * @param array<string, list<string>>       $tagsByCardId          150.2 — les TAGS imprimés,
+     *                                                                 lus par la seule
+     *                                                                 désignation de la 821.1.c.
+     *                                                                 Une HUITIÈME map, séparée
+     *                                                                 des types pour la raison que
+     *                                                                 `PrintedCharacteristics`
+     *                                                                 `#les-tags` donne
      */
     public function __construct(
         private array $mightByCardId = [],
@@ -125,6 +132,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $friendlyGrantsByCardId = [],
         private array $costModifiersByCardId = [],
         private array $typesByCardId = [],
+        private array $tagsByCardId = [],
     ) {
     }
 
@@ -213,5 +221,18 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function cardTypesOf(CardInstance $card): array
     {
         return $this->typesByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 150.2 — les tags déclarés, `[]` pour une carte que le scénario n'a pas nommée.
+     *
+     * Même lecture que `cardTypesOf()` ci-dessus, et même sens du vide : « je ne sais pas », dont
+     * une contrainte de tag tire une non-correspondance (`PrintedCharacteristics` `#les-tags`).
+     *
+     * @return list<string>
+     */
+    public function tagsOf(CardInstance $card): array
+    {
+        return $this->tagsByCardId[$card->cardId] ?? [];
     }
 }

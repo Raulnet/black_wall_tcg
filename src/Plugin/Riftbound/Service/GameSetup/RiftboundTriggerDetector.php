@@ -383,6 +383,77 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        foreach ($this->weaponmastered($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="weaponmaster-synthetise"></a>
+     * **821.1.c — la capacité que `[Weaponmaster]` écrit**, sur le mécanisme exact de la 819 : un
+     * Play Effect à l'oreille sur le `card_played` de la carte elle-même.
+     *
+     * ```
+     * 821.1.b.   Weaponmaster is a Play Effect …
+     * 821.1.c.   "When you play me, you may choose a Card you control with the Equipment tag …"
+     * 821.1.c.7. Multiple instances of Weaponmaster trigger separately …
+     * 821.2.     Weaponmaster has no function while on the board.
+     * ```
+     *
+     * ## Le sujet est la carte JOUÉE, et elle est sur le Board quand la capacité se lit
+     *
+     * Même lecture que `#quick-draw-synthetise` : `card_played` est crié par `PlayCard::begin()`
+     * alors que la carte est encore sur la Chain, mais une unité résout à sa **finalisation**
+     * (337.2) et la déclenchée synthétisée se place **après**, donc « *attach it to **this
+     * unit*** » vise un objet du Board. La polarité est en revanche l'INVERSE de la 819 : chez
+     * Quick-Draw la source EST l'Equipment qui s'attache, ici la source est l'unité et ce qui se
+     * désigne est l'Equipment (821.1.c).
+     *
+     * ## 821.1.c.7 — « séparément », et ce que ce moteur en fait
+     *
+     * `KeywordsResolver::has()` rend un **booléen** et non un compte, donc une unité qui
+     * imprimerait le mot-clef ET le recevrait d'un accord (`Emperor of the Sands`) ne fait partir
+     * qu'une capacité. C'est la même borne, nommée au même endroit, que `#vision-synthetise` pour
+     * la 817.2 : la lever demande un compteur dans `has()`, pas une seconde boucle ici. **Mesuré
+     * (2026-09-04)** : aucune carte du corpus n'atteint le cas — les 2 accords d'`Emperor of the
+     * Sands` visent des tokens Sand Soldier, qui n'impriment rien.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function weaponmastered(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            $instanceId = $event->sourceInstanceId;
+
+            if ($event->event !== GameEvent::CardPlayed || $instanceId === null) {
+                continue;
+            }
+
+            $played = $board->findCard($instanceId);
+
+            if ($played === null
+                || !$this->keywords->has($board, $played, TriggeredKeyword::Weaponmaster)
+            ) {
+                continue;
+            }
+
+            $triggered[] = new PendingTrigger(
+                instanceId: $instanceId,
+                // 383.4.a — le Play Effect appartient à qui a joué la carte.
+                seatIndex: $played->controllerIndex(),
+                abilityIndex: null,
+                section: AbilitySection::RulesText,
+                event: $event->event->value,
+                keyword: TriggeredKeyword::Weaponmaster,
+            );
+        }
+
         return $triggered;
     }
 

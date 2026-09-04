@@ -256,4 +256,22 @@ interface PrintedCharacteristics
      * @return list<string>
      */
     public function cardTypesOf(CardInstance $card): array;
+
+    /**
+     * <a id="les-tags"></a>
+     * **150.2 — les TAGS imprimés de cette carte** (`equipment`, `noxus`…), et jamais ses types.
+     *
+     * Elle existe pour un seul appelant et pour une seule raison, comme `cardTypesOf()` : la
+     * 821.1.c fait d'un tag un critère de désignation (« *a Card you control with the Equipment
+     * tag* »), et `Game/` ne lit pas le corpus. Les deux lectures sont **séparées** alors que la
+     * même table les porte — une carte y a une ligne `unit` de catégorie `cardType` et une ligne
+     * `noxus` de catégorie `tag` — parce que les confondre ferait d'un type un tag et
+     * réciproquement, ce que la 150.2 distingue.
+     *
+     * **`[]` pour une carte inconnue**, et un filtre de tag en tire une non-correspondance : ne
+     * pas admettre est le côté sûr d'une désignation, comme partout ici.
+     *
+     * @return list<string>
+     */
+    public function tagsOf(CardInstance $card): array;
 }

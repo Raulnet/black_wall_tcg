@@ -102,6 +102,20 @@ enum TriggeredKeyword: string implements GrantableKeyword
      */
     case Vision = 'vision';
 
+    /**
+     * 821 — un **Play Effect** (821.1.b) comme la 819, et le premier de la famille dont la
+     * capacité synthétisée porte à la fois une **désignation** (821.1.c, « *choose a Card you
+     * control with the Equipment tag* ») et un **coût** (821.1.c.2, celui de l'`[Equip]` désigné,
+     * réduit de [A] par la 821.1.c). 821.2 : « *no function while on the board* » — rien ici n'est
+     * lu par une couche, la 821 ne vit que dans le déclenchement.
+     *
+     * 821.1.c.7 dit que plusieurs instances déclenchent **séparément**, comme la 817.2 et à
+     * l'inverse de la 816.2/819.2 : ce que ce moteur en fait est borné par `KeywordsResolver::
+     * has()`, qui rend un booléen et non un compte (`RiftboundTriggerDetector`
+     * `#weaponmaster-synthetise`).
+     */
+    case Weaponmaster = 'weaponmaster';
+
     public function rule(): string
     {
         return match ($this) {
@@ -109,6 +123,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Hunt => '823',
             self::QuickDraw => '819',
             self::Vision => '817',
+            self::Weaponmaster => '821',
         };
     }
 
@@ -144,6 +159,9 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::QuickDraw => false,
             // 817.1.b — `[Vision 2]` voudrait dire « regarde les DEUX premières » (436.3.a).
             self::Vision => true,
+            // 821.1.c.7 — les instances déclenchent séparément, mais aucune ne porte de X : la
+            // 821 ne compte rien, elle désigne un Equipment et en paie l'`[Equip]`.
+            self::Weaponmaster => false,
         };
     }
 }

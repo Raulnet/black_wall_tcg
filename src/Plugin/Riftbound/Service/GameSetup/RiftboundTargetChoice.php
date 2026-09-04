@@ -545,6 +545,23 @@ final readonly class RiftboundTargetChoice
         // en visant `null` et n'aurait affecté personne (359.3.e.6), avec l'air de fonctionner.
         // C'est la lecture que `RiftboundPlayCardAction::resolving()` fait déjà en résolvant, et
         // les deux doivent la faire pareil.
+        // <a id="la-troisieme-branche"></a>
+        // 816.1.b / 821.1.c — une capacité **synthétisée** par un mot-clef n'a ni rang ni artefact,
+        // donc ni l'une ni l'autre des deux branches ci-dessous ne la lisait : la seconde serait
+        // allée chercher sa source dans la zone de la Chain, où une capacité n'est jamais, et
+        // aurait rendu `[]` — c'est-à-dire « cette capacité ne cible rien », en silence. C'est la
+        // MÊME lecture que `RiftboundPlayCardAction::resolving()` `#deux-compilations` fait déjà
+        // pour résoudre, et les deux doivent la faire pareil : sans elle, l'attache de la 819
+        // comme celle de la 821 résoudrait en visant `null` (359.3.e.6) avec l'air de fonctionner.
+        if ($item->sourceKeyword !== null) {
+            $source = $board->findCard($item->instanceId);
+
+            return $source === null
+                ? []
+                : $this->effects->compileKeywordAbility($item->sourceKeyword, $source->cardId)
+                    ->effect?->targetRequirements() ?? [];
+        }
+
         if ($item->sourceAbilityIndex !== null) {
             $source = $board->findCard($item->instanceId);
 

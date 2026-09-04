@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -115,6 +116,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // demande aussi de savoir qui la contrôle (809.1.c). Les deux moitiés vivent donc ensemble,
         // et cette vue n'a plus rien à demander au corpus.
         private RiftboundDeflectCost $deflect,
+        // 150.2 / 821.1.c — le TAG d'une candidate, lu **ici et pas dans la description** : la
+        // ligne décrite par `RiftboundHandView` est recopiée dans la projection, donc y poser les
+        // tags servirait au navigateur un champ que rien ne lui demande. Cette lecture est faite
+        // seulement quand la contrainte en porte un (`#le-tag-ne-se-lit-que-s-il-est-demande`).
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -418,6 +424,14 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         if (!$matches) {
+            return false;
+        }
+
+        // <a id="le-tag-ne-se-lit-que-s-il-est-demande"></a>
+        // 150.2 / 821.1.c — le tag, quand la clause en nomme un. La lecture est derrière le test
+        // parce qu'elle coûte une entité de plus par candidate et qu'une contrainte sur cinq n'en
+        // demande aucun : `admitsTags([])` rendrait déjà `true` sans elle, mais en la payant.
+        if ($requirement->tag !== null && !$requirement->admitsTags($this->printed->tagsOf($instance))) {
             return false;
         }
 

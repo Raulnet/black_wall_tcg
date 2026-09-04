@@ -87,12 +87,17 @@ final readonly class TargetRequirement
      *                               **Location de la source** de la capacité (`#ici`). `false` ne
      *                               veut pas dire « ailleurs » mais « la clause ne dit rien du
      *                               lieu », comme les deux champs au-dessus
+     * @param TargetTag|null $tag 150.2 / 821.1.c — le **tag** que la candidate doit porter, dans
+     *                            le vocabulaire fermé de {@see TargetTag} (`#le-cinquieme`).
+     *                            `null` veut dire « la clause ne dit rien du tag », comme les
+     *                            trois champs au-dessus, et jamais « aucun tag »
      */
     public function __construct(
         public array $cardTypeIds,
         public ?TargetController $controller = null,
         public bool $atBattlefield = false,
         public bool $atSourceLocation = false,
+        public ?TargetTag $tag = null,
     ) {
         if ($cardTypeIds === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
@@ -108,9 +113,29 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-cinquieme"></a>
+     * **150.2 / 821.1.c** — ces tags satisfont-ils la clause ?
+     *
+     * `true` quand la clause n'en demande aucun : l'absence de restriction n'écarte personne, la
+     * stance de `controller` (`TargetController` `#absence`) et des deux booléens de Location.
+     *
+     * **Le tag se lit sur la candidate et jamais sur son TYPE**, alors que les deux vivent dans la
+     * même table de classifications : `unit` et `equipment` y sont deux lignes de la même carte, et
+     * un moteur qui les confondrait rendrait « un gear » et « une carte taguée Equipment » égaux —
+     * ils ne le sont que sur le corpus d'aujourd'hui (mesuré : **40 cartes taguées `Equipment`, 40
+     * de type `gear`**), et ce serait une coïncidence promue en règle.
+     *
+     * @param list<string> $tags les `originId` des tags de la candidate
+     */
+    public function admitsTags(array $tags): bool
+    {
+        return $this->tag === null || in_array($this->tag->value, $tags, true);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null}
      */
     public function describe(): array
     {
@@ -119,6 +144,7 @@ final readonly class TargetRequirement
             'controller' => $this->controller?->value,
             'atBattlefield' => $this->atBattlefield,
             'atSourceLocation' => $this->atSourceLocation,
+            'tag' => $this->tag?->value,
         ];
     }
 }

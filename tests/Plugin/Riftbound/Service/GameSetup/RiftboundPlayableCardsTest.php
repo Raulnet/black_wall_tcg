@@ -516,6 +516,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * honnêtes** : quatre d'entre elles impriment « *exhausted* », que la 184.1 autorise à
      * contredire le défaut de la 359.2.d (un gear entre PRÊT). Le dériver du type aurait rendu ce
      * Gold tapable le tour même — plus que la carte (`CreatedToken` `#le-descripteur-ecrit-letat`).
+     *
+     * <a id="cinq-weaponmaster"></a>
+     * **ET ELLE GAGNE CINQ LIGNES LE 2026-09-04 — 107 → 112 (task-63, tranche 1)**,
+     * `[Weaponmaster]` (821). Ce sont **cinq unités** — `Sentinel Adept` (sfd-008-221),
+     * `Combat Chef` (sfd-092-221), `Veteran Poro` (sfd-099-221 et unl-223-219) et
+     * `Master Bingwen` (sfd-127-221) — dont le mot-clef était le SEUL obstacle : il refusait la
+     * carte par son nom (`unsupported_keyword: weaponmaster`) tant qu'aucune famille ne le
+     * connaissait. `Combat Chef` est la plus nue des cinq, la 821 étant sa seule capacité.
+     *
+     * **Le mot-clef couvrait 18 cartes imprimées et 2 accordées, et seules CINQ entrent** : les
+     * treize autres portent une seconde capacité que ce moteur refuse encore, et elles tombent
+     * désormais à cette couche-là — la mesure complète (20 refus levés, 6 cartes vers
+     * `effectFree`, 14 redistribuées) est dans `docs/tasks/task-63-weaponmaster.md`.
+     *
+     * **L'ÉCART reste 11** : `[Weaponmaster]` fait désigner un Equipment **du Board**, pas à la
+     * pose — la carte est jouable qu'il y en ait un ou non, et la 383.3.a.2 retire la capacité si
+     * aucun ne se trouve. C'est la stance de `[Quick-Draw]` mot pour mot.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -529,36 +546,32 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-054-298',
         'ogn-083-298',
         'ogn-084-298',
-        'ogn-086-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-086-298',
         'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
-        'ogn-100-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-100-298',
         'ogn-114-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
-        'ogn-171-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-171-298',
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
-        // 355.10.d (task-56) — « *ready me* » et « *I get +2 [M]* » n'offrent aucun choix, donc leur
-        // pas nomme sa source. Les deux tirages de `Teemo, Scout` entrent par là.
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
-        // 355.10.d — `Lux, Illuminated` : son coût est 6 Energy + 1 Power MIND, le seul domaine que
-        // les runes de ce balayage produisent (164.2.a).
         'ogs-006-024',
         'sfd-007-221',
+        'sfd-008-221',
         'sfd-009-221',
         'sfd-016-221',
-        // 355.10.d — `Draven, Vanquisher` ×2, la même forme.
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-030-221',
@@ -567,26 +580,27 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
-        // 819.1.c — `Cloth Armor`, le seul des quatre Gear à `[Quick-Draw]` qui soit payable sur ce
-        // plateau de runes Mind : le mot-clef est APPLIQUÉ depuis la task-61 T2.
         'sfd-064-221',
-        'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
+        'sfd-069-221',
         'sfd-073-221',
         'sfd-086-221',
         'sfd-087-221',
+        'sfd-092-221',
         'sfd-095-221',
         'sfd-096-221',
+        'sfd-099-221',
         'sfd-100-221',
         'sfd-102-221',
         'sfd-108-221',
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
-        'sfd-130-221',   // Treasure Hunter — le Gold sur un Move, task-55
+        'sfd-127-221',
+        'sfd-130-221',
         'sfd-133-221',
         'sfd-134-221',
         'sfd-153-221',
-        'sfd-155-221',   // Honest Broker — le Gold sur un [Deathknell], task-55
+        'sfd-155-221',
         'sfd-156-221',
         'sfd-161-221',
         'sfd-229-221',
@@ -595,44 +609,34 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
-        'unl-062-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-062-219',
         'unl-065-219',
         'unl-067-219',
-        // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
-        // `beginning_phase_started` sans émetteur (task-57).
         'unl-084-219',
-        // 823 / 730.1 — les deux entrantes de la task-61 T1 : un `gain_xp` déclenché sur
-        // `card_played` pour la première, `[Hunt 3]` nu pour la seconde. Les quatorze autres
-        // porteuses du mot-clef tombent PLUS PROFOND (`[Level X]`, un coût en XP).
         'unl-092-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',
         'unl-100-219',
         'unl-123-219',
-        'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
-        'unl-161-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-153-219',
+        'unl-161-219',
         'unl-220-219',
-        'unl-222-219',   // Plundering Poro (second tirage), task-55
-        'unl-224-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-222-219',
+        'unl-223-219',
+        'unl-224-219',
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
-        // 466.7 (task-60) — `Mournful Witness` écoute « *a combat that I was in ends* »,
-        // dont l'émetteur naît avec cette task. Elle entre dans les DEUX listes : ce
-        // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
         'ven-028-166',
         'ven-043-166',
-        'ven-047-166',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ven-047-166',
         'ven-048-166',
-        'ven-056-166',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ven-056-166',
         'ven-057-166',
         'ven-064-166',
-        // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
-        // l'Awakening Phase (415.3.a) comme le handler `ready` passent désormais par un
-        // point unique qui le crie. Elle entre dans les deux listes, pour le même motif.
         'ven-071-166',
         'ven-073-166',
         'ven-084-166',
@@ -745,38 +749,34 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-083-298',
         'ogn-084-298',
         'ogn-085-298',
-        'ogn-086-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-086-298',
         'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
-        'ogn-100-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-100-298',
         'ogn-114-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
-        'ogn-171-298',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ogn-171-298',
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
-        // 355.10.d (task-56) — « *ready me* » et « *I get +2 [M]* » n'offrent aucun choix, donc leur
-        // pas nomme sa source. Les deux tirages de `Teemo, Scout` entrent par là.
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-210-298',
         'ogn-215-298',
         'ogn-219-298',
         'ogs-003-024',
-        // 355.10.d — `Lux, Illuminated` : son coût est 6 Energy + 1 Power MIND, le seul domaine que
-        // les runes de ce balayage produisent (164.2.a).
         'ogs-006-024',
         'ogs-022-024',
         'sfd-007-221',
+        'sfd-008-221',
         'sfd-009-221',
         'sfd-016-221',
-        // 355.10.d — `Draven, Vanquisher` ×2, la même forme.
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-030-221',
@@ -785,27 +785,28 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
-        // 819.1.c — `Cloth Armor`, le seul des quatre Gear à `[Quick-Draw]` qui soit payable sur ce
-        // plateau de runes Mind : le mot-clef est APPLIQUÉ depuis la task-61 T2.
         'sfd-064-221',
-        'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
-        'sfd-070-221',   // Wages of Pain — elle CIBLE, donc seconde liste seule (task-55)
+        'sfd-069-221',
+        'sfd-070-221',
         'sfd-073-221',
         'sfd-086-221',
         'sfd-087-221',
+        'sfd-092-221',
         'sfd-095-221',
         'sfd-096-221',
+        'sfd-099-221',
         'sfd-100-221',
         'sfd-102-221',
         'sfd-108-221',
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
-        'sfd-130-221',   // Treasure Hunter — le Gold sur un Move, task-55
+        'sfd-127-221',
+        'sfd-130-221',
         'sfd-133-221',
         'sfd-134-221',
         'sfd-153-221',
-        'sfd-155-221',   // Honest Broker — le Gold sur un [Deathknell], task-55
+        'sfd-155-221',
         'sfd-156-221',
         'sfd-161-221',
         'sfd-229-221',
@@ -814,53 +815,37 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
-        'unl-062-219',   // task-61 T3 — `predict` compile (436.1 / 817)
-        'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-062-219',
+        'unl-063-219',
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
-        // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
-        // `beginning_phase_started` sans émetteur (task-57).
         'unl-084-219',
-        // 823 / 730.1 — les deux entrantes de la task-61 T1 : un `gain_xp` déclenché sur
-        // `card_played` pour la première, `[Hunt 3]` nu pour la seconde. Les quatorze autres
-        // porteuses du mot-clef tombent PLUS PROFOND (`[Level X]`, un coût en XP).
         'unl-092-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',
         'unl-100-219',
         'unl-123-219',
-        'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
-        'unl-161-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-153-219',
+        'unl-161-219',
         'unl-220-219',
-        'unl-222-219',   // Plundering Poro (second tirage), task-55
-        'unl-224-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-222-219',
+        'unl-223-219',
+        'unl-224-219',
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
-        // 466.7 (task-60) — `Mournful Witness` écoute « *a combat that I was in ends* »,
-        // dont l'émetteur naît avec cette task. Elle entre dans les DEUX listes : ce
-        // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
         'ven-028-166',
         'ven-043-166',
-        'ven-047-166',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ven-047-166',
         'ven-048-166',
-        // 355.3 (task-58) — `Mesmerize`, l'unique carte du corpus dont un MODE se choisit, et
-        // elle n'entre QUE dans cette liste : ses DEUX modes ciblent (« *return a friendly
-        // unit* », « *give an enemy unit -2* »), donc `satisfiable()` `#par-mode` la refuse
-        // sur un plateau vide et l'admet dès qu'une unité s'y trouve. L'ÉCART entre les deux
-        // listes passe donc de 9 à 10, pour la raison qui l'a déjà fait bouger trois fois —
-        // une entrante qui CIBLE grandit la seconde sans grandir la première.
         'ven-052-166',
-        'ven-056-166',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'ven-056-166',
         'ven-057-166',
         'ven-064-166',
-        // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
-        // l'Awakening Phase (415.3.a) comme le handler `ready` passent désormais par un
-        // point unique qui le crie. Elle entre dans les deux listes, pour le même motif.
         'ven-071-166',
         'ven-073-166',
         'ven-084-166',

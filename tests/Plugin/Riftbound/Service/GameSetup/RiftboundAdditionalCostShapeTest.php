@@ -51,10 +51,13 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
     private const CORPUS = __DIR__.'/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
 
     /**
-     * **Les SEIZE lignes que le corpus écrit, et leur somme est 54** — le compte exact des cartes
+     * **Les SEIZE lignes que le corpus écrit, et leur somme est 55** — le compte exact des cartes
      * que `unsupported_ability: additional_cost` portait sous un seul mot.
      *
-     * Mesuré le 2026-08-29 sur les 1 180 artefacts. Chaque clef dit **un** travail : déclarer un
+     * Mesuré le 2026-08-29 sur les 1 180 artefacts, **remesuré le 2026-09-04** : la task-63 fait
+     * cesser `[Weaponmaster]` (821) d'être un refus de mot-clef, donc une carte qui tombait plus
+     * tôt tombe désormais ici — `additional_cost:optional:resource` passe de 9 à 10. Aucun travail
+     * de cette tranche n'a changé, c'est l'obstacle **précédent** qui a disparu. Chaque clef dit **un** travail : déclarer un
      * coût optionnel (356.2.b), appliquer un coût obligatoire (356.2.a.1), exécuter la conséquence
      * d'une décision (356.4.f.1), ou répéter l'effet (820.1.d).
      */
@@ -67,7 +70,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:optional:exhaust' => 4,
         'additional_cost:optional:kill' => 1,
         'additional_cost:optional:kill:cost_modifier' => 2,
-        'additional_cost:optional:resource' => 9,
+        'additional_cost:optional:resource' => 10,
         'additional_cost:optional:resource:action' => 1,
         'additional_cost:optional:spend_buff:cost_modifier' => 1,
         'additional_cost:optional:spend_buff:waive_own_cost' => 2,
@@ -110,7 +113,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(54, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte d’avant');
+        self::assertSame(55, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte d’avant');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -140,7 +143,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      *
      * Les quatre points du cadrage — un optionnel en ressources, `[Repeat]`, un optionnel en
      * `discard`, un obligatoire à cible — valent **zéro** carte chacun, et le fichier le tient par
-     * ce qu'un joueur verrait : les cinquante-quatre restent refusées.
+     * ce qu'un joueur verrait : les cinquante-cinq restent refusées.
      *
      * Ce que la mesure a montré et qu'aucune lecture n'aurait dit : la forme que le mécanisme de la
      * tranche 1 porte **verbatim** — un coût optionnel en ressources déclaré à l'étape 2 — a **onze**
@@ -168,7 +171,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(54, $refused, 'la tranche 3 de la task-42 n’ouvre aucune carte');
+        self::assertSame(55, $refused, 'la tranche 3 de la task-42 n’ouvre aucune carte');
     }
 
     /**

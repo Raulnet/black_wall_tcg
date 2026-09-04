@@ -634,10 +634,22 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
     ): void {
-        $topMost = $this->onBoard($game, $step, $chosen);
-        $attached = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+        // 819.1.c / 821.1.c — les deux bouts, dans le sens que le pas déclare
+        // ({@see EffectStep} `#la-polarite-de-l-attache`). L'objet DÉSIGNÉ est le porteur chez la
+        // 819 et ce qui s'attache chez la 821 ; les deux gardes sont les mêmes des deux côtés —
+        // un bout qui a quitté le Board fait ne rien faire (359.3.e.2), jamais une attache
+        // partielle.
+        $designated = $this->onBoard($game, $step, $chosen);
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
 
-        if ($topMost === null || $attached === null || !$attached->zone()->isOnBoard()) {
+        if ($source === null || !$source->zone()->isOnBoard()) {
+            return;
+        }
+
+        $topMost = $step->attachesChosen ? $source : $designated;
+        $attached = $step->attachesChosen ? $designated : $source;
+
+        if ($topMost === null || $attached === null) {
             return;
         }
 

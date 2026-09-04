@@ -824,6 +824,39 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * **821.1.b — `[Weaponmaster]` est un Play Effect, à l'oreille sur son PROPRE `card_played`.**
+     *
+     * Le mécanisme de la 819 mot pour mot, sur une unité au lieu d'un gear : le `card_played`
+     * d'une AUTRE carte ne le fait pas partir (383.4.a), sans quoi toute unité posée voudrait
+     * s'équiper à chaque carte que son contrôleur joue.
+     */
+    public function test_weaponmaster_fires_on_its_own_card_played_and_on_no_other(): void
+    {
+        $this->artifact('unite', []);
+        $this->artifact('autre', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:unite', 'unite'));
+        $board->player(0)->base->add($this->instance('p0:autre', 'autre'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:autre'));
+
+        $printed = ['unite' => ['weaponmaster' => 0]];
+
+        self::assertSame([], $this->detector(printed: $printed)->detect($board), 'rule 383.4.a');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:unite'));
+        $placed = $this->detector(printed: $printed)->detect($board);
+
+        self::assertCount(1, $placed, 'rule 821.1.c');
+        self::assertNull($placed[0]['abilityIndex'], 'aucune liste où compter un rang');
+        self::assertSame(
+            TriggeredKeyword::Weaponmaster,
+            $board->chain()->items()[0]->sourceKeyword,
+            'rule 821.1.c',
+        );
+    }
+
+    /**
      * **817.1.b — `[Vision]` écoute le même fait que `[Quick-Draw]`, et les deux cohabitent.**
      *
      * Ce test vaut surtout pour ce qu'il vérifie EN PLUS : une carte qui porte les deux mot-clefs
