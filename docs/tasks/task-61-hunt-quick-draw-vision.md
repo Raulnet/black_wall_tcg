@@ -371,6 +371,19 @@ des quinze cartes entrantes. La mesure vaut comme **non-régression**, jamais co
 | `create_object` / `deal_damage` / `draw` | 25 / 49 / 152 |
 | Burn Out | 1 |
 
+**⚠️ CORRECTION DATÉE (2026-09-04, task-63)** : les **69 `attach` résolus** de ce tableau
+**n'attachaient RIEN**. `targetStep()` et `requirementsOf()` lisaient `sourceAbilityIndex` là où
+`resolving()` lit le `kind`, donc une capacité SYNTHÉTISÉE (rang `null`) ne demandait jamais sa
+cible et l'attache résolvait en visant `null` — la 359.3.e.6 ne fait rien, sans erreur et sans
+trace. Le compteur comptait des instructions résolues, pas des gears posés ; aucun test de cette
+task ne lisait `attachments[]` après une partie. La 63 a corrigé le défaut
+(`docs/tasks/task-63-weaponmaster.md`, « Deux corrections que la tranche a payées ») et la paire a
+été **remesurée sur `main` `d468f50`**, mêmes 30 graines : terminées **30/30**, victoires **20 / 10**,
+`attach` résolus **34**, `predict` **49** — les parties divergent dès qu'un gear se pose réellement,
+d'où les deux autres lignes qui bougent. Les 69, les 52 et le 14 / 16 ci-dessus sont laissés tels
+quels : c'est ce que le moteur du 2026-09-04 à 19 h a produit, et un chiffre corrigé sans son
+original ne dirait plus ce qui a été payé.
+
 **Les trois mécaniques partent dans de vraies parties**, et les 30 se terminent : c'est ce qu'une
 remesure CPU contre CPU peut démontrer et qu'aucun test unitaire ne dit. **La part de `keep` est de
 100 %** — `keeps_top_card` ne recycle jamais, donc les 52 prédictions se referment toutes par la
