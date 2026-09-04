@@ -237,3 +237,125 @@ plus cher que de ne pas jouer le plan).
   *ce qu'on cherche*, jamais *jusqu'où creuser*.
 - `against` (le plan qu'on croit affronter) et les critères non-chaîne de
   `RiftboundSeatPolicyResolver`.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le dériveur de playbook, sa confrontation et le contrôle « dérivation contre guide » — déménagé de `.agent/plan-de-deck.md`
+
+- [x] Écrire le **dériveur de playbook** — **tranche 1 livrée (2026-08-14)**, `riftbound:playbook:
+      derive`. Produit `Resources/Decks/{slug}.playbook.json` depuis l'étude du deck : l'inventaire
+      de l'étape 12 nomme la chaîne, le critère est le point `d0` de sa courbe, et le bloc
+      `derivedFrom` cite la mesure de **chaque** valeur — un test le vérifie sur la structure du
+      fichier, pas sur un exemple. Format inchangé (celui que `DeckPlaybookLoader` lisait déjà),
+      fichiers suivis dans git, deux passages sans diff.
+
+      **Trois choses trouvées en l'écrivant, et deux d'entre elles bornent ce qu'une chaîne peut
+      être** — toutes trois nées du même endroit : le KPI 6 et `ChainDistanceCriterion` ne posent
+      pas la même question, et rien ne le disait.
+
+      - **une chaîne peut être hors de portée de toute main.** Le critère cherche ses rôles EN
+        MAIN ; quand une extrémité n'a aucun exemplaire tirable (elle n'est qu'en Champion Zone ou
+        en Legend Zone), il reste à distance ≥ 1 pour toujours et `KeepsForPlanPolicy`
+        mulliganerait **toutes** les mains jusqu'à la limite, après une carte qu'aucune pioche ne
+        peut donner. Écartée sous le motif `out_of_hand` ;
+      - **une « chaîne » peut n'avoir qu'un bout** : quand une extrémité est entièrement contenue
+        dans l'autre, les deux rôles sont la même carte. Le KPI 6 le diagnostique en **refusant de
+        chiffrer** (ses groupes deviennent vides une fois rendus disjoints) là où le critère aurait
+        mesuré la présence d'UNE carte — ce que son propre docblock renvoie au KPI 3. Motif
+        `degenerate`. **27 chaînes du corpus** tombent sous l'un des deux motifs ;
+      - **44 chaînes portent un rôle garanti**, et pour celles-là le chiffre d'assemblage répond à
+        la question du KPI (« ce deck peut-il assembler ? ») et non à celle du mulligan (« cette
+        main s'en approche-t-elle ? »). Sur `Zed Lex 1`, `zone:self:hand` a le Legend d'un bout et
+        le Chosen Champion de l'autre : le KPI publie **1,0000**, ce qui est vrai de SA question.
+        Le nombre reste juste, il n'est pas la réponse — la commande le marque d'un astérisque
+        plutôt que de le taire ou de le corriger.
+
+      La probabilité d'assemblage n'est pas une formule neuve : c'est le **KPI 6 posé sur les deux
+      extrémités**, en main d'ouverture (tour 0 — `cardsSeen()` ajoute une pioche par tour, donc le
+      tour 1 en verrait cinq et répondrait à autre chose). Recoupée contre un chiffre déjà publié :
+      `Zed Lex 1` / `event:move_completed` rend **0,1354**, exactement la forme close que
+      l'[étape 10](../src/Plugin/Riftbound/document/deck-analyse/roadmap.md#etape-10-criteres)
+      publie pour `chain_distance:…:d0`.
+
+- [x] **La confrontation du plan dérivé (temps 2) — livrée (2026-08-15)**, et publiée dans le
+      dossier deck-analyse (`document/deck-analyse/roadmap.md#etape-13`). 20 000 parties par case,
+      les quatre blocs, sur les deux decks de référence — désormais couverts par la dérivation.
+
+      **Le plan dérivé domine, et il n'a fait pire qu'`unplayable_first_turn` sur aucune colonne
+      des deux decks** — ce qui n'était pas acquis, puisqu'il jette des cartes parfaitement
+      jouables. Colonne du critère de chaîne `d0`, en premier / en second :
+
+      | Deck | plan dérivé | `unplayable_first_turn` | coût sur le critère générique |
+      |---|---|---|---|
+      | `Zed Lex 1` (`event:move_completed`) | **0,2733 / 0,2674** | 0,2426 / 0,1923 | 0,0003 / 0,0003 |
+      | `Lux Infinite Combo` (`event:permanent_killed`) | **0,5691 / 0,5685** | 0,4083 / 0,3702 | 0,0024 / 0,0016 |
+
+      **Une limite est publiée plutôt que contournée** : `riftbound:mulligan:oracle` n'accepte que
+      `keep`, `unplayable_first_turn` ou des positions, et son plafond porte sur le seul critère
+      « la main a un coup jouable au tour T » — qui **sature** sur les deux decks (+0,0000 pour
+      `Zed Lex 1`). Il ne sait donc pas donner de plafond à un plan de chaîne : le temps 2 n'est
+      outillé qu'**à moitié**. Ce qui le débloquerait est un `--criterion` sur l'oracle, qui
+      rejouerait les onze branches en notant la distance à la chaîne — un outil de mesure de plus,
+      pas une correction de celui-ci.
+
+      **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
+      n'appartiennent pas à la même couche :
+
+      | Qui décide | Quoi | Où |
+      |---|---|---|
+      | Le **playbook** | les valeurs visées — quelles statistiques la main d'ouverture doit atteindre pour que le plan tienne | `{slug}.playbook.json` |
+      | Le **profil d'IA** | jusqu'où creuser pour s'en approcher, donc la prise de risque | `ai_profiles.risk_tolerance` (`.agent/ai.md`) |
+
+      Le playbook dit *ce qu'on cherche*, jamais *quand mulliganer*. Deux profils lisant le même
+      plan doivent pouvoir décider différemment sur la même main — un profil prudent garde une
+      main qui n'atteint pas la cible, un profil agressif la creuse — sans quoi le seuil serait
+      écrit dans le plan et le profil ne servirait à rien. C'est aussi ce qui rend la mesure
+      lisible : `riftbound:mulligan:oracle` chiffre déjà l'écart d'une politique à son plafond, et
+      cet écart devient l'axe sur lequel une prise de risque se compare.
+
+      **Aucun seuil n'est choisi**, ici comme partout : un seuil de ce projet est mesuré ou
+      n'existe pas (`resources/deck-baseline/`). La valeur visée d'un plan est donc une cible
+      lue dans les KPI du deck, et la tolérance du profil se règle contre l'oracle, pas au goût.
+- [x] **La confrontation « dérivation contre guide » — exercée (2026-08-15).** Le contrat que le
+      dériveur portait depuis son cadrage (« *un guide de deck lu reste un intrant de contrôle : si
+      la dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
+      écraser* ») a enfin eu son intrant : `kennen_miracle_yt`, 35e liste du corpus, déposée **avec**
+      la transcription du guide vidéo de son auteur.
+
+      **La dérivation retrouve le plan.** Elle retient `event:move_completed`, dont les deux
+      extrémités sont exactement les cartes dont le guide fait son ouverture idéale, et le mulligan
+      que l'auteur décrit à voix haute **est** le critère `d0` sans le nommer. C'est le second
+      contrôle du genre après `Zed Lex 1`, et le premier contre une source qui **ignore ce projet** —
+      ce qui écarte le biais du lecteur que le premier ne pouvait pas écarter.
+
+      **Trois pertes ont été tarifées plutôt qu'écrasées**, chacune d'une cause différente : l'index
+      d'interactions ne lisait jamais `fromZone` (**68 cartes**, dont **41** sur `zone:self:trash`
+      contre 5 demandeurs) — **corrigé le 2026-08-16**, voir ci-dessous ; le lien
+      `predict → card_seen_while_looking` est
+      **délibérément** absent faute d'une règle qui nomme le moment, et son refus cesse d'être
+      gratuit maintenant qu'un deck réel en fait un moteur ; et un coût réduit par la **taille**
+      d'une zone n'a aucun rôle dans un index qui n'en connaît que deux, produire et consommer.
+      Aucun KPI n'a bougé, aucun dictionnaire n'a été complété, `predict` n'a pas été câblé.
+      L'instruction complète, avec ce qui débloque chacune :
+      `document/deck-analyse/limits.md#derivation-contre-guide`.
+
+      **La première des trois est fermée (2026-08-16), et la prédiction qui l'accompagnait est
+      VÉRIFIÉE.** `InteractionIndexBuilder` lit `fromZone` à côté de `target.zone` :
+      `zone:self:trash` passe de **5 demandeurs à 47**, **65 cartes** changent d'entrée, et les
+      appariements de coût du corpus montent de 77 à 91. La perte annonçait qu'un index qui gagne
+      des cartes « déplace des plafonds, donc des plans, donc les `.playbook.json` suivis » et
+      pariait dans le même souffle que non, parce que `zone:` est une clef `cost_enabling` hors des
+      candidates par le ⚖️ n°1. **C'est le second qui est vrai, et il est mesuré** : les
+      appariements `trigger` du corpus sont **inchangés** (58 → 58), la re-dérivation rend
+      *0 écrit, 26 inchangés, 9 sans chaîne*, et aucun playbook ne bouge. Aucun KPI ne bouge non
+      plus (384 valeurs, 0 écart) — les KPI lisent les artefacts et le profileur, jamais cet index.
+
+      **Deux décisions ont été prises en écrivant**, toutes deux instruites sur des cartes réelles
+      et vérifiées par un test qui rougit sans le correctif : la zone écrite **remplace** celle que
+      la table donne au verbe et ne s'y ajoute pas (`play` vide la *main* d'après `EffectZoneMap`,
+      ce qui est faux d'un sort joué depuis la défausse — `Fizz, Trickster` passe de
+      `zone:self:hand` à `zone:self:trash` au lieu de demander les deux) ; et un `fromZone` **sans
+      propriétaire** retombe sur le côté du verbe plutôt que sur `either`, sans quoi `Here to Help`
+      (« *play a unit from hand* », 353) aurait perdu une précision que l'index tenait déjà.

@@ -304,3 +304,55 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 #                      `here` skip at 77 cards and got it fixed). The other half is a scan — orphan
 #                      artifacts, and a pronoun whose antecedent was never resolved.
 # all support: --format --output=FILE --fail-on-find
+
+### La dérivation contre le guide d'Azir — le REFUS, et ce que l'Effect Text en a fermé — déménagé de `.agent/plan-de-deck.md`
+
+- [ ] **La confrontation « dérivation contre guide », SECONDE fois — et c'est un REFUS (2026-08-17).**
+      `azir_emperor_of_the_sands_germany_rocklho`, 36e liste, déposée par Raulnet **avec** la
+      transcription du débrief vidéo qui la commente — le deck vainqueur du premier tournoi
+      européen. La dérivation ne lui trouve **aucune** chaîne `trigger_enabling` (une seule clef,
+      `zone:self:battlefield`, de coût : les tokens nourrissent `Deathgrip`), donc pas de playbook,
+      là où le guide décrit trois moteurs et un mulligan en toutes lettres. C'est le premier deck à
+      plan décrit ailleurs qui tombe dans les « sans chaîne » (9 → 10), et exactement le cas que le
+      contrat existe pour attraper.
+
+      **La première cause n'est PAS la dérivation, c'est le corpus normalisé** :
+      `RiftboundCardNormalizer` ne lit ni `effect` ni `mightBonus`, les deux champs de la source qui
+      portent l'**Effect Text** (règle 136) et le **Might Bonus** (137) des Equipment (150.2). Mesuré :
+      **40 cartes** — la totalité des Equipment du corpus —, 32 Effect Texts absents du texte
+      normalisé sur 32, 15 decks sur 36 concernés, et sur ce deck **16 exemplaires sur 39**
+      (+19 de Might Bonus, 9 par les trois B.F. Sword ; `Brutalizer`, `Doran's Shield [Tank]`, et surtout
+      `Eye of the Herald` — « *When I move, play a Recruit token* » — l'**écouteur** de la seule
+      chaîne `event:move_completed` que ce deck aurait, `Azir, Sovereign` la fournissant déjà).
+      Trois autres causes, plus bas dans la pile : une condition `event_occurred` (« *use only if
+      you've played an Equipment this turn* », la Legend) n'entre jamais en `requires` — 14 cartes,
+      18 occurrences, la colonne `condition_enabling` toujours vide ; `keyword:` n'est **écrit par
+      personne** (112 nœuds `grant_keyword` sur 92 cartes, la lecture est placée après un
+      `continue` qui l'écarte — et l'étape 12 affirmait le contraire) ; et « *pour chaque Equipment
+      que vous contrôlez* » (`Arise!`) est le troisième rôle déjà tarifé sur Rhasa.
+
+      **Le point 1 est un chantier à cadrer, avec un ⚖️ avant une ligne de code** : où vont l'Effect
+      Text et le Might Bonus dans l'artefact. Pas dans `rules.text` — la 136.2.c en fait les
+      capacités de la carte **porteuse**, inactives autrement (136.2.b), et « *this* » y désigne
+      l'attachement (136.2.d) : concaténé, « *When I move* » se lirait comme le Move du gear, et la
+      grammaire produirait 40 artefacts structurellement valides et sémantiquement faux. La forme
+      rule-grounded est une **section à part** de la carte normalisée et de l'artefact, analysée par
+      la même grammaire, plus un champ numérique nullable pour le bonus, fondé sur la 137. Ensuite
+      seulement l'index a sa question : ces capacités produisent et écoutent **sous condition
+      d'attachement**, donc derrière un `event:attach` — l'`[Equip]` de la carte, ou le
+      `[Weaponmaster]` que la Legend de ce deck donne à ses tokens (821.1.b).
+
+      Rien n'a été écrasé : `remeasure` 384 valeurs / 0 écart, aucun dictionnaire complété, le
+      normaliseur intact, aucun playbook écrit à la main. La moitié mesurable est publiée avec — le
+      critère générique **sature** sur cette liste (0,9923 de mains jouables T1 sans mulligan, 15
+      cartes à 1 sur 39) et `unplayable_first_turn` y mulligane trois mains sur quatre en écartant
+      précisément les 3+ que le guide nomme (`Arise!`, `B.F. Sword`). L'instruction complète :
+      `document/deck-analyse/limits.md#derivation-contre-guide-azir`.
+
+      **RÉPONDU LE MÊME JOUR PAR LA TASK-20, ET LE REFUS TIENT — sous un motif plus précis.**
+      Les points **1 et 3** sont fermés : l'Effect Text (136) et le Might Bonus (137) entrent dans
+      le corpus, avec la forme que le ⚖️ avait tranchée — carte normalisée, deux colonnes
+      d'entité, fiche de carte, et une **section à part** de l'artefact (`effectTextAbilities`,
+      schéma **2.151**) analysée par la même grammaire ; et `keyword:` est enfin écrit (la lecture
+      de `grantedKeywordId` était placée après un `continue` qui la rendait inatteignable,
+      `provides` 55 → **67 clefs**). Les points **2 et 4** restent ouverts, délibérément.

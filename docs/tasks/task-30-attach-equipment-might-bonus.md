@@ -784,3 +784,51 @@ sur une unité de Base donnaient déjà un écran faux — et l'attache l'a rend
 s'équipant le plus souvent chez elle. Les deux Locations du Board servent donc désormais la même
 réponse, celle que le Cleanup compare aux dégâts (142.4.b) ; `null` reste `null` pour ce qui n'est
 pas une Unit.
+
+### Les deux ⚖️ d'Azir, fermés par des réponses OPPOSÉES — déménagé de `.agent/plan-de-deck.md`
+
+**La chaîne du guide apparaît, et c'est le seul mouvement du corpus** :
+`riftbound:deck:interactions` ne déplace **qu'Azir** sur les 36 decks (trigger 0 → 1), et
+`--detail` publie `event:move_completed`, `sfd-177-221 → sfd-153-221`. Trois playbooks sur 26
+bougent, tous par une seule carte (`Last Rites`), **aucun ne change de plan**. Le corpus reste
+à **26 playbooks sur 36**.
+
+**Et la dérivation refuse encore, sous `practically_inert`** : le lien de l'étape 14.1 mesure
+`nominal(2/2)`. Deux choses sont **instruites et non tranchées**, avec leurs règles, dans
+`document/deck-analyse/limits.md#derivation-contre-guide-azir-task20` — ce sont deux ⚖️ pour
+Raulnet :
+
+- **ce `nominal` est douteux.** `ChainLink` confronte les types de la **carte** ; or dans une
+  section d'Effect Text « *I* » désigne le **porteur** (136.2.d, et 718.3/719.1 depuis
+  l'autre bout), donc l'unité sur laquelle le gear est équipé — jamais le gear, qui « *cannot
+  be moved separately from the Top-Most Card* » (718.5.c). Corrigé, le lien serait
+  `practical`. Le faire en passant aurait déplacé la mesure de lien de tout le corpus dans le
+  commit qui fait entrer la donnée ;
+- **la chaîne a 0 exemplaire fournisseur au main deck** (`Azir, Sovereign` est la Legend),
+  donc elle retomberait de toute façon sur le cas à **bout garanti** que l'instruction du
+  matin nommait comme la chose à ne pas reperdre le jour où cette chaîne existerait
+  (`#derivation-contre-guide-azir-garanti`). Ce jour est arrivé.
+
+Aucune confrontation en simulation n'a été faite, et c'est une conséquence : `mulligan:measure`
+en croisé demande un `keeps_for:…`, donc un playbook. Ce qui a changé est qu'il existe
+désormais une clef à passer à `--chain1`, ce que l'instruction du matin donnait comme
+impossible.
+
+**✅ LES DEUX ⚖️ SONT FERMÉS — task-30, tranche 3 (2026-08-25), et par des réponses
+OPPOSÉES.** Le premier disait vrai, le second aussi, et leur conjonction laisse le refus
+debout sous un **troisième** motif.
+
+Le `nominal` **était** douteux : `ChainLink` sait désormais de quelle section vient un sujet,
+et confronte un sujet de la section 136 aux types du **porteur** (136.2.d, 718.3) lus sur le
+filtre `attachTo` de l'`[Equip]` (818.1.b.2). La chaîne d'Azir passe à `practical(1/2)`, et
+**un seul couple du corpus bouge** — 42 → 41 nominal, 280 → 281 practical.
+
+Le bout garanti **était** réel, et c'est lui qui refuse maintenant : `Azir, Sovereign` est la
+**Legend**, donc `0/3` copies fournisseur au main deck et le motif devient **`out_of_hand`**.
+L'instruction de la task-20 l'avait prédit mot pour mot.
+
+**Ce que ça laisse à instruire est nommé et n'est plus une limite du dépôt** : un critère qui
+ne cherche que le bout **tirable** d'une chaîne dont l'autre est garanti. Aucun playbook ne
+bouge (0 écrit, 26 inchangé, 10 sans chaîne), `remeasure` 429 / 0 écart, et Azir reste dans
+les dix sans plan. Détail :
+`document/deck-analyse/limits.md#derivation-contre-guide-azir-task30`.

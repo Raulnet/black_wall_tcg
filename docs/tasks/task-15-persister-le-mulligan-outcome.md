@@ -229,3 +229,53 @@ vérifie que « jamais plus qu'on n'a écarté », avec la raison écrite à cô
 - **le lecteur de l'écart** (rapprocher `detail.plan` du playbook courant et chiffrer la dérive) —
   c'est le temps 3 lui-même, et il a maintenant sa donnée. Nommé dans « La boucle de confrontation
   du plan ».
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Persister le `MulliganOutcome` — déménagé de `.agent/plan-de-deck.md`
+
+- [x] **Persister le `MulliganOutcome` — livré (task-15, 2026-08-15), et l'item était faux aux
+      trois quarts.** Il affirmait que « les deux chemins HTTP jettent ce retour » ; la
+      vérification en base sur une partie réelle dit le contraire, et depuis longtemps :
+      `session_decisions.detail` porte `setAside` et `drawn` (chemin humain depuis `2dfd3d3`,
+      chemin CPU depuis `6190ce5`) et `decided_by` porte la politique qui a **réellement** répondu.
+      L'item s'était fermé tout seul par la task-14, exactement là où son propre énoncé le
+      conditionnait — « tant que `deck_plan` se replie sur tout le corpus ».
+
+      **Trois textes cherchaient l'information dans le SNAPSHOT et concluaient de son absence là
+      qu'elle n'existait nulle part** : cet item, le docblock `#repli` de
+      `RiftboundSeatPolicyResolver` (qui citait en prime une méthode `::decideFor()` inexistante)
+      et `.agent/database.md`. Les trois sont corrigés. La leçon se garde : l'état est dans le
+      snapshot, le **choix** est dans le journal, et chercher l'un à la place de l'autre fait
+      conclure à un trou qui n'est pas là.
+
+      **Ce que la task a réellement ajouté est la VERSION du plan**, la seule chose qu'aucun champ
+      ne pouvait dire et que « Le cycle du plan » exige mot pour mot. `decided_by` nomme le critère
+      (`keeps_for:chain_distance:…`), jamais le fichier qui l'a produit — or un critère se compare
+      au playbook *courant*, ce qui cesse d'être juste dès la première re-dérivation, et le bornage
+      du ⚖️ n°1 a déplacé **quatre** plans sous des listes inchangées.
+
+      | Décidé (Raulnet, 2026-08-15) | Ce qui a été écrit |
+      |---|---|
+      | ⚖️ A — ce qui identifie une version | `derivedFrom.contentFingerprint`, une empreinte du **contenu dérivé**. `list.fingerprint` identifie ce qui a été *analysé* et ne suffisait pas ; `derivedAt` ne date qu'au jour |
+      | ⚖️ B — la forme dans `detail` | `plan: {slug, version}` et **pas** le critère, que `decided_by` porte déjà — deux vérités à tenir d'accord pour aucune question de plus |
+      | Périmètre | écrire la version **maintenant** : chaque partie jouée sans elle est perdue pour le temps 3 |
+
+      **La subtilité qu'il a fallu résoudre, et elle est structurelle** : une empreinte ne peut pas
+      porter sur un contenu qui la contient. Elle porte donc sur le payload dont les **deux** champs
+      remplis par l'écrivain (`derivedAt`, `contentFingerprint`) sont neutralisés — exactement
+      l'objet que `dateFor()` comparait déjà, d'où une normalisation **commune** plutôt que deux qui
+      divergeraient. Sans quoi la date se justifierait par l'empreinte et l'empreinte par la date.
+
+      **Mesuré** : re-dérivation du corpus = **25 fichiers, 25 insertions, 0 suppression** — une
+      ligne chacun, `derivedAt` inchangé, ce qui est la preuve d'idempotence rétroactive ; second
+      passage = `0 écrit, 25 inchangé`. Le dry-run est intact — **236 → 236** lignes de
+      `session_decisions` sur 20 000 parties, à 6 527/s.
+
+      **Écarté nommément** : le `Boardgame` 1.12, refusé sur doctrine et non sur coût — l'effet de
+      la 117 est déjà dans l'état, *quelles* cartes ont été écartées n'est nécessaire à aucune
+      reprise, donc c'est de l'historique et pas de l'état ; et le journal parallèle, refusé par
+      §12.12 sans qu'il faille l'instruire. L'instruction complète est dans
+      `docs/tasks/task-15-persister-le-mulligan-outcome.md`.
