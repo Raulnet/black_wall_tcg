@@ -87,25 +87,21 @@ Two consequences worth stating, because both have been got wrong before:
   every plugin's index stopped doing on 2026-08-26. `make rules-index` regenerates one,
   `make rules-check` fails when it no longer matches its source.
 
-  **Since 2026-08-29 the "never read whole" is BOUNDED BY STRUCTURE and not only by this
-  sentence**: Riftbound's rulebook is also derived into one file per section
-  (`document/sections/`, 45 files), so a `Read` that skips the index costs ~760 tokens at the
-  median instead of the ~87 000 the whole document costs. It is a derived COPY — verbatim, the
-  single file stays the parser's source — and `grep` by number stays the first access.
+  **The "never read whole" is BOUNDED BY STRUCTURE and not only by this sentence**: Riftbound's
+  rulebook is also derived into one file per section (`document/sections/`, 45 files), so a `Read`
+  that skips the index costs ~760 tokens at the median instead of the ~87 000 the whole document
+  costs. It is a derived COPY — verbatim, the single file stays the parser's source — and `grep`
+  by number stays the first access.
 - **This file must not cite a rule number.** The moment the root explains what some numbered
   rule does, a second game inherits a claim that is false for it. Rule numbers belong in the
   plugin that owns them, or in code docblocks under that plugin — and this bullet deliberately
   names none.
 
-  **⚠️ AND THIS FILE STILL BREAKS ITS OWN RULE, though far less — measured on 2026-09-04
-  (task-62).** The check is `docs/rules-citations.md`, which counts and lists every citation with
-  its line. Task-47 measured **175** such citations, almost all of them in the `## Commands`
-  block's running commentary; task-62 moved that commentary into the `docs/tasks/task-NN-*.md`
-  dossiers it narrated (the block now carries one line and one link per command), and the count
-  fell to **14** — the section "Le `CLAUDE.md` racine ne doit citer aucun numéro" of that report.
-  They are **not corrected here** for the same reason as before: rewriting them is an editorial
-  pass, not a by-product of a move. What the measurement still says is that the gap can no longer
-  grow unseen.
+  **⚠️ AND THIS FILE STILL BREAKS ITS OWN RULE, though far less.** The check is
+  `docs/rules-citations.md`, which counts and lists every citation with its line — **14 today**,
+  down from 175 when the `## Commands` block still carried its running commentary. They are **not
+  corrected here**: rewriting them is an editorial pass, not a by-product of a move. What the
+  measurement gives is that the gap can no longer grow unseen.
 
 Adding a game means adding the same three files under its own `src/Plugin/{Game}/`, not
 extending this section.
@@ -128,11 +124,17 @@ importés ici pour être chargés à chaque session :
 @.agent/plan-de-deck.md
 @.agent/plateau.md
 
-Note : `.agent/mesures.md` n'est **PAS** importé ici, et depuis la task-62 (2026-09-04) il n'a plus
-de texte à charger même à la demande — c'est un **index généré** (`make measures-index`) : une
-ligne par ancre (`#duree-cpu-NN`, `#…-remesure`) vers le dossier `docs/tasks/task-NN-*.md` qui
-porte la mesure elle-même, mot pour mot, sous sa section `## Mesures`. Les décisions (`⚖️` tranchés)
-sont en ADR sous `docs/adr/` (`docs/adr/README.md`, généré). Voir `.agent/conventions.md`.
+**Ces douze fichiers ne portent que la DOCTRINE COURANTE et des liens** — c'est la règle de
+`.agent/conventions.md` § « Où va l'historique », et elle a trois destinations, jamais d'autre :
+
+| Ce que c'est | Où ça vit | Comment on l'ouvre |
+|---|---|---|
+| une **DÉCISION** (un `⚖️` tranché, une « décision Raulnet », une doctrine adoptée à une date) | un **ADR** sous `docs/adr/NNNN-titre.md`, corps mot pour mot | l'index `docs/adr/README.md`, **généré** (`make adr-index`) |
+| une **LIVRAISON** (ce qui a bougé, ce qu'une tranche a appris) | le dossier de la task qui l'a livrée, section `## Journal des .agent` | `docs/tasks/task-NN-*.md` |
+| une **MESURE** (un avant/après, une remesure) | le dossier de la task qui l'a produite, section `## Mesures` | l'index `.agent/mesures.md`, **généré** (`make measures-index`), une ligne par ancre |
+
+`.agent/mesures.md` n'est **PAS** importé ici et n'a plus aucun texte à charger : c'est un index.
+`make context-size` mesure ce que ce bloc `@`-importé pèse — une **mesure**, jamais un seuil.
 
 Note : `.agent/lua.md` décrit une couche runtime pas encore implémentée (exécution de la
 logique des effets de cartes), distincte du pipeline CardAst ci-dessous qui, lui, sert au
