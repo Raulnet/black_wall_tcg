@@ -27,6 +27,37 @@ use Throwable;
  */
 final class RiftboundCardImporter
 {
+    /**
+     * L'ordre dans lequel CE JEU énumère ses domaines, recopié de la règle qui les pose :
+     *
+     * ```
+     * 164.1. There are six Basic Runes, each with a Domain corresponding to its name:
+     *        Fury Rune  Calm Rune  Mind Rune  Body Rune  Chaos Rune  Order Rune
+     * ```
+     *
+     * **Une liste FERMÉE du plugin, et le Core n'en connaît rien** : il trie sur
+     * `domain.position` (`DomainRepository::findAllOrdered()`), un entier. Ce qui a été écarté
+     * est de coder ces six noms dans `src/Core/`, où un second jeu hériterait d'un ordre faux
+     * pour lui (⚖️ n°2 de la task-67).
+     *
+     * **Un `originId` absent d'ici reçoit `null`**, ce qui est une réponse et pas un oubli :
+     * `colorless` est « *no domain* » (163.1.a) et la 164.1 ne l'énumère nulle part, donc il n'a
+     * aucun rang et se trie en dernier.
+     *
+     * La position est **réécrite à chaque passage**, comme `name` — c'est une donnée dérivée que
+     * l'import idempotent reconstruit, l'inverse exact de `cards.banned` (`.agent/database.md`).
+     *
+     * @var array<string, int>
+     */
+    private const DOMAIN_POSITIONS = [
+        'fury' => 1,
+        'calm' => 2,
+        'mind' => 3,
+        'body' => 4,
+        'chaos' => 5,
+        'order' => 6,
+    ];
+
     /** @var array<string, Domain> originId => entity */
     private array $domains = [];
 
@@ -229,6 +260,7 @@ final class RiftboundCardImporter
         }
 
         $domain->setName($name);
+        $domain->setPosition(self::DOMAIN_POSITIONS[$originId] ?? null);
 
         return $domain;
     }

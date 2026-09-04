@@ -223,7 +223,7 @@ final class DeckController extends AbstractController
         return $this->render('deck/build.html.twig', [
             'deck' => $deck,
             'game' => $currentGame->remember($game),
-            'domains' => $domainRepository->findAllOrderedByName(),
+            'domains' => $domainRepository->findAllOrdered(),
             // Seuls les types de carte alimentent les boutons-bascule : les super-types et
             // les 200 tags ne sont pas un groupe de six valeurs fermées (`getdesign.md`
             // §10.2), ils demanderaient un autre contrôle.

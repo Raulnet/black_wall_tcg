@@ -47,7 +47,7 @@ final class CardController extends AbstractController
 
         $games = $gameRepository->findAllOrderedByName();
         $cardSetGroups = $cardSetRepository->findAllGroupedByGame();
-        $domains = $domainRepository->findAllOrderedByName();
+        $domains = $domainRepository->findAllOrdered();
         $classificationGroups = $classificationRepository->findAllGroupedByCategory();
 
         return $this->render('card/index.html.twig', [

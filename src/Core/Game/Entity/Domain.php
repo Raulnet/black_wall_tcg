@@ -44,6 +44,19 @@ class Domain
     #[ORM\Column(length: 255)]
     private ?string $name = null;
 
+    /**
+     * Rang d'affichage, **écrit par l'import du plugin** et jamais saisi à la main — la
+     * discipline de `game_rules.position` : la numérotation d'un jeu ne trie pas, l'ordre que
+     * son règlement énumère, si. Pour Riftbound c'est celui de la 164.1 (Fury, Calm, Mind,
+     * Body, Chaos, Order), et il vaut pour TOUT écran qui liste les domaines.
+     *
+     * `null` est une RÉPONSE et pas un trou : « ce domaine n'a aucun rang dans ce jeu ».
+     * `colorless` est ce cas — le règlement l'appelle « *no domain* » (163.1.a) et ne
+     * l'énumère nulle part —, et il se trie donc **en dernier** (`findAllOrdered()`).
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $position = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -69,6 +82,18 @@ class Domain
     public function setName(string $name): static
     {
         $this->name = $name;
+
+        return $this;
+    }
+
+    public function getPosition(): ?int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(?int $position): static
+    {
+        $this->position = $position;
 
         return $this;
     }
