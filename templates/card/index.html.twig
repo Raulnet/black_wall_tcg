@@ -2,15 +2,6 @@
 
 {% block title %}Cards{% endblock %}
 
-{#
-    Le seul module de cette page, et il ne décide rien : il bascule `aria-pressed` et pose ou
-    retire l'entrée cachée que le formulaire enverra. Chargé ici et nulle part ailleurs — le
-    groupe de bascules de §10.2 n'existe que sur cet écran.
-#}
-{% block javascripts %}
-    <script type="module" src="/js/card-filters.js"></script>
-{% endblock %}
-
 {% block body %}
     {#
         `gameRoute` : changer de jeu dans le sélecteur rejoue **cette** liste pour l'autre
@@ -163,51 +154,101 @@
                         </select>
                     </div>
                     {#
-                        Domaine — les badges de §2.4 en mode BOUTON-BASCULE, jamais un
-                        `<select multiple>` : six valeurs fermées dont le symbole et la couleur
-                        sont déjà définis, et §10.2 tranche que le multi-select en est un
-                        downgrade. L'état vit dans `aria-pressed`, ce que `theme-neon-rift.css`
-                        stylise (« Badge de domaine en mode filtre ») — zéro ligne de CSS ici.
+                        Domaine — une LISTE DÉROULANTE À CASES À COCHER (task-67, ⚖️ n°1 tranché
+                        par Raulnet après avoir essayé la forme précédente à l'écran).
 
-                        `<fieldset>`/`<legend>` et non `<label for>` : six contrôles, donc plus
-                        aucune cible unique à nommer.
+                        **C'est un revirement de `getdesign.md` §10.2, daté et remonté au design**
+                        (`docs/tasks/task-67-selecteur-de-domaines-et-leur-ordre.md`) : §10.2
+                        voulait les six badges à plat et refusait « un `<select multiple>` ». Ce
+                        n'en est pas un — le symbole et la couleur du badge sont gardés, et
+                        l'information ne tient jamais à la seule couleur (§17.2) — mais les six
+                        valeurs sont désormais rangées derrière un bouton, ce que §10.2 ne dit
+                        pas. La spécification doit trancher à la source ; ce gabarit ne fait que
+                        rendre la décision.
 
-                        Le badge est celui de `card/_domains.html.twig` au caractère près —
-                        même symbole, même ordre de classes, `aria-hidden` sur le SVG, libellé
-                        toujours écrit (§17.2). Il n'est pas INCLUS parce que ce gabarit-là rend
-                        un `<span>` de description : un bouton porte un geste, et le refactorer
-                        pour qu'il rende les deux ferait une balise décidée par un paramètre.
+                        **ZÉRO ligne de CSS et zéro script.** `.dropdown-menu`, `.form-check-input`
+                        et `.rb-domain--*` sont stylés par le thème, et le `dropdown` est celui du
+                        bundle Bootstrap que `base.html.twig` charge déjà. `card-filters.js` est
+                        SUPPRIMÉ avec cette tranche : une case à cocher `name="domain[]"` se
+                        soumet toute seule, là où un badge-bascule demandait un module pour poser
+                        l'entrée cachée que le formulaire enverrait.
 
-                        Ce que le formulaire ENVOIE reste des entrées cachées `domain[]`, une par
-                        domaine pressé : `card-filters.js` les pose et les retire au clic, et le
-                        formulaire demeure un GET ordinaire soumis par son bouton. Sans JS, l'état
-                        rendu par Twig est celui de l'URL et le formulaire renvoie ce qu'il a reçu.
+                        **Le prix de la forme, nommé plutôt que corrigé** : un `dropdown`
+                        Bootstrap demande son JS, donc la liste ne s'ouvre pas sans lui — la forme
+                        précédente marchait sans. C'est l'écart assumé du ⚖️ n°1.
+
+                        `data-bs-auto-close="outside"` : cocher un domaine ne referme pas la
+                        liste, sinon en cocher deux demanderait deux ouvertures.
+
+                        `<label class="dropdown-item">` et non `<a>` : le geste est « cocher », pas
+                        « naviguer » — et la ligne entière devient cliquable sans une ligne de JS.
+
+                        **L'ordre des lignes est celui de la 164.1** (Fury, Calm, Mind, Body,
+                        Chaos, Order, puis `colorless` qui n'a pas de rang) : il vient de
+                        `DomainRepository::findAllOrdered()`, donc de la base, jamais d'une liste
+                        recopiée ici — c'est tout l'intérêt de la colonne écrite en T1.
+
+                        Le symbole est celui de `card/_domains.html.twig` au caractère près, avec
+                        sa règle : `colorless` n'en a pas, le règlement l'appelant « no domain »
+                        (163.1.a), et lui en fabriquer un inventerait un septième domaine.
                     #}
                     {% set symbolised = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'] %}
-                    <div class="col-12">
-                        <fieldset>
-                            <legend class="form-label">Domain</legend>
-                            <div class="rb-domain-filter" data-domain-filter>
-                                {% for domain in domains %}
-                                    {% set pressed = domain.id in filter.domainIds %}
-                                    <button type="button" class="rb-domain rb-domain--{{ domain.originId }}"
-                                            aria-pressed="{{ pressed ? 'true' : 'false' }}"
-                                            data-domain-id="{{ domain.id }}">
+                    {% set checkedDomains = domains|filter(d => d.id in filter.domainIds) %}
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <span class="form-label d-block" id="filter-domain-label">Domain</span>
+                        <div class="dropdown">
+                            {#
+                                Le libellé est rendu par TWIG et rien ne le met à jour avant la
+                                soumission : c'est ce qui garde la tranche à zéro JS neuf, et la
+                                liste reste ouverte pendant qu'on coche, donc on voit ce qu'on
+                                coche. Le module de quinze lignes qui le rafraîchirait est nommé
+                                hors périmètre.
+
+                                Les symboles sont `aria-hidden` et un texte les double pour le
+                                lecteur d'écran (§17.2) : une rangée d'icônes muettes ne dirait
+                                rien à qui ne les voit pas.
+                            #}
+                            <button class="btn btn-secondary dropdown-toggle" type="button"
+                                    id="filter-domain" data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside" aria-expanded="false"
+                                    aria-labelledby="filter-domain-label filter-domain">
+                                {% if checkedDomains is empty %}
+                                    Domain
+                                {% else %}
+                                    {% for domain in checkedDomains %}
                                         {% if domain.originId in symbolised %}
-                                            <svg class="rb-sym rb-sym--sm rb-domain__symbol"
+                                            <svg class="rb-sym rb-sym--sm rb-domain__symbol rb-domain--{{ domain.originId }}"
                                                  aria-hidden="true" focusable="false">
                                                 <use href="#rb-domain-{{ domain.originId }}"></use>
                                             </svg>
                                         {% endif %}
-                                        {{ domain.name }}
-                                    </button>
-                                    {% if pressed %}
-                                        <input type="hidden" name="domain[]" value="{{ domain.id }}"
-                                               data-domain-input="{{ domain.id }}">
-                                    {% endif %}
+                                    {% endfor %}
+                                    <span class="visually-hidden">
+                                        {{ checkedDomains|length }} domain{{ checkedDomains|length > 1 ? 's' }}
+                                    </span>
+                                    <span aria-hidden="true">{{ checkedDomains|length }}</span>
+                                {% endif %}
+                            </button>
+                            <div class="dropdown-menu" data-domain-filter>
+                                {% for domain in domains %}
+                                    <label class="dropdown-item form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               name="domain[]" value="{{ domain.id }}"
+                                               data-domain-id="{{ domain.id }}"
+                                               {{ domain.id in filter.domainIds ? 'checked' : '' }}>
+                                        <span class="rb-domain rb-domain--{{ domain.originId }}">
+                                            {% if domain.originId in symbolised %}
+                                                <svg class="rb-sym rb-sym--sm rb-domain__symbol"
+                                                     aria-hidden="true" focusable="false">
+                                                    <use href="#rb-domain-{{ domain.originId }}"></use>
+                                                </svg>
+                                            {% endif %}
+                                            {{ domain.name }}
+                                        </span>
+                                    </label>
                                 {% endfor %}
                             </div>
-                        </fieldset>
+                        </div>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-type">Type / tag</label>
