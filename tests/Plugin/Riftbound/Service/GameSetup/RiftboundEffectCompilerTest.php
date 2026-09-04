@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -2842,6 +2843,49 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('empowers-nothing', [$this->spellEffect($this->action('empower', null))]);
 
         $this->assertRefused('empowers-nothing', EffectCompilationRefusal::TargetingEffect, 'empower:no_target');
+    }
+
+    /**
+     * **823.1.c.1 — le X d'un `[Hunt]` synthétisé est celui de l'IMPRIMÉ, relu à la compilation.**
+     *
+     * ```
+     * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
+     * 436.3.a.   If no number is specified, X is 1.
+     * ```
+     *
+     * Une valeur de mot-clef est une **caractéristique** (823.2) : elle se relit, elle ne se pose
+     * pas — ce qui garde `PendingTrigger` et `ChainItem` à leur schéma
+     * (`RiftboundEffectCompiler` `#le-x-dun-mot-clef-synthetise`).
+     */
+    public function test_a_synthesized_hunt_carries_the_printed_x(): void
+    {
+        $this->artifact('gromp', [['kind' => 'keyword', 'keywordId' => 'hunt', 'value' => 3]]);
+
+        $compilation = $this->compiler()->compileKeywordAbility(TriggeredKeyword::Hunt, 'gromp');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertSame(3, $compilation->effect->steps[0]->amount, 'rule 823.1.c.1');
+    }
+
+    /**
+     * **Un X omis vaut 1** (436.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* »), et c'est la
+     * même réponse pour un `[Hunt]` **accordé** : un `grant_keyword` de cette famille porte un
+     * `amount` de 0, donc rien à lire sur l'artefact du porteur — le défaut répond sans une
+     * branche. `false` ne veut jamais dire « son X vaut 1 » ailleurs
+     * (`TriggeredKeyword` `#le-x-de-la-famille`).
+     */
+    public function test_a_hunt_without_a_printed_value_gains_one(): void
+    {
+        $this->artifact('nu', [['kind' => 'keyword', 'keywordId' => 'hunt', 'value' => null]]);
+        $this->artifact('accorde', []);
+
+        foreach (['nu', 'accorde'] as $cardId) {
+            $compilation = $this->compiler()->compileKeywordAbility(TriggeredKeyword::Hunt, $cardId);
+
+            self::assertNotNull($compilation->effect, $cardId);
+            self::assertSame(1, $compilation->effect->steps[0]->amount, 'rule 436.3.a: ' . $cardId);
+        }
     }
 
     /**

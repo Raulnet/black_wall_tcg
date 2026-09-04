@@ -757,7 +757,7 @@
         {
             "id": "gain_xp",
             "name": "Gain XP",
-            "type": "OTHER",
+            "type": "RESOURCE",
             "rawType": null,
             "aliases": [
                 "gain xp",

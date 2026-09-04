@@ -371,6 +371,80 @@ final readonly class RiftboundTriggerDetector
             }
         }
 
+        foreach ($this->hunted($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="hunt-synthetise"></a>
+     * **823.1.c.1 — la capacité que `[Hunt]` écrit**, sur le même mécanisme que `[Temporary]` et
+     * avec un sujet qui n'est pas le même.
+     *
+     * ```
+     * 823.1.b.   Hunt is both a Conquer and a Hold effect.
+     * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
+     * 466.3.c.   … the objects that participated inherit the fact.
+     * ```
+     *
+     * ## Le sujet est un PARTICIPANT et jamais la source de l'événement
+     *
+     * « *When **I** Conquer or Hold* » : ce qui conquiert est une unité, alors que
+     * `EmittedEvent::$sourceInstanceId` porte le **Battlefield** — la localité, celle que le
+     * « *here* » des écoutantes du corpus compare (469.1, `Conquered` `#participants`). Lire la
+     * source ferait déclencher un `[Hunt]` porté par un carton de lieu et se taire pour l'unité qui
+     * a gagné le combat. C'est la forme de `combat_won` (`Nidalee`), reprise telle quelle.
+     *
+     * **DEUX événements et une seule capacité par fait** : la 823.1.b dit « *both a Conquer and a
+     * Hold effect* », or un même tour ne peut pas produire les deux sur un même Battlefield — la 470
+     * n'autorise qu'un score par lieu et par tour, et `Boardgame::hasScoredThisTurn()` le tient. Il
+     * n'y a donc rien à dédoublonner ici, et une garde qui le ferait cacherait le jour où la règle
+     * changerait.
+     *
+     * **Une capacité par instance du mot-clef ? Non — une par PERMANENT**, comme `[Temporary]` :
+     * la 823 ne dit pas « *redundant* », mais `has()` rend un booléen, et **aucune carte du corpus
+     * n'imprime deux fois le mot-clef** (mesuré : 16 nœuds sur 16 cartes). Le jour où l'une le
+     * ferait, c'est la 823.2 qu'il faudra relire, pas ce code.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function hunted(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            if ($event->event !== GameEvent::Conquered && $event->event !== GameEvent::Held) {
+                continue;
+            }
+
+            foreach ($event->participantInstanceIds as $instanceId) {
+                $participant = $board->findCard($instanceId);
+
+                if ($participant === null
+                    || !$this->keywords->has($board, $participant, TriggeredKeyword::Hunt)
+                ) {
+                    continue;
+                }
+
+                $triggered[] = new PendingTrigger(
+                    instanceId: $instanceId,
+                    // 823.1.c.1 — « *MY controller* » : le contrôleur du PERMANENT (189), lu sur
+                    // lui et non sur le siège de l'événement. Les deux coïncident sur tout ce que
+                    // le corpus produit — les participants d'un Conquer comme d'un Hold sont les
+                    // unités du marqueur —, et c'est la règle qui décide, pas la coïncidence.
+                    seatIndex: $participant->controllerIndex(),
+                    abilityIndex: null,
+                    section: AbilitySection::RulesText,
+                    event: $event->event->value,
+                    keyword: TriggeredKeyword::Hunt,
+                );
+            }
+        }
+
         return $triggered;
     }
 

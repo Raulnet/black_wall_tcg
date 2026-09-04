@@ -126,6 +126,16 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 730.1 — SECONDE exception nommée (task-61) : gagner de l'XP n'est pas une Game
+            // Action. Le règlement range l'XP dans les **ressources** (729-733) et lui donne un
+            // verbe (730.1, « *To Gain XP, increase the value of XP marked on the Player* ») sans
+            // lui donner de section 4xx — la 429 ne couvre que l'Energy et le Power.
+            if ($case === ExecutableEffect::GainXp) {
+                self::assertSame('730.1', $case->rule(), 'gain_xp cite la règle de la ressource');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

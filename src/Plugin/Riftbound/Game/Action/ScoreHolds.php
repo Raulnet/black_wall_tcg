@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -73,10 +74,19 @@ final class ScoreHolds
             // 469.2 — **un événement par Battlefield tenu, et il dit LEQUEL**. C'est le champ sans
             // lequel `Grove of the God-Willow` (« when you hold HERE ») partait deux fois, une par
             // battlefield tenu : la localité de la 359.3.f.1 se compare à cet identifiant-là.
+            // 466.3.c / 823.1.c.1 — **et les PARTICIPANTS avec lui**, depuis la task-61 : la source
+            // est la localité (le Battlefield, pour le « *here* » de la 359.3.f.1), les
+            // participants sont les objets à qui le fait ARRIVE. Sans eux, un `[Hunt]` porté par
+            // l'unité qui tient le lieu écouterait un fait dont le sujet est un carton de
+            // Battlefield — c'est la forme que `Conquered` porte depuis la task-40.
             $game->emit(new EmittedEvent(
                 GameEvent::Held,
                 $turnPlayerIndex,
                 $battlefield->card->instanceId,
+                array_map(
+                    static fn (CardInstance $unit): string => $unit->instanceId,
+                    $battlefield->unitsOf($turnPlayerIndex),
+                ),
             ));
         }
 

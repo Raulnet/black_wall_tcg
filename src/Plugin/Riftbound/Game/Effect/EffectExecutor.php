@@ -395,6 +395,11 @@ final readonly class EffectExecutor
             // stipulation de carte que `EffectStep` ne porte pas, donc que le compilateur refuse.
             ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
 
+            // 730.1 — « *increase the value of XP marked on the Player* ». Le siège est celui du
+            // CONTRÔLEUR de l'item qui résout, jamais le joueur du tour : c'est lui que la 823.1.c.1
+            // nomme (« *my controller* »), et c'est déjà l'argument que reçoit cette méthode.
+            ExecutableEffect::GainXp => $game->player($seatIndex)->addXp((int) $step->amount),
+
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
             ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),

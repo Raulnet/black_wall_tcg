@@ -338,6 +338,25 @@ enum ExecutableEffect: string implements CompiledInstruction
     case CreateObject = 'create_object';
 
     /**
+     * <a id="gain-xp"></a>
+     * **730.1 — augmenter l'XP marqué sur un JOUEUR.**
+     *
+     * ```
+     * 729.   XP is a resource … 729.2. XP is Public Information.
+     * 730.1. To Gain XP, increase the value of XP marked on the Player.
+     * ```
+     *
+     * Le second effet de ce vocabulaire à ne nommer **aucun objet** après `draw` (413) et
+     * `channel` (430) : ce qui gagne est le contrôleur de l'item qui résout, donc rien à désigner
+     * (355.8) et rien à ignorer si le plateau a bougé.
+     *
+     * **Sa règle n'est pas une Game Action 4xx**, et c'est le second cas du dossier après `return`
+     * (124.1) : la 730 est une règle de **ressource** et le règlement ne lui donne pas de section
+     * 4xx. `ExecutableEffectTest` porte l'exception NOMMÉE plutôt qu'un motif relâché.
+     */
+    case GainXp = 'gain_xp';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -372,6 +391,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Return => '124.1',
             // 439.1 — « *the act of producing a Game Object that previously did not exist* ».
             self::CreateObject => '439',
+            self::GainXp => '730.1',
         };
     }
 
@@ -391,7 +411,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 429.1 — un Rune Pool n'est pas un objet du Board : rien à désigner (`#pas-runes`).
             // 439.2 — un objet créé va « *directly to the zones in question* » : rien à désigner
             // (`#ce-quil-ne-cree-pas`).
-            self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject => false,
+            // 730.1 — un joueur, pas un objet : rien à désigner (`#gain-xp`).
+            self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject,
+            self::GainXp => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -425,7 +447,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
-            self::AddResource, self::Return, self::Move, self::CreateObject => 'target',
+            self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp => 'target',
         };
     }
 
@@ -536,8 +558,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Return, self::Move, self::CreateObject => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
+            // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
-            self::AddResource => true,
+            self::AddResource, self::GainXp => true,
         };
     }
 
@@ -551,7 +574,8 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function needsAmount(): bool
     {
         return match ($this) {
-            self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource => true,
+            self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
+            self::GainXp => true,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject => false,
         };

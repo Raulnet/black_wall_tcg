@@ -594,9 +594,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
         // `beginning_phase_started` sans émetteur (task-57).
         'unl-084-219',
+        // 823 / 730.1 — les deux entrantes de la task-61 T1 : un `gain_xp` déclenché sur
+        // `card_played` pour la première, `[Hunt 3]` nu pour la seconde. Les quatorze autres
+        // porteuses du mot-clef tombent PLUS PROFOND (`[Level X]`, un coût en XP).
+        'unl-092-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',
+        'unl-100-219',
         'unl-123-219',
         'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
         'unl-220-219',
@@ -798,9 +803,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
         // `beginning_phase_started` sans émetteur (task-57).
         'unl-084-219',
+        // 823 / 730.1 — les deux entrantes de la task-61 T1 : un `gain_xp` déclenché sur
+        // `card_played` pour la première, `[Hunt 3]` nu pour la seconde. Les quatorze autres
+        // porteuses du mot-clef tombent PLUS PROFOND (`[Level X]`, un coût en XP).
+        'unl-092-219',
         'unl-093-219',
         'unl-096-219',
         'unl-099-219',
+        'unl-100-219',
         'unl-123-219',
         'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
         'unl-220-219',

@@ -994,6 +994,12 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Voir `#plan-du-siege` — un tableau vide, donc une clef qui n'existe pas.
             ...$this->plans->of($session->getSeat($index)),
             'points' => $player->points(),
+            // 729.2 — « *XP is Public Information* », donc servi aux DEUX sièges et **toujours
+            // présent** : `0` est un fait (le joueur n'en a pas gagné) et non une question qui ne
+            // se pose pas. C'est la stance de `points`, et la 731.1 en fait une ressource qui ne
+            // se perd pas à l'Expiration Step — un compteur qui monte et ne redescend qu'en étant
+            // dépensé.
+            'xp' => $player->xp(),
             'handCount' => $player->hand->count(),
             'mainDeckCount' => $player->mainDeck->count(),
             'runeDeckCount' => $player->runeDeck->count(),

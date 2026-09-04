@@ -83,10 +83,45 @@ enum TriggeredKeyword: string implements GrantableKeyword
     /** 816 — « *At the start of … Beginning Phase, before scoring, kill this* » (816.1.b). */
     case Temporary = 'temporary';
 
+    /** 823 — « *When I Conquer or Hold, my controller gains X XP* » (823.1.c.1). */
+    case Hunt = 'hunt';
+
     public function rule(): string
     {
         return match ($this) {
             self::Temporary => '816',
+            self::Hunt => '823',
+        };
+    }
+
+    /**
+     * <a id="le-x-de-la-famille"></a>
+     * **Ce mot-clef porte-t-il un X ?** — la seule question que cette famille pose et que les
+     * quatre autres n'ont pas à poser.
+     *
+     * ```
+     * 816.2. Multiple instances of Temporary are redundant.
+     * 819.2. Quick-Draw has no effect beyond the first instance.
+     * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
+     * 436.3.a.   If no number is specified, X is 1.
+     * ```
+     *
+     * `GrantableKeyword` `#pas-de-predicat` dit que **la famille EST le prédicat** : un
+     * `MightKeyword` porte un X et se somme, tout le reste est redondant et n'en porte aucun. Cette
+     * famille est la première où le règlement lui-même coupe en deux — la 823 écrit « *gains **X**
+     * XP* » et la 817 laisse `[Vision 2]` vouloir dire « regarde les deux premières » —, donc le
+     * prédicat est posé **ici** et jamais sur l'interface : il ne concerne aucune autre famille, et
+     * l'y monter obligerait quatre énumérations à répondre à une question qui ne se pose pas chez
+     * elles.
+     *
+     * **Un X omis vaut 1** (436.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* ») : `false` veut
+     * donc dire « ce mot-clef n'a pas de X du tout », jamais « son X vaut 1 ».
+     */
+    public function carriesAmount(): bool
+    {
+        return match ($this) {
+            self::Temporary => false,
+            self::Hunt => true,
         };
     }
 }

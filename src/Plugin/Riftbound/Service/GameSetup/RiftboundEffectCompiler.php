@@ -458,7 +458,7 @@ final readonly class RiftboundEffectCompiler
      * `#jamais-deux-listes` refuse. Un Deathknell sur l'objet tué part donc tout seul (808), et un
      * token cesse d'exister (186.1) par le point de passage unique de la 124.1.
      */
-    public function compileKeywordAbility(TriggeredKeyword $keyword): EffectCompilation
+    public function compileKeywordAbility(TriggeredKeyword $keyword, string $cardId): EffectCompilation
     {
         return EffectCompilation::executable(new CompiledEffect([
             match ($keyword) {
@@ -466,8 +466,46 @@ final readonly class RiftboundEffectCompiler
                     effect: ExecutableEffect::Kill,
                     onSource: true,
                 ),
+                // 823.1.c.1 — « *my controller gains X XP* » : aucun objet n'est désigné, c'est un
+                // joueur qui gagne une ressource (729), le régime de `draw`.
+                TriggeredKeyword::Hunt => new EffectStep(
+                    effect: ExecutableEffect::GainXp,
+                    amount: $this->printedKeywordValue($cardId, $keyword),
+                ),
             },
         ]));
+    }
+
+    /**
+     * <a id="le-x-dun-mot-clef-synthetise"></a>
+     * **Le X imprimé d'un mot-clef qui écrit sa propre capacité**, 1 quand il est omis (436.3.a).
+     *
+     * Lu ICI et non passé par la file de déclenchements, parce que c'est une **caractéristique**
+     * (823.2, 816.3) : elle se relit, elle ne se pose pas — le régime du Might Bonus, et ce qui
+     * garde `PendingTrigger` et `ChainItem` à leur schéma.
+     *
+     * **L'accordé n'a pas de X, mesuré plutôt que supposé** : un `grant_keyword` de cette famille
+     * porte un `amount` de 0 (`ActiveEffect` `#coherence`), donc un `[Hunt]` accordé vaut 1 — ce
+     * que ce défaut rend sans une branche.
+     */
+    private function printedKeywordValue(string $cardId, TriggeredKeyword $keyword): int
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'keyword') {
+                continue;
+            }
+
+            if (($ability['keywordId'] ?? null) !== $keyword->value) {
+                continue;
+            }
+
+            return is_int($ability['value'] ?? null) ? $ability['value'] : 1;
+        }
+
+        return 1;
     }
 
     /**
@@ -1953,6 +1991,22 @@ final readonly class RiftboundEffectCompiler
             // Un `value` non entier serait un artefact malformé, pas un mot-clef à valeur : le
             // résolveur lirait `null` et appliquerait 1 (807.1.b.3), c'est-à-dire une valeur que
             // la carte ne porte pas. Aucun cas au corpus, et le contrôle est ce qui le vérifie.
+            if (($ability['value'] ?? null) !== null && !is_int($ability['value'])) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedKeyword,
+                    $keywordId . ':malformed_value',
+                );
+            }
+
+            return;
+        }
+
+        // 823.1.c.1 / 817 — **la cinquième famille se coupe en deux, et c'est le règlement qui
+        // coupe** : `[Hunt X]` écrit « *my controller gains **X** XP* » et `[Vision X]` dit combien
+        // de cartes on regarde, là où la 816.2 et la 819.2 disent « *redundant* ». Le prédicat vit
+        // dans la famille (`TriggeredKeyword` `#le-x-de-la-famille`) et jamais ici : ce contrôle lit
+        // une réponse, il ne la décide pas.
+        if ($applied instanceof TriggeredKeyword && $applied->carriesAmount()) {
             if (($ability['value'] ?? null) !== null && !is_int($ability['value'])) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedKeyword,

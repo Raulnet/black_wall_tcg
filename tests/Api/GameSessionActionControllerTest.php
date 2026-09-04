@@ -184,6 +184,27 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertSame(self::HAND_SIZE, $mine);
     }
 
+    /**
+     * **729.2 — l'XP est de l'Information Publique**, donc servi aux DEUX sièges et **toujours
+     * présent** : `0` est un fait (« ce joueur n'en a pas gagné ») et non une question qui ne se
+     * pose pas. C'est la stance de `points`, à côté duquel il est servi, et l'inverse de `hand`,
+     * qui vaut `null` pour le siège d'en face.
+     *
+     * **Aucun pixel ne le rend** : la remontée au design est nommée dans `.agent/plateau.md`.
+     */
+    public function test_the_projection_serves_the_xp_of_both_seats(): void
+    {
+        [$client, $sessionId] = $this->game();
+
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        $projection = $this->projectionOf($client);
+
+        foreach ($projection['seats'] as $seat) {
+            self::assertArrayHasKey('xp', $seat, 'rule 729.2');
+            self::assertSame(0, $seat['xp'], 'rule 730.1 : rien n’en a encore fait gagner');
+        }
+    }
+
     /** Rejouer une action légale écrit un snapshot de plus et fait avancer la file d'attente. */
     public function test_playing_a_legal_mulligan_advances_the_queue_and_writes_a_snapshot(): void
     {

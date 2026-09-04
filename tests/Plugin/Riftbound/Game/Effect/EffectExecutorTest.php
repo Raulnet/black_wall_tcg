@@ -53,6 +53,49 @@ use PHPUnit\Framework\TestCase;
  */
 final class EffectExecutorTest extends TestCase
 {
+    /**
+     * **730.1 — l'XP monte sur le siège NOMMÉ, et lui seul.**
+     *
+     * ```
+     * 730.1.     To Gain XP, increase the value of XP marked on the Player.
+     * 823.1.c.1. "When I Conquer or Hold, MY CONTROLLER gains X XP."
+     * ```
+     *
+     * Le régime de `draw` : un effet qui nomme un joueur et **aucun objet**, donc rien à désigner
+     * (355.8) et rien à ignorer si le plateau a bougé (`ExecutableEffect` `#gain-xp`). Le siège
+     * reçu par `execute()` est celui du contrôleur de l'item qui résout.
+     */
+    public function test_gain_xp_raises_the_named_seat_and_leaves_the_other_at_zero(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 1, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainXp, 3),
+        ]));
+
+        self::assertSame(3, $game->player(1)->xp(), 'rule 730.1');
+        self::assertSame(0, $game->player(0)->xp(), 'l’autre siège n’a rien gagné');
+    }
+
+    /**
+     * **731.1 — l'XP s'accumule et ne se perd pas.** Deux `[Hunt 2]` dans un tour font 4, là où
+     * l'Energy et le Power tombent à l'Expiration Step (317.2.d) : c'est ce qui distingue cette
+     * ressource des deux autres, et c'est déjà `Player::addXp()` qui le tient.
+     */
+    public function test_gain_xp_accumulates_across_resolutions(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainXp, 2),
+        ]));
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainXp, 2),
+        ]));
+
+        self::assertSame(4, $game->player(0)->xp(), 'rule 731.1');
+    }
+
     /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
     public function test_draw_takes_cards_from_the_main_deck_of_the_named_seat(): void
     {

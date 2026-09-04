@@ -1311,7 +1311,10 @@ final readonly class RiftboundPlayCardAction
         $compilation = match (true) {
             // 816.1.b — la capacité que le mot-clef ÉCRIT : aucun artefact à ouvrir, aucun rang à
             // lire (`RiftboundEffectCompiler` `#capacite-de-mot-clef`).
-            $item->sourceKeyword !== null => $this->effects->compileKeywordAbility($item->sourceKeyword),
+            $item->sourceKeyword !== null => $this->effects->compileKeywordAbility(
+                $item->sourceKeyword,
+                $card->cardId,
+            ),
             // 355.15 — les choix figés de l'étape 2 voyagent avec l'item, donc une carte MODALE
             // recompile la BRANCHE retenue (`ModeQuestion` `#pourquoi-pas-un-pas`). Sans eux, la
             // résolution exécuterait le premier mode quel que soit celui qu'on a pris.

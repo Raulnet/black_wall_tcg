@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -708,6 +709,84 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
 
         self::assertCount(1, $this->detector(printed: ['sprite' => ['temporary' => 0]])->detect($board), 'rule 141.1.a.1');
+    }
+
+    /**
+     * **823.1.c.1 — `[Hunt]` écoute un fait dont le sujet est un PARTICIPANT.**
+     *
+     * ```
+     * 823.1.b.   Hunt is both a Conquer and a Hold effect.
+     * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
+     * 466.3.c.   … les objets qui ont participé.
+     * ```
+     *
+     * `EmittedEvent::$sourceInstanceId` porte le **Battlefield** — la localité que le « *here* »
+     * des écoutantes compare (359.3.f.1) — et les unités du marqueur sont les participants. Lire
+     * la source ferait déclencher un `[Hunt]` porté par un carton de lieu.
+     */
+    #[DataProvider('scoringEvents')]
+    public function test_hunt_fires_for_a_participant_of_a_scoring_event(GameEvent $event): void
+    {
+        $this->artifact('gromp', []);
+
+        $board = $this->board();
+        $battlefield = new Battlefield($this->instance('bf:ionia', 'lieu', ZoneId::Battlefield));
+        $battlefield->units->add(new CardInstance('p0:gromp', 'gromp', 0, 0, ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+        $board->emit(new EmittedEvent($event, 0, 'bf:ionia', ['p0:gromp']));
+
+        $placed = $this->detector(printed: ['gromp' => ['hunt' => 3]])->detect($board);
+
+        self::assertCount(1, $placed, 'rule 823.1.b');
+        self::assertNull($placed[0]['abilityIndex'], 'aucune liste où compter un rang');
+        self::assertSame(
+            TriggeredKeyword::Hunt,
+            $board->chain()->items()[0]->sourceKeyword,
+            'rule 823.1.c.1',
+        );
+    }
+
+    /** @return iterable<string, array{0: GameEvent}> */
+    public static function scoringEvents(): iterable
+    {
+        // 823.1.b — « *both a Conquer and a Hold effect* » : les DEUX, jamais l'un des deux.
+        yield 'conquer (469.1)' => [GameEvent::Conquered];
+        yield 'hold (469.2)' => [GameEvent::Held];
+    }
+
+    /**
+     * **Le carton du LIEU ne déclenche pas**, et c'est la moitié qui rend la précédente lisible :
+     * il est la source de l'événement, jamais ce à qui le fait arrive. Un `[Hunt]` accordé à un
+     * Battlefield resterait donc muet — ce qu'aucune carte du corpus ne demande, et ce que la
+     * 823.1.c.1 écrit (« *When **I** Conquer* », dit par une unité).
+     */
+    public function test_hunt_on_the_event_source_is_left_alone(): void
+    {
+        $this->artifact('lieu', []);
+
+        $board = $this->board();
+        $battlefield = new Battlefield($this->instance('bf:ionia', 'lieu', ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:ionia', []));
+
+        self::assertSame([], $this->detector(printed: ['lieu' => ['hunt' => 1]])->detect($board));
+    }
+
+    /**
+     * **Un participant SANS le mot-clef ne part pas** — sans cette moitié, « le Hunt déclenche » se
+     * lirait « scorer fait partir toute la garnison ».
+     */
+    public function test_a_participant_without_hunt_is_left_alone(): void
+    {
+        $this->artifact('unite', []);
+
+        $board = $this->board();
+        $battlefield = new Battlefield($this->instance('bf:ionia', 'lieu', ZoneId::Battlefield));
+        $battlefield->units->add(new CardInstance('p0:unite', 'unite', 0, 0, ZoneId::Battlefield));
+        $board->setBattlefields([$battlefield]);
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:ionia', ['p0:unite']));
+
+        self::assertSame([], $this->detector()->detect($board));
     }
 
     private function board(): Boardgame
