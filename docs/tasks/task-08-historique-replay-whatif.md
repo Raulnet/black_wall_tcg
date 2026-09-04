@@ -107,3 +107,18 @@ journal, élaguer les intermédiaires d'une partie terminée, reconstruire à la
 
 L'écran de replay (shell Twig de la phase 4 — d'abord l'API) ; l'analyse des décisions IA
 (`.agent/ai.md`, suppose les scores) ; l'élagage effectif (décision d'abord).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La machine a QUATRE transitions et non deux — déménagé de `.agent/moteur.md`
+
+> **La machine a QUATRE transitions et non deux depuis le 2026-08-15**, et l'ajout n'a pas ouvert de
+> place : `rewind_to_setup` et `rewind_to_play` ramènent une partie sur le statut qu'un **état
+> repris** implique (`POST /api/sessions/{id}/rollback`). Elles ne vont que vers l'arrière —
+> `begin_play` et `conclude` gardent le monopole des règles 118 et 472, sans quoi il existerait une
+> seconde façon de gagner — et elles sont gardées par les **mêmes** questions que ces deux-là, lues à
+> l'envers : « ce qui bloque la 118 » *est* la définition d'un état de montage. Le retour arrière
+> n'ajoute donc **aucune** méthode à `GameSessionLifecycleInterface`, et un second jeu l'aura sans
+> écrire une ligne — ce qui est le premier geste de partie dont on puisse le dire.

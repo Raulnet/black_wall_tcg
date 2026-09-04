@@ -295,3 +295,113 @@ plus rendra la correction plus coûteuse.
       `view.selection.action` au **singulier** — une unité à deux destinations produit deux entrées
       de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
       avec la marque positive ci-dessus.
+
+### L'indicateur de tour et les CINQ états d'une unité, état par état — déménagé de `.agent/plateau.md`
+
+### Indicateur de tour (§12.9, section 29 du thème)
+
+Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et
+**afficher un repère que rien ne pilote serait pire que l'absence** — il dirait toujours la même
+chose et se lirait comme un état.
+
+      **UNE TROISIÈME REMONTÉE, née de la task-23 (tranche 0, 2026-08-25) : rien ne dessine une
+      unité BLESSÉE, ni une Might modifiée.** La donnée est là — `projection.battlefields[i].
+      units[]` porte `damage` (143.1) et `might`, la Might **courante** que le `LayersResolver`
+      sert (142.4.b) — et l'écran la pose sur le nœud en `data-damage` / `data-might`
+      (`board.js` `#la-garnison`, le précédent de `data-instance-id` : elle décrit l'objet rendu,
+      aucun geste ne la lit). **Aucun pixel ne la rend**, et c'est délibéré : le thème n'a aucun
+      composant pour ça, et l'inventer dans `app.css` est ce que `.agent/frontend.md` interdit.
+
+      Le cas qui l'a fait naître est daté et vaut d'être lu : Raulnet joue *Incinerate* (« Deal 2 »)
+      sur *Flame Chompers* (Might 3) en session 2 du 2026-08-25. **Le cycle est juste de bout en
+      bout** — ciblage, fenêtre, résolution, `damage: 2`, guérison en fin de tour (317.2.b) — et
+      **rien ne se voit**. Ce qu'une spécification doit trancher est donc un couple et pas un
+      chiffre : une unité à 2 dégâts sur 3 de Might et une unité à 2 sur 5 ne sont pas dans le même
+      état, donc servir le numérateur sans le dénominateur serait pire que rien. Les deux chiffres
+      sont servis pour cette raison.
+
+      **La remontée a gagné un TROISIÈME état le 2026-08-25 (task-23, tranche 3) : le compteur de
+      Buff.** `projection.battlefields[i].units[]` porte désormais `buffed` (426, 704), et
+      `board.js` le pose sur le nœud en `data-buffed` — **par présence** et jamais à `false`, comme
+      `[data-playable]` dont le thème ne connaît que la forme négative. Aucun pixel ne le dessine,
+      pour la raison inchangée.
+
+      Ce que la spécification doit trancher gagne donc une distinction, et elle n'est pas cosmétique :
+      un compteur est un **objet** posé sur la carte (704) là où une Might modifiée est un
+      **nombre** — la 702.2.b le dépense, la 705 l'emporte, et un déclenchement l'écoute. Une unité
+      à Might 4 « parce qu'elle est buffée » et une unité à Might 4 « parce qu'un sort lui a donné
+      +1 ce tour » se lisent pareil aujourd'hui et ne se jouent pas pareil. **Trois producteurs,
+      trois marques à prévoir** : blessée, renforcée, et porteuse d'un compteur.
+
+      **ET IL EST POSÉ SUR LE NŒUD DEPUIS LA TASK-32 (tranche 2)** : `cards.js applyState()`
+      `#la-troisieme-marque` écrit `data-attachments="{n}"` par PRÉSENCE, sur les **deux** Locations
+      du Board — la garnison d'un Battlefield *et* la Base, parce qu'une unité s'équipe le plus
+      souvent chez elle avant de marcher (`.agent/mesures.md#might-a-la-base`) et que la Base ne passe
+      pas par `strip()`. Il porte le NOMBRE là où `data-buffed` est une présence nue : la 702.3 borne
+      un compteur à un, la 434.1.b.1 ne borne pas les attachés. **Aucun pixel ne le dessine**, et
+      aucun plateau ne peut le porter aujourd'hui — un Gear n'est pas jouable depuis une main
+      (351.1), donc `session-battlefields.spec.js` tient la FORME (l'attribut est absent) et pas une
+      valeur, comme il le fait déjà pour `buffed`.
+
+      **UN QUATRIÈME ÉTAT DEPUIS LA TASK-30 (tranche 1, 2026-08-25) : ÉQUIPÉE.**
+      `projection.battlefields[i].units[].attachments` porte les cartes **attachées** à l'unité
+      (718, 719), et la même clef est servie sur chaque carte de `seats[i].base`. Aucun pixel ne les
+      dessine, pour la raison inchangée.
+
+      Ce que la spécification doit trancher gagne donc une distinction **de nature** et non
+      d'intensité, et c'est la plus grosse des quatre : les trois premières sont des **nombres ou un
+      booléen posés sur la carte**, celle-ci est une ou plusieurs **autres cartes** posées dessous.
+      La 434.1.b décrit le geste physique en toutes lettres — « *physically laying the Top-Most card
+      on top of the other or others such that all **Effect Texts** and **Might Bonuses** are
+      showing, but nothing else* » —, donc ce que le design doit dessiner n'est pas une pastille
+      mais un **empilement** dont deux bandes seulement dépassent. La 434.1.b.1 ajoute qu'il peut y
+      en avoir plusieurs et que leur ordre ne veut rien dire.
+
+      **La donnée est servie pour ça** : chaque attaché arrive décrit, avec son `mightBonus` (le
+      nombre qui explique l'écart de la `might` du porteur) et son propre `controller` — la 718.5.e
+      autorise un gear adverse attaché à une unité amie, ce qu'aucune des trois autres marques ne
+      pouvait produire. **Quatre producteurs, quatre marques à prévoir** : blessée, renforcée,
+      porteuse d'un compteur, et équipée.
+
+      **Rien n'est visible aujourd'hui de toute façon**, et c'est nommé plutôt que caché : aucune
+      carte du corpus ne compile encore une instruction `buff`
+      (`.agent/mesures.md#buff-sans-carte`), donc aucun plateau — pré-monté ou joué — ne peut porter
+      un compteur. `session-battlefields.spec.js` tient la **forme** (la clef est servie, l'attribut
+      est absent) et pas une valeur, ce que son propre docblock dit.
+
+      **UN CINQUIÈME ÉTAT DEPUIS LA TASK-41 (tranche 1, 2026-08-27) : EMPOWERED.**
+      `projection.battlefields[i].units[].empowered` et `seats[i].permanents[].empowered` portent le
+      statut binaire de la 441.1.a, et `board.js` le pose en `data-empowered` **par présence**, pour
+      la raison de `data-buffed` : la règle ne connaît que deux états, donc `="false"` sur chaque
+      unité serait un fait écrit là où il n'y a rien. Aucun pixel ne le dessine.
+
+      Ce que la spécification doit trancher gagne une distinction que les quatre autres n'avaient
+      pas : les quatre premières marques disent quelque chose de la **Might** ou de ce qui est posé
+      sur la carte, et celle-ci ne pèse sur **aucun nombre servi**. Ce qu'elle change est ce que la
+      carte **fait** (828.1.b.1, « *While I have the Empowered status, this card gains …* »), donc
+      deux unités identiques sur toutes les autres colonnes ne jouent pas pareil — et c'est
+      précisément ce qu'un joueur ne peut deviner d'aucun chiffre. **Cinq producteurs, cinq marques
+      à prévoir** : blessée, renforcée, porteuse d'un compteur, équipée, Empowered.
+
+      **Rien n'est visible aujourd'hui non plus**, et pour un motif de plus : le geste qui pose le
+      statut est l'**activation** d'un `[Empower]` (827), que la tranche 2 ouvrira — aucune carte du
+      corpus ne l'atteint (`.agent/mesures.md#empower-remesure`), donc aucun plateau pré-monté ne
+      peut le porter.
+
+      **⚠️ ET CE CINQUIÈME ÉTAT A CESSÉ D'ÊTRE MUET LE 2026-08-27** (task-41, tranche 3) : il ne
+      dit plus seulement « cette unité est Empowered », il dit **pourquoi ça compte**. L'Empowered
+      Ability (828.1.b.1) est appliquée, donc une unité qui gagne le statut voit sa `might` **monter
+      dans la projection** — sept cartes du corpus le font, dont deux qui accordent aussi une
+      permission de Move (810) qu'aucun champ ne sert.
+
+      Ce que la spécification doit trancher **ne change pas de nature** et gagne une difficulté :
+      la marque `data-empowered` et la Might servie bougent **ensemble**, pour la même cause, et un
+      écran qui dessinerait les deux séparément afficherait deux fois le même fait. C'est le
+      quatrième producteur d'une Might qui bouge — après le `+2 [M] this turn` (477.3), le compteur
+      de Buff (703) et le Might Bonus d'un attaché (137) —, et le seul dont la cause soit **déjà
+      dessinable** par une autre marque du même nœud.
+
+      **Rien n'est visible pour autant**, et la raison a changé de camp : ce n'est plus le corpus
+      qui borne (sept cartes entrent, trois decks les portent) mais la **politique** — un siège CPU
+      n'active jamais, donc `app:e2e:stage` ne peut pas produire un plateau qui porte le statut.
+      C'est la **task-44** qui le débloquera (`.agent/mesures.md#empowered-ability-remesure`).

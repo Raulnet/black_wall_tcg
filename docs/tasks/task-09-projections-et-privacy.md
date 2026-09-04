@@ -89,3 +89,26 @@ arrive. Critère final : le module ne référence plus `data.state` — un grep 
 Le masquage côté IA (task-07 §3 — même règle, frontière différente) ; l'authentification
 elle-même (`.agent/routing.md` la fixe) ; un mode « hotseat » deux humains (refusé en
 `422`, documenté).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le masquage s'arrête à `projection` — déménagé de `.agent/moteur.md`
+
+### Le masquage s'arrête à `projection`, et `state` est servi à côté
+
+`GET /api/sessions/{id}/state` rend **deux** choses : `projection`, masquée par siège, et `state`,
+qui est le snapshot brut. Or un snapshot est complet par contrat (`.agent/database.md`) — il porte
+la main de l'adversaire et **l'ordre des deux decks**. Un joueur qui ouvre les outils de
+développement lit donc la partie entière, et le masque de `RiftboundSessionProjection` n'y change
+rien.
+
+Ce n'est pas un oubli d'implémentation : la route sert le snapshot brut **exprès**, parce que
+`?sequence=N` et le replay en ont besoin. Les deux usages sont légitimes et demandent des droits
+différents.
+
+- [ ] La discipline d'écriture, elle, reste entière : ne pas construire d'écran qui lise `state`
+      pour ce que `projection` sait dire — c'est ce qui garde la parade `ROLE_ADMIN` à trois
+      lignes le jour où on la pose. **La Base a fait le chemin inverse le 2026-08-11** et montre à
+      quoi il ressemble : la séparation runes / permanents demandait de savoir ce qu'est une rune

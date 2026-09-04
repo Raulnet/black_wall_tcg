@@ -1304,3 +1304,10 @@ un item Pending indéfiniment. Il n'a rien à lire : le reste-à-payer est servi
   la 5.1.3 a retiré et qui ne revient pas ;
 - **aucune ligne de JS ne bouge avec elle.** Le navigateur imprime ce reste-à-payer, il ne le
   compose pas — donc une clef de plus est une clef de plus à afficher, et rien à décider.
+
+### Ce que la tranche RENVOIE au design sans le rendre — déménagé de `.agent/plateau.md`
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés, et la marque positive `[data-playable]` n'a toujours pas de
+producteur — le menu répond à « que puis-je faire de **celle-ci** » et jamais à « **lesquelles**
+puis-je jouer », qui reste la remontée ouverte.

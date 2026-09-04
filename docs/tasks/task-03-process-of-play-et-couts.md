@@ -127,3 +127,32 @@ Les Spells et toute résolution d'effet (task-04) ; les Activated Abilities autr
 `[Add]` (task-04, même processus que jouer une carte) ; le Cleanup complet (task-05 — ici
 seulement le point d'accroche : un appel nommé, vide, à l'endroit exact où la 353 le
 place) ; le Standard Move (task-06).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Ce que la Main Phase offre, et le Rune Pool de la 316.3 — déménagé de `.agent/moteur.md`
+
+- [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
+- [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et sa liste **s'est allongée
+      par le bas** comme annoncé : la 305 (ne rien faire, finir la phase), plus les deux capacités
+      de la 164.2 que porte toute rune de base — l'épuiser pour 1 Energy (164.2.a), la recycler au
+      fond du Rune Deck pour 1 Power de son domaine (164.2.b, 416.1.b) — et depuis la task-03
+      **jouer une carte** (353) : le coût (444) et la Chain (325) sont écrits, et une unité sans
+      capacité va jusqu'au bout sans exécuteur d'effets, sa résolution étant « elle entre sur le
+      Board » (359.2.c).
+
+- [x] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Écrite par la
+      task-03** (`TurnTaskId::MainRunePool`), et elle a coûté une subtilité qu'il vaut mieux avoir
+      lue : 316.2 rend la tâche Outstanding **dans** la Main Phase, donc cette position du tour est
+      la seule à porter une tâche *et* à attendre un joueur ensuite. `TurnTaskId::at()` ne peut pas
+      les distinguer — c'est le même endroit et deux moments —, d'où `Boardgame::mainPhaseIsOpen()`
+      (un fait, pas une dérivation : la 164.2 peut remplir un pool une seconde plus tard) et
+      `TurnTaskId::advancesPosition()`, `false` pour elle seule. Son effet reste invisible tant que
+      rien ne peut ajouter de ressources entre la 317.2.d et elle ; elle deviendra observable avec
+      la première capacité activable **hors** de la Main Phase.
+- [ ] **316.4** — « at the start of Main Phase game effects take place », la seconde tâche que la
+      316.2 rend Outstanding. Écartée pour la raison des deux autres tâches vides du tour : il n'y a
+      pas d'`EffectExecutor` pour les accueillir. Elle rejoindra 315.2.a.1 et 317.1.a en même temps
+      qu'elles, et pas avant — l'ajouter seule coûterait un snapshot par tour pour rien.

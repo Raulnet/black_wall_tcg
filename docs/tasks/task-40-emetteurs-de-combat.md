@@ -1858,3 +1858,44 @@ source de `choice` : l'attente s'ouvre entre le détecteur et la Chain, donc auc
 n'est offerte pendant ce temps et il n'y a rien à griser. Le refus qui la garde est
 `action_not_offered` (383.3.d, `RiftboundOrderTriggersActions`), le code fermé que toute réponse
 hors offre reçoit déjà.
+
+### `order_triggers`, et la structure du tour au moment de la 346 — déménagé de `.agent/moteur.md`
+
+- [x] `order_triggers` (**382**, et la 383.3.d qui en est la sous-règle) — **producteur écrit par
+      la tranche 2b de la task-40** (2026-08-26), et c'était **la dernière des neuf valeurs de ce
+      vocabulaire à n'en avoir aucun**. Les neuf attentes ont désormais un producteur *et* un
+      répondeur, ce que `SeatDecisionContractTest` `#plus-aucune-orpheline` affirme au lieu de le
+      laisser deviner.
+**Ce qu'il fait vraiment, et ce qu'il traverse sans rien faire.** Deux tâches sont nommées et
+vides, parce qu'il n'y a pas de moteur d'effets pour les accueillir ; elles restent des `case` et
+consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scoring aurait l'air
+complet et que personne ne saurait plus où les déclenchements doivent aller.
+
+> Remesure : [.agent/mesures.md#duree-cpu](../.agent/mesures.md#duree-cpu) — et les trente-deux
+> relevés CPU contre CPU qui la suivent, jusqu'à `#duree-cpu-44` (déménagés le 2026-09-02).
+
+<a id="la-402-3-avait-un-trou"></a>
+### La 402.3 n'avait aucun producteur, et c'est un PLANTAGE qui l'a dit (task-44, tranche 1)
+
+```
+402.3.     If legal options are not available for an Activated Ability, it is not legal to
+           activate it.
+818.1.b.1. [Equip] attaches the gear to a UNIT you control.
+
+### Le CONTENANT des panneaux de décision, tel que la mini-tranche l'a remonté — déménagé de `.agent/plateau.md`
+
+**À REMONTER AU DESIGN — un CONTENANT pour les panneaux de décision EN COURS DE PARTIE.** La section
+30.7 donne la **liste** (`.rb-order`, `__n`, `__btns`, `__btn`, `__grip`), employée telle quelle et
+sans une propriété de surcharge ; ce qu'elle ne donne pas est la boîte qui la porte. La section 30.6
+est dans le même cas — les composants de la modale de paiement (`.rb-pay__*`) existent, son
+contenant non — donc ce n'est pas un oubli isolé mais **une case vide du thème**, et §12.12 promet
+pourtant « *un composant chacun* » pour les neuf attentes.
+
+Le seul overlay du thème est celui de la **mise en place** (`.rb-setup` / `.rb-setup__panel`,
+section 28), et ce module l'emprunte : la règle que sa propre documentation énonce — « *UNE MODALE
+PAR DÉCISION, jamais par étape* » — vaut mot pour mot ici, la 383.3.d **est** une décision et elle
+gèle le tour tant qu'elle n'a pas de réponse. Les deux règles empruntées sont génériques (un fond
+fixe, une boîte bordée) et aucune ne porte de mise en place, d'où **zéro ligne de `app.css`** ; mais
+le nom ment, et c'est le nom qu'une spécification doit corriger. Trois questions à trancher avec :
+le contenant se partage-t-il avec la modale de paiement, porte-t-il un rail d'étapes (`.rb-steps`
+est propre à la 117), et que devient `.rb-order__grip` si le glisser n'est jamais écrit.

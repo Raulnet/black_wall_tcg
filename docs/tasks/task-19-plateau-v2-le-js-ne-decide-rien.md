@@ -5851,3 +5851,188 @@ décidé »**, et la nuance est écrite dans son docblock : les deux réponses p
 un playbook dont le critère ne se construit plus laisse le siège se replier (`decided_by` le
 dit) alors que le fichier existe toujours. Les confondre ferait de la dérive du plan une
 question qu'on ne pourrait plus poser.
+
+### Les têtes d'attente `pay` et `choice`, et `events[]` résolu en n'existant pas — déménagé de `.agent/moteur.md`
+
+- [x] `pay` (444) — **producteur écrit par la task-03.** Quand le Rune Pool ne couvre pas le Total
+      Cost, la carte reste un **Pending Chain Item**, l'état est Closed (354.1) et son contrôleur
+      doit le payer. C'est une Decision Request et **pas** une fenêtre : personne d'autre ne peut
+      agir, et le siège attendu l'est par un DEVOIR (337.1) et non par Priority, que personne ne
+      détient pendant une finalisation (312.1.b). Quand le pool couvre, le moteur paie **sans
+      insérer de pas** — il n'y a rien à demander.
+
+- [x] `choice` (**422.1.a**, la 383.3.b et la 355.3 — trois questions sous un genre, séparées par
+      l'identifiant) — **producteur écrit par la tranche 7b de la
+      task-19** (2026-08-24), et c'est la première attente de ce moteur posée **pendant** une
+      résolution plutôt qu'avant.
+
+- [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
+      pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
+      *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
+      structure à écrire, ce qui était exactement la crainte. Le client redemande un pas tant qu'il
+      en revient un — il donne le rythme, jamais la décision.
+
+      Battlefield, qui n'étaient rendues nulle part (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#poser-une-carte`). Rien
+      d'autre ne pouvait les servir — `projection` **ne décrit pas les battlefields du tout** —, et
+
+### Pourquoi une carte est grise, la colonne d'outils, la modale sans fondu et la rangée des runes — déménagé de `.agent/plateau.md`
+
+<a id="pourquoi-pas-jouable"></a>
+**Et le manque symétrique de la marque positive : POURQUOI une carte est grise (2026-08-16,
+demande de Raulnet née de sa session 20 — « je ne peux pas jouer `Overzealous Fan` et rien ne
+me dit pourquoi »).** `[data-playable]` marque ce qui EST jouable ; l'absence d'une marque
+n'est pas une raison, et le front ne pouvait pas en fabriquer une — il ne connaît que
+`legalActions`, et une liste ne dit jamais pourquoi quelque chose n'y figure pas.
+
+**La DONNÉE est livrée, le rendu est nommé et non rendu.** Chaque carte de la main du
+spectateur porte un `unplayable` (`null` quand elle est offerte, sinon
+`{layer, reason, rule, detail}`, vocabulaire fermé du moteur — `.agent/routing.md`), et
+`session-play.js` l'imprime dans un `console.info` au clic. C'est assumé comme un **outil de
+mise au point** : aucun pixel, aucune classe, aucun composant, parce que le thème n'a rien
+pour dire « voici pourquoi celle-ci est grise » et que l'inventer dans `app.css` est ce que
+`.agent/frontend.md` interdit.
+
+Ce que la spécification doit prévoir, et que la donnée rend enfin possible :
+
+- **une affordance de raison sur la carte atténuée** — la couche décide de ce qu'un joueur
+  fait ensuite (attendre son tour, préparer une rune, ou renoncer à la carte pour toute la
+  partie), donc les cinq ne se dessinent pas pareil ;
+- **une place pour le motif**, qui est un identifiant du moteur et non une phrase : le
+**Ce que ça a montré du moteur, et qui ne se devinait pas** : `PaymentSolver::options()` rend
+la liste vide dans **deux** cas que rien ne distinguait — un coût illisible (163.2, les 41
+bi-domaines à Power non nul) et un coût simplement impayé. Le premier ne s'ouvrira jamais de
+la partie, le second au tour suivant. Il a fallu servir la raison pour que le besoin de les
+séparer apparaisse ; ils sont deux motifs depuis (`UnplayableReason`).
+
+<a id="colonne-outils"></a>
+**Un COMPOSANT entier est neuf et à remonter — la colonne d'outils du plateau (2026-08-15).**
+**Sa position est une décision de Raulnet, vérifiée à l'écran (2026-08-16) : tout à gauche
+du cadre, la piste de score à sa droite** — l'ordre des pistes est donc `outils | rail |
+aire de jeu`, porté par l'ordre du document (pas un `order` CSS, qui séparerait le visuel
+de la tabulation) et verrouillé par un test de page. La remontée au design doit porter le
+côté et l'ordre, pas seulement le composant.
+Le thème ne connaît qu'une colonne de chrome dans le cadre 16/9, la piste de score
+(`.rb-bd__rail`, section 27), et n'a **rien** pour les commandes qui agissent sur la *partie*
+plutôt que sur le *jeu* — reprendre plus tôt aujourd'hui, ce qui s'y ajoutera demain.
+`public/css/rb-bd-tools.css` la porte en attendant, et n'est chargé que par la vue de partie :
+la seule règle qui touche au thème est le gabarit de grille de `.rb-bd`, et la poser dans
+`app.css` donnerait une troisième piste à tout plateau rendu ailleurs.
+
+**La géométrie demandée est tenue, et son coût est nommé** : hauteur de la piste de score
+(une piste de grille s'étire sur tout le cadre), largeur `calc(var(--bd-rail) / 2)` — dérivée
+du rail plutôt que recopiée. Ce qui ne se devine pas : `--bd-w` dérive de `--bd-h`, donc le
+cadre garde ses dimensions et la place vient de l'**aire de jeu**, qui perd ~3 % de largeur
+(28 px à `--bd-h: 900`). L'alternative — poser la colonne hors du cadre — aurait décentré le
+plateau et cassé le seul invariant du composant.
+
+**LA COLONNE PORTE UN SECOND OUTIL DEPUIS LE 2026-08-24 (demande de Raulnet) — l'aide, `?`.**
+Elle ouvre une modale Bootstrap qui liste les touches du plateau (`I`, `F9`, `F10`, `F11`,
+`Tab`, `Entrée`/`Espace`, `Menu`/`Maj+F10`, `Échap` — les trois touches de fonction ajoutées
+ou regroupées le 2026-08-25, voir « [Convention des touches du plateau](#touches) ») et
+rappelle en une phrase pourquoi consulter une
+carte a sa propre touche : **sur cet écran, un clic sur une carte est un geste de jeu**
+(décision du 2026-08-16). La remontée au design ne bouge pas d'une ligne — c'est toujours le
+même composant hors thème, au même endroit, et ce qu'une spécification devra trancher reste
+l'ordre des deux pistes de chrome, pas leur existence. Ce qui s'ajoute est ce que la remontée
+doit désormais couvrir : **la colonne accueille plus d'un bouton**, donc elle est une pile et
+non une commande isolée.
+
+Quatre choses valent d'être retenues :
+
+- **`?` et non `i`**, et le motif est local : la touche `I` est déjà prise par la chose la plus
+  proche — le détail de la carte survolée. Deux glyphes homographes pour deux gestes différents
+  à trois centimètres l'un de l'autre est la confusion qu'un caractère de plus évite ;
+- **le bouton part ACTIF**, à l'inverse de ↺. « Éteinte dit *pas encore*, absente dirait
+  *jamais* » vaut pour une commande dont la cible dépend de la partie ; l'aide n'a aucune
+  condition, donc l'éteindre au chargement mentirait dans l'autre sens ;
+- **le contenu est STATIQUE, dans le gabarit** : une liste de raccourcis ne décrit pas la
+  partie mais ce que l'écran promet. La composer en JS en ferait une seconde vérité à côté des
+  modules qui lient les touches — celle qui se trompe en silence dans le seul endroit censé les
+  expliquer. `help.js` l'ouvre et ne la compose pas, et c'est le seul module de
+  `public/js/session/` qui n'apparaisse pas dans `refresh()`. Le garde qui l'empêche de mentir
+  est un test de page qui confronte chaque `<kbd>` aux littéraux de touche des modules ;
+- **elle n'a PAS de raccourci à elle**, et c'est une décision : `bindKey()` écoute
+  `KeyboardEvent.code`, donc une **position** de touche — le `?` d'un clavier français est
+  `Comma`+Maj, celui d'un américain `Slash`. Une ligne « `?` — ouvrir cette aide » serait
+  fausse pour une partie des lecteurs, dans le tableau qui existe précisément pour ne pas
+  mentir sur les touches.
+
+**ET LA REMONTÉE DE LA TRANCHE 4 S'ÉLARGIT — mesurée sur une SECONDE modale de cet écran.**
+L'aide a été écrite avec `fade`, comme sa voisine du retour arrière, et `Échap` ne la refermait
+pas : c'est le symptôme exact que `preview.js` `#louverture-doit-finir` avait mesuré en
+tranche 4 (Bootstrap attend la fin de la transition d'ouverture avant de se déclarer ouvert,
+cet instant n'arrive jamais ici, donc `hide()` sort tout de suite). Elle s'écrit donc sans
+`fade` — pas une ligne de JS, à la différence de l'aperçu, qui est la modale **partagée** des
+écrans de carte et de deck et doit garder son fondu ailleurs.
+
+**`#rollback-modal` a le même défaut, et c'est MESURÉ et non supposé** (sonde Playwright du
+2026-08-24, jetée après lecture) : ouverte, elle rend `_isTransitioning: true` / `_isShown:
+true` / `_isAnimated: true`, et elle est **toujours visible deux secondes après `Échap`**. Son
+parcours e2e ne l'avait jamais vu parce qu'il la referme au bouton **Reprendre**, jamais au
+clavier.
+
+**CONTOURNÉE À SON TOUR le 2026-08-25 (décision de Raulnet), un jour après avoir été nommée.**
+Même correctif que l'aide et pour la même raison qu'elle — la modale n'existe que dans ce
+gabarit, donc elle s'écrit sans `fade`, sans une ligne de JS ; `rollback.js` n'attendait aucune
+fin de transition (il écoute `show.bs.modal`, qui part AVANT, et appelle `hide()`), donc rien
+ne dépendait du fondu. Le parcours 4 de `session-read.spec.js` porte désormais l'assertion qui
+manquait : ouvrir, `Échap`, refermé, puis rouvrir et confirmer comme avant — il rougit si la
+classe revient.
+
+**La remontée au design reste ENTIÈRE, et c'est le point à ne pas perdre** : les trois modales
+de cet écran sont maintenant contournées une à une, **aucune ne l'est à la source**. La cause du
+blocage n'est toujours pas établie, et la quatrième modale de cette page — quelle qu'elle soit —
+naîtra avec le même défaut tant que le thème ne le corrigera pas.
+
+<a id="rangee-runes"></a>
+**La STRUCTURE de la rangée des runes est une décision de Raulnet (2026-08-16), et elle est à
+remonter avec le reste.** Les trois compteurs — épuisées, recyclées, tri par domaine —
+vivaient DANS la case des runes ; ils en sont sortis pour devenir une case à eux, au même
+rang structurel que la Legend une rangée plus loin. La rangée de niveau 1 est donc
+`deck de runes | compteurs | runes * | trash` en bas, et son miroir en haut.
+Le thème ne prévoit rien de tout ça : sa `.rb-bp__row--lv1` a **trois** colonnes et son seul
+compteur pour cette case est `.rb-bd__pool`, une pastille absolue au bord extérieur. Le
+gabarit à quatre colonnes vit donc dans `rb-bd-runes.css`, pour la raison qui met celui de la
+colonne d'outils dans `rb-bd-tools.css` — une quatrième piste posée dans `app.css` se lirait
+comme un trou sur toute rangée à trois enfants rendue ailleurs.
+
+Trois choses trouvées en le faisant, dont deux qui ne se devinaient pas :
+
+- **le gabarit obtenu est celui du niveau 2, mot pour mot**, donc la colonne des compteurs
+  tombe exactement sur la case Legend. Elle visait déjà cette largeur (`--bd-card-w` écrit à
+  la main « donc celle de la case Legend au-dessus ») ; la grille la lui donne, ce qui rend
+  l'alignement structurel au lieu d'approché ;
+- **la moitié haute était asymétrique et personne ne l'avait vu** : l'ancienne colonne était
+  collée à gauche des deux côtés, alors que tout le reste de la rangée s'inverse. Le thème
+  disait pourtant où elle allait — `.rb-bd__pool` est à droite en haut et à gauche en bas,
+  exactement le côté que la case occupe désormais. Les runes se lisent donc de droite à
+  gauche dans la moitié haute (`justify-content` inversé), ce qui est la rotation de 180° et
+  non un changement de sens de lecture ;
+- **la teinte du tour a dû être étendue à la main** (`app.css`) : elle s'accroche à
+  `.rb-bd__slot`, et les compteurs n'en sont pas un — ils ne contiennent aucune carte. Sans
+  cette ligne, la rangée se serait teintée aux trois quarts, et c'est un invariant que le
+  déplacement aurait perdu en silence.
+
+**Aucune ligne de CODE de `session-play.js` n'a bougé** (son commentaire, si), et c'est la
+troisième fois que la même discipline paie : tout y est atteint par `data-*` depuis
+`#board`, et les gestes de plateau y sont délégués — donc l'icône de domaine reste
+cliquable où qu'on la range.
+
+**Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
+rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
+la 338.1, donc une carte `[Reaction]` payable arrive avec son `instanceId` et se marque **sans
+un cas particulier** dans `session-highlight.js` — la preuve que « ne comparer que des
+identifiants » était la bonne discipline. Et quand la main n'en porte aucune, le Smart Pass
+fait que la fenêtre ne s'affiche pas du tout. « Tout gris » ne subsiste donc que pour le siège
+qui regarde sans détenir Priority, à qui c'est l'information exacte de la 309.1.a.
+
+### Les deux champs que la projection sert, tels que `.agent/routing.md` les énonçait — déménagé
+
+  task-40, tranche 2b), chaque attente citant sa règle.
+  Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule ». Son
+  `detail` porte ce que l'attente doit dire — le reste-à-payer de la 444 (`{energy, power}`), et
+  depuis la tranche 7a la question de la 355.8 (`{stepIndex, source, candidates}`) — et jamais une
+  façon d'y répondre : voir plus bas pourquoi énumérer des objets à **désigner** n'en est pas une ;
+- **`unplayable`** par carte de la main — `null` quand le moteur l'offre, sinon `{layer, reason,
+  rule, detail}` : voir la section qui suit, qui n'est plus une contrepartie mais **l'autre
+  moitié** de la réponse.

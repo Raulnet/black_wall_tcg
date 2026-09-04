@@ -211,3 +211,47 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-
         comparer. Les deux autres formes du corpus restent refusées et comptées : `self` avec
         `any/here` (3 capacités) demanderait de comparer une **localité** à un rôle, `self` avec un
         sujet `unrecorded` (4) est un trou de grammaire avant d'être une limite de moteur ;
+
+### Les tâches vides du tour, la 317.2.f et le Cleanup dans la Chain — déménagé de `.agent/moteur.md`
+
+- [ ] **317.1.a** — « game effects take place », et c'est la **dernière** tâche vide du tour. La
+      raison n'a pas bougé : aucune capacité du corpus n'écoute la fin d'un tour, et rien de ce que
+      ce moteur fait à ce moment-là ne crie quoi que ce soit. Elle consomme quand même un snapshot,
+      pour le motif qui n'a jamais bougé — un tour qui sauterait d'Awaken à Scoring aurait l'air
+      complet et personne ne saurait plus où les déclenchements doivent aller. Les **quatre autres**
+      émetteurs de phase (`cleanup_started`, `unit_readied`, `main_phase_started`,
+      `showdown_started`, `combat_opened`) sont **hors périmètre nommé** de la task-57 et
+      appartiennent à la task-60 : celle-ci n'a écrit QUE celui que `[Temporary]` écoute.
+- [ ] **317.2.f** — reboucler sur FEPR. Le quart restant de l'Expiration Step, nommé dans le
+      docblock d'`ExpireTurn`.
+
+          pile — la stance de `TurnState` (310) une fois de plus ;
+        - **ce qu'il faut lire est « déclenchée » et non « capacité »** : la 346.1 exempte une
+          **déclenchée** et jamais une **activée** (377), que son contrôleur a décidé de jouer comme
+          il aurait joué une carte. `awaitsItsController()` distingue exactement les deux, et c'est
+          le champ que la task-29 avait écrit pour une autre question (schéma 1.21).
+
+        **La seconde moitié de la 346.1 est VIDE et le restera** : une capacité qui `[Add]`
+        n'atteint jamais la Chain (429.2), donc il n'y a rien à en exempter.
+
+        **Isolée sur `main`, elle ne déplace RIEN** — 17/50/32,1/σ9,5, 20-10, 13 630 pas, suite
+        identique graine par graine. Le gel n'était atteignable qu'avec les cartes de la tranche 3,
+        ce qui est la preuve qu'elle appartient bien à celle-ci.
+      - **`PASS_PRIORITY` dans `session_decisions`** — **atteint depuis la task-04**, exactement
+        comme annoncé : le premier sort jouable ouvre l'étape Execute (359.3.c), et chaque passe
+        s'y consigne — `decided_by` vaut `pass_always` pour un siège CPU, et rien pour un humain,
+        qui a choisi lui-même.
+      - **318-324, le Cleanup — écrit (task-05).** Le point d'accroche vide de la task-03 est
+        devenu la routine : les **quatorze** sous-étapes de la 323 dans l'ordre du règlement (dont
+        les vides, nommées), le point fixe de la 322 avec un plafond qui **lève**, les Special
+        Cleanups de la 324, et les deux exclusions mutuelles encodées dans la **structure** — la
+        320 parce que `Cleanup` ne connaît pas `ChainProcess` et n'atteint la Chain que par un
+        **événement**, la 321 parce que `EffectExecutor` ne connaît pas `Cleanup` (un test le
+        vérifie sur le fichier lui-même). La 323.1 est bien passée par là plutôt que d'être
+        réécrite : `Boardgame::checkVictoryCondition()` reste l'implémentation, `ScoreHolds` ne
+        l'appelle plus.
+
+        **Ce que la table de ce docblock disait de la 323 était FAUX**, et ça méritait le grep :
+        elle numérotait 323.4 = perte de contrôle d'un battlefield et 323.5 = rappel, là où le
+        règlement met 323.4 = les déclenchements de mort et 323.5 = le Kill — et compte quatorze
+        sous-étapes, pas dix.

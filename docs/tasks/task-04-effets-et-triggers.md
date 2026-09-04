@@ -430,3 +430,36 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
       coïncidaient tant que rien ne posait d'item pendant qu'une carte attendait son paiement (444) ;
       depuis les déclenchements, une unité payée en deux temps faisait quitter la Chain à la
       **capacité** posée au-dessus d'elle, en silence. `ChainProcess::resolveImmediate()` corrige.
+
+### La fenêtre de Reactions, et pourquoi elle est arrivée avec les sorts — déménagé de `.agent/moteur.md`
+
+- [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
+      *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
+      son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
+      ont passé la Chain résout (339.1, 340) — un pas de moteur, sans journal, puisque personne n'a
+      choisi. Les deux moitiés du contrat task-07 sont là : le chemin humain (`chain:pass_priority`,
+      offert par le moteur et **composé** par l'écran depuis la 5.5, `#plus-de-legalactions`) et la
+      politique CPU **`pass_always`**, dont le nom est un aveu et non une stratégie
+      (`PassAlwaysPolicy` `#aveu`).
+
+**Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
+réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
+les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoit Priority, et jouer
+une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
+and becomes a Game Object* ». La fenêtre appartient aux **sorts**, et c'est pour ça qu'elle n'a pas
+pu naître une tranche plus tôt.
+
+**Un défaut que ce producteur a révélé, et qu'il faut ne pas reperdre** :
+`RiftboundTurnEngine::outstanding()` lisait « un item est **Pending** » là où la 336 et la 310.2
+disent « une **Chain existe** ». Les deux réponses coïncidaient tant qu'un permanent résolvait dans
+son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles divergent, et un
+`[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
+état Closed — sans que rien ne plante.
+
+La dernière suppose l'ordre des déclenchements d'un même siège (383.3.d), dont **aucune paire
+n'existe au corpus** — ce n'est donc plus `LayersResolver` qui manque mais une carte qui pose la
+question. Une valeur sans producteur **lève** plutôt que de figurer dans un `match` qui ne
+s'exécute jamais. L'attente `choice`, elle, porte **trois** questions et cite la règle de celle qui
+est ouverte : la 422.1.a (une carte de la main), la 383.3.b (un coût de base) et la 355.3 (un mode). `AwaitingKindProducerTest`
+vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
+dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.

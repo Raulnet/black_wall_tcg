@@ -359,3 +359,15 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-
       `zone:self:hand` à `zone:self:trash` au lieu de demander les deux) ; et un `fromZone` **sans
       propriétaire** retombe sur le côté du verbe plutôt que sur `either`, sans quoi `Here to Help`
       (« *play a unit from hand* », 353) aurait perdu une précision que l'index tenait déjà.
+
+### La boucle de confrontation et les critères autres que la chaîne — déménagé de `.agent/plan-de-deck.md`
+
+- [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
+      existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
+      plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer
+      plus de cartes. **Le troisième temps a désormais sa donnée** : « Persister le
+      `MulliganOutcome` » (ci-dessous) est livré, et une partie jouée dit maintenant quel plan —
+- [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
+      qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
+      est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
+      politique depuis une dérivation unique.

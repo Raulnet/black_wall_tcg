@@ -348,3 +348,31 @@ commentaire de `db-e2e` le dit.
 - **le second passage de `js-e2e` sans reconstruction**, qui est la preuve de la reprise et le point
   de la task (recette n°2).
 
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La vue n'a aucun lecteur de `?sequence=` — déménagé de `.agent/plateau.md`
+
+### La vue n'a aucun lecteur de `?sequence=` — constaté par la task-22 (2026-08-20)
+
+- [ ] **`GET /state?sequence=N` est servi et rien à l'écran ne le demande.** `session/main.js`
+      appelle `GET /state` sans rang et rend le dernier état, toujours. La task-22 l'a constaté en
+      écrivant `stagedState()` (`tests/js/e2e/_game.js` `#lecture-a-deux-etages`), qui rend donc
+      deux étages en le disant : la **projection** au rang nommé, l'**écran** à l'état courant —
+      les deux coïncident après une reprise et divergent dès qu'un parcours a joué. Ce qui le
+      débloque : un mode **lecture seule** de la vue de partie qui rende un état antérieur — la
+      route existe depuis la task-09, seul le front ne la demande pas.
+
+      **RELU AVEC LA TRANCHE 8, ET LAISSÉ DEHORS — ⚖️ n°3 tranché par Raulnet le 2026-08-24.** La
+      formule « reprendre plus tôt commence par pouvoir *voir* plus tôt » était jolie et fausse : le
+      retour arrière n'a besoin de rien de tout ça, ses cibles sont des **tours** (des rangs et des
+      numéros, jamais une carte), la modale confirme, et l'état repris s'affiche à la reprise —
+      livré, et sans un lecteur de `?sequence=`. Ce qu'un mode lecture seule coûte réellement est un
+      chantier de **rendu entier** : tout l'écran doit accepter un état non courant, gestes éteints,
+      attente d'époque — exactement ce que le précédent « elle fait trop de choses » découpe. Il
+      viendra seul, ou avec le replay (phase 4).
+
+      **Ce qui a changé de nature au passage** : cette entrée était la moitié « regarder » d'une
+      tranche qui livrait la moitié « revenir » ; elle est maintenant une entrée à part entière,
+      dont plus aucune tranche n'attend rien.

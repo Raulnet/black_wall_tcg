@@ -461,3 +461,26 @@ tranche une branche. Quatre choses, et un test tient chacune :
 main. L'écart est celui que `target` a eu avant la 7a et `basecost:` depuis la task-52 ; il ne
 concerne aucun siège CPU, dont la politique `first_mode` répond par la même offre.
 Détail : `docs/tasks/task-58-les-choix-de-letape-2.md`.
+
+### Les modes à puces de la 355.3, côté moteur — déménagé de `.agent/moteur.md`
+
+- [x] Les **modes à puces de la 355.3** — écrits, et c'est la **troisième source** de l'attente
+      `choice`, qui retrouve ici sa règle d'origine. Le contrôleur d'un item **Pending** tranche une
+      liste à puces avant tout ciblage : `SuspensionStage::Mode` (cinquième arrêt, schéma **1.30**)
+      se lit **avant** `Target`, parce qu'un mode décide *quelles instructions existent*. Le rang
+      retenu vit dans `ChainItem::$choices` (355.15) et rien de l'effet n'est stocké — une
+      compilation reste une fonction pure de (`cardId`, choix figés). L'action est
+      `mode:{stepIndex}:{rank}` et pas `choice:`, qui porte déjà une **instance**. La politique CPU
+      est l'aveu `first_mode`, hors de `policyFor()` — le genre `Choice` porte deux questions.
+      Forme servie et masquage : `.agent/routing.md`. Mesures et écarts :
+      `docs/tasks/task-58-les-choix-de-letape-2.md`.
+
+### La montée de schéma 1.30, telle que `.agent/database.md` l'énonçait — déménagé de `.agent/database.md`
+
+La dernière est la **1.30** (task-58, 2026-09-04) : `suspended.stage` gagne une **cinquième**
+valeur, `"mode"` (355.3) — un payload 1.29 se lit « *tout arrêt de ce plateau est une résolution, un
+coût de base, une cible ou un coût optionnel* », ce qui est **exact** puisque rien ne pouvait alors
+ouvrir un arrêt de cette sorte ; le rang retenu vit dans `ChainItem::$choices` et l'effet n'est
+stocké nulle part (`docs/tasks/task-58-les-choix-de-letape-2.md`). Les dix-huit précédentes se
+lisent dans l'ordre ci-dessous, et chacune dit ce qu'un payload plus ancien signifie plutôt que ce qu'il
+lui manque.

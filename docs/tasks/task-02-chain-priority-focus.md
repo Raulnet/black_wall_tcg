@@ -135,3 +135,120 @@ au milieu d'une tâche imposée.** Il remplace le critère « l'état intermédi
 Poser quoi que ce soit sur la Chain depuis une partie réelle (task-03) ; résoudre un effet
 (task-04) ; le Showdown State (task-06) ; `reaction` comme producteur d'`AwaitingKind`
 (task-03, quand une carte adverse peut réellement répondre).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Priorité, chaîne, et ce que la Chain attend de ses producteurs — déménagé de `.agent/moteur.md`
+
+- [x] Priorité et chaîne (309-313, 325-331) — **le modèle d'état, et `awaitedSeat()` avec lui**.
+      Le changement annoncé ici est fait et il a bien été un changement de *lecture* :
+      `Chain → Priority → tâche du tour`, dans cet ordre, au lieu de « rend le joueur actif parce
+      que 316.5.b et 312.2.a se confondent en Neutral Open ». La Chain est une liste ordonnée de
+      `ChainItem` (statut Pending/Finalized, 329) sur `Boardgame`, unique par construction (330.1) ;
+      Open/Closed s'en **dérive** (`TurnState`, 310) et n'est jamais stocké ; Priority et Focus sont
+      deux droits distincts dont les quatre lois de la 311 vivent dans les mutateurs de
+      `PriorityAndFocus` (313.2 à 313.5), et le cycle FEPR (337-340) tourne sur `ChainProcess`.
+
+      **La Chain a désormais un producteur** : le Process of Play (353, task-03) y pose la carte
+      qu'un siège joue. Elle reste vide la plupart du temps et ne porte un item que le temps d'un
+      pas — ou le temps d'un paiement (444), ou toute la fenêtre de Reactions depuis la task-04.
+      `projection.chain` la sert depuis cette tranche (l'arbitrage de la task-02 renvoyait ce champ
+      à son producteur) : items, statut, contrôleur, choix, et la carte décrite — publique, parce
+      que la 328 pose le carton face visible.
+
+- [ ] Ce que la Chain attend de ses producteurs, nommé pendant l'écriture pour ne pas le
+      redécouvrir :
+      - **337.2** — **écrite (task-03)** : un Unit ou un Gear résout dès sa finalisation, donc
+        `ChainProcess::finalize()` n'accorde Priority à personne dans ce cas et l'appelant enchaîne
+        sur `resolve()`. C'est ce qui prive une unité de fenêtre de Reaction. La troisième moitié de
+        la règle, la capacité qui `[Add]`, n'atteint toujours jamais la Chain — la 429.2 la fait
+        résoudre à côté (`AddAbilities` docblock `#chain`).
+      - **338.1.a** — jouer une carte ou une capacité légalement timée depuis l'étape Execute. Il
+        n'y a donc toujours pas de méthode `execute()` sur `ChainProcess` : elle ne saurait faire
+        que la moitié de sa règle, l'autre moitié étant le Process of Play lui-même. Le code de
+        refus `not_a_reaction` (338.1.a.2), lui, **a désormais son site** : `PlayCard::begin()`
+        refuse une seconde carte tant que l'état est Closed.
+      - **340.1** — **écrite (task-04)** : `EffectExecutor` exécute les effets de l'item qui
+        résout, « *in their entirety* », sans jamais rendre la main au moteur de pas — c'est
+        l'atomicité de §52/RFT-GAME-012, garantie par la structure de la boucle plutôt que par une
+        vérification. Deux « résolutions » qui ne sont pas des effets l'encadrent : la catégorie de
+        Play d'un permanent (359.2, task-03) et le passage au Trash d'un sort (359.3.d).
+      - **419.3 — la résolution suspendable, et `Death from Below` (unl-186-219) est le cas
+        canonique** (trouvé par Raulnet, 2026-08-14). La Signature de Pyke lit « *Kill a unit at a
+        battlefield. Then, if it had 3 [M] or less, you may play this from your trash for
+        [rainbow].* » — un choix optionnel **et** un paiement au milieu d'une résolution, ce que
+        l'atomicité de la 340.1 ci-dessus ne sait pas faire : les producteurs `pay`/`choice` prévus
+        sont tous pré-résolution, et `EffectExecutor` ne rend jamais la main. Le mécanisme de règle
+        est la 419.3 (« *Game effects may result in cards being played as part of their
+        resolution. This treats Play as a Limited Action. Treat all steps of Play as normal* ») :
+        le rejeu est un **nouveau** Chain item, donc une **seconde** fenêtre de Reactions
+        (359.3.c) — et pas borné à deux temps, la seconde résolution portant le même texte, la
+        boucle continue tant qu'un kill ≤ 3 might et un Power à payer existent. **Deux des trois
+        dépendances sont tombées avec la task-16** — le handler `kill` (428.1.a.1) et le ciblage
+        (355.8) sont écrits — et la troisième reste : une zone d'origine Trash dans
+        `PlayCard::begin()`, distincte du trigger actif au Trash d'Immortal Phoenix (383.2.c.1) et
+        de la passive `[Flow]` (829). **L'avertissement en devient plus urgent, pas moins** : la
+        carte est plus près d'être jouable, et `EffectExecutor` ne sait toujours pas suspendre.
+        `Death from Below` reste d'ailleurs refusée par son `conditional` et son `optional`
+        (`unsupported_node`), donc rien ne la joue à moitié aujourd'hui.
+
+        > **LA PREMIÈRE BRIQUE EST POSÉE — tranche 7b de la task-19, 2026-08-24** (⚖️ n°2, Raulnet
+        > 2026-08-22 : le mécanisme **minimal**, pas la machinerie). `EffectExecutor` sait
+        > s'ARRÊTER : une instruction qui fait choisir dans une main (422.1.a) rend son rang au lieu
+        > de s'exécuter, `PlayCard::resolveTopItem()` en fait un état du plateau
+        > (`SuspendedResolution`, schéma **1.15** — l'item, le siège, le rang, et combien de
+        > désignations restent dues), et `resumeResolution()` reprend au rang **suivant**. L'avis
+        > que ce paragraphe donnait — « à connaître avant d'étendre `EffectExecutor`, pas après » —
+        > est donc honoré : la suspension existe avant que la 419.3 n'ait besoin d'elle.
+        >
+        > **Ce qui reste NON payé, et qui est le gros de la 419.3** : le **paiement** en cours de
+        > résolution et le **rejeu depuis une zone** (la zone d'origine Trash de `PlayCard::begin()`).
+        > Les deux demanderaient une pile de continuations, c'est-à-dire de la généralité qu'aucune
+        > carte exécutable ne consomme — ce que la task-04 a déjà payé une fois en écrivant puis
+        > retirant une machinerie sans entrée. La brique posée est **bornée à une question par
+        > instruction, répondue par le contrôleur, consommée sur place**.
+        >
+        > Deux subtilités à ne pas reperdre : le
+        « it **had** » n'est lisible que par le *look-back* de la 359.3.e.13 (l'unité est déjà au
+        Trash, son might vaudrait `null` par la 359.3.e.12 — c'est aussi ce qui fait qu'une
+        Reaction qui invalide la cible éteint le rejeu), et l'artefact CardAst — par ailleurs
+        complet, `sequence` → `conditional` → `optional` `play` `fromZone: trash` — encode le
+        :rb_rune_rainbow: en `alternateCost {power: 1, domain: null}`, où `null` ne distingue pas
+        « n'importe quel domaine » (Universal, 163.2.b) d'un domaine non dit. **À connaître avant
+        d'étendre `EffectExecutor`**, pas après : une résolution devra pouvoir suspendre.
+      - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown.
+        **Le Focus a désormais son producteur** (task-06 : 345/464.2.d, `Boardgame::grantFocus()`
+        n'est plus refusé par la 313.5), donc l'obstacle a changé de nature : ce qui manque est un
+        item de Chain qui résolve **pendant** un Showdown, ce qui suppose qu'on y joue une carte —
+        et aucune carte exécutable du corpus ne porte `[Action]`. La 346.1 est la subtilité à ne pas
+        perdre le jour où ce sera possible : le Focus **ne passe pas** si la Chain s'est ouverte sur
+        un déclenchement ou une capacité `[Add]`, et elle nomme la Combat Chain comme exemple.
+
+        **✅ ÉCRITE LE 2026-08-27 — task-40, tranche 3, et la condition de levée était celle-ci mot
+        pour mot.** « *Ce qui manque est un item de Chain qui résolve **pendant** un Showdown* » :
+        la cible d'une capacité **déclenchée** (355.5.b) en produit un à **chaque** Attack Trigger,
+        donc le trou a cessé d'être théorique — et il ne s'est pas manifesté comme une règle
+        manquante mais comme un **gel**.
+
+        La 340.2 retire Priority à tout le monde quand la Chain se vide ; le Showdown, lui, reste
+        ouvert, et son détenteur du Focus n'a plus Priority. `awaitedSeat()` rend donc `null` sur un
+        plateau que **personne ne peut plus faire avancer**. **Mesuré : 10 parties sur 30 gelaient**,
+        sans qu'une seule ligne ne plante — le même comportement que
+        `#long-etait-vert-sur-un-gel` avait payé une fois.
+
+        `ChainProcess::returnToAnOpenState()` `#346` l'écrit, appelée par les **deux** sorties d'item
+        (`resolve()` et `resolveImmediate()`). Deux choses valent d'être retenues :
+
+        - **le « *chain opened as a result of* » de la 346.1 se DÉRIVE**, sans champ de plus : la
+          Chain est une pile, donc le dernier item retiré est le premier posé, c'est-à-dire
+          l'opener. Le stocker aurait été une seconde vérité à tenir d'accord avec l'ordre de la
+### Ce qu'une relecture externe du tour a ajouté
+
+Une guideline « tour et contrôleur » rédigée hors du dépôt (`.local/`, non suivi) a été relue
+contre le moteur le 2026-08-11. L'essentiel confirme ce qui est déjà écrit — un aller-retour = un
+pas, pas de mode « phase automatique », les exceptions de premier tour en drapeaux d'état — ou le
+redit sous d'autres noms, dont un vocabulaire d'événements que §12.12 interdit et un `TurnEngine`
+à collaborateurs de persistance qui casserait la fonction pure. **Quatre points sont du gain net**,
+et ils sont reportés ici parce qu'un fichier hors dépôt ne survit à rien.

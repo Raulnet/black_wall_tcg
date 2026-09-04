@@ -282,3 +282,12 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-
       que la machine a **déclinées**, ce qui rend l'aveu mesurable : c'est le premier endroit du
       chantier où un comportement CPU est comparable à autre chose que lui-même. La décision
       elle-même n'a pas bougé — choisir *laquelle* jouer reste un profil d'IA, sans `CardScorer`.
+
+### Un profil complet nomme cinq choses, et `decided_by` en porte une par décision — déménagé de `.agent/database.md`
+
+**Un profil complet nomme cinq choses, et `decided_by` en porte une par décision** (task-07) : le
+mulligan (117), la Main Phase (410.1), le paiement (444), la fenêtre de Reactions (338.1) et le
+Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politique et ne doivent pas
+être comptées comme telles par une mesure : `only_legal_action`, écrit quand la phase n'offrait
+qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
+lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.

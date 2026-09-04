@@ -324,3 +324,84 @@ débloqué.
   toutes *Kill a unit at a battlefield* ». C'est faux — le corpus porte 41 nœuds `kill`, dont
   des « *kill a gear* », des « *kill an enemy unit* » sans zone, des `each` et des `all`. La
   liste réellement ouverte est de **deux** cartes (`Vengeance`, `Blast of Power`) ;
+
+### L'attente `target`, les deux listes de corpus et ce qui reste écarté nommément — déménagé de `.agent/moteur.md`
+
+- [x] `target` (355.8) — **producteur écrit par la task-16**, et sa place dans le Process of Play
+      est la découverte de la tranche : la 355 est l'étape **2**, le Total Cost l'étape 3 et le
+      paiement l'étape 4. Choisir une cible vient donc AVANT de payer, et l'attente `target` se lit
+      avant `pay` chez les trois lecteurs (projection, chemin humain, chemin CPU).
+
+      <a id="liste-jouable-plateau"></a>
+      **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
+      corpus.** La 355.8 exige qu'une cible légale existe pour poser la carte sur la Chain, donc un
+      sort ciblé est **injouable sur un plateau vide** et jouable dès qu'une unité s'y trouve. La
+      question « combien de cartes le moteur sait-il jouer ? » a maintenant deux réponses, et c'est
+      leur **écart** qui est la mesure :
+
+      | Plateau | Cartes offertes depuis la main |
+      |---|---|
+      **Écouter n'est pas être jouable, et deux cartes le montrent** : `Grove of the God-Willow` (un
+      battlefield) et `Lady of Luminosity - Starter` (une Legend) font partir leur capacité sans
+      jamais passer par une main — le montage les a posées. Le garde qui les tient n'est donc pas
+      `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`, qui compte **cinq**
+      cartes — inchangé par la task-16, qui a au contraire **resserré** l'écoute : une capacité
+      déclenchée qui **cible** refuse désormais la carte entière (355.5.b,
+      `RiftboundEffectCompiler` `#cible-capacite`), faute d'un producteur pour le choix qu'elle
+      demanderait. Deux unités seraient sinon devenues jouables avec une capacité qui ne partirait
+      jamais.
+
+
+      **Le chiffre est mesuré deux fois et jamais déclaré** : `riftbound:effects:coverage`
+      (`make effects-coverage`) le recalcule sur tout le corpus, et
+      `RiftboundPlayableCardsTest::test_the_corpus_yields_exactly_this_playable_list` le verrouille.
+      Ce second test est neuf, et son absence était un défaut : la task-03 affirmait mesurer « cinq
+      unités » avec un test qui tenait une main de cinq cartes choisies — il prouvait qu'elles
+      étaient offertes, jamais qu'aucune sixième n'existait, et il est resté vert quand une sixième
+      est entrée.
+
+      Écarté nommément, avec ce que la couverture en compte :
+      - **`[Hidden]` n'est plus un motif d'exclusion, et c'est une décision (Raulnet, 2026-08-13).**
+        La 811.3 est explicite : « *Instead of being hidden, a card with Hidden may be played for
+        its cost as normal, at its normal timing with no restrictions on targeting.* » Le mot-clef
+        est donc **ignoré** et la carte reste jouable normalement — ce qui a fait entrer `Pakaa Cub`.
+        **Ce qui reste à écrire est la mécanique elle-même** : l'action discrétionnaire **Hide**
+        (811.1.c, payer pour cacher une carte face cachée à un battlefield contrôlé), le fait qu'une
+        carte cachée gagne `[Reaction]` (811.6), et les restrictions de la 811.1.d quand elle est
+        jouée *depuis* la face cachée — un permanent caché doit entrer à CE battlefield (811.1.d.1),
+        et les cibles d'un sort caché s'y limitent (811.1.d.2). **La seconde moitié de ce qui le
+        débloquait est tombée** : le producteur de la 355.8 existe depuis la task-16, donc la
+        811.1.d.2 est désormais une restriction *écrivable* — elle se poserait sur la
+        `TargetRequirement` que `RiftboundEffectCompiler` construit, à côté d'`atBattlefield` et pour
+        la même raison de règle. Ne reste que la `FacedownZone` comme zone réellement peuplée. Ne
+        pas l'oublier est le point de cette entrée — aujourd'hui le moteur offre *moins* que la
+        règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce
+        qui serait faux, et **le risque a grandi** puisqu'un sort qui cible est maintenant jouable ;
+      - **trente-six unités qui ne portent que des mots-clefs** (une de moins qu'avant, `Pakaa Cub`
+        étant partie). Les leurs agissent bel et bien à l'entrée — `accelerate` est un coût
+        additionnel optionnel (355.1.a), `shield`, `temporary` et `ambush` changent ce qui arrive
+        sur le plateau. Le critère est écrit et vérifié : un mot-clef **purement permissif**
+        (n'ajoute que des façons ou des moments de jouer, rien à la résolution) est ignoré, les
+        autres refusent la carte. `quick_draw` est le contre-exemple qui fixe le critère — la 819.1
+        en fait un mot-clef Permissive **et** un Triggered Ability keyword ;
+      - **230 sorts sur 233** (351.2), chacun sous un motif compté : `unsupported_ability` 740
+        cartes (dont `triggered` 361, `activated` 159, `static` 131), `unsupported_keyword` 224,
+        `unsupported_node` 97 (`choose` 32, `modifier` 24), `unsupported_effect` 62 (`kill` 13,
+        `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne **était** celle au
+        meilleur rapport travail/gain, et la task-16 l'a encaissée : les quatre handlers concernés
+        (`deal_damage`, `ready`, `exhaust`, `heal`) étaient déjà écrits et testés, et le producteur
+        de la 355.8 les a rendus atteignables d'un coup — voir la mesure à jour plus bas ;
+      - ~~**le Chosen Champion depuis la Champion Zone**~~ — **écrit (sous-tranche 5.1.4 de la
+      - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
+        avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
+        isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
+        supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
+      - **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
+        de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
+      - **les modificateurs de coût** (356.1 à 356.5 : remises, coûts additionnels) et les **coûts
+        non standard** (357.2). Tous viennent du texte d'une carte, donc du CardAst : le compilateur
+        les refuse nommément (`additional_cost` 54 cartes, `alternate_play_cost` 15).
+
+      - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas ».
+        Toujours vraies par vacuité côté **permanents** : les six unités jouables n'ont aucun texte
+        à exécuter. La 359.3.d, son équivalent pour les sorts, est écrite.

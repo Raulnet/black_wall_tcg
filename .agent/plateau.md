@@ -63,10 +63,9 @@ contredire. La règle vaut pour **toutes les tranches à venir**, et elle tient 
    renoncer. **Et « clic droit » a un sens unique depuis la task-32 : OUVRIR LE MENU de la carte
    désignée.** C'est la contrepartie du point 2 pour la souris — une lettre dépend de ce que le
    pointeur désigne, le clic droit aussi, et il n'envoie plus jamais un geste implicite. Les deux
-   qu'il envoyait (recycler une rune, armer une reprise) sont des **entrées** de ce menu ; ce sont
-   les touches que le navigateur et le système ont déjà chargées de sens, et leur en donner un
-   second selon le contexte est ce qui rend un raccourci inutilisable. C'est pour ça que `Espace`
-   a cédé la place à `F9` ;
+   qu'il envoyait (recycler une rune, armer une reprise) sont des **entrées** de ce menu ; Ce sont les touches que le navigateur et le système ont déjà chargées de sens, et leur
+   en donner un second selon le contexte est ce qui rend un raccourci inutilisable. C'est pour ça
+   que `Espace` a cédé la place à `F9` ;
 4. **Toute touche nouvelle entre dans `#help-modal` DANS LE MÊME COMMIT**, et se lie par
    `keys.js` (`bindKey`) et jamais par un `addEventListener('keydown')` écrit à la main — la garde
    de saisie et le `preventDefault` vivent là, et un second écouteur en divergerait sur exactement ce

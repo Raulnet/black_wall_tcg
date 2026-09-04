@@ -732,3 +732,14 @@ Produit un `AiDecisionLog` pour chaque action, contenant :
 > de ces poids est `heuristic_weights`. Ce que la table ajoute à la règle est la colonne
 > `provenance` : un poids qui n'a pas été réglé contre un taux de victoire le **dit**, plutôt que de
 > se faire passer pour un qui l'aurait été (`.agent/database.md`).
+
+### Les quatre profils de conception, et ce qui n'avait pas de producteur — déménagé de `.agent/database.md`
+
+**Les quatre profils de CONCEPTION ne bougent pas**, et l'asymétrie est celle de leur source : ils
+ne pondèrent que les deux lectures dont `.agent/ai.md` publie un nombre, donc une lecture de plus
+leur est **absente** de plus. `design` reste à 8.
+
+**Ce que `.agent/ai.md` décrit en plus n'a pas de producteur** : le *score* de chaque alternative
+et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui n'existent pas.
+`alternatives` porte donc les actions offertes sans leur score, ce qui est déjà ce qui manquait
+pour lire une décision (« il a gardé sa main » ne dit pas s'il pouvait faire autrement).

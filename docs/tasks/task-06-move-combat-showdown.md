@@ -373,3 +373,50 @@ pas. Toute fixture qui fait tenir un battlefield doit désormais y **poser une g
 **fausse** faute de producteur — rien ne change de contrôleur (189), rien ne peuple une
 `FacedownZone` — tandis que la 323.6 serait **vraie partout** faute de donnée, et retirerait le
 contrôle de tous les battlefields à chaque Cleanup. La première se laisse écrire, la seconde non.
+
+### Le Showdown, et ce que la task-06 hérite du Cleanup — déménagé de `.agent/moteur.md`
+
+- [x] `showdown` (308.1.a) — **producteur écrit par la task-06, tranche 2.** Un Showdown ouvert
+      (341-348) attend le siège qui détient le **Focus**, et lui offre les deux gestes de la 347 :
+      jouer une carte à permission `[Action]` ou `[Reaction]` (308.1.a), ou **passer le Focus**.
+
+### Ce que la task-06 hérite du Cleanup — nommé, dans l'ordre du règlement
+
+Neuf des quatorze sous-étapes de la 323 sont **écrites et vides**, chacune une méthode nommée de
+`Cleanup`. Elles ne sont pas des trous : la 320 ferme la Chain pendant un Cleanup et la 322 le
+répète, donc l'ordre est déjà juste — ce qui manque est ce qu'elles constateraient.
+
+| 323 | Ce qu'elle ferait | Ce qui la débloque |
+|---|---|---|
+| ~~323.2~~ | **écrite (tranche 2)** — et elle est le **seul écrivain** des désignations d'unités, ce que la 464.2.c.3.a impose | — |
+| ~~323.6~~ | **écrite (tranche 1)** — perdre le contrôle d'un battlefield qu'aucune Unit n'occupe (190.4.c) | — |
+| ~~323.8 / 323.9 / 323.10~~ | **dérivées (tranche 1)** — `Battlefield::showdownIsStaged()` / `combatIsStaged()` | — |
+| ~~323.11~~ | **écrite (tranche 1)**, avec le rebond de la 323.11.a | — |
+| 323.12 / 323.13 | **vides, et elles doivent le rester (tranche 2)** — voir ci-dessous | — |
+| ~~323.14~~ | **écrite (tranche 2)** — un Showdown devient un Combat Showdown. Inatteignable aujourd'hui (144.1.c interdit le Move pendant un Showdown, et rien d'autre ne déplace) et écrite quand même : trois lignes, contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité | — |
+
+**Les 323.12 et 323.13 restent vides, et c'est le contrat de la task-05 tenu à la lettre.** Elles
+étaient annoncées comme « les premières sous-étapes qui DEMANDERONT quelque chose » ; elles ne
+demandent rien, parce qu'elles n'ont pas à le faire — la condition entière (Neutral Open, aucun
+Showdown en cours, un Battlefield Staged) est **dérivable du plateau**, donc
+`CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne. C'est la même mécanique que
+`TurnTaskId::MainRunePool`, dont l'Outstandingness est un fait du plateau et non une position.
+
+**Et c'est ce qui a évité un cycle**, ce qui n'était pas prévu : `CombatProcess` a besoin du
+`Cleanup` (466.1 invoque un Combat Special Cleanup) ; un `Cleanup` qui l'aurait appelé en retour
+aurait fait se tenir les deux. Le contrat « un Cleanup ne décide rien » a donc une seconde
+justification, structurelle celle-là.
+
+**Le choix de la 323.12/323.13 n'a pas de producteur, et pour une raison de plateau** : plusieurs
+Battlefields Staged simultanément demanderaient deux Moves dans le même tour, or un siège n'en fait
+qu'un (144.3, le Move simultané, est écarté). Un seul candidat ne laisse aucune alternative, donc le
+moteur ouvre sans insérer de pas — même arbitrage que la 444 à solution unique.
+
+**Les 323.12 et 323.13 sont les premières sous-étapes qui DEMANDERONT quelque chose**, et le contrat
+tient : un Cleanup ne décide rien, il pose l'Outstanding Task et rend la main (task-07).
+
+Un écart assumé, écrit plutôt que subi : la 431.3.c exempte les points gagnés **après le premier**
+Burn Out d'une séquence, et `BurnOut` demande à **chaque** fois. La différence est un moment, jamais
+une issue — un premier Burn Out qui franchirait le seuil serait constaté par le Cleanup suivant — et
+la resserrer demanderait un compteur « combien de Burn Out d'affilée » sur le plateau que rien
+d'autre ne lirait.
