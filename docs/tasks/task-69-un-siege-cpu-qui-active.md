@@ -68,8 +68,12 @@ plutôt qu'à découvrir :
   n'est **pas offerte** (ou l'est en `unavailable: restricted`), et l'ordre `[Play, Activate, Move]`
   passe au Move sans rien perdre — elle activera au tour suivant, prête au Battlefield. L'ordre ne
   décide donc que du cas où **les deux sont offerts** dans le même pas ;
-- **le combo est ce qu'un aveu ne verra jamais** : Caitlyn épuise pour frapper, puis un effet la
-  déplace sur un autre Battlefield **et la readie**, et elle frappe à nouveau. Aucune liste
+- **le combo est ce qu'un aveu ne verra jamais** : Caitlyn épuise pour frapper, puis `Ride the
+  Wind` (`ogn-173-298`, « *[Action] Move a friendly unit and ready it* ») la déplace sur un autre
+  Battlefield **et la readie**, et elle frappe à nouveau (exemple de Raulnet). `Ride the Wind`
+  n'est d'ailleurs pas exécutable aujourd'hui — son `move` demande une destination choisie, là où
+  le handler ne sait rendre qu'en base (`EffectExecutor::moveToBase()`) : le combo attend deux
+  choses, un scoreur ET ce handler. Aucune liste
   `ORDER` ne sait qu'une seconde activation devient possible *parce qu'*une carte de la main la
   rendra prête — c'est un jugement sur deux cartes, exactement la 378 telle que
   `#never-activates` la décrit, et c'est le cas d'usage d'un **scoreur** qui lit la main. Hors
