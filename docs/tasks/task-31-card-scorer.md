@@ -580,3 +580,57 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # producteur », il dit maintenant « aucun run n'a été gardé dans cette base » — `make db` ne rejoue
 # aucun run, parce qu'un run est une MESURE et qu'une mesure ne se reconstruit pas. Ce qu'un test
 # garde depuis est l'autre bord, et il vaut autant : l'IMPORT ne peut jamais forger un `measured`.
+
+### `ai_profiles`, `heuristic_weights` et `detail.scores` — déménagé de `.agent/database.md`
+
+**Les deux tables ont été CRÉÉES le 2026-08-25 (task-31, tranche 2), et pas avant.** Le tableau
+ci-dessus les listait depuis le premier jour, `.agent/architecture.md` les dessinait, et
+`SessionDecision` promettait que « *ces colonnes arriveront avec eux* » — mais il n'existait ni
+entité, ni table, ni migration. Le dossier de la task les croyait « *écrites, sans écrivain* » ; elles
+n'étaient ni l'un ni l'autre.
+**Le producteur de `measured` EXISTE depuis le 2026-08-26**, et c'était la ligne annoncée : la
+colonne disait « *aucun — l'optimiseur génétique (phase 5)* » et l'optimiseur est écrit
+(`riftbound:ai:optimize`). C'est le seul écrivain du dépôt qui pose un nombre sous cette étiquette.
+
+**Mesuré aujourd'hui sur une base fraîche : 8 poids `neutral`, 8 `design`, ZÉRO `measured`** — et le
+zéro ne se lit plus comme avant. Il ne dit plus « *cette colonne n'a pas de producteur* » mais
+« *aucun run n'a été gardé dans cette base* », ce qui est une propriété de l'installation et non du
+dépôt : `make db` ne rejoue aucun run, parce qu'un run est une **mesure** et qu'une mesure ne se
+reconstruit pas.
+
+Ce qu'un test garde depuis est donc l'autre bord, et il vaut autant : **l'import ne peut jamais
+forger un `measured`**. `{jeu}:ai:profiles:import` reconstruit cinq profils depuis un fichier de
+code, et aucun de ses poids ne porte l'étiquette qui certifie un taux de victoire — un `measured` ne
+s'obtient que par un run, avec sa graine, ses réglages et sa paire de decks.
+
+**⚠️ CE PARAGRAPHE A CESSÉ D'ÊTRE VRAI LE 2026-08-25 — task-31, ⚖️ n°2 (Raulnet, option A).** Les
+deux champs ont un producteur, et ils vivent dans `detail` : `detail.scores` porte **une entrée par
+alternative**, clefée par identifiant d'action, de la forme `{score: float, decisive: string|null}`.
+Le Core continue de **stocker sans lire** — les noms de features y sont des identifiants du plugin,
+comme `kind`, `rule` et `decided_by`.
+
+Quatre choses, et un test tient chacune :
+
+- **la clef est ABSENTE quand la politique ne note pas**, jamais `{}` : un tableau vide se lirait
+  « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse. C'est la stance
+  du `detail` de la 422.1.a et du `paidWith` de la 357.2 (`.agent/routing.md`), appliquée à une clef.
+  **Le profil par défaut n'écrit donc rien du tout** — `deck_plan` garde ses politiques d'aveu (⚖️ n°1),
+  et une partie jouée avant cette task se relit à l'octet près ;
+- **`decisive` est nullable, et son `null` est un aveu** : aucune lecture n'a pesé — l'option n'en
+  porte aucune (un `pass`, 305), ou le profil n'en pondère aucune. Un nom rendu là affirmerait une
+  raison que le calcul n'a pas ;
+- **le geste consigné EST celui de meilleur score**, parce que `choose()` et `explain()` sont deux
+  appels de la même fonction pure sur les mêmes candidates. Un journal qui expliquerait un coup que la
+  politique n'a pas joué serait faux exactement là où on regarde ;
+- **les features ne sont PAS recopiées à côté des scores.** Elles vivent déjà dans `alternatives` du
+  même journal, et les porter deux fois ferait deux vérités à tenir d'accord pour aucune question de
+  plus — le motif qui a écarté le critère du bloc `plan` (⚖️ B de la task-15).
+
+**Mesuré** : sur une partie CPU vs CPU à dix décisions consignées, le `scores` le plus large fait
+**366 octets**, soit ~+0,4 Ko par décision notée et **zéro** pour un profil qui ne note pas. Le ⚖️
+demandait le coût publié ; le voici, et il se recompte
+(`GameSessionScoredSeatTest::test_the_scores_stay_a_few_hundred_bytes_per_decision`).
+
+**Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
+seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
+la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.

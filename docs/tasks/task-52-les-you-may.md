@@ -538,3 +538,18 @@ Quatre choses, et chacune est une façon de se tromper :
 nommées, **6** refusées plus profond et **2** entrantes — somme close. 19 / 142 / 1 019 →
 **19 / 144 / 1 017**, listes de corpus 74/81 → **76/83** (l'écart reste 7 pour la treizième
 fois). Détail : `#le-cout-optionnel-remesure`.
+
+### `declines_optional_costs`, le neuvième nom de politique — déménagé de `.agent/database.md`
+
+**Un aveu de PLUS depuis la task-52 (2026-08-31), et celui-là a bien sa valeur** :
+`declines_optional_costs` — un siège CPU ne paie jamais un « *you may* » (383.3.a), parce que
+comparer une **ressource** à un **effet** est le jugement que la 378 formule pour l'activation et
+que ce moteur ne sait pas porter. C'est le neuvième nom de politique de cette colonne, et il répond
+sous `kind = pay` **à côté** de `most_runes_ready` : les deux servent la même attente sans répondre
+à la même question — « quelles runes taper » (444.2.c) contre « veux-tu payer celui-ci » (383.3.a).
+
+**Il porte le nom de la politique même quand le pool ne couvre PAS**, et ce n'est pas
+`only_legal_action` : `basecost:pay:` n'est alors pas offert, mais les **taps** de la 444.2.c le
+sont — il restait donc un geste à faire, et ce siège ne le fait pas *parce que sa politique ne paie
+jamais*. `alternatives` porte les deux, donc une mesure distingue après coup « il ne pouvait pas
+payer » de « il a choisi de ne pas payer », ce que la task-12 a donné à `pass_always`.

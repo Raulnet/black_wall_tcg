@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**17 ADR.**
+**36 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -23,3 +23,22 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0014](0014-le-js-du-plateau-est-supprime-et-repris.md) | 2026-08-16 | acceptée | Le JS de la vue de partie est supprimé et repris interaction par interaction |
 | [0015](0015-pas-de-mode-lecture-seule-de-sequence.md) | 2026-08-24 | acceptée | Pas de mode lecture seule de `?sequence=` |
 | [0016](0016-le-cleanup-n-est-pas-un-case-de-phase.md) | 2026-08-12 | acceptée | `Cleanup` (318) n'est pas un `case` de `Phase` |
+| [0017](0017-schema-1-12-units-et-contestedby.md) | 2026-08-15 | acceptée | Schéma Boardgame 1.12 — `units` et `contestedBy` sur le Battlefield |
+| [0018](0018-schema-1-13-showdown-et-scoredthisturn.md) | 2026-08-15 | acceptée | Schéma Boardgame 1.13 — `showdown` et `scoredThisTurn` |
+| [0019](0019-schema-1-14-origin-du-chain-item.md) | 2026-08-19 | acceptée | Schéma Boardgame 1.14 — `origin` sur le Chain Item |
+| [0020](0020-schema-1-15-suspended.md) | 2026-08-24 | acceptée | Schéma Boardgame 1.15 — `suspended`, la résolution qui s'arrête pour demander |
+| [0021](0021-schema-1-16-activeeffects.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.16 — `activeEffects`, et l'ordre qui EST le timestamp de la 480 |
+| [0022](0022-schema-1-17-buffed.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.17 — `buffed`, un booléen parce que la 702.3 borne le compte à un |
+| [0023](0023-schema-1-18-keyword-accorde.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.18 — `keyword` sur une entrée d'`activeEffects` |
+| [0024](0024-la-task-30-ne-fait-pas-monter-la-version.md) | 2026-08-25 | acceptée | La task-30 ne fait PAS monter la version — une version dit ce qu'un payload peut PORTER |
+| [0025](0025-schema-1-23-stage-de-la-suspension.md) | 2026-08-26 | acceptée | Schéma Boardgame 1.23 — `stage` : à quel moment du parcours la question a été posée |
+| [0026](0026-schema-1-24-pendingtriggers.md) | 2026-08-26 | acceptée | Schéma Boardgame 1.24 — `pendingTriggers`, l'instant entre « parti » et « sur la Chain » |
+| [0027](0027-schema-1-25-stage-target.md) | 2026-08-27 | acceptée | Schéma Boardgame 1.25 — `stage` peut porter `target`, et les deux axes d'un arrêt |
+| [0028](0028-schema-1-26-empowered.md) | 2026-08-27 | acceptée | Schéma Boardgame 1.26 — `empowered`, le seul champ dont la RÈGLE écrit le type |
+| [0029](0029-schema-1-27-stage-optional-cost.md) | 2026-08-31 | acceptée | Schéma Boardgame 1.27 — `stage` peut porter `optional_cost` |
+| [0030](0030-schema-1-28-istoken-et-tokenscreated.md) | 2026-08-31 | acceptée | Schéma Boardgame 1.28 — `isToken` et `tokensCreated` |
+| [0031](0031-schema-1-29-sourcekeyword.md) | 2026-09-03 | acceptée | Schéma Boardgame 1.29 — `sourceKeyword`, une capacité que le RÈGLEMENT écrit |
+| [0032](0032-schema-1-19-lastobservedmight.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.19 — `lastObservedMight`, une MÉMOIRE et non une caractéristique |
+| [0033](0033-schema-1-20-ganking-accorde.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.20 — le TYPE d'un mot-clef accordé l'empêche d'être compté deux fois |
+| [0034](0034-schema-1-21-awaitscontroller.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.21 — `awaitsController`, et un nom généralisable |
+| [0035](0035-schema-1-22-sourceabilitysection.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.22 — un rang seul a cessé d'être une ADRESSE |

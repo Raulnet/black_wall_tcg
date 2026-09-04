@@ -1032,3 +1032,22 @@ moitié était servie. Une capacité `[Action]` (806.1.c.2) entre désormais dan
 par le même émetteur et le même exécuteur que la Main Phase. **Aucune carte du corpus n'en
 porte une d'exécutable** — 18 capacités `[Action]` sur 55 à permission, toutes sur des cartes
 refusées (`#activees-fenetres`).
+
+### `never_activates` n'a pas de valeur à lui dans `decided_by` — déménagé de `.agent/database.md`
+
+**Un aveu de plus depuis la task-29, et il n'a PAS de valeur à lui dans cette colonne** :
+`never_activates` — un siège CPU n'active jamais une capacité (377), parce que la 378 dit
+« *when and whether* » et que ce jugement demande un `CardScorer`. Il ne s'écrit nulle part ici
+parce que la Main Phase n'a qu'un genre d'attente (`Discretionary`) et donc qu'une politique par
+profil : la ligne porte `first_play_then_first_move` comme avant, et l'aveu vit dans le docblock de
+cette politique (`FirstPlayThenFirstMovePolicy` `#never-activates`). **Ce qu'il coûte reste
+mesurable dans cette table** — les activations offertes sont dans `alternatives`, donc « il n'avait
+rien à activer » et « il a choisi de ne pas activer » se distinguent après coup, exactement ce que la
+task-12 a donné à `pass_always`.
+
+**Et c'est vrai des DEUX FENÊTRES depuis la tranche 3 (2026-08-25) sans qu'une ligne ait été
+écrite** : `pass_always` (338.1) et `pass_focus_always` (347.2) consignent leurs `alternatives`
+depuis `reactionActions()` et `showdownActions()`, c'est-à-dire les mêmes énumérateurs que l'offre
+sert et que `POST /action` vérifie. Une capacité activée déclinée dans une fenêtre y figure donc
+comme une carte déclinée y figure déjà — le bénéfice de `#jamais-deux-listes`, constaté plutôt
+qu'espéré.

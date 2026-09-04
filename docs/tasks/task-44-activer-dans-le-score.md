@@ -555,3 +555,16 @@ aucun occupant et aucune ligne n'est écrite pour lui.
 > Remesure : [.agent/mesures.md#duree-cpu-44-2](../.agent/mesures.md#duree-cpu-44-2) — et les douze
 > relevés qui la suivent, jusqu'à `#duree-cpu-57` (déménagés le 2026-09-02, la task-57 écrivant
 > directement dans `.agent/mesures.md` depuis le découpage).
+
+### Le compte `neutral` suit le vocabulaire — déménagé de `.agent/database.md`
+
+**Le compte `neutral` est passé de 6 à 7** le même jour, et pour une raison sans rapport : une
+septième lecture (`on_board`, 106) est entrée dans le vocabulaire fermé du plugin, et `uniform` est
+exhaustif par construction. Un poids de plus dans `uniform` n'est pas une opinion de plus — c'est
+toujours l'absence de choix, sur une lecture de plus.
+
+**Et de 7 à 8 le 2026-08-30** (task-44, tranche 1, ⚖️ n°1) : une **huitième** lecture,
+`might_bonus` (137), pour que deux activations d'une même source cessent d'être indiscernables
+(`ActionFeature::MightBonus` `#pourquoi-une-huitieme`). Le raisonnement du paragraphe ci-dessus vaut
+mot pour mot, et c'est la seconde fois qu'il sert — ce qui en fait une **propriété** de `uniform` et
+non un accident : son compte suit le vocabulaire, donc il montera encore.

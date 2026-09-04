@@ -5613,3 +5613,54 @@ Closed State, or une attente `target` **est** un Closed State (354.1) et `[data-
 plus de producteur — la carte qu'on demande de désigner est donc à `opacity: .42`. La
 surcharge la rend lisible et rien d'autre ; elle tombera avec le correctif de fond, qui est
 celui de la remontée n°1 de la tranche 6 (une **donnée**, pas une ligne de JS).
+
+### Le paiement a changé de LIGNE dans `session_decisions`, pas de nom — déménagé de `.agent/database.md`
+
+**Le paiement a changé de LIGNE le 2026-08-17, pas de nom** (sous-tranche 5.1.1 de la task-19). La
+politique de paiement — `most_runes_ready` pour le profil par défaut — répondait à la 444 sur un
+item Pending, donc `kind = pay` ; un siège CPU **tape désormais ses runes avant de poser sa carte**
+(444.2.c, 164.2), donc elle répond en Main Phase et ses lignes portent `kind = discretionary` avec
+la règle du geste (429.2 pour un épuisement, 164.2.b pour un recyclage). Trois choses à ne pas lire
+de travers :
+
+- **la colonne dit toujours la même chose** — quelle politique a répondu — et `most_runes_ready`
+  reste le nom de celle qui choisit *quelles runes*. Une mesure qui compte les décisions de paiement
+  d'un siège doit désormais les chercher sur `decided_by` et non sur `kind` ;
+- **`detail.paysFor` porte l'action de jeu que le tap paie**, ce qui est ce qui distingue une rune
+  épuisée pour préparer un coup d'une rune épuisée pour rien (aucune politique ne fait la seconde,
+  `FirstPlayThenFirstMovePolicy` `#sans-add`) ;
+- **`kind = pay` n'a plus de producteur CPU**, et il en garde un humain : le genre
+  `AwaitingKind::Pay` reste, la 444 attend toujours quelqu'un. La sous-tranche 5.1.3 (2026-08-18)
+  l'a confirmé plutôt que fermé — elle a retiré les rangs `pay:{n}`, pas l'attente : les seules
+  réponses sont désormais les `add:*` du contrôleur, et une ligne `kind = pay` est donc **toujours**
+  un tap humain, ou une **reprise** (`unplay:`, 444.2.a) depuis la sous-tranche 5.1.5 (2026-08-19) —
+  avec la règle du geste (429.2 / 164.2.b pour un tap, 444.2.a pour une reprise) et `decided_by` nul
+  dans les deux cas. La reprise se lit à son `action_id` et à sa règle, jamais à son genre : c'est
+  une réponse de plus à la même attente, pas une attente de plus. Son `detail` porte ce qu'aucun
+  snapshot ne dirait — **d'où** la carte est revenue (`origin`, 419.1.a), **quelles runes** avec elle
+  (`returned.readied` / `returned.takenBack`) et ce qui est parti avec (`undone`, 358.5) : l'état
+  d'après une reprise est exactement l'état d'avant la pose, donc sans cette ligne rien ne dirait
+  qu'une carte a été posée puis reprise ;
+- **⚠️ ET LA PUCE CI-DESSUS A CESSÉ D'ÊTRE VRAIE LE 2026-08-29** (task-42, tranche 2) : `kind = pay`
+  a **de nouveau** un producteur CPU, et pas parce qu'un siège se serait mis à activer. Le surcoût
+  de `[Deflect]` (809.1.c) dépend d'une **cible** choisie à l'étape 2 du Process of Play alors que
+  le paiement est l'étape 4, donc un siège qui tape avant d'annoncer ne peut **pas** le prévoir —
+  et il achève son paiement par la 444.2.c, comme un humain depuis la 5.1.2.
+
+  **Ce qui distingue une ligne CPU d'une ligne humaine reste `decided_by`**, et rien d'autre :
+  `most_runes_ready` pour une machine, `null` pour un joueur. `action_id` est un `add:` des deux
+  côtés, `rule` est celle du geste (429.2 / 164.2.b) des deux côtés, et le rang `pay:{n}` que la
+  5.1.3 a retiré **n'est pas revenu** — la 5.1.3 n'est donc pas défaite : ce qui change est *qui*
+  répond, jamais *par quoi*. `RiftboundAdvanceSession` `#il-tape-apres-aussi` ;
+
+Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
+peuvent pas :
+
+| Table | Ce qu'elle dit |
+|---|---|
+| `session_decisions.detail.plan` | **quel** plan, et **quelle version** de ce plan (`{slug, version}`) |
+
+`decided_by` nomme le critère, jamais le fichier ni sa version. Les deux sont nécessaires pour la
+même raison que `controller` et `user_id` le sont : un critère se compare au playbook *courant*, ce
+qui cesse d'être juste dès qu'une re-dérivation le déplace — et le bornage du ⚖️ n°1 en a déplacé
+quatre sous des listes inchangées.
