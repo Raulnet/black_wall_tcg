@@ -1,7 +1,7 @@
 # Task 69 — un siège CPU qui ACTIVE : l'aveu de la 378 devient mesurable
 
 **Cadrée le 2026-09-05, DEUXIÈME task du plan 7 (après la 68) — affectée à OPUS** (`opus-moteur`,
-effort medium). **Trois ⚖️ à trancher par Raulnet**, chacun avec sa recommandation. Zéro JS/CSS.
+effort medium). **Les trois ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-05, sur la recommandation à chaque fois** : mesurer les DEUX ordres (n°1), le préfixe `deck_plan:` (n°2), le défaut sur un chiffre seul (n°3). Zéro JS/CSS.
 
 ## Le fait
 

@@ -3,8 +3,8 @@
 **Cadrée le 2026-09-05, QUATRIÈME task du plan 7 (après la 70) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Une task CardAst, pas moteur** : lire `docs/CARDAST.md` en entier avant la
 première ligne, et **tenir sa discipline § 2** (copier le dossier d'artefacts avant de régénérer,
-diff sur tout le corpus, inspecter le JSON, jamais deviner une canonicalisation). **Deux ⚖️, dont
-un tranché par la discipline de schéma.** Zéro JS/CSS.
+diff sur tout le corpus, inspecter le JSON, jamais deviner une canonicalisation). **Les deux ⚖️ sont tranchés : le n°1 par la discipline de schéma, le n°2 CONFIRMÉ par Raulnet le
+2026-09-05 (`restrictions[]` sur `subject`).** Zéro JS/CSS.
 
 ## Le fait
 

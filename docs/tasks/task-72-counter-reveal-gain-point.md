@@ -2,7 +2,7 @@
 
 **Cadrée le 2026-09-05, CINQUIÈME task du plan 7 (après la 71) — affectée à OPUS** (`opus-moteur`,
 effort medium). Trois tranches **indépendantes, de la plus petite à la plus grande**, chacune
-livrable et mesurée seule. **Un ⚖️ de règle sur `counter`, à trancher par Raulnet.** Zéro JS/CSS.
+livrable et mesurée seule. **Le ⚖️ de règle sur `counter` est CONFIRMÉ par Raulnet le 2026-09-05 : `card_played` est émis à la RÉSOLUTION pour les sorts (419.4.a), mesuré seul avant le handler.** Zéro JS/CSS.
 
 ## Le fait
 

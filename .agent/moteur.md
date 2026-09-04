@@ -276,6 +276,12 @@ qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chai
 
 Écarté nommément, avec ce qui le débloquerait :
 
+- **`move` vers un Battlefield CHOISI n'a pas de handler** : `EffectExecutor::moveToBase()` ne sait
+  rendre une unité qu'en base, donc « *Move a friendly unit* » (`Ride the Wind`, ogn-173-298 — « *and
+  ready it* », le combo de Caitlyn nommé dans la task-69 `#caitlyn`) et tout `move` à destination
+  désignée restent refusés. Ce qui le débloque est une **désignation de Location** dans une
+  résolution (la forme de `play:{instance}:{location}`, mais pour un effet), c'est-à-dire un
+  `choice` de plus sous `SuspensionStage`. **Réserve du plan 7** (décision Raulnet, 2026-09-05) ;
 - **`[Hidden]` est IGNORÉ** et la carte reste jouable normalement (811.3,
   [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)). La mécanique elle-même
   reste à écrire — le Hide (811.1.c), le `[Reaction]` gagné (811.6) et les restrictions de la
