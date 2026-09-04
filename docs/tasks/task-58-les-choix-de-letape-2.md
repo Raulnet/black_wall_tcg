@@ -434,3 +434,30 @@ le premier des deux » se distinguent après coup.
 **Les huit plateaux pré-montés remontent avec des empreintes IDENTIQUES** à celles de `main`
 (`app:e2e:stage`, manifeste comparé empreinte par empreinte) : aucune re-dérivation, à l'inverse du
 précédent de la task-56.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La troisième source de `choice` — les MODES de la 355.3 — déménagé de `.agent/routing.md`
+
+**ET UNE TROISIÈME SOURCE — LES MODES DE LA 355.3**, la seule dont le `detail` change de **forme**
+sous un même `kind` : `{stepIndex, source: {instanceId, cardId, name}, modes: [{rank, steps:
+[effectId…]}, …]}` — `remaining` et `candidates` sont **absentes**, on ne désigne pas un objet, on
+tranche une branche. Quatre choses, et un test tient chacune :
+
+- **il est servi aux DEUX sièges** : les modes sont imprimés sur une carte que la 328 pose face
+  visible, donc il n'y a rien à masquer — l'inverse du `detail` de la 422.1.a ;
+- **l'identifiant est `mode:{stepIndex}:{rank}`**, pas `choice:` — ce dernier porte déjà une
+  **instance**, et un rang de mode n'en est pas une. C'est le modèle d'`order:{rangs}` : un préfixe
+  nomme la question, jamais le genre ;
+- **aucune entrée ne porte d'`id`**, et `rank` est servi explicitement plutôt que déduit de la
+  position : le navigateur compose, `POST /action` vérifie l'appartenance à l'offre. `steps` porte
+  les identifiants d'instruction de la branche, jamais une phrase ;
+- **le vocabulaire d'`unplayable` ne gagne aucun motif** : aucune carte de main n'est offerte
+  pendant qu'un mode est ouvert.
+
+**Le navigateur n'a pas de porte pour elle** — `discard.js` lit le `detail` de `choice` pour une
+main. L'écart est celui que `target` a eu avant la 7a et `basecost:` depuis la task-52 ; il ne
+concerne aucun siège CPU, dont la politique `first_mode` répond par la même offre.
+Détail : `docs/tasks/task-58-les-choix-de-letape-2.md`.

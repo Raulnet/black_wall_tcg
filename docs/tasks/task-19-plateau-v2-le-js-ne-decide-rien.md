@@ -5664,3 +5664,151 @@ peuvent pas :
 même raison que `controller` et `user_id` le sont : un critère se compare au playbook *courant*, ce
 qui cesse d'être juste dès qu'une re-dérivation le déplace — et le bornage du ⚖️ n°1 en a déplacé
 quatre sous des listes inchangées.
+
+### Le contrat de projection, côté routing — déménagé de `.agent/routing.md`
+
+**Il y avait un troisième champ, `legalActions`, et il a été RETIRÉ le 2026-08-20** (⚖️ Raulnet,
+sous-tranche 5.5 de la task-19). La clef est **absente** de la réponse — ni `null`, ni `[]` : un `[]`
+se lirait « rien n'est ouvert », ce qui est une réponse, et une réponse fausse la plupart du temps.
+Un test l'affirme par son absence sur les deux sièges d'une même réponse.
+
+**Le contrat qu'il portait n'a pas bougé d'un pouce**, seul son trajet a disparu :
+
+- **le front n'a jamais dérivé aucune légalité, et il en dérive toujours zéro.** Il **compose**
+  l'identifiant canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305),
+  `add:exhaust:`/`add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}]`
+  (353, 355.2.a), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b) — à partir de ce
+  qu'il dessine déjà. Il ne réimplémente aucune règle pour ça : une instance et une case ne sont
+  pas une légalité ;
+- **`POST /action` vérifie l'appartenance à l'offre**, exactement comme avant. Rien ne devient
+  « accepté parce que bien formé », et le refus reste un `422` au code fermé (`action_not_offered`) ;
+- **l'offre existe toujours côté moteur**, avec trois lecteurs : `unplayable` (qui a besoin de
+  savoir ce qui EST offert pour poser son `null`), la validation ci-dessus, et les `alternatives`
+  du journal — « parmi quoi ce siège a choisi » reste une question qu'une partie doit savoir
+  répondre après coup.
+
+**Le coût est nommé et accepté** : l'attente `target` (355.8) est la seule dont les identifiants ne
+vivaient QUE dans ce champ — le rang d'une instruction n'est pas composable sans connaître
+l'instruction pendante. Entre ce retrait et la tranche 7, un humain qui joue un sort à cible tombe
+donc dans une attente à laquelle rien ne sait plus répondre ; le rollback la défait, les sièges CPU
+sont indemnes, et la tranche 7 servira les candidates par **`awaiting.detail`**, la forme que le
+`{energy, power}` du paiement a installée — jamais un retour de la liste globale.
+
+**PAYÉ le 2026-08-22 (tranche 7a de la task-19, ⚖️ n°1 tranché par Raulnet la veille).** L'attente
+`target` sert `detail` = `{stepIndex, source: {instanceId, cardId, name}, candidates: [{instanceId,
+cardId, name, location}, …]}` — la carte qui demande, le rang de son instruction, et les objets
+qu'on peut désigner. Quatre choses à ne pas défaire, et un test tient chacune :
+
+- **aucune candidate ne porte d'`id`.** Le navigateur compose `target:{stepIndex}:{instance}` comme
+  il compose `play:` et `move:`, et servir l'identifiant tout fait ramènerait la liste globale sous
+  un autre nom, pour un seul genre d'attente ;
+- **c'est une PROJECTION de l'offre, jamais une seconde énumération** : les candidates servies sont
+  exactement celles contre lesquelles `POST /action` vérifie ;
+- **rien ne fuit, et sans garde à écrire** : les cibles de la 355.9 sont des objets du Board (zone
+  publique, 107.1.d) et l'item qui les demande attend sur la Chain, où le carton est posé face
+  visible (328) ;
+- **la doctrine du `detail` tient** — « ce que l'attente doit dire, jamais une façon d'y répondre » —
+  parce qu'une cible **est** un objet que le joueur désigne (355.8) : l'énumérer ne décide rien à sa
+  place, là où un rang de paiement était une combinaison de runes composée POUR lui.
+
+**ET DEPUIS LE 2026-08-24, UNE TROISIÈME ATTENTE PORTE UN `detail` — la première qui se TAISE devant
+un siège** (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). L'attente `choice`
+(422.1.a — le contrôleur d'une résolution désigne une carte de sa main à défausser) sert
+`detail` = `{stepIndex, remaining, source: {instanceId, cardId, name}, candidates: [{instanceId,
+cardId, name}, …]}`. Quatre choses, et un test tient chacune :
+
+- **la clef `detail` est ABSENTE pour le siège qui n'est pas attendu** — ni `null`, ni un objet
+  vide. Les candidates sont la **main** du choisissant (108.7, 128) là où celles d'une cible sont
+  des objets du Board, et la 422.1.a le dit mot pour mot : « *may use **Private Information** to do
+  so* ». C'est le précédent exact de `seats[i].champion.unplayable` — trois formes, trois sens ;
+- **ce que l'adversaire garde est l'attente elle-même** (`kind`, `seat`, `rule`), et c'est ce qu'il
+  a le droit de savoir : « il doit défausser » est public, l'item résolvant sur la Chain où le
+  carton est posé face visible (328) ;
+- **`remaining` est la quatrième clef que la 355.8 n'a pas**, et la 422.5 l'impose — « *Discard X* »
+  pose X questions successives, donc un écran qui ne le dirait pas ferait croire à la dernière à
+  chaque fois. À l'inverse, une candidate **ne porte pas de `location`** : elles sont toutes dans la
+  même zone, et une clef qui répéterait « hand » sur chaque ligne serait une seconde vérité ;
+- **aucune candidate ne porte d'`id`**, comme pour une cible : le navigateur compose
+  `choice:{stepIndex}:{instanceId}`, et `POST /action` vérifie l'appartenance à l'offre.
+
+**ET DEUX CHAMPS DE PLUS DEPUIS LA TRANCHE 8 (2026-08-24), tous deux servis pour un LECTEUR qui
+existe enfin.** Aucun des deux n'ajoute une attente ni un geste ; ce sont des faits que le front ne
+pouvait pas composer.
+
+**`seats[i].plan = {slug, version}`** (⚖️ n°1) — le plan que ce siège suit **aujourd'hui**, c'est-à-
+dire ce que le dépôt dérive maintenant pour son deck. La clef est **ABSENTE** pour un siège humain
+(il décide lui-même), pour un `behaviour` nommé (`keep`, `unplayable_first_turn` : on lui a donné un
+ordre) et pour un deck sans playbook (10 listes du corpus sur 36). Un `plan: null` se lirait « ce
+siège suit un plan qui n'a pas de nom », ce qui est faux dans les trois cas — même précédent que
+`champion.unplayable`.
+
+**Son unique lecteur est le tiroir de journal**, et c'est le premier que `detail.plan` ait jamais eu
+(`.agent/plan-de-deck.md`, temps 3 du cycle du plan). Il rapproche la version qu'une décision a
+**consignée** de celle que le dépôt **dérive**, et signale l'écart. Deux points à ne pas défaire :
+il compare **l'égalité de deux chaînes servies** — aucun `.playbook.json` n'est lu par cette route,
+aucune empreinte n'est recalculée —, et « le siège ne suit plus aucun plan » compte comme une
+**dérive** et non comme une absence de question : c'est arrivé à quatre decks du corpus quand le
+bornage du ⚖️ n°1 de la task-14 leur a retiré leur chaîne.
+
+**`chain.items[].suspended`** (⚖️ n°2) — `null`, ou `{remaining}` pour l'item dont la résolution
+s'est **arrêtée pour demander** (419.3, 422.1.a). Quatre choses, et un test tient chacune :
+
+- **ce n'est pas un troisième statut.** La 329 n'en connaît que deux, et l'item concerné reste
+  `finalized` : c'est un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()`. Une
+  surimpression qui n'afficherait que le statut dirait « finalisé » d'un item qui attend quelqu'un ;
+- **la clef est TOUJOURS présente**, `null` compris — ici « il n'attend rien » et « la question ne se
+  pose pas » sont la même chose, à l'inverse du `detail` de la 422.1.a, qui se **tait** par siège ;
+- **il est servi aux DEUX sièges**, et c'est le ⚖️ n°1 de la 7b lu dans l'autre sens : « il doit
+  défausser » est public (l'item résout sur la Chain, où le carton est posé face visible, 328),
+  *ce qu'il tient* ne l'est pas. `remaining` l'est au même titre — le « *Discard X* » de la 422.5
+  est imprimé sur la carte que tout le monde voit ;
+- **il ne porte PAS le `stepIndex`.** C'est un numéro de pas interne, il ne répond à aucune question
+  d'affichage, et il vit déjà dans `awaiting.detail`, servi au seul siège qui doit répondre.
+
+**Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
+Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
+pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,
+sinon `{layer, reason, rule, detail}`. C'est la contrepartie exacte de la puce ci-dessus — une
+**liste** ne dit jamais pourquoi quelque chose n'y figure pas, et le navigateur ne pouvait pas le
+déduire sans relire le coût, l'artefact et la phase, c'est-à-dire sans réimplémenter les règles.
+
+Quatre choses à ne pas défaire :
+
+- **le vocabulaire est fermé et vient du moteur** (`UnplayableLayer`, `UnplayableReason`, et
+  `EffectCompilationRefusal` pour la couche `not_executable`). Le client imprime l'identifiant, il
+  ne le traduit pas et n'en compose aucune phrase. `unemitted_event (gains_defender_designation)`
+  est le mot exact de `riftbound:effects:coverage` : un joueur qui le lit peut le chercher ;
+- **la COUCHE dit ce qu'il faudrait pour débloquer**, et c'est l'autre moitié de la réponse :
+  `not_executable` ne s'ouvrira pas pendant la partie, `not_payable` s'ouvre en préparant une rune,
+  `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant, et `restricted` quand
+  l'**état de la source** change — jamais de lui-même (377.2.b, task-41). Les confondre enverrait
+  attendre un tour qui ne changera rien ;
+- **rien ne fuit, par construction** : les raisons sont attachées aux cartes décrites, et la
+  projection ne décrit que la main du spectateur (108.7, 128). La main d'en face reste `null`, donc
+  elle ne porte aucune raison — le masque tient par la structure, pas par une garde ;
+- **le coût est celui de la main** : les raisons sortent du **même** passage que `legalActions`
+  (l'offre est construite une fois par requête), et `RiftboundCardAstReader` mémorise par carte.
+  Mesuré : 3 artefacts ouverts pour 3 cartes en main, 1 pour 1 hors du tour du spectateur.
+
+**Et `seats[i].champion` est une carte DÉCRITE depuis le 2026-08-19** (⚖️ Raulnet, sous-tranche
+5.1.4 de la task-19), là où il servait un identifiant de corpus nu. Le Chosen Champion se joue
+depuis sa zone (419.1.a, 108.3.d), donc l'écran a besoin de ce qu'il a pour n'importe quelle carte
+jouable — l'**instance** que l'action nommera, le nom, l'illustration, le coût. Il est servi pour
+les **deux** sièges (108.3.e en fait de l'information publique) et vaut `null` quand la zone est
+vide.
+
+`unplayable` y suit une règle qui n'a pas d'équivalent ailleurs, et elle vaut d'être lue : la clef
+est **posée** pour le siège qui regarde et **absente** pour l'autre. Trois formes, trois sens —
+absente = « pas ta question », `null` = « le moteur l'offre », objet = « refusé, et voici pourquoi ».
+Servir `unplayable: null` sur le champion d'en face affirmerait qu'on peut le jouer, alors que les
+verdicts ne sont calculés que pour le spectateur. `legend`, lui, reste un identifiant de corpus :
+une Legend ne se joue pas, et l'asymétrie est celle de la règle.
+
+Son seul lecteur aujourd'hui est un `console.info` de la vue de jeu, au clic sur une carte non
+offerte. C'est **assumé comme un outil de mise au point** : aucun pixel, aucune classe CSS. Le thème
+n'a rien pour dire « voici pourquoi celle-ci est grise », et l'inventer dans `app.css` est ce que
+`.agent/frontend.md` interdit — l'affichage est nommé et remontera au design.
+
+`POST /api/sessions/{id}/action` prend `{seq, actionId}` et **rien d'autre** : le siège se déduit
+de l'utilisateur authentifié — un siège que le client nommerait serait un siège dont il pourrait
+mentir — et l'action est un identifiant que `state` a listé. `seq` périmé → `409`, ce qui tue le

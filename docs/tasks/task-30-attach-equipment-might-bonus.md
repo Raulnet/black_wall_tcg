@@ -740,3 +740,47 @@ C'est la même phrase qu'aux huit remesures précédentes — « une mesure CPU 
 mesure de ce que le corpus laisse jouer » — arrivée à son cas limite pour la seconde fois : ici ce
 n'est ni le corpus ni la politique seuls, c'est **les deux plus la classification des Gear**. Le
 premier chiffre qui bougera demandera un `CardScorer` **et** un Gear jouable.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### `units[].attachments` et la Might servie à la Base — déménagé de `.agent/routing.md`
+
+**ET UNE CLEF DE PLUS DEPUIS LE 2026-08-25 — `units[].attachments`** (task-30, tranche 1). C'est
+la liste des cartes **attachées** à cette unité (718, 719), décrites, servie aux deux sièges comme
+le reste du champ. La **même clef** est servie sur chaque carte de `seats[i].base` — une unité peut
+entrer à sa Base (355.2.a.1) et y être équipée, donc la question s'y pose à l'identique.
+
+Six choses, et un test tient chacune :
+
+- **un attaché n'est PAS une ligne de la garnison.** La 719.3 le met « *at the same location* » que
+  son porteur, donc il est réellement dans la zone du Battlefield — et la 434.1.b le décrit posé
+  **sous** lui (« *nothing else from the card or cards Attached* » n'est visible). La projection le
+  **retire** donc de `units` et le niche ici : trois cartes dans la zone, deux unités servies. Sans
+  ce démêlage l'écran dessinerait un gear en garnison, avec un `might` et un `damage` à `null`
+  qu'aucun composant ne sait rendre ;
+- **la clef est TOUJOURS présente**, `[]` compris — ici « rien n'est attaché » et « la question ne
+  se pose pas » sont la même chose, comme pour `chain.items[].suspended` ;
+- **il porte `mightBonus` et pas seulement une `might`** (137). Un Equipment est un Gear (150.4),
+  donc sa `might` à lui vaut `null` ; ce qu'il **donne** est un nombre déjà compté dans la `might`
+  du porteur, servi pour dire d'où vient l'écart et jamais pour être additionné par l'écran. C'est
+  le précédent de `buffed`, mot pour mot — « le compteur vaut déjà +1 dans la `might`, donc le champ
+  dit qu'un objet est posé » ;
+- **`controller` et `exhausted` sont les SIENS.** La 718.5.e autorise un attaché dont le contrôleur
+  diffère de celui du porteur, la 718.5.f garantit qu'un changement de contrôle de l'un ne touche
+  pas l'autre, et la 719.4 fait des deux états d'épuisement deux états distincts. Les déduire du
+  porteur serait faux dans le seul cas où la question se pose ;
+- **rien ne fuit, et sans garde à écrire** : 107.1.d met les Battlefields sur le Board et la 434.1.b
+  pose l'attache face visible, donc il n'y a pas de branche par siège à oublier ;
+- **une carte du corpus en produit depuis la tranche 2** : `[Equip]` (818) attache pour de bon, et
+  `GameSessionEquipTest` déroule le cycle entier sur le chemin HTTP — offrir, désigner (818.1.b.1),
+  payer, résoudre, et lire l'attache dans la projection avec la Might qui monte.
+
+**ET LA MIGHT SERVIE À LA BASE A ÉTÉ CORRIGÉE AVEC** (task-30, tranche 2) : `seats[i].permanents`
+portait la Might **imprimée**, lue du corpus, là où `battlefields[].units[]` sert la **courante**
+depuis la task-23. Le défaut datait de cette task-là — un `+2 [M] this turn` ou un compteur de Buff
+sur une unité de Base donnaient déjà un écran faux — et l'attache l'a rendu fréquent, une unité
+s'équipant le plus souvent chez elle. Les deux Locations du Board servent donc désormais la même
+réponse, celle que le Cleanup compare aux dégâts (142.4.b) ; `null` reste `null` pour ce qui n'est
+pas une Unit.

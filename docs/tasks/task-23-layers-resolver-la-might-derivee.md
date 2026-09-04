@@ -1719,3 +1719,62 @@ Trois choses que ce premier passage a apprises :
   `docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint` : la Chain repartait résoudre l'item suspendu (339.1 ne regardait
   pas la suspension), et le **Smart Pass** prenait la résolution suspendue pour une fenêtre de la
   359.3.c.
+
+### `projection.battlefields` — déménagé de `.agent/routing.md`
+
+**ET UN CHAMP DE ZONE DEPUIS LE 2026-08-25 — `projection.battlefields`** (task-23, tranche 0,
+⚖️ n°3 tranché par Raulnet). C'est la dette que `.agent/moteur.md` nommait depuis le 2026-08-16 :
+la projection ne décrivait **pas les battlefields du tout**, donc le plateau lisait le snapshot
+**brut** pour dessiner les unités présentes, faute d'autre source. Elle est payée, et c'était la
+**dernière** lecture de `state` du navigateur.
+
+Sa charge utile est une liste ordonnée de `{index, card, controller, contestedBy, units}`, et la
+garnison est une liste de cartes **décrites** portant chacune `controller`, `exhausted`, `damage`,
+`might` et — depuis la tranche 3 — `buffed`. Six choses, et un test tient chacune :
+
+- **la carte du lieu et ses unités sont décrites par le MÊME décrivant** que `chain.items[].card` —
+  nom, illustration, coût viennent du corpus, que le navigateur n'a pas. Un `index` est **servi** et
+  non compté par l'écran : c'est le rang que `PlayLocation` écrit (`battlefield:2`) ;
+- **`might` est la Might COURANTE** (142.4.b, 473-480), servie par le `LayersResolver` et **jamais
+  recalculée par l'écran**. Elle vaut l'imprimée tant que la couche 0 est la seule écrite, et c'est
+  exactement ce que la tranche 0 veut prouver ; le jour où un `[Assault 2]` s'applique, l'écran
+  affiche la valeur **que le Cleanup compare aux dégâts** et pas une valeur relue du corpus ;
+- **`damage` et `might` valent `null` sur la carte du LIEU** — la 142.4.b ne parle que des Units et
+  la 143.1 ne marque de dégâts que sur elles. `damage: 0` sur un lieu affirmerait qu'il peut être
+  blessé ; sur une unité, en revanche, `0` est un **fait** et jamais une absence de réponse ;
+- **`contestedBy` est l'index du siège et pas un booléen** : la 464.2.c.1 en fait l'**Attacker**
+  d'un Combat, donc c'est le nom qui compte. `controller` vaut `null` quand personne ne contrôle,
+  ce que la 190.2.b appelle un état légal ;
+- **il est servi IDENTIQUE aux deux sièges**, comme `chain` : 107.1.d met les Battlefields sur le
+  Board, zone publique, et la 141.1.a.1 y met les unités des deux joueurs au même endroit. Il n'y a
+  pas de branche par siège à oublier parce qu'il n'y a rien à masquer — l'exact contraire du
+  `detail` de la 422.1.a, qui se tait devant un siège parce que ses candidates sont une main ;
+- **`buffed` est servi À CÔTÉ de `might` et ne la répète pas** (426, 703, 704, task-23 tranche 3).
+  Un compteur vaut déjà +1 dans la `might` — le résolveur l'y applique — donc le champ ne sert pas à
+  recomposer un total : il dit qu'un **objet** est posé sur cette unité (704), ce qu'aucun nombre ne
+  dit. Deux unités à Might 4 dont l'une est buffée ne sont pas dans le même état, et c'est cet état
+  que la 702.2.b (dépenser), la 705 (quitter le jeu) et tout déclenchement sur `unit_buffed`
+  manipulent. Un **booléen**, parce que la 702.3 borne le compte à un ; public comme le reste du
+  champ, un compteur étant posé sur le Board (107.1.d) ;
+- **`empowered` est servi à côté de `buffed` et ne dit PAS la même chose** (441.1.a, 441.2,
+  task-41). Un compteur est un objet posé sur l'unité **et** un +1 dans la `might` ; le statut
+  Empowered n'est ni l'un ni l'autre — il ne pèse sur **aucun** nombre de ce payload, et c'est
+  exactement pour ça qu'il doit être servi : rien d'autre ne le dirait. Ce qu'il change est ce
+  qu'une carte **fait** (828.1.b.1, « *While I have the Empowered status, this card gains …* »),
+  donc deux unités identiques sur toutes les colonnes ne jouent pas pareil.
+
+  Un **booléen**, et ici la règle écrit le type elle-même (441.1.a, « *binary state* ») là où celui
+  du Buff se déduisait d'une borne. **La clef est TOUJOURS présente**, `false` compris : la 441.1.a
+  ne connaît que deux états, donc « il ne l'est pas » et « la question ne se pose pas » sont la même
+  chose. Public comme le reste du champ — la 441.2 borne l'état aux objets « *on the board* »
+  (107.1.d).
+
+  **Il est servi à la BASE aussi** (`seats[i].permanents`), et la 827.1.a dit pourquoi : `[Empower]`
+  est « *normally present on permanents and legends* », c'est-à-dire là où ils sont posés. Le servir
+  au seul Battlefield ferait un écran muet sur le cas le plus fréquent — le défaut exact que la
+  Might de la Base a coûté une fois (`.agent/mesures.md#might-a-la-base`).
+
+  **⚠️ Et `buffed`, LUI, n'est toujours pas servi à la Base** — un défaut antérieur, trouvé en
+  écrivant la ligne ci-dessus, nommé dans `RiftboundBaseView` `#le-buff-manque-ici` et **non
+  corrigé** : il est inatteignable (aucune carte du corpus ne compile un `buff`), et le corriger
+  déplacerait un payload pour une raison sans rapport.

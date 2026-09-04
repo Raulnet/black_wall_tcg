@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**36 ADR.**
+**37 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -42,3 +42,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0033](0033-schema-1-20-ganking-accorde.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.20 — le TYPE d'un mot-clef accordé l'empêche d'être compté deux fois |
 | [0034](0034-schema-1-21-awaitscontroller.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.21 — `awaitsController`, et un nom généralisable |
 | [0035](0035-schema-1-22-sourceabilitysection.md) | 2026-08-25 | acceptée | Schéma Boardgame 1.22 — un rang seul a cessé d'être une ADRESSE |
+| [0036](0036-tout-le-bloc-session-demande-un-compte.md) | 2026-08-16 | acceptée | Tout le bloc « session » demande un compte — lectures comprises |

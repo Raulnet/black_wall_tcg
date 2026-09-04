@@ -1793,3 +1793,68 @@ ultérieure.
 
 **Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
 (`#unite-blessee`) sont inchangés, et `[data-playable]` n'a toujours pas de producteur.
+
+### La seconde source de `target` et l'attente `order_triggers` — déménagé de `.agent/routing.md`
+
+**ET CETTE ATTENTE A UNE SECONDE SOURCE DEPUIS LE 2026-08-27, sans qu'un seul champ change**
+(task-40, tranche 3) : la cible d'une capacité **déclenchée** (355.5.b). La forme servie est la
+**même** — `{stepIndex, source, candidates}`, sans clef `id`, servie aux deux sièges — parce que
+c'est la même question, posée par la même règle (355.8), à laquelle on répond par le même
+identifiant composé. C'est exactement ce que la seconde source de `choice` avait donné à la
+task-39, sur l'autre attente ; le navigateur n'a **rien à distinguer**, et c'est ce qui a permis à
+cette tranche de ne pas écrire une ligne de JS.
+
+Ce qui diffère est invisible du client et le reste : l'item est **Pending** au lieu de `finalized`,
+personne ne l'a joué (`awaitsController` reste `false`), et sa source ne bouge pas (377.3.a.1) —
+donc `chain.items[].source` la nomme, comme il nomme déjà toute capacité.
+
+**Le `stepIndex` y vaut le rang de l'instruction qui cible**, et non 0 par convention : une capacité
+peut en porter plusieurs, et c'est le même rang que `target:{stepIndex}:{instance}` recompose.
+
+**Le vocabulaire d'`unplayable` ne gagne AUCUN motif avec elle**, à la différence de la seconde
+source de `choice` : l'attente s'ouvre sur un item que le moteur vient de poser, donc aucune carte
+de main n'est offerte pendant ce temps et il n'y a rien à griser.
+
+**ET UNE QUATRIÈME ATTENTE PORTE UN `detail` DEPUIS LE 2026-08-26 — `order_triggers`** (382, dont
+la 383.3.d est la sous-règle ; task-40, tranche 2b). C'est la **dernière** des neuf valeurs
+d'`AwaitingKind` à avoir gagné un producteur, donc les neuf portent désormais leur question ou
+n'en ont pas.
+
+Elle sert `detail` = `{triggers: [{rank, event, abilityIndex, section, source: {instanceId, cardId,
+name, location}}, …]}` — les capacités d'un **même siège** qui viennent de partir et qu'il doit
+ordonner avant qu'elles n'atteignent la Chain. Six choses, et un test tient chacune :
+
+- **l'identifiant est `order:{rangs}`** — `order:1,0` —, et c'est la grammaire de `declared:0,2`
+  (117.1) et non celle de `target:` ou de `choice:`. La différence est de nature : la réponse est
+  une **permutation** et pas une désignation, donc il n'y a rien à pointer et tout à réordonner ;
+- **des RANGS et non des `instanceId`**, ce qui est une règle plutôt qu'une commodité : la 808.2.a
+  décrit **deux Deathknell d'un même permanent** (« *The controller will choose the order to add
+  these Triggers to the chain* »), donc un identifiant d'instance ne distinguerait pas les deux
+  entrées. `rank` est servi **explicitement** sur chaque entrée plutôt que déduit de la position :
+  le navigateur compose une liste dans son propre ordre, et compter dans un tableau réordonné est
+  exactement l'erreur qu'un champ évite ;
+- **aucune entrée ne porte d'`id`**, comme pour une cible et pour une candidate de défausse : le
+  navigateur compose, `POST /action` vérifie l'appartenance à l'offre, et servir l'identifiant tout
+  fait ramènerait `legalActions` sous un autre nom ;
+- **`source` est la forme de la 7a, pas une cinquième** : les quatre clefs de
+  `awaiting.detail.candidates` et de `chain.items[].source`, servies par le **même**
+  `RiftboundCardLocator`. Une capacité déclenchée n'est pas une carte — c'est la carte qui la
+  **porte** qu'un écran doit nommer (400) ;
+- **il est servi aux DEUX sièges**, comme `chain` et à l'inverse du `detail` de la 422.1.a : ce qui
+  a déclenché est **public**, la Chain posant ses cartons face visible (328). Il n'y a pas de
+  branche par siège à oublier parce qu'il n'y a rien à masquer ;
+- **`abilityIndex` voyage avec `section`**, et jamais seul : l'artefact porte deux listes de
+  capacités depuis le schéma CardAst 2.151, donc un rang seul a cessé d'être une **adresse** — c'est
+  la leçon que `ChainItem::$sourceAbilitySection` (schéma 1.22) a déjà payée, à l'autre bout de la
+  même chaîne.
+
+**UN LOT D'UNE SEULE CAPACITÉ NE POSE AUCUNE QUESTION**, donc l'attente n'existe pas : la 383.3.d
+fait choisir un **ordre**, et un ordre d'un élément n'en est pas un — même arbitrage que la 444
+quand le pool couvre et que la 355.10.d.2 sur une cible unique. Deux sièges sont servis l'un après
+l'autre, dans l'ordre de la 383.3.d.1 (celui du tour), et jamais ensemble.
+
+**Le vocabulaire d'`unplayable` ne gagne AUCUN motif avec elle**, à la différence de la seconde
+source de `choice` : l'attente s'ouvre entre le détecteur et la Chain, donc aucune carte de main
+n'est offerte pendant ce temps et il n'y a rien à griser. Le refus qui la garde est
+`action_not_offered` (383.3.d, `RiftboundOrderTriggersActions`), le code fermé que toute réponse
+hors offre reçoit déjà.

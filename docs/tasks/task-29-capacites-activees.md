@@ -1051,3 +1051,25 @@ depuis `reactionActions()` et `showdownActions()`, c'est-à-dire les mêmes énu
 sert et que `POST /action` vérifie. Une capacité activée déclinée dans une fenêtre y figure donc
 comme une carte déclinée y figure déjà — le bénéfice de `#jamais-deux-listes`, constaté plutôt
 qu'espéré.
+
+### La clef `paidWith` — déménagé de `.agent/routing.md`
+
+**ET L'ATTENTE `pay` A GAGNÉ UNE TROISIÈME CLEF LE 2026-08-25 — `paidWith`** (task-29, tranche 2),
+et c'est celle que la sous-tranche 5.1.3 annonçait mot pour mot : « *la 357.2 posera un `discard` ou
+un `kill` de coût additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi* ». C'est
+ce qui arrive — `energy` et `power` n'ont pas bougé d'un caractère.
+
+Elle porte les coûts **non standard** qu'une capacité activée paie avec sa propre source (357.2) —
+`exhaust` (414), `kill` (428.1.a.1), `spend_buff` (702.2.b) — en **identifiants du moteur** et jamais
+en phrases, comme tout ce payload. Trois choses, et un test tient chacune :
+
+- **la clef est ABSENTE quand il n'y en a aucun**, et jamais `[]` : un tableau vide se lirait « on a
+  regardé et il n'y a rien d'autre à payer », ce qui est une réponse ; la question ne se pose pas
+  pour une carte, dont le coût n'a que des ressources. C'est la stance du `detail` de la 422.1.a,
+  appliquée à une clef plutôt qu'à un siège ;
+- **ce n'est PAS un coût additionnel de la 356.2**, contrairement à ce que la 5.1.3 supposait : c'est
+  le coût de **base** d'une capacité (403.1.a), écrit avant le « : ». Le champ n'en change pas de
+  forme, et la nuance est notée parce qu'elle décidera du jour où la 356.2 aura son producteur ;
+- **elle ne dit pas COMMENT payer**, comme les deux autres : `exhaust` nomme ce qui sera fait à la
+  source, pas un geste que le joueur choisirait — la 357.2 les fait payer « *in any order* » et les
+  trois formes que ce moteur connaît visent toutes la source, donc il n'y a rien à trancher.

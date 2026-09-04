@@ -465,3 +465,137 @@ Cinq choses valent d'être retenues :
 - **le menu se replie au bord de l'écran**, et c'est la MAIN qui l'a imposé : mesuré au premier
   passage e2e, une carte de main du siège du bas ouvre un menu qui descendait sous le pli, avec ses
   entrées basses inatteignables — dans la zone même où la question se pose le plus (UX §15).
+
+### `chain.items[].source`, `gestures` et la Legend décrite — déménagé de `.agent/routing.md`
+
+**ET UNE TROISIÈME CLEF DEPUIS LE 2026-08-25 — `chain.items[].source`** (décision Raulnet), servie
+elle aussi pour un lecteur qui existait déjà et qui n'avait rien à lire. La surimpression de §12.13
+donne un `.rb-chain__name` à chaque item ; un item de sorte `ability` porte `card: null` — aucune
+carte ne quitte sa zone pour lui (400) — donc l'écran y écrivait la **sorte**, « Capacité », là où le
+design écrit un nom. C'était la quatrième remontée de la tranche 8, et il lui manquait un champ.
+
+`source` est ce champ : **`null` quand l'item EST une carte**, et `{instanceId, cardId, name,
+location}` pour une capacité — la carte qui la porte, décrite par le serveur. Cinq choses, et un
+test tient chacune :
+
+- **c'est la forme de la 7a, pas une troisième.** Les quatre clefs sont exactement celles de
+  `awaiting.detail.candidates` sous `kind: target` (`RiftboundTargetActions::candidatesOf()`), et un
+  test compare les deux jeux de clefs plutôt que de le promettre en prose. **Aucun `id`**, pour la
+  raison qui l'a fait tomber là-bas : le navigateur ne compose aucun geste depuis une source — il
+  n'y a rien à envoyer ;
+- **`location` dit où elle est**, ce que `card` n'a pas besoin de dire : un item-carte est sur la
+  Chain par définition (354), une source est *quelque part*. La grammaire est `{zone}:{index}` avec
+  le vocabulaire fermé de `ZoneId` — `base:0`, `legend_zone:1`, `trash:0`, `battlefield:1` (une unité
+  **à** un lieu, 141.1.a.1), `battlefield_zone:1` (le carton du lieu lui-même, 107.2), et `chain`
+  **sans index** puisque la 330.1 n'en fait exister qu'une ;
+- **la clef est TOUJOURS présente**, `null` compris — comme `suspended`, et pour la même raison :
+  ici « il n'a pas de source » et « la question ne se pose pas » sont la même chose. Deux champs
+  décrivant la même carte seraient deux vérités à tenir d'accord, d'où le `null` sur un item-carte
+  que `card` décrit déjà ;
+- **rien ne fuit, et sans garde à écrire** : la recherche ne visite que des zones dont
+  `ZoneId::isPubliclyVisible()` répond `true` — la main (108.7), les deux decks et une Facedown Zone
+  sont hors d'atteinte par **construction**. Le Trash en fait partie (108.2.d) et il le fallait : un
+  Deathknell part d'une carte déjà morte (808.1.d.3), donc s'arrêter au Board rendrait `null` sur le
+  seul du corpus ;
+- **une source introuvable est un AVEU** — `{instanceId, cardId: null, name: null, location: null}` —
+  et jamais une clef manquante : trois `null` disent « je ne sais pas où elle est » là où une absence
+  se lirait « pas ta question ». Il est servi aux **deux** sièges, comme `suspended`.
+
+**ET UNE CLEF SUR CHAQUE CARTE DÉCRITE DEPUIS LE 2026-08-25 — `gestures`** (task-32, ⚖️ n°2 tranché
+par Raulnet, option A). C'est **ce que le siège qui regarde peut faire de CETTE carte** : une liste
+d'entrées portant `kind`, `rule`, de quoi composer l'identifiant (`destination`, `abilityIndex`,
+`stepIndex`) et un verdict `unavailable: null | {layer, reason, rule, detail}`.
+
+Elle existe parce qu'un **menu** doit énumérer là où un glissé n'a rien à énumérer : lister
+« Activer », « Jouer à la Base », « Déplacer vers Battlefield 2 » sans savoir lesquels le serveur
+offre ferait lire un `422` à chaque entrée qu'on n'a pas su griser. Sept choses, et un test tient
+chacune :
+
+- **c'est une PROJECTION de la même offre**, celle que `POST /action` vérifie et que le journal
+  consigne en `alternatives` — calculée une fois par requête, jamais une seconde énumération. Le
+  test la compare à l'émetteur réel plutôt que de le promettre en prose ;
+- **aucune entrée ne porte d'`id`.** Le navigateur compose `activate:{instance}:{index}` comme il
+  compose déjà `play:`, `move:` et `add:` — c'est le précédent de la 7a mot pour mot, et servir
+  l'identifiant tout fait ramènerait `legalActions` sous un autre nom ;
+- **`unavailable` est la forme exacte d'`unplayable`**, parce que c'est le **même producteur** :
+  deux vocabulaires pour un même verdict seraient deux choses à tenir d'accord, et le client
+  *imprime* l'identifiant sans le traduire ;
+- **un geste sans verdict est ABSENT, jamais grisé sans motif.** Il n'existe de verdicts que pour la
+  main, le Chosen Champion (quatre couches) et — **depuis le 2026-08-27** — une **activation** dont
+  la condition d'usage n'est pas satisfaite (377.2.b, task-41 tranche 2) ; une rune hors Main Phase
+  n'en a aucun, donc son entrée n'apparaît pas plutôt que d'apparaître sous une raison fabriquée ;
+
+  **Le verdict d'activation est le PREMIER qui ne parle pas d'une carte de main**, et il obéit à une
+  borne que les autres n'avaient pas à porter : il n'est servi **que si la restriction est le SEUL
+  obstacle**. Une capacité **impayable et** restreinte n'a aucune entrée du tout — la griser sous
+  « déjà Empowered » nommerait le second obstacle en taisant le premier, ce qui est exactement le
+  motif fabriqué que cette puce interdit. `RiftboundActivations::restrictedOn()` `#restriction`
+  garantit l'invariant, et une entrée rapportée sans restriction **lève** plutôt que d'inventer.
+
+  **Il gagne une SIXIÈME couche et un motif** : `layer: restricted` (377.2.b) et
+  `reason: already_empowered` (827.1.c.1). La couche n'est **pas** `not_now`, et c'est la
+  distinction qui compte pour un joueur : `not_now` promet une réponse qui change **au pas suivant**,
+  or un `[Empower]` refusé parce que sa source l'est déjà ne s'ouvrira ni au pas ni au tour suivant —
+  la 442 (Disempower) existe au règlement et n'a aucun handler. Les confondre enverrait attendre un
+  tour qui ne changera rien, ce que `cost_not_representable` évite déjà côté coût. Le motif nomme
+  l'**état** et non la règle, la stance de `card_already_exhausted` : `use_restricted` aurait été
+  exact et muet ;
+- **la clef est TOUJOURS présente, `[]` compris**, et c'est ce qui la distingue d'`unplayable` :
+  ce dernier est un verdict que le moteur ne calcule que pour le spectateur, donc son absence dit
+  « pas ta question » ; `gestures` est un **fait sur le spectateur**, et la réponse pour la carte
+  d'en face est « rien », qui est un `[]` et non un silence ;
+- **⚠️ elle rend `battlefields` DÉPENDANT DU SPECTATEUR**, ce que la puce « servi IDENTIQUE aux deux
+  sièges » ci-dessus disait de tout le champ. La **description** reste identique — il n'y a
+  toujours rien à masquer (107.1.d) — et seule cette clef diffère, parce que « que peux-**tu** faire
+  de cette carte » n'a pas la même réponse des deux côtés : la 144 ne laisse bouger que ses propres
+  unités. Les deux tests concernés comparent désormais la description et **nomment** `gestures`
+  comme la seule clef dépendante du siège, ce qui les rend plus précis qu'avant ;
+- **ET UNE CARTE PEUT DONNER DEUX ENTRÉES DEPUIS LE 2026-08-27 — `accelerate`** (task-42,
+  tranche 1, ⚖️ n°1 option A). Une unité à `[Accelerate]` (805) offre la forme **nue** et la forme
+  **déclarée** du même `play:`, et la seconde porte `accelerate: true` à côté de `destination` —
+  servie par **présence**, jamais à `false`, la stance d'`abilityIndex` et de `stepIndex`.
+
+  C'est la seule paire d'entrées de ce champ que `kind` et `destination` ne suffisent pas à
+  distinguer : même carte, même Location, deux prix. Sans cette clef, le menu afficherait deux
+  lignes identiques dont l'une coûte 1 Energy et 1 Power de plus. Elle est servie **parce que le
+  navigateur compose** — `play:{instance}:{location}:accelerate`, troisième segment — et pas pour
+  être affichée telle quelle.
+
+  **La clef est celle du COÛT et non un littéral** : la lecture boucle sur le vocabulaire fermé
+  (`AdditionalCost`), donc un second optionnel servira **sa** clef plutôt que de se faire passer
+  pour celui-là. Et la seconde entrée n'existe **que si le pool peut payer le total** (805.1.a.1) —
+  une offre doit être vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc une forme
+  impayable n'est pas grisée, elle est **absente** : ce n'est pas un verdict, c'est un coup qui
+  n'existe pas ;
+- **`chain.items[].source` ne la porte PAS**, et c'est la raison qui lui a déjà retiré l'`id` : on ne
+  compose aucun geste depuis une source, il n'y a rien à envoyer. Sa forme reste à **quatre** clefs,
+  celles de la 7a, et un test la tient désormais *jusque dans la projection* — les deux tests
+  précédents interrogeaient `RiftboundChainView` directement et n'auraient pas vu la différence.
+
+**`awaiting.detail` ne la porte pas non plus** : c'est une projection délibérément minimale de
+l'offre pour UNE question, verrouillée clef par clef. Une candidate y désigne un objet que
+`battlefields` décrit déjà, avec ses gestes — l'y poser en ferait une seconde copie.
+
+**Et `choice` (422.1.a) n'y figure jamais**, ce qui n'est pas un oubli : les candidates d'une
+défausse sont la **main** du choisissant (108.7), donc elles voyagent par `awaiting.detail`, masquées
+par siège. Le navigateur lit cette entrée-là où le serveur la sert réellement — deux sources parce
+qu'il y a deux masquages.
+
+**ET `seats[i].legend` EST UNE CARTE DÉCRITE DEPUIS LE 2026-08-25** (task-32), là où cette section
+écrivait « *`legend`, lui, reste un identifiant de corpus : une Legend ne se joue pas, et l'asymétrie
+est celle de la règle* ». **La règle citée n'a pas bougé et reste vraie de *jouer*** ; ce qui a
+changé est que *jouer* a cessé d'être la seule chose qu'on fasse d'une carte — la 107.4 met la Legend
+Zone sur le **Board**, la 107.4.c en fait un Game Object, et la 380 y vise ses capacités activées
+depuis la task-29.
+
+**Ce que l'ancienne forme coûtait est plus grave qu'un retard** : un identifiant de corpus n'a pas
+d'`instanceId`, donc aucun `data-instance-id` n'atterrissait sur ce nœud et **aucun geste ne pouvait
+s'y accrocher**. Un Legend n'arrivant jamais par une main (107.4.d), ses capacités seraient restées
+inatteignables **pour toujours** — le défaut exact que la task-29 avait trouvé côté offre, à l'autre
+bout de la même chaîne. C'est aussi, mesuré, la seule activation qu'une partie réelle atteigne
+aujourd'hui. La clef `unplayable`, elle, n'y est **pas** posée : une Legend ne se joue toujours pas.
+
+**Ce que le champ ne fait PAS dessiner** : aucun marqueur de blessure, de Might modifiée, de
+compteur de Buff ni de gear attaché. Le thème n'a pas de composant pour ça, et l'inventer dans `app.css` est ce que
+`.agent/frontend.md` interdit — la donnée est servie, le rendu est une remontée au design
+(`.agent/plateau.md`).

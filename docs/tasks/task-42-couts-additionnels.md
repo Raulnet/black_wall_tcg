@@ -1274,3 +1274,33 @@ d'une suite de gestes qu'une partie réelle produit, et **un siège CPU ne décl
 optionnel (il prend la première forme offerte, la nue). Le geste est donc éprouvé au moteur, en
 unitaire côté JS, et de bout en bout sur le chemin HTTP (`tests/Api/GameSessionAccelerateTest.php`,
 depuis un plateau monté à la main). Ce qui le débloquera est la **task-44**, pas une carte.
+
+### Le Total Cost servi et la clef `anyPower` — déménagé de `.agent/routing.md`
+
+**ET SON `detail` SERT UN TOTAL ET NON UN IMPRIMÉ DEPUIS LE 2026-08-27** (task-42, tranche 1) :
+`energy` et `power` portent le Total Cost de la **356**, c'est-à-dire l'imprimé **plus** les coûts
+additionnels que le joueur a déclarés à l'étape 2 (356.2.b.1). **Aucune clef ne bouge**, et c'est le
+point : la sous-tranche 5.1.3 promettait que « *la 357.2 posera un `discard` ou un `kill` de coût
+additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi* », et un coût additionnel
+en **ressources** ne pose même pas de clef — il change le **nombre**.
+
+Un client qui lirait le coût imprimé de la carte taperait donc une rune de moins et resterait devant
+un item Pending indéfiniment. Il n'a rien à lire : le reste-à-payer est servi, et il l'était déjà.
+
+**ET L'ATTENTE `pay` A GAGNÉ UNE QUATRIÈME CLEF LE 2026-08-29 — `anyPower`** (task-42, tranche 2 ;
+809.1.c.1). Elle porte le surcoût de `[Deflect]` : un Power que la règle laisse payer dans
+**n'importe quel** domaine. Quatre choses, et un test tient chacune :
+
+- **elle est ABSENTE quand rien ne taxe**, jamais `0` — la stance de `paidWith` mot pour mot : un
+  zéro se lirait « on a regardé et il n'y a rien d'autre à payer », ce qui est une réponse, et la
+  question ne se pose que si une cible à `[Deflect]` a été désignée (355.8) ;
+- **elle n'entre PAS dans `power`**, et ce n'est pas un choix de forme : les clefs de `power` sont
+  le vocabulaire fermé des **domaines** (`ZoneId` et `CardCost` `#domaine`), et « n'importe lequel »
+  n'en est pas un. Y écrire `any` ferait passer un non-domaine pour un domaine — un écran qui
+  dessine une icône par couleur n'en aurait aucune, et un lecteur qui somme les valeurs compterait
+  juste par accident ;
+- **elle ne dit pas COMMENT payer**, comme les trois autres : c'est un nombre, et la façon de le
+  couvrir reste les `add:*` que l'offre porte déjà. Aucun rang n'est composé pour le joueur, ce que
+  la 5.1.3 a retiré et qui ne revient pas ;
+- **aucune ligne de JS ne bouge avec elle.** Le navigateur imprime ce reste-à-payer, il ne le
+  compose pas — donc une clef de plus est une clef de plus à afficher, et rien à décider.

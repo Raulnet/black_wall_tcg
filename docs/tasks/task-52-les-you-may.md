@@ -553,3 +553,38 @@ sous `kind = pay` **à côté** de `most_runes_ready` : les deux servent la mêm
 sont — il restait donc un geste à faire, et ce siège ne le fait pas *parce que sa politique ne paie
 jamais*. `alternatives` porte les deux, donc une mesure distingue après coup « il ne pouvait pas
 payer » de « il a choisi de ne pas payer », ce que la task-12 a donné à `pass_always`.
+
+### La troisième source de l'attente `pay` et ses deux réponses — déménagé de `.agent/routing.md`
+
+**ET L'ATTENTE `pay` A GAGNÉ UNE TROISIÈME SOURCE ET DEUX RÉPONSES LE 2026-08-31 — le coût
+OPTIONNEL d'une capacité déclenchée** (383.3.a ; task-52, tranche 1). **Aucune clef ne bouge**, et
+c'est le ⚖️ n°1 : le vocabulaire d'`AwaitingKind` est fermé (§12.12) et rien de ce que la 383.3.a
+demande ne le tord — le siège attendu est le contrôleur d'un item Pending (337.1), la question
+porte un reste-à-payer, et les `add:` de la 444.2.c y répondent déjà.
+
+Ce que la tranche ajoute est **deux actions dans la même offre**, à côté des `add:` :
+
+| Action | Règle | Quand elle est offerte |
+|---|---|---|
+| `basecost:pay:{instance}` | 383.3.a | **seulement si le pool couvre** — une offre doit être vraie |
+| `basecost:decline:{instance}` | 383.3.a.2 | **toujours** — la règle laisse renoncer quel que soit le pool |
+
+Quatre choses, et un test tient chacune :
+
+- **l'attente se pose MÊME quand le pool couvre**, à l'inverse de la 444 (⚖️ n°3) : payer sans
+  demander déciderait *oui* à la place du contrôleur, or la 383.3.a lui donne le choix. C'est la
+  seule attente de ce contrat dont un « il n'y a rien à demander » serait faux ;
+- **`decline` n'est PAS un `unplay:`**, et les deux ne se confondent que de loin : la 444.2.a défait
+  un **acte de jeu** (358.5), or personne n'a joué cette capacité — la 383.3.a.2 la déclare « *to
+  have not triggered* ». Deux règles, deux verbes, et le client **imprime** celui qu'on lui sert ;
+- **aucune des deux ne porte d'`instanceId`**, alors que leur identifiant en contient un — la seule
+  entrée d'offre de ce dossier dans ce cas, et c'est une décision. La clef `instanceId` dit « *ce
+  geste se fait SUR cette carte* », ce dont `gestures` tire le menu contextuel ; ici la carte est la
+  **source** d'une capacité (400) et ce qu'on décide porte sur la **capacité**, qui quitte la Chain
+  sans que la carte bouge (377.3.a.1). « Décliner » dans le menu d'une unité en train de se battre
+  serait exactement l'entrée qu'un menu ne doit pas faire croire
+  (`RiftboundTurnActions` `#pas-un-geste-de-carte`) ;
+- **le navigateur compose depuis `chain.items[]`**, là où la surimpression de §12.13 dessine déjà
+  l'item Pending et où `unplay:` est composé depuis la sous-tranche 5.3. **Cette ligne de front
+  n'est pas écrite**, et l'écart est daté ici plutôt que promis : c'est celui que la 5.5 avait
+  laissé à `target` avant la 7a, et il ne concerne aucun siège CPU.
