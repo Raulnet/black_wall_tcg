@@ -96,10 +96,25 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  * propre nom aurait demandé un second genre que rien au règlement ne sépare — la 410.1 offre les
  * quatre gestes au même moment et au même joueur.
  *
+ * <a id="il-a-un-voisin"></a>
+ * **DEPUIS LA TASK-69, L'AVEU A UN VOISIN QUI ACTIVE, et c'est ce qui le rend mesurable.**
+ * {@see OrderedMainPhasePolicy} porte les deux ordres où `Activate` figure
+ * (`first_play_activate_move`, `first_play_move_activate`), donc « ne jamais activer » cesse d'être
+ * la seule chose que ce moteur sache faire de la 378 : c'est désormais **une** réponse parmi trois,
+ * comparable à `game:measure` comme `keep` l'est à `unplayable_first_turn`.
+ *
+ * **Ce que le voisin avoue à son tour** : « la première activation offerte » n'est pas un jugement
+ * non plus — il ne répond ni au *quand* ni au *si* de la 378, il active dès qu'on lui en offre une.
+ * L'aveu n'a donc pas été levé, il a été **déplacé d'un cran** et nommé
+ * ({@see OrderedMainPhasePolicy} `#aveu`).
+ *
  * **Ce que l'aveu coûte est MESURABLE, et c'est ce qui le distingue d'un silence** : les
  * activations offertes sont consignées dans les `alternatives` du journal comme tout le reste, donc
  * « il n'avait rien à activer » et « il a choisi de ne pas activer » se lisent après coup — le même
  * bénéfice que la task-12 a donné à `pass_always` en lui donnant enfin des Reactions à décliner.
+ *
+ * **Elle reste le défaut de `deck_plan`**, et ça se décide sur un chiffre et jamais ici : voir la
+ * mesure de `docs/tasks/task-69-un-siege-cpu-qui-active.md` et le ⚖️ n°3 qu'elle applique.
  *
  * Le jour où un `CardScorer` existe, c'est un `case` de plus dans `ORDER` — ou mieux, un choix qui
  * ne se lit pas dans un ordre déclaré.
