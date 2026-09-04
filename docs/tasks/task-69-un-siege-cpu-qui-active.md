@@ -55,6 +55,32 @@ la première chose à compter (« *il n'avait rien à activer* » contre « *il 
   **L'ordre entre `Activate` et `Move` n'est pas cosmétique** : il décide lequel des deux gestes
   une unité fait dans son tour.
 
+<a id="caitlyn"></a>
+**Ce que l'ordre ne peut PAS résoudre, et qui borne cette task (Raulnet, 2026-09-05, sur des
+cartes).** Deux unités veulent l'inverse l'une de l'autre : `Lee Sin, Ascetic` (« *exhaust : Buff
+me* ») activerait avant de bouger, `Caitlyn, Patrolling` (« *exhaust : Deal damage equal to my Might
+to a unit at a battlefield. Use this ability only while I'm at a battlefield* ») ne peut activer
+**qu'après** être arrivée — et une fois épuisée, elle ne bouge plus. Trois conséquences à écrire
+plutôt qu'à découvrir :
+
+- **la restriction est déjà lue par l'OFFRE**, pas par la politique : « *only while I'm at a
+  battlefield* » est une `ActivationRestriction` (377.2.b), donc en base l'activation de Caitlyn
+  n'est **pas offerte** (ou l'est en `unavailable: restricted`), et l'ordre `[Play, Activate, Move]`
+  passe au Move sans rien perdre — elle activera au tour suivant, prête au Battlefield. L'ordre ne
+  décide donc que du cas où **les deux sont offerts** dans le même pas ;
+- **le combo est ce qu'un aveu ne verra jamais** : Caitlyn épuise pour frapper, puis un effet la
+  déplace sur un autre Battlefield **et la readie**, et elle frappe à nouveau. Aucune liste
+  `ORDER` ne sait qu'une seconde activation devient possible *parce qu'*une carte de la main la
+  rendra prête — c'est un jugement sur deux cartes, exactement la 378 telle que
+  `#never-activates` la décrit, et c'est le cas d'usage d'un **scoreur** qui lit la main. Hors
+  périmètre, nommé pour que la mesure du point 5 soit lue avec ça en tête : un aveu qui active
+  « la première offerte » peut **perdre** contre un aveu qui n'active pas, et ce ne sera pas une
+  preuve que l'activation est mauvaise ;
+- **la mesure compte les deux directions** : activations jouées, mais aussi Moves *rendus
+  impossibles* par une activation (une unité épuisée par sa capacité qui n'a plus bougé) et
+  activations *rendues impossibles* par un Move — deux colonnes de plus dans le tableau du point 5,
+  lisibles dans le journal (`alternatives` avant, offre après).
+
 ## Spécification — trois tranches, un commit chacune
 
 ### T1 — un second aveu, paramétré par son ORDRE
