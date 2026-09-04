@@ -355,3 +355,17 @@ Tout ce que le cadrage nomme, plus deux constats de mesure :
 - **15 tests de `tests/Api/DeckChainsControllerTest.php`** rouges **sur `d468f50` comme ici**, en
   base de test reconstruite — probablement le même défaut que le précédent. Aucun n'est touché par
   cette task, et aucun n'a été « réparé » pour rendre un rapport vert.
+
+<a id="rouges-du-worktree"></a>
+**⚠️ CORRECTION DATÉE (Fable, 2026-09-04, après le merge `dec4456`) : ces deux rouges N'EXISTENT PAS
+sur `main`.** Rejoué à la racine après le merge, artefacts CardAst **régénérés** (`riftbound:ast:generate`)
+pour que le vert ne soit pas celui d'une copie périmée : `DeckChainsControllerTest` **23/23 verts**,
+`riftbound:playbook:derive` rend « 36 decks — 0 écrit, 26 inchangés, 10 sans chaîne » (le playbook de
+`Vex Champion Deck` est celui que l'étude dérive encore), et la coverage reste 35 / 215 / 930. Les deux
+sont donc un état de l'**environnement du worktree** — sa copie des artefacts (`Resources/Knowledge/
+CardAst`, gitignorée, générée par root dans son conteneur) et non un défaut du dépôt ; la cause exacte
+de l'écart côté worktree n'est pas établie. Ce que ça change : la mesure Vex contre Vex ci-dessus
+reste valable **telle qu'elle est prise** (sous `unplayable_first_turn`, une politique nommée), mais
+son motif « le playbook est cassé » est faux — elle aurait pu se prendre sous `deck_plan`. La
+task-66, livrée le même soir depuis un autre worktree, a rencontré les **mêmes 15 rouges** avec le
+même verdict sur `main`.
