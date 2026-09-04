@@ -37,9 +37,12 @@ tri inconnue ne peut jamais atteindre le query builder.
 
 **`domain` accepte un TABLEAU sur `/cards`** (`domain[]=4&domain[]=6`, la forme scalaire
 `domain=4` restant lue) : plusieurs domaines cochés sont une **union** — au moins un des
-domaines —, une puce supprimable chacun, et le contrôle est le groupe de badges-bascules de
-`getdesign.md` §10.2. L'autre lecture, l'**identité de deck** (103.1.b, « toutes les cartes
-d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
+domaines —, une puce supprimable chacun, et le contrôle est une **liste déroulante à cases à
+cocher** (task-67, un revirement daté de `getdesign.md` §10.2). Les domaines y sont listés dans
+l'ordre que le jeu **énumère** et non dans l'alphabet, porté par `domain.position` que
+l'importeur du plugin écrit et sur lequel `DomainRepository::findAllOrdered()` trie — donc tout
+écran qui liste les domaines en hérite. L'autre lecture, l'**identité de deck** (103.1.b,
+« toutes les cartes d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
 (`RiftboundCatalogFilter::$identityDomainIds`).
 
 ### Le jeu courant est en session, tout le reste est dans l'URL

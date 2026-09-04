@@ -145,3 +145,85 @@ remplacer par « la liste déroulante à cases (task-67) » en une phrase, au pr
   cette task.
 - **Le design** : §10.2 doit être relu par la spécification ; ce dossier date le revirement, il
   ne réécrit pas `getdesign.md`, qui est un livrable resynchronisé (`.agent/frontend.md`).
+
+---
+
+## Livrée le 2026-09-05 — deux tranches, deux commits
+
+| Tranche | Commit | Ce qu'elle a rendu vrai |
+|---|---|---|
+| T1 | `e1ed03a` | `domain.position`, écrite par l'importeur du plugin depuis la liste fermée de la 164.1 ; `findAllOrderedByName()` **renommée** `findAllOrdered()`, ses deux appelants suivis |
+| T2 | `d4be102` | le `dropdown` à cases à cocher, `card-filters.js` et son test supprimés, `CardListPageTest` réécrit |
+
+## Mesures
+
+Toutes prises dans la stack isolée du worktree (`docker compose` projet `t67agent`, port 8067),
+avant et après, jamais déclarées.
+
+| Mesure | Avant | Après | Écart |
+|---|---|---|---|
+| `make test SUITE=core` | 115 tests / 15 209 assertions | **119 / 15 230** | +4 tests (2 en T1, 2 en T2) |
+| `make test` (total) | 2 386 | **2 390** | +4 |
+| `make js` (`js-test`) | 239 tests | **234** | −5 : les cinq de `card-filters.test.js` |
+| `make stan` | 0 erreur | **0 erreur** | aucun |
+| `make cs-check` | 0 fichier | **0 fichier** | aucun |
+| `make test-suites-check` | vert | **vert** (2 390 = 1 553 + 219 + 499 + 119) | aucun |
+| `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css` | 2 fichiers (`theme-neon-rift.css`, `_tokens-extract.css`) | **les mêmes 2** | aucun — zéro couleur littérale ajoutée |
+
+**`make effects-coverage` n'a pas bougé et n'avait aucune raison de bouger** : 1 180 cartes,
+**35 jouables avec effet, 215 exécutables sans effet, 930 refusées**, avant comme après. Cette
+task ne touche ni la grammaire, ni le compilateur, ni `src/Plugin/Riftbound/Game/` — l'écart est
+nommé même s'il est nul, ce que la discipline du dépôt demande.
+
+### Le contrôle à l'écran (`make db` sur la stack du worktree)
+
+`/cards?domain[]=7&domain[]=1` (Order + Chaos) :
+
+- les sept lignes sont rendues dans l'ordre **Fury, Calm, Mind, Body, Chaos, Order, Sans
+  couleur** — la 164.1, puis le domaine sans rang ;
+- **deux cases cochées**, **deux puces**, le bouton porte les deux symboles et « 2 domains » ;
+- l'en-tête dit `422 of 1181` ;
+- la page 2 (`/cards?domain[0]=1&domain[1]=7&page=2`) garde **les deux** cases cochées ;
+- `/cards?game=1&domain=4` rend **213 cartes**, exactement comme à la task-66 — la forme
+  scalaire est intacte ;
+- `/cards?domain=4` fait lire « **1 domain** » et non « 1 domains ».
+
+### Un rouge NON REPRODUIT HORS DU WORKTREE
+
+`make test` rend **15 échecs dans `tests/Api/DeckChainsControllerTest.php`**. Ils ne sont pas de
+cette task, et ce n'est pas une supposition : les mêmes 15, tête pour tête, tombent au **commit
+de base `0d67bc9`** avec le code de cette task retiré (`git checkout 0d67bc9 -- src tests
+migrations templates public`, puis le même appel). C'est l'état de ce worktree ; le dépôt
+principal n'a pas été interrogé. **Aucun de ces tests ne touche aux domaines** — ils portent sur
+les chaînes d'un deck et son playbook.
+
+## La remontée au design — `getdesign.md` §10.2 est contredit (2026-09-05)
+
+§10.2 prescrit les six domaines **à plat**, en badges-bascules, et refuse nommément « un
+`<select multiple>` ». La forme livrée ici n'est pas un `<select multiple>` — elle garde le
+symbole et la couleur du badge, et le libellé écrit que §17.2 exige — mais elle **range les six
+valeurs derrière un bouton**, ce que §10.2 ne dit nulle part.
+
+Ce que la spécification doit trancher, et que ce dossier ne tranche pas :
+
+- **est-ce que le revirement vaut pour les DEUX écrans ?** Le deckbuilder
+  (`templates/deck/build.html.twig`) garde ses badges-bascules à plat — la task-67 ne le touche
+  pas, hors périmètre — donc `/cards` et `/decks` présentent aujourd'hui le **même** vocabulaire
+  fermé sous deux formes différentes. C'est un écart d'interface, pas un défaut de code ;
+- **ce qu'un bouton refermé doit dire.** La forme à plat montrait l'état en permanence ; celle-ci
+  le résume en symboles plus un compte. Les symboles sont `aria-hidden` et doublés d'un texte
+  (§17.2), mais §10.2 n'a jamais eu à décrire un état **résumé** ;
+- **le JS devient obligatoire.** Un `dropdown` Bootstrap ne s'ouvre pas sans son script, là où
+  les badges-bascules dégradaient proprement (l'état rendu par Twig restait celui de l'URL, et le
+  formulaire renvoyait ce qu'il avait reçu). Le prix est accepté par le ⚖️ n°1 ; il appartient à
+  la spécification de dire s'il l'est en général.
+
+`getdesign.md` n'est **pas** réécrit ici : c'est un livrable resynchronisé hors du dépôt
+(`.agent/frontend.md`), donc un correctif y serait perdu en silence à la prochaine copie.
+
+## Journal des .agent
+
+`.agent/routing.md` § « Les vues collection filtrent par la query string » nommait encore « le
+groupe de badges-bascules de `getdesign.md` §10.2 » pour `/cards`. La phrase est **remplacée au
+présent** — une liste déroulante à cases, et l'ordre que le jeu énumère plutôt que l'alphabet.
+Aucun autre `.agent/` n'a bougé.
