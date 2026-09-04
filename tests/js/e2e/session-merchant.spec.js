@@ -10,7 +10,7 @@
  * > **⚠️ ET LE PARCOURS DEMANDÉ EST IMPOSSIBLE, mesuré avant d'écrire une ligne de spec.** […]
  * > 1. le marchand n'est plus jouable depuis une main (`role:none`) […] 2. sa capacité ne compile
  * > pas, donc même posé à la main il ne poserait aucune question.
- * > (`.agent/plateau.md#marchand-impossible`)
+ * > (`docs/tasks/task-39-cout-de-base-declenchee.md#marchand-impossible`)
  *
  * Les deux murs sont tombés ensemble — le rôle **niché** du déclenchement et la lecture de son
  * `cost_gated` comme le **coût de base** de la 383.3.b. Le plateau pré-monté `marchand-bouge` est

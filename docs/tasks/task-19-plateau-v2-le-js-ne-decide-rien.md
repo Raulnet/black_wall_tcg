@@ -5368,3 +5368,248 @@ poser depuis 5.1.1.
       sans jamais consulter `advanceable()` — leurs chiffres de longueur et d'issue sont indemnes du
       défaut. Mais elles n'ont jamais rien dit de ce qu'un **écran** en voyait, et c'est cet écart-là
       qui vient d'être payé.
+
+### Le plateau v2, tranche par tranche — déménagé de `.agent/plateau.md`
+
+**La tranche 1 est livrée le même jour** (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`) :
+le squelette — charger l'état, rendre le plateau, avancer d'un tour à la fois derrière un bouton —
+sept modules sous `public/js/session/` et **aucun geste de jeu**. Les sept tranches suivantes y sont
+ordonnées, avec le ⚖️ de la cinquième (le PLAY, qui retire `legalActions` et `pay:N`) à poser avant
+de l'écrire.
+
+**La tranche 2 suit dans la foulée** — le Mulligan (117), donc le premier geste que ce front envoie
+et le premier `422` qu'un joueur y lit : la modale n'applique **aucun** plafond (117.1 est une règle,
+elle est au moteur), elle **compose** l'identifiant canonique `declared:…` au lieu de le chercher
+dans `legalActions`, et le refus s'affiche dans la modale avec son code fermé et sa règle.
+
+**La tranche 3 ajoute le premier geste du TOUR** — finir le sien (305), et c'est **un seul** bouton
+parce que « passer » et « finir le tour » sont le même mot : la Main Phase est la seule position qui
+attende un joueur (410.1), donc la passer termine ce qui restait à décider. Il est toujours présent,
+actif quand `awaiting` nomme ce siège, et **éteint avec la ligne d'attente pour `title`** — ce qui
+n'est pas une légalité calculée à l'écran mais `awaiting` rendu une seconde fois, sous forme
+d'affordance. Il n'envoie **que** la 305 : `chain:pass_priority` (339) et `showdown:pass_focus`
+(347.2) sont deux autres passes et deux autres tranches, et un test unitaire tient les deux cas.
+
+> **Amendement du 2026-08-20 (sous-tranche 5.4)** : ce bouton porte désormais **deux** verbes — sous
+> une attente `reaction` il dit « Passer » et envoie `chain:pass_priority` (338.1.b, 339), et le
+> bandeau `.rb-bd-turn__alert` de la task-12 (« Vous pouvez réagir », 309.1.a) a enfin son
+> producteur. Ce n'est pas un second bouton : UX §41 veut l'action qui permet de continuer toujours
+> au même endroit, donc c'est le **verbe** qui suit `awaiting` et non le nombre de contrôles. Le
+> reste du paragraphe tient mot pour mot, `showdown:pass_focus` compris — les trois passes restent
+> trois identifiants, et le test unitaire en tient maintenant trois.
+
+**La tranche 6 (2026-08-21) donne au plateau son second glissé** — le Standard Move (144) — et au
+bouton unique son **troisième** verbe, « Passer le Focus » (347.2). ⚖️ Raulnet : **zéro `src/`**, le
+moteur étant complet des deux côtés depuis la task-06, et **aucune lecture `state.*` nouvelle**.
+Trois choses valent d'être retenues d'ici : `move:` n'a **pas** de forme sans destination, donc
+l'aire ne s'allume pas pendant un Move et un lâcher dedans ne compose rien (la seule différence de
+grammaire avec la 5.2) ; le refus `listener_event_unemitted` du Move retenu
+(`.agent/moteur.md#grain-action` cas 2) a enfin sa **voix**, un toast, ce que la 5.5 avait laissé
+sans porte ; et le chemin sans souris est un **armement** — Entrée sur l'unité, les Locations
+deviennent des commandes, Entrée sur l'une d'elles, Échap pour renoncer. C'est la première tranche à
+consommer les plateaux pré-montés de la task-22 (deux checkpoints, `move-offert` et
+`showdown-focus`, 100 pas joués une fois en 0,965 s).
+
+**La tranche 7a (2026-08-22) rouvre la porte que la 5.5 avait fermée en la nommant** — choisir une
+cible (355.8). C'est la première tranche depuis la 5.1 à toucher `src/`, et pour une seule raison :
+un rang d'instruction n'est **pas composable** sans connaître l'instruction pendante, donc c'est le
+seul geste de ce chantier dont le front ne pouvait pas fabriquer l'identifiant tout seul. L'attente
+sert désormais sa question (`awaiting.detail` = `{stepIndex, source, candidates}`, ⚖️ n°1 forme
+pleine, aucune clef `id` : le front compose), l'écran marque les candidates avec `.fx-target` — **du
+thème**, section 30.4, la deuxième des trois affordances de UX §94 — et la ligne d'attente dit qui
+demande. Deux choses valent d'être retenues : la question **ouverte gagne le nœud** quand deux
+modules promettent une activation sur la même carte (`target.js` retire `data-move-gesture`, que
+`move.js` repose à l'état suivant), et l'unique ligne de CSS écrite est un **symptôme** — en Closed
+State le thème atténue tout le plateau depuis que `[data-playable]` n'a plus de producteur, y compris
+la carte qu'on demande de désigner.
+
+**La tranche 7b (2026-08-24) donne au plateau son TROISIÈME glissé** — la défausse (422.1.a), de la
+main vers la case Trash —, et c'est le premier geste de ce dossier qui réponde à une question posée
+**au milieu d'une résolution** (419.3). Trois choses valent d'être retenues :
+
+- **la question est servie ET MASQUÉE.** `awaiting.detail` porte `{stepIndex, remaining, source,
+  candidates}` pour le siège attendu, et la clef est **absente** pour l'autre (⚖️ n°1, Raulnet
+  2026-08-22) : les candidates sont une main (108.7), et la 422.1.a dit « *may use Private
+  Information* ». Le module n'a donc rien à masquer lui-même — il ne reçoit rien à masquer, ce qui
+  est la seule façon sûre ;
+- **une carte de main promet deux gestes, et un seul part.** Toute carte de la main du spectateur
+  est saisissable (`drag.js`), et une candidate en est une : `discard.js` retire
+  `data-play-gesture` à ce qu'il claime, `drag.js` le repose à l'état suivant. C'est la règle que la
+  7a avait posée pour le Move — **la question ouverte gagne le nœud** — appliquée une seconde fois,
+  et donc devenue une discipline plutôt qu'un cas ;
+- **zéro ligne de CSS**, comme la tranche 6 : la case Trash prend `.fx-drop` (« emplacement valide »,
+  RFT-UX-004) et les candidates `.fx-target` (« les candidats éligibles », section 30.4), les deux du
+  thème. **Une remontée reste** : `.fx-target` a été écrite pour une carte du **plateau** et sert ici
+  une carte de **main**, qui est un overlay hors du cadre — la marque tient parce qu'elle ne dépend
+  que de la classe, mais le design n'a jamais été consulté sur ce cas-là.
+**La tranche 8 (2026-08-24) ferme la reprise du plateau — lire la partie, et y revenir.** C'est la
+dernière, et elle a une propriété qu'aucune autre n'a eue : **tout existait déjà**, côté serveur
+comme côté gabarit. Les quatre hôtes que la suppression du 2026-08-16 avait gardés vides — le
+tiroir de journal, le tiroir du Trash, la colonne d'outils, la surimpression de la Chain — ont
+désormais leur producteur, et **aucun hôte de cet écran n'est plus inerte**. Quatre lecteurs, un
+seul geste d'écriture, deux champs de projection (⚖️ n°1 et n°2, option A), et quatre propriétés de
+CSS dont aucune n'est un composant.
+
+Quatre choses valent d'être retenues :
+
+- **le temps 3 du cycle du plan a enfin son lecteur**, celui que `.agent/plan-de-deck.md` nomme
+  depuis la task-15 : le tiroir de journal rapproche `detail.plan.version` (ce qui a décidé) de
+  `seats[i].plan.version` (ce que le dépôt dérive, ⚖️ n°1) et **signale la dérive**. Il compare
+  **deux chaînes servies** — aucun `.playbook.json` lu, aucune empreinte recalculée : le précédent
+  du surlignage, « ne comparer que des identifiants », appliqué une fois de plus ;
+- **la surimpression MENTAIT sur la hauteur de la pile, et rien ne pouvait le dire.** L'état
+  pré-monté `cible-attendue` tient **deux** items — un sort et une capacité déclenchée posée
+  par-dessus — et l'écran en montrait un : `cardItems()` filtrait par sorte. Le défaut était
+  invisible parce que rien ne l'affichait, et il est tombé au premier passage du parcours neuf ;
+- **le voile de §12.13 volait les clics de tout le plateau**, ce que la 5.3 avait constaté sans le
+  corriger (« à `z-index: 29` sur toute l'aire, il prendrait les clics des runes que le joueur doit
+  précisément taper »). Le correctif n'est pas un `if` mais `pointer-events: none` : `aria-hidden`
+  dit déjà que c'est une teinte, et une teinte qui vole les clics **est** la modale que UX §54
+  refuse. Remontée n°1 de la tranche ;
+- **la discipline « la question ouverte gagne le nœud » sert une TROISIÈME fois** — la case Trash
+  porte deux gestes (ouvrir le tiroir, recevoir un glissé de défausse), et c'est le tiroir qui cède.
+  Posée par la 7a pour le Move, appliquée par la 7b à la main, elle n'est plus un cas mais une règle.
+
+**La tranche 4 rend le premier geste qui touche une RESSOURCE** — les deux capacités de la 164.2
+(épuiser une rune pour 1 Energy, la recycler pour 1 Power de son domaine) et leurs deux annulations,
+au clic gauche, au clic droit, et au clavier. Elle porte aussi un **correctif transversal décidé par
+Raulnet** : la modale de détail d'une carte ne s'ouvre plus au **clic** sur cet écran — un clic sur
+le plateau est un geste de jeu, et elle s'ouvrait par-dessus — mais à la touche `I`, sur la carte
+survolée ou focalisée. Trois remontées au design en sortent : une rune **flottante** (recyclée et
+encore reprenable) n'a aucune marque dans le thème alors que les compteurs la comptent, le curseur
+du plateau promettait un clic sur toute carte des deux sièges, et la modale partagée **ne finit
+jamais son ouverture** sous ce thème — donc ni `Échap` ni `hide()` ne la referment, ce qui vaut
+probablement aussi pour les écrans de deck.
+
+### Poser une carte, déplacer une unité, cliquer une cible — déménagé de `.agent/plateau.md`
+
+<a id="poser-une-carte"></a>
+**Un rendu est LIVRÉ, et il a demandé une tranche moteur d'abord — « poser une carte »
+(355.2, demande de Raulnet du 2026-08-16).** Une unité choisit désormais où elle entre — sa
+Base ou un Battlefield qu'elle contrôle, la 355.2.a mot pour mot — et le geste est un
+glisser-déposer : on prend la carte, on la pose, l'annonce et le choix se font ensemble, ce
+que la règle décrit (la 355.2 est l'étape 2 du Process of Play, faite à l'annonce).
+
+**Ce qui manquait n'était pas le front mais la QUESTION** : `PlayLocation` portait les deux
+formes depuis la task-03 et `PlayCard` refusait déjà la mauvaise, mais
+`RiftboundPlayableCard::location()` rendait `base()` en dur — le cas légal levait même une
+`LogicException`. La task-06 avait fait tomber le dernier obstacle (`Battlefield::$units`,
+puis un contrôleur) sans que personne ne rouvre la question.
+
+L'action porte la destination — `play:{instance}:{location}` — et **pas une attente de plus** :
+un choix fait à l'annonce se porte par l'action qui annonce, exactement comme
+`move:{instance}:{location}` le fait pour la 144.4. Un **sort** garde `play:{instance}` tout
+court : la 355.2 dit « *For Units* », et lui donner une destination nommerait un choix que la
+règle ne lui offre pas.
+
+**Trois choses trouvées en le posant, dont deux qui ne se devinaient pas.**
+
+- **Les bandes de Battlefield étaient rendues VIDES**, et c'est un défaut plus vieux que la
+  tranche : depuis le Standard Move de la task-06, une unité qui marchait sur un battlefield
+  **disparaissait de l'écran** alors que le moteur la rangeait bel et bien. Le drop l'aurait
+  rendu spectaculaire — la carte se serait évaporée au bout du geste qu'on venait de faire.
+  `buildBattlefields()` les peuple, en lisant `controllerIndex` et jamais une convention de
+  position : la 141.1.a.1 met les unités des deux joueurs au même endroit ;
+
+  <a id="battlefields-servis"></a>
+  **Elle les peuple depuis `projection.battlefields` DEPUIS LE 2026-08-25** (task-23,
+  tranche 0, ⚖️ n°3) et non plus depuis `state.battlefields` : la clef du contrôleur change
+  avec la source (`units[].controller` au lieu de `units.cards[].controllerIndex`), et la
+  garnison arrive **décrite** par le serveur. C'était la dernière lecture du snapshot brut de
+  cet écran, et le grep `state.` sur `public/js/` ne rend plus que `projection.state` — les
+  deux axes de la 310, qui portent le même mot et ne sont pas le snapshot ;
+- **le thème avait posé `.is-dragging` D'AVANCE**, dans `rb-bd-hand.css`, sous un commentaire
+  qui disait « pour que le glisser-déposer n'ait pas à réécrire la géométrie quand il
+  arrivera ». Il est arrivé, et il l'emploie tel quel — la seule marque des trois qui n'ait
+  rien coûté ;
+- **le chemin sans souris a dû S'ÉTENDRE et pas seulement survivre.** Le panneau de sélection
+  rendait UN bouton `Play` (un `find()` sur `legalActions`) ; avec deux Locations il en aurait
+  joué une en silence. Il en rend un par destination — c'est le défaut que cette section avait
+  prévu pour `move:`, arrivé ici en premier.
+
+**À remonter au design** : le thème allume un emplacement valide sur `.rb-bd__slot`
+(`.fx-drop`, RFT-UX-004), mais une case de Battlefield est un `.rb-bd__bf` et n'en est pas
+un ; et il n'a aucun **état de survol** pour dire *laquelle* de ces cases recevra la carte.
+Les deux vivent dans `rb-bd-drop.css` en attendant.
+
+**Le SECOND glissé est livré — « déplacer une unité » (144, tranche 6, 2026-08-21).** Même
+geste sur une carte déjà posée, même vocabulaire de cible, un verbe de plus
+(`move:{instance}:{location}`), et **zéro ligne de CSS** : c'est la seule tranche de front du
+chantier dont on puisse le dire, parce que les deux marques dont elle avait besoin étaient
+dans le thème **sans producteur** — `.fx-source` (« la source qui demande ») et `.fx-drop`
+(« emplacement valide »), les deux premières des trois que UX §94 demande (section 30.4).
+
+Deux manques restent, et ce sont ceux que la 5.2 avait déjà nommés, vus d'un cran plus loin :
+
+- **rien à l'écran ne dit *où* une case enverra la carte.** Le chemin sans souris l'annonce par
+  `aria-label` (« Déplacer *X* vers Battlefield 2 (144.4) ») : un lecteur d'écran l'entend, un
+  œil ne le lit pas. C'est l'affordance de destination que la task-06 avait déjà réclamée pour
+  `move:` et que la 5.2 a payée pour `play:` sans la rendre visible ;
+- ~~**le libellé ne peut pas nommer le Battlefield**, seulement son rang~~ — `projection` ne
+  décrivait pas les battlefields du tout, donc l'écran n'avait que l'index de `PlayLocation`.
+  C'était la dette `projection.battlefields` vue depuis un **troisième** endroit (les deux
+  autres étant le dessin des garnisons et l'emphase du Showdown).
+
+  **PAYÉE le 2026-08-25** (task-23, tranche 0) : `board.js` pose le nom **servi** sur la case
+  et `move.js destinationLabel()` le lit — « *Ionia* (Battlefield 1) ». Le rang reste écrit à
+  côté, et ce n'est pas une redondance : c'est lui que `move:` porte (`battlefield:1`), donc
+  un joueur qui lit un refus doit pouvoir relier la phrase à l'identifiant. Une case dont le
+  corpus ne connaît pas la carte garde son rang **seul**, plutôt qu'un identifiant recopié en
+  guise de nom.
+
+  **Ce qui reste de cette entrée est la PREMIÈRE puce** : le libellé n'est toujours annoncé
+  que par `aria-label`, donc un lecteur d'écran l'entend et un œil ne le lit pas.
+  L'affordance de destination reste sans composant.
+
+**Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le
+producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`, et
+l'offre du moteur porte des `target:{rang}:{instance}` avec leur `instanceId`, leur `cardId`,
+leur `name` et leur `location`.
+
+> **Ce paragraphe disait « `legalActions` porte… » jusqu'au 2026-08-20**, et la sous-tranche
+> 5.5 de la task-19 a retiré ce champ — attente `target` **comprise** (⚖️ Raulnet, retrait
+> total). Ce que ça change pour ce rendu-là : les candidates ne sont **plus servies du tout**,
+> et la tranche 7 devra les faire venir par `awaiting.detail` (l'instruction, son `stepIndex`,
+> ses candidates), la forme que le `{energy, power}` du paiement a installée. Un rang n'est pas
+> composable sans connaître l'instruction pendante : c'est le seul geste de ce chantier dont le
+> front ne puisse pas fabriquer l'identifiant tout seul.
+
+Le surlignage, lui, ne changera pas de forme : il ne compare que des `instanceId` — c'est la
+troisième fois que cette discipline paie. Ce qui manque est ce que le thème n'a pas :
+
+- **une affordance de CIBLE, distincte de `[data-playable]`.** Marquer « on peut jouer ceci »
+  et « on peut viser ceci » du même trait ferait lire une désignation comme un coup ;
+- **de quoi montrer POUR QUELLE instruction on vise**, quand une carte en demande plusieurs.
+  `Icathian Rain` (ogn-248-298) pose **six** choix d'affilée, et le `stepIndex` est servi à
+  côté de chaque action précisément pour ça — un écran qui l'ignorerait afficherait six fois
+  la même question ;
+- **de quoi dire ce que la cible va subir.** L'action ne le porte pas, et délibérément
+  (`RiftboundTargetActions` `#pas-la-carte`) : c'est la Chain que `projection.chain` sert déjà
+  qui le dit, donc c'est la surimpression de §12.13 qu'il faut relier au surlignage.
+
+À remonter au design avec la marque positive ci-dessus, et **avant** que le plateau ne
+reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
+manques précédents ne coûtaient que de la lisibilité.
+
+**RENDU — tranche 7a de la task-19 (2026-08-22)**, et deux des trois manques ci-dessus
+n'étaient pas des manques :
+
+- **l'affordance de cible EXISTE dans le thème** : `.fx-target` (section 30.4), avec son
+  contour, son curseur, son clignotement et son repli `prefers-reduced-motion`. C'est la
+  deuxième des trois que UX §94 demande, et elle attendait un producteur exactement comme
+  `.fx-source` et `.fx-drop` que la tranche 6 a trouvées. **La troisième reste sans
+  producteur** — `.fx-target.is-chosen`, « celui qui est retenu » : désigner referme la
+  question dans le même pas, donc il n'y a rien à marquer après ;
+- **le rang est rendu, en texte** : « *Falling Comet* vise — instruction 1, 2 cibles », composé
+  depuis `awaiting.detail` (`translate.js targetLine()`) et posé dans la ligne d'attente, à
+  côté du reste-à-payer dont c'est le pendant. Le +1 est un choix d'affichage, comme pour un
+  Battlefield ;
+- **ce que la cible va subir n'est toujours pas dit**, et ça reste la remontée : c'est la
+  surimpression de §12.13, que la tranche 8 reliera.
+
+**UNE PROPRIÉTÉ DE CSS A ÉTÉ ÉCRITE, et c'est un symptôme et non un composant**
+(`public/css/rb-bd-target.css`) : la section 29 atténue `.rb-bd__face:not([data-playable])` en
+Closed State, or une attente `target` **est** un Closed State (354.1) et `[data-playable]` n'a
+plus de producteur — la carte qu'on demande de désigner est donc à `opacity: .42`. La
+surcharge la rend lisible et rien d'autre ; elle tombera avec le correctif de fond, qui est
+celui de la remontée n°1 de la tranche 6 (une **donnée**, pas une ligne de JS).

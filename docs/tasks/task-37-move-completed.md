@@ -246,7 +246,7 @@ remesure de ce dépôt à montrer un retrait après `became_mighty`. Base de mes
   n'est plus jouable depuis une main, et sa capacité ne compile pas. C'est le mur de la tranche 2 de
   la task-32 et celui de la 7b avant `Chemtech Enforcer`, pour la troisième fois. Le montage à la
   main a été **écarté plutôt que choisi** : il aurait éprouvé un plateau que personne ne joue.
-  Détail : `.agent/plateau.md#marchand-impossible` ;
+  Détail : `docs/tasks/task-39-cout-de-base-declenchee.md#marchand-impossible` ;
 - **la forme NICHÉE du `reference.role`** (179 déclenchements) — chiffrée par une sonde jetable, puis
   retirée : 28 cartes déplacées pour en ouvrir une, et le marchand toujours refusé. Sa propre
   tranche, avec sa propre mesure ;
@@ -387,3 +387,23 @@ CPU n'a pas eu une ligne à changer. Elle lit la même offre, l'offre a changé,
 désormais le marchand qu'il évitait — `GameSessionMoveCompletedTest` le constate sur une vraie
 partie. C'est l'argument « la retenue est posée à l'offre et non chez chaque décideur » démontré par
 sa levée plutôt que par sa pose.
+
+### L'écran ne rend rien de neuf, et un toast perd son motif — déménagé de `.agent/plateau.md`
+
+**La task-37 (2026-08-25) ne rend RIEN de neuf à l'écran, et elle RETIRE un toast.** L'émetteur
+`move_completed` (453) fait disparaître le **cas 2** de `.agent/moteur.md#grain-action`, donc le refus
+`listener_event_unemitted` n'a plus de site — et c'était exactement celui dont la tranche 6 disait
+qu'il « *a enfin sa voix, un toast, ce que la 5.5 avait laissé sans porte* ». Le toast reste, son
+motif n'a plus d'occurrence. **Zéro ligne de JS, zéro ligne de CSS.**
+
+Deux choses valent d'être retenues :
+
+- **une unité de plus est saisissable, et l'écran l'apprend sans rien savoir** : le glissé de la
+  tranche 6 lit l'offre, l'offre a changé, donc `Traveling Merchant` et les sept autres se
+  déplacent. C'est la discipline « le JS rend et envoie, il ne décide rien » vérifiée par une
+  **suppression** plutôt que par un ajout ;
+- **une carte de MAIN de plus est grisée**, et elle porte son motif : les huit sortent de la liste
+  jouable (`unplayable = {layer: not_executable, reason: unsupported_trigger, detail: role:none}`).
+  C'est `#pourquoi-pas-jouable` qui s'applique, et le menu contextuel de la task-32 en fait
+  désormais une entrée **grisée avec sa raison** plutôt qu'une absence — la première fois qu'un
+  motif de refus né d'un émetteur se lit à l'écran sans qu'on ait rien écrit pour lui.

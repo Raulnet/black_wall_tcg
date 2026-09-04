@@ -401,3 +401,67 @@ aurait fait croire que le front sait ce qu'est un `[Add]`.
 L'ordre est lu et jamais recalculé : `items` va du plus ancien au plus récent, la 340.1 résout
 du plus récent, donc la pile s'affiche à l'envers et `.rb-chain__head` écrit « résout du
 haut » — §12.13 refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A ».
+
+### Le premier menu du plateau, `F9`, et la surimpression qui nomme une capacité — déménagé de `.agent/plateau.md`
+
+**Hors tranche, le 2026-08-25 (demande de Raulnet) : `F9` range les deux mains ET le panneau de
+tour.** Un appui range, un autre rend — un seul geste pour les trois overlays, parce que la question
+du joueur est « montre-moi le plateau » et jamais « montre-moi le plateau sauf ce coin ».
+`public/js/session/hands-toggle.js`, **zéro ligne de logique de jeu** : il bascule une classe, ne lit
+aucun état, n'envoie rien.
+
+Deux choses valent d'être retenues :
+
+- **le CSS avait SURVÉCU neuf jours sans producteur.** `.rb-bd-hand.is-hidden` et
+  `.rb-bd-turn.is-hidden` sont dans le dépôt depuis la suppression du 2026-08-16 — le geste vivait
+  dans `session-play.js` sur la **barre d'espace** et est parti avec lui. Rien n'a été redessiné
+  ici : le module rend un producteur à des règles qui attendaient, exactement comme la tranche 6 l'a
+  fait pour `.fx-source` et `.fx-drop` ;
+- **`Espace` est devenue `F9`, et c'est mieux.** `Espace` est une touche d'**activation**
+  (`ACTIVATION_KEYS` de `keys.js`) : elle tape une rune, confirme un armement de Move, désigne une
+  cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce qui a le focus. La
+  convention qui suit est née de là.
+
+**Hors tranche également, le 2026-08-25 : la surimpression NOMME une capacité.** C'était la
+quatrième remontée de la tranche 8, et elle n'en était pas une — le composant existait
+(`.rb-chain__name`, §12.13), c'est la **donnée** qui manquait, donc l'écran y écrivait la sorte
+(« Capacité »). `projection.chain.items[].source` sert désormais la carte qui **porte** la capacité,
+décrite par le serveur dans la forme de la 7a (`{instanceId, cardId, name, location}`) ;
+`chain.js nameOf()` est la seule ligne qui la lit, à côté de celle de `card`. La **sorte** reste dite
+sur la sous-ligne `.rb-chain__by`, où elle a toujours été : c'est le nom qui manquait, pas la sorte
+qui était de trop.
+
+Deux choses valent d'être retenues :
+
+- **c'est la troisième fois que la même discipline paie** — l'écran n'affiche et ne compare que ce
+  que le serveur **nomme**. Décrire une capacité demande de retrouver sa source dans une zone et de
+  lire le corpus, exactement ce que `.agent/moteur.md` interdit au navigateur depuis la Base et la
+  main ;
+- **zéro ligne de CSS, et aucun geste** : le champ n'a ni attente, ni identifiant à composer, ni
+  `POST` à vérifier. C'est le seul travail `src/` de ce dossier qui n'ouvre **rien** — il rend
+  lisible ce qui était déjà rendu.
+**La task-32 (2026-08-25) donne au plateau son PREMIER menu — le clic droit (⚖️ n°1, option C).**
+« Que puis-je faire de cette carte ? » est enfin une question qu'on peut poser à l'écran, sur toute
+carte portant une instance : la main, la Base, une garnison, le Chosen Champion, le Champion Legend,
+la carte Pending de la Chain, une rune. `public/js/session/context-menu.js`, une seule ligne de CSS,
+et **aucune touche nouvelle** — `Menu`/`Maj+F10` gardent leur sens natif.
+
+Cinq choses valent d'être retenues :
+
+- **il n'énumère rien lui-même.** Les entrées viennent de `gestures`, servi par carte décrite, qui
+  est une projection de l'offre que `POST /action` vérifie (`.agent/routing.md`). C'est le seul
+  champ que la reprise du plateau ait fait revenir depuis le retrait de `legalActions`, et il ne le
+  contredit pas : le front **compose** toujours l'identifiant, et ne reçoit jamais d'`id` tout fait ;
+- **une SECONDE porte, jamais un remplacement** (précision de Raulnet). Le glissé de la 5.2, celui
+  de la tranche 6 et celui de la 7b sont intacts, et un parcours vérifie que les deux chemins
+  écrivent **la même ligne de journal** (`session-discard.spec.js` `#deux-portes-un-geste`) ;
+- **les deux clics droits IMPLICITES sont devenus des entrées** : recycler une rune (164.2.b) et
+  reprendre une carte Pending (444.2.a) se lisent désormais avant de se faire. `Arming` — « armer
+  puis confirmer » — disparaît avec ce qu'il protégeait : ouvrir un menu deux fois n'envoie rien,
+  donc la garde est devenue structurelle au lieu d'être une machine d'état ;
+- **un refus est GRISÉ avec son motif**, et c'est la première réponse à `#pourquoi-pas-jouable` qui
+  se voie : la donnée était servie depuis le 2026-08-16 et son seul lecteur était un `console.info`.
+  Le motif reste l'identifiant fermé du moteur, imprimé et jamais traduit ;
+- **le menu se replie au bord de l'écran**, et c'est la MAIN qui l'a imposé : mesuré au premier
+  passage e2e, une carte de main du siège du bas ouvre un menu qui descendait sous le pli, avec ses
+  entrées basses inatteignables — dans la zone même où la question se pose le plus (UX §15).

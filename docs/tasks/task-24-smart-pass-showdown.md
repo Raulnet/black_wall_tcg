@@ -591,3 +591,24 @@ Pass », qui porte désormais ses **deux** fenêtres.
 **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
 était écrite « avant que la première politique de Move existe », et cette politique existe.
 Mesuré : 60 Combats sur 30 parties CPU vs CPU, chacun refermé par deux passes de Focus.
+
+### Le Smart Pass RETIRE un clic et n'ajoute aucun pixel — déménagé de `.agent/plateau.md`
+
+**La task-24 (2026-08-25) RETIRE un clic et n'ajoute aucun pixel** — le Smart Pass du Showdown
+(347, §45-46). Un joueur dont la main ne porte aucune carte à permission payable ne voit plus la
+fenêtre : le moteur passe le Focus pour lui, l'écran ne s'arrête pas, et le bouton unique garde son
+verbe de la 305 au lieu de prendre le troisième. **Zéro ligne de JS, zéro ligne de CSS** — `loop.js`
+redemande un pas quand `projection.advance` le dit, et c'est déjà ce qu'il fait.
+
+Deux choses valent d'être retenues :
+
+- **le troisième verbe du bouton ne disparaît pas**, il devient conditionnel à ce qu'un joueur peut
+  réellement faire. Le parcours qui l'éprouve garde son plateau (`showdown-focus`) : à ce
+  Showdown-là, la main tient `Falling Comet`, une `[Action]` payable, donc la fenêtre s'ouvre pour de
+  bon. C'est la moitié « il a une réponse » du contrat, et elle est affirmée par le checkpoint
+  lui-même (`seats.0.hand.2.unplayable: null`) plutôt que par le parcours ;
+- **la moitié « il n'a rien » se constate par une ABSENCE**, et c'est un plateau pré-monté de plus :
+  `showdown-smart-pass` reprend l'état où la partie a traversé un Showdown que le siège tenu n'a
+  jamais vu. Le journal le prouve — deux passes ont refermé la fenêtre (347.2.a) et une seule est
+  consignée, celle du siège CPU. C'est le premier parcours de ce dossier dont l'assertion porte sur
+  quelque chose qui **n'a pas eu lieu**.

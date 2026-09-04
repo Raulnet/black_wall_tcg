@@ -1682,3 +1682,114 @@ refusait la carte était l'absence de cri, pas la règle. Le compte à jour se l
 
       Le contrat complet — forme de l'attente, identifiant, politique — est sous `order_triggers`
       dans le contrat d'état ci-dessus.
+
+### Une capacité vise, et le dernier geste humain du contrat d'état — déménagé de `.agent/plateau.md`
+
+<a id="une-capacite-vise"></a>
+**La task-40 (tranche 3, 2026-08-27) rend le geste que le module de la 7a savait déjà faire —
+désigner la cible d'une CAPACITÉ.** `session-attack-target.spec.js`, trois parcours, et le plateau
+pré-monté `attaque-cible` (462 pas, le plus gros des huit). **Zéro ligne de JS, zéro ligne de CSS.**
+
+C'est la seconde fois de ce dossier qu'une tranche moteur ouvre un geste sans écrire une ligne de
+front, après le coût de base de la task-39 — et pour la même raison : la question est la **même**
+(355.8), servie dans la **même** forme, répondue par le **même** identifiant composé. `target.js` y
+répond tel quel, et ce parcours existe pour le **constater** plutôt que pour le promettre : un test
+de moteur ne dit rien de ce qu'un écran a eu à réécrire.
+
+Trois choses valent d'être retenues, et deux n'ont pas été trouvées par lecture :
+
+- **c'est la première attente `target` de ce dossier posée PENDANT un Combat.** Celle de la 7a naît
+  d'une carte jouée en Main Phase ; celle-ci naît d'une désignation d'Attacker (464.2.c.3), donc
+  `data-state` vaut `showdown closed` et non `neutral closed`. Rien à l'écran ne le dit autrement
+  que par cet attribut — ce qui est correct, et ce qui montre que le plateau n'a **pas** de branche
+  pour la sorte de l'item qui demande ;
+- **le scénario n'a pas été écrit à la main, il a été DÉRIVÉ d'une mesure.** L'état demandé — un
+  `Crackshot Corsair` mené à un Battlefield où l'adversaire tient **deux** unités — coûte vingt
+  tours, et aucune suite de gestes ne s'invente à cette longueur. Une partie CPU vs CPU a été jouée
+  sur 30 graines, `session_decisions` interrogée pour trouver le seul choix de cible d'une capacité
+  du siège 0, et les **47** décisions de ce siège recopiées comme gestes humains. C'est ce qui rend
+  un plateau de vingt tours écrivable sans fabriquer un état que personne ne joue
+  (`StagedScenario` `#rien-nest-fabrique`) ;
+- **DEUX plateaux pré-montés ont bougé de six pas** (`cible-attendue` 117 → 123,
+  `move-et-showdown` 111 → 117), et **tous leurs checkpoints tiennent** : les deux sont la graine
+  26001 sur `Lux` / `Garen`, et `Garen` porte trois Corsairs. Ce qu'un checkpoint affirme est un
+  **état**, pas un compte de pas — c'est la première fois que la distinction se paie.
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés — un `deal_damage` de capacité pose un `damage` que rien ne
+dessine, exactement comme celui d'un sort depuis la task-16.
+<a id="ordonner-des-declenchements"></a>
+**La MINI-TRANCHE DE PLATEAU de la task-40 (2026-08-27) rend le DERNIER geste humain que le contrat
+d'état attendait — ordonner des déclenchements simultanés (382, et la 383.3.d qui en est la
+sous-règle).** `public/js/session/order-triggers.js`, un hôte de plus au gabarit, **zéro ligne de
+CSS**, **zéro ligne de `src/`**.
+
+C'est la neuvième et dernière valeur d'`AwaitingKind` à recevoir sa porte côté navigateur : la
+tranche 2b lui avait donné son producteur en écrivant, en toutes lettres, ce que le front devrait
+composer (« *`order:{rangs}` depuis les `rank` servis, sur le modèle exact de la modale de
+Mulligan* »). C'est ce qui a été écrit, et rien d'autre.
+
+Cinq choses valent d'être retenues, et deux ne se devinaient pas :
+
+- **⚠️ LA LISTE EST EN ORDRE DE RÉSOLUTION, L'IDENTIFIANT EN ORDRE DE PLACEMENT**, et c'est le seul
+  endroit de ce dossier où le front **convertit** ce qu'il envoie. Deux règles tirent en sens
+  contraire : la 383.3.d fait choisir « *the order to **place them on the Chain*** » — ce que
+  `order:{rangs}` porte — et la 340.1 résout du plus **récent**, donc le premier posé résout en
+  dernier. Le thème avait tranché avant nous (le commentaire de `.rb-order__n`, section 30.7 : « *le
+  numéro est l'ordre de RÉSOLUTION, pas un rang de liste : il se relit dans la chaîne* »), et la
+  surimpression de la Chain affiche déjà la pile **à l'envers** en écrivant « résout du haut »
+  (§12.13). Afficher l'ordre de POSE aurait été littéral et aurait produit deux écrans qui se
+  contredisent à une seconde d'intervalle. L'inversion est donc **nommée, isolée dans une fonction
+  pure, éprouvée dans les deux sens** (`orderActionId()`, et un test qui vérifie que la relire rend
+  l'ordre de départ), et le panneau l'écrit **en toutes lettres** — ce que §12.13 exige d'une flèche
+  pour exactement ce motif ;
+- **LES BOUTONS, ET PAS DE POIGNÉE DE GLISSEMENT.** Le thème porte `.rb-order__grip`
+  (`cursor: grab`) à côté de `.rb-order__btn`, et son propre commentaire dit lequel est le chemin
+  principal : « *RFT-UX-006 : toute action au glisser doit avoir une alternative. Ici les BOUTONS
+  sont le chemin principal et le glisser l'option — l'inverse rendrait l'ordre des déclenchements
+  inaccessible au clavier* ». La poignée n'est donc **pas rendue** : un `cursor: grab` dessiné sans
+  gestionnaire promet un glissement que personne n'écoute, ce que `target.js claim()` refuse mot pour
+  mot pour `role="button"` (« la promesse et le gestionnaire arrivent ensemble ou pas du tout ») ;
+- **AUCUNE TOUCHE NOUVELLE, donc aucune ligne de `#help-modal`** — et c'est `#touches` appliqué sans
+  rien y ajouter : `.rb-order__btn` sont des `<button>`, donc `Entrée` et `Espace` les activent
+  déjà, et écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la stance de la
+  modale de Mulligan. **Pas d'`Échap` non plus** : la 383.3.d ne rend pas l'ordre facultatif, donc
+  il n'y a rien à renoncer — une porte de sortie ferait croire qu'on peut ne pas répondre, alors que
+  le tour est gelé tant que le lot n'a pas gagné la Chain ;
+- **le rang est SERVI et jamais compté par l'écran**, ce que `#detail-d-ordre` demandait mot pour
+  mot. C'est ce qui rend une liste réordonnable sûre : la position d'un item dans le DOM est une
+  position d'**affichage**, `rank` est une position de **règle**, et les confondre enverrait un
+  ordre que personne n'a donné dès le premier glissement. Le cas n'est pas théorique — deux entrées
+  peuvent porter la **même carte**, et même la même instance (808.2.a, deux Deathknell d'un même
+  permanent), donc rien d'autre qu'un rang servi ne les distingue ;
+- **le focus SUIT l'entrée déplacée.** Sans ça, la troisième pression tomberait sur une autre
+  capacité que celle qu'on déplace — le défaut que la modale de Mulligan avait payé une fois en
+  redessinant son panneau entier à chaque clic. La liste seule est redessinée, et le bouton
+  homologue de la nouvelle position reprend le focus (l'autre bouton de la même entrée quand celui-ci
+  s'éteint à une extrémité).
+
+
+**⚠️ ET PERSONNE NE L'A ENCORE VU DANS UN NAVIGATEUR — mesuré, 210 parties.** Aucun plateau
+pré-monté n'est livré avec ce geste, et ce n'est pas faute d'avoir cherché : `app:e2e:stage` ne
+**fabrique** aucun état (`StagedScenario` `#rien-nest-fabrique`), donc un plateau ne peut naître que
+d'une suite de gestes qu'une partie réelle produit. Six appariements ont été joués sur la paire de
+référence et sur les cinq decks du corpus les mieux dotés en écoutantes — dont le miroir
+`Garen` / `Garen`, six `Crackshot Corsair` sur la table — et `session_decisions` ne porte **aucune**
+ligne `kind = 'order_triggers'`. Un siège CPU en aurait laissé une, ce qu'un test d'API affirme :
+le zéro est une absence d'**occurrence** et non de trace.
+
+Les 43 écoutantes exécutables ont été énumérées pour comprendre : la grande majorité écoute « *when
+you play me* », un fait qui ne concerne **qu'une carte à la fois**. Les trois familles qui pourraient
+batcher sont hors de portée de la politique par défaut, et la troisième est la plus instructive —
+`Zaun Warrens` plus un Equipment qui écoute `conquered` forme un lot de deux **structurellement
+présent** dans deux decks, inatteignable parce qu'un `[Equip]` est une capacité **activée** et qu'un
+siège CPU n'active jamais (`FirstPlayThenFirstMovePolicy` `#never-activates`). Ce qui débloquerait ce
+parcours n'est donc pas une carte mais un `CardScorer`. Le détail est dans le dossier de la task.
+
+**C'est le mur de `marchand-bouge` (task-39) et d'`equipement-offert` (task-32), pour la troisième
+fois** : le geste est écrit, éprouvé en unitaire, son attente l'est de bout en bout sur le chemin
+HTTP — et le navigateur ne l'a pas encore vu. Les deux précédents ont été débloqués par une tranche
+ultérieure.
+
+**Ce que la tranche RENVOIE au design sans le rendre** : rien de neuf. Les quatre états d'une unité
+(`#unite-blessee`) sont inchangés, et `[data-playable]` n'a toujours pas de producteur.

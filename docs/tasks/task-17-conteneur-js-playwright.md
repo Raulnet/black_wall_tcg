@@ -414,7 +414,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 #               à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et
 #               l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à
 #               porter `data-attachments`, et le premier parcours à se servir de `F9` pour ATTEINDRE
-#               un geste (la main recouvre la rangée de runes, `.agent/plateau.md#f9-sert-enfin-a-quelque-chose`).
+#               un geste (la main recouvre la rangée de runes, `docs/tasks/task-38-jouer-un-gear.md#f9-sert-enfin-a-quelque-chose`).
 #               Les TROIS d'avant sont ceux de la task-39 (`session-merchant.spec.js`) : le Move
 #               d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux
 #               portes qui y répondent — le glissé main → Trash et le menu contextuel.

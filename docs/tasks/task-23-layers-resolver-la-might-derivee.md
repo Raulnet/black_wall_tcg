@@ -173,7 +173,7 @@ une autre task.
 **`projection.battlefields`** se paie à la tranche 0 ou 1 (⚖️ n°3) : le champ, sa garnison décrite
 (le même décrivant que `card` et `source`), son contrôleur, et pour chaque unité `damage` **et**
 `might` — la Might **dérivée**, servie, jamais recalculée par l'écran. La lecture `state.battlefields`
-de `.agent/plateau.md#poser-une-carte` tombe avec. Le marqueur de blessure reste une **remontée au
+de `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#poser-une-carte` tombe avec. Le marqueur de blessure reste une **remontée au
 design** (aucun composant du thème) ; ce que la task rend est la donnée.
 
 ## Décisions ⚖️
@@ -1635,7 +1635,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 
       **Et il vient d'y en avoir une de plus, écrite plutôt que subie (2026-08-16)** :
       `state.battlefields[i].units` est désormais lu pour dessiner les unités présentes à un
-      Battlefield, qui n'étaient rendues nulle part (`.agent/plateau.md#poser-une-carte`). Rien
+      Battlefield, qui n'étaient rendues nulle part (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#poser-une-carte`). Rien
       d'autre ne pouvait les servir — `projection` **ne décrit pas les battlefields du tout** —, et
       le choix était donc entre une lecture de plus et une carte qui disparaît de l'écran. Ce n'est
       pas une fuite d'information (la 107.1.d fait des Battlefields une zone publique) mais c'est
@@ -1664,3 +1664,58 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
       le jour où la parade se pose.
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
+
+### Ce que les tranches 2 et 4 ne rendent PAS à l'écran, et la carte qui est arrivée — déménagé de `.agent/plateau.md`
+
+**La tranche 2 de la task-23 (2026-08-25) ne rend RIEN de neuf à l'écran, et c'est nommé** : elle
+fait exécuter au moteur un `modifier` arithmétique à durée (« *Give a unit +2 [M] this turn* »,
+477.3), donc la **Might servie change** — `projection.battlefields[].units[].might` descend et
+remonte —, et c'est tout ce qu'un navigateur en voit. La clef est celle que la tranche 0 a payée et
+que `session-battlefields.spec.js` constate déjà ; le nœud la porte en `data-might`, et **aucun
+pixel ne la dessine**. La remontée reste celle de `#unite-blessee` : le thème n'a pas de composant
+pour un chiffre posé sur une carte, et l'inventer dans `app.css` est ce que `.agent/frontend.md`
+interdit. Ce que la tranche ajoute à cette remontée est un second producteur — une Might qui bouge
+sans qu'aucun dégât n'ait été marqué —, donc le composant demandé doit distinguer **blessée** de
+**renforcée**, ce que la seule donnée `damage` ne disait pas.
+
+**La tranche 4 (2026-08-25) ne rend RIEN de neuf non plus, et elle ajoute une DIFFICULTÉ à la même
+remontée.** Un mot-clef accordé (« *Give a unit [Assault 3] this turn* », 477.2) ne change la
+`might` servie **que pendant un Combat**, parce qu'il ne vaut rien sans sa désignation (807.1.d.1) :
+à l'écran, la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown, sans qu'aucun geste
+ne se soit produit entre les deux. Le composant demandé doit donc distinguer un **quatrième** état —
+une Might qui monte parce qu'une désignation la rend active, et qui retombe avec elle. C'est la
+seule chose que cette tranche ajoute côté écran, et elle n'a toujours ni pixel ni classe.
+
+**Ce que la tranche ouvre et qui, lui, se VERRA** : `Cleave` (ogn-004-298) est la première carte
+exécutable du corpus à porter `[Action]` seul, donc la première qu'un **Showdown** puisse offrir
+(347.1). Un joueur qui tient un Showdown y voyait toujours « Passer le Focus » et rien d'autre ; il
+peut désormais y jouer une carte, par le glissé de la 5.2 et sans une ligne de JS de plus — l'offre
+vient du serveur, et l'écran ne fait que la dessiner (`.agent/mesures.md#une-action-enfin`).
+
+**Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
+instruction de défausse (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
+parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouvé en unitaire
+(`tests/js/unit/session-discard.test.js`) et son attente l'est de bout en bout sur le chemin HTTP
+depuis un plateau monté à la main — mais personne ne l'a encore vu dans un navigateur. Ce qui le
+débloquerait est une carte, pas une ligne de code.
+
+**LA CARTE EST ARRIVÉE LE 2026-08-25** (task-23, tranche 1) : `Chemtech Enforcer` (ogn-003-298)
+porte `[Assault 2]` **et** « *when you play me, discard 1* », et c'est le mot-clef qui la refusait —
+le résolveur de couches l'applique désormais (807). Les deux pièces manquantes sont livrées :
+le plateau pré-monté `defausse-attendue` (graine 2, **15 pas**, la carte posée au premier tour) et
+`tests/js/e2e/session-discard.spec.js`, **quatre** tests. **Le glissé main → Trash a été vu dans un
+navigateur**, ainsi que le chemin sans souris.
+
+Trois choses que ce premier passage a apprises :
+
+- **le scénario affirme le MASQUAGE**, et c'est ce qu'un parcours ne pouvait pas faire seul : un
+  second checkpoint (`defausse-attendue-adverse`) lit la projection du siège **1** et vérifie que
+  `awaiting.detail` y est **absent** pendant que `kind`, `seat` et `rule` y sont servis. Le ⚖️ n°1 de
+  la 7b est donc constaté par la **production** de `make db-e2e`, une fois pour tous les parcours ;
+- **la case Trash porte bien deux gestes, et le tiroir cède** — la discipline « la question ouverte
+  gagne le nœud » vérifiée à l'écran plutôt qu'en lecture ;
+- **deux défauts de MOTEUR tombaient dès qu'un client bouclait sur `POST /advance`** pendant la
+  question, et aucun n'était atteignable depuis un plateau monté à la main. Ils sont nommés dans
+  `docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint` : la Chain repartait résoudre l'item suspendu (339.1 ne regardait
+  pas la suspension), et le **Smart Pass** prenait la résolution suspendue pour une fenêtre de la
+  359.3.c.

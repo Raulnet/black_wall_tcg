@@ -1241,3 +1241,36 @@ producteur de la 355.8 n'aurait presque rien ouvert.
   qu'il faudrait pour chacune se lit dans `#la-356-2-na-aucun-occupant`. Le compte des coûts
   non standard sur une carte y est chiffré pour la première fois : **quinze** optionnels et
   **quatre** obligatoires, tous des coûts qui **posent une question** à l'étape 2 ;
+
+### Le menu gagne sa première entrée qui dit un PRIX — déménagé de `.agent/plateau.md`
+
+<a id="avec-accelerate"></a>
+**ET LE MENU GAGNE SA PREMIÈRE ENTRÉE QUI DIT UN PRIX — task-42, tranche 1 (2026-08-27).** Une unité
+à `[Accelerate]` (805) donne **deux** entrées « Jouer à la Base », dont la seconde se lit « Jouer à
+la Base **avec [Accelerate]** » et compose `play:{instance}:base:accelerate`. C'est **une** ligne de
+JS et pas zéro, ce que le cadrage demandait de dire : `context-menu.js` gagne deux constantes et
+deux expressions, `drag.js` un paramètre que le glissé ne passe **jamais**.
+
+Trois choses valent d'être retenues, et la première est la raison d'être du menu :
+
+- **c'est le premier geste que le glissé ne peut PAS composer.** Un lâcher désigne une **case**, pas
+  un prix — il n'a nulle part où poser le troisième segment. Le ⚖️ n°1 (option A, Raulnet) fait
+  porter le choix par l'**action**, donc il n'y a aucune attente de plus ; ce qui manquait était une
+  porte capable d'**énumérer** deux formes du même geste, et c'est exactement ce qu'un menu est ;
+- **le suffixe est APRÈS la destination**, parce que l'entrée se lit « Jouer *où*, *comment* » : les
+  deux entrées d'une même carte partagent `kind` **et** `destination`, donc le mot qui les sépare
+  doit être le **dernier** — au milieu, elles seraient indistinguables au premier coup d'œil ;
+- **une forme impayable est ABSENTE, jamais grisée.** Le serveur n'énumère la seconde que si le pool
+  peut couvrir le total (805.1.a.1), donc il n'y a pas de verdict à imprimer : « ce coup n'existe
+  pas » et « ce coup est refusé, et voici pourquoi » sont deux réponses, et griser la première
+  inventerait un motif — ce que la puce « un geste sans verdict est ABSENT » interdit déjà.
+
+**ZÉRO LIGNE DE CSS**, et aucune remontée au design : le menu, ses entrées et leur état désactivé
+sont ceux de la task-32, et une entrée de plus n'est qu'une ligne de plus dans la même liste.
+
+**Ce qu'aucun navigateur n'a encore vu** : ce parcours-là. Aucun plateau pré-monté ne peut le
+porter, et c'est la sixième fois — `app:e2e:stage` ne **fabrique** aucun état, un plateau ne naît que
+d'une suite de gestes qu'une partie réelle produit, et **un siège CPU ne déclare jamais** un coût
+optionnel (il prend la première forme offerte, la nue). Le geste est donc éprouvé au moteur, en
+unitaire côté JS, et de bout en bout sur le chemin HTTP (`tests/Api/GameSessionAccelerateTest.php`,
+depuis un plateau monté à la main). Ce qui le débloquera est la **task-44**, pas une carte.

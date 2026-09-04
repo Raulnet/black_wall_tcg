@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**14 ADR.**
+**17 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -20,3 +20,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0011](0011-la-retention-des-snapshots.md) | 2026-08-12 | acceptée | La rétention des snapshots — ne rien élaguer |
 | [0012](0012-state-reste-servi-tel-quel.md) | 2026-08-12 | acceptée | `state` reste servi tel quel à côté de `projection` |
 | [0013](0013-chain-items-source.md) | 2026-08-25 | acceptée | `chain.items[].source` — nommer la carte qui porte une capacité |
+| [0014](0014-le-js-du-plateau-est-supprime-et-repris.md) | 2026-08-16 | acceptée | Le JS de la vue de partie est supprimé et repris interaction par interaction |
+| [0015](0015-pas-de-mode-lecture-seule-de-sequence.md) | 2026-08-24 | acceptée | Pas de mode lecture seule de `?sequence=` |
+| [0016](0016-le-cleanup-n-est-pas-un-case-de-phase.md) | 2026-08-12 | acceptée | `Cleanup` (318) n'est pas un `case` de `Phase` |

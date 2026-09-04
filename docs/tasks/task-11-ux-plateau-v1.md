@@ -202,3 +202,96 @@ raison — mesuré : les lectures du snapshot brut passent de 14 à 11 dans `ses
 `seats[]` sert déjà en partie), `state.battlefields`, `state.turnPlayerIndex` et
 `state.firstPlayerIndex` — tous servis ou servables par `projection.turn`. Chaque lecture de
 plus rendra la correction plus coûteuse.
+
+### L'indicateur de tour, la bande d'état de la 310 et `[data-playable]` — déménagé de `.agent/plateau.md`
+
+- [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
+
+      **À remonter au design** : les quatre phases d'avant la Main s'affichent par leur initiale
+      (A, B, C, D) et seules Main et Ending gardent leur nom — décision d'affichage de Raulnet du
+      2026-08-16, que la section 29 du thème appelait déjà (« sept phases toutes lisibles, c'est
+      sept fois rien de lisible ») sans la rendre. Elle vit dans `session-play.js` en attendant,
+      et le nom complet reste porté par `title`/`aria-label` sur chaque segment.
+- [x] **La bande d'état de 310 — allumée par la task-11.** `closed` est dérivable et **vaut enfin
+      `true` par moments** : un sort finalisé tient la Chain pendant toute la fenêtre de Reactions
+      (task-04), là où la task-03 ne la fermait que le temps d'un paiement. C'est le premier état
+      Closed qu'un joueur peut réellement observer. Le plateau porte désormais `data-state` avec
+      les quatre valeurs de la règle (`neutral open` … `showdown closed`), ce qui est le
+      vocabulaire que les deux sélecteurs du thème lisent chacun par un bout.
+
+      **`showdown` a cessé de valoir `null` avec la task-06 (tranche 2), et le pari de la task-11 a
+      payé sans qu'une ligne de JS ne bouge.** `reflectTurnState()` dérive `data-state` de
+      `projection.state` (`showdown === true ? 'showdown' : 'neutral'`), donc le plateau porte
+      désormais `showdown open` et `showdown closed` **par le seul fait que le serveur les sert**.
+      C'est le bénéfice, constaté plutôt qu'espéré, d'avoir servi les quatre valeurs de la 310 avant
+      d'en avoir le producteur.
+
+      **Et le `null` du payload était le bon aveu**, ce qui se vérifie après coup : il disait « je ne
+      modélise pas la question » là où `false` aurait affirmé « il n'y a pas de Showdown ». Le champ
+      a changé de type en gagnant son producteur et **un test l'a vu** ; un `false` posé d'avance
+      serait passé de faux à vrai sans que personne ne remarque qu'il avait menti entre-temps.
+
+      **Vérifiée et non réécrite par la task-12** (tranche 2), ce qui était la bonne issue : les deux
+      lecteurs de `projection.state` — la bande du bandeau et le `data-state` du plateau — étaient
+      déjà justes. Ce qui manquait était la preuve aux DEUX bouts, et deux tests neufs la posent :
+      Neutral Open après un `[Add]` seul (la bande se tait, 310.1) et Closed pendant un paiement
+      (354.1). Le troisième bout, la fenêtre de Reactions, était déjà tenu par
+      `GameSessionPlaySpellTest`.
+- [x] **`[data-playable]` et l'atténuation des cartes injouables — livrés ENSEMBLE (task-11)**,
+      comme cette entrée l'exigeait.
+
+      > **⚠️ `[data-playable]` N'A PLUS AUCUN PRODUCTEUR depuis le 2026-08-16**, et la tranche 6 l'a
+      > constaté à l'écran plutôt que par une lecture (2026-08-21). La marque est partie avec le JS
+      > du plateau, et la sous-tranche 5.5 a retiré le champ dont elle se nourrissait : les quatre
+      > occurrences qui restent dans `public/js/` sont des **docblocks qui disent de ne pas la
+      > poser**. Le thème, lui, l'attend toujours sous sa forme négative —
+      > `.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42 }` — donc
+      > **tout le plateau s'atténue** dès qu'un Showdown s'ouvre ou qu'un état est Closed, pendant
+      > que la **main ne s'atténue pas du tout** (elle est un overlay hors de `.rb-bd`, ce que
+      > l'entrée ci-dessous nommait déjà). C'est l'inverse de ce que UX §15 et §17 demandent.
+      >
+      > **Ce qui le débloquerait n'est pas une ligne de JS mais une DONNÉE**, et les deux moitiés
+      > sont déjà nommées ailleurs : les unités du Board n'ont pas d'`unplayable` (5.5), et la main
+      > en a un que rien ne dessine (`#pourquoi-pas-jouable`). Reposer la marque sans elles
+      > demanderait de décider *ce qui est jouable* dans le navigateur, ce que la reprise refuse.
+
+      `session-highlight.js` est le seul endroit qui pose les deux,
+      ce qui rend la contrainte structurelle plutôt que verbale : la marque vient de
+      `legalActions[].instanceId` et de rien d'autre, et elle couvre le plateau **et les deux
+      mains**.
+
+      **Deux choses trouvées en la posant, qui ne se devinaient pas.** D'abord, le thème ne
+      connaît `[data-playable]` que sous sa forme **négative** : il atténue ce qui ne le porte
+      pas, et rien ne marque ce qui le porte. Or l'atténuation ne se déclenche qu'en Closed ou
+      en Showdown — donc en Neutral Open, c'est-à-dire presque toute la partie, le joueur n'avait
+      **aucun** signe de ce qui est jouable, ce que UX §17 et RFT-UX-003 exigent en REQUIS. La
+      marque positive est en CSS custom (`rb-bd-play.css`) et **doit remonter au design**.
+      Ensuite, l'atténuation du thème est ancrée sur `.rb-bd` : la main est un overlay hors du
+      cadre, donc hors de portée — et c'est justement la zone où « laquelle puis-je jouer ? » se
+      pose (UX §15).
+
+      **Deux autres remontées au design, trouvées par la task-12 et rangées ici parce que c'est où
+      elles se relisent ensemble.** D'abord, **`/design/board-kit.html` n'existait pas** : §12.13 le
+      désigne comme l'épreuve de référence des HUIT composants du plateau interactif, et la
+      resynchronisation du 2026-08-14 n'a livré que la **section 30 du CSS**. La structure HTML de la
+      chaîne a donc dû être dérivée des sélecteurs eux-mêmes — ce qui marche, mais ne vérifie rien :
+      les tasks 12 et 13 consomment un vocabulaire dont personne n'a monté l'épreuve. **Livrée le
+      2026-08-19** (resynchro design du même jour, avec `toast.html` / `toast-variants.html` et la
+      section 31 du thème) : la structure dérivée reste à confronter à l'épreuve, ce qui est un
+      travail de relecture nommé et non fait. Ensuite, et
+      c'est ce que cette dérivation a trouvé, **la section 30.1 positionne `.rb-chain` et
+      `.rb-chain-veil` en absolu sans qu'aucune règle ne déclare de bloc conteneur** : sans ancre,
+      les deux se résolvent contre le viewport et le voile couvre l'écran entier, c'est-à-dire
+      exactement la modale que §12.13 refuse d'en faire. Celle-là seule n'a **pas** à être corrigée à
+      la source — §12.13 écrit que les positions sont légitimement du CSS de page, et l'ancre vit
+      dans `app.css`.
+
+      **Le Standard Move s'y est marqué tout seul (task-06, tranche 1)** : une action
+      `move:{id}:{location}` porte son `instanceId` comme les autres, donc l'unité déplaçable
+      s'allume sans un cas particulier. Ce qui **manque** est l'autre moitié du geste — `[data-playable]`
+      dit *quelle carte*, jamais *vers où*, et la 144.4 offre plusieurs destinations. Deux rendus
+      nouveaux sont donc **nommés et non écrits** (front en pause) : une affordance de destination,
+      qui n'a aucun composant dans le thème, et le fait que `session-turn.js` lise
+      `view.selection.action` au **singulier** — une unité à deux destinations produit deux entrées
+      de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
+      avec la marque positive ci-dessus.

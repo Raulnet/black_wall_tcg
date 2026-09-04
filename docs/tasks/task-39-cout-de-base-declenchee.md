@@ -472,3 +472,52 @@ Quatre choses, et chacune est une façon de se tromper :
 avec `first_card_in_hand` (`#duree-cpu-39`). Les autres genres de coût sont refusés par leur
 nom, et les « *you may* » de la 383.3.a restent **hors périmètre** (⚖️ n°1, option B) sous
 `cost_gated:optional` — 71 nœuds sur 80.
+
+### Le parcours du marchand, annoncé impossible puis livré — déménagé de `.agent/plateau.md`
+
+<a id="marchand-impossible"></a>
+<a id="marchand-impossible"></a>
+> **✅ IL EXISTE DEPUIS LE 2026-08-26 (task-39) — `session-merchant.spec.js`, trois parcours, et le
+> plateau pré-monté `marchand-bouge` (46 pas).** Le paragraphe ci-dessous est gardé parce qu'il a
+> **nommé ses deux murs avant de renoncer**, et que les deux sont tombés dans le même commit : le
+> rôle **niché** du déclencheur, et le `cost_gated` lu comme le **coût de base** de la 383.3.b.
+>
+> Un **troisième** mur est tombé avec eux, et il n'était dans aucun cadrage : le détecteur
+> n'écoutait pas la **garnison** d'un Battlefield, donc une unité qui vient d'y marcher cessait
+> d'écouter (`.agent/mesures.md#move-completed-sans-auditeur`).
+>
+> **Le geste a été vu dans un navigateur** : le glissé du marchand vers un Battlefield ouvre une
+> question de défausse — le premier Move de ce dossier à en poser une —, on y répond par le glissé
+> main → Trash **et** par le menu contextuel, et la pioche se constate. Zéro ligne de JS, zéro ligne
+> de CSS : la question du coût de base est celle de la 422.1.a, donc `discard.js` et
+> `context-menu.js` y répondent tels quels.
+>
+> **Une chose a dû être apprise du navigateur et pas du serveur** : le pas qui **ouvre** la question
+> est un pas du moteur (383.3.b.1), donc il arrive **après** le `POST /action` du Move. Entre les
+> deux, la projection dit `awaiting: none` et `advance: true` — un état légal que `settle()` ne
+> distingue pas d'un repos, et sur lequel le premier passage a lu trop tôt
+> (`session-merchant.spec.js` `#un-pas-de-moteur-separe`).
+
+**⚠️ ET LE PARCOURS DEMANDÉ EST IMPOSSIBLE, mesuré avant d'écrire une ligne de spec.** Le cadrage
+demandait un plateau pré-monté `marchand-bouge` et un `session-merchant.spec.js` : le marchand
+bouge, sa capacité pose la question de la 422.1.a, on y répond par le glissé **et** par le menu, et
+la pioche se constate.
+
+Rien de tout ça n'est montable, et **pour deux raisons dont une seule aurait suffi** :
+
+1. **le marchand n'est plus jouable depuis une main** (`role:none`), donc aucune suite de gestes
+   réels ne le pose sur le Board — et `app:e2e:stage` monte par `GameSessionService` et déroule par
+   le vrai moteur, exactement comme la vue de partie ;
+2. **sa capacité ne compile pas**, donc même posé à la main il ne poserait aucune question :
+   l'émetteur n'a **aucun auditeur** au corpus (`.agent/mesures.md#move-completed-sans-auditeur`).
+
+**C'est le mur de la tranche 2 de la task-32 (`equipement-offert`) et celui de la 7b avant
+`Chemtech Enforcer`**, pour la troisième fois — et il se raconte de la même façon : le geste est
+écrit, éprouvé au moteur (`StandardMoveTest`, quatre tests neufs) et sur le chemin HTTP de bout en
+bout (`GameSessionMoveCompletedTest`, cinq tests), et **personne ne l'a vu dans un navigateur**. Le
+montage à la main a été écarté plutôt que choisi : il aurait éprouvé un plateau que personne ne
+joue, ce que la famille des scénarios pré-montés existe pour éviter.
+
+Ce qui le débloquerait est nommé et n'est pas une ligne de code de cette task : la forme **nichée**
+du `reference.role` (179 déclenchements du corpus, `#le-role-est-niche`), puis le `cost_gated` de la
+grammaire sur « *discard 1, then draw 1* ».
