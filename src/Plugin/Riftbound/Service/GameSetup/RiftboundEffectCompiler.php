@@ -472,6 +472,18 @@ final readonly class RiftboundEffectCompiler
                     effect: ExecutableEffect::GainXp,
                     amount: $this->printedKeywordValue($cardId, $keyword),
                 ),
+                // 819.1.c — « *allows cards to be played AND ATTACHED using Reaction timing* » :
+                // la capacité que le mot-clef écrit est l'attache elle-même, la forme exacte de
+                // l'`[Equip]` (818.1.b) sans son coût. La carte attachée est la SOURCE — le pas ne
+                // la porte donc pas —, et ce qui se désigne est le PORTEUR (818.1.b.1 : « *Equip's
+                // choice is a Target* »), d'où l'attente `target` d'une déclenchée (355.5.b).
+                // **Aucune unité amie → la capacité est RETIRÉE** (383.3.a.2) et le gear reste posé
+                // à la Base, non attaché : c'est le chemin que `PlayCard::withdrawPendingAbility()`
+                // tient déjà, jamais une attache qui échouerait en silence.
+                TriggeredKeyword::QuickDraw => new EffectStep(
+                    effect: ExecutableEffect::Attach,
+                    requirement: new TargetRequirement(['unit'], TargetController::Friendly),
+                ),
             },
         ]));
     }
@@ -644,7 +656,21 @@ final readonly class RiftboundEffectCompiler
      */
     public function isReaction(string $cardId): bool
     {
-        return $this->carriesKeyword($cardId, self::REACTION_KEYWORD);
+        // 819.1.b — « *Cards with Quick-Draw have Reaction inherently.* » Une SECONDE lecture dans
+        // la MÊME méthode et jamais un second lecteur : c'est le ⚖️ n°2 de la task-28 (option A),
+        // que la surcharge d'Ambush a posé et que celle-ci applique. Ce qui les distingue est la
+        // borne — Ambush conditionne la permission à la Location choisie (822.1.b), la 819.1.b ne
+        // conditionne rien, donc elle se lit ici, à côté de l'imprimé, et pas dans
+        // `wouldHaveReaction()`.
+        //
+        // **L'IMPRIMÉ seul**, la borne de `carriesAmbush()` mot pour mot et pour une raison
+        // MESURÉE : le seul accordeur du corpus est `Jax, Unmatched`, qui vise « *each Equipment in
+        // your HAND* » — une passive sur une zone hors Board, que le balayage de la 363 ne lit pas
+        // (`#chaque-ami`) et que ce compilateur refuse par sa forme (`static:target:zone:hand`). Une
+        // caractéristique lue en main serait une NATURE de plus, la question que la 811.6 pose
+        // déjà pour `[Hidden]` — elle se tranchera là-bas, pas ici en passant.
+        return $this->carriesKeyword($cardId, self::REACTION_KEYWORD)
+            || $this->carriesKeyword($cardId, TriggeredKeyword::QuickDraw->value);
     }
 
     /**

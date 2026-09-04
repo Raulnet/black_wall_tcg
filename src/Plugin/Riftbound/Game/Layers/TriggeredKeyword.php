@@ -86,11 +86,20 @@ enum TriggeredKeyword: string implements GrantableKeyword
     /** 823 — « *When I Conquer or Hold, my controller gains X XP* » (823.1.c.1). */
     case Hunt = 'hunt';
 
+    /**
+     * 819 — le seul du dossier qui soit **deux natures à la fois** : un Triggered Ability keyword
+     * *et* un Permissive keyword (819.1). Ce qu'il déclenche est l'attache (819.1.c) ; ce qu'il
+     * permet est la Reaction inhérente de la 819.1.b, lue par `RiftboundEffectCompiler::
+     * isReaction()` et jamais ici — une permission ne se compile pas, elle se demande.
+     */
+    case QuickDraw = 'quick_draw';
+
     public function rule(): string
     {
         return match ($this) {
             self::Temporary => '816',
             self::Hunt => '823',
+            self::QuickDraw => '819',
         };
     }
 
@@ -122,6 +131,8 @@ enum TriggeredKeyword: string implements GrantableKeyword
         return match ($this) {
             self::Temporary => false,
             self::Hunt => true,
+            // 819.2 — « *no effect beyond the first instance* » : redondant, donc sans X.
+            self::QuickDraw => false,
         };
     }
 }

@@ -375,6 +375,72 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        foreach ($this->quickDrawn($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="quick-draw-synthetise"></a>
+     * **819.1.c — la capacité que `[Quick-Draw]` écrit**, et le sujet redevient la SOURCE.
+     *
+     * ```
+     * 819.1.   Quick-Draw is a Triggered Ability keyword. It is also a Permissive keyword.
+     * 819.1.a. It is present on Gear with Equip abilities.
+     * 819.1.c. It allows cards to be played and Attached using Reaction timing.
+     * 819.2.   Quick-Draw has no effect beyond the first instance.
+     * ```
+     *
+     * « *When you play it* » (383.4.a, Play Effect) : ce qui écoute est la carte **elle-même**, donc
+     * `sourceInstanceId` et non un participant — l'inverse exact de `[Hunt]` (`#hunt-synthetise`),
+     * et les deux formes cohabitent parce que ce sont deux sujets et non deux mécanismes.
+     *
+     * **La carte est sur la CHAIN quand l'événement est crié** (419.1, `PlayCard::begin()`) et sur
+     * le Board quand il est LU : la 337.2 fait résoudre un Gear dès sa finalisation, et rien ne lit
+     * la file avant la fin du pas. C'est ce qui rend l'attache possible — attacher un objet qui est
+     * encore un carton sur la Chain (328) n'aurait aucun porteur.
+     *
+     * **819.2 — UNE capacité, jamais une par instance** : `has()` rend un booléen, la redondance est
+     * tenue par le type (`GrantableKeyword` `#pas-de-predicat`). C'est la stance de `[Temporary]`
+     * (816.2), et l'inverse de celle de `[Vision]` (817.2).
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function quickDrawn(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            $instanceId = $event->sourceInstanceId;
+
+            if ($event->event !== GameEvent::CardPlayed || $instanceId === null) {
+                continue;
+            }
+
+            $played = $board->findCard($instanceId);
+
+            if ($played === null
+                || !$this->keywords->has($board, $played, TriggeredKeyword::QuickDraw)
+            ) {
+                continue;
+            }
+
+            $triggered[] = new PendingTrigger(
+                instanceId: $instanceId,
+                // 383.4.a — le Play Effect appartient à qui a joué la carte, et c'est déjà le
+                // contrôleur du permanent que la résolution vient de poser.
+                seatIndex: $played->controllerIndex(),
+                abilityIndex: null,
+                section: AbilitySection::RulesText,
+                event: $event->event->value,
+                keyword: TriggeredKeyword::QuickDraw,
+            );
+        }
+
         return $triggered;
     }
 

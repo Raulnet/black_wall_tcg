@@ -789,6 +789,39 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame([], $this->detector()->detect($board));
     }
 
+    /**
+     * **819.1.c — `[Quick-Draw]` écoute la carte ELLE-MÊME**, et le sujet redevient la source.
+     *
+     * L'inverse exact de `[Hunt]` (`RiftboundTriggerDetector` `#hunt-synthetise`), qui lit un
+     * participant : deux sujets, un seul mécanisme. Un `card_played` d'une AUTRE carte ne le fait
+     * pas partir — sans quoi tout Gear posé s'attacherait à chaque carte que son contrôleur joue.
+     */
+    public function test_quick_draw_fires_on_its_own_card_played_and_on_no_other(): void
+    {
+        $this->artifact('gear', []);
+        $this->artifact('autre', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:gear', 'gear'));
+        $board->player(0)->base->add($this->instance('p0:autre', 'autre'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:autre'));
+
+        $printed = ['gear' => ['quick_draw' => 0]];
+
+        self::assertSame([], $this->detector(printed: $printed)->detect($board), 'rule 383.4.a');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:gear'));
+        $placed = $this->detector(printed: $printed)->detect($board);
+
+        self::assertCount(1, $placed, 'rule 819.1.c');
+        self::assertNull($placed[0]['abilityIndex'], 'aucune liste où compter un rang');
+        self::assertSame(
+            TriggeredKeyword::QuickDraw,
+            $board->chain()->items()[0]->sourceKeyword,
+            'rule 819.1.c',
+        );
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);

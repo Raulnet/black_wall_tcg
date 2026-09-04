@@ -238,18 +238,65 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **`quick_draw` est le contre-exemple qui fixe le critère.** La 819.1 en fait un mot-clef
-     * Permissive *et* un Triggered Ability keyword : « marqué Permissive » aurait été le mauvais
-     * critère, « n'ajoute rien à la résolution » est le bon.
+     * **`quick_draw` est le contre-exemple qui a fixé le critère, et il a changé de côté**
+     * (task-61 T2). La 819.1 en fait un mot-clef Permissive *et* un Triggered Ability keyword :
+     * « marqué Permissive » restait le mauvais critère — il n'est plus **ignoré**, il est
+     * **APPLIQUÉ**, par la cinquième famille de `GrantableKeywords` (task-57).
+     *
+     * ```
+     * 819.1.b. Cards with Quick-Draw have Reaction inherently.
+     * 819.1.c. It allows cards to be played and Attached using Reaction timing.
+     * ```
+     *
+     * Deux réponses dans un seul test parce que c'est un seul fait : la carte compile, ET elle
+     * porte la permission de la 813.1.c.1 sans l'imprimer (`#reaction`).
      */
-    public function test_a_permissive_keyword_that_also_triggers_is_refused(): void
+    public function test_a_permissive_keyword_that_also_triggers_is_applied_and_grants_reaction(): void
     {
         $this->artifact('qd', [
             ['kind' => 'keyword', 'keywordId' => 'quick_draw', 'value' => null],
             $this->spellEffect($this->action('draw', 1)),
         ]);
 
-        $this->assertRefused('qd', EffectCompilationRefusal::UnsupportedKeyword, 'quick_draw');
+        self::assertTrue($this->compiler()->compile('qd')->isExecutable, 'rule 819.1');
+        self::assertTrue($this->compiler()->isReaction('qd'), 'rule 819.1.b');
+    }
+
+    /**
+     * **819.2 — « *no effect beyond the first instance* » : redondant, donc sans X.** Un
+     * `[Quick-Draw 2]` imprimé dirait quelque chose que rien n'applique, exactement comme un
+     * `[Ganking 2]` (810.2) — et c'est `TriggeredKeyword::carriesAmount()` qui range la famille du
+     * bon côté, jamais un littéral tenu par le compilateur.
+     */
+    public function test_a_valued_quick_draw_is_refused(): void
+    {
+        $this->artifact('qd2', [
+            ['kind' => 'keyword', 'keywordId' => 'quick_draw', 'value' => 2],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        $this->assertRefused('qd2', EffectCompilationRefusal::UnsupportedKeyword, 'quick_draw:valued');
+    }
+
+    /**
+     * **819.1.c — la capacité synthétisée est une ATTACHE dont le porteur est une cible.**
+     *
+     * La carte attachée est la SOURCE (818.1.b), donc le pas ne la nomme pas ; ce qui se désigne
+     * est le porteur (818.1.b.1 : « *Equip's choice is a Target* »), une unité que vous contrôlez.
+     * Sans `requirement`, l'attache se ferait sur le premier objet venu — ou sur rien.
+     */
+    public function test_a_synthesized_quick_draw_attaches_to_a_chosen_friendly_unit(): void
+    {
+        $compilation = $this->compiler()->compileKeywordAbility(TriggeredKeyword::QuickDraw, 'peu-importe');
+
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+
+        self::assertSame(ExecutableEffect::Attach, $step->effect, 'rule 819.1.c');
+        self::assertFalse($step->onSource, 'rule 818.1.b : la source est ce qu’on attache');
+        self::assertNotNull($step->requirement);
+        self::assertSame(['unit'], $step->requirement->cardTypeIds, 'rule 818.1.b.1');
+        self::assertSame(TargetController::Friendly, $step->requirement->controller);
     }
 
     /** Un mot-clef paramétré ne peut pas être « seulement une permission » : sa valeur dit quelque chose. */

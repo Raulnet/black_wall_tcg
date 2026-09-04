@@ -564,6 +564,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        // 819.1.c — `Cloth Armor`, le seul des quatre Gear à `[Quick-Draw]` qui soit payable sur ce
+        // plateau de runes Mind : le mot-clef est APPLIQUÉ depuis la task-61 T2.
+        'sfd-064-221',
         'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
         'sfd-073-221',
         'sfd-086-221',
@@ -771,6 +774,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        // 819.1.c — `Cloth Armor`, le seul des quatre Gear à `[Quick-Draw]` qui soit payable sur ce
+        // plateau de runes Mind : le mot-clef est APPLIQUÉ depuis la task-61 T2.
+        'sfd-064-221',
         'sfd-069-221',   // Plundering Poro — « when I conquer, play a Gold gear token exhausted », task-55
         'sfd-070-221',   // Wages of Pain — elle CIBLE, donc seconde liste seule (task-55)
         'sfd-073-221',
@@ -1768,10 +1774,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * refusés par leur texte**. Ce test en verrouille deux familles nommées, parce que ce sont les
      * deux que le cadrage de la task-38 posait comme questions :
      *
-     * - **`[Quick-Draw]` (819) reste refusé par son NOM**, et c'est le contre-exemple qui fixe le
-     *   critère des mots-clefs ignorés (`RiftboundEffectCompiler` `#permissifs`) : la 819.1 en fait
-     *   un mot-clef Permissive **et** un Triggered Ability keyword, donc il ajoute quelque chose à
-     *   la résolution. Quatre Gear le portent, tous refusés ;
+     * - **`[Quick-Draw]` (819) est OFFERT depuis la task-61 T2**, et le contre-exemple a changé de
+     *   côté sans changer de critère : la 819.1 en fait un mot-clef Permissive **et** un Triggered
+     *   Ability keyword, donc il ajoute quelque chose à la résolution — il n'est plus *ignoré*, il
+     *   est **appliqué**. Quatre Gear le portent, **trois** compilent (`Spinning Axe` tombe plus
+     *   profond, sur un Power sans domaine) et **un seul** est payable sur ce plateau de runes
+     *   Mind ;
      * - **aucun Gear à `[Reaction]` n'est exécutable**, mesuré : **vingt-quatre** en impriment un
      *   (les douze « Seals » et douze autres) et les vingt-quatre sont refusées ailleurs. La
      *   mécanique, elle, est écrite et partagée — la 813.3.a fait passer un Gear `[Reaction]` par le
@@ -1797,10 +1805,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             $why[$card->instanceId] = [$card->reason, $card->detail];
         }
 
-        self::assertSame(
-            ['unsupported_keyword', 'quick_draw'],
-            $why['p0:'.self::A_QUICK_DRAW_GEAR.':0'] ?? null,
-            '819.1 — Permissive ET Triggered Ability keyword, donc refusé par son nom',
+        self::assertArrayNotHasKey(
+            'p0:'.self::A_QUICK_DRAW_GEAR.':0',
+            $why,
+            '819.1 — le mot-clef est APPLIQUÉ depuis la task-61 T2, donc plus aucun verdict pour lui',
         );
         self::assertArrayHasKey(
             'p0:'.self::A_REACTION_GEAR.':1',
@@ -1814,9 +1822,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         );
 
         self::assertSame(
-            [self::A_PLAYABLE_GEAR],
+            [self::A_QUICK_DRAW_GEAR, self::A_PLAYABLE_GEAR],
             array_map(static fn (object $c): string => $c->cardId, $verdicts['plays']),
-            'le témoin reste offert',
+            'le témoin reste offert, et le Quick-Draw le rejoint (819.1.c)',
         );
     }
 
