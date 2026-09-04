@@ -176,17 +176,24 @@ moteur, ni un artefact CardAst — un chiffre qui aurait bougé aurait été le 
 
 ### Les tests
 
-| Commande | Avant (T0) | Après (T3) |
+**T0 est MESURÉ et non déduit** : les cinq fichiers modifiés ont été remis à leur version de
+`b346e24` et les quatre fichiers ajoutés écartés, puis les trois commandes rejouées.
+
+| Commande | Avant (T0, mesuré) | Après (T3) |
 |---|---|---|
-| `make test` | 2 358 tests | **2 365** tests, 43 564 assertions |
-| `make test SUITE=core` | 104 | **115** |
-| `make js` (`js-check` + `js-test`) | 233 tests | **239** |
+| `make test` | 2 351 tests, 43 515 assertions, **15 échecs** | **2 365** tests, 43 564 assertions, **les 15 mêmes** |
+| `make test SUITE=core` | 101 | **115** |
+| `make js-test` | 234 | **239** |
 | `make test-suites-check` | OK | **OK** — 2 365 = 1533 + 218 + 499 + 115 |
 | `make stan` | OK | **OK**, rien de gelé |
 | `make cs` | 0 réécrit | **0 réécrit** (812 fichiers) |
 
-**+11 tests PHP** (3 `CardListDomainUnionTest`, 5 `CardListPageTest`, 3 dans les deux tests de
-filtre existants) et **+6 tests JS**.
+**+14 tests PHP** — 3 `CardListDomainUnionTest`, 5 `CardListPageTest`, 3 dans `CardListFilterTest`,
+3 dans `CardFilterChipTest` — et **+5 tests JS**. Le `core` à 101 avant est celui que le `CLAUDE.md`
+racine publie, ce qui confirme que rien d'autre n'avait bougé dans ce worktree.
+
+**Les 15 échecs sont présents AVANT la première ligne de cette task**, au même compte et dans le
+même fichier : c'est la mesure qui les disqualifie comme régression, pas un raisonnement.
 
 ### Le rendu, mesuré sur la page réelle
 
@@ -219,10 +226,11 @@ Et les trois URL qui devaient rester valides :
   partie). En écrire un pour cette micro-task aurait été un chantier à part — le rendu est gardé
   par `CardListPageTest`, sur la page réelle.
 - **15 échecs PRÉEXISTANTS dans `tests/Api/DeckChainsControllerTest`**, dans ce worktree, et ils ne
-  sont pas de cette task : ils tombent **à l'identique** après avoir remis les quatre fichiers
-  modifiés à leur version de `b346e24`, et `make db-test` rejoué avec les artefacts CardAst en place
-  ne les change pas (`plan.carried` rend `false`). C'est un état d'environnement du worktree, à
-  reconfronter sur `main`.
+  sont pas de cette task : la mesure T0 ci-dessous les compte **déjà, au même nombre et dans le même
+  fichier**, sur un arbre remis à `b346e24`. `make db-test` rejoué avec les artefacts CardAst en
+  place ne les change pas (`plan.carried` rend `false`). C'est un état d'environnement du worktree —
+  les artefacts `Resources/Knowledge/CardAst/` y sont une **copie** de ceux du dépôt principal, ce
+  dossier étant gitignoré — à reconfronter sur `main`.
 - **`public/css/_tokens-extract.css` porte 33 couleurs littérales** et remonte donc dans le contrôle
   `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css`, que `.agent/frontend.md` décrit comme
   ne devant rendre que `theme-neon-rift.css`. Préexistant, pas touché ici, et nommé plutôt que passé
