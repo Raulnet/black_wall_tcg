@@ -35,6 +35,13 @@ dédié (`CardListFilter`, `DeckListFilter`) qui **valide contre ses propres lis
 blanches** — c'est ce même objet qui fournit les `<option>` du formulaire, donc une clé de
 tri inconnue ne peut jamais atteindre le query builder.
 
+**`domain` accepte un TABLEAU sur `/cards`** (`domain[]=4&domain[]=6`, la forme scalaire
+`domain=4` restant lue) : plusieurs domaines cochés sont une **union** — au moins un des
+domaines —, une puce supprimable chacun, et le contrôle est le groupe de badges-bascules de
+`getdesign.md` §10.2. L'autre lecture, l'**identité de deck** (103.1.b, « toutes les cartes
+d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
+(`RiftboundCatalogFilter::$identityDomainIds`).
+
 ### Le jeu courant est en session, tout le reste est dans l'URL
 
 `App\Core\Game\Context\CurrentGame` porte le jeu sélectionné dans la navbar

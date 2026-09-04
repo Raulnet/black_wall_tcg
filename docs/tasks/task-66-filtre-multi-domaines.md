@@ -111,3 +111,132 @@ L'identité de deck (⚖️ n°1, l'autre lecture) ; les filtres de coût et de 
 de boutons `0 1 2 … 6+`) et le filtre de mot-clef (autocomplétion) — trois autres lignes de la même
 section, chacune une micro-task ; le `debounce` de la recherche (§10.3) ; l'API `/api/cards` ; le
 deckbuilder ; tout `src/Plugin/`.
+
+---
+
+## LIVRÉE — 2026-09-04, trois tranches, trois commits
+
+| Tranche | Ce qui est livré |
+|---|---|
+| **T1** | `CardListFilter::$domainId` → `$domainIds` (`list<int>`, trié, dédoublonné) ; `IN (:domainIds)` au repository ; une puce par domaine, dont la croix ne retire QUE ce domaine |
+| **T2** | le `<select>` → `<fieldset class="rb-domain-filter">` et six badges-bascules `aria-pressed` + entrées cachées, pilotés par `public/js/card-filters.js` |
+| **T3** | la mesure, le contrôle à l'écran, cette section et la ligne de `.agent/routing.md` |
+
+**Les deux ⚖️ sont livrés tels que Raulnet les a confirmés** : l'UNION (n°1) et le bouton
+`aria-pressed` + JS (n°2). Aucun n'a été rouvert.
+
+### Ce que la spécification n'avait pas prévu, et qui a été suivi plutôt qu'improvisé
+
+- **Le précédent existait déjà, une couche plus loin.** `RiftboundCatalogFilter` (le catalogue du
+  deckbuilder, `/api/cards`) portait DÉJÀ `domainIds` en `list<int>`, son `identifiers()` lisant les
+  deux formes d'URL, et son `RiftboundCardCatalog` le `fdom.id IN (:domainIds)` avec son commentaire
+  « *OR within a criterion, AND between criteria* ». Le Core a donc été aligné sur lui plutôt
+  qu'écrit à côté — même nom de champ, même contrat de lecture, même sémantique — et le hors-périmètre
+  du cadrage (« l'API `/api/cards` ») est resté intact : pas une ligne du plugin n'a bougé.
+- **⚖️ n°1, la lecture écartée A UN PORTEUR.** L'« identité de deck » n'est pas seulement nommée en
+  hors-périmètre : elle est **écrite**, sous `RiftboundCatalogFilter::$identityDomainIds` (103.1.b),
+  et son `toQuery()` l'omet volontairement parce qu'elle se dérive d'une Legend. Les docblocks des
+  deux classes se renvoient l'un à l'autre — l'union est un critère du **catalogue**, l'identité un
+  critère du **deck**, et le dépôt les distingue déjà.
+- **Le point 2 du cadrage demandait un `->distinct()` : il n'a PAS été ajouté, et c'est mesuré.**
+  Une carte bi-domaine qui satisfait le `IN` deux fois ne sort déjà qu'une fois, parce que
+  `CardRepository::search()` pagine par `Paginator(fetchJoinCollection: true)`, dont la requête
+  d'identifiants porte son propre `SELECT DISTINCT`. Ajouter un `distinct()` aurait été du code qui
+  ne change rien et que personne n'aurait pu retirer sans crainte. Ce qui est ajouté à la place est
+  **le test que le cadrage demandait** (`CardListDomainUnionTest`, `ogn-247-298` Fury+Mind
+  → `total: 1`), plus le commentaire qui dit d'où vient la déduplication : c'est une propriété du
+  **mécanisme de pagination** et non du filtre, donc rien dans `CardRepository` ne la rappellerait
+  le jour où la pagination changerait.
+- **T1 a touché le gabarit alors que c'était T2.** Un commit ne doit pas laisser la page en 500 :
+  T1 a donc passé le `<select>` en `multiple` (deux lignes), que T2 a remplacé par les badges.
+- **`phpunit.dist.xml` a dû bouger.** `tests/Controller/` n'est ramassé par les suites que par
+  préfixe ; sans `<directory prefix="CardList">` le nouveau fichier était dans **zéro** suite —
+  exactement ce que `make test-suites-check` existe pour rougir.
+- **Le test JS unitaire a un FAUX DOM**, écrit dans le fichier de test. `make js-test` interdit
+  jsdom dans sa propre cible, et ce module n'a pas de moitié pure à extraire : sa décision **est**
+  l'écriture (basculer `aria-pressed`, poser ou retirer l'entrée cachée), donc en sortir un booléen
+  à tester aurait produit un test qui vérifie `!x`. Le faux implémente exactement les six choses
+  que le module touche et lèvera à la septième — la stance de `card-foil.test.js`.
+
+## Mesures
+
+<a id="mesures-66"></a>
+
+### `make effects-coverage` — avant / après
+
+Rejouée dans le worktree avant la première ligne de code et après la dernière.
+
+| | jouables avec effet | exécutables sans effet | refusées | dont déclencheur inerte |
+|---|---|---|---|---|
+| avant | 34 | 205 | 941 | 7 |
+| après | 34 | 205 | 941 | 7 |
+
+**L'écart est nul, et il est nommé plutôt que tu** : cette task ne touche ni `src/Plugin/`, ni le
+moteur, ni un artefact CardAst — un chiffre qui aurait bougé aurait été le défaut.
+
+### Les tests
+
+| Commande | Avant (T0) | Après (T3) |
+|---|---|---|
+| `make test` | 2 358 tests | **2 365** tests, 43 564 assertions |
+| `make test SUITE=core` | 104 | **115** |
+| `make js` (`js-check` + `js-test`) | 233 tests | **239** |
+| `make test-suites-check` | OK | **OK** — 2 365 = 1533 + 218 + 499 + 115 |
+| `make stan` | OK | **OK**, rien de gelé |
+| `make cs` | 0 réécrit | **0 réécrit** (812 fichiers) |
+
+**+11 tests PHP** (3 `CardListDomainUnionTest`, 5 `CardListPageTest`, 3 dans les deux tests de
+filtre existants) et **+6 tests JS**.
+
+### Le rendu, mesuré sur la page réelle
+
+`GET /cards?domain[]=6&domain[]=3` sur le serveur du worktree :
+
+| Ce qui est rendu | Compté |
+|---|---|
+| badges `button.rb-domain` | **7** (six domaines + `colorless`) |
+| `aria-pressed="true"` | **2** |
+| `input[name="domain[]"]` | **2** |
+| `<use href="#rb-domain-…">` | **6** — `colorless` n'a pas de symbole (163.1.a) |
+| puces supprimables | **2** |
+| compteur d'en-tête | `412 of 1181` |
+| lien « page 2 » | `/cards?domain[0]=3&domain[1]=6&page=2` — les domaines survivent |
+
+Et les trois URL qui devaient rester valides :
+
+| URL | Résultat |
+|---|---|
+| `/cards?game=1&domain=4` (le lien d'une fiche de jeu) | 1 badge pressé, 2 puces, **213** cartes |
+| `/cards?domain=abc` | 0 pressé, 0 puce, **1 181** — jamais une 500 |
+| `/cards?domain[]=0&domain[]=4` | 1 pressé, **213** — le `0` est ignoré sans emporter le `4` |
+
+## Écarts au cadrage — nommés
+
+- **`->distinct()` non ajouté** : voir ci-dessus. Le test demandé est écrit, l'ajout ne l'est pas
+  parce qu'il ne changeait rien de mesurable.
+- **Aucun `make js-e2e` lancé** : il n'existe aucun parcours Playwright qui ouvre `/cards`
+  (`tests/js/e2e/` ne porte que `deck-graph.spec.js` et les vingt spécifications de la vue de
+  partie). En écrire un pour cette micro-task aurait été un chantier à part — le rendu est gardé
+  par `CardListPageTest`, sur la page réelle.
+- **15 échecs PRÉEXISTANTS dans `tests/Api/DeckChainsControllerTest`**, dans ce worktree, et ils ne
+  sont pas de cette task : ils tombent **à l'identique** après avoir remis les quatre fichiers
+  modifiés à leur version de `b346e24`, et `make db-test` rejoué avec les artefacts CardAst en place
+  ne les change pas (`plan.carried` rend `false`). C'est un état d'environnement du worktree, à
+  reconfronter sur `main`.
+- **`public/css/_tokens-extract.css` porte 33 couleurs littérales** et remonte donc dans le contrôle
+  `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css`, que `.agent/frontend.md` décrit comme
+  ne devant rendre que `theme-neon-rift.css`. Préexistant, pas touché ici, et nommé plutôt que passé
+  sous silence. **Aucune ligne de CSS n'a été écrite par cette task**, et aucun `style=""`.
+
+## Hors périmètre — inchangé
+
+L'identité de deck (⚖️ n°1, l'autre lecture) ; les filtres de coût, de Might et de mot-clef de
+§10.2 ; le `debounce` de la recherche (§10.3) ; l'API `/api/cards` ; le deckbuilder ; tout
+`src/Plugin/`.
+
+## Journal des .agent
+
+`.agent/routing.md` § « Les vues collection filtrent par la query string » gagne un paragraphe :
+`domain` accepte un tableau sur `/cards`, plusieurs domaines sont une **union**, le contrôle est le
+groupe de badges de §10.2, et l'identité de deck est nommée avec son porteur. C'est la seule
+doctrine qui bouge — aucun ⚖️ n'est tranché ici, donc aucun ADR.
