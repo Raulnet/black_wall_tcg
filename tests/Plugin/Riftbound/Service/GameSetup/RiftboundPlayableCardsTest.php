@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -680,6 +681,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-043-166',
         'ven-047-166',
         'ven-048-166',
+        'ven-049-166',
         'ven-056-166',
         'ven-057-166',
         'ven-064-166',
@@ -896,12 +898,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-043-166',
         'ven-047-166',
         'ven-048-166',
+        'ven-049-166',
         'ven-052-166',
         'ven-056-166',
         'ven-057-166',
         'ven-064-166',
         'ven-071-166',
         'ven-073-166',
+        'ven-081-166',
         'ven-084-166',
         'ven-084a-166',
         'ven-093-166',
@@ -952,26 +956,27 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
-        // `ogn-046-298` En Garde REVIENT avec la task-35 : le `conditional` que la task-27 avait
-        // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
         'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
-        // `ogn-057-298` Block ENTRE avec la task-54 : `[Tank]` est une famille de
-        // `GrantableKeyword` à part (815, l'assignation des dégâts) et cesse de refuser la carte.
         'ogn-057-298',   // Block — `grant_keyword` [Shield 3] et [Tank], task-54
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
-        // `sfd-070-221` Wages of Pain ENTRE avec la task-55 : son `create_token` (Gold) compile,
-        // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
-        // `ven-052-166` Mesmerize ENTRE avec la task-58 : c'est la première carte de cette
-        // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
-        // (355.3) ciblent, donc `satisfiable()` `#par-mode` l'admet dès qu'un des deux a une
-        // candidate, et le rang se choisit à l'étape 2 une fois la carte annoncée.
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
+        'ven-081-166',
+        // (355.3) ciblent, donc `satisfiable()` `#par-mode` l'admet dès qu'un des deux a une
+        // `GrantableKeyword` à part (815, l'assignation des dégâts) et cesse de refuser la carte.
+        // `ogn-046-298` En Garde REVIENT avec la task-35 : le `conditional` que la task-27 avait
+        // `ogn-057-298` Block ENTRE avec la task-54 : `[Tank]` est une famille de
+        // `sfd-070-221` Wages of Pain ENTRE avec la task-55 : son `create_token` (Gold) compile,
+        // `ven-052-166` Mesmerize ENTRE avec la task-58 : c'est la première carte de cette
+        // candidate, et le rang se choisit à l'étape 2 une fois la carte annoncée.
+        // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
+        // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
+        // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
     ];
 
     /**
@@ -1006,6 +1011,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
     /** `Abandon` — un sort, dont la résolution EST un effet (351.2). */
     private const A_SPELL = 'unl-131-219';
+
+    /**
+     * 829 — `ven-049-166`, l'une des **4** cartes a `[Flow]` du corpus dont le texte compile en
+     * entier. Son Flow vaut `[2]` d'Energy et rien d'autre, donc les runes Mind du balayage
+     * suffisent — les 11 autres sont retenues par leur EFFET, ce que la mesure publie.
+     */
+    private const A_FLOW_SPELL = 'ven-049-166';
+
+    /**
+     * 829 — `ven-003-166`, un `[Flow]` lisible que le balayage Mind ne peut pas payer : son cout
+     * demande un Power **Fury**. Elle n'est donc pas offerte, et elle n'a pas de verdict non plus —
+     * la ZONE decide avant le pool.
+     */
+    private const AN_UNPAYABLE_FLOW_SPELL = 'ven-003-166';
 
     /**
      * `Overzealous Fan` — la carte de la demande de Raulnet (session 20, 2026-08-16).
@@ -1159,6 +1178,69 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             self::assertSame(self::VANILLA_UNITS[$card->cardId], $card->cost->energy, $card->cardId);
             self::assertSame(0, $card->cost->power, 'aucune des cinq ne demande de Power');
         }
+    }
+
+    /**
+     * **829.1.b — un sort a `[Flow]` au TRASH est offert, pour son cout de Flow.**
+     *
+     * ```
+     * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
+     * 829.1.c.1. This is an alternative cost, REPLACING the base cost of the card.
+     * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion
+     *            zone.
+     * ```
+     *
+     * Ce que ce test tient est la **provenance** du geste : la carte est offerte depuis une zone
+     * que la 419.1.a n'ouvre pas par defaut, et elle porte `alternateCost: Flow`, qui est ce que
+     * `PlayCard::begin()` inscrira sur l'item pour decider de sa sortie de Chain (829.1.b.1).
+     */
+    public function test_a_flow_spell_in_the_trash_is_offered_for_its_flow_cost(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([], runes: 4, runeCardId: self::MIND_RUNE);
+        $board->player(0)->trash->add(
+            new CardInstance('p0:flow', self::A_FLOW_SPELL, 0, 0, ZoneId::Trash),
+        );
+
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        self::assertCount(1, $playable, '829.1.b - la troisieme origine');
+        self::assertSame(self::A_FLOW_SPELL, $playable[0]->cardId);
+        self::assertSame(AlternatePlayCost::Flow, $playable[0]->alternateCost);
+        self::assertSame(2, $playable[0]->cost->energy, '829.1.c.1 - le cout du Flow');
+        self::assertSame(0, $playable[0]->cost->power);
+    }
+
+    /**
+     * **419.1.a — une carte du Trash SANS `[Flow]` n'est pas offerte, et n'a aucun verdict.**
+     *
+     * Les deux moities comptent, et la seconde est la plus facile a perdre : « *un geste sans
+     * verdict est ABSENT, jamais grise sous un motif fabrique* » (`.agent/routing.md`). Il n'existe
+     * de verdicts que pour la main, le Chosen Champion et une activation restreinte — une carte au
+     * Trash n'a pas de question, donc lui fabriquer un `unplayable` inventerait un refus que rien
+     * n'a mesure ({@see RiftboundPlayableCards} `#pas-de-verdict-au-trash`).
+     */
+    public function test_a_trash_card_without_flow_is_neither_offered_nor_given_a_verdict(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([], runes: 12, runeCardId: self::MIND_RUNE);
+
+        // Une carte que le moteur sait parfaitement jouer DEPUIS LA MAIN : ce qui la retient ici
+        // est la zone, et rien d'autre.
+        $board->player(0)->trash->add(
+            new CardInstance('p0:vanilla', array_key_first(self::VANILLA_UNITS), 0, 0, ZoneId::Trash),
+        );
+        // Et une carte a `[Flow]` que le pool ne couvre PAS : elle non plus n'a de verdict.
+        $board->player(0)->trash->add(
+            new CardInstance('p0:flow', self::AN_UNPAYABLE_FLOW_SPELL, 0, 0, ZoneId::Trash),
+        );
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertSame([], $verdicts['plays'], '419.1.a - ni l’une ni l’autre');
+        self::assertSame([], $verdicts['unplayable'], 'aucun verdict ne se pose sur le Trash');
     }
 
     /**
@@ -1711,7 +1793,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // DATÉ de ce test existe pour rendre visible.
             'optional:banish' => 2,
             'optional:channel' => 1,
-            'optional:choose' => 1,
+            // **+1 le 2026-09-04 (task-65)** : `[Flow]` ne refuse plus ses porteuses par la SORTE
+            // de sa capacité (`unsupported_ability: alternate_play_cost`, 15 cartes), donc l'une
+            // d'elles retombe ici, sur le premier obstacle suivant. Le même mouvement une septième
+            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
+            'optional:choose' => 2,
             'optional:deal_damage' => 2,
             'optional:discard' => 3,
             'optional:kill' => 3,
@@ -1728,7 +1814,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `unsupported_keyword` retombe maintenant sur son `optional:play`, le premier obstacle
         // suivant — le mouvement de Ganking, d'Ambush, d'Accelerate et de Deflect une fois de plus.
         // 33 → 37 avec la task-61 T3, pour la même raison lue sur `unsupported_effect:predict`.
-        self::assertSame(37, $counted, 'la somme est CLOSE : 33 cartes avant task-61, 37 après');
+        // 37 → 38 avec la task-65 T1, pour la même raison lue sur
+        // `unsupported_ability:alternate_play_cost` : `[Flow]` (829) ne refuse plus ses porteuses
+        // par la sorte de sa capacité, donc l'une d'elles retombe sur son `optional:choose`.
+        self::assertSame(38, $counted, 'la somme est CLOSE : 37 cartes avant task-65, 38 après');
     }
 
     /**

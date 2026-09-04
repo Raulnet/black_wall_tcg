@@ -318,6 +318,12 @@ final readonly class RiftboundPlayCardAction
             // `assertDeclaredCosts()` `#offerts` possible sans une lecture depuis le moteur.
             $declared === null ? [] : [$declared],
             $playable->declarableCosts(),
+            // 829.1.c.1 — POUR QUOI la carte est jouée, et 419.1.a — d'où elle a le DROIT de
+            // partir. Les deux viennent de l'offre, jamais d'une relecture du Trash : une carte y
+            // est jouable parce qu'un texte l'autorise, et le seul endroit qui ait lu ce texte est
+            // celui qui l'a énumérée (`RiftboundPlayableCards` `#troisieme-origine`).
+            $playable->alternateCost,
+            $playable->alternateCost !== null,
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

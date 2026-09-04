@@ -535,8 +535,25 @@ final class Boardgame implements \JsonSerializable
      * Main Deck, recomputées depuis l'ordre du deck à chaque question. Recycler l'une d'elles
      * l'envoie au fond (416), donc le dessus se referme tout seul — un `lookedAt[]` serait une
      * seconde vérité à tenir d'accord avec l'ordre du deck.
+     *
+     * La **1.32** (task-65 T1, 2026-09-04) ajoute une clef à `ChainItem` — `alternateCost`, le
+     * coût pour lequel la carte a été jouée quand ce n'est pas le sien (829.1.c.1). Un payload 1.31
+     * se lit donc « *aucune carte de ce plateau n'a été jouée pour un coût alternatif* », ce qui est
+     * la lecture **EXACTE** : le compilateur refusait `[Flow]` par la sorte de sa capacité
+     * (`unsupported_ability: alternate_play_cost`, 15 cartes), donc aucune carte ne pouvait être
+     * jouée depuis le Trash pour son Flow.
+     *
+     * **Ce n'est PAS redérivable d'`origin: trash`, qui monte au même moment sans monter la
+     * version** : `ChainItem::$origin` est un `?ZoneId` depuis la 1.14 et `trash` y est une valeur
+     * de plus — mais trois familles jouent depuis le Trash et **une seule bannit**, donc lire
+     * l'origine pour décider de la sortie enverrait au Bannissement des cartes que rien n'y envoie
+     * ({@see \App\Plugin\Riftbound\Game\Play\AlternatePlayCost} `#pourquoi-un-champ`).
+     *
+     * **La relecture LÈVE sur une valeur inconnue** (`AlternatePlayCost::from()`), la stance de
+     * `SuspensionStage::from()` et de `TriggeredKeyword::from()` : un second coût alternatif
+     * (356.1, 356.5) ne doit pas se relire comme un Flow.
      */
-    public const SCHEMA_VERSION = '1.31';
+    public const SCHEMA_VERSION = '1.32';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

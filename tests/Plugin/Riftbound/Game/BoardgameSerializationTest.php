@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Player;
@@ -983,6 +984,85 @@ final class BoardgameSerializationTest extends TestCase
 
         $payload = $this->payloadOf($game);
         $payload['chain']['items'][0]['sourceKeyword'] = 'deathknell';
+
+        $this->expectException(\ValueError::class);
+
+        Boardgame::fromArray($payload);
+    }
+
+    /**
+     * **Schéma 1.32 — le coût ALTERNATIF fait l'aller-retour** (829.1.c.1).
+     *
+     * Il est stocké parce que rien ne le redérive, et l'origine ne suffit **pas** : trois familles
+     * jouent depuis le Trash — les sorts à `[Flow]`, les 16 rejeux d'effet du corpus et une
+     * permission globale — et une seule bannit (829.1.b.1). Un plateau repris sans ce champ
+     * enverrait au Trash un sort que la règle bannit, ou l'inverse.
+     */
+    public function testAnAlternatePlayCostSurvivesARoundTrip(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:flow:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Spell,
+            origin: ZoneId::Trash,
+            alternateCost: AlternatePlayCost::Flow,
+        ));
+
+        $rebuilt = Boardgame::fromArray($this->payloadOf($game));
+        $item = $rebuilt->topChainItem();
+
+        self::assertNotNull($item);
+        self::assertSame(AlternatePlayCost::Flow, $item->alternateCost, 'rule 829.1.c.1');
+        self::assertSame(ZoneId::Trash, $item->origin, 'rule 419.1.a — les deux, et pas l’un pour l’autre');
+    }
+
+    /**
+     * **Un payload 1.31 se lit « aucune carte n'a été jouée pour un coût alternatif ».**
+     *
+     * C'est la lecture EXACTE et non un défaut : le compilateur refusait `[Flow]` par la sorte de
+     * sa capacité (`unsupported_ability: alternate_play_cost`, 15 cartes), donc aucune carte ne
+     * pouvait être jouée depuis le Trash pour son Flow.
+     */
+    public function testAChainItemWrittenBeforeFlowReadsAsPlayedForItsOwnCost(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:unit:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Permanent,
+            origin: ZoneId::Hand,
+        ));
+
+        $payload = $this->payloadOf($game);
+        unset($payload['chain']['items'][0]['alternateCost']);
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertNull($rebuilt->topChainItem()?->alternateCost, 'un plateau 1.31 n’en portait aucun');
+    }
+
+    /**
+     * **Et la relecture LÈVE sur un coût alternatif inconnu** — la stance de
+     * `TriggeredKeyword::from()` et d'`AbilitySection::from()`.
+     *
+     * La 356.1 (« *for [Cost]* ») et la 356.5 (« *ignoring any and all costs* ») sont deux autres
+     * coûts alternatifs sans producteur : lire l'un d'eux comme un Flow ferait **bannir** une carte
+     * que la règle renvoie au Trash.
+     */
+    public function testAnUnknownAlternatePlayCostIsRefusedRatherThanReadAsFlow(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem(
+            instanceId: 'p0:flow:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Spell,
+            origin: ZoneId::Trash,
+            alternateCost: AlternatePlayCost::Flow,
+        ));
+
+        $payload = $this->payloadOf($game);
+        $payload['chain']['items'][0]['alternateCost'] = 'ignoring_all_costs';
 
         $this->expectException(\ValueError::class);
 

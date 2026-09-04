@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -83,6 +84,11 @@ final readonly class RiftboundPlayableCard
         public array $additionalCosts = [],
         public array $additionalOptions = [],
         public ?AdditionalCost $declared = null,
+        // 829.1.c.1 — le coût ALTERNATIF pour lequel cette carte est offerte, `null` quand c'est le
+        // sien. Porté ici comme `isReaction` et `carriesAmbush` le sont, et pour la même raison :
+        // `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus, donc ce que la
+        // CARTE est lui arrive en argument ({@see \App\Plugin\Riftbound\Game\Play\AlternatePlayCost}).
+        public ?AlternatePlayCost $alternateCost = null,
     ) {
     }
 
@@ -135,6 +141,7 @@ final readonly class RiftboundPlayableCard
             additionalCosts: $this->additionalCosts,
             additionalOptions: $this->additionalOptions,
             declared: $declared,
+            alternateCost: $this->alternateCost,
         );
     }
 
@@ -227,6 +234,7 @@ final readonly class RiftboundPlayableCard
             additionalCosts: $this->additionalCosts,
             additionalOptions: $this->additionalOptions,
             declared: $this->declared,
+            alternateCost: $this->alternateCost,
         );
     }
 

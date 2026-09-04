@@ -42,6 +42,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
@@ -208,6 +209,159 @@ final class PlayCardTest extends TestCase
         self::assertNotNull($card);
         self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c : le même processus, à la lettre');
         self::assertTrue($card->isExhausted(), 'rule 359.2.c');
+    }
+
+    /**
+     * **829.1.b — la TROISIÈME origine, et elle est CONDITIONNELLE.**
+     *
+     * ```
+     * 419.1.a.  By default, a player can only Play cards from their hand or their Chosen Champion
+     *           zone.
+     * 829.1.b.  "You may play this from your trash for its flow cost. Then banish it."
+     * ```
+     *
+     * Deux assertions, et la seconde est celle qui garde la zone sûre : la carte part bien du Trash
+     * quand l'appelant l'ouvre, et l'item porte `alternateCost` — le champ dont dépendra sa sortie
+     * de Chain, l'origine ne suffisant pas (trois familles jouent depuis le Trash, une seule
+     * bannit).
+     */
+    public function test_a_flow_spell_is_played_from_the_trash_and_the_item_says_so(): void
+    {
+        $game = $this->board(runes: 3, hand: 0);
+        $game->player(0)->trash->add(
+            new CardInstance('p0:flow:0', 'a-flow-spell', 0, 0, ZoneId::Trash),
+        );
+
+        $item = $this->playCard()->begin(
+            $game,
+            0,
+            'p0:flow:0',
+            ChainItemKind::Spell,
+            PlayLocation::base(),
+            alternateCost: AlternatePlayCost::Flow,
+            fromTrash: true,
+        );
+
+        self::assertSame(ZoneId::Trash, $item->origin, 'rule 419.1.a : d’où elle est partie');
+        self::assertSame(AlternatePlayCost::Flow, $item->alternateCost, 'rule 829.1.c.1');
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 354 : elle a quitté sa zone');
+        self::assertNotNull($game->chain()->zone->find('p0:flow:0'), 'rule 328');
+    }
+
+    /**
+     * **419.1.a — et sans cette permission, la même carte est refusée par son PROPRE code.**
+     *
+     * `not_playable_from_trash` et non `not_in_hand`, parce que les deux ne demandent pas le même
+     * travail : « *elle n'est nulle part où tu peux jouer* » est définitif, « *elle est au Trash* »
+     * s'ouvre dès qu'un `[Flow]` ou un effet le permet ({@see RefusalCode} `#pas-le-meme-refus`).
+     */
+    public function test_a_trash_card_is_refused_when_nothing_opens_that_zone(): void
+    {
+        $game = $this->board(runes: 3, hand: 0);
+        $game->player(0)->trash->add(
+            new CardInstance('p0:flow:0', 'a-flow-spell', 0, 0, ZoneId::Trash),
+        );
+
+        $refusal = $this->refusalOf(fn () => $this->playCard()->begin(
+            $game,
+            0,
+            'p0:flow:0',
+            ChainItemKind::Spell,
+            PlayLocation::base(),
+        ));
+
+        self::assertSame(RefusalCode::NotPlayableFromTrash->value, $refusal->refusalCode);
+        self::assertSame('419.1.a', $refusal->rule);
+        self::assertSame(1, $game->player(0)->trash->count(), 'et elle n’a pas bougé');
+    }
+
+    /**
+     * **829.1.b.1 — un sort joué pour son Flow est BANNI en quittant la Chain, pas mis au Trash.**
+     *
+     * ```
+     * 359.3.d.   Place the card in the Trash of the owning player.
+     * 829.1.b.1. ... it is banished instead.
+     * ```
+     *
+     * C'est le remplacement retardé, posé au **seul** site où un sort résolu quitte la Chain
+     * ({@see PlayCard} `#la-sortie`). Sans lui la carte retournerait au Trash, c'est-à-dire à la
+     * zone d'où on venait de la jouer : elle serait rejouable à chaque tour, indéfiniment.
+     */
+    public function test_a_spell_played_for_its_flow_is_banished_when_it_leaves_the_chain(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $game->pushChainItem(new ChainItem(
+            'p0:flow:0',
+            0,
+            ChainItemKind::Spell,
+            origin: ZoneId::Trash,
+            alternateCost: AlternatePlayCost::Flow,
+        ));
+        $game->chain()->zone->add(new CardInstance('p0:flow:0', 'a-flow-spell', 0, 0, ZoneId::Chain));
+
+        $card = $this->playCard()->resolveTopItem($game, null);
+
+        self::assertNotNull($card);
+        self::assertSame(ZoneId::Banishment, $card->zone(), 'rule 829.1.b.1');
+        self::assertNotNull($game->player(0)->banishment->find('p0:flow:0'));
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 359.3.d est REMPLACÉE');
+    }
+
+    /**
+     * **359.3.d — et sans coût alternatif, le même site met la carte au Trash.**
+     *
+     * L'autre moitié du remplacement, et elle vaut d'être tenue : les 16 rejeux d'effet du corpus
+     * jouent depuis le Trash **sans** bannir, donc lire `origin: trash` pour décider aurait envoyé
+     * au Bannissement des cartes que rien n'y envoie.
+     */
+    public function test_a_spell_played_from_the_trash_without_flow_goes_back_to_the_trash(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Spell, origin: ZoneId::Trash));
+        $game->chain()->zone->add(new CardInstance('p0:spell:0', 'a-spell', 0, 0, ZoneId::Chain));
+
+        $card = $this->playCard()->resolveTopItem($game, null);
+
+        self::assertNotNull($card);
+        self::assertSame(ZoneId::Trash, $card->zone(), 'rule 359.3.d');
+        self::assertSame(0, $game->player(0)->banishment->count());
+    }
+
+    /**
+     * **358.5 — une REPRISE rend la carte au TRASH, avec ses runes.**
+     *
+     * Le défaut que cette task devait corriger en même temps : `originZone()` était **binaire** —
+     * tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc reprendre un sort joué
+     * depuis le Trash l'aurait fait apparaître en main. Une carte de plus, sans une erreur.
+     *
+     * Et ce n'est **pas** la 829.1.b.1 : la 444.2.a défait un acte de jeu sur un item **Pending**,
+     * donc la carte n'a jamais quitté la Chain « *after becoming a Finalized Chain Item* ».
+     */
+    public function test_withdrawing_a_flow_spell_returns_it_to_the_trash(): void
+    {
+        $game = $this->board(runes: 2, hand: 0);
+        $game->player(0)->trash->add(
+            new CardInstance('p0:flow:0', 'a-flow-spell', 0, 0, ZoneId::Trash),
+        );
+
+        $play = $this->playCard();
+        $play->begin(
+            $game,
+            0,
+            'p0:flow:0',
+            ChainItemKind::Spell,
+            PlayLocation::base(),
+            alternateCost: AlternatePlayCost::Flow,
+            fromTrash: true,
+        );
+
+        $withdrawn = $play->withdraw($game, 0, 'p0:flow:0');
+
+        self::assertSame(ZoneId::Trash, $withdrawn->origin, 'rule 419.1.a : d’où elle venait');
+        self::assertNotNull($game->player(0)->trash->find('p0:flow:0'));
+        self::assertSame(ZoneId::Trash, $withdrawn->card->zone());
+        self::assertSame(0, $game->player(0)->hand->count(), 'et surtout PAS dans la main');
+        self::assertSame(0, $game->player(0)->banishment->count(), 'rule 829.1.b.1 ne s’applique pas');
     }
 
     /** 419.1.a — et une carte de la MAIN porte l'autre origine, jamais `null`. */

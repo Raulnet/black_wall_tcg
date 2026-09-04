@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Chain;
 
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -75,6 +76,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * l'étape 2, et personne ne choisit d'où sa carte vient — `PlayCard::begin()` le **constate** en
  * la cherchant. D'où un champ nommé, à côté de `sourceAbilityIndex`, qui est un fait du même genre.
  *
+ * <a id="alternate-cost"></a>
+ * ## `alternateCost` — POUR QUOI la carte a été jouée, à côté de D'OÙ
+ *
+ * La 829.1.b fait bannir un sort joué « *for its flow cost* », et **seulement** celui-là : les 16
+ * rejeux d'effet du corpus (« *play me from your trash* ») et une permission globale jouent depuis
+ * la même zone sans bannir. `origin: trash` ne suffit donc pas — voir {@see AlternatePlayCost}
+ * `#pourquoi-un-champ`, qui porte le raisonnement.
+ *
  * **Son premier lecteur de règle est la reprise** (444.2.a → 358.5, « *the actions taken in this
  * process are undone* ») : rendre la carte à la main quand elle venait de la Champion Zone serait
  * un retour au mauvais endroit, et l'écrire ici d'abord fait de cette reprise une lecture plutôt
@@ -91,6 +100,7 @@ final class ChainItem implements \JsonSerializable
      * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
      * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
      * @param TriggeredKeyword|null $sourceKeyword 816.1.b — le mot-clef qui ÉCRIT cette capacité, quand aucun artefact ne la porte — voir `#capacite-synthetisee`
+     * @param AlternatePlayCost|null $alternateCost 829.1.c.1 — le coût ALTERNATIF pour lequel la carte a été jouée, `null` quand c'est le sien — voir `#alternate-cost`
      */
     public function __construct(
         public readonly string $instanceId,
@@ -103,6 +113,7 @@ final class ChainItem implements \JsonSerializable
         public readonly bool $awaitsController = false,
         public readonly AbilitySection $sourceAbilitySection = AbilitySection::RulesText,
         public readonly ?TriggeredKeyword $sourceKeyword = null,
+        public readonly ?AlternatePlayCost $alternateCost = null,
     ) {
     }
 
@@ -228,7 +239,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null}
      */
     public function jsonSerialize(): array
     {
@@ -259,6 +270,10 @@ final class ChainItem implements \JsonSerializable
             // 816.1.b — voir `#capacite-synthetisee`. `null` dit « cette capacité se lit dans un
             // artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
             'sourceKeyword' => $this->sourceKeyword?->value,
+            // 829.1.c.1 — voir `#alternate-cost`. `null` dit « pour son propre coût », ce qui est
+            // le cas de toute carte jouée depuis la main, depuis la Champion Zone, et de celles
+            // qu'un EFFET rejoue depuis le Trash sans bannir.
+            'alternateCost' => $this->alternateCost?->value,
         ];
     }
 
@@ -329,6 +344,18 @@ final class ChainItem implements \JsonSerializable
             // moteur tuerait une source que la règle voulait seulement faire piocher.
             sourceKeyword: isset($data['sourceKeyword'])
                 ? TriggeredKeyword::from((string) $data['sourceKeyword'])
+                : null,
+            // Absent d'un état 1.31, et `null` en est la lecture EXACTE et non un défaut : aucun
+            // coût alternatif n'avait de producteur avant la task-65 — le compilateur refusait
+            // `[Flow]` par la sorte de sa capacité (`unsupported_ability: alternate_play_cost`),
+            // donc toute carte d'un plateau 1.31 a été jouée pour son propre coût.
+            //
+            // **La relecture LÈVE sur une valeur inconnue** (`AlternatePlayCost::from()`), la
+            // stance de `TriggeredKeyword::from()` et d'`AbilitySection::from()` : un second coût
+            // alternatif (356.1, 356.5) ne doit pas se relire comme un Flow, sans quoi le moteur
+            // bannirait une carte que la règle renvoyait au Trash.
+            alternateCost: isset($data['alternateCost'])
+                ? AlternatePlayCost::from((string) $data['alternateCost'])
                 : null,
         );
     }

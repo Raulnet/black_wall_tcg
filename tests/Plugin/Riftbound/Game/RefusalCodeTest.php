@@ -100,6 +100,11 @@ final class RefusalCodeTest extends TestCase
             // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
             'NothingToWithdraw',
             'CostNotPayable',         // 358.2
+            // 419.1.a / 829.1.b (task-65) — la carte EST au Trash, et rien n'autorise à l'en
+            // jouer. Il précède `NotInHand` parce que `fromOrigin()` distingue les deux avant de
+            // rendre le refus générique ({@see \App\Plugin\Riftbound\Game\RefusalCode}
+            // `#pas-le-meme-refus`).
+            'NotPlayableFromTrash',
             'NotInHand',              // 354
             // 357.2 / 414.4 / 702.2.b.1 (task-29, tranche 2) — un coût NON STANDARD incomplétable.
             // Le même code que la 358.2 juste au-dessus, et c'est le contrat de `RefusalCode` : le

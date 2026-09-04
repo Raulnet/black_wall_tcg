@@ -304,10 +304,27 @@ enum RefusalCode: string
      * identifiant de plus pour le même refus. La phrase du client, elle, nomme bien les deux zones.
      *
      * Ce qu'il **ne** refuse **pas** est ce que le « *By default* » de la règle laisse à un texte
-     * de carte : le Trash d'`Immortal Phoenix`, la Facedown Zone d'une carte `[Hidden]` (811.1.d).
-     * Ceux-là restent les chantiers nommés de `.agent/roadmap.md`, avec leurs restrictions propres.
+     * de carte : le Trash, qui a désormais son propre code ({@see self::NotPlayableFromTrash}), et
+     * la Facedown Zone d'une carte `[Hidden]` (811.1.d), qui reste un chantier nommé de
+     * `.agent/roadmap.md` avec ses restrictions propres.
      */
     case NotInHand = 'not_in_hand';
+
+    /**
+     * **419.1.a / 829.1.b — cette carte est au Trash, et rien n'autorise à l'en jouer.**
+     *
+     * <a id="pas-le-meme-refus"></a>
+     * Un code à lui plutôt qu'un `not_in_hand` de plus, parce que les deux ne demandent pas le même
+     * travail au joueur : « *elle n'est nulle part où tu peux jouer* » est définitif, « *elle est au
+     * Trash* » s'ouvre dès qu'un `[Flow]` (829) ou un effet le permet — et c'est la seule zone dont
+     * le contenu soit de l'Information Publique (108.2.d), donc la seule où un joueur puisse voir la
+     * carte qu'il ne peut pas jouer.
+     *
+     * Il n'est **pas atteignable depuis l'offre** : celle-ci n'énumère au Trash que ce qu'un texte
+     * autorise, donc ce refus est le filet de qui contourne la liste — la stance
+     * d'`assertSatisfiable` mot pour mot, « une liste peut être contournée, une règle non ».
+     */
+    case NotPlayableFromTrash = 'not_playable_from_trash';
 
     /**
      * 117 / 316.5.b — le siège qui poste n'est pas celui qu'on attend.

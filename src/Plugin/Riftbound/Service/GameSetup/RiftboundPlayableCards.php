@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
@@ -189,12 +190,77 @@ final readonly class RiftboundPlayableCards
     {
         $player = $board->player($seatIndex);
 
-        return $this->among($board, $seatIndex, $base, [
+        $verdicts = $this->among($board, $seatIndex, $base, [
             ...$player->hand->cards(),
             // 108.3.d — « *The Chosen Champion can be played from here as normal, following the
             // rules of Playing a Card.* » Voir `#deux-origines` pour l'ordre.
             ...$player->championZone->cards(),
         ]);
+
+        return [
+            // 829.1.b — le Trash vient EN DERNIER, pour la raison qui met déjà la Champion Zone
+            // après la main (`#deux-origines`) : la liste d'avant reste un **préfixe** de celle-ci,
+            // donc `FirstPlayThenFirstMovePolicy` (« la première offerte ») garde exactement le
+            // comportement qu'elle avait.
+            'plays' => [...$verdicts['plays'], ...$this->fromTrash($board, $seatIndex, $base)],
+            // 419.1.a / `.agent/routing.md` — **AUCUN verdict pour le Trash**, et c'est une
+            // décision et non un oubli (`#pas-de-verdict-au-trash`).
+            'unplayable' => $verdicts['unplayable'],
+        ];
+    }
+
+    /**
+     * **829.1.b — les sorts du Trash que ce siège peut jouer pour leur `[Flow]`.**
+     *
+     * <a id="troisieme-origine"></a>
+     * ## Pourquoi ce n'est PAS une troisième zone dans le balayage de `verdicts()`
+     *
+     * ```
+     * 829.1.b.  "You may play this from your trash for its flow cost. Then banish it."
+     * 108.2.d.  Cards in a player's Trash are Public Information.
+     * ```
+     *
+     * Une carte de la main ou de la Champion Zone est **candidate parce qu'elle y est** : la 419.1.a
+     * l'autorise par défaut, et tout ce que la cascade d'`among()` écarte est un obstacle qu'un
+     * joueur peut vouloir lire. Une carte du Trash n'est candidate que si un **texte** l'autorise,
+     * donc la boucle commence par écarter les 1 165 cartes du corpus qui n'ont pas de `[Flow]` — et
+     * les écarter n'est pas un verdict, c'est l'absence de question.
+     *
+     * <a id="pas-de-verdict-au-trash"></a>
+     * **AUCUNE carte du Trash ne porte d'`unplayable`**, et c'est la stance de `.agent/routing.md`
+     * (« *un geste sans verdict est absent, jamais grisé sous un motif fabriqué* ») : il n'existe de
+     * verdicts que pour la main, le Chosen Champion et une activation restreinte. Une carte à
+     * `[Flow]` que le pool ne couvre pas a donc ses `gestures` **vides**, comme n'importe quelle
+     * autre carte du Trash — ce que ça coûte à l'écran est une remontée au design
+     * (`.agent/plateau.md#refonte-chaine-et-trash`), pas un champ fabriqué ici.
+     *
+     * **Le coût est ALTERNATIF et non additionnel** (829.1.c.1) : il remplace l'imprimé, puis la
+     * 356.3 et la 356.4 s'appliquent **dessus** — un seul site les applique (`CostResolver`
+     * `#un-seul-site`), et c'est ce qui garde `#jamais-deux-listes` vrai sur un nombre.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    private function fromTrash(Boardgame $board, int $seatIndex, array $base): array
+    {
+        $cards = [];
+        $costs = [];
+
+        foreach ($board->player($seatIndex)->trash->cards() as $card) {
+            $flow = $this->effects->flowCostOf($card->cardId);
+
+            if ($flow === null) {
+                continue;
+            }
+
+            $cards[] = $card;
+            $costs[$card->instanceId] = $flow;
+        }
+
+        return $cards === []
+            ? []
+            : $this->among($board, $seatIndex, $base, $cards, $costs)['plays'];
     }
 
     /**
@@ -241,11 +307,18 @@ final readonly class RiftboundPlayableCards
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<CardInstance> $cards
+     * @param array<string, CardCost> $alternateCosts 829.1.c.1 — par instance, le coût qui REMPLACE
+     *                                                l'imprimé ; vide pour la main et la Champion Zone
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
-    private function among(Boardgame $board, int $seatIndex, array $base, array $cards): array
-    {
+    private function among(
+        Boardgame $board,
+        int $seatIndex,
+        array $base,
+        array $cards,
+        array $alternateCosts = [],
+    ): array {
         $player = $board->player($seatIndex);
         $sources = $this->sourcesOn($base);
 
@@ -275,7 +348,7 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
-            $cost = $this->costOf($board, $seatIndex, $card);
+            $cost = $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null);
 
             $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
             if ($options === []) {
@@ -353,6 +426,10 @@ final readonly class RiftboundPlayableCards
                 // (`#accelerate`), et les façons de payer chaque total.
                 additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional)),
                 additionalOptions: $additional,
+                // 829.1.c.1 — POUR QUOI cette carte est offerte. `null` partout ailleurs, et c'est
+                // ce champ que `PlayCard::begin()` inscrira sur l'item pour décider de sa sortie de
+                // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
+                alternateCost: isset($alternateCosts[$instanceId]) ? AlternatePlayCost::Flow : null,
             );
         }
 
@@ -888,9 +965,17 @@ final readonly class RiftboundPlayableCards
      *
      * @param array<string, mixed> $card
      */
-    private function costOf(Boardgame $board, int $seatIndex, array $card, ?ChainItem $item = null): CardCost
-    {
-        $printed = CardCost::printed(
+    private function costOf(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        ?ChainItem $item = null,
+        ?CardCost $alternate = null,
+    ): CardCost {
+        // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
+        // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
+        // de la 356.6 s'appliquent sur ce montant-là, par le même site que sur un imprimé.
+        $printed = $alternate ?? CardCost::printed(
             is_int($card['energy'] ?? null) ? $card['energy'] : null,
             is_int($card['power'] ?? null) ? $card['power'] : null,
             array_values(array_map(strval(...), $card['domains'] ?? [])),

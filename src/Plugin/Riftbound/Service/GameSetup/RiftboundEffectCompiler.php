@@ -1194,6 +1194,25 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            if ($kind === 'alternate_play_cost') {
+                // 829.1.c.1 — une capacité qui ne dit ni ce que la carte FAIT ni ce qu'elle coûte
+                // en plus, mais ce qu'elle coûte **à la place**, depuis une autre zone. Elle est
+                // donc ignorée ici comme un mot-clef l'est : ce qui s'exécute quand la carte résout
+                // ne change pas d'un iota selon le prix payé (829.1.b.2, « *doesn't change the
+                // timing or permissions of the card, only the zone it may be played from* »).
+                //
+                // Ce que l'offre en tire — le montant et la zone — est lu par le MÊME namer
+                // ({@see FlowShape} `#pourquoi-une-classe`), donc une forme qui passe ici est
+                // exactement une forme que `flowCostOf()` sait chiffrer.
+                $name = FlowShape::nameOf($ability);
+
+                if ($name !== null) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
+                }
+
+                continue;
+            }
+
             if ($kind === 'additional_cost') {
                 // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE.
                 // Elle reste refusée, et son motif nomme désormais sa forme
@@ -2458,6 +2477,43 @@ final readonly class RiftboundEffectCompiler
             // **illisible pour la 821** — un `null` de plus dans les trois que ce docblock nomme,
             // et `Shepherd's Heirloom` (unl-140-219) en est l'unique occupant.
             return $costs->xp === 0 ? $costs : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * **829.1.c.1 — le coût pour lequel cette carte peut être jouée DEPUIS LE TRASH**, ou `null`.
+     *
+     * <a id="flow"></a>
+     * C'est le pendant exact d'`equipCostOf()` : un montant que l'offre a besoin de connaître sans
+     * exécuter quoi que ce soit, lu par le namer qui décide déjà de la jouabilité
+     * ({@see FlowShape} `#pourquoi-une-classe`).
+     *
+     * **`null` couvre trois absences que l'appelant traite pareil** : la carte n'a pas de `[Flow]`
+     * (le cas de 1 165 cartes sur 1 180), son nœud n'est pas lisible par ce moteur, ou l'artefact
+     * est introuvable. Dans les trois cas la carte n'est **pas offerte au Trash**, et elle n'y porte
+     * aucun verdict non plus : une carte du Trash sans Flow n'a pas de question
+     * (`.agent/routing.md`, « *un geste sans verdict est absent* »).
+     */
+    public function flowCostOf(string $cardId): ?CardCost
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'alternate_play_cost') {
+                continue;
+            }
+
+            // Le MÊME namer que `fromAbilities()` : une forme illisible n'est offerte nulle part,
+            // et la carte est de toute façon refusée par le compilateur sous ce motif. Deux
+            // lectures divergeraient sur exactement la carte qu'un joueur regarde au Trash.
+            if (FlowShape::nameOf($ability) !== null) {
+                return null;
+            }
+
+            return FlowShape::costOf($ability);
         }
 
         return null;

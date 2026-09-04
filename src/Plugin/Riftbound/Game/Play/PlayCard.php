@@ -215,8 +215,10 @@ final readonly class PlayCard
         bool $isNonUnitGear = false,
         array $declaredCosts = [],
         array $offeredCosts = [],
+        ?AlternatePlayCost $alternateCost = null,
+        bool $fromTrash = false,
     ): ChainItem {
-        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId);
+        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId, $fromTrash);
         $this->assertTiming($game, $isReaction);
         $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear);
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
@@ -229,7 +231,16 @@ final readonly class PlayCard
         $card->moveTo(ZoneId::Chain);
         $game->chain()->zone->add($card);
 
-        $item = new ChainItem($instanceId, $seatIndex, $kind, origin: $origin->id);
+        // 829.1.c.1 — POUR QUOI la carte est jouée, à côté de D'OÙ elle vient : c'est ce champ
+        // seul qui décidera de sa sortie de Chain (829.1.b.1), l'origine ne le disant pas
+        // ({@see AlternatePlayCost} `#pourquoi-un-champ`).
+        $item = new ChainItem(
+            $instanceId,
+            $seatIndex,
+            $kind,
+            origin: $origin->id,
+            alternateCost: $alternateCost,
+        );
         $item->choose('location', $location->id());
 
         // 356.2.b.1 — la déclaration est un choix de l'étape 2, au même titre que la Location, et
@@ -686,7 +697,7 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
         // 383.3 / 400 — voir `#capacite` : la source ne quitte pas sa zone.
-        $card = $item->kind === ChainItemKind::Ability ? null : $this->toTrash($game, $item);
+        $card = $item->kind === ChainItemKind::Ability ? null : $this->leavesChain($game, $item);
 
         // 340.2 — la Chain est vide, on repart en Open State.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
@@ -1405,10 +1416,29 @@ final readonly class PlayCard
     {
         $player = $game->player($seatIndex);
 
-        if ($origin !== ZoneId::ChampionZone) {
-            return $player->hand;
-        }
+        return match ($origin) {
+            ZoneId::Hand => $player->hand,
+            ZoneId::ChampionZone => $this->emptyChampionZone($player),
+            // 829.1.b.1 — une REPRISE n'est pas une sortie après finalisation : la 444.2.a défait
+            // un acte de jeu (358.5), donc la carte revient d'où elle venait, et jamais au
+            // Bannissement.
+            ZoneId::Trash => $player->trash,
+            // La stance du `default` de `performEngineStep()`. Elle était **binaire** jusqu'à la
+            // task-65 — tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc une
+            // troisième origine y aurait rendu une carte à une zone d'où elle n'était pas partie :
+            // une carte de plus en main, sans une erreur.
+            default => throw new \LogicException(sprintf(
+                'Rule 419.1.a: zone "%s" is not an origin a play can be undone to.',
+                $origin->value,
+            )),
+        };
+    }
 
+    /**
+     * 108.3.c.1 — la Champion Zone, et seulement si rien ne l'occupe.
+     */
+    private function emptyChampionZone(Player $player): Zone
+    {
         if ($player->championZone->count() !== 0) {
             throw new \LogicException(
                 'Rule 108.3.c.1: the Champion Zone already holds a card, so nothing can be returned to it.',
@@ -1419,9 +1449,36 @@ final readonly class PlayCard
     }
 
     /**
-     * 359.3.d — « *place the card in the Trash of the owning player* ».
+     * **359.3.d / 829.1.b.1 — la carte quitte la Chain**, et la zone qui la reçoit dépend du coût
+     * pour lequel elle a été jouée.
+     *
+     * <a id="la-sortie"></a>
+     * ```
+     * 359.3.d.   Place the card in the Trash of the owning player.
+     * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
+     * 829.1.b.1. This is a delayed replacement effect. If the spell would leave the Chain after
+     *            becoming a Finalized Chain Item, and that departure is not instructed by its own
+     *            execution, it is banished instead.
+     * ```
+     *
+     * **UN SEUL site, et c'est ce qui rend le remplacement de la 829.1.b.1 exact** : la sortie de
+     * Chain d'un sort résolu passe ici et nulle part ailleurs, donc « au lieu du Trash » est une
+     * branche plutôt qu'un second chemin à tenir d'accord.
+     *
+     * **Les deux réserves de la 829.1.b.1 sont vraies, et pour deux raisons différentes** :
+     *
+     * - « *after becoming a Finalized Chain Item* » — c'est exactement ce point du code : une
+     *   REPRISE (444.2.a → 358.5) défait un item **Pending** et passe par `originZone()`, qui rend
+     *   la carte au Trash d'où elle venait. La branche ci-dessous ne la voit jamais ;
+     * - « *not instructed by its own execution* » — **aucun occupant mesuré** : les 15 sorts à
+     *   `[Flow]` du corpus ne se déplacent pas eux-mêmes (aucun ne porte de `play`, de `return` ni
+     *   de `place_in_zone` visant `self`). La réserve est donc vraie par vacuité, et le jour où un
+     *   Set la peuplera c'est l'exécution qui devra dire qu'elle a bougé la carte — pas ce site.
+     *
+     * **Le propriétaire, pas le contrôleur**, dans les deux branches : la 359.3.d le dit du Trash
+     * (« *the **owning** player* ») et rien ne distingue le Bannissement là-dessus.
      */
-    private function toTrash(Boardgame $game, ChainItem $item): CardInstance
+    private function leavesChain(Boardgame $game, ChainItem $item): CardInstance
     {
         $card = $game->chain()->zone->remove($item->instanceId)
             ?? throw new \LogicException(sprintf(
@@ -1429,8 +1486,16 @@ final readonly class PlayCard
                 $item->instanceId,
             ));
 
-        $card->moveTo(ZoneId::Trash);
-        $game->player($card->ownerIndex())->trash->add($card);
+        $owner = $game->player($card->ownerIndex());
+
+        // 186.1 n'a rien à faire ici, dans l'une ou l'autre branche : un TOKEN cesse d'exister dès
+        // qu'il atteint une Non-Board Zone autre que la Chain, donc aucun ne peut être au Trash pour
+        // en être rejoué. C'est pourquoi ce site pose la carte lui-même, sans passer par
+        // `ZoneTransfer` — la même écriture que la sortie au Trash a toujours eue.
+        $to = $item->alternateCost === AlternatePlayCost::Flow ? ZoneId::Banishment : ZoneId::Trash;
+
+        $card->moveTo($to);
+        ($to === ZoneId::Banishment ? $owner->banishment : $owner->trash)->add($card);
 
         return $card;
     }
@@ -1659,30 +1724,59 @@ final readonly class PlayCard
      * ```
      *
      * <a id="deux-et-pas-toutes"></a>
-     * **Une liste de DEUX zones et jamais une recherche dans toutes**, et c'est le « *By default* »
-     * de la règle qui l'impose : le Trash d'`Immortal Phoenix` (« *play me from your trash* ») et la
-     * Facedown Zone d'une carte `[Hidden]` (811.1.d) ne s'ouvrent que par un texte de carte, avec
-     * leurs propres restrictions. Une boucle sur les zones du joueur les ferait entrer en silence,
-     * sans les restrictions — le contraire de ce que ce moteur fait quand il ne sait pas.
+     * **Une liste de DEUX zones par DÉFAUT et jamais une recherche dans toutes**, et c'est le
+     * « *By default* » de la règle qui l'impose : la Facedown Zone d'une carte `[Hidden]` (811.1.d)
+     * ne s'ouvre que par un texte de carte, avec ses propres restrictions. Une boucle sur les zones
+     * du joueur la ferait entrer en silence, sans ces restrictions — le contraire de ce que ce
+     * moteur fait quand il ne sait pas.
      *
-     * **L'ordre est celui de la règle** — la main, puis la Champion Zone — et il n'a aucune
-     * conséquence : un identifiant d'instance ne peut pas être dans les deux.
+     * <a id="la-troisieme"></a>
+     * ## La TROISIÈME zone est CONDITIONNELLE, et c'est ce qui la garde sûre (task-65)
+     *
+     * Le Trash n'entre que si l'appelant l'ouvre (`$fromTrash`), et l'appelant ne l'ouvre que pour
+     * une carte que l'offre y a nommée : un sort à `[Flow]` (829.1.b), ou une carte qu'un effet
+     * rejoue. **Une carte au Trash n'est jamais jouable parce qu'elle y est** — c'est un texte qui
+     * l'autorise, exactement comme le « *By default* » de la 419.1.a l'écrit. Ouvrir la zone
+     * inconditionnellement aurait rendu jouable tout un cimetière, ce que la règle ne dit nulle part.
+     *
+     * **Le refus a donc son propre code** (`not_playable_from_trash`) : « *cette carte n'est ni en
+     * main ni en Champion Zone* » et « *elle est au Trash, et rien ne t'autorise à l'en jouer* » ne
+     * demandent pas le même travail au joueur, et le second est le seul qu'un `[Flow]` puisse
+     * rendre faux.
+     *
+     * **L'ordre est celui de la règle** — la main, la Champion Zone, puis le Trash — et il n'a
+     * aucune conséquence : un identifiant d'instance ne peut pas être dans deux zones.
      *
      * @return array{CardInstance, Zone} la carte, et la zone où elle a été trouvée — c'est
      *                               celle-là qu'il faut vider
      *
      * @throws TurnRuleViolationException
      */
-    private function fromOrigin(Boardgame $game, int $seatIndex, string $instanceId): array
+    private function fromOrigin(Boardgame $game, int $seatIndex, string $instanceId, bool $fromTrash = false): array
     {
         $player = $game->player($seatIndex);
 
-        foreach ([$player->hand, $player->championZone] as $zone) {
+        $zones = [$player->hand, $player->championZone];
+
+        if ($fromTrash) {
+            // 829.1.b / 419.1.a — voir `#la-troisieme`.
+            $zones[] = $player->trash;
+        }
+
+        foreach ($zones as $zone) {
             $card = $zone->find($instanceId);
 
             if ($card !== null) {
                 return [$card, $zone];
             }
+        }
+
+        if ($player->trash->find($instanceId) !== null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 419.1.a: seat %d may not play "%s" from their Trash.', $seatIndex, $instanceId),
+                '419.1.a',
+                RefusalCode::NotPlayableFromTrash,
+            );
         }
 
         throw new TurnRuleViolationException(
