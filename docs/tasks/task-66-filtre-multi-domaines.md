@@ -1,7 +1,8 @@
 # Task 66 — `/cards` : filtrer sur PLUSIEURS domaines, avec le symbole de chacun (micro-task)
 
 **Cadrée le 2026-09-04 (demande Raulnet du soir même) — micro-task, affectée à OPUS**
-(`opus-moteur`, effort medium), **en parallèle de la 64** : elle ne touche ni `src/Plugin/`, ni le
+(`opus-moteur`, effort medium). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-04 (l'union ;
+le bouton `aria-pressed` + JS). Lancée le soir même, en parallèle de la 64** : elle ne touche ni `src/Plugin/`, ni le
 moteur, ni les tests JS e2e du plateau. **Discipline de contexte** : commandes groupées, fichiers lus
 par tranches, `make test SUITE=core` pour reboucler. **Zéro `src/Plugin/`, zéro `.agent/`.**
 
