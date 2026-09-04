@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferOrderPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
+use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
@@ -172,6 +173,7 @@ final readonly class RiftboundSeatPolicyResolver
             orderTriggers: new OfferOrderPolicy(),
             optionalCost: new DeclinesOptionalCostsPolicy(),
             mode: new FirstModePolicy(),
+            predict: new KeepsTopCardPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );
@@ -295,6 +297,11 @@ final readonly class RiftboundSeatPolicyResolver
             // à en dire, donc un `BestScoreModePolicy` devrait comparer deux effets — l'opinion que
             // le ⚖️ n°3 de la task-31 lui interdit d'inventer.
             mode: $base->mode,
+            // 436.1 — **l'aveu est gardé sous un profil qui note, pour la quatrième fois** : les
+            // huit lectures d'`ActionFeature` portent sur un objet du PLATEAU, et une carte du
+            // dessus du Main Deck n'en est pas un. Un `BestScorePredictPolicy` devrait juger le
+            // contenu d'un deck, ce que le ⚖️ n°3 de la task-31 lui interdit d'inventer.
+            predict: $base->predict,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
         );

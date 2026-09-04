@@ -876,6 +876,9 @@ final class GameScenarioRunner
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
             new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects()),
+            // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
+            // scénario ne suspend sur un `predict`.
+            new Recycle(new ZoneTransfer()),
         );
     }
 

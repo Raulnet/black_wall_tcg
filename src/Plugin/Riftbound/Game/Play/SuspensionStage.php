@@ -165,6 +165,32 @@ enum SuspensionStage: string
      */
     case Mode = 'mode';
 
+    /**
+     * <a id="predict"></a>
+     * **436.1 — le contrôleur regarde le dessus de son Main Deck et choisit ce qu'il y recycle**
+     * (task-61 T3), le SIXIÈME arrêt et le second qui suspend une **résolution** après la 422.1.a.
+     *
+     * ```
+     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     *          Deck and choosing whether or not to Recycle it.
+     * 436.1.a. … recycles any number of them, including zero …
+     * 436.4.   … as many as possible …
+     * ```
+     *
+     * **Un arrêt à lui plutôt que `Resolution` réutilisé**, et c'est ce qui garde chaque prédicat
+     * vrai : `asksForACardInHand()` doit répondre **non** ici — la zone est le Main Deck (108.2.a)
+     * et non la main (108.7) —, donc `RiftboundDiscardChoice` ne décrit rien et
+     * `RiftboundPredictChoice` décrit le dessus du deck. Sans lui, un même arrêt aurait servi deux
+     * énumérateurs et il aurait fallu recompiler l'effet pour savoir lequel — une seconde
+     * dérivation d'un fait que le plateau porte déjà.
+     *
+     * **Zéro est une RÉPONSE ici et une seule fois dans ce dossier** : la 436.1.a écrit
+     * « *including zero* » là où la 422.4 impose de défausser autant que possible. La sortie
+     * s'appelle `predict:{rang}:keep` et vit dans la MÊME offre que les `choice:`, le précédent de
+     * `basecost:decline:` (383.3.a).
+     */
+    case Predict = 'predict';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -174,6 +200,7 @@ enum SuspensionStage: string
             self::Target => '355.5.b',
             self::OptionalCost => '383.3.a',
             self::Mode => '355.3',
+            self::Predict => '436.1',
         };
     }
 
@@ -189,7 +216,9 @@ enum SuspensionStage: string
     public function onAPendingItem(): bool
     {
         return match ($this) {
-            self::Resolution => false,
+            // 436.1 — comme la 422.1.a : c'est une RÉSOLUTION qui s'est arrêtée, donc c'est
+            // `resumeResolution()` qui repart au rang suivant, jamais `pendingAbility()`.
+            self::Resolution, self::Predict => false,
             self::BaseCost, self::Target, self::OptionalCost, self::Mode => true,
         };
     }
@@ -209,7 +238,22 @@ enum SuspensionStage: string
             self::Resolution, self::BaseCost => true,
             // 383.3.a — la réponse est un geste sur des RESSOURCES (payer) ou un renoncement, donc
             // il n'y a aucune main à décrire : `RiftboundDiscardChoice` ne doit rien servir ici.
-            self::Target, self::OptionalCost, self::Mode => false,
+            // 436.1 — et la prédiction regarde le MAIN DECK (108.2.a), pas la main : elle a son
+            // propre énumérateur, `RiftboundPredictChoice` (`#predict`).
+            self::Target, self::OptionalCost, self::Mode, self::Predict => false,
         };
+    }
+
+    /**
+     * **436.1 — la réponse attendue est-elle une carte du DESSUS du Main Deck ?**
+     *
+     * Le pendant exact d'`asksForACardInHand()`, et les deux sont **mutuellement exclusifs** : une
+     * question porte sur une zone privée et une seule. C'est ce prédicat que
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice} consulte avant de
+     * décrire un dessus de deck.
+     */
+    public function asksForACardOnTopOfTheDeck(): bool
+    {
+        return $this === self::Predict;
     }
 }

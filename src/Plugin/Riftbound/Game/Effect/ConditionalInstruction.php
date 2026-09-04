@@ -102,6 +102,16 @@ final readonly class ConditionalInstruction implements CompiledInstruction
     }
 
     /**
+     * 436.1 — **non**, et pour la raison de la ligne au-dessus : le compilateur refuse un pas de
+     * branche qui suspendrait, donc `execute()` n'a jamais à savoir revenir au milieu d'un
+     * `conditional` (`EffectExecutor::branch()`).
+     */
+    public function looksAtTheTopOfTheDeck(): bool
+    {
+        return false;
+    }
+
+    /**
      * 827.1.b.1 — **non** : seule une Game Action peut nommer sa source, et une seule le fait
      * (`ExecutableEffect` `#troisieme-axe`). Un effet de couche vise ce que la 355.8 lui a fait
      * désigner, ou la liaison d'un pas antérieur.

@@ -302,8 +302,13 @@ final class RiftboundActivationWindowsTest extends TestCase
         // task-54 (2026-08-31) — les DEUX PREMIÈRES du corpus à atteindre ces fenêtres, et c'est
         // `[Tank]` qui les y amène : `Eye of Twilight` accorde le mot-clef à une unité amie, donc
         // son effet n'est pas un Add et son item Pending attend la 347.1 (806.1.c.2).
+        //
+        // **Une TROISIÈME depuis la task-61 T3** : `unl-161-219` porte une capacité à permission
+        // dont l'effet est un `predict` (436.1), qui compile désormais. Le compte est daté, et il
+        // monte pour la raison qu'il existe — un effet de plus exécutable est une capacité de plus
+        // qui atteint réellement une fenêtre.
         self::assertSame(
-            ['ven-147-166', 'ven-193-166'],
+            ['unl-161-219', 'ven-147-166', 'ven-193-166'],
             array_keys($reachTheWindows),
             'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',
         );

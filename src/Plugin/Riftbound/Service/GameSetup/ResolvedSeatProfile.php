@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
+use App\Plugin\Riftbound\Game\Decision\Predict\PredictPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
@@ -84,6 +85,11 @@ final readonly class ResolvedSeatProfile
         // `#une-seconde-question-sous-choice`). Les fondre ferait consigner `first_card_in_hand`
         // pour une décision qu'elle n'a pas prise.
         public ModePolicy $mode,
+        // 436.1 — **la TROISIÈME hors de `policyFor()`**, sous le même genre que les deux
+        // précédentes et pour la même raison : `AwaitingKind::Choice` porte désormais trois
+        // questions — quelle carte je défausse (422.1.a), quel mode je prends (355.3), et que je
+        // garde du dessus de mon deck ({@see PredictPolicy} `#une-troisieme-question-sous-choice`).
+        public PredictPolicy $predict,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {

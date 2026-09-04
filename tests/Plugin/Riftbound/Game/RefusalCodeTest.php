@@ -88,6 +88,14 @@ final class RefusalCodeTest extends TestCase
             // n'est pas ce siège-là qu'on attend.
             'NobodyIsAwaited',
             'NotYourSeat',
+            // 436.1 (task-61 T3) — la carte désignée n'est PAS sur le dessus du Main Deck. Le même
+            // code que les trois `ActionNotOffered` des énumérateurs, et pour la même raison : la
+            // liste a été construite une fois, et ce refus n'est atteignable qu'en la contournant.
+            'ActionNotOffered',
+            // 436.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 422.1.a
+            // ci-dessus : une liste peut être contournée, une règle non.
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 358.5 — la reprise (sous-tranche 5.1.5) : un seul code pour les trois façons de
             // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
             'NothingToWithdraw',

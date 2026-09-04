@@ -98,6 +98,18 @@ final readonly class SuspendedResolution implements \JsonSerializable
     }
 
     /**
+     * **436.1.a — toutes les désignations d'un coup, parce qu'il n'y en aura plus.**
+     *
+     * Le pendant d'`answered()` pour la seule question dont **zéro est une réponse** : « je garde
+     * le reste » ne désigne rien et referme quand même. Le rang et le siège survivent — c'est la
+     * reprise qui efface l'arrêt (`Boardgame::keepTheRestOfTheSuspendedResolution()`).
+     */
+    public function allAnswered(): self
+    {
+        return new self($this->instanceId, $this->seatIndex, $this->stepIndex, 0, $this->stage);
+    }
+
+    /**
      * Le moteur peut-il reprendre l'exécution, ou reste-t-il quelqu'un à interroger ?
      *
      * C'est la question que `RiftboundTurnEngine::awaitedSeat()` pose en premier : tant qu'il

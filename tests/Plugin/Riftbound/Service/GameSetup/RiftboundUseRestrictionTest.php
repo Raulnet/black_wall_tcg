@@ -211,6 +211,8 @@ final class RiftboundUseRestrictionTest extends TestCase
             // supprimer, et ce qu'il mesure ici est qu'une carte peut attendre trois tranches sans
             // qu'aucune ne se soit trompée : chacune a levé l'obstacle qu'elle nommait.
             'ven-043-166',
+            // 436.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
+            'ven-047-166',
             'ven-057-166',
             'ven-070-166',
             'ven-084-166',

@@ -791,12 +791,19 @@ final readonly class RiftboundAdvanceSession
         int $seat,
         ResolvedSeatProfile $profile,
     ): AdvancedStep {
+        // 436.1 — **une TROISIÈME question sous le même genre**, et c'est l'ARRÊT qui dit laquelle
+        // ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#predict`). Le lire ici
+        // plutôt que de le déduire des candidates évite la seconde dérivation que ce dossier refuse
+        // partout : une carte est une carte, sa ZONE est ce qui change de question.
+        $predicting = $board->suspendedResolution()?->stage->asksForACardOnTopOfTheDeck() === true;
+        $policy = $predicting ? $profile->predict : $profile->choice;
+
         $alternatives = $this->playCard->pendingChoices($board);
-        $view = $this->playCard->choiceViewFor($board, $profile->choice instanceof ScoringPolicy)
+        $view = $this->playCard->choiceViewFor($board, $policy instanceof ScoringPolicy)
             ?? throw new \LogicException('Rule 422.1.a: a discard step was entered with nothing to choose.');
 
-        $outcome = $this->playCard->chooseDiscard($board, $seat, $profile->choice->choose($view));
-        $scores = $this->scoresOf($profile->choice, $view->candidates());
+        $outcome = $this->playCard->chooseDiscard($board, $seat, $policy->choose($view));
+        $scores = $this->scoresOf($policy, $view->candidates());
 
         // 422.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
         // écrit d'avance : c'est le premier de ce moteur dont on sait qu'il a une file à vider.
@@ -809,7 +816,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $profile->choice->name(),
+            decidedBy: $policy->name(),
             alternatives: $alternatives,
             detail: [...$outcome->detail, ...$scores],
         ));
@@ -821,7 +828,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->choice->name(),
+            decidedBy: $policy->name(),
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],

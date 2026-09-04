@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\DeclinesOptionalCostsPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferOrderPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
+use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
@@ -81,6 +82,7 @@ final class CpuMulliganStepTest extends TestCase
             orderTriggers: new OfferOrderPolicy(),
             optionalCost: new DeclinesOptionalCostsPolicy(),
             mode: new FirstModePolicy(),
+            predict: new KeepsTopCardPolicy(),
             planSlug: $slug,
             planVersion: $version,
         );

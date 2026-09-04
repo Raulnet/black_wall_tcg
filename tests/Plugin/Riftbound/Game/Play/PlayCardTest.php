@@ -47,6 +47,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
@@ -644,6 +645,88 @@ final class PlayCardTest extends TestCase
     }
 
     /** Le Main Deck d'où les pioches de ces tests viennent. */
+    /**
+     * **436.1 — le cycle d'une PRÉDICTION, en trois temps comme celui d'une défausse.**
+     *
+     * ```
+     * 436.1.   … looking at a single card from the top of the Main Deck and choosing whether or
+     *          not to Recycle it.
+     * 416.4.a. Cards Recycled to the Main Deck are placed on the bottom of it.
+     * ```
+     *
+     * Ce que ce test mesure et que celui de la 422.1.a ne peut pas : la carte recyclée part au
+     * **FOND** du deck, donc le dessus se referme tout seul et la question suivante porte sur la
+     * carte d'en dessous — c'est ce qui permet de ne rien stocker
+     * (`RiftboundPredictChoice` `#rien-nest-stocke`).
+     */
+    public function test_a_resolution_stops_for_a_predict_then_recycles_to_the_bottom(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Predict, 2),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect), 'la résolution ne va pas au bout');
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended, 'rule 436.1 : le plateau porte la question');
+        self::assertSame(0, $suspended->stepIndex);
+        self::assertSame(2, $suspended->remaining, 'rule 436.3.a : « Predict 2 »');
+        self::assertSame(
+            SuspensionStage::Predict,
+            $suspended->stage,
+            'schéma 1.31 : c’est l’arrêt qui dit de QUELLE zone la question parle',
+        );
+
+        // Le dessus est la DERNIÈRE carte de la zone (`Draw::fromMainDeck()`).
+        $play->recyclePredicted($game, 0, 'p0:deck:3');
+
+        self::assertSame(4, $game->player(0)->mainDeck->count(), 'rule 416 : elle reste dans le deck');
+        self::assertSame(
+            'p0:deck:3',
+            $game->player(0)->mainDeck->cards()[0]->instanceId,
+            'rule 416.4.a : au FOND, donc le dessus s’est refermé',
+        );
+        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.5, lue pour la 436');
+
+        // 436.1.a — « *including zero* » : le reste est gardé, et la question se referme.
+        $play->keepPredicted($game, 0);
+
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 436.1.a');
+
+        $play->resumeResolution($game, $effect);
+
+        self::assertNull($game->suspendedResolution(), 'la résolution est finie');
+        self::assertSame(1, $game->player(0)->hand->count(), 'la pioche du rang 1 a lieu UNE fois');
+    }
+
+    /**
+     * **436.1 / 337.1 — seul le contrôleur de l'item qui résout prédit**, la garde de `discard()`
+     * doublée pour la seconde zone privée : une liste peut être contournée, une règle non.
+     */
+    public function test_only_the_controller_of_the_resolving_item_may_predict(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 2);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, new CompiledEffect([new EffectStep(ExecutableEffect::Predict, 1)]));
+
+        $refusal = $this->refusalOf(fn () => $play->recyclePredicted($game, 1, 'p0:deck:1'));
+        self::assertSame('436.1', $refusal->rule);
+        self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
+
+        $refusal = $this->refusalOf(fn () => $play->keepPredicted($game, 1));
+        self::assertSame('436.1', $refusal->rule);
+    }
+
     private function stockDeck(Boardgame $game, int $count): void
     {
         for ($i = 0; $i < $count; $i++) {
@@ -718,6 +801,9 @@ final class PlayCardTest extends TestCase
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
             new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects()),
+            // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
+            // scénario ne suspend sur un `predict`.
+            new Recycle(new ZoneTransfer()),
         );
     }
 

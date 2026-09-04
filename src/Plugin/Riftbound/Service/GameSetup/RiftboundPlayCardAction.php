@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\WithdrawnPlay;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -82,6 +83,7 @@ final readonly class RiftboundPlayCardAction
         private RiftboundTargetChoice $targets,
         private RiftboundTargetActions $targetActions,
         private RiftboundDiscardChoice $discardChoice,
+        private RiftboundPredictChoice $predictChoice,
         private RiftboundChoiceActions $choiceActions,
         // 402.2 (task-29, tranche 2) — l'item pendant peut être une capacité (`#carte-ou-capacite`).
         private RiftboundActivations $activations,
@@ -864,7 +866,32 @@ final readonly class RiftboundPlayCardAction
      */
     public function pendingChoices(Boardgame $board): array
     {
-        return $this->discardChoice->outstanding($board)['actions'] ?? [];
+        return $this->privateZoneChoice($board)['actions'] ?? [];
+    }
+
+    /**
+     * <a id="deux-zones-privees"></a>
+     * **La question de zone PRIVÉE qui est ouverte**, quelle que soit la zone — ou `null`.
+     *
+     * ```
+     * 422.1.a. The player … chooses which cards to send to their Trash …
+     * 436.1.   … looking at a single card from the top of the Main Deck …
+     * ```
+     *
+     * **Les deux ne peuvent pas être ouvertes ensemble** : une résolution porte UN arrêt (schéma
+     * 1.15) et son `stage` en nomme la sorte, donc les deux énumérateurs s'excluent par
+     * construction ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#predict`). Ce
+     * `??` n'est donc pas une préférence mais une **union**, et l'ordre n'y décide rien.
+     *
+     * **Un seul point de lecture pour les quatre méthodes qui suivent** : l'offre, la question
+     * servie, la vue CPU et la réponse doivent descendre du même appel, sans quoi l'écran verrait
+     * des candidates que `POST /action` refuserait (`#jamais-deux-listes`).
+     *
+     * @return array{suspended: SuspendedResolution, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}>}|null
+     */
+    private function privateZoneChoice(Boardgame $board): ?array
+    {
+        return $this->discardChoice->outstanding($board) ?? $this->predictChoice->outstanding($board);
     }
 
     /**
@@ -890,7 +917,7 @@ final readonly class RiftboundPlayCardAction
      */
     public function pendingChoiceDetail(Boardgame $board): ?array
     {
-        $outstanding = $this->discardChoice->outstanding($board);
+        $outstanding = $this->privateZoneChoice($board);
 
         if ($outstanding === null) {
             return null;
@@ -916,7 +943,7 @@ final readonly class RiftboundPlayCardAction
      */
     public function choiceViewFor(Boardgame $board, bool $scored = false): ?ChoiceView
     {
-        $outstanding = $this->discardChoice->outstanding($board);
+        $outstanding = $this->privateZoneChoice($board);
 
         if ($outstanding === null) {
             return null;
@@ -946,7 +973,7 @@ final readonly class RiftboundPlayCardAction
      */
     public function chooseDiscard(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
     {
-        $outstanding = $this->discardChoice->outstanding($board)
+        $outstanding = $this->privateZoneChoice($board)
             ?? throw new TurnRuleViolationException(
                 'Rule 422.1.a: no resolution is waiting for a card to be discarded.',
                 '422.1.a',
@@ -954,11 +981,25 @@ final readonly class RiftboundPlayCardAction
             );
 
         $suspended = $outstanding['suspended'];
+
+        // 436.1.a — « *including zero* » : la sortie d'une prédiction est une réponse de la MÊME
+        // offre, pas un geste de plus (`RiftboundChoiceActions` `#keep`). Elle est traitée AVANT
+        // `instanceFor()`, qui ne saurait rendre l'instance de personne.
+        if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
+            && $suspended->stage->asksForACardOnTopOfTheDeck()
+        ) {
+            return $this->keepPredicted($board, $seatIndex, $suspended);
+        }
+
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
 
-        // Le refus inter-sièges est repris par `PlayCard::discard()` lui-même : une liste peut être
-        // contournée, une règle non (`RiftboundTargetChoice` `#marque`, même stance).
-        $card = $this->playCard->discard($board, $seatIndex, $instanceId);
+        // 416 — la MÊME question, un autre geste : ce qu'on désigne au dessus du Main Deck est
+        // recyclé (436.1) et non défaussé (422). Les deux gardent leur refus inter-sièges, repris
+        // par le geste lui-même : une liste peut être contournée, une règle non
+        // (`RiftboundTargetChoice` `#marque`, même stance).
+        $card = $suspended->stage->asksForACardOnTopOfTheDeck()
+            ? $this->playCard->recyclePredicted($board, $seatIndex, $instanceId)
+            : $this->playCard->discard($board, $seatIndex, $instanceId);
 
         // 422.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
         // répondre **décrémente** la suspension sans l'effacer (c'est la reprise qui l'efface), et
@@ -984,6 +1025,37 @@ final readonly class RiftboundPlayCardAction
                 // Ce qu'il reste à désigner APRÈS ce pas : « Discard 2 » pose deux questions, et
                 // une ligne qui ne le dirait pas les rendrait indiscernables.
                 'remaining' => $stillDue === null ? 0 : $stillDue->remaining,
+            ],
+        );
+    }
+
+    /**
+     * **436.1.a — « je garde le reste »**, la seule réponse de ce moteur qui ne désigne rien.
+     *
+     * Un pas et une décision consignée comme n'importe quelle autre réponse : c'est ce qui rend
+     * l'aveu MESURABLE — les cartes offertes sont dans `alternatives`, donc « il n'avait rien à
+     * recycler » et « il a choisi de ne rien recycler » se distinguent après coup.
+     */
+    private function keepPredicted(
+        Boardgame $board,
+        int $seatIndex,
+        SuspendedResolution $suspended,
+    ): TurnTaskOutcome {
+        $this->playCard->keepPredicted($board, $seatIndex);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
+            rule: '436.1.a',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                // Ce qu'il a renoncé à recycler : sans ce nombre, un « keep » à une carte et un
+                // « keep » à trois seraient la même ligne de journal.
+                'kept' => $suspended->remaining,
+                'remaining' => 0,
             ],
         );
     }

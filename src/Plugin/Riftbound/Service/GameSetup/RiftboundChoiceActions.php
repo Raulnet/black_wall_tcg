@@ -55,6 +55,28 @@ final readonly class RiftboundChoiceActions
     public const CHOICE = 'choice';
 
     /**
+     * <a id="keep"></a>
+     * **436.1.a — « je garde le reste »**, le préfixe de la SORTIE d'une prédiction.
+     *
+     * ```
+     * 436.1.a. … recycles any number of them, including zero …
+     * ```
+     *
+     * **Un verbe à lui et pas un `choice:`**, pour la raison qui distingue déjà `basecost:decline:`
+     * d'un `unplay:` (383.3.a.2) : un `choice:` porte une **instance**, celui-ci n'en porte aucune —
+     * il referme la question sans désigner personne. Le confondre demanderait une instance
+     * fictive, c'est-à-dire une carte que le joueur n'a pas choisie.
+     *
+     * **Il vit dans la MÊME offre que les `choice:`**, donc `POST /action` le vérifie par la même
+     * appartenance et le journal le consigne parmi les mêmes alternatives : « il n'avait rien à
+     * recycler » et « il a choisi de ne rien recycler » restent distinguables après coup.
+     */
+    public const KEEP = 'predict';
+
+    /** 436.1.a — la queue invariable de la sortie : elle ne nomme aucune carte. */
+    public const KEEP_SUFFIX = 'keep';
+
+    /**
      * Les cartes offertes, sous la forme de l'**offre du moteur** — celle que
      * `session_decisions.alternatives` porte, et contre laquelle `POST /action` vérifie.
      *
@@ -170,18 +192,54 @@ final readonly class RiftboundChoiceActions
      */
     public function candidatesOf(array $actions): array
     {
+        // 436.1.a — le renoncement n'est PAS une candidate : il ne désigne aucune carte, donc
+        // l'écran n'a rien à en dessiner dans la liste (`#keep`). Il reste dans l'**offre**, où
+        // `POST /action` le vérifie et où le journal le consigne.
+        $named = array_values(array_filter(
+            $actions,
+            static fn (array $action): bool => $action['instanceId'] !== '',
+        ));
+
         return array_map(
             static fn (array $action): array => [
                 'instanceId' => $action['instanceId'],
                 'cardId' => $action['cardId'],
                 'name' => $action['name'],
             ],
-            $actions,
+            $named,
         );
+    }
+
+    /**
+     * **436.1.a — l'entrée « je garde le reste »**, dans la forme de l'offre du moteur (`#keep`).
+     *
+     * `instanceId`, `cardId` et `name` sont **vides** plutôt qu'absents : la forme de l'offre est
+     * un contrat que trois lecteurs partagent (l'`unplayable`, la validation et les
+     * `alternatives`), et une entrée à trois clefs de moins leur ferait chacun un `??`. Ce qui dit
+     * que rien n'est désigné est l'identifiant lui-même, qui ne porte pas d'instance.
+     *
+     * @return array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}
+     */
+    public function keepAction(int $stepIndex): array
+    {
+        return [
+            'id' => self::keepActionId($stepIndex),
+            'type' => self::TYPE,
+            'rule' => '436.1.a',
+            'stepIndex' => $stepIndex,
+            'instanceId' => '',
+            'cardId' => '',
+            'name' => '',
+        ];
     }
 
     public static function actionId(int $stepIndex, string $instanceId): string
     {
         return sprintf('%s:%d:%s', self::CHOICE, $stepIndex, $instanceId);
+    }
+
+    public static function keepActionId(int $stepIndex): string
+    {
+        return sprintf('%s:%d:%s', self::KEEP, $stepIndex, self::KEEP_SUFFIX);
     }
 }

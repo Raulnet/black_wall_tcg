@@ -57,6 +57,18 @@ interface CompiledInstruction
     public function choosesFromHand(): bool;
 
     /**
+     * **436.1 — fait-elle REGARDER le dessus du Main Deck pour y choisir ?**
+     *
+     * Le jumeau de `choosesFromHand()` et jamais son synonyme : les deux arrêtent la résolution et
+     * posent une `AwaitingKind::Choice` sur une zone **privée**, mais la zone n'est pas la même
+     * (108.7 pour la main, 108.2.a pour le deck), le geste de la réponse n'est pas le même
+     * (défausser, 422 ; recycler, 416) et **zéro est une réponse** ici alors que la 422.4 impose
+     * de défausser autant que possible. Les confondre ferait défausser une carte que personne
+     * n'a tirée.
+     */
+    public function looksAtTheTopOfTheDeck(): bool;
+
+    /**
      * **827.1.b.1** — l'instruction peut-elle nommer sa propre SOURCE au lieu d'une cible ?
      *
      * Le troisième axe, après `needsTarget()` (355.8) et `choosesFromHand()` (422.1.a). Il dit

@@ -83,6 +83,15 @@ final readonly class DesignationInstruction implements CompiledInstruction
     }
 
     /**
+     * 436.1 — **non** : une désignation de l'étape 2 ne regarde aucun deck. Les deux arrêts de zone
+     * privée naissent d'une RÉSOLUTION (`ExecutableEffect` `#quatrieme-axe`).
+     */
+    public function looksAtTheTopOfTheDeck(): bool
+    {
+        return false;
+    }
+
+    /**
      * 827.1.b.1 — **non**, et le refus est de fond : `determiner: self` sur un `choose` dirait
      * « *choisis moi* », c'est-à-dire une désignation sans décision. La 355.10.d range ce cas
      * ailleurs (« *programmatically selected … rather than chosen* »), et un pas qui agit sur sa

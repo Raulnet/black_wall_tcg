@@ -94,12 +94,21 @@ enum TriggeredKeyword: string implements GrantableKeyword
      */
     case QuickDraw = 'quick_draw';
 
+    /**
+     * 817 — « *When this is played, predict* » (817.1.b), et le SEUL de la famille dont la 817.2
+     * dise que **plusieurs instances déclenchent séparément** — l'inverse de la 816.2 et de la
+     * 819.2. Ce que ce moteur en fait est borné et nommé
+     * (`RiftboundTriggerDetector` `#vision-synthetise`).
+     */
+    case Vision = 'vision';
+
     public function rule(): string
     {
         return match ($this) {
             self::Temporary => '816',
             self::Hunt => '823',
             self::QuickDraw => '819',
+            self::Vision => '817',
         };
     }
 
@@ -133,6 +142,8 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Hunt => true,
             // 819.2 — « *no effect beyond the first instance* » : redondant, donc sans X.
             self::QuickDraw => false,
+            // 817.1.b — `[Vision 2]` voudrait dire « regarde les DEUX premières » (436.3.a).
+            self::Vision => true,
         };
     }
 }

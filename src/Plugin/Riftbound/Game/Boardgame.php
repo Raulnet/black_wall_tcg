@@ -513,8 +513,30 @@ final class Boardgame implements \JsonSerializable
      * **Et la relecture LÈVE toujours sur une valeur inconnue** (`SuspensionStage::from()`) : un
      * arrêt d'une sixième sorte ne doit pas se lire comme une résolution, sans quoi le moteur
      * reprendrait une exécution que personne n'a commencée.
+     *
+     * La **1.31** (task-61 T3, 2026-09-04) n'ajoute **aucune clef** non plus : elle élargit le
+     * vocabulaire de `suspended.stage` une QUATRIÈME fois, après la 1.25, la 1.27 et la 1.30. La
+     * 436.1 fait regarder au contrôleur le dessus de son Main Deck et choisir ce qu'il y recycle,
+     * donc ce champ peut porter `"predict"` là où un payload 1.30 ne pouvait porter que
+     * `"resolution"`, `"base_cost"`, `"target"`, `"optional_cost"` ou `"mode"`.
+     *
+     * Un 1.30 se lit donc « *tout arrêt de ce plateau est une résolution, un coût de base, une
+     * cible, un coût optionnel ou un mode* », ce qui est la lecture **EXACTE** : le compilateur
+     * refusait tout nœud `predict` par son nom (26 nœuds, 11 cartes au premier refus), donc rien ne
+     * pouvait ouvrir un arrêt de cette sorte.
+     *
+     * **Il est stocké pour la raison des cinq autres, et pour une de plus** : les six arrêts
+     * écrivent le même objet, donc *lequel est ouvert* n'est lisible nulle part ailleurs — et ici
+     * c'est ce qui décide **quel énumérateur** répond, la main (422.1.a) ou le dessus du deck
+     * (436.1). Un `Resolution` réutilisé aurait obligé à recompiler l'effet pour le savoir, c'est-
+     * à-dire à redériver un fait que le plateau porte déjà.
+     *
+     * **Les cartes regardées ne sont stockées NULLE PART** : ce sont les `remaining` premières du
+     * Main Deck, recomputées depuis l'ordre du deck à chaque question. Recycler l'une d'elles
+     * l'envoie au fond (416), donc le dessus se referme tout seul — un `lookedAt[]` serait une
+     * seconde vérité à tenir d'accord avec l'ordre du deck.
      */
-    public const SCHEMA_VERSION = '1.30';
+    public const SCHEMA_VERSION = '1.31';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1407,6 +1429,20 @@ final class Boardgame implements \JsonSerializable
     public function answerSuspendedResolution(): void
     {
         $this->suspended = $this->suspended?->answered();
+    }
+
+    /**
+     * **436.1.a — « *including zero* » : le contrôleur garde le reste et la question se referme.**
+     *
+     * La seule façon de fermer un arrêt SANS l'avoir épuisé, et elle n'a qu'un occupant : la
+     * prédiction est la seule question de ce moteur dont le règlement écrive que renoncer est une
+     * réponse (la 422.4 impose l'inverse pour une défausse). L'arrêt reste **posé** avec son rang —
+     * c'est `resumeResolution()` qui l'efface, au pas suivant — sans quoi le moteur ne saurait plus
+     * où reprendre.
+     */
+    public function keepTheRestOfTheSuspendedResolution(): void
+    {
+        $this->suspended = $this->suspended?->allAnswered();
     }
 
     /**

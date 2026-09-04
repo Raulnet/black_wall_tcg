@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -168,6 +169,11 @@ final readonly class PlayCard
         // ({@see CostResolver} `#un-seul-site`). Injecté plutôt qu'appelé statiquement parce
         // qu'il lit le corpus par `PrintedCharacteristics`, ce que `Game/` ne fait jamais seul.
         private CostResolver $costs,
+        // 416 / 436.1 — le geste d'une PRÉDICTION, injecté pour la raison qui injecte déjà
+        // `Discard` : recycler vers le Main Deck a un point de passage unique, et un second site
+        // divergerait sur l'ordre aléatoire de la 416.5. En QUEUE parce que c'est l'ordre
+        // d'arrivée, et que rien ici ne se lit par position.
+        private Recycle $recycleAction,
     ) {
     }
 
@@ -730,11 +736,18 @@ final readonly class PlayCard
                 return false;
             }
 
+            // 436.1 — le SECOND arrêt de zone privée, et il ne se borne pas sur la même zone :
+            // la 436.4 dit « *as many as possible* » du **Main Deck** là où la 422.4 le dit de la
+            // main, et la 436.4.a interdit que regarder provoque un Burn Out. Le `stage` posé est
+            // ce qui décidera *quel énumérateur* répond (`SuspensionStage` `#predict`).
+            $predicts = $effect->steps[$suspendedAt]->effect->looksAtTheTopOfTheDeck();
+            $player = $game->player($item->controllerIndex);
+
             // 422.5 — « *Discard X* » : le nombre vient de l'instruction, jamais de ce moteur.
             // 422.4 — et il est borné par ce que la main peut honorer (`#quatre-vingt-deux-quatre`).
             $due = min(
                 (int) $effect->steps[$suspendedAt]->amount,
-                $game->player($item->controllerIndex)->hand->count(),
+                $predicts ? $player->mainDeck->count() : $player->hand->count(),
             );
 
             if ($due <= 0) {
@@ -743,9 +756,13 @@ final readonly class PlayCard
                 continue;
             }
 
-            $game->suspendResolution(
-                new SuspendedResolution($item->instanceId, $item->controllerIndex, $suspendedAt, $due),
-            );
+            $game->suspendResolution(new SuspendedResolution(
+                $item->instanceId,
+                $item->controllerIndex,
+                $suspendedAt,
+                $due,
+                $predicts ? SuspensionStage::Predict : SuspensionStage::Resolution,
+            ));
 
             return true;
         }
@@ -1148,6 +1165,98 @@ final readonly class PlayCard
         $game->answerSuspendedResolution();
 
         return $card;
+    }
+
+    /**
+     * <a id="predire"></a>
+     * **436.1 — le contrôleur désigne UNE carte du dessus de son Main Deck, et elle est recyclée.**
+     *
+     * ```
+     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     *          Deck and choosing whether or not to Recycle it.
+     * 416.4.a. Cards Recycled to the Main Deck are placed on the bottom of it.
+     * ```
+     *
+     * Le jumeau de `discard()` : même grain (une carte par appel, 436.1 disant « *a single card* »),
+     * même refus inter-sièges doublé, et **elle ne reprend pas la résolution** non plus.
+     *
+     * **Ce que la carte recyclée devient rend la question suivante juste sans un mot de code** :
+     * elle part au FOND du deck (416.4.a), donc les `remaining - 1` cartes du dessus sont exactement
+     * celles qu'il reste à regarder — c'est pour ça que rien n'est stocké
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice} `#rien-nest-stocke`).
+     *
+     * **Le hasard de la 416.5 ne s'applique pas** : elle ne parle que de deux cartes ou plus
+     * recyclées *simultanément*, et une prédiction en désigne une à la fois.
+     *
+     * @throws TurnRuleViolationException 436.1 / 337.1 — rien n'attend, ou pas ce siège
+     */
+    public function recyclePredicted(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPredicting($game, $seatIndex);
+        $player = $game->player($suspended->seatIndex);
+
+        $card = $player->mainDeck->remove($instanceId)
+            ?? throw new TurnRuleViolationException(
+                sprintf('Rule 436.1: "%s" is not on top of the Main Deck.', $instanceId),
+                '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+
+        $this->recycleAction->toMainDeck($game, $player, [$card], 'predict');
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * **436.1.a — « *including zero* » : le contrôleur garde ce qu'il a vu et la question se ferme.**
+     *
+     * La seule réponse de ce moteur qui ne désigne rien et referme quand même. Elle est une
+     * **réponse** et pas une absence de geste : le journal la consigne dans la même offre que les
+     * `choice:`, donc « il n'avait rien à recycler » et « il a choisi de ne rien recycler » restent
+     * distinguables après coup.
+     *
+     * @throws TurnRuleViolationException 436.1 / 337.1 — rien n'attend, ou pas ce siège
+     */
+    public function keepPredicted(Boardgame $game, int $seatIndex): void
+    {
+        $this->assertPredicting($game, $seatIndex);
+        $game->keepTheRestOfTheSuspendedResolution();
+    }
+
+    /**
+     * L'arrêt de prédiction ouvert pour CE siège, ou un refus.
+     *
+     * Le doublon volontaire de la garde de `discard()`, pour la raison qu'elle donne : une liste
+     * peut être contournée, une règle non. La 436.1 nomme le joueur qui exécute, c'est-à-dire le
+     * contrôleur de l'item qui résout (337.1).
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertPredicting(Boardgame $game, int $seatIndex): SuspendedResolution
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null
+            || $suspended->isAnswered()
+            || !$suspended->stage->asksForACardOnTopOfTheDeck()
+        ) {
+            throw new TurnRuleViolationException(
+                'Rule 436.1: no resolution is waiting for a card to be predicted.',
+                '436.1',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 436.1: seat %d is resolving this effect, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '436.1', RefusalCode::NotYourSeat);
+        }
+
+        return $suspended;
     }
 
     /**

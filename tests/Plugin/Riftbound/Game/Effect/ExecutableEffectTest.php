@@ -136,6 +136,15 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 436.2 — TROISIÈME exception nommée (task-61) : Predict est une **Limited Action**
+            // (436.2), pas une Game Action. Le règlement lui donne son verbe en 436.1 et la range
+            // hors du bloc 4xx des Game Actions — la stance de `return` et de `gain_xp`.
+            if ($case === ExecutableEffect::Predict) {
+                self::assertSame('436.1', $case->rule(), 'predict cite la règle de la Limited Action');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

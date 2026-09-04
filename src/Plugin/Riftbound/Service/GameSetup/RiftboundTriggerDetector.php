@@ -379,6 +379,80 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        foreach ($this->visionary($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="vision-synthetise"></a>
+     * **817.1.b — la capacité que `[Vision]` écrit**, sur le même sujet que `[Quick-Draw]`.
+     *
+     * ```
+     * 817.1.b. It is functionally short for "When this is played, predict."
+     * 817.1.c. The trigger is the permanent entering the Board.
+     * 817.2.   Multiple instances of Vision trigger separately.
+     * ```
+     *
+     * <a id="ce-quon-ecoute"></a>
+     * ## `card_played` et pas « l'entrée sur le Board », et l'écart est MESURÉ
+     *
+     * La 817.1.c dit « *the permanent entering the Board* », ce qui couvre aussi un token créé
+     * (439) et un objet `return`é (124.1). **Aucun événement d'entrée n'existe** dans `GameEvent` —
+     * `card_played` (419.1) est le seul point de passage qu'un permanent franchisse aujourd'hui, et
+     * c'est celui que la 817.1.b écrit en toutes lettres (« *When this is **played*** »). Le moteur
+     * offre donc **moins** que la règle, ce qui est sûr ; ce qui l'ouvrirait est un émetteur
+     * d'entrée, pas une ligne ici.
+     *
+     * <a id="817-2-na-pas-doccupant"></a>
+     * ## ⚠️ La 817.2 est écrite dans la règle et N'A AUCUN OCCUPANT ici — mesuré, pas négligé
+     *
+     * « *Multiple instances of Vision trigger separately* » demanderait de **compter** les
+     * instances, or `KeywordsResolver::has()` rend un **booléen** — c'est le contrat de
+     * `GrantableKeyword` `#pas-de-predicat`, et il est juste pour les quatre autres familles, toutes
+     * redondantes. Deux mesures disent que le cas est vide aujourd'hui :
+     *
+     * - **aucune carte du corpus n'imprime `[Vision]` deux fois** (13 nœuds sur 13 cartes) ;
+     * - **le seul accordeur, `Gemcraft Seer` (« *other friendly units have Vision* »), passe par
+     *   `friendlyGrants()`**, que `has()` ne lit délibérément PAS
+     *   (`KeywordsResolver` `#pas-la-passive-amie`).
+     *
+     * Le jour où l'un des deux tombe, c'est un **compteur** qu'il faudra à `has()`, pas une seconde
+     * boucle ici — et ce docblock est ce qui le dira.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function visionary(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            $instanceId = $event->sourceInstanceId;
+
+            if ($event->event !== GameEvent::CardPlayed || $instanceId === null) {
+                continue;
+            }
+
+            $played = $board->findCard($instanceId);
+
+            if ($played === null || !$this->keywords->has($board, $played, TriggeredKeyword::Vision)) {
+                continue;
+            }
+
+            $triggered[] = new PendingTrigger(
+                instanceId: $instanceId,
+                seatIndex: $played->controllerIndex(),
+                abilityIndex: null,
+                section: AbilitySection::RulesText,
+                event: $event->event->value,
+                keyword: TriggeredKeyword::Vision,
+            );
+        }
+
         return $triggered;
     }
 

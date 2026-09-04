@@ -357,6 +357,29 @@ enum ExecutableEffect: string implements CompiledInstruction
     case GainXp = 'gain_xp';
 
     /**
+     * <a id="predict"></a>
+     * **436.1 — regarder le dessus du Main Deck, et choisir combien y recycler.**
+     *
+     * ```
+     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     *          Deck and choosing whether or not to Recycle it.
+     * 436.1.a. … recycles any number of them, including zero …
+     * 436.2.   Predict is a Limited Action.
+     * 436.3.a. If no number is specified, X is 1.
+     * 436.4.   … as many as possible …
+     * ```
+     *
+     * **Le second effet de ce dossier à SUSPENDRE une résolution** après `discard` (422.1.a), et
+     * l'axe est distinct plutôt que partagé (`#quatrieme-axe`) : la zone, le geste de la réponse et
+     * le statut de « zéro » diffèrent tous les trois.
+     *
+     * **Sa règle n'est pas une Game Action 4xx non plus** : la 436.2 en fait une **Limited
+     * Action**, troisième cas du dossier après `return` (124.1) et `gain_xp` (730.1), et
+     * `ExecutableEffectTest` porte l'exception NOMMÉE.
+     */
+    case Predict = 'predict';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -392,6 +415,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 439.1 — « *the act of producing a Game Object that previously did not exist* ».
             self::CreateObject => '439',
             self::GainXp => '730.1',
+            self::Predict => '436.1',
         };
     }
 
@@ -412,8 +436,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 439.2 — un objet créé va « *directly to the zones in question* » : rien à désigner
             // (`#ce-quil-ne-cree-pas`).
             // 730.1 — un joueur, pas un objet : rien à désigner (`#gain-xp`).
+            // 436.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
             self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject,
-            self::GainXp => false,
+            self::GainXp, self::Predict => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -447,7 +472,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => 'attachTo',
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
-            self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp => 'target',
+            self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
+            self::Predict => 'target',
         };
     }
 
@@ -468,6 +494,29 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function choosesFromHand(): bool
     {
         return $this === self::Discard;
+    }
+
+    /**
+     * <a id="quatrieme-axe"></a>
+     * **436.1 — l'effet fait-il REGARDER le dessus du Main Deck ?**
+     *
+     * Le QUATRIÈME axe de cette classe, et le jumeau de `choosesFromHand()` — pas son synonyme.
+     * Les deux arrêtent la résolution et ouvrent une `AwaitingKind::Choice` sur une zone privée ;
+     * trois choses les séparent, et chacune ferait une faute si on les confondait :
+     *
+     * | | 422.1.a — la défausse | 436.1 — la prédiction |
+     * |---|---|---|
+     * | **où** | la main (108.7) | le dessus du Main Deck (108.2.a) |
+     * | **le geste** | défausser (422) | recycler (416) |
+     * | **zéro** | interdit — la 422.4 impose « *as many as possible* » | **une réponse**, que la 436.1.a écrit (« *including zero* ») |
+     *
+     * C'est la troisième raison qui décide : une défausse a toujours au moins une candidate et se
+     * referme quand `remaining` tombe à zéro ; une prédiction se referme aussi par un **renoncement
+     * explicite** (`predict:{rang}:keep`), le précédent de `basecost:decline:` (383.3.a).
+     */
+    public function looksAtTheTopOfTheDeck(): bool
+    {
+        return $this === self::Predict;
     }
 
     /**
@@ -559,8 +608,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
+            // 436.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
-            self::AddResource, self::GainXp => true,
+            self::AddResource, self::GainXp, self::Predict => true,
         };
     }
 
@@ -576,6 +626,11 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
             self::GainXp => true,
+            // 436.3.a — « *If no number is specified, X is 1* » : le nombre est FACULTATIF, et
+            // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
+            // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent
+            // (`RiftboundEffectCompiler` `#combien-de-cartes`).
+            self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject => false,
         };

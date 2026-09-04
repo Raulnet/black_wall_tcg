@@ -283,6 +283,10 @@ final readonly class RiftboundEffectCompiler
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
+    /** 436.1 — la seule zone qu'un `predict` puisse regarder, et la seule position (`#combien-de-cartes`). */
+    private const PREDICT_ZONE = 'main_deck';
+    private const PREDICT_POSITION = 'top';
+
     /** Le rôle qu'un `stat_ref` doit viser pour parler de **ce qui a déclenché** et pas d'autre chose. */
     private const FILTERED_OBJECT_ROLE = 'filtered_object';
 
@@ -483,6 +487,12 @@ final readonly class RiftboundEffectCompiler
                 TriggeredKeyword::QuickDraw => new EffectStep(
                     effect: ExecutableEffect::Attach,
                     requirement: new TargetRequirement(['unit'], TargetController::Friendly),
+                ),
+                // 817.1.b — « *When this is played, predict.* » Le X est celui de l'imprimé, 1
+                // quand il est omis (436.3.a) — la lecture de `[Hunt]`, sur une autre famille.
+                TriggeredKeyword::Vision => new EffectStep(
+                    effect: ExecutableEffect::Predict,
+                    amount: $this->printedKeywordValue($cardId, $keyword),
                 ),
             },
         ]));
@@ -3172,9 +3182,11 @@ final readonly class RiftboundEffectCompiler
      *
      * - **une cible NEUVE** (355.8) — la table des cibles est clefée par le rang du pas, et un pas
      *   de branche n'en a pas. L'offrir demanderait une clef composite, donc un chantier à part ;
-     * - **un choix dans une main** (422.1.a) — une suspension porte UN rang (schéma 1.15), pas un
-     *   chemin. `ConditionalInstruction::choosesFromHand()` répond donc `false` de bonne foi, et
-     *   c'est ce refus qui la rend vraie.
+     * - **un choix dans une ZONE PRIVÉE** — une suspension porte UN rang (schéma 1.15), pas un
+     *   chemin. `ConditionalInstruction::choosesFromHand()` et `looksAtTheTopOfTheDeck()` répondent
+     *   donc `false` de bonne foi, et c'est ce refus qui les rend vraies. Les deux arrêts sont
+     *   refusés par la MÊME branche : ce qui les interdit ici n'est pas la zone mais le fait de
+     *   suspendre (`ExecutableEffect` `#quatrieme-axe`).
      *
      * @param array<string, int> $bindings
      *
@@ -3198,7 +3210,7 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            if ($step->effect->choosesFromHand()) {
+            if ($step->effect->choosesFromHand() || $step->effect->looksAtTheTopOfTheDeck()) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
                     'conditional:' . $side . ':' . $step->effect->label(),
@@ -3919,6 +3931,12 @@ final readonly class RiftboundEffectCompiler
         // que le nombre, parce que c'est tout ce que la forme acceptée dit de plus.
         $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
 
+        // 436.1 / 436.3.a — combien de cartes on regarde, la même consommation par effet que
+        // `attachTo`, `resource` ou `toZone` : le nœud porte la réponse dans DEUX champs selon la
+        // façon dont la grammaire l'a écrite, et le pas n'en garde que le nombre
+        // (`#combien-de-cartes`).
+        $predicted = $effect === ExecutableEffect::Predict ? $this->predictCount($node, $effectId) : null;
+
         // 429.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
         // que `target`/`attachTo` : un nœud qui ne credite rien ne porte ni l'un ni l'autre, et
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
@@ -3936,7 +3954,8 @@ final readonly class RiftboundEffectCompiler
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
-                && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource)
+                && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource
+                    || $predicted !== null)
             ) {
                 continue;
             }
@@ -3970,7 +3989,7 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(
             $effect,
-            $this->amount($node, $effect),
+            $predicted ?? $this->amount($node, $effect),
             requirement: $requirement,
             boundToStep: $bound,
             onSource: $onSource,
@@ -3978,6 +3997,93 @@ final readonly class RiftboundEffectCompiler
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
         );
+    }
+
+    /**
+     * <a id="combien-de-cartes"></a>
+     * **436.1 / 436.3.a — combien de cartes ce `predict` fait regarder**, jamais moins de une.
+     *
+     * ```
+     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     *          Deck and choosing whether or not to Recycle it.
+     * 436.3.a. If no number is specified, X is 1.
+     * ```
+     *
+     * **La grammaire écrit la même chose de trois façons, mesuré sur les 26 nœuds du corpus** —
+     * et c'est pour ça que ce lecteur existe plutôt qu'un `amount()` nu :
+     *
+     * | Forme | Nœuds | Ce qu'elle dit |
+     * |---|---|---|
+     * | `amount: {constant N}`, `target: null` | 4 | « *Predict N* » |
+     * | `amount: null`, `target: null` | 5 | « *Predict* » — X vaut 1 (436.3.a) |
+     * | `amount: null`, `target: exactly N du dessus du `main_deck`` | 17 | « *look at the top N cards …* », la forme longue |
+     *
+     * La troisième est **lue** et non refusée, parce qu'elle ne dit rien de plus : la zone y est
+     * le Main Deck du contrôleur et la position son dessus, c'est-à-dire exactement ce que la
+     * 436.1 impose déjà. La refuser aurait laissé dehors les deux tiers du corpus pour une
+     * différence d'orthographe. Toute AUTRE forme de `target` est refusée en la nommant — un
+     * `predict` qui regarderait le deck d'en face n'est pas la même règle.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function predictCount(array $node, string $effectId): int
+    {
+        $target = $node['target'] ?? null;
+
+        if ($target === null) {
+            // 436.3.a — un `amount` absent vaut 1, et `amount()` le refuserait : `needsAmount()`
+            // répond `false` pour ce seul effet, précisément pour laisser ce défaut s'appliquer.
+            return $this->amount($node, ExecutableEffect::Predict) ?? 1;
+        }
+
+        if (($node['amount'] ?? null) !== null) {
+            // Les deux champs ensemble diraient le nombre deux fois, et rien ne garantit qu'ils
+            // disent le même : aucun nœud du corpus ne le fait, et le contrôle est ce qui le
+            // vérifie.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . ':amount_and_target');
+        }
+
+        if (!is_array($target)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . '.target:malformed');
+        }
+
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
+
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
+            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
+            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        }
+
+        if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {
+            $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:determiner:' . $determiner,
+            );
+        }
+
+        $quantity = is_array($target['quantity'] ?? null) ? $target['quantity'] : [];
+
+        if (($quantity['kind'] ?? null) !== 'constant' || !is_int($quantity['amount'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . '.target:quantity');
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $field => $value) {
+            if (($value ?? []) !== [] && $value !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        return $quantity['amount'];
     }
 
     /**

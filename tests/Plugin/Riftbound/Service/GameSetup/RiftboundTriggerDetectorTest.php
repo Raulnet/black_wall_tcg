@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -819,6 +820,39 @@ final class RiftboundTriggerDetectorTest extends TestCase
             TriggeredKeyword::QuickDraw,
             $board->chain()->items()[0]->sourceKeyword,
             'rule 819.1.c',
+        );
+    }
+
+    /**
+     * **817.1.b — `[Vision]` écoute le même fait que `[Quick-Draw]`, et les deux cohabitent.**
+     *
+     * Ce test vaut surtout pour ce qu'il vérifie EN PLUS : une carte qui porte les deux mot-clefs
+     * fait partir DEUX capacités, et `sourceKeyword` les distingue. C'est le seul endroit du
+     * moteur où deux capacités synthétisées naissent d'un même événement, et les confondre ferait
+     * attacher un gear au lieu de regarder un deck (`RiftboundTriggerDetector`
+     * `#vision-synthetise`).
+     */
+    public function test_vision_and_quick_draw_on_one_card_place_two_distinguishable_abilities(): void
+    {
+        $this->artifact('gear', []);
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:gear', 'gear'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:gear'));
+
+        $placed = $this->detector(printed: ['gear' => ['quick_draw' => 0, 'vision' => 2]])->detect($board);
+
+        // 383.3.d — DEUX capacités d'un même siège : rien n'est placé, l'ordre est OFFERT. C'est la
+        // moitié qui rend ce test intéressant — un mot-clef de plus ne contourne pas la file.
+        self::assertSame([], $placed, 'rule 383.3.d');
+        self::assertSame(0, $board->pendingTriggers()->awaitedSeat(), 'rule 383.3.d.1');
+        self::assertSame(
+            [TriggeredKeyword::QuickDraw, TriggeredKeyword::Vision],
+            array_map(
+                static fn (PendingTrigger $t): ?TriggeredKeyword => $t->keyword,
+                $board->pendingTriggers()->leadingBatch(),
+            ),
+            'schéma 1.29 : le mot-clef source distingue deux capacités du même événement',
         );
     }
 

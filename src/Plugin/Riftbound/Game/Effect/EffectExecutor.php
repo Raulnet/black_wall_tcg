@@ -203,7 +203,10 @@ final readonly class EffectExecutor
             // 422.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
             // elle s'ARRÊTE (`#suspendre`). Le geste lui-même (`Discard::fromHand()`) est fait par
             // la réponse, une carte à la fois, et non par cette boucle.
-            if ($step->effect->choosesFromHand()) {
+            // 436.1 — le second arrêt, et la MÊME sortie : ce qui décide n'est pas la zone mais
+            // le fait qu'une question soit due (`ExecutableEffect` `#quatrieme-axe`). Le geste
+            // (recycler, 416) est fait par la réponse, une carte à la fois, jamais par cette boucle.
+            if ($step->effect->choosesFromHand() || $step->effect->looksAtTheTopOfTheDeck()) {
                 return $index;
             }
 
@@ -399,6 +402,14 @@ final readonly class EffectExecutor
             // CONTRÔLEUR de l'item qui résout, jamais le joueur du tour : c'est lui que la 823.1.c.1
             // nomme (« *my controller* »), et c'est déjà l'argument que reçoit cette méthode.
             ExecutableEffect::GainXp => $game->player($seatIndex)->addXp((int) $step->amount),
+
+            // 436.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
+            // (`#suspendre`), donc le geste appartient à la réponse (`RiftboundPlayCardAction::
+            // chooseDiscard()`, un Recycle par carte désignée). Le `case` existe pour que le
+            // `match` reste exhaustif : l'y omettre rendrait la prochaine addition muette.
+            ExecutableEffect::Predict => throw new \LogicException(
+                'Rule 436.1: predict suspends the resolution, it is never performed by the loop.',
+            ),
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
             ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),

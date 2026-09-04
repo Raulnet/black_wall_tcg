@@ -529,16 +529,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-054-298',
         'ogn-083-298',
         'ogn-084-298',
+        'ogn-086-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
+        'ogn-100-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-114-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
+        'ogn-171-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
@@ -592,6 +595,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
+        'unl-062-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-065-219',
         'unl-067-219',
         // 816 — Sprite Queen : elle CRÉE un Sprite `[Temporary]`, et son déclenchement écoutait
@@ -607,8 +611,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-100-219',
         'unl-123-219',
         'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
+        'unl-161-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-220-219',
         'unl-222-219',   // Plundering Poro (second tirage), task-55
+        'unl-224-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
@@ -619,7 +625,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
         'ven-028-166',
         'ven-043-166',
+        'ven-047-166',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ven-048-166',
+        'ven-056-166',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ven-057-166',
         'ven-064-166',
         // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
@@ -737,16 +745,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-083-298',
         'ogn-084-298',
         'ogn-085-298',
+        'ogn-086-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-087-298',
         'ogn-088-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
+        'ogn-100-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-114-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
+        'ogn-171-298',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
@@ -803,6 +814,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
+        'unl-062-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
@@ -819,8 +832,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-100-219',
         'unl-123-219',
         'unl-153-219',   // Carrion Dredger — le token Bird de la 187.7, task-55
+        'unl-161-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-220-219',
         'unl-222-219',   // Plundering Poro (second tirage), task-55
+        'unl-224-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-225-219',
         'ven-011-166',
         'ven-014-166',
@@ -831,6 +846,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
         'ven-028-166',
         'ven-043-166',
+        'ven-047-166',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ven-048-166',
         // 355.3 (task-58) — `Mesmerize`, l'unique carte du corpus dont un MODE se choisit, et
         // elle n'entre QUE dans cette liste : ses DEUX modes ciblent (« *return a friendly
@@ -839,6 +855,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // listes passe donc de 9 à 10, pour la raison qui l'a déjà fait bouger trois fois —
         // une entrante qui CIBLE grandit la seconde sans grandir la première.
         'ven-052-166',
+        'ven-056-166',   // task-61 T3 — `predict` compile (436.1 / 817)
         'ven-057-166',
         'ven-064-166',
         // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
@@ -909,6 +926,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `sfd-070-221` Wages of Pain ENTRE avec la task-55 : son `create_token` (Gold) compile,
         // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
+        'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
         // `ven-052-166` Mesmerize ENTRE avec la task-58 : c'est la première carte de cette
         // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
@@ -1647,6 +1665,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         ksort($tally);
 
         self::assertSame([
+            // 436.1 (task-61 T3) — DEUX lignes de plus et une qui monte : `predict` compile, donc
+            // trois cartes que `unsupported_effect:predict` retenait plus tôt retombent sur leur
+            // `optional`, le premier obstacle suivant. C'est le mouvement de Ganking, d'Ambush,
+            // d'Accelerate, de Deflect et de Tank une fois de plus — et c'est ce que le caractère
+            // DATÉ de ce test existe pour rendre visible.
+            'optional:banish' => 2,
             'optional:channel' => 1,
             'optional:choose' => 1,
             'optional:deal_damage' => 2,
@@ -1655,15 +1679,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'optional:move' => 6,
             'optional:play' => 8,
             'optional:ready' => 1,
+            'optional:recycle' => 1,
             'optional:return' => 5,
-            'optional:reveal' => 2,
+            'optional:reveal' => 3,
             'optional:sequence' => 1,
-        ], $tally, '383.3.a — onze lignes nommées, et pas un `optional` nu qui survivrait');
+        ], $tally, '383.3.a — treize lignes nommées, et pas un `optional` nu qui survivrait');
 
         // 32 → 33 avec la task-54 : une carte que `[Tank]` (815) refusait plus tôt sous
         // `unsupported_keyword` retombe maintenant sur son `optional:play`, le premier obstacle
         // suivant — le mouvement de Ganking, d'Ambush, d'Accelerate et de Deflect une fois de plus.
-        self::assertSame(33, $counted, 'la somme est CLOSE : 32 cartes avant task-54, 33 après');
+        // 33 → 37 avec la task-61 T3, pour la même raison lue sur `unsupported_effect:predict`.
+        self::assertSame(37, $counted, 'la somme est CLOSE : 33 cartes avant task-61, 37 après');
     }
 
     /**

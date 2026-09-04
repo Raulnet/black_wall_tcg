@@ -116,6 +116,12 @@ final readonly class ModifierInstruction implements CompiledInstruction
         return false;
     }
 
+    /** 436.1 — non : un effet de couche ne regarde aucun deck (`ExecutableEffect` `#quatrieme-axe`). */
+    public function looksAtTheTopOfTheDeck(): bool
+    {
+        return false;
+    }
+
     /**
      * <a id="sa-propre-source"></a>
      * **355.10.d — OUI depuis la task-56**, et ce docblock disait le contraire.
