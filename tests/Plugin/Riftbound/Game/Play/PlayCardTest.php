@@ -43,6 +43,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -711,6 +712,10 @@ final class PlayCardTest extends TestCase
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
             new Kill(new ZoneTransfer()),
             new Buff(),
+            // 356 (task-59) — l'étape 3 en entier. Rien n'est DÉCLARÉ ici, donc le résolveur ne
+            // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
+            // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
+            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects()),
         );
     }
 
