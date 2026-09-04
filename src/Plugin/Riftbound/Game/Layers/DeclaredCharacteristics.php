@@ -103,6 +103,19 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                            `#chaque-ami`). Une carte absente
      *                                                            n'accorde rien, ce qui est
      *                                                            exactement `[]`
+     * @param array<string, list<CostModifier>> $costModifiersByCardId 356.3 / 356.4 — ce que la
+     *                                                                 passive de cette carte change
+     *                                                                 au COÛT d'une carte jouée. Une
+     *                                                                 SIXIÈME map, et la seule dont
+     *                                                                 la valeur ne décrive ni une
+     *                                                                 Might ni un mot-clef
+     * @param array<string, list<string>>       $typesByCardId         150 — les classifications
+     *                                                                 imprimées, lues par le seul
+     *                                                                 `CostResolver` : une passive
+     *                                                                 décrit *quelles* cartes elle
+     *                                                                 touche (356.4.a), et un
+     *                                                                 scénario qui n'en déclare
+     *                                                                 aucune ne remise rien
      */
     public function __construct(
         private array $mightByCardId = [],

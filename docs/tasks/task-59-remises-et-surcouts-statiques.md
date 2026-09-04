@@ -178,3 +178,181 @@ résolution, 359.3.d) ; `activated:cost_modifier` (7, ⚖️ task-29) ; `additio
 c'est un `ActiveEffect` de coût, une NATURE de plus) ; la 356.1 (« *for [Cost]* », `alternate_play_
 cost` 15) et la 356.5 ; les compteurs de tour (`has_played_card_this_turn`, `event_count`) sauf
 occupant existant ; tout JS/CSS (le reste-à-payer servi change de nombre, pas de forme).
+
+## LIVRÉE — 2026-09-04
+
+`CostResolver` est écrit, l'offre et le paiement l'appellent tous les deux, et le motif opaque
+`unsupported_ability: static:cost_modifier` (27 cartes) est remplacé par **treize lignes nommées**.
+
+**Coverage : 32 / 180 / 968 → 32 / 183 / 965**, `inert` **7 inchangé** (`unit_stunned` ×6,
+`card_seen_while_looking` ×1). Les deux listes de corpus passent de **92 / 101** à **94 / 103**,
+l'**ÉCART restant 9** pour la dix-huitième mesure.
+
+**ZÉRO SCHÉMA** : `Boardgame::SCHEMA_VERSION` reste **1.30**. Une remise se relit à chaque calcul
+(131.4) exactement comme un accord continu (`ContinuousGrant` `#derive-jamais-stocke`), donc il n'y
+a rien à sérialiser — et un test le mesure plutôt que de le promettre
+(`test_a_discount_whose_source_dies_stops_applying`).
+
+**AUCUNE GRAMMAIRE TOUCHÉE** : `AstAssembler::SCHEMA_VERSION` reste **2.153**, `CardAst.schema.json`
+n'a pas bougé d'un caractère, et les artefacts régénérés sont identiques. Tout ce que cette task
+lit — `appliesTo`, `direction`, `reductionPerMatch`, `minimumCost`, `countedBy`, `appliesToFilter` —
+était déjà écrit et n'avait **aucun lecteur côté moteur**.
+
+### La somme close des 27, au chiffre près
+
+**27 = 3 entrantes + 24 refusées PAR LEUR NOM**, et **aucune** refusée plus profond : le motif
+opaque était le seul obstacle de ses 27 cartes, donc rien n'a changé de catégorie.
+
+| Motif après | Cartes | Ce qu'il faudrait |
+|---|---|---|
+| *(entrante)* | **3** | — |
+| `static:cost_modifier:condition:existence` | 4 | une existence que `BoardPredicate` sache honorer (il n'en connaît que deux, 740.2.a et 108.3) |
+| `static:cost_modifier:appliesTo:optional_additional_costs_paid` | 3 | remiser un coût **additionnel** (356.4.c) et non l'imprimé — `Ezreal, Prodigy` ×3 |
+| `static:cost_modifier:condition:logical` | 3 | un `xp` comparé, dont `Player::$xp` n'a aucun écrivain |
+| `static:cost_modifier:countedBy:event_count` | 2 | un compteur de tour que `Boardgame` ne porte pas |
+| `static:cost_modifier:countedBy:zone` | 2 | compter au **Trash** — `AffectedObjects` n'énumère que le Board (107.1.d) |
+| `static:cost_modifier:filter:hasKeywordIds` | 2 | un filtre par mot-clef, qu'aucune `TargetRequirement` ne lit |
+| `static:cost_modifier:reduction:choice` | 2 | « *[1] **ou** [A] de moins* » — le joueur tranche, et aucune attente ne pose cette question au calcul du coût |
+| `static:cost_modifier:appliesTo:ability_activation_cost` | 1 | remiser le coût d'**activation** d'un autre objet |
+| `static:cost_modifier:condition:named:has_played_card_this_turn` | 1 | le même compteur de tour |
+| `static:cost_modifier:filter:namedConditions` | 1 | un `is_mighty` dans le compte |
+| `static:cost_modifier:filter:tags` | 1 | un filtre par tag (`Herald of Scales`, Dragon) |
+| `static:cost_modifier:filter:targetsFilter` | 1 | `Irelia, Graceful` — « *spells that choose me* », une remise qui dépend de la CIBLE |
+| `static:cost_modifier:step:conditional` | 1 | `Helm of Suppression` : une séquence qui mêle un `cost_modifier` à un `conditional` |
+| **Total** | **27** | |
+
+### Les trois entrantes
+
+| Carte | Ce qu'elle écrit | Où elle entre |
+|---|---|---|
+| `ogn-084-298` **Eager Apprentice** | « *While I'm at a battlefield, the Energy costs for spells you play is reduced by [1], to a minimum of [1]* » — **l'exemple que la 356.4.e prend elle-même** | exécutable **et** dans les deux listes de corpus |
+| `ven-064-166` **Plaza Guardian** | « *je coûte [1] de moins pour chaque gear ami* » — un montant DÉRIVÉ, compté par le même évaluateur que les candidates d'un ciblage (355.10.d) | exécutable **et** dans les deux listes |
+| `sfd-146-221` **Vex, Cheerless** | « *While I'm in combat, friendly spells cost [E]1 less…, and enemy spells cost [E]1 more* » — la **356.3 et la 356.4 sur la même carte** | exécutable seulement |
+
+`Vex, Cheerless` est absente des deux listes de corpus pour le motif du **paiement**, pour la
+dix-huitième fois : elle coûte 5 Energy **+ 1 Power** d'un domaine que les runes Mind du balayage ne
+produisent pas (164.2.b).
+
+### Écarts au cadrage, nommés
+
+- **le cadrage annonçait « ~30 nœuds sur ~27 cartes » ; le corpus en porte 38 sur 31.** Les quatre
+  cartes de l'écart sont refusées AVANT ce motif (`static:conditional` ×2, `replacement` ×1,
+  `static:empowered:cost_modifier` ×1), donc le motif comptait bien 27 — les deux nombres décrivent
+  deux populations différentes ;
+- **`optional_additional_costs_paid` (`Ezreal`) est REFUSÉ et pas accepté** (spec §5, seconde
+  branche) : le flux ne le donne pas gratuitement — les trois nœuds portent `reductionIsChoice`,
+  donc ils buteraient de toute façon sur la question que ce moteur ne pose pas ;
+- **`ability_activation_cost` est REFUSÉ** (spec §6, seconde branche) : s'y brancher demandait une
+  seconde entrée dans le résolveur (le coût d'une activation se lit dans le TEXTE, 403.1.a, et pas
+  sur les colonnes du corpus), donc une branche de plus et pas zéro ;
+- **TROIS `BoardPredicate` sont écrits et pas quatre** : `is_at_battlefield` (141.1.a.1),
+  `is_in_showdown` et `is_in_combat` (343.1 / 464.1, un seul fichier à deux étiquettes).
+  `is_empowered` n'a **aucun occupant** dans cette famille — son unique nœud (`ven-055-166`) est
+  refusé plus tôt sous `static:empowered:cost_modifier` —, donc l'écrire aurait été une machinerie
+  sans entrée ;
+- **la 356.4.c/d n'a AUCUN occupant à départager** : les 38 nœuds statiques du corpus portent tous
+  sur une **composante** nommée (Energy, ou Power d'un domaine), et aucun ne remise « le coût
+  total ». L'ordre écrit est donc celui des remises **entre elles** (plancher d'abord), que la
+  356.4.c.1 laisse libre et que l'exemple de la 356.4.e départage ;
+- **le cadrage disait « une remise ne change pas le domaine, donc les listes ne bougeront pas » —
+  et elles bougent de deux.** Il avait raison sur le domaine et tort sur la conclusion : ce qui les
+  fait bouger n'est pas le prix, c'est que **la carte compile**. Une passive de coût qui refusait sa
+  carte entière l'empêchait d'être offerte quel que soit son prix.
+
+### Hors périmètre, inchangé
+
+`activated:cost_modifier` (7 cartes, ⚖️ task-29), le `cost_modifier` en pas d'une séquence
+(`spell_effect`, 7), `additional_cost` (7, task-42 T3), `Vaults of Helia` (`triggered` à
+`duration: this_turn`), la 356.1 et la 356.5, les compteurs de tour, et tout JS/CSS — le
+reste-à-payer servi change de **nombre**, jamais de forme.
+
+## Mesures
+
+<a id="remises-remesure"></a>
+### Les remises (356.4) et les surcoûts (356.3) d'une passive — trois entrantes, somme close (task-59, 2026-09-04)
+
+Mesure d'entrée REJOUÉE sur `main` `4981482` (et non sur le `c37be79` du cadrage) :
+
+| | avant | après |
+|---|---|---|
+| compilent un effet | 32 | **32** |
+| exécutables sans rien exécuter | 180 | **183** |
+| refusées | 968 | **965** |
+| déclencheurs neutralisés (`inert`) | 7 | **7** |
+| listes de corpus (plateau vide / une unité) | 92 / 101 | **94 / 103** |
+| ÉCART entre les deux listes | 9 | **9** |
+| `unsupported_ability: static:cost_modifier` | 27 | **0** |
+
+Le vocabulaire du rapport ne bouge d'**aucune ligne** : aucun `effectId` n'entre ni ne sort, et les
+seules clefs qui changent dans `--format=json` sont les treize lignes nommées ci-dessus.
+
+**Les 24 refusées ne changent PAS de catégorie** — elles restent toutes sous
+`unsupported_ability`, ce qui est ce qu'on attend d'un motif qui se scinde : aucune n'était refusée
+deux fois, donc aucune ne peut tomber plus profond.
+
+<a id="duree-cpu-59"></a>
+### La remesure CPU contre CPU : la paire de référence BOUGE, et pour la première fois par un PRIX (task-59)
+
+`riftbound:game:measure`, 30 parties, graines 1..30, `deck_plan` des deux côtés.
+
+| | Lux / Garen (référence) | | Vex / Lux (une paire qui JOUE une remise) | |
+|---|---|---|---|---|
+| | avant | après | avant | après |
+| demi-tours (min/max/moy/σ) | 17 / 34 / 23.5 / σ4.5 | **17 / 40 / 23.7 / σ4.9** | 17 / 41 / 25.1 / σ6.6 | **17 / 36 / 21.9 / σ4.3** |
+| victoires | 21 – 9 | **24 – 6** | 0 – 30 | **0 – 30** |
+| cartes jouées | 506 | **539** | 399 | **411** |
+| taps (`add:`) | 2 433 | **2 502** | 1 863 | **1 818** |
+| choix de cible | 55 | **57** | 25 | **37** |
+| pas au total | 12 378 | **12 645** | 11 540 | **10 489** |
+| Burn Out | 0 | 0 | 0 | 0 |
+
+**La paire de référence bouge parce qu'elle PORTE la remise**, ce qui n'était pas prévu : sur les 36
+listes du corpus, **trois** portent une entrante — `lux_proving_grounds` et `viktor_champion_deck`
+portent `Eager Apprentice`, `vex_champion_deck` porte `Vex, Cheerless` — et `Lux Proving Grounds`
+**est** le deck 1 de la paire de référence. C'est la première fois qu'une task de ce dossier déplace
+la paire de référence par un **prix** et non par un effet : les 33 cartes de plus jouées sont des
+sorts que la remise d'`Eager Apprentice` rend payables un tour plus tôt.
+
+**La seconde paire raccourcit les parties de 3,2 demi-tours et resserre l'écart-type** (σ6.6 → σ4.3),
+avec 12 cartes jouées de plus par le siège qui remise. Le score ne bouge pas (0–30 des deux côtés) :
+`Vex Champion Deck` perdait déjà toutes ses parties, et ce n'est pas la surtaxe qui l'en sort.
+
+**COMBIEN DE COÛTS SONT RÉELLEMENT TOUCHÉS — sonde jetable, posée puis retirée** (le motif de la
+task-42 T3 et de la task-52 T2) : un compteur dans `CostResolver::apply()`, une mesure, la sonde
+retirée. Sur 30 parties, un modificateur s'applique **224 fois** sur la paire de référence (**7,5 par
+partie**) et **642 fois** sur la seconde (**21,4 par partie**). Ce sont des applications de
+modificateur et non des cartes remisées : une même carte est chiffrée plusieurs fois par tour, par
+l'offre puis par le paiement.
+
+<a id="linteraction-index-manque-a-un-worktree-frais"></a>
+### Un worktree frais ne sait pas jouer un plan de deck, et ce n'est pas une régression (task-59)
+
+Trouvé en montant l'environnement de cette task : `Resources/Knowledge/InteractionIndex.json` est un
+artefact **généré et non suivi**, comme `Resources/Knowledge/CardAst/`. Un worktree frais ne le porte
+donc pas, et **quinze tests d'API rougissent** (`DeckChainsControllerTest`) pendant que
+`riftbound:game:measure` refuse toute paire dont le playbook nomme une chaîne — « *Deck X carries no
+chain … It does carry: nothing at all* ».
+
+**Mesuré des deux côtés** : les quinze échecs sont identiques au commit de base `4981482`, donc
+aucun n'est imputable à cette task ; `php bin/console riftbound:index:build` (1 180 cartes, 67 clefs
+`provides`, 51 `requires`) les fait tous disparaître et rend `make test` **entièrement vert**
+(2 321 tests, 41 606 assertions). C'est la **seconde** dépendance non suivie qu'un worktree doit
+reconstruire avant de mesurer, après les artefacts CardAst — et la seule qui se manifeste par des
+tests rouges plutôt que par un `skip`.
+
+## Journal des .agent
+
+### Le Total Cost, tel que `.agent/moteur.md` l'énonce désormais
+
+L'entrée « **les modificateurs de coût** (356.1, 356.3, 356.4, 356.5) » de la liste « écarté
+nommément » disait que les quatre étapes étaient sans producteur. Deux d'entre elles en ont un, donc
+l'entrée est réécrite au présent — elle ne nomme plus que la **356.1** et la **356.5** — et une
+section neuve porte ce que le résolveur fait (`.agent/moteur.md#le-total-cost`).
+
+### Le `detail` de l'attente `pay`, dans `.agent/routing.md`
+
+Sa ligne disait « *le reste-à-payer du Total Cost (356), donc l'imprimé plus les coûts additionnels
+déclarés* ». Elle dit désormais « **RÉSOLU** » : l'imprimé, plus les additionnels (356.2), plus les
+surcoûts (356.3), moins les remises (356.4), borné à zéro (356.6). **Aucune clef ne bouge** — c'est
+le **nombre** qui change, et un client qui lirait le coût de la carte taperait une rune de trop ou
+de moins.

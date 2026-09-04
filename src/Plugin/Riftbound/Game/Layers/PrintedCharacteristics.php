@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
  * **Ce que la CARTE porte, avant qu'aucune couche ne s'applique** — la couche 0 du

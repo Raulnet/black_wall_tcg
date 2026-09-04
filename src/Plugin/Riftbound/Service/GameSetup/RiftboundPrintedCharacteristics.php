@@ -14,8 +14,8 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
-use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
 

@@ -255,12 +255,10 @@ qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chai
   supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
 - **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
   de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
-- **les modificateurs de coût** (356.1, 356.3, 356.4, 356.5) et les **coûts non standard sur une
-  CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais pour une carte
-  jouée). La **356.2** a ses deux producteurs et ce sont les seuls : `[Accelerate]` (805) pour
-  l'optionnel et `[Deflect]` (809.1.c) pour l'obligatoire, tous deux à montant écrit par la
-  **règle**. Ce qu'il faudrait pour les passives « *as an additional cost* » est un lecteur de
-  **montant** écrit sur la carte — sans lui, un coût serait offert et impayable ;
+- **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
+  standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
+  pour une carte jouée). Ce qu'il faudrait pour les passives « *as an additional cost* » est un
+  lecteur de **montant** écrit sur la carte — sans lui, un coût serait offert et impayable ;
 - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas » :
   vraies par vacuité côté permanents, aucune unité jouable n'ayant de texte à exécuter. La 359.3.d,
   son équivalent pour les sorts, est écrite.
@@ -269,6 +267,38 @@ qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chai
 un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie *est* le flux que
 l'écran anime et que le replay rejouera. Le client redemande un pas tant qu'il en revient un — il
 donne le rythme, jamais la décision.
+
+<a id="le-total-cost"></a>
+### Le Total Cost (356) se CALCULE en un seul endroit
+
+`CostResolver::totalFor()` est l'étape 3 du Process of Play, et il porte les quatre lignes qui ont un
+producteur, **dans l'ordre du règlement** : la 356.2 (les coûts additionnels déclarés — `[Accelerate]`
+805 — puis le surcoût lu sur la cible — `[Deflect]` 809.1.c, tous deux à montant écrit par la
+**règle**), la **356.3** (les surcoûts), la **356.4** (les remises), et le plancher de la **356.6**.
+
+**Un seul site, parce que trois lecteurs veulent le même nombre** : l'offre
+(`RiftboundPlayableCards::costOf()`), le paiement (`PlayCard::complete()`) et l'attente `pay` qui
+publie le reste dû. Une remise vue par l'un et pas par l'autre offrirait une carte que le paiement
+refuserait — `#jamais-deux-listes` posé sur un nombre plutôt que sur une liste.
+
+**RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier` `#derive-jamais-stocke`) : une remise
+n'a aucune durée et n'expire à aucune 317.2.c, donc ce n'est pas un `ActiveEffect` — **zéro schéma ne
+monte**, et une source qui meurt entre l'offre et le paiement fait **remonter** le prix (358.2) au
+lieu de laisser payer un tarif qui n'existe plus.
+
+**Deux sources, et le balayage porte sur les DEUX Boards.** La 356.4.a nomme « *the card being
+played* » — lue depuis la **main**, où aucun balayage de Board ne va — **et** « *any other card or
+effect* ». Le second ne filtre pas par siège, à la différence de `LayersResolver::friendlyGrants()`
+`#chaque-ami` : une **surtaxe** est écrite par l'adversaire. Ce qui borne un modificateur est son
+filtre, lu **relativement à sa source** (740.1.a).
+
+**L'ORDRE DANS LA 356.4 CHANGE LE PRIX** : les remises à **plancher** (356.4.e) s'appliquent avant
+celles qui n'en portent pas. Les deux ordres sont légaux (356.4.c.1) et ne rendent pas le même
+nombre — l'exemple de la 356.4.e le dit lui-même, 8 → 7 → 0 dans un sens et 8 → 0 → 1 dans l'autre —
+et celui retenu est le moins cher pour le joueur, donc celui que le règlement retient.
+
+**Ce que le résolveur refuse est NOMMÉ** (`CostModifierShape` `#un-seul-namer`), somme close et
+détail : [task-59](../docs/tasks/task-59-remises-et-surcouts-statiques.md).
 
 <a id="grain-action"></a>
 ### Le grain d'un refus est l'ACTION, jamais la carte
