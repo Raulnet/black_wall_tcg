@@ -634,3 +634,101 @@ demandait le coût publié ; le voici, et il se recompte
 **Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
 seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
 la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.
+
+### Ce que `.agent/ai.md` décrivait de la couche de score — déménagé de `.agent/ai.md`
+
+> **État depuis le 2026-08-25 (task-31) : la couche EXISTE, sous un autre nom et sous une autre
+> forme, et les deux écarts sont datés plutôt que corrigés en silence.**
+>
+> **Le nom.** Ce qui est écrit est `Core/Contract/FeatureScorerInterface` et non
+> `CardScorerInterface` : ce que ce moteur note est une **action**, pas une carte. Une carte en main
+> n'a pas de valeur tant qu'on n'a pas dit ce qu'on en fait, et deux des trois genres notés (une
+> cible désignée, une carte défaussée) ne sont pas des coups de carte du tout. Un contrat nommé
+> `CardScorer` dont un appel sur trois ne parle d'aucune carte serait un nom faux, et ce dépôt en a
+> déjà renommé un pour cette raison (`ai_decision_logs` → `session_decisions`).
+>
+> **La forme : une SOMME et non un produit**, et le motif est mesurable plutôt qu'esthétique. Sous
+> des poids **uniformes** — le seul jeu de poids qu'on ait le droit d'écrire sans mesure — un produit
+> rend `base × 1 × 1 × 1 × 1`, c'est-à-dire **la même valeur pour toutes les actions** : la politique
+> dégénérerait en « la première de la liste », l'aveu qu'elle est censée pouvoir concurrencer, et le
+> ⚖️ n°1 (« le défaut ne changera que sur un chiffre ») n'aurait aucun chiffre à produire. En prime,
+> un produit demande un `base_score` par carte que rien ne produit, et un modificateur à zéro
+> annulerait quatre lectures non nulles.
+>
+> **Ce qui est fidèle**, en revanche : les poids sont **injectés** et jamais écrits dans une
+> politique (« ne jamais coder de score en dur »), et le Core ne connaît **aucune** notion de jeu —
+> les **huit** lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant
+> sa règle : `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1),
+> `exhausted` (414.1), `in_combat` (464.2.c), `energy_cost` (163.1), — depuis la task-36 —
+> `on_board` (106), et — depuis la task-44 — `might_bonus` (137). ⚖️ n°3 de la task-31, option A.
+>
+> **La HUITIÈME est entrée pour une raison symétrique de la septième** (task-44, ⚖️ n°1, option A) :
+> celle-là rendait exprimable un **ordre de genres**, celle-ci rend distinguables deux actions du
+> **même** genre. Les sept d'avant lisent un `[Equip]` (818) et un « *exhaust : draw 1* » portés par
+> la même carte avec un vecteur **identique** — même Might, même contrôleur, même épuisement, même
+> Location, même coût —, donc un profil pouvait préférer l'un à l'autre sans jamais le faire *pour
+> ce qu'il fait*. Elle passe le test d'entrée ci-dessous sans indulgence : le `LayersResolver` somme
+> déjà les Might Bonus des cartes attachées (137.3) depuis la task-30.
+>
+> **La septième porte ce que `ORDER = [Play, Move]` codait en dur**, et elle a été ajoutée pour
+> qu'un vecteur puisse **exprimer** l'aveu : un poids négatif sur `on_board` dit « poser avant
+> bouger », un poids positif dit le contraire, et aucune politique n'avait jamais pu dire ni l'un ni
+> l'autre. Sa polarité lit la scission 106 (`ZoneId::isOnBoard()`) et **n'a pas été choisie pour son
+> effet** — la nommer `in_hand` aurait amélioré la mesure sous des poids uniformes en cachant une
+> opinion dans le nom d'une lecture.
+>
+> **Une feature est une LECTURE, un poids est une OPINION** — c'est la frontière qui décide de ce qui
+> a le droit d'entrer dans ce vocabulaire. Le test d'entrée est « *le moteur fait-il déjà cette
+> lecture pour une raison de règle ?* » ; « cette carte est-elle bonne » n'y répond pas.
+>
+> **Le profil `uniform` est le seul comparable aujourd'hui** : tous ses poids valent 1, ce qui n'est
+> pas un défaut mais une **absence de choix**. Les quatre profils ci-dessous ne le sont pas — voir
+> l'encadré qui les accompagne.
+
+> **État : la table existe, sous un autre nom, et n'a que la moitié de ces champs.**
+> `session_decisions` (`src/Core/Session/`) consigne déjà chaque décision — l'action retenue, les
+> alternatives offertes, et la stratégie qui a répondu — pour les sièges **CPU comme humains**,
+> d'où son nom : le tiroir de la vue de jeu suit les deux. Ce qui manque est ce qui suppose un
+> moteur de score : le **score** de chaque alternative et le modificateur déterminant, qui
+> arriveront avec `CardScorer` et `HeuristicWeight`. Voir `.agent/database.md`.
+>
+> **⚠️ LA SECONDE MOITIÉ EST ARRIVÉE LE 2026-08-25 (task-31, ⚖️ n°2)** : `session_decisions.detail`
+> porte `scores`, une entrée par alternative avec son score et sa lecture déterminante. La clef est
+> **absente** — jamais `{}` — quand la politique ne note pas, donc le profil par défaut n'écrit rien
+> et une partie antérieure se relit à l'octet près. Mesuré : ~366 octets pour la décision la plus
+> large d'une partie. Le contrat complet est dans `.agent/database.md`.
+
+Produit un `AiDecisionLog` pour chaque action, contenant :
+- l'action choisie et son score final
+- toutes les alternatives évaluées et leur score
+- la raison principale du choix (quel modificateur a été déterminant)
+- le contexte complet au moment de la décision
+
+> **Ces quatre profils sont en BASE depuis le 2026-08-25 (task-31, tranche 2), étiquetés `design`,
+> et ils ne pondèrent que DEUX des huit lectures.** Ce tableau publie trois valeurs par profil dont
+> **deux seulement sont des nombres** : `attack_threshold` est posé sur `in_combat` (464.2.c, « à
+> quel point ce profil engage »), `risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul
+> lieu où un coup puisse être puni), et `preferred_phase` sur **rien** — « early » n'est pas un
+> nombre, et en fabriquer un serait le seuil choisi que ce fichier interdit deux sections plus bas.
+>
+> **Les SIX autres lectures leur sont ABSENTES**, et l'absence est la réponse : ce tableau n'en
+> dit rien, donc elles ne contribuent pas. En dériver six par une formule aurait été de l'invention
+> habillée en dérivation — et c'est ce qui fait qu'une lecture de PLUS au vocabulaire ne les touche
+> pas : `might_bonus` (task-44) leur est absente comme les cinq autres l'étaient déjà.
+>
+> **La conséquence est assumée** : ces profils jugent peu et produiront beaucoup d'ex æquo, donc
+> beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*` déguisé. C'est
+> ce que « de conception » veut dire. **Seul `uniform` est comparable** ; un écart mesuré entre l'un
+> de ces quatre et lui serait l'écart d'un goût, pas d'une stratégie.
+>
+> **Les trois colonnes ci-dessus n'existent PAS en base**, et c'est une décision : elles règlent le
+> `BehaviorTree`, qui n'a aucune implémentation. `risk_tolerance` est la plus tentante — 
+> `.agent/plan-de-deck.md` lui confie « jusqu'où creuser » au mulligan — et reste dehors pour la même
+> raison ; ce qui la débloquerait est un `--criterion` sur `riftbound:mulligan:oracle`. Détail :
+> `src/Core/AI/Entity/AiProfile.php` `#ce-qu-elle-ne-porte-pas`.
+
+> **Tenu depuis le 2026-08-25, et vérifiable au grep** : les trois politiques `best_score` ne
+> contiennent aucun littéral numérique, leurs poids sont **injectés** (`SeatWeights`), et la source
+> de ces poids est `heuristic_weights`. Ce que la table ajoute à la règle est la colonne
+> `provenance` : un poids qui n'a pas été réglé contre un taux de victoire le **dit**, plutôt que de
+> se faire passer pour un qui l'aurait été (`.agent/database.md`).

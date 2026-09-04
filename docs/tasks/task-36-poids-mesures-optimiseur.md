@@ -398,3 +398,51 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # CE QU'IL NE REMPLACE PAS, et c'est ce qui justifie les deux : aucun snapshot, aucun journal, donc
 # aucune des colonnes que `game:measure` en tire (cartes, taps, cibles, résolutions par effet, Burn
 # Out). Une partie simulée n'a pas d'histoire. Il n'a besoin d'AUCUNE base jetable.
+
+### Ce que `.agent/ai.md` décrivait de l'optimiseur — déménagé de `.agent/ai.md`
+
+> **État depuis le 2026-08-26 (task-36) : il EXISTE, et il est SYNCHRONE.** `riftbound:ai:optimize`
+> écrit un `OptimizerRun`, sa courbe (`heuristic_snapshots`) et un `AiProfile` dont chaque poids
+> porte `provenance: measured` — le premier de ce dépôt. Les sept points de l'algorithme ci-dessous
+> sont écrits, à deux écarts près, tous deux datés.
+>
+> **Messenger n'est PAS là** (⚖️ n°2 de la task-36, option A) : un run par défaut coûte 576 parties,
+> soit ~3,5 min, c'est-à-dire une commande qu'on lance et qu'on regarde. Le jour où un run dépassera
+> une session de travail, c'est ce chiffre-là qui le dira. Une infrastructure sans mesure de son
+> besoin est ce que ce dossier refuse partout ailleurs.
+>
+> **Le point 2 dit « chaque individu contre les autres » et ce n'est PAS ce qui est écrit** : chaque
+> individu joue contre le **profil par défaut du plugin** (`deck_plan`, donc les politiques d'aveu),
+> jamais contre ses pairs. C'est la question que la task-31 a laissée ouverte — *quel vecteur bat
+> `first_play_then_first_move` ?* — et un tournoi entre individus y aurait répondu par un classement
+> relatif dont rien ne dirait s'il vaut mieux que l'aveu. Le jour où un round-robin arrivera, ce sera
+> une seconde aptitude et non un remplacement.
+>
+> **Le point 3 est le taux de victoire SEUL** (⚖️ n°3, option A). La longueur est mesurée et publiée
+> à côté (`heuristic_snapshots.average_turns`), et elle ne pèse dans aucun tri : « une victoire plus
+> courte vaut mieux » est une opinion que rien n'a mesurée, et que `.agent/mesures.md#duree-cpu-16`
+> contredit même sur une paire à retrait.
+>
+> **Ce qui fait jouer les individus est un simulateur SANS BASE**, écrit à côté de
+> `{jeu}:game:measure` et non à sa place (⚖️ n°1, option A) : il traverse le **même** `advance()`,
+> avec deux collaborateurs d'écriture remplacés par configuration, et rend 1,51 partie/s contre
+> 0,284. Ce qu'il **renonce** à savoir est ce qui l'empêche de remplacer la mesure : aucun snapshot,
+> aucun journal, donc aucune des colonnes que `game:measure` en tire.
+>
+> **Et le premier run réel a trouvé quelque chose que le cadrage n'avait pas prévu** : partant
+> d'`uniform` (tous les poids à +1), une mutation d'écart-type 0,35 ne franchit zéro qu'à ~3σ, donc
+> la recherche ne peut pas atteindre la région où un poids **négatif** exprime « poser avant
+> bouger ». Une courbe plate n'y était pas un manque de générations mais un **pas trop court**, et
+> `--mutation` est exposée pour ça. Le résultat mesuré se lit dans `.agent/mesures.md#duree-cpu-36`.
+>
+> **⚠️ ET LE SECOND PASSAGE (task-44, tranche 2, 2026-08-30) A BATTU L'AVEU** — `lux-v3`, 17-13 et
+> 9-21 sur graines vierges contre 16-14 et 1-29 — **sans que le défaut change**, pour une raison qui
+> n'est pas une mesure : un défaut ne peut pas nommer un profil `measured`, qu'aucune base fraîche
+> ne porte. Le raisonnement complet et les deux vecteurs sont dans `.agent/mesures.md#duree-cpu-44-2`.
+>
+> **Deux choses que ces deux runs ajoutent à l'algorithme ci-dessous, et aucune n'y change une
+> ligne** : le poids `on_board` **négatif** est retrouvé une seconde et une troisième fois (−1,73 et
+> −4,18), donc ce n'est pas un accident de la task-36 ; et le **transfert** rend le résultat inverse
+> de l'attendu — le vecteur réglé sur une paire bat, **sur l'autre paire**, celui qui y avait été
+> réglé. Une aptitude sur huit graines ne distingue donc pas deux vecteurs, ce que
+> `#le-taux-du-run-est-optimiste` annonçait d'un run isolé et qui vaut aussi entre deux.
