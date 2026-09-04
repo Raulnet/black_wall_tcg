@@ -62,10 +62,13 @@ final class TargetRequirementTest extends TestCase
     /**
      * **821.1.c cite la règle qui fait de ce tag un critère** : un vocabulaire fermé de ce dépôt
      * nomme toujours la règle qui l'ouvre, sans quoi une seconde valeur entrerait sans fondement.
+     *
+     * **Le « un mot, et un seul » n'est PAS asserté ici** : PHPStan connaît les cas d'un enum
+     * statiquement, donc l'assertion serait toujours vraie et il le refuse (`alreadyNarrowedType`).
+     * C'est le TYPE qui tient la fermeture, et l'écrire deux fois n'ajouterait rien.
      */
     public function test_the_only_tag_of_the_vocabulary_cites_its_rule(): void
     {
-        self::assertSame([TargetTag::Equipment], TargetTag::cases(), '150.2 : un mot, et un seul');
         self::assertSame('821.1.c', TargetTag::Equipment->rule());
     }
 }

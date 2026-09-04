@@ -108,6 +108,12 @@ final readonly class RiftboundPlayCardAction
         // est UNIQUE pour que l'offre, la projection et l'exécution lisent le même mode.
         private RiftboundModeChoice $modes,
         private RiftboundModeActions $modeActions,
+        // 821.1.c.5 (task-63) — la QUATORZIÈME, et elle ne lit pas un coût : `$optionalCosts` le
+        // fait déjà, par elle. Ce qu'elle répond ici est l'autre moitié de la question — « cet
+        // item est-il une capacité de la 821 qui a DÉSIGNÉ son Equipment ? » —, sans quoi un coût
+        // introuvable et « aucun coût » se liraient pareil, et un Equipment impayable s'attacherait
+        // gratuitement.
+        private WeaponmasterEquip $weaponmaster,
     ) {
     }
 
@@ -1645,6 +1651,19 @@ final readonly class RiftboundPlayCardAction
         $cost = $this->optionalCosts->costOf($board, $item);
 
         if ($cost === null) {
+            // 821.1.c.5 — « *If the Equip cost can't be paid … it stays in its current location* ».
+            // La capacité de la 821 a DÉSIGNÉ un Equipment dont le coût n'est pas payable : la
+            // seule réponse possible serait de décliner, donc la question ne se pose pas
+            // (`WeaponmasterEquip` `#ce-qui-nest-pas-payable`) et l'item est retiré comme il l'est
+            // quand un « *you may* » est décliné (383.3.a.2). Rien ne s'attache, l'unité reste
+            // posée. Pour tout autre item, `null` veut dire « aucun coût optionnel », et le moteur
+            // finalise — la lecture d'avant cette tranche, inchangée.
+            if ($this->weaponmaster->chosenEquipmentOf($board, $item) !== null) {
+                $this->playCard->withdrawPendingAbility($board, $item);
+
+                return $this->abilityOutcome($board, $item, 'chain:cost_not_payable', '821.1.c.5', 0);
+            }
+
             return null;
         }
 

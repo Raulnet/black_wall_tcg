@@ -45,8 +45,14 @@ use App\Plugin\Riftbound\Game\Play\SuspensionStage;
  */
 final readonly class RiftboundOptionalBaseCost
 {
-    public function __construct(private RiftboundEffectCompiler $effects)
-    {
+    public function __construct(
+        private RiftboundEffectCompiler $effects,
+        // 821.1.c — la SECONDE source de ce genre d'arrêt, et elle ne change ni la forme servie ni
+        // les deux gestes offerts : « une source de plus n'est pas un genre de plus »
+        // (`.agent/routing.md`). Ce qu'elle apporte est un prix composé ailleurs
+        // ({@see WeaponmasterEquip}), parce qu'il se lit sur une AUTRE carte que la source.
+        private WeaponmasterEquip $weaponmaster,
+    ) {
     }
 
     /**
@@ -99,6 +105,15 @@ final readonly class RiftboundOptionalBaseCost
      */
     public function costOf(Boardgame $board, ChainItem $item): ?CardCost
     {
+        // 821.1.c — une capacité SYNTHÉTISÉE n'a aucun rang à compiler, et son coût ne se lit pas
+        // sur sa source mais sur l'Equipment désigné. La branche est en tête parce que les deux
+        // conditions s'excluent : un `sourceKeyword` exclut un `sourceAbilityIndex`.
+        $weaponmastered = $this->weaponmaster->costOf($board, $item);
+
+        if ($weaponmastered !== null) {
+            return $weaponmastered;
+        }
+
         if ($item->sourceAbilityIndex === null) {
             return null;
         }

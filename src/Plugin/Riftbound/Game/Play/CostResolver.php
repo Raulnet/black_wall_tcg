@@ -105,6 +105,57 @@ final readonly class CostResolver
     }
 
     /**
+     * <a id="le-cout-dune-capacite"></a>
+     * **Le Total Cost d'une CAPACITÉ, la même chaîne 356.3 → 356.4 → 356.6 sur un autre coût.**
+     *
+     * ```
+     * 821.1.c.2. The cost of the Equip ability is determined as though that Equip ability was
+     *            being activated choosing the unit with the Weaponmaster ability, as modulated
+     *            by any abilities that alter Equip costs.
+     * ```
+     *
+     * ## Le SECOND appelant du site unique, et il fallait qu'il en soit un
+     *
+     * `totalFor()` chiffre une carte qu'on JOUE ; celui-ci chiffre une capacité qu'on paie sans
+     * l'activer (821.1.c.6). Ce qui les sépare est ce qui entre — un coût imprimé contre un
+     * `ActivationCosts` — et rien d'autre : la 821.1.c.2 dit « *as modulated by any abilities that
+     * alter Equip costs* », donc c'est la MÊME 356.4, et une seconde arithmétique aurait fait deux
+     * prix pour un seul règlement (`.agent/moteur.md#le-total-cost`).
+     *
+     * **`$source` est l'Equipment et jamais l'unité** : la 356.4 filtre sur ce qu'on paie, et
+     * « *any abilities that alter **Equip** costs* » décrit la carte dont l'`[Equip]` est lu. Le
+     * balayage est identique, y compris sur le Board adverse (une surtaxe est écrite par l'autre).
+     *
+     * **⚠️ Mesuré le 2026-09-04 : `modifiersReaching()` rend VIDE pour tous les `[Equip]` du
+     * corpus.** Une seule carte porte un `cost_modifier` qui vise un coût d'Equip
+     * (`Hextech Gauntlets`, unl-188-219) et sa réduction est un `stat_ref` que `CostModifierShape`
+     * refuse — sa capacité entière est donc illisible. Seule la remise passée en `$extra` traverse
+     * ce chemin aujourd'hui ; le publier est ce qui dit que la branche n'a pas de second occupant.
+     *
+     * @param list<array{0: CostModifier, 1: int}> $extra les remises que la RÈGLE pose et qu'aucune
+     *                                                    carte n'écrit — le [A] de la 821.1.c
+     *
+     * @return CardCost le reste dû en ressources ; les coûts NON STANDARD de la 357.2 ne passent
+     *                  pas par ici (`ActivationCosts` les garde à part) et c'est l'appelant qui
+     *                  refuse de couvrir ce qu'il ne sait pas payer
+     */
+    public function totalForAbility(
+        Boardgame $game,
+        int $seatIndex,
+        ActivationCosts $costs,
+        CardInstance $source,
+        array $extra = [],
+    ): CardCost {
+        $modifiers = [...$this->modifiersReaching($game, $seatIndex, $source), ...$extra];
+
+        if ($modifiers === []) {
+            return $costs->resources;
+        }
+
+        return $this->apply($game, $costs->resources, $modifiers);
+    }
+
+    /**
      * 356.3 puis 356.4, dans l'ordre de `#lordre-est-celui-de-la-356`.
      *
      * @param list<array{0: CostModifier, 1: int}> $modifiers le modificateur et son multiplicateur

@@ -2399,6 +2399,47 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="le-cout-dun-equip"></a>
+     * **818.1.b / 821.1.c.2 — le coût de l'`[Equip]` de cette carte**, ou `null`.
+     *
+     * Le SEUL lecteur est la 821 : `[Weaponmaster]` paie le coût d'un `[Equip]` **sans activer la
+     * capacité** (821.1.c.6), donc il lui faut le coût sans passer par `activations()`, qui rend
+     * des activations offrables et refuse l'`[Equip]` d'un gear dont l'Effect Text n'est pas honoré
+     * (136.2.b). Ce garde-là protège une **activation** ; la 821 n'en fait aucune.
+     *
+     * **`null` couvre trois absences que l'appelant traite pareil** : la carte n'a pas d'`[Equip]`
+     * (821.1.c.1 l'admet quand même comme candidate, 821.1.c.4 dit que ça ne se paie pas), son coût
+     * n'est pas lisible par ce moteur, ou l'artefact est introuvable. Dans les trois cas la 821.1.c.5
+     * s'applique — « *it stays in its current location* ».
+     *
+     * **Mesuré le 2026-09-04** : les 40 cartes taguées `Equipment` portent toutes un `[Equip]`, et
+     * **32** de leurs coûts sont lisibles. Les 8 autres se répartissent en quatre familles que
+     * `WeaponmasterEquipTest` publie une à une — dont **4** qui paient en `[A]` (`power` sans
+     * domaine, 135.2.e.5), refusées par `activated_cost:power_without_domain` faute d'une source de
+     * Power Universal (163.2.b). Le moteur offre donc **moins** que la règle sur elles, ce qui est
+     * le côté sûr.
+     */
+    public function equipCostOf(string $cardId): ?ActivationCosts
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['fromKeywordId'] ?? null) !== self::EQUIP_KEYWORD) {
+                continue;
+            }
+
+            try {
+                return $this->activationCost($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * **403.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
      *
      * @param array<string, mixed> $ability
