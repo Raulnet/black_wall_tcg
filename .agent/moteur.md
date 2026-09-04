@@ -370,18 +370,22 @@ workflow, §12.12 dit pourquoi. Huit positions par tour, dérivées de `Phase::c
 `Phase::steps()` plutôt que recopiées, dont sept portent une tâche imposée et une (la Main Phase)
 attend un joueur.
 
-**Il reste UNE tâche nommée et vide**, et elle consomme quand même un snapshot : un tour qui
-sauterait d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
-doivent aller.
+**AUCUNE tâche du tour n'est vide** : `TurnTaskId::hasProducer()` répond `true` partout, la
+315.2.a.1 criant l'ouverture de la Beginning Phase et la 317.1.a celle de l'Ending Step. Le `match`
+reste écrit quand même — une tâche ajoutée demain sans producteur doit pouvoir le **dire**.
 
-- [ ] **317.1.a** — « game effects take place », la dernière tâche vide du tour. Aucune capacité du
-      corpus n'écoute la fin d'un tour, et rien de ce que le moteur fait à ce moment-là ne crie quoi
-      que ce soit. Les **quatre autres** émetteurs de phase (`cleanup_started`, `unit_readied`,
-      `main_phase_started`, `showdown_started`, `combat_opened`) appartiennent à la
-      [task-60](../docs/tasks/task-60-emetteurs-de-phase.md).
-- [ ] **316.4** — « at the start of Main Phase game effects take place », la seconde tâche que la
-      316.2 rend Outstanding. Écartée pour la même raison ; elle entrera avec la 317.1.a, et pas
-      seule — l'ajouter coûterait un snapshot par tour pour rien.
+**La 316.4 est criée DANS la tâche `MainRunePool` et n'a pas de tâche à elle** : la 316.2 rend les
+deux Tasks Outstanding dans l'ordre, mais aucune fenêtre ne s'ouvre entre « le pool se vide » et
+« les effets ont lieu », donc c'est UN pas — le critère de l'[ADR 0008](../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md),
+celui qui fait des deux runes de `ChannelRunes` un pas unique. Le compte de snapshots par partie ne
+bouge donc pas d'un cran, ce qu'une remesure CPU vs CPU vérifie plutôt que de le promettre
+([task-60](../docs/tasks/task-60-emetteurs-de-phase.md#mesures)).
+
+**« *Aucune capacité du corpus n'écoute la fin d'un tour* » était FAUX** : dix cartes disent « *at
+the end of your turn* », et la grammaire les rangeait sous le Cleanup de la 318 — que la 319 rend
+Outstanding après chaque Move, résolution et transition. Elles nomment l'Ending Step (317.1.a), et
+c'est `ending_step_started` qu'elles écoutent.
+
 - [ ] **317.2.f** — reboucler sur FEPR, le quart restant de l'Expiration Step. Elle suppose qu'un
       Chain Item puisse être posé **pendant** cette étape, ce qu'aucune carte exécutable ne fait :
       les écoutantes du corpus écoutent `card_played`, `held` et `permanent_killed`. Ce qui la
