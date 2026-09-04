@@ -2,6 +2,15 @@
 
 {% block title %}Cards{% endblock %}
 
+{#
+    Le seul module de cette page, et il ne décide rien : il bascule `aria-pressed` et pose ou
+    retire l'entrée cachée que le formulaire enverra. Chargé ici et nulle part ailleurs — le
+    groupe de bascules de §10.2 n'existe que sur cet écran.
+#}
+{% block javascripts %}
+    <script type="module" src="/js/card-filters.js"></script>
+{% endblock %}
+
 {% block body %}
     {#
         `gameRoute` : changer de jeu dans le sélecteur rejoue **cette** liste pour l'autre
@@ -153,16 +162,52 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-3">
-                        <label class="form-label" for="filter-domain">Domain</label>
-                        <select class="form-select" id="filter-domain" name="domain[]" multiple>
-                            {% for domain in domains %}
-                                <option value="{{ domain.id }}"
-                                        {{ domain.id in filter.domainIds ? 'selected' : '' }}>
-                                    {{ domain.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
+                    {#
+                        Domaine — les badges de §2.4 en mode BOUTON-BASCULE, jamais un
+                        `<select multiple>` : six valeurs fermées dont le symbole et la couleur
+                        sont déjà définis, et §10.2 tranche que le multi-select en est un
+                        downgrade. L'état vit dans `aria-pressed`, ce que `theme-neon-rift.css`
+                        stylise (« Badge de domaine en mode filtre ») — zéro ligne de CSS ici.
+
+                        `<fieldset>`/`<legend>` et non `<label for>` : six contrôles, donc plus
+                        aucune cible unique à nommer.
+
+                        Le badge est celui de `card/_domains.html.twig` au caractère près —
+                        même symbole, même ordre de classes, `aria-hidden` sur le SVG, libellé
+                        toujours écrit (§17.2). Il n'est pas INCLUS parce que ce gabarit-là rend
+                        un `<span>` de description : un bouton porte un geste, et le refactorer
+                        pour qu'il rende les deux ferait une balise décidée par un paramètre.
+
+                        Ce que le formulaire ENVOIE reste des entrées cachées `domain[]`, une par
+                        domaine pressé : `card-filters.js` les pose et les retire au clic, et le
+                        formulaire demeure un GET ordinaire soumis par son bouton. Sans JS, l'état
+                        rendu par Twig est celui de l'URL et le formulaire renvoie ce qu'il a reçu.
+                    #}
+                    {% set symbolised = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'] %}
+                    <div class="col-12">
+                        <fieldset>
+                            <legend class="form-label">Domain</legend>
+                            <div class="rb-domain-filter" data-domain-filter>
+                                {% for domain in domains %}
+                                    {% set pressed = domain.id in filter.domainIds %}
+                                    <button type="button" class="rb-domain rb-domain--{{ domain.originId }}"
+                                            aria-pressed="{{ pressed ? 'true' : 'false' }}"
+                                            data-domain-id="{{ domain.id }}">
+                                        {% if domain.originId in symbolised %}
+                                            <svg class="rb-sym rb-sym--sm rb-domain__symbol"
+                                                 aria-hidden="true" focusable="false">
+                                                <use href="#rb-domain-{{ domain.originId }}"></use>
+                                            </svg>
+                                        {% endif %}
+                                        {{ domain.name }}
+                                    </button>
+                                    {% if pressed %}
+                                        <input type="hidden" name="domain[]" value="{{ domain.id }}"
+                                               data-domain-input="{{ domain.id }}">
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </fieldset>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-type">Type / tag</label>
