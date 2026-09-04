@@ -28,6 +28,8 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, ".agent", "mesures.md")
+MAP_PATH = os.path.join(ROOT, "docs", "tasks", "task-62-alleger-le-contexte-auto-charge",
+                         "mesures-dissolve-map.json")
 
 TASK_RE = re.compile(r"task-(\d+)")
 DATE_RE = re.compile(r"202\d-\d\d-\d\d")
@@ -142,7 +144,7 @@ def main():
     if not apply:
         return
 
-    os.makedirs(os.path.join(ROOT, "var"), exist_ok=True)
+    os.makedirs(os.path.dirname(MAP_PATH), exist_ok=True)
     index_map = []
     duplicates = []
 
@@ -187,10 +189,10 @@ def main():
             "orphan_body": b["body"],
         })
 
-    with open(os.path.join(ROOT, "var", "mesures-dissolve-map.json"), "w", encoding="utf-8") as f:
+    with open(MAP_PATH, "w", encoding="utf-8") as f:
         json.dump({"preamble": preamble, "blocks": index_map}, f, ensure_ascii=False, indent=2)
 
-    print(f"Écrit var/mesures-dissolve-map.json ({len(index_map)} entrées)")
+    print(f"Écrit {os.path.relpath(MAP_PATH, ROOT)} ({len(index_map)} entrées)")
     if duplicates:
         print(f"{len(duplicates)} doublons NON dupliqués (ancre déjà présente dans le dossier) :")
         for dossier, anchor in duplicates:

@@ -645,3 +645,51 @@ un **dérivé** qui recopie le document, lequel n'a pas bougé d'un caractère e
 unique du parseur PHP ; le règlement FR (task-46 le mesure) ; les règles de tournoi
 (`RiftboundTournamentRules_en_EN.md`, non indexé aujourd'hui, non indexé demain — à nommer dans
 `roadmap.md`) ; toute modification du texte du règlement.
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# The rule INDEX of a game — derived from its rulebook, never hand-edited, and anchored on rule
+# NUMBERS rather than line numbers (task-45). `tools/rules/*.py` is standard Python 3 and runs on
+# the HOST: a rulebook is a file, not application data. The one exception is named below —
+# `rules-convert`, because reading a PDF is the one thing standard Python cannot do.
+#   rules-index  regenerates the THREE derived artifacts of the rulebook:
+#                `document/RULES_INDEX.md` (header included), `document/sections/` — the rulebook
+#                split one file per section (task-45, ⚖️ n°1 reopened 2026-08-29) — and
+#                `docs/rules-citations.md`, the citation census (task-47)
+#   rules-check  five guards in one go, the free aggregate of this domain: the index still
+#                matches its source (`--check`), the sections still match it too, the census
+#                still matches the repository, the document is still one rule per line, and the
+#                tools still behave (99 unittest tests, ~4 s)
+# THE SECTIONS ARE A COPY, NEVER A SECOND SOURCE. The tracked rulebook does not move by one
+# character and stays the single file the PHP parser reads; the split is a derived directory whose
+# bodies are the document VERBATIM, so a `grep` anchored on a rule number is as true in one as in
+# the other. It exists to BOUND AN ACCIDENT: reading the whole document costs an agent ~87 000
+# tokens, one section file ~760 at the median — a structural bound where a guideline would only be
+# a request. `grep` by number stays the first access; a section `Read` is what answers "I know the
+# chapter, not the number". Two counterparts, both measured: the split REFUSES when a numbered line
+# would fall outside every section (it would be a rule lost in silence — which is why the tournament
+# rulebook, whose rules hang straight under a part, is refused), and the census EXCLUDES the
+# directory by prefix — counting it would take the census from 1 152 to 2 234 cited rules, half of
+# them rules citing themselves.
+# It joins no other aggregate on purpose — `make js` is the JavaScript one and `make ast-report`
+# says of itself "this is a report, not a gate"; the reasoning sits on the target.
+#   rules-diff   compares two rulebooks BY RULE NUMBER (task-46) and names the one thing a text
+#                diff cannot: a block of rules whose text moved to `number + k`. That is what a
+#                new Set does, and it turns every citation of those numbers false without a single
+#                line failing. `--format=json` feeds the impact pass; `--format=md` is pasteable.
+#   rules-impact crosses that diff with the census and says what the revision TOUCHES, by nature
+#                (task-47): a `sed` PROPOSED for prose citations, a task line for the ones the
+#                code depends on, a dated note for closed tasks. `DATE=` is required and never
+#                implicit — the report is meant to be tracked. **Nothing is imported into the
+#                database until that report is TREATED**: every line ticked, renumbered or opened
+#                as a task. The whole runbook is in the plugin's own `CLAUDE.md`.
+#   rules-convert  the PDF, converted (task-46). The ONE target of this domain that enters a
+#                container — reading a PDF is what standard Python cannot do — and it runs the
+#                very library that produced the tracked `.md`, pinned by `tools/rules/package-lock.json`.
+#                It chains convert -> normalize -> a preview index, refuses to write into
+#                `document/` (the diff needs BOTH documents), and every mark it removes is COUNTED.
+#                Measured on the current 43 MB PDF: 14 s, and 0 added / 0 removed / 0 shifted
+#                against the tracked document — the seven remaining differences are defects of the
+#                TRACKED file, confirmed by a second converter. `tools/rules/README.md`.

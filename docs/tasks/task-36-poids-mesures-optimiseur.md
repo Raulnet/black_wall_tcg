@@ -380,3 +380,21 @@ fois : rien ici ne juge le **principe** du score, ni les sept lectures, ni l'alg
 mesuré est **un** vecteur, réglé contre **une** paire, avec **un** budget de 1 152 parties — et le
 budget est nommé comme la limite la plus probable (`OptimizerSettings` `#pourquoi-ces-valeurs` : il
 ne balaie pas un espace à sept dimensions, il en descend une pente locale).
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# LE SIMULATEUR SANS BASE — la MÊME partie que `riftbound:game:measure`, sans écrire une ligne
+# (task-36, ⚖️ n°1 tranché par Raulnet : les deux existent). Il traverse le MÊME
+# `RiftboundAdvanceSession::advance()` que `POST /api/sessions/{id}/advance` : `services.yaml`
+# déclare un SECOND service de cette classe dont DEUX collaborateurs sur dix sont remplacés (un
+# writer en mémoire, un journal jeté), donc les politiques, le moteur de tour, le compilateur
+# d'effets et le Process of Play sont les mêmes INSTANCES DE CODE.
+# MESURÉ : 1,51 partie/s contre 0,284 pour `game:measure` (19,9 s contre 105,6 s pour les mêmes 30
+# graines, soit 5,3×), et la MÊME partie — 17/50/32,1/σ9,5, 20-10, 13 630 pas, suite identique
+# GRAINE PAR GRAINE. L'aller-retour de sérialisation est CONSERVÉ : ce qui est économisé est la
+# base et rien d'autre.
+# CE QU'IL NE REMPLACE PAS, et c'est ce qui justifie les deux : aucun snapshot, aucun journal, donc
+# aucune des colonnes que `game:measure` en tire (cartes, taps, cibles, résolutions par effet, Burn
+# Out). Une partie simulée n'a pas d'histoire. Il n'a besoin d'AUCUNE base jetable.

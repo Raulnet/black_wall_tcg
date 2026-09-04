@@ -64,3 +64,28 @@ En cas d'erreur :
 - Les plugins ont leurs propres tests dans `tests/Plugin/{GameName}/`
 - Le simulateur a un mode dry-run pour les tests sans écriture en base
 
+## Où va l'historique — règle posée par la task-62 (2026-09-04)
+
+Un fichier importé par `CLAUDE.md` (les `.agent/*.md`, `CLAUDE.md` lui-même) ne porte que la
+**doctrine courante** — un contrat, un invariant, une règle citée avec ce qu'elle décide,
+l'état COURANT d'une chose — et des **liens**. Trois destinations, jamais d'autre :
+
+- une **DÉCISION** (un `⚖️` tranché, une « décision Raulnet », une doctrine adoptée à une
+  date) s'écrit en **ADR** sous `docs/adr/NNNN-titre.md` — un fichier par décision, corps
+  mot pour mot (`docs/adr/0000-format-des-adr.md`) ;
+- une **LIVRAISON** (ce qui a bougé, mesuré) va dans le **dossier de la task** qui l'a
+  livrée, `docs/tasks/task-NN-*.md` — mot pour mot, dans sa section « Livrée » ou une
+  section « Mesures » / « Journal des .agent » ajoutée, jamais deux copies ;
+- une **MESURE** (« Mesuré : … », un tableau de remesure, un compte avant/après) va dans le
+  dossier de la task qui l'a **produite**, section `## Mesures` — ce n'est pas une décision,
+  donc pas un ADR ; `.agent/mesures.md` est un **index généré** (`make measures-index`),
+  jamais un contenu.
+
+**Un fichier importé décrit l'INSTANT T, et rien d'autre** (second amendement de la
+task-62). Quand une chose change, **on remplace, on ne superpose pas** : une doctrine
+périmée (« ce paragraphe décrit un moteur qui n'existe plus », « a cessé d'être vrai le … »,
+« barré plutôt que retiré ») n'a pas sa place dans un fichier importé — l'ancien état et la
+raison du changement vont dans un ADR, et ce qui reste est réécrit au présent, en une ou
+deux phrases, avec un lien. Un compteur ou un tableau daté ne reste que s'il est celui
+d'**aujourd'hui** ; un chiffre qui a bougé est une mesure, pas une doctrine.
+

@@ -1529,3 +1529,38 @@ saurait placer, ce que cette tranche rend mesurable pour la suivante.
 **Le 0/30 des deux relevés est antérieur à la tranche** et n'est pas son résultat : `Zed Look At The
 Moves` perd ses trente parties avant comme après, ce qui est ce qui rend la comparaison lisible —
 une paire déséquilibrée mesure ce qu'on y ajoute sans que le déséquilibre bouge.
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# La REMESURE CPU contre CPU, reproductible (`.agent/mesures.md#duree-cpu-16`) — N parties montées
+# et déroulées par le VRAI chemin (`RiftboundStartGameSession` puis `advance()` en boucle, un
+# snapshot par pas), graines 1..N, et un tableau de ce qui s'y est produit : demi-tours, victoires,
+# cartes jouées, taps, cibles, choix, résolutions par effet, Burn Out, et la suite des longueurs
+# GRAINE PAR GRAINE — c'est elle, et pas la moyenne, qui dit si deux relevés décrivent la même
+# partie. Chaque tranche de la task-23 la rejoue et publie l'écart : une issue qui bouge est le
+# résultat, pas un défaut.
+# ELLE ÉCRIT ~24 000 SNAPSHOTS POUR 30 PARTIES, donc jamais dans une base qu'on garde : on lui
+# passe une base jetable par `DATABASE_URL`, montée comme `db-test` PLUS `riftbound:decks:import`
+# (la mesure résout ses decks par leur NOM). Les six lignes qui la montent sont dans le docblock de
+# la commande. Ni la commande ni la cible ne la SUPPRIMENT — geste explicite, comme `db-test`.
+# Elle a remplacé le `scripts/measure-cpu-vs-cpu.php` de la tranche 0 (task-23, tranche 1) : une
+# commande passe par `make stan`/`make cs`, et elle échappe au piège du conteneur compilé qu'un
+# script bootant le kernel à la main a payé une fois (task-19, 5.1.1).
+# ELLE OPPOSE DEUX PROFILS depuis le 2026-08-25 (task-31) : `--behaviour1/--behaviour2` donnent à
+# chaque siège le sien, donc un relevé est enfin une COMPARAISON et non un constat. Le défaut reste
+# le profil par défaut du plugin des deux côtés, donc une ligne sans ces options mesure exactement
+# ce qu'elle mesurait avant — ce que les huit remesures déjà publiées exigent pour rester
+# comparables. Un profil inconnu échoue AVANT la première partie, et avant même la résolution des
+# decks : un profil se vérifie contre une liste fermée en mémoire, un deck demande deux requêtes.
+# ⚠️ SON PREMIER RÉSULTAT EST QUE LE SCORE FAIT PIRE, et il est publié tel quel : sur la paire de
+# référence, `best_score:uniform` fait passer le siège 0 de 20-10 à 13-17, et la cause se lit dans
+# une seule colonne — 427 cartes jouées contre 290. `first_play_then_first_move` déclare un ORDRE
+# de genres (jouer avant bouger) que le vecteur uniforme n'a pas, donc le siège qui note bouge au
+# lieu de poser et développe moins. Ce n'est pas un défaut du scoreur : c'est ce qu'« aucun poids
+# choisi » veut dire. Détail, contrôle de siège et les deux autres paires :
+# .agent/mesures.md#duree-cpu-31 et #pourquoi-le-score-fait-pire.
+# La base jetable prend une étape de plus depuis la task-31 — `riftbound:ai:profiles:import` —,
+# sans quoi un `--behaviour` `best_score:…` échoue avant la première partie. Les sept lignes qui la
+# montent sont dans le docblock de la commande.

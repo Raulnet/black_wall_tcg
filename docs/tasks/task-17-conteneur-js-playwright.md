@@ -362,3 +362,159 @@ qui accueillera les parcours quand les gestes reviendront. Le jugement de la tas
   `make test` se lance ») ; il ne l'est pas, parce que `make test` tourne dans le conteneur **php**
   et que `js-check` demande le conteneur **node** — les chaîner ferait échouer la suite PHP sur une
   image absente. `make js` est la commande à taper à côté, et elle est documentée comme telle.
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# Les tests JAVASCRIPT — trois étages dans le conteneur `node` (task-17, 2026-08-16), et AUCUN
+# dans `make test`, qui n'est pas ralenti d'une seconde. `make js` enchaîne les deux gratuits.
+#
+# Ils existent parce que le coût de l'aveugle a été mesuré : six tranches JS livrées « validées par
+# lecture » (l'idiome `file_get_contents(...public/js/...)`, né faute d'exécuteur JS), et le premier
+# vrai passage navigateur a trouvé en dix minutes le bug du drag natif du 2026-08-16. Rien de tout
+# ça n'est une chaîne d'assets : le conteneur ne compile rien, ne sert rien, et `public/js/` reste
+# écrit à la main et chargé tel quel (`.agent/frontend.md`).
+#
+#   js-install  `npm ci` dans le conteneur. Le lock est SUIVI, donc l'installation est
+#               reproductible. À faire une fois (et après toute mise à jour du lock).
+#   js-check    la syntaxe de TOUS les `.js` de `public/js/`, `deckbuilder/` compris. Ne prouve QUE
+#               ça — un module valide peut lire un champ que le serveur ne sert plus.
+#               ATTENTION en le modifiant : `node --check fichier.js` rend **0 sur un module ES
+#               cassé** (la détection de syntaxe de Node abandonne après l'échec CommonJS), donc la
+#               cible passe par `--input-type=module` et l'entrée standard. La forme évidente
+#               aurait été verte sur n'importe quoi.
+#   js-test     225 tests `node:test` sur la logique PURE, en ~220 ms. Les DIX derniers sont ceux de
+#               la mini-tranche de plateau de la task-40 (`session-order-triggers.test.js`) : la
+#               composition d'`order:{rangs}` (382, 383.3.d), la seule du dossier qui soit une
+#               PERMUTATION et non une désignation — donc rien n'y est trié ni dédoublonné, à
+#               l'inverse de `declared:` (117.1). ⚠️ Et l'INVERSION de la 340.1 y est éprouvée dans
+#               les deux sens : la liste montre l'ordre de RÉSOLUTION, l'identifiant porte l'ordre de
+#               PLACEMENT, et un test vérifie que la relire rend l'ordre de départ.
+#               AUCUN parcours Playwright ne l'accompagne, et c'est MESURÉ : 210 parties sur six
+#               appariements, ZÉRO `order_triggers` — voir `.agent/plateau.md#ordonner-des-declenchements`.
+#               ⚠️ ET UN WORKTREE FRAIS NE SAIT PAS REJOUER `js-e2e` : il ne porte que les fichiers
+#               SUIVIS, donc il lui manque `var/e2e-stage.json` (le manifeste des plateaux
+#               pré-montés) et les 611 Mo de `public/images/game/*/cards/`. Ce qui remplace la
+#               vérification est un contrôle « avec et sans » — le même arbre, la même base, les
+#               modifications remisées puis remises : mêmes échecs des deux côtés, +1 test. Les modules de `public/js/`
+#               sont importés TELS QUELS — pas de bundler, pas de copie, donc on éprouve le fichier
+#               servi. Ne touche AUCUN DOM : pas de jsdom ici, et il ne doit pas y en avoir.
+#   js-e2e      67 tests Playwright (Chromium, `[setup]` compris), **~8,0 min** — `js-e2e-full` en compte
+#               68 et coûte **~17 min** depuis le 2026-08-25, voir plus bas. La mini-tranche de
+#               plateau de la task-40 n'en ajoute AUCUN, et le zéro est mesuré et non subi : aucun
+#               deck du corpus n'amène deux déclenchements d'un même siège sur un même fait.
+#               `app:e2e:stage` ne fabriquant aucun état, il n'y a pas de plateau à monter.
+#               Les TROIS derniers sont ceux de la task-40 tranche 3 (`session-attack-target.spec.js`) :
+#               une capacité DÉCLENCHÉE qui demande sa cible (355.5.b) — la même attente que la 7a,
+#               posée pour la première fois PENDANT un Combat, le « here » qui borne les candidates à
+#               la Location de la source (359.3.f.1), et le clic qui vise. Zéro ligne de JS : le module
+#               de la 7a y répond tel quel, et c'est ce que ce parcours existe pour constater.
+#               Les TROIS derniers sont ceux de la task-38 (`session-equip.spec.js`) : un Gear lâché
+#               à la Base qui entre PRÊT (149.1, 359.2.d), son `[Equip]` dans le menu contextuel, et
+#               l'attache qui fait MONTER la Might servie (137.3) — le premier plateau du dossier à
+#               porter `data-attachments`, et le premier parcours à se servir de `F9` pour ATTEINDRE
+#               un geste (la main recouvre la rangée de runes, `.agent/plateau.md#f9-sert-enfin-a-quelque-chose`).
+#               Les TROIS d'avant sont ceux de la task-39 (`session-merchant.spec.js`) : le Move
+#               d'une unité qui OUVRE une question (383.3.b, le premier de ce dossier), et les deux
+#               portes qui y répondent — le glissé main → Trash et le menu contextuel.
+#               Les SEPT derniers sont ceux de la task-32 : cinq pour le menu contextuel et
+#               l'activation d'une capacité (`session-activate.spec.js`, le premier `activate:`
+#               jamais envoyé depuis un navigateur), un pour la preuve que le glissé et le menu
+#               écrivent la même ligne de journal, et le solde d'un parcours de runes réécrit. Demande `make start`, `make db-e2e`
+#               UNE fois, et rien d'autre : il appelle `make e2e-server` lui-même.
+#
+# L'E2E N'ÉCRIT PLUS DANS LA BASE DE DEV (2026-08-16 au soir, décision Raulnet sur un coût mesuré —
+# amendement au ⚖️ de la task-17). Il a sa base et son serveur :
+#
+#   db-e2e      reconstruit `black_wall_tcg_e2e` — même Postgres, même utilisateur, autre base.
+#               Les cinq étapes de `db-test` PLUS `decks:import` : l'e2e monte ses parties depuis
+#               des listes réelles résolues par leur NOM, et n'a aucun accès à la base pour s'en
+#               fabriquer. **`APP_ENV=dev` et surtout pas `test`** — `when@test` met la session en
+#               `mock_file` (`config/packages/framework.yaml`), donc un vrai navigateur perdrait sa
+#               connexion à chaque requête. Mesuré : **7,6 s**. Geste EXPLICITE comme `db-test` :
+#               `js-e2e` ne le rejoue pas, sans quoi `make js-e2e ARGS=un-fichier` effacerait.
+#   e2e-server  un second `php -S` dans le conteneur `php` DÉJÀ LÀ, port **8001**, même code, un
+#               `DATABASE_URL` surchargé. Non publié sur l'hôte : seul le réseau compose l'atteint.
+#               Idempotente par le PORT (bash `/dev/tcp` — pas de `pgrep` ni de `nc` dans l'image),
+#               donc `js-e2e` l'appelle sans réfléchir. Il meurt avec le conteneur ; `make stop`
+#               puis `make start` le laissent éteint et le passage suivant le rallume.
+#               `make e2e-server-stop` l'arrête sans toucher au serveur de dev.
+#
+# CE QUE ÇA COÛTAIT, MESURÉ : un passage complet écrit **11 parties, 628 snapshots, 119 décisions et
+# 22 sièges**, dont une seule CPU contre CPU qui en porte ~460 à elle seule — et tout ça atterrissait
+# dans la base de Raulnet. Chaque tranche de la task-19 en ajoute. Le ⚖️ de la task-17 disait « à
+# reconsidérer sur un coût mesuré » ; il l'était.
+#
+# CE QUI NE CHANGE PAS : les parties restent **gardées et étiquetées** `e2e:`, aucun `DELETE`, aucun
+# élagage — seul l'endroit où elles s'accumulent a changé.
+#
+# CE QUE COÛTENT CES ~9 MINUTES, ET POURQUOI ON LES PAIE : un seul parcours en consomme la totalité —
+# une partie CPU contre CPU déroulée du montage à la victoire par le bouton « Tour suivant ».
+# Mesuré : **45 relances, jusqu'à T46, en 421 s**, soit ~600 pas à ~0,7 s le pas, reproductible à la
+# graine près. L'essentiel est le SERVEUR (`POST /advance` écrit un snapshot et fait tourner le
+# moteur, `GET /state` relit tout), pas le navigateur : la boucle demande deux requêtes par pas, et
+# c'est le prix de l'invariant « `GET /state` est le seul chemin par lequel un état atteint
+# l'écran ». C'est aussi le seul parcours qui éprouve la boucle de bout en bout et le seul qui
+# constate qu'une partie se TERMINE dans un navigateur. `ARGS="… -g 'siège humain'"` isole le
+# parcours court (2 s) quand on ne veut pas le payer.
+#
+# ⚠️ CE CHIFFRE ÉTAIT FAUX, ET LA PHRASE JUSTE AU-DESSUS AUSSI (corrigé le 2026-08-24, sur un défaut
+# trouvé en partie réelle par Raulnet — `.agent/moteur.md#long-etait-vert-sur-un-gel`). Les
+# **45 relances jusqu'à T46** n'étaient pas la fin d'une partie mais son **point de gel** :
+# `projection.advance` mentait sur un Showdown que les deux sièges venaient de passer, le bouton
+# s'éteignait, et ce parcours — dont les trois assertions sont satisfaites par un gel autant que par
+# une victoire — concluait « finie ». La session est en base `in_progress`, 474 snapshots, jamais
+# conclue. Il ne « constatait » donc PAS qu'une partie se termine dans un navigateur ; il le
+# constate depuis, parce qu'il demande `lifecycle === 'finished'`.
+#
+# LE CHIFFRE DU 2026-08-24, même graine 4212, correctif en place : **70 relances, jusqu'à T71, en
+# 1 106 s**, 953 snapshots, `finished` / `winner_index = 0`. Le plafond du parcours suit (quinze →
+# quarante minutes, le même ratio) et `make js-e2e-full` passait de ~15 min à ~27 min — tout l'écart
+# est ce parcours, et `make js-e2e` n'est pas touché d'une seconde puisqu'il l'exclut. Les deux blocs
+# qui suivent comparent des mesures prises AVANT le correctif : ils restent exacts sur ce qu'ils
+# comparent (une base, une charge machine) et faux sur ce qu'ils croyaient mesurer (une partie
+# entière).
+#
+# ET IL A REBAISSÉ LE 2026-08-25 — **45 relances, jusqu'à T46, en 559,5 s**, `finished`, pour un
+# `js-e2e-full` de **16 min 50** (52 verts). La cause n'a rien à voir avec le défaut ci-dessus :
+# la tranche 1 de la task-23 fait APPLIQUER `[Assault X]` et `[Shield X]`, donc le camp qui subissait
+# joue enfin sept cartes de plus et les parties CPU vs CPU sont deux fois plus courtes
+# (`.agent/mesures.md#duree-cpu-23`, 62,4 → 29,2 demi-tours sur 30 graines). Le « 45 / T46 » de ce
+# jour-là RESSEMBLE au faux chiffre du 2026-08-16 et n'a rien de commun avec lui : celui-ci porte
+# l'assertion `lifecycle === 'finished'`, et la partie est bien conclue. Le plafond du parcours n'a
+# PAS été rabaissé — il garde ses quarante minutes, parce qu'un plafond protège d'un moteur qui
+# tourne en rond et pas d'une partie qui dure.
+#
+# CE CHIFFRE A ÉTÉ REPRIS SUR 8001, ET LA COMPARAISON EST LE SEUL INTÉRÊT DE L'AVOIR NOTÉ : mêmes
+# **45 relances jusqu'au même T46** — la partie est identique, ce qui est le contrôle qu'on
+# attendait d'un changement de base — en **507,8 s** contre 421 s, pour un total de **11 min 53**
+# (16 verts). Le surcoût n'est PAS imputable au second serveur : la mesure a été prise pendant que
+# la même session interrogeait Postgres en boucle et lançait `js-check`, c'est-à-dire dans les
+# conditions que l'avertissement ci-dessous décrit déjà. Le relever proprement demande une machine
+# au repos, et c'est la seule façon honnête de le faire.
+#
+# LES CHIFFRES ONT BAISSÉ LE 2026-08-16 PUIS REMONTÉ LE MÊME JOUR, et les deux mouvements sont
+# voulus. Le JS de la vue de partie a été supprimé en entier (décision Raulnet — « on supprime tout
+# le JS du boardgame et on reprend étape par étape ») et les spécifications du plateau sont parties
+# AVEC les modules qu'elles éprouvaient : `js-test` 40 → 15, `js-e2e` 18 → 5 (2 min 45 → 15 s),
+# `make test` 1 446 → 1 442. Puis les tranches de la task-19 les font remonter avec ce qu'elles
+# livrent : tranche 1 (le squelette) `js-test` 15 → 44, `js-e2e` 5 → 7, `make test` 1 442 → 1 444 ;
+# tranche 2 (le Mulligan, 117) `js-test` 44 → **55**, `js-e2e` 7 → **9** (+13 s), `make test`
+# 1 444 → **1 445, 33 266 assertions** ; puis un **dixième** parcours avec le retour de F10 et
+# l'équilibre haut/bas du cadre (`js-e2e` 9 → **10**, +11 s), et un **onzième** avec le correctif du
+# rendu de la main (`js-test` 55 → **64**, `js-e2e` 10 → **11**, +20 s) ; tranche 3 (finir son tour,
+# 305) `js-test` 64 → **73**, `js-e2e` 11 → **13** (+51 s, mesurés parcours par parcours) ;
+# tranche 4 (taper une rune, 164.2) `js-test` 73 → **90**, `js-e2e` 13 → **16** (deux parcours de
+# runes, 28 s et 36 s, plus un d'aperçu à 18 s), `make test` **inchangé à 1 450 / 33 288** — aucune
+# tranche avant la 5 ne touche `src/`. Le principe de la reprise se lit dans ces chiffres — un test
+# revient avec le geste qu'il constate, jamais avant : le JS rend et envoie un geste, il ne décide
+# rien.
+#
+# UN CHIFFRE DE CE BLOC N'EST PAS COMPARABLE AUX AUTRES, ET IL FAUT LE SAVOIR AVANT DE S'EN
+# ALARMER : le TOTAL de `js-e2e` a été relevé à 9 min 50 pendant que deux passages Playwright
+# partageaient la même base de dev, contre 8 min 15 seul. Le parcours long y a mis 461 s pour les
+# mêmes 45 relances jusqu'au même T46, contre 423 s seul — même graine, même partie, deux fois plus
+# de monde sur le serveur. Le coût d'une tranche se mesure donc parcours par parcours, jamais au
+# total du fichier.
+                               # prouver qu'une partie se TERMINE dans un navigateur

@@ -132,6 +132,19 @@ RULES_INDEX_TITLE ?= Index du règlement Riftbound
 # décrire une révision qui n'existe plus.
 RULES_CITATIONS ?= docs/rules-citations.md
 RULES_SECTIONS ?= src/Plugin/Riftbound/document/sections
+
+context-size: ## Measure tokens per file @-imported by CLAUDE.md (task-62) — a measure, never a threshold
+	@python3 tools/docs/context_size.py
+
+check-anchors: ## Verify every chemin.md#ancre reference in the repo resolves (task-62)
+	@python3 tools/docs/check_anchors.py
+
+adr-index: ## Regenerate docs/adr/README.md from the ADR files (task-62, never hand-edited)
+	@python3 tools/docs/adr_index.py
+
+measures-index: ## Regenerate .agent/mesures.md as an index (task-62, never hand-edited)
+	@python3 tools/docs/measures_index.py
+
 rules-index: ## Regenerate the rule index, the sections and the citation census
 	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
 		--title "$(RULES_INDEX_TITLE)" --write

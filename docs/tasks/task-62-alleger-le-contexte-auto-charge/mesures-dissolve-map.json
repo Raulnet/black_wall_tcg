@@ -1,0 +1,1055 @@
+{
+  "preamble": "# Les remesures du moteur de partie\n\nCe fichier est la moitié **mesurée** de `.agent/moteur.md`, déménagée le 2026-09-02 (décision\nRaulnet du 2026-09-01) — un déménagement **mot pour mot**, sans réécriture, sur le précédent du\ndécoupage de `.agent/roadmap.md` du 2026-08-20. Il porte les remesures **datées** : les relevés CPU\ncontre CPU (`#duree-cpu-NN`) et les mouvements de couverture (`#…-remesure`), avec les sous-blocs\nqui leur appartiennent — **73 blocs, 172 ancres**, dans l'ORDRE où ils apparaissaient dans\n`moteur.md`.\n\n**Il n'est PAS `@`-importé par `CLAUDE.md`**, et c'est tout l'objet du découpage : `moteur.md` est\nauto-chargé à chaque session, une mesure datée ne se relit presque jamais, et la garder dans un\nfichier auto-chargé la faisait payer à **toutes** les sessions. Il se consulte **à la demande**, par\n`grep` sur son ancre — les ancres sont conservées à l'identique, donc une citation existante reste\nvraie une fois `moteur.md#` devenu `mesures.md#`.\n\n**Les blocs qui vivaient INDENTÉS ont été désindentés uniformément de six espaces** — ceux de l'item\n`- [ ] **L'OFFRE**` de `moteur.md`, du `#assault-shield-remesure` au `#duree-cpu-43-3`. C'est la\n**seule** modification de caractère du déménagement, et elle était obligatoire : six espaces de\nretrait hors d'une liste sont un bloc de code en markdown. Rien d'autre n'a bougé, pas une phrase.\n\n**Toute task future écrit sa remesure ICI** (`#duree-cpu-NN`, `#…-remesure`) et laisse dans\n`moteur.md` **une ligne de renvoi** à l'endroit d'où la doctrine l'appelle.\n\n",
+  "blocks": [
+    {
+      "anchor": "assault-shield-remesure",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**ET 12 ET 65 DEPUIS LE 2026-08-25** — tranche 1 de la task-23, Assault (807) et Shield (814).",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "modifier-remesure",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**ET 17 ET 65 DEPUIS LE 2026-08-25 AU SOIR** — tranche 2 de la task-23, le `modifier`",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "en-garde-incomplet",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**⚠️ UNE DES CINQ ENTRE AVEC UN ARTEFACT INCOMPLET, et c'est nommé plutôt que caché.**",
+      "date": null
+    },
+    {
+      "anchor": "buff-remesure-offre",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**ET 17 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 3 de la task-23, le compteur de **Buff**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "buff-sans-carte",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE HANDLER AUJOURD'HUI**, exactement comme la 7b avant",
+      "date": null
+    },
+    {
+      "anchor": "grant-keyword-remesure",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**ET 18 ET 63 DEPUIS LE 2026-08-25 AU SOIR** — tranche 4 de la task-23, la couche **Ability**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "buff-remesure",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "**ET UN SECOND ÉMETTEUR EST NÉ LE 2026-08-25 — tranche 3 de la task-23, `unit_buffed` (426).** Le",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-23",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "#### Ce qu'Assault et Shield y ont changé — remesuré le 2026-08-25 (task-23, tranche 1)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-23-2",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "#### Ce que le `modifier` à durée y a changé — remesuré le 2026-08-25 (task-23, tranche 2)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-23-3",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "#### Ce que le compteur de Buff y a changé — remesuré le 2026-08-25 (task-23, tranche 3)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-23-4",
+      "file": "docs/tasks/task-23-layers-resolver-la-might-derivee.md",
+      "title": "#### Ce que la couche Ability y a changé — remesuré le 2026-08-25 (task-23, tranche 4)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "en-garde-repare",
+      "file": "docs/tasks/task-27-en-garde-then-an-additional.md",
+      "title": "**✅ RÉPARÉ LE 2026-08-25 — task-27, et la troisième puce ci-dessus était FAUSSE.** L'artefact",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "en-garde-revient",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**✅ ET ELLE REVIENT LE 2026-08-26 — task-35, avec sa seconde instruction cette fois.** Le",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "trailing-clause-tarife",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**⚠️ ET « ELLE EST SEULE » NE DÉCRIVAIT QU'UN IDIOME, PAS LA PERTE.** Le site",
+      "date": null
+    },
+    {
+      "anchor": "conditional-remesure",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**ET 19 ET 89 DEPUIS LE 2026-08-26 — task-35, le `conditional` EXÉCUTÉ (740, 359.3.d).** C'est",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "conditional-tranche-2",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**ET RIEN NE BOUGE À LA TRANCHE 2 — 19 / 89 / 1 072 au chiffre près, et c'est le résultat.**",
+      "date": null
+    },
+    {
+      "anchor": "le-look-back-est-reel",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**⚠️ ET LA 708 N'EST PAS BLOQUÉE PAR LE RÉSOLVEUR MAIS PAR LA ZONE.** Le cadrage écrivait",
+      "date": null
+    },
+    {
+      "anchor": "le-here-des-poros",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**⚠️ ET LA GRAMMAIRE PERD LE « *here* » DES DEUX `Lonely Poro`** — trouvé en mesurant, nommé et",
+      "date": null
+    },
+    {
+      "anchor": "pas-de-scoredthisturn",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**⚠️ ET LE ⚖️ n°2 DE LA TASK-35 N'AVAIT AUCUN PRODUCTEUR À TRANCHER.** Il opposait « écrire",
+      "date": null
+    },
+    {
+      "anchor": "la-liaison-manquait",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**⚠️ ET LA VRAIE DÉPENDANCE N'ÉTAIT PAS LE `conditional` MAIS LA LIAISON (359.3.e.14).**",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-35",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "#### Ce que le `conditional` y a changé — remesuré le 2026-08-26 (task-35)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "une-cible-que-le-deck-ne-produit-pas",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**La cause est STRUCTURELLE et se mesure en une ligne : ce deck n'a aucune unité que le moteur",
+      "date": null
+    },
+    {
+      "anchor": "lecart-bouge-pour-la-premiere-fois",
+      "file": "docs/tasks/task-35-conditional-execute.md",
+      "title": "**ET L'ÉCART ENTRE LES DEUX LISTES DE CORPUS BOUGE POUR LA PREMIÈRE FOIS EN QUATORZE MESURES** —",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "le-here-est-rendu",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**✅ RÉPARÉ LE 2026-08-29 — task-43, tranche 1, et la phrase ci-dessus se trompait de",
+      "date": "2026-08-29"
+    },
+    {
+      "anchor": "static-arithmetic-remesure",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**ET 19 ET 124 DEPUIS LE 2026-08-30 — task-43, tranche 2, la passive AMIE (363, 477.3).**",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "pas-la-portee-self",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ LA PORTÉE `self` N'EST PAS OUVERTE, et le motif est MESURÉ plutôt que choisi.** Le",
+      "date": null
+    },
+    {
+      "anchor": "les-trois-predicats-nont-aucun-occupant",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ ET LES TROIS PRÉDICATS DU ⚖️ n°1 N'ONT AUCUN OCCUPANT — mesuré avant d'écrire une",
+      "date": null
+    },
+    {
+      "anchor": "la-collision-didentifiants",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ ET UNE COLLISION D'IDENTIFIANTS EST TOMBÉE AVEC — trouvée par la MESURE et plus vieille",
+      "date": null
+    },
+    {
+      "anchor": "static-ability-remesure",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**ET 19 ET 125 DEPUIS LE 2026-08-30 — task-43, tranche 3, la couche ABILITY d'une passive",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "operation-neuf-nest-plus-une-ligne",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ LE CADRAGE ANNONÇAIT HUIT ENTRANTES, LE COMPILATEUR RÉEL EN RETIENT UNE.** Une sonde",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-43-3",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "#### Ce que la couche Ability y a changé — remesuré le 2026-08-30 (task-43, tranche 3)",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "became-mighty-relu",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**ET LE COMPTE A ÉTÉ RELU LE 2026-08-25 SANS BOUGER — mais une de ses lignes a changé de sens.**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "pas-cost-gated",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ LE MOTIF N'EST PAS CELUI QUE LE CADRAGE ANNONÇAIT, et c'est un écart mesuré.** La task-25",
+      "date": null
+    },
+    {
+      "anchor": "empower-ne-bouge-rien",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**ET LE QUATORZIÈME ÉMETTEUR NE DÉPLACE RIEN NON PLUS — task-41, `became_empowered` (441.2.a).**",
+      "date": null
+    },
+    {
+      "anchor": "fae-dragon-ne-bouge-pas",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ ÉCART AU CADRAGE, MESURÉ : `Fae Dragon` ne « retourne » PAS au refus, elle n'en est jamais",
+      "date": null
+    },
+    {
+      "anchor": "le-marchand-a-deux-murs",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**`Traveling Merchant` a DEUX murs et non un**, et c'est ce qui rend le point 4 du cadrage",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-43-2",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "#### Ce que la passive AMIE y a changé — remesuré le 2026-08-30 (task-43, tranche 2)",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "lattribution-est-propre",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "**⚠️ ET L'ATTRIBUTION EST PROPRE PARCE QUE LE CORRECTIF A ÉTÉ MESURÉ SEUL.** Cette tranche corrige",
+      "date": null
+    },
+    {
+      "anchor": "la-seconde-paire-change-dadversaire",
+      "file": "docs/tasks/task-43-static.md",
+      "title": "#### La seconde paire change d'ADVERSAIRE, parce qu'il n'y a pas d'autre porteur",
+      "date": null
+    },
+    {
+      "anchor": "une-action-enfin",
+      "file": "docs/tasks/task-24-smart-pass-showdown.md",
+      "title": "**⚠️ ET C'EST LA PREMIÈRE CARTE EXÉCUTABLE DU CORPUS À PORTER `[Action]` SEUL** (806.1), ce que",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-24",
+      "file": "docs/tasks/task-24-smart-pass-showdown.md",
+      "title": "#### Ce que le Smart Pass du Showdown y a changé — remesuré le 2026-08-25 (task-24)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "became-mighty-remesure-offre",
+      "file": "docs/tasks/task-25-became-mighty.md",
+      "title": "**ET 18 ET 59 DEPUIS LE 2026-08-25 — task-25, `became_mighty` (709).** C'est le mouvement du",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "became-mighty-remesure",
+      "file": "docs/tasks/task-25-became-mighty.md",
+      "title": "**CE JOUR EST LE LENDEMAIN — task-25, 2026-08-25, et c'est le TROISIÈME émetteur qui fait remonter",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-25",
+      "file": "docs/tasks/task-25-became-mighty.md",
+      "title": "#### Ce que `became_mighty` y a changé — remesuré le 2026-08-25 (task-25)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "ganking-remesure",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "**ET 18 ET 61 DEPUIS LE 2026-08-25** — tranche 1 de la task-28, **Ganking** (810). C'est le",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "ambush-remesure",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "**ET 18 ET 63 DEPUIS LE 2026-08-25** — tranche 2 de la task-28, **Ambush** (822). Le",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-28-1",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "#### Ce que Ganking y a changé — et surtout ce que le CORRECTIF de la 415.3.a y a changé (task-28, tranche 1, 2026-08-25)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-28-2",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "#### Ce que Ganking fait, sur une paire CHOISIE pour la carte",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-28-2b",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "#### Ce qu'Ambush y a changé — remesuré le 2026-08-25 (task-28, tranche 2)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "ambush-a-la-base",
+      "file": "docs/tasks/task-28-ganking-ambush.md",
+      "title": "**⚠️ ET C'EST CETTE MESURE QUI A TROUVÉ UN DÉFAUT QU'AUCUN TEST NE POUVAIT VOIR.** La première",
+      "date": null
+    },
+    {
+      "anchor": "activees-remesure",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**ET 18 ET 63 LE 2026-08-25 — task-29, tranche 1, les capacités activées (377, 399, 401-406).**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "tranche-1-sans-carte",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE PROCESSUS AUJOURD'HUI**, et c'est un ÉCART AU CADRAGE",
+      "date": null
+    },
+    {
+      "anchor": "activees-couts-remesure",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**ET 18 ET 71 LE 2026-08-25 — task-29, tranche 2, les coûts NON STANDARD de la 357.2.**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "la-legend-zone-est-sur-le-board",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**⚠️ ET C'EST CETTE MESURE QUI A TROUVÉ UNE ZONE MANQUANTE** : la 107 est « *The Board* » et la",
+      "date": null
+    },
+    {
+      "anchor": "trois-fois-le-meme-defaut",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**⚠️ ET LE MÊME DÉFAUT S'EST PRÉSENTÉ TROIS FOIS SUR CE CHANTIER** — « un lecteur qui suppose",
+      "date": null
+    },
+    {
+      "anchor": "might-bonus",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "**UNE QUATRIÈME SOURCE D'ARITHMETIC DEPUIS LA TASK-30 (tranche 1, 2026-08-25) — le Might",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-29-1",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "#### Ce que les capacités activées y ont changé — remesuré le 2026-08-25 (task-29, tranche 1)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-29-2",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "#### Ce que les coûts non standard y ont changé — remesuré le 2026-08-25 (task-29, tranche 2)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-29-3",
+      "file": "docs/tasks/task-29-capacites-activees.md",
+      "title": "#### Ce que les deux fenêtres y ont changé — remesuré le 2026-08-25 (task-29, tranche 3)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "attach-remesure",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**ET 18 ET 93 DEPUIS LE 2026-08-25 — task-30, tranche 2, le handler `attach` (434) et son",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "attach-emetteur",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**ET TROIS CARTES RETOURNENT AU REFUS — le cas 1 de `#grain-action` pour la QUATRIÈME fois.**",
+      "date": null
+    },
+    {
+      "anchor": "equip-zero-ligne",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**⚠️ ET `[Equip]` N'A DEMANDÉ AUCUNE LIGNE AU CHEMIN D'ACTIVATION**, ce qui est la trouvaille",
+      "date": null
+    },
+    {
+      "anchor": "might-a-la-base",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**⚠️ ET LA TRANCHE A TROUVÉ UN DÉFAUT PLUS VIEUX QU'ELLE — la Might servie à la BASE était",
+      "date": null
+    },
+    {
+      "anchor": "effect-text-actif",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**ET L'EFFECT TEXT DEVIENT ACTIF SOUS ATTACHEMENT — task-30, tranche 3 (2026-08-25), et la",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "une-seule-ecoute",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "**⚠️ ET UNE SEULE CARTE DU CORPUS ÉCOUTE PAR SA SECTION 136**, mesuré avant d'écrire :",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-30",
+      "file": "docs/tasks/task-30-attach-equipment-might-bonus.md",
+      "title": "#### Ce que l'attache y a changé — remesuré le 2026-08-25 (task-30, tranches 1 et 2)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "designations-remesure",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**ET 19 ET 90 DEPUIS LE 2026-08-26 — task-40, tranche 1, les DEUX émetteurs de désignation",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "designations-sans-auditeur",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ AUCUNE DES 65 ÉCOUTANTES NE COMPILE, et c'est le QUATRIÈME émetteur du dépôt livré sans",
+      "date": null
+    },
+    {
+      "anchor": "le-here-attend-les-participants",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET LES TROIS BATTLEFIELDS QUI DISENT « *here* » ATTENDENT LA TRANCHE 2.**",
+      "date": null
+    },
+    {
+      "anchor": "le-logic-or-fait-entrer-une-carte",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET LA CARTE QUI ENTRE N'EST PAS UNE DÉSIGNATION — c'est le `logic: or`.** La même tranche",
+      "date": null
+    },
+    {
+      "anchor": "conquered-remesure",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**ET 19 ET 94 DEPUIS LE 2026-08-26 — task-40, tranche 2, `conquered` (469.1) et `combat_won`",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "le-final-point-conquiert-quand-meme",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ UN CONQUER REFUSÉ AU FINAL POINT CRIE QUAND MÊME, et c'est tranché à la RÈGLE** — les",
+      "date": null
+    },
+    {
+      "anchor": "trois-fois-no-result",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET « NO RESULT » A TROIS CAUSES ET NON DEUX** (466.3.d) : « *if **units were recalled",
+      "date": null
+    },
+    {
+      "anchor": "le-joueur-est-servable-et-non-servi",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET LE FAIT DU JOUEUR POUR LES DÉSIGNATIONS RESTE NON CRIÉ — mais la question a changé de",
+      "date": null
+    },
+    {
+      "anchor": "un-combat-ne-drainait-rien",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET UN DÉFAUT PLUS VIEUX QUE LA TASK EST TOMBÉ AVEC — un Combat ne DÉTECTAIT rien.**",
+      "date": null
+    },
+    {
+      "anchor": "cible-declenchee-remesure",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**ET 19 ET 103 DEPUIS LE 2026-08-27 — task-40, tranche 3, la CIBLE d'une capacité déclenchée",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "ici-lit-une-location",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**« *here* » LIT UNE LOCATION, et la règle gagne contre le nom de l'artefact.**",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-40-1",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "#### Ce que les deux émetteurs de désignation y ont changé — remesuré le 2026-08-26 (task-40, tranche 1)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu-40-2",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "#### Ce que `conquered` et `combat_won` y ont changé — remesuré le 2026-08-26 (task-40, tranches 2 et 2b)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu-40-3",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "#### Ce que la CIBLE d'une capacité déclenchée y a changé — remesuré le 2026-08-27 (task-40, tranche 3)",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "dix-parties-gelaient",
+      "file": "docs/tasks/task-40-emetteurs-de-combat.md",
+      "title": "**⚠️ ET LE PREMIER RELEVÉ DISAIT `Terminées 20/30`.** Dix parties **gelaient**, sans qu'une seule",
+      "date": null
+    },
+    {
+      "anchor": "empower-remesure",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**ET RIEN NE BOUGE LE 2026-08-27 — task-41, tranche 1, le statut EMPOWERED (441).**",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "quatre-changent-de-parole",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**QUATRE CARTES CHANGENT DE MOTIF SANS CHANGER DE CAMP, et le mouvement est neuf** : ce n'est",
+      "date": null
+    },
+    {
+      "anchor": "dix-oreilles-sans-carte",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**⚠️ ET C'EST LE PREMIER ÉMETTEUR SANS AUDITEUR QUI A DES OREILLES.** `became_mighty`",
+      "date": null
+    },
+    {
+      "anchor": "use-restriction-remesure",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**ET RIEN NE BOUGE NON PLUS À LA TRANCHE 2 — task-41, `[Empower]` la capacité ACTIVÉE (827)",
+      "date": null
+    },
+    {
+      "anchor": "la-dependent-ability-retient-tout",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**⚠️ ET LE CADRAGE DISAIT « LA PLUPART » LÀ OÙ LA MESURE DIT « TOUT ».** Il annonçait que « *la",
+      "date": null
+    },
+    {
+      "anchor": "la-forme-decide-pas-le-mot-clef",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**⚠️ ET CE QUI IDENTIFIE LA RESTRICTION EST SA FORME, JAMAIS `fromKeywordId`.** Le cadrage",
+      "date": null
+    },
+    {
+      "anchor": "la-forme-du-nud-empower",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**LA FORME DU NŒUD EST MESURÉE, et une seule domine** : **64 des 68** nœuds écrivent",
+      "date": null
+    },
+    {
+      "anchor": "empowered-ability-remesure",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**ET 19 ET 110 DEPUIS LE 2026-08-27 — task-41, tranche 3, l'EMPOWERED ABILITY (828).** C'est",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "la-cinquieme-source",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**LA CINQUIÈME SOURCE DU RÉSOLVEUR, et la première à traverser les DEUX couches.** Les quatre",
+      "date": null
+    },
+    {
+      "anchor": "la-828-1-d-na-aucun-producteur",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**⚠️ LA 828.1.d EST ÉCRITE AU RÈGLEMENT ET LE CORPUS N'EN PORTE AUCUNE.** Le cadrage annonçait",
+      "date": null
+    },
+    {
+      "anchor": "trois-artefacts-incomplets",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "**⚠️ TROIS des SEPT ENTRANTES ONT UN ARTEFACT INCOMPLET, et c'est `#en-garde-incomplet` pour",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-41-1",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "#### Ce que le statut Empowered y a changé — remesuré le 2026-08-27 (task-41, tranche 1)",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "duree-cpu-41-2",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "#### Ce que `[Empower]` la capacité activée y a changé — remesuré le 2026-08-27 (task-41, tranche 2)",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "duree-cpu-41-3",
+      "file": "docs/tasks/task-41-empower.md",
+      "title": "#### Ce que l'Empowered Ability y a changé — remesuré le 2026-08-27 (task-41, tranche 3)",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "accelerate-remesure",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**ET 19 ET 116 DEPUIS LE 2026-08-27 — task-42, tranche 1, ACCELERATE (805).** C'est la",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "un-cout-nest-pas-un-effet",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LE COMPILATEUR N'A PAS ÉTÉ ASSOUPLI — c'est le point de doctrine de la tranche.**",
+      "date": null
+    },
+    {
+      "anchor": "les-deux-formes-inexprimables",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ LES DEUX FORMES DE LA 805.1.a QUE CE MOTEUR NE SAIT PAS PAYER N'ONT AUCUN OCCUPANT**,",
+      "date": null
+    },
+    {
+      "anchor": "deflect-remesure",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**ET 19 ET 123 DEPUIS LE 2026-08-29 — task-42, tranche 2, DEFLECT (809, 356.2.a.2).** C'est",
+      "date": "2026-08-29"
+    },
+    {
+      "anchor": "un-cout-lu-sur-la-cible",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LE COMPILATEUR N'EST PAS ASSOUPLI, pour la même raison qu'à la tranche 1** :",
+      "date": null
+    },
+    {
+      "anchor": "sept-executables-sur-quarante-et-une",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LA SECTION 136 N'EST PAS LUE, ce qui est mesuré et non oublié** : le corpus porte",
+      "date": null
+    },
+    {
+      "anchor": "loffre-est-vraie-des-deux-cotes",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚖️ n°2 (option A) — une cible trop chère n'est pas offerte, et le budget est celui des",
+      "date": null
+    },
+    {
+      "anchor": "anypower-nest-pas-un-domaine",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**`anyPower` EST UNE QUATRIÈME COMPOSANTE DE COÛT, et pas une clef de plus dans `power`**",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-42-1",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "#### Ce qu'Accelerate y a changé — remesuré le 2026-08-27 (task-42, tranche 1)",
+      "date": "2026-08-27"
+    },
+    {
+      "anchor": "le-corsaire-attendait-un-adversaire",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LES SEPT `deal_damage` NE VIENNENT PAS DE LA CARTE ENTRANTE — c'est la trouvaille de la",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-42-2",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "#### Ce que Deflect y a changé — remesuré le 2026-08-29 (task-42, tranche 2)",
+      "date": "2026-08-29"
+    },
+    {
+      "anchor": "la-densite-de-liste-nest-pas-une-densite-de-plateau",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LA SECONDE PAIRE A D'ABORD ÉTÉ MAL CHOISIE, ce qui est le renseignement de la remesure.**",
+      "date": null
+    },
+    {
+      "anchor": "deux-moitiés-melees-et-dites",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "#### La seconde paire, choisie sur ce que le deck JOUE",
+      "date": null
+    },
+    {
+      "anchor": "un-invariant-est-tombe-avec",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET UN INVARIANT DU MOTEUR EST TOMBÉ AVEC — c'est LA MESURE qui l'a trouvé.** Le premier",
+      "date": "2026-08-17"
+    },
+    {
+      "anchor": "la-356-2-na-aucun-occupant",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "#### Ce que les passives « *as an additional cost* » y ont changé — remesuré le 2026-08-29 (task-42, tranche 3)",
+      "date": "2026-08-29"
+    },
+    {
+      "anchor": "la-famille-vaut-seize-cartes",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ LA FAMILLE ENTIÈRE VAUT SEIZE CARTES, mesuré par une SONDE JETABLE** — le motif de",
+      "date": null
+    },
+    {
+      "anchor": "clockwork-keeper-est-la-plus-proche",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ ET LA CARTE LA PLUS PROCHE EST CELLE QUE LA RÈGLE PREND EN EXEMPLE.** `Clockwork Keeper`",
+      "date": null
+    },
+    {
+      "anchor": "qui-ecrit-le-montant",
+      "file": "docs/tasks/task-42-couts-additionnels.md",
+      "title": "**⚠️ CE QUI SÉPARE `[Accelerate]` DE TOUT LE RESTE EST *QUI ÉCRIT LE MONTANT*.**",
+      "date": null
+    },
+    {
+      "anchor": "7b-remesure",
+      "file": "docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md",
+      "title": "**ET C'EST ARRIVÉ POUR LA PREMIÈRE FOIS — tranche 7b de la task-19, 2026-08-24.** Le handler",
+      "date": "2026-08-24"
+    },
+    {
+      "anchor": "spend-buff-remesure",
+      "file": "docs/tasks/task-26-spend-buff.md",
+      "title": "**ET LE PENDANT EST ARRIVÉ LE 2026-08-25 — task-26, `buff_spent` (702.2.b), le SEPTIÈME émetteur.**",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-26",
+      "file": "docs/tasks/task-26-spend-buff.md",
+      "title": "#### Ce que `spend_buff` y a changé — remesuré le 2026-08-25 (task-26)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "move-completed-remesure",
+      "file": "docs/tasks/task-37-move-completed.md",
+      "title": "**ET LE HUITIÈME ÉMETTEUR EST NÉ LE 2026-08-25 — task-37, `move_completed` (453), et c'est le SEUL",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "duree-cpu-37",
+      "file": "docs/tasks/task-37-move-completed.md",
+      "title": "#### Ce que l'émetteur `move_completed` y a changé — remesuré le 2026-08-25 (task-37)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "cout-de-base-remesure",
+      "file": "docs/tasks/task-39-cout-de-base-declenchee.md",
+      "title": "**ET 18 / 89 / 1 073 DEPUIS LE 2026-08-26** — task-39, le coût de base d'une capacité déclenchée",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "move-completed-sans-auditeur",
+      "file": "docs/tasks/task-39-cout-de-base-declenchee.md",
+      "title": "> **✅ FERMÉ LE 2026-08-26 (task-39) : l'émetteur a ses auditeurs.** Le paragraphe ci-dessous reste",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "le-role-est-niche",
+      "file": "docs/tasks/task-39-cout-de-base-declenchee.md",
+      "title": "**LA CAUSE DES 41 EST UNE FORME D'ARTEFACT, pas une propriété de ces cartes**, et elle dément une",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu-39",
+      "file": "docs/tasks/task-39-cout-de-base-declenchee.md",
+      "title": "#### Ce que le coût de base y a changé — remesuré le 2026-08-26 (task-39)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu",
+      "file": "docs/tasks/task-07-decisions-et-orchestration.md",
+      "title": "#### Combien dure une partie CPU vs CPU — mesuré le 2026-08-15 (task-07)",
+      "date": "2026-08-15"
+    },
+    {
+      "anchor": "duree-cpu-16",
+      "file": "docs/tasks/task-16-cibler-355-8.md",
+      "title": "#### Ce que la 355.8 y a changé — remesuré le 2026-08-15 (task-16)",
+      "date": "2026-08-15"
+    },
+    {
+      "anchor": "duree-cpu-31",
+      "file": "docs/tasks/task-31-card-scorer.md",
+      "title": "#### La PREMIÈRE comparaison de deux politiques — mesurée le 2026-08-25 (task-31)",
+      "date": "2026-08-25"
+    },
+    {
+      "anchor": "pourquoi-le-score-fait-pire",
+      "file": "docs/tasks/task-31-card-scorer.md",
+      "title": "**POURQUOI, et c'est la trouvaille de la task.** La colonne « cartes jouées » le dit : **427 → 290**.",
+      "date": null
+    },
+    {
+      "anchor": "pas-un-effet-de-siege",
+      "file": "docs/tasks/task-31-card-scorer.md",
+      "title": "**Et ce n'est PAS un effet de siège**, ce que la troisième ligne contrôle : le même profil **sur le",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-38",
+      "file": "docs/tasks/task-38-jouer-un-gear.md",
+      "title": "#### Ce que les Gear y ont changé — remesuré le 2026-08-26 (task-38)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu-33",
+      "file": "docs/tasks/task-33-offre-add-ready.md",
+      "title": "#### Ce que l'offre des annulations y a changé — remesuré le 2026-08-26 (task-33)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "duree-cpu-36",
+      "file": "docs/tasks/task-36-poids-mesures-optimiseur.md",
+      "title": "#### La PREMIÈRE comparaison d'un vecteur MESURÉ à l'aveu — mesurée le 2026-08-26 (task-36)",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "le-pas-etait-trop-court",
+      "file": "docs/tasks/task-36-poids-mesures-optimiseur.md",
+      "title": "**⚠️ LE PREMIER RUN N'A RIEN TROUVÉ, ET LA CAUSE N'ÉTAIT PAS LE NOMBRE DE GÉNÉRATIONS.** Sa courbe",
+      "date": null
+    },
+    {
+      "anchor": "le-taux-du-run-est-optimiste",
+      "file": "docs/tasks/task-36-poids-mesures-optimiseur.md",
+      "title": "**⚠️ ET LE TAUX DU RUN EST OPTIMISTE — mesuré, et c'est exactement pourquoi les graines vierges",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-44",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### Ce que les ACTIVATIONS notées y ont changé — remesuré le 2026-08-30 (task-44, tranche 1)",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "le-cadrage-comptait-2-28",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "**⚠️ ET LE CADRAGE DONNAIT « 2-28 avec 298 cartes » POUR CETTE PAIRE, la mesure dit 1-29 avec 315.**",
+      "date": "2026-08-26"
+    },
+    {
+      "anchor": "zero-activation-mesure",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### Ce que le siège qui NOTE en fait — et le zéro est le résultat",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-44-2",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### Le SECOND run de l'optimiseur — deux vecteurs, deux paires (task-44, tranche 2, 2026-08-30)",
+      "date": "2026-08-30"
+    },
+    {
+      "anchor": "lux-v2-nest-pas-confrontable",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "**⚠️ `lux-v2` N'EST PAS CONFRONTABLE, et le cadrage le demandait.** Le dossier écrit « *confronter",
+      "date": null
+    },
+    {
+      "anchor": "la-confrontation-44",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### La confrontation, graines VIERGES 1..30, sur les DEUX paires",
+      "date": null
+    },
+    {
+      "anchor": "uniform-a-huit-lectures-ne-bouge-pas",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "**⚠️ ET LA BASE JETABLE PORTAIT UN `uniform` À SEPT POIDS — trouvé avant de lire un seul chiffre.**",
+      "date": null
+    },
+    {
+      "anchor": "les-activations-sont-prises",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### Les ACTIVATIONS sont prises — c'est la réponse à la question de la task",
+      "date": null
+    },
+    {
+      "anchor": "le-defaut-ne-change-pas-et-la-condition-est-remplie",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "#### ⚖️ n°3 — la condition littérale est REMPLIE, et le défaut ne change PAS",
+      "date": null
+    },
+    {
+      "anchor": "le-transfert-est-mesure",
+      "file": "docs/tasks/task-44-activer-dans-le-score.md",
+      "title": "**⚠️ ET LE TRANSFERT REND LE RÉSULTAT INVERSE DE CE QU'ON ATTENDRAIT** (⚖️ n°2, la question qu'un",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-51",
+      "file": "docs/tasks/task-51-add-resource.md",
+      "title": "#### Ce que `add_resource` (429) y a changé — remesuré le 2026-08-31 (task-51, tranche 1)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "le-cout-optionnel-remesure",
+      "file": "docs/tasks/task-52-les-you-may.md",
+      "title": "#### Ce que le « you may » de la 383.3.a y a changé — task-52, tranche 1 (2026-08-31)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "mask-mother-nentre-que-dans-la-couverture",
+      "file": "docs/tasks/task-52-les-you-may.md",
+      "title": "**⚠️ ET UNE DES DEUX ENTRANTES N'ATTEINT JAMAIS CE CHEMIN, mesuré** : `Mask Mother` lit « *When you",
+      "date": null
+    },
+    {
+      "anchor": "loptionnel-se-scinde",
+      "file": "docs/tasks/task-52-les-you-may.md",
+      "title": "#### Ce que le « you may » NU y a changé — task-52, tranche 2 (2026-08-31)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "la-piste-target-est-refutee",
+      "file": "docs/tasks/task-52-les-you-may.md",
+      "title": "**⚠️ ET LA PISTE QUE LE CADRAGE DONNAIT À INSTRUIRE EST RÉFUTÉE PAR LA RÈGLE, pas écartée par",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-52",
+      "file": "docs/tasks/task-52-les-you-may.md",
+      "title": "#### La remesure CPU contre CPU — et il n'y a QU'UNE paire (task-52, tranches 1 ET 2)",
+      "date": null
+    },
+    {
+      "anchor": "return-et-move-remesure",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "#### ET 21 ET 144 DEPUIS LE 2026-08-31 — task-53, `return` (124.1) et le `move` d'EFFET (449)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "returned-remesure",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "**ET LE QUINZIÈME ÉMETTEUR FAIT REMONTER LE COMPTE DES NEUTRALISÉS**, pour la cinquième fois après",
+      "date": null
+    },
+    {
+      "anchor": "return-na-aucune-game-action",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "**⚠️ ET `return` N'A AUCUNE GAME ACTION, donc son handler cite le FAIT.** La 454-458 ne couvre que",
+      "date": null
+    },
+    {
+      "anchor": "le-move-deffet-est-la-meme-machinerie",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "**LE `move` D'EFFET PASSE PAR `StandardMove`, ET TROIS GARDES SONT CONTOURNÉES PAR LEUR RÈGLE.**",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-53",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "#### Ce que `return` et le `move` d'effet y ont changé — remesuré le 2026-08-31 (task-53)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "le-type-de-lobjet-borne-aussi",
+      "file": "docs/tasks/task-53-return-et-move-d-effet.md",
+      "title": "**⚠️ ET LES DEUX LISTES DE CORPUS NE BOUGENT PAS — 76 / 83, l'écart restant à 7 pour la QUATORZIÈME",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-54",
+      "file": "docs/tasks/task-54-tank.md",
+      "title": "#### Ce que `[Tank]` (815) y a changé — remesuré le 2026-08-31 (task-54)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "la-densite-de-liste-nest-pas-une-densite-de-plateau-54",
+      "file": "docs/tasks/task-54-tank.md",
+      "title": "**La SECONDE PAIRE est choisie sur ce que le deck JOUE**, la leçon de",
+      "date": null
+    },
+    {
+      "anchor": "create-token-remesure",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "#### ET 22 ET 165 DEPUIS LE 2026-08-31 — task-55, `create_token` (180-187, 439)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "create-token-compile-vers-create-object",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**LE MOT-CLEF DE LA GRAMMAIRE N'EST PAS UN MOT DU MOTEUR, et c'est le ⚖️ n°2** : `create_token`",
+      "date": null
+    },
+    {
+      "anchor": "lappariement-est-type-nom-might",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**L'APPARIEMENT EST `type + nom + Might`, ET IL EST DÉTERMINISTE (⚖️ n°1).** La 187 écrit les",
+      "date": null
+    },
+    {
+      "anchor": "le-descripteur-ecrit-letat",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**⚠️ ET L'ÉTAT D'ENTRÉE NE SE DÉRIVE PAS DU TYPE — le cadrage se trompait, et c'est MESURÉ.**",
+      "date": null
+    },
+    {
+      "anchor": "la-186-1-a-un-point-de-passage",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**LA 186.1 EST ÉCRITE UNE FOIS, ET C'EST LE ⚖️ n°4** — « *a token in a Non-Board zone ceases to",
+      "date": null
+    },
+    {
+      "anchor": "onze-entrantes-une-seule-joue",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**LES ONZE ENTRANTES, ET CE QUI LES DISTINGUE** : `sfd-069-221` / `unl-222-219` (Plundering Poro),",
+      "date": null
+    },
+    {
+      "anchor": "la-distribution-etait-des-noeuds",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "**⚠️ ET LA DISTRIBUTION DE REFUS PRÉVUE ÉTAIT UNE DISTRIBUTION DE NŒUDS, PAS DE CARTES.** Le cadrage",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-55",
+      "file": "docs/tasks/task-55-create-token.md",
+      "title": "#### Ce que `create_token` y a changé — remesuré le 2026-08-31 (task-55)",
+      "date": "2026-08-31"
+    },
+    {
+      "anchor": "determiners-remesure",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "#### ET 29 ET 177 DEPUIS LE 2026-09-02 — task-56, les determiners `self` (355.10.d) et `each` (355.10.d.1)",
+      "date": "2026-09-02"
+    },
+    {
+      "anchor": "self-nest-pas-une-cible",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**`self` COMPILE EN PAS `onSource`, ET C'EST LA FORME DE LA TASK-41 RÉUTILISÉE TELLE QUELLE**",
+      "date": null
+    },
+    {
+      "anchor": "le-meme-evaluateur",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**`each` SE LIT À LA RÉSOLUTION, PAR LE MÊME ÉVALUATEUR QUE LES CANDIDATES** (⚖️ n°2) —",
+      "date": null
+    },
+    {
+      "anchor": "each-zone-battlefield",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**⚠️ `each:zone:battlefield` EST REFUSÉ PAR SON NOM, ET LE MOTIF EST UNE AMBIGUÏTÉ DE",
+      "date": null
+    },
+    {
+      "anchor": "les-refus-nommes-tiennent",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**CE QUI RESTE REFUSÉ EST NOMMÉ ET MESURÉ, chacun avec son travail** : `determiner:up_to` **7**",
+      "date": null
+    },
+    {
+      "anchor": "quatre-oreilles-de-plus",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**ET LES AUDITEURS DE DÉSIGNATION PASSENT DE QUATRE À HUIT**, ce que le cadrage n'avait pas",
+      "date": null
+    },
+    {
+      "anchor": "duree-cpu-56",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "#### Ce que les determiners y ont changé — remesuré le 2026-09-02 (task-56)",
+      "date": "2026-09-02"
+    },
+    {
+      "anchor": "la-seconde-paire-est-choisie-sur-ce-quun-deck-joue-56",
+      "file": "docs/tasks/task-56-determiners-self-et-each.md",
+      "title": "**LA SECONDE PAIRE EST CHOISIE SUR CE QUE LE DECK JOUE**, et les **36 listes** ont été balayées",
+      "date": null
+    },
+    {
+      "anchor": "temporary-remesure",
+      "file": "docs/tasks/task-57-temporary.md",
+      "title": "#### Ce que `[Temporary]` (816) a déplacé — remesuré le 2026-09-03 (task-57)",
+      "date": "2026-09-03"
+    },
+    {
+      "anchor": "duree-cpu-57",
+      "file": "docs/tasks/task-57-temporary.md",
+      "title": "#### La remesure CPU contre CPU — 2026-09-03 (task-57)",
+      "date": "2026-09-03"
+    },
+    {
+      "anchor": "le-sprite-meurt-avant-son-tour",
+      "file": "docs/tasks/task-57-temporary.md",
+      "title": "**⚠️ ET LE NOMBRE DE KILL PAR TEMPORARY EST ZÉRO — la cause est MESURÉE et non supposée.** Le",
+      "date": null
+    }
+  ]
+}

@@ -165,7 +165,7 @@ unité de la liste — y compris une amie.
 Le plateau est en pause, donc rien n'a été dessiné. Le contrat serveur est complet (`awaiting.kind`,
 `legalActions` avec `stepIndex`, `instanceId`, `cardId`, `name`, `location`) et `session-highlight.js`
 allumera les cibles **sans un cas particulier**, puisqu'il ne compare que des `instanceId`. Trois
-choses manquent au thème, détaillées dans `.agent/roadmap.md#cibler-au-clic` :
+choses manquent au thème, détaillées dans `.agent/plateau.md#cibler-au-clic` :
 
 1. une affordance de **cible**, distincte de `[data-playable]` ;
 2. de quoi montrer **pour quelle instruction** on vise (`Icathian Rain` en pose six) ;

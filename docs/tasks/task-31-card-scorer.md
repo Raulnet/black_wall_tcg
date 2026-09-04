@@ -552,3 +552,31 @@ d'une mesure qui dise laquelle compte, et « ne préférer aucune » n'est pas �
 mesure établit est plus intéressant que le score lui-même — **l'ordre de genre codé en dur de la
 politique d'aveu portait une connaissance du jeu que le vecteur uniforme n'a pas**, et aucune lecture
 de code ne l'aurait montré.
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# Les PERSONNALITÉS d'IA et leurs poids — `ai_profiles` et `heuristic_weights`, les deux tables que
+# `.agent/database.md` listait depuis le premier jour et qui n'existaient PAS avant la task-31
+# (ni entité, ni table, ni migration). Entièrement DÉRIVÉES, la discipline de `game_rules` : la
+# source est un fichier de code, la commande est idempotente, elle RETIRE ce qui n'est plus déclaré,
+# et rien ne s'y saisit à la main. Câblée dans `make db`, `make db-test` et `make db-e2e` APRÈS
+# `game:create`, parce qu'une ligne porte un `game_id`.
+# CINQ profils, DEUX natures, et il ne faut jamais les confondre : `uniform` est NEUTRE (les HUIT
+# lectures à 1, c'est-à-dire l'ABSENCE de choix — le seul profil comparable), les quatre de
+# `.agent/ai.md` sont de CONCEPTION et ne pondèrent que DEUX des huit lectures, parce que ce tableau
+# ne publie que deux NOMBRES par profil (`preferred_phase` n'en est pas un). Les six autres
+# lectures leur sont absentes, et l'absence est la réponse.
+# `heuristic_weights.provenance` est la colonne qui compte, et elle n'a d'équivalent nulle part
+# ailleurs dans ce schéma : ce dépôt interdit le seuil choisi, donc il doit pouvoir COMPTER ceux
+# qu'il porte quand même. Sur une base fraîche : 8 poids `neutral`, 8 `design`, ZÉRO `measured`.
+# LE COMPTE `neutral` EST PASSÉ DE 7 À 8 LE 2026-08-30 (task-44, ⚖️ n°1) et c'est la SECONDE fois
+# après `on_board` : `might_bonus` (137) entre dans le vocabulaire fermé, et `uniform` est exhaustif
+# par CONSTRUCTION — un poids de plus n'y est pas une opinion de plus, c'est toujours l'absence de
+# choix, sur une lecture de plus. Les quatre profils de conception, eux, ne bougent pas d'une ligne :
+# ce tableau ne publie toujours que deux nombres.
+# CE ZÉRO NE SE LIT PLUS COMME AVANT depuis la task-36 : il disait « cette colonne n'a pas de
+# producteur », il dit maintenant « aucun run n'a été gardé dans cette base » — `make db` ne rejoue
+# aucun run, parce qu'un run est une MESURE et qu'une mesure ne se reconstruit pas. Ce qu'un test
+# garde depuis est l'autre bord, et il vaut autant : l'IMPORT ne peut jamais forger un `measured`.

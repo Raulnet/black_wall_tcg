@@ -20,7 +20,7 @@ sérialisée. Les sites sont les producteurs de faits : la 323.2 (désignations)
 319.8 et ce qui manque aux triggers). Chaque événement avec sa règle, vérifiée au grep.
 
 > **La mesure de départ a bougé le 2026-08-16, et une partie du travail a changé de sens.** La
-> décision « le grain d'un refus est l'action » (`.agent/roadmap.md#grain-action`) a ramené
+> décision « le grain d'un refus est l'action » (`.agent/moteur.md#grain-action`) a ramené
 > `unemitted_event` de **136 à 103 cartes** : 26 sont devenues exécutables parce que leur
 > déclencheur est **inerte** dans ce moteur, et 7 ont changé pour un motif plus profond. Le cas
 > motivant, lui, n'a pas bougé — `Overzealous Fan` est un cas 3 (« *When I defend* » : la

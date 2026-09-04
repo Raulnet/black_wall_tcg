@@ -236,3 +236,71 @@ artefacts CardAst et `InteractionIndex.json` régénérés dans le worktree (non
 marche depuis le worktree en conteneur. Quatre tranches = quatre commits au moins, chacun avec
 ses mesures. Rapport de fin : **les découvertes en premier**, puis les chiffres avant / après, puis
 la liste des textes qui résistent.
+
+## Journal des .agent
+
+Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09-04 (task-62), mot pour mot.
+
+# The three CardAst health reports — run all of them before/after any grammar change, and
+# measure the whole corpus, not just the card you touched.
+#   report-unresolved: nodes the grammar could not build at all. ZERO on the Rules Text, and it
+#                      MUST stay there. It is no longer zero corpus-wide since 2026-08-17: the
+#                      Effect Text (rule 136) became its own artifact section that day, and **6
+#                      diagnostics on 5 cards** live in it — every one carries `section:
+#                      effect_text`, which is exactly what that field is for. A diagnostic that
+#                      appears with `section: rules_text` is a regression; one in the other
+#                      section is a text the grammar does not found yet, listed by name in the
+#                      task-20 report and awaiting a decision, never a silent guess.
+#   report-unparsed:   nodes it did build while dropping part of their text into
+#                      `_unparsedContext`. Also ZERO since 2026-08-06 — it went 21.4% ->
+#                      15.2% -> 8.2% -> 0 (docs/CARDAST.md). It is therefore a SECOND
+#                      regression guard now, not a progress metric: it must stay silent
+#                      too, and it can no longer tell you whether a change helped.
+#   ALL THREE AT ZERO IS NOT "THE CORPUS IS CORRECT". A structurally valid artifact can be
+#   semantically wrong, and nothing here looks for a schema field left `null` that should be
+#   filled. The cost-reduction grammar was instrumented on 2026-08-07 for exactly that:
+#   the two cards read by hand (`Battering Ram`, `Shadowblade Lurker`) turned out to be
+#   **11**, the nine others found only by the site nobody had asked for. Fixed the same day
+#   (12 artifacts), leaving one card whose condition nothing can represent. report-gaps
+#   therefore sits at SIX SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
+#   priced, named loss looks like, and the CARD counts must go DOWN, never up. Adding a
+#   site is how a loss stops being invisible — never delete one to get the report green.
+#   The third site (TriggerClauseParser::subjectRestriction, 93 cards, 2026-08-13) is the
+#   biggest ever priced, and it proved the warning above the hard way: the trigger-subject
+#   grammar found ~300 trigger restrictions being dropped with ALL THREE reports silent —
+#   the parser put the rest of the clause in `_unparsedContext`, and the assembler never
+#   wrote that field into the artifact report-unparsed reads.
+#   A FOURTH site since 2026-08-25 (task-27): ModifierGrantParser::trailingClause, 13 cards,
+#   the second most expensive. It prices whatever follows an arithmetic grant's amount and
+#   that nothing reads. It was posted for ONE card — `En Garde`, whose "then an additional
+#   +1 [M] this turn if …" vanished whole — and instrumenting it found FOURTEEN, across TEN
+#   unrelated idioms; the card it was posted for was one line in fourteen, and is repaired in
+#   the same commit (hence 13). Two things it teaches, both new: a site can price losses that
+#   point in OPPOSITE directions — `En Garde` applied LESS than its card, while five others
+#   ("Other friendly units have +1 Might HERE") apply MORE, the unsafe way — and three cards
+#   were deliberately EXCLUDED from the tariff ("(including me)", whose meaning the model
+#   already carries), because a site that over-reports by three is exactly the kind of wrong
+#   number this journal exists to prevent.
+#   IT IS DOWN TO **8 CARDS** SINCE 2026-08-29 (task-43, slice 1), and the five that left are
+#   exactly the ones that were losing in the UNSAFE direction — "Other friendly units have
+#   +1 Might HERE" (`Darius, Executioner` x4, `Garen, Commander`), whose artifact wrote a
+#   GLOBAL bonus where the card bounds it to a Location. The word is now handed back to the
+#   TARGET, under a predicate the corpus already carries on 102 artifacts and the engine
+#   already reads. A SITE GOES DOWN BECAUSE A LOSS WAS REPAIRED, never because it stopped
+#   being counted: the three other sites are untouched, tete pour tete, and the eight that
+#   remain are eight other idioms — the site was never one loss, it was ten.
+#   NOTHING ELSE MOVED, and that is the measurement rather than a hope: exactly 5 artifacts
+#   differ corpus-wide (one line each, purely additive), and `effects:coverage --format=json`
+#   is identical TO THE BYTE — 19 / 123 / 1 038. A grammar that says MORE does not make the
+#   engine play more: these five stay refused under `unsupported_ability: static`, which is
+#   what slices 2 to 4 of that task are for.
+#   See document/deck-analyse/roadmap.md#etape-11-onze.
+#   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
+#                      unresolved, WITH the cards. Half of it is read from the run journal
+#                      `riftbound:ast:generate` writes on EVERY run (var/cardast-run.json):
+#                      a card the generator gave up on and why, an id the corpus lists
+#                      twice, and every clause a parser consumes ON PURPOSE without
+#                      representing it (SILENT_DISCARD — instrumenting it priced the bare
+#                      `here` skip at 77 cards and got it fixed). The other half is a scan — orphan
+#                      artifacts, and a pronoun whose antecedent was never resolved.
+# all support: --format --output=FILE --fail-on-find
