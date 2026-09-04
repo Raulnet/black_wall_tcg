@@ -57,14 +57,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * `tests/Plugin/Riftbound/Scenario/` court **sans base de données** et appelle `StandardMove`
  * directement, donc elle ne traverse ni l'offre, ni le détecteur de déclenchements, ni la boucle de
  * `POST /advance` qui rythme les pas. Or c'est précisément la boucle qui est éprouvée ici — deux
- * défauts de la 7b n'étaient atteignables que par elle (`.agent/moteur.md#7b-atteint`).
+ * défauts de la 7b n'étaient atteignables que par elle (`docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint`).
  *
  * <a id="la-boucle-du-navigateur"></a>
  * ## La boucle est celle du NAVIGATEUR, jamais une rafale
  *
  * `advance()` est appelé **tant que `projection.advance` le dit**, comme `loop.js` le fait, et pas
  * en rafale. C'est la leçon du Showdown qui ne se refermait pas
- * (`.agent/moteur.md#showdown-ne-se-refermait-pas`) : deux tests d'API avaient été verts sur un
+ * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas`) : deux tests d'API avaient été verts sur un
  * défaut que seul ce champ voyait.
  */
 final class GameSessionBaseCostTest extends WebTestCase

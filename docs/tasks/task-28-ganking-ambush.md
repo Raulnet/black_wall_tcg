@@ -586,3 +586,27 @@ inconditionnellement. Les trois tests écrits pour la 822.1.b posent tous à un 
 c'est là que la permission se distingue ; **aucun ne pouvait donc voir le cas le plus fréquent**.
 Corrigé dans la même tranche, avec son test (`PlayCardTest`
 `test_ambush_does_not_second_guess_a_play_to_the_base`).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La Reaction CONDITIONNELLE d'Ambush — déménagé de `.agent/moteur.md`
+
+<a id="reaction-conditionnelle"></a>
+**✅ LA SECONDE MOITIÉ A UN PRODUCTEUR DEPUIS LE 2026-08-25, et ce n'est PAS la 811.6 —
+task-28, tranche 2.** La prédiction ci-dessus était juste sur la **forme** et fausse sur la
+**carte** : c'est **Ambush** (822.1.b) qui arrive le premier, et il pose exactement la même
+question — « *I have [Reaction] **as long as** I'm being played to a battlefield where you
+control Units* ». Le `[Reaction]` n'est donc pas une propriété de la carte mais du **couple
+carte + Location choisie**.
+
+Le ⚖️ n°2 (option A, Raulnet) a tenu la prédiction à la lettre : `wouldHaveReaction()` est une
+**surcharge du même lecteur** et jamais un second — la lecture nue d'abord (813.1.c.1 ne
+connaît aucune condition), la circonstance ensuite. La 811.6 s'y ajoutera de la même façon le
+jour où la `FacedownZone` sera peuplée, et l'entrée ci-dessus reste donc vraie telle quelle.
+
+**Ce que la fenêtre offre en plus est une Location et non une carte** : une unité Ambush entre
+dans la 338.1 avec **moins** de destinations qu'en Main Phase — celles que la 822.1.b nomme, et
+pas sa Base. `RiftboundPlayableCard::forReactionWindow()` `#ambush` porte la restriction, parce
+que l'oublier offrirait un `play:…:base` que le Process of Play refuserait aussitôt.

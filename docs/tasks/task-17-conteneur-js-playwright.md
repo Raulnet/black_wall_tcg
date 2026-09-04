@@ -460,7 +460,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # parcours court (2 s) quand on ne veut pas le payer.
 #
 # ⚠️ CE CHIFFRE ÉTAIT FAUX, ET LA PHRASE JUSTE AU-DESSUS AUSSI (corrigé le 2026-08-24, sur un défaut
-# trouvé en partie réelle par Raulnet — `.agent/moteur.md#long-etait-vert-sur-un-gel`). Les
+# trouvé en partie réelle par Raulnet — `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel`). Les
 # **45 relances jusqu'à T46** n'étaient pas la fin d'une partie mais son **point de gel** :
 # `projection.advance` mentait sur un Showdown que les deux sièges venaient de passer, le bouton
 # s'éteignait, et ce parcours — dont les trois assertions sont satisfaites par un gel autant que par

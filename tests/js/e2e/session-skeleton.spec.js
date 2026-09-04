@@ -42,7 +42,7 @@ import { ERROR_TOAST, projectionOf, settle, startGame } from './_game.js';
  *
  * <a id="ce-chiffre-etait-faux"></a>
  * **⚠️ CE CHIFFRE-LÀ N'ÉTAIT PAS UNE PARTIE ENTIÈRE, et il a été publié comme telle pendant huit
- * jours** (`.agent/moteur.md#long-etait-vert-sur-un-gel`). Les 45 relances étaient le **point de
+ * jours** (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel`). Les 45 relances étaient le **point de
  * gel** de cette partie et non sa fin : `projection.advance` mentait sur un Showdown que les deux
  * sièges venaient de passer, le bouton s'éteignait, et ce parcours concluait « finie » — la session
  * est en base `in_progress`, 474 snapshots, jamais conclue. C'est pour ça que ce fichier assère
@@ -151,7 +151,7 @@ test('@long une partie CPU contre CPU se rend, puis se déroule d’un tour à l
 
     /* ELLE S'EST ARRÊTÉE PARCE QU'ELLE EST FINIE, ET NON PARCE QUE LE MOTEUR A PERDU LE FIL —
        assertion ajoutée le 2026-08-24, et c'est la seule de ce fichier qui ait déjà attrapé
-       quelque chose de rétroactif (`.agent/moteur.md#long-etait-vert-sur-un-gel`).
+       quelque chose de rétroactif (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel`).
 
        Les trois assertions ci-dessus sont **satisfaites par un GEL** : un Showdown que les deux
        sièges ont passé ne laisse personne tenir le Focus, donc `awaitedSeat()` rend `null`, donc

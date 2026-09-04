@@ -205,3 +205,80 @@ exécutables** (`riftbound:effects:coverage`), et cette liste n'en contient aucu
 est là pour ça — les deux decks en portent, les deux sièges agissent, et les victoires se répartissent
 21/9. **Toute mesure CPU vs CPU est donc d'abord une mesure de ce que le corpus laisse jouer**, et une
 paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Un siège CPU joue enfin des cartes — déménagé de `.agent/moteur.md`
+
+- [x] **Un siège CPU joue enfin des cartes — FERMÉ (task-07, 2026-08-15).** L'entrée disait « un
+      siège CPU ne joue aucune carte » et son motif était l'absence de politique, pas une limite du
+      moteur : la 353 était ouverte depuis la task-03, la 144 depuis la task-06, et la machine
+      passait quand même. Le ⚖️ de la task-07 (Raulnet) a tranché — le profil par défaut `deck_plan`
+      devient **actif** en Main Phase, avec une politique délibérément simple et **nommée pour ce
+      qu'elle fait**.
+
+      `FirstPlayThenFirstMovePolicy` (`first_play_then_first_move`) : la première carte offerte, puis
+      la première unité offerte, puis on finit la phase. Les trois choix que le nom avoue sont
+      arbitraires et déterministes, jamais des jugements — choisir *mieux* demanderait `CardScorer`
+      et `HeuristicWeight`, et fabriquer ce jugement ici produirait la stratégie que rien ne mesure
+      dont l'ancienne entrée se protégeait. **Ce qui a changé est le gardien, pas la règle** :
+      l'aveu est passé de l'absence de politique au **nom** de la politique.
+
+      L'ordre des genres est déclaré en donnée (`self::ORDER`) et il a un motif de règle : un Move
+      suppose une unité sur une Location, et rien d'autre que la 353 ne l'y met (141.1.a.1, 359.2.c) ;
+      et un Move peut **couper** la phase (450 → 323.9 → 335 gèle le tour, 144.1.c interdit la suite)
+      là où jouer une carte ne le peut jamais. Les actions `[Add]` ne sont jamais prises : hors d'un
+      paiement, elles remplissent un Rune Pool que la 316.3 videra.
+
+      **Deux conséquences que la tranche a rendues vraies plutôt que promises :**
+
+      - **`most_runes_ready` a enfin un producteur.** Écrite une tranche trop tôt par le contrat des
+        deux moitiés et jamais atteinte, elle répond dès qu'une machine joue une carte payable de
+        plusieurs façons (444). Le contrat se justifie tout seul : la moitié écrite d'avance n'a rien
+        coûté et a évité qu'une partie se bloque le jour où l'autre est arrivée ;
+
+        > **Elle a changé de PRODUCTEUR le 2026-08-17** (sous-tranche 5.1.1 de la task-19), et ce
+        > qu'elle décide avec : une machine **tape ses runes puis pose sa carte**, comme un humain
+        > le fera. La politique garde son nom et son classement — c'est son application qui bouge,
+        > d'un rang de paiement (`pay:{n}`) vers les Commands de la 164.2 (`add:exhaust:`,
+        > `add:recycle:`), une par pas et re-décidée à chaque pas.
+        > Trois conséquences : `decided_by = most_runes_ready` s'écrit désormais avec
+        > `kind = discretionary` (410.1) et non plus `pay`, chaque tap porte dans son `detail` la
+        > carte qu'il paie (`paysFor`), et **l'attente `pay` comme `pay:{n}` sont devenues
+        > inatteignables pour un siège CPU** — mesuré : **553 lignes `kind: pay` → 0** sur 30 parties.
+        > Rien n'était supprimé pour autant : le chemin humain de la 444 est arrivé en 5.1.2, et
+        > la 5.1.3 a retiré `RiftboundPaymentActions` **des deux côtés à la fois** (2026-08-18) —
+        > y compris la branche CPU de la 444, qui n'est plus qu'un garde bruyant
+        > (`RiftboundAdvanceSession` `#inatteignable`) ;
+      - **`never_plays_a_card` a disparu, et il n'a aucun site restant.** Le critère est celui d'un
+        aveu : on le retire quand ce qu'il avoue cesse d'être vrai. `only_legal_action` **reste**,
+        borné au cas où il est exact — une seule action ouverte —, et il est devenu rare : toute rune
+        sur une Base ouvre sa 164.2, donc il ne s'écrit plus qu'au premier tour d'un siège dont la
+        Base est vide.
+
+      **Écarté nommément, et c'est le seul écart de cette entrée** : le scénario rejouable ne peut
+      pas être conduit par les politiques. La famille court **sans base de données** par construction
+      (`GameScenarioRunner` `#cout-declare`) et une politique de Main Phase lit `RiftboundPlayableCards`,
+      donc le corpus. Les deux moitiés sont couvertes autrement — la politique par
+      `FirstPlayThenFirstMovePolicyTest`, le chemin complet par `GameSessionCpuPlaysTest` (une vraie
+      partie, avancée par `POST /advance` et rien d'autre). Ce qui le débloquerait est un second
+      runner à corpus, c'est-à-dire exactement la seconde façon de jouer un pas que cette famille
+      existe pour éviter.
+
+      **`pass_always`, elle, était atteinte avant** (task-04), et la différence mérite d'être
+      lue : une machine ne jouait pas de carte, mais elle **répondait** à celles qu'on lui jouait. Un
+      humain qui lance un sort contre un siège CPU ouvre la fenêtre de la 359.3.c, et la machine y
+      passe Priority — un vrai pas, une vraie ligne de `session_decisions`. C'est la première
+      politique du chantier à avoir été exercée par une partie réelle plutôt qu'écrite d'avance.
+      Elle **reste** un aveu après la task-07, et c'est le critère appliqué : une machine ne sait
+      toujours pas *choisir* une Reaction.
+
+      **Et depuis la task-12, cette ligne dit enfin quelque chose.** Tant que la fenêtre n'offrait
+      que le Pass, `alternatives` portait un seul élément et le journal ne pouvait pas distinguer
+      « il n'avait pas le choix » de « il a choisi de ne rien faire » — une limite du moteur se
+      lisait comme une absence d'option. La liste porte maintenant les cartes `[Reaction]` payables
+      que la machine a **déclinées**, ce qui rend l'aveu mesurable : c'est le premier endroit du
+      chantier où un comportement CPU est comparable à autre chose que lui-même. La décision
+      elle-même n'a pas bougé — choisir *laquelle* jouer reste un profil d'IA, sans `CardScorer`.

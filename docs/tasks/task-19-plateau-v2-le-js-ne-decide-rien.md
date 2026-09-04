@@ -4371,7 +4371,7 @@ effet que le corpus n'a pas.
 > était ouverte : la Chain repartait résoudre l'item suspendu (`readyToResolve()` ne regardait pas la
 > suspension) et le **Smart Pass** prenait la suspension pour une fenêtre de la 359.3.c. Les deux
 > sont corrigés dans la tranche 1, avec la règle qui les fonde
-> (`.agent/moteur.md#7b-atteint`).
+> (`docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint`).
 
 ### Mesuré
 
@@ -5073,3 +5073,298 @@ Mesuré, dans le commit qui déplace les chiffres :
 positif est un refus plus **précis** — `Get Excited!` (ogn-008-298) passe de
 `unsupported_effect: discard` à `unsupported_node: stat_ref`, c'est-à-dire que son pas de défausse
 compile désormais et que seule la seconde instruction la retient.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### L'attente `pay` (444) — le récit des sous-tranches 5.1.x, déménagé de `.agent/moteur.md`
+
+**Le critère était « une seule façon de payer » jusqu'au 2026-08-18**, et c'en était un
+mauvais : une carte à 1 Energy devant une seule rune prête était jouée **en épuisant cette
+rune**, sans que le joueur l'ait cliquée. C'est un choix pré-fait par le serveur, exactement
+ce que le ⚖️ de 5.1 refuse — la sous-tranche 5.1.3 l'a aligné sur celui du tap, « le pool
+couvre » (`RiftboundPlayCardAction` `#pool-et-pas-le-nombre`). Ce que ça coûte est **un pas de
+plus pour un joueur qui pose sans avoir tapé**, et rien pour une machine, qui tape avant de
+poser depuis 5.1.1.
+
+> **Le chemin HUMAIN répond désormais par les runes, et pas seulement par un rang
+> (2026-08-17, sous-tranche 5.1.2 de la task-19).** La 444.2.c le dit mot pour mot — « *Players
+> may activate abilities that Add resources with the Reaction keyword at any time that they are
+> instructed to Pay resources* » — et les deux capacités de la 164.2 portent `[Reaction]`, donc
+> la règle les vise nommément (357.1.a le redit du côté de l'étape 4). Un joueur qui a posé
+> trop tôt **tape ses runes**, comme un siège CPU depuis 5.1.1 ; l'attente `pay` offre donc les
+> `add:*` du contrôleur de l'item — **et à lui seul**, la 312.1.b n'accordant Priority à
+> personne pendant une finalisation.
+>
+> **Le play s'achève dans le pas du tap** dès que le Rune Pool couvre le coût : le joueur a
+> déclaré en posant, payer est l'achèvement, et le refus de payer a sa propre porte (444.2.a
+> → 358). Le critère est « le pool couvre » et jamais « il ne reste qu'une
+> façon » — dépenser une rune que le joueur n'a pas cliquée serait le contraire de la séquence
+> décidée.
+>
+> **`pay:{n}` A DISPARU (2026-08-18, sous-tranche 5.1.3)**, et l'attente sert à la place **ce
+> qui reste à payer** : `awaiting.detail` porte `{energy, power}` — le Total Cost moins le
+> pool, borné à 0, les domaines à 0 absents — et **jamais** une façon de le payer. Un rang
+> était une combinaison de runes que le serveur composait pour que le navigateur en rejoue
+> une ; il n'y a donc plus qu'une porte, ce qui est ce que le contrôle des deux issues sur un
+> **sort** avait vérifié avant de disparaître avec l'une d'elles.
+>
+> **La forme du `detail` est fermée aujourd'hui et ouverte demain** : elle ne nomme ni rune ni
+> option, donc la 357.2 (« *any non-standard Cost … in any order* ») posera un `discard` ou un
+> `kill` de coût additionnel **à côté** de ces deux clefs, sans réécrire ce qui est servi. Un
+> test verrouille les deux clefs exactement, et `Brazen Buccaneer` (ogn-002-298) borne la
+> forme par un test **daté** : elle reste refusée sous `additional_cost`, et le refus dit ce
+> que sa jouabilité demandera — décider le coût additionnel (356.2) **avant** de servir le
+> reste-à-payer, la 356 étant l'étape 3 et la 357 l'étape 4.
+>
+> **ET L'ATTENTE A DÉSORMAIS DEUX SORTIES (2026-08-19, sous-tranche 5.1.5)** : payer, ou
+> **reprendre**. La 444.2 dit « *may* », donc y renoncer est un droit, et la 444.2.a en fait
+> une reprise de l'acte de jouer — « *will cause the act of playing the card … to be undone* »,
+> que la 358.5 achève : « *the actions taken in this process are undone* ». La Command
+> `unplay:{instance}` la porte, offerte au seul contrôleur de l'item Pending (337.1, 312.1.b),
+> avec sa règle propre — la 444.2.a autorise à renoncer, la 444.2.c à taper, et les confondre
+> ferait de renoncer une façon de payer.
+>
+> **La carte revient à `origin`** (la main ou la Champion Zone — c'est ce pour quoi 5.1.4 avait
+> écrit le champ), les `choices` partent avec l'item, et **ce qui a été posé au-dessus part
+> avec elle** : un déclenchement né de cette pose (419.1) ne peut pas rester, sans quoi
+> reposer et reprendre en boucle piocherait à l'infini. Aucun événement n'est émis — la carte
+> *a été* jouée puis l'acte défait, et c'est le journal qui le raconte. **Le GESTE qui
+> l'emprunte existe depuis la sous-tranche 5.3** (2026-08-19) : la carte Pending est rendue
+> dans l'hôte Chain, et deux clics droits — armer, puis confirmer — envoient la Command.
+>
+>
+> **Une machine ne l'emprunte jamais** : elle tape avant de poser depuis 5.1.1, donc rien ne
+> l'amène devant une carte qu'elle ne veut plus. **Écarté nommément** : la reprise sous
+> l'attente `target` (355.5) — aucune règle ne l'offre, la 444.2.a parle de payer.
+>
+> **ET LA TASK-29 NE LUI REND PAS DE PRODUCTEUR CPU, ce qui vaut d'être écrit** : la 404
+> renvoie à la 357 pour payer, donc une activation pose exactement la même attente `pay` qu'une
+> carte — mais un siège CPU **n'active jamais** (`FirstPlayThenFirstMovePolicy`
+> `#never-activates`), donc rien ne l'y amène. Une ligne `kind = pay` reste ce qu'elle est
+> depuis la 5.1.3 : un tap humain, ou une reprise. Ce qui a changé est ce que l'attente peut
+> **décrire** — son `detail` sert désormais le reste-à-payer d'une **capacité** (403.1.a, lu du
+> texte) aussi bien que celui d'une carte (lu des colonnes du corpus), et c'est la seule
+> branche que le ⚖️ n°1 ait coûtée sur ce chemin
+> (`RiftboundPlayableCards` `#le-cout-d-une-activation`).
+>
+> <a id="le-cpu-paie-de-nouveau"></a>
+> **⚠️ ET LA TASK-42 LUI EN REND UN LE 2026-08-29, sur une carte et non sur une capacité.** La
+> phrase ci-dessus — « *une ligne `kind = pay` reste un tap humain, ou une reprise* » — a cessé
+> d'être vraie, et pas parce qu'un siège CPU se serait mis à activer : la 356.2.a.2 fait
+> dépendre le Total Cost d'une **cible** (809.1.c), choisie à l'étape 2 alors que le paiement
+> est l'étape 4. Un siège qui tape avant d'annoncer ne peut donc pas le prévoir, et il achève
+> son paiement comme un humain depuis la 5.1.2 — même politique, même liste, même exécuteur
+> (`RiftboundAdvanceSession` `#il-tape-apres-aussi`).
+>
+> **Ce qui ne revient PAS est le rang** : la réponse d'une machine reste une rune activée
+> (`add:exhaust:`, `add:recycle:`), donc `pay:{n}` n'a toujours aucun producteur et la 5.1.3
+> n'est pas défaite. Ce qui change est **qui** répond, jamais **par quoi**.
+
+### La 7b, l'offre, le Chosen Champion et le Showdown qui ne se refermait pas — déménagé de `.agent/moteur.md`
+
+      **Elle a changé de règle en gagnant son producteur.** `AwaitingKind::Choice->rule()` rendait
+      `355.3` — les modes à puces —, qui n'ont toujours **aucun** producteur et restent écartés :
+      aucune carte exécutable du corpus n'en porte. Ce qui la produit est la 422.1.a, « *The player
+      who is performing the action chooses which cards to send to their **Trash**, and may use
+      **Private Information** to do so* ». Une attente cite la règle de l'**instruction qui pose la
+      question**, comme `play:` cite 353 ou 338.1.a selon la fenêtre.
+
+      **La 340.1 n'est pas entamée**, et c'est ce qu'il faut lire une fois : elle interdit qu'*autre
+      chose* se produise dans une résolution, pas qu'une résolution pose une question à celui qui
+      l'exécute. Personne ne reçoit Priority (312.1.b, la lecture d'une finalisation), aucun Cleanup
+      ne court (321 : « *A cleanup cannot occur during a Resolution* »), la Chain garde son item et
+      le tour reste gelé (336). L'arrêt est un **état interne du pas**, que le snapshot porte
+      désormais — schéma **1.15**, `SuspendedResolution` : l'item, le siège, le rang de
+      l'instruction, et combien de désignations restent dues.
+
+      Les deux moitiés dans le même commit : le chemin humain (`choice:{rang}:{instance}`, la
+      grammaire de `target:` mot pour mot, composé par l'écran depuis `awaiting.detail`) et la
+      politique CPU **`first_card_in_hand`**, dont le nom est un aveu et non une stratégie
+      (`FirstCardInHandPolicy` `#aveu` — elle jette la tête de la main, c'est-à-dire souvent la plus
+      ancienne).
+
+      **Le `detail` de cette attente est le PREMIER à se taire devant un siège** (⚖️ n°1, Raulnet
+      2026-08-22). Forme `{stepIndex, remaining, source, candidates}`, candidates sans `id` comme
+      pour une cible — mais elles sont la **main du choisissant** (108.7, 128), pas le Board de la
+      355.9. La clef est donc **posée** pour le siège attendu et **absente** pour l'autre, le
+      précédent exact de `seats[i].champion.unplayable` : « il doit défausser » est public (la
+      Chain, 328), *ce qu'il tient* ne l'est pas. `remaining` est la quatrième clef que la 355.8 n'a
+      pas, et la 422.5 l'impose — « *Discard X* » pose X questions successives.
+
+      <a id="7b-sans-carte"></a>
+      **⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CE PRODUCTEUR AUJOURD'HUI, et c'est un écart au cadrage
+      mesuré le 2026-08-24.** Le cadrage désignait `Chemtech Enforcer` (ogn-003-298) comme cas
+      canonique — « la carte est aujourd'hui jouable avec un effet inerte » — et c'était **faux** :
+      elle est refusée sous `unsupported_keyword: assault`, son `[Assault 2]` étant un modificateur
+      de Might (802) et non un mot-clef permissif. Les **quatorze** cartes à effet `discard` sont
+      toutes refusées pour une autre raison :
+
+      | Carte | Ce qui la refuse APRÈS la 7b |
+      |---|---|
+      | `Chemtech Enforcer`, `ogn-030`, `ogn-030a`, `ven-168` | `unsupported_keyword` (`assault`, `accelerate`) |
+      | `Get Excited!` (ogn-008-298) | `unsupported_node: stat_ref` — **son pas de défausse compile désormais**, le second non |
+      | `ogn-201-298` | `unsupported_field: discard.target:none` (`source: each_player`) |
+      | `unl-121`, `unl-135` | `unsupported_node: choose` |
+      | `unl-199`, `unl-235`, `unl-235-star` | `unsupported_trigger: logic` |
+      | `sfd-123`, `ven-111` | `unemitted_event: move_completed` |
+      | `unl-080-219` | exécutable, mais par **inertie** de son `move_completed` (cas 2) — son texte n'est jamais lu |
+
+      Le producteur est donc **écrit et inatteignable depuis le corpus**, exactement comme
+      `deal_damage`, `exhaust`, `ready` et `heal` l'ont été entre la task-05 et la task-16. Ce qui
+      le débloquerait est nommé et se lit dans la table : un modificateur de Might (donc un
+      `LayersResolver`) pour la première ligne, un `amount` dérivé (`stat_ref`) pour `Get Excited!`,
+      qui est la plus proche — une seule instruction l'en sépare.
+
+      **Conséquence sur la recette de la tranche** : le scénario task-22 `defausse-attendue` et son
+      parcours Playwright **n'ont pas été écrits**, parce qu'aucune suite de gestes réels ne les
+      produit. Ce que la tranche éprouve à la place est le cycle complet au niveau du moteur
+      (`PlayCardTest`) et l'attente entière sur le chemin HTTP, depuis un plateau monté à la main
+      (`GameSessionChoiceTest`, qui dit l'écart dans son propre docblock).
+
+- [ ] **L'OFFRE** au-delà de la 117, de la 305, de la 164.2 et de la **353** — cette entrée
+      s'intitulait `legalActions` du nom du champ qui la sérialisait, et il a été retiré le
+      2026-08-20 (`#plus-de-legalactions`) sans que ce qu'elle décrit ne bouge d'une carte. Ce que la 353 offre
+      est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`) et non plus
+      par « la carte n'a aucune capacité » : **douze cartes compilent un effet** sur 1 180, dont neuf
+      sorts depuis la task-16 — sept qui **ciblent** (`Falling Comet`, `Falling Star`, `Final Spark`,
+      `Hextech Ray`, `Icathian Rain`, `Incinerate`, `Void Seeker`), deux qui **tuent** (`Vengeance`,
+      `Blast of Power`), plus les trois qui piochent (`Progress Day`, `Premonition`,
+      `Consult the Past`). À côté, **61 cartes sont exécutables sans rien exécuter** — 35 avant le
+      2026-08-16, et **26 de plus** depuis que le grain d'un refus est l'action (`#grain-action`) :
+      les unités jouables (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`,
+      `Mountain Drake`, `Pakaa Cub`, `Cloud Drake`, `Yordle Explorer`, `Watchful Sentry`,
+      `Traveling Merchant` et les onze autres) et le reste du plateau.
+
+      **Ces deux nombres valent 12 et 57 depuis le 2026-08-24** : quatre cartes ont quitté la
+      seconde colonne en retournant au refus, et aucune n'est entrée dans la première — le handler
+      `discard` de la tranche 7b n'ouvre aucune carte du corpus (`#7b-sans-carte`, `#7b-remesure`).
+
+      > Remesure : [.agent/mesures.md#assault-shield-remesure](../.agent/mesures.md#assault-shield-remesure)
+      > — et les vingt et une remesures de couverture qui la suivent, jusqu'à
+      > `#duree-cpu-43-3` (déménagées le 2026-09-02).
+
+        de la 355.8 les a rendus atteignables d'un coup — voir la mesure à jour plus bas ;
+      - ~~**le Chosen Champion depuis la Champion Zone**~~ — **écrit (sous-tranche 5.1.4 de la
+        task-19, 2026-08-19)**, et l'entrée disait vrai : c'était bien « même processus, autre zone
+        d'origine », et rien d'autre ne manquait. `PlayCard::begin()` cherche la carte dans la main
+        **puis** dans la Champion Zone (419.1.a, deux zones nommées et jamais une boucle sur toutes),
+        l'offre balaie les deux dans le même ordre, et `ChainItem::$origin` porte la zone de départ
+        (schéma **1.14**) — le champ que la reprise **relit** depuis la sous-tranche 5.1.5 pour
+        rendre la carte d'où elle vient (358.5).
+
+        **`RefusalCode::NotInHand` garde son nom et sa valeur** — vocabulaire fermé, miroité par le
+        front — et cite désormais la 419.1.a. **Aucune des deux listes de corpus ne bouge** (24 et
+        27) : elles mettent le corpus en main et la Champion Zone y est vide, ce qui est ce qui rend
+        la mesure comparable. Mesuré : **295 unités Champion** au corpus, **8 cartes / 4 noms**
+        exécutables (`Aphelios, Exalted` ×3, `Fiora, Worthy` ×2, `Hwei, Brooding Painter`,
+        `Jinx, Rebel` ×2),
+        et **2 decks sur 36** dont le Chosen Champion en fait partie — ni `Lux Proving Grounds` ni
+        `Garen Proving Grounds`, d'où une remesure CPU vs CPU attendue à l'identique.
+
+        **Le compte est de 6 cartes / 3 noms depuis le 2026-08-24** : les deux `Jinx, Rebel` sont
+        sorties en retournant au refus (`#7b-remesure`), et les tests qui les nommaient prennent
+        `Hwei, Brooding Painter` à leur place. Les deux listes de corpus, elles, ne bougent toujours
+        pas **pour cette raison-là** — la Champion Zone y est vide.
+
+        **Et de 7 cartes / 4 noms depuis le 2026-08-25** : `Garen, Rugged` (ogs-007-024) entre avec
+        Assault et Shield (`#assault-shield-remesure`). Il est le premier Chosen Champion exécutable
+        d'un deck de la paire de mesure, et c'est une des causes de ce que la remesure CPU vs CPU
+        montre (`#duree-cpu-23`).
+
+        **Puis de 5 cartes / 3 noms le même soir** (task-25) : les deux `Fiora, Worthy` sortent avec
+        l'émetteur `became_mighty` (`#became-mighty-remesure`). C'est la seconde fois que ce compte
+        **baisse**, et pour la même raison que la première — un déclencheur qui cesse d'être inerte
+        rend sa carte au refus.
+
+        **L'ORDRE est un aveu de plus et non une stratégie** : la main d'abord, donc
+        `FirstPlayThenFirstMovePolicy` vide sa main avant de jouer son champion. Le nom en portait
+        déjà trois, il en porte quatre.
+
+        Restent dehors, et pour la raison du « *By default* » de la règle : le Trash d'`Immortal
+        Phoenix` et la Facedown Zone d'une carte `[Hidden]` (811.1.d), qui ne s'ouvrent que par un
+        texte de carte et avec leurs restrictions propres — `fromOrigin()` doit rester une liste de
+        **deux** zones ;
+      <a id="showdown-ne-se-refermait-pas"></a>
+      **⚠️ CETTE FENÊTRE NE SE REFERMAIT PAS À L'ÉCRAN — défaut trouvé en partie réelle par Raulnet
+      le 2026-08-24 (session 2 de la base de dev), corrigé le même jour.** Un humain déplace une
+      unité sur un Battlefield contesté, le Showdown s'ouvre (323.13), il passe le Focus (347.2), le
+      siège CPU passe à son tour (`pass_focus_always`) — et l'écran s'arrêtait là. La 348.2 n'était
+      jamais jouée : ni le contrôle établi, ni le Conquer, ni le point.
+
+      **Le moteur était juste, et la PROJECTION mentait.** `POST /advance` aurait fermé la fenêtre —
+      `CombatProcess::outstanding()` rend `CombatTaskId::Close` dès que tout le monde a passé sur un
+      Showdown sans Step, et `RiftboundAdvanceSession::advance()` la lit **avant** les tâches du
+      tour. Mais `projection.advance` valait `false`, et le navigateur ne redemande un pas que si ce
+      champ le dit (`loop.js` : « elle ne décide pas s'il reste un pas »). Il valait `false` parce
+      que `advanceable()` **recopiait** la liste des sondes de `advance()` **sans celle du Combat**,
+      et que les deux questions qui restaient ne pouvaient rien dire ici : `outstanding()` se tait
+      tant qu'un Showdown existe (335), et `awaitedSeat()` rend `null` puisque la dernière passe a
+      retiré Focus et Priority (348).
+
+      **La duplication était le défaut de fond, et c'était la SECONDE fois** : les deux pas de Chain
+      manquaient déjà à `advanceable()`, et le correctif de l'époque avait été de les y **recopier**
+      — le docblock de la méthode le raconte encore. Il n'y a donc plus deux listes :
+      `RiftboundAdvanceSession::engineStepIsOutstanding()` `#un-seul-lecteur` est la source unique
+      (« reste-t-il un pas que le moteur ferait seul sur ce plateau ? »), `performEngineStep()`
+      dispatche la même liste dans l'ordre du règlement, un désaccord entre les deux **lève**, et la
+      projection n'ajoute que ce qui lui est propre — la 117 d'un siège CPU et « le siège attendu
+      répondra-t-il tout seul ? », deux questions de `game_session_seats` et non de plateau.
+
+      **Pourquoi rien ne l'avait attrapé, et c'est la leçon de recette** : les deux tests d'API de ce
+      Showdown appelaient `POST /advance` **en rafale**, sans jamais consulter le champ que le
+      navigateur consulte — les quatre pas revenaient, donc tout était vert. Le parcours Playwright,
+      lui, s'arrêtait au clic : il vérifiait que la passe était **consignée**, pas que la fenêtre se
+      **refermait**. Les deux sont corrigés dans le même commit — le test d'API lit désormais
+      `projection.advance` avant chaque pas (`GameSessionShowdownTest`
+      `#la-boucle-du-navigateur`), et le parcours attend que `data-state` repasse à `neutral`
+      (`session-move.spec.js`).
+
+      <a id="long-etait-vert-sur-un-gel"></a>
+      **ET LE PARCOURS `@long` ÉTAIT VERT SUR UNE PARTIE GELÉE DEPUIS LE PREMIER JOUR — c'est la
+      découverte la plus chère de la journée, et elle est MESURÉE.** Il boucle « tant qu'un bouton
+      *Tour suivant* est offert » et conclut sur trois choses : le bouton a disparu, `awaiting` dit
+      `none`, aucune règle citée. Or un Showdown gelé dit **exactement** ça — `awaitedSeat()` rend
+      `null` puisque plus personne ne tient le Focus, donc la ligne d'attente affiche `none` sans
+      règle et le bouton s'éteint. Une partie **arrêtée au milieu** se lit comme une partie
+      **finie**, et la seule chose qui les distinguait était le `console.log` du nombre de relances,
+      qu'un humain relit et qu'aucune assertion ne lit.
+
+      Le « **45 relances, jusqu'à T46** » que la task-17 mesure et que le `CLAUDE.md` publie depuis
+      le 2026-08-16 n'était donc **pas la fin d'une partie** : c'était le **point de gel**. Les deux
+      moitiés de la mesure, prises le 2026-08-24 sur la même graine 4212, à un commit d'écart :
+
+      | Graine 4212, CPU vs CPU | relances | tour | snapshots | `game_sessions.status` |
+      |---|---|---|---|---|
+      | avant le correctif | 45 | T46 | 474 | **`in_progress`** — jamais conclue |
+      | après | **70** | **T71** | **953** | **`finished`**, `winner_index = 0` |
+      | 2026-08-25, task-23 tranche 1 | **45** | **T46** | — | **`finished`** |
+
+      **La troisième ligne RESSEMBLE à la première et n'a rien de commun avec elle**, et c'est
+      exactement pourquoi l'assertion valait la peine : Assault et Shield font jouer sept cartes de
+      plus au camp qui subissait, donc les parties CPU vs CPU sont deux fois plus courtes
+      (`#duree-cpu-23`) et celle-ci se **termine** à T46 au lieu d'y geler. Sans
+      `lifecycle === 'finished'`, ce retour au même nombre se serait lu comme une régression du
+      correctif — ou pire, ne se serait pas lu du tout. Mesuré : 559,5 s pour ce parcours,
+      `js-e2e-full` en 16 min 50 (52 verts). Le plafond du parcours garde ses quarante minutes : il
+      protège d'un moteur qui tourne en rond, pas d'une partie qui dure.
+
+      **C'est le seul chiffre de ce dépôt à avoir été publié faux**, et il l'a été parce que le
+      parcours ne demandait jamais à la partie si elle était finie. Il le demande depuis :
+      `lifecycle === 'finished'`, l'assertion qui aurait fait rougir la task-17 le jour même
+      (`session-skeleton.spec.js`). Une partie CPU contre CPU s'arrête pour **deux** raisons — elle
+      est gagnée, ou le moteur a perdu le fil — et un parcours qui ne les sépare pas ne prouve pas
+      ce que son titre annonce.
+
+      **Ce que le correctif coûte à la recette, mesuré et assumé** : la partie qui s'arrêtait après
+      466 s en demande **1 106**, donc le plafond de ce parcours passe de quinze à quarante minutes
+      (il garde son ratio, « un peu plus du double du mesuré ») et `make js-e2e-full` de ~15 min à
+      **~27 min**. `make js-e2e` n'est pas touché d'une seconde : il exclut `@long`. Ce n'est pas
+      une régression de performance — c'est le prix d'une partie qu'on joue enfin jusqu'au bout.
+
+      **Et la mesure CPU vs CPU de `#duree-cpu-16` est à REPRENDRE**, ce qui n'est pas fait ici : les
+      30 parties par paire ont été déroulées par le **vrai** chemin (`POST /advance` en boucle), donc
+      sans jamais consulter `advanceable()` — leurs chiffres de longueur et d'issue sont indemnes du
+      défaut. Mais elles n'ont jamais rien dit de ce qu'un **écran** en voyait, et c'est cet écart-là
+      qui vient d'être payé.

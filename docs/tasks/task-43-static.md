@@ -1081,3 +1081,40 @@ effet que la moyenne seule aurait caché, comme la pioche de `Scrapheap` à la t
 `first_play_then_first_move`. Ce qui est mesuré est **une carte de plus que le corpus laisse jouer**
 et la Might qu'elle donne aux autres, jamais une stratégie — et personne ne **vise** un commandant
 pour le protéger, ce qu'un `CardScorer` saurait faire.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La sixième source du résolveur — la passive AMIE — déménagé de `.agent/moteur.md`
+
+<a id="la-sixieme-source"></a>
+**✅ ET LA SIXIÈME EST ARRIVÉE LE 2026-08-30 — la passive AMIE (363, 740.1.a), task-43
+tranche 2.** C'est bien le **balayage de plateau** que le paragraphe ci-dessus annonçait, et
+la seconde source à en avoir besoin après le Might Bonus : elle lit ce que les **autres**
+objets amis accordent (`LayersResolver` `#chaque-ami`), donc la première dont la cause ne se
+lise ni sur l'objet ni sur ce qui lui est attaché.
+
+**Elle ne relance PAS le point fixe de la 476** non plus, et c'est mesuré par l'espion : ses
+trois prédicats sont une Location (141.1.a.1), un contrôleur (740.1.a) et une lecture de la
+couche 0 — aucun n'est une Might, donc rien ne peut dépendre du résultat.
+
+**ZÉRO SCHÉMA NE MONTE**, comme la cinquième et pour la même raison : un accord continu se
+relit à chaque calcul (`ContinuousGrant` `#derive-jamais-stocke`), et un scénario rejouable le
+vérifie sur une **partie** plutôt que sur un test unitaire — le commandant meurt, sa passive
+tombe au passage suivant du Cleanup (322), et l'alliée meurt avec. Rangée en `ActiveEffect`,
+elle aurait survécu à la mort de sa source.
+
+**Ce qu'elle laisse encore à la tranche 3** est la couche **Ability** d'une passive amie
+(`static:operation:grant_keyword`, 21 cartes) : `ContinuousGrantShape` sait lire les deux
+couches — c'est ce que la 828 lui demande —, donc le refus est écrit **pour** l'en empêcher
+plutôt que par ignorance (`PassiveAbility::assertIsArithmetic()`). Détail :
+`#static-arithmetic-remesure`.
+
+**La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
+faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f
+répète l'**Expiration Step entière** si un Chain Item a traversé la FEPR. Elle suppose donc
+qu'un item puisse être posé pendant cette étape — un Deathknell de fin de tour, une capacité
+qui écoute la fin du tour — ce qu'aucune carte exécutable du corpus ne fait : les cinq
+écoutantes écoutent `card_played`, `held` et `permanent_killed`. Ce qui la débloque est le
+premier déclenchement réellement posé là.

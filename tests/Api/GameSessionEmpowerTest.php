@@ -280,7 +280,7 @@ final class GameSessionEmpowerTest extends WebTestCase
      * La boucle lit `projection.advance` avant chaque pas plutôt que d'appeler `POST /advance` en
      * rafale : c'est le champ que le NAVIGATEUR consulte, et c'est en ne le consultant pas que deux
      * tests d'API ont laissé passer le Showdown gelé du 2026-08-24
-     * (`.agent/moteur.md#showdown-ne-se-refermait-pas`). Elle est **bornée**, pour que le défaut
+     * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas`). Elle est **bornée**, pour que le défaut
      * qu'elle attraperait se lise comme un échec et non comme une suite qui ne rend jamais la main.
      */
     private function advanceUntilSettled(KernelBrowser $client, int $sessionId): void

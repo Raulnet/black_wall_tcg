@@ -319,3 +319,23 @@ l'issue, parce que ce qu'elle rend possible demande un `CardScorer` qui n'existe
 juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il bouge du côté
 attendu — un `compile()` qui refuse la carte entière sur l'échec d'UNE capacité cesse de le faire
 quand cette capacité devient exécutable, même quand personne ne l'active jamais.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### `add_resource` ouvre sans ouvrir — déménagé de `.agent/moteur.md`
+
+<a id="add-resource-ouvre-sans-ouvrir"></a>
+> **⚠️ ET LA PLUS GROSSE FAMILLE CESSE D'ÊTRE UN REFUS LE 2026-08-31, SANS JAMAIS ATTEINDRE LA
+> FENÊTRE — task-51, tranche 1.** `unsupported_effect: add_resource` comptait **23** cartes
+> ici ; le corpus réel en porte **25** au moment où la task-51 mesure (les deux nombres
+> diffèrent d'un décompte antérieur périmé, non d'un mouvement), et les **17** dont l'effet
+> compile ne le font PAS en atteignant `338.1.a` ou `347.1` : la 337.2/429.2 les fait résoudre
+> **immédiatement** à leur finalisation, comme un Unit ou un Gear, exactement ce que le
+> paragraphe qui ouvre cette entrée disait déjà de la 164.2 elle-même (« *cette famille
+> résout dès sa finalisation et ne laisse passer ni Priority ni Focus* »). Ce chantier
+> n'était donc pas « où chercher ensuite » pour ouvrir la fenêtre — c'était le chantier qui
+> allait démontrer que cette famille n'a **jamais** besoin d'elle. `RiftboundActivationWindowsTest`
+> `#tranche-3-sans-carte` porte la liste des 17 exécutables et affirme dans le même test
+> qu'aucune n'atteint l'une ou l'autre fenêtre. Détail : `#duree-cpu-51`.

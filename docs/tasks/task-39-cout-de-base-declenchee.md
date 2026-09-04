@@ -421,3 +421,54 @@ complet de la 383.3.b tourne donc quarante fois sans qu'aucun humain n'intervien
 `first_card_in_hand`, qui jette la tête de la main. Les 40 réponses disent qu'il s'en produit,
 jamais qu'elles soient bonnes — et **aucune graine ne change de gagnant** (0-30 avant comme après,
 un déséquilibre antérieur à la tranche, ce qui rend justement la comparaison lisible).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le coût de base d'une capacité déclenchée — déménagé de `.agent/moteur.md`
+
+<a id="le-cout-de-base"></a>
+**ET ELLE A UN SECOND PRODUCTEUR DEPUIS LE 2026-08-26 — le COÛT DE BASE d'une capacité
+déclenchée** (383.3.b, task-39), qui est le premier à poser la question **avant** qu'une
+résolution ait commencé.
+
+```
+383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
+           effect …, that cost is treated as the base cost of the Triggered Ability.
+383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+```
+
+`Traveling Merchant` (« *When I move, discard 1, then draw 1* ») en est la carte : son
+`discard 1` n'est pas la première instruction de son effet, c'est le **coût** qu'il faut payer
+pour que sa capacité existe sur la Chain. L'item reste donc **Pending** pendant la question,
+là où une résolution suspendue laisse le sien **Finalized** — et c'est la seule chose que les
+deux arrêts ne partagent pas.
+
+**Rien d'autre n'a bougé, et c'est le résultat de forme** : même règle citée (422.1.a), même
+siège attendu (le contrôleur), même `detail` masqué (108.7), même action `choice:` — donc le
+glissé main → Trash de la 7b et le menu de la task-32 y répondent **sans une ligne de JS**.
+
+Quatre choses, et chacune est une façon de se tromper :
+
+- **la 422.4 et la 383.3.b.1 ne disent PAS la même chose sur une main trop petite**, et c'est
+  l'écart à ne pas perdre : la 422.4 fait *ignorer* une instruction de défausse qu'une main ne
+  peut pas honorer — donc la suite s'exécute —, la 383.3.b.1 fait **échouer la finalisation**.
+  Un marchand qui bouge la main vide ne pioche pas : sa capacité quitte la Chain sans avoir
+  résolu. La borne est un `min()` là-bas et une **comparaison** ici ;
+- **le plateau porte LEQUEL des deux arrêts est ouvert** — schéma **1.23**, `SuspensionStage`.
+  Sans lui, une partie reprise sur un coût de base reprendrait une résolution qui n'a jamais
+  commencé, c'est-à-dire ferait piocher le marchand **sans que sa capacité soit finalisée** ;
+- **un coût de base ne se compte pas dans `awaitsController`**, et c'est pour ça que
+  `ChainItem` n'a pas bougé : le champ dit qu'un joueur a des **étapes de jeu** à accomplir
+  (404, une activation qu'il a déclarée et qu'il peut reprendre par la 358.5) ; personne n'a
+  « joué » une capacité déclenchée, donc il n'y a rien à défaire. Ce qui fait attendre le
+  siège est la **suspension**, que `awaitedSeat()` lit déjà en premier ;
+- **le Smart Pass ne répond pas à sa place** : `smartPasses()` refuse toute suspension **et**
+  tout item Pending, donc les deux gardes de `#ni-la-419-3` couvrent ce cas sans ligne neuve.
+
+**Mesuré** : quatre cartes entrent (`Traveling Merchant`, `Undercover Agent`,
+`Evershade Stalker`, `Doran's Ring`), et un siège CPU paie le coût **40 fois sur 30 parties**
+avec `first_card_in_hand` (`#duree-cpu-39`). Les autres genres de coût sont refusés par leur
+nom, et les « *you may* » de la 383.3.a restent **hors périmètre** (⚖️ n°1, option B) sous
+`cost_gated:optional` — 71 nœuds sur 80.

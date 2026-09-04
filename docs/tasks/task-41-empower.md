@@ -1086,3 +1086,35 @@ C'est la phrase des dix-huit remesures précédentes dans sa forme la plus nette
 CPU est d'abord une mesure de ce que le corpus laisse jouer — et ici elle mesure **l'entrée** de
 sept cartes sans pouvoir dire un mot de ce qu'elles font une fois Empowered. **Le premier chiffre
 qui dira ça appartient à la task-44.**
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La cinquième source du résolveur est CONDITIONNELLE — déménagé de `.agent/moteur.md`
+
+<a id="la-cinquieme-source-est-conditionnelle"></a>
+**⚠️ IL A UNE CINQUIÈME SOURCE DEPUIS LE 2026-08-27, ET C'EST LA PREMIÈRE CAPACITÉ CONTINUE**
+(task-41, tranche 3) : l'Empowered Ability de la 828.1.b.1 — « *While I have the Empowered
+status, this card gains [Text]* ». Ce que le paragraphe de la 315.2.a.1 nommait depuis la
+task-04 (« *un effet **continu** attend une **passive exécutable*** ») a donc un producteur,
+**borné à une seule condition** : `is_empowered` sur `self`, c'est-à-dire un booléen de
+l'objet (441.1.a) et jamais une lecture du plateau.
+
+Trois choses la distinguent des quatre autres, et chacune décide de ce que la task-43 pourra
+réutiliser :
+
+- **elle traverse les DEUX couches à la fois** — un même `[Empowered] >` accorde « *+1 [M]* »
+  (477.3) et « *[Ganking]* » (477.2), et c'est le **type** qui les sépare (⚖️ n°1 de la
+  task-28) ;
+- **elle ne stocke RIEN** : `ContinuousGrant` `#derive-jamais-stocke` applique le régime du
+  Might Bonus (⚖️ n°1 de la task-30), donc **zéro schéma ne monte** — la première vérification
+  de ce que la task-43 annonce pour toutes les passives ;
+- **elle ne relance pas le point fixe de la 476**, parce qu'elle ne dépend d'aucune valeur
+  calculée. Un test le mesure par l'espion (`RecordingCharacteristics`) plutôt que par la
+  valeur.
+
+**Ce qu'elle laisse à la task-43 est le balayage de plateau** : les trois nœuds du corpus qui
+disent `each` (« *Your units that are Empowered have +2 [M]* ») sont refusés sous
+`static:empowered:target:each`, et ce serait la **seconde** source à avoir besoin du plateau
+après le Might Bonus. Détail : `#empowered-ability-remesure`.

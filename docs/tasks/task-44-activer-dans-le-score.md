@@ -505,3 +505,53 @@ conclusion : deux runs ne font pas une distribution.
 **Ce que ça ne dit PAS**, et c'est la phrase des vingt-trois remesures précédentes, retournée pour
 la seconde fois : rien ici ne juge le **principe** du score ni les huit lectures. Ce qui est mesuré
 est **deux** vecteurs, réglés contre **deux** paires, avec **un** budget de 768 parties chacun.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La 402.3 n'avait aucun producteur — déménagé de `.agent/moteur.md`
+
+**La task-29 tranche 1 l'avait nommée « sans sujet », et elle avait raison de SON corpus** : aucune
+activation compilable ne ciblait alors. Sa tranche 2 a fait entrer les quarante `[Equip]`, qui
+ciblent **tous** — et le trou est resté **inatteignable** pendant quinze tasks pour une seule
+raison, `FirstPlayThenFirstMovePolicy` `#never-activates` : aucun siège CPU n'activait jamais.
+
+**Cette task le rend atteignable en faisant NOTER les activations**, et il ne s'est pas manifesté
+comme un silence mais comme un **arrêt** — `Fiora Champion Deck` / `Garen Proving Grounds`,
+graine 1, à la première mesure d'entrée : « *Rule 444: seat 0 is a CPU seat and left a Pending Chain
+Item nothing can pay.* »
+
+**Ce que la sonde a montré et qu'aucune lecture n'aurait montré**, en trois nombres :
+`step=0 actions=0 covered=true`. Un `[Equip]` était offert alors qu'**aucune unité amie** n'était
+sur le Board ; son item posé, la 402.2 ouvrait un rang de cible à **zéro candidate** ; et **deux
+lecteurs du même fait ne répondaient pas la même chose** — `RiftboundActivateAction` rendait la main
+sur `outstanding() !== null` pendant que `RiftboundPlayCardAction::pendingTargets()` lisait
+`['actions'] === []` et laissait le moteur tomber sur le paiement, qui levait à son tour.
+
+**Ni l'un ni l'autre n'avait tort, et c'est ce qui rend le correctif petit** : c'est l'**offre** qui
+n'aurait pas dû énumérer cette activation. `RiftboundTargetChoice::satisfiableAbility()` est donc le
+pendant exact de `satisfiable()` (355.8) — le **même** service, donc l'offre et l'énumération des
+candidates ne peuvent plus diverger (`#jamais-deux-listes`) —, et `RiftboundActivations` `#ciblable`
+la consulte après le coût et le moment.
+
+**Ce qui la distingue de la 355.8 est la SOURCE, et ce n'est pas cosmétique** : une carte en main
+n'a ni instance ni Location (108.7), donc son « *here* » n'a aucun référent
+(`RiftboundTargetChoice` `#ici-sans-carte`) ; une capacité n'a pas bougé (377.3.a.1), donc son
+`instanceId` est passé à `legalFor()` et la 359.3.f.1 est lisible. Les **deux**
+`is_at_my_battlefield` que le corpus porte dans une capacité `activated` en dépendent.
+
+**Le refus est DOUBLÉ à l'exécution** (`assertSatisfiableAbility()`), la stance d'`assertSatisfiable`
+mot pour mot — « une liste peut être contournée, une règle non » — et posé **avant** que l'item ne
+soit placé, parce que la 358.5 dit « défaire » et que ce moteur préfère ne pas faire. Il cite la
+**402.3** et rend le code fermé `no_legal_target` : deux règles derrière un même code, ce que
+`RefusalCode` autorise nommément.
+
+**Ce qu'il ne referme PAS, et c'est nommé** : la 402.3 est désormais lue **à l'offre**, donc une
+activation dont la cible disparaît *entre* l'offre et l'exécution retomberait sur le refus doublé
+plutôt que sur un gel — mais aucun pas ne s'insère entre les deux aujourd'hui, donc ce cas n'a
+aucun occupant et aucune ligne n'est écrite pour lui.
+
+> Remesure : [.agent/mesures.md#duree-cpu-44-2](../.agent/mesures.md#duree-cpu-44-2) — et les douze
+> relevés qui la suivent, jusqu'à `#duree-cpu-57` (déménagés le 2026-09-02, la task-57 écrivant
+> directement dans `.agent/mesures.md` depuis le découpage).

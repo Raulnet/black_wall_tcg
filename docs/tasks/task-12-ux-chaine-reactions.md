@@ -234,3 +234,51 @@ Smart Pass nomme — l'offre de Reaction depuis un état Closed et le saut de fe
 zéro réponse (les autres producteurs viennent de 02-04). Le mode MANUAL du §46 (V2) ;
 le ciblage (355.8) reste dehors, donc les deux Reactions jouables sont celles qui
 piochent — un sort `[Reaction]` à cibles attendra son producteur.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La fenêtre de la 338.1 offre ses DEUX gestes — déménagé de `.agent/moteur.md`
+
+**L'écart nommé de cette valeur est FERMÉ (task-12, tranche 1, 2026-08-14) : la 338.1 offre
+enfin ses DEUX gestes.** Jouer une carte `[Reaction]` dans la fenêtre (338.1.a, 813.1.c.1) est
+écrit, et `Premonition` comme `Consult the Past` sont jouables depuis l'étape Execute.
+
+**Ce qui manquait n'était ni une règle ni une vue à écrire, mais une ligne à tracer ailleurs**,
+et c'est la découverte de la tranche : `RiftboundMainPhaseView::of()` **n'avait jamais consulté
+la phase**. Elle lit une Base et une main — ce qu'un siège tient, pas un moment du tour — et
+seule sa traduction en actions dépendait de la Main Phase. La « vue de paiement indépendante de
+la phase » que cette entrée réclamait existait donc déjà à moitié sous un nom faux. La classe
+s'appelle `RiftboundSeatOffer` depuis, avec deux couples de méthodes au lieu d'un
+(`legalActions`/`assertLegal` pour la 410.1, `reactionActions`/`assertLegalReaction` pour la
+338.1) et **un seul énumérateur** : la fenêtre *filtre* l'offre par `[Reaction]` au lieu d'en
+construire une seconde, ce qui rend structurellement impossible qu'une carte soit payable en
+Main Phase et pas dans la fenêtre pour une autre raison que le mot-clef.
+
+Trois conséquences écrites plutôt que subies :
+
+- **`play:` est le même identifiant dans les deux listes**, parce que c'est le même Process
+  of Play : la 338.1.a.4 dit « *following the steps of playing a card* ». Seule la **règle
+  citée** change (`338.1.a` au lieu de `353`), ce que la puce `.rb-ruleref` de l'écran affiche.
+  La 444 s'applique telle quelle — une Reaction payable de plusieurs façons pose la même
+  Decision Request qu'en Main Phase, sans une ligne de plus. **Et la 355.2 aussi, depuis
+  qu'elle a un producteur** : les trois fenêtres passent par un seul émetteur, donc une unité
+  `[Reaction]` déplie ses Locations comme n'importe quelle autre — ce que la 813.3.a exige
+  (« *Playing **Units** with Reaction still has the inherent restrictions* ») ;
+- **`[Reaction]` est le premier mot-clef que le compilateur lise DEUX fois** :
+  `RiftboundEffectCompiler` l'**ignore** en compilant (813.3 : « *It is only Permission* ») et
+  le **demande** par `isReaction()`. Les deux lectures cohabitent précisément parce qu'une
+  permission ne se compile pas ; un test les tient ensemble pour qu'elles ne divergent pas ;
+- **le refus `ActionNotOffered` de la fenêtre a changé de fichier** : il vit maintenant dans
+  `RiftboundTurnActions`, avec l'énumération qui le fonde, comme celui de la Main Phase. Un
+  site déplacé et non un site de plus — `RefusalCodeTest` le recense.
+
+**Ce que la fenêtre n'offre toujours pas, nommé** : les **capacités activées** de la 338.1.a,
+faute d'une carte du corpus dont l'artefact en porte une d'exécutable (`unsupported_ability:
+activated`, 162 cartes) ; les exceptions de la 338.1.a.3, qu'aucun effet ne crée ; et la
+seconde moitié de la 338.1.a.2 — « *one that **will have** Reaction when played under
+appropriate circumstances* », c'est-à-dire la 811.6, une carte cachée qui gagne le mot-clef en
+étant jouée depuis sa face cachée. Rien ne peuple la `FacedownZone`, donc ce cas ne peut pas se
+produire ; le jour où il le pourra, il s'ajoutera dans `isReaction()` et non dans un second
+lecteur.

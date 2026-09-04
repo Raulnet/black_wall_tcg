@@ -121,7 +121,7 @@ peut désormais y jouer une carte, par le glissé de la 5.2 et sans une ligne de
 vient du serveur, et l'écran ne fait que la dessiner (`.agent/mesures.md#une-action-enfin`).
 
 **Ce que la tranche N'A PAS pu rendre, et c'est nommé** : aucune carte du corpus ne compile une
-instruction de défausse (`.agent/moteur.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
+instruction de défausse (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`), donc **aucun scénario task-22 ni aucun
 parcours Playwright** ne peut atteindre cet écran. Le geste est écrit, éprouvé en unitaire
 (`tests/js/unit/session-discard.test.js`) et son attente l'est de bout en bout sur le chemin HTTP
 depuis un plateau monté à la main — mais personne ne l'a encore vu dans un navigateur. Ce qui le
@@ -144,7 +144,7 @@ Trois choses que ce premier passage a apprises :
   gagne le nœud » vérifiée à l'écran plutôt qu'en lecture ;
 - **deux défauts de MOTEUR tombaient dès qu'un client bouclait sur `POST /advance`** pendant la
   question, et aucun n'était atteignable depuis un plateau monté à la main. Ils sont nommés dans
-  `.agent/moteur.md#7b-atteint` : la Chain repartait résoudre l'item suspendu (339.1 ne regardait
+  `docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint` : la Chain repartait résoudre l'item suspendu (339.1 ne regardait
   pas la suspension), et le **Smart Pass** prenait la résolution suspendue pour une fenêtre de la
   359.3.c.
 

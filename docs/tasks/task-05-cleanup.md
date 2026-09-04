@@ -170,3 +170,44 @@ absorber dans le moteur.
 Le staging Combat/Showdown (le point nommé vide appartient à la task-06) ; les effets
 « this turn » (317.2.c — débloqué par la création d'effets à durée, task-04 palier
 ultérieur) ; l'élagage des snapshots (task-08).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le Heal de fin de tour et les Deathknell — déménagé de `.agent/moteur.md`
+
+- [x] **317.2.b — le Heal de fin de tour, écrit par la task-05**, et il a changé de siège en même
+      temps que de statut : ce n'est pas une ligne d'`ExpireTurn` mais la **sous-étape 3c** que la
+      317.2.b insère dans l'Ending Special Cleanup (324), à sa place exacte — après 3b (le Kill) et
+      avant 4. La numérotation du règlement décide ici d'un comportement et pas d'une organisation :
+      soigner avant de tuer aurait sauvé précisément les unités que la 323.5 vient de condamner.
+
+      **Elle a cessé d'être invisible avec la task-16**, et c'est exactement ce que sa propre note
+      annonçait. Elle disait « rien n'inflige de dégâts tant que la 355.8 n'a pas de producteur, et
+      elle est écrite quand même parce qu'elle est la moitié qui **borne** les dégâts dans le
+      temps » : la 355.8 en a un, sept sorts du corpus blessent, et la remesure CPU vs CPU
+      (`#duree-cpu-16`) montre 107 résolutions qui tuent sur 30 parties. Sans ce Heal, la première
+      unité blessée les aurait accumulés de tour en tour et serait morte sans raison lisible —
+      c'est le défaut qui aurait été trouvé cette semaine plutôt qu'écrit d'avance. Le scénario
+      rejouable `a sub-lethal wound is healed at the end of the turn` la tient toujours de bout en
+      bout.
+      - **les Deathknell ne sont plus écartés — la task-05 leur a donné leur émetteur.** Le
+        `Cleanup` émet `permanent_killed` à sa sous-étape 323.4, **avant** le Kill de la 323.5, ce
+        que la 808.1.d.2 exige mot pour mot, et le détecteur retrouve la carte morte par le
+        *look-back* de la 808.1.d.3 (`GameEvent::looksBack()`). Les 26 cartes sont sorties d'
+        `unemitted_event` (161 → 135), une seule est devenue exécutable — `Watchful Sentry`
+        (ogn-096-298, « [Deathknell] — Draw 1 »), qui fait passer la liste jouable de **11 à 12** —
+        et les vingt-cinq autres se sont fait refuser **plus profond**, sous des motifs plus
+        précis : `unsupported_node` 154 → 171, `targeting_effect` 29 → 31, `trigger_subject_unknown`
+        26 → 30. Le nombre total de refus descend de 1143 à 1142.
+
+        **Ce que ça a coûté en plus, et qui appartenait à la task-04** : `reference.role: self`
+        était refusé en bloc (`role:self ×10` avant la tranche, ×26 après l'émetteur), et c'est la
+        grammaire même d'un Deathknell — la 808.1.c dit « *functionally short for "**When I** die,
+        [Effect]"* ». Il est désormais accepté **uniquement accolé à `subject.object: self`**, la
+        seule combinaison où « c'est arrivé à moi » et « c'est arrivé à mon contrôleur » disent la
+        même chose, donc la seule que le détecteur puisse comparer sans une seconde façon de
+        comparer. Les deux autres formes du corpus restent refusées et comptées : `self` avec
+        `any/here` (3 capacités) demanderait de comparer une **localité** à un rôle, `self` avec un
+        sujet `unrecorded` (4) est un trou de grammaire avant d'être une limite de moteur ;

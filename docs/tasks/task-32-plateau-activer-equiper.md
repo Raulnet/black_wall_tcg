@@ -323,7 +323,7 @@ pose un Equipment sur le Board, donc aucun scénario `app:e2e:stage` — qui mon
 `GameSessionService` et déroule par le vrai moteur — ne peut en porter un.
 
 C'est **le mur exact de la tranche 7b** avant que `Chemtech Enforcer` ne l'ouvre
-(`.agent/moteur.md#7b-sans-carte`), et il se raconte de la même façon : le geste est écrit, éprouvé
+(`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`), et il se raconte de la même façon : le geste est écrit, éprouvé
 au niveau du moteur et sur le chemin HTTP de bout en bout (`GameSessionEquipTest`, sept tests), et
 **personne ne l'a vu dans un navigateur**. Ce qui le débloquerait est une **classification**, pas
 une ligne de code — un `ChainItemKind` pour les Gear, ce que la task-29 nommait déjà comme « *un
@@ -366,3 +366,38 @@ déjà là où il se produit : `StandardMove::relocate()` et son test, depuis la
 - **la recette de fond n'est tenue qu'à MOITIÉ** : Raulnet peut activer une capacité dans une partie
   réelle (le Champion Legend de tout deck qui en porte une), il **ne peut pas équiper** — aucun Gear
   n'atteint son Board. La seconde moitié attend la classification des Gear.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La surimpression de la Chain, et ce qu'elle taisait — déménagé de `.agent/moteur.md`
+
+que la 328 pose le carton face visible.
+
+**Et depuis la task-12 (tranche 2), un joueur la VOIT** : `public/js/session-chain.js` rend la
+surimpression de §12.13 à partir de ce champ **et de rien d'autre**. *(Ce module a été
+supprimé le 2026-08-16 avec tout le JS du plateau ; la sous-tranche 5.3 de la task-19 a rendu
+la seule carte **Pending** dans le même hôte et depuis le même champ, puis la **tranche 8**
+(2026-08-24) a livré la surimpression complète — `public/js/session/chain.js`
+`#la-surimpression-entiere` : la tête, « résout du haut », la pile ENTIÈRE affichée à
+l'envers, les capacités, le voile, et l'état suspendu de la 7b.)*
+
+**Le champ a gagné une clef avec elle** : `items[].suspended` — `null`, ou `{remaining}` pour
+l'item dont la résolution s'est arrêtée pour demander (419.3, ⚖️ n°2 de la tranche 8). Ce
+**n'est pas** un troisième `ChainItemStatus` : la 329 n'en connaît que deux, et l'item reste
+Finalized. C'est un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()`, servi
+aux deux sièges — « il doit défausser » est public (328), *ce qu'il tient* ne l'est pas.
+
+au-dessus d'une carte n'apparaissait pas. Le plateau pré-monté `cible-attendue` en porte
+exactement une, et l'écran affichait un item pour deux — invisible parce que rien ne
+l'affichait. Deux conséquences que la
+forme garantit plutôt que la parole. Le statut Pending/Finalized est **servi**, jamais déduit —
+UX §38 l'exige et le module n'a aucune autre source. Et un `[Add]` ne peut pas ouvrir la
+surimpression (429.2) : il ne pose aucun item, donc le champ reste vide — c'est structurel, et
+c'est pourquoi la garde est un **test côté serveur** et pas un `if` dans le navigateur, qui
+aurait fait croire que le front sait ce qu'est un `[Add]`.
+
+L'ordre est lu et jamais recalculé : `items` va du plus ancien au plus récent, la 340.1 résout
+du plus récent, donc la pile s'affiche à l'envers et `.rb-chain__head` écrit « résout du
+haut » — §12.13 refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A ».

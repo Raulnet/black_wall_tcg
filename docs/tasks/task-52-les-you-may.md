@@ -489,3 +489,52 @@ elle ne change **qu'une chaîne de refus** sur des cartes qui sont refusées ava
 aucun plateau ne peut différer. C'est une preuve de non-régression qu'on aurait pu déduire, et qui
 est **mesurée** parce que la déduire est exactement ce que ce dossier a payé une fois
 (`#long-etait-vert-sur-un-gel`).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le coût OPTIONNEL de la 383.3.a — déménagé de `.agent/moteur.md`
+
+<a id="le-cout-optionnel"></a>
+**✅ ET LE « *you may* » A SON PRODUCTEUR DEPUIS LE 2026-08-31 — 383.3.a, task-52 tranche 1**,
+c'est-à-dire ce que le ⚖️ n°1 de la task-39 avait explicitement laissé pour plus tard. C'est
+la **quatrième** source de suspension et la **troisième** de l'attente `pay`, et rien n'a été
+inventé pour elle :
+
+```
+383.3.a.   If a Triggered Ability contains an optional cost within instructions at the
+           beginning of the effect …, the controller chooses whether to pay that cost.
+383.3.a.2. If they decline …, the Triggered Ability is removed from the chain and is
+           considered to have not triggered.
+```
+
+**AUCUN dixième `AwaitingKind`** (⚖️ n°1 de la task-52) : la question est servie par l'attente
+**`pay`** — même genre, même `detail` `{energy, power}`, mêmes `add:` de la 444.2.c — plus
+**deux actions** dans la même offre, `basecost:pay:{instance}` (383.3.a, offerte seulement si
+le pool couvre) et `basecost:decline:{instance}` (383.3.a.2, **toujours** offerte). C'est le
+mouvement que la task-39 avait fait pour `choice` et la task-40 pour `target`.
+
+Quatre choses, et chacune est une façon de se tromper :
+
+- **un optionnel ne s'auto-répond JAMAIS** (⚖️ n°3) : le « le pool couvre → le moteur paie
+  sans insérer de pas » de la 444 ne vaut pas ici, parce que payer sans demander déciderait
+  **oui** à la place du contrôleur. L'attente se pose même à coût couvert
+  (`PlayCard::openOptionalBaseCost()` `#toujours-ouvert`) ;
+- **décliner n'est PAS un `unplay:`** : la 444.2.a défait un **acte de jeu** (358.5), or
+  personne n'a joué cette capacité — la 383.3 l'a posée toute seule. La sortie applique la
+  383.3.a.2 par `withdrawPendingAbility()`, écrit depuis la task-40 tranche 3 ;
+- **le plateau porte LEQUEL des quatre arrêts est ouvert** — schéma **1.27**,
+  `SuspensionStage::OptionalCost`. Sans lui, une partie reprise ici verrait
+  `pendingAbility()` finaliser **gratuitement** une capacité dont personne n'a dit s'il la
+  payait ;
+- **la politique CPU est l'aveu `declines_optional_costs`**, livrée dans le même commit que
+  le chemin humain. C'est la **seule** politique du profil que `policyFor()` ne rende pas :
+  cette fonction associe UNE politique à un genre, et `Pay` en a déjà une (444,
+  `most_runes_ready`) — les deux répondent sous ce genre sans répondre à la même question
+  ({@see OptionalCostPolicy} `#une-seconde-question-sous-pay`).
+
+**Mesuré** : `cost_gated:optional` **22 → 0**, remplacé par **14** cartes sous sept lignes
+nommées, **6** refusées plus profond et **2** entrantes — somme close. 19 / 142 / 1 019 →
+**19 / 144 / 1 017**, listes de corpus 74/81 → **76/83** (l'écart reste 7 pour la treizième
+fois). Détail : `#le-cout-optionnel-remesure`.

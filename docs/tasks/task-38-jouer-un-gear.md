@@ -329,3 +329,90 @@ elle ne décide de rien derrière. Le jour où un `CardScorer` fera activer un `
 **Ce que ça ne dit PAS**, et c'est la phrase des douze remesures précédentes : rien ici ne juge
 `first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
 stratégie.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le Gear entre, le type décide, et le gear orphelin de la 323.7 — déménagé de `.agent/moteur.md`
+
+      <a id="le-gear-entre"></a>
+      **⚠️ ET LA PLUS GROSSE ENTRÉE JAMAIS MESURÉE ICI EST CELLE DU 2026-08-26 — les GEAR
+      (task-38), de 24 à 48.** Ce n'est ni un émetteur, ni un applicateur, ni un artefact réparé :
+      c'est une **classification**. `RiftboundPlayableCards::kindOf()` ne connaissait que `unit` et
+      `spell`, donc **aucun des 115 Gear du corpus** n'était offert depuis une main, alors que la
+      337.2 les met dans la même phrase que l'unité (« *a **Unit, Gear,** or an ability that Adds…
+      resolves immediately* ») et que la 359.2.d dit où ils arrivent.
+
+      | | task-39 | task-38 |
+      |---|---|---|
+      | liste jouable, plateau vide | 24 | **48** |
+      | liste jouable, une unité au Battlefield | 30 | **54** |
+      | ÉCART entre les deux | 6 | **6** |
+      | `riftbound:effects:coverage` | 18 / 89 / 1 073 | **18 / 89 / 1 073** |
+
+      **VINGT-QUATRE Gear entrent, sur les 27 qui compilent.** Les trois absentes le sont pour le
+      motif du **paiement** et jamais du type — `Poro Snax` (1 Energy + 1 Power **Calm**),
+      `Heart of Dark Ice` (3 + 1 Calm) et `Sacred Shears` (2 + 1 **Order**) demandent un Power d'un
+      domaine que les runes **Mind** du balayage ne produisent pas (164.2.b). C'est le motif des six
+      sorts ciblés absents (`#trois-et-pas-sept`), pour la sixième fois.
+
+      **`riftbound:effects:coverage` NE BOUGE PAS D'UN CHIFFRE, et c'est exact plutôt qu'étonnant** :
+      elle compte des **compilations**, qui ne dépendent d'aucun plateau ni d'aucune main. Les 27
+      Gear qui compilent y étaient déjà — 25 sont entrés avec le handler `attach` de la task-30
+      (`#attach-remesure`), deux avec la task-39 —, et ce que la task-38 change est qu'un siège peut
+      enfin les **jouer**. C'est la distinction que ce bloc énonce depuis la task-16, et c'est la
+      seconde fois qu'une tranche la rend spectaculaire après `#activees-couts-remesure`, dans
+      l'autre sens : là, huit cartes entraient dans la couverture sans toucher aux listes **parce
+      que** c'étaient des Legends et des Gear ; ici, vingt-quatre entrent dans les listes sans
+      toucher à la couverture, et ce sont **les mêmes Gear**.
+
+      **Les 88 autres Gear restent refusés par leur TEXTE**, groupés par motif :
+      `unsupported_ability` 24, `unsupported_effect` 21, `unsupported_keyword` 11 (dont les quatre
+      `[Quick-Draw]` de la 819, `MightKeyword` ne l'appliquant pas), `unsupported_node` 10,
+      `unsupported_trigger` 9, `unemitted_event` 8, `trigger_subject_unknown` 3,
+      `targeting_effect` 2. Un Gear n'entre donc pas « parce que c'est un Gear » — il entre par la
+      porte de tout le monde, la 340.1.
+
+      <a id="le-type-decide-enfin"></a>
+      **ET LE POINT QUE LE CADRAGE DEMANDAIT DE VÉRIFIER EST VÉRIFIÉ, positivement** : « *un Gear
+      peut-il être ciblé par les sorts qui « kill a unit » ?* ». Non — et par « kill a gear », oui.
+      `TargetRequirement::$cardTypeIds` existe depuis la task-16 et `RiftboundTargetView::admits()`
+      le lit depuis le même jour, mais **aucun Gear ne pouvait être sur le Board**, donc la branche
+      n'avait jamais été exercée par autre chose qu'une unité. Elle l'est depuis, et le corpus
+      distingue réellement : **9** cartes portent un `kill` à `["gear"]` (`Thermo Beam`,
+      `Acceptable Losses`, `Salvage`…), **22** à `["unit"]`, et **une** les deux (`Decree of Unity`,
+      ven-131-166). Aucune ligne n'a été écrite pour ça — c'est une vérification, pas un travail.
+
+<a id="le-gear-orphelin"></a>
+**✅ ET LE TROISIÈME CONSTAT DE LA 323.7 EST ÉCRIT DEPUIS LE 2026-08-26 (task-38)** — « *Recall all
+Unattached non-Unit Gear … at Battlefields* », c'est-à-dire la 149.3. Il était nommé et non écrit
+sous le motif « *rien ne s'y range (task-06)* », exact tant qu'un Gear ne pouvait pas atteindre le
+Board ; il le peut, et il y a **deux** façons d'en trouver un à un Battlefield alors même que la
+149.2 ne l'y laisse pas poser : son porteur y a marché (719.3.a, `StandardMove` emmène les
+attachés), puis son porteur est mort (719.5, `detachFromAbsentTopMost()` coupe le lien deux
+sous-étapes plus haut).
+
+**`detachFromAbsentTopMost()` le PROMETTAIT déjà** — « *c'est la 323.7 qui décidera plus tard de le
+rappeler à sa Base, puisqu'il est devenu un « unattached non-Unit Gear at a Battlefield »* » — et
+rien ne le faisait. C'est un docblock qui décrivait une règle voisine plutôt que le code voisin, et
+c'est le genre d'écart qu'aucun test ne trouve : la promesse était vraie de la 323.7, fausse de son
+implémentation.
+
+<a id="pas-la-might"></a>
+**⚠️ LA PREMIÈRE RÉDACTION LISAIT LA MIGHT, ET ELLE A FAIT ROUGIR ONZE TESTS.** Le prédicat évident
+était `UnitMight::of() === null`, en s'appuyant sur le `#null` de cette interface — « *`null` veut
+dire « ce n'est pas une Unit », jamais « je ne sais pas »* ». Ce `null` est exact du **corpus**, et
+la moitié du dépôt monte ses plateaux sur des identifiants que `DeclaredCharacteristics` ne décrit
+pas : une garnison entière est partie à la Base.
+
+**Ce que ça apprend vaut plus que la ligne, et ce n'est écrit nulle part ailleurs** : un aveu est
+sûr **là où il est lu**, et pas en soi. La 323.5 tire du même `null` une **inaction** (« ne la tue
+pas »), donc un défaut d'information y est inoffensif ; la 323.7 en aurait tiré une **action**. Un
+aveu ne se recycle pas d'un appelant à l'autre sans relire ce qu'il fait faire.
+
+**Le prédicat retenu ne demande rien au corpus** : `detachFromAbsentTopMost()` **rend** ce qu'elle
+vient de détacher, et c'est exactement la population de la 149.3 — un objet qui était attaché n'est
+pas l'unité que la 141.1.a.1 met là. La 149.3 dit « *for any reason* » et ce moteur n'en a qu'une ;
+l'autre que la règle prévoit (« *unless an effect specifies otherwise* », 149.2) n'a **aucun
+producteur**, et le geste direct est refusé par `PlayCard::assertLocation()`.

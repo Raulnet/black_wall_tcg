@@ -179,3 +179,26 @@ dans le thème**. Aucun n'a été réinventé.
 - **La bande d'état `showdown`** : `state.showdown` vaut `null` (task-06). `closed` s'allume, lui.
 - **Le nom des runes d'une solution de paiement** : `spends` porte `cardId`, pas `name`. Le
   plateau le dit mieux — les runes concernées portent `.fx-source` (§93, Direct Manipulation).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La MAIN quitte le snapshot brut — déménagé de `.agent/moteur.md`
+
+(une classification du corpus), donc elle ne pouvait pas se faire dans le navigateur.
+
+**La MAIN a suivi le 2026-08-14 (task-11), et pour la seconde raison — le masquage.** Le
+snapshot porte les deux mains en clair et l'écran s'en tirait par une convention de
+position : la main du bas était rendue face visible, celle du haut en dos. C'était juste
+tant que le siège humain était le 0, et **faux dès qu'il est le 1** — le joueur aurait vu sa
+propre main en dos et celle d'en face en clair. La projection ne décrit que la main de celui
+qui regarde (108.7, 128) et sert un compte pour l'autre ; c'est donc la donnée qui décide de
+ce qu'on voit, plus la position. `victoryScore` a suivi dans le même geste, pour la première
+raison — mesuré : les lectures du snapshot brut passent de 14 à 11 dans `session-play.js`
+(`state.victoryScore` 2 → 0, `state.players` 8 → 7).
+
+**Ce qui reste à reprendre, nommé** : `state.players` (les piles et les points, que
+`seats[]` sert déjà en partie), `state.battlefields`, `state.turnPlayerIndex` et
+`state.firstPlayerIndex` — tous servis ou servables par `projection.turn`. Chaque lecture de
+plus rendra la correction plus coûteuse.

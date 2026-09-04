@@ -9,7 +9,7 @@
  * même souffle qu'aucun parcours ne pouvait l'atteindre : « *aucune carte du corpus ne compile une
  * instruction de défausse, donc aucun scénario task-22 ni aucun parcours Playwright ne peut
  * atteindre cet écran. Ce qui le débloquerait est une carte, pas une ligne de code.* »
- * (`.agent/plateau.md`, `.agent/moteur.md#7b-sans-carte`).
+ * (`.agent/plateau.md`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`).
  *
  * **La carte est arrivée avec la tranche 1 de la task-23** : `Chemtech Enforcer` (ogn-003-298) porte
  * `[Assault 2]` (807) *et* « *when you play me, discard 1* », et c'est le mot-clef qui la refusait —

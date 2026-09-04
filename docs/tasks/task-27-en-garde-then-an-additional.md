@@ -312,7 +312,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # entrée jamais mesurée là-bas, et leur ÉCART reste 6 (un `[Equip]` est une capacité ACTIVÉE, donc
 # aucune entrante ne cible à la pose). Vingt-quatre Gear sur les 27 : les trois absents demandent un
 # Power d'un domaine que les runes Mind du balayage ne produisent pas. Détail :
-# .agent/moteur.md#le-gear-entre.
+# docs/tasks/task-38-jouer-un-gear.md#le-gear-entre.
 # UN PRÉDICAT DE PLATEAU déplace la PREMIÈRE colonne, et c'est la CINQUIÈME façon de bouger ces
 # chiffres après l'émetteur, l'applicateur, l'artefact réparé et la classification : la task-35
 # (2026-08-26) fait ÉVALUER le « if » d'une carte au rang de son instruction (359.3.d), quand le
@@ -657,7 +657,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # LA REMESURE CPU VS CPU LE CONFIRME SANS QU'UN SIÈGE N'ACTIVE JAMAIS : sur un deck qui joue trois
 # `Seal of Focus` + trois `Seal of Insight`, 98 cartes de plus sont posées et ZÉRO résolution
 # d'`add_resource` n'a lieu — `FirstPlayThenFirstMovePolicy` n'active jamais, la task-38 des Gear
-# pour la quatrième fois. Détail : .agent/moteur.md#add-resource-ouvre-sans-ouvrir et
+# pour la quatrième fois. Détail : docs/tasks/task-51-add-resource.md#add-resource-ouvre-sans-ouvrir et
 # #duree-cpu-51.
 # LE « you may » DE LA 383.3.a A SON PRODUCTEUR (task-52, tranche 1, 2026-08-31), et c'est la
 # SIXIÈME fois qu'un refus opaque devient des lignes NOMMÉES — la première où le mouvement
@@ -697,7 +697,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # Archer` ni `Mask Mother` n'est dans AUCUNE des 36 listes du corpus — le cas de `Fae Dragon`, de
 # `combat_won` et de `Captain Farron` pour la QUATRIÈME fois. Et même avec une liste qui la
 # porterait, `declines_optional_costs` décline toujours (⚖️ n°2). Détail :
-# .agent/moteur.md#le-cout-optionnel, #le-cout-optionnel-remesure et #duree-cpu-52.
+# docs/tasks/task-52-les-you-may.md#le-cout-optionnel, #le-cout-optionnel-remesure et #duree-cpu-52.
 # ET LE « you may » NU SE SCINDE SANS QU'UNE CARTE N'ENTRE (task-52, tranche 2, le même jour),
 # ce qui est la SEPTIÈME fois qu'un refus opaque devient des lignes NOMMÉES : `unsupported_node:
 # optional` passe de 32 cartes à ZÉRO, remplacé par ONZE lignes dont la somme est 32 au chiffre
@@ -1067,7 +1067,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # [Legion]) sur 56 cartes, et AUCUNE de ces cartes n'est exécutable. La plus grosse famille dit où
 # chercher ensuite : 23 sont refusées sous `unsupported_effect: add_resource`, c'est-à-dire la
 # famille de la 164.2 généralisée, que le moteur joue déjà par un autre chemin (429.2). Détail :
-# .agent/moteur.md#activees-fenetres.
+# docs/tasks/task-29-capacites-activees.md#activees-fenetres.
 # L'ATTACHE (434) DÉPLACE LA SECONDE COLONNE DE VINGT-DEUX, le plus gros mouvement depuis Assault
 # et Shield : la tranche 2 de la task-30 (2026-08-25) écrit le handler `attach` ET son émetteur
 # `attached` dans le même commit, donc 18 / 93 / 1 069. VINGT-CINQ Equipment entrent — celles dont

@@ -246,3 +246,81 @@ se referme — 3 697 taps moins 553 pas de paiement disparus font exactement les
 **pas** `play:`, et une carte payable de plusieurs façons en produisait deux (l'annonce puis le
 paiement). Le compte de cartes est **657** dans les deux mesures ; le tableau complet est dans
 `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, section 5.1.1.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La 355.8 et ce qu'elle a ouvert — déménagé de `.agent/moteur.md`
+
+**Ce n'est pas un détail d'ordonnancement.** La 356.2.a.2 fait du surcoût de `[Deflect]` un
+**Mandatory Additional Cost**, c'est-à-dire un coût qui dépend de la cible qu'on vient de
+choisir : payer d'abord l'aurait rendu inexprimable pour toujours. L'étape est donc à sa place
+alors même que ce moteur ne sait pas encore l'appliquer, ce qui fera de son arrivée un ajout
+et non une reprise.
+
+Les deux moitiés dans le même commit : le chemin humain (`target:{rang}:{instance}` dans
+`legalActions`, rejoué par `POST /action`) et la politique CPU **`first_legal_target`**, dont
+le nom est un aveu et non une stratégie (`FirstLegalTargetPolicy` `#aveu`).
+
+> **La moitié HUMAINE n'a plus de porte depuis le 2026-08-20** (`#plus-de-legalactions`) : la
+> sous-tranche 5.5 a retiré `legalActions`, et c'est le seul genre d'attente dont les
+> identifiants ne vivaient QUE là — un rang n'est pas composable sans connaître l'instruction
+> pendante. Le coût est **nommé et accepté** par le ⚖️ : jusqu'à la tranche 7, un humain qui
+> joue un sort à cible tombe dans une attente à laquelle rien ne sait plus répondre (le
+> rollback la défait). L'énumération, elle, est intacte — `TargetView` la porte, la politique
+> la lit, `POST /action` la revérifie, et `RiftboundPlayCardActionTest` `#cibles-descendues`
+> tient son CONTENU. La tranche 7 servira les candidates par `awaiting.detail`.
+>
+> **ELLE EN A UNE DEPUIS LA TRANCHE 7a (2026-08-22)**, et le paragraphe ci-dessus reste écrit
+> parce qu'il date un écart réel de deux jours. L'attente sert `{stepIndex, source,
+> candidates}` — la carte qui demande, le rang de son instruction, et les objets qu'on peut
+> désigner, **sans** identifiant d'action (⚖️ n°1, forme pleine) : le front compose, comme
+> pour `play:` et `move:`. Deux choses n'ont PAS bougé, et c'est ce qui rend le retour sûr —
+> l'énumération est la même (le `detail` en est une projection, jamais une seconde liste), et
+> `POST /action` vérifie toujours l'appartenance à l'offre. Un test verrouille les trois clefs
+> exactement **et** l'absence d'`id` dans une candidate
+> (`GameSessionTargetTest` `#detail-verrouille`).
+
+La politique prend la
+tête d'une liste dont l'ordre est celui du plateau, et **elle vise volontiers une unité
+amie**. C'est la première décision du chantier qui change l'**issue** d'une partie et pas
+seulement sa longueur, donc le nom compte plus qu'ailleurs.
+
+**Une seule cible légale n'est pas une décision** (355.10.d.2, qui prend soin de préciser que
+la cible en reste une) : le moteur la pose sans insérer de pas, même arbitrage que la 444 à
+solution unique. **Aucune cible légale rend la carte injouable** (355.8) et le refus est pris
+en amont — `RiftboundPlayableCards` ne l'offre pas, code `no_legal_target` pour qui
+contournerait la liste.
+
+**Ce que la tranche a changé sans qu'on l'ait cherché, et qui vaut d'être lu** : la liste
+jouable a **cessé d'être une fonction du seul corpus**. Un sort ciblé est injouable sur un
+plateau vide et jouable dès qu'une unité s'y trouve, donc « quelles cartes le moteur sait
+jouer » se mesure désormais en deux listes dont la **différence** est la réponse
+(`RiftboundPlayableCardsTest` `#deux-listes`). Et la 355.10.b en fait une dépendante de la
+task-06 : « at a battlefield » est une restriction, donc une unité à la Base ne satisfait pas
+six des sept sorts ouverts — sans `Battlefield::$units`, cette tranche n'aurait presque rien
+débloqué.
+  en fait un mot-clef Permissive **et** un Triggered Ability keyword ;
+- **230 sorts sur 233** (351.2), chacun sous un motif compté : `unsupported_ability` 740
+  cartes (dont `triggered` 361, `activated` 159, `static` 131), `unsupported_keyword` 224,
+  `unsupported_node` 97 (`choose` 32, `modifier` 24), `unsupported_effect` 62 (`kill` 13,
+  `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne **était** celle au
+  meilleur rapport travail/gain, et la task-16 l'a encaissée : les quatre handlers concernés
+  (`deal_damage`, `ready`, `exhaust`, `heal`) étaient déjà écrits et testés, et le producteur
+- ~~**le handler d'effet `kill`**~~ — **écrit par la task-16 (tranche 2)**, exactement quand
+  son unique obstacle est tombé. La task-05 l'avait écarté en disant « ce qui le débloque :
+  le producteur de la 355.8, et rien d'autre », et c'était juste : les cartes qui ordonnent un
+  Kill **ciblent**.
+
+  **Il n'est pas écrit deux fois**, ce qui était l'autre condition posée : `Game/Action/Kill`
+  porte l'unique implémentation des deux causes de la 428.1.a — le Passif (428.1.a.2, une
+  unité à Lethal Damage que le ménage emporte) et l'Actif (428.1.a.1, une Kill Instruction) —
+  et le Cleanup y passe désormais au lieu de garder la sienne. Ce que le partage protège est
+  la moitié qu'on perd sans s'en apercevoir : l'annonce de la 428.1.a.1.b, sans laquelle un
+  Deathknell tué par un sort ne partirait **jamais**, en silence.
+
+  **Une correction de fait au passage** : la task-05 affirmait que « les quinze cartes disent
+  toutes *Kill a unit at a battlefield* ». C'est faux — le corpus porte 41 nœuds `kill`, dont
+  des « *kill a gear* », des « *kill an enemy unit* » sans zone, des `each` et des `all`. La
+  liste réellement ouverte est de **deux** cartes (`Vengeance`, `Blast of Power`) ;

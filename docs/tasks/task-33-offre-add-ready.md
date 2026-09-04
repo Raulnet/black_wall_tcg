@@ -261,3 +261,56 @@ l'annulation est réellement ouverte. La garde ne retire que ce qui suit la **d�
 ne prend jamais une annulation — `MainPhaseActionKind::Undo` est hors des candidates d'un score
 (task-31) et `first_play_then_first_move` ne prend aucune action `[Add]`. Ce que la tranche retire
 se compte en **clics humains** et en lignes de journal, pas en graines.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### L'annulation suit la ressource — le récit, déménagé de `.agent/moteur.md`
+
+**ET LES DEUX ANNULATIONS SUIVENT LA RESSOURCE DEPUIS LE 2026-08-26 — task-33.** L'offre
+listait `add:ready:` pour **toute** carte épuisée et `add:takeback:` pour **toute** rune
+flottante, alors qu'`AddAbilities` `#undo` les refuse dès que ce qu'elles ont produit a
+servi. L'offre et l'exécution n'étaient donc pas d'accord, ce que `#plus-de-legalactions`
+interdit d'un mot : « *`POST /action` vérifie l'appartenance à l'offre* » suppose que l'offre
+soit **vraie**. Un humain y récoltait un `422` ; le journal, lui, consignait comme
+« déclinée » une annulation que rien n'autorisait.
+
+Quatre choses, et chacune est une façon de se tromper :
+
+- **la garde est la MÊME fonction, jamais une seconde lecture du pool** — `AddAbility::
+  stillInPool()` `#encore-la`, posée par `AddAbilities::takeBackResources()` avant de
+  dépenser, par `RiftboundPaymentAction::poolHolds()` avant d'appeler, et par l'offre pour
+  décider d'énumérer. **Elles étaient TROIS à lire le pool** avant cette tranche, dont deux
+  qui devaient rendre le même verdict à l'octet près : `#jamais-deux-listes` appliqué à un
+  prédicat plutôt qu'à une liste ;
+- **la marque est posée dans l'OFFRE et non dans `RiftboundBaseView`**, qui est l'autre
+  endroit ayant le plateau sous la main. Son `of()` est **recopiée dans la projection**, donc
+  la clef serait servie au navigateur — un second champ disant ce que `gestures` dit déjà
+  (`RiftboundSeatGestures` `#pourquoi`). Le diagnostic de la task-31 désignait cet
+  endroit-là, et il se trompait de lieu tout en ayant raison sur le fond ;
+- **une clef `undoable` absente LÈVE** (`RiftboundTurnActions` `#undoable-requis`) : un
+  `?? true` réoffrirait le geste faux le jour d'un appelant distrait, un `?? false` ferait
+  disparaître un geste légitime en silence, et les deux sont pires qu'un plantage. C'est la
+  stance du `default` de `performEngineStep()` ;
+- **`assertLegal` n'a PAS bougé** : le refus reste pour qui contourne la liste, avec son code
+  (`RefusalCode::AddedResourcesSpent`). Une offre plus juste ne remplace pas une garde
+  d'exécution — elle lui évite d'être la seule à parler.
+
+<a id="429-1-nautorise-rien"></a>
+**⚠️ ET LE NUMÉRO QUE LE CADRAGE CITAIT EST FAUX, vérifié au règlement.** Le dossier de la
+task-33 écrivait « *La 429.1 (l'annulation d'un `[Add]`) ne l'autorise que tant que la
+ressource est là* ». La 429.1 dit **une phrase et une seule** — « *Adding is the action of
+putting resources into a player's Rune Pool* » — et n'autorise aucune annulation ; un
+`grep -niE "undo|undone|take back|reverse"` sur le règlement ne rend rien qui s'en approche.
+
+**C'est `AddAbilities` `#undo` qui avait raison depuis le premier jour** : « *no rule readies
+a rune on demand … the `rule` it cites is the ability being undone, never a rule that would
+authorise the undo* ». Le refus cite donc `429.1` comme la règle de la **capacité défaite**,
+exactement comme `add:ready:` porte `429.2` dans l'offre. La conséquence est écrite dans le
+prédicat lui-même : `stillInPool()` ne cite **aucun** numéro et ne doit jamais en citer un —
+c'est la borne qu'une annulation d'écran se donne, pas une règle du jeu.
+
+**Mesuré** : sur les 30 parties CPU vs CPU de référence, `alternatives` perd **3 172**
+entrées (`add:ready:` 10 489 → 7 497, `add:takeback:` 264 → 84) pour **3 894** décisions de
+Main Phase inchangées, et la partie est identique graine par graine (`#duree-cpu-33`).

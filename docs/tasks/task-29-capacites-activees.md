@@ -961,3 +961,74 @@ sont toutes refusées (`#activees-fenetres`). Le dire **est** la mesure, comme p
 **Ce zéro est le plus surdéterminé du dossier** : un siège CPU n'active jamais
 (`#never-activates`), les huit entrantes de la tranche 2 ne sont pas jouables depuis une main, et
 aucune capacité du corpus ne porte une permission exécutable. **Chacune des trois suffirait.**
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le Process of Play d'une capacité activée, et ses deux fenêtres — déménagé de `.agent/moteur.md`
+
+<a id="activees-le-processus"></a>
+> **⚠️ LE MOTIF DE LA PREMIÈRE MOITIÉ A CHANGÉ LE 2026-08-25 — task-29, tranche 1.** Le
+> **processus** d'une capacité activée est écrit : la 399 (« *Playing or activating Abilities
+> follows the same steps of playing cards* ») et les 401-406 rejouent les 354-359 étape pour
+> étape, donc `PlayCard::activate()` pose l'item et **les quatre étapes suivantes n'ont pas
+> demandé une branche** — paiement, fenêtre, résolution et reprise lisaient déjà l'item et non
+> la carte. C'est le ⚖️ n°1 (option A) tenu par la forme.
+>
+> **La FENÊTRE EST OUVERTE DEPUIS LA TRANCHE 3 (2026-08-25)**, et l'écart que ce paragraphe
+> nommait est fermé : `activate:` est offert dans la fenêtre de la 338.1.a **et** dans le
+> Showdown de la 347.1, par le même énumérateur et le même exécuteur qu'en Main Phase. Les
+> deux règles écrivent la même phrase — « *Play a Card **or Activated Ability** that is legally
+> timed* » — et les deux mots-clefs ont chacun une clause écrite **pour les capacités**
+> (806.1.c.2, 813.1.c.2), donc rien n'a été extrapolé d'une règle rédigée pour un carton.
+> Détail : `#activees-fenetres`.
+>
+> **Et le compte de 162 cartes est périmé DEUX fois** : il valait 170 au cadrage de la
+> task-29, il en valait **172** à la mesure d'entrée, et il vaut **0** depuis — non pas parce
+> que les cartes sont entrées (aucune ne l'est, `#activees-remesure`) mais parce que le refus
+> opaque a été remplacé par **dix familles nommées**, dont `activated_cost:exhaust` ×58 et
+> `activated:use_restriction` ×56.
+
+<a id="activees-fenetres"></a>
+> **⚠️ ET CE QUE LA FENÊTRE OFFRE N'A AUCUN OCCUPANT — mesuré avant d'écrire (tranche 3).**
+> **55 capacités activées** portent une permission — 34 `[Reaction]`, 18 `[Action]`, 3
+> `[Reaction]`+`[Legion]` — sur **56 cartes**, et **aucune de ces cartes n'est exécutable**.
+> La plus grosse famille est la plus instructive : **23** sont refusées sous
+> `unsupported_effect: add_resource`, c'est-à-dire la famille de la 164.2 **généralisée** —
+> celle que la 429.2 fait résoudre hors de la Chain et que ce moteur joue déjà par un autre
+> chemin (`AddAbilities`). Les autres : `activated:use_restriction` ×12, `replacement` ×3, puis
+> huit motifs de un à deux.
+>
+> C'est le TROISIÈME « écrit et inatteignable » de cette task, et le quatrième du dépôt après
+> `discard` et `buff`. Le garde est daté (`RiftboundActivationWindowsTest`
+> `#tranche-3-sans-carte`) : il compte les 56 et affirme le zéro.
+>
+> **Trois choses que la tranche a écrites et qu'il ne faut pas relire de travers :**
+>
+> - **`ActivationPermission` remplace le booléen de la tranche 1, et ce n'est pas un
+>   raffinement.** `activate(…, bool $isReaction)` **court-circuitait les trois bornes** :
+>   exact pour une Reaction (813.2 — « *inclusive of all other timings* »), **faux** pour une
+>   Action, que la 806 n'autorise que pendant un Showdown et que la 338.1.a.2 exclut d'un
+>   Closed State. Le booléen aurait laissé activer une `[Action]` nue sur une Chain ;
+> - **la vérification est un AIGUILLAGE et non un court-circuit** (806.2, 813.2 : une
+>   permission *ajoute* une fenêtre sans en retirer aucune). `assertActivationTiming()` teste
+>   les deux fenêtres puis **retombe** sur les trois bornes — donc une `[Action]` reste
+>   activable en Main Phase, et une `[Reaction]` hors de toute fenêtre sur le tour d'en face
+>   est refusée par la 381 ;
+> - **l'ORDRE Chain → Showdown est une règle** : un Showdown dont la Chain n'est pas vide est
+>   d'abord un Closed State (310.2, 336), donc le lire dans l'autre sens y offrirait une
+>   `[Action]` nue. C'est la lecture que le Smart Pass fait déjà (`#smart-pass-showdown`), et
+>   `RiftboundActivations::windowOn()` la reprend telle quelle.
+>
+> **Et l'exécution n'a pas demandé une ligne** : les trois portes appellent le **même**
+> `RiftboundActivateAction::activate()`, avec la permission lue sur la **capacité** et jamais
+> sur la fenêtre appelante. C'est le ⚖️ n°1 (un seul Process of Play) tenu jusqu'au bout — la
+> tranche 3 n'avait qu'une **offre** à ouvrir.
+**ET LA 347.1 OFFRE SA SECONDE MOITIÉ DEPUIS LE 2026-08-25 — task-29, tranche 3.** La règle
+écrit « *Play a **Card or Activated Ability** that is legally timed* » et la 347.1.a le répète
+(« *The card **or activated ability** will start a Chain as normal* ») ; seule la première
+moitié était servie. Une capacité `[Action]` (806.1.c.2) entre désormais dans cette fenêtre
+par le même émetteur et le même exécuteur que la Main Phase. **Aucune carte du corpus n'en
+porte une d'exécutable** — 18 capacités `[Action]` sur 55 à permission, toutes sur des cartes
+refusées (`#activees-fenetres`).

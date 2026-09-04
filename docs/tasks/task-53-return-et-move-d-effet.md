@@ -384,3 +384,22 @@ montent ne porte pas le bon **TYPE** d'objet, et non parce qu'il est vide ou imp
 **Ce que ça ne dit PAS**, et c'est la phrase des vingt-six remesures précédentes : rien ici ne juge
 une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et les cartes qu'il déplace
 ne sont dans aucun deck.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### `returned` quitte l'exemple du cas 3 — déménagé de `.agent/moteur.md`
+
+**⚠️ ET `returned` A QUITTÉ CET EXEMPLE LE 2026-08-31** (task-53) : le handler `return` et son
+émetteur sont écrits dans le même commit, donc le fait a un producteur et l'unique écoutante du
+corpus (`Ripper's Bay`, unl-214-219) **retourne au refus**. Le compte de cette ligne descend de
+**6 à 5** et l'exemple est retiré de la parenthèse plutôt que gardé barré — un cas 1 se juge sur
+l'existence d'un **émetteur**, donc un événement qui en gagne un n'y a plus rien à faire. Détail :
+`#returned-remesure`.
+
+**ET `conquered` (469.1) A SUIVI LE MÊME JOUR** (tranche 2) : les **trois** exemples que cette ligne
+citait ont désormais deux émetteurs sur trois, et il ne lui reste que la **pioche** (413.2.a). Ce
+n'est pas un affaiblissement du cas — c'est ce qu'un cas 3 devient quand on l'écrit : le fait se
+produit toujours et personne ne peut décliner ce qui le produit, seulement il est enfin **crié**.
+`unemitted_event` **80 → 34** (`#conquered-remesure`).

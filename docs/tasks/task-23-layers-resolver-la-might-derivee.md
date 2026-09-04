@@ -463,7 +463,7 @@ changé de signature : `Cleanup::outstandingBoardState()`, `CombatProcess::total
 
 - **`Chemtech Enforcer` était bien le cas canonique, et le cadrage de la 7b s'était trompé sur ce qui
   la bloquait** — pas son effet, son `[Assault 2]`. La 7b l'avait constaté et daté
-  (`.agent/moteur.md#7b-sans-carte`) ; la tranche 1 le paie. Elle est **la première carte du corpus à
+  (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`) ; la tranche 1 le paie. Elle est **la première carte du corpus à
   atteindre le producteur `choice`**, et son plateau pré-monté la joue au **premier tour** : deux
   runes tapées, une carte posée, quinze pas ;
 
@@ -1564,3 +1564,103 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # La base jetable prend une étape de plus depuis la task-31 — `riftbound:ai:profiles:import` —,
 # sans quoi un `--behaviour` `best_score:…` échoue avant la première partie. Les sept lignes qui la
 # montent sont dans le docblock de la commande.
+
+### Le résolveur de couches, la 317.2.c et la fin des lectures de `state` — déménagé de `.agent/moteur.md`
+
+      <a id="7b-atteint"></a>
+      **✅ ATTEINT LE 2026-08-25 — tranche 1 de la task-23, et par la carte que le cadrage nommait.**
+      `Chemtech Enforcer` (ogn-003-298) est jouable : ce qui la refusait était bien son `[Assault 2]`
+      et pas son effet, et le `LayersResolver` l'**applique** désormais (807). Son Play Effect pose
+      donc la question — première fois qu'une carte du corpus atteint ce producteur —, et les deux
+      pièces que la 7b avait dû écarter sont livrées avec : le plateau pré-monté
+      `tests/js/e2e/scenarios/defausse-attendue.json` (graine 2, `Jinx Champion Deck Origin`, **15
+      pas** — deux runes tapées et une carte posée au **premier tour**) et le parcours
+      `tests/js/e2e/session-discard.spec.js`, quatre tests. **Le geste a été vu dans un navigateur.**
+
+      **Le scénario porte DEUX checkpoints, et le second est le ⚖️ n°1 de la 7b vérifié de bout en
+      bout** : `defausse-attendue-adverse` affirme que le siège 1 reçoit `awaiting.kind`,
+      `awaiting.seat` et `awaiting.rule` — « il doit défausser » est public (328) — et que
+      `awaiting.detail` est **absent** chez lui (108.7, 422.1.a). C'est la première fois que le
+      masquage d'un `detail` est constaté par une production plutôt que par un test.
+
+      **DEUX DÉFAUTS SONT TOMBÉS AVEC**, et aucun n'était atteignable avant : la 7b avait éprouvé la
+      suspension depuis un plateau monté à la main, où personne ne redemandait un pas au moteur
+      entre la question et la réponse. Les deux se produisaient dès qu'un client bouclait sur
+      `POST /advance` pendant qu'une question était ouverte :
+
+      | Ce qui arrivait | Pourquoi | Où c'est corrigé |
+      |---|---|---|
+      | « *cannot suspend while … already has* » | `readyToResolve()` (339.1) ne regardait pas la suspension : l'item reste Finalized et les passes sont comptées, donc le moteur repartait résoudre le même item | `ChainProcess::readyToResolve()` `#pas-pendant-une-suspension` |
+      | « *seat 0 does not hold Priority (nobody does)* » | le **Smart Pass** prenait une résolution suspendue pour une fenêtre de la 359.3.c et passait pour un siège humain — or 312.1.b n'accorde Priority à personne pendant une résolution | `RiftboundSeatOffer::smartPasses()` `#ni-la-419-3` |
+- [x] **317.2.c — ÉCRITE (task-23, tranche 2, 2026-08-25).** « *All "this turn" effects expire
+      simultaneously.* » Son producteur est arrivé : le `modifier` arithmétique à durée
+      (`ActiveEffect`, schéma **1.16**), et `Cleanup::expireThisTurnEffects()` a un corps d'une
+      ligne — « simultanément » est tenu par la **forme** (un seul retrait pour toute la durée), pas
+      par une boucle qui dirait la même chose.
+
+      **Sa PLACE décide d'un comportement, et c'est la troisième fois que la numérotation du
+      règlement le fait dans cette routine.** Une unité de 3 Might imprimés, sous un `+2 [M] this
+      turn`, avec **4 dégâts** marqués : la 3b (323.5) la voit à Might 5 et ne la tue pas, la 3c
+      (317.2.b) efface ses dégâts, et la 3d la ramène à 3 sur un plateau où plus rien ne la
+      menace — elle **survit**. Le seul ordre qui la tuerait est 3d avant 3b, que le règlement
+      exclut, et la 322 ne rattrape rien puisque le 3c est passé. Un scénario rejouable le tient au
+      pas près (`a this-turn bonus expires at the end of the turn`), et son jumeau `permanent`
+      tient l'autre moitié — sans lui, « la 3d vide la liste » se lirait aussi bien.
+
+      <a id="le-resolveur-existe"></a>
+      **⚠️ `LayersResolver` EXISTE depuis le 2026-08-25 (task-23, tranche 0) et ne débloquait
+      RIEN de ce fichier**, ce qu'il faut lire une fois pour ne pas cocher trop tôt les entrées qui
+      le nomment. **La tranche 1 lui a donné sa première couche le même jour** — Assault (807) et
+      Shield (814), lus depuis les désignations que le Cleanup pose (323.2) — et **cette
+      entrée-ci n'en fait pas partie** : la 317.2.c attend un effet à DURÉE, donc la tranche 2 et son
+      schéma 1.16. Ce qu'un mot-clef de Might change se lit ailleurs (`#assault-shield-remesure`,
+      `#duree-cpu-23`). Il implémente `UnitMight` — la seule implémentation de moteur, les deux lecteurs
+      (Cleanup 323.5, Combat `totalMight()`/`assign()`) n'ont pas changé de signature — et il ne
+      connaît que la **couche 0** : ce que la carte imprime, lu par `PrintedCharacteristics`
+      (`RiftboundPrintedMight` en partie réelle, `DeclaredCharacteristics` dans un scénario). Le
+      livrable de cette tranche est la **couture**, et sa preuve est que rien ne bouge : `make test`
+      à l'identique, scénarios task-08 à l'identique, `effects:coverage` à l'identique (12 / 57 /
+      1 111), et la paire CPU vs CPU de `#duree-cpu-16` reproduite au chiffre près.
+
+      Ce que chaque tranche suivante débloque est nommé dans `docs/tasks/task-23-…md` : Assault et
+      Shield (807/814) à la 1, le `modifier` arithmétique à durée **et cette 317.2.c** à la 2, les
+      Buffs (701-704) à la 3 — **écrits le 2026-08-25**, `LayersResolver` `#buff` : le compteur de
+      la 426 vaut +1 (703) et se lit sur l'objet, donc la 317.2.c ne le regarde pas et la 705 le
+      retire quand l'unité quitte le jeu —, `grant_keyword` et le point fixe de la 476 à la 4,
+      **écrits le même jour** (`LayersResolver` `#ability`, `#point-fixe`) : la couche 477.2 accorde
+      un mot-clef de Might, l'Arithmetic le **somme** à l'imprimé (807.2), et la boucle de la 476 est
+      bornée par un plafond qui lève. **La task-23 est close** ; ce que le résolveur ne sait toujours
+      pas faire est nommé dans `LayersResolver` `#snapshotting` et n'a aucun producteur.
+
+
+      **Et il vient d'y en avoir une de plus, écrite plutôt que subie (2026-08-16)** :
+      `state.battlefields[i].units` est désormais lu pour dessiner les unités présentes à un
+      Battlefield, qui n'étaient rendues nulle part (`.agent/plateau.md#poser-une-carte`). Rien
+      d'autre ne pouvait les servir — `projection` **ne décrit pas les battlefields du tout** —, et
+      le choix était donc entre une lecture de plus et une carte qui disparaît de l'écran. Ce n'est
+      pas une fuite d'information (la 107.1.d fait des Battlefields une zone publique) mais c'est
+      une dépendance de plus, et le vrai correctif est nommé : **`projection.battlefields`**, qui
+      servirait le champ, sa garnison et son contrôleur. Il n'existe pas, et le jour où on le fera,
+      c'est cette lecture-ci qu'il faudra reprendre en premier.
+
+      <a id="plus-aucune-lecture-de-state"></a>
+      **PAYÉ LE 2026-08-25, ET C'ÉTAIT LA DERNIÈRE — `public/js/` ne lit plus `state` du tout**
+      (task-23, tranche 0, ⚖️ n°3 tranché par Raulnet). `projection.battlefields` sert le champ,
+      son contrôleur, **qui le conteste** (190.3.a.1 / 464.2.c.1 — l'index et pas un booléen) et sa
+      garnison **décrite**, chaque unité avec son `controller`, son `exhausted`, son `damage`
+      (143.1) et sa `might` **courante** (142.4.b, servie par le `LayersResolver`). La lecture
+      ci-dessus a bien été la première reprise, comme annoncé.
+
+      **Ce qui restait de la liste « à reprendre » est tombé AVEC, sans qu'on l'ait cherché** :
+      `state.players`, `state.turnPlayerIndex` et `state.firstPlayerIndex` n'avaient déjà plus de
+      lecteur depuis la reprise du plateau (le JS de 2026-08-16 est parti en entier), donc le grep
+      `state.` sur `public/js/` ne rend plus que des lectures de `projection.state` — les deux axes
+      de la 310, qui portent le même mot et ne sont pas le snapshot.
+
+      **La parade `ROLE_ADMIN` reste à trois lignes**, et c'est ce que la discipline protégeait :
+      plus aucun écran ne dépend de `state` pour ce que `projection` sait dire. Le champ **est**
+      servi aux deux sièges et rien n'y est masqué — 107.1.d, une zone publique — donc il ne change
+      rien au raisonnement de masquage ; ce qu'il change est qu'il n'y a plus de lecteur à reprendre
+      le jour où la parade se pose.
+
+**Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une

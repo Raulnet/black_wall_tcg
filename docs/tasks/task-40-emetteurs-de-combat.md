@@ -1551,3 +1551,134 @@ genre de carte dont `#duree-cpu-16` a mesuré qu'il décide des parties.
 `first_legal_target`, qui prend la tête d'une liste et **vise volontiers une unité amie**. Les 31
 choix disent qu'il s'en produit, jamais qu'ils soient bons — et ce qui est mesuré reste le **nombre
 de cartes jouables**, pas une stratégie.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La cible d'une capacité déclenchée, l'ordre des déclenchements, les désignations — déménagé de `.agent/moteur.md`
+
+      <a id="target-a-deux-sources"></a>
+      **ET ELLE A UNE SECONDE SOURCE DEPUIS LE 2026-08-27, sans qu'un seul champ change**
+      (task-40, tranche 3) : la cible d'une capacité **déclenchée** (355.5.b). Quand la 383.3 pose
+      un item dont l'effet cible, l'item reste **Pending** et son contrôleur désigne — la forme
+      servie est la **même** (`{stepIndex, source, candidates}`), l'identifiant composé est le même
+      (`target:{rang}:{instance}`), la règle citée est la même (355.8) et la politique CPU est la
+      même (`first_legal_target`). C'est le mouvement que la task-39 a fait pour `choice` (422.1.a),
+      à l'identique et sur l'autre attente ; **le navigateur n'a rien à distinguer**, et c'est ce
+      qui a permis à cette tranche de ne pas écrire une ligne de JS.
+
+      Ce qui diffère est invisible du client et le reste : l'item est **Pending** au lieu de
+      `finalized`, sa source ne bouge pas (377.3.a.1), et personne ne l'a joué — donc
+      `awaitsController` reste `false` et il n'y a rien à reprendre par la 358.5. Ce qui fait
+      attendre le siège est la **suspension**, dont le plateau porte le moment
+      (`SuspensionStage::Target`, schéma **1.25**).
+
+      **AUCUNE CIBLE LÉGALE RETIRE LA CAPACITÉ, et ce n'est pas le même refus qu'une carte.** Pour
+      une carte, la 355.8 la rend injouable et `RiftboundPlayableCards` ne l'offre pas ; une
+      capacité, personne ne l'a offerte — elle est **partie**. Les trois règles qui décident :
+
+      ```
+      355.8.    Valid choices must be made for all targets in order to put a spell or ability on the chain.
+      383.3.a.2 … the Triggered Ability is removed from the chain and is considered to have not triggered.
+      358.5.    … the actions taken in this process are undone.
+      ```
+
+      Elle quitte donc la Chain sans avoir résolu (`PlayCard::withdrawPendingAbility()` `#retiree`),
+      et **ce n'est PAS la 359.3.e.6** (« *instructions with illegal targets are ignored* »), que le
+      cadrage citait : appliquée ici, elle aurait laissé l'item résoudre en exécutant ses **autres**
+      instructions — le silence exact que `#tout-ou-rien` refuse.
+
+      **UNE SEULE CIBLE LÉGALE NE POSE AUCUNE QUESTION** (355.10.d.2), comme pour un sort, et c'est
+      ce qui rend un test à un seul ennemi trompeur : « aucune question » y est aussi satisfaite par
+      « rien ne s'est produit ». `GameSessionTriggeredTargetTest` affirme donc les deux ensemble —
+      pas d'attente, et la capacité **a bien atteint la Chain**.
+
+      **Ce qu'il a fallu n'est pas un TRI mais un INSTANT.** `RiftboundTriggerDetector::detect()`
+      détectait et plaçait dans le même geste, donc il n'existait aucun moment où une capacité soit
+      **partie** sans être **sur la Chain** — et c'est exactement ce moment que la 383.3.d décrit
+      (« *the player that controls the Abilities selects the order to **place them on the
+      Chain*** »). Les deux gestes sont séparés : `collect()` rend ce qui est parti dans l'ordre de
+      la 383.3.d.1, `place()` pose ce qui n'a rien à choisir et **s'arrête** devant un lot de
+      plusieurs, `resume()` réordonne et place en entier.
+
+      **L'ordre d'avant n'a pas disparu, il est devenu un DÉFAUT nommé** : celui que `collect()`
+      produit, celui que l'offre présente en premier, et celui que la politique CPU reprend.
+
+      Les deux moitiés dans le même commit : le chemin humain (`order:{rangs}`, la grammaire de
+      `declared:0,2` de la 117.1 — une **permutation** et non une désignation) et la politique CPU
+      **`offer_order`**, dont le nom est un aveu et non une stratégie (`OfferOrderPolicy` `#aveu`).
+
+      **C'est l'aveu le plus vérifiable des huit**, et c'est ce qui le distingue : il prend le
+      premier ordre offert, c'est-à-dire **exactement** ce que le moteur faisait seul — donc la
+      remesure CPU vs CPU **mesure** qu'il ne déplace rien, au lieu de le promettre
+      (`#duree-cpu-40-2`).
+
+      **UN LOT D'UNE SEULE CAPACITÉ NE POSE AUCUNE QUESTION** (`PendingTriggers`
+      `#pas-de-question-a-un`) : la 383.3.d fait choisir un **ordre**, et un ordre d'un élément n'en
+      est pas un — même arbitrage que la 444 quand le pool couvre et que la 355.10.d.2 sur une cible
+      unique. Deux sièges sont servis l'un après l'autre, dans l'ordre de la 383.3.d.1.
+
+      **Le plateau porte la file — schéma 1.24**, et rien ne la redérive : ces capacités ne sont pas
+      sur la Chain (325, c'est ce qu'on ordonne), et le **fait** qui les a fait partir vit dans une
+      file que `detect()` vient de vider et que rien ne sérialise. Une partie reprise sans ce champ
+      perdrait les déclenchements **en silence**.
+
+      **La forme servie**, et le contrat complet est dans `.agent/routing.md` :
+      `awaiting.detail` = `{triggers: [{rank, event, abilityIndex, section, source}]}`, `source`
+      dans la forme de la 7a, **aucune clef `id`** — le navigateur compose. Servi aux **deux**
+      sièges : ce qui a déclenché est public (328), à l'inverse du `detail` de la 422.1.a.
+
+      **Des RANGS et non des `instanceId`**, et c'est une règle plutôt qu'une commodité : la 808.2.a
+      décrit **deux Deathknell d'un même permanent**, donc un identifiant d'instance ne
+      distinguerait pas les deux entrées à ordonner.
+
+      **Le chemin HUMAIN côté navigateur n'est PAS écrit**, et c'est nommé : aucune ligne de JS dans
+      cette tranche. Ce que le front devra composer est `order:{rangs}` depuis les `rank` servis, sur
+      le modèle exact de la modale de Mulligan.
+      <a id="cible-capacite-datee"></a>
+      **⚠️ CE RESSERREMENT A ÉTÉ LEVÉ LE 2026-08-27 — task-40, tranche 3.** La 355.5.b a son
+      producteur, donc une capacité déclenchée qui **cible** ne refuse plus sa carte :
+      `assertNoTarget()` a disparu de ses **trois** sites (`compileAbility()`, `listeners()`,
+      `fromAbilities()`), et le refus reste quand même — parce qu'il était **déjà posé plus tôt**.
+      `requirement()` refuse `each`, `up_to`, une `reference` et chaque `filter` qu'il ne sait pas
+      lire, sous un détail plus précis que ne l'était `triggered:{effet}`.
+
+      **Mesuré** : les cinq lignes `targeting_effect: triggered:*` (8 capacités) tombent à **zéro**,
+      `targeting_effect` 63 → **47**, et **aucune** carte ne devient jouable sans l'être. L'anchor
+      `#cible-capacite` reste en commentaire du site où le moment est désormais servi : il racontait
+      pourquoi une capacité qui cible refusait sa carte entière, et c'est ce raisonnement qui
+      décidera de la prochaine forme qu'on ouvrira. Détail : `#cible-declenchee-remesure`.
+      **Et `Watchful Sentry` est la première à être les deux à la fois, dans deux sens du mot
+      « jouer »** : elle se joue depuis la main (353) et sa capacité part quand elle **meurt**
+      (808) — donc, à la différence des huit autres unités, ce qu'elle exécute n'arrive jamais
+      pendant le pas qui la joue.
+**⚠️ L'EXEMPLE DE LA TROISIÈME LIGNE A CESSÉ D'EN ÊTRE UN LE 2026-08-26** (task-40, tranche 1) : les
+**désignations 464.2.c** ont leur émetteur, donc elles ne sont plus un cas 3 mais un `GameEvent`
+comme un autre. Le chiffre reste daté du 2026-08-16 et l'exemple est gardé parce qu'il était le plus
+lisible des trois — « *on défend parce que l'adversaire attaque* » (464.2.c.1) reste la meilleure
+phrase pour dire ce qu'un cas 3 constate, et elle n'a jamais été un motif de **silence** : ce qui
+refusait la carte était l'absence de cri, pas la règle. Le compte à jour se lit sous
+`#designations-remesure` — `unemitted_event` **102 → 80**.
+
+- [x] **383.3.d — l'ordre à l'intérieur d'un même siège — ÉCRIT (task-40, tranche 2b,
+      2026-08-26).** L'entrée disait « *ce moteur ordonne en attendant par la lecture des zones puis
+      par le rang de la capacité, ce qui est déterministe et arbitraire* » : cet ordre existe
+      toujours, il a simplement cessé d'être **imposé** — il est devenu le **défaut offert**, que
+      `offer_order` reprend et qu'un humain peut refuser.
+
+      **Ce qu'il a fallu n'était pas un tri**, et l'entrée le laissait croire : c'était un
+      **instant** — un moment où une capacité est partie sans être sur la Chain. `detect()` faisait
+      les deux en un geste ; `collect()` / `place()` / `resume()` les séparent, et
+      `Boardgame::$pendingTriggers` (schéma **1.24**) porte l'entre-deux, que rien ne redérive.
+
+      **⚠️ ET LA CONDITION D'OBSERVABILITÉ ÉTAIT PÉRIMÉE**, ce qui vaut d'être noté : l'entrée
+      écrivait « *les **cinq** écoutantes du corpus n'en offrent aucune paire* ». Le corpus en a
+      gagné depuis, et **`Glorious Executioner` en offre une** dès la tranche 2 — deux tirages de la
+      même carte (sfd-185-221, sfd-242-221), même sujet `any/any`, qui partent sur le **même** fait
+      et n'ont donc **aucune localité ni aucun `instanceId`** pour les départager. Le test d'API de
+      la 2b joue exactement cette paire. Une affirmation de vacuité se **re-mesure**, ce que
+      `EventProducer` `#vacuite` demande déjà pour les événements.
+
+      Le contrat complet — forme de l'attente, identifiant, politique — est sous `order_triggers`
+      dans le contrat d'état ci-dessus.

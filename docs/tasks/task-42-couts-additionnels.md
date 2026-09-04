@@ -1101,3 +1101,143 @@ compilation doit produire.
 
 **Ce que ça ne dit PAS**, et c'est la phrase des vingt et une remesures précédentes : rien ici ne
 juge une politique. Ce qui est mesuré est le **nombre de cartes jouables**, et il ne bouge pas.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Les deux listes de corpus, mouvement par mouvement — déménagé de `.agent/moteur.md`
+
+| vide | **29** — vingt-six unités et les trois sorts qui piochent |
+| une unité à un Battlefield | **35** — plus `Falling Comet`, `Incinerate`, `Final Spark`, `Discipline`, `Moonlight Affliction`, `Cleave` |
+
+> **CES DEUX CHIFFRES SONT DATÉS DU 2026-08-25 AU MATIN, et ils ont bougé QUATRE fois depuis.**
+> La task-37 les a fait **descendre** à **21 / 27** en rendant le marchand et ses sept
+> compagnes injouables (`#move-completed-remesure`), la task-39 les a fait **remonter** à
+> **24 / 30** le 2026-08-26 (`Traveling Merchant`, `Evershade Stalker`, `Stellacorn Herder`),
+> la **task-38 les a DOUBLÉS le même jour — 48 / 54** (`#le-gear-entre`), et la **task-35 a
+> rendu son second `+1` à `En Garde` — 48 / 55** (`#en-garde-revient`), et la **task-40 leur
+> ajoute `Scrapheap` — 49 / 56** (`#le-logic-or-fait-entrer-une-carte`). L'**écart reste 6**
+> dans les quatre premiers relevés parce qu'aucune des cartes qui bougeaient ne ciblait ; il
+> passe à **7** au cinquième, parce que celle-là cible, et il y **reste** au sixième pour la
+> raison inverse — une écoutante ne vise rien.
+> **⚠️ ET LA TRANCHE 3 DE LA TASK-40 LES DÉPLACE DE CINQ CHACUNE — 54 / 61**, l'écart restant
+> à **7** : les cinq entrantes que le balayage peut payer ne ciblent pas depuis une main (leur
+> cible est celle d'une **capacité**, choisie une fois la carte posée), donc elles entrent des
+> deux côtés. C'est la septième fois que l'écart survit à un mouvement, et la première où il y
+> survit parce que ce qui cible n'est pas la carte.
+>
+> **⚠️ ET LA TRANCHE 2 DE LA TASK-42 LES DÉPLACE DE QUATRE CHACUNE — 70 / 77**, l'écart restant
+> à **7** pour la DIXIÈME fois. Sept cartes entrent (`#deflect-remesure`) et **quatre** y
+> arrivent : `Rengar, Unseen` (×2) demande 3 Energy + 1 Power **Chaos** que les runes Mind du
+> balayage ne produisent pas — le motif du paiement pour la onzième fois — et `Bird` (unl-t02)
+> est un **token**, qu'aucune main ne tient (179). L'écart survit parce que porter `[Deflect]`
+> ne fait pas **cibler** : ça fait coûter à qui cible, ce qui est la première fois qu'une
+> entrante de ce dossier bouge un compte sans toucher au sien.
+>
+> **⚠️ ET LA TRANCHE 1 DE LA TASK-42 LES DÉPLACE DE SIX CHACUNE — 66 / 73**, l'écart restant
+> à **7** pour la NEUVIÈME fois. **La mesure de fin de la task se trompait sur le motif** : elle
+> annonçait qu'elles bougeraient parce qu'« *un `[Accelerate]` à Power Fury ne se paie pas avec
+> des runes Mind* ». Les six entrantes ont un coût imprimé en **Energy seule**, que les runes
+> Mind produisent (164.2.a) — le Power Fury de la 805.1.a.1 ne décide pas de la **jouabilité**
+> d'une carte, il décide de l'existence de sa **seconde forme**, ce que ces deux listes ne
+> comptent pas. Ce qu'il retire est mesuré ailleurs (`RiftboundPlayableCardsTest`
+> `#la-forme-acceleree-nest-pas-offerte`).
+>
+> **⚠️ ET LA TRANCHE 3 DE LA TASK-41 LES DÉPLACE DE SIX CHACUNE — 60 / 67**, l'écart restant à
+> **7** pour la huitième fois : ni un `[Empower]` (827, une capacité **activée**) ni une
+> Empowered Ability (828, une **passive**) ne cible à la pose, donc les six entrent des deux
+> côtés. La septième entrante — `Brutal Hunter` (ven-070-166) — est dehors pour le motif du
+> **paiement**, 3 Energy + 1 Power **Body** contre des runes Mind, pour la dixième fois
+> (`#empowered-ability-remesure`).
+>
+> <a id="quatre-entrent-et-les-listes-ne-bougent-pas"></a>
+> **⚠️ ET LA TRANCHE 2 DE LA TASK-40 FAIT ENTRER QUATRE CARTES SANS LES DÉPLACER D'UN CRAN —
+> 49 / 56 au chiffre près**, ce qui n'était jamais arrivé avec autant d'entrantes. Les quatre
+> sont dehors pour **quatre raisons différentes**, mesurées : `Glorious Executioner` ×2 est une
+> **Legend** (107.4.d, aucune main ne la tient), `Zaun Warrens` est un **Battlefield** (le
+> montage le pose), et `Nidalee, Cat Form` est une unité à 3 Energy **+ 1 Power Body** que les
+> runes Mind du balayage ne produisent pas (164.2.b) — le motif du paiement, pour la septième
+> fois. C'est la distinction que ce bloc énonce depuis la task-16, vérifiée une troisième fois
+> après `#activees-couts-remesure` et `#le-gear-entre`.
+
+**Les deux lignes ont gagné `Inferna` et `Soulspinner` le 2026-08-25** avec Ambush (task-28,
+tranche 2), et l'écart entre elles **reste 6** : une unité à `[Ambush]` ne cible rien, donc
+elle entre des deux côtés — exactement comme `Laurent Bladekeeper` la tranche d'avant. C'est
+la troisième fois de suite qu'un mot-clef de **permission** grandit les deux listes sans
+toucher à leur différence, et c'est ce qui distingue une permission d'un ciblage.
+
+**Les DEUX lignes ont gagné `Laurent Bladekeeper` (sfd-096-221) le 2026-08-25** avec Ganking
+(task-28, tranche 1), et l'écart entre elles **retombe donc de 7 à 6** : une unité à `[Ganking]`
+nu ne cible rien, donc elle entre des deux côtés. Les deux autres cartes que la tranche ouvre
+n'y sont ni l'une ni l'autre, et le motif est le **paiement** — `Nocturne, Horrifying`
+(4 Energy + 1 Power **Chaos**) et `Vault Breaker` (1 Energy + 1 Power **Fury**) demandent un
+domaine que les runes **Mind** de ce balayage ne produisent pas (164.2.b), le même motif que
+les six sorts ciblés absents (`#trois-et-pas-sept`).
+
+**Les deux lignes ont PERDU deux cartes le 2026-08-25 au soir** (elles valaient 28 et 35) : les
+deux `Fiora, Worthy` sont retournées au refus avec l'émetteur `became_mighty`
+(`#became-mighty-remesure`). L'écart entre les deux lignes, lui, reste **7** — rien de ce que
+la task-25 déplace ne cible.
+
+**La SECONDE ligne a gagné une carte de plus à la tranche 4** (34 → 35) et la première n'a
+toujours pas bougé : `Cleave` accorde un mot-clef **à une cible** (355.8), donc elle suit
+exactement le sort des cinq `modifier` de la tranche 2 — l'écart entre les deux listes passe
+de 6 à **7**, et c'est la quatrième fois qu'il grandit sans que la 355.8 change d'une ligne.
+
+**La SECONDE ligne a gagné trois cartes le 2026-08-25 au soir** (elle valait 31), et la
+première **n'a pas bougé** : les cinq sorts de la tranche 2 ciblent tous, donc aucun n'est
+jouable sur un plateau vide. C'est la troisième fois que l'écart entre les deux lignes est la
+mesure, et la première où il grandit sans qu'une règle de ciblage change — ce qui a changé est
+**ce qu'on peut demander à une cible une fois choisie**.
+
+**L'écart est passé de 3 à 6, et sa composition dit une autre chose** : deux des six sorts
+seulement portent « *at a battlefield* » (355.10.b) — `Falling Comet` et `Incinerate`. Les
+quatre autres disent « *a unit* » tout court, donc une unité à la **Base** leur suffit
+(355.9.a.1), ce que `RiftboundPlayableCardsTest` affirme désormais dans les deux sens. Les
+deux `modifier` restants (`Primal Strength`, `Punch First`) sont absents pour le motif du
+**paiement** et non du ciblage : ils demandent un Power d'un domaine que les runes Mind du
+balayage ne produisent pas.
+
+**Les deux lignes ont GAGNÉ six cartes le 2026-08-25** (elles valaient 22 et 25) — les six
+porteurs d'`[Assault X]` ou de `[Shield X]` que le balayage peut payer
+(`#assault-shield-remesure`). Les **deux** autres cartes ouvertes par la tranche n'y entrent
+pas et relèvent du même motif que les sorts ci-dessous : `Zephyr Sage` et `Garen, Rugged`
+coûtent 6 Energy **+ 1 Power** d'un domaine que les runes Mind du balayage ne produisent pas.
+
+**Les deux lignes avaient PERDU deux cartes le 2026-08-24** (elles valaient 24 et 27), et
+c'était le mouvement que `#grain-action` annonçait comme le seul dont une baisse soit une bonne
+nouvelle : `Flame Chompers` et `Mask Mother` écoutaient `card_discarded`, la tranche 7b lui a
+donné un émetteur, et leur déclencheur n'est plus inerte (`#7b-remesure`).
+
+Les quatre sorts ciblés qui manquent à la seconde ligne relèvent du **paiement** et non du
+ciblage : le balayage n'a que des runes Mind, et ils demandent un Power d'un autre domaine.
+`RiftboundPlayableCardsTest` verrouille les deux listes ; `riftbound:effects:coverage` compte
+les douze compilations, qui ne dépendent d'aucun plateau.
+
+**Les deux lignes ont gagné douze cartes le 2026-08-16** (elles valaient 12 et 15), et pas par
+un producteur de plus : par la décision qui pose un refus sur l'action et non sur la carte
+(`#grain-action`). **C'est le seul gain de cette liste qui puisse être REPRIS** — les douze
+premières le sont parce que le moteur sait faire quelque chose, ces douze-là parce qu'il ne
+sait *rien* faire du fait qu'elles écoutent. La task-18 les refermera en partie.
+
+**Et la 355.10.b fait de cette tranche une dépendante de la task-06** : « at a battlefield »
+est une **restriction** sur la cible (355.10.b l'écrit mot pour mot), donc une unité qui n'est
+qu'à la Base ne satisfait pas les sorts qui la portent. Sans `Battlefield::$units`, le
+producteur de la 355.8 n'aurait presque rien ouvert.
+
+  **⚠️ LA 356.2.b A SON PREMIER PRODUCTEUR DEPUIS LE 2026-08-27** — task-42, tranche 1 :
+  `[Accelerate]` (805) est le premier **coût additionnel optionnel** que ce moteur sache
+  déclarer, et le Total Cost de la 356 est calculé pour de bon dans `PlayCard::complete()`.
+  Ce qui reste dehors est nommé et n'a pas bougé : la **356.2.a** (les obligatoires, dont
+  `[Deflect]`, tranche 2), les **356.1 / 356.3 / 356.5**, la **356.4** (les remises, dont
+  celles qu'un *autre* objet accorde) et les **coûts non standard sur une CARTE** (357.2 — la
+  task-29 tranche 2 les a écrits pour une **capacité**, jamais pour une carte jouée) ;
+
+  **⚠️ ET LES DEUX PRODUCTEURS DE LA 356.2 SONT LES SEULS, mesuré le 2026-08-29** (tranche 3) :
+  `[Accelerate]` pour la 356.2.b et `[Deflect]` pour la 356.2.a.2, tous deux à montant écrit
+  par la **règle**. Les **54 cartes** que les passives « *as an additional cost* » (356.2.a.1,
+  356.2.b.1, 363) portent restent refusées, désormais sous **seize** lignes nommées — et ce
+  qu'il faudrait pour chacune se lit dans `#la-356-2-na-aucun-occupant`. Le compte des coûts
+  non standard sur une carte y est chiffré pour la première fois : **quinze** optionnels et
+  **quatre** obligatoires, tous des coûts qui **posent une question** à l'étape 2 ;

@@ -324,3 +324,23 @@ Temporary d'un même siège et constate l'attente.
 **Ce que ça ne dit PAS**, et c'est la phrase des trente remesures précédentes : rien ici ne juge une
 politique. Ce qui est mesuré est le nombre de cartes jouables et ce qu'un `[Temporary]` tue — jamais
 qu'il soit bon de créer un Sprite.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### La 315.2.a.1 cesse d'être vide — déménagé de `.agent/moteur.md`
+
+- [x] **315.2.a.1 — ÉCRITE (task-57, 2026-09-03), et il n'en reste qu'UNE des deux.** La tâche
+      `BeginningEffects` cesse d'être vide : elle **émet** `beginning_phase_started`, que la 816.1.c
+      fait la Trigger Condition de `[Temporary]` — donc un game effect a bel et bien lieu là. C'est
+      le **quinzième** émetteur de `GameEvent` (16 → 17 avec lui) et le **premier qui ne nomme aucun
+      objet** : une phase n'est pas un Game Object, donc son `sourceInstanceId` est `null` et les
+      neuf écoutantes du corpus portent toutes `subject.object: any`.
+
+      **Ses NEUF écoutantes cessent d'être refusées sans qu'AUCUNE ne revienne au refus**, ce qui
+      distingue cet émetteur des cinq précédents : elles n'étaient pas comptées **inertes** mais
+      refusées sous `unemitted_event`, donc le cri les fait ENTRER (une exécutable) ou les laisse
+      tomber PLUS PROFOND (huit) — `inert` reste à **SEPT** au chiffre près, là où `became_mighty`
+      (task-25) et `returned` (task-53) faisaient remonter la troisième colonne.
+      Détail : `.agent/mesures.md#temporary-remesure`.

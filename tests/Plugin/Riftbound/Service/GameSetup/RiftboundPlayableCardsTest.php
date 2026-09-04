@@ -255,7 +255,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * bloquait : son `[Assault 2]` la refusait, pas son effet. Elle porte « *when you play me,
      * discard 1* », donc elle est le **premier producteur de corpus** de l'attente `choice`
      * (422.1.a) — écrite et inatteignable depuis le 2026-08-24
-     * (`.agent/moteur.md#7b-sans-carte`).
+     * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`).
      *
      * <a id="deux-de-moins"></a>
      * **Elle avait RACCOURCI le 2026-08-24, de 24 à 22, et c'était le résultat de la tranche 7b.**

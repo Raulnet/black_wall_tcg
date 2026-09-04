@@ -297,3 +297,79 @@ Les modes multi-joueurs (FFA, 2v2 — l'architecture ne doit pas les interdire, 
 les porte déjà) ; les effets qui créent des Combats sans Move (quand le corpus en
 présentera un couvert par task-04) ; `.rb-bd__waiting` (« l'IA calcule » — attend
 `SearchEngine`, reste écarté nommément).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le Showdown, le Conquer et ce que le Cleanup a débloqué — déménagé de `.agent/moteur.md`
+
+      **`showdown:pass_focus` est une TROISIÈME passe, et les confondre serait une faute de règle** :
+      `pass` finit une phase (305), `chain:pass_priority` rend la parole sur la Chain (339), et
+      celle-ci fait tourner le Focus — c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
+      Une passe de Priority pendant un Showdown ne le ferme pas.
+
+      Les deux moitiés du contrat task-07 sont là, dans le même commit : le chemin humain
+      (`showdown:pass_focus` dans l'offre, et `advance()` qui rend `null`) et la politique CPU
+      **`pass_focus_always`**, dont le nom est un aveu et non une stratégie (`PassFocusAlwaysPolicy`
+      `#aveu`). `GameSessionShowdownTest` exerce les deux sur le **même** montage.
+
+      **Ce que la fenêtre n'offrait pas, et c'était mesuré** : aucune carte exécutable du corpus ne
+      portait `[Action]` **seul**. Sur une main sans permission, l'offre du Showdown n'y contenait
+      donc que le Pass — y compris pour un humain ; la 813.1 y fait en revanche entrer les deux
+      `[Reaction]` du corpus, sous la 347.1, ce que la sous-tranche 5.5 a mis au clair en descendant
+      l'assertion (`RiftboundSeatOfferTest` `#showdown-descendu` — la formulation d'API d'avant
+      lisait la main de SON plateau et se laissait lire comme une propriété du Showdown). Le
+      lecteur existe (`RiftboundEffectCompiler::isAction()`, le pendant exact d'`isReaction()`), il
+      n'avait simplement pas d'`[Action]` pure à trouver.
+
+      **IL EN A UNE DEPUIS LE 2026-08-25 — `Cleave` (ogn-004-298)**, ouverte par la couche Ability de
+      la tranche 4 de la task-23 (`#grant-keyword-remesure`, `#une-action-enfin`). La branche
+      « vraie » d'`isAction()` est donc exercée par le corpus pour la première fois, et un Showdown
+      peut enfin offrir autre chose que la passe.
+- [x] **469.1 (Conquer) et la comptabilité de la 470 — ÉCRITES (task-06, 2026-08-15).** Le Conquer
+      arrive par les deux chemins que le règlement lui donne : la Resolution d'un Combat (466.5.d) et
+      la fermeture d'un Non-Combat Showdown (348.2.a.1). **La partie a enfin une seconde source de
+      points**, et un scénario rejouable en produit un.
+
+      **La garde 470 a exactement la forme que cette entrée avait nommée** — « un ensemble des
+      battlefields déjà scorés ce tour **sur `Boardgame`** » —, clefée par **Battlefield et non par
+      joueur**, ce que la règle écrit (« *once per Battlefield per turn* ») et qui est observable :
+      un Conquer sur un battlefield que l'adversaire a Held plus tôt dans le tour est barré lui
+      aussi. Elle se vide dans `advanceToNextTurn()`, seul endroit du moteur qui sache qu'un tour
+      finit.
+
+      **La 471.1.b est écrite avec elle**, parce que l'ignorer ferait gagner des parties qui ne
+      devraient pas l'être : un Conquer qui amènerait au Victory Score exige d'avoir scoré **tous**
+      les battlefields ce tour. Ce qui manque de cette règle est la *compensation* (« that player
+      draws a card instead »), qui demande `TurnDraw` et son Burn Out — le point est correctement
+      refusé, la pioche non, et c'est écrit dans `CombatProcess::conquer()`.
+
+      **Le Hold a cessé d'être gratuit**, et c'est la conséquence la plus visible de la tranche 1 :
+      la 323.6 étant écrite, un battlefield contrôlé sans unité le perd au Cleanup suivant (190.4.c).
+      Tenir un battlefield demande désormais d'y **laisser une garnison**, et trois tests dont le
+      montage supposait le contraire ont dû poser des unités.
+**Ce que la tranche 1 de la task-06 a débloqué, et comment** (2026-08-15) : `Battlefield::$units`,
+la Location que la 141.1.a.1 décrit depuis toujours et qu'aucune zone ne portait (snapshot **1.12**),
+plus `Battlefield::$contestedBy` — le manque nommé ci-dessus, « *qui* l'a appliqué n'est nulle
+part ». Ce second champ sert **deux** règles pour le prix d'une : la 323.11 en a besoin pour savoir
+de quel siège l'absence compte, et la **464.2.c.1** en fait l'**Attacker** du Combat.
+
+**Le staging ne se marque pas, il se dérive**, et c'est un arbitrage plutôt qu'un raccourci : la
+323.8 dit « marquer », la 323.8.a donne aussitôt la condition sous laquelle la marque survit — donc
+la marque n'est que le nom de cette condition. Même doctrine que `TurnState` : un champ stocké
+pourrait contredire les unités présentes. Bénéfice mesurable : la 323.10 et la 461.2 (« *stop being
+Staged … not resolved* ») deviennent vraies **sans une ligne**, là où une marque stockée aurait été
+un effacement à ne pas oublier.
+
+**Un piège que la 323.6 a révélé, et qu'il faut ne pas reperdre** : jusqu'à cette tranche, un
+battlefield **contrôlé sans aucune unité** était un état que rien ne contredisait, et trois tests
+d'API le montaient sans le savoir pour faire scorer un Hold. La 190.4.c l'interdit ; le montage
+était faux et aucun test ne pouvait le dire, parce que la donnée qui l'aurait démenti n'existait
+pas. Toute fixture qui fait tenir un battlefield doit désormais y **poser une garnison**.
+
+**Deux d'entre elles sont vides pour des raisons opposées, et la nuance décide de ce qu'on peut
+écrire** : la 323.7 (rappel) est écrite pour ce qu'elle peut constater parce que sa condition est
+**fausse** faute de producteur — rien ne change de contrôleur (189), rien ne peuple une
+`FacedownZone` — tandis que la 323.6 serait **vraie partout** faute de donnée, et retirerait le
+contrôle de tous les battlefields à chaque Cleanup. La première se laisse écrire, la seconde non.

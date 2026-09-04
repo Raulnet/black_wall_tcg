@@ -354,3 +354,36 @@ posé souvent.
 `first_play_then_first_move`. Ce qui est mesuré est le **nombre de cartes jouables**, jamais une
 stratégie. Et rien ici ne peut voir ce que la tranche **ouvre** — un Move qui crie — puisque aucune
 carte du corpus n'écoute ce cri (`#move-completed-sans-auditeur`).
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le cas 2 du grain d'un refus n'a plus aucun exemple — déménagé de `.agent/moteur.md`
+
+<a id="le-cas-2-na-plus-dexemple"></a>
+**⚠️ LE CAS 2 N'A PLUS AUCUN EXEMPLE DEPUIS LE 2026-08-25 (task-37), et la ligne est barrée plutôt
+que retirée.** Son unique porteur était `move_completed` (453), qui a gagné son émetteur
+(`GameEvent::MoveCompleted` `#le-cas-2`) : `EventProducer::OwnStandardMove`,
+`RefusalCode::ListenerEventUnemitted`, `RiftboundMoveAction::assertMovable()` et le `continue` de
+`RiftboundMoveView` sont partis **dans le même commit**, parce qu'un verdict et ce qui le paie ne se
+retirent pas séparément.
+
+Le paragraphe qui décrivait le mécanisme est gardé pour ce qu'il apprend :
+
+> **Le cas 2 est le seul où une carte est jouable PARCE QU'une action lui est retirée.** Il a son
+> code de refus nommé — `RefusalCode::ListenerEventUnemitted` —, posé à deux endroits qui lisent le
+> même verdict : `RiftboundMoveView` n'offre pas le Move, `RiftboundMoveAction::assertMovable()` le
+> refuse en nommant la carte et l'événement à qui contournerait la liste. Un siège CPU n'a rien à
+> savoir : sa politique choisit dans la liste que l'offre construit.
+
+**La DOCTRINE ne bouge pas d'un mot** — un refus se pose sur la plus petite action qui mentirait —
+et le cas 2 reste une **issue possible** : le jour où un événement n'aura pour producteur qu'une
+action discrétionnaire de son propre objet, il se réécrira. Ce qui a disparu est un exemple, pas une
+règle, et `EventProducer` `#le-cas-2-est-vide` garde le raisonnement qui décidera du prochain.
+
+**Ce que la dernière phrase du paragraphe promettait a été VÉRIFIÉ en le retirant** : la politique
+CPU n'a pas eu une ligne à changer. Elle lit la même offre, l'offre a changé, et le siège bouge
+désormais le marchand qu'il évitait — `GameSessionMoveCompletedTest` le constate sur une vraie
+partie. C'est l'argument « la retenue est posée à l'offre et non chez chaque décideur » démontré par
+sa levée plutôt que par sa pose.

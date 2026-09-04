@@ -360,3 +360,73 @@ Le test `RiftboundEffectCompilerTest::test_a_trigger_is_refused_while_the_artifa
 > **Livré le 2026-08-13** (schéma 2.150, commit `8ae9a24`). Le test a rougi comme annoncé ; il porte
 > désormais le nom de ce qu'il vérifie encore — qu'un artefact **antérieur** au champ est refusé —
 > et la tranche 2 est écrite. Voir la section du haut.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-04 (task-62, tranche 2), **mot pour mot** — seul le préfixe d'indentation commun est retiré.
+
+### Le grain d'un refus mesuré, et les déclenchements bloqués par la grammaire — déménagé de `.agent/moteur.md`
+
+**Mesuré (2026-08-16)** : les refus passent de **1 133 à 1 107**, `unemitted_event` de **136 à
+103**, la liste jouable de **12 à 24** sur un plateau vide (15 → 27 avec une unité). Sept cartes ne
+changent pas de camp mais de **motif** : leur déclencheur devient inerte et une *autre* capacité les
+refuse (`unsupported_ability` 382 → 388, `trigger_subject_unknown` 30 → 31), ce qui est le
+comportement voulu — un refus plus profond est un refus plus juste. Le cas 3 est inchangé, tête pour
+tête.
+
+> **Refermé le 2026-08-13** : la grammaire a livré `TriggerNode.subject`, puis le moteur a repris.
+> Cette section garde le diagnostic parce qu'il est la meilleure illustration du piège que
+> `docs/CARDAST.md` décrit — structurellement valide, sémantiquement faux, invisible aux trois
+> rapports — et parce que les 26 cartes qui restent refusées le sont encore pour cette raison.
+
+**Le CardAst ne disait pas de QUOI un déclenchement parle**, et c'est ce qui a arrêté la tranche 2.
+`Cloud Drake` (« *when you play **me*** ») et `Yordle Explorer` (« *when you play a card **with
+Power cost 🌈🌈 or more*** ») produisent des nœuds `triggered` **identiques au byte près**, avec zéro
+diagnostic et `_unparsedContext` vide. Les croire ferait piocher le premier à chaque carte jouée au
+lieu d'une fois en entrant.
+
+Mesuré : **380 déclenchements sur les 520** dont `filters` est vide portent une restriction que le
+nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* » (les Play Effects de la
+383.4.a), 44 « *here* », 13 « *When you play this* », 5 filtres de coût.
+
+- [x] **Le diagnostic est livré** (décision Raulnet, 2026-08-13) : `GameEvent` (les deux événements
+      dont le fait se produit déjà — 353 et 469.2), le contrôle de représentabilité dans
+      `RiftboundEffectCompiler`, et trois motifs que `riftbound:effects:coverage` compte —
+      `trigger_subject_unknown` **133**, `unemitted_event` **160**, `unsupported_trigger` **68**.
+      Les 361 refus opaques `unsupported_ability: triggered` sont devenus des refus nommés.
+- [x] **La machinerie a été retirée**, et c'est la même décision : détecteur, émission d'événements,
+      file sur `Boardgame`, `ChainItem::sourceAbilityIndex`, branches de finalisation et de
+      résolution d'une capacité. Écrites, correctes, et sans aucune entrée — donc du code mort.
+      `docs/tasks/task-04` garde le plan pour les réécrire.
+- [x] **Ce qui débloque — FAIT (2026-08-13, agent Opus supervisé, commit `8ae9a24`)** :
+      `TriggerNode.subject`, **requis**, schéma 2.150 — `object: self|filtered|any|unrecorded` +
+      `location: any|here|unrecorded`, le vocabulaire fondé sur la taxonomie de la 383.4 elle-même
+      (383.4.a.4 : « Abilities that trigger when ANOTHER object is played are not considered Play
+      Effects » — cette phrase EST l'axe `self`/reste). **530 des 623 déclenchements** du corpus
+      portent désormais leur restriction ou son absence explicite ; les 93 restants sont tarifés
+      dans `report-gaps` (site `TriggerClauseParser::subjectRestriction`, le plus cher jamais
+      instrumenté). Diff corpus purement additif, unresolved/unparsed à zéro, 1 139 tests verts.
+
+      **Découverte payée au passage, à ne pas reperdre** : le parseur posait bien le reste de la
+      clause dans `_unparsedContext`, mais `AstAssembler` ne recopiait jamais ce champ dans
+      l'artefact — `report-unparsed` lisait donc un champ structurellement vide et annonçait zéro
+      sur un corpus qui jetait ~300 restrictions. **D'autres nœuds peuvent avoir le même trou**
+      (un champ produit par un parseur que l'assembleur ne recopie pas), et rien ne le détecte
+      aujourd'hui.
+- [x] **La tranche 2 est reprise et livrée (2026-08-13).** Le compilateur lit `subject` au lieu de
+      refuser en bloc, et la machinerie retirée a été réécrite depuis le plan : `EmittedEvent`, la
+      file transitoire de `Boardgame` (jamais sérialisée, un test l'affirme), les deux émetteurs
+      (`PlayCard::begin()` pour la 353/419.1, `ScoreHolds` pour la 469.2), `RiftboundTriggerDetector`,
+      `ChainItem::$sourceAbilityIndex` (schéma **1.10**), et la FEPR d'une capacité —
+      finalisation par le moteur, fenêtre de Reactions, résolution sans qu'aucune carte ne bouge.
+
+      **Mesuré** : `trigger_subject_unknown` passe de **133 cartes à 26**, la liste jouable de
+      **9 à 11** (`Cloud Drake` et `Yordle Explorer` entrent), et **4 cartes écoutent** — les deux
+      précédentes plus `Grove of the God-Willow` (un battlefield) et `Lady of Luminosity - Starter`
+      (une Legend), qui ne sont pas jouables et n'ont pas à l'être.
+
+      **Un défaut trouvé au passage, et il valait la tranche** : la 337.2 dit « *that item* resolves
+      immediately », et `PlayCard::complete()` résolvait le plus récent. Les deux réponses
+      coïncidaient tant que rien ne posait d'item pendant qu'une carte attendait son paiement (444) ;
+      depuis les déclenchements, une unité payée en deux temps faisait quitter la Chain à la
+      **capacité** posée au-dessus d'elle, en silence. `ChainProcess::resolveImmediate()` corrige.
