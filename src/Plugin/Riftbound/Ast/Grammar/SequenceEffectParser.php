@@ -2904,15 +2904,21 @@ final class SequenceEffectParser
     }
 
     /**
-     * Wraps an effect in the Delayed Ability that runs it when the turn ends (rule 318's
-     * Cleanup, the same event PhaseTriggerParser maps the spelt-out "at the end of … turn"
-     * clause to).
+     * Wraps an effect in the Delayed Ability that runs it when the turn ends (rule 317.1's
+     * Ending Step, the same event PhaseTriggerParser maps the spelt-out "at the end of …
+     * turn" clause to).
+     *
+     * The event is 'ending_step_started' and NOT rule 318's 'cleanup_started', for the
+     * reason PhaseTriggerParser's docblock gives: 317.1.a happens ONCE per turn, a Cleanup
+     * becomes Outstanding after every Move, resolution and transition (319). A delayed
+     * "recall it at end of turn" hung on a Cleanup would fire on the next step of the same
+     * turn. See task-60.
      *
      * @param array<string, mixed> $effect
      *
      * @return array<string, mixed>
      */
-    private function delayedUntilCleanup(array $effect): array
+    private function delayedUntilEndingStep(array $effect): array
     {
         return [
             'kind' => 'delayed_ability',
@@ -2920,7 +2926,7 @@ final class SequenceEffectParser
                 'kind' => 'triggered',
                 'permissiveKeywordIds' => [],
                 'trigger' => [
-                    'events' => ['cleanup_started'],
+                    'events' => ['ending_step_started'],
                     'logic' => null,
                     // The turn meant is the one this effect resolves during, and the
                     // controller's is the only turn reference the schema offers - the same
@@ -3659,11 +3665,11 @@ final class SequenceEffectParser
         //
         // Modelled as the delayed_ability wrapper AstAssembler already builds for the leading
         // form ("At the start of your next Main Phase, …", Iascylla unl-050-219) over the
-        // SAME cleanup_started trigger PhaseTriggerParser maps "at the end of … turn" to
-        // (rule 318). Only the position in the sentence differs, so only the stripping is new.
+        // SAME ending_step_started trigger PhaseTriggerParser maps "at the end of … turn" to
+        // (rule 317.1). Only the position in the sentence differs, so only the stripping is new.
         $delayed = $this->stripEndOfTurnTrailer($sentence);
         if ($delayed !== null) {
-            return $this->delayedUntilCleanup($this->parseWithPossiblePronounSubject($delayed));
+            return $this->delayedUntilEndingStep($this->parseWithPossiblePronounSubject($delayed));
         }
 
         // "ready me AND GIVE ME +2 [M] this turn" (Pyke, Dockside Butcher unl-028-219 and its
@@ -5933,7 +5939,7 @@ final class SequenceEffectParser
         }
 
         if ($delayUntilEndOfTurn) {
-            return [$this->delayedUntilCleanup(['kind' => 'sequence', 'steps' => [$first, $second]])];
+            return [$this->delayedUntilEndingStep(['kind' => 'sequence', 'steps' => [$first, $second]])];
         }
 
         // "THE NEXT TIME YOU PLAY A UNIT THIS TURN, ready it AND [Buff] it." (Nami,

@@ -416,6 +416,27 @@
             "description": "Player performs Burn Out procedure when drawing from an empty deck (rule 431)."
         },
         {
+            "id": "ending_step_started",
+            "name": "Ending Step starts",
+            "type": "TURN",
+            "rawType": null,
+            "aliases": [
+                "at the end of your turn",
+                "at end of turn",
+                "end of turn"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                }
+            ],
+            "conditions": [],
+            "description": "Le premier pas de l'Ending Phase du joueur du tour, où « at the end of the turn Game Effects take place » (règle 317.1.a). C'est le moment que « at the end of your turn » nomme, et il arrive UNE fois par tour — à la différence du Cleanup de la 318, qui devient Outstanding après chaque Move, résolution et transition (319)."
+        },
+        {
             "id": "cleanup_started",
             "name": "Cleanup",
             "type": "TURN",

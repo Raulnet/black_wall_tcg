@@ -31,10 +31,18 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * "Draw Phase" -> draw_phase_started, "Awaken Phase" -> awaken_phase_started -
  * all only ever seen with "start", never "end", in the corpus - no *_phase_ended
  * event exists and none was needed) OR the bare word "turn", which combined
- * with an "end" boundary maps to 'cleanup_started' (rule 318, Cleanups) - the
- * only "end of X" case the corpus actually uses. "at the start of your turn"
- * (bare "turn" + start boundary) never appears in the corpus and is NOT
- * mapped; would need its own event if it appears later.
+ * with an "end" boundary maps to 'ending_step_started' (rule 317.1, the Ending
+ * Step) - the only "end of X" case the corpus actually uses. "at the start of
+ * your turn" (bare "turn" + start boundary) never appears in the corpus and is
+ * NOT mapped; would need its own event if it appears later.
+ *
+ * The "end of your turn" mapping names rule 317.1 and NOT rule 318's Cleanup,
+ * and the distinction is a rule and not a preference: 317.1.a is the Ending
+ * Step's single "at the end of the turn Game Effects take place", which happens
+ * ONCE per turn, whereas 319 makes a Cleanup become Outstanding after EVERY
+ * Move, resolution and transition - dozens of times a turn. Reading these cards
+ * as Cleanup listeners would fire "at the end of your turn, ready 2 runes" on
+ * every step of the turn. See task-60.
  *
  * A leading ordinal ("each player's FIRST Beginning Phase" - Obelisk of Power,
  * The Arena's Greatest, meaning the very first one of the game) is captured as
@@ -134,7 +142,8 @@ final class PhaseTriggerParser
             $eventId = self::PHASE_EVENT_MAP[$clauseTokens[$pos]->canonical] ?? null;
             $pos++;
         } elseif (($canon[$pos] ?? null) === 'turn' && $boundary === 'end') {
-            $eventId = 'cleanup_started';
+            // Rule 317.1.a, not rule 318 — see the class docblock's "end of turn" paragraph.
+            $eventId = 'ending_step_started';
             $pos++;
         } else {
             $eventId = null;

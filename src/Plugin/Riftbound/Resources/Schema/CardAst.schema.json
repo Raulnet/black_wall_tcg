@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.153"
+                "2.154"
             ]
         },
         "cardId": {
@@ -185,6 +185,7 @@
                 "channel",
                 "burn_out",
                 "cleanup_started",
+                "ending_step_started",
                 "combat_opened",
                 "gains_attacker_designation",
                 "gains_defender_designation",
