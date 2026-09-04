@@ -155,11 +155,10 @@
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-domain">Domain</label>
-                        <select class="form-select" id="filter-domain" name="domain">
-                            <option value="">All domains</option>
+                        <select class="form-select" id="filter-domain" name="domain[]" multiple>
                             {% for domain in domains %}
                                 <option value="{{ domain.id }}"
-                                        {{ filter.domainId == domain.id ? 'selected' : '' }}>
+                                        {{ domain.id in filter.domainIds ? 'selected' : '' }}>
                                     {{ domain.name }}
                                 </option>
                             {% endfor %}

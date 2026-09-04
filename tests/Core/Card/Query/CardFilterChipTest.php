@@ -18,7 +18,7 @@ final class CardFilterChipTest extends TestCase
     private const LABELS = [
         'game' => [1 => 'Riftbound'],
         'set' => [3 => 'Origins'],
-        'domain' => [6 => 'Fury'],
+        'domain' => [4 => 'Calm', 6 => 'Fury'],
         'type' => [5 => 'Unit'],
     ];
 
@@ -56,8 +56,59 @@ final class CardFilterChipTest extends TestCase
         $set = $chips[0];
 
         self::assertArrayNotHasKey('set', $set->query);
-        self::assertSame(6, $set->query['domain']);
+        self::assertSame([6], $set->query['domain']);
         self::assertSame('Yasuo', $set->query['q']);
+    }
+
+    /**
+     * **Une puce PAR domaine coché**, jamais une puce « Fury, Calm » : chaque domaine est un
+     * critère à part entière puisqu'ils sont en union, donc chacun doit pouvoir se retirer
+     * seul. Une puce groupée n'aurait qu'une croix et il n'y aurait plus aucun geste pour
+     * « finalement, pas Calm ».
+     */
+    public function test_each_checked_domain_gets_its_own_chip(): void
+    {
+        $chips = CardFilterChip::fromFilter(
+            CardListFilter::fromQuery(['domain' => ['6', '4']]),
+            self::LABELS,
+        );
+
+        self::assertCount(2, $chips);
+        self::assertSame(['Domain', 'Domain'], [$chips[0]->key, $chips[1]->key]);
+        // Triés par le filtre : l'ordre des puces ne dépend pas de l'ordre des clics.
+        self::assertSame(['Calm', 'Fury'], [$chips[0]->value, $chips[1]->value]);
+    }
+
+    /**
+     * La croix d'une puce de domaine retire CE domaine et laisse les autres — c'est là que
+     * l'union se paie. Effacer la clef entière ferait d'un geste deux suppressions.
+     */
+    public function test_removing_one_domain_chip_keeps_the_other_domains(): void
+    {
+        $chips = CardFilterChip::fromFilter(
+            CardListFilter::fromQuery(['domain' => ['4', '6'], 'q' => 'Yasuo']),
+            self::LABELS,
+        );
+
+        // La puce « Name » ouvre la liste : les domaines sont les deux suivantes.
+        [$calm, $fury] = [$chips[1], $chips[2]];
+
+        self::assertSame(['Calm', 'Fury'], [$calm->value, $fury->value]);
+        self::assertSame([6], $calm->query['domain']);
+        self::assertSame([4], $fury->query['domain']);
+        self::assertSame('Yasuo', $calm->query['q']);
+    }
+
+    /** Le dernier domaine retiré fait disparaître la clef : plus rien n'est coché. */
+    public function test_removing_the_last_domain_drops_the_key_entirely(): void
+    {
+        $chips = CardFilterChip::fromFilter(
+            CardListFilter::fromQuery(['domain' => '6']),
+            self::LABELS,
+        );
+
+        self::assertCount(1, $chips);
+        self::assertArrayNotHasKey('domain', $chips[0]->query);
     }
 
     /**

@@ -19,10 +19,10 @@ namespace App\Core\Card\Query;
 final readonly class CardFilterChip
 {
     /**
-     * @param string                 $key   libellé du critère, affiché en capitales
-     * @param string                 $value valeur lisible (nom d'édition, de domaine…)
-     * @param array<string, int|string> $query query string de la liste SANS ce critère —
-     *                                         c'est la cible de la croix de suppression
+     * @param string $key   libellé du critère, affiché en capitales
+     * @param string $value valeur lisible (nom d'édition, de domaine…)
+     * @param array<string, int|string|list<int>> $query query string de la liste SANS ce
+     *        critère — c'est la cible de la croix de suppression
      */
     public function __construct(
         public string $key,
@@ -38,6 +38,11 @@ final readonly class CardFilterChip
      * ils ne retirent aucune carte de la liste. Les mettre en puce laisserait croire
      * qu'effacer « trier par nom » ramènerait des résultats.
      *
+     * **Le domaine produit UNE puce PAR domaine coché**, et non une puce « Fury, Calm ».
+     * C'est la contrepartie de l'union : chaque domaine est un critère à part entière, donc
+     * chacun se retire seul — une puce groupée n'aurait qu'une croix, qui les retirerait
+     * tous, et il n'y aurait plus aucun geste pour « finalement, pas Calm ».
+     *
      * @param array<string, array<int, string>> $labels clé de critère => [id => libellé],
      *        pour les seuls critères dont la valeur est un id (game, set, domain, type)
      * @return self[]
@@ -51,7 +56,7 @@ final readonly class CardFilterChip
             ['set', 'Set', self::label($labels, 'set', $filter->cardSetId)],
             ['q', 'Name', $filter->search],
             ['origin', 'Card id', $filter->originId],
-            ['domain', 'Domain', self::label($labels, 'domain', $filter->domainId)],
+            ['domain', 'Domain', null],
             ['type', 'Type', self::label($labels, 'type', $filter->classificationId)],
             [
                 'legality',
@@ -64,6 +69,18 @@ final readonly class CardFilterChip
 
         $chips = [];
         foreach ($criteria as [$parameter, $key, $value]) {
+            if ($parameter === 'domain') {
+                foreach ($filter->domainIds as $domainId) {
+                    $chips[] = new self(
+                        $key,
+                        (string) self::label($labels, 'domain', $domainId),
+                        self::withoutValue($query, 'domain', $domainId),
+                    );
+                }
+
+                continue;
+            }
+
             if ($value === null) {
                 continue;
             }
@@ -99,8 +116,8 @@ final readonly class CardFilterChip
      * croix rechargerait donc la liste avec le même jeu, et la puce paraîtrait ne rien faire.
      * Elle passe `game=0`, la façon explicite de dire « aucun », qui vide aussi le contexte.
      *
-     * @param array<string, int|string> $query
-     * @return array<string, int|string>
+     * @param array<string, int|string|list<int>> $query
+     * @return array<string, int|string|list<int>>
      */
     private static function without(array $query, string $parameter): array
     {
@@ -109,6 +126,40 @@ final readonly class CardFilterChip
         if ($parameter === 'game') {
             $query['game'] = 0;
         }
+
+        return $query;
+    }
+
+    /**
+     * La même query string sans UNE valeur d'un critère à valeurs multiples — la cible de
+     * la croix d'une puce de domaine.
+     *
+     * Retirer la **clef** entière serait juste tant qu'un critère n'avait qu'une valeur ;
+     * avec l'union, la croix de « Domain : Fury » effacerait aussi Calm, c'est-à-dire un
+     * geste qui en défait deux. La clef ne disparaît donc que lorsque la dernière valeur
+     * s'en va — un `domain[]` vide dans l'URL se relirait « aucun filtre » de toute façon,
+     * mais il resterait écrit là où plus rien n'est coché.
+     *
+     * Aucune exception `game=0` ici : ce critère-là n'a qu'une valeur, et c'est
+     * `without()` qui le sert.
+     *
+     * @param array<string, int|string|list<int>> $query
+     * @return array<string, int|string|list<int>>
+     */
+    private static function withoutValue(array $query, string $parameter, int $value): array
+    {
+        $values = $query[$parameter] ?? [];
+        $remaining = is_array($values)
+            ? array_values(array_filter($values, static fn (int $id): bool => $id !== $value))
+            : [];
+
+        if ($remaining === []) {
+            unset($query[$parameter]);
+
+            return $query;
+        }
+
+        $query[$parameter] = $remaining;
 
         return $query;
     }

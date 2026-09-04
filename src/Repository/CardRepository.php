@@ -90,10 +90,19 @@ class CardRepository extends ServiceEntityRepository
                 ->setParameter('originId', '%' . mb_strtolower($filter->originId) . '%');
         }
 
-        if ($filter->domainId !== null) {
+        // UNION à l'intérieur du critère, intersection entre critères : « Fury ou Calm » et
+        // « unité », qui est la façon dont se lisent deux groupes de boutons. C'est déjà le
+        // contrat de `RiftboundCardCatalog` pour le catalogue du deckbuilder.
+        //
+        // Une carte bi-domaine qui coche les DEUX domaines demandés satisferait le `IN` deux
+        // fois : c'est le `SELECT DISTINCT` de la requête d'identifiants de `Paginator`
+        // (`fetchJoinCollection: true`) qui la rend une seule fois, pas une chance. Un test
+        // sur fixtures compte cette carte-là — sans quoi le jour où la pagination changerait
+        // de mécanisme, la liste se mettrait à doubler des lignes en silence.
+        if ($filter->domainIds !== []) {
             $qb->innerJoin('c.domains', 'fdom')
-                ->andWhere('fdom.id = :domainId')
-                ->setParameter('domainId', $filter->domainId);
+                ->andWhere('fdom.id IN (:domainIds)')
+                ->setParameter('domainIds', $filter->domainIds);
         }
 
         if ($filter->classificationId !== null) {

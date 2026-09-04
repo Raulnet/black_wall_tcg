@@ -60,12 +60,21 @@ final readonly class CardListFilter
      */
     public const PER_PAGES = [36, 72, 108];
 
+    /**
+     * @param list<int> $domainIds domaines cochés, triés et dédoublonnés — vide = aucun filtre.
+     *        **Ils sont en UNION** (« au moins un des domaines cochés »), pas en intersection :
+     *        c'est ce que « filtrer sur Fury et Calm » veut dire pour qui parcourt un catalogue,
+     *        et c'est ce que les puces disent une par une. L'autre lecture — « les cartes dont
+     *        TOUS les domaines sont dans ma paire » — est l'**identité de deck** (103.1.b) ;
+     *        `RiftboundCatalogFilter::$identityDomainIds` la porte déjà, pour le deckbuilder,
+     *        et c'est un critère dérivé d'une Legend, jamais un critère qu'on coche ici.
+     */
     public function __construct(
         public ?int $gameId = null,
         public ?int $cardSetId = null,
         public ?string $search = null,
         public ?string $originId = null,
-        public ?int $domainId = null,
+        public array $domainIds = [],
         public ?int $classificationId = null,
         public string $legality = self::LEGALITY_ALL,
         public string $sort = self::DEFAULT_SORT,
@@ -97,7 +106,7 @@ final readonly class CardListFilter
             self::identifier($query['set'] ?? null),
             $search !== '' ? $search : null,
             $originId !== '' ? $originId : null,
-            self::identifier($query['domain'] ?? null),
+            self::identifiers($query['domain'] ?? null),
             self::identifier($query['type'] ?? null),
             is_string($legality) && isset(self::LEGALITIES[$legality]) ? $legality : self::LEGALITY_ALL,
             is_string($sort) && isset(self::SORTS[$sort]) ? $sort : self::DEFAULT_SORT,
@@ -113,7 +122,7 @@ final readonly class CardListFilter
             || $this->cardSetId !== null
             || $this->search !== null
             || $this->originId !== null
-            || $this->domainId !== null
+            || $this->domainIds !== []
             || $this->classificationId !== null
             || $this->legality !== self::LEGALITY_ALL
             || $this->sort !== self::DEFAULT_SORT
@@ -127,7 +136,11 @@ final readonly class CardListFilter
      *
      * `page` is deliberately absent: the caller always sets it.
      *
-     * @return array<string, int|string>
+     * `domain` sort en **tableau** dès qu'il est posé, y compris à un seul élément :
+     * `path()` le sérialise en `domain[0]=4`, forme que `fromQuery()` relit. Rendre un
+     * scalaire quand il n'y en a qu'un donnerait deux formes d'URL pour un même état.
+     *
+     * @return array<string, int|string|list<int>>
      */
     public function toQuery(): array
     {
@@ -136,14 +149,46 @@ final readonly class CardListFilter
             'set' => $this->cardSetId,
             'q' => $this->search,
             'origin' => $this->originId,
-            'domain' => $this->domainId,
+            'domain' => $this->domainIds === [] ? null : $this->domainIds,
             'type' => $this->classificationId,
             'legality' => $this->legality === self::LEGALITY_ALL ? null : $this->legality,
             'sort' => $this->sort === self::DEFAULT_SORT ? null : $this->sort,
             'per' => $this->perPage === self::PER_PAGES[0] ? null : $this->perPage,
         ];
 
-        return array_filter($parameters, static fn (int|string|null $value): bool => $value !== null);
+        return array_filter($parameters, static fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * Une liste d'ids positifs, dédoublonnée et **triée**.
+     *
+     * Accepte un scalaire aussi bien qu'un tableau, donc `?domain=4` continue de marcher à
+     * côté de `?domain[]=4&domain[]=6` : c'est la forme des liens écrits à la main et des
+     * signets posés avant cette task. Même contrat que
+     * `RiftboundCatalogFilter::identifiers()`, qui l'avait déjà pour le catalogue du
+     * deckbuilder — deux vues qui lisent la même clef de la même façon.
+     *
+     * Le tri est ce qui rend l'URL et l'ordre des puces indépendants de l'ordre de clic :
+     * `domain[]=6&domain[]=4` et `domain[]=4&domain[]=6` sont le même filtre, donc la même
+     * URL après un aller-retour.
+     *
+     * @return list<int>
+     */
+    private static function identifiers(mixed $value): array
+    {
+        $values = is_array($value) ? $value : [$value];
+        $ids = [];
+
+        foreach ($values as $candidate) {
+            $id = self::identifier($candidate);
+            if ($id !== null) {
+                $ids[$id] = $id;
+            }
+        }
+
+        sort($ids);
+
+        return $ids;
     }
 
     /** A positive integer id, or null — `0`, `''` and `abc` all mean "no filter". */

@@ -26,6 +26,7 @@ final class CardListFilterTest extends TestCase
         self::assertNull($filter->cardSetId);
         self::assertNull($filter->search);
         self::assertNull($filter->originId);
+        self::assertSame([], $filter->domainIds);
         self::assertSame(CardListFilter::LEGALITY_ALL, $filter->legality);
         self::assertSame(CardListFilter::DEFAULT_SORT, $filter->sort);
         self::assertSame(1, $filter->page);
@@ -40,7 +41,7 @@ final class CardListFilterTest extends TestCase
             'set' => '3',
             'q' => '  Yasuo ',
             'origin' => ' OGN-001 ',
-            'domain' => '4',
+            'domain' => ['4'],
             'type' => '5',
             'legality' => CardListFilter::LEGALITY_BANNED,
             'sort' => 'set_desc',
@@ -52,7 +53,7 @@ final class CardListFilterTest extends TestCase
         self::assertSame(3, $filter->cardSetId);
         self::assertSame('Yasuo', $filter->search);
         self::assertSame('OGN-001', $filter->originId);
-        self::assertSame(4, $filter->domainId);
+        self::assertSame([4], $filter->domainIds);
         self::assertSame(5, $filter->classificationId);
         self::assertSame(CardListFilter::LEGALITY_BANNED, $filter->legality);
         self::assertSame('set_desc', $filter->sort);
@@ -94,9 +95,45 @@ final class CardListFilterTest extends TestCase
 
         self::assertNull($filter->gameId);
         self::assertNull($filter->cardSetId);
-        self::assertNull($filter->domainId);
+        self::assertSame([], $filter->domainIds);
         self::assertNull($filter->classificationId);
         self::assertFalse($filter->isActive());
+    }
+
+    /**
+     * `domain` est le seul critère à valeurs MULTIPLES : on coche plusieurs domaines et la
+     * liste rend les cartes qui en portent au moins un (§10.2, ⚖️ n°1 de la task-66).
+     *
+     * Les deux formes doivent coexister, et c'est ce qui est verrouillé ici : `domain=4`
+     * reste valide — c'est ce qu'écrivent les liens d'une fiche de jeu et les signets posés
+     * avant cette task — à côté du `domain[]=4&domain[]=6` que le formulaire soumet.
+     */
+    public function test_the_domain_criterion_reads_one_value_as_well_as_several(): void
+    {
+        self::assertSame([4], CardListFilter::fromQuery(['domain' => '4'])->domainIds);
+        self::assertSame([4, 6], CardListFilter::fromQuery(['domain' => ['4', '6']])->domainIds);
+        self::assertTrue(CardListFilter::fromQuery(['domain' => ['4']])->isActive());
+    }
+
+    /**
+     * Trié et dédoublonné : deux clics dans un ordre ou dans l'autre sont le MÊME filtre,
+     * donc la même URL après un aller-retour, et le même ordre de puces. Sans le tri, la
+     * pagination fabriquerait une seconde URL pour un état identique.
+     */
+    public function test_domains_are_deduplicated_and_sorted(): void
+    {
+        self::assertSame([4, 6], CardListFilter::fromQuery(['domain' => ['6', '4', '6']])->domainIds);
+    }
+
+    /**
+     * Une valeur invalide au milieu d'une liste ne fait pas tomber les autres : elle est
+     * ignorée, comme un `domain=abc` seul l'était déjà. Une URL éditée à la main ne doit ni
+     * lever, ni vider le filtre.
+     */
+    public function test_an_unusable_domain_is_dropped_without_taking_the_others_with_it(): void
+    {
+        self::assertSame([4], CardListFilter::fromQuery(['domain' => ['abc', '4', '0', '-2']])->domainIds);
+        self::assertSame([], CardListFilter::fromQuery(['domain' => ['abc']])->domainIds);
     }
 
     /**
@@ -150,7 +187,7 @@ final class CardListFilterTest extends TestCase
             'set' => '3',
             'q' => 'Yasuo',
             'origin' => 'ogn-001',
-            'domain' => '4',
+            'domain' => ['4', '6'],
             'type' => '5',
             'legality' => CardListFilter::LEGALITY_LEGAL,
             'sort' => 'set',
@@ -161,6 +198,7 @@ final class CardListFilterTest extends TestCase
         $roundTripped = CardListFilter::fromQuery($filter->toQuery());
 
         self::assertEquals($filter, $roundTripped);
+        self::assertSame([4, 6], $roundTripped->domainIds);
         self::assertArrayNotHasKey('page', $filter->toQuery());
     }
 
