@@ -342,10 +342,25 @@ final class CostModifierShape
     }
 
     /**
-     * 131.4 — ce que la passive exige de sa SOURCE, réévalué à chaque calcul.
+     * 131.4 — ce que la passive exige de sa SOURCE **ou de son contrôleur**, réévalué à chaque
+     * calcul.
      *
      * Le dictionnaire est **fermé** (`BoardPredicate` `#ferme`) : trois conditions nommées que le
-     * plateau sait honorer sans rien stocker, et tout le reste refusé par son nom.
+     * plateau sait honorer sans rien stocker, l'XP du contrôleur depuis la task-64, et tout le
+     * reste refusé par son nom.
+     *
+     * <a id="lxp-est-lue-avant-le-nom"></a>
+     * ## L'XP est lue AVANT les conditions nommées, et ce n'est pas un ordre de préférence
+     *
+     * Un `[Level N]` n'est pas une condition `named` : la grammaire l'a **désucré** en comparaison
+     * (`XpConditionShape` `#la-grammaire-a-desucre`), donc il n'a aucun `conditionId` sous lequel se
+     * ranger. Le tester en premier lui donne son propre préfixe de refus (`condition:xp:*`) plutôt
+     * que de le laisser tomber dans `condition:{kind}`, où trois formes très différentes se
+     * confondaient.
+     *
+     * **Le prédicat est le MÊME objet que celui de la passive de Level** (`XpConditionShape`
+     * `#deux-lecteurs`) : une carte dont le niveau baisse le prix et monte la Might ne peut pas
+     * appliquer ses deux moitiés à deux seuils différents.
      *
      * @throws EffectNotCompilable
      */
@@ -353,6 +368,14 @@ final class CostModifierShape
     {
         if ($condition === null) {
             return null;
+        }
+
+        // 824.1.c — `#lxp-est-lue-avant-le-nom`. La portée est vérifiée par le lecteur partagé, qui
+        // exige le CONTRÔLEUR (824.1.b.1, « *while **you** have* ») là où les trois conditions
+        // nommées ci-dessous interrogent la SOURCE : ce sont deux sujets et non deux écritures du
+        // même, d'où le `return` avant le contrôle de `of.reference.role`.
+        if (XpConditionShape::isXpCondition($condition)) {
+            return XpConditionShape::predicateFor($condition, self::PREFIX.':condition:xp:');
         }
 
         if (!is_array($condition) || ($condition['kind'] ?? null) !== 'named') {
