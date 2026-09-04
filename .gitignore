@@ -9,6 +9,8 @@ vendor/
 
 locale/
 
+.claude/worktrees/*
+
 # Card artwork mirrored from the publisher CDN by `{game}:game:create` — regenerable,
 # and far too heavy to track.
 /public/images/game/*/cards/
