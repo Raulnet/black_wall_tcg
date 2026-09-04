@@ -485,7 +485,7 @@ se justifie à chaque fois dans le docblock de la constante, pas ici. Trois règ
   `GrantableKeywords::from()`, `TriggeredKeyword::from()`) : un snapshot écrit par un moteur plus
   récent n'est jamais lu à moitié.
 
-**La dernière est la 1.30.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
+**La dernière est la 1.31.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
 jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
@@ -510,3 +510,4 @@ jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 | **1.28** | 2026-08-31 | task-55 | aucun objet n'est un token, et aucun token n'a été créé | [0030](../docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md) |
 | **1.29** | 2026-09-03 | task-57 | aucune capacité n'est écrite par un mot-clef | [0031](../docs/adr/0031-schema-1-29-sourcekeyword.md) |
 | **1.30** | 2026-09-04 | task-58 | tout arrêt est une résolution, un coût de base, une cible ou un coût optionnel — `suspended.stage` gagne `"mode"` (355.3), le rang retenu vit dans `ChainItem::$choices` et l'effet n'est stocké nulle part | [task-58](../docs/tasks/task-58-les-choix-de-letape-2.md) |
+| **1.31** | 2026-09-04 | task-61 | tout arrêt est une résolution, un coût de base, une cible, un coût optionnel ou un mode — `suspended.stage` gagne `"predict"` (436.1), et c'est lui qui décide **quel énumérateur** répond (une main, 422.1.a, ou le dessus du Main Deck) ; les cartes regardées ne sont stockées nulle part | [task-61](../docs/tasks/task-61-hunt-quick-draw-vision.md) |

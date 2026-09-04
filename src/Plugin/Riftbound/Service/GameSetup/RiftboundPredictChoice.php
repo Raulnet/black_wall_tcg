@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * |---|---|---|
  * | **où** | la main du choisissant (108.7) | le dessus de son Main Deck (108.2.a) |
  * | **le geste** | défausser (422) | recycler (416) |
- * | **zéro** | interdit (422.4, « *as many as possible* ») | **une réponse** (436.1.a, « *including zero* ») |
+ * | **zéro** | interdit (422.4, « *as many as possible* ») | **une réponse** (436.1.a, « *any number of them* ») |
  * | **la sortie** | `remaining` tombe à zéro | ça, **ou** `predict:{rang}:keep` |
  *
  * <a id="rien-nest-stocke"></a>
@@ -85,7 +85,7 @@ final readonly class RiftboundPredictChoice
 
         return [
             'suspended' => $suspended,
-            // 436.1.a — « *including zero* » : le renoncement est une entrée de la MÊME offre, le
+            // 436.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre, le
             // précédent de `basecost:decline:` (383.3.a). Il est posé en QUEUE pour que
             // `first_card_in_hand` — une politique qui prend la première — ne renonce pas par
             // accident : une politique qui garde doit le dire, et c'est `keeps_top_card`.

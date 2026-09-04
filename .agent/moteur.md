@@ -47,7 +47,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
 | `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) | `first_legal_target` |
-| `choice` | 422.1.a / 383.3.b / 355.3 | une carte de la main à désigner ; un coût de base ; un **mode** à puces | `first_card_in_hand` ; `first_mode` |
+| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
 
@@ -175,10 +175,20 @@ gagne le mot-clef) s'y ajoutera de la même façon le jour où la `FacedownZone`
 
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
 l'instruction au lieu de l'exécuter, le plateau porte l'arrêt (`SuspendedResolution`, schéma 1.15) et
-`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des cinq arrêts**
-est ouvert (`SuspensionStage`, schéma 1.30) — cinq moments écrivent le même objet, donc rien d'autre
-ne le dirait. Ce qui reste NON payé de la 419.3 est le **paiement** en cours de résolution et le
+`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des six arrêts**
+est ouvert (`SuspensionStage`, schéma 1.31) — six moments écrivent le même objet, donc rien d'autre
+ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand deux zones privées posent la
+même question. Ce qui reste NON payé de la 419.3 est le **paiement** en cours de résolution et le
 **rejeu depuis une zone**, tous deux sans occupant exécutable.
+
+**Ce que la 436.1 ajoute au genre `choice`** : `[Vision]` (817) et les 26 nœuds `predict` du corpus
+font regarder le dessus du **Main Deck** (108.2.a) et choisir ce qu'on y recycle (416) —
+`SuspensionStage::Predict`, un énumérateur à lui (`RiftboundPredictChoice`), et **une réponse de plus
+dans la même offre** : `predict:{rang}:keep`, parce que la 436.1.a écrit que **zéro est une réponse**
+là où la 422.4 impose l'inverse. Rien des cartes regardées n'est stocké — recycler l'une d'elles
+l'envoie au fond, donc le dessus se referme tout seul. Les trois mots-clefs synthétisés de la
+task-61 (`[Hunt]` 823, `[Quick-Draw]` 819, `[Vision]` 817), leurs sujets et leurs écarts nommés :
+[task-61](../docs/tasks/task-61-hunt-quick-draw-vision.md).
 
 **Ce que la 355.3 ajoute au genre `choice`** : le contrôleur d'un item **Pending** tranche une liste
 à puces avant tout ciblage, `SuspensionStage::Mode` se lit **avant** `Target` (un mode décide

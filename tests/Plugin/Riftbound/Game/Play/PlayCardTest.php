@@ -651,7 +651,8 @@ final class PlayCardTest extends TestCase
      * ```
      * 436.1.   … looking at a single card from the top of the Main Deck and choosing whether or
      *          not to Recycle it.
-     * 416.4.a. Cards Recycled to the Main Deck are placed on the bottom of it.
+     * 416.1.   … takes one or more cards from a specific zone and then puts it on the bottom of
+     *          the corresponding deck.
      * ```
      *
      * Ce que ce test mesure et que celui de la 422.1.a ne peut pas : la carte recyclée part au
@@ -691,11 +692,11 @@ final class PlayCardTest extends TestCase
         self::assertSame(
             'p0:deck:3',
             $game->player(0)->mainDeck->cards()[0]->instanceId,
-            'rule 416.4.a : au FOND, donc le dessus s’est refermé',
+            'rule 416.1 : au FOND, donc le dessus s’est refermé',
         );
         self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.5, lue pour la 436');
 
-        // 436.1.a — « *including zero* » : le reste est gardé, et la question se referme.
+        // 436.1.a — « *any number of them* » : le reste est gardé, et la question se referme.
         $play->keepPredicted($game, 0);
 
         self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 436.1.a');

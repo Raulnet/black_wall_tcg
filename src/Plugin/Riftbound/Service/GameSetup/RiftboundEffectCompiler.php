@@ -4006,7 +4006,7 @@ final readonly class RiftboundEffectCompiler
      * ```
      * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 436.3.a. If no number is specified, X is 1.
+     * 436.3.a. If omitted, X is presumed to be 1.
      * ```
      *
      * **La grammaire écrit la même chose de trois façons, mesuré sur les 26 nœuds du corpus** —

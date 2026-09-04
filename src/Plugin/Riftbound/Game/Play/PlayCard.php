@@ -1174,14 +1174,15 @@ final readonly class PlayCard
      * ```
      * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 416.4.a. Cards Recycled to the Main Deck are placed on the bottom of it.
+     * 416.1.   … takes one or more cards from a specific zone and then puts it on the bottom of
+     *          the corresponding deck.
      * ```
      *
      * Le jumeau de `discard()` : même grain (une carte par appel, 436.1 disant « *a single card* »),
      * même refus inter-sièges doublé, et **elle ne reprend pas la résolution** non plus.
      *
      * **Ce que la carte recyclée devient rend la question suivante juste sans un mot de code** :
-     * elle part au FOND du deck (416.4.a), donc les `remaining - 1` cartes du dessus sont exactement
+     * elle part au FOND du deck (416.1), donc les `remaining - 1` cartes du dessus sont exactement
      * celles qu'il reste à regarder — c'est pour ça que rien n'est stocké
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice} `#rien-nest-stocke`).
      *
@@ -1209,7 +1210,7 @@ final readonly class PlayCard
     }
 
     /**
-     * **436.1.a — « *including zero* » : le contrôleur garde ce qu'il a vu et la question se ferme.**
+     * **436.1.a — « *any number of them* » : le contrôleur garde ce qu'il a vu et la question se ferme.**
      *
      * La seule réponse de ce moteur qui ne désigne rien et referme quand même. Elle est une
      * **réponse** et pas une absence de geste : le journal la consigne dans la même offre que les

@@ -173,7 +173,8 @@ enum SuspensionStage: string
      * ```
      * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 436.1.a. … recycles any number of them, including zero …
+     * 436.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
+     *          before putting the rest back on top of their Main Deck in any order.
      * 436.4.   … as many as possible …
      * ```
      *
@@ -185,7 +186,7 @@ enum SuspensionStage: string
      * dérivation d'un fait que le plateau porte déjà.
      *
      * **Zéro est une RÉPONSE ici et une seule fois dans ce dossier** : la 436.1.a écrit
-     * « *including zero* » là où la 422.4 impose de défausser autant que possible. La sortie
+     * « *any number of them* » là où la 422.4 impose de défausser autant que possible. La sortie
      * s'appelle `predict:{rang}:keep` et vit dans la MÊME offre que les `choice:`, le précédent de
      * `basecost:decline:` (383.3.a).
      */

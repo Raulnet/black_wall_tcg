@@ -2897,7 +2897,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * ```
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 436.3.a.   If no number is specified, X is 1.
+     * 436.3.a.   If omitted, X is presumed to be 1.
      * ```
      *
      * Une valeur de mot-clef est une **caractéristique** (823.2) : elle se relit, elle ne se pose

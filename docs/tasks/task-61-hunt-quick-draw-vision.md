@@ -188,3 +188,217 @@ daté de la task-43 T2 sur la portée `self`) ; `spend_xp` (0 nœud) et les acti
 (`Crowd Favorite`, un coût non standard de la 357.2 payé en XP — task-29 T2 n'en connaît que trois) ;
 la remise en ordre des cartes prédites (436.1.a, X > 1) ; les passives sur une zone hors Board
 (`Jax`) ; `unemitted_event: recycle` (task-60 bis) ; tout JS/CSS.
+
+---
+
+## LIVRÉE — 2026-09-04
+
+Trois tranches, une par mot-clef, commitées séparément :
+
+| Tranche | Commit | Ce qui est écrit |
+|---|---|---|
+| T1 — `[Hunt]` (823) | `0d50db9` | `TriggeredKeyword::Hunt`, l'oreille sur `conquered` **et** `held` posée sur les **participants** (466.3.c), les participants donnés à `held` par `ScoreHolds`, le handler `gain_xp` (730.1), `projection.seats[i].xp` (729.2), `TriggeredKeyword::carriesAmount()` |
+| T2 — `[Quick-Draw]` (819) | `23b4d76` | la Reaction inhérente lue dans `isReaction()` (819.1.b), la synthèse d'un `attach` sur le `card_played` de la carte elle-même (819.1.c), le porteur en **cible** (818.1.b.1) |
+| T3 — `[Vision]` (817) + `predict` (436) | `30592a3` | `ExecutableEffect::Predict`, `SuspensionStage::Predict` (schéma **1.31**), `RiftboundPredictChoice`, l'action `predict:{rang}:keep` (436.1.a), `PlayCard::recyclePredicted()`/`keepPredicted()`, `PredictPolicy` + `keeps_top_card`, `TriggeredKeyword::Vision` |
+
+### Ce que la task a écrit, et ce qu'elle a refusé
+
+**Le sujet d'un déclenchement synthétisé change d'un mot-clef à l'autre, et c'est la seule chose à
+ne pas confondre** : `[Hunt]` écoute un **participant** du fait (466.3.c — ce qui conquiert est une
+unité, alors que `sourceInstanceId` porte le **Battlefield**, la localité que le « *here* » de la
+359.3.f.1 compare) ; `[Quick-Draw]` et `[Vision]` écoutent la **source** (383.4.a, « *when you play
+it* »). Deux sujets, un seul mécanisme — celui de la task-57.
+
+**`gain_xp` et `predict` sont les deuxième et troisième handlers du dossier dont la règle n'est pas
+une Game Action 4xx**, après `return` (124.1) : la 730 est une règle de **ressource**, la 436.2 fait
+de Predict une **Limited Action**. `ExecutableEffectTest` porte deux exceptions **nommées** plutôt
+qu'un motif relâché.
+
+**`predict` est le SECOND effet à suspendre une résolution**, et l'axe est **distinct** de
+`choosesFromHand()` plutôt que partagé. Trois choses les séparent, et confondre la troisième aurait
+fait défausser une carte que personne n'a tirée :
+
+| | 422.1.a — la défausse | 436.1 — la prédiction |
+|---|---|---|
+| **où** | la main (108.7) | le dessus du Main Deck (108.2.a) |
+| **le geste** | défausser (422) | recycler (416) |
+| **zéro** | interdit — la 422.4 impose « *as many as possible* » | **une réponse**, que la 436.1.a écrit (« *any number of them* ») |
+
+**Rien des cartes regardées n'est stocké** : ce sont les `remaining` premières du Main Deck,
+recomputées à chaque question. C'est **exact et ne peut pas vieillir** parce que recycler l'une
+d'elles l'envoie au **fond** (416.1) — le dessus se referme tout seul, et le compte dû décroît du
+même pas.
+
+### Les écarts au cadrage, nommés
+
+| Point du cadrage | Ce qui est écrit | Pourquoi |
+|---|---|---|
+| « aucun schéma attendu » | **le schéma monte à 1.31** | `suspended.stage` gagne `"predict"`. Une **valeur de plus dans un champ existant** est une montée comme une autre (ADR 0023, 0027, 0029, 0033), et c'est ce qui décide **quel énumérateur** répond sans recompiler l'effet — la seconde dérivation que ce dossier refuse partout |
+| point 8, « l'entrée sur le Board » (817.1.c) | **`card_played` seul**, et l'écart est daté | aucun émetteur d'entrée n'existe : un token créé (439) et un objet `return`é (124.1) n'ouvrent aucun événement. Le moteur offre **moins** que la règle, ce qui est sûr |
+| point 8, « 817.2 : chaque instance part séparément » | **aucun occupant**, mesuré | `KeywordsResolver::has()` rend un **booléen** ; aucune carte n'imprime `[Vision]` deux fois (13 nœuds / 13 cartes) ; le seul accordeur (`Gemcraft Seer`) passe par `friendlyGrants()`, que `has()` ne lit **délibérément** pas (`#pas-la-passive-amie`). Ce qu'il faudra le jour venu est un **compteur** sur `has()`, pas une seconde boucle |
+| point 9, « `asksForACardInHand()` … le renommer si son nom ment » | **un prédicat de plus**, `asksForACardOnTopOfTheDeck()`, et le nom de l'autre reste vrai | avec un `SuspensionStage` à lui, `asksForACardInHand()` répond **non** pour une prédiction : il ne ment plus, donc il n'y a rien à renommer. Élargir le sens de « zone privée » aurait obligé chaque lecteur à redemander *laquelle* |
+| point 10, « les 11 nœuds `predict` le partagent » | **26 nœuds sur 26 cartes**, en **trois** orthographes | le cadrage comptait les cartes au **premier** refus (`unsupported_effect: predict` ×11) ; le corpus porte 26 nœuds, dont 17 écrivent le nombre dans un `target` « *exactly N du dessus du main_deck* ». Cette forme est **lue** et non refusée — elle ne dit rien de plus que ce que la 436.1 impose déjà — sinon deux tiers du corpus seraient restés dehors pour une différence d'orthographe |
+| mesure d'entrée du cadrage (31/180/969) | **32/185/963** | la base du worktree est `05de50a` (après la task-60) et non le `c37be79` du cadrage. L'écart est **entièrement** celui que la task-60 publie |
+
+## Mesures
+
+<a id="hunt-remesure"></a>
+### T1 — `[Hunt]` (823) : la somme est CLOSE, 25 = 4 + 21
+
+Mesure d'entrée **REJOUÉE** sur la base du worktree (`05de50a`) : **32 / 185 / 963**, `inert` 7 —
+et non le 31/180/969 du cadrage, écart entièrement dû à la task-60.
+
+| | avant | après |
+|---|---|---|
+| compilent un effet | 32 | **32** |
+| exécutables sans rien exécuter | 185 | **189** |
+| refusées | 963 | **959** |
+| déclencheurs neutralisés (`inert`) | 7 | **7** |
+
+**Les 25 refus qui disparaissent, un par un** — `unsupported_keyword: hunt` (15) et
+`unsupported_effect: gain_xp` (10) :
+
+| Où elles vont | Compte |
+|---|---|
+| **entrent** (exécutables sans rien exécuter) | **4** |
+| `activated_cost:xp` (les activations « *Spend 2 XP:* », hors périmètre) | +9 |
+| `static:condition:comparison` (`[Level X]`, 824 — hors périmètre) | +6 |
+| `cost_gated:optional:resource:xp` | +3 |
+| `static:operation:grant_permission` | +1 |
+| `static:triggered` | +1 |
+| `binary` | +1 |
+| **total plus profond** | **21** |
+
+4 + 21 = **25**. Les deux listes de corpus (`#deux-listes`) gagnent **deux** cartes chacune :
+`unl-092-219` (un `gain_xp` déclenché sur `card_played`) et `unl-100-219` (`[Hunt 3]` nu, la
+candidate que le cadrage nommait `Voracious Gromp`).
+
+**Aucune carte à `[Hunt]` n'est jouée par un deck du corpus**, mesuré : les 36 listes ne contiennent
+ni `Demacian Diplomat` ni `Voracious Gromp`. **L'XP gagné par partie est donc structurellement 0**,
+et ce n'est pas une politique qui l'explique — c'est le corpus de decks.
+
+<a id="quick-draw-remesure"></a>
+### T2 — `[Quick-Draw]` (819) : 6 = 3 + 3
+
+| | avant | après |
+|---|---|---|
+| compilent un effet | 32 | **32** |
+| exécutables sans rien exécuter | 189 | **192** |
+| refusées | 959 | **956** |
+| `inert` | 7 | **7** |
+
+`unsupported_keyword: quick_draw` (4) et `grant_keyword:quick_draw` (2) disparaissent :
+
+| Carte | Où elle va |
+|---|---|
+| `Long Sword` (sfd-022-221) | **entre** |
+| `Sterak's Gage` (sfd-056-221) | **entre** |
+| `Cloth Armor` (sfd-064-221) | **entre**, et c'est la seule **payable** sur le plateau de runes Mind de `#deux-listes` |
+| `Spinning Axe` (sfd-186-221) | plus profond — `activated_cost:power_without_domain` |
+| `Jax, Unmatched` (sfd-054-221 / sfd-054a-221) | plus profond — `static:target:zone`, la passive sur une zone **hors Board** que le cadrage écartait nommément |
+
+3 + 3 = **6**. `Spinning Axe` porte **aussi** `[Temporary]` : c'est le **premier cas de deux
+mots-clefs synthétisés sur une carte**, et `sourceKeyword` les distingue par construction (deux
+boucles du détecteur, un `keyword:` chacune). Le cas est **éprouvé** sur un couple `[Quick-Draw]` +
+`[Vision]` monté à la main, la 383.3.d faisant attendre l'ordre plutôt que placer.
+
+<a id="vision-remesure"></a>
+### T3 — `[Vision]` (817) et `predict` (436) : 25 = 9 + 16
+
+| | avant | après |
+|---|---|---|
+| compilent un effet | 32 | **34** |
+| exécutables sans rien exécuter | 192 | **199** |
+| refusées | 956 | **947** |
+| `inert` | 7 | **7** |
+| `Boardgame::SCHEMA_VERSION` | 1.30 | **1.31** |
+
+`unsupported_effect: predict` (11), `unsupported_keyword: vision` (13) et
+`grant_keyword:vision` (1) disparaissent :
+
+| Où elles vont | Compte |
+|---|---|
+| **sortent du refus** (2 jouables + 7 exécutables sans rien exécuter) | **9** |
+| `unemitted_event: recycle` 2 → 5 | +3 |
+| `static:conditional` 4 → 6 | +2 |
+| `conditional:logical` 3 → 5 | +2 |
+| `optional:banish` 0 → 2 | +2 |
+| `static:optional`, `static:target:filter:tags`, `place_in_zone`, `predict.target:zone`, `cost_gated`, `optional:recycle`, `optional:reveal` | +1 chacun |
+| **total plus profond** | **16** |
+
+9 + 16 = **25**. Les cartes qui entrent aux deux listes de `#deux-listes` : `ogn-086-298`,
+`ogn-100-298`, `ogn-171-298`, `unl-062-219`, `unl-161-219`, `unl-224-219`, `ven-047-166`,
+`ven-056-166` — plus `unl-063-219` sur la seule liste « une unité au Battlefield ».
+
+**`unemitted_event: recycle` monte de 2 à 5, et c'est une BONNE nouvelle** au sens de
+`.agent/moteur.md` : les écoutantes de `recycle` (`Karma, Channeler`) gagnent un producteur
+fréquent, donc elles redeviennent refusées. **Hors périmètre nommé** — c'est la task-60 bis.
+
+**Trois compteurs datés ont bougé et ont été relus plutôt que corrigés** :
+`RiftboundActivationWindowsTest` passe de 2 à **3** capacités atteignant réellement les fenêtres
+(338.1.a / 347.1) ; `RiftboundUseRestrictionTest` de 8 à **9** Dependent Abilities qui compilent ;
+et la somme close des `optional:` de `RiftboundPlayableCardsTest` de **33 à 37**, avec deux lignes
+nommées de plus (`optional:banish`, `optional:recycle`) — le mouvement de Ganking, d'Ambush,
+d'Accelerate, de Deflect et de Tank une sixième fois.
+
+<a id="duree-cpu-61"></a>
+### La remesure CPU contre CPU — la paire de référence ne bouge PAS, et une seconde paire JOUE les trois mécaniques
+
+`Lux Proving Grounds` / `Garen Proving Grounds`, 30 graines, `deck_plan` des deux côtés :
+
+| | task-60 (`05de50a`) | task-61 (`30592a3`) |
+|---|---|---|
+| demi-tours (min / max / moy / σ) | 17 / 40 / 23,7 / σ 4,9 | **17 / 40 / 23,7 / σ 4,9** |
+| terminées | 30/30 | **30/30** |
+| victoires | — | **24 / 6** |
+| pas au total | — | **12 645** |
+
+**Aucune colonne ne bouge, et c'est le résultat attendu** : ces deux listes ne contiennent aucune
+des quinze cartes entrantes. La mesure vaut comme **non-régression**, jamais comme démonstration.
+
+**La paire qui démontre est choisie sur ce que les decks JOUENT** —
+`Ornn Poro Attack Force` / `Annie Proving Grounds`, 30 graines, `deck_plan` des deux côtés :
+
+| | valeur |
+|---|---|
+| demi-tours (min / max / moy / σ) | 17 / 61 / 29,0 / σ 11,9 |
+| terminées | **30/30** |
+| victoires | 14 / 16 (sans gagnant : 0) |
+| pas au total | 12 693 |
+| **`attach` résolus** (819.1.c, la synthèse de `[Quick-Draw]`) | **69** |
+| **`predict` résolus** (436.1, la synthèse de `[Vision]`) | **52** |
+| décisions `choice` (422.1.a **et** 436.1) | **100** |
+| `create_object` / `deal_damage` / `draw` | 25 / 49 / 152 |
+| Burn Out | 1 |
+
+**Les trois mécaniques partent dans de vraies parties**, et les 30 se terminent : c'est ce qu'une
+remesure CPU contre CPU peut démontrer et qu'aucun test unitaire ne dit. **La part de `keep` est de
+100 %** — `keeps_top_card` ne recycle jamais, donc les 52 prédictions se referment toutes par la
+sortie de la 436.1.a, et c'est un **aveu publié** plutôt qu'un résultat.
+
+**L'XP gagné par partie est 0 sur les deux paires**, par construction : aucune liste du corpus ne
+porte une carte à `[Hunt]` que cette task fait entrer.
+
+## Journal des .agent
+
+| Fichier | Ce qui a bougé |
+|---|---|
+| `.agent/database.md` | la ligne **1.31** du tableau des schémas — `suspended.stage` gagne `"predict"` |
+| `.agent/routing.md` | `seats[i].xp` dans le tableau de `projection` ; la **troisième** source de `choice` et son action `predict:{rang}:keep` dans le tableau d'`awaiting.detail` et dans la liste des identifiants composés |
+| `.agent/moteur.md` | le tableau d'`AwaitingKind` (la troisième question de `choice`, la politique `keeps_top_card`), le compte des arrêts (**six**), et le renvoi vers ce dossier |
+| `.agent/plateau.md` | deux remontées au design — l'**XP** servi et non dessiné, et la **porte navigateur** d'une prédiction (le module `discard.js` ne connaît ni le deck ni `keep`) |
+| `.agent/mesures.md` | régénéré (`make measures-index`) |
+
+**Ce qui n'a PAS bougé et méritait d'être vérifié** : le `CLAUDE.md` racine ne publie plus de
+relevé de couverture depuis la task-62, donc son bloc `effects:coverage` est inchangé.
+`EffectDictionary.json` gagne une seule chose — `gain_xp` passe de la catégorie `OTHER` à
+`RESOURCE` (729, « *XP is a resource* ») ; sa règle 730.1 y était déjà citée.
+
+## Hors périmètre — confirmé au terme de la task
+
+`[Weaponmaster]` (821) ; `[Level X]` (824) — **écrivable désormais**, l'XP ayant un écrivain, et
+c'est la task-suivante la plus proche : les 6 cartes qui sont tombées sur
+`static:condition:comparison` sont exactement sa population ; `activated_cost:xp` (9 cartes, les
+« *Spend 2 XP:* » de la 357.2) ; la **remise en ordre** des cartes prédites (436.1.a, X > 1 — sans
+occupant, X vaut 1 ou 2 partout au corpus) ; les passives sur une zone hors Board (`Jax`) ;
+`unemitted_event: recycle` (task-60 bis, **passé de 2 à 5**) ; tout JS et tout CSS.

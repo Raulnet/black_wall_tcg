@@ -121,7 +121,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
      * 816.2. Multiple instances of Temporary are redundant.
      * 819.2. Quick-Draw has no effect beyond the first instance.
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 436.3.a.   If no number is specified, X is 1.
+     * 436.3.a.   If omitted, X is presumed to be 1.
      * ```
      *
      * `GrantableKeyword` `#pas-de-predicat` dit que **la famille EST le prédicat** : un

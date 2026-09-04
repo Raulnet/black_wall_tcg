@@ -59,7 +59,8 @@ final readonly class RiftboundChoiceActions
      * **436.1.a — « je garde le reste »**, le préfixe de la SORTIE d'une prédiction.
      *
      * ```
-     * 436.1.a. … recycles any number of them, including zero …
+     * 436.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
+     *          before putting the rest back on top of their Main Deck in any order.
      * ```
      *
      * **Un verbe à lui et pas un `choice:`**, pour la raison qui distingue déjà `basecost:decline:`

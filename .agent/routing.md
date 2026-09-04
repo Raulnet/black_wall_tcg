@@ -192,6 +192,7 @@ repli sur « lecture seule ».
 | `pay` | `{energy, power}`, plus `paidWith[]` et `anyPower` quand ils s'appliquent | non (166.3) | c'est le **reste-à-payer** du Total Cost (356) RÉSOLU — l'imprimé, plus les coûts additionnels déclarés (356.2), plus les surcoûts (356.3), moins les remises (356.4) que le plateau porte, borné à zéro (356.6). Un client qui lirait le coût de la carte taperait une rune de trop ou de moins ; le nombre servi est celui que `PlayCard::complete()` repaiera, calculé par le **même** site (`.agent/moteur.md#le-total-cost`). `paidWith` porte les coûts non standard d'une capacité (357.2) en **identifiants** et jamais en phrases ; `anyPower` un Power payable dans n'importe quel domaine (809.1.c.1), qui n'entre **pas** dans `power` — les clefs de `power` sont le vocabulaire fermé des **domaines**, et « n'importe lequel » n'en est pas un. Les deux sont **ABSENTES** quand rien ne s'applique, jamais `[]` ni `0` |
 | `target` | `{stepIndex, source, candidates[]}` | non (107.1.d, 328) | aucune candidate ne porte d'`id` — le navigateur compose `target:{stepIndex}:{instance}` ; c'est une **projection** de l'offre, jamais une seconde énumération ; `stepIndex` vaut le rang de l'instruction qui cible, pas 0 par convention |
 | `choice` (422.1.a, 383.3.b) | `{stepIndex, remaining, source, candidates[]}` | **OUI** — la clef est ABSENTE pour l'autre siège | les candidates sont une **main** (108.7), et la 422.1.a dit « *may use Private Information* ». Ce que l'adversaire garde est l'attente elle-même (`kind`, `seat`, `rule`) : « il doit défausser » est public. `remaining` est imposé par la 422.5 — « *Discard X* » pose X questions successives. Une candidate ne porte **pas** de `location` : elles sont toutes dans la même zone |
+| `choice` (436.1, la prédiction) | `{stepIndex, remaining, source, candidates[]}` | **OUI** — la clef est ABSENTE pour l'autre siège | la **troisième** source du genre, et la forme servie est celle de la 422.1.a **au caractère près** : les candidates sont les `remaining` cartes du dessus du Main Deck (108.2.a, une zone privée), servies en ordre de **REGARD** — la carte du dessus d'abord, jamais l'ordre de stockage de la zone. Ce qui la distingue est **une réponse de plus dans la même offre**, `predict:{stepIndex}:keep` (436.1.a, « *any number of them* ») : elle ne porte aucune instance, elle n'est **pas** une candidate, et elle referme la question à zéro recyclée. Les cartes gardées **restent dans leur ordre** — la remise en ordre de la 436.1.a est une question sans occupant (X vaut 1 ou 2 partout au corpus), nommée hors périmètre |
 | `choice` (355.3, les modes) | `{stepIndex, source, modes[{rank, steps[]}]}` | non (328) | la seule dont le `detail` change de **forme** sous un même `kind` : `remaining` et `candidates` sont **absentes** — on ne désigne pas un objet, on tranche une branche. L'identifiant est `mode:{stepIndex}:{rank}` et pas `choice:`, qui porte déjà une **instance** ; `steps` porte des identifiants d'instruction, jamais une phrase |
 | `order_triggers` | `{triggers[{rank, event, abilityIndex, section, source}]}` | non (328) | l'identifiant est `order:{rangs}` — une **permutation**, pas une désignation. Des **RANGS** et non des `instanceId` : la 808.2.a décrit deux Deathknell d'un **même** permanent. `rank` est servi explicitement plutôt que déduit de la position, et `abilityIndex` voyage avec `section`, jamais seul |
 | les quatre autres | pas de `detail` | — | une attente qui n'a rien à dire n'invente pas un champ |
@@ -205,9 +206,9 @@ Décliner n'est **pas** un `unplay:` : la 444.2.a défait un acte de jeu (358.5)
 cette capacité — la 383.3.a.2 la déclare « *to have not triggered* », et le client **imprime** le
 verbe qu'on lui sert.
 
-**UNE SOURCE DE PLUS N'EST PAS UN GENRE DE PLUS.** `pay` a trois sources, `choice` en a trois,
-`target` en a deux — et chaque fois la forme servie, l'identifiant composé et la politique CPU sont
-les **mêmes**, donc le navigateur n'a **rien à distinguer**. C'est ce qui a permis à trois tranches
+**UNE SOURCE DE PLUS N'EST PAS UN GENRE DE PLUS.** `pay` a trois sources, `choice` en a **quatre**
+(422.1.a, 383.3.b, 355.3, 436.1), `target` en a deux — et chaque fois la forme servie, l'identifiant
+composé et la politique CPU sont les **mêmes**, donc le navigateur n'a **rien à distinguer**. C'est ce qui a permis à trois tranches
 de moteur de ne pas écrire une ligne de JS. Le vocabulaire d'`unplayable` ne gagne un motif que
 lorsqu'une carte de main est réellement offerte pendant l'attente — `awaiting_choice` en est le seul
 exemple.
@@ -218,7 +219,8 @@ canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305), `add:e
 `add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:accelerate]` (353,
 355.2.a, 805), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b),
 `showdown:pass_focus` (347.2), `move:{instance}:{location}` (144.4),
-`activate:{instance}:{index}` (377), puis `target:`, `choice:`, `mode:`, `order:` et `basecost:` —
+`activate:{instance}:{index}` (377), puis `target:`, `choice:`, `mode:`, `order:`, `basecost:` et
+`predict:{stepIndex}:keep` (436.1.a) —
 à partir de ce qu'il dessine déjà. **`POST /action` vérifie l'appartenance à l'offre**, donc rien ne
 devient « accepté parce que bien formé », et le refus reste un `422` au code fermé
 (`action_not_offered`). L'offre a trois lecteurs : `unplayable`, cette validation, et les
@@ -238,6 +240,7 @@ carte* », ce dont `gestures` tire le menu contextuel ; ici la carte est la **so
 | `awaiting` | les deux sièges, sauf son `detail` sous `choice` | le seul champ que l'interface consulte pour savoir quoi afficher |
 | `advance` | les deux | « reste-t-il un pas que le moteur ferait seul ? » — le navigateur donne le RYTHME, jamais la décision |
 | `seats[i].hand[].unplayable` | le spectateur seul | `null` quand le moteur l'offre, sinon `{layer, reason, rule, detail}`. Rien ne fuit **par construction** : la projection ne décrit que la main du spectateur, donc la main d'en face ne porte aucune raison — le masque tient par la structure, pas par une garde |
+| `seats[i].xp` | les deux (729.2) | l'XP marqué sur le joueur (730.1), **toujours présent** : `0` est un fait, jamais une question qui ne se pose pas. C'est la stance de `points`, à côté duquel il est servi — et la 317.2.d ne fait tomber que l'Energy et le Power, donc ce compteur ne redescend qu'en étant dépensé (730.2). **Aucun pixel ne le rend** (`.agent/plateau.md`) |
 | `seats[i].champion` | les deux (108.3.e) | une carte **décrite** ; son `unplayable` est **posé** pour le spectateur et **absent** pour l'autre — trois formes, trois sens : absente = « pas ta question », `null` = « le moteur l'offre », objet = « refusé, et voici pourquoi » |
 | `seats[i].legend` | les deux | une carte **décrite** depuis que la 380 vise ses capacités activées ; **pas** d'`unplayable` — une Legend ne se joue pas (107.4.d), et l'asymétrie est celle de la règle |
 | `seats[i].plan` | — | `{slug, version}`, **ABSENT** pour un siège humain, pour un `behaviour` nommé et pour un deck sans playbook : un `plan: null` se lirait « ce siège suit un plan qui n'a pas de nom ». Son unique lecteur est le tiroir de journal, qui compare **l'égalité de deux chaînes servies** — aucun `.playbook.json` lu, aucune empreinte recalculée |

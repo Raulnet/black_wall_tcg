@@ -78,9 +78,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **731.1 — l'XP s'accumule et ne se perd pas.** Deux `[Hunt 2]` dans un tour font 4, là où
-     * l'Energy et le Power tombent à l'Expiration Step (317.2.d) : c'est ce qui distingue cette
-     * ressource des deux autres, et c'est déjà `Player::addXp()` qui le tient.
+     * **317.2.d — l'XP s'accumule et ne se perd pas.** Deux `[Hunt 2]` dans un tour font 4, là où
+     * l'Expiration Step ne fait tomber que « *any unspent Energy and Power* » : l'XP n'y est pas
+     * nommée, et c'est ce qui la distingue des deux autres ressources (729). Elle ne redescend
+     * qu'en étant **dépensée** (730.2), ce qu'aucun handler n'écrit encore.
      */
     public function test_gain_xp_accumulates_across_resolutions(): void
     {
@@ -93,7 +94,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::GainXp, 2),
         ]));
 
-        self::assertSame(4, $game->player(0)->xp(), 'rule 731.1');
+        self::assertSame(4, $game->player(0)->xp(), 'rule 317.2.d : rien ne la retire');
     }
 
     /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */

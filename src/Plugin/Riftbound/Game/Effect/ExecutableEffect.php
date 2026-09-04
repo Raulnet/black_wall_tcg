@@ -363,9 +363,10 @@ enum ExecutableEffect: string implements CompiledInstruction
      * ```
      * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 436.1.a. … recycles any number of them, including zero …
+     * 436.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
+     *          before putting the rest back on top of their Main Deck in any order.
      * 436.2.   Predict is a Limited Action.
-     * 436.3.a. If no number is specified, X is 1.
+     * 436.3.a. If omitted, X is presumed to be 1.
      * 436.4.   … as many as possible …
      * ```
      *
@@ -508,7 +509,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * |---|---|---|
      * | **où** | la main (108.7) | le dessus du Main Deck (108.2.a) |
      * | **le geste** | défausser (422) | recycler (416) |
-     * | **zéro** | interdit — la 422.4 impose « *as many as possible* » | **une réponse**, que la 436.1.a écrit (« *including zero* ») |
+     * | **zéro** | interdit — la 422.4 impose « *as many as possible* » | **une réponse**, que la 436.1.a écrit (« *any number of them* ») |
      *
      * C'est la troisième raison qui décide : une défausse a toujours au moins une candidate et se
      * referme quand `remaining` tombe à zéro ; une prédiction se referme aussi par un **renoncement
@@ -626,7 +627,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
             self::GainXp => true,
-            // 436.3.a — « *If no number is specified, X is 1* » : le nombre est FACULTATIF, et
+            // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).

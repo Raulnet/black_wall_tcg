@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
  * recyclées, donc « il n'avait rien à recycler » et « il a choisi de tout garder » se distinguent
  * après coup — la propriété que la task-12 a donnée à `pass_always`, tenue une dixième fois.
  *
- * **Et il est SÛR au sens des règles** : la 436.1.a écrit « *including zero* », donc ne rien
+ * **Et il est SÛR au sens des règles** : la 436.1.a écrit « *any number of them* », donc ne rien
  * recycler est une réponse légale à toute prédiction — pas un repli sur un cas non traité.
  */
 final readonly class KeepsTopCardPolicy implements PredictPolicy

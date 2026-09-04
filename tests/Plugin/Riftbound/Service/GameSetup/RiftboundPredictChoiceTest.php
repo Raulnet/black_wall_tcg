@@ -62,7 +62,7 @@ final class RiftboundPredictChoiceTest extends TestCase
     }
 
     /**
-     * **436.1.a — « *including zero* » : le renoncement est une entrée de la MÊME offre.**
+     * **436.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre.**
      *
      * C'est le seul point où cette question diffère structurellement d'une défausse (422.4 impose
      * l'inverse), et le précédent est `basecost:decline:` (383.3.a). Il est en QUEUE pour qu'une

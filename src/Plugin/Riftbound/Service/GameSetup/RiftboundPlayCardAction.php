@@ -982,7 +982,7 @@ final readonly class RiftboundPlayCardAction
 
         $suspended = $outstanding['suspended'];
 
-        // 436.1.a — « *including zero* » : la sortie d'une prédiction est une réponse de la MÊME
+        // 436.1.a — « *any number of them* » : la sortie d'une prédiction est une réponse de la MÊME
         // offre, pas un geste de plus (`RiftboundChoiceActions` `#keep`). Elle est traitée AVANT
         // `instanceFor()`, qui ne saurait rendre l'instance de personne.
         if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)

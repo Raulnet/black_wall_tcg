@@ -1432,7 +1432,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **436.1.a — « *including zero* » : le contrôleur garde le reste et la question se referme.**
+     * **436.1.a — « *any number of them* » : le contrôleur garde le reste et la question se referme.**
      *
      * La seule façon de fermer un arrêt SANS l'avoir épuisé, et elle n'a qu'un occupant : la
      * prédiction est la seule question de ce moteur dont le règlement écrive que renoncer est une

@@ -176,6 +176,41 @@ aucun geste ne la lit), et **aucun pixel ne la rend** :
 `might` (un `+X this turn` 477.3, un compteur 703, un Might Bonus d'attaché 137, une Empowered
 Ability), donc un écran qui les dessinerait séparément afficherait deux fois le même fait.
 
+<a id="lxp-nest-pas-dessinee"></a>
+**L'XP D'UN JOUEUR EST SERVI ET AUCUN PIXEL NE LE REND** (task-61 T1). `projection.seats[i].xp`
+porte l'XP marqué sur le joueur (730.1), **toujours présent** et servi aux deux sièges — la 729.2 en
+fait de l'Information Publique. Ce qu'une spécification doit trancher :
+
+- **où il se pose.** Ce n'est pas un point de victoire : la piste de score (`.rb-bd__rail`, section
+  27) compte ce qui gagne la partie (469), l'XP est une **ressource** (729) que la 317.2.d ne fait
+  pas tomber à l'Expiration Step et qui se dépense (730.2). Le poser sur le rail ferait lire « ce joueur
+  est plus proche de gagner » ;
+- **avec quoi il se lit.** Douze cartes du corpus portent `[Level X]` (824), une passive dont la
+  condition est une **comparaison sur ce nombre** : le jour où elle sera écrite, l'écran devra dire
+  *quel seuil* est franchi, pas seulement le compteur. La donnée est là, le seuil ne l'est pas.
+
+<a id="predire-au-navigateur"></a>
+**LA PORTE NAVIGATEUR D'UNE PRÉDICTION N'EXISTE PAS** (task-61 T3, **zéro ligne de JS écrite**). Le
+moteur sert une attente `choice` dont les candidates sont les cartes du dessus du **Main Deck**
+(436.1) et dont l'offre porte **une réponse de plus**, `predict:{rang}:keep` (436.1.a, « je garde le
+reste »). Le module qui répond aujourd'hui aux `choice:` est `discard.js`, et il ne sait faire ni
+l'un ni l'autre : il glisse une carte de la **main** vers le **Trash**, et n'a aucun geste pour une
+réponse qui ne désigne personne. Trois questions à trancher, et elles rejoignent celles de
+`#refonte-chaine-et-trash` :
+
+- **où l'on montre des cartes qu'aucune zone du plateau ne dessine.** Le dessus d'un deck n'est pas
+  une case : la pioche est un dos, et ces cartes-là sont face visible **pour le seul siège attendu**
+  (108.2.a). C'est le troisième contexte de `.fx-target` après le plateau et la main ;
+- **comment on renonce.** « Je garde le reste » est un geste **positif** que la règle écrit, pas un
+  `Échap` : le confondre avec une annulation ferait croire qu'on peut revenir en arrière ;
+- **ce que « X cartes, une à la fois » montre.** La 422.5 lue pour la 436 pose `remaining`
+  questions successives, donc l'écran doit dire combien il en reste sans redessiner la liste entière
+  à chaque réponse.
+
+**Aucun siège CPU n'y mènera jamais**, et c'est ce qui rend la remontée nécessaire :
+`keeps_top_card` répond `keep` à 100 % des prédictions (52 sur 52, mesuré) — un parcours de
+navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
+
 <a id="pourquoi-pas-jouable"></a>
 **POURQUOI UNE CARTE EST GRISE — la donnée est livrée, le rendu est nommé et non rendu.** Chaque
 carte de la main du spectateur porte un `unplayable` (`null` quand le moteur l'offre, sinon
