@@ -86,14 +86,15 @@ rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: 
 	docker compose exec php php bin/console $(GAME):rules:import
 
 ## rules-import-all: Import the rulebooks of the games that have one but no card corpus
-# Magic and Cyberpunk are rulebook-only plugins: no `{game}:game:create`, so their import
-# creates the `game` row itself. Cyberpunk is the one game whose two languages are both
-# loaded — its English and French documents are index-for-index identical, where Riftbound's
-# French trails its English by 346 numbers and therefore stays out.
-rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plugins)
+# Magic is a rulebook-only plugin: no `{game}:game:create`, so its import creates the `game`
+# row itself. Cyberpunk WAS the second one until 2026-09-03: its two Core Rules documents (an
+# unofficial restatement, EN + FR, index-for-index identical) were replaced by the official
+# Comprehensive Rules, whose numbering (`1.4.1`, `## 01 GAME OVERVIEW`) the numbered-markdown
+# parser does not read — measured: `cyberpunk:rules:import --dry-run` creates 0 rules and
+# removes 560. The plugin is documentation only (`.agent/plugin.md`, « Règlement seul »), so
+# it is NOT imported here (decision Raulnet, 2026-09-04); the command stays, unwired.
+rules-import-all: ## Import the Magic rulebook (the one rulebook-only plugin still imported)
 	docker compose exec php php bin/console magic:rules:import
-	docker compose exec php php bin/console cyberpunk:rules:import
-	docker compose exec php php bin/console cyberpunk:rules:import --locale=fr_FR
 
 ## rules-index: Regenerate the derived files of the rulebook (index + sections + citation census)
 #

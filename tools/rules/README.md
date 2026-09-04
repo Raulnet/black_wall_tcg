@@ -239,7 +239,7 @@ Mesuré sur les quatre documents numérotés du dépôt :
 | Document | sections | lignes numérotées orphelines |
 |---|---|---|
 | `RiftboundCoreRules_en_EN.md` | **45** | 0 |
-| `CyberpunkTCG_CoreRules_EN.md` | 51 | 0 |
+| `CyberpunkTCG_CoreRules_EN.md` (supprimé le 2026-09-03, plus lu par aucun test) | 51 | 0 |
 | `RiftboundCoreRules_fr_FR.md` | 38 | 0 |
 | `RiftboundTournamentRules_en_EN.md` | 49 | **24 → REFUS** |
 

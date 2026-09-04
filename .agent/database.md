@@ -79,19 +79,20 @@ l'établir, sans quoi le français de Riftbound (`30/03/2026`) répondrait pour 
 numéros anglaise. `null` est une réponse : ce jeu n'a pas importé son règlement, ou son document
 n'en déclare aucune (le règlement de tournoi est ce cas).
 
-Trois règlements sont chargés par `make db`, et leurs chiffres disent pourquoi le modèle est
-en deux tables :
+Deux règlements sont chargés par `make db` :
 
 | Jeu | Parties | Sections | Règles | Renvois | Langues |
 |---|---|---|---|---|---|
 | Riftbound | 4 | 45 | 2 332 | 201 | `en_EN` |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` |
-| Cyberpunk TCG | 8 | 51 | 501 | 96 | `en_EN` + `fr_FR` |
 
-Cyberpunk est le seul jeu dont les deux langues sont chargées : ses documents anglais et
-français sont identiques numéro pour numéro (560 entrées de part et d'autre, zéro écart).
-Le français de Riftbound, lui, porte 346 numéros que l'anglais n'a pas — même modèle, deux
-issues opposées, ce que la colonne `locale` unique aurait rendu indistinguable.
+**Cyberpunk TCG n'est plus importé** (décision Raulnet, 2026-09-04) : son document est les
+Comprehensive Rules officielles, dont la numérotation n'est pas celle que le parseur lit, et le
+plugin est « Règlement seul » — de la documentation, aucune règle implémentée. La raison d'être
+des deux tables reste mesurable sur ce qui est chargé : le français de Riftbound porte 346
+numéros que l'anglais n'a pas, ce que la colonne `locale` unique aurait rendu indistinguable
+(l'ancien Cyberpunk, dont les deux langues étaient identiques numéro pour numéro, était l'issue
+opposée du même modèle).
 
 ## Un siège dit qui décide, et le Core ne sait pas comment
 

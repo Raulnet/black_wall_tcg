@@ -67,16 +67,17 @@ both.
 |---|---|---|---|
 | Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
-| Cyberpunk TCG | `document/CyberpunkTCG_CoreRules_EN.md` (835 l.) | — | — |
+| Cyberpunk TCG | `document/Official Site _ Cyberpunk TCG_EN_2026.md` (1 005 l., Comprehensive Rules officielles, « SEP 1, 2026 ») | — | — |
 
 Les deux derniers n'ont **ni index ni guide de recherche** : personne ne travaille encore
-contre eux. Ils sont en base (`make db`) et se consultent par `/rules` ou
+contre eux. Magic est en base (`make db`) et se consulte par `/rules` ou
 `/api/rules/{jeu}/{numéro}`, ce qui est le bon accès tant qu'il n'y a pas de code à écrire
-contre. Le jour où l'un devient un chantier, il lui faut ses trois fichiers comme Riftbound,
-pas une extension de cette section. Attention pour Cyberpunk : son règlement est une
-restitution **non officielle** du Gameplay Guide, et les règles qu'il a dû extrapoler portent
-`**[E]**` dans leur propre texte — ne jamais citer une règle `[E]` comme si elle faisait
-autorité.
+contre. **Cyberpunk n'est PAS en base** (décision Raulnet, 2026-09-04) : son document officiel a
+remplacé le 2026-09-03 une restitution non officielle que le parseur numéroté savait lire, et
+sa numérotation à lui (`1.4.1`) ne l'est pas — `cyberpunk:rules:import` est débranché de
+`make db` et le dit dans son docblock. C'est de la **documentation seule**, aucune règle n'est
+implémentée, et aucun test ne la lit. Le jour où l'un des deux devient un chantier, il lui
+faut ses trois fichiers comme Riftbound, pas une extension de cette section.
 
 Two consequences worth stating, because both have been got wrong before:
 
@@ -166,9 +167,9 @@ php bin/console riftbound:rules:import
 php bin/console riftbound:rules:import --dry-run
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
 php bin/console magic:rules:import                                # 3 153 rules, its own parser
-php bin/console cyberpunk:rules:import                            # and `--locale=fr_FR`, aligned
+php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 rules on the official document, see its docblock
 make rules-import GAME=riftbound
-make rules-import-all                                             # magic + cyberpunk (en + fr)
+make rules-import-all                                             # magic only since 2026-09-04
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 make rules-index

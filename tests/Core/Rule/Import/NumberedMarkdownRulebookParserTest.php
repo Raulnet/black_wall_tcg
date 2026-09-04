@@ -20,18 +20,17 @@ use PHPUnit\Framework\TestCase;
  * changes a heading level or a numbering habit fails here — where a hand-written fixture
  * could not, since by construction it only contains the forms we already knew about.
  *
- * Two documents, because this parser serves a format and not a game: the Riftbound Core
- * Rules and the Cyberpunk TCG Core Rules, the latter written in the same format on purpose.
- * Their two censuses differ in a way worth pinning — Cyberpunk carries a preamble, a
- * glossary and two appendices that hold no rule number at all, and Riftbound carries none.
+ * One real document: the Riftbound Core Rules. Until 2026-09-03 the Cyberpunk TCG Core Rules
+ * were the second — an unofficial restatement written in this same format on purpose — and
+ * this test pinned its census and its French alignment. That document was replaced by the
+ * official Comprehensive Rules (`Official Site _ Cyberpunk TCG_EN_2026.md`), which is
+ * DOCUMENTATION ONLY: the plugin implements no rule (`.agent/plugin.md`, « Règlement seul »),
+ * so nothing here reads it any more (decision Raulnet, 2026-09-04). A parser that serves a
+ * format is still tested on the one document that format has.
  */
 final class NumberedMarkdownRulebookParserTest extends TestCase
 {
     private const DOCUMENT = '/src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md';
-
-    private const CYBERPUNK_EN = '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_CoreRules_EN.md';
-
-    private const CYBERPUNK_FR = '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_ReglesCompletes_FR.md';
 
     private NumberedMarkdownRulebookParser $parser;
 
@@ -55,55 +54,15 @@ final class NumberedMarkdownRulebookParserTest extends TestCase
         self::assertSame([], $result->unrecognised);
     }
 
-    public function test_it_accounts_for_every_line_of_the_cyberpunk_rulebook(): void
-    {
-        $result = $this->parser->parse($this->read(self::CYBERPUNK_EN));
-
-        $kinds = ['part' => 0, 'section' => 0, 'rule' => 0];
-        foreach ($result->rules as $entry) {
-            ++$kinds[$entry->kind->value];
-        }
-
-        self::assertSame(['part' => 8, 'section' => 51, 'rule' => 501], $kinds);
-        self::assertSame([], $result->unrecognised);
-        // Preamble, `## 900. Glossary` and the two appendices: content the document holds
-        // outside its numbering, counted rather than listed so the report stays readable.
-        self::assertSame(76, $result->prose);
-    }
-
-    /**
-     * **The property the two-table model rests on.**
-     *
-     * `GameRule` holds the structure once and each language attaches its wording to it,
-     * which is only worth anything if a translation can actually attach. Cyberpunk's two
-     * documents were written together and are index-for-index identical, so its French
-     * import matches 560 entries and creates nothing — the opposite of Riftbound's French,
-     * which carries 346 numbers the English does not and stays out of `make db` for it.
-     *
-     * If this ever fails, `make db` is loading a French text onto an English structure that
-     * has moved under it, and the browser will show two revisions of the game at once.
-     */
-    public function test_the_cyberpunk_translation_is_aligned_with_its_reference(): void
-    {
-        $english = $this->parser->parse($this->read(self::CYBERPUNK_EN));
-        $french = $this->parser->parse($this->read(self::CYBERPUNK_FR));
-
-        $indexOf = static fn (array $entries): array => array_map(
-            static fn (ParsedRule $entry): string => $entry->ruleIndex,
-            $entries,
-        );
-
-        self::assertSame($indexOf($english->rules), $indexOf($french->rules));
-    }
-
     /**
      * The regression guard for the `★` trap.
      *
      * Without the `u` modifier, PCRE's `\R` matches the byte `0x85` — the third byte of
-     * `★` U+2605 (`e2 98 85`), which the Cyberpunk rules print for Street Cred. A byte-mode
-     * split cut those lines in half mid-character, and nothing said so until Postgres
-     * rejected the insert with "invalid byte sequence for encoding UTF8", three layers away
-     * from the cause.
+     * `★` U+2605 (`e2 98 85`), which the former Cyberpunk rules printed for Street Cred. A
+     * byte-mode split cut those lines in half mid-character, and nothing said so until
+     * Postgres rejected the insert with "invalid byte sequence for encoding UTF8", three
+     * layers away from the cause. The inline fixture keeps the trap alive now that the
+     * document that revealed it is gone; the Riftbound rulebook is swept for the same reason.
      */
     public function test_it_does_not_split_a_line_inside_a_multibyte_character(): void
     {
@@ -111,7 +70,7 @@ final class NumberedMarkdownRulebookParserTest extends TestCase
 
         self::assertSame('A cost of ★★ Street Cred is required.', $this->entry($result->rules, '101')->text);
 
-        foreach ($this->parser->parse($this->read(self::CYBERPUNK_EN))->rules as $entry) {
+        foreach ($this->parser->parse($this->document())->rules as $entry) {
             self::assertTrue(
                 mb_check_encoding($entry->text, 'UTF-8'),
                 sprintf('Rule %s was cut mid-character.', $entry->ruleIndex),
@@ -311,19 +270,19 @@ final class NumberedMarkdownRulebookParserTest extends TestCase
     }
 
     /**
-     * La révision de chacun des trois documents à ce format — et le fait qu'ils ne l'écrivent
-     * PAS de la même façon (task-46).
+     * La révision que le document déclare de lui-même — et le fait que les documents à ce format
+     * ne l'écrivent PAS tous de la même façon (task-46).
      *
      * C'est le motif de la mesure : le rang du titre change (`####` chez Riftbound, `###` dans sa
-     * traduction), le libellé change de langue, et le français de Cyberpunk pose une espace avant
-     * le deux-points. Un motif qui n'aurait connu que la forme anglaise aurait rendu `null` sur
-     * la moitié du dossier **en silence**, `null` étant une réponse légitime ici.
+     * traduction), le libellé change de langue, et le français de Cyberpunk posait une espace
+     * avant le deux-points. Un motif qui n'aurait connu que la forme anglaise aurait rendu `null`
+     * sur la moitié du dossier **en silence**, `null` étant une réponse légitime ici. Les deux
+     * documents Cyberpunk ne sont plus lus (voir l'en-tête de la classe) ; les formes qu'ils
+     * avaient révélées restent couvertes par les fixtures en ligne des tests voisins.
      */
     public function test_it_reads_the_revision_each_document_declares_about_itself(): void
     {
         self::assertSame('2026-07-16', $this->parser->parse($this->document())->version);
-        self::assertSame('2026-08-02', $this->parser->parse($this->read(self::CYBERPUNK_EN))->version);
-        self::assertSame('2026-08-02', $this->parser->parse($this->read(self::CYBERPUNK_FR))->version);
     }
 
     /**

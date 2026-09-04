@@ -25,7 +25,9 @@ index_rulebook = __import__('index-rulebook')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RIFTBOUND = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')
-CYBERPUNK = os.path.join(ROOT, 'src/Plugin/CyberpunkTCG/document/CyberpunkTCG_CoreRules_EN.md')
+# `CyberpunkTCG_CoreRules_EN.md` passait ici jusqu'au 2026-09-03 ; remplacé par les Comprehensive
+# Rules officielles, documentation seule, que ni le découpage ni le parseur ne lisent (voir
+# `test_index_rulebook.py`).
 TOURNAMENT = os.path.join(ROOT,
                           'src/Plugin/Riftbound/document/RiftboundTournamentRules_en_EN.md')
 SECTIONS = os.path.join(ROOT, 'src/Plugin/Riftbound/document/sections')
@@ -181,16 +183,12 @@ class NamingTest(unittest.TestCase):
 
 
 class GenericTest(unittest.TestCase):
-    """Le découpage lit les DEUX règlements numérotés, comme l'index et le parseur PHP."""
+    """Le découpage est générique (il a lu deux règlements numérotés jusqu'au 2026-09-03), mais
+    un seul est câblé."""
 
-    def test_cyberpunk_splits_without_losing_a_rule(self):
-        sections, orphans = split_rulebook.cut(lines_of(CYBERPUNK))
-
-        self.assertEqual(51, len(sections))
-        self.assertEqual([], orphans)
-
-    def test_cyberpunk_is_read_but_not_wired(self):
-        """Seul Riftbound est CÂBLÉ, exactement comme `rules-index` aujourd'hui."""
+    def test_cyberpunk_is_not_wired(self):
+        """Seul Riftbound est CÂBLÉ, exactement comme `rules-index` aujourd'hui — et Cyberpunk
+        n'est plus lu du tout, son document n'étant que de la documentation."""
         self.assertFalse(os.path.isdir(
             os.path.join(ROOT, 'src/Plugin/CyberpunkTCG/document/sections')))
 

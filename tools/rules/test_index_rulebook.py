@@ -24,7 +24,11 @@ index_rulebook = __import__('index-rulebook')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RIFTBOUND = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')
-CYBERPUNK = os.path.join(ROOT, 'src/Plugin/CyberpunkTCG/document/CyberpunkTCG_CoreRules_EN.md')
+# Jusqu'au 2026-09-03 un SECOND règlement numérotée passait ici, `CyberpunkTCG_CoreRules_EN.md`,
+# et `SecondRulebookTest` tenait que le générateur lisait les deux comme le parseur PHP. Ce
+# document (une restitution non officielle) a été remplacé par les Comprehensive Rules
+# officielles, qui ne sont que de la DOCUMENTATION : le plugin n'implémente aucune règle, donc
+# aucun outil ni test ne les lit (décision Raulnet, 2026-09-04).
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'fixtures/rules-index-numbers.json')
 
@@ -160,30 +164,6 @@ class SectionTest(unittest.TestCase):
         self.assertEqual('Costs', concepts['203'])
 
 
-class SecondRulebookTest(unittest.TestCase):
-    """Le générateur lit les DEUX règlements numérotés, comme le parseur PHP."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.tables = build(CYBERPUNK)
-
-    def test_it_indexes_the_cyberpunk_rulebook(self):
-        self.assertGreater(len(self.tables['sections']), 30)
-        self.assertGreater(len(self.tables['concepts']), 20)
-
-    def test_the_two_anchor_sections_are_found_by_TITLE_and_not_by_number(self):
-        """`407. Game Actions` chez Riftbound, `470. Game Actions` chez Cyberpunk ; et la
-        section des mots-clés est un `####` chez l'un, un `##` — donc une PARTIE — chez
-        l'autre."""
-        self.assertTrue(self.tables['actions'], 'aucune action de jeu trouvée')
-        self.assertTrue(self.tables['keywords'], 'aucun mot-clé trouvé')
-
-    def test_its_last_updated_line_is_read(self):
-        rendered, _total, _anomalies = index_rulebook.generate(
-            CYBERPUNK, WIDTH, 'Game Actions', 'Keywords', 'Index', 'commande')
-        self.assertIn('Last Updated: 2026-08-02', rendered)
-
-
 class RevisionTest(unittest.TestCase):
     """La ligne de révision se lit dans les DEUX langues et à N'IMPORTE QUEL rang de titre.
 
@@ -223,15 +203,15 @@ class ShapeTest(unittest.TestCase):
 
     def test_no_rulebook_line_falls_between_two_rules_without_a_form(self):
         """La prose d'un règlement vit sous un titre et avant sa première ligne numérotée —
-        le préambule de Cyberpunk, son glossaire, ses deux annexes. De la prose ENTRE deux
-        règles est la signature d'une mise en page qui a changé, et c'est la seule alarme que
-        le compte brut de la section « Régénération » ne savait pas distinguer."""
-        for path in (RIFTBOUND, CYBERPUNK):
+        c'était le préambule de l'ancien Cyberpunk, son glossaire, ses deux annexes. De la prose
+        ENTRE deux règles est la signature d'une mise en page qui a changé, et c'est la seule
+        alarme que le compte brut de la section « Régénération » ne savait pas distinguer."""
+        for path in (RIFTBOUND,):
             _entries, _prose, anomalies = index_rulebook.parse(index_rulebook.read(path))
             self.assertEqual([], anomalies, f'{os.path.basename(path)} : ligne(s) inattendue(s)')
 
     def test_no_cell_carries_a_pipe_that_would_split_a_column(self):
-        for path in (RIFTBOUND, CYBERPUNK):
+        for path in (RIFTBOUND,):
             rendered, _total, _anomalies = index_rulebook.generate(
                 path, WIDTH, 'Game Actions', 'Keywords', 'Index', 'commande')
             for line in rendered.split('\n'):

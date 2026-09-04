@@ -13,26 +13,24 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
- * `php bin/console cyberpunk:rules:import` — loads
- * `document/CyberpunkTCG_CoreRules_EN.md` (8 parts, 51 sections, 501 rules).
+ * `php bin/console cyberpunk:rules:import` — **UNWIRED since 2026-09-04, and it must stay so
+ * until the plugin has a parser for its document.**
  *
- * **The only plugin whose two languages both belong in the database**, and the reason is
- * measured: the English and French documents are index-for-index identical — same 8 parts,
- * same 51 sections, same 501 rules, zero number on one side and not the other. They were
- * written together. Riftbound's French translation trails its English by 346 numbers, which
- * is why that one stays out; here `--locale=fr_FR` attaches cleanly and `make db` runs both.
+ * Until 2026-09-03 this loaded `document/CyberpunkTCG_CoreRules_EN.md` (8 parts, 51 sections,
+ * 501 rules) and its French twin — an unofficial restatement of the Gameplay Guide, written in
+ * the Riftbound Core Rules format on purpose, so that the numbered-markdown parser of
+ * `Core/Rule/Import/` read it with no parser of its own. Both documents were replaced by the
+ * official Comprehensive Rules (`Official Site _ Cyberpunk TCG_EN_2026.md`, revision
+ * "SEP 1, 2026", English only), whose numbering is a different format: `1.4.1` and
+ * `## 01 GAME OVERVIEW`, no `####` section headings, no `Last Updated:` line.
  *
- * The document is written in the Riftbound Core Rules format — it says so in its own
- * preamble — so it needs no parser of its own, which is exactly why that parser sits in
- * `Core/Rule/Import/` under the name of the format rather than under a game.
- *
- * Two things to know before trusting what this imports. It is an **unofficial** restatement
- * of the Cyberpunk TCG Gameplay Guide, not a published ruleset. And the Guide is a teaching
- * document that does not resolve every timing question, so rules the document had to
- * extrapolate are marked `**[E]**` in their own text and indexed in its Appendix A. That
- * marker is stored as written and rendered as plain bold: it is the document's own way of
- * saying "this is a judgement call", and erasing it at import would erase the distinction
- * between what the Guide states and what someone inferred.
+ * **Measured, `--dry-run`: 0 rules created, 560 removed, 642 lines skipped as prose.** Running
+ * this against a database that still holds the old rules would empty them and print `[OK]`.
+ * That is why `make rules-import-all` no longer calls it and why the plugin's status is
+ * « Règlement seul » in `.agent/plugin.md`: documentation, no rule implemented (decision
+ * Raulnet, 2026-09-04). What would wire it back is a parser for the official format, under
+ * `Core/Rule/Import/` and named after the format — the discipline that made this command
+ * thirty lines long.
  */
 #[AsCommand(
     name: 'cyberpunk:rules:import',
@@ -68,9 +66,12 @@ final class CyberpunkImportRulesCommand extends AbstractImportRulesCommand
      */
     protected function documentPath(string $locale): ?string
     {
+        // 2026-09-03 : les deux documents Core Rules (restitution non officielle, EN + FR) ont
+        // été remplacés par les Comprehensive Rules officielles, en anglais seulement. Le
+        // plugin reste « Règlement seul » : ce chemin dit où le document EST, il ne promet pas
+        // que ce parseur le lise — voir le docblock de la classe.
         return match ($locale) {
-            'en_EN' => '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_CoreRules_EN.md',
-            'fr_FR' => '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_ReglesCompletes_FR.md',
+            'en_EN' => '/src/Plugin/CyberpunkTCG/document/Official Site _ Cyberpunk TCG_EN_2026.md',
             default => null,
         };
     }
