@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**43 ADR.**
+**44 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -49,3 +49,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0040](0040-le-grain-d-un-refus-est-l-action.md) | 2026-08-16 | acceptée | Le grain d'un refus est l'ACTION, jamais la carte |
 | [0041](0041-l-ordre-d-affichage-des-battlefields.md) | 2026-08-29 | acceptée | L'ordre d'affichage des Battlefields est l'ordre PHYSIQUE |
 | [0042](0042-une-bande-de-battlefield-a-deux-blocs.md) | 2026-08-29 | acceptée | Une bande de Battlefield a DEUX blocs — « Garnison » et « BF + HiddingZone » |
+| [0043](0043-schema-1-32-alternate-play-cost.md) | 2026-09-04 | acceptée | Schéma Boardgame 1.32 — `alternateCost`, POUR QUOI une carte a été jouée |
