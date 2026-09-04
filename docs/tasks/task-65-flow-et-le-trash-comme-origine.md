@@ -89,7 +89,7 @@ siège CPU ; le geste humain à l'écran attend la spécification, et la donnée
 ## Références
 
 `PlayCard::begin()`/`fromOrigin()`/`originZone()` (419.1.a, 358.5), `ChainItem::$origin` (1.14),
-`Boardgame::SCHEMA_VERSION` (1.30 → 1.31, ADR 0023/0027/0029), `RiftboundPlayableCards::verdicts()`
+`Boardgame::SCHEMA_VERSION` (1.31 → 1.32, ADR 0023/0027/0029), `RiftboundPlayableCards::verdicts()`
 `#deux-origines`, `RiftboundPlayableCard`, `CostResolver::totalFor()` (356 : une remise s'applique
 SUR le coût alternatif), `CardCost`/`isRepresentable()`, `ZoneTransfer::into()` + `ZoneId::Banishment`,
 la sortie de Chain d'un sort résolu (359.3, le site qui envoie au Trash), `EffectExecutor` + le handler
@@ -119,9 +119,9 @@ déjà `alternate_play_cost`). Règles : 829, 419.1.a, 419.3, 383.2.c.1, 108.2.d
    829.1.c.2 (coûts non ressource dans un Flow) : mesurer les 15 ; une forme que `CardCost` ne
    représente pas → non offerte, motif nommé.
 3. **⚖️ n°1 — se souvenir qu'un sort a été joué POUR SON FLOW. Tranché : un champ de plus sur
-   `ChainItem`, `alternateCost: ?string` (valeur fermée `flow`), schéma 1.31.** Ce n'est pas
+   `ChainItem`, `alternateCost: ?string` (valeur fermée `flow`), schéma 1.32 (la 61 a pris la 1.31, `suspended.stage: predict`).** Ce n'est pas
    redérivable de `origin: trash` seul : `Endless Riches` et les 16 rejeux d'effet jouent depuis le
-   Trash SANS bannir. Un payload 1.30 signifie « aucun sort n'a été joué pour un coût alternatif ».
+   Trash SANS bannir. Un payload 1.31 signifie « aucun sort n'a été joué pour un coût alternatif ».
    `.agent/database.md` gagne sa ligne, l'ADR son numéro.
 4. **Le bannissement** (829.1.b.1) : au site unique où un sort résolu quitte la Chain (359.3), si
    `alternateCost === flow` → `ZoneTransfer::into(Banishment)` au lieu du Trash. La réserve
@@ -166,13 +166,13 @@ déjà `alternate_play_cost`). Règles : 829, 419.1.a, 419.3, 383.2.c.1, 108.2.d
 
 10. Coverage avant/après avec la somme close **15 + 16** (Flow / rejeu), `inert`, les deux listes de
     corpus — **la liste « plateau vide » GRANDIT pour la première fois d'une zone** : un sort à Flow au
-    Trash est jouable sans rien sur le Board. `GameEvent` inchangé, `Boardgame` **1.31**. `game:measure`
+    Trash est jouable sans rien sur le Board. `GameEvent` inchangé, `Boardgame` **1.32**. `game:measure`
     Lux/Garen graine par graine + une paire `ven-` choisie pour ses Flow (balayer les 36 listes) :
     publier les sorts joués depuis le Trash par partie, les bannissements, et la longueur — un siège
     `first_play_then_first_move` qui voit son Trash a plus de coups, donc les parties changent. `make
     test`/`test-suites-check`/`stan`/`cs`/`rules-check`/**`db-e2e`** (la projection sert un champ
     de plus : `gestures` non vides sur `seats[i].trash`).
-11. Documentation : ce dossier, `.agent/database.md` (schéma 1.31, l'ADR), `.agent/moteur.md` (« les
+11. Documentation : ce dossier, `.agent/database.md` (schéma 1.32, l'ADR), `.agent/moteur.md` (« les
     zones qui écoutent » : le Trash y entre pour UNE forme ; `Death from Below` et `Immortal Phoenix`
     sortent de la colonne « ce qui le débloque »), `.agent/routing.md` (`gestures` sur le Trash ;
     `chain.items[].origin` peut valoir `trash`), `.agent/plateau.md#refonte-chaine-et-trash` (la
