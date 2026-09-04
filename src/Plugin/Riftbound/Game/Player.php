@@ -141,6 +141,36 @@ final class Player implements \JsonSerializable
         $this->xp = max(0, $this->xp + $amount);
     }
 
+    /**
+     * **730.2 — dépenser de l'XP**, le miroir d'`addXp()` et son contraire sur un point.
+     *
+     * ```
+     * 730.2. To Spend XP, reduce the value of XP marked on the Player.
+     * ```
+     *
+     * <a id="elle-leve"></a>
+     * **Elle LÈVE plutôt que de borner à zéro**, là où `addXp()` borne — et l'asymétrie est
+     * délibérée. Un gain négatif est une arithmétique dont le plancher est une règle de ressource ;
+     * une **dépense** est un COÛT, et un coût qu'on ne peut pas payer ne doit pas se payer à moitié
+     * (358.2). L'offre a déjà vérifié que le solde couvre (`RiftboundActivations` `#completable`),
+     * donc atteindre ce refus veut dire qu'on a contourné la liste — la stance des deux gardes de
+     * `PlayCard::assertLocation()` `#deux-gardes`.
+     */
+    public function spendXp(int $amount): void
+    {
+        if ($amount < 0) {
+            throw new \LogicException('Rule 730.2: spending a negative amount of XP is a gain (730.1).');
+        }
+
+        if ($amount > $this->xp) {
+            throw new \LogicException(
+                sprintf('Rule 730.2: player %d cannot spend %d XP with %d marked.', $this->index, $amount, $this->xp),
+            );
+        }
+
+        $this->xp -= $amount;
+    }
+
     public function jsonSerialize(): array
     {
         return [

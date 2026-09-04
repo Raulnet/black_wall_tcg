@@ -74,7 +74,7 @@ final class WeaponmasterEquipTest extends TestCase
      * | `activated_cost:power_without_domain` | 4 | `Forgefire Cape`, `Rabadon's Deathcrown`, `Shurelya's Requiem`, `Spinning Axe` — leur `[Equip]` se paie en `[A]` (135.2.e.5), que la 163.2.b appelle Power Universal et qu'aucune source ne produit |
      * | coût NON STANDARD (357.2) | 2 | `Last Rites` (recycler 2 depuis le Trash) et `Blade of the Ruined King` (tuer une unité amie) |
      * | `activated:cost_modifier` (403.2) | 1 | `Hextech Gauntlets`, dont la remise est un `stat_ref` sur la cible de l'Equip |
-     * | `activated_cost:xp` | 1 | `Shepherd's Heirloom` — l'XP n'est comptée nulle part (729) |
+     * | un coût en **XP** (730.2) | 1 | `Shepherd's Heirloom` — le coût est LU depuis la task-64, et reste illisible **pour la 821** : un `[Equip]` se paie sans activer la capacité (821.1.c.6), donc ce chemin n'a aucun site où dépenser de l'XP (`RiftboundEffectCompiler` `#le-cout-dun-equip`) |
      *
      * **Les quatre en `[A]` sont l'ironie de cette tranche et elle est nommée** : ce sont
      * exactement les Equipment que la remise de la 821 rendrait GRATUITS, et ce sont les seuls dont

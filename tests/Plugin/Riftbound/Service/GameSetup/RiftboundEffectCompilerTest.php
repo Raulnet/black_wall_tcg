@@ -502,11 +502,13 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'kill', 'target' => null],
             'activated_cost:kill:not_self',
         ];
-        // 163 ne connaît que l'Energy et le Power ; `xp` est une troisième ressource qu'une seule
-        // carte du corpus demande (`unl-126-219`), et la nommer en fait une ligne du rapport.
-        yield 'xp, une ressource que rien ne compte' => [
-            ['kind' => 'resource', 'resource' => 'xp', 'amount' => 3, 'domain' => null],
-            'activated_cost:xp',
+        // 729 — `xp` N'EST PLUS un refus depuis la task-64 : c'est une ressource du JOUEUR que la
+        // 730.2 fait dépenser, comptée dans `ActivationCosts::$xp` et jamais dans le Rune Pool.
+        // Une ressource inconnue, elle, reste nommée — le refus n'a plus d'occupant au corpus, et
+        // il est éprouvé sur une forme inventée plutôt que supprimé.
+        yield 'une ressource que la 163 et la 729 ne connaissent pas' => [
+            ['kind' => 'resource', 'resource' => 'glory', 'amount' => 3, 'domain' => null],
+            'activated_cost:glory',
         ];
         // 163.2.b — le Power Universal, qu'aucune source de ce moteur ne produit.
         yield 'un Power sans domaine (163.2.b)' => [

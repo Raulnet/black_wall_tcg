@@ -864,10 +864,15 @@ final readonly class RiftboundPlayableCards
 
         foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
-                return array_map(
+                $paid = array_map(
                     static fn (ActivationCost $cost): string => $cost->value,
                     $activation->nonStandardCosts(),
                 );
+
+                // 730.2 — l'XP voyage dans la MÊME liste et avec son montant : l'attente `pay`
+                // publie un reste-à-payer de POOL (357.1), donc le seul endroit où cette dépense
+                // se lise est `paidWith` (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+                return $activation->xpCost() > 0 ? [...$paid, 'xp:' . $activation->xpCost()] : $paid;
             }
         }
 

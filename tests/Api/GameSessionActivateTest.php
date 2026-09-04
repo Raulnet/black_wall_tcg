@@ -99,6 +99,17 @@ final class GameSessionActivateTest extends WebTestCase
     /** Une rune Calm : le domaine que `Poro Snax` demande (163.2). */
     private const CALM_RUNE = 'ogn-042-298';
 
+    /**
+     * `Crowd Favorite` (unl-102-219) — « *Spend 2 XP: [Buff] me* », la QUATRIÈME forme de la 357.2.
+     *
+     * **Sa capacité activée est au rang 1** : le rang 0 est un mot-clef, exactement comme pour
+     * `Poro Snax` (`RiftboundTurnActions` `#activate` — le rang est celui de l'ARTEFACT).
+     */
+    private const SPENDS_XP = 'unl-102-219';
+
+    /** Le rang de la capacité activée de `Crowd Favorite` dans son artefact. */
+    private const SPENDS_XP_ABILITY = 1;
+
     /** @var list<User> */
     private array $users = [];
 
@@ -425,6 +436,77 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
+     * <a id="lxp-se-depense"></a>
+     * **730.2 — l'XP se DÉPENSE, et c'est la quatrième forme de coût non standard de la 357.2.**
+     *
+     * ```
+     * 729.   XP is a resource that is accrued, spent, or otherwise modified by Players.
+     * 730.2. To Spend XP, reduce the value of XP marked on the Player.
+     * 731.   XP is not a Game Object.
+     * ```
+     *
+     * `Crowd Favorite` (unl-102-219) écrit « *Spend 2 XP: [Buff] me* ». Trois choses sont tenues
+     * dans le même geste, et aucune n'est lisible ailleurs :
+     *
+     * - **le compteur descend** — `projection.seats[0].xp`, servi aux deux sièges (729.2) ;
+     * - **`paidWith` porte `xp:2`**, un identifiant AVEC son montant : c'est la seule des quatre
+     *   formes qui en ait un, parce qu'on n'épuise pas une source « deux fois »
+     *   (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`) ;
+     * - **le Rune Pool n'a rien payé** — l'XP ne passe pas par la 357.1, donc l'Energy et le Power
+     *   du siège sont ceux d'avant.
+     */
+    public function test_an_activation_spends_the_controllers_xp_and_says_so(): void
+    {
+        [$client, $sessionId] = $this->xpGame();
+        $client->loginUser($this->users[0]);
+
+        $before = $this->projection($client, $sessionId)['seats'][0];
+        self::assertSame(3, $before['xp'], 'rule 730.1 : le montage a marqué 3 XP');
+
+        $this->act($client, $sessionId, sprintf(
+            'activate:p0:%s:0:%d',
+            self::SPENDS_XP,
+            self::SPENDS_XP_ABILITY,
+        ));
+
+        $after = $this->projection($client, $sessionId)['seats'][0];
+        self::assertSame(1, $after['xp'], 'rule 730.2 : 3 - 2');
+
+        $decisions = static::getContainer()->get(SessionDecisionRepository::class);
+        \assert($decisions instanceof SessionDecisionRepository);
+
+        $rows = $decisions->findBy(['session' => $sessionId], ['sequence' => 'ASC']);
+        $last = end($rows);
+
+        self::assertNotFalse($last);
+        self::assertSame(['xp:2'], $last->getDetail()['paidWith'], 'rule 357.2, en identifiants');
+    }
+
+    /**
+     * **La contrepartie : un solde trop court et la capacité n'est PAS OFFERTE.**
+     *
+     * C'est la stance de `exhaust` mot pour mot (`RiftboundActivations` `#completable`) — une
+     * capacité impayable n'est pas offerte, plutôt que déclarée puis refusée — et le refus rendu
+     * est celui de l'offre (`action_not_offered`) et non celui du coût. Le `422` de la 730.2 vit
+     * dans `PlayCard` pour qui contournerait la liste, et n'est atteignable par aucun client.
+     */
+    public function test_an_activation_whose_xp_is_short_is_not_offered(): void
+    {
+        [$client, $sessionId] = $this->xpGame(marked: 1);
+        $client->loginUser($this->users[0]);
+
+        $projection = $this->projection($client, $sessionId);
+        $response = $this->post($client, $sessionId, [
+            'seq' => $projection['sequence'] ?? 0,
+            'actionId' => sprintf('activate:p0:%s:0:%d', self::SPENDS_XP, self::SPENDS_XP_ABILITY),
+        ]);
+
+        self::assertSame(1, $projection['seats'][0]['xp']);
+        self::assertSame(422, $response['status'], 'rule 730.2 : 1 XP ne paie pas 2');
+        self::assertSame('action_not_offered', $response['body']['error']['code']);
+    }
+
+    /**
      * **428.1.a.1 — « *Kill this* » : la source meurt en payant, et sa capacité résout quand même.**
      *
      * `Poro Snax` (sfd-046-221) écrit « *[1][Calm], Exhaust, Kill this: Draw 1* ». C'est le seul
@@ -746,6 +828,25 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /** Le plateau monté à la main — voir `#plateau-monte` pour pourquoi il n'est pas joué. */
+    /**
+     * Un plateau où le siège 0 porte `Crowd Favorite` et l'XP qu'elle demande (`#lxp-se-depense`).
+     *
+     * `$marked` est le seul réglage, et c'est ce qui rend les deux tests jumeaux : la MÊME carte,
+     * le MÊME plateau, un solde de part et d'autre du coût.
+     *
+     * @return array{KernelBrowser, int}
+     */
+    private function xpGame(int $marked = 3): array
+    {
+        return $this->game(function (Boardgame $board) use ($marked): void {
+            $board->player(0)->base->add($this->instance(0, self::SPENDS_XP, ZoneId::Base));
+
+            // 730.1 — l'XP est marqué sur le JOUEUR (729.1) : aucun objet ne le porte, donc le
+            // montage l'écrit là et nulle part ailleurs.
+            $board->player(0)->addXp($marked);
+        }, [self::SPENDS_XP]);
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-activate-http', 'Seat zero', 'Seat one', rngSeed: 909);

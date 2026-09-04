@@ -108,6 +108,10 @@ final class RefusalCodeTest extends TestCase
             // distinguer un Rune Pool trop court d'une source déjà épuisée : dans les deux cas le
             // geste attend autre chose.
             'CostNotPayable',         // 414.4 / 702.2.b.1
+            // 730.2 (task-64, tranche 3) — la QUATRIÈME forme de la 357.2 : l'XP que le contrôleur
+            // dépense. Le même code une troisième fois, et pour la troisième fois la même raison —
+            // ce qui bouge est le `rule` (730.2), pas ce qui n'allait pas.
+            'CostNotPayable',         // 730.2
             // 356.2.b / 805.2 (task-42, tranche 1) — un coût additionnel DÉCLARÉ que la carte
             // n'offre pas. Le SECOND code neuf de ce dossier après `CardAlreadyEmpowered`, et pour
             // une raison voisine : les trois qu'on aurait pu réemployer décrivent un **moment**

@@ -116,6 +116,8 @@ final readonly class RiftboundActivateAction
             $seatIndex,
             $activation->cost(),
             nonStandardCosts: $activation->nonStandardCosts(),
+            // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
+            xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
         );
 
@@ -137,6 +139,8 @@ final readonly class RiftboundActivateAction
             $seatIndex,
             $activation->cost(),
             nonStandardCosts: $activation->nonStandardCosts(),
+            // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
+            xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
         );
 
@@ -186,6 +190,27 @@ final readonly class RiftboundActivateAction
         );
     }
 
+    /**
+     * **357.2 — ce que cette activation a payé HORS du Rune Pool**, en identifiants fermés.
+     *
+     * Les trois coûts de soi rendent leur `case` (`exhaust`, `kill`, `spend_buff`) ; l'XP rend
+     * `xp:{n}` — un **montant** y voyage, ce qu'aucun des trois autres ne porte, parce qu'on
+     * n'épuise pas une source « deux fois » (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+     * Jamais une phrase, et c'est la règle de `.agent/routing.md` : le client IMPRIME
+     * l'identifiant.
+     *
+     * @return list<string>
+     */
+    private static function paidWith(RiftboundActivation $activation): array
+    {
+        $paid = array_map(
+            static fn (ActivationCost $cost): string => $cost->value,
+            $activation->nonStandardCosts(),
+        );
+
+        return $activation->xpCost() > 0 ? [...$paid, 'xp:' . $activation->xpCost()] : $paid;
+    }
+
     private function outcome(
         Boardgame $board,
         int $seatIndex,
@@ -211,12 +236,7 @@ final readonly class RiftboundActivateAction
                 // 357.2 — ce que la source a payé AVEC ELLE-MÊME. La clef est **absente** quand il
                 // n'y en a aucun : une liste vide se lirait « on a regardé et il n'y avait rien »,
                 // alors que la question ne se pose pas pour une capacité à coût de ressources seul.
-                ...($activation->nonStandardCosts() === [] ? [] : [
-                    'paidWith' => array_map(
-                        static fn (ActivationCost $cost): string => $cost->value,
-                        $activation->nonStandardCosts(),
-                    ),
-                ]),
+                ...(self::paidWith($activation) === [] ? [] : ['paidWith' => self::paidWith($activation)]),
                 // **Ce que `play:` a et qui n'a PAS de sens ici** : ni `location` (401.1 ne pose
                 // aucune carte, donc la 355.2 n'a pas de sujet) ni `origin` (la source n'a quitté
                 // aucune zone, 377.3.a.1). Les écrire à `null` prétendrait que la question se pose.

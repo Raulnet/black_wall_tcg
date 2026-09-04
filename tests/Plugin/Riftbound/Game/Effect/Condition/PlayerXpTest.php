@@ -104,6 +104,47 @@ final class PlayerXpTest extends TestCase
         new AllOf([]);
     }
 
+    /**
+     * **730.2 — dépenser réduit le compteur, et `addXp()` reste son miroir borné.**
+     *
+     * Les deux écrivains cohabitent et ne font pas la même chose : `addXp(-1)` est une
+     * arithmétique dont le plancher est une règle de ressource, `spendXp(1)` est un **coût**.
+     */
+    public function test_spending_xp_reduces_the_counter(): void
+    {
+        $player = $this->board()->player(0);
+        $player->addXp(5);
+
+        $player->spendXp(2);
+
+        self::assertSame(3, $player->xp());
+    }
+
+    /**
+     * **730.2 / 358.2 — une dépense qu'on ne peut pas payer LÈVE**, au lieu de borner à zéro.
+     *
+     * C'est l'asymétrie voulue avec `addXp()` (`Player` `#elle-leve`) : payer un coût à moitié est
+     * exactement ce que ce moteur refuse de faire (`PlayCard` `#avant`), et l'offre a déjà vérifié
+     * le solde — atteindre ce refus veut dire qu'on a contourné la liste.
+     */
+    public function test_spending_more_xp_than_marked_is_refused(): void
+    {
+        $player = $this->board()->player(0);
+        $player->addXp(1);
+
+        $this->expectException(\LogicException::class);
+
+        $player->spendXp(2);
+    }
+
+    /** 730.1 contre 730.2 — une dépense négative serait un GAIN, et elle ne passe pas par là. */
+    public function test_spending_a_negative_amount_is_refused(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->board()->player(0)->spendXp(-1);
+    }
+
     private function board(): Boardgame
     {
         return Boardgame::newDuel('m-xp', 'Alice', 'Bo', rngSeed: 9, firstPlayerIndex: 0);

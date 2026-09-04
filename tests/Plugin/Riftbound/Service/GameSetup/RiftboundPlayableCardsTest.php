@@ -557,6 +557,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **L'ÉCART reste 11** : un accord de niveau ne cible rien, donc les quatre entrent des deux
      * côtés — le mouvement d'une passive, pour la sixième fois.
+     *
+     * <a id="quatre-xp"></a>
+     * **ET ELLE GAGNE QUATRE LIGNES DE PLUS LE 2026-09-04 — 116 → 120 (task-64, tranche 3)**,
+     * l'XP qui se DÉPENSE (730.2). `Crowd Favorite` (unl-102-219), `Megatusk` (unl-126-219),
+     * `Shepherd's Heirloom` (unl-158-219) et `Enthralling Protector` (unl-162-219) écrivent
+     * « *Spend N XP:* » et tombaient sous `activated_cost:xp` — la 163 ne connaît que l'Energy et
+     * le Power, et rien ne comptait la troisième ressource que la 729 nomme.
+     *
+     * **DOUZE cartes du corpus l'écrivent en coût d'activation et SEPT quittent la colonne des
+     * refusées** (`riftbound:effects:coverage` : 937 → 930) ; quatre seulement entrent ICI, les
+     * trois autres — `Keeper of the Hammer` ×3 — n'étant offertes depuis aucune main de ce
+     * balayage. **L'ÉCART reste 11** : dépenser de l'XP ne cible rien, donc les quatre entrent des
+     * deux côtés — le mouvement d'un COÛT, pour la troisième fois après `[Accelerate]` et
+     * `[Weaponmaster]`.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -646,9 +660,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-098-219',
         'unl-099-219',
         'unl-100-219',
+        'unl-102-219',
         'unl-123-219',
+        'unl-126-219',
         'unl-153-219',
+        'unl-158-219',
         'unl-161-219',
+        'unl-162-219',
         'unl-220-219',
         'unl-222-219',
         'unl-223-219',
@@ -858,9 +876,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-098-219',
         'unl-099-219',
         'unl-100-219',
+        'unl-102-219',
         'unl-123-219',
+        'unl-126-219',
         'unl-153-219',
+        'unl-158-219',
         'unl-161-219',
+        'unl-162-219',
         'unl-220-219',
         'unl-222-219',
         'unl-223-219',

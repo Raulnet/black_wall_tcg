@@ -194,4 +194,15 @@ final readonly class RiftboundActivation
     {
         return $this->costs->nonStandard;
     }
+
+    /**
+     * **730.2 — l'XP que le CONTRÔLEUR dépense**, `0` quand la capacité n'en demande pas.
+     *
+     * Il voyage à part des trois autres coûts non standard parce que la 731 en fait une ressource
+     * du joueur et non un Game Object (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+     */
+    public function xpCost(): int
+    {
+        return $this->costs->xp;
+    }
 }

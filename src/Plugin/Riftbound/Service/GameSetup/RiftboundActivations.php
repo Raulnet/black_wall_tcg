@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
+use App\Plugin\Riftbound\Game\Player;
 
 /**
  * **376-381** — les capacités activées qu'un siège peut DÉCLARER maintenant, sur son plateau.
@@ -178,7 +179,7 @@ final readonly class RiftboundActivations
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
                 // (414.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
-                if (!$this->nonStandardCostsPayable($card, $activation)) {
+                if (!$this->nonStandardCostsPayable($player, $card, $activation)) {
                     continue;
                 }
 
@@ -318,8 +319,19 @@ final readonly class RiftboundActivations
      * **qu'une fois par tour** (414.1.b), ce qui est exactement la répétabilité que la 377 décrit —
      * « *repeatable effects with a cost* », le coût étant ce qui la borne.
      */
-    private function nonStandardCostsPayable(CardInstance $source, RiftboundActivation $activation): bool
-    {
+    private function nonStandardCostsPayable(
+        Player $player,
+        CardInstance $source,
+        RiftboundActivation $activation,
+    ): bool {
+        // 730.2 — l'XP se compare à un SOLDE et non à un état de l'objet, donc la question est
+        // posée au joueur (729.1) et pas à la source. Elle est ici parce que c'est la même
+        // famille de la 357.2, et le même moment : une capacité qu'on ne peut pas payer n'est pas
+        // offerte (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+        if ($player->xp() < $activation->xpCost()) {
+            return false;
+        }
+
         foreach ($activation->nonStandardCosts() as $cost) {
             $payable = match ($cost) {
                 ActivationCost::Exhaust => !$source->isExhausted(),

@@ -140,6 +140,12 @@ final readonly class RiftboundEffectCompiler
     public const REACTION_KEYWORD = 'reaction';
 
     /**
+     * 729 — la ressource du JOUEUR qu'un coût d'activation sait nommer, à côté de l'Energy et du
+     * Power de la 163 (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+     */
+    private const XP = 'xp';
+
+    /**
      * 806 / 308.1.a — le mot-clef qui décide de ce qu'un **Showdown State** autorise (`isAction()`).
      *
      * Le pendant exact de `REACTION_KEYWORD` et lu de la même façon, pour la même raison : la 813.3
@@ -2441,10 +2447,17 @@ final readonly class RiftboundEffectCompiler
             }
 
             try {
-                return $this->activationCost($ability);
+                $costs = $this->activationCost($ability);
             } catch (EffectNotCompilable) {
                 return null;
             }
+
+            // 730.2 / 821.1.c.6 — un `[Equip]` se paie **sans activer la capacité**, donc ce chemin
+            // n'a aucun site où dépenser de l'XP : il rend un `CardCost` que `PaymentSolver`
+            // couvre, et rien d'autre. Le coût est LU (la 729 le compte depuis la task-64) et reste
+            // **illisible pour la 821** — un `null` de plus dans les trois que ce docblock nomme,
+            // et `Shepherd's Heirloom` (unl-140-219) en est l'unique occupant.
+            return $costs->xp === 0 ? $costs : null;
         }
 
         return null;
@@ -2469,6 +2482,7 @@ final readonly class RiftboundEffectCompiler
 
         $energy = 0;
         $power = 0;
+        $xp = 0;
         $domains = [];
         $nonStandard = [];
 
@@ -2493,10 +2507,20 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
+            if ($resource === self::XP) {
+                // 730.2 — l'XP se dépense, et il ne passe PAS par le Rune Pool : la 163 ne le
+                // compte pas comme une ressource de pool, donc il voyage à part
+                // (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`). C'est la seule ressource de
+                // la 729 qu'un coût d'activation puisse nommer.
+                $xp += $amount;
+
+                continue;
+            }
+
             if ($resource !== AddAbility::ENERGY && $resource !== AddAbility::POWER) {
-                // 163 ne connaît que l'Energy et le Power ; `xp` en est une troisième que ce
-                // moteur ne compte nulle part (`unl-126-219` la demande, seule du corpus). La
-                // nommer plutôt que de la dire malformée est ce qui en fait une ligne du rapport.
+                // 163 ne connaît que l'Energy et le Power, et la 729 ajoute l'XP juste au-dessus.
+                // Toute autre ressource est nommée plutôt que dite malformée, ce qui en fait une
+                // ligne du rapport — aucune n'a d'occupant au corpus aujourd'hui.
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,
                     'activated_cost:' . $resource,
@@ -2536,7 +2560,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new ActivationCosts(new CardCost($energy, $power, $domains), $nonStandard);
+        return new ActivationCosts(new CardCost($energy, $power, $domains), $nonStandard, $xp);
     }
 
     /**

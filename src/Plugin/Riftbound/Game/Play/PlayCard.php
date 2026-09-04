@@ -395,6 +395,10 @@ final readonly class PlayCard
      *                             donc jamais à additionner par l'appelant
      * @param list<ActivationCost> $nonStandardCosts 357.2 — ce que la SOURCE paie avec elle-même,
      *                                               vide pour une carte (`#deux-familles`)
+     * @param int $xpCost 357.2 / 730.2 — l'XP que le CONTRÔLEUR dépense, `0` pour une carte et pour
+     *                    toute capacité qui n'en demande pas. Il arrive **à côté** des trois autres
+     *                    coûts non standard parce que la 731 en fait une ressource du joueur et non
+     *                    un Game Object (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`)
      * @param int $deflectSurcharge 356.2.a.2 / 809.1.c — le Power que les cibles CHOISIES imposent
      *                              en plus, de n'importe quel domaine (809.1.c.1). Il arrive en
      *                              argument comme `$isNonUnitGear` et pour la même raison : la
@@ -423,6 +427,7 @@ final readonly class PlayCard
         CardCost $cost,
         bool $ambushes = false,
         array $nonStandardCosts = [],
+        int $xpCost = 0,
         bool $isNonUnitGear = false,
         int $deflectSurcharge = 0,
         ?CompiledEffect $immediateAbilityEffect = null,
@@ -458,8 +463,16 @@ final readonly class PlayCard
         // source épuisée pour rien (`#deux-familles`).
         $this->assertCovers($game, $seatIndex, $total);
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
+        $this->assertXpPayable($game, $seatIndex, $xpCost);
         $this->pay($game, $seatIndex, $total);
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
+
+        // 730.2 — la dépense elle-même, APRÈS que les trois familles ont été vérifiées : `#avant`
+        // vaut pour elle comme pour les deux autres. Elle ne rend aucune Task Outstanding — l'XP
+        // n'est pas un Game Object (731), donc ni la 319.7 ni la 319.6 n'ont de sujet.
+        if ($xpCost > 0) {
+            $game->player($seatIndex)->spendXp($xpCost);
+        }
 
         // 359.1 / 329.3, puis 337.2 : une unité résout dès sa finalisation, sans étape 2. Une
         // capacité qui n'Add que des ressources (task-51) suit le même chemin — `$resolvesImmediately`
@@ -1750,6 +1763,41 @@ final readonly class PlayCard
                     RefusalCode::CostNotPayable,
                 );
             }
+        }
+    }
+
+    /**
+     * **730.2 — le solde d'XP couvre-t-il ce que la capacité demande ?**
+     *
+     * ```
+     * 730.2. To Spend XP, reduce the value of XP marked on the Player.
+     * 358.2. … a player cannot pay a cost they cannot afford.
+     * ```
+     *
+     * La question est posée au **JOUEUR** et non à la source, parce que l'XP est marqué sur lui
+     * (729.1) et n'est pas un Game Object (731) — c'est la seule des quatre formes de la 357.2 que
+     * ce moteur paie qui ne se lise pas sur un objet du Board.
+     *
+     * **Ce refus n'est pas atteignable depuis l'offre** : `RiftboundActivations` `#completable`
+     * pose exactement la même question avant d'offrir la capacité. Il est écrit pour qui
+     * contournerait la liste, comme les trois autres.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertXpPayable(Boardgame $game, int $seatIndex, int $xpCost): void
+    {
+        if ($xpCost <= 0) {
+            return;
+        }
+
+        $player = $game->player($seatIndex);
+
+        if ($player->xp() < $xpCost) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 730.2: seat %d cannot spend %d XP with %d marked.', $seatIndex, $xpCost, $player->xp()),
+                '730.2',
+                RefusalCode::CostNotPayable,
+            );
         }
     }
 
