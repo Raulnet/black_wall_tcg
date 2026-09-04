@@ -483,10 +483,10 @@ se justifie à chaque fois dans le docblock de la constante, pas ici. Trois règ
 - **on ne stocke que ce que rien ne redérive.** Une caractéristique se dérive, un état se stocke,
   et « être Top-Most » ou l'état Open/Closed d'un tour ne sont écrits nulle part ;
 - **la relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`, `AbilitySection::from()`,
-  `GrantableKeywords::from()`, `TriggeredKeyword::from()`) : un snapshot écrit par un moteur plus
-  récent n'est jamais lu à moitié.
+  `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `AlternatePlayCost::from()`) : un snapshot
+  écrit par un moteur plus récent n'est jamais lu à moitié.
 
-**La dernière est la 1.31.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
+**La dernière est la 1.32.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
 jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
@@ -512,3 +512,4 @@ jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 | **1.29** | 2026-09-03 | task-57 | aucune capacité n'est écrite par un mot-clef | [0031](../docs/adr/0031-schema-1-29-sourcekeyword.md) |
 | **1.30** | 2026-09-04 | task-58 | tout arrêt est une résolution, un coût de base, une cible ou un coût optionnel — `suspended.stage` gagne `"mode"` (355.3), le rang retenu vit dans `ChainItem::$choices` et l'effet n'est stocké nulle part | [task-58](../docs/tasks/task-58-les-choix-de-letape-2.md) |
 | **1.31** | 2026-09-04 | task-61 | tout arrêt est une résolution, un coût de base, une cible, un coût optionnel ou un mode — `suspended.stage` gagne `"predict"` (436.1), et c'est lui qui décide **quel énumérateur** répond (une main, 422.1.a, ou le dessus du Main Deck) ; les cartes regardées ne sont stockées nulle part | [task-61](../docs/tasks/task-61-hunt-quick-draw-vision.md) |
+| **1.32** | 2026-09-04 | task-65 | aucune carte n'a été jouée pour un coût ALTERNATIF — `ChainItem` gagne `alternateCost` (829.1.c.1), et `origin` gagne la valeur `trash` sans faire monter la version à elle seule : trois familles jouent depuis le Trash et **une seule bannit** (829.1.b.1) | [0043](../docs/adr/0043-schema-1-32-alternate-play-cost.md) |

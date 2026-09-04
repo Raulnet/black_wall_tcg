@@ -377,7 +377,7 @@ familles de cartes vont lui demander une SÉLECTION, et toutes désignent des ca
 |---|---|---|
 | `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) |
 | `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | la même attente, `remaining: 2` (422.5) |
-| `[Flow]` (829, **18 cartes**), `Immortal Phoenix`, `Death from Below` (419.3) — jouer une carte DEPUIS le Trash | choisir la carte à jouer, puis la payer | une **zone d'origine** de plus dans `PlayCard::begin()` (`fromOrigin()` n'en connaît que deux, 419.1.a), et l'offre qui l'énumère — donc `gestures` sur les cartes du Trash |
+| `[Flow]` (829, **15 sorts**) — jouer un sort DEPUIS le Trash | choisir la carte à jouer, puis la payer | **SERVI depuis la task-65** : `gestures` porte un `kind: play` sur les cartes du Trash qu'un `[Flow]` autorise, `[]` sur les autres, et **aucun `unplayable`** nulle part. La spécification peut donc partir de ce qui est servi ; `Immortal Phoenix` et `Death from Below` (419.3), elles, n'ont **toujours** pas de producteur — leur refus est au-dessus du nœud `play` (`.agent/moteur.md#la-troisieme-origine`) |
 
 Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un
 Trash grand** (trente cartes au tour 15 est ordinaire — défilement, pagination ou filtre par type,
@@ -390,9 +390,12 @@ gagne le nœud » vaut ici une troisième fois, la case Trash portant déjà deu
 une-case`).
 
 **Ce que la remontée ne demande PAS au moteur** : rien de neuf côté données pour les deux premières
-lignes (une attente `choice` avec des candidates servies, la forme de la 7b), et la troisième est une
-task moteur à part (`[Flow]`, 829 — réserve du plan 5) dont la vue attendra le producteur. **Zéro
-ligne de JS ni de CSS tant que la spécification n'existe pas.**
+lignes (une attente `choice` avec des candidates servies, la forme de la 7b), et la troisième a son
+producteur depuis la task-65 — le `gestures` d'une carte du Trash est servi, et **aucune ligne de
+projection n'a été écrite pour ça** (`pose()` le pose sur tout nœud à `instanceId`). Une question de
+plus lui est **propre** : une carte du Trash n'a **aucun** `unplayable`, donc l'écran ne peut pas
+dire pourquoi un `[Flow]` impayable n'est pas offert — il est absent, pas grisé. **Zéro ligne de JS
+ni de CSS tant que la spécification n'existe pas.**
 
 ### Ce que l'écran ne sait pas encore faire
 

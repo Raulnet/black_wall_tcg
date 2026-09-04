@@ -79,6 +79,25 @@ composée pour lui) ; le siège CPU tape d'abord et **achève** son paiement qua
 la cible (809.1.c). Renoncer est une seconde sortie et pas une façon de payer : `unplay:{instance}`
 applique la 444.2.a puis la 358.5. [ADR 0004](../docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md).
 
+<a id="la-troisieme-origine"></a>
+**LA 419.1.a A UNE TROISIÈME ORIGINE DEPUIS LA TASK-65, ET ELLE EST CONDITIONNELLE.** Le Trash
+n'entre dans `PlayCard::fromOrigin()` que si l'appelant l'ouvre, et l'appelant ne l'ouvre que pour
+une carte que **l'offre y a nommée** — un sort à `[Flow]` (829.1.b). Une carte au Trash n'est jamais
+jouable parce qu'elle y est : c'est le « *By default* » de la règle lu à la lettre, et le refus a son
+propre code (`not_playable_from_trash`).
+
+**Le coût du Flow REMPLACE l'imprimé** (829.1.c.1) et entre dans `CostResolver::totalFor()` par la
+même porte : la 356.3, la 356.4 et le plancher de la 356.6 s'appliquent dessus. Un `power` sans
+domaine y est un `[A]` (135.2.e.5) et non un domaine non dit — la lecture que la task-63 avait déjà
+posée. **`originZone()` a cessé d'être binaire** au même commit : c'est un `match` qui **lève**, là où
+tout ce qui n'était pas la Champion Zone revenait en MAIN — une reprise (358.5) d'un sort joué depuis
+le Trash l'aurait fait apparaître en main, une carte de plus sans une erreur.
+
+**Ce que la 829.1.b.1 remplace, et où** : au seul site où un sort **résolu** quitte la Chain
+(359.3.d), un item dont `alternateCost` vaut `flow` va au **Bannissement**. Une reprise n'y passe
+jamais — elle défait un item *Pending*, donc la carte revient au Trash. Détail et mesures :
+[task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md).
+
 **Une capacité déclenchée qui n'a aucune cible légale est RETIRÉE, et ce n'est pas le refus d'une
 carte.** Pour une carte, la 355.8 la rend injouable et l'offre ne la porte pas ; une capacité,
 personne ne l'a offerte — la 383.3.a.2 la retire de la Chain et la déclare « *to have not
@@ -376,10 +395,13 @@ devant un lot de plusieurs, `resume()` réordonne et place en entier. Ce qu'il a
 et `Boardgame::$pendingTriggers` (schéma 1.24) le porte parce que rien ne le redérive.
 
 - [ ] **Les zones qui écoutent** : la Base, la Legend Zone et les battlefields. La Champion Zone et
-      le Trash sont dehors, et pas par oubli — la 383.2.c.1 fait dépendre l'écoute de la zone où la
-      capacité est **active**, et l'artefact ne dit pas laquelle. `Immortal Phoenix` (« *play me from
-      your trash* », citée par la règle elle-même) est ce qui le débloquera, en même temps qu'une
-      seconde zone d'origine dans `PlayCard::begin()`.
+      le Trash restent dehors, et **la moitié du motif est tombée** : la zone d'origine existe
+      (`#la-troisieme-origine`), donc ce qui reste est le SUJET du déclenchement. `Immortal Phoenix`
+      (ogn-037-298), l'exemple que la 383.2.c.1 cite elle-même, est refusée sous
+      `trigger_subject_unknown: unrecorded/any` — un trou de grammaire, pas un trou de zone. **Ouvrir
+      le Trash aux écoutes aujourd'hui ne ferait écouter personne**, et c'est mesuré : elle est
+      l'unique candidate du corpus ([task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md)
+      `#zero-occupant`).
 
       **Le *look-back* de la task-05 n'est PAS une entorse à ça**, et la confusion serait facile à
       faire : `GameEvent::looksBack()` rattrape l'objet qu'un événement **nomme** quand il vient de
@@ -501,13 +523,14 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
 - [ ] **419.3 — la résolution suspendable**, dont `Death from Below` (unl-186-219) est le cas
       canonique : « *Kill a unit at a battlefield. Then, if it had 3 [M] or less, you may play this
       from your trash for [rainbow].* » — un choix optionnel **et** un paiement au milieu d'une
-      résolution. Deux des trois dépendances sont tombées (le handler `kill`, le ciblage) ; la
-      troisième reste — une **zone d'origine Trash** dans `PlayCard::begin()`, distincte du trigger
-      actif au Trash d'`Immortal Phoenix` (383.2.c.1) et de la passive `[Flow]` (829). Deux
-      subtilités à ne pas reperdre : le « it **had** » n'est lisible que par le *look-back* de la
-      359.3.e.13, et l'artefact encode le :rb_rune_rainbow: en `alternateCost {power: 1, domain:
-      null}`, où `null` ne distingue pas « n'importe quel domaine » (Universal, 163.2.b) d'un
-      domaine non dit.
+      résolution. **Les trois dépendances sont tombées** (le handler `kill`, le ciblage, et depuis la
+      task-65 la zone d'origine Trash — `#la-troisieme-origine`), et le
+      `{power: 1, domain: null}` du :rb_rune_rainbow: se lit désormais `[A]` (135.2.e.5, ⚖️ n°3 de la
+      task-65). Ce qui reste est **au-dessus du `play`** : la carte est refusée sur son
+      `conditional:comparison`, donc le « it **had** » et son *look-back* (359.3.e.13) ne sont même
+      pas atteints. **La forme « jouer `self` depuis le Trash » a 3 nœuds et 0 occupant exécutable au
+      corpus**, ce qui a borné la tranche 2 de la task-65 à une mesure plutôt qu'à un exécuteur
+      ([task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md) `#zero-occupant`).
 - [x] **318-324, le Cleanup** — les **quatorze** sous-étapes de la 323 dans l'ordre du règlement
       (dont les vides, nommées), le point fixe de la 322 avec un plafond qui **lève**, les Special
       Cleanups de la 324, et les deux exclusions mutuelles encodées dans la **structure** : la 320

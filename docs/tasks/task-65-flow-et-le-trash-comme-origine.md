@@ -190,3 +190,351 @@ dernière instruction (la pile de continuations, `SuspendedResolution`) ; `Vi, D
 `Last Rites` (recycler DEPUIS le Trash comme coût — les deux premières lignes du tableau de
 `#refonte-chaine-et-trash`, une attente `choice` sur le Trash : une task à part, après la
 spécification) ; `unemitted_event: recycle` ; tout JS/CSS (décision du 2026-09-03).
+
+## LIVRÉE — 2026-09-04 / 05
+
+**Deux tranches sur trois sont écrites comme le cadrage les décrit ; la TROISIÈME conclusion de la
+T2 est une MESURE et non du code**, et c'est l'écart principal de cette task — nommé ici plutôt
+qu'absorbé en silence. `Boardgame::SCHEMA_VERSION` passe en **1.32**, et **aucune ligne de JS ni de
+CSS** n'a été écrite (décision du 2026-09-03).
+
+| Tranche | Ce qui est livré | Commit |
+|---|---|---|
+| **T1** | la troisième origine (419.1.a), `[Flow]` (829), `AlternatePlayCost`, `FlowShape`, le bannissement de la 829.1.b.1, `originZone()` qui cesse d'être binaire, schéma **1.32** | `fa761f8` |
+| **T2** | `PlayEffectShape` — le refus de `play` nommé par ce qu'il demande — et la mesure qui a BORNÉ la tranche | `9df2c06` |
+| **T3** | la remesure, le chemin HTTP, la documentation | *(ce commit)* |
+
+### Ce que la 829 fait, geste par geste
+
+1. **L'offre énumère le Trash** (`RiftboundPlayableCards::fromTrash()`), et **seulement** les cartes
+   qu'un `[Flow]` lisible autorise : les 1 165 autres ne sont pas écartées, elles ne sont pas
+   candidates. Aucune n'a de verdict — « *un geste sans verdict est absent, jamais grisé sous un
+   motif fabriqué* ».
+2. **Le coût est ALTERNATIF** (829.1.c.1) : il **remplace** l'imprimé, puis la 356.3, la 356.4 et le
+   plancher de la 356.6 s'appliquent dessus, par le **même** site (`CostResolver::totalFor()`).
+3. **Le geste est le MÊME** : `play:{instance}`, composé par le navigateur comme depuis la main —
+   c'est l'origine qui change, pas l'identifiant.
+4. **La pose** (`PlayCard::begin()`) reçoit `alternateCost` et `fromTrash` de l'offre, jamais d'une
+   relecture du Trash : la seule couche qui ait lu le texte est celle qui a énuméré.
+5. **La sortie** (829.1.b.1) : au seul site où un sort résolu quitte la Chain, un item dont
+   `alternateCost === Flow` va au **Bannissement** au lieu du Trash.
+
+### Les quatre ⚖️, tenus — et le second démenti par sa propre mesure
+
+- **n°1 — un champ de plus sur `ChainItem`.** Écrit : `alternateCost: ?AlternatePlayCost`, schéma
+  **1.32**, [ADR 0043](../adr/0043-schema-1-32-alternate-play-cost.md). Le motif tient : trois
+  familles jouent depuis le Trash et une seule bannit.
+- **n°2 — le rejeu borné à la DERNIÈRE instruction.** **La mesure le rend sans objet**, voir
+  `#zero-occupant` ci-dessous : aucune des 16 cartes n'atteint le nœud `play`, donc le bornage n'a
+  jamais eu l'occasion de mordre et l'exécuteur aurait été un mécanisme sans occupant.
+- **n°3 — `{power, domain: null}` se lit `[A]` (135.2.e.5).** Écrit, et **6 des 15** `[Flow]` en
+  portent : `FlowShape::costOf()` les range dans `CardCost::$anyPower`, le champ que `[Deflect]`
+  (809.1.c.1) avait ouvert. Le paiement passe : `PaymentSolver` écarte l'Universal de ses **sources**
+  (163.2.b) et n'a jamais rien eu contre ce **coût**.
+- **n°4 — le Trash ÉCOUTE, dérivé de l'effet.** **Non écrit, et la mesure dit pourquoi** : son unique
+  candidat au corpus est `Immortal Phoenix` (ogn-037-298), refusée par le **sujet** de son
+  déclenchement (`trigger_subject_unknown: unrecorded/any`) — un trou de grammaire, pas un trou de
+  zone. Ouvrir le Trash aux écoutes n'aurait fait écouter **personne**.
+
+<a id="zero-occupant"></a>
+### L'écart de cadrage principal — la T2 n'a pas d'occupant, et c'est mesuré
+
+Le ⚖️ n°2 écrivait « *attendu : la majorité — `Immortal Phoenix`, `Death from Below` le sont* ». La
+mesure dit **zéro**, et elle est tenue par un test (`PlayEffectShapeTest`
+`#zero-occupant`) plutôt que par cette phrase :
+
+| Ce qu'on mesure | Compte |
+|---|---|
+| artefacts portant un nœud `play` | **31** |
+| dont `fromZone: {trash, controller}` | **16** |
+| dont le compilateur refuse **sur le nœud `play`** | **0** |
+| nœuds de la forme bornée (`self` + trash) | **3** — `ogn-037-298`, `unl-025-219`, `unl-186-219` |
+| dont une carte **atteint** ce nœud | **0** |
+
+Les trois porteuses sont retenues **plus haut**, chacune par un travail différent :
+`trigger_subject_unknown: unrecorded/any` (383.2), `static:optional` (363) et
+`conditional:comparison` (le « *it **had** 3 [M] or less* » de `Death from Below`, dont la question
+de *look-back* n'est donc même pas atteinte). **Aucune n'est refusée pour un RANG** : le bornage
+« la dernière instruction » n'a jamais mordu.
+
+Écrire l'exécuteur aurait donc demandé une valeur de `SuspensionStage`, une réponse de joueur, une
+politique CPU et une montée de schéma **pour zéro carte jouable** — ce que ce dépôt refuse partout
+ailleurs (`.agent/ai.md` : « *un vocabulaire de ce projet est mesuré sur l'existant ou n'existe
+pas* » ; [ADR 0024](../adr/0024-la-task-30-ne-fait-pas-monter-la-version.md)). Ce que la T2 livre à
+la place est le **namer** qui rend ce fait mesurable au lieu de déclaré : `unsupported_effect: play`
+comptait 3 cartes sans dire laquelle des quatre questions du rejeu restait à écrire, et il en compte
+maintenant trois lignes nommées.
+
+**Ce qui débloquerait la tranche est donc nommé plutôt que promis** : un des trois obstacles
+ci-dessus qui tombe. Le test rougira ce jour-là, et c'est son rôle.
+
+## Mesures
+
+Toutes rejouées le **2026-09-04** dans le conteneur de l'agent, sur `main` `e75e65f` plus les trois
+tranches.
+
+<a id="mesure-dentree"></a>
+### Mesure d'entrée — REJOUÉE, et le dossier citait les chiffres d'avant les 61→64
+
+Le cadrage la datait de `90ed1df` en écrivant lui-même « *à REJOUER après le merge de la 64* ».
+
+| Relevé | Le cadrage annonçait | Rejoué sur `e75e65f` |
+|---|---|---|
+| `effects:coverage` | 32 / 185 / 963 (sortie de la task-60) | **35 / 215 / 930** |
+| `inert` | 7 | **7** |
+| listes de corpus (plateau vide / une unité) | 96 / 105 | **119 / 130** |
+| `[Flow]` imprimés | 15 | **15** |
+| nœuds `play` à `fromZone: trash` | 16 | **16** |
+
+L'écart est **entièrement** celui des tasks 61 à 64, mergées entre le cadrage et cette task ; il est
+publié ici plutôt que corrigé dans le cadrage.
+
+<a id="coverage"></a>
+### `riftbound:effects:coverage` — avant / après, somme close 15 = 4 + 11
+
+| | jouables | `effectFree` | refusées | `inert` |
+|---|---|---|---|---|
+| **avant** (`e75e65f`) | 35 | 215 | 930 | 7 |
+| **après T1** | **39** | 215 | **926** | 7 |
+| **après T2** | 39 | 215 | 926 | 7 |
+
+**La somme close est 15**, le compte exact des refus `unsupported_ability: alternate_play_cost`
+levés — les quinze `[Flow]` imprimés du corpus, tous `ven-` :
+
+| Ce que les 15 deviennent | Compte | Lesquelles |
+|---|---|---|
+| deviennent **jouables** (leur seul obstacle était la sorte de leur capacité) | **4** | `ven-003-166`, `ven-012-166`, `ven-049-166`, `ven-081-166` |
+| tombent plus profond — `unsupported_node` | **6** | `ven-031`, `ven-051`, `ven-100`, `ven-116`, `ven-127`, `ven-156` |
+| tombent plus profond — `targeting_effect` | **3** | `ven-105`, `ven-140`, `ven-154` |
+| tombent plus profond — `unsupported_effect` | **2** | `ven-144`, `ven-148` |
+
+Le détail ligne à ligne des 11, tel que le rapport le groupe : `repeat` +1, `optional:choose` +1,
+`modifier:layer:trait` +1, `modifier:operation:restrict_permission` +1,
+`conditional:named:is_empowered` +1, `create_token:no_corpus_card:Mech` +1 (les six
+`unsupported_node`), `kill:filter:statComparisons` +1, `move:filter:statComparisons` +1,
+`deal_damage:determiner:up_to` +1 (les trois `targeting_effect`), `burn` +1,
+`move:to:battlefield` +1 (les deux `unsupported_effect`).
+
+**C'est le mouvement d'Ambush, d'Accelerate, de Deflect, de Tank, de Weaponmaster et de Hunt une
+septième fois** : lever un refus de **forme** ne rend pas une carte jouable, il la fait retomber sur
+son premier obstacle **réel**, et le compte reste clos.
+
+**T2 ne déplace AUCUN total**, et c'était son objet : il **renomme** trois refus. La ligne
+`unsupported_effect: play` (3 cartes) devient `play:ignores_cost:energy` (1),
+`play:ignores_cost:all` (1) et `play:from:unrecorded` (1) — quatre questions du rejeu (QUELLE carte,
+DEPUIS où, à QUEL prix, à quel RANG) que le mot seul mélangeait.
+
+<a id="listes-jouables"></a>
+### Les deux listes de corpus — et la PREMIÈRE fois qu'une ZONE les fait grandir
+
+| Liste | avant | après | entrantes |
+|---|---|---|---|
+| plateau **vide** | 119 | **120** | `ven-049-166` |
+| une unité à un Battlefield | 130 | **132** | `ven-049-166`, `ven-081-166` |
+
+Les deux balayages tiennent une main pleine et des runes **Mind** ; les deux entrantes sont donc les
+seules dont le Flow soit payable avec ça. `ven-003-166` et `ven-012-166` compilent aussi et
+demandent un Power **Fury** : elles sont jouables et pas offertes ici, ce qui est la borne du
+balayage et non un refus.
+
+**Ce que la task-65 ajoute au sens de ces deux listes** : elles restent des listes de **MAIN**. Un
+sort à `[Flow]` au Trash grandit l'offre sans grandir ni l'une ni l'autre — la mesure « depuis le
+Trash » est celle du chemin HTTP et de la remesure ci-dessous.
+
+<a id="flow-quinze"></a>
+### Les 15 `[Flow]`, forme par forme (829.1.c)
+
+| Forme du coût | Cartes | Ce que `FlowShape` en fait |
+|---|---|---|
+| Energy seule | **5** | `CardCost::$energy` |
+| Energy + Power d'un **domaine nommé** | **4** | `$energy` + `$power` + `$domains` |
+| Energy + un ou deux Power **sans domaine** | **6** | `$energy` + **`$anyPower`** (⚖️ n°3, 135.2.e.5) |
+
+**829.1.c.2 (« *may include non-resource costs* ») n'a AUCUN occupant** : les quinze ne portent que
+des `resource`. La branche qui la refuse (`alternate_play_cost:cost:{kind}`) est écrite pour le jour
+où un Set en apporte un, et un test la couvre sans carte.
+
+**Les quinze sont identiques sur les trois champs de structure** — `keywordId: flow`,
+`fromZone: {trash, controller}`, `thenBanish: true` : les cinq autres refus nommés
+(`keyword:`, `zone:`, `owner:`, `no_banish`, `cost:two_domains`) sont donc **tous** sans occupant, et
+c'est délibéré — ils disent ce qu'une entrante changerait.
+
+<a id="zero-occupant-mesure"></a>
+### T2 — la mesure qui a borné la tranche
+
+| Ce qu'on mesure | Compte |
+|---|---|
+| artefacts portant un nœud `play` | **31** |
+| dont `fromZone: {trash, controller}` | **16** |
+| dont le compilateur refuse **sur le nœud `play`** | **0** |
+| nœuds de la forme bornée par le ⚖️ n°2 (`reference: self` + trash) | **3** |
+| dont une carte **atteint** ce nœud | **0** |
+
+| Porteuse de la forme bornée | Ce qui la retient, et où |
+|---|---|
+| `ogn-037-298` (`Immortal Phoenix`) | `trigger_subject_unknown: unrecorded/any` — le **sujet** de son déclenchement (383.2) |
+| `unl-025-219` | `static:optional` — une passive (363) que le compilateur refuse par sa forme |
+| `unl-186-219` (`Death from Below`) | `conditional:comparison` — le « *it **had** 3 [M] or less* », donc son *look-back* (359.3.e.13) n'est **pas atteint** |
+
+**Aucune n'est refusée pour un RANG** : le bornage « la dernière instruction » du ⚖️ n°2 n'a jamais
+eu l'occasion de mordre, et `play:not_last_instruction` aurait été un motif sans occupant de plus.
+
+<a id="stargazer"></a>
+### `Stargazer` — mesuré, et l'hypothèse du cadrage est démentie
+
+Le cadrage annonçait « *un `cost_modifier` dont le filtre lit l'ORIGINE* ». **L'artefact ne porte
+aucune origine** : `ven-098-166` encode « *Spells with [Flow] you play from your trash cost 2 less* »
+en un `appliesToFilter` à `cardTypeIds: [spell]`, `controller: friendly` et
+`hasKeywordIds: [flow]` — la clause « *you play from your trash* » n'est **pas enregistrée**.
+
+La carte reste donc refusée, et pour une raison qui n'est pas celle qu'on attendait :
+`CostModifierShape::appliesTo()` ne lit que deux champs (`cardTypeIds`, `controller`) et refuse
+`hasKeywordIds` par son nom — « *un `hasKeywordIds` qu'on ignorerait ferait remiser des cartes que la
+passive ne nomme pas* ». Elle reste **hors périmètre**, et ce qui la débloquerait n'est pas le
+résolveur de coûts mais la **grammaire** : sans la clause d'origine, appliquer la remise à tout
+`[Flow]` d'une main la rendrait plus généreuse que la carte.
+
+<a id="remesure"></a>
+### La remesure CPU contre CPU — la première fois qu'une ZONE change une partie
+
+`riftbound:game:measure`, 30 parties par paire, graines 1..30, `deck_plan` des deux côtés,
+`-d memory_limit=4G`. **Avant** = `e75e65f` (le `src/` de la base, remis par un `git checkout`),
+**après** = les deux tranches.
+
+#### La paire de référence — INCHANGÉE, graine par graine
+
+| `Lux Proving Grounds` / `Garen Proving Grounds` | avant | après |
+|---|---|---|
+| Victoires | 24-6, 30/30 terminées | **24-6, 30/30** |
+| Demi-tours (min / max / moy / σ) | 17 / 40 / 23,7 / 4,9 | **identiques** |
+| Pas au total | 12 645 | **12 645** |
+| Cartes jouées | 539 | **539** |
+| Effets résolus | `draw` 185, `deal_damage` 96, `kill` 51, `modifier:might` 19 | **identiques** |
+| Cartes bannies | 0 | **0** |
+
+**La suite par graine est identique aux trente valeurs**, et c'est le contrôle qui compte : aucun
+des deux decks ne porte un `[Flow]`, donc une seule chose devait bouger — **rien**. Un écart ici
+aurait dit que la troisième origine s'ouvre là où aucun texte ne l'autorise.
+
+#### La paire `ven-` — celle qui PORTE le mot-clef
+
+`Lux Infinite 1` (3× `Dredge Up`, ven-049-166, Flow `[2]`) contre `Zed Champion Deck`
+(2× `Perfect Execution`, ven-012-166, Flow `[3][Fury]`), les deux au **main deck**.
+
+| | avant | après | écart |
+|---|---|---|---|
+| Victoires | 0-30, 30/30 terminées | **0-30, 30/30** | — |
+| Demi-tours (moy / σ) | 31,5 / σ 7,1 | **28,4 / σ 4,5** | **−3,1 demi-tours**, et la dispersion se resserre |
+| Pas au total | 12 253 | **13 368** | +1 115 |
+| Cartes jouées | 301 | **565** | **+264** |
+| Taps (`add:`) | 1 422 | **2 302** | +880 |
+| Résolutions | 328 | **619** | +291 |
+| Choix de cible | 0 | **26** | +26 |
+| Burn Out | 8 | **13** | +5 |
+| `draw` résolus | 282 | **497** | +215 |
+| `ready` / `grant_keyword:assault` | 0 / 0 | **64 / 64** | +64 |
+| **Cartes bannies** (829.1.b.1) | **0** | **111** | 3,7 par partie, **30 parties sur 30** |
+
+| Carte bannie | Fois | Deck |
+|---|---|---|
+| `ven-049-166` (`Dredge Up`) | **79** | `Lux Infinite 1` |
+| `ven-012-166` (`Perfect Execution`) | **32** | `Zed Champion Deck` |
+
+**Les chiffres se recoupent, et c'est ce qui les rend lisibles plutôt que gros** : `Perfect
+Execution` résout `ready` + `grant_keyword:assault`, comptés **64** fois chacun pour **32**
+bannissements — donc 32 poses depuis la main (qui vont au Trash) et 32 depuis le Trash (qui
+bannissent). La règle 829.1.b.1 se lit dans cet écart : la même carte, deux origines, deux sorties.
+
+**Le vainqueur ne change pas** (0-30 des deux côtés), et c'est attendu : les deux sièges gagnent la
+même chose. Ce qui change est ce qu'ils font — **+264 cartes jouées** pour 60 exemplaires de Flow
+dans les deux listes, chacun rejouable une fois par passage au Trash.
+
+**La partie RACCOURCIT** (31,5 → 28,4 demi-tours), et c'est la conséquence qu'aucune mesure de
+corpus ne pouvait donner : un siège `first_play_then_first_move` qui voit son Trash a plus de coups,
+donc il dépense davantage et le Burn Out arrive plus tôt (8 → 13). C'est exactement ce que le
+cadrage annonçait — « *un siège qui voit son Trash a plus de coups, donc les parties changent* » —,
+et le voici mesuré plutôt que prédit.
+
+**Le compte de bannissements se lit dans les SNAPSHOTS et pas dans le journal** :
+`session_decisions.action_id` porte un `play:` identique depuis la main et depuis le Trash — c'est
+le point du geste, l'origine change et pas l'identifiant —, donc la seule trace est la zone
+d'arrivée. Requête rejouable :
+
+```sql
+WITH s AS (SELECT id FROM game_sessions ORDER BY id DESC LIMIT 30),
+last AS (SELECT DISTINCT ON (g.session_id) g.session_id, g.state::jsonb AS st
+         FROM game_snapshots g JOIN s ON s.id = g.session_id
+         ORDER BY g.session_id, g.sequence DESC),
+c AS (SELECT jsonb_array_elements(st->'players'->p->'banishment'->'cards')->>'cardId' AS card
+      FROM last, generate_series(0,1) p)
+SELECT card, count(*) FROM c GROUP BY card ORDER BY 2 DESC;
+```
+
+<a id="http"></a>
+### Le chemin HTTP, de bout en bout
+
+`tests/Api/GameSessionFlowTest.php`, depuis un plateau **monté à la main** (le précédent
+`[Accelerate]` / `[Weaponmaster]`) : `Dredge Up` et une carte sans `[Flow]` au Trash, deux runes
+Mind à la Base, une carte au Main Deck pour que le « *Draw 1* » ait de quoi piocher.
+
+| Geste | Ce que le serveur sert |
+|---|---|
+| `GET /state` | `seats[0].trash` — `gestures: [{kind: play, …}]` sur le `[Flow]`, **`[]`** sur la voisine, et **aucun `unplayable`** sur ni l'une ni l'autre |
+| `add:exhaust:` × 2 | 444.2.c — le chemin humain tape avant de poser |
+| `play:p0:ven-049-166:0` | `state.chain.items[0].origin = "trash"` et `alternateCost = "flow"` (schéma 1.32) |
+| `advance` × n | la carte est au **Bannissement**, le Trash ne garde que la voisine, et la main a **une** carte de plus — le sort a bien résolu |
+
+**Le bannissement se lit dans `state` et non dans `projection`** : aucune case du plateau ne dessine
+une carte bannie, donc `RiftboundBaseView` n'en sert aucun champ. Le test lit le snapshot brut servi
+à côté ([ADR 0012](../adr/0012-state-reste-servi-tel-quel.md)), ce qui est exactement son usage — et
+c'est un **écart nommé** : le jour où un écran devra montrer le Bannissement, la projection gagnera
+son champ.
+
+## Journal des .agent
+
+| Fichier | Ce qui a bougé |
+|---|---|
+| `.agent/database.md` | la ligne **1.32** du tableau de schéma, et `AlternatePlayCost::from()` dans la liste des relectures qui LÈVENT |
+| `.agent/moteur.md` | `#la-troisieme-origine` (la 419.1.a a une troisième zone, conditionnelle ; `originZone()` cesse d'être binaire ; le remplacement de la 829.1.b.1) ; « les zones qui écoutent » — la moitié du motif est tombée, le sujet reste ; la 419.3 de `Death from Below` — ses trois dépendances sont tombées, ce qui la retient est **au-dessus** du `play` |
+| `.agent/routing.md` | `chain.items[].origin` peut valoir `trash` et `alternateCost` n'est **pas** servi ; `gestures` sur les cartes du Trash, sans `unplayable` |
+| `.agent/plateau.md` | la troisième ligne de `#refonte-chaine-et-trash` a son **producteur** — et une question de plus lui est propre : une carte du Trash n'a aucun verdict |
+| `docs/adr/0043-…` | le schéma 1.32, corps mot pour mot |
+| `.agent/mesures.md` | régénéré (`make measures-index`) — **aucun diff** : l'index se dérive d'une carte suivie d'ancres historiques, pas d'un balayage des dossiers |
+| `docs/rules-citations.md` | régénéré (`make rules-index`) — 21 922 → **22 163** citations, et le compte de **numéros que le règlement ne porte pas reste à 115** : cette task n'en introduit aucun (mesuré des deux côtés) |
+
+**Ce qui n'a PAS bougé et méritait d'être vérifié** : `public/js/` et `public/css/` (décision du
+2026-09-03 — **zéro ligne**) ; `.agent/ai.md` (aucune lecture de plus au vocabulaire de score) ;
+`.agent/plan-de-deck.md` (aucun playbook ne bouge — `riftbound:playbook:derive` ne lit pas les
+origines de jeu) ; `GameEvent` (aucun événement de plus : jouer depuis le Trash crie le `card_played`
+de la 419.1, comme depuis la main) ; `KeywordDictionary.json` (l'entrée `flow` y était complète).
+
+**UN ÉCART DE MIROIR EST NOMMÉ PLUTÔT QUE CORRIGÉ** : `RefusalCode` gagne
+`not_playable_from_trash` et la table `REFUSALS` d'`api.js` ne le connaît pas. Elle était **déjà** en
+retard de deux codes avant cette task (26 entrées pour 28 valeurs) ; elle en compte trois de retard
+aujourd'hui, et un code inconnu s'y affiche **en forme brute** — bruyant, jamais silencieux, ce que
+son propre docblock prévoit. Le rattrapage est une passe de JS, que la décision du 2026-09-03 place
+hors périmètre.
+
+## Hors périmètre — confirmé au terme de la task
+
+Tout ce que le cadrage nommait le reste, et **deux lignes ont changé de motif** :
+
+- **`Stargazer`** (ven-098-166) reste dehors, mais **pas pour la raison annoncée** : l'artefact ne
+  porte aucune origine du tout, donc ce n'est pas `CostModifierShape` qu'il faut ouvrir mais la
+  **grammaire** (`#stargazer`) ;
+- **les rejeux dont `play` n'est pas la dernière instruction** restent dehors, et la pile de
+  continuations que le cadrage craignait n'a **jamais eu d'occupant** : ce qui retient les 16 est
+  au-dessus du nœud `play`, jamais son rang (`#zero-occupant`).
+
+Inchangés : `Kennen` (accorder Flow à une carte au Trash) ; `Endless Riches` (une permission globale
+`static:permission`) ; 829.1.c.3 (plusieurs Flow, aucun occupant) ; `Vi, Destructive` et
+`Last Rites` (recycler depuis le Trash comme coût) ; `unemitted_event: recycle` ; **tout JS/CSS**.
+
+**Et TROIS ouvertures sont nommées plutôt que promises**, chacune avec ce qui la débloquerait :
+
+| Ce qui reste | Ce qui le débloquerait |
+|---|---|
+| l'exécuteur de rejeu (⚖️ n°2) | qu'un des trois obstacles de `#zero-occupant` tombe — `PlayEffectShapeTest` rougira ce jour-là |
+| le Trash qui ÉCOUTE (⚖️ n°4) | le sujet de déclenchement d'`Immortal Phoenix` (`trigger_subject_unknown`), un travail de **grammaire** |
+| le Bannissement servi par la projection | un écran qui doive le montrer — la donnée est dans `state`, pas dans `projection` (`#http`) |
+
