@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 8 844 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 2 291 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 807 | une date `AAAA-MM-JJ` |
-| millier | 1 172 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 950 | un nombre hors de toute plage du règlement, sans preuve |
+| carte | 8 845 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 2 287 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 1 811 | une date `AAAA-MM-JJ` |
+| millier | 1 173 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 948 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 45 | un pourcentage |
@@ -1518,17 +1518,17 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 204 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
-| 205 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
-| 206 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
-| 221 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
-| 248 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
-| 258 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
-| 340 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
-| 448 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 450 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 450 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 457 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 457 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 457 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
-| 457 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 205 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
+| 206 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
+| 207 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
+| 222 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
+| 249 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
+| 259 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
+| 341 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
+| 449 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 451 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 451 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 458 | 477.3.b | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 458 | 478 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 458 | 479 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
+| 458 | 477.1 | snapshotting (477.3.b), dependency (478-479) and the Trait layer (477.1) have no producer and |
