@@ -196,3 +196,213 @@ be detached* » (aucune carte du corpus n'interdit un détachement) ; les coûts
 (xp → task-64 T3, recycle depuis le Trash → la refonte du Trash, kill) ; un second filtre de tag
 (`choose:filter:tags` de la 58 reste refusé pour tout autre tag : `Sand Soldier`, `Mech`…) ; les
 modificateurs de coût d'Equip du corpus au-delà de la mesure du point 5 ; tout JS/CSS.
+
+---
+
+## LIVRÉE — 2026-09-04
+
+Les trois tranches sont écrites, mesurées et vertes. Aucun ⚖️ n'a été rouvert, aucun schéma n'a
+bougé (`Boardgame::SCHEMA_VERSION` reste **1.31**), et **aucune ligne de JS ni de CSS** n'a été
+écrite.
+
+| Tranche | Ce qui est livré | Commit |
+|---|---|---|
+| **T1** | `TriggeredKeyword::Weaponmaster`, sa synthèse sur le `card_played` de sa source, `TargetTag` + le filtre de tag de `TargetRequirement`, `PrintedCharacteristics::tagsOf()`, la polarité d'attache `EffectStep::$attachesChosen` | `a8b9e17` |
+| **T2** | `CostResolver::totalForAbility()` (le second appelant du site unique de la 356), `RiftboundEffectCompiler::equipCostOf()`, `WeaponmasterEquip`, le paiement en `SuspensionStage::OptionalCost`, le retrait de la 821.1.c.5 | `7bd24f2` |
+| **T3** | la mesure, le chemin HTTP de bout en bout (`tests/Api/GameSessionWeaponmasterTest.php`), la documentation | *(ce commit)* |
+
+### Ce que la 821 fait, geste par geste
+
+1. **Synthèse** (821.1.b) — `RiftboundTriggerDetector::weaponmastered()`, le gabarit `[Quick-Draw]`
+   mot pour mot : oreille sur le `card_played` de la carte elle-même, `abilityIndex: null`,
+   `sourceKeyword` pour la distinguer d'une autre capacité synthétisée de la même carte.
+2. **Désignation** (821.1.c) — une attente `target` ordinaire (355.5.b), dont les candidates sont
+   les cartes taguées `Equipment` que le contrôleur contrôle **sur le Board**, attachées comprises
+   (`Attach::relocate()` les range dans la zone du porteur, donc `collect()` les voit déjà). Une
+   seule candidate → pas de question (355.10.d.2) ; aucune → la capacité est retirée (383.3.a.2).
+3. **Coût** (821.1.c.2) — l'`[Equip]` de l'Equipment désigné, résolu par la **même** chaîne
+   356.3 → 356.4 → 356.6 que le jeu d'une carte, moins un Power de n'importe quel domaine.
+4. **Paiement** (383.3.a) — `basecost:pay:{instance}` si le pool couvre, `basecost:decline:`
+   toujours. Décliner retire la capacité ; l'unité reste posée.
+5. **Attache** (434.1.f/g) — à la résolution, avec le Might Bonus qui suit par le `LayersResolver`.
+
+### Les trois ⚖️, tenus
+
+- **n°1** — aucune sortie « aucun » à la désignation : la seule sortie est `basecost:decline:`, et
+  le test HTTP la joue dans l'ordre exact (désigner puis décliner) ;
+- **n°2** — `[A]` retire **un Power de tout domaine** : la remise est un `CostModifier` sans
+  domaine, et `CostResolver::powerPartOf()` l'applique quel que soit le domaine du coût ;
+- **n°3** — `Target` puis `OptionalCost`, aucun stage neuf, **zéro schéma**.
+
+### Deux corrections que la tranche a payées
+
+- **`targetStep()` et `requirementsOf()` lisaient `sourceAbilityIndex`** là où `resolving()` lit le
+  `kind` depuis la task-57. Une capacité **synthétisée** n'a aucun rang, donc sa cible n'était
+  jamais demandée et l'attache résolvait en visant `null` (359.3.e.6) — sans erreur et sans trace.
+  `[Quick-Draw]` (819) portait le même défaut et en profite ;
+- **un coût illisible et « aucun coût » se lisaient pareil.** `optionalBaseCostStep()` finalisait
+  sur `null`, ce qui aurait attaché un Equipment **gratuitement**. La 821.1.c.5 donne l'issue :
+  la capacité est retirée (`chain:cost_not_payable`).
+
+## Mesures
+
+Toutes rejouées le **2026-09-04** dans le conteneur, sur `main` `9c3bb27` plus les trois tranches.
+
+<a id="mesure-dentree"></a>
+### Mesure d'entrée — REJOUÉE, et le dossier citait les chiffres d'avant la 61
+
+| Relevé | Le cadrage annonçait | Rejoué le 2026-09-04 |
+|---|---|---|
+| `effects:coverage` | 32 / 185 / 963 (sortie de la task-60) | **34 / 199 / 947** |
+| `inert` | 7 | **7** |
+
+L'écart est **entièrement** celui de la task-61, mergée entre le cadrage et cette task ; il est
+publié ici plutôt que corrigé dans le cadrage.
+
+<a id="coverage"></a>
+### `riftbound:effects:coverage` — avant / après, somme close
+
+| | jouables | `effectFree` | refusées | `inert` |
+|---|---|---|---|---|
+| **avant** (`9c3bb27`) | 34 | 199 | 947 | 7 |
+| **après T1** | 34 | **205** | **941** | 7 |
+| **après T2** | 34 | 205 | 941 | 7 |
+
+**La somme close est 20**, le compte exact des refus `unsupported_keyword` levés — 18 imprimés
+(`weaponmaster`) et 2 accordés (`grant_keyword:weaponmaster`, `Emperor of the Sands`) :
+
+| Ce que les 20 deviennent | Compte |
+|---|---|
+| entrent en `effectFree` (leur seul obstacle était le mot-clef) | **6** |
+| tombent plus profond — `trigger_subject_unknown` | 5 |
+| tombent plus profond — `unsupported_ability` | 5 |
+| tombent plus profond — `unsupported_node` | 2 |
+| tombent plus profond — `unsupported_trigger` | 2 |
+
+**T2 n'ouvre aucune carte, et c'était attendu** : le coût est un fait de **partie**, pas de corpus.
+
+<a id="listes-jouables"></a>
+### Les deux listes de corpus
+
+| Liste | avant | après | entrantes |
+|---|---|---|---|
+| plateau vide | 107 | **112** | `Sentinel Adept`, `Combat Chef`, `Veteran Poro` ×2, `Master Bingwen` |
+| une unité à un Battlefield | 118 | **123** | les mêmes |
+| **écart** | 11 | **11** | inchangé — la 821 désigne un objet du Board, pas à la pose |
+
+`GameEvent` (22) et `UnemittedEvent` (12) sont **inchangés** : la 821 n'émet rien de neuf et
+n'écoute rien que `card_played` ne criât déjà.
+
+<a id="equipment"></a>
+### Ce qu'un Weaponmaster peut désigner et payer
+
+| Mesure | Valeur | Écart au cadrage |
+|---|---|---|
+| cartes taguées `Equipment` | **40** | conforme |
+| dont portant un `[Equip]` | **40** | ⚠️ le cadrage annonçait 39 et nommait `Jagged Cutlass` (ven-073-166) sans coût — elle en porte un (1 Power Body). **La 821.1.c.4 n'a aucun occupant** |
+| dont de type `gear` | **40** | mesuré pour la borne de `cardTypeIds` |
+| coûts d'`[Equip]` **lisibles** | **32** | le cadrage ne chiffrait pas cette lecture |
+| que la remise de [A] réduit d'un Power | **32** | **la 821.1.c.3 n'a aucun occupant** : aucun `[Equip]` lisible ne se paie en Energy seule |
+
+⚠️ **Le tableau des formes de coût du cadrage compte 44 nœuds pour 40 cartes** — il additionne
+« un Power d'UN domaine » (30) et « un Power `domain: null` » (4) qui se recouvrent. La répartition
+mesurée est **26** à domaine nommé, **4** sans domaine, **7** energy + power, **3** non standard.
+
+Les **8** coûts illisibles, par famille, et ce sont des trous **antérieurs** du moteur de coût :
+
+| Refus | Compte | Les cartes |
+|---|---|---|
+| `activated_cost:power_without_domain` | 4 | `Forgefire Cape`, `Rabadon's Deathcrown`, `Shurelya's Requiem`, `Spinning Axe` — leur `[Equip]` se paie en `[A]`, et la 163.2.b n'a aucune source |
+| coût non standard (357.2) | 2 | `Last Rites` (recycler 2 depuis le Trash), `Blade of the Ruined King` (tuer une unité amie) |
+| `activated:cost_modifier` (403.2) | 1 | `Hextech Gauntlets` — sa remise est un `stat_ref` |
+| `activated_cost:xp` | 1 | `Shepherd's Heirloom` — l'XP n'est comptée nulle part (729) |
+
+**L'ironie est nommée** : les quatre `[A]` sont exactement les Equipment que la remise de la 821
+rendrait **gratuits**, et ce sont les seuls dont le coût soit illisible. Le moteur offre moins que
+la règle sur eux ; ce qui le débloque est une source de Power Universal, pas une ligne de la 821.
+
+<a id="modificateurs-dequip"></a>
+### Les modificateurs de coût d'Equip du corpus — le point 5 du cadrage
+
+**UNE seule carte** porte un `cost_modifier` qui vise un coût d'`[Equip]` : `Hextech Gauntlets`
+(unl-188-219), dont la réduction est un `stat_ref` sur la Might de la cible — refusée par
+`CostModifierShape`, et sa capacité entière est illisible par `activated:cost_modifier`.
+**`modifiersReaching()` rend donc vide pour les 40**, et seule la remise que la RÈGLE pose traverse
+`totalForAbility()`. Le chemin de la 821.1.c.2 (« *as modulated by any abilities that alter Equip
+costs* ») est écrit et **n'a aucun second occupant aujourd'hui** ; c'est ce que le point 5 demandait
+de publier.
+
+<a id="decks"></a>
+### Quels decks du corpus peuvent jouer la 821
+
+Balayage des 36 listes, par NOM de carte :
+
+| Mesure | Valeur |
+|---|---|
+| decks portant une unité `[Weaponmaster]` | **3** |
+| decks portant un Equipment | **15** |
+| decks portant **les deux** | **2** — `Fiora Champion Deck` (Lucian, Yone + 4 Equipment) et `Orn Power Nexus 9 Seals` (Ornn + 3 Equipment) |
+
+⚠️ **Le cadrage annonçait « les `sfd-` Sentinel »** ; la mesure nomme ces deux-là.
+
+<a id="cpu"></a>
+### La remesure CPU contre CPU
+
+`riftbound:game:measure`, 30 parties par paire, graines 1..30, `deck_plan` des deux côtés.
+
+| Paire | Résultat | Demi-tours | Pas | Effets résolus | Attaches par Weaponmaster |
+|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` (référence) | 24-6, 30/30 terminées | 17 / 40 / **23,7** (σ 4,9) | 12 645 | `draw` 185, `deal_damage` 96, `kill` 51, `modifier:might` 19 | **0** |
+| `Fiora Champion Deck` / `Orn Power Nexus 9 Seals` (la paire qui PORTE la 821) | 30-0, 30/30 terminées | 17 / 53 / **33,5** (σ 12,4) | 12 576 | `draw` 123, `modifier:might` 28, `kill` 23 | **0** |
+
+**Zéro était attendu et se lit dans le journal, pas dans le silence** : un siège CPU répond
+`declines_optional_costs` à tout coût optionnel (383.3.a), donc il désigne son Equipment et
+décline. Aucun `attach` n'apparaît dans les effets résolus des deux paires, ce qui est la même
+chose dite par la mesure elle-même. **Ce qui le débloquerait est une politique qui paie quand le
+pool couvre** — hors périmètre, nommée ici plutôt que promise.
+
+<a id="http"></a>
+### Le chemin HTTP, de bout en bout
+
+`tests/Api/GameSessionWeaponmasterTest.php`, depuis un plateau **monté à la main** (le précédent
+`[Accelerate]` / `[Empower]`) : un `Veteran Poro` en main, deux Equipment au Board, trois runes
+Body. Deux Equipment et pas un seul, sinon la 355.10.d.2 trancherait sans demander et le geste
+`target:` n'existerait pas.
+
+| Geste | Ce que le serveur sert |
+|---|---|
+| `play:p0:sfd-099-221:0:base` + deux `add:exhaust:` | l'unité entre, la 821 se déclenche |
+| `advance` | `awaiting.kind = target`, `detail.candidates` = **les deux** Equipment |
+| `target:0:p0:sfd-118-221:0` | la désignation est figée (355.15) |
+| `advance` | `awaiting.kind = pay`, `detail = {energy: 1, power: []}` — l'`[Equip]` imprime **1 Energy + 1 Power Body**, et `[A]` a retiré le Power |
+| `add:exhaust:` + `basecost:pay:p0:sfd-099-221:0` | le coût est payé |
+| `advance` × n | `Boneshiver` est **attaché** au Poro, `mightBonus: 2`, `might` **4** (2 imprimé + 2), et le second Equipment n'a pas bougé |
+
+Le second test joue l'autre sortie : `basecost:decline:` → la Chain est vide, l'unité reste posée,
+`attachments` est `[]` et la Might est l'imprimée.
+
+## Journal des .agent
+
+| Fichier | Ce qui a bougé |
+|---|---|
+| `.agent/moteur.md` | `#le-total-cost` gagne une ligne — `CostResolver` a **deux** appelants depuis cette task, et le second chiffre une **capacité** |
+| `.agent/mesures.md` | régénéré (`make measures-index`) |
+
+**Ce qui n'a PAS bougé et méritait d'être vérifié** : `.agent/routing.md` (aucun champ neuf n'est
+servi — le filtre de tag ne change ni la forme d'`awaiting.detail.candidates` ni celle des cartes
+décrites, les tags étant lus par `PrintedCharacteristics` et jamais recopiés dans la projection) ;
+`.agent/database.md` (zéro montée de schéma) ; `.agent/plateau.md` (la remontée « le navigateur ne
+compose pas `basecost:` » est **déjà écrite** et cette task n'y ajoute rien) ;
+`KeywordDictionary.json` et `EffectDictionary.json` (l'entrée `weaponmaster` y était complète,
+`defined: true`, `category: TRIGGER`, `defines: 821`).
+
+## Hors périmètre — confirmé au terme de la task
+
+La composition de `basecost:` par le navigateur (l'écart daté de `.agent/routing.md`) ; une
+politique CPU qui paie un coût optionnel — **c'est ce qui débloquerait une attache mesurée** ;
+821.1.c.5 « *can't be detached* » (aucune carte du corpus n'interdit un détachement) ; les 8 coûts
+d'`[Equip]` illisibles, chacun avec sa famille ci-dessus ; un second filtre de tag
+(`choose:filter:tags` reste refusé pour tout autre tag) ; 821.1.c.7 « *trigger separately* » —
+`KeywordsResolver::has()` rend un booléen, la borne est celle de la 817.2 et **aucune carte du
+corpus ne l'atteint** (les 2 accords d'`Emperor of the Sands` visent des tokens, qui n'impriment
+rien) ; tout JS et tout CSS.

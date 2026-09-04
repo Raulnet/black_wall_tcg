@@ -307,6 +307,13 @@ celles qui n'en portent pas. Les deux ordres sont légaux (356.4.c.1) et ne rend
 nombre — l'exemple de la 356.4.e le dit lui-même, 8 → 7 → 0 dans un sens et 8 → 0 → 1 dans l'autre —
 et celui retenu est le moins cher pour le joueur, donc celui que le règlement retient.
 
+**IL A DEUX APPELANTS, et le second chiffre une CAPACITÉ** : `totalForAbility()` applique la même
+chaîne 356.3 → 356.4 → 356.6 à un `ActivationCosts`, pour le coût d'`[Equip]` que la 821.1.c.2 fait
+payer sans activer la capacité (821.1.c.6). La remise de `[A]` y entre comme un `CostModifier` sans
+domaine — 135.2.e.5, « *Power of any Domain* » — et c'est la **seule** que ce chemin voie : aucun
+`cost_modifier` lisible du corpus ne vise un coût d'Equip
+([task-63](../docs/tasks/task-63-weaponmaster.md#modificateurs-dequip)).
+
 **Ce que le résolveur refuse est NOMMÉ** (`CostModifierShape` `#un-seul-namer`), somme close et
 détail : [task-59](../docs/tasks/task-59-remises-et-surcouts-statiques.md).
 
