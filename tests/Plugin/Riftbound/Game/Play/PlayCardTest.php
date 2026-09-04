@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
@@ -706,6 +707,7 @@ final class PlayCardTest extends TestCase
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
+                new Ready(),
             ),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),

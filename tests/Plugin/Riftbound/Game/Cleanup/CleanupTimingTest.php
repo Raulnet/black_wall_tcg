@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -545,6 +546,7 @@ final class CleanupTimingTest extends TestCase
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
+                new Ready(),
             ),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
@@ -563,7 +565,7 @@ final class CleanupTimingTest extends TestCase
         $cleanup = $this->cleanup();
 
         return new RiftboundTurnEngine(
-            new ReadyAll(),
+            new ReadyAll(new Ready()),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

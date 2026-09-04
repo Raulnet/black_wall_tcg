@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
@@ -574,7 +575,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
         return new RiftboundTurnEngine(
-            new ReadyAll(),
+            new ReadyAll(new Ready()),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

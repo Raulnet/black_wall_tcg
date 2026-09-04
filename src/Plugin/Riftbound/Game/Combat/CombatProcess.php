@@ -205,6 +205,21 @@ final class CombatProcess
 
         $game->beginShowdown($showdown);
 
+        // 344 / 464.1 — UN SEUL SITE, DEUX FAITS : c'est cette méthode qui décide de la nature de
+        // la fenêtre, donc c'est elle qui nomme le fait. Un Combat n'est pas un Showdown qui
+        // crierait deux fois — la 343.1 les met dans le même Showdown State et la 344 les distingue
+        // par leur cause. La SOURCE est le carton du Battlefield (107.2) et les participants sont
+        // les unités présentes, la forme de `combat_won` (466.3.c) : c'est ce qui laisse un « here »
+        // entendre le cri.
+        // **Le siège est celui qui CONTESTE** (190.3.a.1) — son acte ouvre la fenêtre, et c'est à
+        // lui que la 345 vient de donner le Focus.
+        $game->emit(new EmittedEvent(
+            $asCombat ? GameEvent::CombatOpened : GameEvent::ShowdownStarted,
+            $contester,
+            $battlefield->card->instanceId,
+            $this->instanceIdsOf($battlefield->units->cards()),
+        ));
+
         // 345 / 464.2.d — l'un pour un Showdown, l'autre pour un Combat, et c'est le même siège.
         // **Après `beginShowdown()` et pas avant** : la 313.5 interdit le Focus en Neutral State, et
         // l'état ne cesse d'être Neutral qu'une fois le Showdown posé.
@@ -458,7 +473,11 @@ final class CombatProcess
         // Cleanup qui a tué et rappelé.
         $scored = $this->establishControl($game, $index);
 
-        // 466.7 / 466.7.a — le Combat se termine, les désignations tombent.
+        // 466.7 — le Combat se termine, et le fait se crie AVANT que les désignations tombent
+        // (466.7.a) : la 466.7 est l'étape, la 466.7.a sa première ligne.
+        $this->announceCombatEnd($game, $index);
+
+        // 466.7.a — les désignations tombent.
         $this->clearDesignations($game);
         $game->endShowdown();
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
@@ -523,6 +542,50 @@ final class CombatProcess
             $battlefield->card->instanceId,
             $this->instanceIdsOf($battlefield->unitsOf($winner)),
         ));
+    }
+
+    /**
+     * **466.7 — le Combat se termine**, et le cri que « *a combat that I was in* » écoute.
+     *
+     * ```
+     * 466.7. 1. Combat ends.
+     * ```
+     *
+     * <a id="un-cri-par-camp"></a>
+     * ## UN cri par SIÈGE encore présent, et ce n'est pas le fait qui arrive deux fois
+     *
+     * `combat_won` (466.3) et `conquered` (469.1) crient pour **un** siège parce que gagner et
+     * conquérir sont des faits d'un seul joueur. Un Combat, lui, est défini par la 461 comme
+     * opposant « *units controlled by two opposing players* » : « *le Combat s'est terminé* »
+     * arrive donc **aux deux**, et une unité du camp défenseur « *was in* » ce Combat autant qu'une
+     * du camp attaquant.
+     *
+     * Un cri unique ne servirait qu'un seul d'entre eux : le détecteur exige que le fait soit
+     * arrivé **au contrôleur** de la capacité (383, `RiftboundTriggerDetector::matches()`), donc le
+     * siège d'en face n'entendrait rien. Chaque cri porte les unités de **son** siège en
+     * participants, de sorte qu'une unité entende exactement une fois — celle de son propre camp,
+     * où elle figure, jamais celle de l'autre, dont le siège ne correspond pas.
+     *
+     * **La SOURCE reste le carton du Battlefield** dans les deux cris (107.2), la forme de
+     * `combat_won` : c'est la localité du fait, et c'est ce qui laisserait un « here » l'entendre.
+     *
+     * **Une unité MORTE dans ce Combat n'y est plus**, et ce n'est pas un oubli : le Combat Cleanup
+     * (466.1) l'a envoyée au Trash deux appels plus haut, donc sa capacité n'est plus active sur le
+     * Board et le look-back de la 808.1.d.3 est réservé à `permanent_killed`
+     * (`GameEvent::CombatEnded` `#une-unite-morte-ny-est-plus`).
+     */
+    private function announceCombatEnd(Boardgame $game, int $battlefieldIndex): void
+    {
+        $battlefield = $game->battlefieldAt($battlefieldIndex);
+
+        foreach ($battlefield->occupyingSeats() as $seatIndex) {
+            $game->emit(new EmittedEvent(
+                GameEvent::CombatEnded,
+                $seatIndex,
+                $battlefield->card->instanceId,
+                $this->instanceIdsOf($battlefield->unitsOf($seatIndex)),
+            ));
+        }
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
@@ -158,6 +159,10 @@ final readonly class EffectExecutor
         // et c'est une interface pour la raison qui en fait une d'`UnitMight` : décider qu'une
         // carte est une « unité » demande le corpus, que `Game/` ne lit pas (§7.3).
         private AffectedObjects $affected,
+        // 415 — le point de passage unique du Readying, que `ReadyAll` (415.3.a) emprunte aussi :
+        // un cri posé dans un seul des deux producteurs se tairait pour l'autre
+        // (`Ready` `#un-seul-point-de-passage`, la leçon de `became_mighty`).
+        private Ready $ready,
     ) {
     }
 
@@ -391,7 +396,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
-            ExecutableEffect::Ready => $this->setExhausted($game, $step, $chosen, false),
+            ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
@@ -486,6 +491,27 @@ final readonly class EffectExecutor
     private function setExhausted(Boardgame $game, EffectStep $step, ?string $chosen, bool $exhausted): void
     {
         $this->onBoard($game, $step, $chosen)?->setExhausted($exhausted);
+    }
+
+    /**
+     * 415 — l'instruction `ready` d'une carte, par le MÊME point de passage que la 415.3.a.
+     *
+     * Elle ne partage pas `setExhausted()` avec `Exhaust` (414) alors que les deux ne posaient
+     * qu'un booléen : seul le Readying est un fait que le corpus écoute, donc seul lui a une Game
+     * Action à traverser. Les faire passer tous deux par `Ready` aurait demandé un drapeau, et
+     * un drapeau qui décide d'un CRI est exactement ce qu'un point de passage unique évite.
+     *
+     * **Le siège crié est le CONTRÔLEUR de l'objet redressé** (415.3.a, `Ready`
+     * `#le-siege-est-le-controleur`) et jamais celui qui a joué l'effet — une carte peut redresser
+     * une unité qu'elle ne contrôle pas, et c'est à son contrôleur que le fait arrive.
+     */
+    private function readyTarget(Boardgame $game, EffectStep $step, ?string $chosen): void
+    {
+        $card = $this->onBoard($game, $step, $chosen);
+
+        if ($card !== null) {
+            $this->ready->apply($game, $card, $card->controllerIndex());
+        }
     }
 
     /**

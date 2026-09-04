@@ -606,10 +606,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
+        // 466.7 (task-60) — `Mournful Witness` écoute « *a combat that I was in ends* »,
+        // dont l'émetteur naît avec cette task. Elle entre dans les DEUX listes : ce
+        // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
+        'ven-028-166',
         'ven-043-166',
         'ven-048-166',
         'ven-057-166',
         'ven-064-166',
+        // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
+        // l'Awakening Phase (415.3.a) comme le handler `ready` passent désormais par un
+        // point unique qui le crie. Elle entre dans les deux listes, pour le même motif.
+        'ven-071-166',
         'ven-073-166',
         'ven-084-166',
         'ven-084a-166',
@@ -802,6 +810,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-014-166',
         'ven-026-166',
         'ven-027-166',
+        // 466.7 (task-60) — `Mournful Witness` écoute « *a combat that I was in ends* »,
+        // dont l'émetteur naît avec cette task. Elle entre dans les DEUX listes : ce
+        // qu'elle écoute n'est pas un ciblage, donc rien ne dépend d'une unité au plateau.
+        'ven-028-166',
         'ven-043-166',
         'ven-048-166',
         // 355.3 (task-58) — `Mesmerize`, l'unique carte du corpus dont un MODE se choisit, et
@@ -813,6 +825,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-052-166',
         'ven-057-166',
         'ven-064-166',
+        // 415 (task-60) — `Wrathbound Sentinel` écoute « *when I become ready* », et
+        // l'Awakening Phase (415.3.a) comme le handler `ready` passent désormais par un
+        // point unique qui le crie. Elle entre dans les deux listes, pour le même motif.
+        'ven-071-166',
         'ven-073-166',
         'ven-084-166',
         'ven-084a-166',

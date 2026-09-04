@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
@@ -662,6 +663,7 @@ final class EffectExecutorTest extends TestCase
             // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
             // (`DeclaredAffectedObjects` `#le-meme-aveu`).
             $affected ?? new DeclaredAffectedObjects(),
+            new Ready(),
         );
     }
 

@@ -90,7 +90,9 @@ final class ChainYieldTest extends TestCase
     }
 
     /**
-     * **Un facteur inconnu ne vaut pas 1.** `Dazzling Aurora` révèle des cartes « until you
+     * **Un facteur inconnu ne vaut pas 1.** `Dazzling Aurora` — dont le « *at the end of your
+     * turn* » nomme l'Ending Step (317.1.a) depuis la task-60, et non le Cleanup de la 318 —
+     * révèle des cartes « until you
      * reveal a unit » : la répétition est bornée par une condition et non par un compte, donc
      * son sous-arbre entier n'est pas chiffré — `reveal` n'apparaît nulle part — et la raison
      * est comptée. Remplacer le facteur par 1 publierait un nombre qui ne serait ni un plancher
@@ -98,7 +100,7 @@ final class ChainYieldTest extends TestCase
      */
     public function test_an_unbounded_factor_prices_nothing_and_says_so(): void
     {
-        $rendered = $this->forCard('ogn-160-298', 'cleanup_started', 1);
+        $rendered = $this->forCard('ogn-160-298', 'ending_step_started', 1);
 
         self::assertArrayNotHasKey('reveal', $rendered['total']['gains']);
         self::assertArrayHasKey('factor:repeat', $rendered['unpriced']);

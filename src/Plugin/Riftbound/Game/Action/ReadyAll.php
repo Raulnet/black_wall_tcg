@@ -58,6 +58,10 @@ use App\Plugin\Riftbound\Game\Zone;
  */
 final class ReadyAll
 {
+    public function __construct(private readonly Ready $ready)
+    {
+    }
+
     /**
      * @return list<string> the instanceIds actually readied, in zone order — empty is the normal
      *                      answer on a board where nothing was exhausted
@@ -70,7 +74,7 @@ final class ReadyAll
         foreach ([$player->base, $player->legendZone, $player->championZone] as $zone) {
             /* @var Zone $zone */
             foreach ($zone->cards() as $card) {
-                $readied = [...$readied, ...$this->ready($card)];
+                $readied = [...$readied, ...$this->ready($game, $card, $playerIndex)];
             }
         }
 
@@ -78,7 +82,7 @@ final class ReadyAll
         // now, which combat will change and ownership never does.
         foreach ($game->battlefields() as $battlefield) {
             if ($battlefield->controllerIndex() === $playerIndex) {
-                $readied = [...$readied, ...$this->ready($battlefield->card)];
+                $readied = [...$readied, ...$this->ready($game, $battlefield->card, $playerIndex)];
             }
 
             // 415.3.a — « *A player Readies **all non-spell Game Objects they Control*** ». Une
@@ -86,7 +90,7 @@ final class ReadyAll
             // décide et non le lieu : elle se redresse même sur un Battlefield que l'adversaire
             // tient, ce qui est le cas normal d'un attaquant repoussé. Voir `#les-unites-manquaient`.
             foreach ($battlefield->unitsOf($playerIndex) as $unit) {
-                $readied = [...$readied, ...$this->ready($unit)];
+                $readied = [...$readied, ...$this->ready($game, $unit, $playerIndex)];
             }
         }
 
@@ -94,16 +98,14 @@ final class ReadyAll
     }
 
     /**
+     * 415.1.c et le cri de la 415 vivent tous deux dans {@see Ready} — le point de passage unique
+     * que le handler d'effet `ready` emprunte aussi (`Ready` `#un-seul-point-de-passage`). Cette
+     * méthode ne fait plus que traduire son booléen en la liste que l'appelant attend.
+     *
      * @return list<string>
      */
-    private function ready(CardInstance $card): array
+    private function ready(Boardgame $game, CardInstance $card, int $playerIndex): array
     {
-        if (!$card->isExhausted()) {
-            return [];
-        }
-
-        $card->setExhausted(false);
-
-        return [$card->instanceId];
+        return $this->ready->apply($game, $card, $playerIndex) ? [$card->instanceId] : [];
     }
 }

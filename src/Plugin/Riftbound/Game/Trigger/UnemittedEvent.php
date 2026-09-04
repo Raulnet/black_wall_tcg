@@ -76,9 +76,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * <a id="ferme"></a>
  * ## Fermé sur le corpus, et vérifié
  *
- * Les 34 événements que les artefacts CardAst emploient se répartissent **sans reste** entre
- * `GameEvent` (**15**, qui ont un émetteur) et cet enum (**19**, qui n’en ont pas) —
- * `UnemittedEventTest`
+ * Les événements que les artefacts CardAst emploient se répartissent **sans reste** entre
+ * `GameEvent` (ceux qui ont un émetteur) et cet enum (ceux qui n'en ont pas) — `UnemittedEventTest`
  * le vérifie sur les artefacts eux-mêmes plutôt que sur une liste
  * recopiée. Un set qui arriverait avec un événement neuf fait donc rougir ce test, et **en
  * attendant** la carte est refusée : `of()` rend `null` et le compilateur retombe sur son refus
@@ -97,9 +96,28 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * qui l'écoutent. C'est la re-mesure qu'une tranche d'émetteurs doit faire en les livrant, et c'est
  * pourquoi `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
  *
- * **La « task-18 » que ce paragraphe nommait est la task-40**, et elle a livré la MOITIÉ des
- * émetteurs de combat le 2026-08-26 : les deux désignations (464.2.c.3) sont parties, `conquered`
- * (469.1) et `combat_won` (466.3) restent ici et attendent la tranche 2.
+ * <a id="cleanup-started-est-parti"></a>
+ * ## Un `case` part aussi quand il cesse d'avoir une CARTE, et pas seulement un émetteur
+ *
+ * `cleanup_started` (318) est parti le 2026-09-04 sans gagner d'émetteur, ce qu'aucun départ
+ * précédent n'avait fait. Les dix cartes qui disaient « *At the end of your turn* » étaient rangées
+ * sous cet identifiant par la grammaire ; elles nomment en réalité l'Ending Step (317.1.a) et la
+ * task-60 les y a déplacées, laissant le `case` avec **ZÉRO écoutante**.
+ *
+ * C'est exactement ce que `UnemittedEventTest` `#no_verdict_exists_without_a_card` interdit — « *un
+ * `case` ajouté « pour la suite » est un verdict que personne n'a confronté à une carte réelle* » —
+ * donc le retirer était le geste, et non lui écrire une exception. **Rien n'est perdu par le
+ * retrait** : `of()` rend désormais `null` sur cet identifiant, et le compilateur retombe sur son
+ * refus historique (`RiftboundEffectCompiler::inertOrRefused()`), c'est-à-dire la **même** réponse
+ * qu'un verdict `EngineFact` produisait. L'identifiant reste au dictionnaire pour ses alias
+ * (« *cleanup occurs* », « *special cleanup* », « *combat cleanup* ») ; le jour où une grammaire en
+ * produira un, `test_every_event_the_corpus_listens_for_is_accounted_for` rougira, ce qui est
+ * précisément le signal qu'il est écrit pour donner.
+ *
+ * **Ne PAS l'émettre est une décision et pas un oubli** : la 319 rend un Cleanup Outstanding après
+ * chaque Move, résolution et transition, donc un cri y produirait des dizaines de faits par tour que
+ * rien n'entend. `EventProducer` `#vacuite` demande de re-mesurer cette vacuité au prochain
+ * chantier d'émetteurs plutôt que de la tenir pour acquise.
  */
 enum UnemittedEvent: string
 {
@@ -156,15 +174,6 @@ enum UnemittedEvent: string
      */
     case Chosen = 'chosen';
 
-    /** 318 — un Cleanup commence, ce qui arrive après chaque Move, résolution et transition (319). */
-    case CleanupStarted = 'cleanup_started';
-
-    /** 466.7 — « *1. Combat ends.* », l'étape que la 466.7.b désigne comme le moment d'accroche. */
-    case CombatEnded = 'combat_ended';
-
-    /** 465 / 323.13 — un Combat s'ouvre à un Battlefield contesté (`CombatProcess::open()`). */
-    case CombatOpened = 'combat_opened';
-
     /** 413 — un joueur pioche. 413.2.a en fait une pioche par tour, sans que personne la demande. */
     case Draw = 'draw';
 
@@ -175,9 +184,6 @@ enum UnemittedEvent: string
      * sous-étape 323.5.
      */
     case LeftBoard = 'left_board';
-
-    /** 316 — le début de la Main Phase, à chaque tour. */
-    case MainPhaseStarted = 'main_phase_started';
 
     /**
      * 710 — la Might d'un objet **change**, quel que soit le sens et quelle que soit la valeur.
@@ -213,17 +219,6 @@ enum UnemittedEvent: string
      * 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
      */
     case Reveal = 'reveal';
-
-    /** 344 — un Showdown commence, de Combat (465) ou non (348.2). Écrit par la task-06. */
-    case ShowdownStarted = 'showdown_started';
-
-    /**
-     * 415 — un Game Object est marqué Ready.
-     *
-     * 415.3.a le fait arriver **tout seul** à chaque Awakening Phase (`Game/Action/ReadyAll`), et le
-     * handler `ready` existe par ailleurs.
-     */
-    case UnitReadied = 'unit_readied';
 
     /**
      * 423 — une unité est rendue Stunned.
@@ -271,15 +266,9 @@ enum UnemittedEvent: string
 
             self::AbilityActivated,
             self::Chosen,
-            self::CleanupStarted,
-            self::CombatEnded,
-            self::CombatOpened,
             self::Draw,
             self::LeftBoard,
-            self::MainPhaseStarted,
-            self::Recycle,
-            self::ShowdownStarted,
-            self::UnitReadied => EventProducer::EngineFact,
+            self::Recycle => EventProducer::EngineFact,
         };
     }
 
@@ -293,17 +282,11 @@ enum UnemittedEvent: string
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
             self::Chosen => '355.8',
-            self::CleanupStarted => '318',
-            self::CombatEnded => '466.7',
-            self::CombatOpened => '465',
             self::Draw => '413',
             self::LeftBoard => '351.1',
-            self::MainPhaseStarted => '316',
             self::MightChanged => '710',
             self::Recycle => '416',
             self::Reveal => '424',
-            self::ShowdownStarted => '344',
-            self::UnitReadied => '415',
             self::UnitStunned => '423',
         };
     }

@@ -468,10 +468,17 @@ final class CombatProcessTest extends TestCase
      * règlement : la 383.3.d.1 ordonne les capacités qui **répondent**, jamais les faits qui les
      * provoquent, donc la file est l'ordre des faits eux-mêmes.
      *
-     * **La file d'un Combat entier en porte CINQ**, et l'ordre est celui du règlement de bout en
-     * bout : les deux désignations que le Cleanup pose à l'ouverture (464.2.c.3, tranche 1), les
-     * morts du Combat Cleanup (466.1 → 323.4), puis le résultat et le Conquer. Ce qui vient
-     * **après** est le Cleanup *suivant*, qui vit dans un autre pas et donc dans une autre file.
+     * **La file d'un Combat entier en porte SEPT depuis la task-60**, et l'ordre est celui du
+     * règlement de bout en bout : l'ouverture (464.1), les deux désignations que le Cleanup pose
+     * derrière elle (464.2.c.3), les morts du Combat Cleanup (466.1 → 323.4), le résultat (466.3),
+     * le Conquer (466.5.d) et la fin (466.7). Ce qui vient **après** est le Cleanup *suivant*, qui
+     * vit dans un autre pas et donc dans une autre file.
+     *
+     * **`combat_ended` n'apparaît qu'UNE fois ici, et c'est la mesure du cri par camp** : la 466.7
+     * est criée par siège encore présent (`CombatProcess::announceCombatEnd()` `#un-cri-par-camp`),
+     * et sur ce plateau les deux défenseurs sont morts — il ne reste que l'attaquant. Un Combat
+     * dont les deux camps survivent en porte deux, ce qui est ce que « *a combat that I was in* »
+     * demande des deux côtés.
      */
     public function test_a_won_combat_shouts_the_result_then_the_conquer(): void
     {
@@ -486,14 +493,16 @@ final class CombatProcessTest extends TestCase
 
         self::assertSame(
             [
+                'combat_opened',
                 'gains_defender_designation',
                 'gains_attacker_designation',
                 'permanent_killed',
                 'combat_won',
                 'conquered',
+                'combat_ended',
             ],
             $order,
-            'règles 464.2.c.3, 466.1, 466.3 puis 466.5.d — l’ordre des FAITS',
+            'règles 464.1, 464.2.c.3, 466.1, 466.3, 466.5.d puis 466.7 — l’ordre des FAITS',
         );
     }
 

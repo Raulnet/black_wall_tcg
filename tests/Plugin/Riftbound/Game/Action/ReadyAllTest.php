@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -40,7 +41,7 @@ final class ReadyAllTest extends TestCase
         $unit->setExhausted(true);
         $game->battlefieldAt(0)->units->add($unit);
 
-        self::assertSame(['p0:bf-unit'], (new ReadyAll())->controlledBy($game, 0));
+        self::assertSame(['p0:bf-unit'], (new ReadyAll(new Ready()))->controlledBy($game, 0));
         self::assertFalse($unit->isExhausted(), '415.3.a');
     }
 
@@ -64,7 +65,7 @@ final class ReadyAllTest extends TestCase
         $game->battlefieldAt(0)->units->add($mine);
         $game->battlefieldAt(0)->units->add($theirs);
 
-        self::assertSame(['p0:bf-unit'], (new ReadyAll())->controlledBy($game, 0));
+        self::assertSame(['p0:bf-unit'], (new ReadyAll(new Ready()))->controlledBy($game, 0));
         self::assertTrue($theirs->isExhausted(), '415.3.a — chacun redresse les siennes');
     }
 
@@ -81,7 +82,7 @@ final class ReadyAllTest extends TestCase
         $game = $this->board();
         $game->battlefieldAt(0)->units->add(new CardInstance('p0:bf-unit', 'a-unit', 0, 0, ZoneId::Battlefield));
 
-        self::assertSame([], (new ReadyAll())->controlledBy($game, 0));
+        self::assertSame([], (new ReadyAll(new Ready()))->controlledBy($game, 0));
     }
 
     private function board(): Boardgame

@@ -734,6 +734,160 @@ enum GameEvent: string
      */
     case BeginningPhaseStarted = 'beginning_phase_started';
 
+    /**
+     * 317.1.a — l'**Ending Step** du joueur du tour commence, et « *at the end of the turn Game
+     * Effects take place* ».
+     *
+     * ```
+     * 317.1.   Ending Step
+     * 317.1.a. At the end of the turn Game Effects take place.
+     * 318.     Cleanup
+     * 319.     [un Cleanup devient Outstanding] after every Move, resolution, transition.
+     * ```
+     *
+     * <a id="pas-le-cleanup"></a>
+     * ## Ce n'est PAS le Cleanup de la 318, et la distinction décide d'une partie
+     *
+     * Les dix cartes qui disent « *At the end of your turn* » étaient rangées par la grammaire sous
+     * `cleanup_started` (318). Un Cleanup devient Outstanding après **chaque** Move, résolution et
+     * transition (319) — des dizaines de fois par tour —, donc les émettre là ferait readier les
+     * runes de `Sona, Harmonious` à chaque pas. La 317.1.a arrive **une** fois, à la position que
+     * `TurnTaskId::EndingEffects` occupe.
+     *
+     * **Il ne nomme AUCUN objet**, comme `beginning_phase_started` et pour la même raison
+     * (`#une-phase-nest-pas-un-objet`) : la 317.1 ne parle d'aucun Game Object, donc
+     * `sourceInstanceId` vaut `null`. Le corpus est d'accord — les onze capacités qui l'écoutent
+     * portent toutes `subject.object: any` et `reference.role: controller`.
+     *
+     * **Il crie pour le JOUEUR DU TOUR et personne d'autre** (`#le-siege-est-celui-du-TOUR`) :
+     * une seule Ending Phase se produit, celle d'un seul siège.
+     */
+    case EndingStepStarted = 'ending_step_started';
+
+    /**
+     * 316.4 — la **Main Phase** du joueur du tour s'ouvre, et « *at the start of Main Phase game
+     * effects take place* ».
+     *
+     * ```
+     * 316.2. The following Tasks become Outstanding in the specified order:
+     * 316.3. 1. Each player's Rune Pool empties.
+     * 316.4. 2. At the start of Main Phase game effects take place.
+     * ```
+     *
+     * <a id="dans-la-tache-du-pool"></a>
+     * ## Il est crié DANS la tâche `MainRunePool`, et pas dans une tâche à lui
+     *
+     * La 316.2 rend les deux Tasks Outstanding « *in the specified order* », donc la 316.4 vient
+     * bien après la 316.3 — mais **aucune fenêtre ne s'ouvre entre les deux**, et c'est le critère
+     * de découpe d'un pas ([ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md)) :
+     * un pas se termine là où une fenêtre d'opportunité s'ouvre, jamais au milieu d'une tâche
+     * imposée. Les deux runes de `ChannelRunes` sont un pas pour la même raison. Un snapshot par
+     * tour pour un cri ne se justifierait pas, et `TurnTaskId::advancesPosition()` ne bouge pas.
+     *
+     * **Il ne nomme aucun objet et crie pour le joueur du tour**, comme les deux autres émetteurs
+     * de phase.
+     */
+    case MainPhaseStarted = 'main_phase_started';
+
+    /**
+     * 415 — un Game Object est marqué **Ready**.
+     *
+     * ```
+     * 415.1.   Readying is an action that marks a non-spell Game Object on the board as available.
+     * 415.3.a. A player Readies all non-spell Game Objects they Control.
+     * ```
+     *
+     * <a id="un-seul-point-de-passage"></a>
+     * ## DEUX producteurs, UN point de passage — la leçon de `became_mighty`
+     *
+     * Le fait a deux causes : l'Awakening Phase, qui redresse **tout** ce qu'un joueur contrôle
+     * (415.3.a, `Game/Action/ReadyAll`), et le handler d'effet `ready` (une instruction de carte).
+     * `GameEvent::BecameMighty` `#became-mighty-relu` a nommé la faute qu'un cri écrit dans un seul
+     * des producteurs commet : il se tairait pour l'autre. Les deux passent donc par
+     * `Game/Action/Ready`, le point de passage unique — le motif de `Game/Action/ZoneTransfer`,
+     * adopté par Kill, Discard, Return et Recycle à la task-55.
+     *
+     * **Il n'est crié que sur la TRANSITION** : la 415.1 marque « *as available* », donc redresser
+     * ce qui est déjà prêt ne change rien et ne crie rien. C'est la lecture de `ReadyAll`, qui
+     * ignorait déjà une carte non épuisée.
+     *
+     * **La SOURCE est l'objet redressé, et le siège est SON contrôleur** — pas celui qui a joué
+     * l'effet : la 415.3.a fait redresser « *Game Objects **they Control*** ». C'est ce qui laisse
+     * « *when I become ready* » (`subject.object: self`) et « *when you ready a friendly unit* »
+     * (`filtered`) entendre le même cri, chacun par son bout.
+     *
+     * **⚠️ Il est le plus FRÉQUENT de cet enum, et c'est ce que les cartes disent** : l'Awakening
+     * Phase en crie un par objet redressé, donc une capacité qui l'écoute part une fois par unité
+     * et par tour. Ce n'est pas un défaut à borner — le compte par partie est publié dans
+     * `docs/tasks/task-60-emetteurs-de-phase.md`.
+     */
+    case UnitReadied = 'unit_readied';
+
+    /**
+     * 344 — un **Showdown** commence à un Battlefield contesté.
+     *
+     * ```
+     * 344. A Showdown begins when Control of a Battlefield is Contested during a Cleanup …
+     * ```
+     *
+     * **La SOURCE est le carton du Battlefield** (107.2), le précédent exact de `Zaun Warrens` et
+     * de son « *when you conquer here* » (`Conquered` `#participants`) : les écoutantes du corpus
+     * disent « *when a showdown begins **here*** » (`subject.location: here`), donc le détecteur
+     * compare la Location de l'écoutante à celle du fait par `EmittedEvent::concerns()`, et les
+     * unités présentes sont les **participants**.
+     *
+     * **Il est crié pour le siège qui CONTESTE** (190.3.a.1) : c'est lui dont l'acte ouvre la
+     * fenêtre, et c'est celui à qui la 345 donne le Focus.
+     */
+    case ShowdownStarted = 'showdown_started';
+
+    /**
+     * 464.1 — un **Combat** s'ouvre à un Battlefield contesté.
+     *
+     * ```
+     * 464.1. Combat will open in one of two ways …
+     * ```
+     *
+     * **UN SEUL SITE, DEUX FAITS** : `CombatProcess::open()` crie celui-ci ou `showdown_started`
+     * selon `asCombat`, parce que c'est la même méthode qui décide de la nature de la fenêtre. Un
+     * Combat n'est **pas** un Showdown qui crierait deux fois — la 343.1 les met dans le même
+     * Showdown State et la 344 les distingue par leur cause.
+     *
+     * **Sa source et ses participants sont ceux de `showdown_started`**, pour la même raison.
+     */
+    case CombatOpened = 'combat_opened';
+
+    /**
+     * 466.7 — le **Combat se termine**, à la fin de sa Resolution.
+     *
+     * ```
+     * 466.7.   1. Combat ends.
+     * 466.7.a. [les désignations tombent]
+     * ```
+     *
+     * <a id="a-combat-i-was-in"></a>
+     * ## « *a combat that I was in* » se lit sur les PARTICIPANTS et jamais sur la source
+     *
+     * Les deux écoutantes du corpus disent « *When a combat that I was in ends* »
+     * (`subject.object: self`), donc l'unité doit se reconnaître dans le fait :
+     * `participantInstanceIds` porte les unités des **deux** camps encore présentes, et la source
+     * reste le carton du Battlefield — la forme de `combat_won` (466.3.c, `EmittedEvent`
+     * `#participants`), qui laisse un « here » et un « me » entendre le même cri.
+     *
+     * <a id="une-unite-morte-ny-est-plus"></a>
+     * ## Une unité MORTE dans ce Combat n'y écoute plus, et ce n'est pas un oubli
+     *
+     * Elle est au Trash quand la 466.7 arrive — le Combat Cleanup (466.1) l'y a envoyée —, donc sa
+     * capacité n'est plus active sur le Board. Le *look-back* de la 808.1.d.3 est concédé au seul
+     * `permanent_killed` (`looksBack()`), et l'ouvrir ici ferait écouter un objet qui n'existe plus
+     * pour un fait qui ne le nomme pas. C'est le refus daté de `Mask Mother` (task-52) sous une
+     * autre forme.
+     *
+     * **Il est crié APRÈS `combat_won` (466.3) et APRÈS le contrôle (466.5)**, parce que la 466.7
+     * est l'étape 7 et que le règlement l'ordonne ainsi.
+     */
+    case CombatEnded = 'combat_ended';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -756,6 +910,12 @@ enum GameEvent: string
             self::Returned => '124.1',
             // Pas une Game Action non plus : une STRUCTURE de tour (`#une-phase-nest-pas-un-objet`).
             self::BeginningPhaseStarted => '315.2',
+            self::EndingStepStarted => '317.1',
+            self::MainPhaseStarted => '316.4',
+            self::UnitReadied => '415',
+            self::ShowdownStarted => '344',
+            self::CombatOpened => '464.1',
+            self::CombatEnded => '466.7',
         };
     }
 

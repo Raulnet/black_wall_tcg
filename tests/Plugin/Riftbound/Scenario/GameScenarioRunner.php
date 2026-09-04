@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -864,6 +865,7 @@ final class GameScenarioRunner
                 // dire qu'une carte est une « unité ». L'ensemble vide fait ce que le texte dit —
                 // rien, sans erreur (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
+                new Ready(),
             ),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
@@ -1137,7 +1139,7 @@ final class GameScenarioRunner
         $cleanup = $this->cleanup();
 
         return new RiftboundTurnEngine(
-            new ReadyAll(),
+            new ReadyAll(new Ready()),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

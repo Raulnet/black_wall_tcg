@@ -399,10 +399,7 @@ final readonly class RiftboundTurnEngine
             TurnTaskId::MainRunePool => $this->openMainPhase($game),
             TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
             TurnTaskId::BeginningEffects => $this->beginningEffects($game, $turnPlayer),
-            // 317.1.a: game effects take place, and there are none to take place. The empty detail
-            // IS the report — see `TurnTaskId::hasProducer()`. It is the LAST of the two, and the
-            // four other phase emitters are task-60's (`GameEvent::BeginningPhaseStarted`).
-            TurnTaskId::EndingEffects => [],
+            TurnTaskId::EndingEffects => $this->endingEffects($game, $turnPlayer),
         };
     }
 
@@ -413,11 +410,11 @@ final readonly class RiftboundTurnEngine
      * ## The task stops being empty, and it is the FIRST of the two to do so (task-57)
      *
      * `TurnTaskId::hasProducer()` answered `false` for both `BeginningEffects` and `EndingEffects`
-     * since task-03, and `.agent/moteur.md` has said since task-04 that they were waiting for "an
-     * emitter of their family". This one has it: rule 816.1.c makes the start of the controller's
-     * Beginning Phase the Trigger Condition of `[Temporary]`, so the fact has to be cried for the
-     * keyword to have anything to hear. `EndingEffects` stays empty and stays measured — the four
-     * other phase emitters are task-60's.
+     * since task-03, and `.agent/moteur.md` said since task-04 that they were waiting for "an
+     * emitter of their family". This one got it first: rule 816.1.c makes the start of the
+     * controller's Beginning Phase the Trigger Condition of `[Temporary]`, so the fact has to be
+     * cried for the keyword to have anything to hear. `EndingEffects` got its own at task-60, so
+     * **the turn has no empty task left**.
      *
      * **It cries for the TURN PLAYER and no one else** (`GameEvent::BeginningPhaseStarted`
      * `#le-siege-est-celui-du-TOUR`): 315.2 opens one phase, that of one seat. Emitting per seat
@@ -437,7 +434,34 @@ final readonly class RiftboundTurnEngine
     }
 
     /**
-     * Rule 316.3 — every player's Rune Pool empties, and the Main Phase is open.
+     * Rule 317.1.a — "At the end of the turn Game Effects take place", and the turn's LAST empty
+     * task stops being empty (task-60).
+     *
+     * <a id="pas-le-cleanup"></a>
+     * ## The corpus DOES listen to the end of a turn, and it was mis-labelled
+     *
+     * `.agent/moteur.md` said since task-04 that "no corpus ability listens to the end of a turn".
+     * Ten cards do — `Sona, Harmonious`, `Dazzling Aurora`, `Glowstone` and seven others say "at
+     * the end of your turn" — and the grammar filed them under `cleanup_started` (rule 318). Rule
+     * 319 makes a Cleanup Outstanding after EVERY Move, resolution and transition, so emitting
+     * there would have readied Sona's runes on every step of the turn. The moment those cards name
+     * is this one, and task-60's T1 moved them to `ending_step_started`
+     * (`GameEvent::EndingStepStarted` `#pas-le-cleanup`).
+     *
+     * **It cries for the TURN PLAYER and no one else**, and **names no object**: both are
+     * `beginningEffects()`'s reasoning, applied at the other end of the turn.
+     *
+     * @return array{seatIndex: int}
+     */
+    private function endingEffects(Boardgame $game, int $turnPlayer): array
+    {
+        $game->emit(new EmittedEvent(GameEvent::EndingStepStarted, $turnPlayer));
+
+        return ['seatIndex' => $turnPlayer];
+    }
+
+    /**
+     * Rules 316.3 AND 316.4 — every player's Rune Pool empties, and the Main Phase is open.
      *
      * **It reports what it emptied and not merely that it ran**, because 166.3 says Energy and
      * Power have no physical marker: the only way to reread a game and know what a player had to
@@ -447,7 +471,19 @@ final readonly class RiftboundTurnEngine
      * `Boardgame::openMainPhase()` does the work: the rule is about every player, and a task
      * carried out here for "the Turn Player" would quietly become wrong in a Mode with teams.
      *
-     * @return array{emptied: array<int, array{energy: int, power: array<string, int>}>}
+     * <a id="et-la-316-4"></a>
+     * ## Rule 316.4 is cried HERE, and it is not a task of its own (task-60)
+     *
+     * 316.2 makes both Tasks Outstanding "in the specified order", so 316.4 does come after 316.3 —
+     * but **no window opens between them**, and that is the criterion for splitting a step
+     * (ADR 0008): a step ends where an opportunity window opens, never in the middle of an imposed
+     * task. `ChannelRunes` channels two runes in one step for the same reason. A snapshot per turn
+     * for one cry would not justify itself, and `TurnTaskId::advancesPosition()` does not move.
+     *
+     * The cry names no object and goes to the turn player alone
+     * (`GameEvent::MainPhaseStarted` `#dans-la-tache-du-pool`).
+     *
+     * @return array{emptied: array<int, array{energy: int, power: array<string, int>}>, seatIndex: int}
      */
     private function openMainPhase(Boardgame $game): array
     {
@@ -458,7 +494,11 @@ final readonly class RiftboundTurnEngine
 
         $game->openMainPhase();
 
-        return ['emptied' => $emptied];
+        // 316.4 — after 316.3, in the order the rule specifies.
+        $turnPlayer = $game->turnPlayerIndex();
+        $game->emit(new EmittedEvent(GameEvent::MainPhaseStarted, $turnPlayer));
+
+        return ['emptied' => $emptied, 'seatIndex' => $turnPlayer];
     }
 
     /**
