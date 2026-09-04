@@ -7,10 +7,12 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -127,6 +129,10 @@ final readonly class RiftboundPlayableCards
         // n'ont pas le `$base` que `of()` reçoit, et deux façons de le résoudre finiraient par ne
         // pas offrir la même chose (`RiftboundPaymentSources` `#pourquoi-extrait`).
         private RiftboundBaseView $baseView,
+        // 356 — l'étape 3 en entier, et le MÊME site que `PlayCard::complete()` interroge
+        // ({@see CostResolver} `#un-seul-site`) : une remise lue par l'offre et pas par le
+        // paiement offrirait une carte que le paiement refuserait.
+        private CostResolver $costs,
     ) {
     }
 
@@ -269,7 +275,7 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
-            $cost = $this->costOf($card);
+            $cost = $this->costOf($board, $seatIndex, $card);
 
             $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
             if ($options === []) {
@@ -672,7 +678,7 @@ final readonly class RiftboundPlayableCards
         // compter ce que l'étape 2 a déclaré. L'addition est celle de `PlayCard::complete()` au
         // sens strict — la même fonction ({@see AdditionalCost} `#un-seul-calcul`) —, sans quoi un
         // joueur lirait un reste-à-payer qu'un paiement refuserait ensuite.
-        return $described === null ? null : AdditionalCost::totalOn($this->costOf($described), $item);
+        return $described === null ? null : $this->costOf($board, $seatIndex, $described, $item);
     }
 
     /**
@@ -877,12 +883,24 @@ final readonly class RiftboundPlayableCards
      *
      * @param array<string, mixed> $card
      */
-    private function costOf(array $card): CardCost
+    private function costOf(Boardgame $board, int $seatIndex, array $card, ?ChainItem $item = null): CardCost
     {
-        return CardCost::printed(
+        $printed = CardCost::printed(
             is_int($card['energy'] ?? null) ? $card['energy'] : null,
             is_int($card['power'] ?? null) ? $card['power'] : null,
             array_values(array_map(strval(...), $card['domains'] ?? [])),
+        );
+
+        $instanceId = $card['instanceId'] ?? null;
+
+        // 356.3 / 356.4 — l'imprimé n'est plus que l'ENTRÉE du calcul : ce qui est offert est le
+        // Total Cost que `PlayCard::complete()` repaiera, remises et surtaxes comprises.
+        return $this->costs->totalFor(
+            $board,
+            $seatIndex,
+            $printed,
+            is_string($instanceId) ? $board->findCard($instanceId) : null,
+            $item,
         );
     }
 

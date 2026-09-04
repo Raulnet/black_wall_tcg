@@ -1,0 +1,391 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Play\CostDirection;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+
+/**
+ * **356.3 / 356.4 — lire une passive de COÛT, ou refuser par son nom.**
+ *
+ * Le pendant de `ContinuousGrantShape` pour l'autre famille de `static` : celle-là compile ce
+ * qu'une passive **accorde** (477), celle-ci ce qu'elle **coûte** (356). Les deux vivent dans
+ * `Service/` et rendent un objet de `Game/`, parce que `Game/` ne lit jamais le corpus.
+ *
+ * <a id="un-seul-namer"></a>
+ * ## Un refus se pose sur la première chose qui bloque, et il est NOMMÉ
+ *
+ * Le motif opaque `static:cost_modifier` disparaît au profit de lignes qui disent chacune leur
+ * travail — `:appliesTo:{x}`, `:condition:{nom}`, `:countedBy:{kind}`, `:amount:{kind}`,
+ * `:filter:{champ}`. C'est le mouvement de la task-29 (`activated`), de la task-35
+ * (`conditional`), de la task-41 (`use_restriction`) et de la task-43 (`static`) : un motif qui
+ * comptait des dizaines de cartes sous un mot en compte zéro, et le compte ne descend que si une
+ * carte entre pour de bon.
+ *
+ * <a id="lordre-des-refus"></a>
+ * ## L'ordre des contrôles est celui de la 356, jamais celui de l'artefact
+ *
+ * La **condition** de la capacité d'abord (131.4 — c'est elle qui vaut pour tous ses pas), puis,
+ * par pas : la **sorte** du nœud, **ce que le modificateur vise** (356.4.a), son **montant**, son
+ * **compte**, et enfin son **filtre**. C'est l'ordre de `PassiveAbility` `#lordre-des-refus`, et il
+ * décide de ce qu'une carte coûte à lire : un ordre différent la compterait sous une ligne qui
+ * n'est pas celle qui la débloquerait.
+ */
+final class CostModifierShape
+{
+    public const PREFIX = 'static:cost_modifier';
+
+    private const KIND = 'cost_modifier';
+
+    /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
+    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost'];
+
+    /** Les seuls champs de filtre que la cible d'un modificateur peut porter (`#le-filtre`). */
+    private const READ_FILTERS = ['cardTypeIds', 'controller'];
+
+    /**
+     * Cette capacité `static` est-elle une passive de COÛT ?
+     *
+     * **N'importe lequel de ses pas suffit**, et ce n'est pas une tolérance : une séquence qui mêle
+     * un `cost_modifier` à autre chose doit être refusée **sous cette famille-ci**, où le lecteur
+     * la cherchera, plutôt que sous le nom du premier pas venu.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function isCostAbility(array $ability): bool
+    {
+        foreach (self::stepsOf($ability) as $step) {
+            if (is_array($step) && ($step['kind'] ?? null) === self::KIND) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Les modificateurs de coût de cette passive, ou un refus NOMMÉ.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<CostModifier>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function modifiersIn(array $ability): array
+    {
+        $condition = self::predicateFor($ability['condition'] ?? null);
+        $modifiers = [];
+
+        foreach (self::stepsOf($ability) as $step) {
+            if (!is_array($step) || ($step['kind'] ?? null) !== self::KIND) {
+                $kind = is_array($step) ? ($step['kind'] ?? null) : null;
+
+                throw self::refuse('step:'.(is_string($kind) ? $kind : 'shape'));
+            }
+
+            $modifiers[] = self::modifierOf($step, $condition);
+        }
+
+        return $modifiers;
+    }
+
+    /**
+     * Les pas d'une passive, qu'elle en porte un ou une séquence.
+     *
+     * La forme de `ContinuousGrantShape::stepsOf()`, recopiée plutôt que partagée pour une raison
+     * de refus : là-bas un `shape` illisible est un `static:shape`, ici il doit compter dans cette
+     * famille — et une fonction commune aurait dû recevoir son préfixe en argument, ce qui est la
+     * même ligne écrite deux fois avec un paramètre de plus.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<mixed>
+     */
+    private static function stepsOf(array $ability): array
+    {
+        $modifier = $ability['modifier'] ?? null;
+
+        if (!is_array($modifier)) {
+            return [];
+        }
+
+        if (($modifier['kind'] ?? null) === 'sequence') {
+            $steps = $modifier['steps'] ?? null;
+
+            return is_array($steps) ? array_values($steps) : [];
+        }
+
+        return [$modifier];
+    }
+
+    /**
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function modifierOf(array $step, ?BoardPredicate $condition): CostModifier
+    {
+        $scope = $step['appliesTo'] ?? null;
+
+        if (!is_string($scope) || !in_array($scope, self::READ_SCOPES, true)) {
+            // 356.4.c (les coûts additionnels remisés), 820 (le coût d'un mot-clef) et le coût
+            // d'ACTIVATION d'un autre objet : trois familles dont le montant ne porte pas sur le
+            // coût de la carte jouée, donc trois chemins de plus et pas une branche.
+            throw self::refuse('appliesTo:'.(is_string($scope) ? $scope : 'none'));
+        }
+
+        // Une condition posée sur le pas lui-même (schéma 2.x, `Baccai Sandspinner`) doublerait
+        // celle de la capacité : elle est refusée par son nom plutôt qu'ignorée.
+        if (($step['condition'] ?? null) !== null) {
+            throw self::refuse('step_condition');
+        }
+
+        if (($step['duration'] ?? null) !== null) {
+            // 473-480 — un surcoût `this turn` est un ActiveEffect de coût, une NATURE de plus que
+            // rien ne stocke aujourd'hui (`Vaults of Helia`).
+            throw self::refuse('duration');
+        }
+
+        if (($step['appliesToOrdinal'] ?? null) !== null) {
+            // « la PREMIÈRE carte que vous jouez chaque tour » — un compteur d'occurrences par
+            // tour que `Boardgame` ne porte pas ; l'ajouter est une montée de schéma qui se
+            // justifie seule et pas en passant.
+            throw self::refuse('ordinal');
+        }
+
+        if (($step['linkedCostBinding'] ?? null) !== null) {
+            throw self::refuse('linked_cost_binding');
+        }
+
+        if (($step['reductionIsChoice'] ?? null) === true) {
+            // « *cost [1] or [A] less* » — c'est le joueur qui tranche quelle composante baisse, et
+            // aucune attente de ce moteur ne pose cette question au moment du calcul du coût.
+            throw self::refuse('reduction:choice');
+        }
+
+        $direction = CostDirection::tryFrom(is_string($step['direction'] ?? null) ? $step['direction'] : '');
+
+        if ($direction === null) {
+            throw self::refuse('direction:'.(is_string($step['direction'] ?? null) ? $step['direction'] : 'none'));
+        }
+
+        [$energy, $power, $domain] = self::amountOf($step['reductionPerMatch'] ?? null);
+
+        return new CostModifier(
+            $direction,
+            $energy,
+            $power,
+            $domain,
+            self::minimumOf($step['minimumCost'] ?? null, $direction),
+            $scope === 'own_play_cost' ? null : self::appliesTo($step['appliesToFilter'] ?? null),
+            self::countedBy($step['countedBy'] ?? null),
+            $condition,
+        );
+    }
+
+    /**
+     * Le montant par occurrence, en composantes.
+     *
+     * @return array{0: int, 1: int, 2: string|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function amountOf(mixed $amount): array
+    {
+        $parts = is_array($amount) && ($amount['kind'] ?? null) === null ? array_values($amount) : [$amount];
+        $energy = 0;
+        $power = 0;
+        $domain = null;
+
+        foreach ($parts as $part) {
+            if (!is_array($part) || ($part['kind'] ?? null) !== 'resource') {
+                $kind = is_array($part) ? ($part['kind'] ?? null) : null;
+
+                // Un montant DÉRIVÉ d'une caractéristique (`stat_ref`) demanderait au résolveur de
+                // coût de lire le résolveur de couches pendant un calcul de coût — la dépendance
+                // de la 478 n'a aucun producteur (`LayersResolver` `#snapshotting`).
+                throw self::refuse('amount:'.(is_string($kind) ? $kind : 'shape'));
+            }
+
+            $value = is_int($part['amount'] ?? null) ? $part['amount'] : 0;
+            $resource = $part['resource'] ?? null;
+            $partDomain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
+
+            if ($resource === 'energy') {
+                $energy += $value;
+
+                continue;
+            }
+
+            if ($resource !== 'power') {
+                throw self::refuse('amount:resource:'.(is_string($resource) ? $resource : 'none'));
+            }
+
+            if ($power > 0 && $domain !== $partDomain) {
+                // Deux parts de Power de domaines différents demanderaient deux composantes que
+                // `CardCost` ne distingue pas (`CardCost` `#domaine`).
+                throw self::refuse('amount:power:two_domains');
+            }
+
+            $power += $value;
+            $domain = $partDomain;
+        }
+
+        return [$energy, $power, $domain];
+    }
+
+    /**
+     * 356.4.e — le plancher de CETTE remise, en Energy.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function minimumOf(mixed $minimum, CostDirection $direction): ?int
+    {
+        if ($minimum === null) {
+            return null;
+        }
+
+        if ($direction === CostDirection::Increase) {
+            throw self::refuse('minimum:on_increase');
+        }
+
+        if (!is_array($minimum) || ($minimum['resource'] ?? null) !== 'energy') {
+            $resource = is_array($minimum) ? ($minimum['resource'] ?? null) : null;
+
+            throw self::refuse('minimum:'.(is_string($resource) ? $resource : 'shape'));
+        }
+
+        return is_int($minimum['amount'] ?? null) ? $minimum['amount'] : 0;
+    }
+
+    /**
+     * <a id="le-filtre"></a>
+     * 356.4.a — quelles cartes ce modificateur touche.
+     *
+     * **Deux champs lus et pas trois**, la stance de `RiftboundEffectCompiler::targetTypes()` : un
+     * `tags`, un `hasKeywordIds` ou un `namedConditions` qu'on ignorerait ferait remiser des cartes
+     * que la passive ne nomme pas — donc **plus** que ce que la carte dit, le sens qui n'est jamais
+     * sûr.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function appliesTo(mixed $filter): TargetRequirement
+    {
+        if (!is_array($filter)) {
+            throw self::refuse('filter:none');
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, self::READ_FILTERS, true) && ($value ?? []) !== [] && $value !== null) {
+                throw self::refuse('filter:'.$field);
+            }
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+
+        if ($types === []) {
+            throw self::refuse('filter:no_type');
+        }
+
+        $controller = $filter['controller'] ?? null;
+
+        if ($controller !== null && TargetController::tryFrom(is_string($controller) ? $controller : '') === null) {
+            throw self::refuse('filter:controller:'.(is_string($controller) ? $controller : 'shape'));
+        }
+
+        return new TargetRequirement(
+            $types,
+            is_string($controller) ? TargetController::from($controller) : null,
+        );
+    }
+
+    /**
+     * Le multiplicateur d'un montant DÉRIVÉ — « *pour chaque …* », compté à la résolution.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function countedBy(mixed $counted): ?TargetRequirement
+    {
+        if ($counted === null) {
+            return null;
+        }
+
+        $kind = is_array($counted) ? ($counted['kind'] ?? null) : null;
+
+        if ($kind !== 'count') {
+            // `event_count` demande un compteur par tour que `Boardgame` ne porte pas ;
+            // `tag_coverage_count` demande de compter des TAGS distincts, que `AffectedObjects`
+            // ne sait pas décrire.
+            throw self::refuse('countedBy:'.(is_string($kind) ? $kind : 'shape'));
+        }
+
+        $of = is_array($counted['of'] ?? null) ? $counted['of'] : [];
+
+        if (($of['zone'] ?? null) !== null) {
+            // Compter au Trash ou au Deck : `AffectedObjects` n'énumère que le Board (107.1.d).
+            throw self::refuse('countedBy:zone');
+        }
+
+        if (($of['determiner'] ?? null) !== 'each' || ($of['reference'] ?? null) !== null) {
+            throw self::refuse('countedBy:determiner');
+        }
+
+        return self::appliesTo($of['filter'] ?? null);
+    }
+
+    /**
+     * 131.4 — ce que la passive exige de sa SOURCE, réévalué à chaque calcul.
+     *
+     * Le dictionnaire est **fermé** (`BoardPredicate` `#ferme`) : trois conditions nommées que le
+     * plateau sait honorer sans rien stocker, et tout le reste refusé par son nom.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function predicateFor(mixed $condition): ?BoardPredicate
+    {
+        if ($condition === null) {
+            return null;
+        }
+
+        if (!is_array($condition) || ($condition['kind'] ?? null) !== 'named') {
+            $kind = is_array($condition) ? ($condition['kind'] ?? null) : null;
+
+            throw self::refuse('condition:'.(is_string($kind) ? $kind : 'shape'));
+        }
+
+        $named = $condition['conditionId'] ?? null;
+
+        // Le NOM d'abord, la portée ensuite : une condition que ce dictionnaire ne connaît pas doit
+        // se compter sous son nom — c'est lui qui dit ce qu'il faudrait écrire — et pas sous le
+        // sujet qu'elle décrit par ailleurs. `has_played_card_this_turn` est les deux à la fois
+        // (un compteur de tour ET une portée « contrôleur »), et c'est son nom qui est la ligne
+        // utile.
+        $predicate = match ($named) {
+            'is_at_battlefield' => new SourceIsAtABattlefield(),
+            'is_in_showdown' => new SourceIsInShowdown(),
+            'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
+            default => throw self::refuse('condition:named:'.(is_string($named) ? $named : 'none')),
+        };
+
+        // Les trois prédicats ci-dessus interrogent la SOURCE (131.4) ; une portée qui désigne
+        // autre chose poserait la question sur un objet que ce lecteur ne sait pas nommer.
+        if (($condition['of']['reference']['role'] ?? null) !== 'self') {
+            throw self::refuse('condition:subject');
+        }
+
+        return $predicate;
+    }
+
+    private static function refuse(string $detail): EffectNotCompilable
+    {
+        return new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, self::PREFIX.':'.$detail);
+    }
+}

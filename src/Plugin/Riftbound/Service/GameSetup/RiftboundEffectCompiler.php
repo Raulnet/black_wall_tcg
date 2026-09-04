@@ -1170,6 +1170,22 @@ final readonly class RiftboundEffectCompiler
     private function assertStaticAbility(array $ability, int $abilityIndex): ?InertTrigger
     {
         if (!EmpoweredAbility::isDependentAbility($ability)) {
+            // 356.3 / 356.4 — une passive qui ne dit pas ce qu'une carte FAIT mais ce qu'elle
+            // COÛTE. C'est une famille à part et pas un accord continu : elle ne pèse sur aucune
+            // couche de la 477, donc elle a son lecteur, ses refus nommés et son propre résolveur
+            // ({@see CostModifierShape} `#un-seul-namer`). Elle est routée AVANT la passive amie,
+            // sans quoi `assertIsModifier()` la refuserait sous le mot `cost_modifier` et les
+            // seize formes qu'elle recouvre resteraient indistinguables.
+            if (CostModifierShape::isCostAbility($ability)) {
+                // Ce qui est rendu ici est jeté, pour la raison qui vaut pour les deux autres
+                // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4,
+                // {@see CostModifier} `#derive-jamais-stocke`), et garder le résultat en ferait
+                // une seconde source à tenir d'accord.
+                CostModifierShape::modifiersIn($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might

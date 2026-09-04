@@ -36,7 +36,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * |---|---|---|
  * | 1. la carte va sur la Chain | 354 | `begin()` |
  * | 2. faire les choix | 355 | `begin()` pour la Location (355.2) et les coûts additionnels optionnels (356.2.b.1), `RiftboundTargetChoice` pour les cibles (355.5) |
- * | 3. déterminer le Total Cost | 356 | `complete()`, par {@see AdditionalCost::totalOn()} — voir `#la-356` |
+ * | 3. déterminer le Total Cost | 356 | `complete()`, par {@see CostResolver::totalFor()} — voir `#la-356` |
  * | 4. payer | 357 | `complete()` |
  * | 5. vérifier la légalité | 358 | `begin()` et `complete()` — voir `#avant` |
  * | 6. finir de finaliser, puis la catégorie de Play | 359 | `complete()`, puis `resolveTopItem()` pour un sort |
@@ -164,6 +164,10 @@ final readonly class PlayCard
         // chacun UNE implémentation, et un second site divergerait sur son cri.
         private Kill $kill,
         private Buff $buff,
+        // 356 — l'étape 3 en entier, et le MÊME site que l'offre interroge
+        // ({@see CostResolver} `#un-seul-site`). Injecté plutôt qu'appelé statiquement parce
+        // qu'il lit le corpus par `PrintedCharacteristics`, ce que `Game/` ne fait jamais seul.
+        private CostResolver $costs,
     ) {
     }
 
@@ -433,7 +437,14 @@ final readonly class PlayCard
         // s'applique —, donc il n'a rien à lire sur l'item : il découle des cibles que la 355.8 vient
         // de faire choisir, et l'appelant l'a calculé pour cette raison (`AdditionalCost`
         // `#pourquoi-pas-grantable` distingue les deux familles).
-        $total = AdditionalCost::totalOn($cost, $item)->withAnyPower($deflectSurcharge);
+        $total = $this->costs->totalFor(
+            $game,
+            $seatIndex,
+            $cost,
+            $game->chain()->zone->find($item->instanceId),
+            $item,
+            $deflectSurcharge,
+        );
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
         // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette

@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
@@ -95,6 +96,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<FriendlyGrant>> 363 / 740.1.a — ce que la passive accorde aux amis */
     private array $friendlyCache = [];
+
+    /** @var array<string, list<CostModifier>> 356.3 / 356.4 — ce que la passive change au coût */
+    private array $costCache = [];
+
+    /** @var array<string, list<string>> 150 — les classifications imprimées */
+    private array $typeCache = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -266,6 +273,68 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array
     {
         return $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
+    }
+
+    public function costModifiers(CardInstance $card): array
+    {
+        return $this->costCache[$card->cardId] ??= $this->readCostModifiers($card->cardId);
+    }
+
+    public function cardTypesOf(CardInstance $card): array
+    {
+        if (!array_key_exists($card->cardId, $this->typeCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $types = [];
+            foreach ($found?->getClassifications() ?? [] as $classification) {
+                $originId = $classification->getOriginId();
+
+                if ($originId !== null) {
+                    $types[] = $originId;
+                }
+            }
+
+            $this->typeCache[$card->cardId] = $types;
+        }
+
+        return $this->typeCache[$card->cardId];
+    }
+
+    /**
+     * 356.3 / 356.4 — les modificateurs de coût de cette carte, ou `[]` (`#tout-ou-rien-par-carte`).
+     *
+     * `abilities` seul, et c'est la 136.2.b comme pour `readFriendlyGrants()` : une capacité de la
+     * section 136 appartient à la carte **attachée**, donc son coût ne serait pas celui de
+     * celle-ci. **Mesuré** : le corpus ne porte aucun `cost_modifier` dans `effectTextAbilities`.
+     *
+     * @return list<CostModifier>
+     */
+    private function readCostModifiers(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $modifiers = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 — une Dependent Ability a son propre lecteur et sa propre condition ; son
+            // `cost_modifier` est refusé par son nom et n'a donc rien à faire ici.
+            if (EmpoweredAbility::isDependentAbility($ability) || !CostModifierShape::isCostAbility($ability)) {
+                continue;
+            }
+
+            try {
+                $modifiers = [...$modifiers, ...CostModifierShape::modifiersIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $modifiers;
     }
 
     /**

@@ -216,4 +216,43 @@ interface PrintedCharacteristics
      * @return list<FriendlyGrant>
      */
     public function friendlyGrants(CardInstance $card): array;
+
+    /**
+     * <a id="la-septieme"></a>
+     * **356.3 / 356.4 — ce que cette carte change au COÛT d'une carte jouée.**
+     *
+     * La septième lecture, et la première qui ne parle ni de Might ni de mot-clef : ce que la
+     * 356.4.a appelle « *the card being played* » quand la passive est imprimée sur la carte
+     * elle-même, « *any other card or effect* » quand elle vit sur un objet du Board. Les deux
+     * formes sortent d'ici et c'est `CostResolver` qui les distingue
+     * (`CostModifier` `#deux-sources`).
+     *
+     * Elle rend l'**imprimé** et jamais ce qui s'applique, comme `friendlyGrants()` : à quelles
+     * cartes un modificateur va, et si sa condition tient, dépend d'un plateau — et un plateau n'a
+     * rien à faire dans une source de couche 0.
+     *
+     * **`[]` pour une carte inconnue comme pour une passive que ce moteur ne sait pas lire** : ne
+     * rien remiser et ne rien taxer est le côté sûr des deux côtés à la fois, ce qu'aucune des six
+     * autres lectures ne pouvait dire.
+     *
+     * @return list<CostModifier>
+     */
+    public function costModifiers(CardInstance $card): array;
+
+    /**
+     * <a id="les-types"></a>
+     * **150 — les classifications imprimées de cette carte** (`unit`, `gear`, `spell`…).
+     *
+     * Elle existe pour un seul appelant et pour une seule raison : la 356.4.a laisse une passive
+     * décrire *quelles* cartes elle touche (« *spells you play* »), et `Game/` ne lit pas le
+     * corpus. Sans elle, `CostResolver` devrait recevoir les types en argument depuis chacun de ses
+     * appelants — donc deux lectures du même fait, dont une qui finirait par ne plus dire la même
+     * chose que l'autre.
+     *
+     * **`[]` pour une carte inconnue**, et le résolveur en tire une non-correspondance : une
+     * description qu'on ne sait pas confronter ne remise rien, jamais l'inverse.
+     *
+     * @return list<string>
+     */
+    public function cardTypesOf(CardInstance $card): array;
 }

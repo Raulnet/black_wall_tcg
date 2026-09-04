@@ -1,0 +1,320 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Play;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+
+/**
+ * **356 — l'étape 3 du Process of Play, en un seul endroit.**
+ *
+ * ```
+ * 356.   3. Determine Total Cost.
+ * 356.1. Apply base cost modifications in any order.
+ * 356.2. Apply additional costs in any order.
+ * 356.3. Apply cost increases.
+ * 356.4. Apply discounts.
+ * 356.6. Energy and Power costs can't be reduced below 0.
+ * ```
+ *
+ * Le pendant du `LayersResolver` pour le coût : celui-là recalcule une Might à chaque lecture
+ * depuis ce que le plateau porte, celui-ci recalcule un **Total Cost** de la même façon — rien
+ * n'est stocké, tout est relu (`CostModifier` `#derive-jamais-stocke`, 131.4).
+ *
+ * <a id="un-seul-site"></a>
+ * ## Un seul calcul, parce que trois lecteurs le veulent identique
+ *
+ * L'**offre** (`RiftboundPlayableCards::costOf()`), le **Process of Play** qui paie
+ * (`PlayCard::complete()`) et l'attente **`pay`** qui publie le reste dû lisent tous ce résolveur.
+ * Une remise vue par l'un et pas par l'autre offrirait une carte que le paiement refuserait, ou
+ * l'inverse — c'est `#jamais-deux-listes` posé sur un nombre plutôt que sur une liste, et
+ * `.agent/moteur.md#lannulation-suit-la-ressource` dit ce que coûte une offre qui n'est pas vraie.
+ *
+ * <a id="lordre-est-celui-de-la-356"></a>
+ * ## L'ordre est celui du règlement, et il change le résultat
+ *
+ * Les surcoûts (356.3) **avant** les remises (356.4), et parmi les remises celles qui portent un
+ * plancher **avant** celles qui n'en portent pas. La 356.4.c.1 laisse l'ordre libre à l'intérieur
+ * d'une composante, donc les deux sont légaux — mais ils ne rendent pas le même nombre, et
+ * l'exemple de la 356.4.e le dit lui-même (8 → 7 → 0 dans un sens, 8 → 0 → 1 dans l'autre). Celui
+ * retenu est le **moins cher pour le joueur**, c'est-à-dire celui que l'exemple du règlement
+ * choisit ; il est déterministe, ce qu'un ordre laissé au hasard des zones ne serait pas.
+ *
+ * <a id="deux-sources"></a>
+ * ## Deux sources, et le balayage porte sur les DEUX Boards
+ *
+ * La 356.4.a nomme « *the card being played* » **et** « *any other card or effect* », donc deux
+ * lectures : la carte jouée elle-même — qui est encore en main ou sur la Chain, là où aucun
+ * balayage de Board ne va — et chaque objet posé. Le balayage ne filtre PAS par siège, à la
+ * différence de `LayersResolver::friendlyGrants()` `#chaque-ami` : une **surtaxe** est écrite par
+ * l'adversaire (356.3), donc s'arrêter au Board du joueur qui paie ferait disparaître exactement
+ * la moitié que la 356.3 existe pour appliquer. Ce qui borne un modificateur est son
+ * `appliesTo`, lu **relativement à sa source** (740.1.a).
+ */
+final readonly class CostResolver
+{
+    public function __construct(
+        private PrintedCharacteristics $printed,
+        private AffectedObjects $affected,
+    ) {
+    }
+
+    /**
+     * Le Total Cost de la 356 pour cette carte sur ce plateau.
+     *
+     * `$item` porte les coûts additionnels DÉCLARÉS à l'étape 2 (356.2, `AdditionalCost`
+     * `#un-seul-calcul`) et vaut `null` avant qu'un item existe — c'est le cas de l'offre, qui
+     * chiffre une carte qu'on n'a pas encore annoncée. `$anyPower` est le surcoût de `[Deflect]`
+     * (356.2.a.2, 809.1.c), déjà un nombre quand il arrive ici parce qu'il se lit sur la CIBLE.
+     *
+     * `$played` est la carte dont on chiffre le coût, `null` quand rien ne la représente sur le
+     * plateau (une capacité activée, dont le coût est écrit dans son texte) : le balayage rend
+     * alors le coût inchangé plutôt que d'appliquer des remises à un objet qu'il ne sait pas
+     * décrire — le côté sûr, celui de `PrintedCharacteristics` `#null`.
+     */
+    public function totalFor(
+        Boardgame $game,
+        int $seatIndex,
+        CardCost $printedCost,
+        ?CardInstance $played,
+        ?ChainItem $item = null,
+        int $anyPower = 0,
+    ): CardCost {
+        // 356.2 — l'existant, inchangé : les coûts additionnels déclarés puis le surcoût de la
+        // cible. Les deux commutent (`CardCost::withAnyPower()` `#any-power`), et ils précèdent la
+        // 356.3 parce que le règlement les numérote ainsi.
+        $total = $item === null ? $printedCost : AdditionalCost::totalOn($printedCost, $item);
+        $total = $total->withAnyPower($anyPower);
+
+        if ($played === null) {
+            return $total;
+        }
+
+        $modifiers = $this->modifiersReaching($game, $seatIndex, $played);
+
+        if ($modifiers === []) {
+            return $total;
+        }
+
+        return $this->apply($game, $total, $modifiers);
+    }
+
+    /**
+     * 356.3 puis 356.4, dans l'ordre de `#lordre-est-celui-de-la-356`.
+     *
+     * @param list<array{0: CostModifier, 1: int}> $modifiers le modificateur et son multiplicateur
+     */
+    private function apply(Boardgame $game, CardCost $cost, array $modifiers): CardCost
+    {
+        $energy = $cost->energy;
+        $power = $cost->power;
+
+        foreach ($this->inRuleOrder($modifiers) as [$modifier, $times]) {
+            $energyPart = $modifier->energy * $times;
+            $powerPart = $this->powerPartOf($modifier, $cost) * $times;
+
+            if ($modifier->direction === CostDirection::Increase) {
+                $energy += $energyPart;
+                $power += $powerPart;
+
+                continue;
+            }
+
+            // 356.4.e — le plancher ne borne QUE cette remise ; 356.6 — sinon, jamais sous zéro.
+            $floor = $modifier->minimumEnergy;
+            $energy = $floor === null
+                ? max(0, $energy - $energyPart)
+                : max(min($energy, $floor), $energy - $energyPart);
+            $power = max(0, $power - $powerPart);
+        }
+
+        return new CardCost($energy, $power, $cost->domains, $cost->anyPower);
+    }
+
+    /**
+     * Les surcoûts d'abord, puis les remises à plancher, puis les remises sans plancher.
+     *
+     * @param list<array{0: CostModifier, 1: int}> $modifiers
+     *
+     * @return list<array{0: CostModifier, 1: int}>
+     */
+    private function inRuleOrder(array $modifiers): array
+    {
+        $increases = [];
+        $floored = [];
+        $plain = [];
+
+        foreach ($modifiers as $entry) {
+            $modifier = $entry[0];
+
+            if ($modifier->direction === CostDirection::Increase) {
+                $increases[] = $entry;
+            } elseif ($modifier->minimumEnergy !== null) {
+                $floored[] = $entry;
+            } else {
+                $plain[] = $entry;
+            }
+        }
+
+        return [...$increases, ...$floored, ...$plain];
+    }
+
+    /**
+     * La part de Power qu'un modificateur applique à CE coût (`CostModifier` `#le-montant`).
+     *
+     * Un domaine nommé qui n'est pas celui de la carte ne s'applique pas : la 356.4 remise ce que
+     * la carte demande, et retrancher un Power Calm d'un coût en Power Fury rendrait gratuit ce
+     * qu'aucune carte n'a remisé.
+     */
+    private function powerPartOf(CostModifier $modifier, CardCost $cost): int
+    {
+        if ($modifier->powerDomain === null) {
+            return $modifier->power;
+        }
+
+        return in_array($modifier->powerDomain, $cost->domains, true) ? $modifier->power : 0;
+    }
+
+    /**
+     * Tout ce qui modifie le coût de CETTE carte, avec le nombre d'occurrences de chacun.
+     *
+     * @return list<array{0: CostModifier, 1: int}>
+     */
+    private function modifiersReaching(Boardgame $game, int $seatIndex, CardInstance $played): array
+    {
+        $reaching = [];
+
+        // 356.4.a, première moitié — « the card being played ». Elle est en main ou sur la Chain,
+        // donc le balayage ci-dessous ne la voit pas : c'est une lecture à part (`#deux-sources`).
+        foreach ($this->printed->costModifiers($played) as $modifier) {
+            if (!$modifier->isOwnCost()) {
+                continue;
+            }
+
+            $entry = $this->reaches($game, $modifier, $played, $played, $seatIndex);
+
+            if ($entry !== null) {
+                $reaching[] = $entry;
+            }
+        }
+
+        // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards.
+        foreach ($this->boardObjects($game) as $source) {
+            foreach ($this->printed->costModifiers($source) as $modifier) {
+                if ($modifier->isOwnCost() || $source->instanceId === $played->instanceId) {
+                    continue;
+                }
+
+                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex);
+
+                if ($entry !== null) {
+                    $reaching[] = $entry;
+                }
+            }
+        }
+
+        return $reaching;
+    }
+
+    /**
+     * Ce modificateur touche-t-il la carte jouée, et combien de fois ?
+     *
+     * @return array{0: CostModifier, 1: int}|null
+     */
+    private function reaches(
+        Boardgame $game,
+        CostModifier $modifier,
+        CardInstance $source,
+        CardInstance $played,
+        int $seatIndex,
+    ): ?array {
+        if ($modifier->isNeutral()) {
+            return null;
+        }
+
+        // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque calcul.
+        if ($modifier->condition !== null
+            && !$modifier->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)) {
+            return null;
+        }
+
+        if ($modifier->appliesTo !== null && !$this->admits($modifier->appliesTo, $source, $played, $seatIndex)) {
+            return null;
+        }
+
+        $times = $modifier->countedBy === null
+            ? 1
+            // 355.10.d — le MÊME évaluateur que les candidates d'un ciblage : « *pour chaque unité
+            // amie à un battlefield* » est la même description, comptée au lieu d'être offerte.
+            : count($this->affected->matching($game, $source->controllerIndex(), $modifier->countedBy, $source->instanceId));
+
+        return $times === 0 ? null : [$modifier, $times];
+    }
+
+    /**
+     * 740.1.a — la carte jouée correspond-elle à ce que ce modificateur décrit ?
+     *
+     * Le `controller` est lu **relativement à la source**, jamais au siège qui paie : c'est ce qui
+     * fait qu'une même passive remise ses amis et taxe les autres selon qui la contrôle.
+     */
+    private function admits(
+        TargetRequirement $requirement,
+        CardInstance $source,
+        CardInstance $played,
+        int $seatIndex,
+    ): bool {
+        $types = $this->printed->cardTypesOf($played);
+
+        $matchesType = false;
+        foreach ($types as $type) {
+            if ($requirement->admitsType($type)) {
+                $matchesType = true;
+
+                break;
+            }
+        }
+
+        if (!$matchesType) {
+            return false;
+        }
+
+        return match ($requirement->controller) {
+            TargetController::Friendly => $seatIndex === $source->controllerIndex(),
+            TargetController::Enemy => $seatIndex !== $source->controllerIndex(),
+            null => true,
+        };
+    }
+
+    /**
+     * Les objets des DEUX Boards, sans filtre de siège (`#deux-sources`).
+     *
+     * Les trois zones de la 107 qu'une passive peut occuper — la Base (107.1.c), la Legend Zone
+     * (107.4) et les garnisons (141.1.a.1) —, exactement celles que `LayersResolver` balaie ; la
+     * Champion Zone en est dehors pour la même raison (108.3 la met hors du Board).
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjects(Boardgame $game): array
+    {
+        $objects = [];
+
+        foreach ($game->players() as $player) {
+            foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
+                $objects[] = $object;
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                $objects[] = $unit;
+            }
+        }
+
+        return $objects;
+    }
+}

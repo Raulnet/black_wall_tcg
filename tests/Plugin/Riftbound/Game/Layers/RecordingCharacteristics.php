@@ -107,4 +107,16 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     {
         return intdiv($this->keywordCalls, count(MightKeyword::cases()));
     }
+
+    /** Elle délègue et ne compte PAS : un coût ne participe à aucun tour de la 476. */
+    public function costModifiers(CardInstance $card): array
+    {
+        return $this->inner->costModifiers($card);
+    }
+
+    /** Elle délègue et ne compte PAS, pour la raison de `costModifiers()`. */
+    public function cardTypesOf(CardInstance $card): array
+    {
+        return $this->inner->cardTypesOf($card);
+    }
 }

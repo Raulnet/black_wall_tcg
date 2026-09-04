@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
  * Les caractéristiques imprimées **déclarées par l'appelant**, par `cardId` — l'implémentation des
@@ -109,6 +110,8 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $mightBonusByCardId = [],
         private array $empoweredGrantsByCardId = [],
         private array $friendlyGrantsByCardId = [],
+        private array $costModifiersByCardId = [],
+        private array $typesByCardId = [],
     ) {
     }
 
@@ -172,5 +175,30 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array
     {
         return $this->friendlyGrantsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 356.3 / 356.4 — les modificateurs déclarés, `[]` pour une carte que le scénario n'a pas
+     * nommée (`PrintedCharacteristics` `#la-septieme`).
+     *
+     * @return list<CostModifier>
+     */
+    public function costModifiers(CardInstance $card): array
+    {
+        return $this->costModifiersByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 150 — les classifications déclarées, `[]` pour une carte que le scénario n'a pas nommée.
+     *
+     * `[]` ne se lit pas « aucun type » mais « je ne sais pas », et les deux mènent au même
+     * endroit : un modificateur de coût qui décrit un type ne trouve rien à quoi l'appliquer
+     * (`PrintedCharacteristics` `#les-types`).
+     *
+     * @return list<string>
+     */
+    public function cardTypesOf(CardInstance $card): array
+    {
+        return $this->typesByCardId[$card->cardId] ?? [];
     }
 }
