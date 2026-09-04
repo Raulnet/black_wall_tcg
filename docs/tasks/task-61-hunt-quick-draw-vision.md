@@ -379,6 +379,28 @@ sortie de la 436.1.a, et c'est un **aveu publié** plutôt qu'un résultat.
 **L'XP gagné par partie est 0 sur les deux paires**, par construction : aucune liste du corpus ne
 porte une carte à `[Hunt]` que cette task fait entrer.
 
+<a id="e2e-rouge-avant"></a>
+### `make js-e2e` — 2 rouges sur 68, et les DEUX sont ANTÉRIEURES à cette task
+
+`make db-e2e` puis `make js-e2e` (le geste de boucle, `@long` exclu) : **66 passent, 2 échouent**,
+les deux dans `e2e/session-activate.spec.js` — « *le clic droit ouvre le menu d'un Legend, et
+« Activer » y est offert* » (`legend.gestures` rend `[]` là où la 377 est attendue) et le cycle
+entier qui en dépend, arrêté par un `locator.click` en délai d'attente.
+
+**Le rejeu contradictoire a été fait plutôt que supposé** : `git checkout 05de50a -- src/`,
+`make db-e2e`, la même commande — **même rouge, même message, même tableau vide**. Le défaut est
+donc celui de la base et non de cette task, et son diagnostic ne lui appartient pas.
+
+**Ce que la task a vérifié avant de conclure**, parce que le contraire aurait été plausible : le
+scénario `capacite-offerte` est un état **reconstruit** par `app:e2e:stage` (graine 32001, deux
+`advance`), donc une mécanique de plus pourrait légitimement le déplacer. Les seize cartes dont
+l'exécutabilité a basculé (`playable` ∪ `effectFree`, avant/après) ont été **confrontées aux deux
+listes** — `Lee Sin Champion Deck` et `Garen Proving Grounds` n'en portent **aucune**, donc la
+partie montée est la même à la carte près.
+
+`make js` (les deux étages sans navigateur) est **vert** : **234 tests unitaires JS**, 0 échec —
+et cette task n'écrit **aucune ligne de JS ni de CSS**.
+
 ## Journal des .agent
 
 | Fichier | Ce qui a bougé |
