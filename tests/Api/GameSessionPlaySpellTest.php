@@ -70,8 +70,24 @@ final class GameSessionPlaySpellTest extends WebTestCase
     /** `Consult the Past` — 4 Energy, `[Hidden]` + `[Reaction]`, « Draw 2 ». Voir `#corpus`. */
     private const SPELL = 'ogn-083-298';
 
-    /** `Abandon` — un sort que ce moteur ne sait PAS exécuter : il contre, et il Predict. */
-    private const UNPLAYABLE_SPELL = 'unl-131-219';
+    /**
+     * `Catalyst of Aeons` — un sort que ce moteur ne sait PAS exécuter : « *Channel 2 runes
+     * exhausted. If you couldn't channel 2 runes this way, draw 1.* » compile en un nœud
+     * `shortfall`, que `RiftboundEffectCompiler` refuse (`unsupported_node`).
+     *
+     * <a id="elle-a-change"></a>
+     * **Elle a remplacé `Abandon` (unl-131-219) le 2026-09-05** (task-72) : ce sort-là *contrait et
+     * prédisait*, et les deux ont désormais un exécuteur — la 436 depuis la task-61, la 425 depuis
+     * la tranche 3 de la task-72. Il compile donc en entier et n'est plus refusé qu'à la couche
+     * `no_legal_choice`, faute de sort à contrer sur une Chain vide (355.8). **C'est une
+     * conséquence mesurable des tranches, pas un bruit** — et ce qui la rend visible est que ce
+     * test-ci prouve la couche `not_executable`, qui ne se prouve que sur une carte qui ne compile
+     * pas.
+     *
+     * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
+     * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
+     */
+    private const UNPLAYABLE_SPELL = 'ogn-138-298';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

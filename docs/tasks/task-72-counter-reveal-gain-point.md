@@ -251,11 +251,62 @@ masquerait un vrai : le seul garde honnête est l'**écart**, pris des deux côt
 | somme des suites, hôte | — | 1 657 + 235 + 499 + 119 = **2 510** | l'égalité que `test-suites-check` demande |
 | `make rules-check`, hôte | — | les cinq gardes, 95 tests | vert |
 
+<a id="le-conteneur-a-repondu"></a>
+
+**ET LE CONTENEUR A FINI PAR RÉPONDRE — 2026-09-05, après reboot.** La pile a été remontée et
+`make db-test` rejoué ; la suite complète rend **2 510 tests, 47 318 assertions, 3 ÉCHECS**, c'est-à-dire
+exactement les trois que l'hôte comptait parmi ses 478 erreurs de pilote sans pouvoir les distinguer.
+**Aucun rouge de plus** : l'écart hôte/conteneur du tableau ci-dessus tenait, et ce qu'il ne pouvait
+pas dire est *lesquels* des 478 étaient de vrais rouges. Les trois sont des **tests écrits sur
+l'hôte et jamais exécutés**, jamais un défaut du moteur — le détail est `#les-trois-rouges`.
+
+| Contrôle, conteneur | Après correction |
+|---|---|
+| `make test` | **2 510 tests, 47 351 assertions, OK** (3 PHPUnit Notices préexistantes) |
+| `make test-suites-check` | 1 657 + 235 + 499 + 119 = **2 510 = 2 510**, vert |
+| `make stan` | **0 trouvaille** |
+| `make cs` | **0 fichier corrigé** sur 839 |
+
+<a id="les-trois-rouges"></a>
+
+### Les trois rouges du conteneur — deux tests qui contredisaient une doctrine, un qui mesurait la tranche
+
+**1 et 2 — `GameSessionCounterTest`, la même cause.** Les deux attendaient un pas `target` après
+la pose de `Wind Wall`, et le second envoyait ensuite un `target:…` que la 338.1 refusait
+(`action_not_offered`, « *not a legal action while a Chain is resolving* »). **Le moteur avait
+raison** : le contre vise « *a spell* », le seul candidat est le sort d'en face — la 355.9.c
+interdit à un objet de la Chain de se viser lui-même — et « *une question à réponse unique ne se
+pose pas* » (`.agent/moteur.md`). `RiftboundTargetChoice::resolveObviousChoices()` `#une-reponse`
+pose donc le choix **sans insérer de pas**.
+
+**La 355.10.d.2 ne dit pas le contraire, et c'est le point à ne pas reperdre** : elle dit que la
+cible RESTE une cible — « *"Kill a unit at a battlefield" always targets a unit, even if that unit
+is the only unit currently at a battlefield* » —, jamais qu'il faille la demander. Le test le
+vérifie donc là où le fait vit : le choix est **consigné** sur l'item (`chain.items[].choices`,
+355.15), et il désigne le sort adverse. **Aucune ligne de `src/` n'a bougé.**
+
+Le plateau à **deux** candidates, qui aurait fait poser la question pour de bon, a été écarté
+nommément : il ferait résoudre un second sort à côté du contre, et « la main n'a pas grossi de
+deux » cesserait de vouloir dire ce que la 425.1.a lui fait dire.
+
+**3 — `unl-131-219` A CHANGÉ DE COUCHE, et c'est une conséquence MESURABLE de ces tranches.**
+`GameSessionPlaySpellTest` prouve la couche `not_executable` sur une carte que le moteur ne sait pas
+exécuter, et son témoin était `Abandon` — « *il contre, et il Predict* ». Les deux ont désormais un
+exécuteur : la 436 depuis la task-61, la **425 depuis la tranche 3**. Elle compile donc en entier et
+n'est plus refusée qu'en `no_legal_choice`, faute de sort à contrer sur une Chain vide (355.8).
+
+Le témoin est remplacé par **`Catalyst of Aeons` (ogn-138-298)**, 4 Energy et aucun Power — donc
+payable par le même plateau —, dont « *Channel 2 runes exhausted. If you couldn't channel 2 runes
+this way, draw 1.* » compile en un nœud **`shortfall`** que le compilateur refuse
+(`unsupported_node`). Elle ne **cible rien**, donc elle ne peut jamais glisser vers
+`no_legal_choice` comme `Abandon` l'a fait : le seul chemin par lequel elle changerait de couche est
+un exécuteur pour `shortfall`.
+
 **Les six tests unitaires de la tranche 3 PASSENT** — `CounterTest` (4), le `counter` du
 compilateur (1) et le sort qui ne crie rien à sa pose (1). **Les deux tests HTTP de
-`GameSessionCounterTest` n'ont JAMAIS été exécutés** : ils demandent la base, donc ils comptent
-parmi les 478 erreurs de pilote. C'est l'occupant même de la 425 — aucun siège CPU ne contre — et
-il reste à jouer.
+`GameSessionCounterTest` n'avaient JAMAIS été exécutés** : ils demandent la base, donc ils comptaient
+parmi les 478 erreurs de pilote. C'est l'occupant même de la 425 — aucun siège CPU ne contre — et il
+a été joué depuis, dans le conteneur (`#le-conteneur-a-repondu`).
 
 **À rejouer dans le conteneur avant tout merge** :
 
@@ -269,6 +320,10 @@ make db-e2e
 php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
 ```
 
+**Les cinq premières l'ont été** (`#le-conteneur-a-repondu`) ; `make effects-coverage` rend les
+mêmes 42 / 225 / 913 / 1 que le relevé de la tranche 3, plus le détail par motif qui manquait
+(`#la-somme-close-de-counter`). **`make db-e2e` et la remesure CPU restent à jouer.**
+
 **Trois choses du cadrage n'ont PAS été produites**, et elles le sont ici plutôt que tues :
 
 - le **scénario `contre-offert`** d'`app:e2e:stage` (point 11). Un scénario ne **fabrique** aucun
@@ -280,7 +335,7 @@ php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Ga
   **une** paire et non deux ; celle-là ne bouge d'aucune graine ;
 - la **somme close par motif** de `counter`. Le relevé global de la tranche 3 a bien été pris (voir
   ci-dessous) ; la seconde exécution, celle qui aurait détaillé les motifs, n'a jamais rendu la
-  main. Ce qui manque est le nom des cinq cartes qui tombent plus profond, pas le compte.
+  main. **Elle a été prise depuis, dans le conteneur** — `#la-somme-close-de-counter`.
 
 ### Couverture après la tranche 3 — le global, sans le détail par motif
 
@@ -294,8 +349,24 @@ php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Ga
 **DEUX cartes deviennent jouables avec effet**, et c'est le premier mouvement de cette colonne des
 trois tranches : `gain_point` et `reveal` n'avaient déplacé que des cartes *exécutables sans effet*.
 La 425 est le seul des trois handlers dont l'effet soit celui d'un **sort** — les 11 nœuds `counter`
-du corpus vivent tous dans un `spell_effect`, jamais dans une capacité. Les 9 autres cartes tombent
-plus profond, et le motif de chacune est ce que la somme close manquante dirait.
+du corpus vivent tous dans un `spell_effect`, jamais dans une capacité.
+
+<a id="la-somme-close-de-counter"></a>
+
+### La somme close de `counter` — 11 nœuds, 11 cartes, et les 9 qui tombent plus profond
+
+Relevé dans le conteneur le 2026-09-05, une carte par nœud (aucune n'en porte deux) :
+
+| Carte | Motif restant |
+|---|---|
+| `Wind Wall` (ogn-064-298) | **jouable** |
+| `Abandon` (unl-131-219) | **jouable** — et c'est ce qui l'a fait quitter `GameSessionPlaySpellTest` (`#les-trois-rouges`) |
+| `Defy` (ogn-045-298), `Not So Fast` (sfd-045-221), `Riposte` (sfd-206-221), `Repulse` (unl-106-219), `Rebuttal` (ven-152-166) | `targeting_effect` — dont `counter:filter:includesAbilities ×2` : elles contrent « *a spell or ability* », et la Chain porte les deux |
+| `Flurry of Feathers` (unl-044-219), `Lilting Lullaby` (unl-190-219), `Crumbling Sands` (ven-039-166) | `unsupported_node` |
+| `Hard Bargain` (sfd-136-221) | `unsupported_ability` |
+
+**Aucune ne tombe sur `counter` lui-même** : le handler de la 425 n'est le motif d'aucun refus
+restant, ce qui est la seule chose que cette somme avait à dire.
 
 ## Journal des .agent
 

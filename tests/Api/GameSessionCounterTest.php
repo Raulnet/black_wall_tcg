@@ -49,6 +49,25 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * résolu » se vérifie sur une main qui n'a pas grossi. `Wind Wall` (ogn-064-298, 3 Energy +
  * 2 Power Calm, `[Reaction]`, « *Counter a spell.* ») est le seul sort du corpus dont le texte
  * entier soit un contre : les cinq autres ajoutent une clause que ce moteur refuse.
+ *
+ * <a id="la-question-ne-se-pose-pas"></a>
+ * ## AUCUN PAS `target` NE S'INSÈRE ICI, et c'est la doctrine et non un raccourci
+ *
+ * Le contre vise « *a spell* » et le seul candidat est le sort d'en face — la 355.9.c interdit à un
+ * objet de la Chain de se viser lui-même, donc le contre n'est jamais sa propre cible. « *Une
+ * question à réponse unique ne se pose pas* » (`.agent/moteur.md`) : `RiftboundTargetChoice::
+ * resolveObviousChoices()` `#une-reponse` pose le choix **sans insérer de pas**, exactement comme
+ * la 444 quand le pool couvre et comme la Location de la 355.2.
+ *
+ * **La 355.10.d.2 n'y contredit rien** : ce qu'elle dit est que la cible RESTE une cible — « *"Kill
+ * a unit at a battlefield" always targets a unit, even if that unit is the only unit currently at a
+ * battlefield* » —, pas qu'il faille la demander. Le test le vérifie là où le fait vit : le choix
+ * est **consigné** sur l'item (`chain.items[].choices`, 355.15), il n'est demandé à personne.
+ *
+ * Ce que ce test ne montre donc pas est l'attente `target` elle-même, qui a ses occupants ailleurs
+ * (`GameSessionPlaySpellTest`) : le plateau à deux candidates que la question exigerait ferait
+ * résoudre un second sort à côté du contre, et « la main n'a pas grossi » cesserait de vouloir dire
+ * ce que la 425.1.a lui fait dire.
  */
 final class GameSessionCounterTest extends WebTestCase
 {
@@ -108,18 +127,21 @@ final class GameSessionCounterTest extends WebTestCase
         $projection = $this->projection($client, $sessionId);
         self::assertSame(1, $projection['awaiting']['seat'], 'rule 338.1.b');
 
-        // Pas 3 — le contre est posé, et la 355.8 demande sa cible AVANT de finaliser.
+        // Pas 3 — le contre est posé, et la 355.8 exige sa cible AVANT de finaliser. Elle est
+        // CHOISIE et POSÉE dans le même pas : voir `#la-question-ne-se-pose-pas`.
         $this->act($client, $sessionId, 'play:p1:' . self::COUNTER . ':0');
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Target->value, $projection['awaiting']['kind'], 'rule 355.5');
+        self::assertNotSame(AwaitingKind::Target->value, $projection['awaiting']['kind'], 'rule 355.10.d.2');
 
-        $candidates = $projection['awaiting']['detail']['candidates'];
-        self::assertCount(1, $candidates, 'rule 355.9.c : le contre ne se vise pas lui-même');
-        self::assertSame('p0:' . self::SPELL . ':0', $candidates[0]['instanceId']);
-        self::assertSame(ZoneId::Chain->value, $candidates[0]['location'], 'rule 355.9.a.2 : sur la Chain');
-
-        $step = $projection['awaiting']['detail']['stepIndex'];
-        $this->act($client, $sessionId, sprintf('target:%d:p0:%s:0', $step, self::SPELL));
+        // La clef `location` est celle de la 355.2 et voyage dans la même table ; ce qui se lit ici
+        // est le rang 0 du ciblage, et lui seul.
+        $choices = $this->chainItem($projection, 'p1:' . self::COUNTER . ':0')['choices'];
+        self::assertSame(
+            'p0:' . self::SPELL . ':0',
+            $choices['target:0'] ?? null,
+            'rule 355.10.d.2 : la cible RESTE une cible, elle est simplement posée sans être demandée'
+            . ' — et c’est le sort adverse, la 355.9.c interdisant au contre de se viser lui-même',
+        );
 
         // Pas 4 — les deux sièges rendent la parole, le contre résout.
         $this->passUntilResolved($client, $sessionId);
@@ -162,9 +184,6 @@ final class GameSessionCounterTest extends WebTestCase
 
         $client->loginUser($this->users[1]);
         $this->act($client, $sessionId, 'play:p1:' . self::COUNTER . ':0');
-        $projection = $this->projection($client, $sessionId);
-        $step = $projection['awaiting']['detail']['stepIndex'];
-        $this->act($client, $sessionId, sprintf('target:%d:p0:%s:0', $step, self::SPELL));
 
         self::assertCount(2, $this->projection($client, $sessionId)['chain']['items'], 'rule 328');
 
@@ -225,6 +244,27 @@ final class GameSessionCounterTest extends WebTestCase
         }
 
         self::fail('la Chain ne s’est pas vidée en douze pas');
+    }
+
+    /**
+     * L'item de la Chain qui porte cette instance (328 — la Chain est publique).
+     *
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>
+     */
+    private function chainItem(array $projection, string $instanceId): array
+    {
+        /** @var list<array<string, mixed>> $items */
+        $items = $projection['chain']['items'];
+
+        foreach ($items as $item) {
+            if ($item['instanceId'] === $instanceId) {
+                return $item;
+            }
+        }
+
+        self::fail(sprintf('aucun item de Chain pour %s', $instanceId));
     }
 
     /**
