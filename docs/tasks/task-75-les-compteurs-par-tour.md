@@ -179,3 +179,30 @@ avant/après, `make test` / `test-suites-check` / `stan` / `cs` / `rules-check`,
 - `has_played_card_this_turn` comme condition de coût (`CostModifierShape:390`) — le même
   registre, un lecteur de plus, à ouvrir avec ses occupants ;
 - tout JS/CSS.
+
+## Mesures
+
+### T1 — la taille des snapshots (⚖️ n°1)
+
+<a id="taille-snapshot-75"></a>
+La question du ⚖️ n°1 était « *si elle double, B est la réponse* ». **Elle ne double pas.**
+
+Protocole rejouable : `make db` (base fraîche), puis
+`riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30`
+(graines 1..30), puis
+`select count(*), sum(octet_length(state::text)), round(avg(octet_length(state::text))) from game_snapshots;`
+
+| | snapshots | total | moyenne par snapshot |
+|---|---|---|---|
+| avant (schéma 1.34) | 12 675 | 403 005 225 o | **31 795 o** |
+| après (schéma 1.35) | 12 675 | 414 098 127 o | **32 670 o** |
+| écart | 0 | +11 092 902 o | **+875 o, soit +2,75 %** |
+
+Le maximum observé après est de 36 071 octets. Le motif du faible écart est structurel : un tour
+porte quelques dizaines de faits à quatre champs, là où un snapshot porte deux decks, deux mains et
+deux Boards.
+
+**La partie elle-même ne bouge pas d'un pas**, ce qui est la seconde moitié de la mesure : 24-6,
+**12 645 pas**, 539 cartes jouées, 2 502 taps, 57 choix de cible, 351 résolutions, et la ligne
+« par graine » identique **graine par graine** avant et après — le registre est écrit et n'est encore
+lu par personne.

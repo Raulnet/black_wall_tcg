@@ -490,7 +490,7 @@ se justifie à chaque fois dans le docblock de la constante, pas ici. Trois règ
   `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `AlternatePlayCost::from()`) : un snapshot
   écrit par un moteur plus récent n'est jamais lu à moitié.
 
-**La dernière est la 1.34.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
+**La dernière est la 1.35.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
 jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
@@ -519,3 +519,4 @@ jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 | **1.32** | 2026-09-04 | task-65 | aucune carte n'a été jouée pour un coût ALTERNATIF — `ChainItem` gagne `alternateCost` (829.1.c.1), et `origin` gagne la valeur `trash` sans faire monter la version à elle seule : trois familles jouent depuis le Trash et **une seule bannit** (829.1.b.1) | [0043](../docs/adr/0043-schema-1-32-alternate-play-cost.md) |
 | **1.33** | 2026-09-05 | task-70 | aucune unité n'est **Stunned** — `CardInstance` gagne `stunned` (423.1.a, un « *binary state* » que rien ne redérive). Ce n'est PAS une couche de la 477 : la 423.1.c garde la Might « *full* » pour mourir, donc le statut retire une contribution à la **somme** de la 465.2.a/b et jamais la valeur | [0045](../docs/adr/0045-schema-1-33-stunned.md) |
 | **1.34** | 2026-09-05 | task-73 | tout arrêt est une résolution, un coût de base, une cible, un coût optionnel, un mode ou une prédiction — `suspended.stage` gagne `"location"` (449.1), le SEPTIÈME arrêt et le troisième qui suspend une résolution. C'est lui qui décide **quel énumérateur** répond ; rien de la destination n'est stocké, les cases légales se relisant du Board (446.1) à chaque question | [0046](../docs/adr/0046-schema-1-34-location-en-resolution.md) |
+| **1.35** | 2026-09-06 | task-75 | **aucun événement ne s'est produit ce tour** — `Boardgame` gagne `turnLedger`, la liste ordonnée des faits du tour courant (383.1.b, « *the [Nth] time … each turn* »), appendue au seul site d'émission et vidée là où `scoredThisTurn` l'est. Il se **stocke** parce que rien ne le redérive, et ce n'est **pas** l'`events[]` que §12.12 interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est un compteur de règle. Un compte y est une **question** et jamais un champ, donc un lecteur de plus ne fait pas monter la version | [0048](../docs/adr/0048-schema-1-35-le-registre-du-tour.md) |

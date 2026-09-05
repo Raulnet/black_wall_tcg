@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
+use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -587,8 +588,26 @@ final class Boardgame implements \JsonSerializable
      *
      * **La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), comme aux 1.30 et
      * 1.31 : un septième arrêt ne doit pas se relire comme un sixième.
+     *
+     * La **1.35** (task-75 T1, 2026-09-06) ajoute `turnLedger` — **les faits du tour courant**, dans
+     * l'ordre où ils ont été criés. Un payload 1.34 se lit donc « *aucun événement ne s'est produit
+     * ce tour* », ce qui est la lecture **EXACTE** et non un défaut : rien ne comptait avant cette
+     * tranche, et le compilateur refusait par leur nom les seize cartes qui demandent « *the [Nth]
+     * time … each turn* » (383.1). Aucun ordinal n'était donc lisible sur un plateau antérieur.
+     *
+     * **Il se STOCKE parce que rien ne le redérive**, ce qui est la seconde règle de cette liste
+     * appliquée à un compte plutôt qu'à un état : un snapshot porte l'état d'une partie et jamais
+     * ce qui s'y est produit, la file d'événements est vidée à chaque pas (`$events`
+     * `#transitoire`), donc « combien de fois cette unité a-t-elle bougé ce tour ? » ne se relit
+     * nulle part. **Ce n'est PAS l'`events[]` que §12.12 interdit** — il ne porte qu'un tour, il
+     * n'est servi à aucun navigateur, et ce qu'il est est un compteur de règle
+     * ({@see TurnLedger} `#pas-un-flux`).
+     *
+     * **La relecture LÈVE sur un événement inconnu** (`EmittedEvent::fromArray()` appelle
+     * `GameEvent::from()`), la stance de `SuspensionStage::from()` : un fait qu'un moteur plus
+     * récent sait crier ne doit pas disparaître en silence d'un compte de la 383.1.
      */
-    public const SCHEMA_VERSION = '1.34';
+    public const SCHEMA_VERSION = '1.35';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -626,6 +645,21 @@ final class Boardgame implements \JsonSerializable
      * @var list<EmittedEvent>
      */
     private array $events = [];
+
+    /**
+     * **383.1.b — ce qui s'est produit CE TOUR**, et c'est le contraire exact de la file au-dessus.
+     *
+     * <a id="registre-du-tour"></a>
+     * La file est transitoire parce qu'un événement y est un message d'un pas à lui-même ; ce
+     * registre est **stocké** parce qu'un « *the [Nth] time … each turn* » demande un compte que
+     * rien sur un plateau ne redérive. Les deux se remplissent au même endroit — `emit()` — et se
+     * vident à deux moments différents : la file à chaque `drainEvents()`, le registre au tour
+     * suivant, exactement où `$scoredThisTurn` se vide (`advanceToNextTurn()`).
+     *
+     * Le raisonnement complet, et pourquoi ce n'est pas l'`events[]` que §12.12 interdit, est dans
+     * {@see TurnLedger} `#pas-un-flux`.
+     */
+    private TurnLedger $turnLedger;
 
     /**
      * Rules 312-313 — who may act, and who holds the Showdown's permission.
@@ -917,6 +951,7 @@ final class Boardgame implements \JsonSerializable
         $this->chain = new Chain();
         $this->priority = new PriorityAndFocus();
         $this->pendingTriggers = new PendingTriggers([]);
+        $this->turnLedger = new TurnLedger();
     }
 
     /**
@@ -1610,6 +1645,21 @@ final class Boardgame implements \JsonSerializable
     public function emit(EmittedEvent $event): void
     {
         $this->events[] = $event;
+        // 383.1 — le registre du tour compte des FAITS, donc il se remplit ici et jamais au
+        // placement du déclenchement (`TurnLedger` `#a-lemission`). C'est le seul site d'émission
+        // du moteur, ce qui est ce qui rend le compte complet sans qu'aucun appelant y pense.
+        $this->turnLedger->append($event);
+    }
+
+    /**
+     * **Ce qui s'est produit ce tour** (383.1.b) — voir la propriété `#registre-du-tour`.
+     *
+     * Lire n'est pas consommer, comme `pendingEvents()` et à la différence de `drainEvents()` : un
+     * compte ne fait partir aucune capacité.
+     */
+    public function turnLedger(): TurnLedger
+    {
+        return $this->turnLedger;
     }
 
     /**
@@ -1782,6 +1832,10 @@ final class Boardgame implements \JsonSerializable
         // nulle part ailleurs. C'est le seul endroit du moteur qui sache qu'un tour vient de
         // finir, et l'oublier ferait qu'un battlefield scoré une fois ne le serait plus jamais.
         $this->scoredThisTurn = [];
+        // 383.1.b — « *the [Nth] time … **each turn*** » : le registre du tour se vide au MÊME
+        // endroit et pour la MÊME raison. Les deux ardoises ont le même cycle de vie, donc les
+        // séparer ferait deux endroits à tenir d'accord (`TurnLedger` `#pourquoi-stocke`).
+        $this->turnLedger->clear();
     }
 
     /**
@@ -2192,6 +2246,9 @@ final class Boardgame implements \JsonSerializable
             'pendingTriggers' => $this->pendingTriggers,
             // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
+            // 383.1.b — les faits de CE tour, dans l'ordre. Voir la propriété
+            // `#registre-du-tour` : la file d'événements, elle, n'est jamais sérialisée.
+            'turnLedger' => $this->turnLedger,
             // 473-480 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
             // de la 480.1.a. Voir la propriété `#effets-actifs`.
             'activeEffects' => $this->activeEffects,
@@ -2249,6 +2306,13 @@ final class Boardgame implements \JsonSerializable
             ? Showdown::fromArray($data['showdown'])
             : null;
         $game->scoredThisTurn = array_values(array_map(intval(...), $data['scoredThisTurn'] ?? []));
+        // Absent d'un état 1.34, et « aucun événement ce tour » en est la lecture EXACTE plutôt
+        // qu'un défaut : rien ne comptait avant cette tranche, donc aucun plateau antérieur ne
+        // pouvait porter un ordinal. La relecture LÈVE sur un événement inconnu
+        // (`EmittedEvent::fromArray()`), la stance de `SuspensionStage::from()`.
+        $game->turnLedger = TurnLedger::fromArray(
+            is_array($data['turnLedger'] ?? null) ? $data['turnLedger'] : [],
+        );
         // Absent d'un état 1.15, et « aucun effet actif » en est la lecture EXACTE plutôt qu'un
         // défaut : aucun `modifier` ne compilait avant la tranche 2 de la task-23, et les deux
         // couches écrites avant elle (`[Assault]` 807, `[Shield]` 814) se DÉRIVENT d'une

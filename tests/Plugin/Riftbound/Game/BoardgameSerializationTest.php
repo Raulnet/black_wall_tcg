@@ -159,6 +159,13 @@ final class BoardgameSerializationTest extends TestCase
      *
      * The round trip is the second half of the same claim: a Boardgame reread from a snapshot has
      * an empty queue, so an event cannot outlive the step that emitted it.
+     *
+     * <a id="la-file-nest-pas-le-registre"></a>
+     * **Ce que ce test n'affirme PLUS depuis le schéma 1.35** : que le payload ne contienne aucun
+     * identifiant d'événement. La 383.1.b fait compter les faits du tour, donc `turnLedger` en
+     * porte — et il porte les mêmes objets que la file, appendus au même endroit. La revendication
+     * exacte est celle de la CLEF : `events` est absente, et une reprise de snapshot a une file
+     * vide. Les deux structures ne disent pas la même chose et le test suivant les sépare.
      */
     public function testTheEventQueueNeverReachesASnapshot(): void
     {
@@ -169,14 +176,64 @@ final class BoardgameSerializationTest extends TestCase
         self::assertTrue($game->hasPendingEvents());
 
         $payload = $this->payloadOf($game);
-        $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
 
         self::assertArrayNotHasKey('events', $payload);
-        self::assertStringNotContainsString('card_played', (string) $encoded, 'no event id anywhere in the state');
-        self::assertStringNotContainsString('"held"', (string) $encoded);
 
         self::assertFalse($this->roundTrip($game)->hasPendingEvents(), 'an event cannot outlive its step');
         self::assertTrue($game->hasPendingEvents(), 'serializing is not draining');
+    }
+
+    /**
+     * **383.1.b — le registre du tour, lui, TRAVERSE le snapshot** (schéma 1.35).
+     *
+     * C'est la moitié complémentaire du test ci-dessus, et les deux ensemble disent la
+     * distinction : la file est un message d'un pas à lui-même, le registre est un compte que
+     * « *the [Nth] time … each turn* » interroge et que rien ne redérive
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#pourquoi-stocke`).
+     *
+     * **Un drain ne le vide pas** : lire la file fait partir des capacités, compter n'en fait
+     * partir aucune.
+     */
+    public function testTheTurnLedgerSurvivesASnapshot(): void
+    {
+        $game = $this->populatedGame();
+        $game->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'i-hand-0'));
+        $game->emit(new EmittedEvent(GameEvent::MoveCompleted, 1, 'i-bf-unit', ['i-bf-0']));
+
+        $game->drainEvents();
+        self::assertFalse($game->hasPendingEvents());
+        self::assertCount(2, $game->turnLedger()->entries(), 'drainer n’est pas oublier');
+
+        $payload = $this->payloadOf($game);
+        self::assertArrayHasKey('turnLedger', $payload);
+
+        $rebuilt = $this->roundTrip($game);
+        $entries = $rebuilt->turnLedger()->entries();
+
+        self::assertCount(2, $entries);
+        self::assertSame(GameEvent::CardPlayed, $entries[0]->event);
+        self::assertSame(0, $entries[0]->seatIndex);
+        self::assertSame('i-hand-0', $entries[0]->sourceInstanceId);
+        self::assertSame(['i-bf-0'], $entries[1]->participantInstanceIds);
+    }
+
+    /**
+     * **Le registre se vide au TOUR SUIVANT, et là seulement** (383.1.b, « *each turn* »).
+     *
+     * Le même point du tour que `$scoredThisTurn` (470), pour la même raison : les deux ardoises
+     * ont le même cycle de vie, et `advanceToNextTurn()` est le seul endroit du moteur qui sache
+     * qu'un tour vient de finir.
+     */
+    public function testTheTurnLedgerIsClearedWithTheTurn(): void
+    {
+        $game = $this->populatedGame();
+        $game->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'i-hand-0'));
+
+        self::assertCount(1, $game->turnLedger()->entries());
+
+        $game->advanceToNextTurn();
+
+        self::assertSame([], $game->turnLedger()->entries());
     }
 
     /**

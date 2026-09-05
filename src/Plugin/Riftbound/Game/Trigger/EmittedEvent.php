@@ -63,10 +63,18 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * comportement (359.3.e.6 : une instruction qu'on ne peut pas suivre est ignorée).
  *
  * <a id="interne"></a>
- * **Il ne quitte jamais le pas qui le produit.** `Boardgame` porte la file, elle n'est **jamais
+ * **La FILE ne quitte jamais le pas qui la produit.** `Boardgame` la porte, elle n'est **jamais
  * sérialisée**, et `docs/getdesign.md` §12.12 dit pourquoi : la suite des snapshots *est* déjà le
  * flux d'une partie, et un `events[]` à côté d'elle serait la seconde structure que le contrat
  * d'état interdit. Un événement est le moyen qu'a le moteur de se parler à lui-même pendant un pas.
+ *
+ * <a id="registre"></a>
+ * **Le REGISTRE DU TOUR, lui, se stocke — et c'est autre chose** (schéma 1.35, task-75). La 383.1.b
+ * fait compter « *the [Nth] time* » quelque chose s'est produit ce tour, et rien sur un plateau ne
+ * redérive ce compte ; `Boardgame::emit()` appende donc chaque fait à {@see TurnLedger}, qui vit
+ * dans l'état, ne porte que le tour courant et n'est **jamais servi** au navigateur. C'est un
+ * compteur de règle, pas un flux — le `#pas-un-flux` du registre le développe. D'où les deux
+ * méthodes de sérialisation ci-dessous, qui n'existent que pour lui.
  */
 final readonly class EmittedEvent
 {
@@ -107,5 +115,43 @@ final readonly class EmittedEvent
 
         return $this->sourceInstanceId === $instanceId
             || in_array($instanceId, $this->participantInstanceIds, true);
+    }
+
+    /**
+     * Les quatre champs tels quels — voir `#registre` pour le seul écrivain de cette forme.
+     *
+     * @return array{event: string, seatIndex: int, sourceInstanceId: string|null, participantInstanceIds: list<string>}
+     */
+    public function jsonSerialize(): array
+    {
+        return [
+            'event' => $this->event->value,
+            'seatIndex' => $this->seatIndex,
+            // `null` est une réponse et non un défaut : certains faits n'ont aucun objet
+            // (`beginning_phase_started` et sa famille). Voir `#a-quoi`.
+            'sourceInstanceId' => $this->sourceInstanceId,
+            'participantInstanceIds' => $this->participantInstanceIds,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function fromArray(array $data): self
+    {
+        $participants = [];
+        foreach ($data['participantInstanceIds'] ?? [] as $participant) {
+            $participants[] = (string) $participant;
+        }
+
+        return new self(
+            // La stance de `SuspensionStage::from()` : une valeur inconnue LÈVE. Un plateau écrit
+            // par un moteur qui émettrait un fait de plus ne doit pas se relire à moitié — un
+            // événement silencieusement perdu fausserait un compte de la 383.1 sans rien casser.
+            event: GameEvent::from((string) $data['event']),
+            seatIndex: (int) $data['seatIndex'],
+            sourceInstanceId: isset($data['sourceInstanceId']) ? (string) $data['sourceInstanceId'] : null,
+            participantInstanceIds: $participants,
+        );
     }
 }
