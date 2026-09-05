@@ -274,11 +274,15 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     /**
      * **Le défaut écrit en toutes lettres rend EXACTEMENT le défaut** — sans quoi les trois relevés
      * de la mesure ne seraient pas comparables entre eux.
+     *
+     * **Depuis le ⚖️ n°3 (task-69) le défaut est `first_play_activate_move`**, donc c'est LUI que
+     * la forme préfixée doit retrouver. Un `deck_plan` nu et un `deck_plan:{ce nom}` sont le même
+     * profil ; le jour où le défaut rebouge, c'est ici que ça se voit.
      */
     public function test_the_default_spelled_out_resolves_to_the_default(): void
     {
         $spelled = $this->resolver()->resolve(
-            RiftboundSeatPolicyResolver::PLAN.FirstPlayThenFirstMovePolicy::NAME,
+            RiftboundSeatPolicyResolver::PLAN.OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE,
             $this->deck('Zed Champion Deck'),
             0,
             onThePlay: true,
@@ -291,7 +295,24 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
         );
 
         self::assertSame($bare->mainPhase->name(), $spelled->mainPhase->name());
-        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $spelled->mainPhase->name());
+        self::assertSame(OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE, $spelled->mainPhase->name());
+    }
+
+    /**
+     * **L'ancien défaut reste ATTEIGNABLE sous son nom**, et c'est ce qui rend la mesure du ⚖️ n°3
+     * rejouable : `deck_plan:first_play_then_first_move` est l'aveu qui n'active jamais, gardé
+     * comme `keep` l'est pour le mulligan — une référence, jamais un chemin mort.
+     */
+    public function test_the_previous_default_stays_reachable_by_name(): void
+    {
+        $resolved = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::PLAN.FirstPlayThenFirstMovePolicy::NAME,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+
+        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $resolved->mainPhase->name());
     }
 
     /**

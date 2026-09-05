@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
-use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -141,7 +141,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         $played = $steps[$position];
         self::assertSame(AwaitingKind::Discretionary->value, $played['kind']);
         self::assertSame('359.2.c', $played['rule'], 'une unité résout dès sa finalisation (337.2)');
-        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $played['decidedBy']);
+        self::assertSame(OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE, $played['decidedBy']);
     }
 
     /**
@@ -181,7 +181,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         // carte (`RiftboundAdvanceSession` `#tape-puis-pose`). Elle n'y remplace personne — la
         // politique de Main Phase garde ses lignes, celle de paiement en gagne.
         self::assertSame(
-            [FirstPlayThenFirstMovePolicy::NAME, MostRunesReadyPolicy::NAME, RiftboundTurnActions::FORCED],
+            [OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE, MostRunesReadyPolicy::NAME, RiftboundTurnActions::FORCED],
             $names,
             'la politique de coup, celle de paiement, et l’aveu quand la 305 était tout ce qui restait',
         );
@@ -242,7 +242,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         }
 
         self::assertSame(
-            FirstPlayThenFirstMovePolicy::NAME,
+            OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE,
             $steps[$play]['decidedBy'],
             'la carte reste la décision de la politique de Main Phase',
         );
@@ -280,7 +280,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
             (string) $firstDiscretionary['actionId'],
             'le pool couvrait : la première décision du siège est la carte, pas une rune',
         );
-        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $firstDiscretionary['decidedBy']);
+        self::assertSame(OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE, $firstDiscretionary['decidedBy']);
     }
 
     /**

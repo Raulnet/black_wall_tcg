@@ -9,9 +9,9 @@ use App\Core\Deck\Entity\Deck;
 use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
-use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mode\FirstModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -203,9 +203,13 @@ final readonly class RiftboundSeatPolicyResolver
         return new ResolvedSeatProfile(
             mulligan: $mulligan,
             // `null` **est** le défaut, et il est écrit ici plutôt que chez l'appelant : un
-            // `deck_plan` nu et un `deck_plan:first_play_then_first_move` doivent rendre exactement
-            // le même profil, sans quoi les deux relevés ne seraient pas comparables (task-69).
-            mainPhase: $mainPhase ?? new FirstPlayThenFirstMovePolicy(),
+            // `deck_plan` nu et le `deck_plan:{politique}` qui nomme la même doivent rendre
+            // exactement le même profil, sans quoi les deux relevés ne seraient pas comparables.
+            //
+            // **Le défaut est `first_play_activate_move` depuis la task-69 (⚖️ n°3)**, et il a
+            // bougé sur un chiffre : voir `docs/tasks/task-69-un-siege-cpu-qui-active.md#mesures`
+            // et l'[ADR 0044](../../../../../docs/adr/0044-le-defaut-de-main-phase-active.md).
+            mainPhase: $mainPhase ?? OrderedMainPhasePolicy::activateBeforeMove(),
             payment: new MostRunesReadyPolicy(),
             reaction: new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),

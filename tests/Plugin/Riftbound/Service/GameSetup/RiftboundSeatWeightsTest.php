@@ -8,7 +8,7 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
-use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
@@ -129,14 +129,21 @@ final class RiftboundSeatWeightsTest extends KernelTestCase
     }
 
     /**
-     * **⚖️ n°1 — le défaut NE CHANGE PAS.** Il changera sur le chiffre de la tranche 3 ou pas du
-     * tout, et ce test est ce qui le rend vrai plutôt que promis.
+     * **Le défaut de Main Phase A CHANGÉ, et il a changé sur un chiffre** — ⚖️ n°3 de la task-69,
+     * `docs/tasks/task-69-un-siege-cpu-qui-active.md#mesures`. Ce test est ce qui le rend vrai
+     * plutôt que promis, et il dit toujours la même chose qu'avant : le défaut est celui que la
+     * dernière mesure a retenu, pas celui qu'on préférerait.
+     *
+     * **Le ⚖️ n°1 de la task-31 n'est pas défait pour autant** : le défaut n'est toujours pas un
+     * profil qui NOTE (`best_score:*` perd, et n'a pas été remesuré ici). Ce qui a bougé est
+     * l'ordre d'un aveu, pas la nature de ce qui décide.
      */
     public function test_the_default_profile_keeps_its_three_admissions(): void
     {
         $profile = $this->resolver()->resolve(RiftboundSeatPolicyResolver::DEFAULT, null, 0, true);
 
-        self::assertInstanceOf(FirstPlayThenFirstMovePolicy::class, $profile->mainPhase);
+        self::assertInstanceOf(OrderedMainPhasePolicy::class, $profile->mainPhase);
+        self::assertSame(OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE, $profile->mainPhase->name());
         self::assertInstanceOf(FirstLegalTargetPolicy::class, $profile->target);
         self::assertInstanceOf(FirstCardInHandPolicy::class, $profile->choice);
     }

@@ -51,8 +51,8 @@ final readonly class StagedScenario
     public const PREFIX = 'e2e:stage:';
 
     /**
-     * @param list<string>                                          $decks les listes, par leur NOM
-     * @param list<array{controller: string, user: string|null}>    $seats ordonnés : l'index EST la position
+     * @param list<string>                                                                 $decks les listes, par leur NOM
+     * @param list<array{controller: string, user: string|null, behaviour: string|null}>   $seats ordonnés : l'index EST la position
      * @param list<array<string, mixed>>                            $script le déroulé, dans l'ordre
      */
     public function __construct(
@@ -178,7 +178,22 @@ final readonly class StagedScenario
     /**
      * @param array<string, mixed> $payload
      *
-     * @return list<array{controller: string, user: string|null}>
+     * <a id="behaviour"></a>
+     * **`behaviour` est OPTIONNEL, et son absence est le défaut du plugin** (task-69). Un scénario
+     * ne pouvait nommer que le *contrôleur* d'un siège — `human` ou `cpu` —, donc tout siège CPU
+     * pré-monté jouait `deck_plan` et **n'activait jamais** : les trois plateaux que
+     * `.agent/plateau.md` attend (`order_triggers`, `[Accelerate]`, `[Empower]`) étaient hors
+     * d'atteinte par construction, et pas seulement improbables.
+     *
+     * La clef est lue **telle quelle** et jamais interprétée ici : c'est le plugin qui possède la
+     * liste fermée, et `RiftboundSeatPolicyResolver` refuse bruyamment un nom inconnu — la stance
+     * de `game_session_seats.behaviour`, opaque côté Core (`.agent/database.md`).
+     *
+     * **Elle n'a de sens que sur un siège CPU** : un siège humain attend qu'on lui demande, donc
+     * une politique posée sur lui serait un champ que personne ne lirait — {@see ScenarioStager}
+     * ne la passe que sous `SeatController::Cpu`, exactement comme il fait déjà du défaut.
+     *
+     * @return list<array{controller: string, user: string|null, behaviour: string|null}>
      */
     private static function readSeats(string $slug, array $payload): array
     {
@@ -196,9 +211,11 @@ final readonly class StagedScenario
             }
 
             $user = $row['user'] ?? null;
+            $behaviour = $row['behaviour'] ?? null;
             $seats[] = [
                 'controller' => $row['controller'],
                 'user' => \is_string($user) && trim($user) !== '' ? trim($user) : null,
+                'behaviour' => \is_string($behaviour) && trim($behaviour) !== '' ? trim($behaviour) : null,
             ];
         }
 

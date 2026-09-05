@@ -178,7 +178,10 @@ final readonly class ScenarioStager
                 $position,
                 $controller,
                 $decks[$position],
-                $controller === SeatController::Cpu ? $default : null,
+                // task-69 — le scénario a le dernier mot sur un siège CPU, le défaut du plugin
+                // sinon ({@see StagedScenario} `#behaviour`). Le Core ne lit pas la chaîne : un nom
+                // inconnu est refusé par le plugin, comme sur `POST /api/sessions`.
+                $controller === SeatController::Cpu ? ($seat['behaviour'] ?? $default) : null,
                 $scenario->seatLabel($position),
                 $controller === SeatController::Human ? $this->requireUser($scenario, $position, $seat['user']) : null,
             );

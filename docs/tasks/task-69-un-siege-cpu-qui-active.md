@@ -221,3 +221,72 @@ et ce n'est pas ce qui arrive — mais l'inverse n'est pas davantage démontré.
 qu'**attacher un Equipment vaut mieux que ne rien faire de sa Main Phase**, ce qui est une
 propriété de la paire autant que de la politique. `.agent/moteur.md` le répète depuis la task-07 :
 *une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse jouer*.
+
+<a id="le-defaut"></a>
+## T3 — le ⚖️ n°3 appliqué au chiffre : le défaut BOUGE
+
+**La condition littérale du ⚖️ n°3 est REMPLIE, et par les deux ordres à la fois** — « au moins
+aussi bien sur Lux/Garen » l'est par **égalité stricte** (24-6 partout, au pas près), « mieux sur au
+moins une paire à activations » l'est deux fois (Fiora 1-29 → 13-17 / 14-16, Lee Sin 16-14 → 17-13).
+Le défaut de Main Phase de `deck_plan` devient donc `first_play_activate_move`.
+
+**LE CHIFFRE NE SÉPARE PAS LES DEUX ORDRES**, et c'est ce qu'il faut lire avant la décision :
+identiques sur trois paires sur quatre, séparés par **une partie sur trente** sur la quatrième —
+exactement ce que la task-44 publie comme du bruit (`.agent/mesures.md#duree-cpu-44-2`). Les
+départager là-dessus aurait été un verdict sur du bruit. **C'est donc la RÈGLE déjà écrite qui
+tranche** : `#ordre` fonde `[Play, Move]` sur le fait qu'un Move peut **couper la phase** (450 →
+323.9/323.13 → 335, puis 144.1.c), et la 144.2 fait de l'épuisement le coût du Move — donc bouger
+d'abord peut empêcher d'activer, l'inverse n'arrivant jamais. Le raisonnement est le même, lu une
+fois de plus. [ADR 0044](../adr/0044-le-defaut-de-main-phase-active.md).
+
+**Ce que le changement NE touche pas** : `RiftboundSeatPolicyResolver::DEFAULT` ne bouge pas d'un
+caractère, `game_session_seats.behaviour` porte toujours `deck_plan`, et **aucune base n'a une ligne
+à rejouer** — à la différence du ⚖️ de la task-44, il n'y a **aucun obstacle structurel** ici :
+`first_play_activate_move` est une politique de code, pas un profil `measured` qu'une base fraîche ne
+porterait pas.
+
+**Coût mesuré du changement : SIX tests, aucun behavioural.** Les six assertaient le **nom** du
+défaut (`RiftboundSeatWeightsTest`, `GameSessionCpuPlaysTest` ×4, et celui de la T2), et c'est
+exactement ce qu'un test de défaut doit faire — rougir le jour où il bouge. Aucune partie ne s'est
+bloquée, aucun scénario e2e n'a changé de forme : `make test SUITE=engine` rend **1 612 tests verts**.
+
+**L'ancien aveu reste ATTEIGNABLE sous son nom** — `deck_plan:first_play_then_first_move` —, gardé
+comme `keep` l'est pour le mulligan. C'est ce qui rend la mesure ci-dessus rejouable.
+
+<a id="plateaux"></a>
+## T3 — les trois plateaux pré-montés : ce qui a été atteint
+
+**`app:e2e:stage` N'ACCEPTAIT PAS un `behaviour`, et c'était la réponse à la question du point 6.**
+Un scénario ne déclarait que le *contrôleur* d'un siège (`human` / `cpu`) et `ScenarioStager` posait
+le défaut du plugin sans que rien ne puisse le nommer : les trois plateaux étaient hors d'atteinte
+**par construction**, pas seulement improbables. La clef `behaviour` est désormais lue, **optionnelle**
+(l'absence reste le défaut, donc les huit scénarios suivis ne bougent pas d'un octet), opaque au Core
+et entrant dans l'empreinte du scénario.
+
+**Ce que les 360 parties de la mesure ont réellement produit** — c'est le plus grand échantillon
+disponible, et il est publié plateau écrit ou non :
+
+| Plateau attendu | Mesuré sur 360 parties | Verdict |
+|---|---|---|
+| `order_triggers` | **54 lignes** `kind = 'order_triggers'`, `order:0,1`, **2 options** à chaque fois | **ATTEIGNABLE — et PAS grâce à cette task** |
+| `[Accelerate]` | **0 offert, 0 joué** | inchangé, et prévu |
+| `[Empower]` | **0** | inchangé |
+
+**⚠️ `order_triggers` était DÉJÀ atteignable, et `.agent/plateau.md` avait tort — mais pas pour la
+raison qu'on croyait.** Les 54 lignes se répartissent **18 / 18 / 18** entre les trois profils :
+c'est-à-dire qu'elles se produisent **identiquement sous `deck_plan` nu**, sur `Lux Proving Grounds`
+et sur cette paire seule. Le fichier écrivait « *210 parties sur six appariements n'ont produit
+aucune ligne* » et « *ce qui le débloquerait n'est pas une carte mais un `CardScorer`* » : la seconde
+phrase est **fausse aujourd'hui**, et ce n'est pas cette task qui l'a rendue fausse — une tranche
+entre les deux mesures a donné un producteur à un lot de deux déclenchements, sur une paire que la
+mesure de l'époque ne couvrait pas. **Publié tel quel plutôt que porté au crédit de la task** : un
+chiffre qui bouge est le résultat, et savoir *qui* l'a déplacé demanderait de rejouer les mesures
+intermédiaires.
+
+**`[Accelerate]` n'est pas débloqué, et le cadrage le prévoyait** : un siège CPU ne **déclare**
+jamais un coût optionnel — c'est `declines_optional_costs`, que cette task ne touche pas, et qui
+répond sous `kind = pay` et non en Main Phase. Activer et déclarer sont deux aveux distincts ; celui
+d'`[Accelerate]` attend sa propre mesure.
+
+**Aucun fichier de scénario n'a été écrit**, et c'est la borne du point 6 : « *ici on ne fait que
+rendre l'état atteignable* ». Le e2e qui jouerait ces plateaux est hors périmètre (JS).
