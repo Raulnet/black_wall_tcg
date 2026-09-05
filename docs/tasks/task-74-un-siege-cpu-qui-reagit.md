@@ -5,6 +5,8 @@ effort medium, en worktree, un seul agent, une commande à la fois). **Trois ⚖
 recommandation, un quatrième tranché par la structure.** Zéro JS/CSS : la fenêtre existe déjà pour
 un humain, cette task ne change que qui y répond.
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-05 (les recommandations, option A partout où une option est nommée).** Ordre du plan 8 validé : 73 → 74 → 75 → 76, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 `pass_always` est la politique de Reaction de **tous** les profils

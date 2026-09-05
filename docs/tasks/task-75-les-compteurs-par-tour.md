@@ -4,6 +4,8 @@
 effort medium, en worktree, un seul agent, une commande à la fois). **Deux ⚖️ avec recommandation,
 un troisième tranché par la règle.** Zéro JS/CSS.
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-05 (les recommandations, option A partout où une option est nommée).** Ordre du plan 8 validé : 73 → 74 → 75 → 76, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 La task-71 a enregistré la famille **B** du sujet d'un déclenchement — « *un ORDINAL / une

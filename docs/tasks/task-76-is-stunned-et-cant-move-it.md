@@ -4,6 +4,8 @@
 (`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois). **Trois ⚖️
 avec recommandation, un quatrième tranché par la règle.** Zéro JS/CSS.
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-05 (les recommandations, option A partout où une option est nommée).** Ordre du plan 8 validé : 73 → 74 → 75 → 76, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 La task-70 a écrit l'état Stunned (423.1.a, schéma 1.33), l'effet `stun` et l'événement

@@ -6,6 +6,8 @@ recommandation, un quatrième tranché par la règle.** Zéro JS/CSS : la porte 
 Location choisie en résolution est une remontée au design, nommée hors périmètre comme celle de
 la prédiction (`.agent/plateau.md#predire-au-navigateur`).
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-05 (les recommandations, option A partout où une option est nommée).** Ordre du plan 8 validé : 73 → 74 → 75 → 76, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 `move` est « écrit, inatteignable » : le handler existe (`EffectExecutor::moveToBase()`, task-53)
