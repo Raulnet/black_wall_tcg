@@ -55,6 +55,43 @@ const STATE = 'capacite-offerte';
 /** `Lee Sin, Blind Monk` — le Champion Legend du siège 0, et sa capacité au rang 0. */
 const LEGEND = 'p0:ogn-257-298:0';
 
+/**
+ * <a id="la-precondition"></a>
+ * **Les unités que le siège 0 contrôle — la PRÉCONDITION de tout ce fichier, affirmée avant les
+ * assertions qui en dépendent** (task-68).
+ *
+ * La capacité de `Lee Sin` est « *[1], exhaust : Buff a friendly unit* », donc elle **cible**, et la
+ * 402.3 (« *If legal options are not available for an Activated Ability, it is not legal to activate
+ * it* ») interdit de l'offrir tant qu'aucune unité amie n'est sur le Board. Cette garde a reçu son
+ * producteur le 2026-08-30 (`RiftboundTargetChoice::satisfiableAbility()`), et le scénario de ce
+ * fichier — qui laissait alors le Board vide — est devenu **périmé** le jour même : `gestures`
+ * rendait `[]`, et les deux parcours qui en dépendent rougissaient sans nommer la cause. Trois
+ * tasks ont relayé ce rouge sans l'instruire.
+ *
+ * Elle est donc lue **à part et la première** : un scénario qui redeviendrait périmé rougit ici, sur
+ * une phrase qui dit ce qui manque, au lieu de rendre un tableau vide qu'il faut deviner. Ce n'est
+ * pas une précaution — c'est la discipline du `checkpoint` d'un scénario (« *confrontable avant
+ * d'être juste* ») appliquée du côté du parcours, qui est le seul à savoir **pourquoi** il a besoin
+ * de cet état.
+ *
+ * Les deux zones sont lues parce qu'une unité amie compte des **deux** côtés : la Base du siège
+ * (107.2) et les Battlefields qu'il occupe (107.1.d). Le scénario en pose une en Base, mais
+ * l'assertion ne doit pas dépendre de **où** — c'est la règle qui dit « *friendly unit* », pas
+ * « *unit in your base* ».
+ *
+ * @param {object} projection
+ * @returns {Array<object>}
+ */
+function friendlyUnits(projection) {
+    const seat = projection.seats[0];
+    const inBase = seat.permanents ?? seat.base ?? [];
+    const atBattlefields = projection.battlefields
+        .flatMap((battlefield) => battlefield.units)
+        .filter((unit) => unit.controller === 0);
+
+    return [...inBase, ...atBattlefields];
+}
+
 test('377 — le clic droit ouvre le menu d’un Legend, et « Activer » y est offert', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, STATE);
 
@@ -64,6 +101,15 @@ test('377 — le clic droit ouvre le menu d’un Legend, et « Activer » y est 
 
     expect(legend, '107.4 — la Legend est une carte DÉCRITE depuis la task-32').toBeTruthy();
     expect(legend.instanceId).toBe(LEGEND);
+
+    // `#la-precondition` — AVANT l'assertion qui en dépend : sans unité amie, la 402.3 interdit
+    // d'offrir cette capacité, et `gestures` rend `[]` sans que rien ne dise pourquoi.
+    expect(
+        friendlyUnits(projection).length,
+        '402.3 — « Buff a friendly unit » n’est offerte que si le siège 0 contrôle une unité : '
+        + 'le scénario `capacite-offerte` est-il encore celui que ce parcours demande ?',
+    ).toBeGreaterThan(0);
+
     expect(legend.gestures).toContainEqual({
         kind: 'activate',
         rule: '377',
@@ -92,6 +138,13 @@ test('377 — le clic droit ouvre le menu d’un Legend, et « Activer » y est 
 test('377 → 444 → 309.1.a — le cycle entier, et le journal le consigne', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, STATE);
 
+    // `#la-precondition` — la même, et d'abord : ce parcours ne peut pas commencer si l'activation
+    // n'est pas offerte, et son `locator.click` attendrait cinq minutes sans nommer la cause.
+    expect(
+        friendlyUnits(await projectionOf(page, sessionId)).length,
+        '402.3 — le siège 0 doit contrôler une unité pour que « Buff a friendly unit » soit offerte',
+    ).toBeGreaterThan(0);
+
     await page.locator(`[data-instance-id="${LEGEND}"]`).first().click({ button: 'right' });
     await page.locator('[data-menu-kind="activate"]').click();
     await settle(page);
@@ -109,7 +162,22 @@ test('377 → 444 → 309.1.a — le cycle entier, et le journal le consigne', a
     // 444.2.c — le contrôleur tape une rune pour finir de payer. Le clic gauche de la tranche 4,
     // inchangé : le menu ne le remplace pas.
     const rune = paying.seats[0].runes.find((candidate) => candidate.exhausted === false);
-    await page.locator(`[data-instance-id="${rune.instanceId}"]`).first().click();
+
+    // `session-equip.spec.js#f9-sert-enfin-a-quelque-chose` — la rangée de runes du siège du bas est
+    // SOUS l'éventail de la main, et le plateau de ce scénario en tient neuf depuis la task-68.
+    // `.rb-bd-hand` est à `pointer-events: none` au repos et ce sont les cartes qui le remettent à
+    // `auto` : une main pleine masque donc réellement la rune que le coût réclame, et F9 est la
+    // réponse écrite (`.agent/plateau.md#touches`).
+    await page.keyboard.press('F9');
+    await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(1);
+
+    await page.locator(`[data-runes="p1"] [data-instance-id="${rune.instanceId}"]`).click();
+
+    // On rend la main : la suite du parcours lit l'écran, et la laisser rangée ferait passer une
+    // assertion pour une autre.
+    await page.keyboard.press('F9');
+    await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(0);
+
     await settle(page);
 
     // 359.3.c — la capacité est finalisée et la fenêtre s'ouvre. L'item est de sorte `ability`,
@@ -140,7 +208,14 @@ test('164.2.b — le recyclage a quitté le clic droit implicite pour devenir un
     // Les deux capacités de la 164.2 sur la même rune : jusqu'au 2026-08-25 le clic droit envoyait
     // la seconde SANS RIEN ANNONCER, et la première n'avait que le clic gauche. Le menu les nomme
     // toutes les deux, avec leur règle.
-    await page.locator(`[data-instance-id="${rune.instanceId}"]`).first().click({ button: 'right' });
+    // La main recouvre la rangée de runes, et c'est le geste écrit pour l'atteindre — voir le
+    // parcours du cycle plus haut, et `.agent/plateau.md#touches`.
+    await page.keyboard.press('F9');
+    await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(1);
+
+    await page
+        .locator(`[data-runes="p1"] [data-instance-id="${rune.instanceId}"]`)
+        .click({ button: 'right' });
 
     const menu = page.locator('[data-context-menu]');
     await expect(menu.locator('[data-menu-kind="exhaust"]')).toHaveText('Épuiser');
@@ -148,6 +223,10 @@ test('164.2.b — le recyclage a quitté le clic droit implicite pour devenir un
     await expect(menu.locator('[data-menu-kind="recycle"]')).toHaveAttribute('title', 'Règle 164.2.b');
 
     await menu.locator('[data-menu-kind="recycle"]').click();
+
+    await page.keyboard.press('F9');
+    await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(0);
+
     await settle(page);
 
     const journal = await journalOf(page, sessionId);
