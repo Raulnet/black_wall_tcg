@@ -8,6 +8,7 @@ use App\Core\Contract\GameSessionSetupInterface;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\SeatBehaviour;
 use App\Core\Session\StartedSession;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
@@ -39,6 +40,9 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
         // task-31, tranche 2 — ce que le client peut demander vient de `heuristic_weights` et
         // jamais d'une liste écrite ici (`#une-seule-liste`).
         private SeatWeightsCatalog $weights,
+        // task-69 — les noms de politique de Main Phase que le résolveur sait construire, lus ici
+        // pour que la liste offerte et la liste résoluble soient la MÊME (`#une-seule-liste-de-plus`).
+        private MainPhasePolicyCatalog $mainPhases,
     ) {
     }
 
@@ -84,7 +88,42 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
             // retiré de `DesignedProfiles` cesse d'être offert au passage d'import suivant — il n'y
             // a pas deux listes à tenir d'accord.
             ...$this->scoredBehaviours(),
+            // task-69, ⚖️ n°2 — le MÊME profil `deck_plan` avec sa politique de Main Phase nommée
+            // (`RiftboundSeatPolicyResolver` `#pourquoi-un-prefixe`). Ce sont des `behaviour` de
+            // MESURE, comme `keep` : ils existent pour que deux ordres se comparent, pas pour
+            // qu'un formulaire les propose comme des personnalités.
+            ...$this->planBehaviours(),
         ];
+    }
+
+    /**
+     * Les trois `deck_plan:{politique}`, tels que le catalogue les déclare.
+     *
+     * <a id="une-seule-liste-de-plus"></a>
+     * **La liste vient de {@see MainPhasePolicyCatalog} et jamais d'ici** — même raison que
+     * `#une-seule-liste` juste en dessous : ce que le client peut demander doit être exactement ce
+     * que le résolveur sait construire, sinon un `behaviour` passerait le `422` de la création pour
+     * retomber en silence sur le défaut au premier pas.
+     *
+     * @return list<SeatBehaviour>
+     */
+    private function planBehaviours(): array
+    {
+        $behaviours = [];
+        foreach ($this->mainPhases->names() as $name) {
+            $behaviours[] = new SeatBehaviour(
+                RiftboundSeatPolicyResolver::PLAN.$name,
+                sprintf('Deck plan — %s', $name),
+                sprintf(
+                    'Le profil « Deck plan » avec la politique de Main Phase « %s » (410.1). '
+                    .'Les dix autres genres d\'attente prennent le défaut : un comportement de '
+                    .'mesure fait varier une chose à la fois.',
+                    $name,
+                ),
+            );
+        }
+
+        return $behaviours;
     }
 
     /**

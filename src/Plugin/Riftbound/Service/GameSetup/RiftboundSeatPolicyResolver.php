@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mode\FirstModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -110,6 +112,29 @@ final readonly class RiftboundSeatPolicyResolver
      */
     public const SCORED = 'best_score:';
 
+    /**
+     * Le préfixe d'un profil `deck_plan` dont la **politique de Main Phase** est nommée — task-69,
+     * ⚖️ n°2 (Raulnet, 2026-09-05).
+     *
+     * <a id="pourquoi-un-prefixe"></a>
+     * **C'est la forme de `best_score:{profil}` lue à l'endroit** : un préfixe qui dit le PROFIL, un
+     * suffixe qui nomme ce qui VARIE. `deck_plan:first_play_activate_move` est donc le profil
+     * `deck_plan` — mulligan du playbook, repli `unplayable_first_turn`, les neuf autres genres au
+     * défaut — avec **cette** politique de 410.1, et `deck_plan:first_play_then_first_move` est le
+     * défaut d'aujourd'hui écrit en toutes lettres.
+     *
+     * **Deux formes ont été écartées, et chacune pour ce qu'elle coûterait** : un mot nouveau par
+     * ordre (`deck_plan_activating`) devient illisible dès le troisième et ne dit plus quel profil
+     * il modifie ; un `--main-phase=` séparé sur la ligne de commande donnerait **deux** colonnes
+     * pour un profil, donc deux choses à recopier dans `game_session_seats.behaviour`, qui n'en
+     * porte qu'une.
+     *
+     * **La liste est FERMÉE** ({@see MainPhasePolicyCatalog} `#jamais-deux-listes`) : un nom inconnu
+     * derrière le préfixe n'est pas un repli silencieux mais un refus, et il tombe à la création de
+     * la partie (`GameSessionController::assertBehavioursExist()`, `422`).
+     */
+    public const PLAN = self::DEFAULT.':';
+
     public function __construct(
         private DeckPlaybookLoader $playbooks,
         private ChainCriteriaFactory $chains,
@@ -118,6 +143,9 @@ final readonly class RiftboundSeatPolicyResolver
         // task-31, tranche 2 — les poids viennent de `heuristic_weights`, lus une fois et gardés
         // pour la session (`RiftboundSeatWeights` `#pourquoi-un-cache`).
         private SeatWeightsCatalog $weights,
+        // task-69 — ce qu'un nom de politique de Main Phase veut dire, décidé par une seule classe
+        // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#pourquoi-un-prefixe`).
+        private MainPhasePolicyCatalog $mainPhases,
     ) {
     }
 
@@ -135,6 +163,15 @@ final readonly class RiftboundSeatPolicyResolver
             // profil qui note fait varier **les trois genres notés** et rien d'autre, donc l'écart
             // mesuré est imputable au score et pas à une main d'ouverture différente.
             return $this->scored($weights, $deck, $onThePlay);
+        }
+
+        $mainPhase = $this->mainPhaseIn($behaviour);
+        if ($mainPhase !== null) {
+            // Le PROFIL est celui de `deck_plan` — même mulligan, même repli, mêmes neuf autres
+            // genres —, et seule la 410.1 change. C'est ce qui rend l'écart mesuré imputable à
+            // l'ordre et à rien d'autre, la discipline de `scored()` juste en dessous.
+            return $this->fromPlan($deck, $onThePlay, $mainPhase)
+                ?? $this->profile(new UnplayableFirstTurnPolicy(), mainPhase: $mainPhase);
         }
 
         if ($behaviour !== self::DEFAULT) {
@@ -161,10 +198,14 @@ final readonly class RiftboundSeatPolicyResolver
         MulliganPolicy $mulligan,
         ?string $planSlug = null,
         ?string $planVersion = null,
+        ?MainPhasePolicy $mainPhase = null,
     ): ResolvedSeatProfile {
         return new ResolvedSeatProfile(
             mulligan: $mulligan,
-            mainPhase: new FirstPlayThenFirstMovePolicy(),
+            // `null` **est** le défaut, et il est écrit ici plutôt que chez l'appelant : un
+            // `deck_plan` nu et un `deck_plan:first_play_then_first_move` doivent rendre exactement
+            // le même profil, sans quoi les deux relevés ne seraient pas comparables (task-69).
+            mainPhase: $mainPhase ?? new FirstPlayThenFirstMovePolicy(),
             payment: new MostRunesReadyPolicy(),
             reaction: new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),
@@ -193,7 +234,7 @@ final readonly class RiftboundSeatPolicyResolver
      * **Les trois rendent `null` en entier**, jamais une identité sans politique : un journal qui
      * citerait un plan qu'aucune décision n'a suivi serait pire que muet.
      */
-    private function fromPlan(?Deck $deck, bool $onThePlay): ?ResolvedSeatProfile
+    private function fromPlan(?Deck $deck, bool $onThePlay, ?MainPhasePolicy $mainPhase = null): ?ResolvedSeatProfile
     {
         $name = $deck?->getName();
         if ($deck === null || $name === null) {
@@ -213,7 +254,25 @@ final readonly class RiftboundSeatPolicyResolver
 
         // Le slug et la version viennent du playbook **que cette politique a lu**, pas d'une
         // seconde recherche : voir `ResolvedSeatProfile` `#ensemble`.
-        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version);
+        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version, $mainPhase);
+    }
+
+    /**
+     * La politique de Main Phase que ce `behaviour` nomme, ou `null` s'il n'en nomme aucune
+     * (`#pourquoi-un-prefixe`).
+     *
+     * **Un préfixe sans suffixe résoluble rend `null`**, et l'appelant retombe alors sur la branche
+     * des politiques nommées, qui **lève** — `deck_plan:bogus` est un refus bruyant et jamais un
+     * repli sur le défaut, ce qui serait une partie prétendant avoir joué un ordre qu'elle n'a pas
+     * joué.
+     */
+    private function mainPhaseIn(string $behaviour): ?MainPhasePolicy
+    {
+        if (!str_starts_with($behaviour, self::PLAN)) {
+            return null;
+        }
+
+        return $this->mainPhases->fromName(substr($behaviour, strlen(self::PLAN)));
     }
 
     private function chainPolicy(Deck $deck, PlaybookEntry $entry): ?MulliganPolicy

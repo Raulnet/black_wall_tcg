@@ -14,6 +14,10 @@ use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepsForPlanPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
@@ -225,6 +229,87 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
         self::assertSame([], $resolved->planDetail());
     }
 
+    /**
+     * **`deck_plan:{politique}` change UNE chose et une seule** — la 410.1 (task-69, ⚖️ n°2).
+     *
+     * C'est ce qui rend l'écart mesuré imputable à l'ordre : le mulligan, le repli et les neuf
+     * autres genres sont ceux de `deck_plan` nu ({@see RiftboundSeatPolicyResolver}
+     * `#pourquoi-un-prefixe`).
+     */
+    public function test_the_deck_plan_prefix_names_the_main_phase_policy_and_nothing_else(): void
+    {
+        $bare = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::DEFAULT,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+        $prefixed = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::PLAN.OrderedMainPhasePolicy::ACTIVATE_BEFORE_MOVE,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+
+        self::assertSame('first_play_activate_move', $prefixed->mainPhase->name());
+        self::assertSame($bare->mulligan->name(), $prefixed->mulligan->name(), 'le mulligan ne bouge pas');
+        self::assertSame($bare->payment->name(), $prefixed->payment->name());
+        self::assertSame($bare->target->name(), $prefixed->target->name());
+        self::assertSame($bare->orderTriggers->name(), $prefixed->orderTriggers->name());
+    }
+
+    /** L'autre ordre, sous le même profil — deux noms, deux politiques, un seul profil. */
+    public function test_the_other_order_is_reachable_under_the_same_profile(): void
+    {
+        $resolved = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::PLAN.OrderedMainPhasePolicy::MOVE_BEFORE_ACTIVATE,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+
+        self::assertSame('first_play_move_activate', $resolved->mainPhase->name());
+    }
+
+    /**
+     * **Le défaut écrit en toutes lettres rend EXACTEMENT le défaut** — sans quoi les trois relevés
+     * de la mesure ne seraient pas comparables entre eux.
+     */
+    public function test_the_default_spelled_out_resolves_to_the_default(): void
+    {
+        $spelled = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::PLAN.FirstPlayThenFirstMovePolicy::NAME,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+        $bare = $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::DEFAULT,
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+
+        self::assertSame($bare->mainPhase->name(), $spelled->mainPhase->name());
+        self::assertSame(FirstPlayThenFirstMovePolicy::NAME, $spelled->mainPhase->name());
+    }
+
+    /**
+     * **Un suffixe inconnu est un refus bruyant, jamais un repli sur le défaut** : une partie ne
+     * doit pas pouvoir prétendre avoir joué un ordre qu'elle n'a pas joué.
+     */
+    public function test_an_unknown_suffix_is_refused_rather_than_falling_back(): void
+    {
+        $this->expectException(MulliganPolicyViolationException::class);
+
+        $this->resolver()->resolve(
+            RiftboundSeatPolicyResolver::PLAN.'first_play_then_first_activate',
+            $this->deck('Zed Champion Deck'),
+            0,
+            onThePlay: true,
+        );
+    }
+
     /** @param array<string, mixed> $derivedFrom */
     private function writeReadablePlan(array $derivedFrom): void
     {
@@ -300,6 +385,10 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             // (`SeatWeightsCatalog` `#le-precedent`). Un catalogue vide est aussi la réponse exacte
             // d'une base dont `riftbound:ai:profiles:import` n'a pas tourné.
             new DeclaredSeatWeights(),
+            // task-69 — le vrai catalogue et jamais un double : sa liste EST celle que
+            // `seatBehaviours()` déclare, donc un test qui la simulerait vérifierait une seconde
+            // liste (`MainPhasePolicyCatalog` `#jamais-deux-listes`).
+            new MainPhasePolicyCatalog(),
         );
     }
 }

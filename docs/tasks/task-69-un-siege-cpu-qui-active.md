@@ -156,3 +156,68 @@ Une **lecture** (feature) pour les activations dans `ActionFeature` — `uniform
 une lecture pour qu'il gagne serait choisir un poids par son effet ; le changement du défaut sur
 autre chose qu'un chiffre ; les e2e des trois plateaux (JS) ; une politique de **Reaction** qui
 joue autre chose que la passe (le mur suivant, task-72 le nomme pour `counter`) ; tout JS/CSS.
+
+<a id="mesures"></a>
+## Mesures — l'aveu de la 378, enfin chiffré (T2, 2026-09-05)
+
+`riftbound:game:measure`, **30 graines (1..30)** par case, **quatre paires × trois profils de
+siège 0**, le siège 1 restant `deck_plan` partout — 360 parties, toutes terminées. Le premier
+profil de chaque bloc est la **référence** : `deck_plan` nu, c'est-à-dire
+`first_play_then_first_move`, celui qui n'active jamais.
+
+Les cinq dernières colonnes sont lues dans `session_decisions` et jamais dans un plateau :
+« activations jouées » compte les `action_id` en `activate:`, « offertes » les pas dont les
+`alternatives` en portaient au moins une, « déclinées » ceux où elle était offerte et non prise.
+« attach » vient du tableau `effet résolu` de la commande, « XP » des `detail` qui mentionnent
+l'XP (730.2).
+
+| Paire | Siège 0 | Victoires | Demi-tours moy. / σ | Pas | Cartes | Résol. | Activ. jouées | Offertes | Déclinées | `attach` | XP |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Lux / Garen | `deck_plan` | **24-6** | 23,7 / 4,9 | 12 645 | 539 | 351 | 0 | **0** | 0 | 0 | 0 |
+| Lux / Garen | `…:first_play_activate_move` | **24-6** | 23,7 / 4,9 | 12 645 | 539 | 351 | 0 | 0 | 0 | 0 | 0 |
+| Lux / Garen | `…:first_play_move_activate` | **24-6** | 23,7 / 4,9 | 12 645 | 539 | 351 | 0 | 0 | 0 | 0 | 0 |
+| Fiora / Garen | `deck_plan` | **1-29** | 19,2 / 2,1 | 7 784 | 332 | 34 | 0 | **101** | 101 | **0** | 0 |
+| Fiora / Garen | `…:first_play_activate_move` | **13-17** | 21,5 / 3,3 | 10 394 | 345 | 359 | **324** | 360 | 36 | **324** | 0 |
+| Fiora / Garen | `…:first_play_move_activate` | **14-16** | 21,5 / 3,4 | 10 400 | 344 | 361 | **326** | 464 | 138 | **326** | 0 |
+| Vex / Vex | `deck_plan` | 19-11 | 21,9 / 3,8 | 8 670 | 223 | 101 | 0 | **127** | 127 | 0 | **0** |
+| Vex / Vex | `…:first_play_activate_move` | 19-11 | 21,9 / 3,8 | 8 714 | 223 | 112 | 11 | 34 | 23 | 0 | **11** |
+| Vex / Vex | `…:first_play_move_activate` | 19-11 | 21,9 / 3,8 | 8 714 | 223 | 112 | 11 | 69 | 58 | 0 | **11** |
+| Lee Sin / Garen | `deck_plan` | 16-14 | 21,5 / 2,5 | 9 328 | 309 | 111 | 0 | **458** | 458 | 0 | 0 |
+| Lee Sin / Garen | `…:first_play_activate_move` | 17-13 | 21,5 / 2,4 | 10 459 | 308 | 310 | **199** | 263 | 64 | 0 | 0 |
+| Lee Sin / Garen | `…:first_play_move_activate` | 17-13 | 21,4 / 2,4 | 10 270 | 307 | 285 | **175** | 474 | 299 | 0 | 0 |
+
+**La ligne de référence de Lux/Garen reproduit la task-65 au chiffre près** — 24-6, 12 645 pas,
+539 cartes jouées — ce qui est le contrôle qu'on attend d'une mesure rejouée sur une autre base.
+
+### Ce que le tableau dit, et ce qu'il ne dit pas
+
+**1. Le coût de l'aveu est chiffré pour la première fois, et il vaut 686 pas.** Sous `deck_plan`,
+« il n'avait rien à activer » et « il a choisi de ne pas activer » se distinguent enfin : la
+colonne « offertes » vaut **0** sur Lux/Garen (rien n'était jamais offert — l'aveu n'y coûtait
+littéralement rien) et **101 / 127 / 458** sur les trois autres, toutes **déclinées**. C'est ce que
+`FirstPlayThenFirstMovePolicy` `#never-activates` promettait de rendre mesurable, et personne ne
+l'avait encore compté.
+
+**2. Trois mécaniques livrées deviennent observables en partie.** `attach` passe de **0 à 324**
+(l'`[Equip]` de la task-63, aucun Equipment n'avait jamais été attaché dans une partie CPU) et
+l'XP se **dépense** onze fois (la task-64, « *Spend N XP* ») là où il n'était que gagné. Les
+résolutions suivent : 34 → 359 sur Fiora, 111 → 310 sur Lee Sin.
+
+**3. Les colonnes « offertes » et « déclinées » ne se comparent PAS d'une ligne à l'autre**, et
+c'est la borne de lecture la plus importante du tableau. Activer change le plateau, donc les pas
+suivants n'offrent plus la même chose : Vex passe de 127 offertes à 34, non parce que le moteur en
+offre moins mais parce que la partie a divergé au premier pas. Seule la ligne de **référence** dit
+« combien l'aveu a refusé », et c'est la seule lecture qu'on en tire.
+
+**4. La paire de référence est INSENSIBLE aux deux ordres, et c'est un résultat.** Lux/Garen rend
+trois relevés **identiques au pas près** — aucune activation n'y est jamais offerte, donc
+`[Play, Activate, Move]` et `[Play, Move, Activate]` s'y réduisent tous deux à `[Play, Move]`.
+La condition « au moins aussi bien sur la référence » du ⚖️ n°3 y est donc satisfaite par
+**égalité stricte** et non par un écart favorable.
+
+**5. Ce que la mesure ne prouve PAS.** Rien ici ne juge « la première activation offerte » comme
+stratégie : `#caitlyn` prévenait qu'un aveu qui active peut perdre contre un aveu qui n'active pas,
+et ce n'est pas ce qui arrive — mais l'inverse n'est pas davantage démontré. Fiora/Garen mesure
+qu'**attacher un Equipment vaut mieux que ne rien faire de sa Main Phase**, ce qui est une
+propriété de la paire autant que de la politique. `.agent/moteur.md` le répète depuis la task-07 :
+*une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse jouer*.
