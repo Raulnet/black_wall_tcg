@@ -46,7 +46,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
-| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) | `first_legal_target` |
+| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) | `first_legal_target` |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
@@ -248,6 +248,13 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 `[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
 état Closed — sans que rien ne plante.
 
+**Ce que la 425 ajoute au genre `target`** : la cible d'un « *Counter a spell* » n'est pas un objet
+du Board mais un **Chain Item finalisé** (355.9.a.2, « *"Spell" and "ability" refer to objects on
+the Chain* »). `TargetRequirement::$onChain` est le seul de ses six champs qui change la **zone
+balayée** au lieu de filtrer une candidate, et la 355.9.c — dont le règlement donne l'exemple mot
+pour mot, « *A spell that says "Counter a spell" cannot target itself* » — est portée par cette même
+collecte plutôt que par un `excludes`. Le `location` servi est `chain`, sans index (330.1).
+
 **Une valeur d'`AwaitingKind` sans producteur LÈVE** plutôt que de figurer dans un `match` qui ne
 s'exécute jamais ; `AwaitingKindProducerTest` vérifie les deux sens. L'attente `choice` porte
 **trois** questions et cite la règle de celle qui est ouverte.
@@ -391,7 +398,10 @@ moteur qui le porte** : le jour où un émetteur ou un handler naît, ces cartes
 et la liste jouable raccourcit. **C'est le seul chiffre de ce dossier dont une remontée soit une
 bonne nouvelle.**
 
-**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et sa descente de **7 à 1** est la
+**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et le handler `reveal` (424) l'a laissé
+**là où il était** — l'inverse exact du `stun` ci-dessous : ses deux écoutantes butent ailleurs (une
+`replacement`, et une qui écoute depuis le Main Deck), donc elles ne le faisaient pas monter. Sa
+descente de **7 à 1** est la
 démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (423) fait exister le
 fait, donc `unit_stunned` a quitté `UnemittedEvent` et les **six** capacités qu'il neutralisait ont
 cessé d'être inertes — deux redeviennent refusées sur `trigger_subject_unknown`, quatre sur
@@ -443,6 +453,22 @@ task-71 a payé : une restriction lue rend le sujet **lisible**, donc sans refus
 aurait accepté « *when you play your SECOND card in a turn* » et l'aurait fait partir à chaque
 carte jouée. Le refus naît avec le champ. Récit, sept familles et somme close :
 [task-71](../docs/tasks/task-71-le-sujet-des-declenchements.md#mesures).
+
+<a id="419-4-a"></a>
+**UN SORT CRIE `card_played` À SA RÉSOLUTION, ET UN PERMANENT À SA POSE** (419.4.a) — et les deux
+sont le **même** moment lu deux fois : « *the act of playing the card has been completed by the
+resolution of the card* », or la 337.2 fait résoudre un Unit ou un Gear dès sa finalisation. Le cri
+est donc conditionné à `ChainItemKind::resolvesOnFinalize()` et jamais à un second champ.
+
+**Ce que ça rend vrai sans une ligne** : la 419.4.a.1 (« *If a game effect prevents the resolution
+of the card—for example, because the card was countered—abilities that trigger on playing cards
+will not trigger* ») et la 425.1.b. L'alternative — garder le cri à la pose et **marquer** l'item
+contré — aurait posé une seconde vérité sur « joué », et la 419.4.b décrit précisément l'autre
+lecture, celle des non-déclenchées, par **Finalized** et non par le cri.
+
+**Le déplacement a été mesuré SEUL** : `Lux Proving Grounds / Garen Proving Grounds`, 30 parties,
+graines 1..30 — 24-6 et 12 645 pas, **identiques graine par graine**
+([task-72](../docs/tasks/task-72-counter-reveal-gain-point.md#cpu-72)).
 
 **`reference.role: self` n'est accepté qu'accolé à `subject.object: self`** — la seule combinaison
 où « c'est arrivé à moi » et « c'est arrivé à mon contrôleur » disent la même chose, donc la seule
@@ -565,6 +591,15 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
       n'accorde Priority à personne dans ce cas. La troisième moitié de la règle, la capacité qui
       `[Add]`, n'atteint **jamais** la Chain — la 429.2 la fait résoudre à côté (`AddAbilities`
       `#chain`).
+- [x] **425 — le CONTRE** : un sort finalisé quitte la Chain et sa carte va au Trash (425.1.a.1),
+      ou au **Bannissement** s'il avait été joué pour son `[Flow]` (829.1.b.1 — « *leave the Chain*
+      » sans nommer la cause). Trois clauses sont **gratuites** et c'est ce qui rend la règle
+      courte : la 425.1.b (« *not considered to have been played* ») est vraie parce que
+      `card_played` ne part plus qu'à la résolution, la 425.1.c parce que rien ne rend jamais un
+      coût, et l'oubli des cibles parce qu'elles vivent dans l'item qui part. Un item **Pending**
+      n'est pas contrable (337.1 : il n'a pas fini d'être joué), et « *Counter an ability* » n'est
+      **pas** écrit — les 11 nœuds du corpus disent tous `spell`, et une capacité contrée
+      demanderait de nommer un **item** que rien n'identifie (377.3.a.1).
 - [ ] **338.1.a** — il n'y a **pas** de méthode `execute()` sur `ChainProcess` : elle ne saurait
       faire que la moitié de sa règle, l'autre moitié étant le Process of Play lui-même. Le code de
       refus `not_a_reaction` (338.1.a.2) a son site — `PlayCard::begin()` refuse une seconde carte

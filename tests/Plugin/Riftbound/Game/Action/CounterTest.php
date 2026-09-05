@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  * ```
  * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
  * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
- * 429.1.a.   [rappel] 337.1 — the oldest Pending Chain Item must be FINISHED being played.
+ * 337.1.      The oldest Pending Chain Item must be finished being played by its controller.
  * 829.1.b.1. If the spell would leave the Chain after becoming a finalized chain item, and
  *            leaving the chain wasn't instructed by its own execution, banish it instead.
  * ```

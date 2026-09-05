@@ -147,3 +147,188 @@ ability* » si le filtre ne le dit pas ; les `reveal` depuis la **main** d'un ad
 `ogn-192` : une zone privée d'en face, un `choice` masqué — la forme de la 422.1.a côté adverse,
 à cadrer seule) ; `Chosen` (`unemitted_event: chosen ×10`) qui est un événement voisin et pas un
 handler ; tout JS/CSS.
+
+
+## Mesures
+
+**Livrée le 2026-09-05.** Toutes les mesures ci-dessous sont rejouables : `make effects-coverage`,
+et `riftbound:game:measure` avec les paires et `--runs=30` nommés (graines 1..30, `deck_plan` des
+deux côtés). L'avant a été pris en ramenant `src/` et `tests/` à `1e95c03a`, la base et les
+artefacts inchangés.
+
+<a id="mesures"></a>
+
+### La mesure d'entrée du cadrage était PÉRIMÉE, et la vraie est ici
+
+Le dossier annonçait « *coverage 39 / 215 / 926, inert 7 ; `unsupported_effect` 84* ». Rejouée sur
+`1e95c03a` — c'est-à-dire après les tasks 68 à 71 —, elle vaut **40 / 221 / 919, inert 1**, et
+`unsupported_effect` **74**. Les trois sommes closes ci-dessous partent de ce relevé-là.
+
+### Couverture des effets, tranche par tranche
+
+| | jouables | exécutables | refusées | inertes | `unsupported_effect` |
+|---|---|---|---|---|---|
+| entrée (`1e95c03a`) | 40 | 221 | 919 | 1 | 74 |
+| après T1 (`gain_point`) | 40 | **225** | **915** | 1 | **68** |
+| après T2 (`reveal`) | 40 | 225 | 915 | 1 | **61** |
+
+**Somme close de `gain_point` — 6 = 4 + 2.** Quatre cartes deviennent exécutables
+(`ogn-066-298` / `ogn-066a-298` *Ahri, Alluring* ; `ven-046-166` / `ven-046a-166` *Nasus,
+Ascended*), deux passent au motif suivant `unsupported_ability` (`sfd-088-221` / `sfd-088a-221`
+*Renata Glasc, Mastermind*, retenue par « *Use my abilities only while I'm at a battlefield* »).
+`unsupported_ability` monte de 310 à 312, ce qui est l'autre bord du même compte.
+
+**Somme close de `reveal` — 7 = 3 + 4, et ZÉRO entrante.** Trois cartes tombent sur
+`unsupported_field` (`reveal.from:hand` ×1, `reveal.target:zone` ×2) et quatre sur
+`unsupported_node` (`conditional:matches_filter` ×3, `optional:play` +1). `unsupported_field` monte
+de 21 à 24 et `unsupported_node` de 260 à 264.
+
+### Les nœuds du corpus, par forme
+
+| effet | nœuds | cartes | formes acceptées |
+|---|---|---|---|
+| `gain_point` | 25 | 23 | **23** — `{role: controller}` (16) et `source` absent (7) |
+| `reveal` | 33 | 33 | **15** — `exactly N` du dessus du `main_deck` du contrôleur |
+| `counter` | 11 | 11 | **6** — « *Counter a spell.* » nu |
+
+Les refus de `reveal`, un par un : 8 `fromAmong: reveal_target_1` (choisir parmi le révélé),
+7 `fromZone: hand` d'un adversaire, 1 `rune_deck`, 1 deck adverse, 1 `reference: predicted_card`.
+Ceux de `gain_point` : 2 `target_binding` (Draven), 1 `event_param` (`The Arena's Greatest`).
+
+### `GameEvent` — un émetteur de plus, et un compte corrigé
+
+`reveal` (424) quitte `UnemittedEvent` pour `GameEvent`, le **lendemain** d'`unit_stunned` et pour
+la même raison : le handler fait exister le fait. **Il ne referme AUCUNE carte**, ce qui est
+l'inverse exact de `stun` — ses deux écoutantes (`sfd-018-221`, une `replacement` ; `sfd-175-221`,
+qui écoute depuis le **Main Deck**) butent ailleurs, donc le compte des déclencheurs neutralisés
+reste à **1** (`card_seen_while_looking`).
+
+**Un compte de docblock était faux d'un** : `GameEvent` annonçait « vingt-quatre émetteurs » quand
+`grep -c '^    case '` en rendait **vingt-trois** — la correction de la task-70 avait compté
+`unit_stunned` des deux côtés. `reveal` fait réellement le vingt-quatrième.
+
+<a id="cpu-72"></a>
+
+### `game:measure` — 30 parties, graines 1..30, `deck_plan` des deux côtés
+
+| Paire | avant | après | pas |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 24-6 | **24-6** | 12 645 → 12 645 |
+| Orn Power Nexus 9 Seals / Garen Proving Grounds | 0-30 | **4-26** | 8 094 → 9 344 |
+
+La première ne bouge d'aucune graine sur les trois tranches — aucune de ses deux listes ne porte
+de `gain_point`, de `reveal` ni de `counter` compilable, et c'est ce qui en fait le témoin.
+
+La seconde est la paire que le cadrage demandait de trouver (« *une liste qui porte un « score
+1 point » — balayer les 36* ») : `Orn Power Nexus 9 Seals` joue trois `Ahri, Alluring`. Le handler
+la rend jouable, donc la partie diverge dès qu'elle entre — **`gain_point` résolu 9 fois**,
+résolutions 63 → 208, choix de cible 0 → 19, et un `attach` qui apparaît 133 fois parce que la
+suite des coups n'est plus la même. Quatre victoires là où la liste en perdait trente.
+
+<a id="t3-verifiee-sur-l-hote"></a>
+
+### ⚠️ LA TRANCHE 3 EST VÉRIFIÉE SUR L'HÔTE ET PAS DANS LE CONTENEUR — la machine a lâché
+
+**Fait daté du 2026-09-05, publié tel quel plutôt que tu.** Le démon Docker de la machine
+d'implémentation était annoncé dégradé ; il a cessé de répondre **entièrement** pendant la
+tranche 3, après l'arrêt d'une mesure qui ne terminait pas — `docker run --rm alpine true` lui-même
+ne rend plus la main, donc **aucun `make …` n'a pu tourner à partir de ce point**. Une heure plus
+tard, la charge de la machine dépassait **200** et tout processus touchant le disque partait en
+état **D** : c'est ce qui a fini par emporter la dernière mesure de couverture.
+
+Ce qui a été rejoué l'a donc été **sur l'hôte** (PHP 8.5.4 au lieu du 8.4.25 du conteneur, sans
+`pdo_pgsql`). Le `CLAUDE.md` racine prévient qu'un passage sur l'hôte est un rouge permanent qui
+masquerait un vrai : le seul garde honnête est l'**écart**, pris des deux côtés du même commit.
+
+| Contrôle | Avant (T2) | Après (T3) | Verdict |
+|---|---|---|---|
+| PHPUnit, hôte | 2 508 tests, **478 erreurs, 3 échecs** | 2 510 tests, **478 erreurs, 3 échecs** | **aucun rouge de plus** — les 478 sont des `could not find driver` |
+| PHPStan, hôte | **44** trouvailles | **44** | **aucune de plus** (le conteneur en rend 0 : la baseline est gelée sous PHP 8.4) |
+| `php-cs-fixer fix`, hôte | — | 4 fichiers corrigés puis **0** | vert |
+| somme des suites, hôte | — | 1 657 + 235 + 499 + 119 = **2 510** | l'égalité que `test-suites-check` demande |
+| `make rules-check`, hôte | — | les cinq gardes, 95 tests | vert |
+
+**Les six tests unitaires de la tranche 3 PASSENT** — `CounterTest` (4), le `counter` du
+compilateur (1) et le sort qui ne crie rien à sa pose (1). **Les deux tests HTTP de
+`GameSessionCounterTest` n'ont JAMAIS été exécutés** : ils demandent la base, donc ils comptent
+parmi les 478 erreurs de pilote. C'est l'occupant même de la 425 — aucun siège CPU ne contre — et
+il reste à jouer.
+
+**À rejouer dans le conteneur avant tout merge** :
+
+```
+make test                  # dont tests/Api/GameSessionCounterTest.php, écrit et jamais exécuté
+make test-suites-check
+make stan
+make cs
+make effects-coverage
+make db-e2e
+php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+```
+
+**Trois choses du cadrage n'ont PAS été produites**, et elles le sont ici plutôt que tues :
+
+- le **scénario `contre-offert`** d'`app:e2e:stage` (point 11). Un scénario ne **fabrique** aucun
+  état — c'est une suite de gestes qu'une partie réelle produit —, donc l'écrire demande de lire
+  l'offre à chaque pas contre une base, ce qu'aucune commande ne pouvait plus faire ;
+- la **remesure `Lux Infinite 1 / Zed`** du point 8. Elle a été lancée et **n'a pas terminé en
+  quarante minutes** là où `Lux / Garen` prend 111 s — c'est la mesure qu'il a fallu interrompre, et
+  l'interruption est ce qui a achevé le démon. Le déplacement de `card_played` est donc mesuré sur
+  **une** paire et non deux ; celle-là ne bouge d'aucune graine ;
+- la **somme close par motif** de `counter`. Le relevé global de la tranche 3 a bien été pris (voir
+  ci-dessous) ; la seconde exécution, celle qui aurait détaillé les motifs, n'a jamais rendu la
+  main. Ce qui manque est le nom des cinq cartes qui tombent plus profond, pas le compte.
+
+### Couverture après la tranche 3 — le global, sans le détail par motif
+
+| | jouables | exécutables | refusées | inertes |
+|---|---|---|---|---|
+| entrée (`1e95c03a`) | 40 | 221 | 919 | 1 |
+| après T1 (`gain_point`) | 40 | 225 | 915 | 1 |
+| après T2 (`reveal`) | 40 | 225 | 915 | 1 |
+| après T3 (`counter`) | **42** | 225 | **913** | 1 |
+
+**DEUX cartes deviennent jouables avec effet**, et c'est le premier mouvement de cette colonne des
+trois tranches : `gain_point` et `reveal` n'avaient déplacé que des cartes *exécutables sans effet*.
+La 425 est le seul des trois handlers dont l'effet soit celui d'un **sort** — les 11 nœuds `counter`
+du corpus vivent tous dans un `spell_effect`, jamais dans une capacité. Les 9 autres cartes tombent
+plus profond, et le motif de chacune est ce que la somme close manquante dirait.
+
+## Journal des .agent
+
+- **`.agent/moteur.md`** — le tableau des `kind` : `target` gagne une source (« un sort sur la
+  Chain », 355.9.a.2) ; la 419.4.a rejoint les déclenchements ; `reveal` quitte la table des
+  événements non émis.
+- **`.agent/routing.md`** — `awaiting.detail` d'une cible peut servir `location: chain`, avec le
+  vocabulaire fermé que `ZoneId` portait déjà.
+- **`.agent/plateau.md`** — une remontée de plus : ce qu'une révélation montre n'a **aucun pixel**,
+  et rien dans `projection` ne la porte.
+- **`.agent/database.md`** — inchangé, et l'écart est nommé ci-dessous.
+
+## Écarts au cadrage — nommés
+
+1. **La mesure d'entrée du cadrage était périmée** (39/215/926 contre 40/221/919 rejoué). Les
+   sommes closes partent du relevé rejoué.
+2. **`gain_point` refuse deux des quatre `source`** là où le point 1 demandait d'écrire le
+   `target_binding` de Draven. Le motif est une **donnée absente** : le nœud `choose` auquel le
+   binding renvoie porte un `filter` **VIDE** — « *opponent* » n'est écrit nulle part dans
+   l'artefact —, donc « la chose choisie est un joueur » ne se déduit que du silence. La carte est
+   de toute façon refusée plus tôt, sur le `choose:filter:no_type` que la couverture compte déjà.
+   L'`event_param` demande une charge utile d'événement qu'`EmittedEvent` ne porte pas, le même
+   manque que `direction: from`.
+3. **Le `bindingId` d'un `reveal` n'est pas stocké** (point 4 du cadrage). Aucun lecteur ne
+   l'attendrait : `draw` (413) ne prend pas de cible, et les 8 nœuds qui relisent
+   `reveal_target_1` sont refusés sur leur propre forme (`fromAmong`). Le point 7 posait la
+   question dans ces termes — « *si `draw` sait lire un binding, elles entrent, sinon le dire* » —
+   et la réponse mesurée est **non**.
+4. **L'événement s'appelle `reveal` et non `card_revealed`** (point 5). `EventDictionary.json` et
+   les artefacts le nomment `reveal` ; un second identifiant aurait été un mot que le vocabulaire
+   fermé ne porte pas, et `UnemittedEventTest` — qui exige que les événements écoutés se
+   répartissent sans reste entre les deux enums — l'aurait refusé.
+5. **La tranche 3 est vérifiée sur l'HÔTE et pas dans le conteneur**, et trois choses du cadrage
+   n'y ont pas été produites — le détail est `#t3-verifiee-sur-l-hote`.
+6. **Les instances révélées ne sont PAS journalisées** (point 6). Une résolution est une **tâche du
+   moteur** et pas une décision : `.agent/database.md` écrit qu'une tâche imposée par les règles
+   n'a pas de ligne dans `session_decisions` — « *personne n'a choisi, `alternatives` serait vide
+   et `controller` mentirait* ». Le fait reste observable par `game:measure` (colonne « effet
+   résolu »), qui est la même façon dont `predict` se lit.

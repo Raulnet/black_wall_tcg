@@ -223,6 +223,25 @@ réponse qui ne désigne personne. Trois questions à trancher, et elles rejoign
 `keeps_top_card` répond `keep` à 100 % des prédictions (52 sur 52, mesuré) — un parcours de
 navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
 
+<a id="ce-quune-revelation-montre"></a>
+**CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
+Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la
+424.1.a.2 les laisse dans leur zone : rien ne bouge, rien n'est marqué, et **`projection` n'en porte
+aucun champ**. C'est le régime de la prédiction (`#predire-au-navigateur`) avec une différence qui
+change tout pour l'écran :
+
+- une **prédiction** ouvre une attente, donc l'écran a un moment où poser la question. Une
+  révélation n'en ouvre aucune — la 424.1.b dit « *does nothing else beyond become temporarily known
+  information* », donc le fait passe **entre deux snapshots** et l'écran ne le voit jamais ;
+- ce qu'elle montre est **public** (424.1, « *to all players* ») là où le dessus d'un deck prédit
+  n'est vu que du siège attendu (108.2.a). Les deux ne se dessinent donc pas au même endroit.
+
+Ce qu'une spécification doit trancher : **où montrer une information publique et temporaire** —
+la 424.1.a.3 la borne à la résolution en cours, donc ce n'est ni un état de carte ni une zone. Le
+journal ne la porte pas non plus, et c'est nommé : une résolution est une tâche du moteur, pas une
+décision (`.agent/database.md`). **Aucun siège CPU n'y mènera** — les 15 nœuds compilables sont dans
+des cartes qu'aucune liste du corpus ne joue.
+
 <a id="pourquoi-pas-jouable"></a>
 **POURQUOI UNE CARTE EST GRISE — la donnée est livrée, le rendu est nommé et non rendu.** Chaque
 carte de la main du spectateur porte un `unplayable` (`null` quand le moteur l'offre, sinon
