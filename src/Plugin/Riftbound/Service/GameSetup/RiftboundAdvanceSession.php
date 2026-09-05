@@ -193,6 +193,11 @@ final readonly class RiftboundAdvanceSession
             // 422.1.a — avant tout : une résolution suspendue est plus profonde qu'un item Pending
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => $this->chooseDiscard($session, $board, $awaited, $profile),
+            // 449.1 — la MÊME profondeur qu'une défausse, et le même ordre que la projection et
+            // que le routeur d'actions : les deux arrêts s'excluent par construction
+            // (`SuspensionStage` `#jamais-les-deux`).
+            $this->playCard->pendingLocations($board) !== []
+                => $this->chooseLocation($session, $board, $awaited, $profile),
             // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
             // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
             // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
@@ -872,6 +877,70 @@ final readonly class RiftboundAdvanceSession
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * **Rule 449.1, prise par un siège CPU** — la moitié « répondeur » de la quatrième source du
+     * genre `choice`, écrite dans le commit qui ouvre l'attente comme le contrat des deux moitiés
+     * l'exige.
+     *
+     * <a id="lenvoyer-au-mauvais-endroit"></a>
+     * **C'est la décision de ce chantier dont l'aveu coûte le plus cher, et c'est mesuré**
+     * (task-73 T3) : `first_location` prend la première case offerte, donc la **Base** dès que
+     * l'unité vient d'un Battlefield — c'est-à-dire l'exact contraire de ce que la carte qui a
+     * ouvert le chantier veut faire (`Ride the Wind`, ogn-173-298 : bouger pour conquérir un lieu,
+     * 450, ou pour ouvrir un Showdown, 451). `FirstLocationPolicy` `#pire-cas` l'avoue, ce qui rend
+     * l'écart imputable le jour où un scoreur viendra le mesurer.
+     *
+     * `alternatives` porte les cases qu'il n'a **pas** prises, ce qui est ce qui rend la mesure
+     * lisible — et rien n'y est privé, le Board étant public (107.1.d).
+     *
+     * **Aucun score n'est calculé**, à la différence d'une défausse ou d'une cible : aucune lecture
+     * d'`ActionFeature` ne porte sur une case ({@see \App\Plugin\Riftbound\Game\Decision\Location\OfferedLocation}),
+     * donc il n'y a ni `ScoringPolicy` à interroger ni requête de corpus à payer.
+     */
+    private function chooseLocation(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $policy = $profile->location;
+        $alternatives = $this->playCard->pendingLocations($board);
+        $view = $this->playCard->locationViewFor($board)
+            ?? throw new \LogicException('Rule 449.1: a Destination step was entered with nothing to choose.');
+
+        $outcome = $this->playCard->chooseLocation($board, $seat, $policy->choose($view));
+
+        // 453 — le Move CRIE (`GameEvent::MoveCompleted`) et pose un Cleanup, donc ce drain-là
+        // n'est pas écrit d'avance : c'est le second de ce moteur dont on sait qu'il a une file à
+        // vider, après la défausse.
+        $triggered = $this->triggers->detect($board);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $policy->name(),
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $policy->name(),
+            detail: $triggered === []
+                ? $outcome->detail
+                : [...$outcome->detail, 'triggered' => $triggered],
         );
     }
 

@@ -31,25 +31,29 @@ namespace App\Plugin\Riftbound\Game\Play;
  * pendant une résolution — « *A cleanup cannot occur during a Resolution* » — donc aucun
  * déclenchement n'est posé pendant qu'une résolution attend, et rien ne résout pendant qu'une
  * finalisation attend (337.1 fait finir le plus ancien Pending d'abord). Le champ n'a donc jamais à
- * arbitrer entre deux arrêts simultanés : il dit lequel des quatre est ouvert.
+ * arbitrer entre deux arrêts simultanés : il dit lequel des sept est ouvert.
  *
  * <a id="deux-axes"></a>
- * ## Quatre arrêts, DEUX questions à leur poser — et elles sont orthogonales
+ * ## Sept arrêts, TROIS questions à leur poser — et elles sont orthogonales
  *
- * Les deux prédicats de cette énumération ne se déduisent pas l'un de l'autre, et c'est ce qui
+ * Les prédicats de cette énumération ne se déduisent pas les uns des autres, et c'est ce qui
  * empêche un appelant de lire l'un pour répondre à l'autre :
  *
- * | | l'item est-il encore **Pending** ? | la réponse est-elle une **carte de la main** ? |
+ * | | l'item est-il encore **Pending** ? | la réponse est-elle une **carte** ? où ? |
  * |---|---|---|
- * | `Resolution` (419.3) | non — il résout (340.1) | oui — 422.1.a |
- * | `BaseCost` (383.3.b.1) | oui | oui — 422.1.a |
+ * | `Resolution` (419.3) | non — il résout (340.1) | oui — la main (422.1.a) |
+ * | `BaseCost` (383.3.b.1) | oui | oui — la main (422.1.a) |
  * | `Target` (355.5.b) | oui | **non** — un objet du Board (355.9.a.1) |
  * | `OptionalCost` (383.3.a) | oui | **non** — des ressources, ou un renoncement |
+ * | `Mode` (355.3) | oui | **non** — un rang dans une liste à puces |
+ * | `Predict` (436.1) | non — il résout | oui — le dessus du Main Deck (108.2.a) |
+ * | `Location` (449.1) | non — il résout | **non** — une CASE du Board, pas un objet |
  *
  * La première décide **qui referme** l'arrêt : `RiftboundPlayCardAction::pendingAbility()` pour un
- * item Pending, `resumeResolution()` pour une résolution. La seconde décide **quelle question**
- * l'attente pose, donc quel énumérateur la sert — `RiftboundDiscardChoice` pour une main,
- * `RiftboundTargetChoice` pour une cible. Les confondre ferait offrir sa main à un joueur à qui on
+ * item Pending, `resumeResolution()` pour une résolution. Les deux autres décident **quelle
+ * question** l'attente pose, donc quel énumérateur la sert — `RiftboundDiscardChoice` pour une
+ * main, `RiftboundPredictChoice` pour un dessus de deck, `RiftboundTargetChoice` pour une cible,
+ * `RiftboundLocationChoice` pour une case. Les confondre ferait offrir sa main à un joueur à qui on
  * demande de désigner une unité.
  */
 enum SuspensionStage: string
@@ -192,6 +196,40 @@ enum SuspensionStage: string
      */
     case Predict = 'predict';
 
+    /**
+     * <a id="location"></a>
+     * **449.1 — le contrôleur nomme la DESTINATION d'un Move que la carte ne dit pas** (task-73),
+     * le SEPTIÈME arrêt et le troisième qui suspend une **résolution** après la 422.1.a et la 436.1.
+     *
+     * ```
+     * 449.   Spells, Abilities, or other effects may cause a Move to occur.
+     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     *        Destination.
+     * 446.1. A Permanent changing its position from any space on the Board to another space on the
+     *        Board is a Move …
+     * ```
+     *
+     * <a id="pourquoi-en-resolution"></a>
+     * ## Pourquoi la question se pose ICI et non à l'annonce (⚖️ n°1 de la task-73)
+     *
+     * La 355.2 fait choisir la Location d'une **unité jouée** à l'étape 2, et ce choix vit déjà dans
+     * `ChainItem::$choices` sous la clef `location`. Celui-ci n'est pas le même : l'objet déplacé
+     * est une **cible** (355.8), que la 359.3.e.5 autorise à avoir bougé ou disparu entre l'annonce
+     * et la résolution — et la 449.1 fait porter la légalité de la destination par « *the source of
+     * the Move* », c'est-à-dire au moment où le Move a lieu. Choisir à l'annonce nommerait une case
+     * légale pour une unité qui n'y sera plus, et réemployer la clef `location` ferait porter à un
+     * sort le choix d'entrée d'une unité qu'il n'est pas.
+     *
+     * **La réponse ne désigne aucun objet**, et c'est ce qui la sépare des trois autres arrêts de
+     * résolution : `location:{stepIndex}:{locationId}` porte le vocabulaire de
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayLocation} (`base`, `battlefield:N`), jamais
+     * une instance — le précédent est `mode:{stepIndex}:{rank}` (355.3), qui porte un rang.
+     *
+     * **Rien n'est masqué** : le Board est de l'Information Publique (107.1.d), donc le `detail` de
+     * cette attente est servi aux deux sièges, à l'inverse de la 422.1.a et de la 436.1.
+     */
+    case Location = 'location';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -202,6 +240,7 @@ enum SuspensionStage: string
             self::OptionalCost => '383.3.a',
             self::Mode => '355.3',
             self::Predict => '436.1',
+            self::Location => '449.1',
         };
     }
 
@@ -219,7 +258,9 @@ enum SuspensionStage: string
         return match ($this) {
             // 436.1 — comme la 422.1.a : c'est une RÉSOLUTION qui s'est arrêtée, donc c'est
             // `resumeResolution()` qui repart au rang suivant, jamais `pendingAbility()`.
-            self::Resolution, self::Predict => false,
+            // 449.1 — comme la 422.1.a et la 436.1 : c'est une RÉSOLUTION arrêtée, donc c'est
+            // `resumeResolution()` qui repart au rang suivant, jamais `pendingAbility()`.
+            self::Resolution, self::Predict, self::Location => false,
             self::BaseCost, self::Target, self::OptionalCost, self::Mode => true,
         };
     }
@@ -241,7 +282,9 @@ enum SuspensionStage: string
             // il n'y a aucune main à décrire : `RiftboundDiscardChoice` ne doit rien servir ici.
             // 436.1 — et la prédiction regarde le MAIN DECK (108.2.a), pas la main : elle a son
             // propre énumérateur, `RiftboundPredictChoice` (`#predict`).
-            self::Target, self::OptionalCost, self::Mode, self::Predict => false,
+            // 449.1 — et la destination d'un Move est une CASE du Board (446.1), donc ni une main
+            // ni un deck : `RiftboundLocationChoice` la sert, et rien de cette classe ne la décrit.
+            self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location => false,
         };
     }
 
@@ -256,5 +299,20 @@ enum SuspensionStage: string
     public function asksForACardOnTopOfTheDeck(): bool
     {
         return $this === self::Predict;
+    }
+
+    /**
+     * **449.1 — la réponse attendue est-elle une LOCATION du Board ?**
+     *
+     * Le troisième prédicat de zone, et le seul dont la réponse ne soit pas une carte : les deux
+     * autres nomment une zone **privée** dont on désigne un occupant (108.7, 108.2.a), celui-ci
+     * nomme une **case** de l'aire publique (107.1.d) que rien n'occupe forcément. C'est ce qui
+     * décide que {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLocationChoice} réponde
+     * et que les deux autres énumérateurs se taisent — et c'est aussi pourquoi la projection sert
+     * son `detail` aux **deux** sièges là où elle masque les leurs.
+     */
+    public function asksForALocation(): bool
+    {
+        return $this === self::Location;
     }
 }

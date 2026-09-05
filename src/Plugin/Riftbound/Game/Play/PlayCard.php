@@ -777,6 +777,21 @@ final readonly class PlayCard
                 return false;
             }
 
+            // 449.1 — le TROISIÈME arrêt, et le seul qui ne compte AUCUNE carte : ce qu'on
+            // demande est une **case** du Board (446.1), donc `remaining` y vaut 1 — une
+            // destination, une fois. Il est lu en premier parce que sa borne n'est pas celle des
+            // deux autres : `min(amount, zone)` n'aurait aucun sens pour une Location, un `move`
+            // ne portant pas d'`amount` (`SuspensionStage` `#location`).
+            if ($effect->steps[$suspendedAt]->choosesLocation) {
+                if (!$this->openChosenLocation($game, $item, $effect, $suspendedAt, $targets)) {
+                    $step = $suspendedAt + 1;
+
+                    continue;
+                }
+
+                return true;
+            }
+
             // 436.1 — le SECOND arrêt de zone privée, et il ne se borne pas sur la même zone :
             // la 436.4 dit « *as many as possible* » du **Main Deck** là où la 422.4 le dit de la
             // main, et la 436.4.a interdit que regarder provoque un Burn Out. Le `stage` posé est
@@ -1296,6 +1311,138 @@ final readonly class PlayCard
                 $suspended->seatIndex,
                 $seatIndex,
             ), '436.1', RefusalCode::NotYourSeat);
+        }
+
+        return $suspended;
+    }
+
+    /**
+     * <a id="la-location-demandee"></a>
+     * **449.1 — la résolution s'arrête pour faire NOMMER la destination du Move.**
+     *
+     * ```
+     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     *        Destination.
+     * 446.1. A Permanent changing its position from any space on the Board to another space on the
+     *        Board is a Move …
+     * ```
+     *
+     * Rend `false` quand il n'y a **rien à demander**, et les deux façons d'y tomber sont la même
+     * règle lue deux fois : l'objet a quitté le Board entre l'annonce et ce rang (359.3.e.5), ou
+     * il n'est sur aucune Location (446.1). L'appelant passe alors au rang suivant, ce que la
+     * 359.3.e.6 appelle « ignorée » — exactement le traitement que `moveToBase()` réserve déjà à
+     * une cible disparue.
+     *
+     * **Aucune destination n'est tranchée d'office**, et ce n'est pas une omission : en Duel la
+     * question a toujours au moins deux réponses (`StandardMove` `#ou-un-effet-peut-lenvoyer`),
+     * donc la 355.10.d.2 — « une question à réponse unique ne se pose pas » — n'a ici aucun
+     * occupant. La borne est écrite quand même, pour le jour où un filtre de destination ne
+     * laissera qu'une case.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     */
+    private function openChosenLocation(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        if ($this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId) === []) {
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            $stepIndex,
+            // 446.1 — une destination, une fois. Ce n'est pas un compte de cartes : le `remaining`
+            // des deux autres arrêts vient d'un « *Discard X* » (422.5) que la 449 n'écrit pas.
+            1,
+            SuspensionStage::Location,
+        ));
+
+        return true;
+    }
+
+    /**
+     * **449 — le contrôleur a nommé la case, et le Move a lieu.**
+     *
+     * La réponse **fait le geste**, la stance de `discard()` et de `recyclePredicted()` : c'est
+     * `resumeResolution()` qui repartira au rang suivant, au pas d'après. Répondre est un geste de
+     * joueur, reprendre est un pas du moteur, et les enchaîner ferait exécuter la suite d'un texte
+     * de carte dans un `POST /action`.
+     *
+     * **La légalité est revérifiée ici**, la stance d'`assertSatisfiable()` mot pour mot : une
+     * liste peut être contournée, une règle non. La destination doit appartenir à ce que la 446.1
+     * laisse viser depuis l'origine COURANTE de l'unité.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, comme pour une reprise
+     *
+     * @throws TurnRuleViolationException 449.1 / 446.1 — rien n'attend, pas ce siège, ou une case
+     *                                    que la 446.1 n'autorise pas
+     */
+    public function moveToLocation(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        array $targets,
+        PlayLocation $destination,
+    ): void {
+        $suspended = $this->assertNamingALocation($game, $seatIndex);
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+
+        $legal = array_map(
+            static fn (PlayLocation $location): string => $location->id(),
+            $this->effects->destinationsForStep($game, $effect, $suspended->stepIndex, $targets, $item->instanceId),
+        );
+
+        if (!in_array($destination->id(), $legal, true)) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 446.1: "%s" is not a Location this Move may reach.',
+                $destination->id(),
+            ), '446.1', RefusalCode::ActionNotOffered);
+        }
+
+        $this->effects->moveToChosenLocation(
+            $game,
+            $effect,
+            $suspended->stepIndex,
+            $targets,
+            $item->instanceId,
+            $destination,
+        );
+        $game->answerSuspendedResolution();
+    }
+
+    /**
+     * L'arrêt de destination ouvert pour CE siège, ou un refus.
+     *
+     * Le doublon volontaire de la garde de `discard()` et d'`assertPredicting()`, pour la raison
+     * qu'elles donnent : une liste peut être contournée, une règle non. La 449.1 fait porter la
+     * destination par la source du Move, donc par le contrôleur de l'item qui résout (337.1).
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertNamingALocation(Boardgame $game, int $seatIndex): SuspendedResolution
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForALocation()) {
+            throw new TurnRuleViolationException(
+                'Rule 449.1: no resolution is waiting for a Destination to be named.',
+                '449.1',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 449.1: seat %d is resolving this effect, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '449.1', RefusalCode::NotYourSeat);
         }
 
         return $suspended;

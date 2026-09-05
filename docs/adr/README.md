@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**46 ADR.**
+**47 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -52,3 +52,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0043](0043-schema-1-32-alternate-play-cost.md) | 2026-09-04 | acceptée | Schéma Boardgame 1.32 — `alternateCost`, POUR QUOI une carte a été jouée |
 | [0044](0044-le-defaut-de-main-phase-active.md) | 2026-09-05 | acceptée | Le défaut de Main Phase ACTIVE : `first_play_activate_move` |
 | [0045](0045-schema-1-33-stunned.md) | 2026-09-05 | acceptée | Schéma Boardgame 1.33 — `stunned`, l'état binaire de la 423 |
+| [0046](0046-schema-1-34-location-en-resolution.md) | 2026-09-05 | acceptée | Schéma Boardgame 1.34 — `suspended.stage` gagne `location`, l'arrêt de la 449.1 |

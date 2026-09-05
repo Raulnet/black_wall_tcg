@@ -8,6 +8,7 @@ use App\Core\AI\Scoring\LinearFeatureScorer;
 use App\Core\Deck\Entity\Deck;
 use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\Location\FirstLocationPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
@@ -219,6 +220,9 @@ final readonly class RiftboundSeatPolicyResolver
             optionalCost: new DeclinesOptionalCostsPolicy(),
             mode: new FirstModePolicy(),
             predict: new KeepsTopCardPolicy(),
+            // 449.1 — l'aveu de la task-73 : la première case offerte, la Base en tête
+            // ({@see FirstLocationPolicy} `#aveu`).
+            location: new FirstLocationPolicy(),
             planSlug: $planSlug,
             planVersion: $planVersion,
         );
@@ -365,6 +369,7 @@ final readonly class RiftboundSeatPolicyResolver
             // dessus du Main Deck n'en est pas un. Un `BestScorePredictPolicy` devrait juger le
             // contenu d'un deck, ce que le ⚖️ n°3 de la task-31 lui interdit d'inventer.
             predict: $base->predict,
+            location: $base->location,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
         );

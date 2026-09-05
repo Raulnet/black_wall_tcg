@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
+use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -114,7 +115,159 @@ final readonly class RiftboundPlayCardAction
         // introuvable et « aucun coût » se liraient pareil, et un Equipment impayable s'attacherait
         // gratuitement.
         private WeaponmasterEquip $weaponmaster,
+        // 449.1 (task-73) — la QUINZIÈME, et le raisonnement de `#onze-dependances` vaut encore :
+        // ce n'est pas une responsabilité de plus mais un **arrêt** de plus qu'une résolution peut
+        // porter, dont l'offre, la projection et l'exécution doivent lire la MÊME liste de cases.
+        // Elle ne lit pas le Board elle-même — `EffectExecutor::destinationsForStep()` est le
+        // lecteur unique ({@see RiftboundLocationChoice} `#un-seul-lecteur`).
+        private RiftboundLocationChoice $locations,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-location"></a>
+     * **449.1 — les cases offertes par la résolution suspendue**, dans la forme que l'offre du
+     * moteur et `session_decisions.alternatives` portent toutes les deux.
+     *
+     * Rend `[]` quand aucune destination n'est attendue, ce qui est la réponse et non un manque.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, locationId: string, index: int|null, name: string|null}>
+     */
+    public function pendingLocations(Boardgame $board): array
+    {
+        return $this->locationChoice($board)['actions'] ?? [];
+    }
+
+    /**
+     * **449.1 — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°2 de la
+     * task-73) : `{stepIndex, source, locations[]}`.
+     *
+     * **`source` désigne l'item qui RÉSOUT**, exactement comme pour une défausse : une résolution
+     * suspendue peut être celle d'une **capacité**, dont la source est restée sur le plateau
+     * (`ChainItem` `#zone`).
+     *
+     * **Rien n'est masqué** : le Board est de l'Information Publique (107.1.d), donc ce `detail`
+     * est servi aux deux sièges là où celui de la 422.1.a et celui de la 436.1 sont omis.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, locations: list<array{id: string, index: int|null, name: string|null}>}|null
+     */
+    public function pendingLocationDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->locationChoice($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        return [
+            'stepIndex' => $outstanding['suspended']->stepIndex,
+            'sourceInstanceId' => $outstanding['suspended']->instanceId,
+            'locations' => $this->locations->locationsOf($outstanding['actions']),
+        ];
+    }
+
+    /**
+     * Les mêmes cases, dans la forme qu'une politique CPU consulte (`LocationView`).
+     *
+     * Rend `null` quand aucune destination n'est attendue, plutôt qu'une vue vide que son propre
+     * constructeur refuserait (`LocationView` `#jamais-vide`).
+     */
+    public function locationViewFor(Boardgame $board): ?LocationView
+    {
+        $outstanding = $this->locationChoice($board);
+
+        return $outstanding === null ? null : $this->locations->viewFor($outstanding);
+    }
+
+    /**
+     * **449.1** — le siège nomme la case, l'unité s'y rend, et la question se referme.
+     *
+     * Un pas et une décision consignée, comme un choix de cible ou une défausse : la réponse **ne
+     * reprend pas** la résolution, c'est `resumeResolution()` qui le fera au pas suivant. Répondre
+     * est un geste de joueur, reprendre est un pas du moteur.
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseLocation(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
+    {
+        $outstanding = $this->locationChoice($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 449.1: no resolution is waiting for a Destination to be named.',
+                '449.1',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $suspended = $outstanding['suspended'];
+        $destination = $this->locations->locationFor($actionId, $outstanding['actions']);
+
+        [$item, , $compilation] = $this->resolving($board);
+
+        $this->playCard->moveToLocation(
+            $board,
+            $seatIndex,
+            $compilation->effect ?? throw new \LogicException(
+                'Rule 449.1: a suspended resolution has no compiled effect to resume.',
+            ),
+            $this->targets->chosenOn($item),
+            $destination,
+        );
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: '449.1',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                // L'item, parce qu'une case nommée seule ne dit pas *quel texte* l'a demandée —
+                // même raison que pour une cible, et un journal relu plus tard n'a pas le plateau.
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                // La case retenue, en vocabulaire de `PlayLocation` : c'est ce que le journal doit
+                // pouvoir relire sans recomposer un identifiant d'action.
+                'location' => $destination->id(),
+            ],
+        );
+    }
+
+    /**
+     * <a id="une-seule-lecture-des-cases"></a>
+     * **La question de destination ouverte**, ou `null` — le point de lecture UNIQUE des quatre
+     * méthodes ci-dessus.
+     *
+     * L'offre, la question servie, la vue CPU et la réponse doivent descendre du même appel, sans
+     * quoi l'écran verrait des cases que `POST /action` refuserait
+     * (`#jamais-deux-listes`). C'est la stance de `privateZoneChoice()`.
+     *
+     * Il **recompile** la source par `resolving()`, comme la reprise elle-même : une compilation
+     * est une fonction pure d'un `cardId` et des choix figés (355.15), donc la relire rend le même
+     * effet et ne peut pas se désynchroniser d'un état stocké.
+     *
+     * @return array{suspended: SuspendedResolution, actions: list<array{id: string, type: string, rule: string, stepIndex: int, locationId: string, index: int|null, name: string|null}>}|null
+     */
+    private function locationChoice(Boardgame $board): ?array
+    {
+        $suspended = $board->suspendedResolution();
+
+        // Lu AVANT `resolving()`, qui lève quand la Chain est vide : la très grande majorité des
+        // pas n'a aucune résolution suspendue, et recompiler une source pour l'apprendre ferait
+        // payer une requête de corpus à chaque appel de la projection.
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForALocation()) {
+            return null;
+        }
+
+        [$item, , $compilation] = $this->resolving($board);
+
+        if ($compilation->effect === null) {
+            return null;
+        }
+
+        return $this->locations->outstanding(
+            $board,
+            $compilation->effect,
+            $item->instanceId,
+            $this->targets->chosenOn($item),
+        );
     }
 
     /**

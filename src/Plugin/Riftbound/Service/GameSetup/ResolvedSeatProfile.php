@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoicePolicy;
+use App\Plugin\Riftbound\Game\Decision\Location\LocationPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -36,7 +37,7 @@ use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
  * dès qu'un genre gagnerait un producteur.
  *
  * <a id="ensemble"></a>
- * **Les DIX champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
+ * **Les ONZE champs voyagent ensemble parce qu'ils viennent d'une seule lecture.** Le résolveur
  * pourrait exposer une méthode par genre, et deux lectures répondant à « qui décide pour ce siège »
  * finiraient un jour par ne pas dire la même chose — un playbook rechargé entre deux appels, un
  * repli pris d'un côté et pas de l'autre. Un objet unique rend la divergence **impossible à
@@ -90,6 +91,11 @@ final readonly class ResolvedSeatProfile
         // questions — quelle carte je défausse (422.1.a), quel mode je prends (355.3), et que je
         // garde du dessus de mon deck ({@see PredictPolicy} `#une-troisieme-question-sous-choice`).
         public PredictPolicy $predict,
+        // 449.1 — **la QUATRIÈME hors de `policyFor()`**, sous le même genre que les trois
+        // précédentes et pour la même raison : `AwaitingKind::Choice` porte désormais quatre
+        // questions, et celle-ci est la seule qui ne désigne aucune carte — où j'envoie une unité
+        // qu'un effet déplace ({@see LocationPolicy} `#une-quatrieme-question-sous-choice`).
+        public LocationPolicy $location,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
     ) {

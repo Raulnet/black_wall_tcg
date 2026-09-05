@@ -304,9 +304,16 @@ final readonly class RiftboundApplySessionAction
                 // `choice:` d'une carte de la main (422.1.a). Le genre est le même parce que la
                 // question l'est — « le contrôleur désigne » —, et le préfixe parce que ce qu'on
                 // désigne ne l'est pas (`RiftboundModeActions` `#mode-et-pas-choice`).
-                AwaitingKind::Choice => str_starts_with($actionId, 'mode:')
-                    ? $this->modeChoice($board, $bySeat, $actionId, $offer)
-                    : $this->playCard->chooseDiscard($board, $bySeat, $actionId),
+                // 449.1 — TROIS préfixes sous un même genre depuis la task-73, et la règle est
+                // toujours celle-ci : le genre suit la QUESTION (« le contrôleur désigne »), le
+                // préfixe suit ce qu'on désigne — un rang de branche (`mode:`), une case du Board
+                // (`location:`), une carte (`choice:` et `predict:`).
+                AwaitingKind::Choice => match (true) {
+                    str_starts_with($actionId, 'mode:') => $this->modeChoice($board, $bySeat, $actionId, $offer),
+                    str_starts_with($actionId, RiftboundLocationChoice::LOCATION . ':')
+                        => $this->locationChoice($board, $bySeat, $actionId, $offer),
+                    default => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
+                },
                 // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
                 // placement reprend là où il s'était arrêté
                 // (`RiftboundTriggerDetector` `#l-ecart-est-ferme`).
@@ -386,6 +393,10 @@ final readonly class RiftboundApplySessionAction
             // Pending, la 340.1 ne laissant rien d'autre se produire à l'intérieur d'une résolution
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
+            // 449.1 — la MÊME profondeur : c'est une résolution suspendue, et les deux arrêts
+            // s'excluent par construction (`SuspensionStage` `#jamais-les-deux`), donc l'ordre
+            // entre ces deux lignes ne décide de rien.
+            $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
             // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
@@ -543,9 +554,14 @@ final readonly class RiftboundApplySessionAction
             // mode est ouvert, les cartes non jetées sinon. La lecture suit celle de la projection,
             // sans quoi le journal consignerait comme « déclinée » une carte que personne n'a
             // offerte.
-            AwaitingKind::Choice => $this->playCard->pendingModes($board) !== []
-                ? $this->playCard->pendingModes($board)
-                : $this->playCard->pendingChoices($board),
+            // 449.1 — et les cases qu'il n'a PAS prises, troisième lecture du même genre. Elle
+            // suit celle de la projection, sans quoi le journal consignerait comme « déclinée »
+            // une case que personne n'a offerte.
+            AwaitingKind::Choice => match (true) {
+                $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
+                $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),
+                default => $this->playCard->pendingChoices($board),
+            },
             // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :
             // « il en avait deux et a gardé celui de l'offre » se lit, là où une liste à un élément
             // confondrait un choix avec une réponse imposée.
@@ -645,6 +661,25 @@ final readonly class RiftboundApplySessionAction
         $base = $offer['base'];
 
         return $this->playCard->chooseMode($board, $seat, $actionId, $base);
+    }
+
+    /**
+     * **Rule 449.1** — le siège dit **où** l'unité que l'effet déplace se rend.
+     *
+     * L'`$offer` n'est pas lu, à la différence du mode et du paiement : une destination ne se
+     * compose d'aucune rune et l'appartenance à l'offre est vérifiée par l'énumérateur lui-même
+     * (`RiftboundLocationChoice::locationFor()`), qui possède la liste. Le paramètre reste dans la
+     * signature parce que `applyFor()` dispatche toutes les réponses de la même façon.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function locationChoice(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        unset($offer);
+
+        return $this->playCard->chooseLocation($board, $seat, $actionId);
     }
 
     /**

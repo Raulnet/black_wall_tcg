@@ -391,6 +391,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // résolution, donc la question qu'elle pose prime sur toutes les autres lectures du
             // plateau (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
+            // 449.1 — la MÊME profondeur, et la MÊME lecture que le routeur d'actions : c'est une
+            // résolution suspendue, et les deux arrêts s'excluent par construction
+            // (`SuspensionStage` `#jamais-les-deux`), donc l'ordre ne décide de rien.
+            $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
             // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
@@ -448,8 +452,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingModes($board) !== []
                 ? ['detail' => $this->modeDetail($board)]
                 : []),
+            // **449.1 — la QUATRIÈME source de ce genre, et la SECONDE servie aux deux sièges**
+            // (task-73). Elle change de FORME comme celle de la 355.3 — `locations` au lieu de
+            // `candidates`, aucune `remaining` — et pour la même raison qu'elle n'est pas masquée :
+            // une case du Board est de l'Information Publique (107.1.d), là où les candidates d'une
+            // défausse sont une main (108.7). Lue AVANT la branche de la 422.1.a, comme celle du
+            // mode : les deux arrêts ne peuvent pas être ouverts ensemble
+            // (`SuspensionStage` `#jamais-les-deux`).
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingLocations($board) !== []
+                ? ['detail' => $this->locationDetail($board)]
+                : []),
             ...($kind === AwaitingKind::Choice
                 && $this->playCard->pendingModes($board) === []
+                && $this->playCard->pendingLocations($board) === []
                 && $awaited === $forSeat
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
@@ -566,6 +581,73 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     }
 
     /**
+     * <a id="detail-de-location"></a>
+     * **Ce que l'attente `choice` DIT sous la 449.1 — où l'unité peut aller, et rien d'autre.**
+     *
+     * ## Trois clefs, et deux ABSENCES qui disent chacune quelque chose
+     *
+     * `stepIndex` et `source` comme les trois autres sources du genre ; `locations` à la place de
+     * `candidates`, parce qu'on ne désigne pas un objet mais une case (446.1). Ce qui **n'y est
+     * pas** est la moitié du contrat :
+     *
+     * - **pas de `remaining`** — la 422.5 pose X questions successives pour un « *Discard X* », la
+     *   449 n'écrit rien de tel : une instruction déplace un objet, une fois. Servir un `1` y
+     *   ferait croire à un compte que rien ne décompte ;
+     * - **pas d'`id` d'action**, comme partout : le navigateur compose `location:{stepIndex}:{id}`
+     *   et `POST /action` vérifie l'appartenance à l'offre.
+     *
+     * **Une case porte `index` et `name` à `null` ENSEMBLE** : c'est la Base, qu'aucune carte ne
+     * nomme (141.1). Un « Base » recopié là fabriquerait une étiquette que le moteur invente —
+     * l'écran imprime l'identifiant servi, comme il imprime tout identifiant de ce dossier.
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, locations: list<array{id: string, index: int|null, name: string|null}>}
+     */
+    private function locationDetail(Boardgame $board): array
+    {
+        $detail = $this->playCard->pendingLocationDetail($board)
+            // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingLocations()`
+            // non vide, par le même service. Bruyant plutôt que muet.
+            ?? throw new \LogicException(
+                'Rule 449.1: the Destination decision vanished between two reads of the same board.',
+            );
+
+        return [
+            'stepIndex' => $detail['stepIndex'],
+            'source' => $this->describeResolvingItem($board, $detail['sourceInstanceId']),
+            'locations' => $detail['locations'],
+        ];
+    }
+
+    /**
+     * **L'item qui RÉSOUT, décrit en trois clefs** — le lecteur partagé par les `detail` de la
+     * 422.1.a et de la 449.1.
+     *
+     * **Les deux zones, et c'est leur NOMBRE qui distingue ce cas de celui de la cible** : une
+     * résolution suspendue peut être celle d'une capacité, dont la source est restée sur le plateau
+     * (383.3, `ChainItem` `#zone`) ; une carte qui cible, elle, attend toujours dans la zone de la
+     * Chain (328).
+     *
+     * @return array{instanceId: string, cardId: string, name: string}
+     */
+    private function describeResolvingItem(Boardgame $board, string $instanceId): array
+    {
+        $card = $board->chain()->zone->find($instanceId)
+            ?? $board->findCard($instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 340.1: the resolving item "%s" is nowhere to be found.',
+                $instanceId,
+            ));
+
+        $described = $this->hands->describe([$card])[0];
+
+        return [
+            'instanceId' => (string) $described['instanceId'],
+            'cardId' => (string) $described['cardId'],
+            'name' => (string) $described['name'],
+        ];
+    }
+
+    /**
      * <a id="detail-de-defausse"></a>
      * **Ce que l'attente `choice` DIT — et la première chose que ce payload cache par SIÈGE.**
      *
@@ -607,31 +689,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // non vide, par le même service. Bruyant plutôt que muet.
             ?? throw new \LogicException('Rule 422.1.a: the discard decision vanished between two reads of the same board.');
 
-        $instanceId = $detail['sourceInstanceId'];
-        // **Les deux zones, et l'ordre compte peu — c'est leur NOMBRE qui distingue ce cas de celui
-        // de la cible.** Une résolution suspendue peut être celle d'une capacité, dont la source
-        // est restée sur le plateau (383.3, `ChainItem` `#zone`) ; une carte qui cible, elle,
-        // attend toujours dans la zone de la Chain (328).
-        $card = $board->chain()->zone->find($instanceId)
-            ?? $board->findCard($instanceId)
-            ?? throw new \LogicException(sprintf(
-                'Rule 340.1: the resolving item "%s" is nowhere to be found.',
-                $instanceId,
-            ));
-
-        $described = $this->hands->describe([$card])[0];
-
         return [
             'stepIndex' => $detail['stepIndex'],
             // 422.5 — combien de désignations restent dues, celle-ci comprise.
             'remaining' => $detail['remaining'],
             // Trois clefs et pas la carte entière, comme pour une cible : l'écran DIT qui demande,
             // il ne la redessine pas.
-            'source' => [
-                'instanceId' => (string) $described['instanceId'],
-                'cardId' => (string) $described['cardId'],
-                'name' => (string) $described['name'],
-            ],
+            'source' => $this->describeResolvingItem($board, $detail['sourceInstanceId']),
             'candidates' => $detail['candidates'],
         ];
     }

@@ -1841,6 +1841,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `optional`, le premier obstacle suivant. C'est le mouvement de Ganking, d'Ambush,
             // d'Accelerate, de Deflect et de Tank une fois de plus — et c'est ce que le caractère
             // DATÉ de ce test existe pour rendre visible.
+            // **+1 le 2026-09-05 (task-73 T1)** : un `move` dont la destination n'est pas écrite
+            // sur la carte compile désormais (449.1), donc une carte que
+            // `unsupported_effect: move:to:none` retenait plus tôt retombe sur son « *you may
+            // attach* », le premier obstacle suivant. Le même mouvement une onzième fois, et c'est
+            // ce que le caractère DATÉ de ce test existe pour rendre visible.
+            'optional:attach' => 1,
             'optional:banish' => 2,
             'optional:channel' => 1,
             // **+1 le 2026-09-04 (task-65)** : `[Flow]` ne refuse plus ses porteuses par la SORTE
@@ -1871,7 +1877,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // unit* », le premier obstacle suivant. Le même mouvement une huitième fois, et c'est
             // ce que le caractère DATÉ de ce test existe pour rendre visible.
             'optional:sequence' => 2,
-        ], $tally, '383.3.a — treize lignes nommées, et pas un `optional` nu qui survivrait');
+        ], $tally, '383.3.a — quatorze lignes nommées, et pas un `optional` nu qui survivrait');
 
         // 32 → 33 avec la task-54 : une carte que `[Tank]` (815) refusait plus tôt sous
         // `unsupported_keyword` retombe maintenant sur son `optional:play`, le premier obstacle
@@ -1889,7 +1895,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // l'effet, et c'est précisément ce que la task-71 déplace.
         // 44 → 45 avec la task-72 T2, pour la même raison lue sur `unsupported_effect:reveal` :
         // le handler de la 424 fait retomber une carte de plus sur son `optional:play`.
-        self::assertSame(45, $counted, 'la somme est CLOSE : 44 cartes avant task-72, 45 après');
+        // 45 → 46 avec la task-73 T1, pour la même raison lue sur `unsupported_effect:move:to:none` :
+        // la 449.1 fait DEMANDER la destination au lieu de la refuser, donc une carte de plus
+        // retombe sur son `optional:attach` — une LIGNE de plus au tableau, la quatorzième.
+        self::assertSame(46, $counted, 'la somme est CLOSE : 45 cartes avant task-73, 46 après');
     }
 
     /**

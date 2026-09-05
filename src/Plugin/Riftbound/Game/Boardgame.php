@@ -568,8 +568,27 @@ final class Boardgame implements \JsonSerializable
      * **La relecture ne LÈVE sur rien**, à la différence de la 1.30 et de la 1.32 : un booléen n'a
      * pas de valeur inconnue à refuser, et un `?? false` y dit la même chose qu'un `false` stocké
      * (`CardInstance::fromArray()`). C'est la stance d'`empowered`, de `buffed` et d'`isToken`.
+     *
+     * La **1.34** (task-73 T1, 2026-09-05) ajoute une **valeur** à `suspended.stage` — `"location"`,
+     * l'arrêt de la 449.1. Un payload 1.33 se lit donc « *tout arrêt de ce plateau est une
+     * résolution, un coût de base, une cible, un coût optionnel, un mode ou une prédiction* », ce
+     * qui est la lecture **EXACTE** : le compilateur refusait par son nom tout `move` dont la
+     * destination n'est pas écrite sur la carte (`unsupported_effect: move:to:none`, 5 cartes),
+     * donc aucune résolution ne pouvait s'arrêter pour demander une Location.
+     *
+     * **Une valeur de plus dans un champ existant fait monter la version comme une clef de plus**
+     * (ADR 0023, 0027, 0029, 0033) : c'est ce `stage` qui décide **quel énumérateur** répond, et
+     * un moteur 1.33 relisant `"location"` lèverait au lieu de servir des cases
+     * ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#location`).
+     *
+     * **Rien de la destination n'est stocké**, la stance de la 1.31 : les Locations légales se
+     * relisent du Board au moment où la question se pose (446.1), et la réponse **exécute** le Move
+     * plutôt que de se ranger — c'est `resumeResolution()` qui repart au rang suivant.
+     *
+     * **La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), comme aux 1.30 et
+     * 1.31 : un septième arrêt ne doit pas se relire comme un sixième.
      */
-    public const SCHEMA_VERSION = '1.33';
+    public const SCHEMA_VERSION = '1.34';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

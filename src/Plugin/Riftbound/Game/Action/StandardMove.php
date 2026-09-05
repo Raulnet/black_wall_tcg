@@ -298,6 +298,72 @@ final class StandardMove
      *
      * @return bool `false` quand la carte n'est sur aucune Location du Board (446.1)
      */
+    /**
+     * <a id="ou-un-effet-peut-lenvoyer"></a>
+     * **446.1 / 449.1 — les Locations qu'un Move PAR EFFET peut viser**, quand la carte n'en écrit
+     * aucune.
+     *
+     * ```
+     * 446.1. A Permanent changing its position from any space on the Board to another space on the
+     *        Board is a Move …
+     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     *        Destination.
+     * ```
+     *
+     * <a id="pas-la-144-4"></a>
+     * ## Pourquoi ce n'est PAS `destinations()`, et pourquoi ce serait faux de le réemployer
+     *
+     * `destinations()` porte la **144.4**, qui écrit « *The Destinations where Units can Move to
+     * **with their Standard Move*** » : c'est la liste d'une Discretionary Action, bornée par son
+     * moment (144.1), son coût (144.2), et par `[Ganking]` pour aller d'un Battlefield à un autre
+     * (144.4.c.1). Rien de tout ça ne borne un Move par effet — c'est le tableau
+     * `#trois-gardes-contournees` de `byInstruction()`, appliqué à la liste plutôt qu'au geste.
+     *
+     * Ce qui reste est la **446.1** lue à la lettre : « *from any space on the Board to another* ».
+     * Donc la Base du contrôleur et **chaque** Battlefield, moins l'origine — Battlefield vers
+     * Battlefield compris et **sans** `[Ganking]`, la 810.1.c.1 ne parlant que du Standard Move.
+     *
+     * **Les deux bornes qui vaudraient pour tous les Moves sont VIDES en Duel** et le restent ici :
+     * la 447.2.a, la 447.2.b et la 449.2 parlent de « *2 other players* » ou de coéquipiers, que
+     * `GameMode::Duel1v1` ne produit jamais. `isValidDestination()` les porte déjà, et il est
+     * appelé ici pour que le jour où un Mode en ouvre une, les deux listes l'héritent ensemble.
+     *
+     * **La question a donc TOUJOURS au moins deux réponses en Duel** — depuis la Base, les deux
+     * Battlefields ; depuis un Battlefield, la Base et l'autre —, ce qui fait qu'aucune
+     * destination n'est jamais tranchée d'office. La liste vide reste possible et n'est pas une
+     * erreur : une carte qui n'est sur aucune Location du Board (446.1) n'a rien à déplacer, ce
+     * que la 359.3.e.5 laisse simplement tomber.
+     *
+     * **L'ordre place la Base en premier**, celui de `destinations()` mot pour mot : c'est celui
+     * dans lequel les cases sont offertes, donc celui que « la première offerte » désigne du côté
+     * des politiques CPU (`FirstLocationPolicy` `#aveu`).
+     *
+     * @return list<PlayLocation>
+     */
+    public function destinationsByInstruction(Boardgame $game, CardInstance $unit): array
+    {
+        $origin = $this->origin($game, $unit);
+
+        if ($origin === null) {
+            return [];
+        }
+
+        $seatIndex = $unit->controllerIndex();
+        $destinations = $origin->isBase() ? [] : [PlayLocation::base()];
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            if ($index === $origin->battlefieldIndex()) {
+                continue;
+            }
+
+            if ($this->isValidDestination($game, $seatIndex, $battlefield)) {
+                $destinations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $destinations;
+    }
+
     public function byInstruction(Boardgame $game, CardInstance $unit, PlayLocation $destination): bool
     {
         if ($this->origin($game, $unit) === null) {

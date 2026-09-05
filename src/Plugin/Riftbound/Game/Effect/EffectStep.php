@@ -178,6 +178,9 @@ final readonly class EffectStep
      * @param bool $attachesChosen 821.1.c — sur une attache seulement : l'objet DÉSIGNÉ est ce qui
      *                             s'attache et la SOURCE est le Top-Most, l'inverse de la 819.1.c
      *                             — voir `#la-polarite-de-l-attache`
+     * @param bool $choosesLocation 449.1 — sur un `move` seulement : la carte ne dit PAS où, donc
+     *                              c'est le contrôleur qui nomme la Location à la résolution —
+     *                              voir `#la-destination-nest-pas-ecrite`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -191,6 +194,7 @@ final readonly class EffectStep
         public ?CreatedToken $token = null,
         public ?TargetRequirement $eachRequirement = null,
         public bool $attachesChosen = false,
+        public bool $choosesLocation = false,
     ) {
         $this->assertCoherent();
     }
@@ -227,6 +231,25 @@ final readonly class EffectStep
         if ($this->attachesChosen && $this->effect !== ExecutableEffect::Attach) {
             throw new \LogicException(sprintf(
                 'Rule 434.1: effect "%s" is not an attachment, so it has no polarity to invert.',
+                $this->effect->label(),
+            ));
+        }
+
+        // <a id="la-destination-nest-pas-ecrite"></a>
+        // **449.1 — le pas dit que la DESTINATION est une question, jamais laquelle.** « *The
+        // source of the Move will provide details on any restrictions on legality for
+        // Destination* » : quand la carte n'en écrit aucune, c'est le contrôleur qui nomme, et les
+        // cases légales se relisent du Board (446.1) au moment où la résolution atteint ce rang —
+        // le régime de `EffectExecutor` `#la-destination-se-derive`, pour une destination qu'on
+        // demande au lieu de la dériver. Le champ ne désigne donc **aucun objet de plus** et ne
+        // compte pas dans `$named` : la cible du Move reste celle des cinq façons ci-dessus.
+        //
+        // Le poser sur autre chose qu'un Move n'aurait rien à lire — un `return` va dans une main
+        // (124.1), qui n'est pas une Location du Board —, donc c'est un refus et pas une valeur
+        // ignorée. C'est la stance d'`$attachesChosen` juste au-dessus.
+        if ($this->choosesLocation && $this->effect !== ExecutableEffect::Move) {
+            throw new \LogicException(sprintf(
+                'Rule 449.1: effect "%s" is not a Move, so it has no Destination to ask for.',
                 $this->effect->label(),
             ));
         }

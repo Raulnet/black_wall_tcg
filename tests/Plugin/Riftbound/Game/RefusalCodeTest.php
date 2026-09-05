@@ -96,6 +96,17 @@ final class RefusalCodeTest extends TestCase
             // ci-dessus : une liste peut être contournée, une règle non.
             'NobodyIsAwaited',
             'NotYourSeat',
+            // 446.1 (task-73 T1) — la case nommée n'est PAS une Location que ce Move peut
+            // atteindre. Le même code que le `recyclePredicted()` juste au-dessus, et pour la même
+            // raison : la liste a été construite une fois
+            // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLocationChoice}
+            // `#un-seul-lecteur`), et ce refus n'est atteignable qu'en la contournant.
+            'ActionNotOffered',
+            // 449.1 — les deux gardes d'`assertNamingALocation()`, TROISIÈMES jumelles des deux
+            // paires ci-dessus. Le `rule` change (449.1 et non 422.1.a ou 436.1), les codes non :
+            // ce qui n'allait pas est le même — personne n'attend, ou pas ce siège-là.
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 358.5 — la reprise (sous-tranche 5.1.5) : un seul code pour les trois façons de
             // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
             'NothingToWithdraw',
@@ -200,6 +211,13 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundChoiceActions.php' => [
             'ActionNotOffered',       // 422.1.a
         ],
+        // 449.1 — l'appartenance d'un `location:{rang}:{id}` à ce que le Board offrait. Même site et
+        // même code que ses jumeaux de la 355.8, de la 422.1.a et de la 355.3 : la liste a été
+        // construite une fois (`RiftboundLocationChoice` `#un-seul-lecteur`), et un identifiant
+        // bien formé n'est pas un identifiant offert.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundLocationChoice.php' => [
+            'ActionNotOffered',       // 449.1
+        ],
         // 355.3 — l'appartenance d'un `mode:{rang}:{rang}` à ce que la carte offrait. Même code que
         // ses deux jumeaux de la 355.8 et de la 422.1.a : la liste a été construite une fois, et un
         // identifiant bien formé n'est pas un identifiant offert
@@ -235,6 +253,10 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 449.1 (task-73 T1) — plus aucune destination à nommer, alors qu'on répond à une
+            // attente `choice`. Un client en retard d'un pas, pas une règle en tort — le jumeau
+            // exact des deux `NobodyIsAwaited` qui suivent, sous une troisième règle.
+            'NobodyIsAwaited',
             // 355.3 — plus aucun mode à trancher, alors qu'on répond à une attente `choice`
             // (task-58). Un client en retard d'un pas, pas une règle en tort.
             'NobodyIsAwaited',

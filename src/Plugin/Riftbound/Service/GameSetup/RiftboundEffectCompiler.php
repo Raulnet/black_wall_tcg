@@ -4332,9 +4332,9 @@ final readonly class RiftboundEffectCompiler
         // autres (`#zone-de-destination`).
         $movesZone = $effect === ExecutableEffect::Return || $effect === ExecutableEffect::Move;
 
-        if ($movesZone) {
-            $this->assertZoneShape($node, $effect, $effectId, $onSource);
-        }
+        // 449.1 — voir `#la-troisieme-forme` : la réponse dit si la destination est une QUESTION.
+        // Elle voyage jusqu'au pas, parce que c'est elle qui fera s'arrêter la résolution.
+        $choosesLocation = $movesZone && $this->assertZoneShape($node, $effect, $effectId, $onSource);
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
@@ -4386,6 +4386,7 @@ final readonly class RiftboundEffectCompiler
             resource: $credit?->resource,
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
+            choosesLocation: $choosesLocation,
         );
     }
 
@@ -4761,11 +4762,35 @@ final readonly class RiftboundEffectCompiler
      * de liaisons (`#liaisons`) ne sait pas faire — elle rend le rang d'un PAS, pas l'index d'un
      * lieu.
      *
+     * <a id="la-troisieme-forme"></a>
+     * ## Une TROISIÈME forme passe depuis la task-73 : `move` SANS destination
+     *
+     * ```
+     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     *        Destination.
+     * ```
+     *
+     * Un `move` dont le `toZone` est nul ne dit pas où : « *Move a friendly unit* » (5 cartes du
+     * corpus). Il était refusé parce que « *l'honorer serait choisir à la place de la carte* » —
+     * ce que cette task fait **DEMANDER** au lieu de refuser, la 449.1 faisant porter la légalité
+     * de la destination par la source du Move, donc au moment où il a lieu.
+     *
+     * Elle rend donc un **booléen** plutôt que rien : `true` quand la destination est une
+     * question, `false` quand elle se dérive de l'objet déplacé. C'est ce booléen qui devient
+     * `EffectStep::$choosesLocation` — le pas dit qu'il y a une question, jamais quelles cases
+     * sont légales, que le Board seul connaît (446.1).
+     *
+     * **`return` n'y a pas droit**, et le contrôle est explicite plutôt qu'implicite : un `return`
+     * sans destination irait dans une main que personne ne nomme (124.1), là où un Move va dans
+     * une case du Board qu'on peut désigner. Le refus `return:to:none` est inchangé.
+     *
      * @param array<string, mixed> $node
+     *
+     * @return bool `true` quand la destination est CHOISIE à la résolution (449.1)
      *
      * @throws EffectNotCompilable
      */
-    private function assertZoneShape(array $node, ExecutableEffect $effect, string $effectId, bool $onSource): void
+    private function assertZoneShape(array $node, ExecutableEffect $effect, string $effectId, bool $onSource): bool
     {
         if (($node['fromZone'] ?? null) !== null) {
             $from = is_array($node['fromZone']) ? $node['fromZone'] : [];
@@ -4780,8 +4805,13 @@ final readonly class RiftboundEffectCompiler
         $to = $node['toZone'] ?? null;
 
         if (!is_array($to)) {
-            // 449.1 — « *The source of the Move will provide details … for Destination* » : un nœud
-            // sans destination ne dit pas où, donc l'honorer serait choisir à la place de la carte.
+            // 449.1 — un nœud sans destination ne dit pas où. Sur un **Move**, c'est une question
+            // que le contrôleur tranche à la résolution (`#la-troisieme-forme`) ; sur un `return`,
+            // ça reste un refus, une main n'étant pas une case qu'on désigne (124.1).
+            if ($effect === ExecutableEffect::Move) {
+                return true;
+            }
+
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':to:none');
         }
 
@@ -4799,7 +4829,7 @@ final readonly class RiftboundEffectCompiler
         // 141.1.a.1 — quand l'instruction nomme sa propre source, « son contrôleur » et « le
         // contrôleur de la capacité » sont le MÊME siège, donc `role: controller` y est exact.
         if ($onSource && $role === 'controller') {
-            return;
+            return false;
         }
 
         if ($role !== $bound) {
@@ -4817,6 +4847,8 @@ final readonly class RiftboundEffectCompiler
                 $effectId . ':to:' . $zoneId . ':owner:foreign_binding',
             );
         }
+
+        return false;
     }
 
     /**

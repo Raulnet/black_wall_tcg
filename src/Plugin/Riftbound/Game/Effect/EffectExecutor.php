@@ -219,7 +219,16 @@ final readonly class EffectExecutor
             // 436.1 — le second arrêt, et la MÊME sortie : ce qui décide n'est pas la zone mais
             // le fait qu'une question soit due (`ExecutableEffect` `#quatrieme-axe`). Le geste
             // (recycler, 416) est fait par la réponse, une carte à la fois, jamais par cette boucle.
-            if ($step->effect->choosesFromHand() || $step->effect->looksAtTheTopOfTheDeck()) {
+            // 449.1 — le TROISIÈME arrêt, et le seul dont le discriminant vive sur le PAS et non
+            // sur l'effet : `move` a deux formes, l'une dont la destination se dérive de l'objet
+            // (`#la-destination-se-derive`) et l'autre où la carte ne dit pas où
+            // (`RiftboundEffectCompiler` `#la-troisieme-forme`). Un prédicat sur `ExecutableEffect`
+            // aurait donc répondu pour les deux, et fait s'arrêter un « *move it to its
+            // controller's base* » qui ne demande rien à personne.
+            if ($step->effect->choosesFromHand()
+                || $step->effect->looksAtTheTopOfTheDeck()
+                || $step->choosesLocation
+            ) {
                 return $index;
             }
 
@@ -453,7 +462,14 @@ final readonly class EffectExecutor
             // est ignorée (359.3.e.6), donc le booléen rendu n'est pas lu.
             ExecutableEffect::Counter => $this->counter->perform($game, (string) ($step->targetInstanceId ?? $chosen)),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
-            ExecutableEffect::Move => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+            // 449 — la forme DÉRIVÉE seulement : `execute()` s'arrête avant ce pas quand la carte
+            // ne dit pas où (`#suspendre`), et c'est `moveToChosenLocation()` que la réponse
+            // appelle. Le refus est bruyant plutôt que muet, la stance du `Predict` ci-dessus.
+            ExecutableEffect::Move => $step->choosesLocation
+                ? throw new \LogicException(
+                    'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
+                )
+                : $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
 
             // 439 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
             // ici que le geste : `$step->token` ne peut pas être nul, `EffectStep::assertCoherent()`
@@ -870,6 +886,100 @@ final readonly class EffectExecutor
 
         if ($card !== null) {
             $this->standardMove->byInstruction($game, $card, PlayLocation::base());
+        }
+    }
+
+    /**
+     * <a id="lobjet-du-pas"></a>
+     * **L'objet sur lequel l'instruction d'un rang agit**, pour les appelants qui ne sont pas cette
+     * boucle.
+     *
+     * Elle rend `null` pour un rang qui n'existe pas et pour un objet qui a quitté le Board, ce que
+     * `#ignorees` traite partout de la même façon (359.3.e.5). Elle reste **privée** : ce que les
+     * couches au-dessus demandent est la liste des cases, jamais l'unité
+     * ({@see self::destinationsForStep()}).
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    private function objectOfStep(
+        Boardgame $game,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): ?CardInstance {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null) {
+            return null;
+        }
+
+        return $this->actedUpon($game, $step, $this->chosenFor($step, $stepIndex, $targets), $sourceInstanceId);
+    }
+
+    /**
+     * <a id="ou-ce-pas-peut-envoyer"></a>
+     * **446.1 / 449.1 — les Locations que le Move de ce rang peut viser**, ou `[]` quand il n'y a
+     * rien à déplacer.
+     *
+     * **Le seul lecteur de cette question dans tout le moteur**, et c'est ce qui le justifie :
+     * TROIS couches la posent — l'énumérateur qui offre les cases
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLocationChoice}), l'arrêt qui
+     * décide s'il y a lieu de demander (`PlayCard` `#la-location-demandee`) et la garde qui refuse
+     * une case hors liste (`PlayCard::moveToLocation()`). Trois lectures séparées auraient dû
+     * rendre le même verdict à l'octet près, avec la même résolution de `boundToStep` et la même
+     * lecture d'origine — `#jamais-deux-listes` posé sur une liste de cases.
+     *
+     * **Le `[]` est un aveu et jamais une erreur** : l'objet a quitté le Board entre l'annonce et
+     * ce rang (359.3.e.5), ou il n'est sur aucune Location (446.1). L'appelant en tire une
+     * inaction, ce que la 359.3.e.6 appelle « ignorée ».
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     *
+     * @return list<PlayLocation>
+     */
+    public function destinationsForStep(
+        Boardgame $game,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): array {
+        $unit = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+
+        return $unit === null ? [] : $this->standardMove->destinationsByInstruction($game, $unit);
+    }
+
+    /**
+     * <a id="la-destination-quon-demande"></a>
+     * **449.1 — le Move dont la destination vient d'être NOMMÉE par le contrôleur.**
+     *
+     * Le jumeau de `moveToBase()`, et il passe par le **même** `byInstruction()` : Contested (450),
+     * le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont gratuits pour les
+     * deux (`StandardMove` `#la-meme-machinerie`). Ce qui change est d'où vient la `PlayLocation` —
+     * dérivée de l'objet là-bas, désignée ici.
+     *
+     * **Le geste appartient à la RÉPONSE et pas à la boucle**, la stance de la 422.1.a et de la
+     * 436.1 : `execute()` s'est arrêté à ce rang, la réponse fait le Move, et `resumeResolution()`
+     * repart au rang **suivant**. Reprendre au même rang le reposerait.
+     *
+     * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : une unité qui a quitté le
+     * Board entre la question et la réponse est une instruction que la 359.3.e.5 laisse tomber.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    public function moveToChosenLocation(
+        Boardgame $game,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        PlayLocation $destination,
+    ): void {
+        $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+
+        if ($card !== null) {
+            $this->standardMove->byInstruction($game, $card, $destination);
         }
     }
 
