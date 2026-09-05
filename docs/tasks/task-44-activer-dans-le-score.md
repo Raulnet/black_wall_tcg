@@ -568,3 +568,27 @@ toujours l'absence de choix, sur une lecture de plus.
 (`ActionFeature::MightBonus` `#pourquoi-une-huitieme`). Le raisonnement du paragraphe ci-dessus vaut
 mot pour mot, et c'est la seconde fois qu'il sert — ce qui en fait une **propriété** de `uniform` et
 non un accident : son compte suit le vocabulaire, donc il montera encore.
+
+<a id="le-e2e-que-la-402-3-a-perime"></a>
+### ⚠️ La 402.3 a rendu un plateau pré-monté PÉRIMÉ, et personne ne l'a vu pendant six jours
+
+**Ajouté par la task-68 le 2026-09-05, dans le dossier qui a causé le rouge** — un dossier doit
+pouvoir dire ce qu'il a cassé.
+
+`satisfiableAbility()` (tranche 1, `a4755c4`) refuse d'**offrir** une activation dont une exigence
+de cible n'a aucune candidate. Le scénario e2e `capacite-offerte` passait par `Lee Sin, Blind Monk`
+(« *[1], exhaust : Buff a friendly unit* ») sur un plateau où le siège 0 ne contrôlait **aucune
+unité** : l'activation y était offerte la veille et aurait planté au ciblage, elle a cessé de l'être
+le jour même. `legend.gestures` rendait `[]`, et **deux parcours de `session-activate.spec.js`
+rougissaient sans nommer la cause** — le second sur un `locator.click` de cinq minutes.
+
+Ce n'est **pas** un défaut de cette tranche : la garde est juste, et la section
+« *la portée de la 402.3 est l'OFFRE* » ci-dessus la décrit exactement. Ce qui a manqué est que
+`make js-e2e` ne soit rejoué par aucune des tasks suivantes — **60, 64 et 65 ont reproduit le rouge
+sans l'instruire**, et il a couru du **2026-08-30 au 2026-09-05**.
+
+La task-68 l'a réparé du bon côté (l'ÉTAT, jamais l'assertion ni la garde) : le scénario joue
+désormais cinq tours de plus et pose une unité en Base avant son checkpoint — **20 pas → 166** —,
+et le parcours **affirme sa précondition** avant l'assertion qui en dépend, de sorte qu'un scénario
+qui redeviendrait périmé rougisse en nommant la 402.3. Détail :
+[task-68](task-68-le-rouge-e2e-de-la-legend.md#mesures-de-fin).

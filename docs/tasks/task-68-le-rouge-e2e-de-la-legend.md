@@ -105,3 +105,158 @@ Toute ligne de `src/Plugin/Riftbound/Game/` et de `src/Plugin/Riftbound/Service/
 juste) ; les autres scénarios (les sept sont verts) ; `public/js/` ; la question « pourquoi le
 e2e n'est pas rejoué à chaque task » — c'est une ligne du `CLAUDE.md` racine (`make js-e2e` est le
 geste de boucle) et le prompt de l'agent la porte désormais.
+
+---
+
+## Livrée — 2026-09-05
+
+Deux tranches, un commit chacune, **zéro ligne de `src/`, de `.agent/` et de `public/js/`** : le
+seul PHP touché de tout le dossier est… aucun. Le périmètre a tenu.
+
+<a id="letat-lu-au-checkpoint"></a>
+### T1 point 2 — ce que la graine 32001 donnait RÉELLEMENT au checkpoint
+
+Mesuré avant d'écrire une ligne, sur la projection servie (`GET /state`) au checkpoint d'hier —
+tour 2, Main Phase, siège 0, `awaiting: {kind: discretionary, seat: 0, rule: 410.1}` :
+
+| Ce qui a été lu | Valeur |
+|---|---|
+| `seats.0.legend.gestures` | **`[]`** — la 402.3 refuse, et c'est le rouge |
+| `seats.0.permanents` | **`[]`** — aucun permanent en Base |
+| `battlefields[].units` | `[[], []]` — **aucune unité, des deux côtés** |
+| `seats.0.runes` | 3, **toutes prêtes** (`Body`, `Calm`, `Body`) |
+| `seats.0.energy` | `0` |
+
+**La main — cinq cartes, toutes des unités, et AUCUNE jouable** (« *ne pas deviner la main : la
+graine décide, on la lit* ») :
+
+| Instance | Carte | Coût | `unplayable.reason` / `detail` |
+|---|---|---|---|
+| `p0:ogn-147-298:0` | `Wildclaw Shaman` | 4 | `unsupported_node` / `cost_gated` |
+| `p0:ogn-147-298:1` | `Wildclaw Shaman` | 4 | `unsupported_node` / `cost_gated` |
+| `p0:ogn-137-298:0` | `Stormclaw Ursine` | 7 | `unsupported_field` / `channel.target` |
+| `p0:ogn-137-298:1` | `Stormclaw Ursine` | 7 | `unsupported_field` / `channel.target` |
+| `p0:ogn-065-298:1` | `Wizened Elder` | 4 | `unsupported_ability` / `static:condition:named:is_buffed` |
+
+**Les cinq sont `layer: not_executable` (340.1)**, et c'est le renseignement qui décide de la
+tranche : cette couche **ne s'ouvre pas pendant la partie** (`.agent/plateau.md#pourquoi-pas-jouable`
+— « *`not_executable` ne s'ouvrira pas pendant la partie* »). Il n'y avait donc pas de « taper deux
+runes et poser une unité » possible au tour 2 : il fallait **piocher**, exactement comme
+`equipement-offert.json` le fait avec ses trois tours passés.
+
+### T1 point 3 — ce que le script fait de plus, et pourquoi le tour 12
+
+Cinq `pass` + `advance` de plus, puis deux `add:exhaust:` et un `play:…:base`. Le tour retenu est
+**mesuré**, pas choisi — la première unité jouable apparaît par la pioche :
+
+| tour | runes prêtes | première unité jouable |
+|---|---|---|
+| 2 | 3 | aucune |
+| 4 | 5 | aucune |
+| 6 | 7 | aucune (`Mountain Drake` piochée, `cost_not_payable`) |
+| 8 | 9 | `Mountain Drake` — **9 Energy** |
+| 10 | 11 | idem |
+| **12** | **12** | **`Stalwart Poro` — 2 Energy** |
+
+**Le tour 8 est écarté sur un chiffre** : `Mountain Drake` coûte les neuf runes disponibles, et il
+n'en resterait **aucune** pour le `[1]` de la capacité — l'attente `pay` du parcours du cycle
+(`:92`) n'aurait plus rien à taper, et la 402.3 n'est pas le seul mur. `Stalwart Poro` en laisse
+**dix**, et le pool retombe à **0** après paiement, ce qui garde la question ouverte (« *une
+question à réponse unique ne se pose pas* » — un pool qui couvre déjà supprimerait l'attente `pay`).
+
+**La graine 32001 est GARDÉE**, comme le cadrage l'exigeait.
+
+L'état produit, vérifié par le `checkpoint.expect` lui-même (aucune clef d'`expect` ajoutée au
+vocabulaire de `ScenarioStager::checkpoint()`) :
+
+```
+awaiting {kind: discretionary, seat: 0}   state.closed false   chain.items []
+seats.0.permanents.0  p0:ogn-052-298:2  Stalwart Poro
+seats.0.energy        0                 runes prêtes 10
+seats.0.legend.gestures.0  {kind: activate, rule: 377, abilityIndex: 0, unavailable: null}
+```
+
+<a id="la-main-recouvrait-la-rune"></a>
+### ⚠️ Ce que la tranche a trouvé en passant : neuf cartes en main cachent la rangée de runes
+
+Le plateau du tour 12 tient **neuf** cartes là où celui du tour 2 en tenait cinq, et Chromium a
+nommé l'intercepteur lui-même pendant cinq minutes — « *`<img alt="ogn-065-298">` from `<div
+data-hand="p1">` subtree intercepts pointer events* ». **Ce n'est pas un défaut** : `.rb-bd-hand`
+est à `pointer-events: none` au repos et ce sont les **cartes** qui le remettent à `auto`, donc une
+main pleine masque réellement ce qu'elle recouvre.
+
+**F9 est la réponse écrite** (`.agent/plateau.md#touches` : « *F9 sert à ATTEINDRE un geste, pas
+seulement à dégager la vue* … *sans elle un joueur dont la main est pleine ne peut pas recycler la
+rune que son propre coût lui demande* »), et `session-equip.spec.js`
+`#f9-sert-enfin-a-quelque-chose` l'employait **déjà** pour ce motif exact. Les deux parcours qui
+cliquent une rune reprennent son geste, son scoping `[data-runes="p1"]` et sa remise en place. La
+prédiction de `.agent/plateau.md` s'est donc vérifiée une **seconde** fois, sur un autre parcours.
+
+### T2 — la précondition affirmée
+
+`friendlyUnits()` lit les **deux** zones — la Base (107.2) et les Battlefields occupés (107.1.d) :
+le scénario pose son unité en Base, mais la règle dit « *friendly unit* » et pas « *unit in your
+base* », donc l'assertion ne doit pas dépendre du **où**. Elle est lue **avant** les deux assertions
+qui en dépendent (`:58` et `:92`), avec un message qui nomme la 402.3 et demande si le scénario est
+encore celui que le parcours réclame.
+
+<a id="mesures-de-fin"></a>
+## Mesures de fin
+
+| Mesure | Avant (main `33a4888`) | Après | Écart |
+|---|---|---|---|
+| `capacite-offerte`, pas du plateau | **20** | **166** | +146 |
+| `make js-e2e` (boucle, `@long` exclu) | **66 verts / 2 rouges** | **68 verts / 0 rouge** | +2 |
+| `make js-e2e-full` (signal d'avant-merge) | non rejoué depuis la task-60 | **69 verts / 0 rouge** | — |
+| `session-activate.spec.js` seul | 3 verts, 2 timeouts de 5 min (**10,4 min**) | **5 verts en 14 s** | −10 min |
+| `make test` | 2 432 | **2 432** | **0** — aucun PHP touché |
+| `make js` | 234 | **234** | **0** |
+| Les 7 autres scénarios | verts | verts | **0** |
+
+**Durée du rouge : du 2026-08-30 (`a4755c4`, task-44 T1) au 2026-09-05** — six jours, trois tasks
+(60, 64, 65) qui l'ont reproduit sans l'instruire.
+
+**Aucune clef d'`expect` n'a été ajoutée** au vocabulaire de `ScenarioStager::checkpoint()` (point 4
+du cadrage), donc `make test` ne pouvait pas bouger et n'a pas bougé.
+
+`riftbound:effects:coverage` a été relevé de part et d'autre et **ne bouge pas d'une carte** — ce
+qui est la conclusion attendue quand aucune ligne de `src/` ne change, et le relevé est publié quand
+même parce qu'un écart nul est un résultat :
+
+> 1180 cartes du corpus : **39 jouables avec effet, 215 exécutables sans effet, 926 refusées** —
+> dont 7 exécutables parce qu'un déclencheur est inerte.
+
+<a id="un-rouge-denvironnement-a-ne-pas-confondre"></a>
+**⚠️ UN ROUGE D'ENVIRONNEMENT, nommé pour qu'on ne le relise pas comme le nôtre.** Le premier
+`make test` de ce worktree a rendu `Tests: 2432, Errors: 1` sur
+`HomeConsoleTest::test_the_engine_line_lands_on_the_table_that_breaks_it_down` (« *The current node
+list is empty* »). Ce n'est **pas** un effet de cette task — elle ne touche aucun PHP : la console
+d'accueil **lit une mesure et n'en recalcule jamais une**, donc la ligne de santé du moteur est
+absente tant que `var/effects-coverage-run.json` n'existe pas, et un worktree neuf ne l'a pas.
+`make effects-coverage` écrit le journal, et les cinq tests du fichier repassent au vert (`OK (5
+tests, 41 assertions)`), le passage complet ensuite à **2 432, OK**. À rejouer dans cet ordre dans
+tout worktree neuf.
+
+### Commandes à rejouer
+
+```bash
+# Dans un worktree neuf, l'ordre qui rend une base juste :
+php bin/console riftbound:ast:generate
+php bin/console riftbound:index:build          # sans lui, 15 DeckChainsControllerTest rougissent
+make effects-coverage                          # sans lui, HomeConsoleTest rougit (voir ci-dessus)
+make db-test
+
+make db-e2e                                    # capacite-offerte : 166 pas, checkpoint vert
+make js-e2e ARGS=e2e/session-activate.spec.js  # 5 verts en ~14 s
+make js-e2e                                    # 68 verts, 0 rouge
+make js-e2e-full                               # 69 verts, 0 rouge
+make test                                      # 2 432, inchangé
+make js                                        # 234, inchangé
+```
+
+## Hors périmètre — tenu
+
+`src/Plugin/Riftbound/Game/` et `src/Plugin/Riftbound/Service/` (la garde de la 402.3 est juste et
+n'a pas été touchée), les sept autres scénarios, `public/js/`, `.agent/`. **La question « pourquoi
+le e2e n'est pas rejoué à chaque task » reste hors périmètre** — la ligne du `CLAUDE.md` racine et
+le prompt de l'agent la portent désormais.
