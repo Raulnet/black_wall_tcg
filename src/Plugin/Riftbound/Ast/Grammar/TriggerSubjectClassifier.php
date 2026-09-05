@@ -141,7 +141,7 @@ final class TriggerSubjectClassifier
      * @var list<array{0: list<string>, 1: array<string, mixed>}> phrase, restriction node
      */
     private const RESTRICTION_PHRASES = [
-        // C - whose turn it is. 306.1 makes the Turn Player a fact the board carries.
+        // C - whose turn it is. 304 makes the Turn Player a fact the board carries.
         [['on', 'a', "opponent's", 'turn'], ['kind' => 'turn_owner', 'player' => 'opponent']],
         [['on', 'your', 'turn'], ['kind' => 'turn_owner', 'player' => 'self']],
         // C - an open window. 308.1 (Showdown) and 464 (Combat) are two different ones.

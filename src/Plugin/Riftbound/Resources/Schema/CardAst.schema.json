@@ -4468,7 +4468,7 @@
                             ]
                         }
                     },
-                    "$comment": "'When you play a card ON AN OPPONENT'S TURN' (ogn-117-298 and two more). The Turn Player of 306.1, read relatively to the ability's controller (740.1.a) - which is why the values are `self`/`opponent` and not a seat index: a card says whose turn in terms of itself."
+                    "$comment": "'When you play a card ON AN OPPONENT'S TURN' (ogn-117-298 and two more). The Turn Player of 304, read relatively to the ability's controller (740.1.a) - which is why the values are `self`/`opponent` and not a seat index: a card says whose turn in terms of itself."
                 },
                 {
                     "type": "object",

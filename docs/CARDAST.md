@@ -324,6 +324,32 @@ l'essentiel (`self`, `here`, `filtered`) et **avoue le reste** (`unrecorded`), c
 exactement ce que l'aveu recouvre. Le faire baisser demande de la grammaire, pas une
 suppression : les formes qui restent sont nommées dans `TriggerSubjectClassifier`.
 
+**ET IL EST DESCENDU DE 94 À 38 LE 2026-09-05 (task-71), EN TROIS TEMPS ET SANS RIEN CESSER DE
+COMPTER.** Le site a d'abord été **rejoué avec sa clef de site remplacée par la phrase elle-même**,
+ce qui rend **46 rejets distincts** — la mesure qui manquait, et le seul moyen de savoir sur quoi
+écrire de la grammaire plutôt que de deviner. Ensuite deux champs, chacun tiré de ce relevé :
+`location` gagne un vocabulaire fermé et un `direction` (schéma 2.155, 94 → 70), puis
+`restrictions[]` range six familles de circonstances (2.156, 70 → 38).
+
+**Ce qui reste est décomposé et non résiduel** : 20 cartes portent un sujet **composé** (« *When you
+play me OR WHEN I hold* » — deux déclenchements dans une phrase, donc une SCISSION et pas un sujet),
+7 un lieu hors vocabulaire, 5 une condition sur la SOURCE et non sur l'événement, 5 un participant
+de l'événement, 1 un objet qu'aucun `TargetNode` ne sait dire. **Un site descend parce qu'une perte
+est réparée**, et ce qu'il compte encore est nommé carte par carte dans
+`TriggerSubjectClassifier::RESTRICTION_PHRASES`.
+
+**Deux leçons du § 2 payées une fois de plus, et elles valent plus que le chiffre** :
+
+- **la canonicalisation a démenti la première écriture.** « *each turn* » lexe en **deux** tokens et
+  non un, ce qui laissait trois cartes ordinales non lues ; « *a battlefield* » lexe `a` +
+  `battlefield zone`, « *face down* » en `facedown zone`, « *the board* » en `the play area`. Aucune
+  de ces formes ne s'écrit depuis le texte imprimé — elles se lisent au tokenizer ;
+- **un compteur qui descend n'est pas une preuve.** Peler un lieu sans garde a fait passer quatre
+  artefacts de `filtered` à `unrecorded` en leur ajoutant un lieu qu'ils n'énoncent pas
+  (« *while I'm at a battlefield* » est une condition sur la SOURCE, 383.2.a.1) : le journal
+  baissait, et deux réponses étaient devenues fausses. La garde est « *un lieu n'est pelé que si ce
+  qui reste nomme encore un objet* », et elle a son test.
+
 Cela ne change pas où se joue le progrès : la métrique qui bouge reste celle qu'aucun rapport ne
 produit — la justesse sémantique — et le seul instrument qui la mesure est
 `SemanticCompletenessTest`, qui affirme des **valeurs**.

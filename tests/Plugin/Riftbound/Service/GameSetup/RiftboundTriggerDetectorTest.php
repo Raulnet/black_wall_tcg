@@ -150,7 +150,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **306.1 — de qui est le tour** (task-71, schéma 2.156, genre `turn_owner`).
+     * **304 — de qui est le tour** (task-71, schéma 2.156, genre `turn_owner`).
      *
      * `Ionian Nightblade` (« *When you play a card ON AN OPPONENT'S TURN…* »). La circonstance est
      * lue **relativement au contrôleur** (740.1.a) et pas à un siège écrit, ce qui est la raison

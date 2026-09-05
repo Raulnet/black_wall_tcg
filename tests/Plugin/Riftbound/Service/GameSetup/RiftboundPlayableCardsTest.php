@@ -620,7 +620,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **Task-71 T3 — les CINQ entrantes de la famille A et des circonstances**, et elles
         // entrent par leur SUJET et non par leur effet, ce qui est une première pour ces deux
         // listes. `ogn-117-298`/`ogn-117a-298` et `ven-176-166` disent « *when you play a card ON
-        // AN OPPONENT'S TURN, play a token in your base* » — la 306.1, que `Boardgame` portait
+        // AN OPPONENT'S TURN, play a token in your base* » — la 304, que `Boardgame` portait
         // déjà ; `unl-003-219` (« *play me TO A BATTLEFIELD, deal 2…* ») et `unl-127-219`
         // (« *when I move TO A BATTLEFIELD, gain 2 XP* ») disent un lieu (141.1.a.1), que
         // `locationOf()` sait confronter. Aucune sortante.

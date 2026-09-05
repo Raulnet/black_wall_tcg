@@ -355,7 +355,7 @@ final class TriggerSubjectTest extends TestCase
     /**
      * FAMILY C, first half - whose turn it is. `Ionian Nightblade` (ogn-117-298) - "When you play
      * a card ON AN OPPONENT'S TURN, play a 1 [M] Recruit unit token in your base." The Turn Player
-     * of 306.1, read relatively to the ability's controller (740.1.a).
+     * of 304, read relatively to the ability's controller (740.1.a).
      */
     public function test_the_turn_owner_is_recorded(): void
     {

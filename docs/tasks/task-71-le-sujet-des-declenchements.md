@@ -127,3 +127,131 @@ Les **compteurs par tour** que la famille B demande (cartes jouées, cartes pioc
 aucun producteur) et la famille D avec lui ; les qualificatifs E et F côté moteur (le compte des
 unités à l'instant, la source d'un kill) ; la scission G si le découpeur ne la fait pas déjà ;
 tout ce que la 70 émet ; tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-05, trois tranches, trois commits
+
+**Les deux ⚖️ tenus** : le schéma monte deux fois (2.155 pour le lieu et son sens, 2.156 pour les
+restrictions — un champ de plus par commit, la règle du § 4), et `restrictions[]` est bien une liste
+fermée sur `subject`, à côté d'`object` et de `location` qui gardent leur sens.
+
+<a id="mesures"></a>
+## Mesures
+
+Toutes rejouées sur le corpus entier, avant/après, la ligne de base prise en **copiant le dossier
+d'artefacts** avant de régénérer (§ 2 — ils sont gitignorés, il n'y a pas de `git diff` de secours).
+
+### Le relevé de départ, et pourquoi il fallait le refaire
+
+Le cadrage annonçait **66 cartes** ; la mesure sur `b921b32` en donne **68**, et l'écart est la
+task-70 comme le cadrage lui-même le prévoyait — son handler `stun` a fait sortir `unit_stunned`
+d'`UnemittedEvent`, donc deux capacités de plus sont retombées sur ce motif.
+
+Le site `TriggerClauseParser::subjectRestriction` a été **rejoué avec sa clef de site remplacée par
+la phrase elle-même** : **46 rejets distincts sur 94 cartes**. C'est la mesure qui manquait au
+cadrage — sa table des sept familles était juste, mais approximative sur les comptes, et la
+grammaire ne s'écrit pas contre une approximation.
+
+### Le pipeline
+
+| | avant (`b921b32`) | après T1 | après T2 |
+|---|---|---|---|
+| `AstDiscardJournal` — `subjectRestriction` | 94 cartes | 70 | **38** |
+| `location: unrecorded` | 36 nœuds | 13 | **9** |
+| `location: battlefield` / `other_battlefield` / `here` | 0 / 0 / 36 | 20 / 2 / 37 | **20 / 2 / 38** |
+| `direction` `to` / `from` / `null` | — | 18 / 3 / 617 | **18 / 3 / 617** |
+| `object: unrecorded` | 58 nœuds | 57 | **29** |
+| nœuds portant ≥ 1 restriction | 0 | 0 | **35** (39 restrictions) |
+| `report-unresolved` | 6, tous `section: effect_text` | 6 | **6, inchangé** |
+| `report-unparsed` | 0 | 0 | **0** |
+| les cinq autres sites du journal | 28 cartes | 28 | **28, inchangés** |
+
+**24 artefacts changent de sujet en T1**, tous famille A, et trois sont des réparations franches :
+`Blitzcrank` et `Mischievous Marai` (« *play me to a battlefield* ») passent d'`any` — c'est-à-dire
+« aucune restriction », donc faux — à `self` ; `Vex, Mocking` ×2 d'`any` à `filtered` ;
+`Back-Alley Bar` d'`unrecorded` à `filtered`. **Dix JSON inspectés un à un**, pas un seul.
+
+### Ce que la grammaire lit maintenant, par famille du cadrage
+
+| famille | ce qui est fait | reste |
+|---|---|---|
+| **A — un LIEU** | `location` fermé (`battlefield`, `other_battlefield`, `here`) + `direction` ; **compilé** | `direction: from` (3 nœuds), 7 cartes au lieu hors vocabulaire |
+| **B — ordinal** | enregistré (`{n, scope: turn}`), refus nommé | un compteur par tour — une task à part |
+| **C — tour / fenêtre** | enregistré **et COMPILÉ** (304, 308.1, 464) | — |
+| **D — origine** | enregistré (`hidden`/`facedown`/`not_hand`), refus nommé | `[Hidden]` (811) sans producteur |
+| **E — désignation** | enregistré (`alone`/`one_on_one`), refus nommé | le compte des unités à l'instant (464.2.c) |
+| **F — qualificatif d'événement** | enregistré (5 valeurs), refus nommé | une charge utile d'`EmittedEvent` plus riche |
+| **G — sujet COMPOSÉ** | **mesuré et nommé, NON forcé** : 20 cartes, 8 formulations | une scission de phrase, pas un sujet |
+
+**`base` N'ENTRE PAS au vocabulaire, et c'est une mesure** : aucune clause de déclenchement du
+corpus ne nomme une Base — les 29 lignes qui impriment « base » à côté d'un déclenchement la mettent
+toutes dans l'EFFET. Écart au cadrage, nommé plutôt que comblé par une valeur sans occupant.
+
+### Le moteur — la somme est CLOSE
+
+| motif | avant | après |
+|---|---|---|
+| `trigger_subject_unknown` | **68** | **27** (`unrecorded/any` ×25, `self/unrecorded` ×2) |
+| `unsupported_trigger_restriction` | — | **19** (`event_qualifier` 8, `origin` 7, `ordinal` 2, `designation` 2) |
+| `unsupported_trigger` | 89 | 92 |
+| `unsupported_node` | 249 | 260 |
+| `unsupported_effect` | 73 | 74 |
+| `targeting_effect` | 74 | 75 |
+| `unemitted_event` / `no_producer` | 20 / 1 | **20 / 1, inchangés** |
+| corpus | 40 jouables / 215 exécutables / 925 refusées | 40 / **221** / **919** |
+
+**68 = 27 + 19 + 3 + 13 + 6** — le résiduel, le motif par famille, trois refusées plus haut
+(`direction:from`), treize refusées **plus profond** (11 `unsupported_node`, 1 `unsupported_effect`,
+1 `targeting_effect` : leur sujet compile, leur effet non), et six devenues exécutables. La somme
+des deltas de tous les motifs vaut **−6**, ce que le compte de refusées confirme (925 → 919).
+
+**Les cinq entrantes de `RiftboundPlayableCardsTest`**, et elles entrent par leur SUJET — une
+première pour cette liste : `ogn-117-298` / `ogn-117a-298` et `ven-176-166` (« *when you play a card
+on an opponent's turn* », 304), `unl-003-219` (« *play me to a battlefield, deal 2…* ») et
+`unl-127-219` (« *when I move to a battlefield, gain 2 XP* »). Aucune sortante.
+
+### `ChainLink` — le cadrage attendait une baisse, la mesure donne l'inverse
+
+Le point 9 annonçait que `link: indeterminate` descende. C'est vrai de la GRAMMAIRE et **faux de
+l'INDEX** : une circonstance est un fait de PARTIE et un lieu nommé demande un plateau, or cette
+comparaison ne connaît que deux artefacts. Les laisser passer aurait rendu `practical` des liens
+plus restreints qu'avant — affirmer « rien ne l'interdit » d'une restriction qu'on n'a pas lue.
+
+| couples, sur les 17 clefs `event:` appariées | avant | après |
+|---|---|---|
+| `practical` | 16 135 | **13 904** |
+| `nominal` | 3 064 | **2 683** |
+| `indeterminate` | 1 570 | **4 182** |
+
+**Aucun playbook ne bouge** : 36 decks, 0 écrit, 26 inchangés, 10 sans chaîne — cohérent plutôt que
+rassurant, un lien `indeterminate` restant **éligible** et seul `practically_inert` écartant.
+
+### La remesure CPU contre CPU, graine par graine
+
+| paire | avant | après |
+|---|---|---|
+| Lux / Garen (référence) | 24-6, 12 645 pas, 539 cartes, 351 résolutions, 17/40/23,7/σ4,9 | **identique au chiffre près, graine par graine** |
+| Ambessa / Viktor (porte 3 `Noxian Drummer` et 2 `Irresistible Faefolk`) | 26-4, 8 099 pas, 191 cartes, 142 résolutions, 19/33/20,4/σ2,6 | **25-5, 8 480 pas, 221 cartes, 143 résolutions, 19/27/20,5/σ1,9** |
+
+La paire de référence est le **contrôle** : elle ne porte aucune carte que cette task déplace, donc
+son immobilité au chiffre près est ce qui rend l'autre lisible. `make deck-remeasure` : **429/429
+conformes, 0 écart**.
+
+## Écarts au cadrage — nommés
+
+1. **`base` n'entre pas au vocabulaire de `location`** : zéro occupant au corpus, mesuré.
+2. **Le motif de refus par famille naît en T2 et non en T3.** Il ne pouvait pas attendre : une
+   restriction lue rend le sujet **lisible**, donc T2 seule aurait fait compiler `Darius, Trifarian`
+   et partir à chaque carte jouée. Une grammaire plus juste ne doit jamais faire jouer le moteur
+   davantage.
+3. **`direction: from` n'est pas compilé**, et le cadrage demandait de vérifier : `move_completed`
+   ne porte **ni origine ni destination**. Refus nommé.
+4. **`link: indeterminate` MONTE au lieu de descendre**, et le raisonnement est ci-dessus.
+5. **La famille G n'est pas scindée** : le découpeur ne coupe pas sur « *or when <sujet> <verbe>* »,
+   et le cadrage autorisait explicitement de mesurer et nommer plutôt que forcer.
+
+## Hors périmètre — inchangé
+
+Les compteurs par tour de la famille B, `[Hidden]` et la famille D, les qualificatifs E et F côté
+moteur, la scission G, tout ce que la 70 émet, tout JS/CSS.

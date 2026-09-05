@@ -794,7 +794,7 @@ final readonly class RiftboundTriggerDetector
 
     /**
      * <a id="circonstances"></a>
-     * **Les deux CIRCONSTANCES que ce moteur évalue** (schéma 2.156) — de qui est le tour (306.1)
+     * **Les deux CIRCONSTANCES que ce moteur évalue** (schéma 2.156) — de qui est le tour (304)
      * et quelle fenêtre est ouverte (308.1, 464). Les quatre autres genres ne parviennent jamais
      * ici : ils font refuser la carte à la compilation (`RiftboundEffectCompiler` `#deux-genres`),
      * ce qui est la garantie que `TriggerListener` `#pourquoi-typé` énonce — un écouteur ne

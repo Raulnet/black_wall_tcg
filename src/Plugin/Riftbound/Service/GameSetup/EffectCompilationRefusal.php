@@ -197,7 +197,7 @@ enum EffectCompilationRefusal: string
      *
      * | genre | ce qu'il faudrait |
      * |---|---|
-     * | `turn_owner` | le Turn Player (306.1), que `Boardgame` porte déjà |
+     * | `turn_owner` | le Turn Player (304), que `Boardgame` porte déjà |
      * | `window` | un Showdown ouvert (308.1) / un Combat (464), tous deux dérivables du plateau |
      * | `ordinal` | un **compteur par tour** (cartes jouées, piochées, combats gagnés) — un état à stocker, donc un schéma de snapshot : une task à part |
      * | `origin` | `[Hidden]` (811) n'a aucun producteur, et `ChainItem::$origin` ne voyage pas dans l'événement |

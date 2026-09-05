@@ -401,13 +401,48 @@ nouvelle en soi : c'est une colonne qui se vide dans une autre, et il faut lire 
 
 ### Les déclenchements
 
-**Le CardAst dit de QUOI un déclenchement parle** depuis le schéma 2.150 (`TriggerNode.subject` —
-`object: self|filtered|any|unrecorded` + `location: any|here|unrecorded`), et le compilateur le lit
-au lieu de refuser en bloc. Sans ce champ, deux cartes aux textes opposés produisaient des nœuds
-`triggered` **identiques au byte près**, avec zéro diagnostic : c'est la meilleure illustration du
-piège que `docs/CARDAST.md` décrit — structurellement valide, sémantiquement faux, invisible aux
-trois rapports. Le récit et sa mesure :
-[task-04](../docs/tasks/task-04-effets-et-triggers.md).
+**Le CardAst dit de QUOI un déclenchement parle**, et le compilateur le lit au lieu de refuser en
+bloc. Sans ce champ, deux cartes aux textes opposés produisaient des nœuds `triggered` **identiques
+au byte près**, avec zéro diagnostic : c'est la meilleure illustration du piège que
+`docs/CARDAST.md` décrit — structurellement valide, sémantiquement faux, invisible aux trois
+rapports. Le récit et sa mesure : [task-04](../docs/tasks/task-04-effets-et-triggers.md).
+
+`TriggerNode.subject` porte **quatre** questions, chacune fermée :
+
+| champ | valeurs | ce qu'il dit |
+|---|---|---|
+| `object` | `self` / `filtered` / `any` / `unrecorded` | à QUOI le fait est arrivé (383.4.a) |
+| `location` | `any` / `here` / `battlefield` / `other_battlefield` / `unrecorded` | OÙ (359.3.f.1, 141.1.a.1, 740.1.a) |
+| `direction` | `to` / `from` / `null` | le SENS du lieu, que seul `move_completed` (453) ait |
+| `restrictions[]` | six genres `{kind, …}` | sous quelles CIRCONSTANCES |
+
+**`unrecorded` reste l'aveu et il ne se dilue pas** : ce que la grammaire ne range dans aucun de ces
+quatre champs y reste, et reste tarifé dans `report-gaps`
+(`TriggerClauseParser::subjectRestriction`). Consommer sans représenter est pire que laisser
+visible, et la task-71 a ajouté des champs sans jamais retirer cette porte.
+
+**LE REFUS EST NOMMÉ PAR FAMILLE.** `unsupported_trigger_restriction` porte le **genre** en détail,
+donc « N cartes au sujet inconnu » est devenu autant de chantiers cadrables — et chaque genre nomme
+ce qui le fermerait (`EffectCompilationRefusal` `#par-famille`). Deux des six sont **écrits** :
+`turn_owner` lit le Turn Player (304) et `window` un Showdown ouvert (308.1) ou un Combat (464),
+tous deux portés par le plateau avant cette task. Les quatre autres demandent un état que rien ne
+stocke — un **compteur par tour** pour `ordinal`, un `[Hidden]` pour `origin` (811, sans
+producteur), le compte des unités d'un camp à l'instant du fait pour `designation`, une charge utile
+d'événement plus riche que le siège, l'objet et les participants d'`EmittedEvent` pour
+`event_qualifier`.
+
+<a id="direction-from"></a>
+**`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT** : `StandardMove` crie
+`move_completed` avec le seul `instanceId` de l'unité, donc « *move TO a battlefield* » se lit après
+coup sur le plateau (`Boardgame::locationOf()`) et « *move FROM a battlefield* » ne se lit nulle
+part. Refusé nommément plutôt que rendu inerte. Ce qui le débloque est une **origine dans
+`EmittedEvent`**, pas une ligne de grammaire.
+
+**Une grammaire qui dit PLUS ne fait pas jouer le moteur davantage**, et c'est l'invariant que la
+task-71 a payé : une restriction lue rend le sujet **lisible**, donc sans refus le compilateur
+aurait accepté « *when you play your SECOND card in a turn* » et l'aurait fait partir à chaque
+carte jouée. Le refus naît avec le champ. Récit, sept familles et somme close :
+[task-71](../docs/tasks/task-71-le-sujet-des-declenchements.md#mesures).
 
 **`reference.role: self` n'est accepté qu'accolé à `subject.object: self`** — la seule combinaison
 où « c'est arrivé à moi » et « c'est arrivé à mon contrôleur » disent la même chose, donc la seule

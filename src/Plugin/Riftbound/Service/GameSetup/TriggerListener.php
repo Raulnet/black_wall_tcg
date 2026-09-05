@@ -55,7 +55,7 @@ final readonly class TriggerListener
      * @param list<string>        $cardTypeIds  les classifications acceptables de l'objet, `[]` si le sujet n'en restreint aucune
      * @param array<string, int>  $statFloors   `stat => minimum`, le `>=` de la 383 sur un coût imprimé
      * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
-     * @param string|null $turnOwner `self`/`opponent` — la 306.1 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
+     * @param string|null $turnOwner `self`/`opponent` — la 304 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
      * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
      */
     public function __construct(

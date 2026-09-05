@@ -1990,7 +1990,7 @@ final readonly class RiftboundEffectCompiler
      *
      * Le critère est celui de `filter()` un cran plus bas : **une circonstance entre si le plateau
      * la porte déjà**, jamais si on peut l'approcher. `turn_owner` se lit sur
-     * `Boardgame::turnPlayerIndex()` (306.1) et `window` sur `Boardgame::showdown()` plus
+     * `Boardgame::turnPlayerIndex()` (304) et `window` sur `Boardgame::showdown()` plus
      * `Showdown::isCombat()` (308.1, 464) — deux lectures qui existaient avant cette tranche et
      * dont aucune n'a demandé un champ de plus.
      *
