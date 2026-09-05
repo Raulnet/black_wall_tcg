@@ -64,7 +64,14 @@ final class AstAssembler
     // capacité déclenchée le portent, donc une absence lue « obligatoire » mentirait sur la
     // majorité. C'est la première fois qu'un champ de ce schéma sépare deux règles et non deux
     // formes — la 383.3.a (décliner) de la 383.3.b (payer pour finaliser).
-    private const SCHEMA_VERSION = '2.156';
+    // 2.157 (task-78) — `AbilityNode.normalizedFrom`, la trace d'une forme longue réécrite dans la
+    // forme courte de son mot-clef (ADR 0047, « la définition l'emporte sur la forme »). Le champ
+    // ne dit rien de ce que la capacité FAIT : le nœud produit est celui du mot-clef, par le même
+    // code et au byte près, et c'est exactement pourquoi il faut un champ — sans lui, `Minefield`
+    // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
+    // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
+    // la version du schéma qui dit que l'artefact a changé.
+    private const SCHEMA_VERSION = '2.157';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -232,6 +239,16 @@ final class AstAssembler
                 unset($built['_companionTriggered']);
                 if ($this->isContentFree($built)) {
                     continue;
+                }
+                // LA NORMALISATION SE TRACE, et sur l'AbilityNode plutôt que sur l'effet : ce que
+                // la carte imprimait autrement est une **capacité entière** — la forme longue de
+                // `[Backline]` EST la ligne, celle de `[Burn N]` est la moitié droite d'un
+                // déclencheur. Sans ce champ, `Minefield` et `Kennen, Storm of Shuriken` seraient
+                // indistinguables (leurs nœuds sont identiques par construction, c'est le but) et
+                // « un chantier ne se suit pas au grep » — la leçon de la task-77.
+                $normalizedFrom = $this->normalizedFrom($subGroup);
+                if ($normalizedFrom !== null) {
+                    $built['normalizedFrom'] = $normalizedFrom;
                 }
                 $abilities[] = $built;
                 if ($companion !== null) {
@@ -536,6 +553,27 @@ final class AstAssembler
         array_unshift($result, [AbilityGroup::content($group->index, $spellSegments), true]);
 
         return $result;
+    }
+
+    /**
+     * La provenance d'un groupe dont la ligne a été réécrite dans la forme courte d'un mot-clef,
+     * ou `null`.
+     *
+     * Elle se lit sur **n'importe quel** segment du groupe : une ligne réécrite marque tous les
+     * segments qu'elle produit, et un groupe ne mêle jamais deux lignes dont l'une seulement le
+     * serait — un groupe à mot-clef n'a qu'un segment, et un groupe de contenu regroupe des lignes
+     * dont la réécriture est décidée ligne par ligne. Le jour où ce serait faux, la marque dirait
+     * « une partie de cette capacité était écrite autrement », ce qui reste vrai.
+     */
+    private function normalizedFrom(AbilityGroup $group): ?string
+    {
+        foreach ([$group->keywordSegment, ...$group->contentSegments] as $segment) {
+            if ($segment?->normalizedFrom !== null) {
+                return $segment->normalizedFrom;
+            }
+        }
+
+        return null;
     }
 
     private function buildAbilityNode(AbilityGroup $group, bool $isSpell): array

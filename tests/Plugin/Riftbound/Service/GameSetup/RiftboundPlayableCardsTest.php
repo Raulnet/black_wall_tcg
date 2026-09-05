@@ -1894,7 +1894,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // le premier obstacle suivant. Le même mouvement une dixième fois.
             'optional:play' => 9,
             'optional:ready' => 1,
-            'optional:recycle' => 1,
+            // **−1 le 2026-09-05 (task-78), et LA LIGNE DISPARAÎT** — la première de ce tableau
+            // à le faire. `optional:recycle` n'avait qu'un occupant, `The Candlelit Sanctum`
+            // (ogn-291-298), dont les trois phrases « *look at the top two cards… you may recycle
+            // one or both of them… put those you don't back in any order* » sont la définition de
+            // `[Predict 2]` (436.1) : la grammaire les réécrit donc en un nœud `predict` unique
+            // (ADR 0047), et le « *you may* » qu'elles portaient au milieu **cesse d'exister**.
+            // Ce n'est pas un refus qu'on supprime pour rendre un rapport vert — c'est un nœud que
+            // le corpus n'écrit plus, et la carte ENTRE (`effectFree`, 227 → 228).
             'optional:return' => 5,
             // **+2 le 2026-09-05 (task-71 T3)**, même mouvement lu sur le sujet.
             'optional:reveal' => 5,
@@ -1924,7 +1931,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 45 → 46 avec la task-73 T1, pour la même raison lue sur `unsupported_effect:move:to:none` :
         // la 449.1 fait DEMANDER la destination au lieu de la refuser, donc une carte de plus
         // retombe sur son `optional:attach` — une LIGNE de plus au tableau, la quatorzième.
-        self::assertSame(46, $counted, 'la somme est CLOSE : 45 cartes avant task-73, 46 après');
+        // 46 → 45 avec la task-78, et c'est le SEUL mouvement de ce compteur qui descende : les
+        // douze précédents faisaient RETOMBER une carte ici depuis un obstacle plus haut, celui-ci
+        // fait DISPARAÎTRE le nœud. `The Candlelit Sanctum` écrivait la définition de `[Predict 2]`
+        // en toutes lettres ; la grammaire la lit désormais comme le mot-clef (436.1, ADR 0047),
+        // donc son `optional` interne n'existe plus et la treizième ligne s'en va avec lui.
+        self::assertSame(45, $counted, 'la somme est CLOSE : 46 cartes avant task-78, 45 après');
     }
 
     /**

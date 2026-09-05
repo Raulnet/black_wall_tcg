@@ -64,6 +64,7 @@ final class AbilitySegmenter
 
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
+        private readonly LongFormNormalizer $longForms = new LongFormNormalizer(),
     ) {
     }
 
@@ -82,6 +83,22 @@ final class AbilitySegmenter
                 continue;
             }
 
+            // UN TEXTE QUI ÉGALE LA DÉFINITION D'UN MOT-CLEF EST RÉÉCRIT DANS SA FORME COURTE
+            // (ADR 0047, « la définition l'emporte sur la forme »), et la réécriture porte sur la
+            // ligne DÉBARRASSÉE DE SON RAPPEL : la 135.2.d.3 fait qu'un rappel n'a aucune fonction
+            // de jeu, donc `Kennen, Storm of Shuriken` — qui imprime `[Burn 2]` ET son rappel —
+            // verrait sinon son propre rappel réécrit en un second `[Burn 2]`.
+            //
+            // Le rappel est RECOLLÉ plutôt que jeté : c'est la ligne, et non le segmenteur, qui
+            // change — tout ce que `segmentLine()` sait faire de la parenthèse reste vrai.
+            $normalizedFrom = null;
+            [$head, $reminder] = $this->stripReminder($line);
+            $rewritten = $this->longForms->normalize($head);
+            if ($rewritten !== null) {
+                $normalizedFrom = LongFormNormalizer::PROVENANCE;
+                $line = $reminder === null ? $rewritten : $rewritten . ' (' . $reminder . ')';
+            }
+
             foreach ($this->segmentLine($line) as $partial) {
                 $segments[] = new AbilitySegment(
                     index: $index++,
@@ -90,6 +107,7 @@ final class AbilitySegmenter
                     trailer: $partial['trailer'] ?? null,
                     text: $partial['text'] ?? null,
                     reminderText: $partial['reminder'] ?? null,
+                    normalizedFrom: $normalizedFrom,
                 );
             }
         }
