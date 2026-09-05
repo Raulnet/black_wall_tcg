@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Command;
 
-use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
-use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\RiftboundEffectsCoverageMeasure;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -57,9 +56,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class RiftboundReportEffectCoverageCommand extends Command
 {
-    private const CORPUS = '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
-    private const DICTIONARY = '/src/Plugin/Riftbound/Resources/Knowledge/EffectDictionary.json';
-
     /**
      * Le journal, écrit à **chaque** passage — même contrat que `var/kpi-coverage-run.json` et
      * `var/cardast-run.json` : un écran lit une mesure, il n'en recalcule jamais une. Balayer
@@ -77,7 +73,11 @@ final class RiftboundReportEffectCoverageCommand extends Command
     private const JOURNAL = '/var/effects-coverage-run.json';
 
     public function __construct(
-        private readonly RiftboundEffectCompiler $compiler,
+        // **L'énumération n'est plus ici**, et c'est tout ce que la task-77 a changé à cette
+        // commande : elle vit dans {@see RiftboundEffectsCoverageMeasure} `#jamais-deux-listes`,
+        // que `app:mechanics:backlog` appelle aussi. Ce qui est rendu ci-dessous est identique au
+        // caractère près, et un test le tient.
+        private readonly RiftboundEffectsCoverageMeasure $measure,
         private readonly string $projectDir,
     ) {
         parent::__construct();
@@ -97,14 +97,14 @@ final class RiftboundReportEffectCoverageCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        $cards = $this->corpus();
+        $cards = $this->measure->corpus();
         if ($cards === []) {
             $io->error('Corpus normalisé illisible — `php bin/console app:riftbound:cards:normalize` d’abord.');
 
             return Command::FAILURE;
         }
 
-        $measure = $this->measure($cards);
+        $measure = $this->measure->measure($cards);
 
         if ($measure['playable'] === [] && $measure['effectFree'] === []) {
             // Aucune carte compilée du tout : les artefacts sont gitignorés, donc c'est presque
@@ -122,181 +122,6 @@ final class RiftboundReportEffectCoverageCommand extends Command
         return $measure['playable'] === [] && $input->getOption('fail-on-drop') === true
             ? Command::FAILURE
             : Command::SUCCESS;
-    }
-
-    /**
-     * @param list<array<string, mixed>> $cards
-     *
-     * @return array{
-     *     effects: list<array{id: string, status: string, rule: string|null}>,
-     *     playable: list<array{cardId: string, name: string, type: string, steps: list<string>}>,
-     *     effectFree: list<string>,
-     *     refusals: array<string, array<string, int>>,
-     *     refusedCards: array<string, list<string>>,
-     *     inert: array<string, array<string, int>>,
-     *     inertCards: array<string, list<string>>,
-     *     totals: array{corpus: int, playable: int, effectFree: int, refused: int, inert: int}
-     * }
-     */
-    private function measure(array $cards): array
-    {
-        $playable = [];
-        $effectFree = [];
-        $refusals = [];
-        $refusedCards = [];
-        $inert = [];
-        $inertCards = [];
-
-        foreach ($cards as $card) {
-            $cardId = (string) ($card['id'] ?? '');
-            $compilation = $this->compiler->compile($cardId);
-
-            if (!$compilation->isExecutable) {
-                $reason = (string) $compilation->refusal?->value;
-                $detail = (string) $compilation->detail;
-                $refusals[$reason][$detail] = ($refusals[$reason][$detail] ?? 0) + 1;
-                $refusedCards[$reason][] = $cardId;
-
-                continue;
-            }
-
-            foreach ($compilation->inertTriggers as $neutralised) {
-                $case = $neutralised->producer->value;
-                $event = $neutralised->event->value;
-                $inert[$case][$event] = ($inert[$case][$event] ?? 0) + 1;
-
-                if (!in_array($cardId, $inertCards[$case] ?? [], true)) {
-                    $inertCards[$case][] = $cardId;
-                }
-            }
-
-            // 355.3 — une carte MODALE compile un effet ; lequel est une décision de son
-            // contrôleur à l'étape 2 (`ModeQuestion`). La compter « exécutable sans rien exécuter »
-            // dirait qu'elle n'a rien à faire, ce qui est faux : elle en a plusieurs, et cette
-            // colonne compte des COMPILATIONS, qui ne dépendent d'aucun plateau.
-            if ($compilation->effect === null && $compilation->mode === null) {
-                $effectFree[] = $cardId;
-
-                continue;
-            }
-
-            // Les modes s'impriment `mode:0(return)`, dans l'ordre où la carte les écrit : ce sont
-            // les instructions de CHAQUE branche, et rien n'y est aplati en une seule liste — un
-            // lecteur qui sommerait les pas d'une carte modale compterait un effet qu'elle
-            // n'exécute jamais en entier.
-            $steps = $compilation->mode !== null
-                ? array_map(
-                    static fn (int $rank, array $labels): string => 'mode:' . $rank . '(' . implode(',', $labels) . ')',
-                    array_keys($compilation->mode->modes),
-                    $compilation->mode->modes,
-                )
-                : array_map(
-                    static fn (object $step): string => $step->effect->label(),
-                    $compilation->effect->steps,
-                );
-
-            $playable[] = [
-                'cardId' => $cardId,
-                'name' => (string) ($card['name'] ?? $cardId),
-                'type' => implode('+', array_column($card['classification']['cardTypes'] ?? [], 'id')),
-                'steps' => $steps,
-            ];
-        }
-
-        foreach ($refusals as &$details) {
-            arsort($details);
-        }
-        unset($details);
-        ksort($refusals);
-
-        foreach ($inert as &$events) {
-            arsort($events);
-        }
-        unset($events);
-        ksort($inert);
-        ksort($inertCards);
-
-        return [
-            'effects' => $this->effectStatuses(),
-            'playable' => $playable,
-            'effectFree' => $effectFree,
-            'refusals' => $refusals,
-            'refusedCards' => $refusedCards,
-            'inert' => $inert,
-            'inertCards' => $inertCards,
-            'totals' => [
-                'corpus' => count($cards),
-                'playable' => count($playable),
-                'effectFree' => count($effectFree),
-                'refused' => count($cards) - count($playable) - count($effectFree),
-                'inert' => count(array_unique(array_merge(...array_values($inertCards ?: [[]])))),
-            ],
-        ];
-    }
-
-    /**
-     * Le vocabulaire fermé croisé avec les handlers — voir `#lire`.
-     *
-     * **Trois états et non deux.** « Écrit mais inatteignable » est ce qui distingue un handler
-     * manquant d'un producteur manquant : `DealDamage` est écrit et testé, et aucun sort ne peut
-     * être compilé dessus tant que la 355.8 n'a pas de producteur. Les fondre ferait croire qu'il
-     * reste vingt-quatre handlers à écrire là où il en reste zéro et un choix de cible à offrir.
-     *
-     * @return list<array{id: string, status: string, rule: string|null}>
-     */
-    private function effectStatuses(): array
-    {
-        $rows = [];
-
-        foreach ($this->dictionaryIds() as $effectId) {
-            $handler = ExecutableEffect::handlerFor($effectId);
-
-            $rows[] = [
-                'id' => $effectId,
-                'status' => match (true) {
-                    $handler === null => 'sans handler',
-                    $handler->needsTarget() => 'écrit, inatteignable (355.8)',
-                    default => 'exécutable',
-                },
-                'rule' => $handler?->rule(),
-            ];
-        }
-
-        return $rows;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function dictionaryIds(): array
-    {
-        $decoded = json_decode((string) @file_get_contents($this->projectDir . self::DICTIONARY), true);
-        $effects = is_array($decoded) && is_array($decoded['effects'] ?? null) ? $decoded['effects'] : [];
-
-        $ids = [];
-        foreach ($effects as $effect) {
-            if (is_array($effect) && is_string($effect['id'] ?? null)) {
-                $ids[] = $effect['id'];
-            }
-        }
-
-        sort($ids);
-
-        return $ids;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function corpus(): array
-    {
-        $decoded = json_decode((string) @file_get_contents($this->projectDir . self::CORPUS), true);
-
-        if (!is_array($decoded)) {
-            return [];
-        }
-
-        return array_values(array_filter($decoded, is_array(...)));
     }
 
     /**

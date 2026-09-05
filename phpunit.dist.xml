@@ -54,6 +54,12 @@
             -->
             <file>tests/Plugin/Riftbound/Service/EffectsCoverageHealthTest.php</file>
             <file>tests/Plugin/Riftbound/Service/EffectsCoverageRefusalsTest.php</file>
+            <!--
+                L'énumération que les deux fichiers ci-dessus lisent en journal : elle mesure ce
+                que le MOTEUR sait jouer, donc elle est ici et pas dans `cardast`, qui porte la
+                grammaire. La COMMANDE générique qui la lit, elle, est dans `cardast`.
+            -->
+            <file>tests/Plugin/Riftbound/Service/RiftboundEffectsCoverageMeasureTest.php</file>
         </testsuite>
 
         <testsuite name="cardast">

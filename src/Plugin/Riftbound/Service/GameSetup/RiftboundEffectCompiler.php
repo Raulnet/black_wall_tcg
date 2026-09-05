@@ -441,6 +441,65 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **Ce sur quoi UNE capacité de cette carte bloque la jouabilité de sa carte** — le verdict que
+     * `compile()` aurait rendu si cette capacité avait été la seule.
+     *
+     * <a id="inspecter"></a>
+     * ## Ce n'est PAS `compileAbility()`, et les confondre fausserait toute mesure
+     *
+     * `compileAbility()` répond « qu'exécute cette capacité quand son item résout » : elle ne
+     * connaît donc que les deux genres qui posent un item (`triggered`, `activated`) et refuse tous
+     * les autres sous `unsupported_ability`. Or un `keyword`, un `static` ou un `alternate_play_cost`
+     * **passent** dans `compile()` sans rien refuser — mesuré au corpus : 1 074 des 1 869 capacités
+     * ne sont ni déclenchées ni activées. Les compter refusées ferait dire au backlog des mécaniques
+     * que presque toute carte bute sur `unsupported_ability`, ce qui est faux et rendrait le compte
+     * « seul obstacle » nul partout.
+     *
+     * Cette méthode passe donc par `assertOneAbility()` `#un-seul-aiguillage`, l'aiguillage **de la
+     * carte**, appliqué à une capacité et à elle seule.
+     *
+     * **Le verdict rendu est un PREMIER refus, jamais une liste** (⚖️ n°1 de la task-77) : le
+     * compilateur lève à la première forme qu'il ne sait pas lire, donc « X est le seul obstacle de
+     * cette carte » est un **plafond** — une capacité peut cacher un second refus derrière le
+     * premier. Le rapport le dit sur chacune de ses lignes.
+     *
+     * Un `abilityIndex` hors bornes rend `NoArtifact` avec l'adresse demandée, la stance de
+     * `compileAbility()` : un appelant qui se trompe d'adresse obtient un motif, jamais un effet
+     * vide qui aurait l'air de fonctionner.
+     */
+    public function inspectAbility(
+        string $cardId,
+        int $abilityIndex,
+        AbilitySection $section = AbilitySection::RulesText,
+    ): EffectCompilation {
+        $artifact = $this->ast->read($cardId);
+        $key = $section === AbilitySection::EffectText ? 'effectTextAbilities' : 'abilities';
+        $abilities = is_array($artifact[$key] ?? null) ? $artifact[$key] : null;
+
+        if ($abilities === null || !array_key_exists($abilityIndex, $abilities)) {
+            return EffectCompilation::refused(
+                EffectCompilationRefusal::NoArtifact,
+                sprintf('%s#%d', $cardId, $abilityIndex),
+            );
+        }
+
+        $mode = null;
+        $inert = [];
+
+        try {
+            $steps = $this->assertOneAbility($abilities[$abilityIndex], $abilityIndex, [], $mode, $inert);
+        } catch (EffectNotCompilable $refusal) {
+            return EffectCompilation::refused($refusal->refusal, $refusal->detail);
+        }
+
+        return EffectCompilation::executable(
+            $steps === [] ? null : new CompiledEffect($steps),
+            $inert,
+            mode: $mode,
+        );
+    }
+
+    /**
      * **383.3 / 340.1** — ce qu'**une** capacité de cette carte exécute quand elle résout.
      *
      * <a id="une-capacite"></a>
@@ -1132,118 +1191,7 @@ final readonly class RiftboundEffectCompiler
         $inert = [];
 
         foreach ($abilities as $index => $ability) {
-            if (!is_array($ability)) {
-                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'malformed');
-            }
-
-            $kind = is_string($ability['kind'] ?? null) ? $ability['kind'] : 'malformed';
-
-            if ($kind === 'keyword') {
-                $this->assertIgnorableKeyword($ability);
-
-                continue;
-            }
-
-            if ($kind === 'triggered') {
-                // 383.3 — la carte reste jouable si ce moteur sait faire partir sa capacité ET
-                // exécuter ce qu'elle fait. C'est ce qui débloque `Yordle Explorer` et `Cloud
-                // Drake` : leur texte n'est pas un effet de sort, il attend un événement.
-                //
-                // **Ses pas ne rejoignent PAS ceux de la carte**, et c'est tout l'objet de
-                // `compileAbility()` `#une-capacite` : une capacité déclenchée s'exécute quand sa
-                // condition est remplie, jamais quand sa carte résout.
-                $verdict = $this->assertTriggerable($ability, (int) $index);
-
-                if ($verdict instanceof InertTrigger) {
-                    // Décision du 2026-08-16 (`EventProducer` `#grain`) : la capacité ne peut pas
-                    // partir, donc elle n'est rien — et son EFFET n'est pas examiné, parce qu'un
-                    // effet qui ne s'exécutera jamais ne peut mentir sur rien. C'est ce qui fait
-                    // entrer `Traveling Merchant`, dont l'effet est un `cost_gated` que ce moteur
-                    // ne sait pas porter : le refuser là-dessus refuserait une carte pour un texte
-                    // qui ne sera jamais lu.
-                    $inert[] = $verdict;
-
-                    continue;
-                }
-
-                // 355.5.b — la cible d'une capacité déclenchée ne refuse plus sa carte depuis la
-                // task-40 (`#cible-capacite`), mais tout ce que `flatten()` ne sait pas porter la
-                // refuse toujours ENTIÈRE, et le contrôle reste ici *en plus* de `listeners()` :
-                // ils gardent deux choses différentes — là-bas l'écoute, ici la jouabilité. Ne le
-                // mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui ne
-                // partirait jamais, exactement le silence que `#tout-ou-rien` refuse.
-                // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
-                // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
-                // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
-                [, , $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
-                $this->flatten($effectNode, $this->looksBack($verdict));
-
-                continue;
-            }
-
-            if ($kind === 'activated') {
-                // 377 / 401-406 — une capacité activée ne s'exécute PAS quand sa carte résout : son
-                // contrôleur la déclare quand il veut (378), elle pose son propre item (401.1) et
-                // elle est **répétable** (377). Ses pas ne rejoignent donc jamais ceux de la carte,
-                // exactement comme ceux d'une déclenchée (`compileAbility()` `#une-capacite`) — les
-                // additionner ferait piocher `Renata Glasc` en entrant sur le plateau.
-                //
-                // Ce qui est vérifié ici est donc la seule chose dont la JOUABILITÉ de la carte
-                // dépende : que ce moteur saurait l'activer si on le lui demandait. Sans ce
-                // contrôle la carte serait jouable en promettant une capacité qu'aucune offre ne
-                // proposerait — le silence que `#tout-ou-rien` refuse.
-                $this->assertActivatable($ability);
-
-                continue;
-            }
-
-            if ($kind === 'static') {
-                // 828 — une passive CONDITIONNÉE au statut Empowered ; 363 — une passive qui
-                // s'applique tant que sa source est sur le Board (`#dependent-ability`,
-                // `#passive-amie`). Tout autre `static` est refusé par SON NOM.
-                $verdict = $this->assertStaticAbility($ability, (int) $index);
-
-                if ($verdict instanceof InertTrigger) {
-                    $inert[] = $verdict;
-                }
-
-                continue;
-            }
-
-            if ($kind === 'alternate_play_cost') {
-                // 829.1.c.1 — une capacité qui ne dit ni ce que la carte FAIT ni ce qu'elle coûte
-                // en plus, mais ce qu'elle coûte **à la place**, depuis une autre zone. Elle est
-                // donc ignorée ici comme un mot-clef l'est : ce qui s'exécute quand la carte résout
-                // ne change pas d'un iota selon le prix payé (829.1.b.2, « *doesn't change the
-                // timing or permissions of the card, only the zone it may be played from* »).
-                //
-                // Ce que l'offre en tire — le montant et la zone — est lu par le MÊME namer
-                // ({@see FlowShape} `#pourquoi-une-classe`), donc une forme qui passe ici est
-                // exactement une forme que `flowCostOf()` sait chiffrer.
-                $name = FlowShape::nameOf($ability);
-
-                if ($name !== null) {
-                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
-                }
-
-                continue;
-            }
-
-            if ($kind === 'additional_cost') {
-                // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE.
-                // Elle reste refusée, et son motif nomme désormais sa forme
-                // ({@see AdditionalCostShape} `#ce-quon-nomme`).
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::UnsupportedAbility,
-                    AdditionalCostShape::nameOf($ability),
-                );
-            }
-
-            if ($kind !== 'spell_effect') {
-                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
-            }
-
-            $steps = [...$steps, ...$this->fromSpellEffect($ability, $choices, $mode)];
+            $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
         }
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
@@ -1251,6 +1199,154 @@ final readonly class RiftboundEffectCompiler
             'effect' => $steps === [] ? null : new CompiledEffect($steps),
             'inert' => $inert,
         ];
+    }
+
+    /**
+     * **Ce qu'UNE capacité de la liste coûte à la jouabilité de sa carte** — le corps de la boucle
+     * de `fromAbilities()`, extrait pour qu'un second appelant puisse poser la même question sur
+     * une seule capacite ({@see inspectAbility()}).
+     *
+     * <a id="un-seul-aiguillage"></a>
+     * ## Un seul aiguillage, jamais deux
+     *
+     * Le backlog des mécaniques (`app:mechanics:backlog`) demande « sur quoi CHAQUE capacité de
+     * cette carte butte-t-elle ». Le recopier ailleurs aurait produit une seconde lecture des
+     * mêmes `kind`, à tenir d'accord avec celle-ci à chaque famille ajoutée — `#jamais-deux-listes`
+     * posé sur un aiguillage plutôt que sur une liste. L'extraction ne change rien de ce que la
+     * carte répond : `fromAbilities()` appelle cette méthode dans le même ordre et accumule les
+     * mêmes pas.
+     *
+     * `$inert` est passé par référence pour la raison qui le faisait vivre dans la boucle : un
+     * déclenchement inerte ne refuse rien mais doit être **compté** (`EventProducer` `#grain`).
+     *
+     * @param array<string, mixed> $choices
+     * @param list<InertTrigger>   $inert
+     *
+     * @return list<EffectStep> ce que cette capacité ajoute à ce que la CARTE exécute — vide pour
+     *                          tout ce qui n'est pas un `spell_effect`, dont les pas ne rejoignent
+     *                          jamais ceux de la carte (`compileAbility()` `#une-capacite`)
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertOneAbility(
+        mixed $ability,
+        int $index,
+        array $choices,
+        ?ModeQuestion &$mode,
+        array &$inert,
+    ): array {
+        if (!is_array($ability)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'malformed');
+        }
+
+        $kind = is_string($ability['kind'] ?? null) ? $ability['kind'] : 'malformed';
+
+        if ($kind === 'keyword') {
+            $this->assertIgnorableKeyword($ability);
+
+            return [];
+        }
+
+        if ($kind === 'triggered') {
+            // 383.3 — la carte reste jouable si ce moteur sait faire partir sa capacité ET
+            // exécuter ce qu'elle fait. C'est ce qui débloque `Yordle Explorer` et `Cloud
+            // Drake` : leur texte n'est pas un effet de sort, il attend un événement.
+            //
+            // **Ses pas ne rejoignent PAS ceux de la carte**, et c'est tout l'objet de
+            // `compileAbility()` `#une-capacite` : une capacité déclenchée s'exécute quand sa
+            // condition est remplie, jamais quand sa carte résout.
+            $verdict = $this->assertTriggerable($ability, (int) $index);
+
+            if ($verdict instanceof InertTrigger) {
+                // Décision du 2026-08-16 (`EventProducer` `#grain`) : la capacité ne peut pas
+                // partir, donc elle n'est rien — et son EFFET n'est pas examiné, parce qu'un
+                // effet qui ne s'exécutera jamais ne peut mentir sur rien. C'est ce qui fait
+                // entrer `Traveling Merchant`, dont l'effet est un `cost_gated` que ce moteur
+                // ne sait pas porter : le refuser là-dessus refuserait une carte pour un texte
+                // qui ne sera jamais lu.
+                $inert[] = $verdict;
+
+                return [];
+            }
+
+            // 355.5.b — la cible d'une capacité déclenchée ne refuse plus sa carte depuis la
+            // task-40 (`#cible-capacite`), mais tout ce que `flatten()` ne sait pas porter la
+            // refuse toujours ENTIÈRE, et le contrôle reste ici *en plus* de `listeners()` :
+            // ils gardent deux choses différentes — là-bas l'écoute, ici la jouabilité. Ne le
+            // mettre que dans `listeners()` rendrait l'unité jouable avec une capacité qui ne
+            // partirait jamais, exactement le silence que `#tout-ou-rien` refuse.
+            // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
+            // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
+            // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
+            [, , $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+            $this->flatten($effectNode, $this->looksBack($verdict));
+
+            return [];
+        }
+
+        if ($kind === 'activated') {
+            // 377 / 401-406 — une capacité activée ne s'exécute PAS quand sa carte résout : son
+            // contrôleur la déclare quand il veut (378), elle pose son propre item (401.1) et
+            // elle est **répétable** (377). Ses pas ne rejoignent donc jamais ceux de la carte,
+            // exactement comme ceux d'une déclenchée (`compileAbility()` `#une-capacite`) — les
+            // additionner ferait piocher `Renata Glasc` en entrant sur le plateau.
+            //
+            // Ce qui est vérifié ici est donc la seule chose dont la JOUABILITÉ de la carte
+            // dépende : que ce moteur saurait l'activer si on le lui demandait. Sans ce
+            // contrôle la carte serait jouable en promettant une capacité qu'aucune offre ne
+            // proposerait — le silence que `#tout-ou-rien` refuse.
+            $this->assertActivatable($ability);
+
+            return [];
+        }
+
+        if ($kind === 'static') {
+            // 828 — une passive CONDITIONNÉE au statut Empowered ; 363 — une passive qui
+            // s'applique tant que sa source est sur le Board (`#dependent-ability`,
+            // `#passive-amie`). Tout autre `static` est refusé par SON NOM.
+            $verdict = $this->assertStaticAbility($ability, (int) $index);
+
+            if ($verdict instanceof InertTrigger) {
+                $inert[] = $verdict;
+            }
+
+            return [];
+        }
+
+        if ($kind === 'alternate_play_cost') {
+            // 829.1.c.1 — une capacité qui ne dit ni ce que la carte FAIT ni ce qu'elle coûte
+            // en plus, mais ce qu'elle coûte **à la place**, depuis une autre zone. Elle est
+            // donc ignorée ici comme un mot-clef l'est : ce qui s'exécute quand la carte résout
+            // ne change pas d'un iota selon le prix payé (829.1.b.2, « *doesn't change the
+            // timing or permissions of the card, only the zone it may be played from* »).
+            //
+            // Ce que l'offre en tire — le montant et la zone — est lu par le MÊME namer
+            // ({@see FlowShape} `#pourquoi-une-classe`), donc une forme qui passe ici est
+            // exactement une forme que `flowCostOf()` sait chiffrer.
+            $name = FlowShape::nameOf($ability);
+
+            if ($name !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
+            }
+
+            return [];
+        }
+
+        if ($kind === 'additional_cost') {
+            // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE.
+            // Elle reste refusée, et son motif nomme désormais sa forme
+            // ({@see AdditionalCostShape} `#ce-quon-nomme`).
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                AdditionalCostShape::nameOf($ability),
+            );
+        }
+
+        if ($kind !== 'spell_effect') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
+        }
+
+        return $this->fromSpellEffect($ability, $choices, $mode);
     }
 
     /**
