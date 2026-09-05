@@ -202,3 +202,174 @@ prédiction et non mesure).
   location* ») — un seul objet par instruction ici ;
 - un `best_score` sur une Location ;
 - le rendu, tout JS/CSS.
+
+---
+
+## LIVRÉE — 2026-09-05
+
+Trois tranches, commitées séparément :
+
+| Tranche | Ce qui est écrit |
+|---|---|
+| T1 — la destination CHOISIE (449.1) | `SuspensionStage::Location` (schéma **1.34**, [ADR 0046](../adr/0046-schema-1-34-location-en-resolution.md)), `EffectStep::$choosesLocation`, `StandardMove::destinationsByInstruction()` (446.1), `EffectExecutor::destinationsForStep()` + `moveToChosenLocation()`, `PlayCard::openChosenLocation()` / `moveToLocation()`, `RiftboundLocationChoice`, l'action `location:{rang}:{id}`, et la politique `first_location` |
+| T2 — l'ORIGINE et les destinations liées | `MoveZoneShape` (447), le `fromZone` lu en **restrictions de cible** (355.10.b, 359.3.f.1), et `move:to:battlefield` scindé en **quatre** familles nommées |
+| T3 — la mesure et la documentation | les remesures CPU, les cinq `.agent`, le recensement des citations, l'index des mesures |
+
+<a id="mesures"></a>
+## Mesures
+
+### La couverture, avant et après
+
+| | jouables avec effet | exécutables sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (main `2cd8c0ff`) | 42 | 225 | 913 | 1 |
+| après T1 | 45 | 225 | 910 | 1 |
+| **après T2** | **46** | **227** | **907** | **1** |
+
+`unsupported_effect` passe de **54 à 46 cartes** au premier refus.
+
+### La somme CLOSE des cinq `move:to:none` (T1)
+
+| Carte | Après |
+|---|---|
+| `Charm` (ogn-043-298) | **jouable** — `move` |
+| `Ride the Wind` (ogn-173-298) | **jouable** — `move → ready` |
+| `Void Assault` (unl-202-219) | **jouable** — `move → move`, DEUX destinations dans une résolution |
+| `Dragon's Rage` (ogn-258-298) | refusée — `targeting_effect` |
+| `Relentless Pursuit` (sfd-184-221) | refusée — `unsupported_node` (`optional:attach`) |
+
+**Le second pas de `Ride the Wind` était GRATUIT**, comme le point 5 du cadrage le soupçonnait :
+`readyTarget()` passe par `chosenFor()`, qui lit déjà `boundToStep`. Zéro ligne ajoutée à
+l'exécuteur.
+
+### La somme CLOSE des quatre `move:from:battlefield` (T2)
+
+| Carte | Après |
+|---|---|
+| `Fight or Flight` (ogn-168-298) | **jouable** — `move` |
+| `Janna, Savior` (sfd-053-221) | **exécutable sans effet** |
+| `Maddened Marauder` (ogn-191-298) | **exécutable sans effet** |
+| `Isolate` (unl-124-219) | refusée — `move:from:battlefield:chosen` |
+
+**La lecture se vérifie depuis l'autre bout, et c'est un test qui l'a montré en rougissant** :
+`Fight or Flight` rejoint `AT_A_BATTLEFIELD_SPELLS` (quatre sorts sur neuf) — une unité qui n'est
+qu'à la Base ne la satisfait pas, alors qu'elle n'imprime « *at a battlefield* » nulle part sur sa
+cible. C'est exactement ce que la 355.10.b range au même endroit.
+
+### Les trois cartes `move:to:battlefield` (T2), et pourquoi le point 8 n'est PAS écrit
+
+L'opaque `move:to:battlefield` ×3 est devenu quatre chantiers nommés
+(`make mechanics-backlog GAME=riftbound`) :
+
+| Détail | premières | seul obstacle |
+|---|---|---|
+| `move:to:battlefield:chosen` | 2 | 2 |
+| `move:to:battlefield:ref:event_param` | 1 | 1 |
+| `move:to:battlefield:ref:location_of_binding` | **0** | 0 |
+| `move:to:battlefield:ref:self_before_move` | **0** | 0 |
+
+**Les deux dernières familles n'ont aucune carte au premier refus** — leurs porteuses
+(`ven-112-166`, `ven-112a-166`) butent plus haut, et les deux nœuds d'une même carte se refusent
+l'un l'autre : celui qui dérive `location_of_binding` est écrivable, celui qui lit
+`self_before_move` demande une origine que rien ne stocke. **Écrire le premier n'aurait donc ouvert
+personne**, ce qui est la raison mesurée pour laquelle le point 8 du cadrage est nommé et non écrit.
+
+Le backlog des `move`, avant → après :
+
+| Mécanique | avant | après |
+|---|---|---|
+| `unsupported_effect:move:to:none` | 5 | **0** |
+| `unsupported_effect:move:from:battlefield` | 4 | **0** (→ `:chosen` ×1) |
+| `unsupported_effect:move:to:battlefield` | 3 | **0** (→ 4 familles nommées) |
+| `unsupported_node:optional:move` | 9 | 9 |
+| `targeting_effect:move:*` | 8 | 8 |
+
+<a id="cpu-73"></a>
+### La remesure CPU contre CPU
+
+`Lux Proving Grounds / Garen Proving Grounds`, 30 parties, graines 1..30, `deck_plan` des deux
+côtés — **identique graine par graine**, avant et après les deux tranches :
+
+| | avant | après |
+|---|---|---|
+| Victoires | 24 / 6 | 24 / 6 |
+| Pas au total | 12 645 | 12 645 |
+| Demi-tours | 17 / 40 / 23.7 / σ 4.9 | 17 / 40 / 23.7 / σ 4.9 |
+| Cartes jouées | 539 | 539 |
+| Choix de cible | 57 | 57 |
+| Résolutions | 351 | 351 |
+
+**Aucune des deux listes ne porte de `move` à destination choisie**, donc la paire de référence ne
+bouge pas d'un pas — ce que le point 11 du cadrage demandait de dire.
+
+<a id="le-gel"></a>
+### LE GEL — ce que la T3 a trouvé, et que ni les 2 548 tests ni la paire de référence ne voyaient
+
+**Une partie sur trois graines ne finissait plus**, et rien de vert ne le disait : la paire de
+référence est identique au pas près (aucune de ses deux listes ne porte de `move` à destination
+choisie), et aucun test unitaire ne déroule une partie entière. Le défaut n'apparaît qu'en
+**jouant** la carte que cette task ouvre.
+
+**Mesuré, A/B décisif sur `Kennen Miracle Yt / Zed Look At The Moves`, graine 1 :**
+
+| | une partie |
+|---|---|
+| avec l'ancien refus (`move:to:none`) | **2,4 s**, 1/1 terminée, 288 pas |
+| avec la T1 telle qu'écrite | **jamais** — tuée à 180 s, 98 % CPU, 2,7 Gio et croissant |
+| avec le correctif | **3,7 s**, 1/1 terminée, 404 pas, **3 `move` résolus** |
+
+**La cause est une règle, et elle était écrite** : la **321** dit « *A cleanup cannot occur during a
+Resolution* ». `chooseLocation()` appelait `RiftboundTriggerDetector::detect()` après la réponse —
+recopié de `chooseDiscard()`, où c'est sûr —, or la résolution n'est **pas finie** : l'item est
+encore sur la Chain, arrêté au rang du `move`. `detect()` pose les capacités déclenchées **au-dessus**
+de lui, donc `topChainItem()` cesse de désigner celui que la suspension nomme, la reprise résout le
+mauvais item, et la 449.1 se repose au rang 0 du premier — indéfiniment.
+
+Le journal le dit en une ligne : **3 732 lignes `rule = 449.1` pour un seul `p1:ogn-173-298:0`**, la
+case alternant `base` et `battlefield:0` — `first_location` prenant la première offerte, qui est la
+Base depuis un Battlefield et `battlefield:0` depuis la Base.
+
+**Ce qui distingue la défausse** : la 422.1.b crie **sans** rendre de Cleanup Outstanding, donc rien
+n'y est posé sur la Chain. La 453, elle, fait les deux. Recopier un site sans relire ce que sa règle
+rend Outstanding est exactement ce que ce défaut a coûté.
+
+Le garde est une **lecture de source**, la stance de `#cleanup-pendant-resolution` :
+`CleanupTimingTest::test_a_location_answer_drains_no_trigger_while_the_resolution_is_open()`.
+
+<a id="cpu-73-caitlyn"></a>
+### La paire qui joue `Ride the Wind` — 30 parties, avant et après
+
+**Aucun deck du corpus ne porte `Caitlyn, Patrolling`** (mesuré au `grep` sur les 36 listes), donc
+le repli du cadrage s'applique : la paire mesurée est celle qui porte le plus de copies de
+`Ride the Wind` — `Kennen Miracle Yt` (3 exemplaires) contre `Zed Look At The Moves` (2).
+
+| | avant | après |
+|---|---|---|
+| Victoires | 21 / 9 | 21 / 9 |
+| Terminées | 30/30 | 30/30 |
+| Pas au total | 10 478 | **11 262** |
+| Cartes jouées | 304 | **369** |
+| Résolutions | 373 | **444** |
+| `move` résolus | **0** | **73** |
+| `ready` résolus | **0** | **73** |
+| Demi-tours | 17 / 41 / 22.4 / σ 5.4 | 17 / 39 / 22.4 / σ 4.9 |
+
+**`move` et `ready` à 73 chacun, c'est le combo lu des deux bouts** : `Ride the Wind` est le seul
+`move` de ces deux listes, et son second pas se lie au premier (`boundToStep`). Les deux compteurs
+ne peuvent pas diverger sans qu'une liaison soit cassée.
+
+**La case retenue est la première offerte**, et c'est l'aveu que `first_location` porte dans son
+nom : depuis un Battlefield elle renvoie l'unité à sa **Base** (450, 451 non déclenchés), c'est-à-dire
+le contraire de ce que le sort sert à faire. Le taux de victoire ne bouge pas (21-9 des deux côtés) —
+ce que la carte ajoute est joué, pas bien joué.
+
+### Les écarts au cadrage, nommés
+
+| Point du cadrage | Ce qui est écrit | Pourquoi |
+|---|---|---|
+| « la paire de Caitlyn » | **aucun deck du corpus ne porte `Caitlyn, Patrolling`** — le repli du cadrage s'applique (`#cpu-73-caitlyn`) | Le combo de la task-69 `#caitlyn` reste **non confronté**, et ce qui le débloquerait est une liste, pas une ligne de code |
+| point 8, « une destination liée se DÉRIVE » | **refusée par famille**, avec son compte | Mesuré : les deux familles dérivables n'ont **aucune carte au premier refus**, donc l'exécuteur aurait été écrit pour zéro entrante. Le refus nommé rend le chantier cadrable au lieu de le rendre invisible |
+| point 9, « un `toZone.location.filter` restreint les candidates » | **refusé**, `move:to:battlefield:chosen` (2 cartes) | Il demande un prédicat de Location — `is_open`, `containsFilter`, un `controllerRef` — c'est-à-dire un second évaluateur à côté de celui des cibles. Deux cartes, et il vaut sa propre tranche |
+| point 10, « si c'est bien la même lecture, la brancher » | **oui pour deux formes sur trois** | La forme nue et le « *from here* » sont exactement `atBattlefield` et `atSourceLocation` ; une origine qui nomme un Battlefield **particulier** n'a aucun champ qui la dise |
+| ⚖️ n°3, « `resolveObviousChoices()` n'a rien à trancher » | **vérifié et écrit en test** | En Duel la question a toujours au moins deux réponses, donc la 355.10.d.2 n'a aucun occupant. La borne est éprouvée quand même, pour le jour d'un filtre de T2 |
+| `make js-test` | **aucune ligne de JS ni de CSS** | La porte navigateur est une remontée au design, `.agent/plateau.md#nommer-une-case-en-resolution` |

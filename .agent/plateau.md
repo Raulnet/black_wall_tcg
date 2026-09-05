@@ -223,6 +223,33 @@ réponse qui ne désigne personne. Trois questions à trancher, et elles rejoign
 `keeps_top_card` répond `keep` à 100 % des prédictions (52 sur 52, mesuré) — un parcours de
 navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
 
+<a id="nommer-une-case-en-resolution"></a>
+**LA PORTE NAVIGATEUR D'UNE DESTINATION N'EXISTE PAS** (task-73 T1, **zéro ligne de JS écrite**).
+Le moteur sert une attente `choice` dont les candidates ne sont **ni des cartes ni des rangs** mais
+des **cases du Board** (449.1) — `detail = {stepIndex, source, locations[{id, index, name}]}`,
+l'action `location:{stepIndex}:{id}` —, et aucun module de cet écran ne sait y répondre :
+`discard.js` glisse une carte de la main vers le Trash, `target.js` désigne un objet, et une case
+n'est ni l'un ni l'autre. Trois questions à trancher :
+
+- **où l'on clique.** Une destination est une case que l'écran dessine déjà (`.rb-bd__bf`, la Base),
+  donc c'est la première attente de ce dossier dont les candidates sont des **conteneurs** et non
+  des cartes. `.fx-target` a été écrite pour une carte du plateau (`#cibler-au-clic`) et sert déjà
+  une carte de main : ce serait un **quatrième** contexte, et le premier sans carte du tout ;
+- **avec quoi ça se confond.** L'écran porte déjà un geste vers une case — le Standard Move
+  (`move:{instance}:{location}`, glissé et menu contextuel) — et c'est le **même vocabulaire**
+  d'identifiant pour une question qui n'est pas la même : là on choisit *quelle unité* bouge, ici
+  le moteur l'a déjà choisie et demande *où*. La discipline « la question ouverte gagne le nœud »
+  vaut donc une quatrième fois, sur une **case** au lieu d'une carte ;
+- **ce que la case dit d'elle-même.** `name` est servi pour un Battlefield et vaut `null` sur la
+  Base (141.1) : l'écran doit nommer l'une sans inventer d'étiquette pour l'autre — et
+  `#deplacer-une-unite` note déjà qu'aucune affordance de destination n'existe dans le thème.
+
+**Aucun siège CPU n'y mènera dans une partie de la paire de référence**, et c'est mesuré :
+`Lux Proving Grounds / Garen Proving Grounds` rend 24-6 et 12 645 pas **identiques graine par
+graine** avant et après la task-73 — aucune des deux listes ne porte de `move` à destination
+choisie. `first_location` prendrait de toute façon la première case offerte, donc un parcours de
+navigateur ne verra jamais une destination *choisie* sans un plateau monté à la main.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

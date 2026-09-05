@@ -913,10 +913,22 @@ final readonly class RiftboundAdvanceSession
 
         $outcome = $this->playCard->chooseLocation($board, $seat, $policy->choose($view));
 
-        // 453 — le Move CRIE (`GameEvent::MoveCompleted`) et pose un Cleanup, donc ce drain-là
-        // n'est pas écrit d'avance : c'est le second de ce moteur dont on sait qu'il a une file à
-        // vider, après la défausse.
-        $triggered = $this->triggers->detect($board);
+        // <a id="ne-pas-drainer-ici"></a>
+        // **321 — AUCUN drain de déclenchements ici, et c'est la règle qui l'interdit** : « *A
+        // cleanup cannot occur during a Resolution* », or celle-ci n'est pas finie — l'item est
+        // encore sur la Chain, arrêté au rang du `move`. La 453 fait bien crier le Move
+        // (`GameEvent::MoveCompleted`) et rend un Cleanup Outstanding, mais c'est le pas de moteur
+        // qui SUIT la reprise qui les videra.
+        //
+        // **Le drainer ici est un GEL, mesuré** : `detect()` pose les capacités déclenchées sur la
+        // Chain, donc **au-dessus** de l'item suspendu. `topChainItem()` cesse alors de désigner
+        // celui que la suspension nomme, la reprise résout le mauvais item, et la 449.1 se repose
+        // au rang 0 du premier — indéfiniment. Une partie `Kennen Miracle Yt / Zed Look At The
+        // Moves` y a bouclé sur 3 732 résolutions d'un seul `Ride the Wind`, la case alternant
+        // `base` et `battlefield:0` (task-73 T3).
+        //
+        // **Ce n'est PAS l'écart de la défausse** (`chooseDiscard()` `#jeter-la-mauvaise`) : la
+        // 422.1.b crie sans rien rendre Outstanding, donc rien n'y est posé sur la Chain.
         $snapshot = $this->writer->write($session, $board);
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
@@ -938,9 +950,7 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $policy->name(),
-            detail: $triggered === []
-                ? $outcome->detail
-                : [...$outcome->detail, 'triggered' => $triggered],
+            detail: $outcome->detail,
         );
     }
 

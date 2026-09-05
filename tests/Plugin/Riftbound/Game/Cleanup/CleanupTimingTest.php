@@ -398,6 +398,56 @@ final class CleanupTimingTest extends TestCase
     }
 
     /**
+     * <a id="pas-de-drain-sous-une-suspension"></a>
+     * **321 — une réponse qui laisse la résolution OUVERTE ne draine aucun déclenchement**, et
+     * c'est un GEL mesuré qui a écrit ce test (task-73 T3).
+     *
+     * ```
+     * 321. A cleanup cannot occur during a Resolution.
+     * ```
+     *
+     * `RiftboundAdvanceSession` porte **quatre** réponses à une attente `choice`, et elles ne sont
+     * pas dans le même état vis-à-vis de la 321 :
+     *
+     * | Réponse | La résolution est-elle finie ? | Draine-t-elle ? |
+     * |---|---|---|
+     * | `chooseDiscard()` (422.1.a, 436.1) | non — mais la 422.1.b crie **sans** rendre de Cleanup Outstanding | oui, et c'est sûr |
+     * | `chooseMode()` (355.3) | l'item est encore **Pending** : rien n'a résolu | — |
+     * | `chooseLocation()` (449.1) | **non** — l'item est arrêté au rang du `move` | **NON** |
+     *
+     * Ce que la troisième a coûté avant ce garde : `RiftboundTriggerDetector::detect()` pose les
+     * capacités déclenchées sur la Chain, donc **au-dessus** de l'item suspendu. `topChainItem()`
+     * cesse alors de désigner celui que la suspension nomme, la reprise résout le mauvais item, et
+     * la 449.1 se repose au rang 0 du premier — indéfiniment. Une partie
+     * `Kennen Miracle Yt / Zed Look At The Moves` y a bouclé sur **3 732** résolutions d'un seul
+     * `Ride the Wind` (ogn-173-298), la case alternant `base` et `battlefield:0`.
+     *
+     * **Le garde est une lecture de SOURCE**, la stance de `#cleanup-pendant-resolution` juste
+     * au-dessus : le comportement se mesure sur une partie entière, la forme se vérifie ici — et
+     * c'est la forme qui empêchera la prochaine réponse de résolution de rouvrir le gel.
+     */
+    public function test_a_location_answer_drains_no_trigger_while_the_resolution_is_open(): void
+    {
+        $source = file_get_contents(
+            \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php',
+        );
+
+        self::assertIsString($source);
+
+        $start = strpos($source, 'private function chooseLocation(');
+        self::assertIsInt($start, 'la réponse de la 449.1 a été renommée — relisez ce garde');
+
+        $end = strpos($source, "\n    /**", $start);
+        self::assertIsInt($end);
+
+        self::assertStringNotContainsString(
+            'triggers->detect(',
+            substr($source, $start, $end - $start),
+            'rule 321 : la résolution est encore ouverte, le drain appartient au pas suivant',
+        );
+    }
+
+    /**
      * Les fichiers du moteur et de la session, lus une fois.
      *
      * Le balayage porte sur des dossiers et non sur la liste de `SITES`, sans quoi il ne pourrait

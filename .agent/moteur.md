@@ -47,7 +47,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
 | `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) | `first_legal_target` |
-| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` |
+| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
 
@@ -214,11 +214,11 @@ gagne le mot-clef) s'y ajoutera de la même façon le jour où la `FacedownZone`
 
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
 l'instruction au lieu de l'exécuter, le plateau porte l'arrêt (`SuspendedResolution`, schéma 1.15) et
-`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des six arrêts**
-est ouvert (`SuspensionStage`, schéma 1.31) — six moments écrivent le même objet, donc rien d'autre
-ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand deux zones privées posent la
-même question. Ce qui reste NON payé de la 419.3 est le **paiement** en cours de résolution et le
-**rejeu depuis une zone**, tous deux sans occupant exécutable.
+`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des sept arrêts**
+est ouvert (`SuspensionStage`, schéma 1.34) — sept moments écrivent le même objet, donc rien d'autre
+ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand plusieurs questions se
+posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **paiement** en cours de
+résolution et le **rejeu depuis une zone**, tous deux sans occupant exécutable.
 
 **Ce que la 436.1 ajoute au genre `choice`** : `[Vision]` (817) et les 26 nœuds `predict` du corpus
 font regarder le dessus du **Main Deck** (108.2.a) et choisir ce qu'on y recycle (416) —
@@ -228,6 +228,43 @@ là où la 422.4 impose l'inverse. Rien des cartes regardées n'est stocké — 
 l'envoie au fond, donc le dessus se referme tout seul. Les trois mots-clefs synthétisés de la
 task-61 (`[Hunt]` 823, `[Quick-Draw]` 819, `[Vision]` 817), leurs sujets et leurs écarts nommés :
 [task-61](../docs/tasks/task-61-hunt-quick-draw-vision.md).
+
+<a id="la-destination-dun-move"></a>
+**Ce que la 449.1 ajoute au genre `choice`** : un `move` dont la carte n'écrit pas la destination
+fait NOMMER une case au contrôleur, en pleine résolution — `SuspensionStage::Location` (schéma 1.34,
+[ADR 0046](../docs/adr/0046-schema-1-34-location-en-resolution.md)), un énumérateur à lui
+(`RiftboundLocationChoice`), et l'action `location:{rang}:{id}` en vocabulaire de `PlayLocation`.
+C'est la **seule** des cinq sources du genre dont la réponse ne désigne aucun objet : `choice:`
+porte une instance, `mode:` un rang de branche, celle-ci une **case** (446.1) — et rien n'y est
+masqué, le Board étant public (107.1.d).
+
+**Ce que la 446.1 laisse viser est toute Location du Board SAUF l'origine**, Battlefield vers
+Battlefield compris et **sans** `[Ganking]` : la 144.4 borne le *Standard* Move (420.2.b, 448), pas
+un Move par effet, et la 810.1.c.1 ne parle que du premier. `destinationsByInstruction()` est donc
+écrite à côté de `destinations()` et jamais à sa place — les trois gardes du geste discrétionnaire
+(le moment 144.1, le coût 144.2, la liste 144.4) ne bornent aucun Move par effet
+(`StandardMove` `#pas-la-144-4`). **En Duel la question a toujours au moins deux réponses**, donc
+la 355.10.d.2 n'a ici aucun occupant.
+
+**Rien de la destination n'est stocké** : les cases se relisent du Board depuis l'origine
+**courante** de l'unité à chaque question, et `EffectExecutor::destinationsForStep()` en est le
+lecteur **unique** — l'arrêt, l'énumérateur et la garde d'exécution le consultent tous les trois.
+L'exécution passe par le **même** `byInstruction()` que la Base, donc Contested (450), le Showdown
+(451), le Combat (452) et le cri de la 453 sont gratuits.
+
+<a id="pas-de-drain-sous-une-resolution-ouverte"></a>
+**UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT** (321, « *A cleanup
+cannot occur during a Resolution* »). `detect()` pose les capacités déclenchées **sur la Chain**,
+donc au-dessus de l'item suspendu : `topChainItem()` cesse alors de désigner celui que la suspension
+nomme, la reprise résout le mauvais item, et la question se repose au rang 0 du premier —
+indéfiniment. **Ce n'est pas une hypothèse** : une partie a bouclé sur 3 732 résolutions d'un seul
+`Ride the Wind`, et ni les 2 548 tests ni la paire de référence ne le voyaient
+([task-73](../docs/tasks/task-73-move-vers-une-location-choisie.md#le-gel)).
+
+**Ce qui distingue la défausse, et c'est la règle qu'il faut relire avant de recopier un site** : la
+422.1.b crie **sans** rendre de Cleanup Outstanding, donc `chooseDiscard()` peut drainer ; la 453
+fait les deux. Un garde de source le tient (`CleanupTimingTest`
+`#pas-de-drain-sous-une-suspension`).
 
 **Ce que la 355.3 ajoute au genre `choice`** : le contrôleur d'un item **Pending** tranche une liste
 à puces avant tout ciblage, `SuspensionStage::Mode` se lit **avant** `Target` (un mode décide
@@ -294,12 +331,18 @@ qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chai
 
 Écarté nommément, avec ce qui le débloquerait :
 
-- **`move` vers un Battlefield CHOISI n'a pas de handler** : `EffectExecutor::moveToBase()` ne sait
-  rendre une unité qu'en base, donc « *Move a friendly unit* » (`Ride the Wind`, ogn-173-298 — « *and
-  ready it* », le combo de Caitlyn nommé dans la task-69 `#caitlyn`) et tout `move` à destination
-  désignée restent refusés. Ce qui le débloque est une **désignation de Location** dans une
-  résolution (la forme de `play:{instance}:{location}`, mais pour un effet), c'est-à-dire un
-  `choice` de plus sous `SuspensionStage`. **Réserve du plan 7** (décision Raulnet, 2026-09-05) ;
+- **une destination LIÉE reste refusée, et par famille** (task-73 T2). Une destination *choisie*
+  se demande désormais (`#la-destination-dun-move`) ; ce qui reste dehors est une destination que le
+  nœud **dérive**, et le refus dit lequel des quatre travaux il faudrait : `ref:location_of_binding`
+  demande une table qui rende un **lieu** et non un rang de PAS, `ref:self_before_move` l'origine
+  d'un objet avant son propre Move (que rien ne stocke), `ref:event_param` une charge utile
+  qu'`EmittedEvent` n'a pas (task-71, famille F), et `:chosen` la question de la 449.1 avec un
+  **filtre de Location** par-dessus. Les deux premières n'ont **aucune carte au premier refus** —
+  leurs porteuses butent plus haut —, donc les écrire n'ouvrirait personne aujourd'hui ;
+- **une ORIGINE qui nomme un Battlefield particulier reste refusée** (`from:battlefield:chosen`,
+  1 carte). Les deux autres formes de `fromZone` se lisent en **restrictions de cible** (355.10.b,
+  359.3.f.1) plutôt qu'en propriétés du Move, ce que `TargetRequirement` exprimait déjà ; celle-ci
+  n'a aucun champ qui la dise, et l'ignorer offrirait une unité qui n'est pas au bon lieu ;
 - **`[Hidden]` est IGNORÉ** et la carte reste jouable normalement (811.3,
   [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)). La mécanique elle-même
   reste à écrire — le Hide (811.1.c), le `[Reaction]` gagné (811.6) et les restrictions de la
