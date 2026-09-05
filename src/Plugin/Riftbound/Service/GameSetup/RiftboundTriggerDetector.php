@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **Le moteur détecte, personne ne décide** (§50, 383.3) — ce qui vient de se produire, croisé avec
@@ -733,7 +734,99 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        if ($listener->requiresABattlefield() && !$this->atABattlefield($board, $source, $listener, $event)) {
+            return false;
+        }
+
+        if (!$this->underTheRightCircumstances($board, $source, $listener)) {
+            return false;
+        }
+
         return !$listener->filtersTheObject() || $this->passesFilter($board, $listener, $event);
+    }
+
+    /**
+     * <a id="au-battlefield"></a>
+     * **141.1.a.1 — l'objet de l'événement est-il à UN Battlefield ?** Le lieu fermé du schéma
+     * 2.155, confronté au plateau plutôt que porté par l'événement.
+     *
+     * **Le lieu se lit APRÈS COUP, et c'est ce qui rend la moitié de la famille lisible.**
+     * `StandardMove` crie `move_completed` (453) une fois l'unité déplacée, donc « *When I move TO
+     * a battlefield* » se vérifie en demandant au plateau où elle est **maintenant** — pas de champ
+     * de plus, pas de seconde source de vérité. Son miroir « *move FROM a battlefield* » n'a pas
+     * cette chance et est refusé à la compilation (`RiftboundEffectCompiler` `#direction-from`) :
+     * l'unité n'y est plus, et rien n'a noté d'où elle venait.
+     *
+     * **`Boardgame::locationOf()` et rien d'autre** : le même balayage que le ciblage (359.3.f.1)
+     * et les passives amies (363) interrogent déjà, ce qui est `#jamais-deux-listes` posé sur une
+     * question de lieu — deux balayages qui finiraient par ne plus coïncider répondraient « aucune
+     * cible » d'un côté et « ce déclenchement part » de l'autre.
+     *
+     * **740.1.a — « *other than mine* » EXIGE que la source ait un « mien ».** Une source qui n'est
+     * à aucun Battlefield n'a pas de Battlefield à exclure, donc la restriction n'a **aucun
+     * référent** et l'instruction est ignorée (359.3.f.2.a) : `false`, jamais « tous les autres ».
+     * Répondre « tout Battlefield est autre que le mien » ferait partir `Volibear, Imposing` depuis
+     * sa base, ce que sa parenthèse imprimée dément (« *Bases are not battlefield.* »).
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function atABattlefield(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $event,
+    ): bool {
+        $prefix = ZoneId::Battlefield->value . ':';
+        $where = $event->sourceInstanceId === null ? null : $board->locationOf($event->sourceInstanceId);
+
+        if ($where === null || !str_starts_with($where, $prefix)) {
+            return false;
+        }
+
+        if (!$listener->excludesTheSourcesBattlefield()) {
+            return true;
+        }
+
+        $mine = $board->locationOf($source['selfInstanceId']);
+
+        return $mine !== null && str_starts_with($mine, $prefix) && $mine !== $where;
+    }
+
+    /**
+     * <a id="circonstances"></a>
+     * **Les deux CIRCONSTANCES que ce moteur évalue** (schéma 2.156) — de qui est le tour (306.1)
+     * et quelle fenêtre est ouverte (308.1, 464). Les quatre autres genres ne parviennent jamais
+     * ici : ils font refuser la carte à la compilation (`RiftboundEffectCompiler` `#deux-genres`),
+     * ce qui est la garantie que `TriggerListener` `#pourquoi-typé` énonce — un écouteur ne
+     * transporte que de l'évaluable.
+     *
+     * **Le tour se compare au CONTRÔLEUR et jamais à un siège écrit** : la grammaire dit
+     * `self`/`opponent` parce que 740.1.a fait lire tout filtre relativement à sa source, et c'est
+     * ici, la source sous la main, que le siège se résout.
+     *
+     * **`combat` demande le Showdown ET son état** : la 464 fait du Combat une étape DANS un
+     * Showdown (308.1), donc « *die in combat* » exige les deux et « *during a showdown* » n'exige
+     * que le premier. Les confondre ferait partir `Draven, Audacious` sur un Showdown qui n'a
+     * jamais donné de Combat.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function underTheRightCircumstances(Boardgame $board, array $source, TriggerListener $listener): bool
+    {
+        if ($listener->turnOwner !== null) {
+            $isOwnTurn = $board->turnPlayerIndex() === $source['controllerIndex'];
+            if ($isOwnTurn !== ($listener->turnOwner === 'self')) {
+                return false;
+            }
+        }
+
+        if ($listener->window === null) {
+            return true;
+        }
+
+        $showdown = $board->showdown();
+
+        return $showdown !== null && ($listener->window !== 'combat' || $showdown->isCombat());
     }
 
     /**

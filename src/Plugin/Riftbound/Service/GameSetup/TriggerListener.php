@@ -55,6 +55,8 @@ final readonly class TriggerListener
      * @param list<string>        $cardTypeIds  les classifications acceptables de l'objet, `[]` si le sujet n'en restreint aucune
      * @param array<string, int>  $statFloors   `stat => minimum`, le `>=` de la 383 sur un coût imprimé
      * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
+     * @param string|null $turnOwner `self`/`opponent` — la 306.1 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
+     * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
      */
     public function __construct(
         public int $abilityIndex,
@@ -65,6 +67,8 @@ final readonly class TriggerListener
         public array $cardTypeIds = [],
         public array $statFloors = [],
         public bool $requiresEmpowered = false,
+        public ?string $turnOwner = null,
+        public ?string $window = null,
     ) {
     }
 
@@ -110,6 +114,8 @@ final readonly class TriggerListener
             $this->cardTypeIds,
             $this->statFloors,
             requiresEmpowered: true,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
         );
     }
 
@@ -120,11 +126,34 @@ final readonly class TriggerListener
 
     /**
      * L'événement doit-il être arrivé **à cette source-ci** ? Voir `#source`.
+     *
+     * <a id="pas-battlefield"></a>
+     * **`battlefield` N'EN EST PAS, et c'est toute la différence entre les deux lieux** : « *here* »
+     * est la Location de la SOURCE (359.3.f.1), donc le fait doit la concerner ; « *a
+     * battlefield* » (141.1.a.1) est n'importe lequel, donc le fait ne concerne la source ni de
+     * près ni de loin — `Ribbon Dancer` bouge VERS un lieu qu'elle ne connaissait pas une seconde
+     * plus tôt. Les ranger ensemble ferait qu'aucune carte de la famille ne partirait jamais.
      */
     public function requiresTheSource(): bool
     {
         return $this->object === TriggerSubject::OBJECT_SELF
             || $this->location === TriggerSubject::LOCATION_HERE;
+    }
+
+    /**
+     * <a id="circonstances"></a>
+     * Le lieu de l'événement doit-il être **un Battlefield** (141.1.a.1) ?
+     */
+    public function requiresABattlefield(): bool
+    {
+        return $this->location === TriggerSubject::LOCATION_BATTLEFIELD
+            || $this->location === TriggerSubject::LOCATION_OTHER_BATTLEFIELD;
+    }
+
+    /** Et ce Battlefield doit-il être AUTRE que celui de la source (740.1.a) ? */
+    public function excludesTheSourcesBattlefield(): bool
+    {
+        return $this->location === TriggerSubject::LOCATION_OTHER_BATTLEFIELD;
     }
 
     /**

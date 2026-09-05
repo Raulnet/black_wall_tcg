@@ -210,6 +210,22 @@ final readonly class RiftboundEffectCompiler
     public const MATCHABLE_ROLES = [self::CONTROLLER_ROLE, self::SELF_ROLE];
 
     /**
+     * Les LIEUX que le détecteur sait confronter — `TriggerSubject::LOCATION_*`, schéma 2.155.
+     *
+     * `any` (rien à confronter) et `here` (359.3.f.1) sont là depuis la task-04 ; `battlefield`
+     * (141.1.a.1) et `other_battlefield` (740.1.a) entrent avec la task-71 parce que
+     * `Boardgame::locationOf()` répond aux deux sans un champ de plus — c'est le même balayage que
+     * le ciblage et les passives amies interrogent déjà (`#jamais-deux-listes`). Ce qui reste
+     * dehors est `unrecorded`, qui n'est pas un lieu mais un aveu.
+     */
+    public const MATCHABLE_LOCATIONS = [
+        TriggerSubject::LOCATION_ANY,
+        TriggerSubject::LOCATION_HERE,
+        TriggerSubject::LOCATION_BATTLEFIELD,
+        TriggerSubject::LOCATION_OTHER_BATTLEFIELD,
+    ];
+
+    /**
      * **383.2.a — le seul `trigger.logic` que ce moteur sache lire** (`#or-nest-pas-une-logique`).
      *
      * Il n'y en a que deux au schéma, et le second (`and`) est refusé par son nom : voir
@@ -1909,26 +1925,23 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        if (!in_array($location, [TriggerSubject::LOCATION_ANY, TriggerSubject::LOCATION_HERE], true)) {
+        if (!in_array($location, self::MATCHABLE_LOCATIONS, true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
         }
 
-        // Une CIRCONSTANCE lue et non évaluée refuse la carte, NOMMÉE PAR SON GENRE
-        // (`EffectCompilationRefusal::UnsupportedTriggerRestriction` `#par-famille`). C'est
-        // `UNREPRESENTED_FIELDS` (`#tout-ou-rien`) appliqué au sujet, et il faut le lire dans ce
-        // sens-là : la grammaire dit PLUS depuis le schéma 2.156, donc `Darius, Trifarian`
-        // (« *your second card in a turn* ») a un sujet parfaitement lisible — et le laisser passer
-        // le ferait partir à CHAQUE carte jouée. Une grammaire plus juste ne fait pas jouer le
-        // moteur davantage ; elle lui donne de quoi refuser en disant quoi.
-        $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
-        foreach ($restrictions as $restriction) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedTriggerRestriction,
-                is_array($restriction) && is_string($restriction['kind'] ?? null)
-                    ? $restriction['kind']
-                    : 'unnamed',
-            );
+        // <a id="direction-from"></a>
+        // 453 — **`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT.**
+        // `StandardMove` crie `move_completed` avec le seul `instanceId` de l'unité, et
+        // `EmittedEvent` ne porte qu'un siège, un objet et des participants : ni origine, ni
+        // destination. « *When I move TO a battlefield* » se lit donc après coup sur le plateau
+        // (l'unité y EST), et « *When I move FROM a battlefield* » ne se lit nulle part — elle n'y
+        // est plus, et rien n'a noté d'où elle venait. Refusé nommément plutôt que rendu inerte :
+        // une capacité qui ne part jamais sans que rien ne le dise est ce que `#grain` interdit.
+        if (($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
         }
+
+        [$turnOwner, $window] = $this->circumstances($subject);
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
         // pas plus haut parce que c'est la PAIRE qui décide, et que le compte reste `role:self`.
@@ -1937,7 +1950,15 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($object === TriggerSubject::OBJECT_SELF || $object === TriggerSubject::OBJECT_ANY) {
-            return new TriggerListener($abilityIndex, $events, $role, $object, $location);
+            return new TriggerListener(
+                $abilityIndex,
+                $events,
+                $role,
+                $object,
+                $location,
+                turnOwner: $turnOwner,
+                window: $window,
+            );
         }
 
         if ($object !== TriggerSubject::OBJECT_FILTERED) {
@@ -1954,7 +1975,78 @@ final readonly class RiftboundEffectCompiler
             $location,
             $cardTypeIds,
             $statFloors,
+            turnOwner: $turnOwner,
+            window: $window,
         );
+    }
+
+    /**
+     * Les CIRCONSTANCES que ce moteur sait évaluer — **deux genres sur six**, et les quatre autres
+     * refusés par leur nom (`EffectCompilationRefusal::UnsupportedTriggerRestriction`
+     * `#par-famille`).
+     *
+     * <a id="deux-genres"></a>
+     * ## Pourquoi ces deux-là, et pas par facilité
+     *
+     * Le critère est celui de `filter()` un cran plus bas : **une circonstance entre si le plateau
+     * la porte déjà**, jamais si on peut l'approcher. `turn_owner` se lit sur
+     * `Boardgame::turnPlayerIndex()` (306.1) et `window` sur `Boardgame::showdown()` plus
+     * `Showdown::isCombat()` (308.1, 464) — deux lectures qui existaient avant cette tranche et
+     * dont aucune n'a demandé un champ de plus.
+     *
+     * Les quatre autres demandent chacune quelque chose que rien ne produit : un **compteur par
+     * tour** pour `ordinal` (donc un état stocké, donc un schéma de snapshot), un `[Hidden]` pour
+     * `origin` (811, sans producteur), le compte des unités d'un camp **à l'instant du fait** pour
+     * `designation` (464.2.c), et une charge utile d'événement plus riche que le siège, l'objet et
+     * les participants d'`EmittedEvent` pour `event_qualifier`.
+     *
+     * **La circonstance est lue relativement au CONTRÔLEUR** (740.1.a) et pas à un siège absolu,
+     * ce qui est la raison pour laquelle la grammaire écrit `self`/`opponent` : c'est le détecteur
+     * qui résout le siège, avec la source sous la main.
+     *
+     * @param array<string, mixed> $subject
+     * @return array{0: string|null, 1: string|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function circumstances(array $subject): array
+    {
+        $turnOwner = null;
+        $window = null;
+
+        $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
+        foreach ($restrictions as $restriction) {
+            if (!is_array($restriction) || !is_string($restriction['kind'] ?? null)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'unnamed');
+            }
+
+            $value = match ($restriction['kind']) {
+                'turn_owner' => $restriction['player'] ?? null,
+                'window' => $restriction['window'] ?? null,
+                default => throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                    $restriction['kind'],
+                ),
+            };
+
+            // Une valeur hors de ce que le genre déclare est refusée sous le genre : la garde
+            // du vocabulaire fermé vit dans le schéma et dans son test de corpus, et un `match`
+            // qui retomberait ici sans le dire réintroduirait le silence qu'on retire.
+            if (!is_string($value)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                    $restriction['kind'],
+                );
+            }
+
+            if ($restriction['kind'] === 'turn_owner') {
+                $turnOwner = $value;
+            } else {
+                $window = $value;
+            }
+        }
+
+        return [$turnOwner, $window];
     }
 
     /**

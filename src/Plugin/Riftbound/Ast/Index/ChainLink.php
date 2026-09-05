@@ -63,7 +63,11 @@ final readonly class ChainLink
     /** Une restriction écrite démontre que ce fournisseur ne déclenche pas cet écouteur. */
     public const NOMINAL = 'nominal';
 
-    /** Une restriction existe et l'artefact ne la représente pas. */
+    /**
+     * Une restriction existe et **cette comparaison ne la tranche pas** — soit l'artefact ne la
+     * représente pas (`unrecorded`), soit il la représente et la trancher demanderait un plateau
+     * (`#restreint-mais-inconfrontable`, depuis les schémas 2.155/2.156).
+     */
     public const INDETERMINATE = 'indeterminate';
 
     /**
@@ -188,6 +192,26 @@ final readonly class ChainLink
         // Le corpus DIT qu'une restriction existe sans la porter : ni `any` ni une démonstration.
         if (($subject['object'] ?? 'unrecorded') === 'unrecorded'
             || ($subject['location'] ?? 'unrecorded') === 'unrecorded') {
+            return self::INDETERMINATE;
+        }
+
+        // <a id="restreint-mais-inconfrontable"></a>
+        // **UNE RESTRICTION ÉCRITE QUE CETTE COMPARAISON NE SAIT PAS TRANCHER RESTE UN DOUTE**, et
+        // c'est ce qui empêche la task-71 de transformer des `indeterminate` en `practical` sans
+        // rien démontrer. Deux formes depuis les schémas 2.155 et 2.156 :
+        //
+        // - une CIRCONSTANCE (`restrictions[]`) — « *on an opponent's turn* », « *in combat* » : ce
+        //   sont des faits de PARTIE, et cette comparaison ne connaît que deux artefacts ;
+        // - un LIEU nommé (`battlefield`, `other_battlefield`) — savoir si le fournisseur peut
+        //   faire survenir l'événement À un Battlefield demande un plateau, pas un artefact.
+        //
+        // Les deux répondent `indeterminate` et non `practical`, parce que `practical` affirme
+        // « rien ne l'interdit » : l'affirmer d'une restriction qu'on n'a pas lue serait exactement
+        // l'inverse de ce que ce niveau existe pour dire. La grammaire les ENREGISTRE désormais
+        // (c'est le gain de la task-71) ; les CONFRONTER est un autre travail, et il demande le
+        // moteur de partie plutôt que l'index.
+        if (($subject['restrictions'] ?? []) !== []
+            || \in_array($subject['location'] ?? null, ['battlefield', 'other_battlefield'], true)) {
             return self::INDETERMINATE;
         }
 

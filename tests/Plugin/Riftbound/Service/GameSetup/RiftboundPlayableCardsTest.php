@@ -223,11 +223,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
         'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
         'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
-        // Task-71 (schéma 2.155) : « *when you defend AT A BATTLEFIELD* ». Son lieu est
-        // désormais LU par la grammaire (`location: battlefield`), donc elle a changé de CAMP —
-        // ce n'était plus un trou de pipeline mais une limite de ce moteur, et les deux
-        // compteurs de `EffectCompilationRefusal` `#plus-total` disent lequel.
-        'sfd-126-221' => 'unsupported_trigger:location:battlefield', // Loyal Pup
+        // Task-71 : « *when you defend AT A BATTLEFIELD, you may move me there* ». Son SUJET
+        // compile désormais entièrement — la grammaire lit le lieu (schéma 2.155,
+        // `location: battlefield`) et le détecteur le confronte à `Boardgame::locationOf()`
+        // (`RiftboundTriggerDetector` `#au-battlefield`) —, donc elle est refusée PLUS PROFOND,
+        // sur son EFFET. Deux motifs traversés en une task, et c'est le mouvement qu'on veut :
+        // un trou de pipeline devenu une limite de moteur, puis fermé.
+        'sfd-126-221' => 'unsupported_node:optional:move', // Loyal Pup
     ];
 
     /** Voir `#liste` — la mesure, pas une déclaration. */
@@ -615,6 +617,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-098-298',
         'ogn-100-298',
         'ogn-114-298',
+        // **Task-71 T3 — les CINQ entrantes de la famille A et des circonstances**, et elles
+        // entrent par leur SUJET et non par leur effet, ce qui est une première pour ces deux
+        // listes. `ogn-117-298`/`ogn-117a-298` et `ven-176-166` disent « *when you play a card ON
+        // AN OPPONENT'S TURN, play a token in your base* » — la 306.1, que `Boardgame` portait
+        // déjà ; `unl-003-219` (« *play me TO A BATTLEFIELD, deal 2…* ») et `unl-127-219`
+        // (« *when I move TO A BATTLEFIELD, gain 2 XP* ») disent un lieu (141.1.a.1), que
+        // `locationOf()` sait confronter. Aucune sortante.
+        'ogn-117-298',
+        'ogn-117a-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
@@ -666,6 +677,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-161-221',
         'sfd-229-221',
         'unl-002-219',
+        'unl-003-219',
         'unl-006-219',
         'unl-019-219',
         'unl-036-219',
@@ -686,6 +698,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-102-219',
         'unl-123-219',
         'unl-126-219',
+        'unl-127-219',
         'unl-153-219',
         'unl-158-219',
         'unl-161-219',
@@ -716,6 +729,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-118-166',
         'ven-122-166',
         'ven-123-166',
+        'ven-176-166',
         'ven-sp1-006',
     ];
 
@@ -834,6 +848,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-098-298',
         'ogn-100-298',
         'ogn-114-298',
+        'ogn-117-298',
+        'ogn-117a-298',
         'ogn-120-298',
         'ogn-130-298',
         'ogn-135-298',
@@ -888,6 +904,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-161-221',
         'sfd-229-221',
         'unl-002-219',
+        'unl-003-219',
         'unl-006-219',
         'unl-019-219',
         'unl-036-219',
@@ -910,6 +927,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-102-219',
         'unl-123-219',
         'unl-126-219',
+        'unl-127-219',
         'unl-153-219',
         'unl-158-219',
         'unl-161-219',
@@ -942,6 +960,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-118-166',
         'ven-122-166',
         'ven-123-166',
+        'ven-176-166',
         'ven-sp1-006',
     ];
 
@@ -1830,12 +1849,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'optional:deal_damage' => 2,
             'optional:discard' => 3,
             'optional:kill' => 3,
-            'optional:move' => 6,
+            // **+3 le 2026-09-05 (task-71 T3)** : trois écoutantes de la famille A — « *when I
+            // move to a battlefield* », « *when you defend at a battlefield* » — dont le SUJET
+            // compile désormais (schéma 2.155 lu par `#au-battlefield`) retombent sur leur
+            // « *you may move* », le premier obstacle suivant. Le même mouvement une neuvième
+            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
+            'optional:move' => 9,
             'optional:play' => 8,
             'optional:ready' => 1,
             'optional:recycle' => 1,
             'optional:return' => 5,
-            'optional:reveal' => 3,
+            // **+2 le 2026-09-05 (task-71 T3)**, même mouvement lu sur le sujet.
+            'optional:reveal' => 5,
             // **+1 le 2026-09-05 (task-70)** : `Zenith Blade` (ogn-262-298) n'est plus refusée sur
             // `unsupported_effect: stun`, donc elle retombe sur son « *you may move a friendly
             // unit* », le premier obstacle suivant. Le même mouvement une huitième fois, et c'est
@@ -1852,7 +1877,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // par la sorte de sa capacité, donc l'une d'elles retombe sur son `optional:choose`.
         // 38 → 39 avec la task-70, pour la même raison lue sur `unsupported_effect:stun` :
         // `Zenith Blade` retombe sur son `optional:sequence`.
-        self::assertSame(39, $counted, 'la somme est CLOSE : 38 cartes avant task-70, 39 après');
+        // 39 → 44 avec la task-71 T3, pour la même raison lue sur le SUJET d'un déclenchement :
+        // cinq écoutantes de la famille A que `trigger_subject_unknown` puis
+        // `unsupported_trigger: location:battlefield` retenaient plus haut retombent sur leur
+        // `optional`. C'est la première fois que ce compteur bouge à cause du sujet et non de
+        // l'effet, et c'est précisément ce que la task-71 déplace.
+        self::assertSame(44, $counted, 'la somme est CLOSE : 39 cartes avant task-71, 44 après');
     }
 
     /**

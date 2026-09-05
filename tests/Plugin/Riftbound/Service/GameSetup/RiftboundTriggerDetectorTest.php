@@ -88,6 +88,97 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * **141.1.a.1 — « *to a battlefield* » part quand l'objet Y EST, et pas autrement** (task-71).
+     *
+     * `Noxian Drummer` (« *When I move to a battlefield…* ») est la forme la plus fréquente de la
+     * famille : 16 cartes. Le lieu se lit APRÈS COUP sur le plateau parce que `move_completed`
+     * (453) est crié une fois l'unité déplacée — il n'a fallu **aucun** champ de plus sur
+     * l'événement, seulement `Boardgame::locationOf()`, que le ciblage interroge déjà.
+     *
+     * Les deux moitiés sont asserties, et la seconde est celle qui compte : une unité qui bouge
+     * vers sa BASE émet le même événement, et rien d'autre que le lieu ne l'en distingue.
+     */
+    public function test_a_battlefield_trigger_fires_only_when_the_object_is_at_a_battlefield(): void
+    {
+        $this->artifact('drummer', $this->trigger('move_completed', $this->subject('self', 'battlefield', 'to')));
+
+        $board = $this->board();
+        $board->setBattlefields([
+            new Battlefield($this->instance('bf:0', 'lieu', ZoneId::Battlefield)),
+            new Battlefield($this->instance('bf:1', 'lieu', ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt(0)->units->add($this->instance('p0:drummer', 'drummer', ZoneId::Battlefield));
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:drummer'));
+
+        self::assertCount(1, $this->detector()->detect($board));
+
+        // La contre-épreuve : la MÊME carte, le MÊME événement, à la Base. La 141.1.a.1 en fait
+        // l'autre Location d'une unité, et « a battlefield » n'en est pas une.
+        $atBase = $this->board();
+        $atBase->player(0)->base->add($this->instance('p0:drummer', 'drummer'));
+        $atBase->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:drummer'));
+
+        self::assertSame([], $this->detector()->detect($atBase));
+    }
+
+    /**
+     * **740.1.a — « *other than mine* » exige que la source AIT un « mien »** (task-71).
+     *
+     * `Volibear, Imposing` (« *When an opponent moves to a battlefield OTHER THAN MINE, draw 1* »,
+     * dont la parenthèse imprimée ajoute « *Bases are not battlefield.* »). Trois plateaux, trois
+     * réponses, et la troisième est celle qu'un raccourci aurait ratée : une source qui n'est à
+     * AUCUN Battlefield n'a pas de Battlefield à exclure, donc la restriction n'a aucun référent
+     * et l'instruction est ignorée (359.3.f.2.a) — jamais « tous les autres ».
+     */
+    public function test_another_battlefield_is_read_relatively_to_the_source(): void
+    {
+        $this->artifact('voli', $this->trigger('move_completed', $this->subject('any', 'other_battlefield', 'to')));
+
+        $elsewhere = $this->onTwoBattlefields('bf:0', 'bf:1');
+        self::assertCount(1, $this->detector()->detect($elsewhere), 'un AUTRE battlefield : ça part');
+
+        $sameOne = $this->onTwoBattlefields('bf:0', 'bf:0');
+        self::assertSame([], $this->detector()->detect($sameOne), 'le SIEN : ça ne part pas');
+
+        $sourceInBase = $this->board();
+        $sourceInBase->setBattlefields([new Battlefield($this->instance('bf:0', 'lieu', ZoneId::Battlefield))]);
+        $sourceInBase->player(0)->base->add($this->instance('p0:voli', 'voli'));
+        $sourceInBase->battlefieldAt(0)->units->add($this->instance('p1:qui', 'qui', ZoneId::Battlefield));
+        $sourceInBase->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p1:qui'));
+
+        self::assertSame([], $this->detector()->detect($sourceInBase), 'aucun « mien » : aucun référent');
+    }
+
+    /**
+     * **306.1 — de qui est le tour** (task-71, schéma 2.156, genre `turn_owner`).
+     *
+     * `Ionian Nightblade` (« *When you play a card ON AN OPPONENT'S TURN…* »). La circonstance est
+     * lue **relativement au contrôleur** (740.1.a) et pas à un siège écrit, ce qui est la raison
+     * pour laquelle la grammaire dit `opponent` et non `1` : le détecteur résout le siège, la
+     * source sous la main.
+     */
+    public function test_a_turn_owner_restriction_is_confronted_to_the_turn_player(): void
+    {
+        $this->artifact('nightblade', $this->trigger(
+            'card_played',
+            $this->subject('any', 'any', null, [['kind' => 'turn_owner', 'player' => 'opponent']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:nb', 'nightblade'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:autre'));
+
+        self::assertSame([], $this->detector()->detect($board), 'le tour du contrôleur : ça ne part pas');
+
+        $opponentsTurn = $this->board();
+        $opponentsTurn->player(0)->base->add($this->instance('p0:nb', 'nightblade'));
+        $opponentsTurn->advanceToNextTurn();
+        $opponentsTurn->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:autre'));
+
+        self::assertCount(1, $this->detector()->detect($opponentsTurn), 'le tour d’en face : ça part');
+    }
+
+    /**
      * **Le test anti-défaut** — voir `#anti-defaut`.
      */
     public function test_a_self_trigger_does_not_fire_when_another_card_is_played(): void
@@ -988,9 +1079,44 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function subject(string $object, string $location): array
+    /**
+     * Un plateau à deux Battlefields où `Volibear` occupe `$mine` et l'unité qui bouge `$where` —
+     * le montage minimal des trois réponses de `#other_battlefield`.
+     */
+    private function onTwoBattlefields(string $mine, string $where): Boardgame
     {
-        return ['object' => $object, 'filter' => null, 'location' => $location];
+        $board = $this->board();
+        $board->setBattlefields([
+            new Battlefield($this->instance('bf:0', 'lieu', ZoneId::Battlefield)),
+            new Battlefield($this->instance('bf:1', 'lieu', ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt((int) substr($mine, -1))->units
+            ->add($this->instance('p0:voli', 'voli', ZoneId::Battlefield));
+        $board->battlefieldAt((int) substr($where, -1))->units
+            ->add($this->instance('p1:qui', 'qui', ZoneId::Battlefield));
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p1:qui'));
+
+        return $board;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $restrictions
+     *
+     * @return array<string, mixed>
+     */
+    private function subject(
+        string $object,
+        string $location,
+        ?string $direction = null,
+        array $restrictions = [],
+    ): array {
+        return [
+            'object' => $object,
+            'filter' => null,
+            'location' => $location,
+            'direction' => $direction,
+            'restrictions' => $restrictions,
+        ];
     }
 
     /**
