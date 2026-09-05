@@ -103,6 +103,82 @@ final class TriggerSubjectClassifier
         [['from', 'here'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
     ];
 
+    /**
+     * The CIRCUMSTANCES a trigger clause restricts, canonical token by canonical token —
+     * `TriggerSubjectNode.restrictions` (schema 2.156), stripped from the END of the span and
+     * repeatedly, because a clause carries more than one ("When you play me FROM FACE DOWN ON
+     * YOUR TURN", Rebel Rouser unl-141-219).
+     *
+     * EVERY ENTRY IS A MEASURED LEFTOVER, exactly like `PLACE_PHRASES`, and the canonical forms
+     * are the tokenizer's own: "face down" lexes as `facedown zone`, "an attack" as `a attack`,
+     * "[Mighty] units" as `mighty unit`, "an activated ability" as `a activate ability`.
+     *
+     * WHY THEY ARE NOT `object` AND NOT `location`. A circumstance is neither WHAT the event
+     * happened to nor WHERE: "in combat" (Draven, Audacious sfd-148-221) says nothing about the
+     * dying unit and names no place. Widening `object` to hold them would make two questions one
+     * field - and adding an `unrecorded` per family would be the thing this change replaces.
+     *
+     * WHAT REMAINS JOURNALED AFTER THIS TABLE IS 38 CARDS OVER 17 PHRASINGS, MEASURED, and it
+     * decomposes into four things this grammar deliberately does not do:
+     *
+     *     20  a COMPOUND clause, 8 phrasings   "When you play me OR WHEN I HOLD",
+     *                                          "When I'm played AND WHEN I conquer"
+     *      7  a place outside the vocabulary   "a battlefield you control" (3), "from a
+     *                                          location" (2), "the board", "to a player's"
+     *      5  a condition on the SOURCE        "while I'm at a battlefield" (4),
+     *                                          "while your units have all 4 tags"
+     *      5  an event PARTICIPANT, not a place "an Equipment to me"
+     *      1  an object this grammar cannot say "an activated ability of a gear" - its
+     *                                          qualifier IS recorded, the ability is not
+     *
+     * THE COMPOUND FAMILY IS A SPLIT AND NOT A SUBJECT, and it is named here rather than forced:
+     * "When you play me or when I hold" is TWO triggered abilities in one printed sentence, so
+     * the answer is two `TriggerNode`s and not one node with a cleverer subject. The clause
+     * parser already splits on "or <verb>" and cannot on "or when <subject> <verb>"; making the
+     * classifier fake it would put a sentence splitter inside a field classifier, and the second
+     * event would still have nowhere to go.
+     *
+     * @var list<array{0: list<string>, 1: array<string, mixed>}> phrase, restriction node
+     */
+    private const RESTRICTION_PHRASES = [
+        // C - whose turn it is. 306.1 makes the Turn Player a fact the board carries.
+        [['on', 'a', "opponent's", 'turn'], ['kind' => 'turn_owner', 'player' => 'opponent']],
+        [['on', 'your', 'turn'], ['kind' => 'turn_owner', 'player' => 'self']],
+        // C - an open window. 308.1 (Showdown) and 464 (Combat) are two different ones.
+        [['during', 'a', 'showdown'], ['kind' => 'window', 'window' => 'showdown']],
+        [['in', 'combat'], ['kind' => 'window', 'window' => 'combat']],
+        // D - where the played card came from. 419.1.a's origin, read on the EVENT.
+        [['from', 'anywhere', 'other', 'than', 'your', 'hand'], ['kind' => 'origin', 'origin' => 'not_hand']],
+        [['from', 'facedown zone'], ['kind' => 'origin', 'origin' => 'facedown']],
+        [['from', 'hidden'], ['kind' => 'origin', 'origin' => 'hidden']],
+        // E - how the unit was designated. 464.2.c's Attacker/Defender, counted.
+        [['one', 'on', 'one'], ['kind' => 'designation', 'designation' => 'one_on_one']],
+        [['alone'], ['kind' => 'designation', 'designation' => 'alone']],
+        // F - a parameter of the event itself: what caused it, what it was done with, what state
+        // the place was in. Each is a reading the event's own payload would have to carry.
+        [['after', 'a', 'attack'], ['kind' => 'event_qualifier', 'qualifier' => 'after_attack']],
+        [['with', 'a', 'spell'], ['kind' => 'event_qualifier', 'qualifier' => 'with_spell']],
+        [['of', 'a', 'gear'], ['kind' => 'event_qualifier', 'qualifier' => 'of_gear']],
+        [['with', 'one', 'or', 'more', 'mighty', 'unit'],
+            ['kind' => 'event_qualifier', 'qualifier' => 'with_mighty_units']],
+        [['a', 'open', 'battlefield zone'], ['kind' => 'event_qualifier', 'qualifier' => 'open_battlefield']],
+        // B - an ordinal, in the one shape that trails the whole clause.
+        [['for', 'the', 'first', 'time', 'each', 'turn'], ['kind' => 'ordinal', 'n' => 1, 'scope' => 'turn']],
+    ];
+
+    /**
+     * The two ways the corpus writes "per turn" after an ordinal that sits INSIDE the noun
+     * phrase - "your SECOND card IN A TURN" (Draven, Bloodthirsty ogn-027-298), "your FIRST card
+     * EACH TURN" (Astral Heron ven-044-166). The scope trails, the number does not, so the two
+     * halves are read separately and only together do they make an `ordinal`.
+     *
+     * @var list<list<string>>
+     */
+    private const ORDINAL_SCOPES = [['each', 'turn'], ['in', 'a', 'turn']];
+
+    /** @var array<string, int> the ordinals the corpus prints, canonical */
+    private const ORDINAL_WORDS = ['first' => 1, 'second' => 2, 'third' => 3];
+
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
         private readonly ?AstDiscardJournal $journal = null,
@@ -118,6 +194,13 @@ final class TriggerSubjectClassifier
      */
     public function classify(array $subject, array $leftoverCanonical, array $leftoverRaw): array
     {
+        // THE CIRCUMSTANCES COME OFF FIRST, and the order is not free: "a friendly unit here with
+        // a spell FOR THE FIRST TIME EACH TURN" (The Dreaming Tree ogn-292-298) is an ordinal, a
+        // qualifier, a place and an object stacked in that order, and reading the place before the
+        // circumstances would leave "with a spell for the first time each turn" in front of it.
+        // Peeling from the OUTSIDE IN is what lets one clause carry four answers.
+        [$leftoverCanonical, $restrictions] = $this->stripRestrictions($leftoverCanonical);
+
         // A NAMED PLACE IS ONLY PEELED OFF IF WHAT REMAINS STILL READS AS AN OBJECT, and the
         // corpus taught this the expensive way: `Pyke, Returned` (unl-145-219) says "When an
         // enemy unit dies WHILE I'M AT A BATTLEFIELD", where "at a battlefield" is a condition
@@ -128,7 +211,7 @@ final class TriggerSubjectClassifier
         // confident and wrong, with the compteur going the right way.
         $named = $this->namedPlace($leftoverCanonical);
         if ($named !== null) {
-            $read = $this->readObject($named[0], $named[1], $named[2], $subject, $leftoverRaw);
+            $read = $this->readObject($named[0], $named[1], $named[2], $subject, $leftoverRaw, $restrictions);
             if ($read !== null) {
                 return $read;
             }
@@ -145,14 +228,19 @@ final class TriggerSubjectClassifier
             $words = [];
         }
 
-        $read = $this->readObject($words, $location, $direction, $subject, $leftoverRaw);
+        $read = $this->readObject($words, $location, $direction, $subject, $leftoverRaw, $restrictions);
         if ($read !== null) {
             return $read;
         }
 
+        // STILL PRICED, and this is the half of the change that must not be lost: a circumstance
+        // read does not make the OBJECT read. "an activated ability of a gear" (Prize of Progress
+        // sfd-075-221) now carries its qualifier and still cannot say what the ability was, so it
+        // is `unrecorded` and it stays in the journal - docs/CARDAST.md §2's "consuming without
+        // representing is worse than leaving it visible", applied to half a clause.
         $this->journalDiscard($leftoverRaw);
 
-        return TriggerSubject::unrecorded($location, $direction);
+        return TriggerSubject::unrecorded($location, $direction, $restrictions);
     }
 
     /**
@@ -229,14 +317,19 @@ final class TriggerSubjectClassifier
      * conquered, never which battlefield.
      *
      * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
+     * @param list<array<string, mixed>> $restrictions
      * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
      */
-    private function fromClauseSubject(array $subject, string $location, ?string $direction): array
-    {
+    private function fromClauseSubject(
+        array $subject,
+        string $location,
+        ?string $direction,
+        array $restrictions = [],
+    ): array {
         // Delegated rather than re-implemented: the replacement-ability family asks the very
         // same question of its own `reference`, and a second copy of this rule is precisely
         // the mistake TriggerSubjectParser made against TargetPhraseParser once already.
-        return TriggerSubject::fromReference($subject['value'], $location, $direction);
+        return TriggerSubject::fromReference($subject['value'], $location, $direction, $restrictions);
     }
 
     /**
@@ -299,6 +392,7 @@ final class TriggerSubjectClassifier
      * @param list<string> $words
      * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
      * @param list<string> $raw
+     * @param list<array<string, mixed>> $restrictions
      * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}|null
      */
     private function readObject(
@@ -307,25 +401,80 @@ final class TriggerSubjectClassifier
         ?string $direction,
         array $subject,
         array $raw,
+        array $restrictions = [],
     ): ?array {
         if ($words === []) {
-            return $this->fromClauseSubject($subject, $location, $direction);
+            return $this->fromClauseSubject($subject, $location, $direction, $restrictions);
         }
 
         if (count($words) === 1 && in_array($words[0], self::SELF_WORDS, true)) {
-            return TriggerSubject::self($location, $direction);
+            return TriggerSubject::self($location, $direction, $restrictions);
         }
 
         $match = $this->targetParser->parse($words);
         if ($match !== null && $match['consumed'] === count($words)) {
-            return TriggerSubject::filtered($match['target'], $location, $direction);
+            return TriggerSubject::filtered($match['target'], $location, $direction, $restrictions);
         }
 
         $costRestricted = $this->costRestrictedObject($words, $raw);
 
         return $costRestricted !== null
-            ? TriggerSubject::filtered($costRestricted, $location, $direction)
+            ? TriggerSubject::filtered($costRestricted, $location, $direction, $restrictions)
             : null;
+    }
+
+    /**
+     * Peels every CIRCUMSTANCE off the end of the span, outermost first, until none matches.
+     *
+     * The loop is what lets a clause carry several, and the ordinal is read in two pieces because
+     * the corpus writes it in two: the scope trails the whole clause ("...each turn") while the
+     * number sits inside the noun phrase ("your SECOND card"). Reading only the trailer would
+     * record "once per turn" for a card that says "the second one"; reading only the number would
+     * record an ordinal with no period.
+     *
+     * @param list<string> $words
+     * @return array{0: list<string>, 1: list<array<string, mixed>>}
+     */
+    private function stripRestrictions(array $words): array
+    {
+        $restrictions = [];
+
+        for ($again = true; $again;) {
+            $again = false;
+            foreach (self::RESTRICTION_PHRASES as [$phrase, $restriction]) {
+                $at = count($words) - count($phrase);
+                if ($at >= 0 && array_slice($words, $at) === $phrase) {
+                    $words = array_slice($words, 0, $at);
+                    $restrictions[] = $restriction;
+                    $again = true;
+                    break;
+                }
+            }
+        }
+
+        foreach (self::ORDINAL_SCOPES as $scope) {
+            $at = count($words) - count($scope);
+            if ($at < 1 || array_slice($words, $at) !== $scope) {
+                continue;
+            }
+
+            $head = array_slice($words, 0, $at);
+            $n = self::ORDINAL_WORDS[$head[1] ?? ''] ?? null;
+            if ($n === null) {
+                // The scope is there and the number is not where this grammar reads it - a
+                // compound clause ("me or THE FIRST TIME you play a non-token gear each turn",
+                // Zaun Reclaimer ven-068-166). Recording the scope alone would say "once per
+                // turn" of a card that says something else, so the whole span stays unread.
+                break;
+            }
+
+            array_splice($head, 1, 1);
+            $words = $head;
+            $restrictions[] = ['kind' => 'ordinal', 'n' => $n, 'scope' => 'turn'];
+            break;
+        }
+
+        return [$words, $restrictions];
     }
 
     /** @param list<string> $words */

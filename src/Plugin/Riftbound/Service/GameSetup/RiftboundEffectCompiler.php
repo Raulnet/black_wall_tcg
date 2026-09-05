@@ -1913,6 +1913,23 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
         }
 
+        // Une CIRCONSTANCE lue et non évaluée refuse la carte, NOMMÉE PAR SON GENRE
+        // (`EffectCompilationRefusal::UnsupportedTriggerRestriction` `#par-famille`). C'est
+        // `UNREPRESENTED_FIELDS` (`#tout-ou-rien`) appliqué au sujet, et il faut le lire dans ce
+        // sens-là : la grammaire dit PLUS depuis le schéma 2.156, donc `Darius, Trifarian`
+        // (« *your second card in a turn* ») a un sujet parfaitement lisible — et le laisser passer
+        // le ferait partir à CHAQUE carte jouée. Une grammaire plus juste ne fait pas jouer le
+        // moteur davantage ; elle lui donne de quoi refuser en disant quoi.
+        $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
+        foreach ($restrictions as $restriction) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                is_array($restriction) && is_string($restriction['kind'] ?? null)
+                    ? $restriction['kind']
+                    : 'unnamed',
+            );
+        }
+
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
         // pas plus haut parce que c'est la PAIRE qui décide, et que le compte reste `role:self`.
         if ($role === self::SELF_ROLE && $object !== TriggerSubject::OBJECT_SELF) {

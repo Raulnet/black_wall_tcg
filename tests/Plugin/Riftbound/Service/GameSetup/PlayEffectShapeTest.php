@@ -102,11 +102,17 @@ final class PlayEffectShapeTest extends KernelTestCase
      * de grammaire et non un trou de zone. Ouvrir le Trash aux écoutes n'aurait donc fait écouter
      * personne.
      *
+     * **Et depuis la task-71 son refus NOMME ce qui manque** : « *When you kill a unit WITH A
+     * SPELL* » n'est plus un `trigger_subject_unknown: unrecorded/any` — la grammaire lit son objet
+     * (« *a unit* ») et range « *with a spell* » en `event_qualifier`, donc le motif est
+     * `unsupported_trigger_restriction: event_qualifier` et il dit le travail : une charge utile
+     * d'événement qui porte ce qui a causé le kill. Le camp du refus a changé, la carte non.
+     *
      * @return iterable<string, array{string, string}>
      */
     public static function selfPlaysFromTrash(): iterable
     {
-        yield 'Immortal Phoenix' => ['ogn-037-298', 'unrecorded/any'];
+        yield 'Immortal Phoenix' => ['ogn-037-298', 'event_qualifier'];
         yield 'une passive de rejeu' => ['unl-025-219', 'static:optional'];
         yield 'Death from Below' => ['unl-186-219', 'conditional:comparison'];
     }

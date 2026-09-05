@@ -92,6 +92,20 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * unit to its base"), which no `TriggerNode.subject` ever reads. A value with zero
  * occupants is a branch no artifact takes and no test can hold honestly.
  *
+ * `restrictions` IS THE OTHER HALF (SCHEMA 2.156), AND IT DOES NOT REPLACE `unrecorded`.
+ * A trigger clause restricts WHICH OCCURRENCE counts by more than an object and a
+ * place: an ordinal ("your second card in a turn"), whose turn it is, an open window,
+ * where the played card came from, how the unit was designated, a parameter of the
+ * event itself. None of those is an object - widening `object` to hold them would make
+ * "what it happened to" and "under what circumstances" one field - so they are a list
+ * beside it, each entry a closed `{kind, ...}` shape drawn from the same census.
+ *
+ * WHAT NO FAMILY CLAIMS STAYS `unrecorded` AND STAYS JOURNALED, and a circumstance read
+ * does not make the OBJECT read: "an activated ability of a gear" (Prize of Progress
+ * sfd-075-221) carries its qualifier and still cannot say what the ability was, so it is
+ * both `restrictions: [event_qualifier]` and `object: unrecorded`. The two answers are
+ * independent because the two questions are.
+ *
  * WHY THE VOCABULARY IS INLINE IN THE SCHEMA AND NOT IN Resources/Knowledge/.
  * The closed dictionaries hold the GAME's named mechanics - events, effects,
  * keywords, tags - each entry a thing a card can print. `self`/`any`/
@@ -147,39 +161,45 @@ final class TriggerSubject
     /**
      * The event happened to the source itself ("When you play me", "When I attack").
      *
-     * @return array{object: string, filter: null, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: null, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function self(
         string $location = self::LOCATION_ANY,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
-        return self::node(self::OBJECT_SELF, null, $location, $direction);
+        return self::node(self::OBJECT_SELF, null, $location, $direction, $restrictions);
     }
 
     /**
      * Nothing restricts which occurrence of the event matters ("When you conquer").
      *
-     * @return array{object: string, filter: null, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: null, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function any(
         string $location = self::LOCATION_ANY,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
-        return self::node(self::OBJECT_ANY, null, $location, $direction);
+        return self::node(self::OBJECT_ANY, null, $location, $direction, $restrictions);
     }
 
     /**
      * The event's object is restricted, and the restriction is a TargetNode.
      *
      * @param array<string, mixed> $filter a TargetNode-shaped array
-     * @return array{object: string, filter: array<string, mixed>, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: array<string, mixed>, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function filtered(
         array $filter,
         string $location = self::LOCATION_ANY,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
-        return self::node(self::OBJECT_FILTERED, $filter, $location, $direction);
+        return self::node(self::OBJECT_FILTERED, $filter, $location, $direction, $restrictions);
     }
 
     /**
@@ -190,19 +210,22 @@ final class TriggerSubject
      * @template T of array<string, mixed>|null
      *
      * @param T $filter
-     * @return array{object: string, filter: T, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: T, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     private static function node(
         string $object,
         ?array $filter,
         string $location,
         ?string $direction,
+        array $restrictions,
     ): array {
         return [
             'object' => $object,
             'filter' => $filter,
             'location' => $location,
             'direction' => $direction,
+            'restrictions' => $restrictions,
         ];
     }
 
@@ -215,29 +238,31 @@ final class TriggerSubject
      * what it happened to, so it yields `any` rather than pretending the player is the object.
      *
      * @param array<string, mixed>|null $reference a ReferenceNode- or TargetNode-shaped array
-     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function fromReference(
         ?array $reference,
         string $location = self::LOCATION_ANY,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
         if ($reference === null) {
-            return self::any($location, $direction);
+            return self::any($location, $direction, $restrictions);
         }
 
         if (!array_key_exists('filter', $reference)) {
             return ($reference['role'] ?? null) === 'self'
                 ? self::self($location, $direction)
-                : self::any($location, $direction);
+                : self::any($location, $direction, $restrictions);
         }
 
         $inner = $reference['reference'] ?? null;
         if (is_array($inner) && ($inner['role'] ?? null) === 'self' && ($reference['determiner'] ?? null) === 'self') {
-            return self::self($location, $direction);
+            return self::self($location, $direction, $restrictions);
         }
 
-        return self::filtered($reference, $location, $direction);
+        return self::filtered($reference, $location, $direction, $restrictions);
     }
 
     /**
@@ -251,24 +276,28 @@ final class TriggerSubject
      * a `matches_filter` ConditionNode in `filters[]`. `filtered` still means "represented";
      * `filter: null` says where to look.
      *
-     * @return array{object: string, filter: null, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: null, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function filteredByConditions(
         string $location = self::LOCATION_ANY,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
-        return self::node(self::OBJECT_FILTERED, null, $location, $direction);
+        return self::node(self::OBJECT_FILTERED, null, $location, $direction, $restrictions);
     }
 
     /**
      * A restriction exists in the printed text and this grammar does not represent it.
      *
-     * @return array{object: string, filter: null, location: string, direction: string|null}
+     * @param list<array<string, mixed>> $restrictions
+     * @return array{object: string, filter: null, location: string, direction: string|null, restrictions: list<array<string, mixed>>}
      */
     public static function unrecorded(
         string $location = self::LOCATION_UNRECORDED,
         ?string $direction = null,
+        array $restrictions = [],
     ): array {
-        return self::node(self::OBJECT_UNRECORDED, null, $location, $direction);
+        return self::node(self::OBJECT_UNRECORDED, null, $location, $direction, $restrictions);
     }
 }

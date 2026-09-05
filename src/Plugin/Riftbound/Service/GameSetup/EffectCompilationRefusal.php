@@ -172,6 +172,41 @@ enum EffectCompilationRefusal: string
     case TriggerSubjectUnknown = 'trigger_subject_unknown';
 
     /**
+     * Le sujet porte une **CIRCONSTANCE** que la grammaire a lue et que ce moteur n'évalue pas —
+     * `TriggerSubjectNode.restrictions`, schéma CardAst 2.156.
+     *
+     * <a id="par-famille"></a>
+     * ## Un motif par FAMILLE, à la place d'un aveu unique
+     *
+     * Jusqu'à la task-71, ces clauses étaient toutes `trigger_subject_unknown` : « *66 cartes au
+     * sujet inconnu* », un seul chiffre dont rien ne disait quel travail le ferait descendre. La
+     * grammaire les **range** désormais en six genres, et le détail de ce motif porte le genre —
+     * donc « *N cartes attendent un compteur par tour, M un `[Hidden]`* », c'est-à-dire autant de
+     * chantiers cadrables.
+     *
+     * **Il naît AVEC le champ et pas une tranche plus tard**, et c'est la seule chose à ne pas
+     * défaire ici : une restriction lue rend le sujet **lisible** (`object: filtered`), donc sans
+     * ce refus le compilateur accepterait `Darius, Trifarian` (« *when you play your SECOND card in
+     * a turn* ») et le ferait partir à **chaque** carte jouée — la carte serait jouable, son texte
+     * promettrait autre chose, et rien ne planterait. C'est exactement le « jamais silencieusement
+     * faux » du `#grain`, et une grammaire qui dit PLUS ne doit jamais faire jouer le moteur
+     * davantage tant qu'il ne sait pas lire ce qu'elle dit.
+     *
+     * **Ce qui le ferait descendre, genre par genre** — deux sont à dix lignes, quatre demandent
+     * un état que rien ne stocke :
+     *
+     * | genre | ce qu'il faudrait |
+     * |---|---|
+     * | `turn_owner` | le Turn Player (306.1), que `Boardgame` porte déjà |
+     * | `window` | un Showdown ouvert (308.1) / un Combat (464), tous deux dérivables du plateau |
+     * | `ordinal` | un **compteur par tour** (cartes jouées, piochées, combats gagnés) — un état à stocker, donc un schéma de snapshot : une task à part |
+     * | `origin` | `[Hidden]` (811) n'a aucun producteur, et `ChainItem::$origin` ne voyage pas dans l'événement |
+     * | `designation` | le compte des unités d'un camp à l'INSTANT du fait (464.2.c) |
+     * | `event_qualifier` | une charge utile d'événement plus riche que le siège, l'objet et les participants d'`EmittedEvent` |
+     */
+    case UnsupportedTriggerRestriction = 'unsupported_trigger_restriction';
+
+    /**
      * Le parseur a construit le nœud en laissant une partie du texte dans `_unparsedContext`.
      *
      * Le rapport `report-unparsed` du pipeline hors ligne est à zéro sur tout le corpus, donc ce

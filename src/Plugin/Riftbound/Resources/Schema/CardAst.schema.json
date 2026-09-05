@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.155"
+                "2.156"
             ]
         },
         "cardId": {
@@ -3799,7 +3799,8 @@
                 "object",
                 "filter",
                 "location",
-                "direction"
+                "direction",
+                "restrictions"
             ],
             "$comment": "WHAT a trigger is about, and WHERE - schema 2.150. The vocabulary is the rulebook's, not an invention: rule 383.4.a defines Play Effects as Triggered Abilities 'whose Condition includes THE PERMANENT THAT HAS THE PLAY EFFECT being played to the board' and 383.4.a.4 states the contrast outright - 'Abilities that trigger when ANOTHER object is played are not considered Play Effects.' That sentence is this node: 'self' versus everything else. 383.4.b (Targeting), 383.4.c (Conquer) and 383.4.d (Hold) repeat the split in their own words, and 383.4.g then has cards INSTRUCT a player to 'activate the conquer effects of units here', so naming a trigger's category is something the game asks for rather than an analysis convenience. The category itself is deliberately NOT stored: it is a function of `events` plus this node, and a derived fact kept beside the facts it derives from is how the two drift apart.",
             "properties": {
@@ -3846,6 +3847,13 @@
                         null
                     ],
                     "$comment": "Which SENSE the place has, schema 2.155. Only `move_completed` (453) has a place with a sense, and it is the whole difference between Ribbon Dancer ('When I move TO a battlefield') and Harpoon Squad sfd-137-221 ('When I move FROM a battlefield'), which emitted identical nodes before this field - the same defect `subject` itself was added to remove, one level down. Null is a genuine answer and the common one: 'at a battlefield' (Loyal Pup sfd-126-221) states a place where no move happens, and every trigger with no place at all has no direction either. Required rather than optional for the reason `subject` is: an absent field would make an old artifact and a directionless one look alike. It is deliberately NOT folded into `location` as to_battlefield/from_battlefield, which would have had nothing to say about the 'at' case and would have multiplied the place vocabulary by the sense vocabulary."
+                },
+                "restrictions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/TriggerRestrictionNode"
+                    },
+                    "$comment": "The CIRCUMSTANCES a trigger clause restricts, schema 2.156 - which occurrence of the event counts, beyond WHAT it happened to (`object`) and WHERE (`location`). Drawn from the same corpus census as those two: the discard site TriggerClauseParser::subjectRestriction was rejoued with its site key replaced by the phrase itself, giving 46 distinct leftovers over 94 cards, and these six kinds are the families in it that a closed shape can say. They are a LIST beside `object` and not values of it, because a circumstance is not an object - 'in combat' (Draven, Audacious sfd-148-221) says nothing about the dying unit - and a list because one clause carries several ('When you play me FROM FACE DOWN ON YOUR TURN', Rebel Rouser unl-141-219). An empty array is the common and honest answer: the clause states no circumstance. THIS FIELD DOES NOT RETIRE `object: unrecorded`: a circumstance read does not make the object read, and 'an activated ability of a gear' (Prize of Progress sfd-075-221) carries its qualifier while still saying `unrecorded` for the ability, journaled at the same site. What no kind claims stays entirely unrecorded and stays priced - the compound clauses above all ('When you play me OR WHEN I HOLD', 17 cards over 7 phrasings), which are two triggers in one sentence and not a restriction at all."
                 }
             }
         },
@@ -4413,6 +4421,145 @@
                     "type": "string"
                 }
             }
+        },
+        "TriggerRestrictionNode": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "n",
+                        "scope"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "ordinal"
+                        },
+                        "n": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "scope": {
+                            "type": "string",
+                            "enum": [
+                                "turn"
+                            ]
+                        }
+                    },
+                    "$comment": "'your SECOND card in a turn' (Draven, Bloodthirsty ogn-027-298), 'your FIRST card each turn' (Astral Heron ven-044-166). Read in two pieces because the corpus writes it in two - the scope trails the whole clause, the number sits inside the noun phrase - and recording either half alone would state something the card does not: a scope without a number says 'once per turn', a number without a scope says an ordinal of nothing. `scope` has one value and is written anyway: 'per turn' is a choice the card makes (409.1's turn), not the only conceivable period."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "player"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "turn_owner"
+                        },
+                        "player": {
+                            "type": "string",
+                            "enum": [
+                                "self",
+                                "opponent"
+                            ]
+                        }
+                    },
+                    "$comment": "'When you play a card ON AN OPPONENT'S TURN' (ogn-117-298 and two more). The Turn Player of 306.1, read relatively to the ability's controller (740.1.a) - which is why the values are `self`/`opponent` and not a seat index: a card says whose turn in terms of itself."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "window"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "window"
+                        },
+                        "window": {
+                            "type": "string",
+                            "enum": [
+                                "showdown",
+                                "combat"
+                            ]
+                        }
+                    },
+                    "$comment": "'When you play a unit DURING A SHOWDOWN' (Deep Sea Ambusher unl-011-219), 'When I die IN COMBAT' (Draven, Audacious sfd-148-221). Two DIFFERENT windows and not one: 308.1's Showdown opens without a Combat, and 464's Combat is a step inside one, so a single value would make a card watching the first fire during the second."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "origin"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "origin"
+                        },
+                        "origin": {
+                            "type": "string",
+                            "enum": [
+                                "hidden",
+                                "facedown",
+                                "not_hand"
+                            ]
+                        }
+                    },
+                    "$comment": "Where the played card came FROM - 419.1.a's origin, read on the event rather than on the play. 'from [Hidden]' (Ravenous Flock ogn-167-298) and 'from face down' (Gold Rush sfd-121-221) are printed differently and are the same zone (811), kept apart because the corpus keeps them apart and collapsing two printings into one value would lose the ability to measure which idiom a Set uses. 'not_hand' is the negative one ('from anywhere other than your hand', ven-155-166), and it is not the union of the other two: the Trash (829) and the Champion Zone satisfy it too."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "designation"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "designation"
+                        },
+                        "designation": {
+                            "type": "string",
+                            "enum": [
+                                "alone",
+                                "one_on_one"
+                            ]
+                        }
+                    },
+                    "$comment": "'When a friendly unit attacks or defends ALONE' (Battle-Ready Sentinel ogn-060-298), 'When I attack or defend ONE ON ONE' (Draven, Bloodthirsty sfd-110-221). Both are counts taken at the instant of the designation (464.2.c) and they are not the same count: 'alone' counts one's own side, 'one on one' counts both."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "qualifier"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "event_qualifier"
+                        },
+                        "qualifier": {
+                            "type": "string",
+                            "enum": [
+                                "after_attack",
+                                "with_spell",
+                                "of_gear",
+                                "with_mighty_units",
+                                "open_battlefield"
+                            ]
+                        }
+                    },
+                    "$comment": "A parameter of the EVENT itself, which is what distinguishes this kind from the four above: each entry names something the emitted event would have to carry. 'When I conquer AFTER AN ATTACK' (Tryndamere ogn-034-298) asks how the conquer came about; 'When you kill a unit WITH A SPELL' (Immortal Phoenix ogn-037-298) and 'When you choose me WITH A SPELL' (sfd-142-221) ask what caused it; 'an activated ability OF A GEAR' (sfd-075-221) asks what the ability belonged to; 'When you conquer here WITH ONE OR MORE [Mighty] UNITS' (sfd-218-221) and 'When I conquer AN OPEN BATTLEFIELD' (Yone sfd-116-221) ask about the state of the place and the units at it. They are one kind because they close by one piece of work - an event payload richer than `EmittedEvent`'s seat, object and participants - and not by five."
+                }
+            ],
+            "$comment": "One CIRCUMSTANCE restricting which occurrence of an event counts - `TriggerSubjectNode.restrictions`, schema 2.156. A closed `oneOf` on `kind` rather than a free `{kind, value}` pair, for the reason every other vocabulary of this schema is closed: a shape that accepts any key accepts a typo, and NoopJsonSchemaValidator means nothing would say so. Six kinds, each one a family of the corpus census, each carrying only what its family needs."
         }
     }
 }

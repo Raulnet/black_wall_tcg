@@ -64,7 +64,7 @@ final class AstAssembler
     // capacité déclenchée le portent, donc une absence lue « obligatoire » mentirait sur la
     // majorité. C'est la première fois qu'un champ de ce schéma sépare deux règles et non deux
     // formes — la 383.3.a (décliner) de la 383.3.b (payer pour finaliser).
-    private const SCHEMA_VERSION = '2.155';
+    private const SCHEMA_VERSION = '2.156';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

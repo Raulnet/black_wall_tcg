@@ -75,7 +75,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_play_effect_names_the_source_as_the_events_object(): void
     {
         self::assertSame(
-            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null],
+            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => []],
             $this->subjectOf('ven-048-166'),
         );
     }
@@ -146,7 +146,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_here_is_carried_as_the_triggers_location(): void
     {
         self::assertSame(
-            ['object' => 'any', 'filter' => null, 'location' => 'here', 'direction' => null],
+            ['object' => 'any', 'filter' => null, 'location' => 'here', 'direction' => null, 'restrictions' => []],
             $this->subjectOf('ogn-280-298'),
         );
     }
@@ -160,7 +160,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_an_empty_leftover_reads_the_clause_subject_and_not_a_blank(): void
     {
         self::assertSame(
-            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null],
+            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => []],
             $this->subjectOf('sfd-027-221', 'held'),
         );
     }
@@ -174,7 +174,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_replacements_watched_event_carries_a_subject_too(): void
     {
         self::assertSame(
-            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null],
+            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => []],
             $this->subjectOf('sfd-027-221', 'entered_board'),
         );
     }
@@ -201,16 +201,31 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * The value that keeps the field honest. `Heart of the Tempest` (ven-155-166) reads "When
-     * you play a card from anywhere other than your hand, empower me." - a real restriction
-     * on the zone the card came from, which this grammar does not represent. Reporting `any`
-     * there would claim the trigger fires on every card played, which is the class of wrong
-     * answer the whole change exists to stop; `unrecorded` says so instead, and the loss is
-     * priced in `AstDiscardJournal` under `TriggerClauseParser::subjectRestriction`.
+     * The value that keeps the field honest. `Aphelios, Exalted` (sfd-049-221) reads "When you
+     * attach an EQUIPMENT TO ME, choose one..." - the event's object is the Equipment and "to me"
+     * is what it was attached to (718), a participant of the event that is neither a place nor a
+     * circumstance. Reporting `any` there would claim the trigger fires on every attach, which is
+     * the class of wrong answer the whole change exists to stop; `unrecorded` says so instead, and
+     * the loss stays priced in `AstDiscardJournal`.
+     *
+     * THIS TEST NAMED `Heart of the Tempest` (ven-155-166) UNTIL SCHEMA 2.156, and it moved
+     * because that card is now READ - "from anywhere other than your hand" is an `origin`
+     * restriction. The docblock of this class promised exactly that: "a change that starts
+     * representing one of those clauses should flip the value and break the corresponding
+     * assertion, which is a review prompt, not a nuisance". It broke, and this is the review.
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('ven-155-166')['object']);
+        self::assertSame('unrecorded', $this->subjectOf('sfd-049-221')['object']);
+
+        // And the card that used to stand here, asserted from the other side: it is read now,
+        // so the pair states both halves of the move rather than only the new one.
+        $wasUnrecorded = $this->subjectOf('ven-155-166');
+        self::assertSame('filtered', $wasUnrecorded['object']);
+        self::assertSame(
+            [['kind' => 'origin', 'origin' => 'not_hand']],
+            $wasUnrecorded['restrictions'],
+        );
     }
 
     /**
@@ -238,7 +253,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_move_to_a_battlefield_names_the_place_and_its_sense(): void
     {
         self::assertSame(
-            ['object' => 'self', 'filter' => null, 'location' => 'battlefield', 'direction' => 'to'],
+            ['object' => 'self', 'filter' => null, 'location' => 'battlefield', 'direction' => 'to', 'restrictions' => []],
             $this->subjectOf('ogn-222-298'),
         );
     }
@@ -253,7 +268,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_move_from_a_battlefield_is_not_the_same_node_as_a_move_to_one(): void
     {
         self::assertSame(
-            ['object' => 'self', 'filter' => null, 'location' => 'battlefield', 'direction' => 'from'],
+            ['object' => 'self', 'filter' => null, 'location' => 'battlefield', 'direction' => 'from', 'restrictions' => []],
             $this->subjectOf('sfd-137-221'),
         );
 
@@ -273,7 +288,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_place_without_a_move_carries_no_direction(): void
     {
         self::assertSame(
-            ['object' => 'any', 'filter' => null, 'location' => 'battlefield', 'direction' => null],
+            ['object' => 'any', 'filter' => null, 'location' => 'battlefield', 'direction' => null, 'restrictions' => []],
             $this->subjectOf('sfd-126-221'),
         );
     }
@@ -287,7 +302,7 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_battlefield_other_than_the_sources_is_its_own_place(): void
     {
         self::assertSame(
-            ['object' => 'any', 'filter' => null, 'location' => 'other_battlefield', 'direction' => 'to'],
+            ['object' => 'any', 'filter' => null, 'location' => 'other_battlefield', 'direction' => 'to', 'restrictions' => []],
             $this->subjectOf('ogn-158-298'),
         );
     }
@@ -322,6 +337,129 @@ final class TriggerSubjectTest extends TestCase
     public function test_a_place_outside_the_vocabulary_is_still_unrecorded(): void
     {
         self::assertSame('unrecorded', $this->subjectOf('unl-082-219')['location']);
+    }
+
+    /**
+     * FAMILY B - an ordinal. `Darius, Trifarian` (ogn-027-298) - "When you play your SECOND card
+     * IN A TURN". Read in two pieces because the card writes it in two, and the object survives
+     * the reading: what is left after the number comes out is "your card", a real filter.
+     */
+    public function test_an_ordinal_is_recorded_with_its_scope_and_leaves_the_object_readable(): void
+    {
+        $subject = $this->subjectOf('ogn-027-298');
+
+        self::assertSame([['kind' => 'ordinal', 'n' => 2, 'scope' => 'turn']], $subject['restrictions']);
+        self::assertSame('filtered', $subject['object']);
+    }
+
+    /**
+     * FAMILY C, first half - whose turn it is. `Ionian Nightblade` (ogn-117-298) - "When you play
+     * a card ON AN OPPONENT'S TURN, play a 1 [M] Recruit unit token in your base." The Turn Player
+     * of 306.1, read relatively to the ability's controller (740.1.a).
+     */
+    public function test_the_turn_owner_is_recorded(): void
+    {
+        $subject = $this->subjectOf('ogn-117-298');
+
+        self::assertSame([['kind' => 'turn_owner', 'player' => 'opponent']], $subject['restrictions']);
+        self::assertSame('filtered', $subject['object']);
+    }
+
+    /**
+     * FAMILY C, second half - an open window. `Draven, Audacious` (sfd-148-221) - "When I die IN
+     * COMBAT". 464's Combat, which is NOT 308.1's Showdown: a single value for both would make a
+     * card watching one fire during the other.
+     */
+    public function test_a_window_is_recorded_and_combat_is_not_showdown(): void
+    {
+        self::assertSame(
+            [['kind' => 'window', 'window' => 'combat']],
+            $this->subjectOf('sfd-148-221', 'permanent_killed')['restrictions'],
+        );
+        self::assertSame(
+            [['kind' => 'window', 'window' => 'showdown']],
+            $this->subjectOf('unl-011-219')['restrictions'],
+        );
+    }
+
+    /**
+     * FAMILY D - where the played card came from. `Evelynn, Entrancing` (unl-141-219) - "When you
+     * play me FROM FACE DOWN ON YOUR TURN". Two restrictions in one clause, which is why the field
+     * is a LIST, and the object is read after both come off: "me", the source itself.
+     */
+    public function test_two_restrictions_of_one_clause_are_both_recorded(): void
+    {
+        $subject = $this->subjectOf('unl-141-219');
+
+        self::assertSame(
+            [
+                ['kind' => 'turn_owner', 'player' => 'self'],
+                ['kind' => 'origin', 'origin' => 'facedown'],
+            ],
+            $subject['restrictions'],
+        );
+        self::assertSame('self', $subject['object']);
+    }
+
+    /**
+     * FAMILY E - how the unit was designated. `Mask of Foresight` (ogn-060-298) - "When a friendly
+     * unit attacks or defends ALONE". A count taken at the instant of the designation (464.2.c),
+     * and not the same count as "one on one", which counts both sides.
+     */
+    public function test_a_designation_qualifier_is_recorded(): void
+    {
+        self::assertSame(
+            [['kind' => 'designation', 'designation' => 'alone']],
+            $this->subjectOf('ogn-060-298')['restrictions'],
+        );
+        self::assertSame(
+            [['kind' => 'designation', 'designation' => 'one_on_one']],
+            $this->subjectOf('sfd-110-221')['restrictions'],
+        );
+    }
+
+    /**
+     * FAMILY F - a parameter of the event itself. `Prize of Progress` (sfd-075-221) - "When you use
+     * an activated ability OF A GEAR". The card that shows the two halves are independent: the
+     * qualifier is recorded and the OBJECT is not, because 417.6.b.2.a makes an ability not a card
+     * and no `TargetNode` can say it. A circumstance read does not make the object read.
+     */
+    public function test_an_event_qualifier_is_recorded_without_claiming_the_object(): void
+    {
+        $subject = $this->subjectOf('sfd-075-221');
+
+        self::assertSame(
+            [['kind' => 'event_qualifier', 'qualifier' => 'of_gear']],
+            $subject['restrictions'],
+        );
+        self::assertSame('unrecorded', $subject['object']);
+    }
+
+    /**
+     * FAMILY G - a COMPOUND clause, measured and NOT split. `Bilgewater Kraken` (ven-182-166) -
+     * "When you play me OR WHEN I SCORE". Two triggered abilities in one printed sentence, so the
+     * answer is two `TriggerNode`s and not one node with a cleverer subject - and this grammar
+     * produces one, so it says `unrecorded` and stays journaled. 20 cards over 8 phrasings.
+     *
+     * Asserted as a NEGATIVE on purpose: the day a sentence splitter reaches this shape, this test
+     * fails and the review that follows is the point.
+     */
+    public function test_a_compound_clause_is_not_forced_into_a_restriction(): void
+    {
+        $subject = $this->subjectOf('ven-182-166');
+
+        self::assertSame('unrecorded', $subject['object']);
+        self::assertSame([], $subject['restrictions']);
+    }
+
+    /**
+     * The counterpart that keeps the list honest, exactly as `any` keeps `unrecorded` honest for
+     * the object: `Cloud Drake` (ven-048-166) states no circumstance at all, and `[]` is that
+     * answer. An empty list must stay COMMON - it is what most triggers say.
+     */
+    public function test_a_clause_with_no_circumstance_carries_an_empty_list(): void
+    {
+        self::assertSame([], $this->subjectOf('ven-048-166')['restrictions']);
     }
 
     /**
@@ -369,6 +507,49 @@ final class TriggerSubjectTest extends TestCase
             $this->sortedUnique($places),
         );
         self::assertSame(['from', 'to'], $this->sortedUnique(array_filter($senses)));
+    }
+
+    /**
+     * The same guard for the circumstances, and it is the one that matters most: a `restrictions`
+     * entry is a free-form array in PHP, so a typo in a `kind` or a payload key would travel all
+     * the way into the artifacts and be read by the engine as an unknown restriction. Six kinds,
+     * and the payload keys each one is allowed to carry.
+     */
+    public function test_no_trigger_carries_a_restriction_outside_the_vocabulary(): void
+    {
+        $allowed = [
+            'ordinal' => ['kind', 'n', 'scope'],
+            'turn_owner' => ['kind', 'player'],
+            'window' => ['kind', 'window'],
+            'origin' => ['kind', 'origin'],
+            'designation' => ['kind', 'designation'],
+            'event_qualifier' => ['kind', 'qualifier'],
+        ];
+
+        $seen = [];
+        foreach (array_keys(self::$cards) as $cardId) {
+            foreach ($this->triggerNodesOf($cardId) as $trigger) {
+                self::assertIsArray($trigger['subject']['restrictions'], $cardId);
+                foreach ($trigger['subject']['restrictions'] as $restriction) {
+                    $kind = $restriction['kind'] ?? null;
+                    self::assertArrayHasKey($kind, $allowed, "{$cardId} carries an unknown kind.");
+                    $keys = array_keys($restriction);
+                    sort($keys);
+                    $expected = $allowed[$kind];
+                    sort($expected);
+                    self::assertSame($expected, $keys, "{$cardId} ({$kind}) carries unexpected keys.");
+                    $seen[$kind] = true;
+                }
+            }
+        }
+
+        // And every kind has a producer: a shape the corpus never takes is a branch no test can
+        // hold honestly, which is exactly why `base` is not a `location` value.
+        $produced = array_keys($seen);
+        sort($produced);
+        $declared = array_keys($allowed);
+        sort($declared);
+        self::assertSame($declared, $produced);
     }
 
     /**
