@@ -325,13 +325,13 @@ plus le chemin de tout le corpus : 26 decks sur 36 portent un playbook dérivé 
 (347). **Un aveu se retire quand ce qu'il avoue cesse d'être vrai** — c'est le critère, et c'est ce
 qui distingue les quatre valeurs ci-dessous.
 
-**DEUX AVEUX DE POLITIQUE ONT LEUR PROPRE VALEUR, et deux autres N'EN ONT PAS** — la distinction
+**DEUX LIGNES PORTENT UN NOM DE POLITIQUE, et deux valeurs n'en sont PAS une** — la distinction
 décide de ce qu'une mesure peut compter :
 
 | Ce qui répond | Où ça se lit | Pourquoi |
 |---|---|---|
 | `declines_optional_costs` (383.3.a) | une valeur de `decided_by`, sous `kind = pay` | il répond à côté de `most_runes_ready` sans répondre à la même question — « quelles runes taper » (444.2.c) contre « veux-tu payer celui-ci ». Il porte son nom **même quand le pool ne couvre pas** : les taps restaient offerts, donc ce siège ne fait pas un geste *parce que sa politique ne paie jamais* |
-| `never_activates` (377, 378) | **nulle part** dans cette colonne | la Main Phase n'a qu'un genre d'attente, donc qu'une politique par profil : la ligne porte `first_play_then_first_move`, et l'aveu vit dans le docblock de cette politique |
+| la politique de Main Phase (377, 378, 410.1) | une valeur de `decided_by`, sous `kind = discretionary` | la Main Phase n'a qu'un genre d'attente, donc qu'une politique par profil : la ligne porte le **nom de l'ordre** qui a répondu — `first_play_activate_move` (le défaut), `first_play_move_activate`, ou `first_play_then_first_move`, l'aveu qui n'active jamais. Deux parties sous deux ordres ne se confondent donc pas après coup, et « il n'avait rien à activer » se distingue de « il a choisi de ne pas » par les `alternatives` de la même ligne |
 | `only_legal_action` | une valeur de `decided_by` | la phase n'offrait qu'une action — donc **rien n'a été décidé**, et une mesure ne doit pas la compter comme une politique |
 | `null` | une valeur de `decided_by` | un humain a répondu lui-même |
 

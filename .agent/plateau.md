@@ -411,14 +411,28 @@ ni de CSS tant que la spécification n'existe pas.**
       [ADR 0015](../docs/adr/0015-pas-de-mode-lecture-seule-de-sequence.md) : c'est un chantier de
       **rendu entier** (tout l'écran doit accepter un état non courant, gestes éteints, attente
       d'époque), qui viendra seul ou avec le replay (phase 4).
-- [ ] **Un plateau pré-monté pour `order_triggers`.** Le geste est écrit et éprouvé en unitaire, et
-      **aucun navigateur ne l'a vu** : `app:e2e:stage` ne **fabrique** aucun état
-      (`StagedScenario` `#rien-nest-fabrique`), donc un plateau ne naît que d'une suite de gestes
-      qu'une partie réelle produit — et **210 parties sur six appariements** n'ont produit aucune
-      ligne `kind = 'order_triggers'`. Le lot de deux qui existe structurellement dans deux decks
-      est inatteignable parce qu'un `[Equip]` est une capacité **activée** et qu'un siège CPU
-      n'active jamais. **Ce qui le débloquerait n'est pas une carte mais un `CardScorer`.**
-- [ ] **Un plateau pré-monté pour `[Accelerate]` et pour `[Empower]`.** Même mur, deux fois : un
-      siège CPU ne **déclare** jamais un coût optionnel (il prend la forme nue offerte en tête) et
-      n'**active** jamais. Les deux gestes sont éprouvés au moteur, en unitaire côté JS, et de bout
-      en bout sur le chemin HTTP depuis un plateau monté à la main.
+- [ ] **Un plateau pré-monté pour `order_triggers` — le geste est ATTEIGNABLE, le scénario reste à
+      écrire.** `app:e2e:stage` ne **fabrique** aucun état (`StagedScenario` `#rien-nest-fabrique`),
+      donc un plateau ne naît que d'une suite de gestes qu'une partie réelle produit — et une partie
+      réelle en produit : **54 lignes `kind = 'order_triggers'` sur 360 parties** (`order:0,1`, deux
+      options à chaque fois), toutes sur `Lux Proving Grounds`. Ce qui manque est un scénario qui
+      joue jusque-là et un parcours qui le regarde, pas un producteur.
+
+      **Le motif qui figurait ici — « ce qui le débloquerait n'est pas une carte mais un
+      `CardScorer` » — est FAUX**, et la task-69 l'a mesuré sans le chercher : les 54 lignes se
+      répartissent 18/18/18 entre trois profils de Main Phase, donc elles se produisent
+      **identiquement sous `deck_plan` nu**. Une tranche entre les deux mesures a donné un producteur
+      à un lot de deux déclenchements, sur une paire que la mesure de l'époque ne couvrait pas
+      ([task-69](../docs/tasks/task-69-un-siege-cpu-qui-active.md#plateaux)).
+- [ ] **Un plateau pré-monté pour `[Accelerate]` et pour `[Empower]`.** Un siège CPU ne **déclare**
+      jamais un coût optionnel — il prend la forme nue offerte en tête —, et c'est
+      `declines_optional_costs` qui répond, sous `kind = pay` et non en Main Phase. **Mesuré sur les
+      mêmes 360 parties : 0 `[Accelerate]` offert, 0 joué, 0 `[Empower]`.** Le défaut qui ACTIVE
+      (task-69) ne les débloque donc pas : activer et déclarer sont deux aveux distincts, et
+      celui-ci attend sa propre mesure. Les deux gestes sont éprouvés au moteur, en unitaire côté
+      JS, et de bout en bout sur le chemin HTTP depuis un plateau monté à la main.
+
+      **Ce qui a changé pour les trois : un scénario peut enfin NOMMER la politique de son siège
+      CPU** (`seats[i].behaviour`, optionnel, task-69 T3) — le format ne portait que le contrôleur,
+      donc tout plateau pré-monté jouait le défaut du plugin et rien ne pouvait en demander un
+      autre.

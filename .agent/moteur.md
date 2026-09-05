@@ -42,7 +42,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `kind` | Règle | Ce qui l'ouvre | Politique CPU (un aveu, jamais une stratégie) |
 |---|---|---|---|
 | `mulligan` | 117 | le Setup, siège par siège | `keeps_for:{critère}`, ou `unplayable_first_turn` en repli |
-| `discretionary` | 410.1 | la Main Phase | `first_play_then_first_move` |
+| `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move` |
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
