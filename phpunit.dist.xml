@@ -60,6 +60,7 @@
                 grammaire. La COMMANDE générique qui la lit, elle, est dans `cardast`.
             -->
             <file>tests/Plugin/Riftbound/Service/RiftboundEffectsCoverageMeasureTest.php</file>
+            <file>tests/Plugin/Riftbound/Service/RiftboundMechanicsBacklogTest.php</file>
         </testsuite>
 
         <testsuite name="cardast">
@@ -67,6 +68,13 @@
             <directory>tests/Plugin/Riftbound/Service/CardImport</directory>
             <directory>tests/Plugin/Riftbound/Command</directory>
             <directory>tests/Plugin/Riftbound/Query</directory>
+            <!--
+                La commande GÉNÉRIQUE du backlog des mécaniques (`src/Command/`), rangée ici
+                parce que ce qu'elle mesure est ce que le pipeline laisse au moteur. Un
+                `directory` et non un `file` : `tests/Command/` naît avec elle, donc une
+                seconde commande générique y tombera sans qu'on ait à y penser.
+            -->
+            <directory>tests/Command</directory>
         </testsuite>
 
         <testsuite name="deck">
@@ -96,6 +104,7 @@
             <directory>tests/Core/Card</directory>
             <directory>tests/Core/Game</directory>
             <directory>tests/Core/Rule</directory>
+            <directory>tests/Core/Mechanics</directory>
             <directory>tests/Twig</directory>
             <directory>tests/Plugin/Magic</directory>
             <directory prefix="CardCatalog">tests/Api</directory>

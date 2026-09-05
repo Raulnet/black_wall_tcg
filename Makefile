@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -346,6 +346,18 @@ kpi-coverage: ## List the mechanics of the 3 closed vocabularies the KPI never s
 # never delete a reason to make the report green. ARGS=--refusal=targeting_effect lists one group.
 effects-coverage: ## Measure which cards the engine can play, with every refusal named and counted
 	docker compose exec php php bin/console riftbound:effects:coverage $(ARGS)
+
+## mechanics-backlog: what the engine cannot do yet, ordered by what each piece of work unblocks
+# The counterpart of `effects-coverage`, one grain finer: coverage counts the FIRST refusal of each
+# card, this one counts a verdict per ABILITY, so it can say "this mechanic is the only obstacle of
+# these N cards". That number is a CEILING and the report says so on every run — an ability can hide
+# a second refusal behind the first. Generic like `deck-baseline`: no game is named in the command,
+# and a game with no implementation exits non-zero rather than writing an empty report.
+# It always writes `var/mechanics-backlog-$(GAME).md` (the report, cards included) and
+# `var/mechanics-backlog-$(GAME)-run.json` (counts only, the contract of effects-coverage-run.json).
+# GAME est déjà déclaré en tête du fichier (défaut `riftbound`) — pas de second défaut ici.
+mechanics-backlog: ## Write the mechanics backlog of GAME (default riftbound) into var/
+	docker compose exec php php bin/console app:mechanics:backlog --game=$(GAME) $(ARGS)
 
 ## game-measure: N CPU vs CPU matches on the real path — the reproducible re-measure
 # `.agent/moteur.md#duree-cpu-16`. It writes ~24 000 snapshots for 30 matches, so it must NEVER
