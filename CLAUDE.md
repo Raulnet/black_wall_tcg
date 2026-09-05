@@ -346,6 +346,22 @@ php bin/console riftbound:keywords:discover
 php bin/console riftbound:keywords:discover --write
 make keywords-discover
 
+# ITS TWIN, and the symmetrical blind spot: a set arrives with a keyword that RENAMES a long form
+# already printed. Three sets preceded the keyword the fourth introduced, and their cards spell out
+# in full what the keyword's reminder says in brackets — the grammar read them as two different
+# things, and everything downstream (the engine, the coverage, the backlog, the interaction index,
+# the KPI) saw them as different. This one takes every printed reminder, looks for it sentence by
+# sentence in the rules text of the cards that do NOT carry the keyword, and publishes
+# {keyword, rule, card, phrase}. THREE GUARDS, each citing a rule, take a bare search from 500+
+# pairs to six — see docs/CARDAST.md#les-gardes-dentree for what each one refuses and why.
+# NO --write, and that is the difference with its twin: the term is already in the dictionary; what
+# is missing is that the GRAMMAR read the long form as the keyword, and a grammar is not written
+# from a command. It also publishes the 27 named game actions the corpus never prints in brackets,
+# as OUT OF ITS REACH — so that a "0" reads "nobody looked" rather than "there is none".
+php bin/console riftbound:keywords:long-forms
+php bin/console riftbound:keywords:long-forms --format=json
+make keywords-long-forms
+
 # And the exit guard, its counterpart: which of those mechanics any KPI payload ever mentions.
 # 115 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
 # setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.

@@ -133,6 +133,54 @@ raison**, ids vus deux fois, textes blanchis (`[NO TEXT]`), et les **rejets volo
 parseurs. `report-gaps` le lit au lieu de re-déduire ; sans lui il tourne en mode dégradé et
 le dit en tête.
 
+<a id="les-gardes-dentree"></a>
+### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
+
+```bash
+make keywords-discover      # les `[Termes]` que le corpus imprime, et ceux qu'aucun dictionnaire ne connaît
+make keywords-long-forms    # les cartes qui écrivent la DÉFINITION d'un mot-clef sans porter le mot-clef
+```
+
+Les cinq rapports ci-dessus regardent ce qu'un **corpus donné** produit. Ces deux-là regardent
+ce qu'un corpus **qui grandit** apporte, et ils posent la même question par ses deux bouts :
+
+| Commande | Ce qu'un set apporte sans l'annoncer |
+|---|---|
+| `riftbound:keywords:discover` | un mot-clef **neuf**, qu'aucun dictionnaire ne déclare |
+| `riftbound:keywords:long-forms` | un mot-clef qui **rebaptise** une forme longue déjà imprimée |
+
+Le second est né du fait suivant, mesuré : trois sets ont précédé le mot-clef que le quatrième a
+introduit, et leurs cartes écrivaient en toutes lettres ce que le rappel du mot-clef dit entre
+parenthèses. La grammaire les lisait comme deux choses différentes.
+
+**UNE FORME LONGUE EST LE MOT-CLEF, et la grammaire la normalise**
+([ADR 0047](adr/0047-la-definition-lemporte-sur-la-forme.md), décision Raulnet) : la 440.1 définit
+le Burn par l'**acte**, la 440.2 par la **forme**, et la définition l'emporte. Trois points à ne
+pas reperdre en touchant à `Ast/Segmentation/LongFormNormalizer` :
+
+- **on réécrit le TEXTE, on ne fabrique aucun nœud.** La normalisation rend à la grammaire une
+  ligne qu'elle lisait déjà, donc `Minefield` produit l'effet de `Kennen, Storm of Shuriken` au
+  byte près sans qu'un seul parseur soit touché. Un second chemin qui composerait « le même »
+  nœud à la main serait deux vérités à tenir d'accord ;
+- **elle porte sur la ligne SANS son rappel** (135.2.d.3) : une carte qui imprime le mot-clef
+  *et* son rappel verrait sinon son propre rappel réécrit en un second mot-clef ;
+- **elle se TRACE** — `AbilityNode.normalizedFrom: "long_form"` (schéma 2.157). Le nœud étant
+  celui du mot-clef au byte près, ce champ est la **seule** chose qui distingue une carte
+  normalisée d'une carte qui imprime le crochet, et sans lui « un chantier ne se suit pas au
+  grep ».
+
+**LES DEUX PEUVENT DIVERGER, et c'est le seul risque du dispositif** : le relevé **cherche**
+depuis les rappels imprimés au corpus, le normaliseur **déclare** trois motifs. Une quatrième
+formulation dans un set futur serait trouvée par l'un et manquée par l'autre — l'artefact
+resterait faux sans qu'aucun des trois rapports ne le voie, exactement le piège du § 2.
+`LongFormNormalizationTest` exige donc que les deux nomment les mêmes cartes, **dans les deux
+sens**.
+
+**La portée du relevé est bornée et il le dit** : il ne voit que les mécaniques dont le corpus
+imprime un rappel, et publie à côté les **27** actions nommées des 407-445 que le corpus n'écrit
+jamais entre crochets. Un « 0 » sur l'une d'elles dit « personne ne l'a cherchée », jamais
+« elle n'a pas de forme longue ».
+
 <a id="discipline"></a>
 ## 2. La discipline, et pourquoi chaque point y est
 

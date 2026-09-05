@@ -137,6 +137,17 @@ une entrée. **Il rougira le jour où un Set ajoute un mot-clé, et c'est son r�
 `riftbound:keywords:discover` dit ce que le **corpus imprime**, ce test dit ce que le **règlement
 nomme**, et une mécanique peut être définie par les règles avant qu'une carte ne la porte.
 
+**Et un TROISIÈME garde d'entrée depuis la task-78** — `riftbound:keywords:long-forms`
+(`make keywords-long-forms`), le jumeau de `keywords:discover` : il cherche les cartes qui
+écrivent la **définition** d'un mot-clef sans porter le mot-clef. `discover` dit ce qu'un set
+apporte de **neuf**, celui-ci ce qu'un set **rebaptise**, et le test du règlement dit ce que le
+règlement **nomme** — trois questions, trois commandes. Un texte qui égale la définition d'un
+mot-clef **est** ce mot-clef et la grammaire le normalise
+([ADR 0047](../../../docs/adr/0047-la-definition-lemporte-sur-la-forme.md)) : trois formes au
+corpus aujourd'hui — `[Burn N]` (440.1), `[Predict N]` (436.1), `[Backline]` (826.3) —, six
+artefacts, et le nœud produit est celui du mot-clef **par le même code**. Détail :
+`docs/CARDAST.md#les-gardes-dentree`.
+
 **Ce qu'il ne prétend PAS faire est écrit avec lui** : vérifier qu'un numéro cité parle bien de ce
 que l'entrée dit. `document/deck-analyse/roadmap.md#etape-12-citations` a trouvé six citations
 fausses en **lisant** les règles, et aucune n'aurait été vue — 448, 441.2, 449-453 et 187 existent

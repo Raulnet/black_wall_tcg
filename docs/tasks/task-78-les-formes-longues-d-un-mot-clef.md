@@ -176,3 +176,135 @@ N) ; `make test` / `test-suites-check` (suite `cardast`) / `stan` / `cs` / `rule
 - **la position officielle de Riot sur Minefield** (errata ou non) — le règlement chargé n'a pas
   de section d'errata ; le jour où une révision en porte une, `make rules-diff` la verra ;
 - `[Tank]` en forme longue (0 carte) ; tout JS/CSS.
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-05
+
+Toutes rejouées sur le corpus, jamais recopiées du cadrage. **Trois chiffres du cadrage étaient
+faux, et c'est le relevé de la tranche 1 qui les a corrigés** — ce qui est exactement ce qu'il
+existe pour faire (« *pour que sa liste soit celle du code et non celle de ce dossier* »).
+
+### Le relevé (T1) — trois écarts au cadrage, tous en faveur du code
+
+| Ce que le cadrage disait | Ce que le relevé mesure | Pourquoi |
+|---|---|---|
+| **5 artefacts** | **6** | `Soraka, Wanderer` est imprimée **trois** fois — `sfd-173-221`, `sfd-239-221` et sa variante `sfd-239-star-221`. La passe à la main n'en avait vu que deux |
+| `[Backline]` **règle 800** | **826** | 800 est la tête de la famille des mots-clefs ; 826 est le titre en gras qui le **définit**. Le numéro est dérivé du document, jamais recopié |
+| **24 actions** hors de portée | **27** | têtes nommées en gras des 407-445 que le corpus n'écrit jamais entre crochets, comptées mécaniquement |
+
+**Un fait du règlement que le cadrage n'avait pas** : la **465.2.c.8** et la **465.2.c.9** nomment
+`Caitlyn, Patrolling` **« *with the Backline ability* »** dans leurs propres exemples. Sur cette
+carte-là, le ⚖️ n°1 n'est pas une interprétation — c'est ce que le règlement écrit.
+
+**Les trois gardes du relevé, mesurés** : la recherche nue rend **plus de 500** couples
+(mot-clef, carte). Le garde 135.2.d.3 (chercher hors des parenthèses) à lui seul en retire 29 des
+32 qui restaient après l'attribution ; les deux autres — « une carte qui nomme le mot-clef le
+porte », « une définition est close » — ramènent à **six**.
+
+### Les artefacts (T2)
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Artefacts qui diffèrent **hors `schemaVersion`** | — | **6** sur 1 180 |
+| `schemaVersion` | 2.156 | **2.157** (les 1 180) |
+| `computedFromRulesTextHash` des six | — | **inchangé** — le texte n'a pas bougé |
+| `make ast-gaps` | — | **identique**, à l'horodatage du run près |
+
+Le second est le point de méthode : **tous** les artefacts diffèrent, et un seul champ le dit.
+Le diff utile se lit `grep -v '"schemaVersion"'`, sans quoi les six vrais changements se noient
+dans 1 174 lignes de version.
+
+**Le rapport de trous est identique**, mesuré en régénérant sur la grammaire d'avant : les six
+sites de rejet volontaire (38 / 9 / 7 / 6 / 5 / 1), les six diagnostics et la référence pendante
+ne bougent pas d'une carte.
+
+**L'index d'interactions**, la seule chose qui bouge à côté :
+
+| Clef | Mouvement |
+|---|---|
+| `provides/event:burn` | **+ `sfd-212-221`** — c'est la ligne que la task existait pour écrire |
+| `provides/fills:burn:self`, `provides/zone:self:trash` | + `sfd-212-221` |
+| `provides/event:recycle`, `provides/fills:recycle:self` | − `ogn-291-298` |
+| `provides/zone:self:main_deck`, `requires/zone:self:main_deck` | − `ogn-291-298` |
+
+**Candlelit PERD quatre clefs, et c'est correct** : sa séquence à trois pas est devenue un
+`predict` opaque, donc elle est enfin indexée comme `Dramatic Visionary`, qui imprime `[Predict 2]`
+et n'a jamais publié ces clefs. Deux cartes qui font la même chose sont maintenant décrites pareil.
+
+### Ce que le moteur en fait (T3)
+
+`riftbound:effects:coverage` — **46 / 227 / 907 → 46 / 228 / 906** :
+
+| Famille × détail | Avant | Après |
+|---|---|---|
+| `unsupported_effect: place_in_zone` | 3 | **2** |
+| `unsupported_effect: burn` | 5 | **6** |
+| `unsupported_keyword: backline` | 6 | **10** |
+| `unsupported_ability: static:operation:restrict_permission` | 20 | **16** |
+| `unsupported_node: optional:recycle` | 1 | **0** |
+
+**Trois colonnes se vident dans une autre, et la somme est close** : `unsupported_effect` reste à
+46 (`place_in_zone` −1, `burn` +1), `unsupported_keyword` monte de 4 exactement là où
+`unsupported_ability` descend de 4. Aucune carte n'a disparu, elles ont changé de motif.
+
+**`The Candlelit Sanctum` ENTRE** — `effectFree` 227 → 228, refusées 907 → 906. C'est la carte de
+la task : son déclenchement `conquered` + `here` compile depuis la 71, son `predict` s'exécute
+depuis la 61, et c'est **la forme longue seule** qui l'empêchait.
+
+`make mechanics-backlog` — **303 → 302 lignes**, les mêmes mouvements, plus une lecture qui n'est
+que là : **`unsupported_keyword: backline` garde `soleObstacle: 1`** en passant de 6 à 10 cartes
+au premier refus. Écrire le mot-clef `[Backline]` ne rendrait donc **aucune** des quatre nouvelles
+jouable — `Caitlyn` bute ensuite sur son activation, `Soraka` sur son `would_instead`.
+
+### Candlelit en PARTIE — la mesure qui compte
+
+`riftbound:game:measure --deck1="Kennen Draft" --deck2="Kai Sa Daughter Of The Void By Prohell"
+--runs=30` (graines 1..30), la seule paire du corpus dont une liste porte la carte :
+
+| | Avant | Après |
+|---|---|---|
+| **`predict` résolus** | **18** | **54** |
+| Résolutions | 312 | 348 |
+| Pas au total | 10 312 | 10 538 |
+| Victoires | 7 / 23 | **7 / 23** |
+| Demi-tours (min/max/moy/σ) | 17 / 40 / 22.7 / σ 5.5 | **identiques** |
+| Cartes jouées / taps / cibles / choix | 388 / 1157 / 53 / 91 | **identiques** |
+
+**+36 `predict` résolus par `The Candlelit Sanctum` sur 30 parties, et RIEN d'autre ne bouge** —
+pas une victoire, pas un demi-tour, pas une carte jouée, graine par graine. C'est ce qu'on attend
+d'une carte dont la politique CPU (`keeps_top_card`) répond `keep` à 100 % : le fait se produit,
+il n'a aucune conséquence de plateau. Les 226 pas de plus sont l'attente `choice` ouverte et
+refermée 36 fois.
+
+### Ce qui ne bouge pas, et l'a été vérifié
+
+| Contrôle | Résultat |
+|---|---|
+| `make deck-remeasure` | **429 valeurs, 0 écart** |
+| `riftbound:playbook:derive` | **0 écrit, 26 inchangés**, zéro diff git |
+| `resources/deck-baseline/riftbound.json` | **zéro diff attribuable à la task-78** |
+
+**⚠️ LA BASELINE BOUGE QUAND MÊME, ET CE N'EST PAS CETTE TASK** — c'est la mesure la plus utile de
+cette section. Le fichier suivi datait du **2026-08-26** et n'avait pas été régénéré depuis ; sa
+régénération déplace **un** quantile (`combatModifiers.modifierCopies.scaledCards`, un deck de 0 à
+1). Régénérée **deux fois sur le même corpus**, une fois sur la grammaire d'avant et une fois sur
+celle d'après, elle est **identique au champ près** (`generatedAt`) : l'écart vient des tasks 65 à
+73, dont aucune n'a rejoué `app:deck:baseline`. Le fichier est committé à jour avec cette
+attribution plutôt que laissé périmé — « *le seul garde contre un changement de pipeline qui
+déplace une distribution en silence est que la régénération produise un diff* », et ce diff-là a
+mis dix jours à être lu.
+
+**Détail de méthode à ne pas reperdre** : `riftbound:playbook:derive --dry-run` annonce
+« 26 écrit(s), 0 inchangé(s) » là où le passage réel rend « 0 écrit(s), 26 inchangé(s) ». Le
+dry-run dit ce qu'il **dériverait**, le passage réel compare au contenu sur disque. Seul le second
+répond à « y a-t-il un diff ».
+
+### La somme
+
+| | Avant | Après |
+|---|---|---|
+| `make test` | 2 549 | **2 563** (7 en T1, 7 en T2) |
+| `make stan` / `make cs` / `make test-suites-check` | verts | **verts** |
+| `make rules-check` — numéros inexistants | 115 | **115** |
