@@ -201,6 +201,23 @@ final readonly class RiftboundBaseView
     }
 
     /**
+     * <a id="stunned-a-la-base"></a>
+     * ## Le statut Stunned est servi ICI AUSSI, et la 423.1 l'impose
+     *
+     * ```
+     * 423.1. Stunning is the act of selecting one or more Units ON THE BOARD and rendering them
+     *        Stunned.
+     * ```
+     *
+     * La règle borne le geste au **Board**, dont la Base fait partie (107) — et une unité y arrive
+     * stunnée sans qu'aucun effet ne la vise là : la 3d d'un Combat Cleanup rappelle les Repelled
+     * Attackers à leur Base (466.1.a.2) et la 423.1.a.2 ne retire le statut qu'à la **fin de
+     * tour**, donc le cas est atteignable par le seul déroulement des règles. Le raisonnement de
+     * `#empowered-a-la-base`, avec une règle qui nomme le **geste** là où la 441.2 nommait la zone.
+     *
+     * **Sa `might` reste entière ici aussi** (423.1.c) : ce que le statut retire vit dans la somme
+     * de la 465.2.a/b, et une unité à sa Base n'est dans aucun Combat.
+     *
      * <a id="empowered-a-la-base"></a>
      * ## Le statut Empowered est servi ICI AUSSI, et la 441.2 l'impose
      *
@@ -289,6 +306,8 @@ final readonly class RiftboundBaseView
             $described[$position]['might'] = $this->might->of($board, $instances[$position]);
             // 441.1.a / 441.2 — le statut Empowered, servi ICI AUSSI (`#empowered-a-la-base`).
             $described[$position]['empowered'] = $instances[$position]->isEmpowered();
+            // 423.1.a / 124.2 — le statut Stunned, servi ICI AUSSI (`#stunned-a-la-base`).
+            $described[$position]['stunned'] = $instances[$position]->isStunned();
             // 718 / 719 — ce qui lui est attaché, décrit (`#attaches-a-la-base`). Toujours servi,
             // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
             // même chose, comme pour `chain.items[].suspended`.

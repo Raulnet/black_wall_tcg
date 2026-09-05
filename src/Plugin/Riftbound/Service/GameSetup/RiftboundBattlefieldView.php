@@ -84,6 +84,29 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * deux joueurs le voient sur la table, et la 704.1 rappelle que c'est un objet — pas une
  * information privée. Aucune branche par siège, comme partout ici (`#public`).
  *
+ * <a id="stunned"></a>
+ * ## `stunned` est le SIXIÈME état servi, et le premier qui pèse sur un nombre AILLEURS
+ *
+ * ```
+ * 423.1.a. Stunned is a binary state. A Unit is Stunned or it isn't.
+ * 423.1.b. A Stunned Unit does not contribute its might to damage in the combat damage step.
+ * 423.1.c. A Stunned Unit must still have damage applied to it equal to, or greater than, its full
+ *          might value to be killed.
+ * 124.2.   A Game Object can have any of the following statuses (non-exhaustive): … Stunned …
+ * ```
+ *
+ * **La `might` servie à côté reste ENTIÈRE**, et c'est le seul piège de ce champ : la 423.1.c
+ * l'exige (« *its full might value to be killed* »), donc l'écran ne doit pas lire `stunned` comme
+ * un « 0 ». Ce que le statut retire est la **contribution à la somme** de la 465.2.a/b, calculée
+ * par `CombatProcess::totalMight()` `#stun-ne-compte-pas`, que ce payload ne sert pas — servir un
+ * `might: 0` ici aurait affiché une unité qu'un seul dégât tue.
+ *
+ * **Il est PUBLIC comme le reste de ce champ** : la 423.1 stunne des Units « *on the Board* », zone
+ * publique (107.1.d), et la 124.2 nomme Stunned parmi les statuses d'un Game Object. Aucune branche
+ * par siège, comme partout ici (`#public`).
+ *
+ * **La clef est TOUJOURS présente**, `false` compris, comme `buffed`, `empowered` et `exhausted`.
+ *
  * <a id="empowered"></a>
  * ## `empowered` est servi À CÔTÉ de `buffed`, et il ne dit PAS la même chose
  *
@@ -223,6 +246,9 @@ final readonly class RiftboundBattlefieldView
                 // 441.1.a / 441.2 — le statut Empowered (`#empowered`). Un booléen, parce que la
                 // règle écrit « *binary state* ».
                 'empowered' => $unit->isEmpowered(),
+                // 423.1.a / 124.2 — le statut Stunned (`#stunned`). Un booléen, parce que la règle
+                // écrit « *binary state* », et TOUJOURS servi : `false` est un fait.
+                'stunned' => $unit->isStunned(),
                 // 718 / 719 — ce qui lui est ATTACHÉ, décrit (`#attachments`).
                 'attachments' => $this->describeAttachments($board, $unit, $described),
             ];

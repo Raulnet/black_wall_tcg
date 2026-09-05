@@ -782,12 +782,43 @@ final class CombatProcess
      * autre bout — celui du `null`, qui n'est pas un Might négatif mais une unité que le corpus ne
      * décrit pas. Les deux disent la même chose et se justifient séparément.
      *
+     * <a id="stun-ne-compte-pas"></a>
+     * ## Une unité Stunned ne contribue RIEN, et sa Might reste entière (423.1.b/c)
+     *
+     * ```
+     * 423.1.b. A Stunned Unit does not contribute its might to damage in the combat damage step.
+     * 423.1.c. A Stunned Unit must still have damage applied to it equal to, or greater than, its
+     *          full might value to be killed.
+     * ```
+     *
+     * **Le refus est ICI et pas dans le résolveur**, et les deux sous-règles ne laissent aucune
+     * autre place : la 423.1.b retire une contribution à une **somme**, la 423.1.c garde la valeur
+     * « *full* » pour mourir. Un `LayersResolver` qui rendrait 0 pour une unité Stunned la ferait
+     * mourir au premier dégât — le sens exactement opposé à celui de la seconde. Le résolveur ne
+     * bouge donc **pas d'une ligne** : la `might` servie à l'écran reste entière, et c'est ce
+     * total-ci qui l'ignore.
+     *
+     * **Les deux camps sont dans le même cas**, et c'est écrit ainsi parce que la règle ne les
+     * distingue pas : « *a Stunned Unit* », sans un mot sur l'attaque ou la défense. Cette méthode
+     * répond pour la 465.2.a comme pour la 465.2.b, donc une unité Stunned qui **défend** n'ajoute
+     * rien non plus — elle reste en revanche une cible d'assignation ordinaire de la 465.2.c, à sa
+     * Might pleine, que `#assign` lit par le même `UnitMight`.
+     *
+     * **Le `continue` plutôt qu'un `+= 0`** : ce que la règle retire est la contribution, pas la
+     * valeur. Lire la Might puis la jeter aurait rendu la même somme et laissé croire, au lecteur
+     * suivant, que la 423 est une arithmétique de la 477.
+     *
      * @param list<CardInstance> $units
      */
     private function totalMight(Boardgame $game, array $units): int
     {
         $total = 0;
         foreach ($units as $unit) {
+            // 423.1.b — voir `#stun-ne-compte-pas`.
+            if ($unit->isStunned()) {
+                continue;
+            }
+
             $total += max(0, $this->might->of($game, $unit) ?? 0);
         }
 

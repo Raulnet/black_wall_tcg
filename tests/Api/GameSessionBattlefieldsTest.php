@@ -210,6 +210,38 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
+     * **423.1.a — le statut Stunned est servi, et la `might` à côté reste ENTIÈRE.**
+     *
+     * <a id="stunned-nest-pas-un-zero"></a>
+     * Les deux moitiés de la règle sont dans le même test, parce que la seconde est le seul piège
+     * de ce champ : la 423.1.b retire une contribution à la **somme** de Combat (465.2.a/b), et la
+     * 423.1.c garde « *its full might value* » pour mourir. Un écran qui lirait `stunned` comme un
+     * « 0 » dessinerait une unité qu'un dégât tue, ce que le règlement interdit — d'où l'assertion
+     * sur `might`, servie ici avec son compteur de Buff (703) comme si de rien n'était.
+     *
+     * **La clef est TOUJOURS présente**, `false` compris : la 423.1.a ne connaît que deux états.
+     */
+    public function test_each_unit_carries_its_stunned_status_and_its_might_stays_whole(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->userAt(0));
+
+        $units = $this->projection($client, $sessionId)['battlefields'][0]['units'];
+
+        $byCard = [];
+        foreach ($units as $unit) {
+            $byCard[(string) $unit['cardId']] = $unit;
+        }
+
+        self::assertTrue($byCard[self::GUEST_UNIT]['stunned'], '423.1.a — le statut posé');
+        self::assertFalse($byCard[self::HOST_UNIT]['stunned'], 'servie même à `false`');
+
+        $printed = $this->printedMight(self::GUEST_UNIT);
+        self::assertNotNull($printed, 'le montage choisit une Unit du corpus');
+        self::assertSame($printed + 1, $byCard[self::GUEST_UNIT]['might'], 'rule 423.1.c');
+    }
+
+    /**
      * **441.2 — le statut est servi à la BASE aussi**, parce que la règle le borne au *Board* et
      * que la Base en fait partie (107).
      *
@@ -228,6 +260,11 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         foreach ($permanents as $card) {
             self::assertArrayHasKey('empowered', $card, '441.2 — la Base est sur le Board');
             self::assertTrue($card['empowered']);
+            // 423.1 — la Base est sur le Board, donc le statut Stunned y est servi aussi
+            // (`RiftboundBaseView` `#stunned-a-la-base`). Le montage n'en stunne aucune, et c'est
+            // le `false` servi qui compte : la clef est toujours là.
+            self::assertArrayHasKey('stunned', $card, '423.1 — « *Units on the Board* »');
+            self::assertFalse($card['stunned']);
         }
     }
 
@@ -619,6 +656,9 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         // 426 / 703 — une seule des deux unités porte un compteur, pour que le test distingue
         // « servi » de « servi à `true` partout ».
         $guest->placeBuff();
+        // 423.1.a — et une seule des deux porte le statut Stunned, pour la raison qui met déjà
+        // `empowered` et `buffed` sur des unités différentes (`#stunned-nest-pas-un-zero`).
+        $guest->stun();
         $battlefield->units->add($guest);
 
         // 190.3.a.1 — l'unité d'en face applique Contested : le siège 1 ne contrôle pas le lieu.

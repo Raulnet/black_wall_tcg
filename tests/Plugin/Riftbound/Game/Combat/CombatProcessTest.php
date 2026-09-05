@@ -167,6 +167,64 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
+     * **423.1.b — une unité Stunned ne contribue RIEN à la somme de son camp**, et la 423.1.c la
+     * laisse mourir à sa Might pleine. Les deux moitiés dans un seul montage.
+     *
+     * Le siège 1 attaque avec `strong` (3 Might) **stunnée** ; le siège 0 défend avec `weak`
+     * (1 Might). Deux lectures, opposées, que ce test sépare :
+     *
+     * | Ce qu'on regarde | Ce que la règle donne |
+     * |---|---|
+     * | ce que l'attaquant **inflige** | **0** — sa Might ne compte pas (423.1.b), le défenseur est intact |
+     * | ce qu'il **encaisse** | 1 des défenseurs, donc il survit — la 423.1.c garde ses 3 Might « *full* » |
+     *
+     * Un `LayersResolver` qui aurait rendu 0 pour une unité Stunned aurait produit le premier
+     * chiffre **et** tué l'attaquant au premier dégât, ce qui est exactement le sens que la 423.1.c
+     * interdit (`CombatProcess::totalMight()` `#stun-ne-compte-pas`).
+     */
+    public function test_a_stunned_attacker_deals_nothing_and_still_dies_at_its_full_might(): void
+    {
+        $game = $this->contestedBoard();
+        $battlefield = $game->battlefieldAt(0);
+        $attacker = $battlefield->unitsOf(1)[0];
+        $attacker->stun();
+
+        $combat = $this->combat();
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 423.1.b');
+        self::assertSame(1, $attacker->damage(), 'rule 465.2.b : le défenseur frappe normalement');
+        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 423.1.c : 1 < 3');
+    }
+
+    /**
+     * **423.1.b ne distingue pas l'attaque de la défense** — « *a Stunned Unit* », sans un mot de
+     * plus. La méthode répond pour la 465.2.a comme pour la 465.2.b, donc un défenseur Stunned
+     * n'ajoute rien non plus.
+     *
+     * Écrit à part et pas déduit du précédent : `totalMight()` a **deux** appelants, et un `if`
+     * posé dans le seul bras attaquant aurait passé le test ci-dessus sans changer celui-ci.
+     */
+    public function test_a_stunned_defender_deals_nothing_either(): void
+    {
+        $game = $this->contestedBoard();
+        $battlefield = $game->battlefieldAt(0);
+        $defender = $battlefield->unitsOf(0)[0];
+        $defender->stun();
+
+        $combat = $this->combat();
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        self::assertSame(0, $battlefield->unitsOf(1)[0]->damage(), 'rule 423.1.b');
+    }
+
+    /**
      * **815.1.b / 815.1.c.2 — le porteur de Tank reçoit les dégâts EN PREMIER**, même posé en
      * DERNIER sur le plateau — la preuve que l'ordre vient de `tankFirst()` et non d'un hasard
      * d'insertion.

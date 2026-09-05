@@ -22,8 +22,9 @@ namespace App\Plugin\Riftbound\Game;
  * **Le `LayersResolver` existe depuis la task-23, et cette classe n'a pas changé de doctrine** :
  * ce qu'elle porte est ce qui ENTRE dans le calcul de la 477 — les dégâts marqués (417.1.b),
  * l'épuisement (414), les désignations que le Cleanup pose (323.2) et, depuis la tranche 3, le
- * compteur de Buff (426, 702) — et, depuis la task-41, le statut **Empowered** (441.1.a). Aucun
- * n'est une caractéristique résolue ; chacun est un fait du plateau que rien d'autre ne dérive.
+ * compteur de Buff (426, 702) — et, depuis la task-41, le statut **Empowered** (441.1.a), depuis
+ * la task-70 le statut **Stunned** (423.1.a). Aucun n'est une caractéristique résolue ; chacun est
+ * un fait du plateau que rien d'autre ne dérive.
  * Voir `$buffed` `#frontiere-7-3`, qui écrit la frontière une fois pour toutes, et `$empowered`
  * `#pourquoi-ici`, qui l'applique une seconde fois à un état que le règlement TYPE lui-même.
  */
@@ -125,6 +126,63 @@ final class CardInstance implements \JsonSerializable
      * n'en connaît qu'une. Les deux moitiés de l'option B étaient donc fausses.
      */
     private bool $empowered = false;
+
+    /**
+     * **423.1.a — cette unité est-elle Stunned ?**, un état binaire du Board.
+     *
+     * ```
+     * 423.1.     Stunning is the act of selecting one or more Units on the Board and rendering them
+     *            Stunned.
+     * 423.1.a.   Stunned is a binary state. A Unit is Stunned or it isn't.
+     * 423.1.a.1. A Stunned Unit can not be Stunned again.
+     * 423.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
+     * 423.1.b.   A Stunned Unit does not contribute its might to damage in the combat damage step.
+     * 423.1.c.   A Stunned Unit must still have damage applied to it equal to, or greater than, its
+     *            full might value to be killed.
+     * ```
+     *
+     * <a id="binaire-par-la-regle-aussi"></a>
+     * ## Un booléen que la règle DONNE, la seconde fois de ce moteur
+     *
+     * `$empowered` `#binaire-par-la-regle` a fait le même chemin : la 441.1.a écrivait « *binary
+     * state* » en toutes lettres, et la 423.1.a l'écrit **au mot près**. Il n'y a donc rien à
+     * déduire, à la différence de `$buffed` — que la 702.3 a fallu borner pour en tirer un booléen.
+     *
+     * <a id="pourquoi-ici-aussi"></a>
+     * ## Pourquoi il a le droit d'être ici — la frontière de `$buffed`, une troisième fois
+     *
+     * §7.3 refuse à cette classe les **statistiques résolues par couches**. Stunned n'en est pas
+     * une, et la 423.1.c le dit mieux que n'importe quel raisonnement de ce dossier : « *must still
+     * have damage applied to it equal to, or greater than, its **full might value** to be killed* ».
+     * La Might d'une unité Stunned est **entière** ; ce que le statut change est la **somme** que
+     * la 465.2.a/b calcule, c'est-à-dire un lecteur et non la valeur (`CombatProcess::totalMight()`).
+     * Le poser en `ActiveEffect` ou en couche de la 477 aurait fait redescendre la Might servie, ce
+     * que la 423.1.c interdit.
+     *
+     * **Il n'est PAS un `ActiveEffect`** non plus, et c'est le raisonnement du ⚖️ n°1 de la task-41
+     * relu : un effet de la 473-480 expire à la 317.2.c avec tous les autres, or la 423.1.a.2 nomme
+     * le **même** point du ménage — 3d — pour une raison qui lui est propre, et une liste accepte
+     * deux entrées identiques là où la 423.1.a.1 en refuse une seconde. Le retrait vit donc chez le
+     * Cleanup, dans le pas que la règle nomme ({@see \App\Plugin\Riftbound\Game\Cleanup\Cleanup}
+     * `#le-3d-a-deux-regles`).
+     *
+     * <a id="stun-tombe"></a>
+     * ## Il tombe en franchissant la ligne Board / Non-Board (124.1)
+     *
+     * ```
+     * 124.1. Whenever a Game Object changes zones to or from a Non-Board Zone, all Temporary
+     *        Modifications of all kinds cease to be tracked on it in all capacities.
+     *        Examples: Damage is cleared. Counters are removed. … Statuses are cleared.
+     * 124.2. A Game Object can have any of the following statuses (non-exhaustive): … Stunned …
+     * ```
+     *
+     * La 124.2 **nomme** Stunned parmi les statuses, et la 124.1 dit ce qu'il advient d'un status
+     * qui franchit la ligne. C'est un cran plus direct que pour `$empowered`, où il a fallu la
+     * 441.2 (« *a state for Game Objects **on the board*** ») : ici le règlement liste l'état
+     * lui-même. Base ↔ Battlefield le garde — c'est le même objet qui marche —, le Trash, la main
+     * et la Champion Zone le retirent.
+     */
+    private bool $stunned = false;
 
     /**
      * **709 — la dernière Might que le Cleanup a CONSTATÉE sur cet objet**, `null` tant qu'aucun ne
@@ -322,6 +380,8 @@ final class CardInstance implements \JsonSerializable
             $this->buffed = false;
             // 441.2 — voir `#441-2-ici`.
             $this->empowered = false;
+            // 124.1 / 124.2 — voir `$stunned` `#stun-tombe`.
+            $this->stunned = false;
             // 124.1 / 709 — un nouvel objet n'a rien constaté (`$lastObservedMight` `#elle-tombe`).
             $this->lastObservedMight = null;
             // 719.3 — voir `#detache`.
@@ -486,6 +546,69 @@ final class CardInstance implements \JsonSerializable
         return $this->empowered = true;
     }
 
+    /** 423.1.a — cette unité porte-t-elle le statut Stunned ? (`#binaire-par-la-regle-aussi`) */
+    public function isStunned(): bool
+    {
+        return $this->stunned;
+    }
+
+    /**
+     * **423.1** — rendre cette unité Stunned, et dire si le statut a été posé.
+     *
+     * <a id="ce-que-le-retour-dit-encore"></a>
+     * Le booléen rendu est celui d'`empower()` (`#ce-que-le-retour-dit-ici`) et de `placeBuff()`,
+     * et la règle le fonde ici avec un EXEMPLE plutôt qu'avec une phrase :
+     *
+     * ```
+     * 423.1.a.1. A Stunned Unit can not be Stunned again. Example: Eclipse Herald has the ability
+     *            "When you stun an enemy unit, ready me and give me +1 [M] this turn." Its
+     *            controller plays a spell that reads "Stun a unit." They may choose a unit that's
+     *            already stunned, but if they do, Eclipse Herald will not trigger.
+     * ```
+     *
+     * L'exemple tranche les deux moitiés d'un coup : la désignation reste **légale** (« *they may
+     * choose a unit that's already stunned* ») et l'événement ne part **pas** (« *Eclipse Herald
+     * will not trigger* »). C'est `Stun::perform()` qui en tire l'annonce ou son absence, comme
+     * `Empower::perform()` et `Buff::place()`.
+     *
+     * **Il n'y a pas de méthode inverse ici**, à la différence de `spendBuff()` : rien dans la 423
+     * ne retire le statut à la demande — la 423.1.a.2 le fait tomber au 3d, et c'est le Cleanup qui
+     * l'écrit ({@see clearStun()} en est le geste, pas un effet de carte).
+     */
+    public function stun(): bool
+    {
+        if ($this->stunned) {
+            // 423.1.a.1 — « *A Stunned Unit can not be Stunned again.* »
+            return false;
+        }
+
+        return $this->stunned = true;
+    }
+
+    /**
+     * **423.1.a.2** — retirer le statut Stunned, et dire s'il y avait quelque chose à retirer.
+     *
+     * Le seul appelant est le **3d** du ménage de fin de tour ({@see
+     * \App\Plugin\Riftbound\Game\Cleanup\Cleanup} `#le-3d-a-deux-regles`), parce que c'est le seul
+     * moment que la règle nomme. Elle est publique et pas privée pour la raison qui rend
+     * `healDamage()` publique : le geste porte sur CET objet, et son moment est décidé ailleurs.
+     *
+     * **Aucun événement ne l'accompagne** : la 423 nomme un événement pour le geste qui **pose**
+     * (le « *When you stun* » de la 423.1.a.1) et aucun pour celui qui retire — inventer un
+     * `unit_unstunned` par symétrie serait la supposition que `GameEvent::BecameEmpowered`
+     * `#pas-le-symetrique` refuse déjà pour la 442.
+     */
+    public function clearStun(): bool
+    {
+        if (!$this->stunned) {
+            return false;
+        }
+
+        $this->stunned = false;
+
+        return true;
+    }
+
     /**
      * 709 — la Might que le dernier Cleanup a lue sur cet objet, `null` s'il n'y en a pas eu.
      *
@@ -589,6 +712,9 @@ final class CardInstance implements \JsonSerializable
             // 441.1.a — l'état que la 441 pose, un booléen parce que la règle écrit « *binary
             // state* » (`$empowered` `#binaire-par-la-regle`).
             'empowered' => $this->empowered,
+            // 423.1.a — le statut que la 423 pose, un booléen parce que la règle écrit « *binary
+            // state* » (`$stunned` `#binaire-par-la-regle-aussi`).
+            'stunned' => $this->stunned,
             // 709 — la Might CONSTATÉE au dernier Cleanup, `null` s'il n'y en a pas eu. Un fait du
             // passé, jamais une caractéristique (`$lastObservedMight` `#une-memoire`).
             'lastObservedMight' => $this->lastObservedMight,
@@ -633,6 +759,14 @@ final class CardInstance implements \JsonSerializable
         // où l'état stocké dit `true`. Un payload 1.25 n'a pas la clef et se lit « aucun statut »,
         // ce qui est la lecture EXACTE — rien ne pouvait Empowerer avant la task-41.
         $instance->empowered = (bool) ($data['empowered'] ?? false);
+
+        // Écrit directement plutôt que par `stun()`, pour la raison de la ligne au-dessus : relire
+        // un snapshot n'est pas Stunner une unité, et la 423.1.a.1 ferait rendre `false` là où
+        // l'état stocké dit `true`. Un payload 1.32 n'a pas la clef et se lit « aucune unité n'est
+        // Stunned », ce qui est la lecture EXACTE — le compilateur refusait `stun` par son nom
+        // (`unsupported_effect: stun`, 11 cartes), donc rien ne pouvait poser le statut avant la
+        // task-70 (`Boardgame::SCHEMA_VERSION`, la 1.33).
+        $instance->stunned = (bool) ($data['stunned'] ?? false);
 
         // Écrit directement plutôt que par `noteMight()`, pour la raison des deux lignes
         // au-dessus : relire un snapshot n'est pas constater une Might. Un payload 1.18 n'a pas la

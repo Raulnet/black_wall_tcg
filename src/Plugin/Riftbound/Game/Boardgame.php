@@ -552,8 +552,24 @@ final class Boardgame implements \JsonSerializable
      * **La relecture LÈVE sur une valeur inconnue** (`AlternatePlayCost::from()`), la stance de
      * `SuspensionStage::from()` et de `TriggeredKeyword::from()` : un second coût alternatif
      * (356.1, 356.5) ne doit pas se relire comme un Flow.
+     *
+     * La **1.33** (task-70 T1, 2026-09-05) ajoute une clef à `CardInstance` — `stunned`, l'état
+     * binaire que la 423.1.a nomme. Un payload 1.32 se lit donc « *aucune unité de ce plateau n'est
+     * Stunned* », ce qui est la lecture **EXACTE** : le compilateur refusait `stun` par son nom
+     * (`unsupported_effect: stun`, 11 cartes), donc rien ne pouvait poser le statut.
+     *
+     * **Il est stocké parce que rien ne le redérive**, la stance d'`empowered` (1.26) mot pour
+     * mot : la 423.1.a en fait un « *binary state* » qu'un geste pose (423.1) et qu'une seule
+     * sous-étape retire (423.1.a.2), et aucune lecture du plateau ne le retrouve. **Ce n'est PAS
+     * une couche de la 477** — la 423.1.c garde la Might « *full* » pour mourir, donc le statut
+     * change ce que la 465.2.a/b **somme** et non ce que le résolveur rend
+     * ({@see CardInstance} `#pourquoi-ici-aussi`).
+     *
+     * **La relecture ne LÈVE sur rien**, à la différence de la 1.30 et de la 1.32 : un booléen n'a
+     * pas de valeur inconnue à refuser, et un `?? false` y dit la même chose qu'un `false` stocké
+     * (`CardInstance::fromArray()`). C'est la stance d'`empowered`, de `buffed` et d'`isToken`.
      */
-    public const SCHEMA_VERSION = '1.32';
+    public const SCHEMA_VERSION = '1.33';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -654,10 +654,44 @@ final class Cleanup
      * **Elle ne rend rien**, à la différence de la 3c et de la 3e : un effet expiré ne se raconte
      * pas dans le rapport parce qu'il ne se raconte pas non plus dans le journal — ce qu'un joueur
      * observe est la Might qui redescend, et le résolveur la lui rend sans qu'on ait à l'écrire.
+     *
+     * <a id="le-3d-a-deux-regles"></a>
+     * ## Le 3d porte DEUX règles, et c'est le règlement qui les met au même endroit
+     *
+     * ```
+     * 317.2.c.   Insert "3d. All 'this turn' effects expire simultaneously."
+     * 423.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
+     * ```
+     *
+     * La seconde **nomme le pas** de la première, donc les deux gestes vivent dans la même méthode
+     * — un second `if ($special === SpecialCleanup::EndOfTurn)` dans l'appelant aurait fabriqué un
+     * pas que le règlement ne distingue pas, et l'ADR 0008 fait d'une **fenêtre d'opportunité** le
+     * seul critère de découpe : aucune ne s'ouvre entre les deux.
+     *
+     * **Ce n'est PAS la même mécanique pour autant**, et le nom du champ le dit : un Stun n'est pas
+     * un `ActiveEffect` de la 473-480 (la 423.1.c garde la Might entière, {@see
+     * \App\Plugin\Riftbound\Game\CardInstance} `#pourquoi-ici-aussi`). Deux règles, deux siège de
+     * donnée, un seul pas — exactement le partage de `#effets-tombes`.
+     *
+     * **Il balaie TOUT le Board et pas seulement les Battlefields** : la 423.1 stunne « *Units on
+     * the Board* », et une unité rappelée à sa Base par la 3d d'un Combat Cleanup (466.1.a.2) y est
+     * encore. Le raisonnement de `CombatProcess::clearDesignations()`, un cran plus étroit — un
+     * statut ne survit pas hors du Board (124.1), donc les zones hors Board n'ont rien à balayer.
+     *
+     * **Et il n'a lieu qu'à la fin de TOUR** : la 423.1.a.2 écrit « *the end of turn cleanup* », et
+     * l'appelant ne l'invoque que sous `SpecialCleanup::EndOfTurn`. Un Combat Cleanup (466.1) a lui
+     * aussi un 3d — le rappel des Repelled Attackers — et il ne dé-stunne rien : une unité stunnée
+     * au premier Combat d'un tour l'est encore au second.
      */
     private function expireThisTurnEffects(Boardgame $game): void
     {
         $game->expireActiveEffects(EffectDuration::ThisTurn);
+
+        // 423.1.a.2 — voir `#le-3d-a-deux-regles`. Aucun événement n'accompagne le retrait : la 423
+        // n'en nomme que pour la pose (`CardInstance::clearStun()`).
+        foreach ($this->onBoard($game) as $card) {
+            $card->clearStun();
+        }
     }
 
     /**

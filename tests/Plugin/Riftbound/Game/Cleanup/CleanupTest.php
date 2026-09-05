@@ -362,6 +362,67 @@ final class CleanupTest extends TestCase
     }
 
     /**
+     * **423.1.a.2 — le 3d retire AUSSI le statut Stunned**, et c'est la seconde règle du même pas.
+     *
+     * ```
+     * 423.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
+     * ```
+     *
+     * La règle **nomme le pas** de la 317.2.c, donc les deux gestes vivent dans la même méthode
+     * (`Cleanup` `#le-3d-a-deux-regles`). Ce que ce test tient est que l'unité est stunnée pendant
+     * **tout** le tour et ne l'est plus après : la seconde moitié est ci-dessous
+     * ({@see self::test_an_ordinary_cleanup_leaves_a_stunned_unit_stunned()}).
+     */
+    public function test_the_end_of_turn_cleanup_clears_the_stunned_status(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 0);
+        $unit->stun();
+
+        $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
+
+        self::assertFalse($unit->isStunned(), 'rule 423.1.a.2');
+    }
+
+    /**
+     * **423.1.a.2 lue par son autre bout** — un ménage ORDINAIRE ne dé-stunne rien, donc une unité
+     * stunnée le reste pendant tout le tour, Showdown compris.
+     *
+     * Sans lui, « le 3d dé-stunne » se lirait « un Cleanup dé-stunne », et le statut disparaîtrait
+     * au premier ménage — c'est-à-dire aussitôt, la 319 en rendant un Outstanding après chaque Move
+     * et chaque résolution. Le Stun ne durerait alors littéralement rien, et la 423.1.b n'aurait
+     * jamais l'occasion de retirer une Might d'une somme de Combat.
+     */
+    public function test_an_ordinary_cleanup_leaves_a_stunned_unit_stunned(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 0);
+        $unit->stun();
+
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+
+        self::assertTrue($unit->isStunned(), 'rule 423.1.a.2 : « end of turn cleanup »');
+    }
+
+    /**
+     * **Et un COMBAT Cleanup n'en retire pas non plus** : la 466.1 a bien un 3d à lui — le rappel
+     * des Repelled Attackers (466.1.a.2) —, et la 423.1.a.2 écrit « *the **end of turn** cleanup* ».
+     *
+     * La conséquence est jouable : une unité stunnée au premier Combat d'un tour l'est encore au
+     * second, donc elle n'ajoute rien aux deux sommes de la 465.2.
+     */
+    public function test_a_combat_cleanup_leaves_a_stunned_unit_stunned(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitInBase($game, 0, self::BIG, damage: 0);
+        $unit->stun();
+
+        $this->cleanup()->invokeSpecial($game, SpecialCleanup::Combat);
+
+        self::assertTrue($unit->isStunned(), 'rule 423.1.a.2 : le 3d de la 466.1 n’est pas celui-là');
+    }
+
+    /**
      * **Le MÊME plateau au milieu d'un tour ne perd rien**, et c'est l'autre moitié : la 3d est une
      * **insertion** de l'Ending Special Cleanup (317.2.c), pas une sous-étape de la 323.
      *
