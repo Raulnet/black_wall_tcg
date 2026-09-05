@@ -1,4 +1,4 @@
-# ADR 0044 — Schéma Boardgame 1.33 — `stunned`, l'état binaire de la 423
+# ADR 0045 — Schéma Boardgame 1.33 — `stunned`, l'état binaire de la 423
 
 **Date** : 2026-09-05
 **Statut** : acceptée

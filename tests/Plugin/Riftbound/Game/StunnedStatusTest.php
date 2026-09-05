@@ -94,7 +94,7 @@ final class StunnedStatusTest extends TestCase
 
     /**
      * **Schéma 1.33** — la clef voyage dans les deux sens, et un payload 1.32 se lit « aucune unité
-     * n'est Stunned » (ADR 0044).
+     * n'est Stunned » (ADR 0045).
      */
     public function test_the_status_survives_a_serialization_round_trip(): void
     {

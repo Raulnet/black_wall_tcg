@@ -682,9 +682,9 @@
                     "unit"
                 ]
             },
-            "duration": "until beginning of the next Ending Step",
+            "duration": "until step 3d of the end of turn cleanup",
             "stackable": false,
-            "description": "Select unit(s) and render them Stunned (binary state). Stunned is cleared at the beginning of the next Ending Step. See 423. Stun."
+            "description": "Select one or more Units on the Board and render them Stunned (a binary state, 423.1.a). A Stunned Unit does not contribute its might to damage in the combat damage step (423.1.b) but must still take damage equal to its FULL might value to be killed (423.1.c). Stunned Units lose the status during step 3d of the end of turn cleanup (423.1.a.2) - NOT at the beginning of the Ending Step, which is what this entry said until 2026-09-05: 3d is an insertion INSIDE the Ending Step (317.2.c), so the status survives the whole turn including any Showdown. See 423. Stun."
         },
         {
             "id": "play",

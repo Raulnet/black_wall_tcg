@@ -50,4 +50,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0041](0041-l-ordre-d-affichage-des-battlefields.md) | 2026-08-29 | acceptée | L'ordre d'affichage des Battlefields est l'ordre PHYSIQUE |
 | [0042](0042-une-bande-de-battlefield-a-deux-blocs.md) | 2026-08-29 | acceptée | Une bande de Battlefield a DEUX blocs — « Garnison » et « BF + HiddingZone » |
 | [0043](0043-schema-1-32-alternate-play-cost.md) | 2026-09-04 | acceptée | Schéma Boardgame 1.32 — `alternateCost`, POUR QUOI une carte a été jouée |
-| [0044](0044-le-defaut-de-main-phase-active.md) | 2026-09-05 | acceptée | Le défaut de Main Phase ACTIVE : `first_play_activate_move` |
+| [0045](0045-schema-1-33-stunned.md) | 2026-09-05 | acceptée | Schéma Boardgame 1.33 — `stunned`, l'état binaire de la 423 |

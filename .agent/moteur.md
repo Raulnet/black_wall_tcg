@@ -170,6 +170,17 @@ fuite d'information du §47, sans objet en solo contre un CPU, à rouvrir le jou
 phase (305), `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fait
 tourner le Focus — et c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
 
+<a id="un-lot-nest-pas-un-pas"></a>
+**UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR** (383.3.d).
+`engineStepIsOutstanding()` répond `false` tant que `pendingTriggers()->awaitedSeat()` nomme
+quelqu'un, parce que `advance()` pose la question du **moteur** avant celle du **siège** et que seul
+`RiftboundTurnEngine::awaitedSeat()` lisait le lot. Sans ça, un lot doublé d'une tâche de tour
+(315-317) faisait gagner la tâche, dont `RiftboundTriggerDetector::detect()` **LÈVE** — drainer la
+file d'événements par-dessus écraserait des déclenchements que rien ne pourrait reconstruire
+(`Boardgame` `#transitoire`). Le lot est la question d'un siège, que la branche des sièges dispatche
+déjà. Récit et mesure :
+[task-70](../docs/tasks/task-70-stun.md#mesures).
+
 <a id="showdown-ne-se-refermait-pas"></a>
 **IL N'EXISTE QU'UNE LISTE DE PAS DE MOTEUR**, et c'est ce qu'une fenêtre de Showdown qui ne se
 refermait pas a coûté : `RiftboundAdvanceSession::engineStepIsOutstanding()` `#un-seul-lecteur` est
@@ -379,6 +390,14 @@ n'aura pour producteur qu'une action discrétionnaire de son propre objet, il se
 moteur qui le porte** : le jour où un émetteur ou un handler naît, ces cartes redeviennent refusées
 et la liste jouable raccourcit. **C'est le seul chiffre de ce dossier dont une remontée soit une
 bonne nouvelle.**
+
+**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et sa descente de **7 à 1** est la
+démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (423) fait exister le
+fait, donc `unit_stunned` a quitté `UnemittedEvent` et les **six** capacités qu'il neutralisait ont
+cessé d'être inertes — deux redeviennent refusées sur `trigger_subject_unknown`, quatre sur
+`unsupported_trigger: filter.controller`. Une baisse de ce compteur n'est donc **pas** une bonne
+nouvelle en soi : c'est une colonne qui se vide dans une autre, et il faut lire laquelle
+([task-70](../docs/tasks/task-70-stun.md#mesures)).
 
 ### Les déclenchements
 

@@ -160,9 +160,10 @@ composant (`.agent/frontend.md` : on surcharge ce qui n'existe nulle part, jamai
 dirait autrement).
 
 <a id="unite-blessee"></a>
-**CINQ ÉTATS D'UNE UNITÉ SONT SERVIS ET AUCUN N'EST DESSINÉ.** La donnée est là, l'écran la pose sur
-le nœud (`board.js` `#la-garnison`, `cards.js` `#la-troisieme-marque` — elle décrit l'objet rendu,
-aucun geste ne la lit), et **aucun pixel ne la rend** :
+**SIX ÉTATS D'UNE UNITÉ SONT SERVIS ET AUCUN N'EST DESSINÉ.** Pour les cinq premiers la donnée est
+là et l'écran la pose sur le nœud (`board.js` `#la-garnison`, `cards.js` `#la-troisieme-marque` —
+elle décrit l'objet rendu, aucun geste ne la lit) ; **aucun pixel ne la rend**. Le sixième est servi
+et **même pas posé** — la task-70 n'a écrit aucune ligne de JS :
 
 | État | Champ servi | Attribut posé | Ce qui le distingue des autres |
 |---|---|---|---|
@@ -171,6 +172,7 @@ aucun geste ne la lit), et **aucun pixel ne la rend** :
 | **porteuse d'un compteur** | `buffed` (426, 704) | `data-buffed`, par **présence** | un compteur est un **objet** posé sur la carte, pas un nombre : la 702.2.b le dépense, la 705 l'emporte, un déclenchement l'écoute |
 | **équipée** | `attachments[]` (718, 719) avec `mightBonus` | `data-attachments="{n}"` | une ou plusieurs **autres cartes** posées dessous — la 434.1.b décrit un **empilement** dont seuls les Effect Texts et les Might Bonuses dépassent, pas une pastille ; la 434.1.b.1 ajoute qu'il peut y en avoir plusieurs et que leur ordre ne veut rien dire |
 | **Empowered** | `empowered` (441.1.a) | `data-empowered`, par **présence** | il ne pèse sur **aucun nombre servi** : ce qu'il change est ce que la carte **fait** (828.1.b.1), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil — sauf quand une Empowered Ability fait monter la `might`, et alors les deux marques bougent **ensemble**, pour la même cause |
+| **Stunned** | `stunned` (423.1.a) | **aucun** — rien ne le pose | le seul dont le rendu devra dire **le contraire** du nombre servi à côté : la 423.1.b retire sa Might de la **somme** de Combat (465.2.a/b) et la 423.1.c la garde ENTIÈRE pour mourir, donc une unité Stunned de 5 Might affiche 5, ne frappe pas, et meurt toujours à 5 dégâts. Il tombe au 3d du ménage de fin de TOUR (423.1.a.2), donc il dure un tour entier et pas un Combat |
 
 **Ce qu'une spécification doit trancher** : **cinq** producteurs différents font bouger la même
 `might` (un `+X this turn` 477.3, un compteur 703, un Might Bonus d'attaché 137, une Empowered
@@ -179,6 +181,12 @@ séparément afficherait deux fois le même fait. Le cinquième est le seul dont
 **joueur** et non sur l'objet — l'XP est déjà servi (`seats[i].xp`) et déjà une remontée ouverte
 (`#lxp-nest-pas-dessinee`), donc « la Might a monté » et « le seuil est atteint » sont deux faits que
 l'écran devra relier sans les compter deux fois.
+
+**Stunned n'est PAS un sixième producteur de `might`**, et c'est ce qui en fait un cas à part dans
+cette liste : il ne déplace aucun nombre servi, il annule une contribution que ce payload ne porte
+pas. L'écran devra donc dire « *cette unité ne frappera pas* » **sans toucher au chiffre affiché** —
+la seule marque de ce tableau dont le rendu contredirait la colonne d'à côté si on la lisait comme
+les autres.
 
 <a id="lxp-nest-pas-dessinee"></a>
 **L'XP D'UN JOUEUR EST SERVI ET AUCUN PIXEL NE LE REND** (task-61 T1). `projection.seats[i].xp`
