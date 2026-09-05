@@ -257,13 +257,53 @@ final readonly class RiftboundAdvanceSession
         // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
         // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire
         // après la Chain ferait finaliser une capacité au milieu d'un effet en cours d'exécution.
-        // (L'ordre n'a aucune conséquence sur ce booléen ; il est celui du dispatcheur pour que
-        // les deux listes se relisent l'une contre l'autre.)
-        return $this->playCard->resumableResolution($board)
-            // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`),
-            // et **son coût de base est payé** (383.3.b.1) : tant qu'il ne l'est pas, c'est le SIÈGE
-            // qu'on attend et non le moteur (`RiftboundPlayCardAction` `#cout-de-base`).
-            || $this->playCard->finalizableAbility($board)
+        if ($this->playCard->resumableResolution($board)) {
+            return true;
+        }
+
+        // <a id="un-lot-nest-pas-un-pas"></a>
+        // **383.3.d — un lot qui attend son ORDRE n'est PAS un pas du moteur**, et c'est un
+        // correctif daté du 2026-09-05 (task-70).
+        //
+        // `RiftboundTurnEngine::awaitedSeat()` classe déjà ce lot **au-dessus de la Chain** et de
+        // tout ce qui suit (`#ordre-des-declenchements`) ; cette méthode-ci, elle, ne le lisait
+        // pas. Or `advance()` pose la question du MOTEUR avant celle du SIÈGE, donc un lot en
+        // attente doublé d'une tâche de tour (315-317) faisait gagner la tâche — et son
+        // `RiftboundTriggerDetector::detect()` LÈVE quand un lot pend, parce que drainer la file
+        // par-dessus écraserait des déclenchements que rien ne pourrait reconstruire
+        // (`Boardgame` `#transitoire`).
+        //
+        // **Le défaut est ANTÉRIEUR à cette task, et la task-70 n'a fait que L'ATTEINDRE** — la
+        // distinction est mesurée plutôt que supposée, et elle a corrigé une première rédaction de
+        // ce commentaire qui l'attribuait au Stun :
+        //
+        // - les lots réellement produits ne sont **pas** des Stun : `session_decisions` en compte
+        //   **55**, tous sur `card_played` (`ogs-006-024` + `ogs-021-024`) sauf deux sur `held`.
+        //   Aucun `gains_attacker_designation`, donc aucune des cinq « *when I attack, stun an
+        //   enemy unit here* » que cette task fait compiler n'en produit un ;
+        // - les mêmes deux appariements, sur le code d'AVANT la task-70, gèlent **zéro** fois
+        //   (mesuré : 30 graines chacun). Ce que la task déplace est la **liste jouable** — sept
+        //   cartes entrent, six sortent —, donc la suite des coups change et un lot en attente
+        //   finit par coïncider avec une tâche de tour Outstanding, ce qu'aucune partie mesurée
+        //   n'avait produit jusque-là (`.agent/plateau.md` : « *210 parties sur six appariements,
+        //   aucune ligne `kind = 'order_triggers'`* »).
+        //
+        // La partie gelait donc à la première coïncidence — graine 25, `Vex Champion Deck` contre
+        // lui-même —, et c'est le gel que `.agent/moteur.md#long-etait-vert-sur-un-gel` demande de
+        // ne jamais laisser passer pour une fin de partie.
+        //
+        // **`false` et non un pas de plus** : ce lot est la question d'un siège (383.3.d offre
+        // l'ordre, il ne l'impose pas), donc `advance()` doit retomber sur sa branche de sièges,
+        // qui la dispatche déjà (`orderTriggers()`). Un `true` ici aurait demandé une sixième
+        // branche à `performEngineStep()` pour décider à la place du contrôleur.
+        if ($board->pendingTriggers()->awaitedSeat() !== null) {
+            return false;
+        }
+
+        // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`),
+        // et **son coût de base est payé** (383.3.b.1) : tant qu'il ne l'est pas, c'est le SIÈGE
+        // qu'on attend et non le moteur (`RiftboundPlayCardAction` `#cout-de-base`).
+        return $this->playCard->finalizableAbility($board)
             // 339.1/340 — tout le monde a passé, la Chain doit résoudre.
             || $this->playCard->readyToResolve($board)
             // 335 / 348 — un Showdown ou un Combat en cours gèle le tour, donc ses Steps ont le
