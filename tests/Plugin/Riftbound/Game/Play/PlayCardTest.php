@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
+use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
@@ -931,6 +932,7 @@ final class PlayCardTest extends TestCase
                 new Buff(),
                 new Attach(),
                 new Empower(),
+                new Stun(),
                 // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()` et `fillPool()`,
                 // la stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),

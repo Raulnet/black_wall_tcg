@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
+use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -143,6 +144,12 @@ final readonly class EffectExecutor
         private Buff $buff,
         private Attach $attach,
         private Empower $empower,
+        // 423 — le geste de la task-70, et le TREIZIÈME collaborateur de cette classe. Le seuil de
+        // `.agent/conventions.md` (dix) est dépassé et il l'était déjà : ce que compte ce
+        // constructeur n'est pas un nombre de responsabilités mais le vocabulaire fermé des Game
+        // Actions que la 340.1 fait exécuter, donc le découper produirait un second `match` à tenir
+        // d'accord avec celui-ci (`#pourquoi-deux`) — exactement ce que ce dossier refuse ailleurs.
+        private Stun $stun,
         // 429.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
         // que `[Add]` généralisé (task-51) ne repose jamais une seconde représentation du pool.
         private AddAbilities $addAbilities,
@@ -419,6 +426,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Move => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
 
@@ -696,6 +704,41 @@ final readonly class EffectExecutor
         }
 
         $this->empower->perform($game, $seatIndex, $object);
+    }
+
+    /**
+     * **423 — rendre Stunned l'unité que l'instruction DÉSIGNE** (task-70).
+     *
+     * <a id="stun-ne-lit-pas-la-source"></a>
+     * ## Le seul handler binaire de cette classe qui ne reçoive PAS `$sourceInstanceId`
+     *
+     * `empower()` le lit parce que la 827.1.c.1 écrit « *Empower **this*** » sur 64 nœuds du
+     * corpus ; aucun nœud `stun` n'écrit sa propre source (`ExecutableEffect`
+     * `#stun-ne-nomme-pas-sa-source`, mesuré : 0 sur 28). `EffectStep::assertCoherent()` refuse donc
+     * déjà un `onSource` sur cet effet — `mayNameItsSource()` répond `false` —, et le passer ici
+     * serait un paramètre qu'aucune branche ne peut lire. Le jour où une carte l'écrira, c'est
+     * `actedUpon()` qui remplacera cette ligne, comme pour `return` et `move`.
+     *
+     * **Une cible qui a quitté le plateau est ignorée** (359.3.e.2, `#ignorees`), comme partout
+     * ici — et la 423.1 le redit du côté du geste : « *selecting one or more Units **on the
+     * Board*** », donc stunner hors du Board serait poser ce que `moveTo()` vient de retirer
+     * (124.1).
+     *
+     * **Le booléen de `Stun::perform()` est ignoré ici**, pour la raison qui fait ignorer celui de
+     * `Buff::place()` et d'`Empower::perform()` : la 423.1.a.1 rend la désignation légale sur une
+     * unité déjà Stunned, donc ne rien faire n'est pas un échec de l'instruction. Ce que l'absence
+     * produit est l'absence du cri (`GameEvent::UnitStunned` `#pas-si-deja-stunnee`), et le
+     * règlement nomme lui-même la carte que ça change.
+     */
+    private function stun(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
+    {
+        $unit = $this->onBoard($game, $step, $chosen);
+
+        if ($unit === null) {
+            return;
+        }
+
+        $this->stun->perform($game, $seatIndex, $unit);
     }
 
     /**

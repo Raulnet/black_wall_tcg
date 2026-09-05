@@ -193,6 +193,51 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Empower = 'empower';
 
     /**
+     * **423 — Stun** : rendre Stunned une Unit du Board, « *if it isn't already* » (423.1.a.1).
+     *
+     * ```
+     * 423.1.   Stunning is the act of selecting one or more Units on the Board and rendering them
+     *          Stunned.
+     * 423.2.   Stunning is a Limited Action.
+     * 423.2.a. Players may only Stun Units when directed to by Game Effects.
+     * ```
+     *
+     * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `stun` est un
+     * `effectId` réel du vocabulaire fermé (`EffectDictionary.json`, `targeting.required: true`,
+     * `targetTypes: ["unit"]`, aucun paramètre) **et** sa règle est une Game Action `4xx`.
+     *
+     * <a id="stun-est-un-choix"></a>
+     * ## La 355.5.a en fait un CHOICE, en le nommant
+     *
+     * ```
+     * 355.5.a. This does not include cards that affect one or more Game Objects based on criteria.
+     *          Example: "Stun a unit at a battlefield" is a Choice. Example: "Kill all gear" is not
+     *          a Choice.
+     * ```
+     *
+     * C'est la seule entrée de ce vocabulaire dont le règlement écrive l'exemple **avec son verbe**,
+     * donc `needsTarget()` répond `true` sans qu'aucune lecture ne soit à faire : la désignation
+     * passe par le même `RiftboundTargetChoice` que `kill` et la 355.8 s'applique — pas de cible
+     * légale, pas de carte offerte (`no_legal_choice`).
+     *
+     * <a id="stun-ne-nomme-pas-sa-source"></a>
+     * ## Il n'est PAS dans `mayNameItsSource()`, et c'est MESURÉ
+     *
+     * Cinq nœuds `stun` du corpus portent `target: {determiner: self}` — **trois** en
+     * `reference.role: event_param`, **deux** en `target_binding` (mesuré sur les 28 nœuds), et
+     * **aucun** en `role: self`. Ce sont donc des liaisons de la 359.3.e.14 et des paramètres
+     * d'événement, que `boundToStep()` lit ; y ajouter cet effet ferait passer une cible déjà
+     * choisie pour la carte qui parle. La règle de `#troisieme-axe` est tenue à la lettre : « *un
+     * effet y entre le jour où une carte du corpus est refusée sur son `determiner:self`, jamais
+     * avant* ».
+     *
+     * **Il ne prend AUCUN nombre** : « *Stun 2* » n'existe pas, la 423.1.a en faisant un état
+     * binaire ; « *Stun two units* » serait un nombre de CIBLES, comme pour `Buff`, `Kill` et
+     * `Empower`.
+     */
+    case Stun = 'stun';
+
+    /**
      * **429 — Add** : créditer le Rune Pool du contrôleur (429.1), pour la partie du vocabulaire
      * que la 164.2 généralisée laissait sans handler (task-51, tranche 1).
      *
@@ -408,6 +453,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Buff => '426',
             self::Attach => '434',
             self::Empower => '441',
+            self::Stun => '423',
             self::AddResource => '429',
             // 420.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
             self::Move => '420',
@@ -451,7 +497,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 449 — un Move d'effet désigne l'objet qu'il déplace. Les deux nomment parfois leur
             // propre source, ce que `mayNameItsSource()` porte et non ce booléen.
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
-            self::Attach, self::Empower, self::Return, self::Move => true,
+            // 355.5.a — « *"Stun a unit at a battlefield" is a Choice* », l'exemple du règlement
+            // lui-même (`#stun-est-un-choix`).
+            self::Attach, self::Empower, self::Return, self::Move, self::Stun => true,
         };
     }
 
@@ -474,7 +522,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict => 'target',
+            self::Predict, self::Stun => 'target',
         };
     }
 
@@ -604,8 +652,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
             // 439 — le dictionnaire ne lui donne que `objectType` et `zone` ; deux tokens sont un
             // `repeat` autour d'UN nœud, jamais une quantité (`#ce-quil-ne-cree-pas`).
+            // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
-            self::Return, self::Move, self::CreateObject => false,
+            self::Return, self::Move, self::CreateObject, self::Stun => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -633,7 +682,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
-            self::Empower, self::Return, self::Move, self::CreateObject => false,
+            self::Empower, self::Return, self::Move, self::CreateObject, self::Stun => false,
         };
     }
 

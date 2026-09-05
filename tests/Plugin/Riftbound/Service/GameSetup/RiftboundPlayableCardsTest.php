@@ -182,6 +182,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // here* ». La seule des quatre entrantes qui décrive un ENSEMBLE plutôt que sa source, et
         // la preuve que le « here » de la 359.3.f.1 vaut pour un `each` comme pour une cible.
         'ogn-148-298',
+        // 423 (task-70) — `Leona, Determined` ×3 et `Vi, Peacekeeper` ×2 : « *when I attack, stun
+        // an enemy unit here* ». Cinq des onze cartes que `unsupported_effect: stun` retenait, et
+        // elles entrent par leur EFFET : leur sujet (`here`, 359.3.f.1) et leur cible passaient
+        // déjà, seul le handler manquait.
+        'ogn-238-298',
+        'ogn-238a-298',
         'sfd-016-221',
         // 355.10.d — `Draven, Vanquisher` ×2 : « *when I attack or defend, you may pay [Fury]. If
         // you do, give **me** +2 [M] this turn* ». Son « you may » est le coût en ressources de la
@@ -203,7 +209,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **me** [Assault 2] this turn* ». La forme de `Draven` sur la couche Ability (477.2)
         // plutôt qu'arithmétique — les deux passent par le même lecteur de cible, ce qui est ce qui
         // a rendu la seconde gratuite.
+        // 423 (task-70) — voir la note d'`ogn-238-298` : les deux `Vi, Peacekeeper` et la
+        // troisième `Leona, Determined`, entrées par le même handler.
+        'unl-176-219',
+        'unl-176a-219',
         'ven-009-166',
+        'ven-184-166',
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [
@@ -581,6 +592,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-049-298',
+        // 423 (task-70) — `Solari Shieldbearer` : « *when you play me, stun a unit* ». La
+        // SEULE entrante des deux listes, et elle entre par son EFFET de jeu (383.4.a) : le
+        // handler `stun` fait compiler son déclenchement, là où `unsupported_effect: stun` le
+        // refusait. Les six autres cartes que ce refus retenait sont des unités qui écoutent
+        // une désignation (`DESIGNATION_LISTENERS_THAT_COMPILE`) ou des sorts qu'un autre
+        // obstacle arrête (`docs/tasks/task-70-stun.md`, la somme close des onze).
+        'ogn-051-298',
         'ogn-052-298',
         'ogn-054-298',
         'ogn-083-298',
@@ -790,6 +808,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039a-298',
         'ogn-046-298',
         'ogn-049-298',
+        // 423 (task-70) — `Solari Shieldbearer` : « *when you play me, stun a unit* ». La
+        // SEULE entrante des deux listes, et elle entre par son EFFET de jeu (383.4.a) : le
+        // handler `stun` fait compiler son déclenchement, là où `unsupported_effect: stun` le
+        // refusait. Les six autres cartes que ce refus retenait sont des unités qui écoutent
+        // une désignation (`DESIGNATION_LISTENERS_THAT_COMPILE`) ou des sorts qu'un autre
+        // obstacle arrête (`docs/tasks/task-70-stun.md`, la somme close des onze).
+        'ogn-051-298',
         'ogn-052-298',
         'ogn-054-298',
         'ogn-057-298',
@@ -1807,7 +1832,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'optional:recycle' => 1,
             'optional:return' => 5,
             'optional:reveal' => 3,
-            'optional:sequence' => 1,
+            // **+1 le 2026-09-05 (task-70)** : `Zenith Blade` (ogn-262-298) n'est plus refusée sur
+            // `unsupported_effect: stun`, donc elle retombe sur son « *you may move a friendly
+            // unit* », le premier obstacle suivant. Le même mouvement une huitième fois, et c'est
+            // ce que le caractère DATÉ de ce test existe pour rendre visible.
+            'optional:sequence' => 2,
         ], $tally, '383.3.a — treize lignes nommées, et pas un `optional` nu qui survivrait');
 
         // 32 → 33 avec la task-54 : une carte que `[Tank]` (815) refusait plus tôt sous
@@ -1817,7 +1846,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 37 → 38 avec la task-65 T1, pour la même raison lue sur
         // `unsupported_ability:alternate_play_cost` : `[Flow]` (829) ne refuse plus ses porteuses
         // par la sorte de sa capacité, donc l'une d'elles retombe sur son `optional:choose`.
-        self::assertSame(38, $counted, 'la somme est CLOSE : 37 cartes avant task-65, 38 après');
+        // 38 → 39 avec la task-70, pour la même raison lue sur `unsupported_effect:stun` :
+        // `Zenith Blade` retombe sur son `optional:sequence`.
+        self::assertSame(39, $counted, 'la somme est CLOSE : 38 cartes avant task-70, 39 après');
     }
 
     /**

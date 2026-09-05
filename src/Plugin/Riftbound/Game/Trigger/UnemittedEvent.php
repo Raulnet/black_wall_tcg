@@ -88,13 +88,27 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `UnemittedEventTest`. Une dérive de nom et non un test manquant : ce qui est décrit ici est bien
  * ce qu'il fait.
  *
+ * <a id="stun-est-parti"></a>
+ * **⚠️ Et `unit_stunned` est parti le 2026-09-05 (task-70, tranche 2)** : le handler `stun` est
+ * écrit (`ExecutableEffect::Stun`) et son geste avec lui (`Stun::perform()`), donc l'événement a
+ * rejoint `GameEvent` avec son docblock (`GameEvent::UnitStunned` `#stun-releve`).
+ *
+ * **C'est le départ que `#date` annonçait en exemple**, et il est le seul de ce fichier à l'avoir
+ * été : la phrase disait « *écrire le handler `stun` (423) déplace `unit_stunned` et **referme** les
+ * cartes qui l'écoutent* », ce qui est arrivé mot pour mot — les six capacités que
+ * `riftbound:effects:coverage` comptait en `no_producer` ne sont plus inertes, donc leurs cartes
+ * redeviennent refusées et la liste jouable raccourcit. Le compte des déclencheurs neutralisés
+ * **descend**, et c'est le seul chiffre de ce dossier dont une remontée serait une bonne nouvelle
+ * (`.agent/moteur.md#grain-action`).
+ *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
  *
  * Un `NoProducer` dit « aujourd'hui, rien ne fait arriver ça ici » — pas « la règle l'interdit ».
- * Écrire le handler `stun` (423) déplace `unit_stunned` vers `EngineFact` et **referme** les cartes
- * qui l'écoutent. C'est la re-mesure qu'une tranche d'émetteurs doit faire en les livrant, et c'est
- * pourquoi `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
+ * Écrire le handler `reveal` (424) déplacerait `reveal` vers `EngineFact` et **refermerait** les
+ * cartes qui l'écoutent, exactement comme `stun` vient de le faire (`#stun-est-parti`). C'est la
+ * re-mesure qu'une tranche d'émetteurs doit faire en les livrant, et c'est pourquoi
+ * `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
  *
  * <a id="cleanup-started-est-parti"></a>
  * ## Un `case` part aussi quand il cesse d'avoir une CARTE, et pas seulement un émetteur
@@ -221,13 +235,6 @@ enum UnemittedEvent: string
     case Reveal = 'reveal';
 
     /**
-     * 423 — une unité est rendue Stunned.
-     *
-     * 423.2.a : Limited Action réservée aux Game Effects, et aucun handler `stun`.
-     */
-    case UnitStunned = 'unit_stunned';
-
-    /**
      * L'événement, ou `null` si ce vocabulaire ne le connaît pas.
      *
      * `tryFrom()` sous un autre nom, et il porte le sens : un identifiant inconnu **doit** faire
@@ -261,8 +268,7 @@ enum UnemittedEvent: string
             self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged,
-            self::Reveal,
-            self::UnitStunned => EventProducer::NoProducer,
+            self::Reveal => EventProducer::NoProducer,
 
             self::AbilityActivated,
             self::Chosen,
@@ -287,7 +293,6 @@ enum UnemittedEvent: string
             self::MightChanged => '710',
             self::Recycle => '416',
             self::Reveal => '424',
-            self::UnitStunned => '423',
         };
     }
 }

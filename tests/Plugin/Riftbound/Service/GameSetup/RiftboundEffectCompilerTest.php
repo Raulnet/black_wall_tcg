@@ -962,16 +962,17 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
      *
-     * `unit_stunned` est le cas réel depuis la tranche 7b : la 423.2.a fait de Stun une Limited
-     * Action que seul un Game Effect déclenche, et aucun handler `stun` n'existe. La capacité ne
-     * peut donc pas partir, et une capacité qui ne part jamais ne ment sur rien.
+     * `reveal` est le cas réel depuis la task-70 : la 424.2.a fait du Reveal une Limited Action que
+     * seul un Game Effect déclenche, et aucun handler `reveal` n'existe. La capacité ne peut donc
+     * pas partir, et une capacité qui ne part jamais ne ment sur rien.
      *
-     * **L'exemple ÉTAIT `card_discarded`, et il a cessé d'en être un le 2026-08-24** — c'est
-     * exactement ce que `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté,
-     * et une capacité inerte redevient bloquante le jour où un émetteur ou un handler naît ». La
-     * tranche 7b a écrit `Discard` (422) et son émetteur, donc `card_discarded` est passé dans
-     * `GameEvent` et quatre cartes du corpus sont retournées au refus. Remplacer l'exemple est le
-     * geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne raison.
+     * **L'exemple a été remplacé DEUX fois, et chaque fois pour la même raison.** Il était
+     * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422) puis
+     * `unit_stunned` jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423) — c'est exactement ce que
+     * `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté, et une capacité
+     * inerte redevient bloquante le jour où un émetteur ou un handler naît ». Remplacer l'exemple
+     * est le geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne
+     * raison.
      *
      * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
      * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
@@ -980,7 +981,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'unit_stunned',
+            'reveal',
             ['object' => 'self', 'location' => 'any'],
             ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
         )]);
@@ -990,7 +991,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
         self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
         self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(UnemittedEvent::UnitStunned, $compilation->inertTriggers[0]->event);
+        self::assertSame(UnemittedEvent::Reveal, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
     }
 
@@ -1003,7 +1004,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_inert_trigger_registers_no_listener(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'unit_stunned',
+            'reveal',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         )]);
@@ -1092,24 +1093,24 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Un déclenchement qui écoute AUSSI un événement émis n'est pas inerte** — il peut partir.
      *
      * Le contrôle est écrit avant d'avoir un cas dans le corpus, parce que l'inverse serait
-     * silencieux : la capacité partirait sur le `card_played` et sa moitié `unit_stunned` serait
+     * silencieux : la capacité partirait sur le `card_played` et sa moitié `reveal` serait
      * ignorée sans que rien ne le dise.
      *
-     * L'exemple était `card_discarded` jusqu'au 2026-08-24, et il a changé pour la raison du test
-     * ci-dessus : cet événement a un émetteur depuis la tranche 7b.
+     * L'exemple a suivi celui du test ci-dessus, pour la même raison et aux mêmes dates :
+     * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` jusqu'au 2026-09-05.
      */
     public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
     {
         $ability = $this->triggeredOn(
-            'unit_stunned',
+            'reveal',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         );
-        $ability['trigger']['events'] = ['unit_stunned', 'card_played'];
+        $ability['trigger']['events'] = ['reveal', 'card_played'];
 
         $this->artifact('mixed', [$ability]);
 
-        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'unit_stunned');
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'reveal');
     }
 
     /**
@@ -1315,6 +1316,55 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame(['unit'], $requirements[0]->cardTypeIds);
         self::assertSame(TargetController::Enemy, $requirements[0]->controller);
         self::assertTrue($requirements[0]->atBattlefield, '355.10.b');
+    }
+
+    /**
+     * **423 / 355.5.a — le handler `stun` compile la même forme de cible que les autres.**
+     *
+     * ```
+     * 355.5.a. […] Example: "Stun a unit at a battlefield" is a Choice.
+     * ```
+     *
+     * C'est la seule entrée du vocabulaire dont le règlement écrive l'exemple **avec son verbe**,
+     * donc le montage reprend la phrase de la règle au mot près : une unité, un contrôleur, un
+     * battlefield. Ce que le test ajoute au précédent est qu'aucun **second** champ n'a été inventé
+     * pour lui — un `stun` est une désignation ordinaire de la 355.8, comme un `kill`.
+     */
+    public function test_a_stun_compiles_into_the_same_requirement_as_any_other_target(): void
+    {
+        $this->artifact('stun', [$this->spellEffect($this->targeting(
+            $this->action('stun', null),
+            controller: 'enemy',
+            zoneId: 'battlefield',
+        ))]);
+
+        $compilation = $this->compiler()->compile('stun');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $requirements = $compilation->effect->targetRequirements();
+
+        self::assertSame([0], array_keys($requirements));
+        self::assertSame(['unit'], $requirements[0]->cardTypeIds, 'rule 423.1 : « *Units* »');
+        self::assertSame(TargetController::Enemy, $requirements[0]->controller, 'rule 355.9.b');
+        self::assertTrue($requirements[0]->atBattlefield, 'rule 355.10.b');
+    }
+
+    /**
+     * **423.1 / 355.8 — un `stun` SANS cible ne compile pas**, et le refus vient de la forme.
+     *
+     * La 423.1 stunne « *one or more Units* » : il n'existe pas de Stun sans objet. Un nœud nu
+     * atteindrait `EffectStep::assertCoherent()`, qui LÈVE — une `LogicException`, du code moteur
+     * qui s'est trompé et jamais un joueur qui a mal cliqué —, donc le compilateur doit refuser
+     * **avant**, par le nom de la forme qui a bloqué. C'est ce que ce test tient : un refus lisible
+     * plutôt qu'une exception dans un balayage de corpus.
+     */
+    public function test_a_stun_without_a_target_is_refused_rather_than_reaching_the_step(): void
+    {
+        $this->artifact('nu', [$this->spellEffect($this->action('stun', null))]);
+
+        self::assertFalse($this->compiler()->compile('nu')->isExecutable);
     }
 
     /**

@@ -9,7 +9,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Quatorze émetteurs, et deux lecteurs
+ * ## Vingt-quatre émetteurs, et deux lecteurs
  *
  * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
  * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
@@ -19,6 +19,12 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste, **treize**
  * le même jour (tranche 2) avec `combat_won` (466.3) et `conquered` (469.1), et **quatorze** le
  * 2026-08-27 (task-41, tranche 1) avec `became_empowered` (441.2.a).
+ *
+ * **Et il avait DÉRIVÉ une seconde fois** — corrigé le 2026-09-05 (task-70) en refaisant la ligne
+ * plutôt qu'en incrémentant : `grep -c '^    case '` rendait **vingt-trois** avant cette tranche,
+ * les tasks 53, 57, 60 et 64 ayant ajouté leurs `case` sans relire la phrase. `unit_stunned` (423.1,
+ * `#stun-releve`) fait le vingt-quatrième. La leçon est donc la même et se répète : **le compte
+ * n'est pas une donnée à recopier, c'est une ligne à refaire.**
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -646,6 +652,59 @@ enum GameEvent: string
     case BecameEmpowered = 'became_empowered';
 
     /**
+     * **423 — une Unit du Board devient Stunned**, le geste que la 423.1 nomme.
+     *
+     * ```
+     * 423.1.     Stunning is the act of selecting one or more Units on the Board and rendering them
+     *            Stunned.
+     * 423.1.a.1. A Stunned Unit can not be Stunned again. Example: Eclipse Herald has the ability
+     *            "When you stun an enemy unit, ready me and give me +1 [M] this turn." … They may
+     *            choose a unit that's already stunned, but if they do, Eclipse Herald will not
+     *            trigger.
+     * ```
+     *
+     * <a id="stun-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-09-05 (task-70, tranche 2), et son docblock est
+     * déménagé ici plutôt qu'effacé** — le précédent de `CardDiscarded`, d'`UnitBuffed`, de
+     * `BuffSpent`, de `BecameMighty`, d'`Attached`, de `MoveCompleted`, des deux désignations, de
+     * `Conquered`, de `BecameEmpowered` et de `Returned`. Il disait ceci :
+     *
+     * > 423 — une unité est rendue Stunned.
+     * >
+     * > 423.2.a : Limited Action réservée aux Game Effects, et aucun handler `stun`.
+     *
+     * Le handler existe (`ExecutableEffect::Stun`) et le geste avec lui (`Stun::perform()`), donc
+     * l'événement entre.
+     *
+     * <a id="six-oreilles"></a>
+     * **Il a SIX écoutantes au corpus, et c'est ce qui le distingue de `became_empowered`** : les
+     * six capacités que `riftbound:effects:coverage` comptait en `no_producer: unit_stunned` étaient
+     * **inertes par vacuité** (cas 1 de `EventProducer` `#grain`), donc leurs cartes étaient
+     * jouables *parce que* rien ne criait. Elles redeviennent refusées, et le compte des
+     * déclencheurs neutralisés descend — ce que la 41 n'avait pas produit, ses dix écoutantes
+     * tombant plus tôt.
+     *
+     * <a id="pas-si-deja-stunnee"></a>
+     * **Il n'est PAS émis quand l'unité portait déjà le statut** (423.1.a.1), et c'est la cinquième
+     * fois que ce moteur écrit cette phrase après `UnitBuffed` `#pas-si-deja`, `BuffSpent`
+     * `#pas-si-nu`, `BecameEmpowered` `#pas-si-deja-empowered` et `Returned`. La différence est que
+     * la règle **nomme la carte** que ça change : l'exemple de la 423.1.a.1 écrit qu'`Eclipse
+     * Herald` « *will not trigger* » alors même que la désignation reste légale. `Stun::perform()`
+     * rend un booléen exactement pour ça.
+     *
+     * <a id="pas-le-symetrique-non-plus"></a>
+     * **Il n'a PAS de symétrique**, comme `became_empowered` : la 423.1.a.2 retire le statut au 3d
+     * du ménage de fin de tour et ne nomme aucun événement pour ce retrait. Aucun `unit_unstunned`
+     * n'existe au dictionnaire, et l'inventer par symétrie serait la supposition que ce dossier
+     * refuse partout.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'unité est toujours sur le
+     * Board — la 423.1 y borne le geste — et elle n'a pas bougé, donc sa capacité y est active à
+     * l'instant du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute.
+     */
+    case UnitStunned = 'unit_stunned';
+
+    /**
      * Une carte du Board est renvoyée **en main** — le *bounce* que le corpus écrit `return`
      * (task-53).
      *
@@ -906,6 +965,7 @@ enum GameEvent: string
             self::CombatWon => '466.3',
             self::Conquered => '469.1',
             self::BecameEmpowered => '441.2.a',
+            self::UnitStunned => '423.1',
             // Aucune Game Action ne nomme un « retour en main » — voir `#pas-de-numero`.
             self::Returned => '124.1',
             // Pas une Game Action non plus : une STRUCTURE de tour (`#une-phase-nest-pas-un-objet`).

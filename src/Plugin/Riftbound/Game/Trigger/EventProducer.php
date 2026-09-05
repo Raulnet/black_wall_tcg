@@ -54,8 +54,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ## `NoProducer` est un constat daté, pas une propriété de la règle
  *
  * Une capacité inerte par vacuité **redevient bloquante le jour où un émetteur ou un handler
- * naît** : écrire le handler `stun` (423) fait exister le fait, donc `unit_stunned` change de
- * verdict et les cartes qui l'écoutent redeviennent refusées. C'est pourquoi
+ * naît** : c'est arrivé au `stun` (423) le 2026-09-05 — le handler écrit a fait exister le fait,
+ * donc `unit_stunned` a quitté cet enum et les six capacités qui l'écoutaient ont cessé d'être
+ * inertes (`UnemittedEvent` `#stun-est-parti`). C'est pourquoi
  * `riftbound:effects:coverage` compte ces cartes **à part** plutôt que de les fondre dans les
  * jouables, et pourquoi une tranche d'émetteurs re-mesure en les livrant — ce que la task-40 a fait
  * le 2026-08-26 pour les deux désignations de Combat, sans qu'aucune carte n'en profite

@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
+use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -415,6 +416,81 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
+     * **423.1 — l'instruction rend Stunned l'unité DÉSIGNÉE**, et le cri porte le siège qui exécute.
+     *
+     * C'est le pendant exact du Buff ci-dessus, et c'est voulu : `stun` ne lit **jamais**
+     * `$sourceInstanceId` — aucun nœud du corpus n'écrit `determiner: self` sous `role: self`
+     * (mesuré : 0 sur 28, `ExecutableEffect` `#stun-ne-nomme-pas-sa-source`), donc le handler ne
+     * reçoit même pas le paramètre (`EffectExecutor` `#stun-ne-lit-pas-la-source`). Ce qui est
+     * éprouvé ici est le branchement — la 423.1.a.1 et l'absence de cri sur une unité déjà Stunned
+     * sont tenues par `StunTest`.
+     */
+    public function test_a_stun_instruction_renders_the_designated_unit_stunned(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Stun, targetInstanceId: $unit->instanceId),
+        ]));
+
+        self::assertTrue($unit->isStunned(), 'rule 423.1');
+        $events = $game->drainEvents();
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::UnitStunned, $events[0]->event);
+        // 423.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
+        self::assertSame(0, $events[0]->seatIndex);
+    }
+
+    /**
+     * **423.1.a.1 — l'événement suit la TRANSITION et pas l'instruction**, lu depuis l'exécuteur.
+     *
+     * `StunTest` le tient sur le geste ; ce test le tient sur le **chemin complet**, parce que c'est
+     * là que le défaut se produirait : le booléen de `Stun::perform()` est ignoré par le handler
+     * (une instruction qui ne change rien n'est pas un échec, 423.1.a.1 rendant la désignation
+     * légale), donc rien d'autre que l'absence de cri ne distingue les deux résolutions. Un
+     * émetteur inconditionnel readierait `Eclipse Herald` sur un Stun qui n'a rien fait — la règle
+     * nomme elle-même la carte.
+     */
+    public function test_a_second_stun_on_the_same_unit_changes_nothing_and_announces_nothing(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 1);
+        $step = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Stun, targetInstanceId: $unit->instanceId),
+        ]);
+
+        $this->executor()->execute($game, 0, $step);
+        $game->drainEvents();
+
+        $this->executor()->execute($game, 0, $step);
+
+        self::assertTrue($unit->isStunned(), 'le statut est toujours là');
+        self::assertSame([], $game->drainEvents(), 'rule 423.1.a.1 : « *will not trigger* »');
+    }
+
+    /**
+     * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau est ignorée, Stun compris.
+     *
+     * Deux règles disent la même chose ici : la 359.3.e.2 ignore ce qui n'est plus là, et la 423.1
+     * borne le geste aux Units « *on the Board* » — donc poser le statut hors du Board serait poser
+     * ce que `moveTo()` vient de retirer (124.1).
+     */
+    public function test_a_stun_on_a_target_that_left_the_board_is_ignored(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 1);
+        $unit->moveTo(ZoneId::Trash);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Stun, targetInstanceId: $unit->instanceId),
+        ]));
+
+        self::assertFalse($unit->isStunned());
+        self::assertSame([], $game->drainEvents(), 'rien n’a été stunné, donc rien n’est annoncé');
+    }
+
+    /**
      * **441 / 827.1.b.1 — l'instruction Empowere sa propre SOURCE**, celle qu'`execute()` porte.
      *
      * C'est le second handler à lire `$sourceInstanceId` après `attach()`, et le premier à le lire
@@ -690,6 +766,7 @@ final class EffectExecutorTest extends TestCase
             new Buff(),
             new Attach(),
             new Empower(),
+            new Stun(),
             // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.
