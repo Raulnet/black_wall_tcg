@@ -158,3 +158,183 @@ plafond ≥ le premier refus sur chaque ligne, l'extraction sans changement de s
 - **Magic et Cyberpunk** : ils n'ont ni artefacts ni compilateur ; le contrat existe pour eux, pas
   l'implémentation — « Règlement seul » est un statut réel ;
 - ordonner par autre chose que le compte (une priorité serait une opinion).
+
+---
+
+## Mesures
+
+Prises sur la branche de la task (`dff5becd`), corpus de 1 180 artefacts régénérés, base de
+développement montée par `make db`. Toutes se rejouent :
+
+```bash
+php bin/console riftbound:effects:coverage        # inchangée, avant comme après
+php bin/console app:mechanics:backlog --game=riftbound
+```
+
+### La couverture n'a pas bougé, et c'est mesuré plutôt que promis
+
+L'extraction de `measure()` dans `RiftboundEffectsCoverageMeasure` devait laisser la sortie de
+`riftbound:effects:coverage` **identique au caractère près**. Elle l'est :
+
+| Ce qui est comparé | Verdict |
+|---|---|
+| le tableau rendu au terminal | `diff` **vide** |
+| `var/effects-coverage-run.json` | **identique**, à `measuredAt` près |
+| les totaux | **42 jouables avec effet / 225 exécutables sans effet / 913 refusées**, inert **1** |
+
+<a id="deux-temps"></a>
+### Les deux temps de passage
+
+Les deux commandes balaient les mêmes 1 180 artefacts ; le backlog les recompile **capacité par
+capacité** en plus, soit 1 899 compilations de plus.
+
+| Passage | 1er passage (cache froid) | Régime établi (3 passages) |
+|---|---|---|
+| `riftbound:effects:coverage` | 1,13 s | **0,33 s** |
+| `app:mechanics:backlog --game=riftbound` | 0,51 s | **0,51 s** |
+
+**Le grain capacité coûte ~1,5×**, et pas davantage : la lecture d'artefact est mutualisée, donc
+ce qui s'ajoute est du travail de compilation et non des ouvertures de fichier. Publier le premier
+passage à côté du régime établi évite la lecture fausse que la seule mesure à froid donnait — elle
+faisait paraître le backlog **plus rapide** que la couverture.
+
+### Le corpus au grain de la capacité
+
+| Ce qui est compté | Valeur |
+|---|---|
+| capacités du Rules Text (`abilities`) | **1 869** sur 1 151 cartes |
+| capacités de l'Effect Text (`effectTextAbilities`, 136) | **30** sur 30 cartes |
+| **total** | **1 899** |
+| dont ni `triggered` ni `activated` | **1 074** |
+
+**Ce dernier nombre est ce qui a décidé de l'implémentation.** `compileAbility()` — la méthode de
+résolution — ne connaît que les deux genres qui posent un item et refuse tout le reste sous
+`unsupported_ability` : l'employer ici aurait compté refusées 1 074 capacités que `compile()`
+accepte, mettant presque toute carte du corpus sous ce motif et ramenant `soleObstacle` à zéro
+partout. Le grain capacité passe donc par `inspectAbility()` `#inspecter`, qui appelle
+l'aiguillage **de la carte**.
+
+<a id="la-partition"></a>
+### Les 913 refusées se partitionnent SANS RESTE
+
+| Ce qui est compté | Valeur |
+|---|---|
+| lignes du backlog | **302** |
+| cartes dont une mécanique est le **seul** obstacle | **780** |
+| cartes bloquées par **plusieurs** mécaniques | **133** |
+| **somme** | **913** — le compte de refusées de la couverture |
+
+Trois propriétés vérifiées sur le corpus, et chacune dit quelque chose :
+
+- **les deux ensembles sont disjoints** (intersection vide) ;
+- **aucune carte n'est « seul obstacle » de deux mécaniques à la fois** — c'est une conséquence de
+  la définition, mesurée plutôt que crue ;
+- **`#cartes-sans-verdict` a ZÉRO occupant aujourd'hui** : 780 + 133 = 913 veut dire que chaque
+  carte refusée a au moins une capacité refusée. Aucune ne tombe sur un `no_artifact` ni sur un
+  `malformed`. La branche reste écrite — un artefact manquant est un défaut de données, pas un
+  chantier, et le jour où il y en aura un il ne doit pas gonfler un plafond.
+
+<a id="quinze"></a>
+### Les quinze premières lignes
+
+Ordonnées par plafond décroissant puis premier refus. **`seul obstacle` est un PLAFOND** — la
+carte entre *au mieux*, une capacité pouvant cacher un second refus derrière le premier.
+
+| # | mécanique | famille | première | seul obstacle | partagé |
+|---|---|---|---|---|---|
+| 1 | `unsupported_trigger:filters` | `unsupported_trigger` | 33 | **31** | 2 |
+| 2 | `unsupported_ability:replacement` | `unsupported_ability` | 31 | **22** | 12 |
+| 3 | `trigger_subject_unknown:unrecorded/any` | `trigger_subject_unknown` | 25 | **21** | 4 |
+| 4 | `unsupported_trigger:role:none` | `unsupported_trigger` | 20 | **20** | 2 |
+| 5 | `unsupported_ability:static:operation:restrict_permission` | `unsupported_ability` | 20 | **15** | 10 |
+| 6 | `unsupported_node:cost_gated` | `unsupported_node` | 15 | **15** | 0 |
+| 7 | `unsupported_node:repeat` | `unsupported_node` | 14 | **14** | 0 |
+| 8 | `unsupported_node:delayed` | `unsupported_node` | 12 | **12** | 2 |
+| 9 | `unsupported_node:conditional:comparison` | `unsupported_node` | 11 | **11** | 2 |
+| 10 | `unemitted_event:chosen` | `unemitted_event` | 10 | **10** | 0 |
+| 11 | `unsupported_node:modifier:limited` | `unsupported_node` | 10 | **10** | 0 |
+| 12 | `unsupported_node:conditional:existence:count` | `unsupported_node` | 10 | **10** | 0 |
+| 13 | `event:chosen` | `unemitted_event_producer` | 10 | **10** | 0 |
+| 14 | `unsupported_ability:static:operation:grant_permission` | `unsupported_ability` | 11 | **9** | 5 |
+| 15 | `unsupported_keyword:grant_keyword:deflect` | `unsupported_keyword` | 10 | **9** | 5 |
+
+**Les lignes 10 et 13 sont la MÊME population lue deux fois**, et c'est voulu : la source « refus »
+range `chosen` sous le motif du compilateur, la source « événements » sous la table fermée avec sa
+règle (355.8). Un lecteur qui sommerait les trois sources compterait ces dix cartes deux fois — le
+rapport écrit les trois **en sections séparées** pour cette raison.
+
+<a id="lecart-au-cadrage"></a>
+### ÉCART AU CADRAGE — l'inégalité va dans l'autre sens
+
+Les mesures de fin annonçaient « *le plafond ≥ le premier refus sur chaque ligne* ». **C'est
+l'inverse qui est vrai**, sur les 302 lignes sans exception : `soleObstacle ≤ first`.
+
+La démonstration tient en une phrase. `compile()` lève à la **première** capacité refusée, donc le
+refus au grain carte EST celui de cette capacité ; une carte dont *toutes* les capacités refusées
+portent un couple donné a donc ce couple pour premier refus. Les cartes « seul obstacle » sont un
+**sous-ensemble** de celles comptées en « première » — `first` est ce que la couverture publie, et
+`soleObstacle` en retire celles qui buttent aussi ailleurs. C'est ce sens-là qu'un test tient, sur
+les 4 242 assertions du corpus réel (`RiftboundMechanicsBacklogTest` `#le-sens-de-linegalite`).
+
+**Le plafond reste un plafond**, et le cadrage ne se trompait que sur la direction de la
+comparaison : ce que `soleObstacle` majore n'est pas `first`, c'est **ce qu'un chantier ferait
+entrer**.
+
+<a id="la-confrontation"></a>
+### La confrontation — les trois dernières tasks retrouvées dans le rapport
+
+Le cadrage demandait de confronter trois lignes à ce que des tasks ont réellement livré. Chacune
+avait publié une **somme close** : ce qui est entré, et ce qui est retombé sur la colonne suivante.
+Le rapport d'aujourd'hui doit retrouver ce reste, carte par carte.
+
+| Task | Ce que la task a publié | Ce que le backlog retrouve |
+|---|---|---|
+| **71** — les restrictions | `unsupported_trigger_restriction` = **19** : `event_qualifier` 8, `origin` 7, `ordinal` 2, `designation` 2 | **19**, aux quatre mêmes lignes et aux quatre mêmes comptes — `8 / 7 / 2 / 2` |
+| **70** — `stun` (423) | 11 = 7 entrées + **4 retombées** : `Facebreaker`, `Heroic Charge`, `Zenith Blade`, `Back Off` | **4 / 4**, chacune à sa colonne suivante |
+| **72** — `counter` (425) | 11 = 2 entrées + **9 retombées** | **9 / 9**, chacune à sa colonne suivante |
+
+Le détail des treize retombées, parce que c'est lui qui répond à la question posée :
+
+| Carte | Où le backlog la range aujourd'hui | Colonne |
+|---|---|---|
+| `Facebreaker`, `Heroic Charge` | `targeting_effect:stun:zone:battlefield` | seul obstacle |
+| `Zenith Blade` | `unsupported_node:optional:sequence` | seul obstacle |
+| `Back Off` | `unsupported_node:conditional:named:was_played_from_hand` | seul obstacle |
+| `Not So Fast`, `Repulse` | `targeting_effect:counter:filter:includesAbilities` | seul obstacle |
+| `Defy` | `targeting_effect:counter:filter:statComparisons` | seul obstacle |
+| `Riposte` | `targeting_effect:counter:reference` | seul obstacle |
+| `Rebuttal` | `targeting_effect:choose:unrecorded_restriction` | seul obstacle |
+| `Flurry of Feathers` | `unsupported_node:choice:mode:1:unsupported_node:repeat` | seul obstacle |
+| `Lilting Lullaby` | `unsupported_node:modifier:operation:restrict_permission` | seul obstacle |
+| `Crumbling Sands` | `unsupported_node:conditional:event_occurred:card_played` | seul obstacle |
+| `Hard Bargain` | `unsupported_ability:additional_cost:repeat` **et** `unsupported_node:unless` | **partagé** |
+
+**Aucun plafond d'aujourd'hui n'est inférieur à ce qu'une task a fait entrer hier** : les trois
+mécaniques fermées ont quitté le rapport, et leur reste s'y retrouve **en entier**, à l'unité près.
+
+**`Hard Bargain` est le seul cas `partagé` des treize, et c'est la démonstration du champ** : deux
+mécaniques la bloquent, donc écrire l'une des deux ne la fera pas entrer — ce que la colonne
+`première` seule ne pouvait pas dire.
+
+<a id="ce-que-la-confrontation-a-appris"></a>
+### Ce que la confrontation a appris, et qui n'était pas prévu
+
+**Un chantier ne se suit PAS en grepant le nom de sa mécanique.** Sur les treize retombées, quatre
+seulement portent encore `stun` ou `counter` dans leur identifiant ; les neuf autres sont rangées
+sous un nom qui ne dit rien du chantier qui les a laissées là. Chercher `counter` dans le rapport
+en aurait trouvé **4 sur 9**.
+
+C'est exactement le phénomène que le backlog existe pour rendre visible — « *le reste tombe sur la
+colonne suivante* » — et c'est aussi sa limite d'usage : le rapport se lit **par ligne**, jamais par
+recherche de nom. Une task qui veut savoir ce qu'elle a déplacé compare deux passages du rapport,
+elle ne grep pas le sien.
+
+## Journal des .agent
+
+- `CLAUDE.md` racine, § Commands — la commande à côté d'`effects-coverage`, **sans citer un numéro
+  de règle** (c'est la règle que ce fichier s'impose) ;
+- `docs/CARDAST.md` `#le-quatrieme-rapport` — le rapport de plus, ce qu'il voit, ce qu'il ne voit
+  pas, et pourquoi il ne remplace pas les trois autres ;
+- `.agent/plugin.md` — un contrat de plus dans la liste de ce qu'un plugin **peut** implémenter
+  (pas « doit ») ;
+- `.agent/architecture.md` — `src/Core/Mechanics/`, le dossier que le Core gagne.

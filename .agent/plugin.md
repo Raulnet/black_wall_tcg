@@ -57,6 +57,27 @@ pour que le `DeckAnalyzer` puisse tracer la courbe de mana sans connaître le fo
 Ne pas modifier `Core/` pour ajouter un jeu — si une modification de `Core/` semble nécessaire,
 discuter de l'évolution de l'interface plutôt que de contourner le système.
 
+## Ce qu'un plugin PEUT implémenter — des contrats optionnels, taggés
+
+À côté des quatre interfaces obligatoires vivent des contrats qu'un jeu implémente **s'il a de
+quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface` : un
+`AutoconfigureTag` sur l'interface, un service Core qui résout le fournisseur par
+`supports(Game)`, et **deux réponses distinctes** — « ce jeu ne sait pas répondre » n'est pas
+« ce jeu répond rien ».
+
+| Contrat | Ce qu'il rend | Résolu par |
+|---|---|---|
+| `DeckChainsInterface` | les chaînes d'un deck | `DeckChainsService` |
+| `MechanicsBacklogInterface` | ce que le moteur d'un jeu ne sait pas encore faire, ordonné par ce que chaque chantier débloquerait | `MechanicsBacklogService` |
+
+**Ne pas les implémenter est une réponse, jamais un manque** : Magic et Cyberpunk n'ont ni corpus
+ni compilateur, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant
+de rendre quoi que ce soit. Un rapport vide confondrait les deux.
+
+**Le Core transporte, il ne lit pas.** Le vocabulaire de ces payloads appartient au plugin
+(`mechanic`, `family`, `detail` sont opaques côté Core, comme `session_decisions.kind`) : un enum
+côté Core devrait énumérer celui de tous les jeux.
+
 ## Jeux supportés actuellement
 
 | Slug             | Plugin class                              | Statut                |

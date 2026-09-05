@@ -362,6 +362,30 @@ php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect
 make effects-coverage
 
+# Et le MÊME corpus au grain de la CAPACITÉ : ce que le moteur ne sait pas faire, ordonné par ce
+# que chaque chantier débloquerait — voir docs/tasks/task-77-le-backlog-des-mecaniques.md
+# La couverture compte le PREMIER refus de chaque carte, donc une carte à trois obstacles n'y
+# figure que sous le premier : écrire une mécanique fait entrer moins de cartes que son compte, et
+# le reste tombe sur la colonne suivante. Cette commande compte un verdict par CAPACITÉ, ce qui
+# permet de dire « cette mécanique est le seul obstacle de ces N cartes ».
+# ⚠️ CE NOMBRE EST UN PLAFOND, et le rapport le dit à chaque passage : un compilateur s'arrête au
+# premier refus de chaque capacité, donc une seconde forme peut attendre derrière la première. Il
+# ORDONNE des chantiers, il ne promet aucun compte — la stance de `mulligan:oracle`. Seule la
+# colonne « première » est comparable ligne à ligne avec `effects-coverage`, les deux traversant
+# le même service d'énumération.
+# Générique comme `app:deck:baseline` : aucun jeu n'est nommé dans la commande, et un jeu sans
+# implémentation sort en code NON NUL avec son message plutôt qu'avec un rapport vide — « ce jeu
+# ne dérive rien » et « ce jeu n'a rien à dériver » sont deux réponses opposées.
+# Trois sources en un tableau, qui se RECOUVRENT volontairement (trois lectures d'un même corpus,
+# jamais trois populations à sommer) : les familles x détails de refus, les effets du dictionnaire
+# sans handler avec leurs nœuds au corpus, et les événements sans émetteur avec leur règle.
+# Il écrit toujours `var/mechanics-backlog-{slug}.md` (le rapport, cartes comprises) et
+# `var/mechanics-backlog-{slug}-run.json` (des comptes seuls, le contrat de
+# `var/effects-coverage-run.json`). Régénérés, jamais suivis : c'est une mesure.
+php bin/console app:mechanics:backlog --game=riftbound
+php bin/console app:mechanics:backlog --game=riftbound --format=json
+make mechanics-backlog GAME=riftbound
+
 # La REMESURE CPU contre CPU, reproductible (`. — voir docs/tasks/task-23-layers-resolver-la-might-derivee.md
 php bin/console riftbound:game:measure
 php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30

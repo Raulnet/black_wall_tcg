@@ -262,6 +262,15 @@ resources/
 └── deck-baseline/{game_slug}.json
 ```
 
+## Les domaines du Core, et celui qui ne porte aucune entité
+
+`src/Core/` est découpé par domaine (`Card/`, `Deck/`, `Game/`, `Session/`, `AI/`, `Optimizer/`,
+`Rule/`, `Contract/`). **`Core/Mechanics/` est le premier à ne porter ni entité ni table** : il
+n'y a qu'un service de résolution (`MechanicsBacklogService`), parce que ce qu'il transporte est
+une **mesure** et non une donnée — un backlog se dérive du corpus d'un jeu à chaque passage, donc
+il ne se stocke pas. C'est la stance de `DeckChainsService`, qui vit dans `Core/Deck/` parce que
+ce domaine existait déjà ; « mécaniques » n'en avait aucun.
+
 `deck-baseline/` porte la **ligne de base de corpus** de l'analyse de deck : la distribution de
 chaque champ de KPI sur tout le corpus d'un jeu, produite par `app:deck:baseline`. Elle est
 **suivie dans git** et non régénérée dans `var/`, délibérément — le seul garde contre un

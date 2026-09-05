@@ -43,6 +43,42 @@ Les trois commandes, et **ce que chacune peut voir** — c'est la seule chose à
 Surface d'options commune : `--dir`, `--limit`, `--format`, `--output`, `--fail-on-find`.
 `report-unparsed` ajoute `--effect=<id>`, `report-gaps` ajoute `--category=<CAT>`.
 
+<a id="le-quatrieme-rapport"></a>
+### Un QUATRIÈME rapport, qui ne regarde pas l'artefact mais ce que le moteur en fait
+
+```bash
+make effects-coverage       # ce que le moteur sait jouer, par CARTE
+make mechanics-backlog      # ce qu'il ne sait pas faire, par CAPACITÉ (GAME=riftbound)
+```
+
+Les trois rapports ci-dessus regardent ce que la grammaire perd en **entrant** dans l'artefact.
+Ces deux-là regardent ce que le moteur perd en **sortant** : un artefact peut représenter une
+carte parfaitement et le moteur ne rien savoir en faire.
+
+| Commande | Grain | Répond à |
+|---|---|---|
+| `riftbound:effects:coverage` | la **CARTE** — le premier refus | « combien de cartes ce moteur joue-t-il, et pourquoi refuse-t-il les autres » |
+| `app:mechanics:backlog` | la **CAPACITÉ** — un verdict par capacité | « si j'écris X, combien de cartes deviennent jouables, et lesquelles » |
+
+**Les deux comptent le même corpus par le même service** (`RiftboundEffectsCoverageMeasure`), donc
+la colonne « première » du backlog est comparable ligne à ligne avec la couverture.
+
+**Ce que le backlog ne peut PAS voir, et il le dit à chaque passage** : sa colonne `soleObstacle`
+est un **plafond**. Un compilateur s'arrête au premier refus de chaque capacité, donc « toutes les
+capacités refusées de cette carte le sont sur X » n'exclut pas qu'une seconde forme attende
+derrière la première. Il **ordonne des chantiers, il ne promet aucun compte** — la stance de
+`{jeu}:mulligan:oracle`. Ce qui donnerait la réponse exacte est un compilateur qui continuerait
+après un refus, écarté d'avance (⚖️ n°1 de la task-77) : il faudrait inventer un nœud vide à la
+place de celui qu'on vient de dire ne pas savoir lire.
+
+Il n'est pas non plus un rapport de **grammaire** : un `unrecorded` que `report-gaps` tarife y
+apparaît comme un refus du moteur, pas comme une perte d'information. Les deux couches se lisent
+ensemble et l'une ne remplace jamais l'autre.
+
+Ses deux sorties vivent dans `var/` et se régénèrent, comme `var/cardast-gaps.md` :
+`var/mechanics-backlog-{slug}.md` porte les cartes de chaque ligne,
+`var/mechanics-backlog-{slug}-run.json` ne porte que des comptes.
+
 ### La métrique à suivre a changé de nature
 
 **`report-unresolved` renvoie zéro et le restera.** C'est un bon résultat, et ça le rend
