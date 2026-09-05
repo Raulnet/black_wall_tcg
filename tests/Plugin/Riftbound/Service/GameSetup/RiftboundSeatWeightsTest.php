@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\BestScoreReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
@@ -104,12 +105,16 @@ final class RiftboundSeatWeightsTest extends KernelTestCase
     }
 
     /**
-     * **Le résolveur remplace les TROIS genres notés et rien d'autre.** C'est ce qui rend la mesure
-     * de la tranche 3 lisible : le mulligan, le paiement et les deux passes restent ceux de
-     * `deck_plan`, donc l'écart mesuré est imputable au score et pas à une main d'ouverture
-     * différente.
+     * **Le résolveur remplace les QUATRE genres notés et rien d'autre.** C'est ce qui rend une
+     * mesure lisible : le mulligan, le paiement et la passe du Showdown restent ceux de `deck_plan`,
+     * donc l'écart mesuré est imputable au score et pas à une main d'ouverture différente.
+     *
+     * **Le quatrième est la fenêtre de Reactions** (338.1, task-74) : elle a rejoint les trois
+     * autres le jour où elle a eu une **vue**, donc quelque chose à noter
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\ReactionView} `#pourquoi-une-vue`).
+     * Ce test est ce qui empêche un cinquième d'y entrer sans qu'on le décide.
      */
-    public function test_a_scored_behaviour_swaps_exactly_the_three_scored_genres(): void
+    public function test_a_scored_behaviour_swaps_exactly_the_four_scored_genres(): void
     {
         $profile = $this->resolver()->resolve(
             RiftboundSeatPolicyResolver::SCORED . SeatWeights::UNIFORM,
@@ -121,10 +126,11 @@ final class RiftboundSeatWeightsTest extends KernelTestCase
         self::assertInstanceOf(BestScoreMainPhasePolicy::class, $profile->mainPhase);
         self::assertInstanceOf(BestScoreTargetPolicy::class, $profile->target);
         self::assertInstanceOf(BestScoreChoicePolicy::class, $profile->choice);
+        self::assertInstanceOf(BestScoreReactionPolicy::class, $profile->reaction);
 
-        // Les quatre autres genres sont ceux du défaut, à l'identique.
+        // Les autres genres sont ceux du défaut, à l'identique — la passe du Showdown reste un aveu
+        // (347.2), et c'est le jumeau nommé hors périmètre par la task-74.
         self::assertSame('most_runes_ready', $profile->payment->name());
-        self::assertSame('pass_always', $profile->reaction->name());
         self::assertSame('pass_focus_always', $profile->showdown->name());
     }
 

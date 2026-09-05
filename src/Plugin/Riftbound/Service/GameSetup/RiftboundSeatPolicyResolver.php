@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\BestScoreReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
@@ -110,8 +111,9 @@ final readonly class RiftboundSeatPolicyResolver
      * ce que `riftbound:game:measure --behaviour1/2` produit.
      *
      * **Un profil et non une politique de mulligan**, à la différence de `keep` et
-     * d'`unplayable_first_turn` : il nomme trois genres à la fois (410.1, 355.8, 422.1.a), donc il
-     * est intercepté **avant** `MulliganPolicyCatalog::fromSpec()`, qui ne saurait qu'en faire.
+     * d'`unplayable_first_turn` : il nomme quatre genres à la fois (410.1, 355.8, 422.1.a et,
+     * depuis la task-74, 338.1), donc il est intercepté **avant**
+     * `MulliganPolicyCatalog::fromSpec()`, qui ne saurait qu'en faire.
      */
     public const SCORED = 'best_score:';
 
@@ -166,7 +168,7 @@ final readonly class RiftboundSeatPolicyResolver
         $weights = $this->weightsIn($behaviour);
         if ($weights !== null) {
             // Le mulligan reste celui de `deck_plan`, et c'est ce qui rend la mesure lisible : un
-            // profil qui note fait varier **les trois genres notés** et rien d'autre, donc l'écart
+            // profil qui note fait varier **les quatre genres notés** et rien d'autre, donc l'écart
             // mesuré est imputable au score et pas à une main d'ouverture différente.
             return $this->scored($weights, $deck, $onThePlay);
         }
@@ -376,7 +378,7 @@ final readonly class RiftboundSeatPolicyResolver
     }
 
     /**
-     * Le profil de `deck_plan` **avec les trois genres notés remplacés**.
+     * Le profil de `deck_plan` **avec les quatre genres notés remplacés**.
      *
      * Le scoreur est construit au `new` à côté des politiques, sous la doctrine que `profile()`
      * écrit déjà : `LinearFeatureScorer` est sans état et sans dépendance
@@ -394,7 +396,10 @@ final readonly class RiftboundSeatPolicyResolver
             mulligan: $base->mulligan,
             mainPhase: new BestScoreMainPhasePolicy($scoring, $weights),
             payment: $base->payment,
-            reaction: $base->reaction,
+            // 338.1 — la QUATRIÈME notée depuis la task-74. Elle voit une lecture de plus que les
+            // trois autres ({@see \App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature::AnswersOpponent}),
+            // parce que c'est la seule fenêtre dont le vecteur puisse dire quelque chose.
+            reaction: new BestScoreReactionPolicy($scoring, $weights),
             showdown: $base->showdown,
             target: new BestScoreTargetPolicy($scoring, $weights),
             choice: new BestScoreChoicePolicy($scoring, $weights),

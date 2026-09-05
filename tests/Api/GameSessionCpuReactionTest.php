@@ -219,6 +219,58 @@ final class GameSessionCpuReactionTest extends WebTestCase
     }
 
     /**
+     * **`detail.scores` porte une entrée par alternative, et SEULEMENT quand la politique note.**
+     *
+     * C'est le contrat de `.agent/database.md` appliqué au quatrième genre noté : la clef est
+     * **absente** sous un aveu — un `scores: {}` se lirait « on a évalué et tout valait zéro », ce
+     * qui est une réponse, et une réponse fausse — et présente sous `best_score:*`, avec la passe
+     * dedans, puisqu'elle concourt ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\BestScoreReactionPolicy}
+     * `#passer`).
+     *
+     * Les deux moitiés sont **deux méthodes** et non un seul corps : `WebTestCase` refuse un second
+     * `createClient()` dans le même test, donc deux parties demandent deux cas.
+     */
+    public function test_a_scoring_profile_writes_the_scores_of_a_reaction(): void
+    {
+        [$client, $sessionId] = $this->game(reaction: RiftboundSeatPolicyResolver::SCORED.'uniform');
+        $scored = $this->firstReactionOf($this->walk($client, $sessionId));
+
+        self::assertArrayHasKey('scores', $scored['detail']);
+        self::assertArrayHasKey(
+            ChainProcess::PASS_PRIORITY,
+            $scored['detail']['scores'],
+            'la passe concourt, donc elle est notée',
+        );
+    }
+
+    /** L'autre moitié : un aveu ne note pas, donc la clef est ABSENTE et jamais vide. */
+    public function test_an_avowal_writes_no_scores_at_all(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $avowed = $this->firstReactionOf($this->walk($client, $sessionId));
+
+        self::assertArrayNotHasKey('scores', $avowed['detail'], 'un aveu ne note pas, donc il n’écrit rien');
+    }
+
+    /**
+     * Le premier pas de la fenêtre pour le siège 1 — celui qui porte la décision qu'on mesure.
+     *
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>
+     */
+    private function firstReactionOf(array $steps): array
+    {
+        foreach ($steps as $step) {
+            if ($step['kind'] === AwaitingKind::Reaction->value && $step['seat'] === 1) {
+                return $step;
+            }
+        }
+
+        self::fail('rule 338.1 : la fenêtre du siège 1 doit s’être ouverte');
+    }
+
+    /**
      * Avance la partie pas à pas, et s'arrête dès que la Reaction a été jouée **et** payée.
      *
      * Le garde de `MAX_STEPS` est celui de `GameSessionCpuPlaysTest` : une partie qui n'avance

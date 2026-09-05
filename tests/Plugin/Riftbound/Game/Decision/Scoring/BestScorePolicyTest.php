@@ -12,6 +12,10 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseActionKind;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
+use App\Plugin\Riftbound\Game\Decision\Reaction\BestScoreReactionPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\OfferedReaction;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionActionKind;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
@@ -21,7 +25,7 @@ use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Les trois politiques qui JUGENT** — ce qu'elles choisissent, et ce qu'elles avouent.
+ * **Les quatre politiques qui JUGENT** — ce qu'elles choisissent, et ce qu'elles avouent.
  *
  * Ce que ce fichier tient et qu'aucun autre ne peut tenir : que le geste consigné soit **celui de
  * meilleur score**. `choose()` et `explain()` sont deux appels de la même fonction pure
@@ -184,6 +188,50 @@ final class BestScorePolicyTest extends TestCase
         self::assertSame('best_score:uniform', $this->mainPhase()->name());
         self::assertSame('best_score:uniform', $this->target()->name());
         self::assertSame('best_score:uniform', $this->choice()->name());
+        self::assertSame('best_score:uniform', $this->reaction()->name());
+    }
+
+    /**
+     * **338.1 — une réponse bat la passe quand une lecture la porte.**
+     *
+     * La passe ne porte aucune lecture (338.1.b, elle ne touche aucun objet), donc elle vaut
+     * exactement zéro ; la Reaction porte `answers_opponent` à `1.0` et gagne. C'est le seul cas où
+     * le vecteur dit quelque chose de la FENÊTRE elle-même
+     * ({@see ActionFeature::AnswersOpponent} `#pourquoi-une-neuvieme`).
+     */
+    public function test_a_reaction_beats_the_pass_when_a_reading_carries_it(): void
+    {
+        $view = new ReactionView(1, [
+            new OfferedReaction('chain:pass_priority', ReactionActionKind::Pass, '338.1.b'),
+            new OfferedReaction('play:p1:a', ReactionActionKind::Play, '338.1.a', [
+                ActionFeature::AnswersOpponent->value => 1.0,
+            ]),
+        ]);
+
+        self::assertSame('play:p1:a', $this->reaction()->choose($view));
+    }
+
+    /**
+     * **L'autre bord, et il vaut autant** : sous un poids NÉGATIF, répondre est pire que rendre la
+     * parole — et la politique passe, en rendant `null` et jamais l'identifiant de la 338.1.b
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy::choose()} `#null`).
+     *
+     * C'est ce qui distingue une politique qui NOTE des deux aveux : `pass_always` passe sans
+     * regarder, `first_reaction` joue sans regarder, celle-ci fait les deux selon ce qu'un vecteur
+     * mesuré dira — donc « réagir fait perdre » est une opinion qu'elle peut porter.
+     */
+    public function test_a_negative_weight_makes_it_hand_priority_back(): void
+    {
+        $weights = SeatWeights::named('contrarian', [ActionFeature::AnswersOpponent->value => -1.0]);
+
+        $view = new ReactionView(1, [
+            new OfferedReaction('chain:pass_priority', ReactionActionKind::Pass, '338.1.b'),
+            new OfferedReaction('play:p1:a', ReactionActionKind::Play, '338.1.a', [
+                ActionFeature::AnswersOpponent->value => 1.0,
+            ]),
+        ]);
+
+        self::assertNull($this->reaction($weights)->choose($view), 'rule 338.1.b');
     }
 
     /**
@@ -222,5 +270,12 @@ final class BestScorePolicyTest extends TestCase
         $weights = SeatWeights::uniform();
 
         return new BestScoreChoicePolicy(new ActionScoring(new LinearFeatureScorer(), $weights), $weights);
+    }
+
+    private function reaction(?SeatWeights $weights = null): BestScoreReactionPolicy
+    {
+        $weights ??= SeatWeights::uniform();
+
+        return new BestScoreReactionPolicy(new ActionScoring(new LinearFeatureScorer(), $weights), $weights);
     }
 }

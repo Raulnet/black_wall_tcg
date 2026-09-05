@@ -111,6 +111,56 @@ final readonly class RiftboundActionFeatures
     }
 
     /**
+     * **338.1 — les lectures de la fenêtre de Reactions**, c'est-à-dire les mêmes plus une.
+     *
+     * <a id="pourquoi-une-porte-a-part"></a>
+     * ## Pourquoi une seconde porte, et pas un champ de plus dans `forOffers()`
+     *
+     * {@see ActionFeature::AnswersOpponent} `#pourquoi-une-neuvieme` est une lecture de la
+     * **fenêtre** et non de l'objet : elle demande à qui appartient l'item du dessus de la Chain, ce
+     * qui n'a de référent que là. La poser dans `forOffers()` la ferait apparaître sur toute action
+     * énumérée pendant qu'une Chain existe — un ciblage, un paiement — et **déplacerait des scores
+     * déjà mesurés** dans trois genres qui n'ont rien demandé. Une porte à part est ce qui garde la
+     * task-74 imputable à la fenêtre.
+     *
+     * **La passe ne la porte pas** : elle ne touche aucun objet, donc `forOffers()` lui rend `[]` et
+     * cette méthode ne pose rien dessus (`#absente-jamais-zero`). C'est exactement ce qui rend la
+     * lecture utile — elle déplace le rang des réponses **par rapport à** la passe, jamais entre
+     * elles ({@see ActionFeature::AnswersOpponent} `#elle-ne-classe-pas-entre-elles`).
+     *
+     * @param list<array<string, mixed>> $offers ce que `RiftboundSeatOffer::reactionActions()` a
+     *                                           énuméré, dans son ordre
+     *
+     * @return array<string, array<string, float>>
+     */
+    public function forReactionWindow(Boardgame $board, int $seatIndex, array $offers): array
+    {
+        $features = $this->forOffers($board, $seatIndex, $offers);
+
+        // 337.4 / 312.2.c — le MÊME `topChainItem()?->controllerIndex` que `ChainProcess::finalize()`
+        // lit pour accorder Priority, et jamais une seconde façon de désigner « celui à qui on
+        // répond ». `null` ne peut pas arriver ici — sans Chain il n'y a pas de fenêtre (309.1.a) —
+        // et le lire comme « pas l'adversaire » serait faux plutôt que prudent, donc la clef n'est
+        // pas posée du tout.
+        $controller = $board->topChainItem()?->controllerIndex;
+        if ($controller === null) {
+            return $features;
+        }
+
+        $answers = $controller === $seatIndex ? 0.0 : 1.0;
+
+        foreach ($features as $id => $vector) {
+            if ($vector === []) {
+                continue;
+            }
+
+            $features[$id][ActionFeature::AnswersOpponent->value] = $answers;
+        }
+
+        return $features;
+    }
+
+    /**
      * Les huit lectures d'un objet, celles qui s'appliquent seulement.
      *
      * @param array<string, float> $energy      le coût imprimé par identifiant de corpus

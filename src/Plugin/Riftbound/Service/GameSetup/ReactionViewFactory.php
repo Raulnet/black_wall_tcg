@@ -50,7 +50,11 @@ final readonly class ReactionViewFactory
      */
     public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null): ReactionView
     {
-        $features = $scoredOn === null ? [] : $this->features->forOffers($scoredOn, $seatIndex, $actions);
+        // `forReactionWindow()` et non `forOffers()` : cette fenêtre porte une lecture de plus, celle
+        // qui la décrit elle-même ({@see RiftboundActionFeatures} `#pourquoi-une-porte-a-part`).
+        $features = $scoredOn === null
+            ? []
+            : $this->features->forReactionWindow($scoredOn, $seatIndex, $actions);
 
         $offered = [];
         foreach ($actions as $action) {

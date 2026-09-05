@@ -7,6 +7,8 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
@@ -17,7 +19,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Les huit lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
+ * **Les neuf lectures, sur un vrai plateau** — et surtout : ce qui est ABSENT.
  *
  * `ActionFeature` `#absente` pose la règle (« *une lecture qui n'avait pas lieu d'être est absente,
  * jamais à zéro* ») et ce fichier la vérifie aux deux bouts, parce que les deux se comportent
@@ -243,6 +245,86 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
         ]);
 
         self::assertSame([], $features['target:0:ghost']);
+    }
+
+    /**
+     * **338.1.b — `answers_opponent` est posée sur les RÉPONSES et jamais sur la passe.**
+     *
+     * Les deux moitiés sur le même plateau : la passe ne touche aucun objet, donc elle garde son
+     * vecteur vide (`#absente`) — et c'est ce qui donne son sens au score, puisque la lecture
+     * déplace le rang des réponses **par rapport à** elle
+     * ({@see ActionFeature::AnswersOpponent} `#elle-ne-classe-pas-entre-elles`).
+     */
+    public function test_the_reaction_window_reads_who_owns_the_top_chain_item(): void
+    {
+        $board = $this->boardWithBattlefield();
+        $board->player(1)->base->add(new CardInstance('p1:unit:0', self::UNIT, 1, 1, ZoneId::Base));
+        $this->closeTheStateFor($board, controller: 0);
+
+        $features = $this->features()->forReactionWindow($board, 1, [
+            ['id' => 'chain:pass_priority', 'type' => 'reaction', 'rule' => '338.1.b'],
+            ['id' => 'play:p1:unit:0', 'type' => 'reaction', 'rule' => '338.1.a', 'instanceId' => 'p1:unit:0'],
+        ]);
+
+        self::assertSame([], $features['chain:pass_priority'], 'rule 338.1.b : rien à lire');
+        self::assertSame(
+            1.0,
+            $features['play:p1:unit:0'][ActionFeature::AnswersOpponent->value],
+            'rule 338.1.b : l’item du dessus est à l’adversaire',
+        );
+    }
+
+    /**
+     * **L'autre bord : répondre à SON PROPRE item lit `0.0`**, et la lecture a bien eu lieu.
+     *
+     * C'est le cas réel de la 337.4 — le contrôleur d'un item qui vient d'être finalisé reçoit
+     * Priority le premier, donc la première fenêtre d'une Chain est toujours celle du joueur qui
+     * vient de jouer. Un `1.0` inconditionnel aurait passé le test précédent et affirmé que ce
+     * siège répond à quelqu'un d'autre.
+     */
+    public function test_answering_your_own_chain_item_reads_zero(): void
+    {
+        $board = $this->boardWithBattlefield();
+        $board->player(0)->base->add(new CardInstance('p0:unit:0', self::UNIT, 0, 0, ZoneId::Base));
+        $this->closeTheStateFor($board, controller: 0);
+
+        $features = $this->features()->forReactionWindow($board, 0, [
+            ['id' => 'play:p0:unit:0', 'type' => 'reaction', 'rule' => '338.1.a', 'instanceId' => 'p0:unit:0'],
+        ]);
+
+        self::assertSame(0.0, $features['play:p0:unit:0'][ActionFeature::AnswersOpponent->value]);
+    }
+
+    /**
+     * **Et elle est ABSENTE de `forOffers()`**, qui est la porte des trois autres genres notés.
+     *
+     * C'est ce qui garde la task-74 imputable à la fenêtre ({@see RiftboundActionFeatures}
+     * `#pourquoi-une-porte-a-part`) : sans ce bord, une Chain existante aurait ajouté une lecture
+     * aux ciblages et aux paiements, et déplacé des scores que trois tranches ont déjà mesurés.
+     */
+    public function test_the_other_genres_never_read_the_window(): void
+    {
+        $board = $this->boardWithBattlefield();
+        $board->player(0)->base->add(new CardInstance('p0:unit:0', self::UNIT, 0, 0, ZoneId::Base));
+        $this->closeTheStateFor($board, controller: 1);
+
+        $features = $this->features()->forOffers($board, 0, [
+            ['id' => 'target:0:p0:unit:0', 'type' => 'target', 'rule' => '355.8', 'instanceId' => 'p0:unit:0'],
+        ]);
+
+        self::assertArrayNotHasKey(
+            ActionFeature::AnswersOpponent->value,
+            $features['target:0:p0:unit:0'],
+            'la lecture appartient à la fenêtre, pas au ciblage',
+        );
+    }
+
+    /** 359.3.c — un sort finalisé du siège nommé : la fenêtre que la 338.1 ouvre. */
+    private function closeTheStateFor(Boardgame $board, int $controller): void
+    {
+        $item = new ChainItem('p' . $controller . ':spell:0', $controller, ChainItemKind::Spell);
+        $item->finalize();
+        $board->pushChainItem($item);
     }
 
     private function features(): RiftboundActionFeatures

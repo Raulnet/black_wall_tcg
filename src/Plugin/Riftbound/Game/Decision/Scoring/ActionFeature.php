@@ -18,19 +18,21 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * {@see SeatWeights} porte, et `uniform` refuse d'en choisir un.
  *
  * Le test d'entrée est donc : *le moteur fait-il déjà cette lecture pour une raison de règle ?* Les
- * **huit** ci-dessous répondent oui, chacune avec son numéro et son lecteur existant. Une neuvième
+ * **neuf** ci-dessous répondent oui, chacune avec son numéro et son lecteur existant. Une dixième
  * qui ne le pourrait pas — « cette carte est-elle bonne », « ce plateau est-il en danger » — serait
  * une heuristique déguisée en donnée, et c'est ce que `docs/PROJECT_GUIDELINES.md` refuse.
  *
- * **Le compte a bougé DEUX fois, et jamais pour améliorer une mesure** : `on_board` (106) est
- * entrée avec la task-36 pour qu'un vecteur puisse **exprimer** l'aveu `ORDER = [Play, Move]`, et
+ * **Le compte a bougé TROIS fois, et jamais pour améliorer une mesure** : `on_board` (106) est
+ * entrée avec la task-36 pour qu'un vecteur puisse **exprimer** l'aveu `ORDER = [Play, Move]`,
  * `might_bonus` (137) avec la task-44 pour qu'une **activation** cesse d'être indiscernable d'une
- * autre (`#pourquoi-une-huitieme`). Les deux fois, la lecture existait déjà dans le moteur.
+ * autre (`#pourquoi-une-huitieme`), et `answers_opponent` (338.1.b) avec la task-74 pour qu'un
+ * vecteur puisse dire quelque chose de la FENÊTRE et pas seulement de l'objet
+ * (`#pourquoi-une-neuvieme`). Les trois fois, la lecture existait déjà dans le moteur.
  *
  * <a id="pourquoi-des-flottants"></a>
  * ## Deux natures dans un seul type
  *
- * Cinq de ces lectures sont des **booléens** (`0.0` / `1.0`), trois sont des **grandeurs**. Elles
+ * Six de ces lectures sont des **booléens** (`0.0` / `1.0`), trois sont des **grandeurs**. Elles
  * partagent le type `float` parce que le contrat du Core n'en connaît qu'un
  * ({@see \App\Core\Contract\FeatureScorerInterface}), et la conséquence est à connaître avant de
  * lire une mesure : sous des poids **uniformes**, une grandeur écrase un booléen — une unité à
@@ -199,6 +201,40 @@ enum ActionFeature: string
      */
     case MightBonus = 'might_bonus';
 
+    /**
+     * 338.1.b — ce geste **répond-il à l'adversaire** : `1.0` quand l'item du dessus de la Chain est
+     * contrôlé par un autre siège, `0.0` quand il est à soi.
+     *
+     * <a id="pourquoi-une-neuvieme"></a>
+     * ## La seule lecture que la FENÊTRE ajoute, et le site où le moteur la fait déjà
+     *
+     * Les huit au-dessus décrivent l'**objet** qu'une action touche, donc `Discipline` note
+     * exactement pareil en Main Phase et en réponse à un sort adverse — le vecteur ne savait rien
+     * dire de la fenêtre elle-même. Celle-ci est la seule candidate qui passe le test d'entrée
+     * (`#lecture-jamais-opinion`, « *le moteur fait-il déjà cette lecture pour une raison de
+     * règle ?* »), et le site est nommable : `ChainProcess::finalize()` lit
+     * `topChainItem()?->controllerIndex` pour accorder Priority (337.4 / 312.2.c), en écrivant que
+     * c'est « *celui dont le contrôleur a quelque chose à défendre* ». Elle n'invente donc aucune
+     * lecture ; elle **rend notable** celle que la règle fait déjà.
+     *
+     * **Ce n'est toujours pas une opinion** : le champ dit *à qui est l'item du dessus*, jamais s'il
+     * faut lui répondre. « Ce sort est-il dangereux » serait l'opinion, et le ⚖️ n°3 de la task-74
+     * la refuse nommément.
+     *
+     * <a id="elle-ne-classe-pas-entre-elles"></a>
+     * **Elle ne départage AUCUNE réponse entre elles, et c'est voulu** : toutes les réponses d'une
+     * même fenêtre portent la même valeur, puisqu'il n'y a qu'un item au dessus de la Chain. Ce
+     * qu'elle déplace est le rang de la **passe**, qui ne porte aucune lecture et vaut donc zéro
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\BestScoreReactionPolicy} `#passer`) — donc
+     * elle exprime « répondre à l'adversaire vaut mieux que rendre la parole », ou son contraire
+     * sous un poids négatif. C'est exactement ce qu'`on_board` a fait pour `ORDER = [Play, Move]`.
+     *
+     * **Elle est ABSENTE hors de la fenêtre de Reactions** : la Main Phase exige une Chain vide
+     * (410.1), donc la question n'y a pas de référent — et `RiftboundActionFeatures::forOffers()`
+     * ne la pose jamais, seul `forReactionWindow()` le fait (`#absente`).
+     */
+    case AnswersOpponent = 'answers_opponent';
+
     /** La règle qui fonde cette lecture — comme partout ici, chaque valeur cite la sienne. */
     public function rule(): string
     {
@@ -211,6 +247,7 @@ enum ActionFeature: string
             self::EnergyCost => '163.1',
             self::OnBoard => '106',
             self::MightBonus => '137',
+            self::AnswersOpponent => '338.1.b',
         };
     }
 
