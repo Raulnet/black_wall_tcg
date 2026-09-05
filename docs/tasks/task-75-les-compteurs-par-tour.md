@@ -206,3 +206,60 @@ deux Boards.
 **12 645 pas**, 539 cartes jouées, 2 502 taps, 57 choix de cible, 351 résolutions, et la ligne
 « par graine » identique **graine par graine** avant et après — le registre est écrit et n'est encore
 lu par personne.
+
+### T2 — la couverture, et la somme close des seize
+
+<a id="couverture-75"></a>
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| entrée | 46 | 228 | 906 |
+| après T2 | 46 | **234** | **900** |
+
+**Six artefacts de plus, trois cartes**, toutes de la forme `object: self` / `scope: this_turn` :
+`Yasuo, Windrider` (ogn-205-298 + variante), `Lucian, Merciless` (sfd-113-221 + variante) et
+`Yasuo, Windrider` de Spirit Forged (sfd-235-221 + variante étoile). Elles entrent en
+**« exécutables sans effet »** et non en « jouables avec effet » : ce sont des unités, donc le
+verdict porte sur la carte jouée et pas sur la capacité qui écoute.
+
+`unsupported_trigger` : **92 → 83**, et la ligne `filters` (33) s'est **éclatée par genre** —
+`filters:matches_filter` ×17, `filters:ordinal_occurrence:scope:this_game` ×2,
+`filters:ordinal_occurrence:phase:beginning` ×1, `filters:unnamed` pour le reste.
+`unsupported_trigger_restriction: ordinal` : **2 → 0**.
+
+**La somme close des seize cartes** (18 artefacts hors variantes `a`/`star`, `Kayn` ayant deux
+tirages et `Astral Heron` portant les deux clefs), avec le motif que chacune porte **aujourd'hui** :
+
+| Carte | Forme | Après T2 |
+|---|---|---|
+| `Yasuo, Windrider` (ogn-205-298) | `filters` ordinal 3, `self` | **entrée** |
+| `Lucian, Merciless` (sfd-113-221) | `filters` ordinal 1, `self` | **entrée** |
+| `Yasuo, Windrider` (sfd-235-221) | `filters` ordinal 3, `self` | **entrée** |
+| `Miss Fortune, Captain` (ogn-162-298) | `filters` ordinal 1, `self` | le déclenchement compile ; `unsupported_node: optional:ready` |
+| `Draven, Audacious` (sfd-148-221) | `filters` ordinal 1, `self` | idem ; `targeting_effect: choose:filter:no_type` |
+| `Blade Twirler` (ven-002-166) | `filters` ordinal 1, `self` | idem ; `targeting_effect: choose:filter:no_type` |
+| `Obelisk of Power` (ogn-284-298) | `filters` ordinal 1, **`this_game`** | `unsupported_trigger: filters:ordinal_occurrence:scope:this_game` |
+| `The Arena's Greatest` (ogn-290-298) | idem | idem |
+| `Shard of Undoing` (unl-174-219) | `filters` ordinal 1 + **`phase: beginning`** | `unsupported_trigger: filters:ordinal_occurrence:phase:beginning` |
+| `Star Spring` (unl-215-219) | `filters` ordinal 1 **+ `matches_filter`** | `unsupported_trigger: filters:matches_filter` (task-80) |
+| `Wraith of Echoes` (ogn-118-298) | `filters` ordinal 1, sujet filtré | `unsupported_trigger: role:none` — sa `reference` est un filtre et non un rôle |
+| `Darius, Trifarian` (ogn-027-298) | `restrictions` ordinal 2 | `unsupported_trigger: determiner:each` |
+| `Astral Heron` (ven-044-166) | les DEUX clefs, ordinal 1 | idem — `determiner:each` |
+| `Frigid Jewel` (unl-074-219) | `restrictions` ordinal 2 | `unemitted_event: draw` — **aucun émetteur écrit ici** |
+| `The Dreaming Tree` (ogn-292-298) | `restrictions` ordinal 1 | `unemitted_event: chosen` — idem |
+| `Kayn, Unleashed` (ogn-189-298) | `static.condition` | `unsupported_ability: static:condition:ordinal_occurrence` (T3) |
+| `Ornn's Forge` (sfd-213-221) | `cost_modifier.appliesToOrdinal` | `unsupported_ability: static:cost_modifier:condition:existence` (T3) |
+| `Piltovan Forge` (ven-161-166) | idem | idem |
+
+**Trois écarts au cadrage, tous mesurés** :
+
+- **`Darius` et `Astral Heron` n'entrent PAS**, là où le cadrage écrivait « *entrent si `card_played`
+  compte pour le siège* ». Leur sujet porte `determiner: each`, que ce moteur ne lit pas et que la
+  task-75 ne touche pas — le rang était le **second** obstacle, pas le premier ;
+- **`Wraith of Echoes` non plus**, et pour une raison de la même nature : sa `reference` est un
+  filtre et non un rôle (`role:none`, 21 cartes). C'est pourtant la carte que la 383.1.b cite en
+  exemple, donc la 383.1.b est écrite et **éprouvée en unitaire** plutôt que sur elle ;
+- **un rang sur un sujet FILTRÉ est refusé par son nom** (`ordinal:filtered_subject`), et ce garde a
+  **zéro occupant** : le registre porte des faits et non les objets tels qu'ils étaient, donc
+  compter « la première unité amie morte ce tour » demanderait de redécrire une carte déjà au
+  Trash. Le refus est posé **après** `filter()`, pour ne pas déplacer un motif plus profond.

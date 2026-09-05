@@ -57,6 +57,7 @@ final readonly class TriggerListener
      * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
      * @param string|null $turnOwner `self`/`opponent` — la 304 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
      * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
+     * @param int|null $ordinal 383.1 — « *the [Nth] time … each turn* », le rang que le registre du tour départage (`#ordinal`), ou `null` quand la capacité part à chaque fois
      */
     public function __construct(
         public int $abilityIndex,
@@ -69,7 +70,28 @@ final readonly class TriggerListener
         public bool $requiresEmpowered = false,
         public ?string $turnOwner = null,
         public ?string $window = null,
+        public ?int $ordinal = null,
     ) {
+    }
+
+    /**
+     * <a id="ordinal"></a>
+     * **383.1 — cette capacité ne part-elle qu'à la Nième fois ?**
+     *
+     * Le rang est porté ici et le COMPTE vit dans le détecteur, ce qui est la frontière habituelle
+     * de cette classe (`#pourquoi-typé`) : un artefact dit « la première fois », un plateau dit
+     * combien de fois. Le registre du tour est la source du second
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}).
+     *
+     * **La PORTÉE du compte est celle du sujet, et il n'y en a que deux** — l'objet quand
+     * `requiresTheSource()` (« *the first time **I** move each turn* », 383.4.a), le siège sinon
+     * (« *your second card each turn* », `reference.role: controller`). Le compilateur refuse par
+     * son nom un rang posé sur un sujet **filtré**, faute de pouvoir redécrire un objet passé
+     * (`RiftboundEffectCompiler` `#ordinal-et-filtre`).
+     */
+    public function countsOccurrences(): bool
+    {
+        return $this->ordinal !== null;
     }
 
     /**
@@ -116,6 +138,7 @@ final readonly class TriggerListener
             requiresEmpowered: true,
             turnOwner: $this->turnOwner,
             window: $this->window,
+            ordinal: $this->ordinal,
         );
     }
 

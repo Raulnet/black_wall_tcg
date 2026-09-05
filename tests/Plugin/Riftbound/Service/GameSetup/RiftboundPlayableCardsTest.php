@@ -600,12 +600,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-049-298',
-        // 423 (task-70) — `Solari Shieldbearer` : « *when you play me, stun a unit* ». La
-        // SEULE entrante des deux listes, et elle entre par son EFFET de jeu (383.4.a) : le
-        // handler `stun` fait compiler son déclenchement, là où `unsupported_effect: stun` le
-        // refusait. Les six autres cartes que ce refus retenait sont des unités qui écoutent
-        // une désignation (`DESIGNATION_LISTENERS_THAT_COMPILE`) ou des sorts qu'un autre
-        // obstacle arrête (`docs/tasks/task-70-stun.md`, la somme close des onze).
         'ogn-051-298',
         'ogn-052-298',
         'ogn-054-298',
@@ -619,13 +613,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-098-298',
         'ogn-100-298',
         'ogn-114-298',
-        // **Task-71 T3 — les CINQ entrantes de la famille A et des circonstances**, et elles
-        // entrent par leur SUJET et non par leur effet, ce qui est une première pour ces deux
-        // listes. `ogn-117-298`/`ogn-117a-298` et `ven-176-166` disent « *when you play a card ON
-        // AN OPPONENT'S TURN, play a token in your base* » — la 304, que `Boardgame` portait
-        // déjà ; `unl-003-219` (« *play me TO A BATTLEFIELD, deal 2…* ») et `unl-127-219`
-        // (« *when I move TO A BATTLEFIELD, gain 2 XP* ») disent un lieu (141.1.a.1), que
-        // `locationOf()` sait confronter. Aucune sortante.
         'ogn-117-298',
         'ogn-117a-298',
         'ogn-120-298',
@@ -636,10 +623,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
-        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
-        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
-        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
-        // refusée sur `unsupported_effect: move:from:battlefield`.
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
@@ -671,6 +654,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',
         'sfd-102-221',
         'sfd-108-221',
+        'sfd-113-221',
+        'sfd-113a-221',
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
@@ -833,12 +818,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039a-298',
         'ogn-046-298',
         'ogn-049-298',
-        // 423 (task-70) — `Solari Shieldbearer` : « *when you play me, stun a unit* ». La
-        // SEULE entrante des deux listes, et elle entre par son EFFET de jeu (383.4.a) : le
-        // handler `stun` fait compiler son déclenchement, là où `unsupported_effect: stun` le
-        // refusait. Les six autres cartes que ce refus retenait sont des unités qui écoutent
-        // une désignation (`DESIGNATION_LISTENERS_THAT_COMPILE`) ou des sorts qu'un autre
-        // obstacle arrête (`docs/tasks/task-70-stun.md`, la somme close des onze).
         'ogn-051-298',
         'ogn-052-298',
         'ogn-054-298',
@@ -861,19 +840,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
-        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
-        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
-        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
-        // refusée sur `unsupported_effect: move:from:battlefield`.
         'ogn-168-298',
         'ogn-171-298',
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
-        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
-        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
-        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
-        // refusée sur `unsupported_effect: move:from:battlefield`.
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
@@ -908,6 +879,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221',
         'sfd-102-221',
         'sfd-108-221',
+        'sfd-113-221',
+        'sfd-113a-221',
         'sfd-115-221',
         'sfd-118-221',
         'sfd-124-221',
@@ -1893,7 +1866,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `unsupported_effect: reveal` retenait plus tôt retombe sur son « *you may play* »,
             // le premier obstacle suivant. Le même mouvement une dixième fois.
             'optional:play' => 9,
-            'optional:ready' => 1,
+            // **+2 le 2026-09-06 (task-75 T2)** : « *the first time I move each turn* »
+            // (`Miss Fortune, Captain`, ogn-162-298 et sa variante) compile désormais son
+            // déclenchement — le registre du tour porte le compte de la 383.1 —, donc les deux
+            // artefacts que `unsupported_trigger: filters` retenait plus tôt retombent sur leur
+            // « *you may ready* », le premier obstacle suivant. Le même mouvement une douzième
+            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
+            'optional:ready' => 3,
             // **−1 le 2026-09-05 (task-78), et LA LIGNE DISPARAÎT** — la première de ce tableau
             // à le faire. `optional:recycle` n'avait qu'un occupant, `The Candlelit Sanctum`
             // (ogn-291-298), dont les trois phrases « *look at the top two cards… you may recycle
@@ -1936,7 +1915,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // fait DISPARAÎTRE le nœud. `The Candlelit Sanctum` écrivait la définition de `[Predict 2]`
         // en toutes lettres ; la grammaire la lit désormais comme le mot-clef (436.1, ADR 0047),
         // donc son `optional` interne n'existe plus et la treizième ligne s'en va avec lui.
-        self::assertSame(45, $counted, 'la somme est CLOSE : 46 cartes avant task-78, 45 après');
+        // 45 → 47 avec la task-75 T2, la treizième fois que ce compteur MONTE et pour la raison
+        // habituelle : « *the first time I move each turn* » (383.1) compile son déclenchement
+        // depuis que le registre du tour porte le compte, donc les deux artefacts de
+        // `Miss Fortune, Captain` retombent sur leur `optional:ready`.
+        self::assertSame(47, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 47 après');
     }
 
     /**

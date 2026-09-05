@@ -1158,7 +1158,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('opp', EffectCompilationRefusal::UnsupportedTrigger, 'role:opponent');
     }
 
-    /** Un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait. */
+    /**
+     * Un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait — **et il est
+     * refusé PAR SON GENRE** depuis la task-75, l'ordinal de la 383.1 étant le seul genre lisible.
+     * Un filtre qui ne nomme même pas son genre est `filters:unnamed`.
+     */
     public function test_a_trigger_with_filters_is_refused(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
@@ -1166,7 +1170,186 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->artifact('filt', [$ability]);
 
-        $this->assertRefused('filt', EffectCompilationRefusal::UnsupportedTrigger, 'filters');
+        $this->assertRefused('filt', EffectCompilationRefusal::UnsupportedTrigger, 'filters:unnamed');
+
+        $named = $this->triggered('card_played', $this->action('draw', 1));
+        $named['trigger']['filters'] = [['kind' => 'matches_filter', 'of' => null, 'filter' => null]];
+
+        $this->artifact('filt-nomme', [$named]);
+
+        $this->assertRefused('filt-nomme', EffectCompilationRefusal::UnsupportedTrigger, 'filters:matches_filter');
+    }
+
+    /**
+     * **383.1 — « *the [Nth] time … each turn* » COMPILE depuis la task-75** (schéma 1.35).
+     *
+     * Le rang voyage sur le `TriggerListener` et le COMPTE vit dans le détecteur, qui interroge le
+     * registre du tour. Ce test tient la moitié compilation : la capacité n'est plus refusée, et le
+     * rang lu est bien celui de l'artefact.
+     */
+    public function test_an_ordinal_filter_compiles_and_carries_its_rank(): void
+    {
+        $ability = $this->triggered('move_completed', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => [],
+        ];
+        $ability['trigger']['filters'] = [[
+            'kind' => 'ordinal_occurrence', 'ordinal' => 3, 'scope' => 'this_turn', 'eventId' => null, 'phase' => null,
+        ]];
+
+        $this->artifact('yasuo', [$ability]);
+
+        $listeners = $this->compiler()->listeners('yasuo');
+
+        self::assertCount(1, $listeners);
+        self::assertTrue($listeners[0]->countsOccurrences());
+        self::assertSame(3, $listeners[0]->ordinal);
+    }
+
+    /**
+     * **La MÊME question sous la clef de la task-71** — `subject.restrictions[]: {kind: ordinal}`,
+     * la famille B, refusée jusque-là sous « *un compteur par tour, que rien ne porte* ».
+     */
+    public function test_an_ordinal_restriction_compiles_and_carries_its_rank(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'any', 'filter' => null, 'location' => 'any', 'direction' => null,
+            'restrictions' => [['kind' => 'ordinal', 'n' => 2, 'scope' => 'turn']],
+        ];
+
+        $this->artifact('darius', [$ability]);
+
+        $listeners = $this->compiler()->listeners('darius');
+
+        self::assertCount(1, $listeners);
+        self::assertSame(2, $listeners[0]->ordinal);
+    }
+
+    /**
+     * **Les quatre champs d'un ordinal que ce moteur n'honore PAS**, chacun sous son nom — voir
+     * `RiftboundEffectCompiler` `#ordinal`.
+     *
+     * @param array<string, mixed> $filter
+     */
+    #[DataProvider('refusedOrdinals')]
+    public function test_an_ordinal_this_engine_cannot_count_is_refused_by_name(array $filter, string $detail): void
+    {
+        $ability = $this->triggered('move_completed', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => [],
+        ];
+        $ability['trigger']['filters'] = [$filter];
+
+        $this->artifact('ord', [$ability]);
+
+        $this->assertRefused('ord', EffectCompilationRefusal::UnsupportedTrigger, $detail);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function refusedOrdinals(): iterable
+    {
+        yield 'la partie entière n’a pas de registre' => [
+            ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_game', 'eventId' => null, 'phase' => null],
+            'filters:ordinal_occurrence:scope:this_game',
+        ];
+        yield 'une phase est une circonstance, pas un rang' => [
+            ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => 'beginning'],
+            'filters:ordinal_occurrence:phase:beginning',
+        ];
+        yield 'un autre fait que celui qui déclenche' => [
+            ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played', 'phase' => null],
+            'filters:ordinal_occurrence:event:card_played',
+        ];
+        yield 'un rang qui n’en est pas un' => [
+            ['kind' => 'ordinal_occurrence', 'ordinal' => 0, 'scope' => 'this_turn', 'eventId' => null, 'phase' => null],
+            'filters:ordinal_occurrence:ordinal:none',
+        ];
+    }
+
+    /**
+     * **Un `eventId` qui NOMME le fait écouté ne dit rien de plus** — la grammaire écrit la même
+     * question deux fois, et la redire n'est pas une seconde condition.
+     */
+    public function test_an_ordinal_naming_the_listened_event_is_accepted(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => [],
+        ];
+        $ability['trigger']['filters'] = [[
+            'kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn',
+            'eventId' => 'card_played', 'phase' => null,
+        ]];
+
+        $this->artifact('heron', [$ability]);
+
+        self::assertSame(1, $this->compiler()->listeners('heron')[0]->ordinal);
+    }
+
+    /**
+     * **Deux rangs DIFFÉRENTS sur une même capacité sont refusés** — voir
+     * `RiftboundEffectCompiler` `#deux-ordinaux`. Aucune carte du corpus n'y tombe : `Astral Heron`
+     * porte les deux clefs et elles s'accordent sur `1`.
+     */
+    public function test_two_disagreeing_ranks_are_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null,
+            'restrictions' => [['kind' => 'ordinal', 'n' => 2, 'scope' => 'turn']],
+        ];
+        $ability['trigger']['filters'] = [[
+            'kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => null,
+        ]];
+
+        $this->artifact('discord', [$ability]);
+
+        $this->assertRefused('discord', EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:conflict');
+    }
+
+    /**
+     * **Un rang posé sur un sujet FILTRÉ est refusé** — voir `RiftboundEffectCompiler`
+     * `#ordinal-et-filtre`. Zéro occupant au corpus : les deux cartes qui l'atteindraient butent
+     * plus haut, sur un `determiner: each` que ce moteur ne lit pas non plus.
+     */
+    public function test_a_rank_on_a_filtered_subject_is_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'filtered',
+            'filter' => [
+                'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                'filter' => ['cardTypeIds' => ['unit'], 'statComparisons' => []],
+                'zone' => null, 'reference' => null,
+            ],
+            'location' => 'any', 'direction' => null, 'restrictions' => [],
+        ];
+        $ability['trigger']['filters'] = [[
+            'kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => null,
+        ]];
+
+        $this->artifact('wraith', [$ability]);
+
+        $this->assertRefused('wraith', EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject');
+    }
+
+    /** La portée d'une restriction `ordinal` est le TOUR, et toute autre est refusée par son nom. */
+    public function test_an_ordinal_restriction_of_another_scope_is_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = [
+            'object' => 'any', 'filter' => null, 'location' => 'any', 'direction' => null,
+            'restrictions' => [['kind' => 'ordinal', 'n' => 1, 'scope' => 'game']],
+        ];
+
+        $this->artifact('ordgame', [$ability]);
+
+        $this->assertRefused(
+            'ordgame',
+            EffectCompilationRefusal::UnsupportedTriggerRestriction,
+            'ordinal:scope:game',
+        );
     }
 
     /**
@@ -1245,7 +1428,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $conditioned['condition'] = ['kind' => 'existence'];
         $this->artifact('ou-condition', [$conditioned]);
 
-        $this->assertRefused('ou-filtre', EffectCompilationRefusal::UnsupportedTrigger, 'filters');
+        $this->assertRefused('ou-filtre', EffectCompilationRefusal::UnsupportedTrigger, 'filters:unnamed');
         $this->assertRefused('ou-condition', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
     }
 

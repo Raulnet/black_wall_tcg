@@ -742,7 +742,53 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        if (!$this->atTheRightOccurrence($board, $source, $listener, $event)) {
+            return false;
+        }
+
         return !$listener->filtersTheObject() || $this->passesFilter($board, $listener, $event);
+    }
+
+    /**
+     * <a id="la-nieme-fois"></a>
+     * **383.1 — « *the [Nth] time … each turn* »**, posé au registre du tour et non compté ici.
+     *
+     * ```
+     * 383.1.b. If an ability triggers "the [Nth] time" something happens and that trigger condition
+     *          is met multiple times simultaneously, the ability's controller picks one of those
+     *          instances to serve as the trigger condition. The ability triggers only once …
+     * ```
+     *
+     * **Le compte porte sur ce qui s'est produit AVANT cet événement-ci**, ce qui est ce qui rend
+     * la 383.1.b vraie sans qu'aucune question soit posée : deux morts simultanées entrent au
+     * registre l'une après l'autre, la première n'a rien avant elle et part, la seconde en a une
+     * et ne part pas ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#avant-celui-ci`).
+     *
+     * **DEUX portées, et ce sont celles du sujet** — l'objet quand le sujet exige la source
+     * (383.4.a), le siège sinon (`reference.role: controller`). Un sujet **filtré** n'arrive
+     * jamais ici avec un rang : le compilateur le refuse, faute de pouvoir redécrire un objet
+     * passé (`RiftboundEffectCompiler` `#ordinal-et-filtre`).
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function atTheRightOccurrence(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $event,
+    ): bool {
+        if (!$listener->countsOccurrences()) {
+            return true;
+        }
+
+        $byObject = $listener->requiresTheSource();
+        $seen = $board->turnLedger()->occurrencesBefore(
+            $event,
+            $byObject ? $source['selfInstanceId'] : null,
+            $byObject ? null : $source['controllerIndex'],
+        );
+
+        return $seen === $listener->ordinal - 1;
     }
 
     /**

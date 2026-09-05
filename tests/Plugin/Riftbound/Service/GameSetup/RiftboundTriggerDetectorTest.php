@@ -980,6 +980,101 @@ final class RiftboundTriggerDetectorTest extends TestCase
         );
     }
 
+    /**
+     * <a id="la-nieme-fois"></a>
+     * **383.1 — « *the third time I move in a turn* »** (`Yasuo, Windrider`, ogn-205-298) : la
+     * capacité ne part qu'au TROISIÈME Move de son unité, et pas aux deux premiers.
+     *
+     * C'est la moitié détection de la task-75 : le rang vient de l'artefact, le COMPTE vient du
+     * registre du tour, et il porte sur ce qui s'est produit **avant** l'événement interrogé.
+     */
+    public function test_the_third_time_i_move_fires_only_on_the_third(): void
+    {
+        $this->artifact('yasuo', $this->trigger('move_completed', $this->subject('self', 'any'), 3));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:yasuo', 'yasuo'));
+
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:yasuo'));
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:yasuo'));
+
+        self::assertSame([], $this->detector()->detect($board), 'deux Moves : ce n’est pas encore le troisième');
+
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:yasuo'));
+
+        $triggered = $this->detector()->detect($board);
+
+        self::assertCount(1, $triggered);
+        self::assertSame('p0:yasuo', $triggered[0]['instanceId']);
+    }
+
+    /**
+     * **Le Move d'une AUTRE unité ne compte pas** (383.4.a) — la portée du compte est celle du
+     * sujet, et `object: self` la pose sur l'objet.
+     */
+    public function test_another_units_move_does_not_advance_the_rank(): void
+    {
+        $this->artifact('mf', $this->trigger('move_completed', $this->subject('self', 'any'), 1));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:mf', 'mf'));
+
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:autre'));
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:mf'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'la première fois QU’ELLE bouge');
+    }
+
+    /**
+     * **383.1.b — deux faits SIMULTANÉS ne font partir la capacité qu'UNE fois.**
+     *
+     * ```
+     * 383.1.b. If an ability triggers "the [Nth] time" something happens and that trigger condition
+     *          is met multiple times simultaneously, the ability's controller picks one of those
+     *          instances to serve as the trigger condition. The ability triggers only once …
+     * ```
+     *
+     * Personne n'est interrogé : le registre est rempli fait par fait, donc le premier de la file
+     * sert de condition et le second ne trouve plus son rang. C'est le ⚖️ n°2 de la task-75
+     * (option A), et l'aveu est nommé — aucune carte du corpus ne fait dépendre son EFFET de
+     * l'instance retenue.
+     */
+    public function test_two_simultaneous_facts_fire_the_first_time_only_once(): void
+    {
+        $this->artifact('wraith', $this->trigger('permanent_killed', $this->subject('any', 'any'), 1));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:wraith', 'wraith'));
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:u1'));
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:u2'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 383.1.b');
+    }
+
+    /**
+     * **« *each turn* » veut dire que le tour suivant rouvre la question** (383.1) — le registre se
+     * vide là où `$scoredThisTurn` se vide (470).
+     */
+    public function test_the_next_turn_reopens_the_first_time(): void
+    {
+        $this->artifact('lucian', $this->trigger('conquered', $this->subject('self', 'any'), 1));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:lucian', 'lucian'));
+
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf-0', ['p0:lucian']));
+        self::assertCount(1, $this->detector()->detect($board));
+
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf-0', ['p0:lucian']));
+        self::assertSame([], $this->detector()->detect($board), 'deux fois le même tour : une seule');
+
+        $board->advanceToNextTurn();
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf-0', ['p0:lucian']));
+
+        self::assertCount(1, $this->detector()->detect($board), 'un tour de plus, une première fois de plus');
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);
@@ -1124,7 +1219,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function trigger(string $event, array $subject): array
+    private function trigger(string $event, array $subject, ?int $ordinal = null): array
     {
         return [
             'kind' => 'triggered',
@@ -1134,7 +1229,15 @@ final class RiftboundTriggerDetectorTest extends TestCase
                 'logic' => null,
                 'reference' => ['role' => 'controller'],
                 'subject' => $subject,
-                'filters' => [],
+                // 383.1 — « *the [Nth] time … each turn* », vide partout sauf pour les cas de
+                // `#la-nieme-fois`. `null` y dit « la capacité part à chaque fois ».
+                'filters' => $ordinal === null ? [] : [[
+                    'kind' => 'ordinal_occurrence',
+                    'ordinal' => $ordinal,
+                    'scope' => 'this_turn',
+                    'eventId' => null,
+                    'phase' => null,
+                ]],
             ],
             'condition' => null,
             'effect' => [

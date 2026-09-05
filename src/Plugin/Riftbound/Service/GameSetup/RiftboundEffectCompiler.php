@@ -233,6 +233,27 @@ final readonly class RiftboundEffectCompiler
      */
     private const TRIGGER_LOGIC_OR = 'or';
 
+    /**
+     * 383.1 — le seul genre de `filters[]` que ce moteur lise, et la seule portée qu'il honore.
+     *
+     * <a id="deux-noms-une-question"></a>
+     * **La grammaire écrit la MÊME question sous deux clefs**, et c'est mesuré : `trigger.filters[]`
+     * la nomme `ordinal_occurrence` avec `ordinal`/`this_turn`, `subject.restrictions[]` la nomme
+     * `ordinal` avec `n`/`turn` (task-71, famille B). Les deux disent « *the [Nth] time … each
+     * turn* », donc le compilateur les réconcilie en **un** rang plutôt que d'en porter deux —
+     * `ven-044-166` est la carte qui porte les deux à la fois.
+     */
+    private const ORDINAL_OCCURRENCE = 'ordinal_occurrence';
+
+    /** La portée du registre : un TOUR, qui se vide (383.1.b). `this_game` n'a pas de registre. */
+    private const ORDINAL_SCOPE_TURN = 'this_turn';
+
+    /** Le même mot sous la clef de la 71 — voir `#deux-noms-une-question`. */
+    private const ORDINAL_RESTRICTION = 'ordinal';
+
+    /** … et sa portée à lui, que la grammaire écrit `turn` et non `this_turn`. */
+    private const ORDINAL_RESTRICTION_SCOPE_TURN = 'turn';
+
     /** 355.3 — la clef de `ChainItem::$choices` qui porte le rang du mode retenu. */
     public const MODE_CHOICE_KEY = 'mode:';
 
@@ -1501,13 +1522,12 @@ final readonly class RiftboundEffectCompiler
     {
         $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
 
-        // 383 — un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait. Il est
-        // refusé AVANT le `logic` (`assertEventLogic()`), et cet ordre décide de ce qui est vrai
-        // là-bas : un `or` qui l'atteint ne relie que la clef `events`.
-        $filters = $trigger['filters'] ?? null;
-        if ($filters !== null && $filters !== []) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'filters');
-        }
+        // 383 — un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait, à
+        // UNE famille près depuis la task-75 : l'ordinal de la 383.1, que le registre du tour
+        // porte désormais (`ordinalFilter()`). Tout le reste est refusé **par son genre**, et
+        // AVANT le `logic` (`assertEventLogic()`) — cet ordre décide de ce qui est vrai là-bas :
+        // un `or` qui l'atteint ne relie que la clef `events`.
+        $filterOrdinal = $this->ordinalFilter($trigger['filters'] ?? null, $trigger['events'] ?? null);
 
         if (($ability['condition'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
@@ -1548,7 +1568,135 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened, (string) $role);
+        return $this->subject(
+            $trigger['subject'] ?? null,
+            $abilityIndex,
+            $listened,
+            (string) $role,
+            $filterOrdinal,
+        );
+    }
+
+    /**
+     * **383.1 — « *the [Nth] time … each turn* », la SEULE famille de `filters[]` que ce moteur
+     * lise**, et le genre de chacune des autres en refus.
+     *
+     * <a id="ordinal"></a>
+     * ## Ce qui l'a débloquée est un état, pas une lecture
+     *
+     * La task-71 refusait cette famille sous « *un compteur par tour, que rien ne porte* » ; le
+     * registre du tour existe depuis le schéma 1.35
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}), donc « combien de fois ce fait
+     * s'est-il produit avant celui-ci » est une question qu'on peut poser. Le compte lui-même vit
+     * dans le détecteur, ce qui est la frontière habituelle : la compilation lit un artefact, le
+     * détecteur lit un plateau.
+     *
+     * ## Quatre refus, chacun nommé par ce qui le fermerait
+     *
+     * | Ce que porte le filtre | Ici |
+     * |---|---|
+     * | `scope: this_turn` | accepté — c'est ce que le registre porte |
+     * | `scope: this_game` (2 cartes) | refusé : un registre de PARTIE n'existe pas, et le tour se vide |
+     * | `phase` non nul (1 carte) | refusé : « *during your Beginning Phase* » est une circonstance de la famille C (`window`), qui ne connaît que le Showdown et le Combat |
+     * | `eventId` qui ne nomme pas l'événement écouté | refusé : le compte porterait sur un autre fait que celui qui déclenche |
+     * | tout autre `kind` | refusé **par son genre** — `matches_filter`, et ce que la task-80 ouvrira |
+     *
+     * **Un `eventId` qui NOMME l'événement écouté est accepté et ne dit rien de plus** : la 383.1
+     * compte les occurrences du fait qui déclenche, donc le redire est une redondance de grammaire
+     * et non une seconde question. Il n'est accepté que si la capacité n'écoute qu'UN fait — avec
+     * un `or` (383.2.a), « le Nième » deviendrait ambigu entre deux compteurs.
+     *
+     * @param list<mixed>|null $events les identifiants d'événements écoutés, tels que l'artefact les porte
+     *
+     * @throws EffectNotCompilable
+     */
+    private function ordinalFilter(mixed $filters, mixed $events): ?int
+    {
+        if (!is_array($filters) || $filters === []) {
+            return null;
+        }
+
+        $listened = is_array($events) ? $events : [];
+        $ordinal = null;
+
+        foreach ($filters as $filter) {
+            $kind = is_array($filter) ? ($filter['kind'] ?? null) : null;
+            if (!is_array($filter) || $kind !== self::ORDINAL_OCCURRENCE) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    'filters:' . (is_string($kind) ? $kind : 'unnamed'),
+                );
+            }
+
+            $this->assertOrdinalScope($filter, $listened);
+            $ordinal = $this->readOrdinal($filter, $ordinal);
+        }
+
+        return $ordinal;
+    }
+
+    /**
+     * Les trois champs d'un `ordinal_occurrence` que ce moteur n'honore pas — voir `#ordinal`.
+     *
+     * @param array<mixed> $filter
+     * @param list<mixed>  $events
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertOrdinalScope(array $filter, array $events): void
+    {
+        $scope = $filter['scope'] ?? null;
+        if ($scope !== self::ORDINAL_SCOPE_TURN) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:ordinal_occurrence:scope:' . (is_string($scope) ? $scope : 'none'),
+            );
+        }
+
+        $phase = $filter['phase'] ?? null;
+        if ($phase !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:ordinal_occurrence:phase:' . (is_string($phase) ? $phase : 'malformed'),
+            );
+        }
+
+        $eventId = $filter['eventId'] ?? null;
+        if ($eventId !== null && (count($events) !== 1 || $events[0] !== $eventId)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:ordinal_occurrence:event:' . (is_string($eventId) ? $eventId : 'malformed'),
+            );
+        }
+    }
+
+    /**
+     * Le rang lui-même, et le refus d'une capacité qui en porterait **deux différents** — voir
+     * `#deux-ordinaux`.
+     *
+     * @param array<mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function readOrdinal(array $filter, ?int $seen): int
+    {
+        $ordinal = $filter['ordinal'] ?? $filter['n'] ?? null;
+
+        if (!is_int($ordinal) || $ordinal < 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:ordinal_occurrence:ordinal:none',
+            );
+        }
+
+        if ($seen !== null && $seen !== $ordinal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'ordinal:conflict',
+            );
+        }
+
+        return $ordinal;
     }
 
     /**
@@ -2001,8 +2149,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function subject(mixed $subject, int $abilityIndex, array $events, string $role): TriggerListener
-    {
+    private function subject(
+        mixed $subject,
+        int $abilityIndex,
+        array $events,
+        string $role,
+        ?int $filterOrdinal = null,
+    ): TriggerListener {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
             // pareil, ce qui est précisément ce que le champ existe pour distinguer.
@@ -2037,7 +2190,8 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
         }
 
-        [$turnOwner, $window] = $this->circumstances($subject);
+        [$turnOwner, $window, $restrictionOrdinal] = $this->circumstances($subject);
+        $ordinal = $this->reconcileOrdinals($filterOrdinal, $restrictionOrdinal);
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
         // pas plus haut parce que c'est la PAIRE qui décide, et que le compte reste `role:self`.
@@ -2054,6 +2208,7 @@ final readonly class RiftboundEffectCompiler
                 $location,
                 turnOwner: $turnOwner,
                 window: $window,
+                ordinal: $ordinal,
             );
         }
 
@@ -2062,6 +2217,27 @@ final readonly class RiftboundEffectCompiler
         }
 
         [$cardTypeIds, $statFloors] = $this->filter($subject['filter'] ?? null);
+
+        // <a id="ordinal-et-filtre"></a>
+        // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
+        // approximatif. Le registre du tour porte des faits (`{événement, siège, objet}`) et non
+        // les objets tels qu'ils étaient à l'instant du fait : compter « la première unité AMIE
+        // morte ce tour » demanderait de redécrire une carte déjà au Trash, ce que `passesFilter()`
+        // refuse déjà de faire pour l'événement courant (`RiftboundTriggerDetector` `#introuvable`).
+        // Compter sans le filtre ferait partir la capacité au mauvais rang, en silence — le seul
+        // comportement que `#grain` interdit. Ce qui le débloquerait est une charge utile
+        // d'événement qui DÉCRIVE son objet, c'est-à-dire la famille F de la task-71.
+        //
+        // **Il est posé APRÈS `filter()` et pas avant** : les deux cartes du corpus qui l'atteignent
+        // ont un filtre que ce moteur ne lit pas non plus (`determiner: each`), et le refuser ici
+        // d'abord aurait déplacé leur motif sans rien ouvrir — un compte de refus doit continuer de
+        // nommer l'obstacle le plus profond. Ce garde a donc **zéro occupant** aujourd'hui.
+        if ($ordinal !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'ordinal:filtered_subject',
+            );
+        }
 
         return new TriggerListener(
             $abilityIndex,
@@ -2074,6 +2250,30 @@ final readonly class RiftboundEffectCompiler
             turnOwner: $turnOwner,
             window: $window,
         );
+    }
+
+    /**
+     * **Les deux clefs de la grammaire disent la même chose, ou la capacité est refusée** — voir
+     * la constante `#deux-noms-une-question`.
+     *
+     * <a id="deux-ordinaux"></a>
+     * `ven-044-166` (`Astral Heron`) porte les deux et elles s'accordent sur `1`. Deux rangs
+     * DIFFÉRENTS sur une même capacité ne diraient pas quoi compter — « la première » et « la
+     * seconde » du même fait ne peuvent pas être vraies ensemble —, donc le refus porte son nom
+     * plutôt que d'en retenir un des deux.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function reconcileOrdinals(?int $fromFilter, ?int $fromRestriction): ?int
+    {
+        if ($fromFilter !== null && $fromRestriction !== null && $fromFilter !== $fromRestriction) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'ordinal:conflict',
+            );
+        }
+
+        return $fromFilter ?? $fromRestriction;
     }
 
     /**
@@ -2101,7 +2301,7 @@ final readonly class RiftboundEffectCompiler
      * qui résout le siège, avec la source sous la main.
      *
      * @param array<string, mixed> $subject
-     * @return array{0: string|null, 1: string|null}
+     * @return array{0: string|null, 1: string|null, 2: int|null}
      *
      * @throws EffectNotCompilable
      */
@@ -2109,11 +2309,18 @@ final readonly class RiftboundEffectCompiler
     {
         $turnOwner = null;
         $window = null;
+        $ordinal = null;
 
         $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
         foreach ($restrictions as $restriction) {
             if (!is_array($restriction) || !is_string($restriction['kind'] ?? null)) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'unnamed');
+            }
+
+            if ($restriction['kind'] === self::ORDINAL_RESTRICTION) {
+                $ordinal = $this->restrictionOrdinal($restriction, $ordinal);
+
+                continue;
             }
 
             $value = match ($restriction['kind']) {
@@ -2142,7 +2349,47 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        return [$turnOwner, $window];
+        return [$turnOwner, $window, $ordinal];
+    }
+
+    /**
+     * **La famille B de la task-71, sous la clef de la 71** — « *your second card in a turn* ».
+     *
+     * Elle disait « *un compteur par tour, que rien ne porte* » ; le registre du tour le porte
+     * depuis le schéma 1.35, donc le refus tombe pour la portée `turn` et **reste** pour toute
+     * autre, qui demanderait un registre d'une autre durée de vie. Le rang lui-même est le `n` de
+     * la grammaire — l'`ordinal` du filtre sous un autre nom, voir `#deux-noms-une-question`.
+     *
+     * @param array<mixed> $restriction
+     *
+     * @throws EffectNotCompilable
+     */
+    private function restrictionOrdinal(array $restriction, ?int $seen): int
+    {
+        $scope = $restriction['scope'] ?? null;
+        if ($scope !== self::ORDINAL_RESTRICTION_SCOPE_TURN) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'ordinal:scope:' . (is_string($scope) ? $scope : 'none'),
+            );
+        }
+
+        $ordinal = $restriction['n'] ?? null;
+        if (!is_int($ordinal) || $ordinal < 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'ordinal:n:none',
+            );
+        }
+
+        if ($seen !== null && $seen !== $ordinal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'ordinal:conflict',
+            );
+        }
+
+        return $ordinal;
     }
 
     /**
