@@ -9,14 +9,48 @@
         {"advance": 40},
         {"act": {"seat": 0, "action": "declared:none"}},
         {"advance": 400},
+
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+        {"act": {"seat": 0, "action": "pass"}},
+        {"advance": 400},
+
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r04:3"}},
+        {"act": {"seat": 0, "action": "add:exhaust:p0:ven-r02:5"}},
+        {"act": {"seat": 0, "action": "play:p0:ogn-052-298:2:base"}},
+        {"advance": 400},
+
         {
             "checkpoint": {
                 "name": "capacite-offerte",
                 "seat": 0,
                 "expect": {
                     "lifecycle": "in_progress",
+                    "viewerSeat": 0,
                     "awaiting.kind": "discretionary",
-                    "awaiting.seat": 0
+                    "awaiting.seat": 0,
+                    "state.closed": false,
+                    "state.showdown": false,
+                    "chain.items": [],
+
+                    "seats.0.permanents.0.instanceId": "p0:ogn-052-298:2",
+                    "seats.0.permanents.0.cardId": "ogn-052-298",
+                    "seats.0.permanents.0.name": "Stalwart Poro",
+
+                    "seats.0.energy": 0,
+
+                    "seats.0.legend.instanceId": "p0:ogn-257-298:0",
+                    "seats.0.legend.cardId": "ogn-257-298",
+                    "seats.0.legend.gestures.0.kind": "activate",
+                    "seats.0.legend.gestures.0.rule": "377",
+                    "seats.0.legend.gestures.0.abilityIndex": 0,
+                    "seats.0.legend.gestures.0.unavailable": null
                 }
             }
         }
