@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 315 |
 | Fichiers citants | 650 |
 | Citations vers un numéro **inexistant** | 115 |
-| Candidats que la grammaire ne classe pas | 3 711 |
+| Candidats que la grammaire ne classe pas | 3 720 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 9 518 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 9 535 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 2 540 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 898 | une date `AAAA-MM-JJ` |
-| millier | 1 234 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 083 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 1 899 | une date `AAAA-MM-JJ` |
+| millier | 1 235 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 1 090 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 45 | un pourcentage |
