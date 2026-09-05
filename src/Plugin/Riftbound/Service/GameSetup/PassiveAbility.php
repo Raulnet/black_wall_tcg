@@ -272,6 +272,15 @@ final class PassiveAbility
         // ⚖️ n°1 (option A) — la condition portée par la CAPACITÉ. `null` seul est servi, et les
         // vingt autres du corpus se lisent une par une dans le rapport
         // (`#la-condition-na-aucun-occupant`).
+        //
+        // <a id="ordinal-nest-pas-le-frein"></a>
+        // **`condition:ordinal_occurrence` mérite un mot depuis la task-75** : le compte, lui, est
+        // écrit — `Boardgame::turnLedger()` répondrait à « *if I have moved twice this turn* »
+        // (`Kayn, Unleashed`, ogn-189, sa seule porteuse) en dix lignes de `BoardPredicate`. Ce qui
+        // la retient est son EFFET, une prévention de dégâts (`restrict_permission: take_damage`)
+        // qui n'a aucun handler : écrire le prédicat rendrait la carte lisible sans la rendre
+        // jouable, et laisserait un lecteur qu'aucune carte n'exerce. Ce qui la débloquerait est le
+        // handler, pas le compteur.
         $condition = $ability['condition'] ?? null;
 
         if ($condition !== null) {

@@ -155,9 +155,18 @@ final class CostModifierShape
         }
 
         if (($step['appliesToOrdinal'] ?? null) !== null) {
-            // « la PREMIÈRE carte que vous jouez chaque tour » — un compteur d'occurrences par
-            // tour que `Boardgame` ne porte pas ; l'ajouter est une montée de schéma qui se
-            // justifie seule et pas en passant.
+            // <a id="ordinal-sans-occupant"></a>
+            // « *le PREMIER Gear ami joué chaque tour coûte 1 de moins* » — le compte, lui, existe
+            // depuis la task-75 : `Boardgame::turnLedger()` porte les faits du tour (383.1.b), et
+            // le résolveur de coût relit tout à chaque calcul (`CostModifier`
+            // `#derive-jamais-stocke`), donc rien ne serait stocké de plus.
+            //
+            // **Ce qui manque est un OCCUPANT, et c'est mesuré** : les deux seules cartes du corpus
+            // qui portent ce champ — `Ornn's Forge` (sfd-213-221) et `Piltovan Forge` (ven-161-166)
+            // — sont refusées plus haut, sur la condition de leur passive
+            // (`condition:existence`). Écrire ce lecteur n'ouvrirait donc **personne**, et un
+            // lecteur qu'aucune carte n'exerce est ce que ce dossier refuse partout ailleurs. Le
+            // refus reste, et ce qui le débloquerait est la condition, pas le compteur.
             throw self::refuse('ordinal');
         }
 

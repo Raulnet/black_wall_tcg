@@ -263,3 +263,54 @@ tirages et `Astral Heron` portant les deux clefs), avec le motif que chacune por
   **zéro occupant** : le registre porte des faits et non les objets tels qu'ils étaient, donc
   compter « la première unité amie morte ce tour » demanderait de redécrire une carte déjà au
   Trash. Le refus est posé **après** `filter()`, pour ne pas déplacer un motif plus profond.
+
+### T3 — le coût, la condition, et la mesure en partie
+
+<a id="deux-lecteurs-sans-occupant"></a>
+**Les deux autres lecteurs du même registre sont NOMMÉS et NON ÉCRITS, chacun sur une mesure** :
+
+- **`cost_modifier.appliesToOrdinal`** (`Ornn's Forge` sfd-213-221, `Piltovan Forge` ven-161-166) —
+  le compte existe, et `CostResolver` relit tout à chaque calcul (356.4, `CostModifier`
+  `#derive-jamais-stocke`), donc rien ne serait stocké de plus. **Ce qui manque est un occupant** :
+  les deux cartes sont refusées **plus haut**, sur la condition de leur passive
+  (`static:cost_modifier:condition:existence`, 3 cartes). Écrire ce lecteur n'ouvrirait personne.
+  `CostModifierShape` `#ordinal-sans-occupant` ;
+- **`static.condition: ordinal_occurrence`** (`Kayn, Unleashed`, ogn-189, **une** carte en deux
+  tirages) — le prédicat serait dix lignes de `BoardPredicate` sur le registre. Ce qui la retient
+  est son EFFET, une prévention de dégâts (`restrict_permission: take_damage`) **sans handler** :
+  le prédicat rendrait la carte lisible sans la rendre jouable. Le cadrage demandait « *à écrire
+  seulement s'il a un second occupant* » — il n'en a pas. `PassiveAbility`
+  `#ordinal-nest-pas-le-frein`.
+
+<a id="cpu-75"></a>
+### La mesure CPU contre CPU
+
+**Paire de référence — `Lux Proving Grounds / Garen Proving Grounds`, 30 parties, graines 1..30 :
+IDENTIQUE graine par graine**, avant et après les trois tranches. 24-6, 12 645 pas, 539 cartes
+jouées, 2 502 taps, 57 choix de cible, 351 résolutions, la même ligne « par graine ». Aucune des
+deux listes ne porte l'une des seize.
+
+**Paire qui porte une entrante — `Fiora Champion Deck / Viktor Champion Deck`**, 30 parties,
+graines 1..30. `Fiora Champion Deck` joue **2 × `Lucian, Merciless`** (« *the first time I conquer
+each turn, ready me* »), l'une des trois cartes que la T2 fait entrer.
+
+| | valeur |
+|---|---|
+| issue | 19-11, 30/30 terminées, 11 233 pas |
+| résolutions | 505 (`attach` 409, `predict` 23, `modifier:might` 22, **`ready` 21**, `draw` 17, `kill` 13) |
+| **déclenchements « *first time* » consultés** | **21** sur 30 parties |
+| **partis** | **21** |
+| **retenus par le compteur** | **0** |
+
+Les 21 `ready` de la ligne d'effets **sont** ces 21 déclenchements : la sonde jetable posée sur
+`atTheRightOccurrence()` rend `FIRE 1 vu=0` vingt et une fois et `HELD` **jamais**. Le second
+passage, compteur **neutralisé**, rend la partie **identique au caractère près** — mêmes 505
+résolutions, mêmes 21 `ready`, même 19-11.
+
+**Ce que ce zéro dit, et ce qu'il ne dit pas** : aucun siège de cette paire ne conquiert **deux
+fois dans le même tour** avec Lucian au Board, donc le compteur n'a jamais eu à retenir quoi que ce
+soit — il ne s'agit **pas** d'un lecteur qui ne serait pas branché, la sonde le montrant consulté
+21 fois. La 383.1.b et le rang 3 (« *the third time I move* ») restent donc éprouvés en **unitaire**
+seulement, et pour une raison mesurée : **aucune liste du corpus ne porte `Yasuo, Windrider`**, ni
+`ogn-205-298` ni `sfd-235-221`, les deux seules cartes à rang supérieur à 1 qui compilent.
+

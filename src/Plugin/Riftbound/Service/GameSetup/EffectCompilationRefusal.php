@@ -199,7 +199,7 @@ enum EffectCompilationRefusal: string
      * |---|---|
      * | `turn_owner` | le Turn Player (304), que `Boardgame` porte déjà |
      * | `window` | un Showdown ouvert (308.1) / un Combat (464), tous deux dérivables du plateau |
-     * | `ordinal` | un **compteur par tour** (cartes jouées, piochées, combats gagnés) — un état à stocker, donc un schéma de snapshot : une task à part |
+     * | `ordinal` | **écrit** (task-75) — le registre du tour porte le compte de la 383.1 (schéma 1.35), et ce qui reste refusé est un rang sur un sujet **filtré** ou d'une portée autre que le tour |
      * | `origin` | `[Hidden]` (811) n'a aucun producteur, et `ChainItem::$origin` ne voyage pas dans l'événement |
      * | `designation` | le compte des unités d'un camp à l'INSTANT du fait (464.2.c) |
      * | `event_qualifier` | une charge utile d'événement plus riche que le siège, l'objet et les participants d'`EmittedEvent` |

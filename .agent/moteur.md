@@ -490,13 +490,41 @@ visible, et la task-71 a ajouté des champs sans jamais retirer cette porte.
 
 **LE REFUS EST NOMMÉ PAR FAMILLE.** `unsupported_trigger_restriction` porte le **genre** en détail,
 donc « N cartes au sujet inconnu » est devenu autant de chantiers cadrables — et chaque genre nomme
-ce qui le fermerait (`EffectCompilationRefusal` `#par-famille`). Deux des six sont **écrits** :
-`turn_owner` lit le Turn Player (304) et `window` un Showdown ouvert (308.1) ou un Combat (464),
-tous deux portés par le plateau avant cette task. Les quatre autres demandent un état que rien ne
-stocke — un **compteur par tour** pour `ordinal`, un `[Hidden]` pour `origin` (811, sans
-producteur), le compte des unités d'un camp à l'instant du fait pour `designation`, une charge utile
-d'événement plus riche que le siège, l'objet et les participants d'`EmittedEvent` pour
-`event_qualifier`.
+ce qui le fermerait (`EffectCompilationRefusal` `#par-famille`). **Trois des six sont écrits** :
+`turn_owner` lit le Turn Player (304), `window` un Showdown ouvert (308.1) ou un Combat (464), et
+`ordinal` le **registre du tour** (383.1, schéma 1.35 — voir `#la-nieme-fois`). Les trois autres
+demandent un état que rien ne stocke — un `[Hidden]` pour `origin` (811, sans producteur), le compte
+des unités d'un camp à l'instant du fait pour `designation`, une charge utile d'événement plus riche
+que le siège, l'objet et les participants d'`EmittedEvent` pour `event_qualifier`.
+
+<a id="la-nieme-fois"></a>
+**« *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR**, que `Boardgame` porte
+depuis le schéma 1.35 ([ADR 0048](../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
+ordonnée des `EmittedEvent` du tour courant, appendue au seul site d'émission et vidée là où
+`scoredThisTurn` l'est (470). Il se **stocke** parce que rien ne le redérive — un snapshot porte
+l'état d'une partie et jamais ce qui s'y est produit —, et ce n'est **pas** l'`events[]` que §12.12
+interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est un compteur de règle.
+
+**La grammaire écrit la même question sous DEUX clefs** — `trigger.filters[]: ordinal_occurrence` et
+`subject.restrictions[]: ordinal` (la famille B de la task-71) — et le compilateur les réconcilie en
+**un** rang, deux rangs différents étant refusés par leur nom. **Le compte a deux portées, celles du
+sujet** : l'objet quand le sujet exige la source (383.4.a), le siège sinon.
+
+**La 383.1.b est tenue par l'ORDRE et par aucune question** : le registre est rempli fait par fait,
+donc de deux morts simultanées la première ne trouve rien avant elle et part, la seconde en trouve
+une et ne part pas. Le contrôleur ne désigne donc pas l'instance que la règle lui accorde — un aveu
+nommé, parce qu'aucune carte du corpus ne fait dépendre son EFFET de l'instance retenue.
+
+**Ce qui reste refusé, et ce que chacun attend** : un rang sur un sujet **filtré**
+(`ordinal:filtered_subject`, zéro occupant — le registre porte des faits et non les objets tels
+qu'ils étaient, donc il faudrait la charge utile de la famille F), une portée de **partie**
+(`scope: this_game`, 2 cartes — un registre de partie, pas de tour), une **phase**
+(`phase: beginning`, 1 carte — c'est une circonstance de la famille C, qui ne connaît que le
+Showdown et le Combat). Les deux autres lecteurs possibles du même registre sont **nommés et non
+écrits**, faute d'occupant : `cost_modifier.appliesToOrdinal` (`CostModifierShape`
+`#ordinal-sans-occupant`) et `static.condition: ordinal_occurrence` (`PassiveAbility`
+`#ordinal-nest-pas-le-frein`), dont les trois cartes butent toutes plus haut. Récit, somme close des
+seize et mesures : [task-75](../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
 
 <a id="direction-from"></a>
 **`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT** : `StandardMove` crie
