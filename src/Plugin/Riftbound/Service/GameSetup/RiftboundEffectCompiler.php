@@ -4332,9 +4332,33 @@ final readonly class RiftboundEffectCompiler
         // autres (`#zone-de-destination`).
         $movesZone = $effect === ExecutableEffect::Return || $effect === ExecutableEffect::Move;
 
-        // 449.1 — voir `#la-troisieme-forme` : la réponse dit si la destination est une QUESTION.
-        // Elle voyage jusqu'au pas, parce que c'est elle qui fera s'arrêter la résolution.
-        $choosesLocation = $movesZone && $this->assertZoneShape($node, $effect, $effectId, $onSource);
+        // 447 — voir `#la-troisieme-forme` et `#fromzone-restreint-la-cible` : la forme lue dit si
+        // la destination est une QUESTION (449.1) et ce que l'ORIGINE restreint (355.10.b,
+        // 359.3.f.1). La première voyage jusqu'au pas, les deux autres jusqu'à la cible.
+        $zones = $movesZone
+            ? $this->assertZoneShape($node, $effect, $effectId, $onSource)
+            : new MoveZoneShape();
+
+        // 355.10.b — un `fromZone` ne crée aucune cible : il RESSERRE celle que le nœud décrit
+        // déjà. Une instruction qui n'en décrit aucune (`onSource`, une liaison) n'a donc rien à
+        // resserrer, et une restriction posée là ne serait lue par personne — d'où le refus.
+        if ($zones->restrictsOrigin()) {
+            if ($requirement === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedEffect,
+                    $effectId . ':from:' . self::BATTLEFIELD_ZONE . ':no_target',
+                );
+            }
+
+            $requirement = new TargetRequirement(
+                $requirement->cardTypeIds,
+                $requirement->controller,
+                $requirement->atBattlefield || $zones->fromBattlefield,
+                $requirement->atSourceLocation || $zones->fromSourceLocation,
+                $requirement->tag,
+                $requirement->onChain,
+            );
+        }
 
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
@@ -4386,7 +4410,7 @@ final readonly class RiftboundEffectCompiler
             resource: $credit?->resource,
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
-            choosesLocation: $choosesLocation,
+            choosesLocation: $zones->choosesLocation,
         );
     }
 
@@ -4749,13 +4773,39 @@ final readonly class RiftboundEffectCompiler
      * comparer à la liaison que la cible porte elle-même (`bindingId`, ou celle que sa `reference`
      * cite) est donc la seule façon de dire « *son* propriétaire » sans le supposer.
      *
-     * <a id="fromzone-est-refuse"></a>
-     * ## Un `fromZone` est refusé PAR SON NOM, et c'est le sens sûr
+     * <a id="fromzone-restreint-la-cible"></a>
+     * ## Un `fromZone` restreint la CIBLE, et `TargetRequirement` le disait déjà (task-73 T2)
      *
-     * « *Move a unit **from a battlefield** to its controller's base* » restreint l'origine, et
-     * `TargetRequirement` ne porte pas cette restriction-là. L'ignorer offrirait une unité déjà à sa
-     * Base — donc **plus** que la carte, le sens non sûr que la task-43 tranche 1 a payé une fois.
-     * Le refuser rend la carte au refus avec un détail qui dit le travail.
+     * « *Move a unit **from a battlefield** to its controller's base* » restreint l'origine, et la
+     * 355.10.b dit ce qu'est cette clause pour sa jumelle : « *"Kill a unit at a battlefield"
+     * targets a unit, but not a battlefield, because the units are targets and "at a battlefield"
+     * is a restriction* ». Ce n'est donc pas une propriété du Move mais une propriété de ce qu'il
+     * a le droit de déplacer — c'est-à-dire exactement ce que `TargetRequirement` exprime.
+     *
+     * **Deux formes du corpus se lisent, et une troisième reste refusée par son nom** :
+     *
+     * | `fromZone` | Ce que la carte imprime | Verdict |
+     * |---|---|---|
+     * | `{zoneId: battlefield, owner: null, location: null}` | « *from a battlefield* » | `atBattlefield` (355.10.b) |
+     * | `location.reference.role: self` | « *from here* » | `atSourceLocation` (359.3.f.1) |
+     * | `location` avec sa propre liaison et un filtre | « *from a battlefield [décrit]* » | **refusé**, `from:battlefield:chosen` |
+     *
+     * La troisième nommerait un Battlefield **particulier** comme origine, ce qu'aucun champ de
+     * `TargetRequirement` ne dit : l'accepter offrirait une unité qui n'est pas au bon lieu, donc
+     * **plus** que la carte — le sens non sûr que la tranche 1 de la task-43 a payé une fois.
+     *
+     * <a id="la-destination-liee"></a>
+     * ## Les quatre formes de destination LIÉE sont refusées, chacune par son nom
+     *
+     * `move:to:battlefield` était **une** ligne pour quatre travaux distincts, et aucun moyen de
+     * savoir lequel rouvrirait quelle carte. Le détail les sépare désormais :
+     *
+     * | `toZone.location` | Ce qu'il faudrait |
+     * |---|---|
+     * | `reference.role: location_of_binding` | lire `Boardgame::locationOf()` sur la cible d'un AUTRE rang, donc une table qui rende un lieu et non un rang de PAS |
+     * | `reference.role: self_before_move` | l'origine d'un objet AVANT son propre déplacement, que rien ne stocke |
+     * | `reference.role: event_param` | une charge utile d'événement que `EmittedEvent` n'a pas (task-71, famille F) |
+     * | `bindingId` + `filter` | une destination CHOISIE mais **restreinte** — la question de T1 avec un filtre de Location par-dessus |
      *
      * Tout le reste est refusé avec un détail qui dit ce qu'il faudrait, jamais un `default`
      * silencieux : un `battlefield` demanderait de résoudre une **Location** liée, ce que la table
@@ -4786,21 +4836,15 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      *
-     * @return bool `true` quand la destination est CHOISIE à la résolution (449.1)
-     *
      * @throws EffectNotCompilable
      */
-    private function assertZoneShape(array $node, ExecutableEffect $effect, string $effectId, bool $onSource): bool
-    {
-        if (($node['fromZone'] ?? null) !== null) {
-            $from = is_array($node['fromZone']) ? $node['fromZone'] : [];
-            $origin = is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
-
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedEffect,
-                $effectId . ':from:' . $origin,
-            );
-        }
+    private function assertZoneShape(
+        array $node,
+        ExecutableEffect $effect,
+        string $effectId,
+        bool $onSource,
+    ): MoveZoneShape {
+        $origin = $this->assertOriginShape($node, $effect, $effectId);
 
         $to = $node['toZone'] ?? null;
 
@@ -4809,7 +4853,7 @@ final readonly class RiftboundEffectCompiler
             // que le contrôleur tranche à la résolution (`#la-troisieme-forme`) ; sur un `return`,
             // ça reste un refus, une main n'étant pas une case qu'on désigne (124.1).
             if ($effect === ExecutableEffect::Move) {
-                return true;
+                return new MoveZoneShape(true, $origin->fromBattlefield, $origin->fromSourceLocation);
             }
 
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':to:none');
@@ -4819,7 +4863,10 @@ final readonly class RiftboundEffectCompiler
         $expected = $effect === ExecutableEffect::Return ? 'hand' : 'base';
 
         if ($zoneId !== $expected) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':to:' . $zoneId);
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':to:' . $zoneId . $this->boundDestination($to),
+            );
         }
 
         $owner = is_array($to['owner'] ?? null) ? $to['owner'] : [];
@@ -4829,7 +4876,7 @@ final readonly class RiftboundEffectCompiler
         // 141.1.a.1 — quand l'instruction nomme sa propre source, « son contrôleur » et « le
         // contrôleur de la capacité » sont le MÊME siège, donc `role: controller` y est exact.
         if ($onSource && $role === 'controller') {
-            return false;
+            return new MoveZoneShape(false, $origin->fromBattlefield, $origin->fromSourceLocation);
         }
 
         if ($role !== $bound) {
@@ -4848,7 +4895,90 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return false;
+        return new MoveZoneShape(false, $origin->fromBattlefield, $origin->fromSourceLocation);
+    }
+
+    /**
+     * **447 — ce que le nœud dit de l'ORIGINE**, en restrictions de cible (`#fromzone-restreint-la-cible`).
+     *
+     * Un `fromZone` absent ne restreint rien, ce qui est le cas de tous les nœuds hors des quatre
+     * `move` mesurés. Un `return` n'en porte aucun au corpus, et n'en portera pas : la 124.1 renvoie
+     * dans une main, d'où l'objet vient rarement.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertOriginShape(array $node, ExecutableEffect $effect, string $effectId): MoveZoneShape
+    {
+        $from = $node['fromZone'] ?? null;
+
+        if ($from === null) {
+            return new MoveZoneShape();
+        }
+
+        $from = is_array($from) ? $from : [];
+        $zoneId = is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
+
+        if ($effect !== ExecutableEffect::Move || $zoneId !== self::BATTLEFIELD_ZONE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':from:' . $zoneId,
+            );
+        }
+
+        $location = $from['location'] ?? null;
+
+        // 355.10.b — « *from a battlefield* » nu : la cible doit être à un Battlefield, sans que
+        // lequel soit dit. C'est le champ que `TargetRequirement` porte depuis la task-16.
+        if ($location === null) {
+            return new MoveZoneShape(fromBattlefield: true);
+        }
+
+        $location = is_array($location) ? $location : [];
+        $reference = is_array($location['reference'] ?? null) ? $location['reference'] : [];
+
+        // 359.3.f.1 — « *from here* » : la cible doit être à la Location de la SOURCE, ce que
+        // `targetIsHere()` lit déjà sur la cible elle-même.
+        if (($reference['role'] ?? null) === 'self') {
+            return new MoveZoneShape(fromSourceLocation: true);
+        }
+
+        // Une origine qui nomme un Battlefield PARTICULIER (sa propre liaison, son filtre) : voir
+        // `#fromzone-restreint-la-cible`, aucun champ ne la dit et l'ignorer offrirait plus que la
+        // carte.
+        throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedEffect,
+            $effectId . ':from:' . $zoneId . ':chosen',
+        );
+    }
+
+    /**
+     * La FAMILLE d'une destination liée, pour que le refus dise le travail (`#la-destination-liee`).
+     *
+     * Rend une chaîne vide quand le nœud ne porte pas de `location` : le refus reste alors
+     * `move:to:{zone}` nu, ce qu'il était avant cette tranche.
+     *
+     * @param array<string, mixed> $to
+     */
+    private function boundDestination(array $to): string
+    {
+        $location = $to['location'] ?? null;
+
+        if (!is_array($location)) {
+            return '';
+        }
+
+        $reference = is_array($location['reference'] ?? null) ? $location['reference'] : [];
+        $role = $reference['role'] ?? null;
+
+        if (is_string($role)) {
+            return ':ref:' . $role;
+        }
+
+        // Une destination CHOISIE mais restreinte : la question de T1 avec un filtre de Location
+        // par-dessus, que rien ne sait encore appliquer.
+        return is_string($location['bindingId'] ?? null) ? ':chosen' : ':malformed';
     }
 
     /**

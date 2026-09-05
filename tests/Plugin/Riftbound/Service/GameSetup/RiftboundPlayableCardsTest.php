@@ -636,6 +636,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
+        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
+        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
+        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
+        // refusée sur `unsupported_effect: move:from:battlefield`.
+        'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-210-298',
@@ -856,10 +861,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-130-298',
         'ogn-135-298',
         'ogn-142-298',
+        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
+        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
+        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
+        // refusée sur `unsupported_effect: move:from:battlefield`.
+        'ogn-168-298',
         'ogn-171-298',
         'ogn-175-298',
         'ogn-182-298',
         'ogn-185-298',
+        // **+1 le 2026-09-05 (task-73 T2)** : « *from a battlefield* » est une RESTRICTION de
+        // cible (355.10.b, « *at a battlefield is a restriction* ») et non une propriété du
+        // Move, donc `TargetRequirement::$atBattlefield` la porte et la carte cesse d'être
+        // refusée sur `unsupported_effect: move:from:battlefield`.
+        'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-210-298',
@@ -1010,6 +1025,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-057-298',   // Block — `grant_keyword` [Shield 3] et [Tank], task-54
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`
+        // 355.10.b (task-73 T2) — Fight or Flight : « *Move a unit from a battlefield to its
+        // controller's base* ». Elle CIBLE, donc elle n'entre que dans la seconde liste, et
+        // elle entre parce que son `fromZone` se lit désormais en restriction de cible.
+        'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
@@ -1042,8 +1061,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **TROIS sur neuf depuis le 2026-08-31** (task-55) : `Wages of Pain` imprime « *Deal 3 to a
      * unit **at a battlefield**. Play a Gold gear token exhausted.* », donc c'est bien son premier
      * pas — et non son `create_token` — qui décide de ce que ce balayage lui offre.
+     *
+     * **QUATRE depuis le 2026-09-05** (task-73 T2), et c'est la MÊME restriction lue depuis l'autre
+     * bout : `Fight or Flight` (ogn-168-298) n'imprime pas « *at a battlefield* » sur sa cible mais
+     * « *Move a unit **from a battlefield** to its controller's base* ». La 355.10.b range les deux
+     * formulations au même endroit — « *the units are targets and "at a battlefield" is a
+     * restriction* » —, donc lire le `fromZone` d'un `move` en restriction de cible se **vérifie**
+     * ici : une unité qui n'est qu'à la Base ne la satisfait pas.
      */
-    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogs-003-024', 'sfd-070-221'];
+    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogn-168-298', 'ogs-003-024', 'sfd-070-221'];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
     private const PLAY_EFFECT_UNIT = 'ven-048-166';
