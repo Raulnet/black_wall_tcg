@@ -5,6 +5,8 @@ effort medium, en worktree, un seul agent, une commande à la fois). **Deux ⚖�
 deux tranchés par la règle.** Zéro JS/CSS, zéro schéma : rien n'est stocké, un filtre se relit au
 plateau à l'instant du fait.
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-06 (les recommandations, option A partout où une option est nommée).** Chaîne validée : 74 → 75 → 76 → 79 → 80 → 81 → 82, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 Le backlog met en tête, à obstacle unique, **quatre lignes qui sont UNE question** : « *de quel

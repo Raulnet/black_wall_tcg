@@ -5,6 +5,8 @@
 recommandation, un troisième tranché par la règle.** Zéro JS/CSS ; **aucun schéma** pour T1, **un
 champ de `ChainItem`** pour T2 (le nombre de Repeat payés — schéma +1).
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-06 (les recommandations, option A partout où une option est nommée).** Chaîne validée : 74 → 75 → 76 → 79 → 80 → 81 → 82, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 Le plan 9 disait « `cost_gated` + `repeat` », et le relevé sépare **deux mécaniques sous un même

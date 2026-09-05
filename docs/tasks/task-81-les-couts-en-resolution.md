@@ -5,6 +5,8 @@ effort medium, en worktree, un seul agent, une commande à la fois). **Trois ⚖
 un quatrième tranché par la règle.** Zéro JS/CSS ; **le schéma Boardgame monte d'une valeur**
 (`suspended.stage`, T2).
 
+**⚖️ CONFIRMÉS par Raulnet le 2026-09-06 (les recommandations, option A partout où une option est nommée).** Chaîne validée : 74 → 75 → 76 → 79 → 80 → 81 → 82, chacune lancée au merge de la précédente, un seul agent à la fois.
+
 ## Le fait
 
 `cost_gated` est le nœud « *[payer un coût] : [faire quelque chose]* », et le backlog le compte sous
