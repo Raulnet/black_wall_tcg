@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
@@ -246,6 +248,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
     ): array {
         $candidates = [];
 
+        // 355.9.a.2 — « *"Spell" and "ability" refer to objects on the Chain* ». Aucune candidate
+        // du Board dans ce cas : ce n'est pas un filtre de plus, c'est une autre zone
+        // (`TargetRequirement` `#sur-la-chain`).
+        if ($requirement->onChain) {
+            return $this->onTheChain($board, $sourceInstanceId);
+        }
+
         if (!$requirement->atBattlefield) {
             // 141.1.a.1 — l'autre Location d'une unité sur le Board. Les deux Bases, pour la raison
             // que `#ou` donne : « enemy » est une restriction, pas un périmètre de recherche.
@@ -271,6 +280,60 @@ final readonly class RiftboundTargetView implements AffectedObjects
                     $candidates,
                     static fn (array $candidate): bool => $candidate[1] === $here,
                 ));
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * <a id="sur-la-chain"></a>
+     * **355.9.a.2 / 355.9.c — les Chain Items qu'un « *Counter a spell* » peut viser.**
+     *
+     * ```
+     * 329.       A Chain Item is either Pending or Finalized.
+     * 337.1.     The oldest Pending Chain Item must be finished being played by its controller.
+     * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
+     * 355.9.c.   It is not the spell or ability itself.
+     * ```
+     *
+     * **Trois bornes, et chacune retire quelque chose que la précédente laissait passer** :
+     *
+     * - **finalisés seulement** (329) : un item **Pending** est encore en train d'être joué par son
+     *   contrôleur (337.1), donc il n'a pas fini d'être posé — et le sort qui contre est lui-même
+     *   Pending pendant qu'il choisit sa cible. Les prendre rendrait la source candidate à
+     *   elle-même par un autre chemin que celui que la 355.9.c ferme ;
+     * - **des CARTES, jamais une capacité** : le corpus n'écrit `counter` qu'avec
+     *   `cardTypeIds: ['spell']`, et une capacité n'a pas de carte à décrire — son item porte le
+     *   `instanceId` de sa **source**, qui n'a pas quitté sa zone (377.3.a.1). « *Counter an
+     *   ability* » demanderait de nommer un item plutôt qu'une carte, ce qu'aucun identifiant de ce
+     *   moteur ne sait faire ;
+     * - **jamais la source** (355.9.c), l'exemple que la règle donne elle-même.
+     *
+     * **La Location servie est `chain`, sans index** (330.1 : il n'y a qu'une Chain), ce que le
+     * vocabulaire fermé de `RiftboundCardLocator` sait déjà écrire — donc `awaiting.detail` d'une
+     * cible sert cette valeur sans qu'une ligne de projection ait à être écrite.
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function onTheChain(Boardgame $board, ?string $sourceInstanceId): array
+    {
+        $candidates = [];
+
+        foreach ($board->chain()->items() as $item) {
+            if ($item->status() !== ChainItemStatus::Finalized || $item->kind === ChainItemKind::Ability) {
+                continue;
+            }
+
+            if ($item->instanceId === $sourceInstanceId) {
+                // 355.9.c — « *A spell that says "Counter a spell" cannot target itself.* »
+                continue;
+            }
+
+            $card = $board->chain()->zone->find($item->instanceId);
+
+            if ($card !== null) {
+                $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Chain)];
+            }
         }
 
         return $candidates;

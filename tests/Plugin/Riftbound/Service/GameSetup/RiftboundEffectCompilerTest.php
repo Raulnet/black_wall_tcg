@@ -2003,6 +2003,42 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('again', EffectCompilationRefusal::UnsupportedField, 'reveal.target:reference');
     }
 
+    /**
+     * **425 / 355.9.a.2 — « *Counter a spell* » compile, et sa contrainte vise la CHAIN.**
+     *
+     * ```
+     * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
+     * ```
+     *
+     * Six des onze nœuds `counter` du corpus portent cette forme nue ; les cinq autres ajoutent une
+     * clause que ce moteur refuse ailleurs (une comparaison de statistique, un `includesAbilities`,
+     * une référence à une cible déjà choisie). Ce que ce test tient est l'axe : `onChain` est le
+     * seul champ de `TargetRequirement` qui change la **zone balayée**, et c'est l'EFFET qui le
+     * décide (`ExecutableEffect::targetsTheChain()`), jamais le type écrit sur le nœud.
+     */
+    public function test_counter_compiles_a_requirement_that_looks_at_the_chain(): void
+    {
+        $node = $this->action('counter', null);
+        $node['target'] = [
+            'bindingId' => 'binding_1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['spell']],
+            'zone' => null,
+            'reference' => null,
+        ];
+        $this->artifact('wall', [$this->spellEffect($node)]);
+
+        $compilation = $this->compiler()->compile('wall');
+
+        self::assertTrue($compilation->isExecutable, 'rule 425');
+
+        $requirement = $compilation->effect?->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertTrue($requirement->onChain, 'rule 355.9.a.2');
+        self::assertSame(['spell'], $requirement->cardTypeIds);
+    }
+
     /** Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait. */
     public function test_a_target_filter_on_a_non_targeting_effect_refuses_the_card(): void
     {

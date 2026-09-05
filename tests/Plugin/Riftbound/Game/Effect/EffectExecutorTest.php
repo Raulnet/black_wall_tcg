@@ -9,10 +9,12 @@ use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -879,6 +881,9 @@ final class EffectExecutorTest extends TestCase
             new Attach(),
             new Empower(),
             new Stun(),
+            // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+            // en fait sortir la carte par le site unique de la 359.3.d.
+            new Counter(new LeaveChain()),
             // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.

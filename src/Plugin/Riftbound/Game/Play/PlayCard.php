@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -157,6 +158,9 @@ final readonly class PlayCard
         private ChainProcess $chain,
         private Cleanup $cleanup,
         private EffectExecutor $effects,
+        // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain, partagé avec le contre
+        // (`LeaveChain` `#un-seul-site`).
+        private LeaveChain $leaveChain,
         private Discard $discardAction,
         private AmbushPermission $ambush,
         // 357.2 — les deux gestes que la 356.7 range hors des ressources et que ce moteur sait
@@ -252,11 +256,16 @@ final readonly class PlayCard
 
         $game->pushChainItem($item);
 
-        // 419.1 — **jouer une carte, c'est la poser sur la Chain**, et l'événement a donc lieu ici
-        // et pas à la résolution : `Lecturing Yordle` dit « when you play a card », pas « when a
-        // card resolves », donc un sort contré aura bel et bien été joué. Ce que l'événement
-        // déclenche, lui, n'est pas lu avant la fin du pas — voir `#337-2`.
-        $game->emit(new EmittedEvent(GameEvent::CardPlayed, $seatIndex, $instanceId));
+        // 419.4.a — **l'événement a lieu à la RÉSOLUTION**, pas à la pose : « *Any such triggered
+        // abilities trigger when the act of playing the card has been COMPLETED by the resolution
+        // of the card* », et la 419.4.a.1 le dit dans l'autre sens — « *If a game effect prevents
+        // the resolution of the card—for example, because the card was countered—abilities that
+        // trigger on playing cards will not trigger* ». Un permanent résout dès sa finalisation
+        // (337.2), donc le cri part ici pour lui et **rien ne bouge** ; un sort attend
+        // `resolveTopItem()` (`#419-4-a`).
+        if ($kind->resolvesOnFinalize()) {
+            $game->emit(new EmittedEvent(GameEvent::CardPlayed, $seatIndex, $instanceId));
+        }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
@@ -695,6 +704,14 @@ final readonly class PlayCard
 
         $this->chain->resolve($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
+
+        // 419.4.a — **le cri d'un SORT part ici**, parce que « *the act of playing the card* » est
+        // « *completed by the resolution of the card* » (`#419-4-a`). Il part AVANT la sortie de
+        // Chain, comme il partait avant à la pose : ce qui change est le moment, jamais l'ordre
+        // relatif à ce que l'item fait.
+        if ($item->kind === ChainItemKind::Spell) {
+            $game->emit(new EmittedEvent(GameEvent::CardPlayed, $item->controllerIndex, $item->instanceId));
+        }
 
         // 383.3 / 400 — voir `#capacite` : la source ne quitte pas sa zone.
         $card = $item->kind === ChainItemKind::Ability ? null : $this->leavesChain($game, $item);
@@ -1449,55 +1466,17 @@ final readonly class PlayCard
     }
 
     /**
-     * **359.3.d / 829.1.b.1 — la carte quitte la Chain**, et la zone qui la reçoit dépend du coût
-     * pour lequel elle a été jouée.
+     * **359.3.d / 829.1.b.1 — la carte quitte la Chain.**
      *
-     * <a id="la-sortie"></a>
-     * ```
-     * 359.3.d.   Place the card in the Trash of the owning player.
-     * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
-     * 829.1.b.1. This is a delayed replacement effect. If the spell would leave the Chain after
-     *            becoming a Finalized Chain Item, and that departure is not instructed by its own
-     *            execution, it is banished instead.
-     * ```
-     *
-     * **UN SEUL site, et c'est ce qui rend le remplacement de la 829.1.b.1 exact** : la sortie de
-     * Chain d'un sort résolu passe ici et nulle part ailleurs, donc « au lieu du Trash » est une
-     * branche plutôt qu'un second chemin à tenir d'accord.
-     *
-     * **Les deux réserves de la 829.1.b.1 sont vraies, et pour deux raisons différentes** :
-     *
-     * - « *after becoming a Finalized Chain Item* » — c'est exactement ce point du code : une
-     *   REPRISE (444.2.a → 358.5) défait un item **Pending** et passe par `originZone()`, qui rend
-     *   la carte au Trash d'où elle venait. La branche ci-dessous ne la voit jamais ;
-     * - « *not instructed by its own execution* » — **aucun occupant mesuré** : les 15 sorts à
-     *   `[Flow]` du corpus ne se déplacent pas eux-mêmes (aucun ne porte de `play`, de `return` ni
-     *   de `place_in_zone` visant `self`). La réserve est donc vraie par vacuité, et le jour où un
-     *   Set la peuplera c'est l'exécution qui devra dire qu'elle a bougé la carte — pas ce site.
-     *
-     * **Le propriétaire, pas le contrôleur**, dans les deux branches : la 359.3.d le dit du Trash
-     * (« *the **owning** player* ») et rien ne distingue le Bannissement là-dessus.
+     * Le corps a été extrait dans {@see LeaveChain} par la task-72, sans qu'une ligne change : la
+     * 425.1.a.1 lui a donné un **second** appelant (`Game/Action/Counter`), et `EffectExecutor` ne
+     * peut pas appeler cette classe-ci — c'est elle qui dépend de lui. La promesse « *un seul
+     * site* » du docblock d'origine est donc tenue par l'extraction plutôt que rompue par une
+     * seconde écriture (`LeaveChain` `#un-seul-site`).
      */
     private function leavesChain(Boardgame $game, ChainItem $item): CardInstance
     {
-        $card = $game->chain()->zone->remove($item->instanceId)
-            ?? throw new \LogicException(sprintf(
-                'Rule 328: card "%s" is not on the Chain it was played to.',
-                $item->instanceId,
-            ));
-
-        $owner = $game->player($card->ownerIndex());
-
-        // 186.1 n'a rien à faire ici, dans l'une ou l'autre branche : un TOKEN cesse d'exister dès
-        // qu'il atteint une Non-Board Zone autre que la Chain, donc aucun ne peut être au Trash pour
-        // en être rejoué. C'est pourquoi ce site pose la carte lui-même, sans passer par
-        // `ZoneTransfer` — la même écriture que la sortie au Trash a toujours eue.
-        $to = $item->alternateCost === AlternatePlayCost::Flow ? ZoneId::Banishment : ZoneId::Trash;
-
-        $card->moveTo($to);
-        ($to === ZoneId::Banishment ? $owner->banishment : $owner->trash)->add($card);
-
-        return $card;
+        return $this->leaveChain->perform($game, $item);
     }
 
     /**

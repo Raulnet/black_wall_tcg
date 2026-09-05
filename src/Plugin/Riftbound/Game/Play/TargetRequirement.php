@@ -70,6 +70,27 @@ namespace App\Plugin\Riftbound\Game\Play;
  * - **une main, un deck** — 355.10.a : une zone dont le statut d'information n'est pas Public ne se
  *   cible pas. Aucune forme de cette classe n'y mène : la 355.9.a.1 fait de « unit » un objet du
  *   **Board**, et c'est là que `RiftboundTargetView` cherche.
+ *
+ * <a id="sur-la-chain"></a>
+ * ## Le SIXIÈME champ ne filtre rien — il change la zone où l'on cherche (355.9.a.2)
+ *
+ * ```
+ * 355.9.a.   It is a permanent or rune on the board, A SPELL OR ABILITY ON THE CHAIN, a player or
+ *            zone…
+ * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
+ * 355.9.c.   It is not the spell or ability itself. e.g., A spell that says "Counter a spell"
+ *            cannot target itself.
+ * ```
+ *
+ * Les cinq champs ci-dessus se lisent tous sur une candidate **du Board** ; `onChain` dit qu'il
+ * n'y a pas de candidate du Board du tout. C'est pour ça qu'il vit dans la **collecte** de
+ * `RiftboundTargetView` et non dans `admits()` — la stance d'`atBattlefield` et d'`atSourceLocation`
+ * poussée d'un cran : ces deux-là restreignent un balayage, celui-ci le remplace.
+ *
+ * **La 355.9.c est portée par la même collecte** et pas par un `excludes` : la source d'un
+ * « *Counter a spell* » est l'item qui contient l'instruction, donc c'est le balayage qui la saute.
+ * Elle est du même coup la première clause de cette classe dont le règlement donne l'exemple mot
+ * pour mot.
  */
 final readonly class TargetRequirement
 {
@@ -87,6 +108,11 @@ final readonly class TargetRequirement
      *                               **Location de la source** de la capacité (`#ici`). `false` ne
      *                               veut pas dire « ailleurs » mais « la clause ne dit rien du
      *                               lieu », comme les deux champs au-dessus
+     * @param bool $onChain 355.9.a.2 — « *"Spell" and "ability" refer to objects on the Chain
+     *                       unless specified otherwise* ». `true` fait chercher la cible parmi les
+     *                       Chain Items **finalisés** au lieu du Board, et c'est le seul champ de
+     *                       cette classe qui change la ZONE balayée plutôt que de filtrer une
+     *                       candidate (`#sur-la-chain`)
      * @param TargetTag|null $tag 150.2 / 821.1.c — le **tag** que la candidate doit porter, dans
      *                            le vocabulaire fermé de {@see TargetTag} (`#le-cinquieme`).
      *                            `null` veut dire « la clause ne dit rien du tag », comme les
@@ -98,6 +124,7 @@ final readonly class TargetRequirement
         public bool $atBattlefield = false,
         public bool $atSourceLocation = false,
         public ?TargetTag $tag = null,
+        public bool $onChain = false,
     ) {
         if ($cardTypeIds === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
@@ -135,7 +162,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool}
      */
     public function describe(): array
     {
@@ -145,6 +172,7 @@ final readonly class TargetRequirement
             'atBattlefield' => $this->atBattlefield,
             'atSourceLocation' => $this->atSourceLocation,
             'tag' => $this->tag?->value,
+            'onChain' => $this->onChain,
         ];
     }
 }

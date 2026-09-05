@@ -11,11 +11,13 @@ use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -597,13 +599,24 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-    /**
-     * **419.1 — jouer une carte, c'est la poser sur la Chain**, et l'événement a lieu là.
+     * <a id="419-4-a"></a>
+     * **419.4.a — un PERMANENT crie à sa pose, parce qu'il résout à sa finalisation** (337.2).
+     *
+     * ```
+     * 419.4.a. Any such triggered abilities trigger when the act of playing the card has been
+     *          completed by THE RESOLUTION of the card.
+     * 337.2.   If, after finalizing the Chain Item, that item is a Unit, Gear, or an ability that
+     *          Adds resources, it resolves immediately.
+     * ```
+     *
+     * Les deux règles se rencontrent ici : « la résolution » et « la pose » sont le **même** instant
+     * pour un permanent, donc le cri n'a pas bougé pour lui — ce que la task-72 a **mesuré** plutôt
+     * que promis, la remesure CPU contre CPU ne bougeant d'aucune graine.
      *
      * Il porte les trois choses que le détecteur compare : le fait, le siège, et **la carte**. Sans
      * la troisième, « when you play me » et « when you play a card » seraient le même déclenchement.
      */
-    public function test_playing_a_card_emits_what_it_played_and_for_whom(): void
+    public function test_playing_a_permanent_emits_what_it_played_and_for_whom(): void
     {
         $game = $this->board(runes: 3);
 
@@ -614,6 +627,41 @@ final class PlayCardTest extends TestCase
         self::assertSame(GameEvent::CardPlayed, $events[0]->event);
         self::assertSame(0, $events[0]->seatIndex);
         self::assertSame('p0:unit:0', $events[0]->sourceInstanceId, 'rule 383.4.a : à QUOI c’est arrivé');
+    }
+
+    /**
+     * **419.4.a — un SORT ne crie RIEN à sa pose**, et c'est ce qui rend la 425.1.b gratuite.
+     *
+     * ```
+     * 419.4.a.1. If a game effect prevents the resolution of the card—for example, because the card
+     *            was countered—abilities that trigger on playing cards will not trigger.
+     * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+     *            trigger on cards being played.
+     * ```
+     *
+     * La preuve est **négative et suffisante** : un sort contré n'atteint jamais la résolution, donc
+     * si rien ne part à la pose, rien ne part du tout. C'est l'écart que la task-72 a corrigé — le
+     * commentaire d'origine revendiquait l'inverse (« *un sort contré aura bel et bien été joué* »),
+     * et la 419.4.a.1 dit exactement le contraire.
+     */
+    public function test_playing_a_spell_emits_nothing_until_it_resolves(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->player(0)->hand->add(new CardInstance('p0:spell:0', 'a-spell', 0, 0, ZoneId::Hand));
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:spell:0', ChainItemKind::Spell, PlayLocation::base());
+
+        $atPlay = $game->drainEvents();
+        self::assertSame([], $atPlay, 'rule 419.4.a : rien n’est encore « joué »');
+
+        $game->topChainItem()?->finalize();
+        $play->resolveTopItem($game, null);
+
+        $events = $game->drainEvents();
+        self::assertCount(1, $events, 'rule 419.4.a : « completed by the resolution »');
+        self::assertSame(GameEvent::CardPlayed, $events[0]->event);
+        self::assertSame('p0:spell:0', $events[0]->sourceInstanceId);
     }
 
     /**
@@ -933,6 +981,9 @@ final class PlayCardTest extends TestCase
                 new Attach(),
                 new Empower(),
                 new Stun(),
+                // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+                // en fait sortir la carte par le site unique de la 359.3.d.
+                new Counter(new LeaveChain()),
                 // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()` et `fillPool()`,
                 // la stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),
@@ -949,6 +1000,8 @@ final class PlayCardTest extends TestCase
                 new DeclaredAffectedObjects(),
                 new Ready(),
             ),
+            // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
+            new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.

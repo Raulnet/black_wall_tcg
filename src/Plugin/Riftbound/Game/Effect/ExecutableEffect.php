@@ -508,6 +508,47 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Reveal = 'reveal';
 
     /**
+     * <a id="counter"></a>
+     * **425 — nier l'exécution d'un sort posé sur la Chain** (task-72).
+     *
+     * ```
+     * 425.1.     Countering is the act of negating the execution, activation, or otherwise playing
+     *            of a card or ability by a player.
+     * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+     * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+     * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+     *            trigger on cards being played.
+     * 425.1.c.   Countering does not refund any costs paid…
+     * ```
+     *
+     * <a id="la-425-1-b-est-gratuite"></a>
+     * ## La 425.1.b est vraie SANS une ligne de code, et c'est ce que la 419.4.a a payé
+     *
+     * Un sort ne crie plus `card_played` à la pose mais à sa **résolution** (419.4.a,
+     * `PlayCard` `#419-4-a`). Un sort contré ne résout pas, donc rien n'a été crié : la 425.1.b est
+     * une conséquence de l'endroit où le cri part, jamais une exception à traiter. La 419.4.a.1
+     * l'écrit dans ce sens exact — « *If a game effect prevents the resolution of the card—for
+     * example, because the card was countered—abilities that trigger on playing cards will not
+     * trigger* ».
+     *
+     * **Il CIBLE, et sur la Chain** (`targeting.required: true` au dictionnaire) : la 355.9.a.2
+     * range « spell » sur la Chain et la 355.9.c interdit à la source de se viser elle-même. C'est
+     * le seul effet de ce vocabulaire dont la cible ne soit pas un objet du Board, ce que
+     * `TargetRequirement::$onChain` porte (`#sur-la-chain`).
+     *
+     * **Il ne prend AUCUN nombre** : le dictionnaire ne lui donne aucun paramètre, et « *Counter
+     * two spells* » n'existe pas — deux sorts seraient deux cibles.
+     *
+     * <a id="pas-une-capacite"></a>
+     * **« *Counter an ability* » n'est PAS écrit**, et le motif est mesuré : les 11 nœuds `counter`
+     * du corpus écrivent tous `cardTypeIds: ['spell']`, et les deux qui ajoutent
+     * `includesAbilities` sont refusées avant sur ce champ. Une capacité contrée demanderait de
+     * désigner un **item** plutôt qu'une carte — son `instanceId` est celui de sa source, qui n'a
+     * pas quitté sa zone (377.3.a.1) —, donc aucun identifiant de ce moteur ne sait la nommer.
+     */
+    case Counter = 'counter';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -549,6 +590,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainPoint => '194.1.c',
             // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
             self::Reveal => '424',
+            self::Counter => '425',
         };
     }
 
@@ -587,7 +629,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
             // 355.5.a — « *"Stun a unit at a battlefield" is a Choice* », l'exemple du règlement
             // lui-même (`#stun-est-un-choix`).
-            self::Attach, self::Empower, self::Return, self::Move, self::Stun => true,
+            // 355.9.a.2 — la cible d'un `counter` est sur la CHAIN (`#counter`), et c'est bien
+            // une cible de la 355.8 : le dictionnaire dit `targeting.required: true`.
+            self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter => true,
         };
     }
 
@@ -610,7 +654,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict, self::GainPoint, self::Reveal, self::Stun => 'target',
+            self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun => 'target',
         };
     }
 
@@ -720,6 +764,26 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
+     * <a id="cinquieme-axe"></a>
+     * **355.9.a.2 — la cible de cet effet est-elle sur la CHAIN plutôt que sur le Board ?**
+     *
+     * Le CINQUIÈME axe de cette classe, après `needsTarget()` (355.8), `choosesFromHand()`
+     * (422.1.a), `mayNameItsSource()` (355.10.d) et `looksAtTheTopOfTheDeck()` (436.1). Il répond
+     * `true` pour un seul effet, et pour une raison de règle : la 355.9.a range les cibles en
+     * familles, et « *a spell or ability on the chain* » en est une que les cinq champs de
+     * `TargetRequirement` ne savaient pas nommer.
+     *
+     * **Il ne se lit pas sur le TYPE de la cible**, alors que le nœud écrit `cardTypeIds:
+     * ['spell']` : un `deal_damage` visant « *a spell* » n'existe pas, mais s'il existait il
+     * viserait la carte et non l'item. C'est l'EFFET qui dit où chercher, la stance de
+     * `targetField()` et de `mayNameItsSource()`.
+     */
+    public function targetsTheChain(): bool
+    {
+        return $this === self::Counter;
+    }
+
+    /**
      * L'effet accepte-t-il un nombre ?
      *
      * Recopié du paramètre `amount` du dictionnaire, même contrat que `needsTarget()` (`#cible`) :
@@ -742,7 +806,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // `repeat` autour d'UN nœud, jamais une quantité (`#ce-quil-ne-cree-pas`).
             // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
-            self::Return, self::Move, self::CreateObject, self::Stun => false,
+            // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
+            // dictionnaire, et deux sorts contrés seraient deux CIBLES.
+            self::Return, self::Move, self::CreateObject, self::Stun, self::Counter => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -773,7 +839,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
-            self::Empower, self::Return, self::Move, self::CreateObject, self::Stun => false,
+            self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
+            self::Counter => false,
         };
     }
 

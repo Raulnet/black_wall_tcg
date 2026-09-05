@@ -10,12 +10,14 @@ use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
@@ -851,6 +853,9 @@ final class GameScenarioRunner
                 new Attach(),
                 new Empower(),
                 new Stun(),
+                // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+                // en fait sortir la carte par le site unique de la 359.3.d.
+                new Counter(new LeaveChain()),
                 // 429.1 (task-51) — la même instance de `Cleanup` mémorisée que `cleanup()`, la
                 // stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),
@@ -869,6 +874,8 @@ final class GameScenarioRunner
                 new DeclaredAffectedObjects(),
                 new Ready(),
             ),
+            // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
+            new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.

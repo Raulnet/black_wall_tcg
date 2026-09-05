@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -152,6 +153,9 @@ final readonly class EffectExecutor
         // Actions que la 340.1 fait exécuter, donc le découper produirait un second `match` à tenir
         // d'accord avec celui-ci (`#pourquoi-deux`) — exactement ce que ce dossier refuse ailleurs.
         private Stun $stun,
+        // 425 — le contre, et le SEUL geste de ce constructeur dont la cible ne soit pas un
+        // objet du Board : il retire un Chain Item (`Game/Action/Counter`).
+        private Counter $counter,
         // 429.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
         // que `[Add]` généralisé (task-51) ne repose jamais une seconde représentation du pool.
         private AddAbilities $addAbilities,
@@ -443,6 +447,11 @@ final readonly class EffectExecutor
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
+
+            // 425.1 — l'item ciblé quitte la Chain et sa carte va au Trash (425.1.a.1), ou au
+            // Bannissement s'il avait été joué pour son `[Flow]` (829.1.b.1). Une cible disparue
+            // est ignorée (359.3.e.6), donc le booléen rendu n'est pas lu.
+            ExecutableEffect::Counter => $this->counter->perform($game, (string) ($step->targetInstanceId ?? $chosen)),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Move => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
 

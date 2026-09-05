@@ -4191,7 +4191,7 @@ final readonly class RiftboundEffectCompiler
             && $this->namesEachObject($node, $effect->targetField());
 
         $described = !$onSource && $effect->needsTarget() && $bound === null
-            ? $this->requirement($node, $effect->targetField(), $effectId, $onEach)
+            ? $this->requirement($node, $effect->targetField(), $effectId, $onEach, $effect->targetsTheChain())
             : null;
 
         $requirement = $onEach ? null : $described;
@@ -5005,8 +5005,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function requirement(array $node, string $field, string $effectId, bool $each = false): TargetRequirement
-    {
+    private function requirement(
+        array $node,
+        string $field,
+        string $effectId,
+        bool $each = false,
+        bool $onChain = false,
+    ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
         // posée ici : un `modifier` n'est pas une `ExecutableEffect` et n'a donc pas de
@@ -5060,7 +5065,13 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new TargetRequirement($types, $controller, $atBattlefield, $this->targetIsHere($target));
+        return new TargetRequirement(
+            $types,
+            $controller,
+            $atBattlefield,
+            $this->targetIsHere($target),
+            onChain: $onChain,
+        );
     }
 
     /**
