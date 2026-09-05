@@ -21,10 +21,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * 2026-08-27 (task-41, tranche 1) avec `became_empowered` (441.2.a).
  *
  * **Et il avait DÉRIVÉ une seconde fois** — corrigé le 2026-09-05 (task-70) en refaisant la ligne
- * plutôt qu'en incrémentant : `grep -c '^    case '` rendait **vingt-trois** avant cette tranche,
- * les tasks 53, 57, 60 et 64 ayant ajouté leurs `case` sans relire la phrase. `unit_stunned` (423.1,
- * `#stun-releve`) fait le vingt-quatrième. La leçon est donc la même et se répète : **le compte
- * n'est pas une donnée à recopier, c'est une ligne à refaire.**
+ * plutôt qu'en incrémentant : les tasks 53, 57, 60 et 64 avaient ajouté leurs `case` sans relire la
+ * phrase.
+ *
+ * **⚠️ ET LA CORRECTION ELLE-MÊME ÉTAIT FAUSSE D'UN**, ce que la task-72 a trouvé en refaisant la
+ * ligne le lendemain : `grep -c '^    case '` rendait **vingt-trois** *après* `unit_stunned` et non
+ * avant, donc le titre annonçait vingt-quatre émetteurs pour vingt-trois `case`. `reveal` (424,
+ * `#reveal-releve`) fait le vingt-quatrième, et le titre redevient vrai par accident — ce qui est
+ * exactement la façon dont un compte recopié se répare mal. La leçon se répète une troisième fois :
+ * **le compte n'est pas une donnée à recopier, c'est une ligne à refaire.**
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -705,6 +710,47 @@ enum GameEvent: string
     case UnitStunned = 'unit_stunned';
 
     /**
+     * **424 — des cartes sont présentées à tous les joueurs depuis une zone privée** (task-72).
+     *
+     * ```
+     * 424.1.   Revealing is the act of presenting a card to all players from a zone that one or
+     *          more players do not have access to the information of.
+     * 424.2.   Revealing is a Limited Action.
+     * 424.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do
+     *          so by Game Effects.
+     * ```
+     *
+     * <a id="reveal-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-09-05 (task-72, tranche 2)**, le lendemain de
+     * `unit_stunned`, et son docblock est déménagé ici plutôt qu'effacé. Il disait ceci :
+     *
+     * > 424 — une carte est présentée à tous les joueurs depuis une zone privée.
+     * >
+     * > 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
+     *
+     * Le handler existe (`ExecutableEffect::Reveal` `#reveal`), donc le fait a lieu.
+     *
+     * <a id="deux-oreilles-qui-nentendent-rien"></a>
+     * **Il a DEUX écoutantes au corpus et n'en referme AUCUNE**, ce qui est l'inverse exact de
+     * `unit_stunned` `#six-oreilles` et vaut d'être lu : `sfd-018-221` (`Void Hatchling`) l'écoute
+     * par une capacité de **remplacement** (367), refusée en bloc, et `sfd-175-221` (`Undertitan`,
+     * « *As I'm revealed from your deck* ») l'écoute depuis le **Main Deck**, qui n'est pas une des
+     * trois zones qui écoutent. Le compte des déclencheurs neutralisés ne descend donc pas — ces
+     * deux cartes ne le faisaient pas monter.
+     *
+     * <a id="une-fois-pour-n-cartes"></a>
+     * **UN seul événement pour les N cartes**, avec `sourceInstanceId: null` et les instances en
+     * **participants** (`EmittedEvent` `#participants`). C'est la forme du Conquer, et pour la
+     * raison qui l'a tranchée : la 424.3 décrit **une** action qui présente N cartes, donc N
+     * événements feraient partir deux fois une écoutante qui ne compare aucun identifiant. La
+     * source est `null` parce qu'un **deck** n'est pas un Game Object qu'un `here` puisse nommer.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : la 424.1.a.2 laisse les cartes
+     * dans leur zone, donc rien n'en quitte une — le cas de la 808.1.d.3 ne se pose pas.
+     */
+    case Reveal = 'reveal';
+
+    /**
      * Une carte du Board est renvoyée **en main** — le *bounce* que le corpus écrit `return`
      * (task-53).
      *
@@ -952,6 +998,7 @@ enum GameEvent: string
     {
         return match ($this) {
             self::CardPlayed => '353',
+            self::Reveal => '424',
             self::Held => '469.2',
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',

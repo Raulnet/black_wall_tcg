@@ -465,6 +465,49 @@ enum ExecutableEffect: string implements CompiledInstruction
     case GainPoint = 'gain_point';
 
     /**
+     * <a id="reveal"></a>
+     * **424 — présenter à TOUS les joueurs des cartes d'une zone qu'ils ne voient pas.**
+     *
+     * ```
+     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     *            more players do not have access to the information of.
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     *            temporarily known information to all players.
+     * 424.2.     Revealing is a Limited Action.
+     * 424.3.     This action is formatted as "Reveal cards from [zone]."
+     * ```
+     *
+     * <a id="ne-fait-rien"></a>
+     * ## Le seul handler de ce dossier dont la règle dise qu'il ne fait RIEN
+     *
+     * La 424.1.b est explicite : une carte révélée « *does nothing else beyond become temporarily
+     * known information* ». Ce pas ne déplace donc aucune carte (424.1.a.2 — le dessus du Main Deck
+     * reste le dessus du Main Deck), ne pose aucun état sur un `CardInstance`, et ne monte **aucune
+     * version de schéma** : la 424.1.a.3 fait durer le statut jusqu'à la fin de la résolution, donc
+     * il ne survit à aucun pas et rien n'a à le stocker. C'est la stance de `predict` (436.1) mot
+     * pour mot — « *rien des cartes regardées n'est stocké* ».
+     *
+     * **Ce qu'il produit est un CRI**, et c'est tout : `GameEvent::Reveal` `#reveal-releve`, avec le
+     * siège et les instances présentées. Un fait qui a lieu s'émet, même sans auditeur exécutable —
+     * la doctrine d'`EventProducer`.
+     *
+     * <a id="le-nombre-est-dans-la-cible"></a>
+     * ## Le nombre se lit dans `target.quantity`, comme pour `predict`
+     *
+     * Le dictionnaire lui donne un paramètre `amount` **obligatoire**, et **aucun** des 33 nœuds du
+     * corpus ne le remplit : ils écrivent tous « *reveal the top N cards of your Main Deck* », donc
+     * un `target` à `determiner: exactly` dont la `quantity` porte le nombre et dont la `zone` porte
+     * la zone. `RiftboundEffectCompiler::revealCount()` `#combien-de-cartes-revelees` lit les deux
+     * et refuse toute autre forme en la nommant ; `takesAmount()` et `needsAmount()` continuent de
+     * dire ce que le dictionnaire dit, parce que c'est lui qui fait autorité (`#cible`).
+     *
+     * **Il ne CIBLE pas** (`targeting.required: false`) : « *reveal the top card of your deck* » ne
+     * désigne aucun objet du Board, et personne ne choisit lequel — le dessus est le dessus.
+     */
+    case Reveal = 'reveal';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -504,6 +547,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => '436.1',
             // 194.1.c — le point se gagne dans les Game Concepts, hors du bloc 4xx (`#gain-point`).
             self::GainPoint => '194.1.c',
+            // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
+            self::Reveal => '424',
         };
     }
 
@@ -527,7 +572,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 436.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
             self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject,
             // 194.1.c — un joueur, pas un objet : rien à désigner (`#gain-point`).
-            self::GainXp, self::Predict, self::GainPoint => false,
+            // 424.3 — « *the top N cards of your Main Deck* » : rien à désigner (`#reveal`).
+            self::GainXp, self::Predict, self::GainPoint, self::Reveal => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -564,7 +610,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict, self::GainPoint, self::Stun => 'target',
+            self::Predict, self::GainPoint, self::Reveal, self::Stun => 'target',
         };
     }
 
@@ -703,7 +749,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 436.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
             // 194.1.c — « *gain one or more points* » : le nombre EST le paramètre.
-            self::AddResource, self::GainXp, self::Predict, self::GainPoint => true,
+            self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal => true,
         };
     }
 
@@ -718,7 +764,9 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
-            self::GainXp, self::GainPoint => true,
+            // 424.3 — le dictionnaire l'exige, et le corpus l'écrit dans la CIBLE
+            // (`#le-nombre-est-dans-la-cible`).
+            self::GainXp, self::GainPoint, self::Reveal => true,
             // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent

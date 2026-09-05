@@ -152,6 +152,64 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(0, $game->winnerIndex(), 'rule 472 : constatée au Cleanup');
     }
 
+    /**
+     * **424.1.a.2 — révéler ne DÉPLACE rien, et crie UNE fois pour les N cartes.**
+     *
+     * ```
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     *            temporarily known information to all players.
+     * ```
+     *
+     * Deux réponses dans un seul test parce que c'est un seul fait : la 424.1.b dit que rien ne se
+     * passe, donc la seule chose à vérifier est **ce qui ne bouge pas** — et le cri, qui est tout ce
+     * que le handler produit (`GameEvent::Reveal` `#une-fois-pour-n-cartes`).
+     *
+     * Les participants sont dans l'ordre du **REGARD** — le dessus d'abord —, la lecture que
+     * `RiftboundPredictChoice::topOf()` a posée pour la 436.1.
+     */
+    public function test_reveal_moves_nothing_and_shouts_once_for_the_n_cards(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $before = $game->player(0)->mainDeck->cards();
+        $top = array_reverse(array_slice($before, -2));
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Reveal, 2),
+        ]));
+
+        self::assertCount(5, $game->player(0)->mainDeck->cards(), 'rule 424.1.a.2 : rien ne quitte la zone');
+        self::assertSame($before, $game->player(0)->mainDeck->cards(), 'rule 424.1.b : et rien ne bouge dedans');
+
+        $events = $game->drainEvents();
+        self::assertCount(1, $events, 'rule 424.3 : UNE action, donc UN événement');
+        self::assertSame(GameEvent::Reveal, $events[0]->event);
+        self::assertSame(0, $events[0]->seatIndex);
+        self::assertNull($events[0]->sourceInstanceId, 'un deck n’est pas un Game Object');
+        self::assertSame(
+            array_map(static fn ($card): string => $card->instanceId, $top),
+            $events[0]->participantInstanceIds,
+            'le dessus d’abord',
+        );
+    }
+
+    /**
+     * **Un deck VIDE ne crie pas** — un événement sans participant affirmerait qu'une révélation a
+     * eu lieu là où rien n'a été présenté (424.1, « *presenting a card* »).
+     */
+    public function test_reveal_on_an_empty_deck_shouts_nothing(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Reveal, 2),
+        ]));
+
+        self::assertSame([], $game->drainEvents(), 'rien à présenter, rien à crier');
+    }
+
     /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
     public function test_draw_takes_cards_from_the_main_deck_of_the_named_seat(): void
     {

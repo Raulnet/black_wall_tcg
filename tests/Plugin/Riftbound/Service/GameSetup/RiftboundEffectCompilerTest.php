@@ -962,17 +962,19 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
      *
-     * `reveal` est le cas réel depuis la task-70 : la 424.2.a fait du Reveal une Limited Action que
-     * seul un Game Effect déclenche, et aucun handler `reveal` n'existe. La capacité ne peut donc
+     * `banish` est le cas réel depuis la task-72 : la 427.4.a fait du Banish une Limited Action que
+     * seul un Game Effect déclenche, et aucun handler `banish` n'existe. La capacité ne peut donc
      * pas partir, et une capacité qui ne part jamais ne ment sur rien.
      *
-     * **L'exemple a été remplacé DEUX fois, et chaque fois pour la même raison.** Il était
-     * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422) puis
-     * `unit_stunned` jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423) — c'est exactement ce que
+     * **L'exemple a été remplacé TROIS fois, et chaque fois pour la même raison.** Il était
+     * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422), `unit_stunned`
+     * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423) puis `reveal` le même jour (la task-72 a
+     * écrit `Reveal`, 424) — c'est exactement ce que
      * `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté, et une capacité
      * inerte redevient bloquante le jour où un émetteur ou un handler naît ». Remplacer l'exemple
      * est le geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne
-     * raison.
+     * raison. **Trois remplacements en douze jours** : c'est la vitesse à laquelle cette table se
+     * vide, pas un accident de rédaction.
      *
      * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
      * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
@@ -981,7 +983,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'reveal',
+            'banish',
             ['object' => 'self', 'location' => 'any'],
             ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
         )]);
@@ -991,7 +993,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
         self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
         self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(UnemittedEvent::Reveal, $compilation->inertTriggers[0]->event);
+        self::assertSame(UnemittedEvent::Banish, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
     }
 
@@ -1004,7 +1006,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_inert_trigger_registers_no_listener(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'reveal',
+            'banish',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         )]);
@@ -1097,20 +1099,20 @@ final class RiftboundEffectCompilerTest extends TestCase
      * ignorée sans que rien ne le dise.
      *
      * L'exemple a suivi celui du test ci-dessus, pour la même raison et aux mêmes dates :
-     * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` jusqu'au 2026-09-05.
+     * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` puis `reveal` le 2026-09-05.
      */
     public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
     {
         $ability = $this->triggeredOn(
-            'reveal',
+            'banish',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         );
-        $ability['trigger']['events'] = ['reveal', 'card_played'];
+        $ability['trigger']['events'] = ['banish', 'card_played'];
 
         $this->artifact('mixed', [$ability]);
 
-        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'reveal');
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'banish');
     }
 
     /**
@@ -1950,6 +1952,55 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->assertRefused('draven', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:target_binding');
         $this->assertRefused('arena', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:event_param');
+    }
+
+    /**
+     * **424.3 — la SEULE forme de `reveal` que ce moteur compile**, et les quatre qu'il nomme.
+     *
+     * Les 15 nœuds acceptés du corpus écrivent tous « *reveal the top N cards of your Main Deck* » :
+     * le nombre vit dans `target.quantity` et la zone dans `target.zone`, le paramètre `amount` du
+     * dictionnaire restant vide (`RiftboundEffectCompiler` `#combien-de-cartes-revelees`).
+     */
+    public function test_reveal_compiles_the_top_of_the_controllers_main_deck(): void
+    {
+        $this->artifact('scry', [$this->spellEffect($this->revealAction(2))]);
+
+        $compilation = $this->compiler()->compile('scry');
+
+        self::assertTrue($compilation->isExecutable, 'rule 424.3');
+        self::assertSame(2, $compilation->effect?->steps[0]->amount, 'le nombre vient de la cible');
+    }
+
+    /**
+     * **Les quatre autres formes sont refusées EN LES NOMMANT.**
+     *
+     * Chacune existe au corpus, et chacune demanderait autre chose que ce que le handler fait :
+     * révéler la main d'en face (une zone privée adverse), choisir parmi ce qu'on vient de révéler
+     * (une question de plus), regarder un autre deck que le sien, ou re-révéler une carte prédite.
+     */
+    public function test_reveal_refuses_every_other_shape_by_name(): void
+    {
+        $hand = $this->revealAction(1);
+        $hand['target'] = null;
+        $hand['fromZone'] = ['zoneId' => 'hand', 'owner' => ['role' => 'chosen_opponent']];
+        $this->artifact('peek', [$this->spellEffect($hand)]);
+
+        $among = $this->revealAction(1);
+        $among['target']['fromAmong'] = ['role' => 'target_binding', 'targetBindingId' => 'reveal_target_1'];
+        $this->artifact('among', [$this->spellEffect($among)]);
+
+        $runes = $this->revealAction(1);
+        $runes['target']['zone']['zoneId'] = 'rune_deck';
+        $this->artifact('runes', [$this->spellEffect($runes)]);
+
+        $again = $this->revealAction(1);
+        $again['target']['reference'] = ['role' => 'target_binding', 'targetBindingId' => 'predicted_card'];
+        $this->artifact('again', [$this->spellEffect($again)]);
+
+        $this->assertRefused('peek', EffectCompilationRefusal::UnsupportedField, 'reveal.from:hand');
+        $this->assertRefused('among', EffectCompilationRefusal::UnsupportedField, 'reveal.target:from_among');
+        $this->assertRefused('runes', EffectCompilationRefusal::UnsupportedField, 'reveal.target:zone');
+        $this->assertRefused('again', EffectCompilationRefusal::UnsupportedField, 'reveal.target:reference');
     }
 
     /** Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait. */
@@ -3672,6 +3723,23 @@ final class RiftboundEffectCompilerTest extends TestCase
             'zone' => null,
             'reference' => null,
         ];
+    }
+
+    /**
+     * La forme que les 15 nœuds acceptés du corpus écrivent pour « *reveal the top N cards* ».
+     *
+     * @return array<string, mixed>
+     */
+    private function revealAction(int $count): array
+    {
+        return array_merge($this->action('reveal', null), ['target' => [
+            'bindingId' => 'reveal_target_1',
+            'determiner' => 'exactly',
+            'quantity' => ['kind' => 'constant', 'amount' => $count],
+            'filter' => [],
+            'zone' => ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller'], 'position' => 'top'],
+            'reference' => null,
+        ]]);
     }
 
     /**

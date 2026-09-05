@@ -101,14 +101,26 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * **descend**, et c'est le seul chiffre de ce dossier dont une remontée serait une bonne nouvelle
  * (`.agent/moteur.md#grain-action`).
  *
+ * <a id="reveal-est-parti"></a>
+ * **⚠️ Et `reveal` est parti le 2026-09-05 (task-72, tranche 2)**, le lendemain de `unit_stunned` et
+ * pour la même raison : le handler `reveal` est écrit (`ExecutableEffect::Reveal`), donc le fait a
+ * lieu et l'événement a rejoint `GameEvent` (`GameEvent::Reveal` `#reveal-releve`).
+ *
+ * **Il n'a REFERMÉ aucune carte, et c'est ce qui le distingue de `stun`** : ses deux écoutantes
+ * (`sfd-018-221`, `sfd-175-221`) butent toutes deux ailleurs — la première est une `replacement`
+ * (367), la seconde écoute depuis le **Main Deck**, qui n'est pas une zone qui écoute
+ * (`.agent/moteur.md`, « Les zones qui écoutent »). Le compte des déclencheurs neutralisés ne bouge
+ * donc pas d'un cran, et c'est un fait mesuré et non une prévision.
+ *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
  *
  * Un `NoProducer` dit « aujourd'hui, rien ne fait arriver ça ici » — pas « la règle l'interdit ».
- * Écrire le handler `reveal` (424) déplacerait `reveal` vers `EngineFact` et **refermerait** les
- * cartes qui l'écoutent, exactement comme `stun` vient de le faire (`#stun-est-parti`). C'est la
- * re-mesure qu'une tranche d'émetteurs doit faire en les livrant, et c'est pourquoi
- * `riftbound:effects:coverage` compte ces cartes dans une colonne à elles.
+ * Écrire le handler d'un des dix restants déplace son événement vers `GameEvent` et **referme** les
+ * cartes qui l'écoutent. C'est arrivé **deux fois en deux jours** — `stun` (`#stun-est-parti`) puis
+ * `reveal` (`#reveal-est-parti`) —, c'est la re-mesure qu'une tranche d'émetteurs doit faire en les
+ * livrant, et c'est pourquoi `riftbound:effects:coverage` compte ces cartes dans une colonne à
+ * elles.
  *
  * <a id="cleanup-started-est-parti"></a>
  * ## Un `case` part aussi quand il cesse d'avoir une CARTE, et pas seulement un émetteur
@@ -228,13 +240,6 @@ enum UnemittedEvent: string
     case Recycle = 'recycle';
 
     /**
-     * 424 — une carte est présentée à tous les joueurs depuis une zone privée.
-     *
-     * 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
-     */
-    case Reveal = 'reveal';
-
-    /**
      * L'événement, ou `null` si ce vocabulaire ne le connaît pas.
      *
      * `tryFrom()` sous un autre nom, et il porte le sens : un identifiant inconnu **doit** faire
@@ -267,8 +272,7 @@ enum UnemittedEvent: string
             self::Burn,
             self::CardHidden,
             self::CardSeenWhileLooking,
-            self::MightChanged,
-            self::Reveal => EventProducer::NoProducer,
+            self::MightChanged => EventProducer::NoProducer,
 
             self::AbilityActivated,
             self::Chosen,
@@ -292,7 +296,6 @@ enum UnemittedEvent: string
             self::LeftBoard => '351.1',
             self::MightChanged => '710',
             self::Recycle => '416',
-            self::Reveal => '424',
         };
     }
 }

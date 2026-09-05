@@ -4214,6 +4214,10 @@ final readonly class RiftboundEffectCompiler
         // (`#combien-de-cartes`).
         $predicted = $effect === ExecutableEffect::Predict ? $this->predictCount($node, $effectId) : null;
 
+        // 424.3 — la meme consommation, pour le seul autre effet dont le NOMBRE vive dans la cible :
+        // « *Reveal N cards from the top of your Main Deck* » (`#combien-de-cartes-revelees`).
+        $revealed = $effect === ExecutableEffect::Reveal ? $this->revealCount($node, $effectId) : null;
+
         // 429.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
         // que `target`/`attachTo` : un nœud qui ne credite rien ne porte ni l'un ni l'autre, et
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
@@ -4239,7 +4243,7 @@ final readonly class RiftboundEffectCompiler
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
                 && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource
-                    || $predicted !== null)
+                    || $predicted !== null || $revealed !== null)
             ) {
                 continue;
             }
@@ -4279,7 +4283,7 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(
             $effect,
-            $predicted ?? $this->amount($node, $effect),
+            $revealed ?? $predicted ?? $this->amount($node, $effect),
             requirement: $requirement,
             boundToStep: $bound,
             onSource: $onSource,
@@ -4371,6 +4375,121 @@ final readonly class RiftboundEffectCompiler
                     $effectId . '.target:filter:' . (is_string($field) ? $field : 'malformed'),
                 );
             }
+        }
+
+        return $quantity['amount'];
+    }
+
+    /**
+     * <a id="combien-de-cartes-revelees"></a>
+     * **424.3 — combien de cartes ce `reveal` présente, et depuis QUELLE zone.**
+     *
+     * ```
+     * 424.3.   This action is formatted as "Reveal cards from [zone]." or "Reveal [Zone]."
+     * 424.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do so
+     *          by Game Effects.
+     * ```
+     *
+     * Le jumeau de `predictCount()` (`#combien-de-cartes`) et pour la même raison : le dictionnaire
+     * donne à `reveal` un paramètre `amount` obligatoire, et **aucun** des 33 nœuds du corpus ne le
+     * remplit — ils écrivent tous le nombre et la zone dans le `target`.
+     *
+     * ## UNE forme passe, et les cinq autres sont refusées en les nommant — mesuré
+     *
+     * | Ce que l'artefact porte | Nœuds | Verdict |
+     * |---|---|---|
+     * | `determiner: exactly`, `quantity` constante, filtre vide, `zone: main_deck / controller / top` | **15** | accepté |
+     * | `fromAmong: reveal_target_1` — « *reveal a gear from among them* » | 8 | `reveal.target:from_among` |
+     * | `fromZone: hand` d'un adversaire désigné | 7 | `reveal.from:hand` |
+     * | `zone: rune_deck` | 1 | `reveal.target:zone` |
+     * | `zone.owner: target_binding` (le deck d'en face) | 1 | `reveal.target:zone` |
+     * | `reference: predicted_card` — re-révéler ce qu'on vient de prédire | 1 | `reveal.target:reference` |
+     *
+     * <a id="rien-ne-lie"></a>
+     * ## Le `bindingId` du nœud est CONSOMMÉ et rien ne le stocke
+     *
+     * Les 15 nœuds acceptés portent `bindingId: reveal_target_1`, et les 8 refusés ci-dessus sont
+     * précisément ceux qui le **relisent** (« *…and draw it* », « *for each card with [Hidden]* »).
+     * Stocker l'ensemble révélé n'aurait donc **aucun lecteur** : `draw` (413) ne prend pas de cible
+     * (`ExecutableEffect::needsTarget()`), et les huit consommateurs sont refusés sur leur propre
+     * forme. C'est la stance de `predict` — « *rien des cartes regardées n'est stocké* » — et la
+     * règle la rend gratuite : la 424.1.a.2 laisse les cartes dans leur zone, donc le dessus du deck
+     * reste le dessus du deck et se relit.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function revealCount(array $node, string $effectId): int
+    {
+        $from = $node['fromZone'] ?? null;
+
+        if ($from !== null) {
+            // 108.7 — la main d'EN FACE est une zone privée dont ce moteur ne sait rien montrer.
+            $zoneId = is_array($from) && is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.from:' . $zoneId);
+        }
+
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:none');
+        }
+
+        if (($target['fromAmong'] ?? null) !== null) {
+            // 424.4.a — choisir PARMI ce qui vient d'être révélé est une question de plus, que rien
+            // ne sait poser (`#rien-ne-lie`).
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:from_among',
+            );
+        }
+
+        if (($target['reference'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:reference',
+            );
+        }
+
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
+
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
+            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
+            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        }
+
+        if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {
+            $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:determiner:' . $determiner,
+            );
+        }
+
+        $quantity = is_array($target['quantity'] ?? null) ? $target['quantity'] : [];
+
+        if (($quantity['kind'] ?? null) !== 'constant' || !is_int($quantity['amount'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . '.target:quantity');
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $field => $value) {
+            if (($value ?? []) !== [] && $value !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        if (($node['amount'] ?? null) !== null) {
+            // Les deux champs ensemble diraient le nombre deux fois — la garde de `predictCount()`.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . ':amount_and_target');
         }
 
         return $quantity['amount'];

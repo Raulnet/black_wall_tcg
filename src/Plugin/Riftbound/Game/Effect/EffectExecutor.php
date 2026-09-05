@@ -22,6 +22,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **340.1 / 359.3.d** — exécuter les effets de jeu d'un Chain Item qui résout. Le no-op que
@@ -419,6 +421,11 @@ final readonly class EffectExecutor
             // le fichier lui-même.
             ExecutableEffect::GainPoint => $game->player($seatIndex)->addPoints((int) $step->amount),
 
+            // 424 — le seul handler de ce `match` dont la RÈGLE dise qu'il ne fait rien d'autre que
+            // rendre une information publique (424.1.b) : rien ne bouge de zone (424.1.a.2), rien
+            // n'est marqué, et le geste est un cri (`ExecutableEffect` `#ne-fait-rien`).
+            ExecutableEffect::Reveal => $this->reveal($game, $seatIndex, $step),
+
             // 436.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
             // (`#suspendre`), donc le geste appartient à la réponse (`RiftboundPlayCardAction::
             // chooseDiscard()`, un Recycle par carte désignée). Le `case` existe pour que le
@@ -469,6 +476,45 @@ final readonly class EffectExecutor
                 'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
             ),
         };
+    }
+
+    /**
+     * **424.1 — présenter les N cartes du dessus du Main Deck, et rien d'autre.**
+     *
+     * ```
+     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     *            more players do not have access to the information of.
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     *            temporarily known information to all players.
+     * ```
+     *
+     * **Le dessus du deck est la FIN de la liste**, lue à l'envers — la même lecture que
+     * `RiftboundPredictChoice::topOf()`, et la seule qui rende « la carte du dessus d'abord ».
+     * `array_slice` avec une longueur plus grande que le deck rend ce qu'il y a, ce qui est la
+     * réponse : on présente ce qu'on a.
+     *
+     * **Un deck vide ne crie pas.** Un événement dont la liste de participants serait vide dirait
+     * « une révélation a eu lieu » là où rien n'a été présenté — l'aveu que `EmittedEvent`
+     * `#a-quoi` refuse partout ailleurs.
+     */
+    private function reveal(Boardgame $game, int $seatIndex, EffectStep $step): void
+    {
+        $deck = $game->player($seatIndex)->mainDeck->cards();
+        $revealed = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
+
+        if ($revealed === []) {
+            return;
+        }
+
+        // UN événement pour les N cartes, source `null` et instances en participants
+        // (`GameEvent::Reveal` `#une-fois-pour-n-cartes`) : la 424.3 décrit UNE action.
+        $game->emit(new EmittedEvent(
+            GameEvent::Reveal,
+            $seatIndex,
+            null,
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
+        ));
     }
 
     /**

@@ -222,7 +222,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
         'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
-        'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
+        // Task-72 T2 : son `reveal` COMPILE désormais (424), donc elle est refusée PLUS PROFOND —
+        // sur le `conditional` qui lit ce que la révélation a montré. Le motif change, le camp non.
+        'sfd-215-221' => 'unsupported_node:conditional:matches_filter', // Ravenbloom Conservatory
         // Task-71 : « *when you defend AT A BATTLEFIELD, you may move me there* ». Son SUJET
         // compile désormais entièrement — la grammaire lit le lieu (schéma 2.155,
         // `location: battlefield`) et le détecteur le confronte à `Boardgame::locationOf()`
@@ -1855,7 +1857,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // « *you may move* », le premier obstacle suivant. Le même mouvement une neuvième
             // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
             'optional:move' => 9,
-            'optional:play' => 8,
+            // **+1 le 2026-09-05 (task-72 T2)** : `reveal` (424) compile, donc une carte que
+            // `unsupported_effect: reveal` retenait plus tôt retombe sur son « *you may play* »,
+            // le premier obstacle suivant. Le même mouvement une dixième fois.
+            'optional:play' => 9,
             'optional:ready' => 1,
             'optional:recycle' => 1,
             'optional:return' => 5,
@@ -1882,7 +1887,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `unsupported_trigger: location:battlefield` retenaient plus haut retombent sur leur
         // `optional`. C'est la première fois que ce compteur bouge à cause du sujet et non de
         // l'effet, et c'est précisément ce que la task-71 déplace.
-        self::assertSame(44, $counted, 'la somme est CLOSE : 39 cartes avant task-71, 44 après');
+        // 44 → 45 avec la task-72 T2, pour la même raison lue sur `unsupported_effect:reveal` :
+        // le handler de la 424 fait retomber une carte de plus sur son `optional:play`.
+        self::assertSame(45, $counted, 'la somme est CLOSE : 44 cartes avant task-72, 45 après');
     }
 
     /**
