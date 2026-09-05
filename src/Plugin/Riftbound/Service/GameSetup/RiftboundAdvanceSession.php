@@ -139,6 +139,11 @@ final readonly class RiftboundAdvanceSession
         // exactement les deux façons de payer que `PlayCard::pay()` évite déjà en appelant le même
         // `AddAbilities` que le geste humain.
         private RiftboundPaymentAction $paymentAction,
+        // TREIZIÈME, et pour la raison qui a justifié les deux précédentes : c'est l'EXÉCUTEUR de
+        // la 338.1, celui que `POST /action` traverse quand un humain répond dans la fenêtre. Un
+        // siège CPU y passe depuis la task-74, et lui écrire un second chemin aurait donné deux
+        // façons de jouer une Reaction ({@see RiftboundReactionAction} `#un-seul-site`).
+        private RiftboundReactionAction $reactionAction,
     ) {
     }
 
@@ -216,7 +221,7 @@ final readonly class RiftboundAdvanceSession
             // l'étape 2, après l'annonce. Il achève donc son paiement comme un humain le fait
             // depuis la 5.1.2, avec la même politique et les mêmes Commands de la 164.2.
             $board->chain()->oldestPending() !== null => $this->payPending($session, $board, $awaited, $profile),
-            !$board->chainIsEmpty() => $this->passReaction($session, $board, $awaited, $profile),
+            !$board->chainIsEmpty() => $this->reactionWindow($session, $board, $awaited, $profile),
             // 347.2 — la fenêtre du Showdown, lue après la Chain pour la raison que la projection
             // donne : un Showdown Closed (310.4) est d'abord une fenêtre de Reactions.
             $board->showdown() !== null => $this->passFocus($session, $board, $awaited, $profile),
@@ -474,8 +479,8 @@ final readonly class RiftboundAdvanceSession
      * décision. C'est aussi ce qui garde la table lisible : y compter des passes que personne n'a
      * choisies fausserait toute mesure d'un comportement de siège.
      *
-     * **Il passe par `engineStep()` et non par `passReaction()`**, alors que les deux appellent la
-     * même règle. La différence n'est pas technique : `passReaction()` consigne une **décision** de
+     * **Il passe par `engineStep()` et non par `reactionWindow()`**, alors que les deux appellent la
+     * même règle. La différence n'est pas technique : `reactionWindow()` consigne une **décision** de
      * machine, celle-ci n'en consigne aucune, et confondre les deux ferait apparaître un
      * `decided_by` sur un siège humain.
      *
@@ -612,7 +617,7 @@ final readonly class RiftboundAdvanceSession
     /**
      * **347.2 — un siège CPU passe le Focus**, la moitié « répondeur » de l'attente `showdown`.
      *
-     * Le pendant exact de `passReaction()` pour l'autre fenêtre, et il est écrit dans le même commit
+     * Le pendant exact de `reactionWindow()` pour l'autre fenêtre, et il est écrit dans le même commit
      * que l'offre humaine pour la raison du contrat des deux moitiés : sans lui, la première partie
      * CPU qui ouvrirait un Showdown ne se terminerait jamais.
      */
@@ -654,17 +659,83 @@ final readonly class RiftboundAdvanceSession
         );
     }
 
-    private function passReaction(
+    /**
+     * **338.1 — la fenêtre de Reactions d'un siège CPU**, et la 338.1.b quand sa politique n'y
+     * répond pas.
+     *
+     * <a id="elle-repond"></a>
+     * ## Elle s'appelait `passReaction()`, et le nom était devenu faux
+     *
+     * Jusqu'à la task-74 elle ne savait faire qu'une chose — passer — parce que
+     * {@see \App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy} `#deux-choix` ne portait pas
+     * de vue et ne pouvait rendre qu'une réponse. Elle **répond** désormais : la politique du profil
+     * choisit dans l'offre, et le siège joue.
+     *
+     * <a id="le-chemin-de-lhumain"></a>
+     * ## Il joue par le chemin de l'humain, et il n'y en a pas d'autre
+     *
+     * L'exécution passe par {@see RiftboundReactionAction}, c'est-à-dire par le **même**
+     * `assertLegalReaction()` et le même `PlayCard::play()` que `POST /action`. C'est la propriété
+     * qui rend la mesure honnête : une politique qui inventerait un identifiant est refusée
+     * bruyamment au lieu de jouer un coup qu'aucun joueur n'aurait pu jouer.
+     *
+     * <a id="aucun-pas-de-plus"></a>
+     * **Jouer une Reaction n'ajoute AUCUN genre de pas** (338.1.a.4, « *following the steps of
+     * playing a card* ») : la carte devient un item Pending, et ce qui suit est ce qui suit toujours
+     * une carte posée — la 355.8 si elle cible, la 444 si le pool ne couvre pas. Les deux sont lues
+     * **avant** cette branche par `advance()`, donc le pas suivant y va tout seul et les politiques
+     * de cible et de paiement du profil répondent. Rien à écrire pour ça, et c'est la preuve que le
+     * Process of Play n'a qu'une porte.
+     *
+     * <a id="passe"></a>
+     * **`decided_by` ne peut pas mentir**, la stance de `mainPhase()` `#passe` : `only_legal_action`
+     * quand la fenêtre n'offrait que la passe — personne n'a rien décidé —, le nom de la politique
+     * quand elle avait le choix, **y compris quand elle choisit de passer**. Sur la paire de mesure,
+     * 3 fenêtres sur 632 tombent du bon côté de cette ligne.
+     */
+    private function reactionWindow(
         GameSession $session,
         Boardgame $board,
         int $seat,
         ResolvedSeatProfile $profile,
     ): AdvancedStep {
-        $alternatives = $this->seatOffer->reactionActions($this->seatOffer->of($board, $seat));
-        $outcome = $this->playCard->passPriority($board, $seat);
+        $offer = $this->seatOffer->of($board, $seat);
+        $alternatives = $this->seatOffer->reactionActions($offer);
+
+        // Le plateau n'entre dans la vue que si la politique NOTE (`#scores-au-journal`).
+        $notes = $profile->reaction instanceof ScoringPolicy;
+        $view = $this->reactionAction->view($seat, $offer, $notes ? $board : null);
+
+        $chosen = $profile->reaction->choose($view);
+
+        $decidedBy = count($alternatives) === 1
+            ? RiftboundTurnActions::FORCED
+            : $profile->reaction->name();
+
+        // `null` veut dire « rendre Priority » et jamais « rien à faire » : la politique le
+        // distingue à dessein (`ReactionPolicy::choose()` `#null`), et c'est ici que la 338.1.b
+        // reprend son nom.
+        $outcome = $chosen === null
+            ? $this->playCard->passPriority($board, $seat)
+            : $this->reactionAction->perform($board, $seat, $chosen, $offer);
+
+        // **Après l'action, avant le snapshot** (`RiftboundTriggerDetector` `#quand`) — jouer une
+        // Reaction émet `card_played` comme n'importe quelle carte, et la file d'événements ne
+        // survit pas à un snapshot. Une passe n'émet rien, et l'appel est écrit quand même pour la
+        // raison de `discretionaryStep()` : un pas qui ne draine pas laisse mourir en silence ce
+        // que son travail émettra un jour.
+        $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
 
-        $detail = ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value, ...$outcome->detail];
+        $detail = [
+            'phase' => $outcome->phase->value,
+            'step' => $outcome->step?->value,
+            ...$outcome->detail,
+            // `#scores-au-journal` — la clef est ABSENTE quand la politique ne note pas, jamais un
+            // tableau vide : un `scores: {}` se lirait « on a évalué et tout valait zéro ».
+            ...$this->scoresOf($profile->reaction, $view->candidates()),
+            ...($triggered === [] ? [] : ['triggered' => $triggered]),
+        ];
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
             seatIndex: $seat,
@@ -672,7 +743,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Reaction->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $profile->reaction->name(),
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
             detail: $detail,
         ));
@@ -684,7 +755,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Reaction->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->reaction->name(),
+            decidedBy: $decidedBy,
             detail: $detail,
         );
     }

@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Scoring\DeclaredSeatWeights;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
@@ -410,6 +411,10 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             // `seatBehaviours()` déclare, donc un test qui la simulerait vérifierait une seconde
             // liste (`MainPhasePolicyCatalog` `#jamais-deux-listes`).
             new MainPhasePolicyCatalog(),
+            // task-74 — le vrai catalogue, pour la raison de la ligne au-dessus : le préfixe
+            // `deck_plan:` désigne désormais deux genres, et un double ferait vérifier une seconde
+            // liste ({@see ReactionPolicyCatalog} `#jamais-deux-listes`).
+            new ReactionPolicyCatalog(),
         );
     }
 }

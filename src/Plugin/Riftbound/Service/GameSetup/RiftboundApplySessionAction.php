@@ -14,7 +14,6 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -99,6 +98,12 @@ final readonly class RiftboundApplySessionAction
         // contre la MÊME liste que celle qu'un siège CPU consulte (`#jamais-deux-listes`). Deux
         // énumérations d'une permutation finiraient par ne plus offrir les mêmes rangs.
         private RiftboundOrderTriggersActions $orderActions,
+        // QUINZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié quatorze
+        // fois : c'est l'EXÉCUTEUR de la 338.1, et un siège CPU le traverse désormais aussi
+        // ({@see RiftboundReactionAction} `#un-seul-site`). Le recopier là-bas aurait donné deux
+        // façons de jouer une Reaction, ce que la stratégie du projet refuse — analyse, simulation
+        // et parties réelles ne se comparent que si elles traversent le même service.
+        private RiftboundReactionAction $reactionAction,
     ) {
     }
 
@@ -420,21 +425,15 @@ final readonly class RiftboundApplySessionAction
      * **338.1** — les deux gestes de la fenêtre de Reactions, depuis la task-12.
      *
      * <a id="fenetre"></a>
-     * ## Le même Process of Play, et c'est la seule façon correcte de l'écrire
+     * ## Le corps a déménagé dans `RiftboundReactionAction` (task-74), et il le fallait
      *
-     * 338.1.a.4 : « *The Card or Activated Ability will be added to the chain as a Pending Item,
-     * **following the steps of playing a card*** ». Jouer une Reaction n'est donc pas un chemin
-     * voisin de la 353 mais **le** chemin, appelé depuis un autre état — d'où `$this->playCard->
-     * play()` ici comme en Main Phase, avec l'offre filtrée par la 813.1.c.1
-     * (`RiftboundSeatOffer` `#filtre`).
-     *
-     * **Deux contrôles et pas un, comme en Main Phase, et ils ne disent pas la même chose.**
-     * `assertExecutable()` répond « ce moteur sait-il tout exécuter » (340.1) avant l'appartenance,
-     * pour la raison que `mainPhaseAction()` donne déjà : un `action_not_offered` sur une carte
-     * parfaitement payable laisserait croire au joueur que c'est son Rune Pool qui manque.
-     * `assertLegalReaction()` répond ensuite « était-elle offerte ici », et c'est là que
-     * `[Reaction]` tranche — avec `PlayCard::assertTiming()` derrière, qui refuse en
-     * `not_a_reaction` (338.1.a.2) quiconque contournerait la liste.
+     * Il était ici tant qu'**un seul** chemin exécutait ces identifiants : celui d'un humain. Un
+     * siège CPU en joue désormais aussi, et sa politique choisit dans la **même** liste
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\ReactionView} `#masquage`) — donc les deux
+     * portes traversent le même exécuteur, sous la doctrine que {@see RiftboundDiscretionaryAction}
+     * `#un-seul-site` a écrite pour la 410.1 à la task-07. Rien n'a changé de comportement ; le
+     * raisonnement complet (le Process of Play de la 338.1.a.4, les deux contrôles et ce qu'ils
+     * disent) vit avec le code, dans {@see RiftboundReactionAction} `#fenetre` et `#deux-controles`.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
@@ -446,48 +445,7 @@ final readonly class RiftboundApplySessionAction
         string $actionId,
         array $offer,
     ): TurnTaskOutcome {
-        if ($actionId === ChainProcess::PASS_PRIORITY) {
-            return $this->playCard->passPriority($board, $seat);
-        }
-
-        $play = RiftboundTurnActions::parsePlay($actionId);
-        if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
-        }
-
-        $this->seatOffer->assertLegalReaction($actionId, $offer);
-
-        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
-        $base = $offer['base'];
-
-        // 338.1.a — « *Play a Card **or Activated Ability** that is legally timed* ». La seconde
-        // moitié se dispatche APRÈS l'appartenance, comme en Main Phase et pour la même raison :
-        // `assertLegalReaction()` a déjà vérifié que la 813.1.c.2 l'y autorise.
-        $outcome = $this->activationIn($board, $seat, $actionId, $offer);
-
-        if ($outcome !== null) {
-            return $outcome;
-        }
-
-        // `assertLegalReaction()` n'a laissé passer que `pass` (traité plus haut), un `play:` et un
-        // `activate:` (traité juste au-dessus), donc `$play` ne peut plus être nul. Une
-        // `LogicException` plutôt qu'un refus : ce serait l'énumération et l'exécution qui auraient
-        // cessé d'être d'accord, pas un joueur en tort.
-        $play ??= throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.');
-
-        // 813.3.a — « *Playing **Units** with Reaction still has the inherent restrictions of
-        // playing Units without Reaction* » : la 355.2 s'y applique telle quelle, donc la Location
-        // traverse ici comme en Main Phase.
-        return $this->playCard->play(
-            $board,
-            $seat,
-            $play['instanceId'],
-            $base,
-            $play['destination'],
-            // 356.2.b.1 — voir `RiftboundTurnActions` `#troisieme-segment` : un coût additionnel
-            // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
-            $play['additionalCost'],
-        );
+        return $this->reactionAction->perform($board, $seat, $actionId, $offer);
     }
 
     /**
@@ -516,22 +474,13 @@ final readonly class RiftboundApplySessionAction
         string $actionId,
         array $offer,
     ): ?TurnTaskOutcome {
-        $activate = RiftboundTurnActions::parseActivate($actionId);
-
-        if ($activate === null) {
-            return null;
-        }
-
         /** @var list<RiftboundActivation> $activations */
         $activations = $offer['activations'] ?? [];
 
-        return $this->activateAction->activate(
-            $board,
-            $seat,
-            $activate['instanceId'],
-            $activate['abilityIndex'],
-            $activations,
-        );
+        // Le découpage de l'identifiant vit à côté de l'exécuteur depuis la task-74
+        // ({@see RiftboundActivateAction} `#une-seule-porte`) : trois fenêtres traduisent le même
+        // `activate:{instance}:{rang}`, et trois découpages finiraient par diverger sur le rang.
+        return $this->activateAction->fromActionId($board, $seat, $actionId, $activations);
     }
 
     /**

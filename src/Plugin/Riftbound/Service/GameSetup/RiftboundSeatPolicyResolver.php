@@ -25,6 +25,8 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
@@ -147,6 +149,9 @@ final readonly class RiftboundSeatPolicyResolver
         // task-69 — ce qu'un nom de politique de Main Phase veut dire, décidé par une seule classe
         // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#pourquoi-un-prefixe`).
         private MainPhasePolicyCatalog $mainPhases,
+        // task-74 — ce qu'un nom de politique de Reaction veut dire, décidé par une seule classe
+        // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#un-prefixe-deux-genres`).
+        private ReactionPolicyCatalog $reactions,
     ) {
     }
 
@@ -175,6 +180,13 @@ final readonly class RiftboundSeatPolicyResolver
                 ?? $this->profile(new UnplayableFirstTurnPolicy(), mainPhase: $mainPhase);
         }
 
+        $reaction = $this->reactionIn($behaviour);
+        if ($reaction !== null) {
+            // task-74 — le MÊME préfixe, un second genre qui varie (`#un-prefixe-deux-genres`).
+            return $this->fromPlan($deck, $onThePlay, reaction: $reaction)
+                ?? $this->profile(new UnplayableFirstTurnPolicy(), reaction: $reaction);
+        }
+
         if ($behaviour !== self::DEFAULT) {
             // Tout le reste est une politique nommée, et une seule classe décide de ce qu'un nom
             // veut dire — sans quoi une mesure stockée et une ligne de commande pourraient ne pas
@@ -200,6 +212,7 @@ final readonly class RiftboundSeatPolicyResolver
         ?string $planSlug = null,
         ?string $planVersion = null,
         ?MainPhasePolicy $mainPhase = null,
+        ?ReactionPolicy $reaction = null,
     ): ResolvedSeatProfile {
         return new ResolvedSeatProfile(
             mulligan: $mulligan,
@@ -212,7 +225,11 @@ final readonly class RiftboundSeatPolicyResolver
             // et l'[ADR 0044](../../../../../docs/adr/0044-le-defaut-de-main-phase-active.md).
             mainPhase: $mainPhase ?? OrderedMainPhasePolicy::activateBeforeMove(),
             payment: new MostRunesReadyPolicy(),
-            reaction: new PassAlwaysPolicy(),
+            // 338.1 — `null` **est** le défaut, écrit ici comme celui de la Main Phase : un
+            // `deck_plan` nu et le `deck_plan:pass_always` qui nomme la même doivent rendre
+            // exactement le même profil, sans quoi les deux relevés ne seraient pas comparables.
+            // Le défaut reste l'aveu ({@see PassAlwaysPolicy} `#aveu`, ⚖️ n°4 de la task-74).
+            reaction: $reaction ?? new PassAlwaysPolicy(),
             showdown: new PassFocusAlwaysPolicy(),
             target: new FirstLegalTargetPolicy(),
             choice: new FirstCardInHandPolicy(),
@@ -242,8 +259,12 @@ final readonly class RiftboundSeatPolicyResolver
      * **Les trois rendent `null` en entier**, jamais une identité sans politique : un journal qui
      * citerait un plan qu'aucune décision n'a suivi serait pire que muet.
      */
-    private function fromPlan(?Deck $deck, bool $onThePlay, ?MainPhasePolicy $mainPhase = null): ?ResolvedSeatProfile
-    {
+    private function fromPlan(
+        ?Deck $deck,
+        bool $onThePlay,
+        ?MainPhasePolicy $mainPhase = null,
+        ?ReactionPolicy $reaction = null,
+    ): ?ResolvedSeatProfile {
         $name = $deck?->getName();
         if ($deck === null || $name === null) {
             return null;
@@ -262,7 +283,7 @@ final readonly class RiftboundSeatPolicyResolver
 
         // Le slug et la version viennent du playbook **que cette politique a lu**, pas d'une
         // seconde recherche : voir `ResolvedSeatProfile` `#ensemble`.
-        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version, $mainPhase);
+        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version, $mainPhase, $reaction);
     }
 
     /**
@@ -281,6 +302,38 @@ final readonly class RiftboundSeatPolicyResolver
         }
 
         return $this->mainPhases->fromName(substr($behaviour, strlen(self::PLAN)));
+    }
+
+    /**
+     * La politique de **Reaction** que ce `behaviour` nomme, ou `null` s'il n'en nomme aucune.
+     *
+     * <a id="un-prefixe-deux-genres"></a>
+     * ## Un seul préfixe, deux genres, et deux listes fermées
+     *
+     * `deck_plan:{nom}` désignait la politique de Main Phase depuis la task-69 ; il en désigne
+     * désormais **deux genres**, chacun avec son catalogue. Ce n'est pas une ambiguïté mais une
+     * **union de deux vocabulaires disjoints** : `MainPhasePolicyCatalog` et
+     * {@see ReactionPolicyCatalog} ne partagent aucun nom, et `RiftboundSessionSetup::
+     * seatBehaviours()` publie les deux listes bout à bout — donc un nom appartient à un genre et à
+     * un seul, ce qu'un test tient.
+     *
+     * **Le préfixe n'est pas dédoublé** (`deck_plan:reaction:{nom}` a été écarté) pour la raison
+     * qui l'a fait naître : `game_session_seats.behaviour` porte **une** chaîne, et un second
+     * segment obligerait tout lecteur à savoir de quel genre parle un nom avant de le résoudre.
+     * L'ordre de lecture — Main Phase puis Reaction — est celui de leur arrivée, et il est sans
+     * conséquence tant que les deux listes restent disjointes.
+     *
+     * **Un préfixe sans suffixe résoluble rend `null`**, et l'appelant retombe alors sur la branche
+     * des politiques nommées, qui **lève** — `deck_plan:bogus` est un refus bruyant et jamais un
+     * repli sur le défaut.
+     */
+    private function reactionIn(string $behaviour): ?ReactionPolicy
+    {
+        if (!str_starts_with($behaviour, self::PLAN)) {
+            return null;
+        }
+
+        return $this->reactions->fromName(substr($behaviour, strlen(self::PLAN)));
     }
 
     private function chainPolicy(Deck $deck, PlaybookEntry $entry): ?MulliganPolicy

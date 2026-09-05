@@ -5,30 +5,38 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Reaction;
 
 /**
- * **Passer, toujours** — la politique de Reaction d'un siège CPU.
+ * **Passer, toujours** — la politique de Reaction par défaut d'un siège CPU (338.1.b).
  *
  * <a id="aveu"></a>
- * ## Un aveu nommé, pas une stratégie
+ * ## Un aveu nommé, et il a changé de nature le 2026-09-05
  *
- * Ce n'est pas « la machine a jugé qu'il valait mieux ne pas répondre », c'est « la machine ne sait
- * pas répondre ». Un nom explicite dans `session_decisions.decided_by` est ce qui empêche une
- * mesure future de comparer cette absence de stratégie à une vraie.
+ * Elle avouait « *la machine ne sait pas répondre* » : {@see ReactionPolicy} `#deux-choix` ne
+ * portait pas de vue, donc il n'y avait rien à regarder et cette classe était la **seule valeur
+ * exprimable**. Ce n'est plus vrai. La vue existe, {@see FirstReactionPolicy} joue, et
+ * `BestScoreReactionPolicy` note — donc ce que cette classe avoue désormais est **plus étroit et
+ * plus honnête** : *ce siège rend la parole sans regarder ce qu'il tient*.
  *
- * **Elle avait un jumeau en Main Phase, `never_plays_a_card`, et il a disparu à la task-07** : une
- * politique nommée y répond désormais (`FirstPlayThenFirstMovePolicy`). Celle-ci reste, et la
- * différence est le critère — un aveu se retire quand ce qu'il avoue cesse d'être vrai, pas quand
- * il devient gênant. Une machine ne sait toujours pas *choisir* une Reaction ; elle sait, depuis la
- * task-12, qu'elle en avait (`alternatives` porte celles qu'elle a déclinées).
+ * **Elle reste le défaut, et sur un chiffre** (⚖️ n°4 de la task-74) : ce dépôt ne change un défaut
+ * que lorsqu'une politique qui joue bat l'aveu sur les **deux** paires de mesure, la règle de
+ * l'[ADR 0044](../../../../../../docs/adr/0044-le-defaut-de-main-phase-active.md). La mesure est
+ * publiée dans `docs/tasks/task-74-un-siege-cpu-qui-reagit.md#mesures`, et le défaut n'a pas bougé.
  *
- * Elle est écrite dans le commit qui ouvre la fenêtre, parce qu'une fenêtre sans répondeur bloque
- * la première partie CPU qui l'atteint — et un sort joué par un humain contre une machine
- * l'atteint immédiatement.
+ * <a id="ce-quelle-ne-fait-pas-perdre"></a>
+ * ## Ce qu'elle fait perdre est MESURÉ, et ce n'était pas « rien »
  *
- * **Ce qu'elle ne fait pas perdre** : rien, aujourd'hui. Le seul geste qu'un siège pourrait
- * préférer dans cette fenêtre est de jouer une carte `[Reaction]`, et les trois sorts jouables du
- * corpus n'ont aucun effet qui vaille la peine d'être joué en réponse plutôt qu'à son tour — ils
- * piochent. Le jour où un `counter` (351.2) sera exécutable, passer deviendra un vrai choix, et
- * cette politique deviendra un vrai défaut discutable.
+ * La version précédente écrivait : « *rien, aujourd'hui […] les trois sorts jouables du corpus
+ * n'ont aucun effet qui vaille la peine d'être joué en réponse — ils piochent* ». La phrase était
+ * datée du corpus de la task-12 et a cessé d'être vraie : **huit** cartes `[Reaction]` compilent, et
+ * `Discipline` (ogn-058-298) donne `+2 [M]` **puis** pioche, ce qui est exactement un geste qu'on
+ * préfère prendre en réponse.
+ *
+ * Ce qu'elle fait perdre est donc un nombre, pas une opinion — et c'est un nombre **petit** : sur la
+ * paire de mesure, 3 fenêtres sur 632 offrent autre chose que la passe. C'est le dénominateur de la
+ * task-74, publié avec elle.
+ *
+ * **Le jour où un `counter` (351.2) sera exécutable** — il l'est depuis la task-72 —, passer devient
+ * un vrai choix. Il l'est : `Wind Wall` (ogn-064-298) est jouable, et **aucune liste du corpus ne la
+ * porte**, donc aucun siège CPU du corpus ne contre. C'est une borne du corpus, pas du moteur.
  */
 final readonly class PassAlwaysPolicy implements ReactionPolicy
 {
@@ -39,9 +47,16 @@ final readonly class PassAlwaysPolicy implements ReactionPolicy
         return self::NAME;
     }
 
-    /** Voir `#aveu` — 338.1.b, la seconde moitié de l'étape Execute, et la seule qu'on sache prendre. */
-    public function passes(): bool
+    /**
+     * Voir `#aveu` — 338.1.b, la seconde moitié de l'étape Execute.
+     *
+     * **La vue est reçue et n'est pas lue**, et c'est ce qui fait de cette classe un aveu plutôt
+     * qu'une stratégie : elle ne dit pas « j'ai regardé et rien ne valait la peine », elle dit
+     * « je passe ». Le journal, lui, consigne ce qu'elle a **décliné** dans ses `alternatives`,
+     * donc l'aveu reste chiffrable après coup.
+     */
+    public function choose(ReactionView $view): ?string
     {
-        return true;
+        return null;
     }
 }

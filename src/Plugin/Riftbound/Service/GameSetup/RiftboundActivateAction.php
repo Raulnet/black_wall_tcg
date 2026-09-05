@@ -50,6 +50,46 @@ final readonly class RiftboundActivateAction
     }
 
     /**
+     * **L'activation que cet identifiant désigne**, ou `null` quand il n'en désigne aucune.
+     *
+     * <a id="une-seule-porte"></a>
+     * ## Un seul dispatcheur pour les trois fenêtres
+     *
+     * La Main Phase (410.1), l'étape Execute (338.1.a) et le Showdown (347.1) offrent toutes les
+     * trois « *Play a Card **or Activated Ability*** », et les trois doivent traduire le même
+     * `activate:{instance}:{rang}` en le même appel. Le parseur vit donc **à côté de l'exécuteur**
+     * plutôt que recopié chez chaque appelant : c'est la stance de `#jamais-deux-listes` appliquée à
+     * une traduction — trois découpages du même identifiant finiraient par diverger sur le rang.
+     *
+     * Rend `null` quand l'identifiant n'est pas une activation — l'appelant enchaîne alors sur son
+     * `play:`.
+     *
+     * @param list<RiftboundActivation> $activations 377/381 — l'offre déjà construite, jamais recalculée
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function fromActionId(
+        Boardgame $board,
+        int $seatIndex,
+        string $actionId,
+        array $activations,
+    ): ?TurnTaskOutcome {
+        $activate = RiftboundTurnActions::parseActivate($actionId);
+
+        if ($activate === null) {
+            return null;
+        }
+
+        return $this->activate(
+            $board,
+            $seatIndex,
+            $activate['instanceId'],
+            $activate['abilityIndex'],
+            $activations,
+        );
+    }
+
+    /**
      * @param list<RiftboundActivation> $activations 377/381 — l'offre déjà construite, jamais recalculée
      *
      * @throws TurnRuleViolationException
