@@ -223,7 +223,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
         'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
         'sfd-215-221' => 'unsupported_effect:reveal',     // Ravenbloom Conservatory — « reveal the top card »
-        'sfd-126-221' => 'trigger_subject_unknown:any/unrecorded', // Loyal Pup — « when you defend at a battlefield »
+        // Task-71 (schéma 2.155) : « *when you defend AT A BATTLEFIELD* ». Son lieu est
+        // désormais LU par la grammaire (`location: battlefield`), donc elle a changé de CAMP —
+        // ce n'était plus un trou de pipeline mais une limite de ce moteur, et les deux
+        // compteurs de `EffectCompilationRefusal` `#plus-total` disent lequel.
+        'sfd-126-221' => 'unsupported_trigger:location:battlefield', // Loyal Pup
     ];
 
     /** Voir `#liste` — la mesure, pas une déclaration. */

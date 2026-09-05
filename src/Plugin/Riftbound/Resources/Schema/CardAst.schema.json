@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.154"
+                "2.155"
             ]
         },
         "cardId": {
@@ -3798,7 +3798,8 @@
             "required": [
                 "object",
                 "filter",
-                "location"
+                "location",
+                "direction"
             ],
             "$comment": "WHAT a trigger is about, and WHERE - schema 2.150. The vocabulary is the rulebook's, not an invention: rule 383.4.a defines Play Effects as Triggered Abilities 'whose Condition includes THE PERMANENT THAT HAS THE PLAY EFFECT being played to the board' and 383.4.a.4 states the contrast outright - 'Abilities that trigger when ANOTHER object is played are not considered Play Effects.' That sentence is this node: 'self' versus everything else. 383.4.b (Targeting), 383.4.c (Conquer) and 383.4.d (Hold) repeat the split in their own words, and 383.4.g then has cards INSTRUCT a player to 'activate the conquer effects of units here', so naming a trigger's category is something the game asks for rather than an analysis convenience. The category itself is deliberately NOT stored: it is a function of `events` plus this node, and a derived fact kept beside the facts it derives from is how the two drift apart.",
             "properties": {
@@ -3828,9 +3829,23 @@
                     "enum": [
                         "any",
                         "here",
+                        "battlefield",
+                        "other_battlefield",
                         "unrecorded"
                     ],
-                    "$comment": "'here' is rule 359.3.f.1's: 'here' is named there among the words by which 'information used by abilities is referenced FROM THE SOURCE of those abilities'. It is a separate question from `object`, and a load-bearing one - Grove of the God-Willow (ogn-280-298, 'When you hold here') fired once per battlefield held instead of once, because the node carried no locality at all. 'any' means no place was stated; 'unrecorded' means one was and this grammar does not represent it (a move destination, 'at a battlefield', 'from a location'), journaled at the same site as an unrecorded object."
+                    "$comment": "'here' is rule 359.3.f.1's: 'here' is named there among the words by which 'information used by abilities is referenced FROM THE SOURCE of those abilities'. It is a separate question from `object`, and a load-bearing one - Grove of the God-Willow (ogn-280-298, 'When you hold here') fired once per battlefield held instead of once, because the node carried no locality at all. 'any' means no place was stated. 'battlefield' (141.1.a.1) is ANY Battlefield and 'other_battlefield' one that is not the source's, read relatively to the source per 740.1.a - both added in schema 2.155 out of the corpus census of the discard site TriggerClauseParser::subjectRestriction, where 'to a battlefield' alone was 16 cards. 'unrecorded' still means a place was stated and this grammar does not represent it ('from a location', 'a battlefield you control', 'the play area'), journaled at the same site as an unrecorded object. There is NO 'base' value and its absence is measured, not forgotten: no trigger clause of the corpus names a Base - every corpus line printing 'base' beside a trigger puts it in the EFFECT, which this node never reads."
+                },
+                "direction": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "to",
+                        "from",
+                        null
+                    ],
+                    "$comment": "Which SENSE the place has, schema 2.155. Only `move_completed` (453) has a place with a sense, and it is the whole difference between Ribbon Dancer ('When I move TO a battlefield') and Harpoon Squad sfd-137-221 ('When I move FROM a battlefield'), which emitted identical nodes before this field - the same defect `subject` itself was added to remove, one level down. Null is a genuine answer and the common one: 'at a battlefield' (Loyal Pup sfd-126-221) states a place where no move happens, and every trigger with no place at all has no direction either. Required rather than optional for the reason `subject` is: an absent field would make an old artifact and a directionless one look alike. It is deliberately NOT folded into `location` as to_battlefield/from_battlefield, which would have had nothing to say about the 'at' case and would have multiplied the place vocabulary by the sense vocabulary."
                 }
             }
         },

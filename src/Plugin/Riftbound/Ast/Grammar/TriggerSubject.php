@@ -71,6 +71,27 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * `report-gaps` counts what is still lost instead of the corpus looking
  * finished.
  *
+ * THE PLACE IS A CLOSED VOCABULARY SINCE SCHEMA 2.155, AND IT CARRIES A DIRECTION.
+ * `location` had three values, of which `unrecorded` covered every place that was not
+ * the bare "here" - and the corpus census (94 discards over 46 distinct leftovers,
+ * `TriggerClauseParser::subjectRestriction`) showed the biggest single idiom in it was
+ * "to a battlefield", 16 cards. `battlefield` (141.1.a.1) and `other_battlefield`
+ * (740.1.a, read relatively to the source) are those places named.
+ *
+ * `direction` is beside them and not inside them, because the two questions are
+ * independent: `move_completed` (453) is the one event whose place has a SENSE, and
+ * "When I move TO a battlefield" (Ribbon Dancer) and "When I move FROM a battlefield"
+ * (Harpoon Squad sfd-137-221) are the same place with opposite meanings. Folding the
+ * sense into the place would have needed `to_battlefield`/`from_battlefield` and would
+ * have said nothing about "at a battlefield" (Loyal Pup sfd-126-221), where no move
+ * happens at all and the honest answer is `null`.
+ *
+ * `base` IS DELIBERATELY ABSENT, and it is a measurement rather than an omission: the
+ * cadrage named it, and NO trigger clause of the corpus names a Base. The 29 corpus
+ * lines that print "base" beside a trigger all put it in the EFFECT ("...move an enemy
+ * unit to its base"), which no `TriggerNode.subject` ever reads. A value with zero
+ * occupants is a branch no artifact takes and no test can hold honestly.
+ *
  * WHY THE VOCABULARY IS INLINE IN THE SCHEMA AND NOT IN Resources/Knowledge/.
  * The closed dictionaries hold the GAME's named mechanics - events, effects,
  * keywords, tags - each entry a thing a card can print. `self`/`any`/
@@ -103,34 +124,86 @@ final class TriggerSubject
     public const LOCATION_UNRECORDED = 'unrecorded';
 
     /**
+     * ANY Battlefield (141.1.a.1) - "to/at/from a battlefield". Distinct from `here`, which is
+     * the source's own Location (359.3.f.1): "When I move to a battlefield" counts a move to a
+     * place the source had nothing to do with a moment earlier.
+     */
+    public const LOCATION_BATTLEFIELD = 'battlefield';
+
+    /**
+     * "a battlefield OTHER THAN MINE" (Volibear, Imposing ogn-158-298) - read RELATIVELY TO THE
+     * SOURCE, which is 740.1.a's rule for every filter a card prints about itself. It is a
+     * separate value rather than `battlefield` plus a flag because the two select disjoint sets
+     * of occurrences and an engine comparing them must not be able to confuse one for the other.
+     */
+    public const LOCATION_OTHER_BATTLEFIELD = 'other_battlefield';
+
+    /** The place is the move's DESTINATION - "move TO a battlefield". */
+    public const DIRECTION_TO = 'to';
+
+    /** The place is the move's ORIGIN - "move FROM a battlefield". */
+    public const DIRECTION_FROM = 'from';
+
+    /**
      * The event happened to the source itself ("When you play me", "When I attack").
      *
-     * @return array{object: string, filter: null, location: string}
+     * @return array{object: string, filter: null, location: string, direction: string|null}
      */
-    public static function self(string $location = self::LOCATION_ANY): array
-    {
-        return ['object' => self::OBJECT_SELF, 'filter' => null, 'location' => $location];
+    public static function self(
+        string $location = self::LOCATION_ANY,
+        ?string $direction = null,
+    ): array {
+        return self::node(self::OBJECT_SELF, null, $location, $direction);
     }
 
     /**
      * Nothing restricts which occurrence of the event matters ("When you conquer").
      *
-     * @return array{object: string, filter: null, location: string}
+     * @return array{object: string, filter: null, location: string, direction: string|null}
      */
-    public static function any(string $location = self::LOCATION_ANY): array
-    {
-        return ['object' => self::OBJECT_ANY, 'filter' => null, 'location' => $location];
+    public static function any(
+        string $location = self::LOCATION_ANY,
+        ?string $direction = null,
+    ): array {
+        return self::node(self::OBJECT_ANY, null, $location, $direction);
     }
 
     /**
      * The event's object is restricted, and the restriction is a TargetNode.
      *
      * @param array<string, mixed> $filter a TargetNode-shaped array
-     * @return array{object: string, filter: array<string, mixed>, location: string}
+     * @return array{object: string, filter: array<string, mixed>, location: string, direction: string|null}
      */
-    public static function filtered(array $filter, string $location = self::LOCATION_ANY): array
-    {
-        return ['object' => self::OBJECT_FILTERED, 'filter' => $filter, 'location' => $location];
+    public static function filtered(
+        array $filter,
+        string $location = self::LOCATION_ANY,
+        ?string $direction = null,
+    ): array {
+        return self::node(self::OBJECT_FILTERED, $filter, $location, $direction);
+    }
+
+    /**
+     * The single assembly point of a `TriggerSubjectNode`, so that a field added to the schema
+     * reaches every shape at once - the `'kind' => '...'` synchronisation that docs/CARDAST.md
+     * §4 demands, made structural instead of being a grep.
+     *
+     * @template T of array<string, mixed>|null
+     *
+     * @param T $filter
+     * @return array{object: string, filter: T, location: string, direction: string|null}
+     */
+    private static function node(
+        string $object,
+        ?array $filter,
+        string $location,
+        ?string $direction,
+    ): array {
+        return [
+            'object' => $object,
+            'filter' => $filter,
+            'location' => $location,
+            'direction' => $direction,
+        ];
     }
 
     /**
@@ -142,24 +215,29 @@ final class TriggerSubject
      * what it happened to, so it yields `any` rather than pretending the player is the object.
      *
      * @param array<string, mixed>|null $reference a ReferenceNode- or TargetNode-shaped array
-     * @return array{object: string, filter: array<string, mixed>|null, location: string}
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
      */
-    public static function fromReference(?array $reference, string $location = self::LOCATION_ANY): array
-    {
+    public static function fromReference(
+        ?array $reference,
+        string $location = self::LOCATION_ANY,
+        ?string $direction = null,
+    ): array {
         if ($reference === null) {
-            return self::any($location);
+            return self::any($location, $direction);
         }
 
         if (!array_key_exists('filter', $reference)) {
-            return ($reference['role'] ?? null) === 'self' ? self::self($location) : self::any($location);
+            return ($reference['role'] ?? null) === 'self'
+                ? self::self($location, $direction)
+                : self::any($location, $direction);
         }
 
         $inner = $reference['reference'] ?? null;
         if (is_array($inner) && ($inner['role'] ?? null) === 'self' && ($reference['determiner'] ?? null) === 'self') {
-            return self::self($location);
+            return self::self($location, $direction);
         }
 
-        return self::filtered($reference, $location);
+        return self::filtered($reference, $location, $direction);
     }
 
     /**
@@ -173,20 +251,24 @@ final class TriggerSubject
      * a `matches_filter` ConditionNode in `filters[]`. `filtered` still means "represented";
      * `filter: null` says where to look.
      *
-     * @return array{object: string, filter: null, location: string}
+     * @return array{object: string, filter: null, location: string, direction: string|null}
      */
-    public static function filteredByConditions(string $location = self::LOCATION_ANY): array
-    {
-        return ['object' => self::OBJECT_FILTERED, 'filter' => null, 'location' => $location];
+    public static function filteredByConditions(
+        string $location = self::LOCATION_ANY,
+        ?string $direction = null,
+    ): array {
+        return self::node(self::OBJECT_FILTERED, null, $location, $direction);
     }
 
     /**
      * A restriction exists in the printed text and this grammar does not represent it.
      *
-     * @return array{object: string, filter: null, location: string}
+     * @return array{object: string, filter: null, location: string, direction: string|null}
      */
-    public static function unrecorded(string $location = self::LOCATION_UNRECORDED): array
-    {
-        return ['object' => self::OBJECT_UNRECORDED, 'filter' => null, 'location' => $location];
+    public static function unrecorded(
+        string $location = self::LOCATION_UNRECORDED,
+        ?string $direction = null,
+    ): array {
+        return self::node(self::OBJECT_UNRECORDED, null, $location, $direction);
     }
 }

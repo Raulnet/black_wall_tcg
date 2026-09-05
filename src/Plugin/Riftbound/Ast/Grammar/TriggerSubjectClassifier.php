@@ -70,6 +70,39 @@ final class TriggerSubjectClassifier
      */
     private const PLACE_WORDS = ['here', 'battlefield zone', 'location', 'the play area'];
 
+    /**
+     * The place phrases this grammar READS, canonical token by canonical token, longest first.
+     *
+     * EVERY ENTRY IS A MEASURED LEFTOVER, NEVER A GUESS. The corpus was regenerated with the
+     * discard site keyed by phrase, giving 46 distinct leftovers over 94 cards; these are the
+     * six that name a Location and nothing else. The canonical forms are the tokenizer's own
+     * and could not have been written from the printed text: "a battlefield" lexes as the TWO
+     * tokens `a` + `battlefield zone`, "face down" as `facedown zone`, "the board" as
+     * `the play area` - docs/CARDAST.md §2's first rule, paid for again here.
+     *
+     * ORDER IS SIGNIFICANT AND THE LONGEST MUST COME FIRST: "to a battlefield other than mine"
+     * ends with "to a battlefield", so testing the short form first would answer `battlefield`
+     * to a card that says the opposite (Volibear, Imposing ogn-158-298 draws on a move to a
+     * battlefield that is NOT its own).
+     *
+     * WHAT IS NOT HERE IS AS MEASURED AS WHAT IS. `from a location` (Lillia unl-082-219),
+     * `a battlefield you control` (Nine-Tailed Fox ×3), `the play area` (Treasure Trove) and
+     * `to a player's` (Ripper's Bay) each name a place this vocabulary cannot say, so they stay
+     * `unrecorded` and stay journaled - §2's "consuming without representing is worse than
+     * leaving it visible" is the whole reason this table is short.
+     *
+     * @var list<array{0: list<string>, 1: string, 2: string|null}> phrase, location, direction
+     */
+    private const PLACE_PHRASES = [
+        [['to', 'a', 'battlefield zone', 'other', 'than', 'mine'],
+            TriggerSubject::LOCATION_OTHER_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
+        [['to', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
+        [['from', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_FROM],
+        [['at', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, null],
+        [['from', 'my', 'location'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
+        [['from', 'here'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
+    ];
+
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
         private readonly ?AstDiscardJournal $journal = null,
@@ -81,41 +114,45 @@ final class TriggerSubjectClassifier
      *        `TriggerSubjectParser` returns it - the clause's grammatical subject
      * @param list<string> $leftoverCanonical the clause's words after subject+verb, canonical
      * @param list<string> $leftoverRaw       the same span's surface words, for the journal sample
-     * @return array{object: string, filter: array<string, mixed>|null, location: string}
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
      */
     public function classify(array $subject, array $leftoverCanonical, array $leftoverRaw): array
     {
-        [$words, $location] = $this->stripLocality($leftoverCanonical);
+        // A NAMED PLACE IS ONLY PEELED OFF IF WHAT REMAINS STILL READS AS AN OBJECT, and the
+        // corpus taught this the expensive way: `Pyke, Returned` (unl-145-219) says "When an
+        // enemy unit dies WHILE I'M AT A BATTLEFIELD", where "at a battlefield" is a condition
+        // on the SOURCE (383.2.a.1) and not the place the death happened. Peeled unconditionally,
+        // it left "while i'm", which reads as no object at all - so the card lost a subject it
+        // already had ("an enemy unit") AND gained a place it never stated. Four artifacts moved
+        // that way before this guard, in the direction docs/CARDAST.md §2 calls the worst one:
+        // confident and wrong, with the compteur going the right way.
+        $named = $this->namedPlace($leftoverCanonical);
+        if ($named !== null) {
+            $read = $this->readObject($named[0], $named[1], $named[2], $subject, $leftoverRaw);
+            if ($read !== null) {
+                return $read;
+            }
+        }
+
+        [$words, $location, $direction] = $this->stripLocality($leftoverCanonical);
 
         if ($this->namesAPlace($words)) {
             // A place this pass cannot read survives inside the span. Say so, and fall back
             // to the subject for the OBJECT rather than lose both halves at once.
             $this->journalDiscard($leftoverRaw);
             $location = TriggerSubject::LOCATION_UNRECORDED;
+            $direction = null;
             $words = [];
         }
 
-        if ($words === []) {
-            return $this->fromClauseSubject($subject, $location);
-        }
-
-        if (count($words) === 1 && in_array($words[0], self::SELF_WORDS, true)) {
-            return TriggerSubject::self($location);
-        }
-
-        $match = $this->targetParser->parse($words);
-        if ($match !== null && $match['consumed'] === count($words)) {
-            return TriggerSubject::filtered($match['target'], $location);
-        }
-
-        $costRestricted = $this->costRestrictedObject($words, $leftoverRaw);
-        if ($costRestricted !== null) {
-            return TriggerSubject::filtered($costRestricted, $location);
+        $read = $this->readObject($words, $location, $direction, $subject, $leftoverRaw);
+        if ($read !== null) {
+            return $read;
         }
 
         $this->journalDiscard($leftoverRaw);
 
-        return TriggerSubject::unrecorded($location);
+        return TriggerSubject::unrecorded($location, $direction);
     }
 
     /**
@@ -192,35 +229,103 @@ final class TriggerSubjectClassifier
      * conquered, never which battlefield.
      *
      * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
-     * @return array{object: string, filter: array<string, mixed>|null, location: string}
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
      */
-    private function fromClauseSubject(array $subject, string $location): array
+    private function fromClauseSubject(array $subject, string $location, ?string $direction): array
     {
         // Delegated rather than re-implemented: the replacement-ability family asks the very
         // same question of its own `reference`, and a second copy of this rule is precisely
         // the mistake TriggerSubjectParser made against TargetPhraseParser once already.
-        return TriggerSubject::fromReference($subject['value'], $location);
+        return TriggerSubject::fromReference($subject['value'], $location, $direction);
     }
 
     /**
+     * Peels the PLACE off the span, leaving the words that name the object.
+     *
+     * The bare "here" keeps the two positions it always had (leading and trailing); the named
+     * places of `PLACE_PHRASES` are read at the END only, which is where every measured
+     * occurrence sits - "When you [Stun] an enemy unit AT A BATTLEFIELD", "When I move TO A
+     * BATTLEFIELD". Reading them anywhere would let a place inside an object phrase be torn out
+     * of it, which is the widening `TargetPhraseParser`'s bare-`here` skip already paid 77 cards
+     * for once.
+     *
      * @param list<string> $words
-     * @return array{0: list<string>, 1: string}
+     * @return array{0: list<string>, 1: string, 2: string|null}
      */
     private function stripLocality(array $words): array
     {
         if ($words !== [] && $words[count($words) - 1] === 'here') {
             array_pop($words);
 
-            return [$words, TriggerSubject::LOCATION_HERE];
+            return [$words, TriggerSubject::LOCATION_HERE, null];
         }
 
         if (($words[0] ?? null) === 'here') {
             array_shift($words);
 
-            return [$words, TriggerSubject::LOCATION_HERE];
+            return [$words, TriggerSubject::LOCATION_HERE, null];
         }
 
-        return [$words, TriggerSubject::LOCATION_ANY];
+        return [$words, TriggerSubject::LOCATION_ANY, null];
+    }
+
+    /**
+     * The place phrase `PLACE_PHRASES` recognises at the END of the span, with the words left
+     * in front of it - or `null` when the span names none of them.
+     *
+     * @param list<string> $words
+     * @return array{0: list<string>, 1: string, 2: string|null}|null
+     */
+    private function namedPlace(array $words): ?array
+    {
+        foreach (self::PLACE_PHRASES as [$phrase, $location, $direction]) {
+            $at = count($words) - count($phrase);
+            if ($at >= 0 && array_slice($words, $at) === $phrase) {
+                return [array_slice($words, 0, $at), $location, $direction];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The OBJECT half, or `null` when these words name none this grammar can read.
+     *
+     * Shared by the named-place path and the bare-`here` one so that a place cannot change what
+     * counts as a readable object - `#jamais-deux-listes` applied to a predicate: two copies of
+     * "does this phrase name an object" would be two answers to hold in agreement, and the whole
+     * point of the guard above is that they agree.
+     *
+     * @param list<string> $words
+     * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
+     * @param list<string> $raw
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}|null
+     */
+    private function readObject(
+        array $words,
+        string $location,
+        ?string $direction,
+        array $subject,
+        array $raw,
+    ): ?array {
+        if ($words === []) {
+            return $this->fromClauseSubject($subject, $location, $direction);
+        }
+
+        if (count($words) === 1 && in_array($words[0], self::SELF_WORDS, true)) {
+            return TriggerSubject::self($location, $direction);
+        }
+
+        $match = $this->targetParser->parse($words);
+        if ($match !== null && $match['consumed'] === count($words)) {
+            return TriggerSubject::filtered($match['target'], $location, $direction);
+        }
+
+        $costRestricted = $this->costRestrictedObject($words, $raw);
+
+        return $costRestricted !== null
+            ? TriggerSubject::filtered($costRestricted, $location, $direction)
+            : null;
     }
 
     /** @param list<string> $words */
