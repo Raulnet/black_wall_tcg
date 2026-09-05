@@ -38,7 +38,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | tableau-de-mesure | 2 359 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | date | 1 867 | une date `AAAA-MM-JJ` |
 | millier | 1 206 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 013 | un nombre hors de toute plage du règlement, sans preuve |
+| pas-un-numero-du-reglement | 1 014 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 45 | un pourcentage |

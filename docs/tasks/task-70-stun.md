@@ -261,7 +261,12 @@ Lux/Garen. La remontée « un plateau pré-monté pour `order_triggers` » reste
   (`grep` : aucune occurrence dans `src/`) ;
 - **un correctif de moteur a été livré en plus des trois tranches** (`#un-gel-trouve-par-la-mesure`).
   Il n'était pas au cadrage, et il n'était pas évitable : sans lui la T3 ne pouvait pas être prise ;
-- **`ADR 0044` est devenu `ADR 0045`** — le numéro a été pris par la task-69 pendant la tranche.
+- **`ADR 0044` est devenu `ADR 0045`** — le numéro a été pris par la task-69 pendant la tranche ;
+- **la suite e2e NAVIGATEUR n'a PAS été jouée**, et c'est un trou nommé plutôt qu'un vert supposé :
+  `make db-e2e` est vert (les **8** scénarios montés, 630 pas), mais `make js-install` n'a jamais
+  démarré son conteneur `node` dans ce worktree, donc ni `make js-e2e` ni `make js-e2e-full` n'ont
+  tourné. Ce que la task change côté navigateur est **une clef de plus** dans une description
+  d'unité (`stunned`), qu'aucun `expect` ne lit — mais ça reste à confirmer par un passage réel.
 
 ## Hors périmètre — inchangé
 
