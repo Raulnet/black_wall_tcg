@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -326,6 +326,13 @@ deck-remeasure: ## Re-measure the deck-analysis values published in the document
 # `defined: false` / `category: UNRESOLVED` et ne réécrit jamais une entrée existante.
 keywords-discover: ## Report the corpus' bracketed terms (ARGS=--write to append the unknown ones)
 	docker compose exec php php bin/console riftbound:keywords:discover $(ARGS)
+
+## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
+# Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE
+# une forme longue déjà imprimée, et rien ne l'annonçait non plus. Pas de --write — le terme est
+# déjà au dictionnaire, c'est la GRAMMAIRE qui doit le lire, et elle ne s'écrit pas d'ici.
+keywords-long-forms: ## Report the cards writing a keyword's definition without the keyword
+	docker compose exec php php bin/console riftbound:keywords:long-forms $(ARGS)
 
 ## kpi-coverage: Which closed-vocabulary mechanics no KPI payload ever mentions
 # The seam between the CardAst and the KPI, which had no guard: an artifact can represent a
