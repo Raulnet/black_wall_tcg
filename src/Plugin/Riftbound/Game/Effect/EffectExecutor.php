@@ -410,6 +410,15 @@ final readonly class EffectExecutor
             // nomme (« *my controller* »), et c'est déjà l'argument que reçoit cette méthode.
             ExecutableEffect::GainXp => $game->player($seatIndex)->addXp((int) $step->amount),
 
+            // 194.1.c — « *Spells, Triggered Abilities and Activated Abilities that instruct them
+            // to gain one or more points* ». Le siège est celui du CONTRÔLEUR de l'item qui résout,
+            // ce que le compilateur a vérifié sur le champ `source` du nœud
+            // (`RiftboundEffectCompiler` `#qui-gagne-le-point`). La victoire, elle, reste constatée
+            // par la 194.2 (« *in a cleanup* ») et par elle seule : ce pas ne finit aucune partie,
+            // et il n'appelle rien de la 318 — la même frontière que la 321, qu'un test tient sur
+            // le fichier lui-même.
+            ExecutableEffect::GainPoint => $game->player($seatIndex)->addPoints((int) $step->amount),
+
             // 436.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
             // (`#suspendre`), donc le geste appartient à la réponse (`RiftboundPlayCardAction::
             // chooseDiscard()`, un Recycle par carte désignée). Le `case` existe pour que le

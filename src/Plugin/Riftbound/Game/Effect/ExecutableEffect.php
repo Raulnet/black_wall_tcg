@@ -426,6 +426,45 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Predict = 'predict';
 
     /**
+     * <a id="gain-point"></a>
+     * **194.1.c — augmenter le total de points d'un JOUEUR par un sort ou une capacité.**
+     *
+     * ```
+     * 194.1.c. [Players can gain points via] Spells, Triggered Abilities and Activated Abilities
+     *          that instruct them to gain one or more points.
+     * 194.4.   Players cannot have less than 0 points.
+     * ```
+     *
+     * <a id="pas-un-score"></a>
+     * ## Ce n'est PAS un Score, et le dictionnaire le disait déjà
+     *
+     * La 467 décrit le **Scoring** — conquérir ou tenir un Battlefield (469) —, c'est-à-dire un fait
+     * de plateau dont un point est la conséquence. La 194.1.c décrit l'autre porte : un texte de
+     * carte qui **instruit** un joueur de gagner des points, sans qu'aucun Battlefield ne change de
+     * main. Le corpus imprime les deux avec le même verbe (« *you score 1 point* »), et l'alias
+     * `score` de `EffectDictionary.json` est là pour ça — mais les rejouer par `ScoreHolds` ferait
+     * tenir un lieu que personne n'occupe.
+     *
+     * **Le quatrième effet de ce vocabulaire à ne nommer aucun objet** après `draw` (413),
+     * `channel` (430) et `gain_xp` (730.1) : ce qui gagne est un **joueur**, donc rien à désigner
+     * (355.8) et rien à ignorer si le plateau a bougé.
+     *
+     * **Sa règle n'est pas une Game Action 4xx** — quatrième exception nommée du dossier, après
+     * `return` (124.1), `gain_xp` (730.1) et `predict` (436.1). Le règlement range le point dans les
+     * **Game Concepts** (194) et ne lui donne aucune section 4xx : la 467 nomme le *Score*, pas
+     * l'action de gagner un point.
+     *
+     * <a id="qui-gagne"></a>
+     * ## QUI gagne se lit sur `source`, et deux rôles sur quatre sont refusés
+     *
+     * Le nœud porte un champ `source` que le pas ne transporte pas, donc il est **consommé** à la
+     * compilation comme `attachTo`, `resource` ou `toZone` (`RiftboundEffectCompiler`
+     * `#qui-gagne-le-point`). Le corpus en écrit quatre formes ; deux disent « le contrôleur » et
+     * les deux autres sont refusées **par leur nom**, faute d'un moyen de nommer le joueur.
+     */
+    case GainPoint = 'gain_point';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -463,6 +502,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::CreateObject => '439',
             self::GainXp => '730.1',
             self::Predict => '436.1',
+            // 194.1.c — le point se gagne dans les Game Concepts, hors du bloc 4xx (`#gain-point`).
+            self::GainPoint => '194.1.c',
         };
     }
 
@@ -485,7 +526,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 730.1 — un joueur, pas un objet : rien à désigner (`#gain-xp`).
             // 436.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
             self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject,
-            self::GainXp, self::Predict => false,
+            // 194.1.c — un joueur, pas un objet : rien à désigner (`#gain-point`).
+            self::GainXp, self::Predict, self::GainPoint => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -522,7 +564,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict, self::Stun => 'target',
+            self::Predict, self::GainPoint, self::Stun => 'target',
         };
     }
 
@@ -660,7 +702,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
             // 436.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
-            self::AddResource, self::GainXp, self::Predict => true,
+            // 194.1.c — « *gain one or more points* » : le nombre EST le paramètre.
+            self::AddResource, self::GainXp, self::Predict, self::GainPoint => true,
         };
     }
 
@@ -675,7 +718,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
-            self::GainXp => true,
+            self::GainXp, self::GainPoint => true,
             // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent

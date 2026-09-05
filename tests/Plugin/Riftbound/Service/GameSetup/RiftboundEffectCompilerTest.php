@@ -1910,6 +1910,48 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('mobilize', EffectCompilationRefusal::UnsupportedField, 'channel.enterExhausted');
     }
 
+    /**
+     * **194.1.c — les DEUX formes que le corpus écrit pour « le contrôleur » compilent.**
+     *
+     * `{role: controller}` (16 nœuds) et l’absence de `source` (7) disent la même chose, et la
+     * 194.1.c ne connaît aucun autre bénéficiaire par défaut : le pas ne porte donc pas de siège,
+     * comme `draw` et `gain_xp` (`RiftboundEffectCompiler` `#qui-gagne-le-point`).
+     */
+    public function test_gain_point_compiles_for_the_controller_with_or_without_a_source(): void
+    {
+        $this->artifact('scores', [$this->spellEffect(
+            array_merge($this->action('gain_point', 1), ['source' => ['role' => 'controller']]),
+        )]);
+        $this->artifact('scores_bare', [$this->spellEffect($this->action('gain_point', 1))]);
+
+        self::assertTrue($this->compiler()->compile('scores')->isExecutable, '194.1.c');
+        self::assertTrue($this->compiler()->compile('scores_bare')->isExecutable, '194.1.c, sans sujet');
+    }
+
+    /**
+     * **Un point qui va à QUELQU’UN D’AUTRE est refusé en le nommant** (`#pas-un-joueur-designe`).
+     *
+     * Les deux formes existent au corpus — « *choose an opponent. They score 1 point* » (Draven,
+     * un `target_binding`) et « *that player gains 1 point* » (`The Arena’s Greatest`, un
+     * `event_param`) — et aucune n’a de quoi nommer le joueur : le `choose` de la première porte
+     * un `filter` VIDE, et l’événement de la seconde ne transporte aucun siège. Les accepter
+     * donnerait le point au contrôleur, c’est-à-dire au mauvais joueur, sans une erreur.
+     */
+    public function test_gain_point_refuses_a_beneficiary_it_cannot_name(): void
+    {
+        $this->artifact('draven', [$this->spellEffect(array_merge(
+            $this->action('gain_point', 1),
+            ['source' => ['role' => 'target_binding', 'targetBindingId' => 'binding_1']],
+        ))]);
+        $this->artifact('arena', [$this->spellEffect(array_merge(
+            $this->action('gain_point', 1),
+            ['source' => ['role' => 'event_param', 'eventParam' => 'player']],
+        ))]);
+
+        $this->assertRefused('draven', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:target_binding');
+        $this->assertRefused('arena', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:event_param');
+    }
+
     /** Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait. */
     public function test_a_target_filter_on_a_non_targeting_effect_refuses_the_card(): void
     {

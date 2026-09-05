@@ -145,6 +145,17 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 194.1.c — QUATRIÈME exception nommée (task-72) : gagner un point n'est pas une Game
+            // Action. Le règlement le range dans les **Game Concepts** (194, « *Players can gain
+            // points a number of ways* ») et ne lui donne aucune section 4xx — la 468 nomme le
+            // *Score*, c'est-à-dire l'autre porte (conquérir ou tenir), pas l'instruction d'une
+            // carte.
+            if ($case === ExecutableEffect::GainPoint) {
+                self::assertSame('194.1.c', $case->rule(), 'gain_point cite la règle du Game Concept');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

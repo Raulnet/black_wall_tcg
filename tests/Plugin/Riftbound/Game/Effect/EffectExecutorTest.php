@@ -98,6 +98,60 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(4, $game->player(0)->xp(), 'rule 317.2.d : rien ne la retire');
     }
 
+    /**
+     * **194.1.c — le point monte sur le siège NOMMÉ, et lui seul.**
+     *
+     * ```
+     * 194.1.c. [Players can gain points via] Spells, Triggered Abilities and Activated Abilities
+     *          that instruct them to gain one or more points.
+     * ```
+     *
+     * Le régime de `gain_xp` mot pour mot : un effet qui nomme un joueur et **aucun objet**, donc
+     * rien à désigner (355.8). Ce que le compilateur a vérifié en amont est que le nœud dit bien
+     * « le contrôleur » (`RiftboundEffectCompiler` `#qui-gagne-le-point`).
+     */
+    public function test_gain_point_raises_the_named_seat_and_leaves_the_other_at_zero(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 1, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainPoint, 1),
+        ]));
+
+        self::assertSame(1, $game->player(1)->points(), 'rule 194.1.c');
+        self::assertSame(0, $game->player(0)->points(), 'l’autre siège n’a rien gagné');
+    }
+
+    /**
+     * **194.2 — un point qui atteint le Victory Score ne finit RIEN, et le Cleanup suivant si.**
+     *
+     * ```
+     * 194.2. A player wins the game if, IN A CLEANUP, they have points greater than or equal to
+     *        the Victory Score and more points than any other player.
+     * ```
+     *
+     * C’est le point qu’une tranche de handler doit prouver plutôt que promettre : la 194.1.c
+     * **ajoute** un point, elle ne constate aucune victoire. Rien de neuf n’a été écrit pour ça —
+     * `checkVictoryCondition()` (472) reste le seul juge et n’est appelé que par le Cleanup —, et ce
+     * test existe pour qu’un handler ajouté demain ne se mette pas à finir la partie lui-même.
+     */
+    public function test_gaining_the_victory_score_wins_only_at_the_next_cleanup(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainPoint, 8),
+        ]));
+
+        self::assertSame(8, $game->player(0)->points(), 'le point est acquis');
+        self::assertNull($game->winnerIndex(), 'rule 194.2 : aucune victoire hors d’un Cleanup');
+        self::assertFalse($game->isGameOver(), 'la partie continue');
+
+        $game->checkVictoryCondition();
+
+        self::assertSame(0, $game->winnerIndex(), 'rule 472 : constatée au Cleanup');
+    }
+
     /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
     public function test_draw_takes_cards_from_the_main_deck_of_the_named_seat(): void
     {

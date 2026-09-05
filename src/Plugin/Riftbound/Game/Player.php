@@ -124,7 +124,25 @@ final class Player implements \JsonSerializable
         return $this->points;
     }
 
-    /** Rule 468: Gain a Point through a Score - Conquer or Hold, the two methods rule 469 names. */
+    /**
+     * Les DEUX portes par lesquelles un joueur gagne un point, et elles n'ont rien en commun.
+     *
+     * ```
+     * 194.1.a/b. [Players can gain points via] Holding / Conquering a Battlefield.
+     * 194.1.c.   [… via] Spells, Triggered Abilities and Activated Abilities that instruct them
+     *            to gain one or more points.
+     * 194.4.     Players cannot have less than 0 points.
+     * ```
+     *
+     * La 468 (un Score, donc la 469 — conquérir ou tenir) est un **fait de plateau** : trois
+     * appelants la portent (`ScoreHolds`, `BurnOut` pour la 431.3.c, `CombatProcess`). La 194.1.c
+     * est l'autre porte — un **texte de carte** qui l'instruit, et qui arrive ici par
+     * `EffectExecutor` (`ExecutableEffect::GainPoint` `#pas-un-score`) sans qu'aucun Battlefield ne
+     * change de main.
+     *
+     * **Le plancher est celui de la 194.4**, et il vaut pour les deux : rien ne fait descendre un
+     * total sous zéro.
+     */
     public function addPoints(int $amount): void
     {
         $this->points = max(0, $this->points + $amount);

@@ -4219,6 +4219,13 @@ final readonly class RiftboundEffectCompiler
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
         $credit = $effect === ExecutableEffect::AddResource ? $this->addResourceCredit($node, $effectId) : null;
 
+        // 194.1.c — `source` est CONSOMMÉ pour ce seul effet, la même discipline que `attachTo`,
+        // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
+        // contrôle de représentabilité continue de le refuser pour tous les autres
+        // (`#qui-gagne-le-point`).
+        $scoresController = $effect === ExecutableEffect::GainPoint
+            && $this->assertGainedByController($node, $effectId);
+
         // 124.1 / 449 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
         // discipline que `target`/`attachTo`/`resource` : un effet qui ne change pas de zone ne les
         // porte pas, et le contrôle de représentabilité continue de les refuser pour tous les
@@ -4246,6 +4253,12 @@ final readonly class RiftboundEffectCompiler
             // 429.1 — voir `#credit` : `resource` et `domain` sont ce que `addResourceCredit()`
             // vient de lire, pour le seul effet qui en ait besoin.
             if (($field === 'resource' || $field === 'domain') && $credit !== null) {
+                continue;
+            }
+
+            // 194.1.c — voir `#qui-gagne-le-point` : `assertGainedByController()` vient de le lire,
+            // pour le seul effet dont le bénéficiaire ne soit pas déductible du pas.
+            if ($field === 'source' && $scoresController) {
                 continue;
             }
 
@@ -4607,6 +4620,76 @@ final readonly class RiftboundEffectCompiler
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
 
         return is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
+    }
+
+    /**
+     * <a id="qui-gagne-le-point"></a>
+     * **194.1.c — le point va-t-il bien au CONTRÔLEUR de l'item qui résout ?**
+     *
+     * ```
+     * 194.1.c. [Players can gain points via] Spells, Triggered Abilities and Activated Abilities
+     *          that instruct them to gain one or more points.
+     * ```
+     *
+     * `EffectStep` ne porte aucun bénéficiaire — comme `draw` (413), `channel` (430) et `gain_xp`
+     * (730.1), le siège est celui que `EffectExecutor` reçoit déjà. Ce garde vérifie donc que le
+     * nœud dit bien **ça**, et refuse en nommant la forme qui dit autre chose.
+     *
+     * ## Quatre formes au corpus, deux acceptées — mesuré sur les 25 nœuds
+     *
+     * | `source` | Nœuds | Ce que la carte imprime | Verdict |
+     * |---|---|---|---|
+     * | `{role: controller}` | 16 | « *you score 1 point* » | accepté |
+     * | absent (`null`) | 7 | « *Score 1 point.* », sans sujet | accepté — la 194.1.c ne connaît pas d'autre bénéficiaire par défaut |
+     * | `{role: target_binding}` | 2 | « *choose an opponent. They score 1 point* » (Draven) | **refusé**, nommé |
+     * | `{role: event_param, eventParam: player}` | 1 | « *that player gains 1 point* » (`The Arena's Greatest`) | **refusé**, nommé |
+     *
+     * <a id="pas-un-joueur-designe"></a>
+     * ## Pourquoi les deux derniers sont REFUSÉS plutôt qu'écrits
+     *
+     * Les deux demandent de **nommer un joueur** que le pas ne porte pas, et aucun des deux n'a de
+     * quoi le faire :
+     *
+     * - le `target_binding` renvoie à un nœud `choose` dont le `filter` est **VIDE** dans
+     *   l'artefact — « *opponent* » n'y est écrit nulle part. En Duel la 355.10.d.2 trancherait
+     *   sans demander, mais seulement si quelque chose disait que la chose choisie est un
+     *   **joueur** ; le déduire du silence serait une invention. La carte est de toute façon
+     *   refusée plus tôt, sur le `choose:filter:no_type` que la couverture compte déjà ;
+     * - l'`event_param` demande une charge utile d'événement que `EmittedEvent` ne porte pas — le
+     *   même manque que `direction: from` (`.agent/moteur.md#direction-from`).
+     *
+     * Ce qui les débloquerait est donc une **donnée** dans les deux cas : un type sur l'objet
+     * choisi, ou un joueur dans l'événement. Pas une branche de plus ici.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertGainedByController(array $node, string $effectId): bool
+    {
+        $source = $node['source'] ?? null;
+
+        if ($source === null) {
+            return true;
+        }
+
+        if (!is_array($source)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:malformed',
+            );
+        }
+
+        $role = is_string($source['role'] ?? null) ? $source['role'] : 'malformed';
+
+        if ($role !== self::CONTROLLER_ROLE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:' . $role,
+            );
+        }
+
+        return true;
     }
 
     /**

@@ -159,7 +159,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * |---|---|
      * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
      * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
-     * | **7** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
+     * | **9** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
      * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
      * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
@@ -168,11 +168,15 @@ final class RiftboundUseRestrictionTest extends TestCase
      * <a id="le-zero-a-rougi"></a>
      * **LE ZÉRO A ROUGI LE 2026-08-27, ET C'ÉTAIT ÉCRIT** : la tranche 2 datait sa troisième ligne
      * — « *il rougira le jour où la tranche 3 ouvrira le `static`* » — et il a rougi ce jour-là,
-     * sur les **sept** cartes que l'Empowered Ability laisse enfin passer. Les 28 autres restent
+     * sur les **sept** cartes que l'Empowered Ability laissait enfin passer. **Elles sont NEUF
+     * depuis la task-72** : `Nasus, Ascended` (et sa variante) ne butait plus que sur `gain_point`,
+     * et un compte daté se remesure. Les 26 autres restent
      * dehors, chacune sous son nom : `static:empowered:target:each` (3), `:replacement` (2),
      * `:cost_modifier` (1), `grant_keyword:deflect`, `kill:filter:statComparisons` (3),
      * `unsupported_node: choose`, `: repeat` — et surtout les 19 dont le `[Empower]` n'est pas
-     * offrable, qui butent sur leur coût **avant** d'atteindre leur `[Empowered]`.
+     * offrable, qui butent sur leur coût **avant** d'atteindre leur `[Empowered]`. Le décompte
+     * détaillé date du 2026-08-27 et n'a pas été refait : ce que la task-72 remesure est le nombre
+     * d'entrantes, pas la répartition de celles qui restent dehors.
      *
      * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
      * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
@@ -211,6 +215,11 @@ final class RiftboundUseRestrictionTest extends TestCase
             // supprimer, et ce qu'il mesure ici est qu'une carte peut attendre trois tranches sans
             // qu'aucune ne se soit trompée : chacune a levé l'obstacle qu'elle nommait.
             'ven-043-166',
+            // 194.1.c (task-72 T1) — `Nasus, Ascended` : « *[Empowered][>] When I conquer, you
+            // score 1 point.* » Son `[Empower]` était offrable depuis la task-41 et son Empowered
+            // Ability butait sur le seul `gain_point` ; le handler la fait entrer, avec sa variante.
+            'ven-046-166',
+            'ven-046a-166',
             // 436.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
             'ven-047-166',
             'ven-057-166',

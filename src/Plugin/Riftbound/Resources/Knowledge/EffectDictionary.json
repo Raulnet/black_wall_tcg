@@ -824,7 +824,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Increase a player's Point Total (rule 466.1). Distinct from the Score action itself (rule 464, conquering/holding a Battlefield) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
+            "description": "Increase a player's Point Total (rule 194.1.c). Distinct from the Score action itself (rule 468, conquering/holding a Battlefield - rule 469) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
         },
         {
             "id": "take_additional_turn",
