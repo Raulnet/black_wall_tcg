@@ -234,7 +234,10 @@ d'implémentation était annoncé dégradé ; il a cessé de répondre **entièr
 tranche 3, après l'arrêt d'une mesure qui ne terminait pas — `docker run --rm alpine true` lui-même
 ne rend plus la main, donc **aucun `make …` n'a pu tourner à partir de ce point**. Une heure plus
 tard, la charge de la machine dépassait **200** et tout processus touchant le disque partait en
-état **D** : c'est ce qui a fini par emporter la dernière mesure de couverture.
+état **D** : c'est ce qui a fini par emporter la dernière mesure de couverture. **La cause est
+la MÉMOIRE** — l'ordonnanceur de tâches a tué treize commandes de fond d'affilée en annonçant
+« *the system is running low on memory* », 1 Go libre sur 30 —, donc ce n'est pas le dépôt qui a
+lâché mais la machine sous elle.
 
 Ce qui a été rejoué l'a donc été **sur l'hôte** (PHP 8.5.4 au lieu du 8.4.25 du conteneur, sans
 `pdo_pgsql`). Le `CLAUDE.md` racine prévient qu'un passage sur l'hôte est un rouge permanent qui
