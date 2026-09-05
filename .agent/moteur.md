@@ -44,7 +44,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `mulligan` | 117 | le Setup, siège par siège | `keeps_for:{critère}`, ou `unplayable_first_turn` en repli |
 | `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move` |
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
-| `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` |
+| `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
 | `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) | `first_legal_target` |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` |
@@ -277,6 +277,20 @@ réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear**
 les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoit Priority, et jouer
 une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
 and becomes a Game Object* ». La fenêtre appartient aux **sorts**.
+
+<a id="un-siege-qui-repond"></a>
+**UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN.** `ReactionPolicy`
+porte `choose(ReactionView): ?string` — une interface **sans vue** ne pouvait rendre qu'une réponse,
+donc `pass_always` n'était pas un choix mais la seule valeur exprimable — et l'exécution traverse le
+**même** `RiftboundReactionAction` que `POST /action` (`#jamais-deux-listes` posé sur un exécuteur).
+Jouer une Reaction n'ajoute **aucun genre de pas** : la 338.1.a.4 renvoie au Process of Play, donc la
+355.8 et la 444 s'ouvrent après, lues avant cette branche par `advance()`.
+
+**Le défaut reste l'aveu**, et sur un chiffre : `first_reaction` change **7 fenêtres sur 1 143** et
+**aucune issue** sur les deux paires de mesure. Les 7 sont jouées sur le tour du siège lui-même,
+donc la 813.1.c.1 (« *during another player's turn* ») n'a **aucun occupant** en partie CPU — et
+`answers_opponent` y lit `0.0` sept fois sur sept. Récit et mesures :
+[task-74](../docs/tasks/task-74-un-siege-cpu-qui-reagit.md#mesures).
 
 **Un défaut que ce producteur a révélé, et qu'il faut ne pas reperdre** :
 `RiftboundTurnEngine::outstanding()` lisait « un item est **Pending** » là où la 336 et la 310.2

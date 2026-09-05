@@ -166,3 +166,107 @@ pré-montés ont des sièges CPU sous le défaut : identiques attendus).
 - une lecture « *le sort adverse est-il dangereux* » — une opinion, pas une lecture ;
 - `[Hidden]` (811) et sa Reaction gagnée (811.6) ;
 - le Smart Pass (humain) ; tout JS/CSS.
+
+---
+
+## Livrée le 2026-09-06 — trois tranches, trois commits
+
+| Tranche | Ce qui est livré |
+|---|---|
+| **T1** | `ReactionPolicy::choose(ReactionView): ?string`, `ReactionView` / `OfferedReaction` / `ReactionActionKind`, `FirstReactionPolicy`, `ReactionPolicyCatalog`, `ReactionViewFactory`, `RiftboundReactionAction` (extrait de `RiftboundApplySessionAction`), `passReaction()` → `reactionWindow()`, `deck_plan:{politique de Reaction}`, `GameSessionCpuReactionTest` |
+| **T2** | `BestScoreReactionPolicy`, `ActionFeature::AnswersOpponent` (338.1.b), `RiftboundActionFeatures::forReactionWindow()`, le profil `best_score:*` qui remplace **quatre** genres |
+| **T3** | les six mesures ci-dessous, la non-régression Lux/Garen, et la documentation |
+
+<a id="mesure-dentree"></a>
+## Mesure d'entrée — les trois réponses, prises avant d'écrire une ligne
+
+**1. L'offre montre-t-elle une Reaction à un siège au POOL VIDE mais aux RUNES PRÊTES ? → OUI.**
+Plateau monté comme le cadrage le demande (siège 1, `Discipline` en main, sort adverse finalisé, une
+unité à un Battlefield), `reactionActions()` lu directement :
+
+| Runes prêtes | Domaine | Pool | Reactions offertes | Offre |
+|---|---|---|---|---|
+| 2 | Mind | `energy=0 power=[]` | 1 | `chain:pass_priority`, `play:p1:ogn-058-298:0` |
+| 12 | Mind | `energy=0 power=[]` | 1 | idem |
+| 2 | Chaos | `energy=0 power=[]` | 1 | idem |
+| 12 | Chaos | `energy=0 power=[]` | 1 | idem |
+
+`RiftboundPlayableCards::among()` juge sur le **budget des sources** (`sourcesOn($base)` plus le
+pool), pas sur le pool seul — la lecture que la 42 T2 avait posée pour Deflect vaut ici telle quelle.
+**La tranche 1 n'était donc pas dans l'offre**, et le cadrage l'avait prévu comme la branche à ne
+pas prendre.
+
+**2. Le chemin `pay` s'ouvre-t-il depuis une fenêtre 338.1 ? → OUI, structurellement.**
+`advance()` lit `$board->chain()->oldestPending() !== null => payPending()` **avant**
+`!$board->chainIsEmpty() => reactionWindow()`, et `payPending()` ne regarde aucune phase — il lit
+l'offre, les options de paiement et tape. Une Reaction posée en item Pending route donc vers `pay` au
+pas suivant, quelle que soit la fenêtre qui l'a produite. Le scénario de T1 le vérifie de bout en
+bout : `play:` → `target:` → deux `add:exhaust:`.
+
+**3. Le dénominateur de la task** — `Lee Sin Champion Deck` / `Garen Proving Grounds`, 30 parties,
+`deck_plan` : **632 fenêtres `kind = reaction`, dont 3 portent un `play:` dans `alternatives`**
+(les trois sont `Discipline`, ogn-058-298, siège 0). Les 629 autres n'offraient que la passe et
+portent `only_legal_action`. Le `showdown` voisin : 450 fenêtres, 2 à plus d'une alternative.
+
+**Coverage à l'entrée** : 46 jouables avec effet / 228 exécutables sans effet / 906 refusées — le
+cadrage citait 42/225/913, déplacé par les tasks 73 et 78 entre le cadrage et la livraison.
+
+<a id="mesures"></a>
+## Mesures — deux paires × trois politiques, publiées telles quelles
+
+Toutes à 30 parties, graines 1..30, `--behaviour1` seul modifié ; le siège 2 reste `deck_plan`.
+
+| Paire | Politique du siège 0 | Victoires | Pas | Demi-tours (moy.) | Fenêtres | dont une réponse offerte | Reactions jouées |
+|---|---|---|---|---|---|---|---|
+| Lee Sin / Garen | `pass_always` (défaut) | **15 / 15** | 10 328 | 20,8 | 632 | 3 | 0 |
+| Lee Sin / Garen | `first_reaction` | **15 / 15** | 10 328 | 20,8 | 635 | 3 | **3** |
+| Lee Sin / Garen | `best_score:uniform` | **0 / 30** | 9 275 | 19,6 | 296 | 0 | 0 |
+| Orn 9 Seals / Garen | `pass_always` (défaut) | **4 / 26** | 9 344 | 19,1 | 416 | 4 | 0 |
+| Orn 9 Seals / Garen | `first_reaction` | **4 / 26** | 9 279 | 19,1 | 508 | 4 | **4** |
+| Orn 9 Seals / Garen | `best_score:uniform` | **0 / 30** | 7 633 | 18,5 | 0 | 0 | 0 |
+
+**⚖️ n°4 — LE DÉFAUT NE CHANGE PAS, et le résultat est « réagir ne change rien ».** `first_reaction`
+joue **7 Reactions sur 7 fenêtres qui en offraient une**, sur **1 143 fenêtres** au total, et
+n'obtient **pas une victoire de plus** sur l'une ou l'autre paire. Ce n'est pas un échec de la
+politique : c'est la mesure de ce que le corpus laisse jouer, la phrase que `.agent/moteur.md`
+répète depuis la task-07.
+
+**Sur Lee Sin/Garen les deux relevés sont IDENTIQUES jusqu'au nombre de pas**, ce qui a d'abord
+ressemblé à un défaut et n'en est pas un : les trois Reactions sont bien jouées (`action_id LIKE
+'play:%'`, sessions 35/39/44), et le journal des mêmes graines montre la compensation —
+`discretionary 105 → 102`, `pay 10 → 12`, `reaction 26 → 27` sur la graine 5. Les snapshots par
+partie (418 / 452 / 433) et le gagnant sont inchangés graine par graine.
+
+**`best_score:uniform` est publié tel quel et ne mesure PAS la fenêtre** : il remplace **quatre**
+genres à la fois (410.1, 355.8, 422.1.a, 338.1), donc son 0/30 dit ce que des poids uniformes valent
+en Main Phase — le résultat connu depuis la task-31 — et rien de la Reaction. Sur Orn il ne produit
+même **aucune fenêtre** : sans carte jouée, aucune Chain ne s'ouvre.
+
+<a id="la-813-1-c-1-na-aucun-occupant"></a>
+### Ce que la mesure a trouvé sans le chercher : un CPU ne réagit QUE sur son propre tour
+
+Les **7** Reactions jouées le sont toutes sur le tour du siège lui-même (`turnPlayerIndex` = le
+siège), et la Chain n'y porte qu'un item, **contrôlé par ce même siège**. Deux conséquences :
+
+- **la 813.1.c.1 (« *may be played … during another player's turn* ») n'a aucun occupant en partie
+  CPU** sur ces deux paires. Le motif est la 337.4 : le contrôleur d'un item finalisé reçoit Priority
+  le premier, donc la première fenêtre d'une Chain est toujours celle du joueur qui vient de jouer —
+  et l'autre siège, sous `pass_always`, n'ouvre jamais de Chain à laquelle répondre ;
+- **`answers_opponent` a lu `0.0` sept fois sur sept.** La lecture est écrite, testée dans les deux
+  sens et correcte ; elle n'a simplement **aucun occupant mesuré**. C'est un aveu daté du moteur qui
+  le porte, pas un défaut de la lecture — le jour où les deux sièges répondront, elle vaudra `1.0`.
+
+### Non-régression
+
+`riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30`
+sous le défaut inchangé : **24 / 6, 12 645 pas, 539 cartes jouées, 23,7 demi-tours** — la valeur que
+`.agent/moteur.md#419-4-a` publie depuis la task-72, **identique**. `deck_plan:pass_always` rend par
+ailleurs le relevé de `deck_plan` au caractère près (15/15, 10 328 pas), ce qui vérifie que le
+préfixe nommé et le défaut nu sont bien le même profil.
+
+## Hors périmètre — tenu
+
+- **contrer en partie CPU** : `Wind Wall` n'est dans aucune liste, rien n'est écrit pour elle ;
+- **le Showdown (347.1)** : `pass_focus_always` n'a pas bougé, et reste le seul aveu des cinq genres
+  sous un profil qui note. Son jumelage avec cette task est nommé dans le cadrage, pas glissé ici ;
+- **`[Hidden]` (811)**, le Smart Pass, et **zéro ligne de JS ou de CSS**.

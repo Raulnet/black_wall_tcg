@@ -49,16 +49,20 @@ liste », c'est-à-dire en l'aveu qu'elle est censée pouvoir concurrencer.
 
 **Une FEATURE est une LECTURE, un POIDS est une OPINION** — c'est la frontière qui décide de ce qui
 a le droit d'entrer dans ce vocabulaire. Le test d'entrée est « *le moteur fait-il déjà cette
-lecture pour une raison de règle ?* » ; « cette carte est-elle bonne » n'y répond pas. Les **huit**
+lecture pour une raison de règle ?* » ; « cette carte est-elle bonne » n'y répond pas. Les **neuf**
 lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant sa règle :
 `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1), `exhausted`
-(414.1), `in_combat` (464.2.c), `energy_cost` (163.1), `on_board` (106) et `might_bonus` (137).
+(414.1), `in_combat` (464.2.c), `energy_cost` (163.1), `on_board` (106), `might_bonus` (137) et
+`answers_opponent` (338.1.b).
 
-**Deux entrées récentes disent ce que le vocabulaire sert à EXPRIMER** : `on_board` porte ce que
+**Trois entrées récentes disent ce que le vocabulaire sert à EXPRIMER** : `on_board` porte ce que
 `ORDER = [Play, Move]` codait en dur — un poids négatif dit « poser avant bouger », un poids positif
-le contraire, et aucune politique n'avait jamais pu dire ni l'un ni l'autre — et `might_bonus` rend
+le contraire, et aucune politique n'avait jamais pu dire ni l'un ni l'autre —, `might_bonus` rend
 distinguables deux actions du **même** genre portées par la même carte, qui présentaient jusque-là un
-vecteur identique. **La polarité d'une lecture n'est jamais choisie pour son effet** : nommer
+vecteur identique, et `answers_opponent` est la seule qui décrive la **fenêtre** au lieu de l'objet :
+sans elle, une Reaction notait exactement comme en Main Phase. Elle ne départage aucune réponse entre
+elles — il n'y a qu'un item au dessus de la Chain —, elle déplace le rang de la **passe**, qui vaut
+zéro. **La polarité d'une lecture n'est jamais choisie pour son effet** : nommer
 `on_board` « `in_hand` » aurait amélioré la mesure sous des poids uniformes en cachant une opinion
 dans le nom d'une lecture.
 
@@ -86,15 +90,15 @@ Chaque profil modifie le comportement global de l'arbre :
 | Midrange  | 0.5             | 0.5            | mid             |
 | Combo     | 0.6             | 0.4            | mid/late        |
 
-**ÉTAT — ces quatre profils sont en BASE, étiquetés `design`, et ils ne pondèrent que DEUX des huit
+**ÉTAT — ces quatre profils sont en BASE, étiquetés `design`, et ils ne pondèrent que DEUX des neuf
 lectures.** Ce tableau publie trois valeurs par profil dont **deux seulement sont des nombres** :
 `attack_threshold` est posé sur `in_combat` (464.2.c, « à quel point ce profil engage »),
 `risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul lieu où un coup puisse être puni),
 et `preferred_phase` sur **rien** — « early » n'est pas un nombre, et en fabriquer un serait le seuil
 choisi que ce fichier interdit deux sections plus bas.
 
-**Les SIX autres lectures leur sont ABSENTES, et l'absence est la réponse** : ce tableau n'en dit
-rien, donc elles ne contribuent pas. En dériver six par une formule aurait été de l'invention
+**Les SEPT autres lectures leur sont ABSENTES, et l'absence est la réponse** : ce tableau n'en dit
+rien, donc elles ne contribuent pas. En dériver sept par une formule aurait été de l'invention
 habillée en dérivation — et c'est ce qui fait qu'une lecture de PLUS au vocabulaire ne les touche
 pas. **La conséquence est assumée** : ces profils jugent peu et produiront beaucoup d'ex æquo, donc
 beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*` déguisé. C'est ce
