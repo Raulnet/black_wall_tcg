@@ -3922,6 +3922,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 135.2.b — « *Play four 1 [M] Recruit unit tokens* » est QUATRE instructions, et le
+        // compilateur les écrit (`#repeat-se-deroule`). L'exécuteur ne gagne aucune boucle.
+        if ($kind === 'repeat') {
+            $this->repeatInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         // 355.3 — un `choice` atteint ICI est forcément NICHÉ : `flatten()` lit celui de la racine
         // avant tout aplatissement (`#modes`). Il porte donc son propre nom plutôt que le mot nu.
         if ($kind === 'choice') {
@@ -3933,6 +3941,117 @@ final readonly class RiftboundEffectCompiler
         }
 
         $this->push($steps, $bindings, $this->step($node, $bindings), $node);
+    }
+
+    /**
+     * <a id="repeat-se-deroule"></a>
+     * **135.2.b — « exécuter N fois » se DÉROULE à la compilation, en N instructions.**
+     *
+     * ```
+     * 135.2.b. If a number is written out as a word, it is treated as that number.
+     * 439.1.   Create is the action of creating a new Game Object that did not exist before.
+     * ```
+     *
+     * « *Play four 1 [M] Recruit unit tokens* » n'est pas une instruction qui porterait un montant :
+     * c'est **quatre** instructions « *play a Recruit token* », et la 135.2.b est ce qui autorise à
+     * le lire ainsi — le mot « four » est le nombre 4, écrit devant un pluriel. Le compilateur écrit
+     * donc N copies du pas enveloppé, et {@see EffectExecutor} ne gagne **aucune boucle** : la
+     * répétition est une propriété du texte, pas du moteur.
+     *
+     * <a id="pourquoi-pas-un-montant"></a>
+     * ## Pourquoi N copies plutôt qu'un `amount` sur un seul pas
+     *
+     * Parce que **chaque copie est une instruction à part entière**, et que trois mécanismes du
+     * moteur sont clefés par le RANG du pas :
+     *
+     * - la table des cibles ({@see CompiledEffect} `#par-rang`) — si l'effet enveloppé ciblait,
+     *   N copies demandent N cibles, ce que la 820.2.a écrit pour le mot-clef `[Repeat]` et que
+     *   rien ne contredit ici (« *Kill two units* » désigne deux unités, pas une deux fois) ;
+     * - les arrêts de résolution ({@see EffectExecutor} `#suspendre`) — une question par copie, au
+     *   rang de la copie, sans qu'aucun arrêt ait à se souvenir d'un compteur ;
+     * - les liaisons (359.3.e.14) — chaque copie a le sien.
+     *
+     * Un `amount` sur un pas unique aurait fallu réécrire les trois. Le seul effet du corpus
+     * enveloppé par un `repeat` est `create_token` (17 nœuds sur 19), qui ne cible pas et ne
+     * s'arrête pas ; l'écrire par rang est ce qui le laisse vrai pour le prochain.
+     *
+     * <a id="deux-n-refuses"></a>
+     * ## Les deux N que ce déroulé ne sait pas écrire, refusés par leur NOM
+     *
+     * | forme | le nom rendu | le travail qu'il nomme |
+     * |---|---|---|
+     * | « *for each Equipment you control* » (`Arise!`, sfd-198-221) | `repeat:times:for_each` | un N **lu au plateau** à la résolution, donc impossible à dérouler à la compilation |
+     * | « *until you reveal a unit* » (`Dazzling Aurora`, ogn-160-298) | `repeat:times:until` | une boucle à **condition**, dont le nombre de tours n'existe qu'en jouant |
+     *
+     * Les deux sont des chantiers distincts et aucun n'est un déroulé : le premier demanderait un
+     * pas qui compte, le second un exécuteur qui boucle. Une carte, chacun.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function repeatInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $times = $node['times'] ?? null;
+
+        // La grammaire écrit `times: null` quand le nombre de tours est une CONDITION, et pose la
+        // condition à côté (`until`). Les deux se lisent ensemble : un `times` nul sans `until`
+        // serait un nœud que rien ne produit, donc il porte son propre nom plutôt que celui-ci.
+        if (!is_array($times)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                ($node['until'] ?? null) !== null ? 'repeat:times:until' : 'repeat:times:none',
+            );
+        }
+
+        $timesKind = is_string($times['kind'] ?? null) ? $times['kind'] : 'malformed';
+
+        if ($timesKind !== 'constant') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'repeat:times:' . ($this->countsTheBoard($times) ? 'for_each' : $timesKind),
+            );
+        }
+
+        $amount = $times['amount'] ?? null;
+
+        // Un N qui ne serait ni un entier ni au moins 1 ne décrit aucune instruction : zéro copie
+        // se lirait « la carte ne fait rien », ce qui est une affirmation et pas une lecture.
+        if (!is_int($amount) || $amount < 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'repeat:times:malformed');
+        }
+
+        for ($i = 0; $i < $amount; ++$i) {
+            $this->flattenInto($node['effect'] ?? null, $steps, $bindings, $looksBack);
+        }
+    }
+
+    /**
+     * Ce `times` lit-il le PLATEAU pour connaître son nombre (« *for each …* ») ?
+     *
+     * La question porte sur la présence d'un nœud `count` **quelque part** dans l'expression, parce
+     * que le corpus l'enveloppe dans une arithmétique (`Arise!` écrit `1 × count(Equipment)`) et
+     * que ce qui bloque est le `count`, jamais la multiplication. Ce qui n'en contient aucun garde
+     * le nom que la grammaire lui a donné : nommer `for_each` une forme que personne n'a mesurée
+     * dirait un travail qui n'est pas celui-là.
+     *
+     * @param array<string, mixed> $times
+     */
+    private function countsTheBoard(array $times): bool
+    {
+        if (($times['kind'] ?? null) === 'count') {
+            return true;
+        }
+
+        foreach ($times as $value) {
+            if (is_array($value) && $this->countsTheBoard($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

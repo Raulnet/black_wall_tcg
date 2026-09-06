@@ -159,7 +159,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * |---|---|
      * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
      * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
-     * | **9** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
+     * | **10** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
      * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
      * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
@@ -168,12 +168,14 @@ final class RiftboundUseRestrictionTest extends TestCase
      * <a id="le-zero-a-rougi"></a>
      * **LE ZÉRO A ROUGI LE 2026-08-27, ET C'ÉTAIT ÉCRIT** : la tranche 2 datait sa troisième ligne
      * — « *il rougira le jour où la tranche 3 ouvrira le `static`* » — et il a rougi ce jour-là,
-     * sur les **sept** cartes que l'Empowered Ability laissait enfin passer. **Elles sont NEUF
-     * depuis la task-72** : `Nasus, Ascended` (et sa variante) ne butait plus que sur `gain_point`,
-     * et un compte daté se remesure. Les 26 autres restent
+     * sur les **sept** cartes que l'Empowered Ability laissait enfin passer. **Elles sont DIX
+     * depuis la task-82** : `Noxian Emissary` (ven-128-166) créait ses deux Recruits par un
+     * `repeat`, que le compilateur déroule désormais (135.2.b) — la neuvième, `Nasus, Ascended`
+     * (et sa variante), était entrée à la task-72 sur son seul `gain_point`, et un compte daté se
+     * remesure. Les 25 autres restent
      * dehors, chacune sous son nom : `static:empowered:target:each` (3), `:replacement` (2),
      * `:cost_modifier` (1), `grant_keyword:deflect`, `kill:filter:statComparisons` (3),
-     * `unsupported_node: choose`, `: repeat` — et surtout les 19 dont le `[Empower]` n'est pas
+     * `unsupported_node: choose` — et surtout les 19 dont le `[Empower]` n'est pas
      * offrable, qui butent sur leur coût **avant** d'atteindre leur `[Empowered]`. Le décompte
      * détaillé date du 2026-08-27 et n'a pas été refait : ce que la task-72 remesure est le nombre
      * d'entrantes, pas la répartition de celles qui restent dehors.
@@ -228,6 +230,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-084a-166',
             'ven-093-166',
             'ven-122-166',
+            // 135.2.b (task-82 T1) — `Noxian Emissary` : son Empowered Ability crée DEUX Recruits,
+            // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
+            // fait entrer, et le motif `unsupported_node: repeat` a disparu de la liste ci-dessus.
+            'ven-128-166',
         ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');
     }
 
