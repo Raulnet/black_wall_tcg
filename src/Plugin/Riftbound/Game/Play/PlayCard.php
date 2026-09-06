@@ -807,7 +807,12 @@ final readonly class PlayCard
             // déciderait *oui* à la place du contrôleur. Il s'ouvre même quand le coût n'est PAS
             // payable — décliner reste une réponse, et le contrôleur n'a rien d'autre à faire d'un
             // pool vide en pleine résolution (⚖️ n°3 : il tape par la 444.2.c).
-            if ($effect->steps[$suspendedAt]->effect instanceof CostGatedInstruction) {
+            if ($effect->steps[$suspendedAt]->effect instanceof CostGatedInstruction
+                // 383.3.a.3 — le « *you may* » NU s'arrête au MÊME `stage` et pose la MÊME
+                // question (`RiftboundResolutionCost` `#une-question-deux-formes`) ; ce qui change
+                // est qu'aucun coût n'est servi.
+                || $effect->steps[$suspendedAt]->isOptional()
+            ) {
                 $game->suspendResolution(new SuspendedResolution(
                     $item->instanceId,
                     $item->controllerIndex,
@@ -868,7 +873,12 @@ final readonly class PlayCard
 
     /**
      * <a id="rescost-oui"></a>
-     * **383.3.a.3 — le contrôleur PAIE, donc ce que le coût débloque s'exécute** (task-81, T2).
+     * **383.3.a.3 — le contrôleur ACCEPTE, donc le « *you may* » s'exécute** (task-81, task-83).
+     *
+     * **Deux formes, un geste** : sans coût, le pas MARQUÉ s'exécute (383.3.a.3 nue) ; avec un
+     * coût, il est payé puis son `then` s'exécute. `cost` à `null` dit « rien à payer » et jamais
+     * « un coût de zéro » ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost}
+     * `#deux-formes`).
      *
      * Le paiement est celui de la 383.3.a **mot pour mot** — les trois colonnes de la 356.7,
      * vérifiées toutes avant qu'une seule soit payée (`#les-trois-colonnes`) — et ce qui change est
@@ -884,14 +894,31 @@ final readonly class PlayCard
      * @throws TurnRuleViolationException 383.3.a.3 — rien n'attend, pas ce siège, ou le coût n'est
      *                                    pas payable dans l'une de ses trois colonnes
      */
-    public function payResolutionCost(
+    public function acceptResolutionCost(
         Boardgame $game,
         int $seatIndex,
         CompiledEffect $effect,
         array $targets,
-        ActivationCosts $cost,
+        ?ActivationCosts $cost,
     ): void {
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        // 383.3.a.3 — le « *you may* » NU : rien à payer, donc le pas MARQUÉ s'exécute tel quel
+        // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::performOptionalStep()}). Un coût
+        // absent n'est pas un coût nul : il n'y a aucune colonne de la 356.7 à vérifier.
+        if ($cost === null) {
+            $this->effects->performOptionalStep(
+                $game,
+                $seatIndex,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+            );
+            $game->answerSuspendedResolution();
+
+            return;
+        }
 
         $player = $game->player($seatIndex);
         $domain = $cost->resources->powerDomain();
@@ -899,7 +926,7 @@ final readonly class PlayCard
         if ($player->energy() < $cost->resources->energy
             || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->resources->power)
         ) {
-            // L'offre ne porte `rescost:pay:` que si le coût est payable, donc y arriver quand même
+            // L'offre ne porte `rescost:accept:` que si le coût est payable, donc y arriver quand même
             // est un contournement de la liste — le refus est posé par la RÈGLE, comme partout.
             throw new TurnRuleViolationException(
                 'Rule 444.1: the Rune Pool does not hold this cost.',

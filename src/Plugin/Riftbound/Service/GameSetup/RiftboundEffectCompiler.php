@@ -4088,13 +4088,13 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 383.3.a / 383.3.a.3 — le « *you may* » NU, refusé sous le nom de ce qu'il enveloppe
-        // plutôt que sous le sien (`#optional-se-scinde`).
+        // 383.3.a.3 — le « *you may* » NU : un pas MARQUÉ, dont l'exécution se décide en
+        // résolution (`#optional-se-scinde`). Ce qui ne compile pas garde le nom de l'effet
+        // interne, comme avant.
         if ($kind === 'optional') {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'optional:' . $this->optionalInnerName($node['effect'] ?? null),
-            );
+            $this->optionalInto($node, $steps, $bindings, $looksBack);
+
+            return;
         }
 
         // 383.3.a.3 — un `cost_gated` atteint ICI est forcément NICHÉ : `triggeredBaseCost()` lit
@@ -4250,29 +4250,96 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="optional-se-scinde"></a>
-     * ## Ce qu'un « *you may* » enveloppe, et pourquoi c'est CE nom-là que le refus porte
+     * **383.3.a.3 — le « *you may* » NU devient un pas MARQUÉ** (task-83), ou un refus qui garde le
+     * nom de l'effet interne.
      *
-     * La 383.3.a fait décider au contrôleur, **à la finalisation**, s'il exécute une capacité
-     * déclenchée dont l'Effect commence par « *you may* » — et la 383.3.a.1 dit que la décision est
-     * « *solely whether or not to **perform** said triggered ability* », donc un **oui/non NU**,
-     * sans coût, sans cible et sans rien à servir. La 383.3.a.3 déplace le même oui/non **à la
-     * résolution** quand le « you may » vient plus loin dans l'Effect ; un `spell_effect` le pose
-     * ailleurs encore (359.3.d).
+     * ```
+     * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
+     *            ability, it is decided on resolution.
+     * 355.12.    If a spell specifies that a player *may* perform a Game Action on some number of
+     *            Game Objects, then all choices are considered targeted and chosen independently
+     *            of the decision to perform the Game Action.
+     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * ```
      *
-     * **Aucune des neuf attentes ne sert cette question sans se tordre** (§12.12), et c'est mesuré
-     * plutôt que supposé : l'attente `pay` sert un **reste-à-payer** — son `detail` vaudrait ici
-     * `{energy: 0, power: []}`, c'est-à-dire « *on a regardé et il ne reste rien à payer* », la
-     * réponse exacte que `.agent/routing.md` interdit de fabriquer ; et `target` sert une
-     * **désignation** que la 355.8 exige pour poser, alors que la 383.3.a.1 décide de la capacité
-     * et non d'une cible. Le dixième `kind` est donc une **remontée au design** et non une
-     * invention en passant : `docs/tasks/task-52-les-you-may.md` la rédige.
+     * **Le pas garde son RANG, et c'est la 355.12 qui le permet** : la cible d'un « *you may kill a
+     * gear* » est choisie à la finalisation comme n'importe quelle autre (355.5, 355.8),
+     * **indépendamment** du oui/non. L'enveloppe ne produit donc aucun rang à elle et ne cache
+     * aucune cible — voir {@see EffectStep} `#le-you-may-est-un-drapeau`.
      *
-     * **D'ici là le refus porte le nom de l'EFFET INTERNE**, parce que c'est lui qui dit le travail :
-     * sur les 32 cartes du corpus, **30** tomberaient de toute façon plus profond une fois
-     * l'enveloppe ouverte (mesuré par une sonde jetable — `optional` rendu transparent, couverture
-     * relue, sonde retirée), leur `play`, `move`, `return` ou `reveal` n'ayant aucun handler. Nommer
-     * l'enveloppe aurait dit « une question sans porte » de trente cartes dont ce n'est pas le
-     * premier obstacle.
+     * **Deux formes sont refusées par leur nom, et les deux pour une raison de STRUCTURE** :
+     *
+     * - `optional:{effet}:sequence` — l'enveloppe produit plusieurs rangs. Une suspension porte UN
+     *   rang (schéma 1.15), donc décliner ne saurait pas combien de pas sauter ;
+     * - `optional:{effet}:suspends` — le pas enveloppé s'arrête déjà pour sa propre question (une
+     *   main, 422.1.a ; le dessus du deck, 436.1 ; une case, 449.1). Un arrêt niché dans un arrêt
+     *   n'a nulle part où s'écrire.
+     *
+     * **Ce qui ne compile pas garde le nom de l'EFFET INTERNE** (`optional:play`), parce que c'est
+     * lui qui dit le travail : un `play` en résolution (419.3) reste le chantier voisin, et nommer
+     * l'enveloppe dirait « une question sans porte » d'une carte dont ce n'est pas l'obstacle.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string,int>    $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $inner = $node['effect'] ?? null;
+        $name = 'optional:' . $this->optionalInnerName($inner);
+        $before = count($steps);
+
+        try {
+            $this->flattenInto($inner, $steps, $bindings, $looksBack);
+        } catch (EffectNotCompilable $refusal) {
+            throw new EffectNotCompilable($refusal->refusal, $name);
+        }
+
+        if (count($steps) !== $before + 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $name . ':sequence');
+        }
+
+        $step = $steps[$before];
+
+        if ($step->effect->choosesFromHand()
+            || $step->effect->looksAtTheTopOfTheDeck()
+            || $step->choosesLocation
+            // 383.3.a.3 — une porte de COÛT s'arrête déjà sur le même `stage`, et le même rang ne
+            // peut pas porter deux questions (`RiftboundResolutionCost` `#deux-formes`).
+            || $step->effect instanceof CostGatedInstruction
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $name . ':suspends');
+        }
+
+        // Le pas est le DERNIER poussé — `count()` vient de le vérifier —, donc il se remplace en
+        // le dépilant : réécrire `$steps[$before]` ferait une écriture par clef sur ce qui doit
+        // rester une liste.
+        array_pop($steps);
+
+        $steps[] = new EffectStep(
+            $step->effect,
+            $step->amount,
+            $step->targetInstanceId,
+            $step->requirement,
+            $step->boundToStep,
+            $step->onSource,
+            $step->resource,
+            $step->domain,
+            $step->token,
+            $step->eachRequirement,
+            $step->attachesChosen,
+            $step->choosesLocation,
+            true,
+        );
+    }
+
+    /**
+     * Le nom que porte un « *you may* » qui n'entre pas — celui de l'effet qu'il enveloppe
+     * (`#optional-se-scinde`).
      */
     private function optionalInnerName(mixed $inner): string
     {

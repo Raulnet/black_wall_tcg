@@ -12,8 +12,16 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
- * **La question qu'un COÛT EN RÉSOLUTION pose** (383.3.a.3) — payer, ou renoncer, sans rien
- * désigner.
+ * **La question qu'un « *you may* » pose EN RÉSOLUTION** (383.3.a.3) — accepter, ou renoncer, sans
+ * rien désigner.
+ *
+ * <a id="une-question-deux-formes"></a>
+ * **DEUX formes, une seule question** : le « you may » **nu** (« *you may kill a gear* », task-83)
+ * et celui qui demande un **coût** (« *you may pay X. If you do, Y* », task-81). La 383.3.a.3 ne les
+ * distingue pas — elle dit « *it is decided on resolution* » —, la 359.3.e.6 les referme pareil, et
+ * les deux verbes servis sont les mêmes. Ce qui les sépare est **une clef** : `cost` est absente
+ * quand il n'y a rien à payer (`#deux-formes`). ⚖️ n°1 de la task-83, décision Raulnet du
+ * 2026-09-06 : **aucun dixième `AwaitingKind`**.
  *
  * Le cinquième énumérateur du genre `choice`, après {@see RiftboundDiscardChoice} (422.1.a),
  * {@see RiftboundModeChoice} (355.3), {@see RiftboundPredictChoice} (436.1) et
@@ -29,7 +37,9 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * <a id="deux-verbes-et-pas-un-rang"></a>
  * ## Deux verbes, et pourquoi l'identifiant porte l'INSTANCE et non le rang
  *
- * C'est la forme de `basecost:pay:` / `basecost:decline:` (383.3.a) recopiée à un autre moment,
+ * C'est la forme de `basecost:pay:` / `basecost:decline:` (383.3.a) reprise à un autre moment —
+ * **`accept` et non `pay`**, parce que le même geste sert un pas gratuit et que « payer » y serait
+ * un nom faux (⚖️ n°1 de la task-83, `rescost:pay:` renommé le 2026-09-06) —,
  * pour la raison qui la lui a donnée : ce qu'on décide porte sur **l'item qui résout**, pas sur une
  * position dans un texte — et le navigateur compose ces deux-là depuis `chain.items[]`, où il
  * dessine déjà l'item. Le rang, lui, vit dans `awaiting.detail` comme partout ailleurs.
@@ -74,9 +84,9 @@ final readonly class RiftboundResolutionCost
     ) {
     }
 
-    public static function payActionId(string $instanceId): string
+    public static function acceptActionId(string $instanceId): string
     {
-        return sprintf('%s:pay:%s', self::RESOLUTION_COST, $instanceId);
+        return sprintf('%s:accept:%s', self::RESOLUTION_COST, $instanceId);
     }
 
     public static function declineActionId(string $instanceId): string
@@ -91,7 +101,16 @@ final readonly class RiftboundResolutionCost
      * source qui résout est déjà ouverte par `RiftboundPlayCardAction::resolving()`, et une seconde
      * copie de ses branches finirait par diverger de celle que la résolution applique.
      *
-     * @return array{suspended: SuspendedResolution, cost: ActivationCosts, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
+     * <a id="deux-formes"></a>
+     * **`cost` vaut `null` pour un « you may » NU** (383.3.a.3, task-83), et ce n'est pas un coût à
+     * zéro : la question est la même — faire, ou sauter le pas (359.3.e.6) — et ce qui change est
+     * qu'il n'y a **rien à payer**. Un `{energy: 0, power: []}` se lirait « *on a regardé et il ne
+     * reste rien à payer* », le fait fabriqué que le ⚖️ n°1 de la task-52 refusait et que l'absence
+     * évite (`.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas la même chose* »).
+     * **`accept` est alors TOUJOURS offert** : la payabilité ne borne plus rien quand aucune colonne
+     * de la 356.7 n'est demandée.
+     *
+     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
      */
     public function outstanding(Boardgame $board, CompiledEffect $effect): ?array
     {
@@ -102,28 +121,31 @@ final readonly class RiftboundResolutionCost
         }
 
         $step = $effect->steps[$suspended->stepIndex] ?? null;
+        $gate = $step?->effect instanceof CostGatedInstruction ? $step->effect : null;
 
-        if ($step === null || !$step->effect instanceof CostGatedInstruction) {
-            // Le plateau porte un arrêt dont le rang n'est plus une porte de coût : du code moteur
-            // qui a perdu le fil, pas une partie légale. Bruyant plutôt que poli, la stance de
-            // `RiftboundOptionalBaseCost::pendingOn()`.
+        if ($step === null || ($gate === null && !$step->isOptional())) {
+            // Le plateau porte un arrêt dont le rang ne pose aucune des deux questions de la
+            // 383.3.a.3 : du code moteur qui a perdu le fil, pas une partie légale. Bruyant plutôt
+            // que poli, la stance de `RiftboundOptionalBaseCost::pendingOn()`.
             throw new \LogicException(sprintf(
-                'Rule 383.3.a.3: chain item "%s" is suspended on a cost at step %d, which is not a cost gate.',
+                'Rule 383.3.a.3: chain item "%s" is suspended at step %d, which decides nothing.',
                 $suspended->instanceId,
                 $suspended->stepIndex,
             ));
         }
 
-        $cost = $step->effect->cost;
+        $cost = $gate?->cost;
         $item = $board->topChainItem();
 
         $actions = [];
 
-        // Une offre doit être vraie : `pay` n'est énuméré que si les trois colonnes sont payables
-        // MAINTENANT (`#payable-nest-pas-couvert`).
-        if ($item !== null && $this->costs->payable($board, $suspended->seatIndex, $item, $cost)) {
+        // Une offre doit être vraie : quand un coût est dû, `accept` n'est énuméré que si les trois
+        // colonnes sont payables MAINTENANT (`#payable-nest-pas-couvert`). Sans coût, rien ne borne.
+        if ($cost === null
+            || ($item !== null && $this->costs->payable($board, $suspended->seatIndex, $item, $cost))
+        ) {
             $actions[] = [
-                'id' => self::payActionId($suspended->instanceId),
+                'id' => self::acceptActionId($suspended->instanceId),
                 'type' => AwaitingKind::Choice->value,
                 // La règle du GESTE, comme pour `basecost:` : la 383.3.a.3 met la décision en
                 // résolution, la 359.3.e.6 dit ce que devient l'instruction déclinée.
@@ -151,7 +173,7 @@ final readonly class RiftboundResolutionCost
      *
      * @param list<array{id: string, type: string, rule: string, stepIndex: int}> $actions
      *
-     * @return 'pay'|'decline'|null
+     * @return 'accept'|'decline'|null
      */
     public function verbFor(string $actionId, array $actions): ?string
     {
@@ -160,7 +182,7 @@ final readonly class RiftboundResolutionCost
                 continue;
             }
 
-            return str_starts_with($actionId, self::RESOLUTION_COST . ':pay:') ? 'pay' : 'decline';
+            return str_starts_with($actionId, self::RESOLUTION_COST . ':accept:') ? 'accept' : 'decline';
         }
 
         return null;

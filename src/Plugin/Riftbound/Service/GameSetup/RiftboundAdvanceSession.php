@@ -1062,16 +1062,19 @@ final readonly class RiftboundAdvanceSession
             ?? throw new \LogicException('Rule 383.3.a.3: a cost step was entered with nothing to decide.');
 
         $instanceId = $detail['sourceInstanceId'];
-        $payable = false;
+        $acceptId = RiftboundResolutionCost::acceptActionId($instanceId);
+        $offered = false;
         foreach ($alternatives as $alternative) {
-            $payable = $payable || $alternative['id'] === RiftboundResolutionCost::payActionId($instanceId);
+            $offered = $offered || $alternative['id'] === $acceptId;
         }
 
-        $cost = $this->playCard->resolutionCostOf($board)
-            ?? throw new \LogicException('Rule 383.3.a.3: a cost step was entered with no cost to weigh.');
+        // 383.3.a.3 — deux formes, une question : un coût à peser, ou un « *you may* » NU dont le
+        // `cost` est ABSENT (task-83). La politique répond aux deux, sous le même nom.
+        $cost = $this->playCard->resolutionCostOf($board);
+        $accepts = $cost === null ? $policy->performs() : $policy->pays($cost);
 
-        $actionId = $payable && $policy->pays($cost)
-            ? RiftboundResolutionCost::payActionId($instanceId)
+        $actionId = $offered && $accepts
+            ? $acceptId
             : RiftboundResolutionCost::declineActionId($instanceId);
 
         $outcome = $this->playCard->decideResolutionCost($board, $seat, $actionId);

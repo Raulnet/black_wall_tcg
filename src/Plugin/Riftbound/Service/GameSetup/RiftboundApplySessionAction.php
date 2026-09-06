@@ -517,7 +517,7 @@ final readonly class RiftboundApplySessionAction
             // une case que personne n'a offerte.
             // 383.3.a.3 — et le geste qu'il n'a PAS pris, quatrième lecture du même genre : « il
             // pouvait payer et a renoncé » se distingue de « rien ne pouvait payer », parce que
-            // l'offre ne porte `rescost:pay:` que si les trois colonnes sont payables.
+            // l'offre ne porte `rescost:accept:` que si les trois colonnes sont payables.
             AwaitingKind::Choice => match (true) {
                 $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
                 $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),

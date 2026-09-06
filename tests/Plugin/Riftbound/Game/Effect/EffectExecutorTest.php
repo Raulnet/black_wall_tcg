@@ -1003,6 +1003,64 @@ final class EffectExecutorTest extends TestCase
         ]), 0, [], null);
     }
 
+    /**
+     * **383.3.a.3 — la boucle S'ARRÊTE aussi sur un « *you may* » NU** (task-83), au même endroit
+     * et pour la même raison : ce que le pas demande est un oui/non.
+     *
+     * Ce qui le distingue de la porte de coût est qu'il n'y a **rien à payer** — le pas marqué EST
+     * ce que la question offre ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+     * `#le-you-may-est-un-drapeau`).
+     */
+    public function test_a_bare_you_may_suspends_the_loop_without_running_itself(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 3);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Draw, 2, optional: true),
+        ]));
+
+        self::assertSame(1, $suspendedAt, 'le rang du pas MARQUÉ');
+        self::assertSame(1, $game->player(0)->hand->count(), "seul le pas d'AVANT a couru");
+    }
+
+    /**
+     * **383.3.a.3 — accepter exécute le pas MARQUÉ, et lui seul.**
+     *
+     * Le pendant exact de `payCostGate()` sans le paiement : la réponse fait son geste, et
+     * `resumeResolution()` repartira au rang **suivant**.
+     */
+    public function test_accepting_a_bare_you_may_runs_exactly_that_step(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 4);
+
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 2, optional: true),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $this->executor()->performOptionalStep($game, 0, $effect, 0, [], null);
+
+        self::assertSame(2, $game->player(0)->hand->count(), 'le pas marqué, et lui seul');
+    }
+
+    /**
+     * **Un rang qui n'est PAS marqué est du code moteur qui a perdu le fil** — la stance de
+     * `payCostGate()`, mot pour mot.
+     */
+    public function test_accepting_a_step_that_is_not_optional_is_a_programming_error(): void
+    {
+        $game = $this->board();
+
+        $this->expectException(\LogicException::class);
+
+        $this->executor()->performOptionalStep($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]), 0, [], null);
+    }
+
     private function executor(?AffectedObjects $affected = null): EffectExecutor
     {
         return new EffectExecutor(

@@ -642,7 +642,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * quand la 357.2 ou la 730.2 s'appliquent, absente sinon. Une sixième forme aurait été une
      * sixième chose à tenir d'accord pour aucune question de plus.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, cost: array<string, mixed>}
+     * **`cost` est ABSENTE pour un « *you may* » NU** (383.3.a.3, task-83) : la même question sans
+     * rien à payer, donc rien à servir — jamais un `{energy: 0}` que personne n'a mesuré.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, cost?: array<string, mixed>}
      */
     private function resolutionCostDetail(Boardgame $board): array
     {

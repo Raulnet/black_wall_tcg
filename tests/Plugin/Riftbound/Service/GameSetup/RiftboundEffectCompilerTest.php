@@ -4147,6 +4147,97 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
     }
 
+    /**
+     * **383.3.a.3 — un « *you may* » NU compile en pas MARQUÉ** (task-83), au rang qu'il occupe.
+     *
+     * Ce que le test tient est la **structure** : un rang, pas deux, et le drapeau posé sur lui.
+     * C'est ce qui rend vraie la 355.12 — la cible du pas reste choisie à la finalisation, avec les
+     * autres — et ce qui permet à une suspension, qui porte UN rang, de savoir où reprendre.
+     */
+    public function test_a_bare_you_may_compiles_into_one_marked_step(): void
+    {
+        $this->artifact('youmay', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [
+                $this->action('draw', 1),
+                ['kind' => 'optional', 'effect' => $this->action('draw', 2)],
+            ],
+        ])]);
+
+        $effect = $this->compiler()->compile('youmay')->effect;
+
+        self::assertNotNull($effect);
+        self::assertCount(2, $effect->steps, 'une enveloppe ne produit AUCUN rang à elle');
+        self::assertFalse($effect->steps[0]->isOptional());
+        self::assertTrue($effect->steps[1]->isOptional(), '383.3.a.3 — le pas porte la question');
+    }
+
+    /**
+     * **Une enveloppe qui produit PLUSIEURS rangs est refusée**, et par sa structure : une
+     * suspension porte UN rang (schéma 1.15), donc décliner ne saurait pas combien de pas sauter.
+     */
+    public function test_a_you_may_over_several_instructions_is_refused_by_name(): void
+    {
+        $this->artifact('youmayseq', [$this->spellEffect([
+            'kind' => 'optional',
+            'effect' => [
+                'kind' => 'sequence',
+                'steps' => [$this->action('draw', 1), $this->action('draw', 1)],
+            ],
+        ])]);
+
+        $this->assertRefused('youmayseq', EffectCompilationRefusal::UnsupportedNode, 'optional:sequence:sequence');
+    }
+
+    /**
+     * **Une enveloppe dont le pas s'arrête DÉJÀ est refusée** — un arrêt niché dans un arrêt n'a
+     * nulle part où s'écrire, le plateau n'en portant qu'un.
+     */
+    public function test_a_you_may_over_a_step_that_already_suspends_is_refused_by_name(): void
+    {
+        $discard = $this->action('discard', 1);
+        // 422.1.a — la forme que le corpus écrit : `Discard 1` désigne une carte de la main, donc
+        // le pas s'arrête pour la demander.
+        $discard['target'] = [
+            'bindingId' => null,
+            'determiner' => 'exactly',
+            'quantity' => ['kind' => 'constant', 'amount' => 1],
+            'filter' => [
+                'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                'excludes' => null,
+            ],
+            'zone' => null,
+            'reference' => null,
+        ];
+
+        $this->artifact('youmaydiscard', [$this->spellEffect([
+            'kind' => 'optional',
+            'effect' => $discard,
+        ])]);
+
+        $this->assertRefused(
+            'youmaydiscard',
+            EffectCompilationRefusal::UnsupportedNode,
+            'optional:discard:suspends',
+        );
+    }
+
+    /**
+     * **Ce qui ne compile PAS garde le nom de l'effet interne**, et depuis la task-83 la FAMILLE
+     * de ce refus est celle de l'interne : un `play` sans handler est un `unsupported_effect`, et
+     * non un `unsupported_node` qui aurait nommé l'enveloppe.
+     */
+    public function test_a_you_may_over_an_uncompilable_effect_keeps_the_inner_name(): void
+    {
+        $this->artifact('youmayplay', [$this->spellEffect([
+            'kind' => 'optional',
+            'effect' => $this->action('play', null),
+        ])]);
+
+        $this->assertRefused('youmayplay', EffectCompilationRefusal::UnsupportedEffect, 'optional:play');
+    }
+
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void
     {
         $compilation = $this->compiler()->compile($cardId);

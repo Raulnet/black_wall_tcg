@@ -221,29 +221,47 @@ posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **rejeu de
 occupant exécutable.
 
 <a id="le-cout-en-resolution"></a>
-**Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may pay X. If you do, Y* » écrit plus
-loin dans un effet se décide **en résolution** et non à la finalisation —
-`SuspensionStage::ResolutionCost` (schéma 1.37,
+**Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may* » écrit plus loin dans un effet se
+décide **en résolution** et non à la finalisation — `SuspensionStage::ResolutionCost` (schéma 1.37,
 [ADR 0050](../docs/adr/0050-schema-1-37-le-cout-en-resolution.md)), deux réponses composées
-(`rescost:pay:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
+(`rescost:accept:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
 désigne rien.
+
+**UNE question, DEUX formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
+(« *you may kill a gear* ») et celui qui demande un **coût** (« *you may pay X. If you do, Y* »). La
+règle ne les distingue pas, la 359.3.e.6 les referme pareil, donc ils partagent l'arrêt, le genre et
+la politique ; `awaiting.detail` porte `cost` pour le second et **rien** pour le premier — un
+`{energy: 0}` serait le fait fabriqué que le ⚖️ n°1 de la task-52 refusait. **Aucun dixième
+`AwaitingKind`** (⚖️ n°1 de la task-83, décision Raulnet du 2026-09-06), et `pay` est renommé
+**`accept`** : un pas gratuit ne se paie pas.
 
 **Il partage sa QUESTION avec le coût optionnel de la 383.3.a et pas sa façon de se refermer**, et
 c'est ce qui interdit de réemployer l'arrêt : décliner un coût de **base** retire la capacité de la
 Chain (383.3.a.2), décliner celui-ci fait **ignorer l'instruction** (359.3.e.6) et la carte finit de
-résoudre. Le `then` vit donc DANS le pas (`CostGatedInstruction`), sans quoi décliner reprendrait
-sur ce qu'on vient de refuser de payer.
+résoudre. Le `then` d'un coût vit donc DANS le pas (`CostGatedInstruction`), sans quoi décliner
+reprendrait sur ce qu'on vient de refuser de payer ; le « you may » nu, lui, n'a **rien à
+débloquer** — c'est le pas lui-même qui est marqué (`EffectStep::$optional`), donc il garde son RANG.
+
+**LA CIBLE EST CHOISIE À LA FINALISATION, ET C'EST LA 355.12 QUI LE DIT** : « *If a spell specifies
+that a player may perform a Game Action on some number of Game Objects, then all choices are
+considered targeted and chosen **independently of the decision** to perform the Game Action* ». Un
+« *you may kill a gear* » désigne donc son gear avec les autres cibles (355.5, 355.8), et seul le
+oui/non se déplace. **Conséquence assumée** : une carte dont l'unique « you may » ne trouve aucune
+cible légale reste **injouable** (355.8) — le moteur offre moins que la règle, jamais plus.
 
 **Le paiement se fait depuis les SOURCES, par la 444.2.c** : le pool est vide en résolution (la 444
-paie à la finalisation), donc `rescost:pay:` n'est offert que si les trois colonnes de la 356.7 sont
-payables **maintenant**, et les `add:*` restent dans la même offre. La politique CPU est
-`declines_optional_costs`, la **même** qu'à la 383.3.a — même aveu, même question, même nom.
+paie à la finalisation), donc `rescost:accept:` n'est offert que si les trois colonnes de la 356.7
+sont payables **maintenant** quand un coût est dû, et **toujours** quand il n'y en a pas. La
+politique CPU est `declines_optional_costs` pour les deux formes — même aveu, même question, même
+nom : un siège CPU ne fait jamais un « you may ».
 
-**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CET ARRÊT, et c'est mesuré** : zéro artefact sur 1 180 compile
-une porte de coût. Les quatre `cost_gated` optionnels nichés au premier obstacle la passent et
-retombent tous sur un **`play` en résolution** (419.3), le chantier voisin. Le régime de la tranche 2
-de la task-65 : l'arrêt est écrit, éprouvé en unitaire, et ce qui l'ouvrira est nommé
-([task-81](../docs/tasks/task-81-les-couts-en-resolution.md#mesures)).
+**Ce qui reste refusé porte le nom de l'EFFET INTERNE, et sa FAMILLE** : `unsupported_effect:
+optional:play` (12 cartes, un `play` en résolution — 419.3, le chantier voisin),
+`targeting_effect:optional:*`, `unsupported_field:optional:*`. **DEUX lignes refusent l'ENVELOPPE
+elle-même**, toutes deux pour une raison de structure — une suspension porte UN rang, donc un « you
+may » qui produirait plusieurs pas (`:sequence`) ou dont le pas s'arrête déjà pour sa propre question
+(`:suspends`, une main ou une case) n'a nulle part où s'écrire. Somme close et remesures :
+[task-83](../docs/tasks/task-83-you-may-en-resolution.md#mesures).
 
 <a id="un-cout-obligatoire-est-une-sequence"></a>
 **UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN** (135.2.b) : « *Discard 1, then draw 2* », « *Kill a

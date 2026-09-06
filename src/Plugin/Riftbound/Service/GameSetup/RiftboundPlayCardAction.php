@@ -154,7 +154,12 @@ final readonly class RiftboundPlayCardAction
      * **Rien n'est masqué** (166.3) : l'Energy et le Power sont de l'Information Publique, donc ce
      * `detail` est servi aux deux sièges comme celui de la 449.1 et à l'inverse de la 422.1.a.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, cost: array{energy: int, power: array<string, int>, paidWith?: list<string>}}|null
+     * **`cost` est ABSENT pour un « *you may* » NU** (383.3.a.3, task-83) — pas `null`, pas
+     * `{energy: 0}` : il n'y a rien à payer, et « on a regardé et il ne reste rien à payer » serait
+     * un fait fabriqué (`.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas la même
+     * chose* »). C'est la seule clef que cette forme change ; le `stepIndex` et la source restent.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, cost?: array{energy: int, power: array<string, int>, paidWith?: list<string>}}|null
      */
     public function pendingResolutionCostDetail(Boardgame $board): ?array
     {
@@ -165,12 +170,18 @@ final readonly class RiftboundPlayCardAction
         }
 
         $suspended = $outstanding['suspended'];
+        $cost = $outstanding['cost'];
 
-        return [
+        $detail = [
             'stepIndex' => $suspended->stepIndex,
             'sourceInstanceId' => $suspended->instanceId,
-            'cost' => $this->remainingOptionalCost($board, $suspended->seatIndex, $outstanding['cost']),
         ];
+
+        if ($cost !== null) {
+            $detail['cost'] = $this->remainingOptionalCost($board, $suspended->seatIndex, $cost);
+        }
+
+        return $detail;
     }
 
     /**
@@ -224,7 +235,7 @@ final readonly class RiftboundPlayCardAction
 
         [$item, , $compilation] = $this->resolving($board);
 
-        $this->playCard->payResolutionCost(
+        $this->playCard->acceptResolutionCost(
             $board,
             $seatIndex,
             $compilation->effect ?? throw new \LogicException(
@@ -246,7 +257,8 @@ final readonly class RiftboundPlayCardAction
                 'instanceId' => $suspended->instanceId,
                 'stepIndex' => $suspended->stepIndex,
                 // 166.3 — Energy et Power n'ont aucun marqueur physique : les écrire est la seule
-                // façon de relire une partie et de savoir ce que ce paiement a coûté.
+                // façon de relire une partie et de savoir ce que ce geste a coûté. Sur un « you
+                // may » NU les deux nombres sont inchangés, ce qui est un fait et non un manque.
                 'energy' => $player->energy(),
                 'power' => $player->powerPool(),
             ],
@@ -256,8 +268,11 @@ final readonly class RiftboundPlayCardAction
     /**
      * **383.3.a.3 — le coût lui-même**, dans la forme qu'une politique CPU consulte.
      *
-     * `null` quand aucun coût n'attend, plutôt qu'un `ActivationCosts` vide qui se lirait « ce coût
-     * ne demande rien » — l'absence est la réponse, comme partout dans ce dossier.
+     * `null` quand aucun coût n'attend — **et c'est aussi la réponse d'un « *you may* » NU**, dont
+     * la question est la même sans rien à payer (383.3.a.3, task-83). Un `ActivationCosts` vide se
+     * lirait « ce coût ne demande rien » ; l'absence est la réponse, comme partout dans ce dossier.
+     * La politique lit donc les deux formes par le **même** appel, et c'est ce qui la garde unique
+     * ({@see \App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy}).
      */
     public function resolutionCostOf(Boardgame $board): ?ActivationCosts
     {
@@ -268,7 +283,7 @@ final readonly class RiftboundPlayCardAction
      * **La question de coût en résolution ouverte**, ou `null` — le point de lecture UNIQUE des
      * trois méthodes ci-dessus, la stance de `locationChoice()` `#une-seule-lecture-des-cases`.
      *
-     * @return array{suspended: SuspendedResolution, cost: ActivationCosts, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
+     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
      */
     private function resolutionCostChoice(Boardgame $board): ?array
     {

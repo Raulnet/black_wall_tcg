@@ -255,7 +255,7 @@ enum SuspensionStage: string
      * | l'item est | **Pending** (329) | Finalized, en train de résoudre (340.1) |
      * | décliner | **RETIRE** la capacité (383.3.a.2) | **SAUTE un pas** et la résolution continue |
      * | qui referme | `pendingAbility()` | `resumeResolution()`, au rang suivant |
-     * | l'identifiant | `basecost:pay:` / `basecost:decline:` | `rescost:pay:` / `rescost:decline:` |
+     * | l'identifiant | `basecost:pay:` / `basecost:decline:` | `rescost:accept:` / `rescost:decline:` |
      *
      * La deuxième ligne est celle qui décide : la 383.3.a.2 déclare la capacité « *to have not
      * triggered* », alors qu'ici la 359.3.e.6 ne fait ignorer **que l'instruction** — le reste du

@@ -59,4 +59,19 @@ interface OptionalCostPolicy extends NamedPolicy
      * caché à une future politique de score la moitié de ce qu'un « you may » demande.
      */
     public function pays(ActivationCosts $cost): bool;
+
+    /**
+     * **383.3.a.3 — le « *you may* » NU** : faire le pas, ou le sauter (359.3.e.6).
+     *
+     * La MÊME question que `pays()` sans rien à payer, donc **la même politique et le même nom dans
+     * `session_decisions.decided_by`** : lui en donner une seconde aurait produit deux noms pour un
+     * seul comportement, et une mesure qui les compterait séparément croirait voir deux stratégies.
+     *
+     * **Elle ne reçoit AUCUN argument, et c'est le contrat** : il n'y a pas de coût à passer, donc
+     * rien à donner pour sujet — un `ActivationCosts` vide fabriqué ici serait exactement le
+     * `{energy: 0}` que le ⚖️ n°1 de la task-52 refusait. Ce que le pas fait, en revanche, ne se
+     * donne pas non plus : « cet effet est-il bon ? » n'est pas une lecture que le moteur fasse
+     * pour une raison de règle (`.agent/ai.md`, « *une FEATURE est une LECTURE* »).
+     */
+    public function performs(): bool;
 }

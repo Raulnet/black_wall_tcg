@@ -181,6 +181,9 @@ final readonly class EffectStep
      * @param bool $choosesLocation 449.1 — sur un `move` seulement : la carte ne dit PAS où, donc
      *                              c'est le contrôleur qui nomme la Location à la résolution —
      *                              voir `#la-destination-nest-pas-ecrite`
+     * @param bool $optional 383.3.a.3 — le pas est enveloppé d'un « *you may* » écrit plus loin dans
+     *                       l'effet, donc son exécution se DÉCIDE à la résolution — voir
+     *                       `#le-you-may-est-un-drapeau`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -195,8 +198,41 @@ final readonly class EffectStep
         public ?TargetRequirement $eachRequirement = null,
         public bool $attachesChosen = false,
         public bool $choosesLocation = false,
+        public bool $optional = false,
     ) {
         $this->assertCoherent();
+    }
+
+    /**
+     * <a id="le-you-may-est-un-drapeau"></a>
+     * ## Pourquoi un DRAPEAU sur le pas, et pas une instruction enveloppante
+     *
+     * ```
+     * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
+     *            ability, it is decided on resolution.
+     * 355.12.    If a spell specifies that a player *may* perform a Game Action on some number of
+     *            Game Objects, then all choices are considered targeted and chosen independently
+     *            of the decision to perform the Game Action.
+     * ```
+     *
+     * Un « *you may kill a gear* » est **un** pas dont l'exécution se décide, jamais deux : le pas
+     * garde son RANG, donc sa cible (355.12 la fait choisir à la finalisation, indépendamment du
+     * oui/non), sa liaison (359.3.e.14) et son entrée dans `targetRequirements()`. Envelopper les
+     * instructions comme {@see CostGatedInstruction} le fait aurait coûté exactement ça — un pas
+     * niché n'a pas de rang, donc pas de cible neuve —, et la 355.12 dit que la cible est bien là.
+     *
+     * **Ce que le drapeau ne fait PAS** : il ne change rien à l'exécution du pas. Accepter exécute
+     * ce pas-là, décliner ne fait rien et la résolution reprend au rang suivant (359.3.e.6) — le
+     * `then` d'un `cost_gated` n'a donc aucun équivalent ici, parce qu'il n'y a rien à débloquer.
+     *
+     * **Un seul pas par « you may »** : le compilateur refuse une enveloppe qui produirait deux
+     * rangs (une suspension porte UN rang, donc décliner ne saurait pas où reprendre) et une
+     * enveloppe dont le pas s'arrête déjà pour autre chose (un arrêt niché dans un arrêt n'a pas où
+     * s'écrire). Les deux refus portent leur nom.
+     */
+    public function isOptional(): bool
+    {
+        return $this->optional;
     }
 
     /**

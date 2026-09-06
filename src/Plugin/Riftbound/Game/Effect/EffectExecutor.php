@@ -227,6 +227,14 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // 383.3.a.3 — le « *you may* » NU s'arrête au MÊME endroit et pour la même raison : ce
+            // que le pas demande est un oui/non, et le geste de la réponse est ce pas-là même
+            // ({@see EffectStep} `#le-you-may-est-un-drapeau`). `performOptionalStep()` l'exécute
+            // quand le contrôleur accepte, exactement comme `payCostGate()` exécute un `then`.
+            if ($step->isOptional()) {
+                return $index;
+            }
+
             // 422.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
             // elle s'ARRÊTE (`#suspendre`). Le geste lui-même (`Discard::fromHand()`) est fait par
             // la réponse, une carte à la fois, et non par cette boucle.
@@ -1148,6 +1156,43 @@ final readonly class EffectExecutor
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId);
         }
+    }
+
+    /**
+     * **383.3.a.3 — ce que le OUI exécute** : le pas marqué lui-même, à son propre rang.
+     *
+     * Le pendant exact de {@see self::payCostGate()} pour le « you may » nu, à une chose près qui
+     * est toute la différence entre les deux : il n'y a **rien à débloquer**, donc rien à parcourir
+     * — le pas EST ce que la question demandait ({@see EffectStep} `#le-you-may-est-un-drapeau`).
+     * Sa cible est celle que la 355.12 a fait choisir à la finalisation, lue au rang du pas comme
+     * partout ailleurs.
+     *
+     * **Décliner n'a AUCUNE méthode ici**, et l'absence est le contrat : la 359.3.e.6 fait ignorer
+     * l'instruction, donc il n'y a rien à faire — la réponse referme la question et le moteur
+     * reprend au rang suivant.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     */
+    public function performOptionalStep(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->isOptional()) {
+            // Inatteignable depuis la réponse, qui ne s'ouvre que sur un arrêt posé par cette
+            // boucle : y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
+            throw new \LogicException(sprintf(
+                'Rule 383.3.a.3: step %d is not an optional instruction, so nothing was accepted.',
+                $stepIndex,
+            ));
+        }
+
+        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address);
     }
 
     /**

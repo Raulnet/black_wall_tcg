@@ -56,4 +56,15 @@ final readonly class DeclinesOptionalCostsPolicy implements OptionalCostPolicy
     {
         return false;
     }
+
+    /**
+     * Toujours `false` — **un siège CPU ne fait jamais un « *you may* » nu** (383.3.a.3, task-83),
+     * et l'aveu y est plus nu encore : il n'y a même pas de coût à ne pas lire. Ce que décliner
+     * coûte reste mesurable, l'offre portant les deux réponses (`#ce-quil-coute`), et ce qui le
+     * remplacerait est le même — un `FeatureScorerInterface` qui note les deux.
+     */
+    public function performs(): bool
+    {
+        return false;
+    }
 }

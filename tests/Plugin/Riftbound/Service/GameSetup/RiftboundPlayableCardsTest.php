@@ -235,7 +235,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Task-58 : son `choose` COMPILE désormais (355.5), donc elle est refusée PLUS PROFOND —
         // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
-        'ogn-285-298' => 'unsupported_node:optional:move',  // Reaver's Row — « you may move a friendly unit »
+        'ogn-285-298' => 'unsupported_effect:optional:move',  // Reaver's Row — « you may move a friendly unit »
         // Task-72 T2 : son `reveal` COMPILE désormais (424), donc elle est refusée PLUS PROFOND —
         // sur le `conditional` qui lit ce que la révélation a montré. Le motif change, le camp non.
         'sfd-215-221' => 'unsupported_node:conditional:matches_filter', // Ravenbloom Conservatory
@@ -245,7 +245,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // (`RiftboundTriggerDetector` `#au-battlefield`) —, donc elle est refusée PLUS PROFOND,
         // sur son EFFET. Deux motifs traversés en une task, et c'est le mouvement qu'on veut :
         // un trou de pipeline devenu une limite de moteur, puis fermé.
-        'sfd-126-221' => 'unsupported_node:optional:move', // Loyal Pup
+        'sfd-126-221' => 'unsupported_effect:optional:move', // Loyal Pup
     ];
 
     /** Voir `#liste` — la mesure, pas une déclaration. */
@@ -666,7 +666,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
         'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
-        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-035-219',
+        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
+        // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
+        // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
+        // finalisation (355.12) et le oui/non se pose à la résolution.
+        'unl-021-219',
+        'unl-035-219',
         'unl-036-219',
         'unl-039-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
@@ -782,7 +787,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
         'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219',
-        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
+        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
+        // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
+        // n'a besoin d'aucune unité adverse pour entrer.
+        'unl-021-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
         'unl-061-219',
         'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
@@ -1659,22 +1667,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **383.3.a / 383.3.a.3 — le « *you may* » NU se scinde en ONZE lignes, somme CLOSE (task-52, T2).**
+     * **383.3.a.3 — ce qu'un « *you may* » NU ne fait PLUS refuser, et ce qu'il fait encore
+     * refuser** (task-83).
      *
      * <a id="optional-somme-close"></a>
-     * `unsupported_node: optional` comptait **32 cartes** sous un seul mot ; il en compte **zéro**,
-     * et les onze lignes qui le remplacent totalisent 32 au chiffre près. C'est la SEPTIÈME fois
-     * qu'un refus opaque devient des lignes nommées, et la seconde de cette task.
+     * L'enveloppe compile désormais en **pas MARQUÉ** dont l'exécution se décide en résolution, donc
+     * ce que ce tableau compte a changé de nature : ce ne sont plus des « you may » refusés, ce sont
+     * des `optional` dont le CONTENU (ou, pour deux lignes, la FORME) reste hors du moteur. Le
+     * compte tombe de **51 à 46**, et les cinq cartes qui sortent ENTRENT.
      *
-     * **Le nom est celui de l'EFFET INTERNE et pas celui de l'enveloppe**, parce que c'est lui qui
-     * dit le travail : une sonde jetable (l'`optional` rendu transparent, la couverture relue, la
-     * sonde retirée) mesure que **30 des 32** tomberaient de toute façon plus profond — leur `play`,
-     * `move`, `return` ou `reveal` n'a aucun handler. Les DEUX seules qui entreraient
-     * (`ogn-224-298` en jouable, `sfd-032-221` en exécutable) enveloppent un `kill`, et **aucune
-     * attente existante ne sert leur question** : voir `RiftboundEffectCompiler`
-     * `#optional-se-scinde`, et la remontée au design dans `docs/tasks/task-52-les-you-may.md`.
+     * **La clef porte la FAMILLE** : un `play` sans handler est un `unsupported_effect`, une
+     * enveloppe qui produirait deux arrêts un `unsupported_node`. Ne compter qu'une famille en
+     * aurait caché quatorze lignes.
      *
-     * **Ce test est DATÉ** : il rougit le jour où une carte entre, où une ligne apparaît, ou où un
+     * **Ce test reste DATÉ** : il rougit le jour où une carte entre, où une ligne apparaît, ou où un
      * handler d'effet interne fait tomber une de ces cartes plus profond — les trois sont des
      * mouvements voulus, et chacun demande de relire ce tableau plutôt que de le corriger.
      */
@@ -1694,125 +1700,59 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
                 continue;
             }
 
-            if ($compilation->refusal !== EffectCompilationRefusal::UnsupportedNode) {
-                continue;
-            }
-
             $detail = (string) $compilation->detail;
             if (!str_starts_with($detail, 'optional')) {
                 continue;
             }
 
-            $tally[$detail] = ($tally[$detail] ?? 0) + 1;
+            // **La FAMILLE est dans la clef depuis la task-83**, et il le fallait : un « you may »
+            // qui n'entre pas porte désormais le refus de ce qu'il enveloppe (383.3.a.3), donc
+            // `optional:play` est un `unsupported_effect` — le `play` n'a aucun handler — et
+            // `optional:discard:suspends` un `unsupported_node` — c'est l'ENVELOPPE qui bloque.
+            // Ne compter qu'une famille en aurait caché quatorze.
+            $line = $compilation->refusal?->value . ':' . $detail;
+
+            $tally[$line] = ($tally[$line] ?? 0) + 1;
             ++$counted;
         }
 
         ksort($tally);
 
         self::assertSame([
-            // 436.1 (task-61 T3) — DEUX lignes de plus et une qui monte : `predict` compile, donc
-            // trois cartes que `unsupported_effect:predict` retenait plus tôt retombent sur leur
-            // `optional`, le premier obstacle suivant. C'est le mouvement de Ganking, d'Ambush,
-            // d'Accelerate, de Deflect et de Tank une fois de plus — et c'est ce que le caractère
-            // DATÉ de ce test existe pour rendre visible.
-            // **+1 le 2026-09-05 (task-73 T1)** : un `move` dont la destination n'est pas écrite
-            // sur la carte compile désormais (449.1), donc une carte que
-            // `unsupported_effect: move:to:none` retenait plus tôt retombe sur son « *you may
-            // attach* », le premier obstacle suivant. Le même mouvement une onzième fois, et c'est
-            // ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:attach' => 1,
-            'optional:banish' => 2,
-            'optional:channel' => 1,
-            // **+1 le 2026-09-04 (task-65)** : `[Flow]` ne refuse plus ses porteuses par la SORTE
-            // de sa capacité (`unsupported_ability: alternate_play_cost`, 15 cartes), donc l'une
-            // d'elles retombe ici, sur le premier obstacle suivant. Le même mouvement une septième
-            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:choose' => 2,
-            'optional:deal_damage' => 2,
-            'optional:discard' => 3,
-            'optional:kill' => 3,
-            // **+3 le 2026-09-05 (task-71 T3)** : trois écoutantes de la famille A — « *when I
-            // move to a battlefield* », « *when you defend at a battlefield* » — dont le SUJET
-            // compile désormais (schéma 2.155 lu par `#au-battlefield`) retombent sur leur
-            // « *you may move* », le premier obstacle suivant. Le même mouvement une neuvième
-            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:move' => 11,
-            // **+1 le 2026-09-05 (task-72 T2)** : `reveal` (424) compile, donc une carte que
-            // `unsupported_effect: reveal` retenait plus tôt retombe sur son « *you may play* »,
-            // le premier obstacle suivant. Le même mouvement une dixième fois.
-            // **+1 le 2026-09-06 (task-81 T2)** : `Void Burrower` (sfd-187-221) passait son
-            // « *you may exhaust me* » à `cost_gated`, un obstacle plus haut ; la porte de coût de
-            // la 383.3.a.3 compile désormais, donc la carte retombe sur le `play` de son `then` —
-            // un `play` en résolution (419.3), que la task-81 nomme hors périmètre. C'est le
-            // mouvement que ce test existe pour montrer, pour la huitième fois.
-            'optional:play' => 10,
-            // **+2 le 2026-09-06 (task-75 T2)** : « *the first time I move each turn* »
-            // (`Miss Fortune, Captain`, ogn-162-298 et sa variante) compile désormais son
-            // déclenchement — le registre du tour porte le compte de la 383.1 —, donc les deux
-            // artefacts que `unsupported_trigger: filters` retenait plus tôt retombent sur leur
-            // « *you may ready* », le premier obstacle suivant. Le même mouvement une douzième
-            // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:ready' => 3,
-            // **−1 le 2026-09-05 (task-78), et LA LIGNE DISPARAÎT** — la première de ce tableau
-            // à le faire. `optional:recycle` n'avait qu'un occupant, `The Candlelit Sanctum`
-            // (ogn-291-298), dont les trois phrases « *look at the top two cards… you may recycle
-            // one or both of them… put those you don't back in any order* » sont la définition de
-            // `[Predict 2]` (436.1) : la grammaire les réécrit donc en un nœud `predict` unique
-            // (ADR 0047), et le « *you may* » qu'elles portaient au milieu **cesse d'exister**.
-            // Ce n'est pas un refus qu'on supprime pour rendre un rapport vert — c'est un nœud que
-            // le corpus n'écrit plus, et la carte ENTRE (`effectFree`, 227 → 228).
-            'optional:return' => 5,
-            // **+2 le 2026-09-05 (task-71 T3)**, même mouvement lu sur le sujet.
-            // **+1 le 2026-09-06 (task-82 T2)** : `Explosive Entrance` (unl-032-219) passait son
-            // `[Repeat]` à `additional_cost:repeat`, un obstacle plus haut ; le mot-clef se lit
-            // désormais (820), donc la carte retombe sur son « *you may reveal* », le premier
-            // obstacle suivant. Le même mouvement une treizième fois.
-            'optional:reveal' => 6,
-            // **+1 le 2026-09-05 (task-70)** : `Zenith Blade` (ogn-262-298) n'est plus refusée sur
-            // `unsupported_effect: stun`, donc elle retombe sur son « *you may move a friendly
-            // unit* », le premier obstacle suivant. Le même mouvement une huitième fois, et c'est
-            // ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:sequence' => 2,
-        ], $tally, '383.3.a — quatorze lignes nommées, et pas un `optional` nu qui survivrait');
+            // **383.3.a.3 le 2026-09-06 (task-83)** : le « you may » NU n'est plus un refus — il
+            // compile en pas MARQUÉ, dont l'exécution se décide en résolution. Ce qui reste ici
+            // est ce que l'enveloppe CONTIENT et que le moteur ne sait pas faire, plus DEUX
+            // lignes qui refusent l'enveloppe elle-même (`:suspends`).
+            'targeting_effect:optional:choose' => 2,
+            'targeting_effect:optional:deal_damage' => 2,
+            'targeting_effect:optional:kill' => 1,
+            'targeting_effect:optional:move' => 3,
+            'targeting_effect:optional:ready' => 2,
+            'targeting_effect:optional:return' => 2,
+            'targeting_effect:optional:sequence' => 1,
+            'unsupported_effect:optional:banish' => 2,
+            'unsupported_effect:optional:move' => 6,
+            // `play` en résolution (419.3) — le chantier voisin, nommé hors périmètre par la 83.
+            'unsupported_effect:optional:play' => 12,
+            'unsupported_effect:optional:return' => 1,
+            'unsupported_effect:optional:sequence' => 1,
+            'unsupported_field:optional:attach' => 1,
+            'unsupported_field:optional:channel' => 1,
+            'unsupported_field:optional:return' => 1,
+            'unsupported_field:optional:reveal' => 4,
+            // **Les DEUX seules lignes qui refusent l'ENVELOPPE**, et toutes deux pour une raison
+            // de structure : une suspension porte UN rang (schéma 1.15), donc un « you may »
+            // dont le pas s'arrête déjà pour sa propre question (une main, 422.1.a ; une case,
+            // 449.1) n'a nulle part où écrire le second arrêt.
+            'unsupported_node:optional:discard:suspends' => 3,
+            'unsupported_node:optional:move:suspends' => 1,
+        ], $tally, '383.3.a.3 — dix-huit lignes nommées, et pas un `optional` nu qui survivrait');
 
-        // 32 → 33 avec la task-54 : une carte que `[Tank]` (815) refusait plus tôt sous
-        // `unsupported_keyword` retombe maintenant sur son `optional:play`, le premier obstacle
-        // suivant — le mouvement de Ganking, d'Ambush, d'Accelerate et de Deflect une fois de plus.
-        // 33 → 37 avec la task-61 T3, pour la même raison lue sur `unsupported_effect:predict`.
-        // 37 → 38 avec la task-65 T1, pour la même raison lue sur
-        // `unsupported_ability:alternate_play_cost` : `[Flow]` (829) ne refuse plus ses porteuses
-        // par la sorte de sa capacité, donc l'une d'elles retombe sur son `optional:choose`.
-        // 38 → 39 avec la task-70, pour la même raison lue sur `unsupported_effect:stun` :
-        // `Zenith Blade` retombe sur son `optional:sequence`.
-        // 39 → 44 avec la task-71 T3, pour la même raison lue sur le SUJET d'un déclenchement :
-        // cinq écoutantes de la famille A que `trigger_subject_unknown` puis
-        // `unsupported_trigger: location:battlefield` retenaient plus haut retombent sur leur
-        // `optional`. C'est la première fois que ce compteur bouge à cause du sujet et non de
-        // l'effet, et c'est précisément ce que la task-71 déplace.
-        // 44 → 45 avec la task-72 T2, pour la même raison lue sur `unsupported_effect:reveal` :
-        // le handler de la 424 fait retomber une carte de plus sur son `optional:play`.
-        // 45 → 46 avec la task-73 T1, pour la même raison lue sur `unsupported_effect:move:to:none` :
-        // la 449.1 fait DEMANDER la destination au lieu de la refuser, donc une carte de plus
-        // retombe sur son `optional:attach` — une LIGNE de plus au tableau, la quatorzième.
-        // 46 → 45 avec la task-78, et c'est le SEUL mouvement de ce compteur qui descende : les
-        // douze précédents faisaient RETOMBER une carte ici depuis un obstacle plus haut, celui-ci
-        // fait DISPARAÎTRE le nœud. `The Candlelit Sanctum` écrivait la définition de `[Predict 2]`
-        // en toutes lettres ; la grammaire la lit désormais comme le mot-clef (436.1, ADR 0047),
-        // donc son `optional` interne n'existe plus et la treizième ligne s'en va avec lui.
-        // 45 → 47 avec la task-75 T2, la treizième fois que ce compteur MONTE et pour la raison
-        // habituelle : « *the first time I move each turn* » (383.1) compile son déclenchement
-        // depuis que le registre du tour porte le compte, donc les deux artefacts de
-        // `Miss Fortune, Captain` retombent sur leur `optional:ready`.
-        // 47 → 49 avec la task-80 T1, la quatorzième montée et la SECONDE due au sujet plutôt qu'à
-        // l'effet : `role:none` cesse d'être un refus (383.4.a, l'acteur est l'objet), donc deux
-        // écoutantes de plus retombent sur leur `optional:move`.
-        // 49 → 50 avec la task-81 T2, la quinzième montée et la TROISIÈME due à un COÛT plutôt
-        // qu'à un effet ou à un sujet : la porte de coût de la 383.3.a.3 compile, donc
-        // `Void Burrower` retombe sur son `optional:play`.
-        // 50 → 51 avec la task-82 T2, la seizième montée et la QUATRIÈME due à un coût : le
-        // `[Repeat]` (820) d'`Explosive Entrance` se lit, donc elle retombe sur son
-        // `optional:reveal`.
-        self::assertSame(51, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 51 après la 82');
+        // 51 → 46 avec la task-83, et c'est le SECOND mouvement de ce compteur qui descende —
+        // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
+        // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
+        // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
+        self::assertSame(46, $counted, 'la somme est CLOSE : 51 cartes avant la task-83, 46 après');
     }
 
     /**
