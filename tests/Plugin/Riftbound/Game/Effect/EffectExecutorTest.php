@@ -213,6 +213,65 @@ final class EffectExecutorTest extends TestCase
         self::assertSame([], $game->drainEvents(), 'rien à présenter, rien à crier');
     }
 
+    /**
+     * **440.1.a — le Burn crie UNE fois, APRÈS que les N cartes ont bougé** (task-79, tranche 2).
+     *
+     * ```
+     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     *          executed after burning has occurred.
+     * ```
+     *
+     * La forme est celle du Reveal — un cri par **acte**, source `null`, cartes en participants
+     * (`GameEvent::Burn` `#un-cri-par-acte`) — et le test regarde la zone au moment où l'événement
+     * est lu : les cartes sont déjà au Trash, ce qui est exactement ce que la règle décrit.
+     */
+    public function test_burn_shouts_once_for_the_n_cards_after_they_have_moved(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $top = array_reverse(array_slice($game->player(0)->mainDeck->cards(), -2));
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Burn, 2),
+        ]));
+
+        self::assertCount(3, $game->player(0)->mainDeck->cards(), 'rule 440.1 : deux cartes ont quitté le deck');
+        self::assertCount(2, $game->player(0)->trash->cards(), 'rule 440.1 : elles sont au Trash');
+
+        $events = $game->drainEvents();
+        self::assertCount(1, $events, 'rule 440.2 : UNE action, donc UN événement');
+        self::assertSame(GameEvent::Burn, $events[0]->event);
+        self::assertSame(0, $events[0]->seatIndex, 'le siège qui a brûlé');
+        self::assertNull($events[0]->sourceInstanceId, 'un deck n’est pas un Game Object');
+        self::assertSame(
+            array_map(static fn ($card): string => $card->instanceId, $top),
+            $events[0]->participantInstanceIds,
+            'les cartes de CET acte, le dessus d’abord',
+        );
+        self::assertSame(ZoneId::Trash, $top[0]->zone(), 'rule 440.1.a : elles ont déjà bougé');
+    }
+
+    /**
+     * **Un deck ET un trash vides ne crient rien**, la stance du Reveal sur un deck vide : un
+     * événement sans participant affirmerait qu'un Burn a eu lieu là où rien n'a bougé.
+     *
+     * Ce que la 431.3 produit à la place est un Burn Out par carte manquante, dont le point est le
+     * seul effet observable — et `burn_out` n'est l'événement de personne
+     * (`GameEvent::Burn` `#burn-releve`).
+     */
+    public function test_burn_with_nothing_left_shouts_nothing_and_burns_out_instead(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Burn, 2),
+        ]));
+
+        self::assertSame([], $game->drainEvents(), 'rien n’a brûlé, donc rien n’est crié');
+        self::assertSame(2, $game->player(1)->points(), 'rule 431.2.c : un point par Burn Out');
+    }
+
     /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
     public function test_draw_takes_cards_from_the_main_deck_of_the_named_seat(): void
     {

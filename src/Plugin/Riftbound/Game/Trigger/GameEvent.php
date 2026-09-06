@@ -9,7 +9,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Vingt-quatre émetteurs, et deux lecteurs
+ * ## Vingt-cinq émetteurs, et deux lecteurs
  *
  * **Le compte de ce titre avait DÉRIVÉ, et il est corrigé le 2026-08-25 (task-37) plutôt que
  * recopié** : il disait « sept » alors que l'enum en portait **huit** depuis la task-30, qui a
@@ -30,6 +30,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `#reveal-releve`) fait le vingt-quatrième, et le titre redevient vrai par accident — ce qui est
  * exactement la façon dont un compte recopié se répare mal. La leçon se répète une troisième fois :
  * **le compte n'est pas une donnée à recopier, c'est une ligne à refaire.**
+ *
+ * **Refaite le 2026-09-06 (task-79)** : `grep -c '^    case '` rend **vingt-cinq**, `burn` (440,
+ * `#burn-releve`) étant le vingt-cinquième.
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
  * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
@@ -751,6 +754,51 @@ enum GameEvent: string
     case Reveal = 'reveal';
 
     /**
+     * **440 — les N cartes du dessus du Main Deck sont parties au Trash** (task-79).
+     *
+     * ```
+     * 440.1.   Burning is the act of moving cards from the top of a player's Main Deck to their
+     *          trash.
+     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     *          executed after burning has occurred.
+     * ```
+     *
+     * <a id="burn-releve"></a>
+     * **Le verdict `NoProducer` a été LEVÉ le 2026-09-06 (task-79, tranche 2)**, et son docblock est
+     * déménagé ici plutôt qu'effacé — précédent de `Returned`, de `Reveal` et de `UnitStunned`. Il
+     * disait ceci :
+     *
+     * > 440 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
+     * >
+     * > Aucun handler `burn`. **À ne pas confondre avec le Burn Out** (431, deck vide), qui lui se
+     * > produit — le dictionnaire d'événements les sépare exprès, et `BurnOut` ne défausse rien du
+     * > dessus du deck.
+     *
+     * Le handler existe ({@see \App\Plugin\Riftbound\Game\Action\Burn}), donc le fait a lieu — et
+     * la mise en garde qu'il portait reste vraie : **`burn_out` n'est PAS entré avec lui.** Aucune
+     * carte du corpus ne l'écoute (`effect:burn_out` compte zéro nœud), donc lui donner un `case`
+     * serait la machinerie sans entrée que ce dossier refuse.
+     *
+     * <a id="un-cri-par-acte"></a>
+     * **UN seul événement pour les N cartes**, avec `sourceInstanceId: null` et les instances en
+     * **participants** — la forme du Reveal (`#une-fois-pour-n-cartes`) et du Conquer. La 440.2
+     * décrit **une** action qui déplace X cartes, donc X événements feraient partir X fois une
+     * écoutante qui ne compare aucun identifiant ; et `Forgotten Relic` (ven-108-166) écrit « *when
+     * you burn a unit **this way*** », c'est-à-dire une lecture des cartes **de cet acte**. La source
+     * est `null` parce qu'un **deck** n'est pas un Game Object qu'un `here` puisse nommer.
+     *
+     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (440.4) : le règlement décrit un Burn
+     * *interrompu* par un Burn Out, pas deux Burns, donc l'unique cri porte les cartes des deux
+     * segments.
+     *
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : les cartes brûlées sont au
+     * Trash, qui n'est pas une zone qui écoute — le cas de la 808.1.d.3 est celui d'un objet dont la
+     * capacité était active sur le Board à l'instant du fait, et une carte de Main Deck n'en a
+     * aucune.
+     */
+    case Burn = 'burn';
+
+    /**
      * Une carte du Board est renvoyée **en main** — le *bounce* que le corpus écrit `return`
      * (task-53).
      *
@@ -999,6 +1047,7 @@ enum GameEvent: string
         return match ($this) {
             self::CardPlayed => '353',
             self::Reveal => '424',
+            self::Burn => '440',
             self::Held => '469.2',
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',

@@ -543,14 +543,21 @@ final readonly class EffectExecutor
      * refuse. La partie peut en revanche être **finie** à la sortie (431.3.c.1), ce dont `Burn`
      * s'est déjà chargé.
      *
-     * ⚠️ **Le cri n'est PAS encore écrit** — `burn` est un `UnemittedEvent` tant que la tranche 2
-     * ne l'a pas fait passer dans `GameEvent`. Ce que cette tranche livre est le geste ; ce que la
-     * suivante livre est le fait, et les deux sont séparés pour que le compte des déclencheurs
-     * neutralisés bouge dans son propre commit.
      */
     private function burn(Boardgame $game, int $seatIndex, EffectStep $step): void
     {
-        $this->burn->perform($game, $seatIndex, (int) $step->amount);
+        $burned = $this->burn->perform($game, $seatIndex, (int) $step->amount)['burned'];
+
+        if ($burned === []) {
+            return;
+        }
+
+        $game->emit(new EmittedEvent(
+            GameEvent::Burn,
+            $seatIndex,
+            null,
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $burned),
+        ));
     }
 
     /**

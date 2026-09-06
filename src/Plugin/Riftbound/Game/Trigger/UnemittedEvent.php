@@ -168,15 +168,6 @@ enum UnemittedEvent: string
     case Banish = 'banish';
 
     /**
-     * 440 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
-     *
-     * Aucun handler `burn`. **À ne pas confondre avec le Burn Out** (431, deck vide), qui lui se
-     * produit — le dictionnaire d'événements les sépare exprès, et `BurnOut` ne défausse rien du
-     * dessus du deck.
-     */
-    case Burn = 'burn';
-
-    /**
      * 421 — une carte est posée face cachée à un Battlefield qu'on contrôle.
      *
      * L'action Hide est **discrétionnaire** (421.2) et n'est pas écrite : rien ne peuple la
@@ -269,7 +260,6 @@ enum UnemittedEvent: string
     {
         return match ($this) {
             self::Banish,
-            self::Burn,
             self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged => EventProducer::NoProducer,
@@ -288,7 +278,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::AbilityActivated => '399',
             self::Banish => '427',
-            self::Burn => '440',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
             self::Chosen => '355.8',
