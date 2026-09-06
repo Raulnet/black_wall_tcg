@@ -246,7 +246,10 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId);
+            // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
+            // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
+            // et non par ce service, qui est `readonly` et réentrant.
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address);
         }
 
         return null;
@@ -281,6 +284,7 @@ final readonly class EffectExecutor
         int $index,
         array $targets,
         ?string $sourceInstanceId,
+        ?EffectAddress $address = null,
     ): void {
         $subject = $conditional->subjectStep === null ? null : ($targets[$conditional->subjectStep] ?? null);
 
@@ -289,7 +293,7 @@ final readonly class EffectExecutor
             : $conditional->else;
 
         foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address);
         }
     }
 
@@ -319,13 +323,14 @@ final readonly class EffectExecutor
         int $index,
         array $targets,
         ?string $sourceInstanceId,
+        ?EffectAddress $address = null,
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets);
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
         if ($step->effect instanceof ConditionalInstruction) {
-            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId);
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address);
 
             return;
         }
@@ -339,6 +344,17 @@ final readonly class EffectExecutor
             return;
         }
 
+        // <a id="inscrire"></a>
+        // 390.4 — le pas n'agit sur RIEN : il inscrit une capacité que le plateau portera, et que
+        // deux autres moments liront. Traité par son TYPE comme le `conditional` et la désignation
+        // au-dessus, et jamais par un `effectId` fantôme — une inscription n'est pas une Game Action
+        // ({@see DelayedInstruction} `#pas-un-effet`).
+        if ($step->effect instanceof DelayedInstruction) {
+            $this->inscribe($game, $seatIndex, $step->effect, $index, $address);
+
+            return;
+        }
+
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
@@ -348,6 +364,43 @@ final readonly class EffectExecutor
         }
 
         $this->apply($game, $seatIndex, $step, $chosen, $sourceInstanceId);
+    }
+
+    /**
+     * <a id="inscrire-comment"></a>
+     * **390.4 — inscrire la capacité retardée**, avec la RECETTE de ce qu'elle applique.
+     *
+     * ```
+     * 390.4. The time that the Delayed Passive Ability applies will be recognized in the effect
+     *        that initiates it.
+     * ```
+     *
+     * **L'adresse vient de l'effet qui résout et le rang de cette boucle** : les deux ensemble
+     * suffisent à retrouver le nœud plus tard ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
+     * `#la-recette`), et c'est pourquoi rien de compilé n'est stocké.
+     *
+     * **Une adresse absente LÈVE**, la stance du `default` de `performEngineStep()` : un appelant
+     * interne qui fabriquerait un pas `delayed` sans dire d'où il vient inscrirait une entrée que
+     * personne ne saurait relire — c'est-à-dire une capacité muette, pire qu'un plantage.
+     */
+    private function inscribe(
+        Boardgame $game,
+        int $seatIndex,
+        DelayedInstruction $instruction,
+        int $index,
+        ?EffectAddress $address,
+    ): void {
+        $address ??= throw new \LogicException(
+            'Rule 390.4: a delayed ability cannot be inscribed without the address of the effect that initiates it.',
+        );
+
+        $game->addDelayedAbility(
+            $seatIndex,
+            $address,
+            $index,
+            $instruction->window,
+            $instruction->quantifier,
+        );
     }
 
     /**

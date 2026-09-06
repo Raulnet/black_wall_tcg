@@ -42,6 +42,13 @@ services:
     App\Plugin\Riftbound\Game\Effect\AffectedObjects:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView
 
+    # 390 (task-86) — ce qu'une capacité RETARDÉE applique, rejoué depuis sa recette. Un alias
+    # explicite et non un autowiring : deux implémentations existent, et l'autre
+    # (`NoDelayedAbilities`) est celle d'un plateau DÉCLARÉ — elle ne rejoue rien, ce qui est la
+    # bonne réponse en test et la mauvaise en partie.
+    App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader:
+        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundDelayedAbilityReader
+
     # Quels profils qui NOTENT ce jeu déclare (task-31, tranche 2). Un alias explicite et non un
     # autowiring : l'interface a deux implémentations depuis le premier jour — celle qui lit
     # `heuristic_weights` et celle qu'un scénario sans base annonce (`DeclaredSeatWeights`) —, donc

@@ -7,6 +7,10 @@ namespace App\Plugin\Riftbound\Game;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
@@ -649,8 +653,32 @@ final class Boardgame implements \JsonSerializable
      * partage sa question avec `OptionalCost` sans partager sa façon de se refermer
      * ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#pourquoi-pas-optionalcost`),
      * donc le confondre retirerait une capacité au lieu de sauter un pas.
+     *
+     * La **1.38** (task-86 T1, 2026-09-06) ajoute `delayedAbilities` — **les capacités RETARDÉES en
+     * attente** (390), avec leur compteur de pose. Un payload 1.37 se lit donc « *aucune capacité
+     * retardée n'est en attente* », ce qui est la lecture **EXACTE** et non un défaut : le
+     * compilateur refusait `delayed` par son nom (12 cartes au premier obstacle du corpus), donc
+     * rien ne pouvait en inscrire une.
+     *
+     * **C'est le QUATRIÈME état porté parce que rien ne le redérive**, après `pendingTriggers`
+     * (1.24), `activeEffects` (1.16) et `turnLedger` (1.35) — et celui dont le motif est le plus
+     * net : une capacité retardée n'a **aucune source sur le Board**, le sort qui l'a créée ayant
+     * fini de résoudre. Aucun balayage de plateau ne saurait dire qu'elle attend.
+     *
+     * **Ce n'est PAS une quatrième sorte d'`ActiveEffect`** (l'option B du ⚖️ n°1, refusée) : un
+     * effet actif est une **couche** (477) posée sur un objet et lue dans une somme, celle-ci n'est
+     * posée sur rien ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#pas-un-activeeffect`).
+     *
+     * **Rien de l'effet n'est stocké**, la stance des 1.31, 1.34 et 1.37 : ce que porte l'entrée est
+     * la **recette** — l'adresse du nœud et le rang du pas —, et l'effet se recompile, une
+     * compilation étant une fonction pure de ces coordonnées et des choix figés (355.15).
+     *
+     * **La relecture LÈVE sur une valeur inconnue** ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedWindow}`::from()`,
+     * {@see \App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier}`::from()`) : une fenêtre qu'un
+     * moteur plus récent sait tenir ne doit pas se relire comme celle du tour, et un « *the second
+     * time* » ne doit pas se relire comme un « *the next* ».
      */
-    public const SCHEMA_VERSION = '1.37';
+    public const SCHEMA_VERSION = '1.38';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -904,6 +932,35 @@ final class Boardgame implements \JsonSerializable
      * @var PendingTriggers
      */
     private PendingTriggers $pendingTriggers;
+
+    /**
+     * <a id="capacites-retardees"></a>
+     * **390 — les capacités RETARDÉES en attente**, dans l'ordre où elles ont été posées.
+     *
+     * ```
+     * 390.   Delayed Abilities are a type of Ability that specifies a window of applicability
+     *        during which they are active.
+     * ```
+     *
+     * **Le quatrième état porté parce que rien ne le redérive**, après `pendingTriggers` (1.24),
+     * `activeEffects` (1.16) et `turnLedger` (1.35). Une capacité retardée n'a **aucune source sur
+     * le Board** — le sort qui l'a créée a fini de résoudre et sa carte est au Trash —, donc aucun
+     * balayage de plateau ne saurait dire qu'elle attend. Voir {@see DelayedAbility}
+     * `#pourquoi-stocke`.
+     *
+     * **Ce qui est stocké est une RECETTE**, jamais un effet compilé : l'adresse du nœud plus le
+     * rang du pas, la stance des 1.31, 1.34 et 1.37 (`DelayedAbility` `#la-recette`).
+     *
+     * @var list<DelayedAbility>
+     */
+    private array $delayedAbilities = [];
+
+    /**
+     * **Combien d'entrées retardées ce plateau a INSCRITES**, jamais combien il en porte — le
+     * compteur de `$tokensCreated` (119) transposé : deux entrées ne doivent jamais porter le même
+     * identifiant, y compris après qu'une `first` a été retirée.
+     */
+    private int $delayedAbilitiesPosted = 0;
 
     /**
      * **473-480 — les effets de jeu qui s'appliquent encore**, du plus ancien au plus récent.
@@ -1497,6 +1554,86 @@ final class Boardgame implements \JsonSerializable
         }
 
         $this->activeEffects = $kept;
+
+        return $expired;
+    }
+
+    /**
+     * **390 — les capacités retardées qui attendent encore**, dans l'ordre de pose.
+     *
+     * @return list<DelayedAbility>
+     */
+    public function delayedAbilities(): array
+    {
+        return $this->delayedAbilities;
+    }
+
+    /**
+     * **390.4 — inscrire une capacité retardée**, ce que le pas `delayed` d'une résolution fait et
+     * rien d'autre : « *The time that the Delayed Passive Ability applies will be recognized in the
+     * effect that initiates it.* »
+     *
+     * L'identifiant est dérivé d'un compteur **monotone** et jamais de la taille de la liste : une
+     * entrée `first` retirée libérerait sinon son rang, et un lecteur qui aurait mémorisé
+     * l'identifiant lirait une autre capacité.
+     */
+    public function addDelayedAbility(
+        int $controllerIndex,
+        EffectAddress $address,
+        int $stepIndex,
+        DelayedWindow $window,
+        DelayedQuantifier $quantifier,
+        ?string $boundToInstanceId = null,
+    ): DelayedAbility {
+        $entry = new DelayedAbility(
+            sprintf('d:%d', $this->delayedAbilitiesPosted++),
+            $controllerIndex,
+            $address,
+            $stepIndex,
+            $window,
+            $quantifier,
+            $boundToInstanceId,
+        );
+
+        $this->delayedAbilities[] = $entry;
+
+        return $entry;
+    }
+
+    /**
+     * **390 — l'entrée a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
+     *
+     * Retirer un identifiant absent est **silencieux et voulu** : deux lecteurs peuvent consommer
+     * la même entrée dans le même pas (une carte qui entre prête *et* dont le coût était remisé),
+     * et faire lever le second ferait d'un ordre d'appel une règle de jeu.
+     */
+    public function removeDelayedAbility(string $id): void
+    {
+        $this->delayedAbilities = array_values(array_filter(
+            $this->delayedAbilities,
+            static fn (DelayedAbility $entry): bool => $entry->id !== $id,
+        ));
+    }
+
+    /**
+     * **317.2.c — la fenêtre se referme**, au même 3d que les effets « *this turn* ».
+     *
+     * **Aucun filtre, et c'est un fait MESURÉ plutôt qu'un raccourci** : {@see DelayedWindow} n'a
+     * qu'une valeur aujourd'hui (`this_turn`, 17 des 19 nœuds `delayed` du corpus, les deux autres
+     * refusés faute de fenêtre dite), et la 317.2.c les fait toutes tomber. Écrire une comparaison
+     * ici serait une tautologie ; le jour où la 390 donnera une seconde fenêtre — « *at the start of
+     * your next Main Phase* » (`Iascylla`) —, ce site gagnera son filtre en même temps que sa valeur.
+     *
+     * « Simultanément » est tenu par la forme, comme pour `expireActiveEffects()` : la liste est
+     * remplacée d'un coup, donc aucune entrée ne peut être lue dans un plateau où une autre aurait
+     * déjà disparu.
+     *
+     * @return list<DelayedAbility> celles qui sont parties
+     */
+    public function expireDelayedAbilities(): array
+    {
+        $expired = $this->delayedAbilities;
+        $this->delayedAbilities = [];
 
         return $expired;
     }
@@ -2298,6 +2435,11 @@ final class Boardgame implements \JsonSerializable
             // 119 / 439.1 — combien de tokens ce plateau a créés, et jamais combien il en porte :
             // voir la propriété `#compteur-de-tokens`.
             'tokensCreated' => $this->tokensCreated,
+            // 390 — les capacités RETARDÉES en attente, VIDE la quasi-totalité du temps. Voir la
+            // propriété `#capacites-retardees` : ce qui est stocké est une recette, jamais un
+            // effet compilé.
+            'delayedAbilities' => $this->delayedAbilities,
+            'delayedAbilitiesPosted' => $this->delayedAbilitiesPosted,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -2419,6 +2561,20 @@ final class Boardgame implements \JsonSerializable
         // ancien ne pouvait avoir produit un token — et le compteur reprend là où il en était plutôt
         // que là où le plateau en est (`#compteur-de-tokens`).
         $game->tokensCreated = max(0, (int) ($data['tokensCreated'] ?? 0));
+        // Absent d'un état 1.37, et VIDE en est la lecture EXACTE plutôt qu'un défaut : le
+        // compilateur refusait `delayed` par son nom (12 cartes au premier obstacle), donc aucun
+        // plateau antérieur ne pouvait en porter une. La relecture LÈVE sur une fenêtre ou un
+        // quantificateur inconnus (`DelayedAbility::fromArray()`).
+        foreach ($data['delayedAbilities'] ?? [] as $entry) {
+            if (is_array($entry)) {
+                $game->delayedAbilities[] = DelayedAbility::fromArray($entry);
+            }
+        }
+        // Le compteur suit la liste quand il est absent : un état écrit avant lui n'a rien posé.
+        $game->delayedAbilitiesPosted = max(
+            count($game->delayedAbilities),
+            (int) ($data['delayedAbilitiesPosted'] ?? 0),
+        );
 
         return $game;
     }

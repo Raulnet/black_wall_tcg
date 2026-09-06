@@ -98,6 +98,30 @@ final class CostModifierShape
     }
 
     /**
+     * <a id="la-remise-dune-fenetre"></a>
+     * **La remise qu'une capacité RETARDÉE crée** (390.4, task-86), lue par le **même** code que
+     * celle qu'une passive imprime.
+     *
+     * Ce qui la distingue est **d'où vient sa population** : une passive du Board dit qui elle
+     * remise dans son `appliesToFilter`, une fenêtre le dit dans le `filter` du nœud `delayed`
+     * (« *the next **spell** you play this turn* »). Le modificateur rendu porte donc `appliesTo`
+     * NUL, et c'est {@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction}`::$applies` qui
+     * décrit la carte — le lecteur de coût les rapproche, comme il rapproche déjà une passive de
+     * sa source.
+     *
+     * **Aucune condition ne l'accompagne** : une fenêtre n'a pas de source sur le Board dont on
+     * relirait un « *while …* » (131.4), et sa seule borne est sa fenêtre.
+     *
+     * @param array<string, mixed> $step le nœud `cost_modifier` appliqué par la fenêtre
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function delayedModifierOf(array $step): CostModifier
+    {
+        return self::modifierOf($step, null);
+    }
+
+    /**
      * Les pas d'une passive, qu'elle en porte un ou une séquence.
      *
      * La forme de `ContinuousGrantShape::stepsOf()`, recopiée plutôt que partagée pour une raison

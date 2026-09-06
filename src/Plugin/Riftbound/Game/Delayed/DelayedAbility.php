@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Delayed;
+
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
+
+/**
+ * **390 — une capacité RETARDÉE en attente sur le plateau**, et ce que le snapshot en porte.
+ *
+ * ```
+ * 390.    Delayed Abilities are a type of Ability that specifies a window of applicability during
+ *         which they are active.
+ * 390.4.  Delayed Passive Abilities are Passive Abilities that are applicable only during a
+ *         specified window of time. The time that the Delayed Passive Ability applies will be
+ *         recognized in the effect that initiates it.
+ * ```
+ *
+ * <a id="pourquoi-stocke"></a>
+ * ## Pourquoi le plateau la porte — la règle des trois précédents
+ *
+ * « *On ne stocke que ce que rien ne redérive* » : `pendingTriggers` (1.24), `turnLedger` (1.35) et
+ * `activeEffects` (1.16) sont les trois précédents, et celle-ci est du même genre. Une capacité
+ * retardée n'a **aucune source sur le Board** — le sort qui l'a créée est au Trash, et sa capacité
+ * a fini de résoudre —, donc rien sur le plateau ne dirait qu'elle est en attente. C'est le sens
+ * exact du ⚖️ n°1 de la task-86 (option A, Raulnet 2026-09-06).
+ *
+ * <a id="pas-un-activeeffect"></a>
+ * ## Ce n'est PAS une quatrième sorte d'`ActiveEffect` (l'option B, refusée)
+ *
+ * Un {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} est une **couche** (477) posée sur un
+ * objet : il a un porteur, il entre dans une somme, et le résolveur le lit en calculant une
+ * caractéristique. Une capacité retardée n'est posée sur rien et ne change aucune caractéristique —
+ * elle attend un fait. Les ranger ensemble aurait donné un `ActiveEffect` dont `instanceId` et
+ * `amount` n'auraient eu aucun sens.
+ *
+ * <a id="la-recette"></a>
+ * ## La RECETTE, jamais l'effet
+ *
+ * Ce qui est stocké est l'{@see EffectAddress} du nœud plus le **rang** du pas qui l'a posé, et
+ * l'effet se **rejoue** en recompilant (`PrintedCharacteristics::delayedOf()`). Une compilation est
+ * une fonction pure de ces coordonnées (355.15 pour les choix), donc sérialiser un `CompiledEffect`
+ * aurait été une seconde vérité à tenir d'accord avec l'artefact — exactement ce que les 1.31, 1.34
+ * et 1.37 refusent pour un arrêt de résolution.
+ *
+ * **Trois choses ne se redérivent pas et sont donc portées** : le **contrôleur** (740.1.a — le
+ * siège dont la résolution a posé l'entrée), la **fenêtre** et le **quantificateur** (le premier
+ * dit quand elle tombe, le second si elle est encore là), et l'objet **lié** quand la carte écrit
+ * « *when **it** dies* » (359.3.e.14, résolu en instance au moment de la pose).
+ */
+final readonly class DelayedAbility implements \JsonSerializable
+{
+    /**
+     * @param string      $id                identifiant sur ce plateau, `d:{n}` — voir
+     *                                       `Boardgame::$delayedAbilities`
+     * @param int         $controllerIndex   740.1.a — le siège dont la résolution l'a posée
+     * @param int         $stepIndex         le rang du pas `delayed` dans l'effet que l'adresse
+     *                                       désigne
+     * @param string|null $boundToInstanceId 359.3.e.14 — l'objet que « *it* » désigne, `null`
+     *                                       quand la carte décrit une population au lieu de lier
+     */
+    public function __construct(
+        public string $id,
+        public int $controllerIndex,
+        public EffectAddress $address,
+        public int $stepIndex,
+        public DelayedWindow $window,
+        public DelayedQuantifier $quantifier,
+        public ?string $boundToInstanceId = null,
+    ) {
+    }
+
+    /** @return array<string, mixed> */
+    public function jsonSerialize(): array
+    {
+        return [
+            'id' => $this->id,
+            'controllerIndex' => $this->controllerIndex,
+            'cardId' => $this->address->cardId,
+            'section' => $this->address->section->value,
+            'abilityIndex' => $this->address->abilityIndex,
+            'choices' => $this->address->choices,
+            'stepIndex' => $this->stepIndex,
+            'window' => $this->window->value,
+            'quantifier' => $this->quantifier->value,
+            'boundToInstanceId' => $this->boundToInstanceId,
+        ];
+    }
+
+    /**
+     * **La relecture LÈVE sur une fenêtre ou un quantificateur inconnus** — la stance de
+     * `SuspensionStage::from()` : un snapshot écrit par un moteur plus récent n'est jamais lu à
+     * moitié.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function fromArray(array $data): self
+    {
+        /** @var array<string, mixed> $choices */
+        $choices = is_array($data['choices'] ?? null) ? $data['choices'] : [];
+
+        return new self(
+            (string) ($data['id'] ?? ''),
+            (int) ($data['controllerIndex'] ?? 0),
+            new EffectAddress(
+                (string) ($data['cardId'] ?? ''),
+                AbilitySection::from((string) ($data['section'] ?? AbilitySection::RulesText->value)),
+                isset($data['abilityIndex']) && is_int($data['abilityIndex']) ? $data['abilityIndex'] : null,
+                $choices,
+            ),
+            (int) ($data['stepIndex'] ?? 0),
+            DelayedWindow::from((string) ($data['window'] ?? '')),
+            DelayedQuantifier::from((string) ($data['quantifier'] ?? '')),
+            isset($data['boundToInstanceId']) && is_string($data['boundToInstanceId'])
+                ? $data['boundToInstanceId']
+                : null,
+        );
+    }
+}

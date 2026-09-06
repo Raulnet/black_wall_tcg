@@ -154,10 +154,14 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compiler->isReaction('react'), '813.1.c.1');
         self::assertFalse($compiler->isReaction('plain-spell'), 'aucun mot-clef, aucune permission');
 
-        // 813.3 — « It is only Permission » : la compilation rend exactement la même chose.
+        // 813.3 — « It is only Permission » : la compilation rend exactement les mêmes PAS.
+        // La comparaison porte sur `steps` et non sur le `CompiledEffect` entier depuis la task-86 :
+        // celui-ci porte désormais son ADRESSE (390, {@see EffectAddress} `#pourquoi`), qui nomme la
+        // carte par construction — deux cartes ne peuvent donc jamais rendre le même objet, et ce
+        // n'est pas ce que la 813.3 promet.
         self::assertEquals(
-            $compiler->compile('plain-spell')->effect,
-            $compiler->compile('react')->effect,
+            $compiler->compile('plain-spell')->effect?->steps,
+            $compiler->compile('react')->effect?->steps,
             '813.3 : la permission ne change rien à ce qui s’exécute',
         );
     }

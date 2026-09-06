@@ -29,9 +29,18 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 final readonly class CompiledEffect
 {
     /**
+     * <a id="adresse"></a>
+     * **`$address` dit d'où cet effet vient, et un seul pas s'en sert** — celui de la 390.
+     *
+     * Une capacité **retardée** est posée par une résolution et lue bien plus tard, sur un plateau
+     * relu d'un snapshot : le plateau doit donc pouvoir retrouver le même nœud, et ce qu'il stocke
+     * est cette adresse ({@see EffectAddress} `#pourquoi`, ⚖️ n°1 de la task-86). Elle est
+     * **optionnelle** parce qu'un appelant interne (le Combat, le Cleanup) fabrique des pas qu'aucun
+     * artefact ne porte — et un `delayed` sans adresse LÈVE plutôt que de s'inscrire sans recette.
+     *
      * @param list<EffectStep> $steps dans l'ordre du texte (`#ordre`)
      */
-    public function __construct(public array $steps)
+    public function __construct(public array $steps, public ?EffectAddress $address = null)
     {
         if ($steps === []) {
             // Un sort sans instruction n'existe pas : le compilateur rend `null` quand il ne sait

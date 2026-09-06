@@ -20,7 +20,9 @@ use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
+use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
@@ -543,8 +545,17 @@ final readonly class RiftboundEffectCompiler
 
         try {
             $compiled = $this->fromAbilities($artifact['abilities'], $choices, $mode);
+            $effect = $compiled['effect'];
 
-            return EffectCompilation::executable($compiled['effect'], $compiled['inert'], mode: $mode);
+            // 390 — l'ADRESSE voyage avec l'effet pour qu'un pas `delayed` puisse en écrire la
+            // recette ({@see EffectAddress} `#pourquoi`). `abilityIndex: null` dit « l'effet de la
+            // CARTE », dont les pas sont la fusion des capacités : c'est le rang dans CETTE liste
+            // que la recette retiendra, et `compile()` la reconstruit à l'identique.
+            $addressed = $effect === null
+                ? null
+                : new CompiledEffect($effect->steps, new EffectAddress($cardId, choices: $choices));
+
+            return EffectCompilation::executable($addressed, $compiled['inert'], mode: $mode);
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -812,7 +823,7 @@ final readonly class RiftboundEffectCompiler
             }
 
             return EffectCompilation::executable(
-                $steps === [] ? null : new CompiledEffect($steps),
+                $steps === [] ? null : new CompiledEffect($steps, new EffectAddress($cardId, $section, $abilityIndex, $choices)),
                 mode: $mode,
             );
         }
@@ -856,12 +867,43 @@ final readonly class RiftboundEffectCompiler
         }
 
         return EffectCompilation::executable(
-            $steps === [] ? null : new CompiledEffect($steps),
+            $steps === [] ? null : new CompiledEffect($steps, new EffectAddress($cardId, $section, $abilityIndex, $choices)),
             [],
             $baseCost,
             $optionalBaseCost,
             $mode,
         );
+    }
+
+    /**
+     * <a id="rejouer-une-retardee"></a>
+     * **390 — l'effet d'une capacité RETARDÉE, REJOUÉ depuis sa recette** (⚖️ n°1 de la task-86).
+     *
+     * Ce que le plateau porte est une {@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} :
+     * l'adresse du nœud plus le **rang** du pas qui l'a inscrite. La recompilation retrouve le même
+     * `DelayedInstruction` parce qu'une compilation est une **fonction pure** de ces coordonnées et
+     * des choix figés (355.15) — donc rien de l'effet n'a été sérialisé, la stance des schémas 1.31,
+     * 1.34 et 1.37.
+     *
+     * **`null` est un AVEU et jamais un défaut** : l'artefact a disparu, l'adresse ne compile plus,
+     * ou le rang ne porte pas d'inscription. Les deux lecteurs (l'état d'entrée, le prix) traitent ce
+     * `null` comme « cette entrée ne dit rien de cet objet », ce qui offre **moins** que la carte et
+     * jamais plus — le côté sûr, celui de `PrintedCharacteristics` `#null`.
+     */
+    public function delayedAt(EffectAddress $address, int $stepIndex): ?DelayedInstruction
+    {
+        $compilation = $address->abilityIndex === null
+            ? $this->compile($address->cardId, $address->choices)
+            : $this->compileAbility(
+                $address->cardId,
+                $address->abilityIndex,
+                $address->section,
+                $address->choices,
+            );
+
+        $step = $compilation->effect?->steps[$stepIndex] ?? null;
+
+        return $step?->effect instanceof DelayedInstruction ? $step->effect : null;
     }
 
     /**
@@ -4072,6 +4114,16 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 390.4 — le pas qui INSCRIT une capacité retardée. Sa porte est ici et non dans `step()`
+        // pour la raison du `modifier` et du `create_token` : ce n'est pas une Game Action, il n'a
+        // pas d'`effectId`, et il ne fait rien au plateau — il pose une attente que deux autres
+        // moments liront ({@see DelayedInstruction} `#pas-un-effet`).
+        if ($kind === 'delayed') {
+            $this->push($steps, $bindings, new EffectStep(DelayedAbilityShape::read($node)), $node);
+
+            return;
+        }
+
         // 355.3 — un `choice` atteint ICI est forcément NICHÉ : `flatten()` lit celui de la racine
         // avant tout aplatissement (`#modes`). Il porte donc son propre nom plutôt que le mot nu.
         if ($kind === 'choice') {
@@ -4828,7 +4880,14 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            if ($step->effect->choosesFromHand() || $step->effect->looksAtTheTopOfTheDeck()) {
+            // 390 — une inscription NICHÉE porterait un rang que rien ne saurait relire : la recette
+            // d'une capacité retardée ({@see DelayedAbility} `#la-recette`) clefe le pas par son rang
+            // dans l'effet de la carte, et un pas de branche n'en a pas. Refusé par son nom plutôt
+            // qu'inscrit à un rang faux.
+            if ($step->effect->choosesFromHand()
+                || $step->effect->looksAtTheTopOfTheDeck()
+                || $step->effect instanceof DelayedInstruction
+            ) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
                     $prefix . ':' . $side . ':' . $step->effect->label(),
