@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -26,10 +29,19 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final class Draw
 {
     /**
+     * <a id="un-cri-par-carte"></a>
+     * **413.1 — un cri par CARTE** ({@see GameEvent::Draw} `#un-cri-par-carte`), posé ici et donc
+     * partagé par les trois sites : la pioche de tour, un « *Draw N* » d'effet et la repioche du
+     * Mulligan. Le `Boardgame` est là pour ça et pour rien d'autre — cette action ne lit aucun
+     * plateau, elle prend le dessus d'un deck.
+     *
+     * **Le cri part APRÈS que la carte est en main** (413.1, « *adds it to the player's Hand* ») :
+     * une écoutante qui compterait la main la trouverait sinon d'une carte trop courte.
+     *
      * @return list<CardInstance> in the order drawn, so the first element is the card that was
      *                            on top
      */
-    public function fromMainDeck(Player $player, int $count): array
+    public function fromMainDeck(Boardgame $game, Player $player, int $count): array
     {
         $drawn = [];
         for ($i = 0; $i < $count; $i++) {
@@ -42,6 +54,7 @@ final class Draw
             $player->mainDeck->remove($top->instanceId);
             $top->moveTo(ZoneId::Hand);
             $player->hand->add($top);
+            $game->emit(new EmittedEvent(GameEvent::Draw, $player->index, null, [$top->instanceId]));
             $drawn[] = $top;
         }
 

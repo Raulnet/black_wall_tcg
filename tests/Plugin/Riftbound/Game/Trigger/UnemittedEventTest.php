@@ -155,6 +155,25 @@ final class UnemittedEventTest extends TestCase
     }
 
     /**
+     * **`recycle` et `draw` ont CHANGÉ DE CÔTÉ le même jour** (task-87, tranche 2) — les deux
+     * derniers `EngineFact` que le moteur faisait sans le dire.
+     *
+     * Ils voyagent ensemble ici parce que leur départ tranche **une** question, et la tranche dans
+     * deux sens opposés : le GRAIN du cri. Un test qui ne garderait qu'un des deux laisserait
+     * l'autre revenir sans qu'on relise le couple.
+     */
+    public function test_the_recycle_and_the_draw_are_emitted_and_no_longer_await_a_producer(): void
+    {
+        self::assertSame(GameEvent::Recycle, GameEvent::emitted('recycle'));
+        self::assertNull(UnemittedEvent::of('recycle'));
+        self::assertSame('416', GameEvent::Recycle->rule());
+
+        self::assertSame(GameEvent::Draw, GameEvent::emitted('draw'));
+        self::assertNull(UnemittedEvent::of('draw'));
+        self::assertSame('413', GameEvent::Draw->rule());
+    }
+
+    /**
      * **828.1.d — DIX cartes du corpus écoutent ce cri, et c'est ce qui distingue cet émetteur des
      * quatre précédents livrés sans auditeur.**
      *

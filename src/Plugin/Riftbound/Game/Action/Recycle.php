@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -79,5 +81,17 @@ final class Recycle
         foreach (array_reverse($cards) as $card) {
             $this->zones->underneath($card, ZoneId::MainDeck, $owner->mainDeck);
         }
+
+        // 416.1 — le fait est crié **après** que le recyclage a eu lieu, la forme de la 440.1.a :
+        // UN cri par ACTE, source `null`, les cartes recyclées en participants
+        // ({@see GameEvent::Recycle} `#un-cri-par-acte`). Trois des quatre sites de la 416 passent
+        // ici — la prédiction (436.1), le Mulligan (117.3) et le Burn Out (431.2.b) —, donc le cri
+        // est posé une fois pour les trois. Le siège est le PROPRIÉTAIRE (416.1.c).
+        $game->emit(new EmittedEvent(
+            GameEvent::Recycle,
+            $owner->index,
+            null,
+            array_values(array_map(static fn (CardInstance $card): string => $card->instanceId, $cards)),
+        ));
     }
 }

@@ -1020,6 +1020,70 @@ enum GameEvent: string
     case Chosen = 'chosen';
 
     /**
+     * 416 — une ou plusieurs cartes vont au **fond** de leur deck.
+     *
+     * ```
+     * 416.1. Recycling cards is the action in which a player takes one or more cards from a
+     *        specific zone and then puts it on the bottom of the corresponding deck.
+     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     *        the bottom of that deck in a random order.
+     * ```
+     *
+     * <a id="un-cri-par-acte"></a>
+     * ## UN cri par ACTE, jamais un par carte (⚖️ n°2, task-87)
+     *
+     * La forme de {@see self::Burn} `#un-cri-par-acte` au caractère près : `sourceInstanceId` vaut
+     * `null` et les cartes recyclées voyagent en **participants**. La 416.1 décrit **une** action
+     * qui déplace « *one or more cards* », et la 416.5 la traite comme simultanée — un cri par
+     * carte ferait partir « *When you recycle one or more cards* » (`Karma, Channeler`) trois fois
+     * sur un « *Recycle 3* », c'est-à-dire plus que la carte. Un filtre sur la sorte des cartes
+     * (« *when you recycle a rune* », `Battle Mistress`) se lit sur les participants.
+     *
+     * **QUATRE sites crient**, et c'est la liste entière : le point de passage de la 416.5
+     * ({@see \App\Plugin\Riftbound\Game\Action\Recycle::toMainDeck()}) en sert trois — la
+     * prédiction (436.1), le Mulligan (117.3) et le Burn Out (431.2.b, qui recycle le Trash entier
+     * en **un** acte) —, et la rune de la 164.2.b passe à côté
+     * ({@see \App\Plugin\Riftbound\Game\Action\AddAbilities::recycle()}, 416.1.b), sa destination
+     * étant le Rune Deck que `toMainDeck()` ne sert pas.
+     *
+     * **Le Mulligan crie PENDANT le Setup**, où aucun détecteur ne tourne : un fait sans écoutante
+     * reste un fait, et le taire ici aurait fait de la 117.3 un recyclage d'une autre nature que
+     * les trois autres.
+     *
+     * **Le SIÈGE est le PROPRIÉTAIRE** (416.1.c, « *each player recycles to their own decks* ») :
+     * les quatre sites recyclent aujourd'hui les cartes de celui qui agit, donc les deux lectures
+     * coïncident — c'est la règle qui décide, pas la coïncidence.
+     */
+    case Recycle = 'recycle';
+
+    /**
+     * 413 — un joueur prend une carte du dessus de son Main Deck et la met en main.
+     *
+     * ```
+     * 413.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * <a id="un-cri-par-carte"></a>
+     * ## UN cri par CARTE, et c'est l'inverse du Recycle (⚖️ n°3, task-87)
+     *
+     * La 413.1 écrit « *a single card* » : piocher trois cartes est trois pioches, et le corpus le
+     * demande — `Frigid Jewel` (unl-074-219) écoute « *your **second** card each turn* », un rang
+     * que le registre du tour (383.1, schéma 1.35) compte en **faits**. Un cri par acte ne saurait
+     * pas dire laquelle est la seconde.
+     *
+     * **TROIS sites crient**, tous par le même point de passage
+     * ({@see \App\Plugin\Riftbound\Game\Action\Draw::fromMainDeck()}) : la pioche de tour (315.4.b
+     * par `TurnDraw`), un « *Draw N* » d'effet, et la repioche du Mulligan (117.2, qui appelle
+     * l'action nue — « *a Mulligan must not burn out mid-Setup* »). Un Burn Out au milieu d'un
+     * « *Draw 3* » (413.4) ne coupe rien : les cris partent carte par carte autour de lui.
+     *
+     * **La carte piochée est de l'Information Privée** (108.7), donc elle voyage en participant
+     * d'un événement **interne** que nulle projection ne sert — `EmittedEvent` ne quitte jamais le
+     * moteur, et aucun champ de `projection` ne le recopie.
+     */
+    case Draw = 'draw';
+
+    /**
      * 344 — un **Showdown** commence à un Battlefield contesté.
      *
      * ```
@@ -1113,6 +1177,8 @@ enum GameEvent: string
             self::MainPhaseStarted => '316.4',
             self::UnitReadied => '415',
             self::Chosen => '355.8',
+            self::Recycle => '416',
+            self::Draw => '413',
             self::ShowdownStarted => '344',
             self::CombatOpened => '464.1',
             self::CombatEnded => '466.7',

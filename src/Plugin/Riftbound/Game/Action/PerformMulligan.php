@@ -50,7 +50,7 @@ final class PerformMulligan
         $setAside = $this->setAside($player, $decision);
 
         // 117.2 — "Then, that player draws as many cards as they set aside."
-        $drawn = $this->draw->fromMainDeck($player, count($setAside));
+        $drawn = $this->draw->fromMainDeck($game, $player, count($setAside));
 
         // 117.3 — "**Finally**, that player Recycles the cards that were set aside."
         $this->recycle->toMainDeck($game, $player, $setAside, self::REASON);

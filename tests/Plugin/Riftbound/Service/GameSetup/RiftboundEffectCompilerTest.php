@@ -1132,14 +1132,17 @@ final class RiftboundEffectCompilerTest extends TestCase
      * tranche 2) : `CombatProcess::conquer()` le crie désormais (469.1). C'est le second
      * remplacement de cette famille de tests après celui de `kill` à la task-16, et il dit la même
      * chose — **un test qui garde un exemple périmé mesure la mauvaise chose sans le dire**.
-     * `draw` (413.2.a) le remplace parce qu'il est le second exemple que `#grain-action` nomme au
-     * cas 3, donc le refus qu'il illustre est de la même nature.
+     * **ET `draw` A CÉDÉ À SON TOUR le 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
+     * (413.1) : troisième remplacement de cette famille, même raison à chaque fois.
+     * `left_board` (351.1) prend la place parce qu'il est le dernier `EngineFact` du cas 3 dont le
+     * fait se produise à chaque Kill sans que personne puisse le décliner — la nature exacte que
+     * ce test mesure.
      */
     public function test_a_trigger_on_an_event_this_engine_never_emits_is_refused(): void
     {
-        $this->artifact('pioche', [$this->triggered('draw', $this->action('draw', 1))]);
+        $this->artifact('sortie', [$this->triggered('left_board', $this->action('draw', 1))]);
 
-        $this->assertRefused('pioche', EffectCompilationRefusal::UnemittedEvent, 'draw');
+        $this->assertRefused('sortie', EffectCompilationRefusal::UnemittedEvent, 'left_board');
     }
 
     /**
@@ -1767,18 +1770,23 @@ final class RiftboundEffectCompilerTest extends TestCase
      * forme des **onze** capacités du corpus qui écoutent « *conquer ou hold* », et la tranche 2
      * de la task-40 leur a donné leur émetteur — les onze ne sont donc plus refusées ici du tout
      * (`.agent/mesures.md#conquered-remesure`). Le couple retenu à sa place garde exactement la
-     * propriété que ce test mesure — un émetteur d'un côté (`card_played`, 353), aucun de l'autre
-     * (`draw`, 413.2.a) — et le refus doit nommer **le muet**, jamais celui qui parle.
+     * propriété que ce test mesure — un émetteur d'un côté, aucun de l'autre — et le refus doit
+     * nommer **le muet**, jamais celui qui parle.
+     *
+     * **Le muet était `draw` jusqu'au 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
+     * (413.1) : `left_board` (351.1) le remplace, pour la troisième fois et pour la même raison.
+     * Ce couple-là est par ailleurs celui des cinq `Irelia, Fervent`, que la tranche 1 a fait
+     * entrer en donnant un émetteur aux DEUX moitiés d'un `or`.
      */
     public function test_an_or_with_one_unemitted_event_is_refused_on_that_event(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
-        $ability['trigger']['events'] = ['draw', 'card_played'];
+        $ability['trigger']['events'] = ['left_board', 'card_played'];
         $ability['trigger']['logic'] = 'or';
 
         $this->artifact('ou-muet', [$ability]);
 
-        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'draw');
+        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'left_board');
     }
 
     /**

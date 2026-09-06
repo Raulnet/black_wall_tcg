@@ -71,7 +71,7 @@ final class TurnDraw
         while (count($drawn) < $count) {
             $drawn = [...$drawn, ...array_map(
                 static fn (CardInstance $card): string => $card->cardId,
-                $this->draw->fromMainDeck($player, $count - count($drawn)),
+                $this->draw->fromMainDeck($game, $player, $count - count($drawn)),
             )];
 
             if (count($drawn) >= $count) {

@@ -146,7 +146,7 @@ final class RiftboundGameSetup
         $game->setBattlefields($battlefields);
 
         foreach ($compositions as $index => $_) {
-            $this->draw->fromMainDeck($game->player($index), self::OPENING_HAND);
+            $this->draw->fromMainDeck($game, $game->player($index), self::OPENING_HAND);
         }
 
         $outcomes = $this->performMulligans($game, $compositions, $firstPlayerIndex, $mulliganPolicies);

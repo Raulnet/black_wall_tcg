@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -230,6 +232,11 @@ final class AddAbilities
         $this->add($game, $seatIndex, AddAbility::recycledRunePower($domain));
         $game->recordRecycledRunes($seatIndex, $domain);
         $game->markRuneFloating($seatIndex, $instanceId, $wasUsed);
+        // 416.1.b — le QUATRIÈME site du cri de la 416, et le seul qui ne passe pas par
+        // `Recycle::toMainDeck()` : la destination est le Rune Deck. Un acte, une carte
+        // ({@see GameEvent::Recycle} `#un-cri-par-acte`) — la 416.5.a interdit d'en recycler
+        // plusieurs ici, donc le participant est toujours seul.
+        $game->emit(new EmittedEvent(GameEvent::Recycle, $seatIndex, null, [$instanceId]));
         // 319.6 — the rune just LEFT the Board (416.1.b), which is the larger of the two facts
         // this gesture produces. See `#menage`.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);

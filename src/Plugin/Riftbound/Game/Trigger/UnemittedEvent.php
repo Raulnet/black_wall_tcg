@@ -138,6 +138,18 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * aucune règle ne date « chosen », donc c'est le moteur qui le date (`GameEvent::Chosen`
  * `#a-la-finalisation`).
  *
+ * <a id="recycle-et-draw-sont-partis"></a>
+ * **`recycle` et `draw` sont partis le même jour (task-87, tranche 2)** — les deux derniers
+ * `EngineFact` que le moteur FAISAIT sans le dire, et leur départ tranche la question que ce
+ * fichier ne posait pas : le **GRAIN** du cri. La 416.1 décrit **une** action qui déplace « *one
+ * or more cards* », donc un recyclage crie par **ACTE** (⚖️ n°2) ; la 413.1 écrit « *a single
+ * card* », donc une pioche crie par **CARTE** (⚖️ n°3) — et `Frigid Jewel` compte « *your second
+ * card each turn* », ce qu'un cri par acte ne saurait pas dire. Les deux raisonnements sont sur
+ * `GameEvent::Recycle` `#un-cri-par-acte` et `GameEvent::Draw` `#un-cri-par-carte`.
+ *
+ * **Il reste DEUX `EngineFact`** — `ability_activated` (399) et `left_board` (351.1) —, chacun un
+ * cadrage à part.
+ *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
  *
@@ -209,9 +221,6 @@ enum UnemittedEvent: string
      */
     case CardSeenWhileLooking = 'card_seen_while_looking';
 
-    /** 413 — un joueur pioche. 413.2.a en fait une pioche par tour, sans que personne la demande. */
-    case Draw = 'draw';
-
     /**
      * 351.1 — le pendant symétrique : un Game Object cesse d'en être un.
      *
@@ -238,15 +247,6 @@ enum UnemittedEvent: string
      * `became_mighty` a portée pendant trois tranches, un cran plus bas.
      */
     case MightChanged = 'might_changed';
-
-    /**
-     * 416 — des cartes retournent au fond de leur deck.
-     *
-     * **Deux producteurs, tous deux écrits** : la 164.2.b recycle une rune au fond du Rune Deck
-     * (416.1.b, `Game/Action/Recycle`) et le Mulligan de la 117 recycle les cartes écartées au fond
-     * du Main Deck (416.5, `PerformMulligan`).
-     */
-    case Recycle = 'recycle';
 
     /**
      * L'événement, ou `null` si ce vocabulaire ne le connaît pas.
@@ -283,9 +283,7 @@ enum UnemittedEvent: string
             self::MightChanged => EventProducer::NoProducer,
 
             self::AbilityActivated,
-            self::Draw,
-            self::LeftBoard,
-            self::Recycle => EventProducer::EngineFact,
+            self::LeftBoard => EventProducer::EngineFact,
         };
     }
 
@@ -297,10 +295,8 @@ enum UnemittedEvent: string
             self::Banish => '427',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
-            self::Draw => '413',
             self::LeftBoard => '351.1',
             self::MightChanged => '710',
-            self::Recycle => '416',
         };
     }
 }
