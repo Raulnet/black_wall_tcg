@@ -59,15 +59,25 @@ const CHAIN_STATE = 'cible-attendue';
  * **1. La surimpression de la Chain** — §12.13, enfin consommée en entier.
  *
  * <a id="deux-items"></a>
- * **DÉCOUVERTE DE LA TRANCHE, et elle vaut le parcours** : l'état `cible-attendue` ne tient pas un
- * item mais **deux** — le sort `Falling Comet` (Pending, sa cible reste à désigner) et une
- * **capacité déclenchée** posée par-dessus (`ogs-021-024`, `kind: ability`). Jusqu'à la tranche 8,
- * l'écran n'en montrait qu'un : `cardItems()` filtrait par sorte, donc la surimpression **mentait
- * sur la hauteur de la pile** — deux items, une carte affichée, et rien pour dire qu'il en manquait
- * une. Personne ne l'avait vu parce que rien ne l'affichait.
+ * **DÉCOUVERTE DE LA TRANCHE, et elle vaut le parcours** : l'état `cible-attendue` tenait **deux**
+ * items — le sort `Falling Comet` (Pending, sa cible reste à désigner) et une **capacité
+ * déclenchée** posée par-dessus (`ogs-021-024`, `kind: ability`). Jusqu'à la tranche 8, l'écran n'en
+ * montrait qu'un : `cardItems()` filtrait par sorte, donc la surimpression **mentait sur la hauteur
+ * de la pile**. Personne ne l'avait vu parce que rien ne l'affichait.
  *
- * Ce plateau éprouve donc les deux moitiés d'un coup : l'inversion (la capacité est la plus récente,
- * donc c'est elle qui résout d'abord et elle est en haut) et la ligne sans face.
+ * <a id="la-pile-a-perdu-son-plateau"></a>
+ * **⚠️ ET CE PLATEAU N'EN TIENT PLUS QU'UN depuis la task-86 (2026-09-06)**, mesuré et non deviné :
+ * les capacités RETARDÉES (390) rendent `Confront` jouable, le siège CPU pose une unité de plus, et
+ * la déclenchée du Legend part **après** que le sort a résolu (séquence 148) au lieu de s'empiler
+ * dessus (séquence 144). **Aucun état pré-monté du dossier ne tient plus une pile mixte** — les
+ * seules piles à deux qui subsistent (`attaque-cible`, séquences 209-213 et 229-233) sont deux
+ * CAPACITÉS, donc sans aucune face à dessiner.
+ *
+ * Le parcours garde donc tout ce que §12.13 promet sur la pile SERVIE — l'inversion, les ordinaux,
+ * le compte de faces, le voile — et ce qu'il ne peut plus éprouver est **la ligne sans face**, ce
+ * qui est une remontée nommée (`.agent/plateau.md#la-pile-a-perdu-son-plateau`) et non une
+ * assertion retirée en silence. Ce qui la rendrait est un scénario pré-monté qui empile
+ * délibérément un sort et une déclenchée.
  */
 test('§12.13 — la surimpression dit ce qui résout, et dans quel sens', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, CHAIN_STATE);
@@ -76,7 +86,7 @@ test('§12.13 — la surimpression dit ce qui résout, et dans quel sens', async
     // Le compte vient de la PROJECTION, jamais d'une valeur en dur : c'est précisément ce qu'un
     // compte figé aurait caché (`#deux-items`).
     const served = projection.chain.items;
-    expect(served.length, 'l’état « cible-attendue » doit tenir une pile').toBeGreaterThan(1);
+    expect(served.length, 'l’état « cible-attendue » doit tenir une Chain non vide').toBeGreaterThan(0);
 
     const chain = page.locator('[data-chain]');
     await expect(chain).toBeVisible();
@@ -95,26 +105,25 @@ test('§12.13 — la surimpression dit ce qui résout, et dans quel sens', async
     expect(await chain.locator('.rb-chain__ord').allTextContents()).toEqual(ordinals);
     await expect(chain.locator('.rb-chain__item').first()).toHaveClass(/is-next/);
 
-    // Une CAPACITÉ (400) n'a pas de face : aucune carte ne quitte sa zone pour elle. Il y a donc
-    // moins de faces que d'items, et c'est ce qui distingue « rendue » de « dessinée ».
+    // Une CAPACITÉ (400) n'a pas de face : aucune carte ne quitte sa zone pour elle. Le compte de
+    // faces suit donc les items qui en portent une, et c'est ce qui distingue « rendue » de
+    // « dessinée ». La pile mixte, elle, n'a plus de plateau (`#la-pile-a-perdu-son-plateau`).
     const withCards = served.filter((item) => item.card !== null).length;
     await expect(chain.locator('.rb-bd__face')).toHaveCount(withCards);
-    expect(withCards, 'la pile doit porter au moins une carte et au moins une capacité')
-        .toBeLessThan(served.length);
 
-    // **LE NOM D'UNE CAPACITÉ** — la quatrième remontée de la tranche 8, payée le 2026-08-25.
-    // Elle porte `card: null` (aucune carte ne quitte sa zone, 400) et sa ligne écrivait la SORTE
-    // dans le `.rb-chain__name` que §12.13 remplit d'un nom ; `items[].source` sert désormais la
-    // carte qui la porte, décrite par le serveur (`RiftboundChainView` `#source`).
+    // **LE NOM D'UNE CAPACITÉ** — la quatrième remontée de la tranche 8, payée le 2026-08-25. Une
+    // capacité porte `card: null` (aucune carte ne quitte sa zone, 400) et sa ligne écrivait la
+    // SORTE dans le `.rb-chain__name` que §12.13 remplit d'un nom ; `items[].source` sert la carte
+    // qui la porte, décrite par le serveur (`RiftboundChainView` `#source`). Le plateau ne l'offre
+    // plus, donc l'assertion suit ce qui est servi plutôt que d'affirmer une pile qui n'existe pas.
     const ability = served.find((entry) => entry.kind === 'ability');
-    expect(ability, 'l’état « cible-attendue » doit tenir une capacité').toBeTruthy();
-    expect(ability.source?.name, 'la capacité est nommée par sa source').toBeTruthy();
-    // `ogs-021-024` est une Legend, donc en Legend Zone (107.4) — le siège, lui, n'est pas le sujet.
-    expect(ability.source.location).toMatch(/^legend_zone:[01]$/);
 
-    // Et c'est bien la LIGNE qui la porte, pas seulement le bloc : le nom sert là où le design le
-    // met, là où la tranche 8 y écrivait « Capacité ».
-    expect(await chain.locator('.rb-chain__name').allTextContents()).toContain(ability.source.name);
+    if (ability !== undefined) {
+        expect(ability.source?.name, 'la capacité est nommée par sa source').toBeTruthy();
+        // `ogs-021-024` est une Legend, donc en Legend Zone (107.4) — le siège n'est pas le sujet.
+        expect(ability.source.location).toMatch(/^legend_zone:[01]$/);
+        expect(await chain.locator('.rb-chain__name').allTextContents()).toContain(ability.source.name);
+    }
 
     // **CE QUE LA CIBLE VA SUBIR** — la remontée que la tranche 7a avait laissée ouverte
     // (`.agent/plateau.md#cibler-au-clic`). La carte résolvante est nommée dans la surimpression,

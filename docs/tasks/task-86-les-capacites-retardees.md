@@ -125,3 +125,149 @@ Coverage avant/après, somme close (12 + 3), schéma **+1**, listes de corpus, `
 - **le Bonus Damage** (712) s'il n'a pas de lecteur ;
 - `[Repeat]` accordé à un sort (The Academy) — un accord de mot-clef sur un sort en main ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-06 (trois tranches, `opus-moteur` en worktree)
+
+### T1 — le porteur
+
+- **`Boardgame::$delayedAbilities`** (+ `$delayedAbilitiesPosted`), schéma **1.38**,
+  [ADR 0051](../adr/0051-schema-1-38-les-capacites-retardees.md) — l'option A du ⚖️ n°1. Une entrée
+  porte la **recette** (`EffectAddress` + le rang du pas), le contrôleur, la fenêtre, le
+  quantificateur et l'objet lié ; l'effet se **rejoue** par `RiftboundEffectCompiler::delayedAt()`.
+- **`DelayedInstruction`** — une TROISIÈME nature de `CompiledInstruction`, à côté de la Game Action
+  (408-444) et de l'effet de couche (473-480) : elle n'agit sur rien, elle inscrit une attente. Sa
+  porte est dans `flattenInto()` pour la raison du `modifier` et du `create_token`.
+- **`CompiledEffect::$address`** — optionnelle, lue par le seul pas de la 390, jamais sérialisée. Un
+  `delayed` sans adresse **LÈVE** ; une inscription **nichée** (branche de `conditional`, `then` d'un
+  `cost_gated`) est refusée par son nom, son rang n'étant relisible par personne.
+- **`DelayedAbilityShape`** — le lecteur unique et le seul qui NOMME ce que la famille refuse ; il
+  réemploie `CostModifierShape` pour la remise (`delayedModifierOf()`) plutôt que d'en écrire une
+  seconde lecture.
+
+### T2 — les lecteurs (⚖️ n°2, option A : la même liste, un lecteur de plus)
+
+- **l'état d'entrée** — `EntryStateResolver` `#la-fenetre`, la **troisième** source après le texte de
+  la carte et la passive amie, et la seule qui ne se lise sur aucune carte du Board. Deux fenêtres
+  qui se contredisent LÈVENT (370.2, zéro occupant) ;
+- **la remise** — `CostResolver` `#la-remise-dune-fenetre`, l'« *any other card or **effect*** » de
+  la 356.4.a. **Rien n'est consommé dans `totalFor()`** : ce site a trois lecteurs dont l'offre, qui
+  chiffre sans jouer ; la consommation d'un `first` vit dans `consumeDelayedDiscounts()`, appelée par
+  `PlayCard::complete()` juste après `pay()` ;
+- **la fermeture** — `Cleanup::expireThisTurnEffects()` (317.2.c), le troisième geste de ce 3d.
+
+### T3 — la mesure et la documentation
+
+Ce dossier (« Mesures »), `.agent/moteur.md#une-capacite-retardee`, `.agent/database.md` (ligne
+1.38), `.agent/plateau.md#la-pile-a-perdu-son-plateau`, l'ADR 0051, `docs/rules-citations.md`
+régénéré.
+
+## Mesures
+
+<a id="mesures"></a>
+
+### Couverture — 51/299/830 → **53/301/826**
+
+`make effects-coverage`, tout le corpus (1 180 cartes). **Somme close des 12 cartes au premier refus
+`unsupported_node: delayed`** — chacune est retrouvée après :
+
+| Carte | Ce que la carte écrit | Après |
+|---|---|---|
+| `ogn-129-298` Confront | « *Units you play this turn enter ready. Draw 1* » | **jouable avec effet** |
+| `sfd-004-221` Bushwhack | « *Friendly units enter ready this turn* » | **jouable avec effet** |
+| `ogn-021-298` Sun Disc | « *The next unit you play this turn enters ready* » | **exécutable sans effet** — son `delayed` compile, la carte n'a pas de spell effect ; son activation reste refusée sur `[Legion]` (812.1) |
+| `ogn-031-298` Raging Firebrand | « *the next spell you play this turn costs [5] less* » | **exécutable sans effet**, même motif |
+| `unl-073-219` Deadly Flourish | « *When it dies this turn, play a Gold gear token* » | `delayed:trigger:permanent_killed` |
+| `ogs-020-024` Highlander | « *The next time it dies this turn, recall it exhausted **instead*** » | `delayed:trigger:permanent_killed` — un Replacement (390.3) que l'artefact ne distingue pas d'un déclencheur |
+| `unl-175-219` Tactical Retreat | « *The next time it would die this turn … **instead*** » | `delayed:trigger:permanent_killed`, même motif |
+| `unl-095-219` Grim Resolve | « *When it wins a combat this turn, gain 2 XP* » | `delayed:trigger:combat_won` |
+| `ogn-221-298` Imperial Decree | « *When any unit takes damage this turn, kill it* » | `delayed:trigger:deal_damage` |
+| `sfd-166-221` Rally the Troops | « *When a friendly unit is played this turn, buff it* » | `delayed:applied:action:buff` |
+| `ogn-032-298` Ravenborn Tome | « *The next spell … deals 1 Bonus Damage* » | `delayed:applied:modifier` |
+| `unl-216-219` The Academy | « *give your next spell this turn [Repeat]* » | `delayed:applied:modifier` |
+
+**Les 3 cartes `unsupported_node: delayed_ability` ne bougent pas** (Forgotten Relic, Iascylla,
+Targon's Peak), et `Sanction` garde son `choice:mode:0:unsupported_node:delayed_ability`.
+
+**19 nœuds `delayed` au corpus**, dont 17 `scope: this_turn` et 2 sans fenêtre dite
+(`Fizz, Trickster`, `Astral Heron` — refusés `delayed:scope:none`, hors périmètre).
+
+**La liste jouable gagne UNE carte sur les DEUX plateaux** — `ogn-129-298`, plateau vide comme
+plateau à une unité. Bushwhack compile et n'entre dans aucune des deux : son coût n'est pas payable
+par le balayage, ce que `#liste-jouable-plateau` décrit depuis la task-16.
+
+<a id="cpu-86"></a>
+### Remesure CPU contre CPU — 30 parties, graines 1..30, `deck_plan` contre `deck_plan`
+
+**Paire de référence `Lux Proving Grounds / Garen Proving Grounds`** — et elle porte `Confront`,
+donc l'entrante de la tranche : la mesure n'a pas eu à changer de paire.
+
+| | avant (`221a19cf`) | après |
+|---|---|---|
+| Victoires | **24 / 6** | **21 / 9** |
+| Demi-tours (min/max/moy/σ) | 17 / 34 / 24.2 / 3.6 → σ 4.1 | 17 / 29 / **23.0** / σ 3.6 |
+| Pas au total | 15 032 | 14 919 |
+| Cartes jouées | 728 | **767** |
+| Résolutions | 403 | **438** |
+| `delayed` résolu | — | **46** |
+| `draw` résolu | 183 | **223** |
+
+**Par graine (demi-tours)**
+avant : `22,27,28,28,25,19,26,23,25,17,21,19,25,25,23,28,21,27,28,24,34,19,28,27,25,19,32,23,19,19`
+après : `22,27,28,28,20,21,26,25,20,17,21,19,25,25,27,19,21,29,19,24,23,19,28,28,26,19,24,23,19,19`
+
+**Les issues BOUGENT, et c'est le résultat plutôt qu'un défaut** : `Confront` devient jouable dans
+`Garen Proving Grounds`, donc le siège 1 pose des unités prêtes et pioche une carte de plus par
+copie. 39 cartes jouées de plus, 40 pioches de plus, et trois parties changent de camp.
+
+**Seconde paire, `Rumble Mecha Zero Battering Ram / Garen Proving Grounds`** (Bushwhack d'un côté,
+Confront de l'autre) :
+
+| | avant | après |
+|---|---|---|
+| Victoires | 0 / 30 | 0 / 30 |
+| Pas au total | 9 199 | 9 789 |
+| Cartes jouées | 380 | **456** |
+| Résolutions | 178 | **247** |
+| `delayed` résolu | — | **61** |
+| `create_object` résolu | — | **23** |
+
+**L'issue ne bouge pas et le jeu s'approfondit** : 76 cartes jouées de plus, le token Gold de
+Bushwhack créé 23 fois. C'est la lecture que `.agent/moteur.md` répète depuis la task-07 — *une
+mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse jouer*.
+
+<a id="plateaux-86"></a>
+### Le plateau pré-monté qui a bougé
+
+`make db-e2e` a rougi sur `cible-attendue` : le siège CPU pose une unité de plus
+(`Vanguard Sergeant`), donc l'attente `target` offre **quatre** candidates au lieu de trois. Le
+checkpoint et le compte du parcours `session-target.spec.js` suivent la mesure.
+
+**Et la pile mixte a disparu du dossier** : la déclenchée du Legend part désormais **après** que le
+sort a résolu (séquence 148) au lieu de s'empiler dessus (séquence 144), donc plus aucun état
+pré-monté ne tient un sort **et** une capacité. L'écart est nommé
+(`.agent/plateau.md#la-pile-a-perdu-son-plateau`) et ce qui le rendrait est un scénario, pas un
+producteur.
+
+### Ce que la tranche N'A PAS fait — hors périmètre nommé
+
+- **le déclencheur retardé (390.2)**, cinq cartes. Il demande un Chain Item dont la **source** a
+  quitté le plateau : `PendingTrigger` et `ChainItem` sont clefés sur un `instanceId` non nul et
+  l'effet se relit par `compileAbility(cardId, abilityIndex, section)` — un `delayed` niché demande
+  une **quatrième coordonnée**, le rang du pas, à travers les deux structures et les six sites
+  d'appel. C'est l'écart au cadrage de cette livraison (voir ci-dessous) ;
+- les **Replacements retardés** (390.3) avec la 370, et ils ne sont pas distinguables d'un
+  déclencheur dans l'artefact ;
+- **`scope: null`** (2 nœuds), le **Bonus Damage** (712) et le `[Repeat]` accordé à un sort, tous
+  refusés par leur nom ;
+- **tout JS/CSS** : les deux fichiers `tests/js/e2e/` touchés le sont pour suivre une mesure de
+  plateau, pas pour écrire un geste.
+
+### Écart au cadrage — nommé
+
+**La tranche T2 point 3 (le déclencheur retardé) n'est PAS livrée.** Le cadrage la plaçait avec les
+deux autres lecteurs ; elle demande une coordonnée de plus (`stepIndex`) sur `PendingTrigger`, sur
+`ChainItem` — donc une seconde montée de schéma — et à travers les six appelants de
+`compileAbility()`, ce qui en fait une tranche à part plutôt qu'un lecteur de plus. Les cinq cartes
+concernées gardent un refus **nommé par leur événement**, et la 390.2 est ce qu'il ouvrirait.

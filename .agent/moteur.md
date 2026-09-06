@@ -378,7 +378,7 @@ remplace décide au seul instant de l'entrée :
 | un **coût payé** à l'annonce — `[Accelerate]` | 805.6 | le joueur, en payant |
 | l'**instruction** qui joue l'objet — « *Play a **ready** Sprite token* » | 184.1 | l'effet, sur son descripteur |
 | le **texte de la carte qui entre**, ou une **passive amie** | 359.2.c remplacée, 363 | la carte, relue à chaque entrée |
-| une **fenêtre** — « *Units you play this turn enter ready* » | 390.4 | **NON ÉCRITE**, task-86 |
+| une **fenêtre** — « *Units you play this turn enter ready* » | 390.4 | la capacité RETARDÉE que le plateau porte (`#une-capacite-retardee`) |
 
 **`EntryStateResolver` est le lecteur unique des deux sites**, et c'est la raison de la classe :
 une carte entre par `PlayCard::enterTheBoard()` (359.2), un token par `CreateToken::forSeat()`
@@ -403,6 +403,39 @@ la main.
 task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition** et non sous
 `replacement`. Les **vrais** Replacements de la 370 (« *would … instead* ») sont dehors, nommés.
 Détail, somme close et remesures : [task-85](../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+
+<a id="une-capacite-retardee"></a>
+**UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,
+[ADR 0051](../docs/adr/0051-schema-1-38-les-capacites-retardees.md)). Le sort qui l'a créée a fini
+de résoudre et sa carte est au Trash, donc aucun balayage de plateau ne saurait dire qu'elle
+attend : `Boardgame::$delayedAbilities` est le **quatrième** état stocké parce que rien ne le
+redérive, après `pendingTriggers` (1.24), `activeEffects` (1.16) et `turnLedger` (1.35).
+
+**Ce qui est stocké est une RECETTE, jamais un effet compilé** — l'adresse du nœud
+(`EffectAddress`) plus le rang du pas qui l'a inscrite, l'effet se **rejouant** par
+`RiftboundEffectCompiler::delayedAt()`. Une compilation reste une fonction pure de (`cardId`,
+section, rang, choix figés), la stance des 1.31, 1.34 et 1.37.
+
+**La 390 nomme TROIS sortes, le moteur en écrit UNE** — la passive retardée (390.4), qui a **deux**
+lecteurs et un seul porteur (⚖️ n°2) : l'**état d'entrée** au site de la 85
+(`EntryStateResolver` `#la-fenetre`, « *Units you play this turn enter ready* ») et la **remise** au
+site unique du Total Cost (`CostResolver` `#la-remise-dune-fenetre`, « *the next spell you play this
+turn costs [5] less* »). Un `each` sert tant que la fenêtre dure, un `first` quitte le plateau dès
+qu'il a servi — et la remise ne se consomme **que sur le chemin qui paie**, jamais dans l'offre, qui
+chiffre sans jouer.
+
+**La fenêtre tombe au 3d (317.2.c)**, avec les effets « *this turn* » et le Stun : le règlement met
+les trois gestes au même pas et ce sont trois mécaniques distinctes. `this_turn` est la seule écrite
+(17 des 19 nœuds `delayed` du corpus), donc ce site n'a **aucun filtre** — une comparaison à une
+énumération d'une seule valeur serait une tautologie, et le filtre naîtra avec la seconde fenêtre.
+
+**Ce qui reste refusé porte son nom** : un **déclencheur** retardé (390.2, `delayed:trigger:{event}`
+— 5 cartes) demande un Chain Item dont la source a quitté le plateau ; un **Replacement** retardé
+(390.3) tombe dans ce même compte, la grammaire n'enregistrant nulle part le « *instead* » qui
+sépare `Highlander` de `Deadly Flourish` ; une charge utile que ni l'entrée ni le coût ne savent lire
+(`delayed:applied:{forme}` — 3 cartes) ; une fenêtre **non dite** (`delayed:scope:none`) ; et les 3
+cartes `delayed_ability`, intactes. Somme close, refus carte par carte et remesures CPU :
+[task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
 
 <a id="le-burn"></a>
 **LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT** (task-79) : les N cartes du dessus du

@@ -110,7 +110,7 @@ final class CostModifierShape
      * sa source.
      *
      * **Aucune condition ne l'accompagne** : une fenêtre n'a pas de source sur le Board dont on
-     * relirait un « *while …* » (131.4), et sa seule borne est sa fenêtre.
+     * relirait un « *while …* », et sa seule borne est sa fenêtre.
      *
      * @param array<string, mixed> $step le nœud `cost_modifier` appliqué par la fenêtre
      *

@@ -278,6 +278,23 @@ journal ne la porte pas non plus, et c'est nommé : une résolution est une tâc
 décision (`.agent/database.md`). **Aucun siège CPU n'y mènera** — les 15 nœuds compilables sont dans
 des cartes qu'aucune liste du corpus ne joue.
 
+<a id="la-pile-a-perdu-son-plateau"></a>
+**LA PILE MIXTE N'A PLUS DE PLATEAU PRÉ-MONTÉ** (task-86, mesuré). §12.13 promet que la
+surimpression montre la pile **entière**, capacité comprise, et le seul état du dossier qui tenait
+un sort **et** une déclenchée était `cible-attendue`. Les capacités retardées (390) rendent
+`Confront` jouable, le siège CPU pose une unité de plus, et la déclenchée du Legend part
+**après** que le sort a résolu au lieu de s'empiler dessus — l'état tient désormais **un** item.
+
+Les seules piles à deux qui subsistent (`attaque-cible`, séquences 209-213 et 229-233) sont deux
+**capacités**, donc sans aucune face à dessiner : le parcours ne peut plus éprouver la **ligne sans
+face** à côté d'une carte. Il garde tout ce que §12.13 promet sur la pile SERVIE — l'inversion, les
+ordinaux, le compte de faces, le mot d'état, le voile — et l'écart est nommé plutôt que retiré en
+silence (`session-read.spec.js` `#la-pile-a-perdu-son-plateau`).
+
+**Ce qui le rendrait n'est pas un producteur mais un SCÉNARIO** : une suite de gestes qui empile
+délibérément un sort Pending et une déclenchée. `app:e2e:stage` ne fabrique aucun état
+(`StagedScenario` `#rien-nest-fabrique`), donc il faut le jouer.
+
 <a id="pourquoi-pas-jouable"></a>
 **POURQUOI UNE CARTE EST GRISE — la donnée est livrée, le rendu est nommé et non rendu.** Chaque
 carte de la main du spectateur porte un `unplayable` (`null` quand le moteur l'offre, sinon
