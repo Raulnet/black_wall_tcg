@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
 
 /**
  * **Une capacité déclenchée que ce moteur sait faire partir** — l'artefact CardAst réduit à ce que
@@ -60,6 +62,8 @@ final readonly class TriggerListener
      * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
      * @param int|null $ordinal 383.1 — « *the [Nth] time … each turn* », le rang que le registre du tour départage (`#ordinal`), ou `null` quand la capacité part à chaque fois
      * @param TargetController|null $controller 740.1.a — le contrôleur que l'OBJET du fait doit avoir, lu relativement à la source (`#le-controleur-de-lobjet`), ou `null` quand le sujet n'en dit rien
+     * @param list<SubjectCondition> $conditions les prédicats nommés que l'objet doit satisfaire (`#les-predicats-nommes`), `[]` quand le sujet n'en pose aucun
+     * @param bool $excludesSelf 740.1.a — « *another* » : l'objet du fait ne doit pas être la source (`#autre-que-moi`)
      */
     public function __construct(
         public int $abilityIndex,
@@ -74,7 +78,42 @@ final readonly class TriggerListener
         public ?string $window = null,
         public ?int $ordinal = null,
         public ?TargetController $controller = null,
+        public array $conditions = [],
+        public bool $excludesSelf = false,
     ) {
+    }
+
+    /**
+     * <a id="les-predicats-nommes"></a>
+     * **L'objet du fait satisfait-il les prédicats nommés du sujet ?** ({@see SubjectCondition})
+     *
+     * Ils se lisent sur le plateau **à l'instant de la détection**, ce qui est exact pour tout ce
+     * que le compilateur a laissé passer : il refuse par leur nom ceux qu'un changement de zone
+     * fait tomber quand le fait écouté se lit au look-back (`RiftboundEffectCompiler`
+     * `#un-etat-qui-tombe`), donc aucun prédicat qui arrive ici ne peut répondre `false` par
+     * construction.
+     */
+    public function admitsConditions(CardInstance $instance): bool
+    {
+        foreach ($this->conditions as $condition) {
+            if (!$condition->admits($instance)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="autre-que-moi"></a>
+     * **740.1.a — « *another* friendly unit » : le participant n'est pas la source.**
+     *
+     * Une ligne, et elle porte sur des **identifiants d'instance** et non sur des cartes : deux
+     * exemplaires d'une même carte sont deux objets, et « *another* » en exclut un seul.
+     */
+    public function admitsObject(string $sourceInstanceId, string $instanceId): bool
+    {
+        return !$this->excludesSelf || $instanceId !== $sourceInstanceId;
     }
 
     /**
@@ -195,6 +234,8 @@ final readonly class TriggerListener
             window: $this->window,
             ordinal: $this->ordinal,
             controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
         );
     }
 

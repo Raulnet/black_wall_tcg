@@ -44,6 +44,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -300,6 +301,19 @@ final readonly class RiftboundEffectCompiler
      */
     private const ORDINAL_OCCURRENCE = 'ordinal_occurrence';
 
+    /** 383.4.a — le second genre de `trigger.filters[]` que ce moteur lise (`#matches-filter`). */
+    private const MATCHES_FILTER = 'matches_filter';
+
+    /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
+    private const EVENT_PARAM_ROLE = 'event_param';
+
+    /**
+     * Les charges utiles d'événement qu'un `matches_filter` puisse nommer sans qu'`EmittedEvent`
+     * ait à porter un champ de plus : l'objet du fait, sous les deux noms que la grammaire écrit.
+     * Les 17 nœuds du corpus disent tous `card`.
+     */
+    private const FILTERABLE_EVENT_PARAMS = ['card', 'unit'];
+
     /** La portée du registre : un TOUR, qui se vide (383.1.b). `this_game` n'a pas de registre. */
     private const ORDINAL_SCOPE_TURN = 'this_turn';
 
@@ -419,7 +433,13 @@ final readonly class RiftboundEffectCompiler
      * Les champs d'un `SelectorFilterNode` que le sujet d'un déclenchement peut porter et que ce
      * moteur **évalue** (`#filtre`). Tout autre champ non vide fait refuser la carte.
      */
-    private const EVALUATED_FILTER_FIELDS = ['cardTypeIds', 'statComparisons', 'controller'];
+    private const EVALUATED_FILTER_FIELDS = [
+        'cardTypeIds',
+        'statComparisons',
+        'controller',
+        'namedConditions',
+        'excludes',
+    ];
 
     /**
      * 477.3.a — le seul attribut que ce résolveur sache modifier. Les deux autres que la règle
@@ -1592,7 +1612,10 @@ final readonly class RiftboundEffectCompiler
         // porte désormais (`ordinalFilter()`). Tout le reste est refusé **par son genre**, et
         // AVANT le `logic` (`assertEventLogic()`) — cet ordre décide de ce qui est vrai là-bas :
         // un `or` qui l'atteint ne relie que la clef `events`.
-        $filterOrdinal = $this->ordinalFilter($trigger['filters'] ?? null, $trigger['events'] ?? null);
+        [$filterOrdinal, $matchesFilter] = $this->triggerFilters(
+            $trigger['filters'] ?? null,
+            $trigger['events'] ?? null,
+        );
 
         if (($ability['condition'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
@@ -1640,6 +1663,7 @@ final readonly class RiftboundEffectCompiler
             (string) $role,
             $filterOrdinal,
             $trigger['reference'] ?? null,
+            $matchesFilter,
         );
     }
 
@@ -1665,7 +1689,28 @@ final readonly class RiftboundEffectCompiler
      * | `scope: this_game` (2 cartes) | refusé : un registre de PARTIE n'existe pas, et le tour se vide |
      * | `phase` non nul (1 carte) | refusé : « *during your Beginning Phase* » est une circonstance de la famille C (`window`), qui ne connaît que le Showdown et le Combat |
      * | `eventId` qui ne nomme pas l'événement écouté | refusé : le compte porterait sur un autre fait que celui qui déclenche |
-     * | tout autre `kind` | refusé **par son genre** — `matches_filter`, et ce que la task-80 ouvrira |
+     * | tout autre `kind` | refusé **par son genre** |
+     *
+     * <a id="matches-filter"></a>
+     * ## `matches_filter` est un FILTRE DE SUJET écrit à l'ancienne (task-80)
+     *
+     * « *When you play a **spell*** » s'écrit deux fois dans le même artefact : dans
+     * `subject.filter` depuis le schéma 2.150, et dans `filters[]` sous la forme qu'une grammaire
+     * d'avant la 71 produisait — `{kind: matches_filter, of: {role: event_param, eventParam:
+     * card}, filter: …}`. Ce n'est pas une seconde question : c'est la MÊME phrase, et **16 des 17
+     * nœuds du corpus portent le filtre du sujet au caractère près**.
+     *
+     * Le compilateur le lit donc comme un sujet, par le même `TargetRequirement`
+     * (`#jamais-deux-listes`), et **contrôle l'égalité plutôt que de la supposer** : un
+     * `matches_filter` qui dirait autre chose que le sujet est refusé par son nom
+     * (`filters:matches_filter:differs`). Le 17e (`unl-215-219`) a un `subject.filter` **nul** et
+     * porte tout dans `filters[]` : celui-là est ADOPTÉ comme filtre de sujet, ce qui est la même
+     * lecture prise par l'autre bout.
+     *
+     * **Ce qui reste refusé par son nom** : un `of.role` autre qu'`event_param` — une liaison vers
+     * un pas d'effet (`target_binding`) filtre le **résultat** d'une instruction et pas un
+     * participant —, et un `eventParam` autre que `card`/`unit`, qui nommerait une charge utile
+     * qu'`EmittedEvent` ne porte pas (task-71, famille F).
      *
      * **Un `eventId` qui NOMME l'événement écouté est accepté et ne dit rien de plus** : la 383.1
      * compte les occurrences du fait qui déclenche, donc le redire est une redondance de grammaire
@@ -1674,19 +1719,29 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<mixed>|null $events les identifiants d'événements écoutés, tels que l'artefact les porte
      *
+     * @return array{int|null, array<string, mixed>|null} le rang de la 383.1, et le `SelectorFilterNode` d'un `matches_filter`
+     *
      * @throws EffectNotCompilable
      */
-    private function ordinalFilter(mixed $filters, mixed $events): ?int
+    private function triggerFilters(mixed $filters, mixed $events): array
     {
         if (!is_array($filters) || $filters === []) {
-            return null;
+            return [null, null];
         }
 
         $listened = is_array($events) ? $events : [];
         $ordinal = null;
+        $matches = null;
 
         foreach ($filters as $filter) {
             $kind = is_array($filter) ? ($filter['kind'] ?? null) : null;
+
+            if (is_array($filter) && $kind === self::MATCHES_FILTER) {
+                $matches = $this->subjectFilterOf($filter, $matches);
+
+                continue;
+            }
+
             if (!is_array($filter) || $kind !== self::ORDINAL_OCCURRENCE) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedTrigger,
@@ -1698,7 +1753,59 @@ final readonly class RiftboundEffectCompiler
             $ordinal = $this->readOrdinal($filter, $ordinal);
         }
 
-        return $ordinal;
+        return [$ordinal, $matches];
+    }
+
+    /**
+     * Le `SelectorFilterNode` que porte un `matches_filter` — voir `#matches-filter`.
+     *
+     * **Deux `matches_filter` sur une même capacité sont refusés plutôt que fusionnés**, la stance
+     * de `statFloors` : garder l'un des deux serait une décision que rien n'autorise, et aucune
+     * carte du corpus n'en porte deux.
+     *
+     * @param array<mixed>              $filter
+     * @param array<string, mixed>|null $seen le filtre déjà lu sur cette capacité, s'il y en a un
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function subjectFilterOf(array $filter, ?array $seen): array
+    {
+        if ($seen !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:twice',
+            );
+        }
+
+        $of = is_array($filter['of'] ?? null) ? $filter['of'] : [];
+        $role = $of['role'] ?? null;
+
+        if ($role !== self::EVENT_PARAM_ROLE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:of:' . (is_string($role) ? $role : 'none'),
+            );
+        }
+
+        $param = $of['eventParam'] ?? null;
+        if (!in_array($param, self::FILTERABLE_EVENT_PARAMS, true)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:param:' . (is_string($param) ? $param : 'none'),
+            );
+        }
+
+        $inner = $filter['filter'] ?? null;
+        if (!is_array($inner)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:filter:none',
+            );
+        }
+
+        return $inner;
     }
 
     /**
@@ -2235,7 +2342,8 @@ final readonly class RiftboundEffectCompiler
      * seul nœud du corpus dont la référence diffère (`unl-214-219`) a un sujet `unrecorded`, donc
      * il reste compté sous `trigger_subject_unknown` et non sous une nouveauté de cette task.
      *
-     * @param list<GameEvent> $events
+     * @param list<GameEvent>           $events
+     * @param array<string, mixed>|null $matchesFilter le filtre qu'un `matches_filter` porte (`#matches-filter`)
      *
      * @throws EffectNotCompilable
      */
@@ -2246,6 +2354,7 @@ final readonly class RiftboundEffectCompiler
         string $role,
         ?int $filterOrdinal = null,
         mixed $reference = null,
+        ?array $matchesFilter = null,
     ): TriggerListener {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
@@ -2294,6 +2403,16 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'role:self');
         }
 
+        // `#matches-filter` — un filtre d'objet posé sur un sujet qui n'en filtre AUCUN dirait une
+        // restriction que le listener ne transporterait pas. Zéro occupant au corpus (les 17 nœuds
+        // sont tous sur un sujet `filtered`), refusé plutôt que jeté en silence.
+        if ($matchesFilter !== null && $object !== TriggerSubject::OBJECT_FILTERED) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:on:' . $object,
+            );
+        }
+
         if ($object === TriggerSubject::OBJECT_SELF || $object === TriggerSubject::OBJECT_ANY) {
             return new TriggerListener(
                 $abilityIndex,
@@ -2311,7 +2430,8 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'object:' . $object);
         }
 
-        [$cardTypeIds, $statFloors, $controller] = $this->filter($subject['filter'] ?? null);
+        $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf] = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -2345,7 +2465,47 @@ final readonly class RiftboundEffectCompiler
             turnOwner: $turnOwner,
             window: $window,
             controller: $controller,
+            conditions: $conditions,
+            excludesSelf: $excludesSelf,
         );
+    }
+
+    /**
+     * **Le filtre du sujet, ou celui qu'un `matches_filter` redit** — voir `#matches-filter`.
+     *
+     * Trois issues, et la troisième est la seule qui refuse : le sujet le porte seul (le cas
+     * ordinaire), un `matches_filter` le porte seul (`unl-215-219`, dont `subject.filter` est nul),
+     * ou les deux le portent et **doivent dire la même chose**. Retenir l'un des deux sans le
+     * contrôler jetterait une restriction en silence, exactement comme `#role-niche`.
+     *
+     * @param array<string, mixed>|null $matchesFilter
+     *
+     * @return array<string, mixed>|null la `TargetPhrase` du sujet, telle que `filter()` la lit
+     *
+     * @throws EffectNotCompilable
+     */
+    private function reconcileSubjectFilter(mixed $subjectFilter, ?array $matchesFilter): mixed
+    {
+        if ($matchesFilter === null) {
+            return $subjectFilter;
+        }
+
+        if (!is_array($subjectFilter)) {
+            // La grammaire d'avant la 71 : tout est dans `filters[]`, et le sujet ne dit rien. La
+            // phrase est reconstruite avec le `determiner` que `filter()` exige, `a` étant le seul
+            // que les 17 nœuds du corpus écrivent.
+            return ['determiner' => self::SUPPORTED_DETERMINER, 'filter' => $matchesFilter];
+        }
+
+        // `==` et non `===` : voir `assertReferenceRestatesTheSubject()`.
+        if (($subjectFilter['filter'] ?? null) != $matchesFilter) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filters:matches_filter:differs',
+            );
+        }
+
+        return $subjectFilter;
     }
 
     /**
@@ -2540,8 +2700,36 @@ final readonly class RiftboundEffectCompiler
      * | `cardTypeIds` | évalué | la classification du corpus, que le plateau porte déjà |
      * | `statComparisons` | évalué pour `energy_cost`/`power_cost` en `>=` | un coût **imprimé**, donc une lecture du corpus et non du plateau |
      * | `controller` | **évalué depuis la task-80** | `friendly`/`enemy` lus relativement à la SOURCE (740.1.a) par le prédicat d'une cible ({@see TargetController::admits()}) — 42 nœuds du corpus, 24 `friendly` et 18 `enemy` |
-     * | `namedConditions` | refusé | `is_mighty` est un fait de plateau (142) que rien ne suit ici |
-     * | `excludes` | refusé | « une unité **autre que moi** » : lisible, et aucune des deux cartes concernées n'a d'effet exécutable de toute façon |
+     * | `namedConditions` | **trois évalués sur cinq depuis la task-80** | voir `#etats-nommes` |
+     * | `excludes` | **évalué depuis la task-80** | « *another friendly unit* » (740.1.a) : le participant ≠ la source, une ligne. Les 10 nœuds du corpus disent tous `{role: self}`, et toute autre forme est refusée par son nom |
+     *
+     * <a id="etats-nommes"></a>
+     * ## `namedConditions` — ⚖️ n°2 de la task-80, et la mesure qui le borne
+     *
+     * Cinq prédicats occupent ce champ au corpus, et **le couple (prédicat, événement écouté) est
+     * ce qui décide**, jamais le prédicat seul :
+     *
+     * | Prédicat | Nœuds | Événement écouté | Ici |
+     * |---|---|---|---|
+     * | `is_token` | 2 | `card_played` | **évalué** — {@see CardInstance::$isToken} (179, schéma 1.28), une identité que rien ne fait tomber |
+     * | `is_stunned` | 1 | `permanent_killed` | lu par {@see TargetState} (423.1.a), et **refusé sur cet événement-là** |
+     * | `is_buffed` | 1 | `permanent_killed` | idem par {@see CardInstance::isBuffed()} (704) |
+     * | `is_mighty` | 3 | `card_played` | **nommé non écrit** : la 709 est une Might COURANTE, que la task-25 a bornée au Cleanup |
+     * | `is_at_my_battlefield` | 3 | `permanent_killed` | **nommé non écrit** : c'est le « *here* » de la 359.3.f.1 écrit en prédicat, et le lire ici doublerait `location` |
+     *
+     * <a id="un-etat-qui-tombe"></a>
+     * **UN ÉTAT QUE LE CHANGEMENT DE ZONE FAIT TOMBER N'EST PAS LISIBLE AU LOOK-BACK**, et c'est le
+     * seul refus de cette task qui vienne d'une règle plutôt que d'un manque de code.
+     * `CardInstance::moveTo()` remet à zéro `buffed` (705), `stunned` (124.1) et `empowered`
+     * (441.2) dès que l'objet quitte le Board ; or le détecteur regarde **après** le Cleanup, donc
+     * une unité tuée est déjà au Trash (808.1.d.3) et le prédicat répond `false` **par
+     * construction**. Évaluer quand même donnerait une capacité qui ne part jamais, en silence — ce
+     * que `#grain` interdit. Le refus porte son nom (`filter.namedConditions:{prédicat}:looks_back`)
+     * et ce qui le débloquerait est un **instantané des attributs dans `EmittedEvent`**, c'est-à-dire
+     * une montée de schéma (le registre du tour sérialise ces événements).
+     *
+     * **Le contrôleur, lui, SURVIT** (189) : c'est ce qui rend `filter.controller` lisible au
+     * look-back là où aucun état binaire ne l'est.
      *
      * <a id="controller-relatif"></a>
      * **`controller` ne se compare PAS au siège de l'événement**, et c'est toute la question que la
@@ -2554,11 +2742,13 @@ final readonly class RiftboundEffectCompiler
      * `determiner` est contrôlé plutôt que supposé : les dix cas du corpus disent tous `a`, et un
      * `each`/`the` dirait autre chose de la quantité.
      *
-     * @return array{list<string>, array<string, int>, TargetController|null}
+     * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
+     *
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool}
      *
      * @throws EffectNotCompilable
      */
-    private function filter(mixed $filter): array
+    private function filter(mixed $filter, array $events = []): array
     {
         if (!is_array($filter)) {
             // `TriggerSubject::filteredByConditions()` — la restriction vit dans `filters[]`, que
@@ -2600,7 +2790,79 @@ final readonly class RiftboundEffectCompiler
             array_values(array_map(strval(...), $types)),
             $this->statFloors($comparisons),
             $this->subjectController($inner['controller'] ?? null),
+            $this->subjectConditions($inner['namedConditions'] ?? null, $events),
+            $this->excludesTheSource($inner['excludes'] ?? null),
         ];
+    }
+
+    /**
+     * `filter.namedConditions` → les prédicats évaluables, ou un refus nommé — voir `#etats-nommes`.
+     *
+     * @param list<GameEvent> $events
+     *
+     * @return list<SubjectCondition>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function subjectConditions(mixed $conditions, array $events): array
+    {
+        if (!is_array($conditions) || $conditions === []) {
+            return [];
+        }
+
+        $looksBack = array_filter($events, static fn (GameEvent $event): bool => $event->looksBack()) !== [];
+        $read = [];
+
+        foreach ($conditions as $name) {
+            $condition = is_string($name) ? SubjectCondition::tryFrom($name) : null;
+
+            if ($condition === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    'filter.namedConditions:' . (is_string($name) ? $name : 'malformed'),
+                );
+            }
+
+            // `#un-etat-qui-tombe` — l'état a disparu avec la zone, donc le lire répondrait `false`
+            // par construction et la capacité ne partirait jamais.
+            if ($looksBack && !$condition->survivesAZoneChange()) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    'filter.namedConditions:' . $condition->value . ':looks_back',
+                );
+            }
+
+            $read[] = $condition;
+        }
+
+        return $read;
+    }
+
+    /**
+     * `filter.excludes` → « le participant n'est pas la source » (740.1.a), ou un refus nommé.
+     *
+     * Les **10** nœuds du corpus disent `{role: self}` et rien d'autre — « *another friendly
+     * unit* », « *a unit other than me* ». Une exclusion qui viserait autre chose désignerait un
+     * objet que le sujet ne nomme pas, donc elle est refusée par son nom.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function excludesTheSource(mixed $excludes): bool
+    {
+        if ($excludes === null) {
+            return false;
+        }
+
+        $role = is_array($excludes) ? ($excludes['role'] ?? null) : null;
+
+        if ($role !== self::SELF_ROLE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filter.excludes:' . (is_string($role) ? $role : 'malformed'),
+            );
+        }
+
+        return true;
     }
 
     /**

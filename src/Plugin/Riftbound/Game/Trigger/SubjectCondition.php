@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Trigger;
+
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\TargetState;
+
+/**
+ * **Les prédicats NOMMÉS qu'un sujet de déclenchement puisse porter** (383.4.a,
+ * `filter.namedConditions`) — vocabulaire fermé, QUATRE valeurs, chacune citant sa règle.
+ *
+ * <a id="pourquoi-pas-targetstate"></a>
+ * ## Pourquoi un enum de plus, et où il DÉLÈGUE
+ *
+ * {@see TargetState} est le vocabulaire des états qu'une **cible** peut exiger (task-76) : deux
+ * valeurs, les deux binaires que le plateau stocke. Le sujet d'un déclenchement en demande une
+ * troisième que la 179 ne range pas parmi les états — `is_token` est une **identité** et non un
+ * état (185.1, « *an intrinsic category of Game Objects* ») — et une quatrième, `is_buffed`, que la
+ * 704 pose comme un objet sur la carte.
+ *
+ * Les rendre tous les quatre lisibles par `TargetState` aurait élargi le vocabulaire d'une
+ * **cible** pour un besoin qui n'est pas le sien : `RiftboundTargetView` s'en servirait sans
+ * qu'aucune carte ne le demande. L'inverse — recopier `is_stunned` ici — aurait fait **deux**
+ * façons de répondre à la même question, ce que `#jamais-deux-listes` refuse. D'où la forme
+ * retenue : un vocabulaire à part qui **délègue** à `TargetState` ce que `TargetState` sait déjà
+ * dire.
+ *
+ * <a id="ce-qui-tombe"></a>
+ * ## Deux des quatre TOMBENT au changement de zone, et le compilateur le sait
+ *
+ * `CardInstance::moveTo()` remet `buffed` (705) et `stunned` (124.1) à zéro dès qu'un objet quitte
+ * le Board. Une capacité qui les lirait sur un fait de *look-back* (808.1.d.3 — une unité tuée est
+ * déjà au Trash quand le détecteur regarde) ne partirait **jamais**, en silence : c'est
+ * `RiftboundEffectCompiler` `#un-etat-qui-tombe` qui refuse cette combinaison, à la compilation,
+ * plutôt que ce lecteur qui répondrait faux. `is_token`, lui, est une identité et survit à tout.
+ */
+enum SubjectCondition: string
+{
+    /** 423.1.a — l'état binaire du Stun, lu par le prédicat d'une cible (`#pourquoi-pas-targetstate`). */
+    case Stunned = 'is_stunned';
+
+    /** 414.1 — l'autre binaire que le plateau stocke, zéro occupant au corpus sur ce lecteur. */
+    case Exhausted = 'is_exhausted';
+
+    /** 704 / 426 — un compteur de Buff est posé SUR la carte, et la 705 l'emporte avec la zone. */
+    case Buffed = 'is_buffed';
+
+    /** 179 / 185.1 — être un token est une catégorie intrinsèque, jamais un état (schéma 1.28). */
+    case Token = 'is_token';
+
+    /** La règle qui fonde ce prédicat comme critère de sujet. */
+    public function rule(): string
+    {
+        return match ($this) {
+            self::Stunned, self::Exhausted => $this->asTargetState()->rule(),
+            self::Buffed => '704',
+            self::Token => '185.1',
+        };
+    }
+
+    /**
+     * **Ce prédicat survit-il au changement de zone ?** — voir `#ce-qui-tombe`.
+     *
+     * Sa seule lectrice est la compilation, qui refuse la combinaison « prédicat qui tombe » ×
+     * « fait qui se lit au look-back ». Le poser ici plutôt que dans le compilateur garde la
+     * réponse à côté de ce qu'elle décrit : c'est une propriété de l'ÉTAT, pas du refus.
+     */
+    public function survivesAZoneChange(): bool
+    {
+        return match ($this) {
+            self::Token => true,
+            // 414.1 — `exhausted` n'est PAS remis à zéro par `moveTo()`, mais aucune carte du
+            // corpus ne l'écoute sur un fait de look-back : la réponse est écrite pour la règle.
+            self::Exhausted => true,
+            self::Stunned, self::Buffed => false,
+        };
+    }
+
+    /** L'objet du fait satisfait-il ce prédicat, lu sur le plateau à l'instant de la détection ? */
+    public function admits(CardInstance $instance): bool
+    {
+        return match ($this) {
+            self::Stunned, self::Exhausted => $this->asTargetState()->admits($instance),
+            self::Buffed => $instance->isBuffed(),
+            self::Token => $instance->isToken,
+        };
+    }
+
+    /**
+     * Les deux valeurs que {@see TargetState} porte déjà — la délégation de
+     * `#pourquoi-pas-targetstate`, écrite une fois plutôt qu'à chaque `match`.
+     */
+    private function asTargetState(): TargetState
+    {
+        return match ($this) {
+            self::Stunned => TargetState::Stunned,
+            self::Exhausted => TargetState::Exhausted,
+            self::Buffed, self::Token => throw new \LogicException(sprintf(
+                'Rule 355.9: "%s" is not a target state; it has no TargetState counterpart.',
+                $this->value,
+            )),
+        };
+    }
+}

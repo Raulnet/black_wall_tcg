@@ -591,6 +591,25 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * balayage. **L'ÉCART reste 11** : dépenser de l'XP ne cible rien, donc les quatre entrent des
      * deux côtés — le mouvement d'un COÛT, pour la troisième fois après `[Accelerate]` et
      * `[Weaponmaster]`.
+     *
+     * <a id="sept-sujets"></a>
+     * **ET ELLE GAGNE SEPT LIGNES LE 2026-09-06 — 131 → 138 (task-80)**, le SUJET d'un
+     * déclenchement lu comme un objet filtré. Une à la tranche 1 (`unl-085-219`, un
+     * `reference.role: opponent`) et **six à la tranche 2**, réparties sur les trois champs
+     * qu'elle ouvre :
+     *
+     * | Carte | Ce que la tranche a lu |
+     * |---|---|
+     * | `Pit Crew` (ogn-091-298) | un `matches_filter` qui redit le sujet (`#matches-filter`) |
+     * | `Ravenbloom Student` (ogn-103-298) | idem |
+     * | `Blood Rose` (unl-109-219) | idem |
+     * | `Cithria of Cloudfield` (ogn-139-298) | `filter.excludes: {role: self}` — « *another* » (740.1.a) |
+     * | `Spectral Centaur` (unl-068-219) | `excludes` **et** `filter.controller: friendly` |
+     * | `Vicious Snapjaws` (unl-129-219) | idem |
+     *
+     * **L'ÉCART reste 13** : un sujet de déclenchement ne cible rien, donc les sept entrent des
+     * deux côtés — le mouvement d'une passive, pour la septième fois. C'est la SECONDE fois que ce
+     * compteur bouge à cause du sujet et non de l'effet, après la task-71.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -608,10 +627,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-086-298',
         'ogn-087-298',
         'ogn-088-298',
+        'ogn-091-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
         'ogn-100-298',
+        'ogn-103-298',
         'ogn-114-298',
         'ogn-117-298',
         'ogn-117a-298',
@@ -619,6 +640,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-124-298',
         'ogn-130-298',
         'ogn-135-298',
+        'ogn-139-298',
         'ogn-142-298',
         'ogn-171-298',
         'ogn-175-298',
@@ -678,6 +700,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-062-219',
         'unl-065-219',
         'unl-067-219',
+        'unl-068-219',
         'unl-075-219',
         'unl-084-219',
         'unl-085-219',
@@ -690,9 +713,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-099-219',
         'unl-100-219',
         'unl-102-219',
+        'unl-109-219',
         'unl-123-219',
         'unl-126-219',
         'unl-127-219',
+        'unl-129-219',
         'unl-153-219',
         'unl-158-219',
         'unl-161-219',
@@ -831,10 +856,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-086-298',
         'ogn-087-298',
         'ogn-088-298',
+        'ogn-091-298',
         'ogn-092-298',
         'ogn-096-298',
         'ogn-098-298',
         'ogn-100-298',
+        'ogn-103-298',
         'ogn-114-298',
         'ogn-117-298',
         'ogn-117a-298',
@@ -842,6 +869,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-124-298',
         'ogn-130-298',
         'ogn-135-298',
+        'ogn-139-298',
         'ogn-142-298',
         'ogn-168-298',
         'ogn-171-298',
@@ -907,6 +935,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
+        'unl-068-219',
         'unl-075-219',
         'unl-084-219',
         'unl-085-219',
@@ -919,9 +948,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-099-219',
         'unl-100-219',
         'unl-102-219',
+        'unl-109-219',
         'unl-123-219',
         'unl-126-219',
         'unl-127-219',
+        'unl-129-219',
         'unl-153-219',
         'unl-158-219',
         'unl-161-219',

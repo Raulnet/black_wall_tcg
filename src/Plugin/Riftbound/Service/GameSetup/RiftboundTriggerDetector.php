@@ -987,7 +987,9 @@ final readonly class RiftboundTriggerDetector
         // jamais au siège de l'événement (`TriggerListener` `#le-controleur-de-lobjet`). Le
         // contrôleur survit au changement de zone, donc le *look-back* de la 808.1.d.3 le lit
         // encore sur une unité déjà au Trash — ce qui n'est vrai d'aucun état binaire (124.1).
-        return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex());
+        return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex())
+            && $listener->admitsConditions($instance)
+            && $listener->admitsObject($source['selfInstanceId'], $instanceId);
     }
 
     /**

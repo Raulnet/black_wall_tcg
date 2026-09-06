@@ -1174,6 +1174,60 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertCount(1, $this->detector($corpus)->detect($board));
     }
 
+    /**
+     * **740.1.a — « *another* friendly unit » : la SOURCE ne se compte pas elle-même**
+     * (`TriggerListener` `#autre-que-moi`).
+     *
+     * `Spectral Centaur` et `Vicious Snapjaws` écrivent la phrase, et sans cette ligne elles
+     * partiraient sur leur propre mort — ce que « *another* » exclut en toutes lettres.
+     */
+    public function test_another_excludes_the_source_itself(): void
+    {
+        $subject = $this->byController(['unit'], null);
+        $subject['filter']['filter']['excludes'] = ['role' => 'self'];
+        $this->artifact('centaure', $this->trigger('permanent_killed', $subject, null, null));
+
+        foreach ([['p0:centaure', false], ['p0:autre', true]] as [$dead, $expected]) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:centaure', 'centaure'));
+            $board->player(0)->trash->add(new CardInstance($dead, 'unite', 0, 0, ZoneId::Trash));
+            $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, $dead));
+
+            self::assertSame(
+                $expected,
+                $this->detector(['unite' => ['unit', 1], 'centaure' => ['unit', 1]])->detect($board) !== [],
+                $dead,
+            );
+        }
+    }
+
+    /**
+     * **`is_token` est un prédicat de SUJET lisible** (⚖️ n°2 de la task-80,
+     * {@see SubjectCondition::Token}) : une identité (185.1) que rien ne fait tomber, donc elle se
+     * lit sur le plateau à l'instant de la détection sans qu'aucune règle ne s'y oppose.
+     */
+    public function test_an_is_token_condition_separates_a_token_from_a_card(): void
+    {
+        $subject = $this->byController(['unit'], null);
+        $subject['filter']['filter']['namedConditions'] = ['is_token'];
+        $this->artifact('guetteur', $this->trigger('card_played', $subject, null, null));
+
+        foreach ([true, false] as $isToken) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:guetteur', 'guetteur'));
+            $board->player(0)->base->add(
+                new CardInstance('p0:objet', 'unite', 0, 0, ZoneId::Base, isToken: $isToken),
+            );
+            $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:objet'));
+
+            self::assertSame(
+                $isToken,
+                $this->detector(['unite' => ['unit', 1]])->detect($board) !== [],
+                $isToken ? 'un token' : 'une carte',
+            );
+        }
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);

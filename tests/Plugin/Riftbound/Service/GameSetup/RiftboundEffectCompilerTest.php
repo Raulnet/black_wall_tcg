@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -811,8 +812,12 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Un champ de filtre que ce moteur n'évalue pas fait refuser la carte, en le nommant.**
      *
      * C'est la discipline d'`UNREPRESENTED_FIELDS` appliquée au sujet (`#filtre`) : `is_mighty` est
-     * un fait de plateau (142) que rien ne suit ici, et l'ignorer ferait partir la capacité sur
-     * n'importe quelle unité. Trois cartes du corpus en portent un.
+     * une Might **courante** (709) que la task-25 a bornée au Cleanup, et l'ignorer ferait partir la
+     * capacité sur n'importe quelle unité. Trois cartes du corpus en portent un.
+     *
+     * **Le refus nomme le PRÉDICAT depuis la task-80**, et pas seulement le champ : trois des cinq
+     * du corpus sont évalués (`#etats-nommes`), donc « `namedConditions` » tout court ne dirait plus
+     * lequel bloque.
      */
     public function test_a_filter_field_this_engine_does_not_evaluate_refuses_the_card(): void
     {
@@ -821,7 +826,178 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->artifact('mighty', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
 
-        $this->assertRefused('mighty', EffectCompilationRefusal::UnsupportedTrigger, 'filter.namedConditions');
+        $this->assertRefused(
+            'mighty',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filter.namedConditions:is_mighty',
+        );
+    }
+
+    /**
+     * **`is_token` est ÉVALUÉ, et il voyage jusqu'au listener** (⚖️ n°2 de la task-80, option A).
+     *
+     * 185.1 en fait une **identité** et non un état : rien ne la fait tomber, donc elle se lit
+     * partout, y compris au look-back. Deux nœuds du corpus, tous deux sur `card_played`.
+     */
+    public function test_an_is_token_condition_compiles_and_travels_to_the_listener(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['namedConditions'] = ['is_token'];
+
+        $this->artifact('jeton', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+
+        $listeners = $this->compiler()->listeners('jeton');
+
+        self::assertCount(1, $listeners);
+        self::assertSame([SubjectCondition::Token], $listeners[0]->conditions);
+    }
+
+    /**
+     * <a id="letat-tombe-au-look-back"></a>
+     * **UN ÉTAT QUE LE CHANGEMENT DE ZONE FAIT TOMBER EST REFUSÉ SUR UN FAIT DE LOOK-BACK**
+     * (`RiftboundEffectCompiler` `#un-etat-qui-tombe`).
+     *
+     * `is_stunned` et `is_buffed` sont lisibles — la 76 a écrit le premier, la 704 le second — et
+     * **le couple (prédicat, événement) décide** : `CardInstance::moveTo()` les remet à zéro
+     * (124.1, 705), donc sur un `permanent_killed` (808.1.d.3, l'objet est déjà au Trash quand le
+     * détecteur regarde) le prédicat répondrait `false` par construction et la capacité ne
+     * partirait jamais.
+     *
+     * **C'est la mesure du corpus qui rend ce refus décisif** : les deux occurrences n'écoutent
+     * QUE `permanent_killed` (`Solari Shrine`, `Vanguard Helm`), donc l'évaluation écrite à côté
+     * n'a aujourd'hui aucun occupant — et c'est ce que ce test dit dans les deux sens.
+     */
+    public function test_a_state_that_falls_with_the_zone_is_refused_on_a_look_back_event(): void
+    {
+        foreach (['is_stunned', 'is_buffed'] as $named) {
+            $subject = $this->filteredSubject(['unit'], []);
+            $subject['filter']['filter']['namedConditions'] = [$named];
+
+            // Un fait de look-back (428, `GameEvent::looksBack()`) : refusé, en nommant le prédicat.
+            $this->artifact('mort-' . $named, [
+                $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1)),
+            ]);
+            $this->assertRefused(
+                'mort-' . $named,
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filter.namedConditions:' . $named . ':looks_back',
+            );
+
+            // Le même prédicat sur un fait qui ne regarde pas en arrière : il compile.
+            $this->artifact('joue-' . $named, [
+                $this->triggeredOn('card_played', $subject, $this->action('draw', 1)),
+            ]);
+            $listeners = $this->compiler()->listeners('joue-' . $named);
+
+            self::assertCount(1, $listeners, $named);
+            self::assertSame([SubjectCondition::from($named)], $listeners[0]->conditions, $named);
+        }
+    }
+
+    /**
+     * **740.1.a — « *another* » est une ligne, et toute autre exclusion est refusée par son nom.**
+     *
+     * Les 10 nœuds du corpus disent `{role: self}` ; une exclusion qui viserait autre chose
+     * désignerait un objet que le sujet ne nomme pas.
+     */
+    public function test_an_excludes_self_compiles_and_anything_else_is_refused(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['excludes'] = ['role' => 'self'];
+
+        $this->artifact('autre', [$this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1))]);
+
+        $listeners = $this->compiler()->listeners('autre');
+
+        self::assertCount(1, $listeners);
+        self::assertTrue($listeners[0]->excludesSelf);
+        self::assertTrue($listeners[0]->admitsObject('moi', 'un-autre'));
+        self::assertFalse($listeners[0]->admitsObject('moi', 'moi'));
+
+        $other = $this->filteredSubject(['unit'], []);
+        $other['filter']['filter']['excludes'] = ['role' => 'controller'];
+
+        $this->artifact('excl-autre', [$this->triggeredOn('permanent_killed', $other, $this->action('draw', 1))]);
+
+        $this->assertRefused(
+            'excl-autre',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filter.excludes:controller',
+        );
+    }
+
+    /**
+     * **Un `matches_filter` sur `event_param: card` est un filtre de SUJET écrit à l'ancienne**
+     * (`RiftboundEffectCompiler` `#matches-filter`), donc il compile — et l'égalité au sujet est
+     * **contrôlée**, jamais supposée.
+     */
+    public function test_a_matches_filter_that_restates_the_subject_compiles(): void
+    {
+        $subject = $this->filteredSubject(['spell'], []);
+        $ability = $this->triggeredOn('card_played', $subject, $this->action('draw', 1));
+        $ability['trigger']['filters'] = [[
+            'kind' => 'matches_filter',
+            'of' => ['role' => 'event_param', 'eventParam' => 'card'],
+            'filter' => $subject['filter']['filter'],
+        ]];
+
+        $this->artifact('redit', [$ability]);
+
+        $listeners = $this->compiler()->listeners('redit');
+
+        self::assertCount(1, $listeners);
+        self::assertSame(['spell'], $listeners[0]->cardTypeIds);
+    }
+
+    /**
+     * **Le sujet PEUT être nul et le `matches_filter` porter seul la restriction** — la forme
+     * d'`unl-215-219`, la seule du corpus. Elle est ADOPTÉE comme filtre de sujet, ce qui est la
+     * même lecture prise par l'autre bout.
+     */
+    public function test_a_matches_filter_is_adopted_when_the_subject_carries_none(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $inner = $subject['filter']['filter'];
+        $subject['filter'] = null;
+
+        $ability = $this->triggeredOn('card_played', $subject, $this->action('draw', 1));
+        $ability['trigger']['filters'] = [[
+            'kind' => 'matches_filter',
+            'of' => ['role' => 'event_param', 'eventParam' => 'card'],
+            'filter' => $inner,
+        ]];
+
+        $this->artifact('adopte', [$ability]);
+
+        $listeners = $this->compiler()->listeners('adopte');
+
+        self::assertCount(1, $listeners);
+        self::assertSame(['unit'], $listeners[0]->cardTypeIds);
+    }
+
+    /**
+     * Les trois formes de `matches_filter` que ce moteur refuse, **chacune par son nom** : une
+     * liaison vers un pas d'effet, une charge utile qu'`EmittedEvent` ne porte pas, et un filtre
+     * qui contredit le sujet.
+     */
+    public function test_the_matches_filter_forms_out_of_scope_are_refused_by_name(): void
+    {
+        $subject = $this->filteredSubject(['spell'], []);
+
+        $cases = [
+            'liaison' => [['role' => 'target_binding'], $subject['filter']['filter'], 'filters:matches_filter:of:target_binding'],
+            'charge' => [['role' => 'event_param', 'eventParam' => 'player'], $subject['filter']['filter'], 'filters:matches_filter:param:player'],
+            'contredit' => [['role' => 'event_param', 'eventParam' => 'card'], ['cardTypeIds' => ['unit']], 'filters:matches_filter:differs'],
+        ];
+
+        foreach ($cases as $id => [$of, $filter, $detail]) {
+            $ability = $this->triggeredOn('card_played', $subject, $this->action('draw', 1));
+            $ability['trigger']['filters'] = [['kind' => 'matches_filter', 'of' => $of, 'filter' => $filter]];
+
+            $this->artifact('mf-' . $id, [$ability]);
+
+            $this->assertRefused('mf-' . $id, EffectCompilationRefusal::UnsupportedTrigger, $detail);
+        }
     }
 
     /** Un opérateur autre que `>=` dirait autre chose du seuil, et rien ne le devine. */
@@ -1296,8 +1472,9 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * Un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait — **et il est
-     * refusé PAR SON GENRE** depuis la task-75, l'ordinal de la 383.1 étant le seul genre lisible.
-     * Un filtre qui ne nomme même pas son genre est `filters:unnamed`.
+     * refusé PAR SON GENRE** depuis la task-75. Deux genres sont lisibles aujourd'hui : l'ordinal
+     * de la 383.1 (task-75) et le `matches_filter` de la task-80, qui redit le sujet. Un filtre qui
+     * ne nomme même pas son genre est `filters:unnamed`.
      */
     public function test_a_trigger_with_filters_is_refused(): void
     {
@@ -1308,12 +1485,17 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->assertRefused('filt', EffectCompilationRefusal::UnsupportedTrigger, 'filters:unnamed');
 
+        // Un `matches_filter` dont le `of` est nul ne dit de QUOI il parle : refusé par son rôle.
         $named = $this->triggered('card_played', $this->action('draw', 1));
         $named['trigger']['filters'] = [['kind' => 'matches_filter', 'of' => null, 'filter' => null]];
 
         $this->artifact('filt-nomme', [$named]);
 
-        $this->assertRefused('filt-nomme', EffectCompilationRefusal::UnsupportedTrigger, 'filters:matches_filter');
+        $this->assertRefused(
+            'filt-nomme',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filters:matches_filter:of:none',
+        );
     }
 
     /**
