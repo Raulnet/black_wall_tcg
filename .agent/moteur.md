@@ -717,11 +717,30 @@ pas de verdict sans carte qui l'écoute.
 |---|---|---|
 | **1 — vacuité** | aucune action ni handler ne produit le fait | la capacité est inerte, la carte redevient **jouable** |
 | **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait | la carte est jouable et **son Move refusé** — **aucun occupant** |
-| **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (la pioche, 413.2.a) | la carte **reste refusée** |
+| **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (la sortie de Board d'un Kill, 351.1) | la carte **reste refusée** |
 
 **Le cas 2 est VIDE**, et c'est une issue possible plutôt qu'un exemple : le jour où un événement
 n'aura pour producteur qu'une action discrétionnaire de son propre objet, il se réécrira
 (`EventProducer` `#le-cas-2-est-vide`).
+
+<a id="trois-engine-facts-de-moins"></a>
+**IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour** — `chosen` (355.8),
+`recycle` (416) et `draw` (413). C'est le premier départ de ce verdict-là, et il ne ressemble à
+aucun des précédents : les onze événements partis avant attendaient un **geste** (un handler, une
+Game Action), ceux-ci l'avaient et ce qui manquait était le **cri**. C'est exactement ce que le cas
+3 dit — « le fait se produit, rien ne peut l'empêcher, la carte reste refusée » —, donc aucune
+capacité n'a été rendue inerte et aucun chiffre de déclencheur neutralisé n'a bougé.
+
+**Ce qu'il a fallu trancher n'était pas le producteur mais le GRAIN et le MOMENT**, ce qu'aucune
+règle n'écrit pour `chosen` : il est crié à la **finalisation** de l'item (`GameEvent::Chosen`
+`#a-la-finalisation`, la 809.1.c payant « *each time they choose* » à la 356.2), un cri par cible
+retenue ; un recyclage crie par **ACTE** (416.1, « *one or more cards* ») et une pioche par
+**CARTE** (413.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
+turn* » et que le registre du tour compte des **faits**.
+
+**Les deux qui restent sont `ability_activated` (399) et `left_board` (351.1)**, chacun un cadrage
+à part. Somme close des 16 écoutantes et remesures :
+[task-87](../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
 
 **Le compte des déclencheurs neutralisés n'a pas à descendre, il a à être RELU.**
 `riftbound:effects:coverage` les compte dans une section à eux, et un `no_producer` est **daté du

@@ -173,3 +173,106 @@ refusées réapparaissent sous le nom de leur obstacle suivant).
   chacun un cadrage à part (399 : QUEL item ; 351.1 : un fait de zone que `permanent_killed` recouvre
   en partie) ;
 - tout JS/CSS.
+
+---
+
+## Mesures
+
+<a id="mesures"></a>
+
+Livrée le 2026-09-06 en trois tranches, **trois ⚖️ tous tranchés en option A**.
+
+### Couverture des effets — `make effects-coverage`
+
+| Passage | jouables avec effet | exécutables sans effet | refusées | déclencheurs neutralisés |
+|---|---|---|---|---|
+| avant (main `7cf56492`) | 54 | 308 | **818** | 1 |
+| après T1 (`chosen`) | 54 | 313 | **813** | 1 |
+| après T2 (`recycle`, `draw`) | 54 | **318** | **808** | 1 |
+
+`GameEvent` passe de **25 à 28** cas, `UnemittedEvent` de **13 à 10**. Le compte des déclencheurs
+neutralisés **ne bouge pas d'un cran** (`card_seen_while_looking`, 1), et c'était la prévision : un
+`EngineFact` ne rend jamais une capacité inerte, donc aucune de ces cartes n'était jouable-par-vacuité
+avant.
+
+### Somme close des SEIZE écoutantes — 10 entrent, 6 tombent sur leur obstacle suivant
+
+| événement | carte | issue |
+|---|---|---|
+| `chosen` | `Irelia, Fervent` ×5 (`sfd-225-221`, `sfd-225-star-221`, `sfd-057-221`, `sfd-057a-221`, `ven-174-166`) | **entrent** |
+| `chosen` | `Blade Dancer` ×2 (`sfd-246-221`, `sfd-195-221`) | `targeting_effect: optional:exhaust` |
+| `chosen` | `Spirit Wheel` (`sfd-144-221`) | `unsupported_node: cost_gated:optional:composite` |
+| `chosen` | `Jae Medarda` (`sfd-142-221`) | `unsupported_trigger_restriction: event_qualifier` |
+| `chosen` | `The Dreaming Tree` (`ogn-292-298`) | `unsupported_trigger: role:any_player` |
+| `recycle` | `Battle Mistress` ×2 (`sfd-203-221`, `sfd-250-221`), `Karma, Channeler` ×3 (`ogn-235-298`, `sfd-237-221`, `sfd-237-star-221`) | **entrent** |
+| `draw` | `Frigid Jewel` (`unl-074-219`) | `unsupported_trigger: determiner:each` |
+
+Les quatre obstacles suivants étaient **prévus par le cadrage** (`event_qualifier`, `any_player`) ou
+mesurés à la sonde ; aucun n'est un refus nouveau. Les lignes de refus qui bougent, et elles seules :
+
+```
+targeting_effect:optional:exhaust           0 -> 2
+unemitted_event:chosen                     10 -> 0
+unemitted_event:draw                        1 -> 0
+unemitted_event:recycle                     5 -> 0
+unsupported_node:cost_gated:optional:composite  3 -> 4
+unsupported_trigger:determiner:each         3 -> 4
+unsupported_trigger:role:any_player         3 -> 4
+unsupported_trigger_restriction:event_qualifier 8 -> 9
+```
+
+<a id="or-a-un-lecteur"></a>
+### Le point 4 du cadrage — `logic: or` a un lecteur, et c'est ce qui fait entrer les cinq Irelia
+
+Le cadrage demandait de **mesurer avant d'écrire une ligne**. `Irelia, Fervent` écrit
+`events: ["chosen", "unit_readied"]`, `logic: "or"` : `unit_readied` a son émetteur (415,
+`GameEvent::UnitReadied`) et `or` son lecteur (383.2.a, `RiftboundEffectCompiler`
+`#or-nest-pas-une-logique`, le **seul** `trigger.logic` que le moteur lise). Il ne manquait donc que
+le cri de la 355.8, et les cinq jumelles sont **les cinq seules entrantes** de la tranche 1.
+
+<a id="cpu-87"></a>
+### Remesure CPU contre CPU — `Lux Proving Grounds / Garen Proving Grounds`, 30 parties, graines 1..30
+
+| | avant (`7cf56492`) | après (T1 + T2) |
+|---|---|---|
+| victoires | **21 – 9** | **21 – 9** |
+| pas au total | **14 919** | **14 919** |
+| demi-tours (min / max / moy / σ) | 17 / 29 / 23.0 / 3.6 | 17 / 29 / 23.0 / 3.6 |
+| cartes jouées | 767 | 767 |
+| résolutions | 438 | 438 |
+| par graine | `22,27,28,28,20,21,26,25,20,17,21,19,25,25,27,19,21,29,19,24,23,19,28,28,26,19,24,23,19,19` | **identique** |
+
+**C'était l'assertion et non l'espoir** : aucune liste du corpus ne porte l'une des seize cartes,
+donc trois cris de plus par tour ne changent aucune décision tant que personne n'écoute — un écart
+aurait été un défaut. La paire ne peut pas bouger, et ce dossier le dit plutôt que d'en fabriquer
+une.
+
+### Ce que la tranche PROUVE, elle le prouve en unitaire
+
+Aucune partie réelle ne fait écouter ces cris, donc les plateaux sont montés à la main :
+
+- `ChainProcessTest` — finaliser crie **un** `chosen` par cible retenue (809.1.c), l'objet en
+  source, le contrôleur de l'item en siège ; un item sans cible ne crie rien ;
+- `RiftboundTriggerDetectorTest` — `Blade Dancer` part quand une unité **amie** est choisie et pas
+  quand c'est une ennemie (740.1.a) ; `Irelia` part quand c'est **elle** qui est choisie et pas une
+  autre (383.4.a) ;
+- `RecycleAndDrawShoutTest` — trois cartes recyclées font **un** fait à trois participants, trois
+  cartes piochées font **trois** faits ; le Mulligan crie la repioche **puis** le recyclage (117.2,
+  117.3) ; un Burn Out crie **un** recyclage pour tout le Trash (431.2.b) ;
+- `UnemittedEventTest` — les trois déplacements, dans le sens du voyage.
+
+### Trois tests portaient un exemple PÉRIMÉ, et c'est le prix récurrent de ce genre de tranche
+
+- `RiftboundEffectCompilerTest` ×2 : `draw` illustrait « un événement que ce moteur n'émet pas » et
+  le `or` dont une moitié est muette. Il a son cri, donc `left_board` (351.1) le remplace — le
+  **troisième** remplacement de cette famille après `kill` (task-16) et `conquered` (task-40) ;
+- `RiftboundPlayableCardsTest` : les deux listes jouables gagnent les cinq `Irelia` **chacune**,
+  donc leur **écart reste 7** (`#deux-listes`) — une carte qui entre par un *déclenchement* entre
+  des deux côtés, comme une carte qui entrait par un coût ou une permission. La somme close du
+  « you may » nu passe de 44 à **46**, les deux `Blade Dancer` descendant d'une couche.
+
+### Ce qui reste hors périmètre, inchangé
+
+`event_qualifier: with_spell` (la sorte de l'item qui choisit, famille F de la task-71),
+`reference.role: any_player`, `Recycle::toRuneDeck()` et l'ordre choisi de la 416.5.a, et les deux
+`EngineFact` restants — `event:ability_activated` (399) et `event:left_board` (351.1).
