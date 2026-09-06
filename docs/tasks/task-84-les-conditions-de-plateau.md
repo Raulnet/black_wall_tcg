@@ -249,3 +249,60 @@ porte donc son nom (`comparison:stat:might:target_binding`), et ce qui le déblo
 | `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` | 167 | **170** | les mêmes 3 |
 
 L'écart reste **13**.
+
+### T3 — les mesures CPU contre CPU
+
+Deux paires, 30 parties chacune, graines 1..30, `deck_plan` des deux côtés. Le « avant » est
+`5969ed47` (le commit d'entrée), rejoué **sur le même corpus** — aucun artefact n'a bougé, cette
+task ne touche pas la grammaire.
+
+| Paire | | Victoires | Pas | Cartes jouées | Résolutions |
+|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | avant | 24-6 | 13 230 | 600 | 390 |
+| (la référence) | **après** | **20-10** | **13 715** | **625** | **399** |
+| `Jinx Champion Deck Origin` / `Garen Proving Grounds` | avant | 8-22 | 11 607 | 476 | 397 |
+| (elle porte `Loose Cannon`) | **après** | **5-25** | **13 357** | **514** | **729** |
+
+**Les issues bougent, et c'était attendu** : `Dune Drake` (×2 dans `Garen Proving Grounds`) et
+`Loose Cannon` deviennent exécutables, donc elles résolvent un effet qu'elles ne résolvaient pas et
+les parties divergent à partir de la première. Ce n'est pas un verdict sur les decks — la doctrine
+de `.agent/moteur.md` depuis la task-07 : « *une mesure CPU vs CPU est d'abord une mesure de ce que
+le corpus laisse jouer* ».
+
+<a id="les-conditions-evaluees"></a>
+### Ce que les conditions RÉPONDENT — sonde jetable, posée puis retirée
+
+Le journal ne porte pas le verdict d'une condition (`session_decisions` consigne une **décision**,
+et une résolution n'en est pas une). Une sonde a donc été posée au site unique d'évaluation
+(`EffectExecutor`), pilotée par une variable d'environnement, et **retirée avant le commit** — la
+méthode des tasks 52 et 75. Elle compte exactement ce que la couverture compte (325 = 313 + 12 sur
+la seconde paire), ce qui est son propre contrôle.
+
+| Paire | Condition | Évaluée | **vraie** | fausse |
+|---|---|---|---|---|
+| Jinx / Garen | `hand_size:less_than_or_equal:1` | 313 | **12** | 301 |
+| Jinx / Garen | `exists:is_ready` | 12 | **0** | 12 |
+| Lux / Garen | `exists:is_ready` | 22 | **0** | 22 |
+
+**⚠️ `exists:is_ready` est VRAIE 0 fois sur 34, et c'est publié tel quel.** Ce n'est pas un défaut du
+prédicat — `Dune Drake` dit « *When I attack, give me +2 [M] this turn if there is a ready enemy
+unit **here*** », et les deux paires attaquent le plus souvent un Battlefield qu'aucune unité
+ennemie n'occupe : la condition est alors fausse parce que la population est **vide**, ce qui est la
+bonne réponse. Ce que la mesure dit est que **ces deux paires-là** ne produisent pas la situation,
+pas que le lecteur se trompe — la distinction est celle que `mulligan:oracle` fait entre un plafond
+et une stratégie.
+
+`hand_size` est l'inverse : 12 fois vraie sur 313, donc la branche `then` est réellement prise et
+c'est elle qui explique les +332 résolutions de la seconde paire.
+
+## Écarts au cadrage — la somme
+
+| Point du cadrage | Ce qui a été fait |
+|---|---|
+| ⚖️ **n°1** (ouvrir `self` si ≥ 5 cartes) | **retenu (option A)**, et le compte mesuré est **2** au lieu de 5 — Kennen bute sur son second obstacle, Prepared Neophyte sur un `resource_spent` hors périmètre (`#la-portee-self-vaut-deux-et-non-cinq`) |
+| ⚖️ **n°2** (faits numériques hors périmètre) | **retenu (option A)**, les deux nommés et testés |
+| `lastObservedMight` suffit-il ? | **NON**, mesuré : `moveTo()` le remet à `null` sur la transition même (`#lastobservedmight-ne-suffit-pas`) |
+| `within_range` « si elle coûte une ligne » | **PRISE** — un prédicat et une branche de lecture, 2 cartes |
+| un prédicat `RuneCount` à part ? | **NON nécessaire**, mesuré : une rune vit à la Base (430.1), le balayage du Board la trouve |
+| `conditional:logical` par `AllOf`/`AnyOf` | fait — et la ligne tombe à **0**, ses membres nommant le travail réel |
+| `is_facedown` refusé par son nom | fait (`existence:named_conditions`, 811) |

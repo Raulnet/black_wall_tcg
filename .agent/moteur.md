@@ -416,6 +416,51 @@ délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : 
 808.1.d.3 n'a rien à lire. Le refus le dit par son nom (`#le-sujet-est-un-objet`), et l'unique
 occupant du corpus (`Solari Shrine`) n'écoute que `permanent_killed`.
 
+**Le vocabulaire a une TROISIÈME valeur depuis la task-84** — `is_ready` (415.2), qui est le MÊME
+champ qu'`is_exhausted` lu à l'envers : la 414.1 et la 415.1 décrivent les deux orientations d'une
+carte, donc « ready » est exactement « pas exhausted » et jamais un troisième état stocké.
+`Dune Drake` (ogn-131-298) en est le premier occupant.
+
+<a id="compter-comparer-exister"></a>
+### Une condition de plateau COMPTE, COMPARE ou CONSTATE (task-84)
+
+**Une existence EST un compte `≥ 1`**, et c'est ce que le partage d'un seul balayage rend vrai par
+construction : {@see UnitExists} et {@see CountMatches} décrivent leur population par le **même**
+`TargetRequirement` et la balaient par le **même** `BoardPopulation`. Deux définitions de « ce que la
+contrainte atteint » auraient divergé au premier champ ajouté à la contrainte.
+
+**Les RUNES se comptent par ce balayage-là**, sans prédicat de zone : une rune channelée vit à la
+**Base** (430.1), donc « *if you control 7 or more runes* » est un `cardTypeIds: ['rune']` comme un
+autre. Mesuré plutôt que supposé — `rune` est une classification du corpus au même titre qu'`unit`.
+
+**Ce qu'une comparaison sait lire est BORNÉ par la 476**, et c'est la seule borne de cette famille
+qui soit une règle plutôt qu'un lecteur manquant :
+
+| Ce que la condition lit | Qui peut la porter | Pourquoi |
+|---|---|---|
+| une **existence** ou un **compte** (355.9) | un `conditional`, une passive, un modificateur de coût | le Board seul répond ; un seul lecteur sert les trois |
+| `hand_size` (108.7) | un `conditional` **seul** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
+| la **Might sommée** (142.4.b) | un `conditional` **seul** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
+
+**Une passive CONDITIONNELLE vise sa propre source** (⚖️ n°1 de la task-84) : `FriendlyGrant` porte
+un `condition` et un `sourceOnly`, relus à chaque calcul comme `[Level N]` (824.1.c) et jamais posés
+en `ActiveEffect`. Une passive `self` **sans** condition reste refusée — un « *while* » perdu par la
+grammaire s'appliquerait en permanence, c'est-à-dire PLUS que la carte.
+
+**Deux faits d'événement restent HORS PÉRIMÈTRE et nommés** (⚖️ n°2) : « *if you've spent 4 or
+more* » (`comparison:resource_spent`, 10 nœuds) et « *if you assigned 3 or more excess damage* »
+(`comparison:excess_damage_assigned`, 9) demandent une charge utile **numérique** dans
+`EmittedEvent` — la famille F de la task-71.
+
+<a id="le-look-back-de-might"></a>
+**`lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* »**, et c'est mesuré :
+`CardInstance::moveTo()` le remet à `null` au changement de zone (124.1 / 709), c'est-à-dire sur la
+transition même qu'un `kill` provoque — le champ vaut `null` quand la condition l'interroge. Même
+sans ce reset il serait faux, la 321 interdisant un Cleanup pendant une résolution. Le refus porte
+son nom (`comparison:stat:might:target_binding`, 6 nœuds) et ce qui le débloquerait est un
+**instantané pris au moment du fait**. Récit et mesures :
+[task-84](../docs/tasks/task-84-les-conditions-de-plateau.md#mesures).
+
 <a id="la-permission-retiree"></a>
 **UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect`** (schéma 1.36,
 [ADR 0049](../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
