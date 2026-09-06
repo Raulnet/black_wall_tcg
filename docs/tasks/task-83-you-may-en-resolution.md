@@ -1,8 +1,8 @@
 # Task 83 — « *you may [effet]* » EN RÉSOLUTION (383.3.a.3) : le oui/non nu, sans coût
 
 **Cadrée le 2026-09-06, plan 10 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Un ⚖️ qui TOUCHE une décision antérieure de Raulnet (task-52)
-et attend son mot ; deux tranchés par la règle.** Zéro JS/CSS ; **aucun schéma** attendu (l'arrêt
+seul agent, une commande à la fois). **Un ⚖️ qui TOUCHE une décision antérieure de Raulnet (task-52),
+CONFIRMÉ par Raulnet le 2026-09-06 (option A) ; deux tranchés par la règle.** Zéro JS/CSS ; **aucun schéma** attendu (l'arrêt
 existe depuis la 81).
 
 ## Le fait — RELEVÉ dans `var/mechanics-backlog-riftbound.md` (main `cd61a47c`), pas déduit
@@ -60,7 +60,7 @@ et l'absence est le vocabulaire de ce dépôt pour « *la question ne se pose pa
 coût, donc pas de reste-à-payer à servir, ni à zéro ni autrement. Ce n'est pas le `{energy: 0}` que
 la 52 refusait.
 
-**⚖️ n°1 — option A (recommandée)** : **aucun dixième `kind`** (la décision de la 52 tient), le
+**⚖️ n°1 — option A (recommandée, CONFIRMÉE par Raulnet le 2026-09-06)** : **aucun dixième `kind`** (la décision de la 52 tient), le
 « you may » nu est servi par **la même source** `choice` (383.3.a.3) que la 81, `cost` **absent**,
 et les deux gestes prennent un nom qui ne mente pas pour les deux formes : `rescost:accept:
 {instance}` (faire le pas, en payant ce qui est dû — rien, ou le coût de la 81) et
