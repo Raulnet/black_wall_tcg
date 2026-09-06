@@ -1,7 +1,7 @@
 # Task 91 — `[Deflect]` ACCORDÉ (809) : une sixième famille de mot-clef, et un surcoût qui relit le plateau
 
 **Cadrée le 2026-09-07, plan 12 (la première) — affectée à OPUS** (`opus-moteur`, effort medium,
-en worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS.
+en worktree, un seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS.
 **Un schéma monte** (⚖️ n°1) : une valeur de plus dans `activeEffects[].keyword`, la stance des
 ADR 0023 et 0033.
 
