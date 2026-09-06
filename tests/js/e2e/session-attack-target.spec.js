@@ -19,9 +19,9 @@
  * ## Il ne joue AUCUNE mise en place
  *
  * L'état dont ce geste a besoin coûte une partie de vingt tours : un Mulligan, un `Crackshot
- * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec TROIS unités, un Showdown
+ * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec DEUX unités, un Showdown
  * qui devient un Combat (323.14), et le Cleanup qui désigne l'Attacker (464.2.c.3). `make db-e2e`
- * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 369 pas), et
+ * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 385 pas), et
  * chaque test d'ici le **reprend** par `resumeStaged()`.
  *
  * **Le scénario a été RE-DÉRIVÉ deux fois, et la seconde le dit mieux que la première.** La
@@ -33,6 +33,7 @@
  * |---|---|---|
  * | 2026-09-02 (task-56) | les deux listes gagnent une entrante des `determiner` | 14 → **15** |
  * | 2026-09-06 (task-80) | `Lux Proving Grounds` joue TROIS `Ravenbloom Student`, que le SUJET d'un déclenchement rend exécutables — le siège CPU joue donc une autre partie dès le troisième tour, et n'amène plus aucune unité au Battlefield du Corsair | 15 → **4** |
+ * | 2026-09-06 (task-85) | `Vanguard Attendant` entre PRÊTE dans les DEUX listes (359.2.c remplacée), donc le siège CPU garnit autrement : la capacité du Corsair DEMANDE sa cible dès son premier Move — la 355.10.d.2 ne tranche plus —, et le Battlefield final porte DEUX candidates au lieu de trois. **La graine ne bouge pas** : le scénario gagne le geste que le moteur réclame, il n'est pas re-dérivé | 4 → **4** |
  *
  * **Un scénario est un REJEU de gestes, donc un moteur qui change ce que le CPU fait le périme** —
  * c'est la contrepartie de `StagedScenario` `#rien-nest-fabrique`, et elle se paie en re-dérivant
@@ -56,7 +57,7 @@
  *  - **la source est une CAPACITÉ**, donc la surimpression de la Chain la nomme par la carte qui la
  *    porte (`chain.items[].source`, 2026-08-25) et non par un item-carte ;
  *  - **« *here* » borne les candidates à la Location de la source** (359.3.f.1, 141.1.a.1) : les
- *    trois marquées sont au Battlefield du Corsair, et une unité adverse ailleurs ne l'est pas ;
+ *    deux marquées sont au Battlefield du Corsair, et une unité adverse ailleurs ne l'est pas ;
  *  - **le clic vise**, et le journal le prouve — l'écran seul ne distingue pas « refusé » de
  *    « jamais parti » (§14.2).
  */

@@ -368,6 +368,42 @@ cartes qu'aucune main ne tient : un Battlefield, une Legend (107.4.d), un **toke
 jamais passer par une main — le montage les a posés —, donc le garde n'est pas
 `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
 
+<a id="letat-dentree"></a>
+**L'ÉTAT D'ENTRÉE D'UN OBJET A TROIS SOURCES ÉCRITES, ET UNE QUATRIÈME NOMMÉE** (359.2.c/d — une
+Unit entre **épuisée**, un Non-Unit Gear entre **prêt**). Ce défaut se remplace, et ce qui le
+remplace décide au seul instant de l'entrée :
+
+| Ce qui écrit l'état | Règle | Qui décide |
+|---|---|---|
+| un **coût payé** à l'annonce — `[Accelerate]` | 805.6 | le joueur, en payant |
+| l'**instruction** qui joue l'objet — « *Play a **ready** Sprite token* » | 184.1 | l'effet, sur son descripteur |
+| le **texte de la carte qui entre**, ou une **passive amie** | 359.2.c remplacée, 363 | la carte, relue à chaque entrée |
+| une **fenêtre** — « *Units you play this turn enter ready* » | 390.4 | **NON ÉCRITE**, task-86 |
+
+**`EntryStateResolver` est le lecteur unique des deux sites**, et c'est la raison de la classe :
+une carte entre par `PlayCard::enterTheBoard()` (359.2), un token par `CreateToken::forSeat()`
+(184.1), et « *Your tokens enter ready* » (`Renata Glasc`) ne vise que le second quand « *Other
+friendly units enter ready* » (`Magma Wurm`) ne vise que le premier. Le balayage **EST** la 740.1.a
+— on ne visite que les objets du contrôleur de l'entrant — et il suit
+`LayersResolver::boardObjectsOf()` mot pour mot.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : la condition d'un « *I enter ready if …* » est
+relue à l'instant de l'entrée par les trois lecteurs de condition de la task-84, et une passive amie
+n'est jamais posée en `ActiveEffect` — une source qui meurt cesse d'accorder sans qu'aucun chemin
+n'ait à retirer quoi que ce soit (363, `CostModifier` `#derive-jamais-stocke`). Ce qui est écrit est
+ce qui l'était déjà, `CardInstance::$exhausted`, et `setExhausted()` est appelé **une fois** parce
+que la 805.6 dit « *does not enter exhausted **and then** become ready* ».
+
+**UN DÉSACCORD ENTRE DEUX SOURCES LÈVE** plutôt que d'être tranché : ce serait la 370.2 et l'ordre
+de la 476, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
+la main.
+
+**Ce qui n'est pas un état d'entrée garde son refus, sous le nom de l'ÉVÉNEMENT qu'il regarde** :
+`replacement` (32 cartes sous un mot) est devenu `replacement:{event}`, et une condition que la
+task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition** et non sous
+`replacement`. Les **vrais** Replacements de la 370 (« *would … instead* ») sont dehors, nommés.
+Détail, somme close et remesures : [task-85](../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+
 <a id="le-burn"></a>
 **LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT** (task-79) : les N cartes du dessus du
 Main Deck vont au Trash de leur propriétaire (440.1, 127.1) et la 440.4 est la 431.1.b — brûler ce
