@@ -124,6 +124,6 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
             self::markTestSkipped('Aucun artefact CardAst — lancer `riftbound:ast:generate` d\'abord.');
         }
 
-        return new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'));
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($artifacts), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'), new DeclaredCharacteristics());
     }
 }

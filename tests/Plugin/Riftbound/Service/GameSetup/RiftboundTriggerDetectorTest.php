@@ -1096,7 +1096,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     private function detector(array $corpus = [], array $printed = []): RiftboundTriggerDetector
     {
         return new RiftboundTriggerDetector(
-            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json')),
+            new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'), new DeclaredCharacteristics()),
             new RiftboundHandView($this->entityManager($corpus)),
             // 816.3 — le lecteur de la caractéristique, qui n'a rien à lire dans ce montage :
             // `DeclaredCharacteristics` sans entrée n'imprime aucun mot-clef, donc aucun

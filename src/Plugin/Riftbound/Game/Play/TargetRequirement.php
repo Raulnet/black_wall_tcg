@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\CardInstance;
+
 /**
  * **Ce qu'une cible doit être** (355.9) — la contrainte, jamais la cible elle-même.
  *
@@ -117,6 +119,11 @@ final readonly class TargetRequirement
      *                            le vocabulaire fermé de {@see TargetTag} (`#le-cinquieme`).
      *                            `null` veut dire « la clause ne dit rien du tag », comme les
      *                            trois champs au-dessus, et jamais « aucun tag »
+     * @param TargetState|null $state 423.1.a / 414.1 — l'**état binaire** que la candidate doit
+     *                                porter, dans le vocabulaire fermé de {@see TargetState}
+     *                                (`#le-sixieme`). `null` veut dire « la clause ne dit rien de
+     *                                l'état », jamais « aucun état » — un `is_stunned` demandé
+     *                                écarte une unité saine, il n'écarte pas une unité épuisée
      */
     public function __construct(
         public array $cardTypeIds,
@@ -125,6 +132,7 @@ final readonly class TargetRequirement
         public bool $atSourceLocation = false,
         public ?TargetTag $tag = null,
         public bool $onChain = false,
+        public ?TargetState $state = null,
     ) {
         if ($cardTypeIds === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
@@ -160,9 +168,26 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-sixieme"></a>
+     * **423.1.a / 414.1** — cette candidate porte-t-elle l'état que la clause demande ?
+     *
+     * `true` quand la clause n'en demande aucun, la stance exacte d'{@see admitsTags()} : l'absence
+     * de restriction n'écarte personne.
+     *
+     * **L'état se lit sur l'INSTANCE et jamais sur la carte**, ce qui distingue ce critère des cinq
+     * autres : `cardTypeIds`, `tag` et les deux Locations se répondent depuis le corpus ou depuis
+     * le plateau, quand Stunned et Exhausted sont des champs que la partie a **écrits**. C'est
+     * aussi pourquoi il n'est jamais figé : la 355.15 fige le CHOIX, pas ce qui le rendait légal.
+     */
+    public function admitsState(CardInstance $instance): bool
+    {
+        return $this->state === null || $this->state->admits($instance);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null}
      */
     public function describe(): array
     {
@@ -173,6 +198,7 @@ final readonly class TargetRequirement
             'atSourceLocation' => $this->atSourceLocation,
             'tag' => $this->tag?->value,
             'onChain' => $this->onChain,
+            'state' => $this->state?->value,
         ];
     }
 }

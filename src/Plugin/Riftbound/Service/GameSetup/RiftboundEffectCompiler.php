@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
@@ -27,6 +28,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
@@ -37,6 +39,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -341,14 +344,19 @@ final readonly class RiftboundEffectCompiler
     private const BATTLEFIELD_ZONE = 'battlefield';
 
     /**
-     * 359.3.f.1 — le SEUL `namedConditions` qu'un nœud de cible puisse porter ici : « *here* »,
-     * c'est-à-dire « à la Location de la source » ({@see TargetRequirement} `#ici`).
+     * 359.3.f.1 — le `namedConditions` de **Location** qu'un nœud de cible puisse porter ici :
+     * « *here* », c'est-à-dire « à la Location de la source » ({@see TargetRequirement} `#ici`).
      *
      * Mesuré sur les 1 180 artefacts : **92 nœuds `target` sur 90 cartes** le portent, contre 44
-     * occurrences pour les dix-sept autres prédicats réunis. Chacun de ceux-là demande une lecture
-     * de plateau différente — `is_exhausted` (414), `is_stunned` (423), `is_buffed` (704),
-     * `is_token`, `is_attacker` (464.2.c) — donc ils restent refusés **par leur nom**, ce que le
-     * détail du refus dit désormais un par un.
+     * occurrences pour les dix-sept autres prédicats réunis.
+     *
+     * <a id="ici-nest-plus-seul"></a>
+     * **Il n'est plus le seul depuis la task-76** : les deux ÉTATS binaires du plateau se lisent à
+     * côté de lui ({@see TargetState}), parce que la 423.1.a et la 414.1 en font des champs
+     * **stockés** qu'aucune couche ne recalcule — `is_exhausted` occupe 4 cartes, `is_stunned` 0 sur
+     * ce lecteur. Les autres prédicats demandent chacun une lecture différente — `is_buffed` (704),
+     * `is_token` (179), `is_attacker` (464.2.c) — et restent refusés **par leur nom**, ce que le
+     * détail du refus dit un par un.
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
 
@@ -428,6 +436,11 @@ final readonly class RiftboundEffectCompiler
         // l'exécution : le pas porte la chaîne résolue, donc `Game/` n'a aucun identifiant de carte
         // en dur (⚖️ n°1 de la task-55).
         private RiftboundTokenIdentity $tokens,
+        // 355.9.a — la classification d'un objet du Board, pour la seule population que ce
+        // compilateur decrive sans la cibler : une condition d'EXISTENCE ({@see UnitExists}
+        // `#pourquoi-pas-la-vue`). Meme raison que `$might` juste au-dessus — un predicat est
+        // construit une fois par carte, et le compilateur n'en lit jamais rien lui-meme.
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -3957,6 +3970,13 @@ final readonly class RiftboundEffectCompiler
             throw $this->existenceRefusal('reference');
         }
 
+        // 423.1.a / 414.1 — un ETAT binaire se lit desormais, et il se lit AVANT le refus groupe :
+        // c'est le seul `namedConditions` qu'un plateau sache trancher sans corpus ni compteur
+        // ({@see UnitExists} `#le-meme-requirement`). Tout autre predicat garde son refus par son nom.
+        if ($this->namedState($filter) !== null) {
+            return $this->existenceStatePredicate($condition, $target, $filter);
+        }
+
         foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $field) {
             if (($filter[$field] ?? []) !== []) {
                 throw $this->existenceRefusal($field === 'namedConditions' ? 'named_conditions' : $field);
@@ -4046,6 +4066,160 @@ final readonly class RiftboundEffectCompiler
         }
 
         return [new ChampionZoneIsEmpty(), null];
+    }
+
+    /**
+     * L'unique {@see TargetState} d'un filtre, ou `null` si aucun `namedConditions` n'en nomme un.
+     *
+     * Elle ne LEVE pas : un filtre qui porte `is_buffed` doit continuer vers le refus groupe, qui le
+     * nomme deja. Ce qui decide ici est « ce predicat a-t-il un lecteur », pas « est-il valide ».
+     *
+     * @param array<string, mixed> $filter
+     */
+    private function namedState(array $filter): ?TargetState
+    {
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        foreach ($conditions as $condition) {
+            if (is_string($condition) && TargetState::tryFrom($condition) !== null) {
+                return TargetState::from($condition);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="existence-detat"></a>
+     * **423.1.a / 414.1** — « *if an opponent controls a stunned unit* » : une population decrite
+     * par un {@see TargetRequirement}, evaluee par {@see UnitExists}.
+     *
+     * **La forme est BORNEE a ce que le predicat sait reellement lire**, et chaque borne ecartee est
+     * refusee par son nom plutot qu'ignoree :
+     *
+     * | Refus | Ce qu'il constate |
+     * |---|---|
+     * | `existence:state:negated` | « *no stunned unit* » — une **absence**, que la 740.2.a compte et qu'aucune carte n'ecrit sous cette forme |
+     * | `existence:state:count` | un `each`, donc un NOMBRE et non une presence (355.13) |
+     * | `existence:state:zone:{id}` | une zone nommee : {@see UnitExists} balaie le **Board** et rien d'autre |
+     * | `existence:state:{predicat}` | un second `namedConditions` — `is_at_my_battlefield` (359.3.f.1) demande la Location de la SOURCE, que ce predicat ne recoit pas |
+     * | `existence:state:filter:{champ}` | un `tag`, un `excludes`, une comparaison de statistique — tous refuses ailleurs pour les memes raisons |
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function existenceStatePredicate(array $condition, array $target, array $filter): array
+    {
+        if (($condition['negated'] ?? null) === true) {
+            throw $this->existenceRefusal('state:negated');
+        }
+
+        if (($target['determiner'] ?? null) !== 'a') {
+            throw $this->existenceRefusal('state:count');
+        }
+
+        if (($target['zone'] ?? null) !== null) {
+            $zone = is_array($target['zone']) ? ($target['zone']['zoneId'] ?? null) : null;
+
+            throw $this->existenceRefusal('state:zone:' . (is_string($zone) ? $zone : 'malformed'));
+        }
+
+        $this->assertExistenceFilterIsBare($filter);
+
+        return [
+            new UnitExists(
+                new TargetRequirement(
+                    $this->existenceTypes($filter),
+                    $this->existenceController($filter),
+                    state: $this->namedState($filter),
+                ),
+                $this->printed,
+            ),
+            null,
+        ];
+    }
+
+    /**
+     * Les champs qu'une population d'existence n'a pas le droit de porter (`#existence-detat`).
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertExistenceFilterIsBare(array $filter): void
+    {
+        foreach (['tags', 'lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'excludes'] as $field) {
+            $value = $filter[$field] ?? null;
+
+            if ($value !== null && $value !== []) {
+                throw $this->existenceRefusal('state:filter:' . $field);
+            }
+        }
+
+        // Un seul etat par population, la stance de `targetState()` : deux predicats demanderaient
+        // de dire si le « et » conjoint ou alterne, ce que le corpus n'ecrit nulle part.
+        $state = $this->namedState($filter);
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        foreach ($conditions as $named) {
+            if ($named !== $state?->value) {
+                throw $this->existenceRefusal('state:' . (is_string($named) ? $named : 'malformed'));
+            }
+        }
+    }
+
+    /**
+     * Les classifications d'une population d'existence — la 355.9.a lue hors ciblage.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function existenceTypes(array $filter): array
+    {
+        $types = array_values(array_map(
+            strval(...),
+            is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [],
+        ));
+
+        if ($types === []) {
+            // Sans type, « *un objet stunned* » ne dit pas QUOI chercher — et seule une Unit peut
+            // porter l'un des deux etats (423.1.a, 414.1), donc le supposer serait l'ecrire.
+            throw $this->existenceRefusal('state:filter:no_type');
+        }
+
+        return $types;
+    }
+
+    /**
+     * `enemy` / `friendly` relatifs au controleur de l'item (740.1.a), ou aucun.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function existenceController(array $filter): ?TargetController
+    {
+        $raw = $filter['controller'] ?? null;
+
+        if ($raw === null) {
+            return null;
+        }
+
+        $controller = is_string($raw) ? TargetController::tryFrom($raw) : null;
+
+        if ($controller === null) {
+            throw $this->existenceRefusal('state:controller:' . (is_string($raw) ? $raw : 'malformed'));
+        }
+
+        return $controller;
     }
 
     /** Un refus d'`existence` qui NOMME la forme (`#existence-par-forme`). */
@@ -4604,6 +4778,9 @@ final readonly class RiftboundEffectCompiler
                 $requirement->atSourceLocation || $zones->fromSourceLocation,
                 $requirement->tag,
                 $requirement->onChain,
+                // 423.1.a / 414.1 — l'état voyage avec le reste : une origine resserrée ne dit
+                // rien de l'état, donc l'oublier ici l'effacerait en silence.
+                $requirement->state,
             );
         }
 
@@ -5576,6 +5753,7 @@ final readonly class RiftboundEffectCompiler
             $atBattlefield,
             $this->targetIsHere($target),
             onChain: $onChain,
+            state: $this->targetState($target, $effectId),
         );
     }
 
@@ -5605,11 +5783,61 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 423.1.a / 414.1 — un ÉTAT binaire du plateau se lit désormais (`TargetState`
+            // `#un-etat-nest-pas-une-caracteristique`). Tout le reste garde son refus **par son
+            // nom**, ce qui laisse `is_buffed`, `is_token` et les autres comptés un par un.
+            if (is_string($condition) && TargetState::tryFrom($condition) !== null) {
+                continue;
+            }
+
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':filter:namedConditions:' . (is_string($condition) ? $condition : 'malformed'),
             );
         }
+    }
+
+    /**
+     * <a id="letat-dune-cible"></a>
+     * **423.1.a / 414.1** — l'état binaire que la clause demande, ou `null` quand elle n'en demande
+     * aucun ({@see TargetRequirement} `#le-sixieme`).
+     *
+     * Lue **après** `targetTypes()`, exactement comme `targetIsHere()` et pour la même raison : ce
+     * qui arrive ici a déjà vu tout autre prédicat refusé, donc une seconde vérification serait la
+     * deuxième lecture d'une même liste que ce compilateur refuse partout.
+     *
+     * **Un seul état par clause**, et ce n'est pas une borne choisie : deux états sur un même
+     * filtre demanderaient de dire si le « et » est une conjonction ou une alternative, ce que le
+     * corpus n'écrit nulle part — le second est donc refusé par son nom, comme un prédicat inconnu.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetState(array $target, string $effectId): ?TargetState
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        $state = null;
+        foreach ($conditions as $condition) {
+            $candidate = is_string($condition) ? TargetState::tryFrom($condition) : null;
+
+            if ($candidate === null) {
+                continue;
+            }
+
+            if ($state !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:namedConditions:' . $condition,
+                );
+            }
+
+            $state = $candidate;
+        }
+
+        return $state;
     }
 
     /**

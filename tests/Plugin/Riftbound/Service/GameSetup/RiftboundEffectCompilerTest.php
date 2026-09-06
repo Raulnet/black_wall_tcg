@@ -25,6 +25,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -1650,8 +1651,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * | `Fae Dragon`, `Kinkou Monk` | `buff:determiner:up_to` | 355.13 — zéro à N cibles |
      * | `Pit Rookie` | `buff:filter:excludes` | « *another* friendly unit », 355.9.b |
      * | `Showstopper` | `buff:zone:base` | « *in your base* », une seconde zone de candidats |
-     * | `Arena Bar` | `buff:filter:namedConditions:is_exhausted` | 414.1 — un état de la candidate |
-     * | `Stand United` | `modifier:determiner:each` | son **second** pas, pas son Buff |
+         * | `Stand United` | `modifier:determiner:each` | son **second** pas, pas son Buff |
      *
      * `Stand United` est la plus proche : son `buff` compile, et seule la phrase suivante
      * (« *Buffs give an additional +1 [M] to friendly units this turn* ») la retient.
@@ -1672,6 +1672,11 @@ final class RiftboundEffectCompilerTest extends TestCase
      * et **plus profond** — « *buff me. **Then, if I am at a battlefield**, buff all other friendly
      * units there* » : son premier pas compile, et c'est la condition du second qui la retient
      * (`unsupported_node: conditional:named:is_at_battlefield`).
+     *
+     * **⚠️ ET UNE QUATRIÈME L'A QUITTÉE LE 2026-09-06 (task-76)** : `Arena Bar` portait
+     * `buff:filter:namedConditions:is_exhausted`, et un ÉTAT binaire du plateau (414.1, 423.1.a) se
+     * lit maintenant sur la candidate. Même mouvement que les trois précédentes — la ligne est
+     * remplacée par sa vérification opposée, jamais effacée.
      *
      * @param array<string, mixed> $overrides
      */
@@ -1700,15 +1705,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
 
         // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
-        // `Arena Bar` (ogn-124-298) — « an exhausted friendly unit » : le prédicat se lit sur la CANDIDATE
-        // (414.1) et non sur sa Location, donc il demande une lecture que `TargetRequirement` n'a
-        // pas. C'est la forme qui a remplacé `here` ici le 2026-08-27 (`#ici-nomme`) : le refus ne
-        // dit plus `filter:namedConditions` mais **nomme le prédicat**, ce qui est tout ce que la
-        // task-40 a changé de cette famille.
-        yield 'a named condition on the candidate' => [
-            ['filter' => [...self::plainFilter(), 'namedConditions' => ['is_exhausted']]],
-            'buff:filter:namedConditions:is_exhausted',
-        ];
+        //
+        // `Arena Bar` (ogn-124-298) a QUITTÉ cette table le 2026-09-06 (task-76) : « *an exhausted
+        // friendly unit* » se lit désormais sur la candidate (414.1, `TargetState`), et sa
+        // vérification opposée est {@see
+        // RiftboundEffectCompilerTest::test_a_state_predicate_on_a_candidate_now_compiles()}.
 
         // `Pit Rookie` (ogn-136-298) — « another friendly unit » (355.9.b).
         yield 'another' => [
@@ -1937,25 +1938,100 @@ final class RiftboundEffectCompilerTest extends TestCase
      * tranche — celui qui ne fait entrer aucune carte.
      *
      * `filter:namedConditions` disait dix-sept travaux différents sous une ligne, sans jamais dire
-     * lequel rouvrirait quelle carte. Il dit désormais `…:is_exhausted`, `…:is_stunned`,
-     * `…:is_buffed` — le mouvement que la task-29 a fait pour `unsupported_ability: activated` et la
-     * task-35 pour `conditional`, appliqué au dernier refus opaque du ciblage.
+     * lequel rouvrirait quelle carte. Il dit désormais `…:is_buffed`, `…:is_token`,
+     * `…:is_attacker` — le mouvement que la task-29 a fait pour `unsupported_ability: activated` et
+     * la task-35 pour `conditional`, appliqué au dernier refus opaque du ciblage.
      *
      * Mesuré sur les artefacts : `is_at_my_battlefield` porte **92** nœuds de cible sur 90 cartes,
      * les dix-sept autres **44** occurrences réunies. C'est ce qui a décidé lequel entre.
+     *
+     * **⚠️ DEUX ONT CESSÉ D'ÊTRE REFUSÉS LE 2026-09-06 (task-76)** — `is_exhausted` (414.1) et
+     * `is_stunned` (423.1.a), les deux ÉTATS binaires que le plateau **stocke**. La liste refusée
+     * n'a donc plus rien d'un fourre-tout : ce qui y reste demande le corpus (`is_token`), un objet
+     * posé sur la carte (`is_buffed`, 704) ou une désignation de Combat (`is_attacker`, 464.2.c) —
+     * trois lectures que ce prédicat ne sait pas faire. Le témoin de ce test change donc de
+     * prédicat, il ne disparaît pas.
      */
     public function test_the_other_named_conditions_are_refused_by_their_own_name(): void
     {
-        $this->artifact('exhausted', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
+        $this->artifact('buffed', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
             'target' => array_merge($this->targetNode(), [
-                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_exhausted']],
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_buffed']],
             ]),
         ]))]);
 
         $this->assertRefused(
-            'exhausted',
+            'buffed',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_exhausted',
+            'deal_damage:filter:namedConditions:is_buffed',
+        );
+    }
+
+    /**
+     * <a id="letat-dune-candidate"></a>
+     * **423.1.a / 414.1 — un ÉTAT binaire du plateau se lit sur la candidate**, et c'est la
+     * vérification OPPOSÉE de la ligne que `Arena Bar` occupait dans `#buff-sans-carte`.
+     *
+     * Ce que le test tient et qui n'allait pas de soi : l'état voyage dans le `TargetRequirement`
+     * **à côté** du reste du filtre, il ne le remplace pas. Un `is_exhausted` posé sur « *a friendly
+     * unit* » doit rendre les deux — sinon un moteur qui lirait l'état oublierait le contrôleur.
+     *
+     * @param non-empty-string $named
+     */
+    #[DataProvider('readableStates')]
+    public function test_a_state_predicate_on_a_candidate_now_compiles(string $named, TargetState $state): void
+    {
+        $this->artifact('stateful', [$this->spellEffect(array_merge($this->action('buff', null), [
+            'target' => array_merge($this->targetNode(), [
+                'filter' => [...self::plainFilter(), 'namedConditions' => [$named]],
+            ]),
+        ]))]);
+
+        $compilation = $this->compiler()->compile('stateful');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $requirement = $compilation->effect->targetRequirements()[0];
+        self::assertSame($state, $requirement->state, 'l’état est LU');
+        self::assertSame(['unit'], $requirement->cardTypeIds, 'le reste du filtre est intact');
+        self::assertFalse($requirement->atSourceLocation, '359.3.f.1 — ce n’est PAS « here »');
+    }
+
+    /**
+     * Les deux seuls prédicats d'état que le plateau stocke ({@see TargetState} `#ce-quil-ny-a-pas`).
+     *
+     * @return iterable<string, array{string, TargetState}>
+     */
+    public static function readableStates(): iterable
+    {
+        // `Arena Bar` (ogn-124-298), `Voidreaver` (unl-201-219) — les 4 porteuses du corpus.
+        yield 'exhausted' => ['is_exhausted', TargetState::Exhausted];
+
+        // AUCUNE carte du corpus ne pose `is_stunned` sur un filtre de cible : la ligne est écrite
+        // parce que c'est le MÊME prédicat, et un entrant ne doit pas redécouvrir qu'il manque.
+        yield 'stunned' => ['is_stunned', TargetState::Stunned];
+    }
+
+    /**
+     * **Un SECOND état sur le même filtre reste refusé, par son nom.**
+     *
+     * Deux prédicats demanderaient de dire si le « et » conjoint ou alterne, ce que le corpus
+     * n'écrit nulle part — donc le second est refusé comme un prédicat inconnu, jamais fusionné
+     * dans le premier ({@see RiftboundEffectCompiler} `#letat-dune-cible`).
+     */
+    public function test_two_states_on_one_filter_are_refused(): void
+    {
+        $this->artifact('two-states', [$this->spellEffect(array_merge($this->action('buff', null), [
+            'target' => array_merge($this->targetNode(), [
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_exhausted', 'is_stunned']],
+            ]),
+        ]))]);
+
+        $this->assertRefused(
+            'two-states',
+            EffectCompilationRefusal::TargetingEffect,
+            'buff:filter:namedConditions:is_stunned',
         );
     }
 
@@ -3381,7 +3457,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     private function compiler(): RiftboundEffectCompiler
     {
-        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'));
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir), new AmbushPermission(), new LayersResolver(new DeclaredCharacteristics()), new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'), new DeclaredCharacteristics());
     }
 
     /**

@@ -234,6 +234,7 @@ final class RiftboundCreateTokenTest extends TestCase
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
             $this->tokens(),
+            new DeclaredCharacteristics(),
         ))->compile('sfd-t03');
 
         self::assertFalse(
@@ -297,6 +298,7 @@ final class RiftboundCreateTokenTest extends TestCase
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
             $this->tokens(),
+            new DeclaredCharacteristics(),
         );
     }
 

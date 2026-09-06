@@ -503,6 +503,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return false;
         }
 
+        // <a id="letat-se-lit-maintenant"></a>
+        // 423.1.a / 414.1 — l'état binaire, quand la clause en nomme un (`TargetRequirement`
+        // `#le-sixieme`). Il se lit sur l'INSTANCE et non sur la carte décrite, donc il n'a rien à
+        // demander au corpus — c'est le seul des quatre critères de cette méthode qui interroge ce
+        // que la PARTIE a écrit. Il vient en dernier pour la raison qui met le tag derrière son
+        // test : les trois au-dessus écartent plus large et coûtent moins.
+        if (!$requirement->admitsState($instance)) {
+            return false;
+        }
+
         // 809 a quitté cette méthode avec la task-42 (tranche 2) : ce n'est pas une restriction de
         // ciblage (355.9) mais un coût (358.2), donc il se lit dans `affordable()` (`#trop-chere`).
         return true;

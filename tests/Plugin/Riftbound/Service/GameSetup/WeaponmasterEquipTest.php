@@ -188,6 +188,7 @@ final class WeaponmasterEquipTest extends TestCase
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
             new RiftboundTokenIdentity(self::CARDS),
+            new DeclaredCharacteristics(),
         );
     }
 

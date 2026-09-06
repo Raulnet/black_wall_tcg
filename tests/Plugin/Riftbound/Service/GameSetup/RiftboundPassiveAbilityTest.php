@@ -826,6 +826,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
             new AmbushPermission(),
             new LayersResolver(new DeclaredCharacteristics()),
             new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
+            new DeclaredCharacteristics(),
         );
     }
 
