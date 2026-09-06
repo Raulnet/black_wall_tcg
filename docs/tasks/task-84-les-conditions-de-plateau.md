@@ -195,3 +195,57 @@ tranché d'avance, le geste tient en deux champs, et la frontière qu'il pose es
 de `Crimson Pigeons` défendait — une passive `self` **sans** condition reste refusée
 (`static:target:self`, **4** cartes), parce qu'un `while` perdu par la grammaire s'appliquerait en
 permanence. C'est Fable qui arbitre s'il faut la refermer.
+
+### T2 — COMPARER : la somme close
+
+| Moment | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| Après T1 | 51 | 282 | 847 |
+| **Après T2** (comparer) | 51 | **288** | **841** |
+
+**+6 cartes**, aucune ne sort : `Loose Cannon` ×3 (`hand_size`), `Kinkou Initiate` (`total Might`),
+`Trapper's Cabin` ×2 (`within_range`).
+
+| Ligne du backlog | avant T2 | après T2 | Où sont parties les cartes |
+|---|---|---|---|
+| `conditional:comparison` | 15 | **9** | 4 entrent (`hand_size` ×3, `might` sommée ×1) ; 2 se renomment `comparison:stat:might:target_binding` |
+| `conditional:comparison:stat:might:target_binding` | 0 | **2** | ligne **NOUVELLE** — le *look-back* que `lastObservedMight` ne sait pas porter |
+| `conditional:logical` | 5 | **0** | **l'enveloppe disparaît, le travail réel apparaît** : `event_occurred:card_played` 1 → 3, `named:was_played_from_hand` 1 → 2, et une ligne naît (`named:has_been_dealt_damage_this_turn`, 1) |
+| `conditional:within_range` | 3 | **0** | 2 entrent ; la 3ᵉ butait déjà ailleurs |
+| `static:condition:comparison` | 3 | **3** | **inchangée, et c'est une borne de RÈGLE** : les 3 sont des `resource_spent` (⚖️ n°2), et une comparaison de Might ne pourrait de toute façon pas y entrer — voir ci-dessous |
+
+<a id="une-comparaison-de-might-ne-peut-pas-etre-une-passive"></a>
+### La borne que T2 a trouvée : une condition de Might ne peut PAS conditionner une passive
+
+`ComparisonConditionShape` est le **seul** lecteur de conditions de cette task à n'avoir qu'un
+appelant, là où `ExistenceConditionShape` en sert trois. Ce n'est pas une économie :
+`LayersResolver::friendlyGrants()` `#chaque-ami` ne demande **aucune** Might résolue, exprès, parce
+qu'une passive amie qui se demanderait sa propre valeur relancerait le point fixe de la **476**.
+Une condition qui lit une Might est évaluée *pendant* ce calcul, donc elle ferait exactement ça.
+
+`hand_size` ne poserait pas le problème et reste dehors quand même : **aucune passive du corpus ne
+la porte**, et ouvrir un chemin qu'aucune carte n'exerce est ce que ce dossier refuse ailleurs.
+
+<a id="lastobservedmight-ne-suffit-pas"></a>
+### ⚠️ `lastObservedMight` NE SUFFIT PAS — la question du cadrage, tranchée par la mesure
+
+Le cadrage demandait de vérifier si le champ du schéma 1.19 pouvait répondre à « *if it **had** 3
+[M] or less* » (`Death from Below`, unl-186-219 ; `Wind and Ghosts`). **Non**, et la raison n'est
+pas une approximation : `CardInstance::moveTo()` remet `lastObservedMight` à `null` dès qu'un objet
+quitte le Board (124.1 / 709) — c'est-à-dire **exactement sur la transition** que ces 6 nœuds
+lisent, un `kill` mettant la carte au Trash. Le champ vaut `null` au moment précis où la condition
+l'interroge.
+
+Même sans ce reset il aurait été faux : il porte la Might du **dernier Cleanup**, et la 321 interdit
+un Cleanup pendant une résolution — un `+2 this turn` posé après lui ne s'y lirait pas. Le refus
+porte donc son nom (`comparison:stat:might:target_binding`), et ce qui le débloquerait est un
+**instantané pris au moment du fait**, le même chantier que la famille F de la task-71.
+
+### Les listes de corpus après T2
+
+| Liste | après T1 | après T2 | Entrantes |
+|---|---|---|---|
+| `PLAYABLE` | 150 | **153** | `unl-097-219`, `unl-116-219`, `unl-116a-219` |
+| `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` | 167 | **170** | les mêmes 3 |
+
+L'écart reste **13**.

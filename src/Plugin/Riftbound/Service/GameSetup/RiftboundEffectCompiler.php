@@ -10,8 +10,11 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
@@ -4871,6 +4874,32 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
+        // 108.7 / 142.4.b — une COMPARAISON de statistique. Ce lecteur n'a qu'un appelant, et c'est
+        // une borne de la 476 ({@see ComparisonConditionShape} `#un-seul-appelant`).
+        if (ComparisonConditionShape::reads($condition)) {
+            try {
+                return [ComparisonConditionShape::read($condition, $this->printed, $this->might), null];
+            } catch (UnreadableExistence $refusal) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'conditional:comparison:' . $refusal->detail,
+                );
+            }
+        }
+
+        // 740 — un « et » / « ou » de conditions. Il ne lit AUCUN plateau : ce qui compose une
+        // condition refusée reste refusé **sous le nom de celle-ci**, donc le compte du backlog
+        // continue de désigner le travail réel plutôt que l'enveloppe.
+        if ($kind === 'logical') {
+            return [$this->logicalPredicate($condition, $bindings), null];
+        }
+
+        // 469.1 — « *within N points of the Victory Score* » : les deux nombres viennent du plateau,
+        // la carte n'apporte que la distance ({@see OpponentIsNearVictory} `#une-distance-et-pas-un-seuil`).
+        if ($kind === 'within_range') {
+            return [$this->nearVictoryPredicate($condition), null];
+        }
+
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`
         // demande le résolveur (708), `is_empowered` un compteur que rien ne pose (830).
         $detail = $kind === 'named' && is_string($condition['conditionId'] ?? null)
@@ -4883,6 +4912,104 @@ final readonly class RiftboundEffectCompiler
         }
 
         throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $detail);
+    }
+
+    /**
+     * **469.1 — « *within N points of the Victory Score* »**, ou un refus qui nomme la forme.
+     *
+     * Les trois champs sont vérifiés plutôt que supposés : la **statistique** lue doit être les
+     * points, la **portée** un adversaire (`OpponentIsNearVictory` `#un-seul-adversaire`), et le
+     * repère le **Victory Score** — « *within 3 of MY points* » serait une autre question, et
+     * aucune carte ne l'écrit.
+     *
+     * @param array<string, mixed> $condition
+     *
+     * @throws EffectNotCompilable
+     */
+    private function nearVictoryPredicate(array $condition): BoardPredicate
+    {
+        $value = is_array($condition['value'] ?? null) ? $condition['value'] : [];
+        $of = is_array($value['of'] ?? null) ? $value['of'] : [];
+        $role = is_array($of['reference'] ?? null) ? ($of['reference']['role'] ?? null) : null;
+
+        if (($value['stat'] ?? null) !== 'points' || $role !== 'all_opponents') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:within_range:' . (is_string($value['stat'] ?? null) ? $value['stat'] : 'shape'),
+            );
+        }
+
+        if ((is_array($condition['of'] ?? null) ? ($condition['of']['kind'] ?? null) : null) !== 'victory_score') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:within_range:of',
+            );
+        }
+
+        $range = is_array($condition['range'] ?? null) ? $condition['range'] : [];
+
+        if (($range['kind'] ?? null) !== 'constant' || !is_int($range['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:within_range:range',
+            );
+        }
+
+        return new OpponentIsNearVictory($range['amount']);
+    }
+
+    /**
+     * <a id="logical"></a>
+     * **740 — un « et » / « ou » de conditions**, composé par {@see AllOf} / {@see AnyOf}.
+     *
+     * <a id="le-nom-du-membre-gagne"></a>
+     * ## Ce qui compose une condition refusée reste refusé SOUS LE NOM DE CELLE-CI
+     *
+     * Le refus d'un membre remonte **tel quel**, sans être ré-enveloppé sous `conditional:logical` :
+     * c'est ce qui garde le backlog utile. Une carte dont le « ou » porte un `is_attacker` doit se
+     * compter sous `conditional:named:is_attacker` — le travail qui la débloquerait — et non sous
+     * une enveloppe qui ne dit rien de ce qu'il faut écrire. C'est la discipline de
+     * `#existence-par-forme` appliquée à une composition.
+     *
+     * **Une LIAISON dans un membre est refusée** : `predicate()` rend un prédicat **et** le rang
+     * dont il parle (359.3.e.14), or une composition n'a qu'un rang à rendre. Deux membres liés à
+     * deux instructions différentes n'en auraient pas un seul, et en choisir un tairait l'autre.
+     * Aucune carte du corpus ne l'écrit.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function logicalPredicate(array $condition, array $bindings): BoardPredicate
+    {
+        $members = [];
+
+        foreach (is_array($condition['conditions'] ?? null) ? $condition['conditions'] : [] as $member) {
+            [$predicate, $binding] = $this->predicate($member, $bindings);
+
+            if ($binding !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'conditional:logical:binding',
+                );
+            }
+
+            $members[] = $predicate;
+        }
+
+        if ($members === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:logical:empty');
+        }
+
+        return match ($condition['op'] ?? null) {
+            'and' => new AllOf($members),
+            'or' => new AnyOf($members),
+            default => throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:logical:op:' . (is_string($condition['op'] ?? null) ? $condition['op'] : 'none'),
+            ),
+        };
     }
 
     /**

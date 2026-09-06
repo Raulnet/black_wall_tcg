@@ -4422,6 +4422,15 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * Le jour où l'une s'ouvre, la ligne correspondante rougit ici.
      *
+     * <a id="trois-lignes-ont-rougi"></a>
+     * **⚠️ ET TROIS LIGNES ONT ROUGI LE 2026-09-06 (task-84), ce qui était leur rôle** :
+     * `existence` sait compter (355.9), `comparison` sait lire deux statistiques (108.7, 142.4.b),
+     * `logical` **compose** (`AllOf` / `AnyOf`) et `within_range` lit les points contre le Victory
+     * Score (469.1). Ce qui reste refusé sous ces noms est ce que chacun ne sait **toujours** pas
+     * faire, et le détail le dit maintenant en entier — `comparison:resource_spent`,
+     * `comparison:stat:might:target_binding`, `logical:empty`. Le tableau ci-dessus est daté du
+     * 2026-08-26 et n'est pas réécrit : c'est un relevé, pas une doctrine.
+     *
      * @param array<string, mixed> $condition
      */
     #[DataProvider('unevaluableConditions')]
@@ -4435,6 +4444,72 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('cond-' . md5($detail), [$this->spellEffect($shape)]);
 
         $this->assertRefused('cond-' . md5($detail), EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * **⚖️ n°2 de la task-84 — les deux FAITS NUMÉRIQUES d'événement sont refusés PAR LEUR NOM**, et
+     * ce test les tient à ce nom-là plutôt qu'à un `conditional:comparison` muet.
+     *
+     * `resource_spent` (10 nœuds) veut le coût payé, que `card_played` ne porte pas ;
+     * `excess_damage_assigned` (9) veut ce que la 465.2 a assigné en trop. Les deux demandent une
+     * charge utile numérique dans `EmittedEvent` — la **famille F** de la task-71 —, donc une task à
+     * part avec son propre compte de cartes ({@see ComparisonConditionShape} `#les-deux-faits-devenement`).
+     *
+     * @param array<string, mixed> $condition
+     */
+    #[DataProvider('conditionsOutOfScope')]
+    public function test_a_numeric_fact_of_an_event_is_refused_by_its_own_name(
+        array $condition,
+        string $detail,
+    ): void {
+        $shape = $this->enGardeShape();
+        $shape['steps'][1]['condition'] = $condition;
+
+        $this->artifact('out-' . md5($detail), [$this->spellEffect($shape)]);
+
+        $this->assertRefused('out-' . md5($detail), EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function conditionsOutOfScope(): iterable
+    {
+        yield 'l’Energy dépensée ce tour' => [
+            [
+                'kind' => 'comparison',
+                'operator' => 'greater_than_or_equal',
+                'left' => ['kind' => 'resource_spent'],
+                'right' => ['kind' => 'constant', 'amount' => 4],
+            ],
+            'conditional:comparison',
+        ];
+        yield 'les dégâts en excès assignés' => [
+            [
+                'kind' => 'comparison',
+                'operator' => 'greater_than_or_equal',
+                'left' => ['kind' => 'excess_damage_assigned'],
+                'right' => ['kind' => 'constant', 'amount' => 3],
+            ],
+            'conditional:comparison',
+        ];
+        // `lastObservedMight` ne peut PAS y répondre : il est remis à `null` au changement de zone
+        // (124.1 / 709), c'est-à-dire sur la transition même que ces nœuds lisent
+        // (`ComparisonConditionShape` `#le-look-back-na-pas-de-memoire`).
+        yield 'la Might qu’un objet AVAIT' => [
+            [
+                'kind' => 'comparison',
+                'operator' => 'less_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref',
+                    'stat' => 'might',
+                    'of' => ['determiner' => 'self', 'reference' => ['role' => 'target_binding']],
+                    'aggregation' => null,
+                ],
+                'right' => ['kind' => 'constant', 'amount' => 3],
+            ],
+            'conditional:comparison:stat:might:target_binding',
+        ];
     }
 
     /**
@@ -4458,7 +4533,14 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'event_occurred', 'eventId' => 'card_played'],
             'conditional:event_occurred:card_played',
         ];
-        yield 'une composition de prédicats' => [['kind' => 'logical'], 'conditional:logical'];
+        // Task-84 : une composition SE LIT désormais (`AllOf` / `AnyOf`), donc ce qui reste refusé
+        // est la forme VIDE — une conjonction sans membre serait vraie pour toujours, une
+        // disjonction fausse pour toujours, et les deux sont des conditions qui n'en sont pas.
+        yield 'une composition sans membre' => [['kind' => 'logical'], 'conditional:logical:empty'];
+        yield 'une composition dont l’opérateur n’est ni « et » ni « ou »' => [
+            ['kind' => 'logical', 'op' => 'xor', 'conditions' => []],
+            'conditional:logical:empty',
+        ];
         yield 'une existence qui n’est pas la 740.2.a' => [
             ['kind' => 'existence', 'negated' => false],
             'conditional:existence:shape',

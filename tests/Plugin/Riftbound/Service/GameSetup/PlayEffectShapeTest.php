@@ -114,7 +114,13 @@ final class PlayEffectShapeTest extends KernelTestCase
     {
         yield 'Immortal Phoenix' => ['ogn-037-298', 'event_qualifier'];
         yield 'une passive de rejeu' => ['unl-025-219', 'static:optional'];
-        yield 'Death from Below' => ['unl-186-219', 'conditional:comparison'];
+        // Task-84 : son refus DIT désormais ce qui manque. « *if it **had** 3 [M] or less* » lit la
+        // Might d'un objet **lié** — un *look-back* —, et `lastObservedMight` (schéma 1.19) ne peut
+        // pas y répondre : `CardInstance::moveTo()` le remet à `null` au changement de zone
+        // (124.1 / 709), c'est-à-dire sur la transition même que le `kill` provoque. Ce qui
+        // débloquerait la carte est un INSTANTANÉ pris au moment du fait
+        // (`ComparisonConditionShape` `#le-look-back-na-pas-de-memoire`).
+        yield 'Death from Below' => ['unl-186-219', 'conditional:comparison:stat:might:target_binding'];
     }
 
     #[DataProvider('selfPlaysFromTrash')]

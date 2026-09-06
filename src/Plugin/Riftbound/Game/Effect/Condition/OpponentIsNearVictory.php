@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect\Condition;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+
+/**
+ * **« *if an opponent is within 3 points of the Victory Score* »** (`Vengeful Spirit`, ogn-047-298)
+ * — les points d'en face, lus contre le seuil de victoire.
+ *
+ * ```
+ * 469.1. [le Victory Score — le nombre de points qui gagne la partie]
+ * 472.   [la partie se gagne au Cleanup, quand un joueur atteint ce nombre]
+ * ```
+ *
+ * <a id="une-distance-et-pas-un-seuil"></a>
+ * ## Ce que « *within N* » dit exactement
+ *
+ * `points(adversaire) >= victoryScore - N`. Ce n'est **pas** un seuil choisi : les deux nombres
+ * viennent du plateau — les points sont marqués (469), et le Victory Score est une propriété du
+ * **Mode** (`GameMode::victoryScore()`, 485 pour le Duel). La carte n'apporte que la distance `N`,
+ * qu'elle imprime.
+ *
+ * C'est ce qui la rend licite là où un `points >= 5` codé en dur ne le serait pas : un Mode à un
+ * autre Victory Score déplace la réponse sans qu'une ligne change, ce que `#derive-jamais-stocke`
+ * demande partout ailleurs.
+ *
+ * <a id="un-seul-adversaire"></a>
+ * ## ⚠️ « *an opponent* » lit LE seul adversaire, et le Duel est la seule forme montée
+ *
+ * La grammaire écrit `role: all_opponents`, qui est un **quantificateur existentiel** — « *un*
+ * adversaire est proche ». En Duel il n'y en a qu'un, donc `Boardgame::opponentOf()` répond
+ * exactement, et son propre docblock dit qu'il n'est valide que là. Un mode à trois joueurs
+ * demanderait de balayer les adversaires et de rendre `true` au premier ; il n'en existe aucun
+ * (`GameMode`), donc ce prédicat suit le moteur plutôt que d'anticiper une forme que rien ne monte.
+ */
+final readonly class OpponentIsNearVictory implements BoardPredicate
+{
+    public function __construct(
+        /** La distance que la carte imprime — jamais le seuil lui-même. */
+        private int $range,
+    ) {
+    }
+
+    /** 469.1 — le Victory Score, le nombre contre lequel la distance se lit. */
+    public function rule(): string
+    {
+        return '469.1';
+    }
+
+    public function label(): string
+    {
+        return 'opponent_near_victory:' . $this->range;
+    }
+
+    /** Le sujet n'est jamais lu : des points appartiennent à un JOUEUR et non à un objet. */
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    {
+        return $game->opponentOf($seatIndex)->points() >= $game->victoryScore - $this->range;
+    }
+}
