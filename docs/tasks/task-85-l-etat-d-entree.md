@@ -29,6 +29,27 @@ remplace ce défaut :
 370.1.c.  Replacement Effects are applied before any qualifying event has actually occurred.
 ```
 
+<a id="trois-sources"></a>
+## L'état d'entrée a TROIS sources, et deux sont déjà écrites (remarque Raulnet, 2026-09-06)
+
+**`[Accelerate]` n'est pas un état d'entrée mais un COÛT** — « *pay [1][C] to have me enter ready* »
+(805) : l'état est la **conséquence** d'un coût additionnel déclaré à l'annonce, et c'est ce que la
+task-42 a écrit (`AdditionalCost::entersReady()`, `PlayCard:1899`). « *Enter ready* » sans coût est
+une autre chose, et le corpus l'écrit à **trois endroits** :
+
+| source | ce qui décide | exemple | état |
+|---|---|---|---|
+| un **coût payé** à l'annonce | le joueur, en payant (805) | `[Accelerate]` | **écrit** (42) |
+| l'**instruction qui joue l'objet** | l'effet, sur son descripteur (184.1 : « *the effect may state that the token enters ready or exhausted* ») | « *Play a **ready** 3 [M] Sprite unit token* » (Sprite Burst, Trevor Snoozebottom, Sprite Mother — 16 nœuds `entersReady: true`), « *play a Gold gear token **exhausted*** » (30 nœuds `false`) | **écrit** (55, `CreatedToken::$entersReady`, `CreateToken.php:81`) |
+| le **texte de la carte qui entre**, ou une **passive amie** | la carte elle-même (359.2.c remplacée) | « *I enter ready* », « *This enters exhausted* », « *Other friendly units enter ready* », « *Your tokens enter ready* » | **CETTE task** |
+| une **fenêtre** | un sort résolu plus tôt (390.4) | « *Units you play this turn enter ready* » | task-86 |
+
+**Ce que ça décide pour le site** : `PlayCard:1899` lit aujourd'hui deux sources (le type par
+défaut, le coût déclaré) ; il en lira **une de plus** (la carte et les passives amies), puis la 86
+une quatrième (la fenêtre). Un token, lui, passe par `CreateToken` où la 184.1 est déjà lue — et un
+token « *your tokens enter ready* » (Renata) demande que **les deux sites** consultent la passive
+amie : c'est le ⚖️ n°1 de T2, avec deux lecteurs et un seul producteur.
+
 **Ce que le moteur fait déjà** : `PlayCard.php:1895-1905` décide l'état d'entrée en **un seul
 appel** — `$entersReady = $isNonUnitGear || [Accelerate] déclaré` puis `setExhausted(!$entersReady)`
 — avec le commentaire « *805.6 : does not enter exhausted and then become ready* ». `CreatedToken`
@@ -47,7 +68,9 @@ Drakehound`, `Vanguard Attendant` ou `Vayne, Hunter`** (`Lux Proving Grounds` po
 ## Ce qui existe, `fichier:ligne`
 
 - `src/Plugin/Riftbound/Game/Play/PlayCard.php:1895-1905` — **le site** (359.2.c/d + 805.6) ;
-  `AdditionalCost::entersReady()` (`:250`) ; `CreatedToken.php:40-75` (359.2.d pour un token) ;
+  `AdditionalCost::entersReady()` (`:250`) — la source « coût » ; `CreatedToken.php:36-60`
+  `#le-descripteur-ecrit-letat` et `CreateToken.php:78-81` — la source « instruction » (184.1),
+  **déjà lue** : un token « *ready* » entre prêt, un Gold « *exhausted* » entre épuisé ;
 - `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php` — les passives amies (363), la
   condition (`#la-condition-na-aucun-occupant` — la 84 la remplit), `#pas-la-portee-self` ;
   `RiftboundEffectCompiler::assertStaticAbility()` ; `EmpoweredAbility`, `LevelAbility` (les deux
