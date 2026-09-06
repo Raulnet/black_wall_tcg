@@ -8,37 +8,37 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 24 753 |
-| — structurelles | 2 668 |
-| — documentaires | 16 670 |
-| — historiques | 5 415 |
-| Règles distinctes citées | 1 335 |
-| Fichiers citants | 699 |
+| Citations retenues | 24 931 |
+| — structurelles | 2 689 |
+| — documentaires | 16 811 |
+| — historiques | 5 431 |
+| Règles distinctes citées | 1 336 |
+| Fichiers citants | 702 |
 | Citations vers un numéro **inexistant** | 115 |
-| Candidats que la grammaire ne classe pas | 3 843 |
+| Candidats que la grammaire ne classe pas | 3 848 |
 
 ## Par racine
 
 | Racine | Citations |
 |---|---|
-| .agent | 619 |
+| .agent | 640 |
 | CLAUDE.md | 14 |
-| docs | 6 151 |
-| src/Plugin/Riftbound | 11 558 |
+| docs | 6 167 |
+| src/Plugin/Riftbound | 11 631 |
 | tests/Api | 1 554 |
-| tests/Plugin/Riftbound | 4 857 |
+| tests/Plugin/Riftbound | 4 925 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 24 753.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 24 931.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 10 236 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 2 722 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 1 957 | une date `AAAA-MM-JJ` |
-| millier | 1 307 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 166 | un nombre hors de toute plage du règlement, sans preuve |
+| carte | 10 348 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 2 729 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 1 961 | une date `AAAA-MM-JJ` |
+| millier | 1 306 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 1 176 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 46 | un pourcentage |
@@ -51,12 +51,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Règle | Nom | Total | S | D | H | Fichiers en tête |
 |---|---|---|---|---|---|---|
-| 355.8 | — | 431 | 45 | 259 | 127 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
+| 355.8 | — | 433 | 46 | 260 | 127 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 422.1.a | — | 311 | 41 | 199 | 71 | `tests/Api/GameSessionChoiceTest.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php` |
 | 444 | Pay | 248 | 18 | 158 | 72 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 383.3.a | — | 199 | 19 | 127 | 53 | `docs/tasks/task-52-les-you-may.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
+| 357.2 | — | 188 | 7 | 111 | 70 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-42-couts-additionnels.md` |
 | 117 | — | 180 | 32 | 123 | 25 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
-| 357.2 | — | 179 | 7 | 104 | 68 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-42-couts-additionnels.md` |
 | 340.1 | — | 177 | 37 | 113 | 27 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 141.1.a.1 | Units | 160 | 8 | 120 | 32 | `docs/tasks/task-43-static.md`, `tests/Api/GameSessionBattlefieldsTest.php` |
 | 419.1.a | — | 157 | 25 | 101 | 31 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
@@ -65,17 +65,17 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | 383.3.d | — | 150 | 13 | 100 | 37 | `docs/tasks/task-40-emetteurs-de-combat.md`,… |
 | 164.2.b | — | 146 | 14 | 99 | 33 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 429.2 | — | 146 | 14 | 79 | 53 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-51-add-resource.md` |
+| 359.3.d | — | 144 | 23 | 101 | 20 | `tests/Api/GameSessionPlaySpellTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
 | 337.1 | — | 142 | 29 | 99 | 14 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 358.5 | — | 142 | 17 | 84 | 41 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
-| 359.3.d | — | 138 | 22 | 96 | 20 | `tests/Api/GameSessionPlaySpellTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
-| 444.2.c | — | 137 | 13 | 95 | 29 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
-| 477.2 | — | 130 | 11 | 96 | 23 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`,… |
-| 164.2.a | — | 122 | 20 | 88 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
+| 444.2.c | — | 138 | 13 | 96 | 29 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
+| 477.2 | — | 131 | 11 | 97 | 23 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`,… |
+| 164.2.a | — | 123 | 20 | 89 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 383.3 | — | 121 | 20 | 82 | 19 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
 | 444.2.a | — | 120 | 8 | 61 | 51 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 436.1 | Predicting | 116 | 19 | 88 | 9 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php` |
-| 449.1 | — | 114 | 22 | 84 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php` |
-| 164.2 | — | 112 | 1 | 79 | 32 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-51-add-resource.md` |
+| 449.1 | — | 115 | 22 | 85 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php` |
+| 355.2 | — | 113 | 11 | 78 | 24 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`,… |
 
 ## Toutes les règles citées
 
@@ -188,10 +188,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 133.7.b | Signature | 2 | 0 | 2 | 0 | `docs/getdesign.md` |
 | 133.8 | Tags | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/AstAssembler.php` |
 | 135 | Rules Text | 1 | 0 | 0 | 1 | `docs/tasks/task-62-alleger-le-contexte-auto-charge.md` |
-| 135.2.b | Instructions | 14 | 0 | 8 | 6 | `docs/tasks/task-81-les-couts-en-resolution.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 135.2.b | Instructions | 25 | 1 | 17 | 7 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-81-les-couts-en-resolution.md`,… |
 | 135.2.b.5.a | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 135.2.d.3 | — | 14 | 0 | 11 | 3 | `docs/tasks/task-78-les-formes-longues-d-un-mot-clef.md`, `src/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommand.php`,… |
-| 135.2.e.5 | — | 23 | 1 | 13 | 9 | `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`, `docs/tasks/task-63-weaponmaster.md`, `src/Plugin/Riftbound/Service/GameSetup/FlowShape.php` |
+| 135.2.e.5 | — | 24 | 1 | 14 | 9 | `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`, `docs/tasks/task-63-weaponmaster.md`, `src/Plugin/Riftbound/Service/GameSetup/FlowShape.php` |
 | 135.2.e.5.a | — | 1 | 0 | 0 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 135.2.e.5.b | — | 1 | 0 | 0 | 1 | `docs/tasks/task-63-weaponmaster.md` |
 | 135.2.e.6.b | — | 1 | 0 | 0 | 1 | `docs/tasks/task-65-flow-et-le-trash-comme-origine.md` |
@@ -263,16 +263,16 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 159.2.b.3 | — | 1 | 1 | 0 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json` |
 | 161 | Rune | 1 | 0 | 0 | 1 | `docs/tasks/task-75-les-compteurs-par-tour.md` |
 | 161.1.a | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php` |
-| 163 | Runes | 13 | 1 | 7 | 5 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
-| 163.1 | Energy | 26 | 3 | 20 | 3 | `docs/tasks/task-31-card-scorer.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundActionFeatures.php`,… |
+| 163 | Runes | 14 | 1 | 8 | 5 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php`,… |
+| 163.1 | Energy | 28 | 4 | 21 | 3 | `docs/tasks/task-31-card-scorer.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundActionFeatures.php`,… |
 | 163.1.a | Energy | 22 | 2 | 17 | 3 | `src/Plugin/Riftbound/Game/Action/AddAbility.php`, `docs/tasks/task-66-filtre-multi-domaines.md`,… |
-| 163.2 | Power | 24 | 3 | 20 | 1 | `tests/Api/GameSessionActivateTest.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
+| 163.2 | Power | 26 | 4 | 21 | 1 | `tests/Api/GameSessionActivateTest.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 163.2.a | Power | 12 | 0 | 11 | 1 | `src/Plugin/Riftbound/Game/Action/AddAbility.php`, `tests/Api/GameSessionPlaySpellTest.php`, `tests/Api/GameSessionTriggerTest.php` |
 | 163.2.b | — | 42 | 2 | 22 | 18 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 164 | Basic Runes | 5 | 0 | 4 | 1 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `docs/tasks/task-45-index-par-numero-de-regle.md`,… |
 | 164.1 | — | 12 | 2 | 3 | 7 | `docs/tasks/task-67-selecteur-de-domaines-et-leur-ordre.md`, `tests/Plugin/Riftbound/Service/CardImport/RiftboundDomainPositionTest.php`,… |
 | 164.2 | — | 112 | 1 | 79 | 32 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-51-add-resource.md`, `src/Plugin/Riftbound/Kpi/RiftboundResourceKpi.php` |
-| 164.2.a | — | 122 | 20 | 88 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOfferTest.php`,… |
+| 164.2.a | — | 123 | 20 | 89 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOfferTest.php`,… |
 | 164.2.b | — | 146 | 14 | 99 | 33 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 164.2.b.1 | — | 27 | 6 | 19 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAddAbilityAction.php`, `tests/Plugin/Riftbound/Game/Play/PaymentSolverTest.php`,… |
 | 165 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Action/Channel.php` |
@@ -315,8 +315,8 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 185.3.b | — | 2 | 0 | 1 | 1 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentity.php` |
 | 186 | — | 5 | 0 | 5 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`, `src/Plugin/Riftbound/Game/Action/ZoneTransfer.php` |
 | 186.1 | — | 48 | 1 | 40 | 7 | `src/Plugin/Riftbound/Game/Action/ZoneTransfer.php`, `tests/Plugin/Riftbound/Game/Action/CreateTokenTest.php`,… |
-| 187 | — | 34 | 1 | 25 | 8 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
-| 187.1 | — | 6 | 1 | 5 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentity.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentityTest.php` |
+| 187 | — | 35 | 1 | 25 | 9 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 187.1 | — | 7 | 2 | 5 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentity.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentityTest.php`,… |
 | 187.2 | — | 3 | 1 | 2 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 187.5 | — | 9 | 2 | 7 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentity.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundCreateTokenTest.php`,… |
 | 187.6 | — | 4 | 1 | 3 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTokenIdentityTest.php`, `src/Plugin/Riftbound/Command/RiftboundReportAstGapsCommand.php`,… |
@@ -548,17 +548,17 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 354.2 | — | 21 | 6 | 10 | 5 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionPlayCardTest.php`, `docs/getdesign.md` |
 | 355 | — | 53 | 1 | 39 | 13 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `docs/tasks/task-42-couts-additionnels.md` |
 | 355.1.a | — | 9 | 0 | 6 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `docs/tasks/task-16-cibler-355-8.md`,… |
-| 355.2 | — | 111 | 11 | 76 | 24 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/getdesign.md` |
+| 355.2 | — | 113 | 11 | 78 | 24 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/getdesign.md` |
 | 355.2.a | — | 100 | 14 | 66 | 20 | `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 355.2.b | — | 23 | 1 | 18 | 4 | `docs/tasks/task-28-ganking-ambush.md`, `src/Plugin/Riftbound/Game/Play/AmbushPermission.php`,… |
 | 355.3 | — | 150 | 23 | 92 | 35 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
 | 355.4 | — | 4 | 0 | 2 | 2 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `docs/getdesign.md`, `src/Plugin/Riftbound/Ast/Grammar/InEffectConditionParser.php` |
-| 355.5 | — | 64 | 3 | 44 | 17 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
+| 355.5 | — | 65 | 4 | 44 | 17 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
 | 355.5.a | — | 7 | 0 | 5 | 2 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`,… |
 | 355.5.b | — | 80 | 6 | 42 | 32 | `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php`,… |
 | 355.6 | Targeting | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
 | 355.7 | — | 7 | 1 | 4 | 2 | `src/Plugin/Riftbound/Game/Effect/DesignationInstruction.php`, `docs/tasks/task-58-les-choix-de-letape-2.md`,… |
-| 355.8 | — | 431 | 45 | 259 | 127 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
+| 355.8 | — | 433 | 46 | 260 | 127 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 355.9 | — | 63 | 9 | 39 | 15 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.9.a | — | 12 | 1 | 9 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 355.9.a.1 | — | 32 | 3 | 23 | 6 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -575,20 +575,20 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 355.11 | — | 6 | 1 | 4 | 1 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.13 | — | 28 | 1 | 15 | 12 | `docs/tasks/task-56-determiners-self-et-each.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`,… |
 | 355.14 | Splitting | 2 | 0 | 0 | 2 | `docs/tasks/task-16-cibler-355-8.md`, `docs/tasks/task-58-les-choix-de-letape-2.md` |
-| 355.15 | — | 95 | 2 | 73 | 20 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
+| 355.15 | — | 97 | 2 | 75 | 20 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
 | 355.16 | — | 3 | 0 | 2 | 1 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Game/Decision/Target/TargetView.php`,… |
 | 355.17 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-58-les-choix-de-letape-2.md` |
-| 356 | — | 90 | 1 | 66 | 23 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `docs/tasks/task-59-remises-et-surcouts-statiques.md` |
+| 356 | — | 91 | 2 | 66 | 23 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `docs/tasks/task-59-remises-et-surcouts-statiques.md` |
 | 356.1 | — | 19 | 0 | 9 | 10 | `docs/tasks/task-59-remises-et-surcouts-statiques.md`, `docs/tasks/task-42-couts-additionnels.md`, `.agent/moteur.md` |
 | 356.1.a | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` |
 | 356.1.b | — | 2 | 0 | 1 | 1 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` |
 | 356.1.b.1 | — | 4 | 0 | 4 | 0 | `docs/CLAUDE_CODE_HANDOFF.md`, `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`, `src/Plugin/Riftbound/Ast/Grammar/PlayCostAbilityParser.php` |
-| 356.2 | — | 64 | 6 | 35 | 23 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 356.2 | — | 68 | 7 | 38 | 23 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
 | 356.2.a | Mandatory Additional Costs | 1 | 0 | 0 | 1 | `docs/tasks/task-42-couts-additionnels.md` |
 | 356.2.a.1 | — | 20 | 0 | 11 | 9 | `docs/tasks/task-42-couts-additionnels.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundAdditionalCostShapeTest.php`,… |
 | 356.2.a.2 | — | 58 | 1 | 35 | 22 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
-| 356.2.b | Optional Additional Costs | 36 | 2 | 26 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `docs/tasks/task-42-couts-additionnels.md`,… |
-| 356.2.b.1 | — | 39 | 2 | 30 | 7 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
+| 356.2.b | Optional Additional Costs | 38 | 2 | 28 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `docs/tasks/task-42-couts-additionnels.md`,… |
+| 356.2.b.1 | — | 42 | 2 | 33 | 7 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
 | 356.3 | — | 53 | 2 | 32 | 19 | `docs/tasks/task-59-remises-et-surcouts-statiques.md`, `src/Plugin/Riftbound/Game/Play/CostResolver.php`, `docs/tasks/task-42-couts-additionnels.md` |
 | 356.4 | — | 72 | 2 | 41 | 29 | `docs/tasks/task-59-remises-et-surcouts-statiques.md`, `src/Plugin/Riftbound/Game/Play/CostResolver.php`, `docs/tasks/task-42-couts-additionnels.md` |
 | 356.4.a | — | 29 | 0 | 20 | 9 | `docs/tasks/task-59-remises-et-surcouts-statiques.md`, `src/Plugin/Riftbound/Service/GameSetup/CostModifierShape.php`,… |
@@ -600,11 +600,11 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 356.4.f.1 | — | 20 | 0 | 11 | 9 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 356.5 | — | 20 | 0 | 11 | 9 | `docs/tasks/task-42-couts-additionnels.md`, `docs/tasks/task-59-remises-et-surcouts-statiques.md`,… |
 | 356.6 | — | 24 | 2 | 14 | 8 | `docs/tasks/task-59-remises-et-surcouts-statiques.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Game/Play/CostResolver.php` |
-| 356.7 | Costs | 49 | 0 | 44 | 5 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 356.7 | Costs | 51 | 0 | 46 | 5 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 357 | — | 37 | 0 | 30 | 7 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
 | 357.1 | — | 28 | 8 | 19 | 1 | `src/Plugin/Riftbound/Game/Play/ActivationCosts.php`, `tests/Api/GameSessionPaymentTapTest.php`,… |
 | 357.1.a | — | 17 | 1 | 12 | 4 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PaymentSource.php`,… |
-| 357.2 | — | 179 | 7 | 104 | 68 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-42-couts-additionnels.md`,… |
+| 357.2 | — | 188 | 7 | 111 | 70 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-42-couts-additionnels.md`,… |
 | 357.2.a | — | 2 | 0 | 1 | 1 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php` |
 | 358 | — | 11 | 0 | 5 | 6 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-29-capacites-activees.md` |
 | 358.2 | — | 66 | 12 | 51 | 3 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
@@ -616,11 +616,11 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.2 | — | 15 | 0 | 8 | 7 | `docs/tasks/task-04-effets-et-triggers.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 359.2.a | — | 3 | 0 | 2 | 1 | `.agent/moteur.md`, `docs/tasks/task-16-cibler-355-8.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 359.2.b | — | 5 | 0 | 4 | 1 | `src/Plugin/Riftbound/Ast/Segmentation/AbilityGrouper.php`, `.agent/moteur.md`, `docs/tasks/task-16-cibler-355-8.md` |
-| 359.2.c | — | 88 | 28 | 49 | 11 | `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`,… |
+| 359.2.c | — | 89 | 28 | 50 | 11 | `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`,… |
 | 359.2.d | — | 78 | 6 | 53 | 19 | `docs/tasks/task-38-jouer-un-gear.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`,… |
 | 359.3 | — | 35 | 4 | 19 | 12 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionPaymentTapTest.php`,… |
-| 359.3.c | — | 91 | 7 | 63 | 21 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Api/GameSessionPlaySpellTest.php` |
-| 359.3.d | — | 138 | 22 | 96 | 20 | `tests/Api/GameSessionPlaySpellTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Api/GameSessionTargetTest.php` |
+| 359.3.c | — | 92 | 7 | 64 | 21 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Api/GameSessionPlaySpellTest.php` |
+| 359.3.d | — | 144 | 23 | 101 | 20 | `tests/Api/GameSessionPlaySpellTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Api/GameSessionTargetTest.php` |
 | 359.3.e | — | 18 | 0 | 5 | 13 | `docs/tasks/task-52-les-you-may.md`, `docs/tasks/task-56-determiners-self-et-each.md`, `docs/tasks/task-27-en-garde-then-an-additional.md` |
 | 359.3.e.2 | — | 35 | 1 | 32 | 2 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php`,… |
 | 359.3.e.5 | — | 20 | 3 | 15 | 2 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php`,… |
@@ -630,7 +630,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.3.e.11 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-46-ingestion-d-un-nouveau-reglement.md`, `src/Plugin/Riftbound/Game/Effect/CompiledEffect.php` |
 | 359.3.e.12 | — | 14 | 0 | 10 | 4 | `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`, `docs/tasks/task-35-conditional-execute.md`,… |
 | 359.3.e.13 | — | 15 | 0 | 5 | 10 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
-| 359.3.e.14 | — | 54 | 3 | 34 | 17 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-35-conditional-execute.md`,… |
+| 359.3.e.14 | — | 55 | 3 | 35 | 17 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-35-conditional-execute.md`,… |
 | 359.3.e.14.a | — | 10 | 0 | 9 | 1 | `docs/tasks/task-58-les-choix-de-letape-2.md`, `src/Plugin/Riftbound/Game/Effect/Condition/BoardPredicate.php`,… |
 | 359.3.e.14.b | — | 7 | 1 | 5 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`,… |
 | 359.3.e.16 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`, `src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php` |
@@ -933,10 +933,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 438 | Replace | 2 | 2 | 0 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectDictionary.json`, `src/Plugin/Riftbound/Resources/Knowledge/Lexicon.json` |
 | 438.1.a | — | 4 | 4 | 0 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`, `src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json` |
 | 439 | Create | 21 | 4 | 12 | 5 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
-| 439.1 | Creating | 18 | 4 | 14 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `src/Plugin/Riftbound/Ast/Index/NodeEffect.php` |
+| 439.1 | Creating | 21 | 5 | 16 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `src/Plugin/Riftbound/Ast/Index/NodeEffect.php` |
 | 439.2 | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
 | 439.2.b | — | 9 | 0 | 6 | 3 | `docs/tasks/task-55-create-token.md`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`, `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` |
-| 439.2.b.1 | — | 6 | 1 | 5 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundCreateTokenTest.php`,… |
+| 439.2.b.1 | — | 9 | 1 | 6 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-82-executer-n-fois.md`,… |
 | 439.2.c | — | 4 | 1 | 3 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundCreateTokenTest.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`,… |
 | 439.3 | — | 9 | 1 | 6 | 2 | `src/Plugin/Riftbound/Game/Effect/EffectStep.php`, `docs/tasks/task-46-ingestion-d-un-nouveau-reglement.md`,… |
 | 439.3.a | — | 1 | 0 | 1 | 0 | `tests/Plugin/Riftbound/Game/BoardgameSerializationTest.php` |
@@ -973,7 +973,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 444.1 | Paying | 56 | 18 | 33 | 5 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
 | 444.2 | — | 8 | 0 | 6 | 2 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPaymentAction.php`,… |
 | 444.2.a | — | 120 | 8 | 61 | 51 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
-| 444.2.c | — | 137 | 13 | 95 | 29 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`,… |
+| 444.2.c | — | 138 | 13 | 96 | 29 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`,… |
 | 444.3 | Pay | 2 | 0 | 1 | 1 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php` |
 | 445 | Movement | 7 | 0 | 4 | 3 | `docs/tasks/task-78-les-formes-longues-d-un-mot-clef.md`, `src/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommand.php`, `docs/CARDAST.md` |
 | 446 | Moving | 4 | 1 | 2 | 1 | `docs/tasks/task-06-move-combat-showdown.md`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`,… |
@@ -989,7 +989,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 447.2.c | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php` |
 | 448 | — | 3 | 0 | 2 | 1 | `.agent/moteur.md`, `docs/adr/0046-schema-1-34-location-en-resolution.md`, `docs/tasks/task-73-move-vers-une-location-choisie.md` |
 | 449 | Spells | 49 | 3 | 32 | 14 | `docs/tasks/task-53-return-et-move-d-effet.md`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`,… |
-| 449.1 | — | 114 | 22 | 84 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php`,… |
+| 449.1 | — | 115 | 22 | 85 | 8 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Play/SuspensionStage.php`,… |
 | 449.2 | Units | 8 | 0 | 5 | 3 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/tasks/task-73-move-vers-une-location-choisie.md`,… |
 | 450 | — | 41 | 4 | 28 | 9 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
 | 451 | Units | 13 | 1 | 7 | 5 | `docs/tasks/task-53-return-et-move-d-effet.md`, `tests/Plugin/Riftbound/Game/Action/StandardMoveByInstructionTest.php`, `.agent/moteur.md` |
@@ -1090,7 +1090,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 477 | — | 43 | 3 | 36 | 4 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `src/Plugin/Riftbound/Game/Layers/ContinuousGrant.php`,… |
 | 477.1 | — | 17 | 0 | 11 | 6 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 477.1.a | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/AstAssembler.php` |
-| 477.2 | — | 130 | 11 | 96 | 23 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
+| 477.2 | — | 131 | 11 | 97 | 23 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 477.2.b | — | 9 | 0 | 9 | 0 | `src/Plugin/Riftbound/Game/Layers/ModifierOperation.php`, `src/Plugin/Riftbound/Game/Layers/ActiveEffect.php`,… |
 | 477.3 | — | 102 | 6 | 66 | 30 | `docs/tasks/task-41-empower.md`, `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php` |
 | 477.3.a | — | 9 | 0 | 9 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/ModifierInstruction.php`,… |
@@ -1211,10 +1211,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 801.3.a.3 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ModifierGrantParser.php` |
 | 802 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 803 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/StaticAbilityParser.php` |
-| 805 | Accelerate | 29 | 2 | 14 | 13 | `docs/tasks/task-42-couts-additionnels.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`,… |
-| 805.1 | — | 7 | 1 | 6 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`,… |
-| 805.1.a | — | 33 | 5 | 22 | 6 | `docs/tasks/task-42-couts-additionnels.md`, `tests/Api/GameSessionAccelerateTest.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
-| 805.1.a.1 | — | 17 | 2 | 9 | 6 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `tests/Api/GameSessionAccelerateTest.php` |
+| 805 | Accelerate | 33 | 2 | 17 | 14 | `docs/tasks/task-42-couts-additionnels.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`,… |
+| 805.1 | — | 13 | 1 | 11 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 805.1.a | — | 38 | 5 | 27 | 6 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `tests/Api/GameSessionAccelerateTest.php` |
+| 805.1.a.1 | — | 16 | 2 | 8 | 6 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `tests/Api/GameSessionAccelerateTest.php` |
 | 805.1.a.2 | — | 6 | 0 | 2 | 4 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php` |
 | 805.2 | — | 22 | 5 | 16 | 1 | `tests/Api/GameSessionAccelerateTest.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 805.2.b | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
@@ -1340,18 +1340,19 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 819.1.c | Quick-Draw | 18 | 4 | 11 | 3 | `docs/tasks/task-61-hunt-quick-draw-vision.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`,… |
 | 819.1.d | Quick-Draw | 2 | 0 | 1 | 1 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `tests/Plugin/Riftbound/Ast/EquipKeywordAbilityTest.php` |
 | 819.2 | — | 12 | 0 | 8 | 4 | `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`, `docs/tasks/task-61-hunt-quick-draw-vision.md`,… |
-| 820 | Repeat | 11 | 1 | 4 | 6 | `docs/tasks/task-82-executer-n-fois.md`, `docs/CLAUDE_CODE_HANDOFF.md`, `docs/tasks/task-42-couts-additionnels.md` |
-| 820.1 | Repeat | 5 | 0 | 2 | 3 | `docs/tasks/task-42-couts-additionnels.md`, `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php` |
-| 820.1.b | Repeat | 1 | 0 | 0 | 1 | `docs/tasks/task-82-executer-n-fois.md` |
-| 820.1.c.1 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-82-executer-n-fois.md` |
+| 820 | Repeat | 34 | 1 | 24 | 9 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 820.1 | Repeat | 9 | 1 | 5 | 3 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 820.1.b | Repeat | 4 | 1 | 2 | 1 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 820.1.c | Repeat | 20 | 3 | 17 | 0 | `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCard.php`,… |
+| 820.1.c.1 | — | 8 | 2 | 4 | 2 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
 | 820.1.c.2 | — | 4 | 0 | 2 | 2 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php`,… |
-| 820.1.c.3 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-82-executer-n-fois.md` |
-| 820.1.d | Repeat | 2 | 0 | 1 | 1 | `docs/tasks/task-82-executer-n-fois.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundAdditionalCostShapeTest.php` |
-| 820.1.d.1 | — | 6 | 0 | 2 | 4 | `docs/tasks/task-42-couts-additionnels.md`, `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php` |
-| 820.2 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-82-executer-n-fois.md` |
-| 820.2.a | — | 12 | 0 | 2 | 10 | `docs/tasks/task-82-executer-n-fois.md`, `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php` |
-| 820.3 | — | 7 | 0 | 2 | 5 | `docs/tasks/task-82-executer-n-fois.md`, `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php` |
-| 821 | Weaponmaster | 44 | 3 | 24 | 17 | `docs/tasks/task-63-weaponmaster.md`, `tests/Plugin/Riftbound/Service/GameSetup/WeaponmasterEquipTest.php`,… |
+| 820.1.c.3 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php` |
+| 820.1.d | Repeat | 15 | 2 | 12 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
+| 820.1.d.1 | — | 6 | 0 | 1 | 5 | `docs/tasks/task-82-executer-n-fois.md`, `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php` |
+| 820.2 | — | 3 | 0 | 1 | 2 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
+| 820.2.a | — | 28 | 2 | 15 | 11 | `docs/tasks/task-82-executer-n-fois.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundRepeatScenarioTest.php`,… |
+| 820.3 | — | 17 | 0 | 10 | 7 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php`,… |
+| 821 | Weaponmaster | 43 | 3 | 23 | 17 | `docs/tasks/task-63-weaponmaster.md`, `tests/Plugin/Riftbound/Service/GameSetup/WeaponmasterEquipTest.php`,… |
 | 821.1 | Weaponmaster | 1 | 0 | 0 | 1 | `docs/tasks/task-63-weaponmaster.md` |
 | 821.1.a | Weaponmaster | 1 | 0 | 0 | 1 | `docs/tasks/task-63-weaponmaster.md` |
 | 821.1.b | Weaponmaster | 10 | 0 | 6 | 4 | `docs/tasks/task-63-weaponmaster.md`, `docs/tasks/task-20-effect-text-et-might-bonus.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php` |
@@ -1391,7 +1392,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 825 | Unique | 6 | 3 | 3 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json`,… |
 | 826 | Backline | 8 | 6 | 2 | 0 | `tests/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommandTest.php`, `src/Plugin/Riftbound/Ast/Segmentation/JsonKeywordDictionaryLookup.php`,… |
 | 826.3 | — | 7 | 0 | 7 | 0 | `docs/adr/0047-la-definition-lemporte-sur-la-forme.md`, `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php`,… |
-| 827 | Empower | 31 | 5 | 20 | 6 | `src/Plugin/Riftbound/Ast/Grammar/KeywordAbilityResolver.php`, `docs/tasks/task-41-empower.md`,… |
+| 827 | Empower | 32 | 5 | 21 | 6 | `src/Plugin/Riftbound/Ast/Grammar/KeywordAbilityResolver.php`, `docs/tasks/task-41-empower.md`,… |
 | 827.1 | Empower | 4 | 2 | 1 | 1 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundUseRestrictionTest.php`, `docs/tasks/task-41-empower.md`,… |
 | 827.1.a | Empower | 7 | 0 | 5 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundBaseView.php`, `tests/Api/GameSessionBattlefieldsTest.php`,… |
 | 827.1.b | Empower | 3 | 1 | 2 | 0 | `src/Plugin/Riftbound/Game/Play/ActivationRestriction.php`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json`,… |
@@ -1401,7 +1402,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 827.2 | — | 2 | 1 | 1 | 0 | `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`, `tests/Api/GameSessionEmpowerTest.php` |
 | 827.2.a | — | 3 | 0 | 1 | 2 | `docs/tasks/task-41-empower.md`, `src/Plugin/Riftbound/Game/Trigger/GameEvent.php` |
 | 827.4 | Empower | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ModifierGrantParser.php` |
-| 828 | Empowered | 44 | 3 | 30 | 11 | `docs/tasks/task-41-empower.md`, `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
+| 828 | Empowered | 45 | 3 | 30 | 12 | `docs/tasks/task-41-empower.md`, `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
 | 828.1 | Empowered | 4 | 1 | 2 | 1 | `docs/tasks/task-41-empower.md`, `src/Plugin/Riftbound/Service/GameSetup/EmpoweredAbility.php`, `src/Plugin/Riftbound/document/deck-analyse/limits.md` |
 | 828.1.a | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommand.php`, `src/Plugin/Riftbound/document/deck-analyse/limits.md`,… |
 | 828.1.b.1 | — | 70 | 4 | 55 | 11 | `docs/tasks/task-41-empower.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEmpoweredAbilityTest.php`,… |
@@ -1425,7 +1426,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 
 | Règle citée | Nature | Fichier | Ligne | Contexte |
 |---|---|---|---|---|
-| 131.4 | documentaire | `.agent/moteur.md` | 507 | **RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier`… |
+| 131.4 | documentaire | `.agent/moteur.md` | 545 | **RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier`… |
 | 472.x | documentaire | `.agent/roadmap.md` | 202 | numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée — `472.x`… |
 | 741.x | documentaire | `.agent/roadmap.md` | 203 | (20 occurrences, elles sont en 473-480 aujourd'hui), `741.x` pour « *alone* »… |
 | 181.1 | documentaire | `.agent/roadmap.md` | 204 | (12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une… |
@@ -1509,7 +1510,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 23 | * n'expire pas à la 317.2.c, et la 131.4 la fait réévaluer *à chaque fois qu'un… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 65 | * @param BoardPredicate\|null $condition ce que la passive exige de sa SOURCE… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostResolver.php` | 27 | * n'est stocké, tout est relu (`CostModifier` `#derive-jamais-stocke`, 131.4). |
-| 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostResolver.php` | 291 | // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque… |
+| 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostResolver.php` | 299 | // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque… |
 | 355.2.a.1 | documentaire | `src/Plugin/Riftbound/Game/Play/PlayLocation.php` | 107 | * Le rang du Battlefield visé, ou `null` pour la Base (355.2.a.1). |
 | 464.1.b | structurelle | `src/Plugin/Riftbound/Resources/Knowledge/EffectDictionary.json` | 999 | "description": "Changes an object's controller to the acting player (rule 189,… |
 | 466.2.a | structurelle | `src/Plugin/Riftbound/Resources/Knowledge/EventDictionary.json` | 31 | "description": "A player Scores by gaining Control of a Battlefield they have… |
@@ -1529,7 +1530,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/CostModifierShape.php` | 355 | * 131.4 — ce que la passive exige de sa SOURCE **ou de son contrôleur**,… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/CostModifierShape.php` | 430 | // Les trois prédicats ci-dessus interrogent la SOURCE (131.4) ; une portée qui… |
 | 355.2.a.1 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundBaseView.php` | 268 | * Une unité peut entrer à sa Base (355.2.a.1) et y être équipée : la 719.3 met… |
-| 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` | 1529 | // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4, |
+| 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` | 1587 | // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4, |
 | 118.1.a | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 98 | départ (le mulligan de 118.1.a), et le rune deck. |
 | 101.2 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 132 | les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en… |
 | 101.4 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 132 | les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en… |
@@ -1560,7 +1561,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 409 | 41 | `.agent/routing.md` — qu'on met au point. `seq` périmé → `409`, cible inexistante → `404 NO_SNAPSHOT` (le… |
 | 123 | 40 | `.agent/mesures.md` — <a id="deflect-remesure"></a>**`#deflect-remesure`** (2026-08-29) →… |
 | 363 | 40 | `docs/tasks/task-37-move-completed.md` — **363 déclenchements portent la forme plate, 179 la forme nichée**,… |
-| 353 | 38 | `.agent/routing.md` — `add:recycle:` et leurs annulations (164.2),… |
+| 353 | 38 | `.agent/routing.md` — `add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:{coût… |
 | 102 | 35 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 205 | 35 | `docs/CLAUDE_CODE_HANDOFF.md` — de 205 artefacts non-`ven`, sans aucun changement sémantique. Toute future… |
 | 110 | 34 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |

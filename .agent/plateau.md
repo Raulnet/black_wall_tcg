@@ -487,15 +487,46 @@ ni de CSS tant que la spécification n'existe pas.**
       **identiquement sous `deck_plan` nu**. Une tranche entre les deux mesures a donné un producteur
       à un lot de deux déclenchements, sur une paire que la mesure de l'époque ne couvrait pas
       ([task-69](../docs/tasks/task-69-un-siege-cpu-qui-active.md#plateaux)).
-- [ ] **Un plateau pré-monté pour `[Accelerate]` et pour `[Empower]`.** Un siège CPU ne **déclare**
-      jamais un coût optionnel — il prend la forme nue offerte en tête —, et c'est
-      `declines_optional_costs` qui répond, sous `kind = pay` et non en Main Phase. **Mesuré sur les
-      mêmes 360 parties : 0 `[Accelerate]` offert, 0 joué, 0 `[Empower]`.** Le défaut qui ACTIVE
-      (task-69) ne les débloque donc pas : activer et déclarer sont deux aveux distincts, et
-      celui-ci attend sa propre mesure. Les deux gestes sont éprouvés au moteur, en unitaire côté
-      JS, et de bout en bout sur le chemin HTTP depuis un plateau monté à la main.
+- [ ] **DÉCLARER un coût additionnel optionnel — et depuis la task-82 il est OFFERT dans une vraie
+      partie.** Un siège CPU ne le déclare jamais : `first_play_*` prend la forme **nue**, toujours
+      offerte en tête (`RiftboundTurnActions` `#une-action-par-forme`). Ce qui a changé est le
+      **premier terme** de l'aveu, et il est mesuré sur 60 parties CPU contre CPU
+      (`Rumble Mecha Zero Battering Ram` / `Ambessa Fox And Wolf`, plus la paire de référence) :
+
+      | Coût | Offert | Déclaré |
+      |---|---|---|
+      | `[Repeat]` (820) | **41 fois** | **0** |
+      | `[Accelerate]` (805) | 0 | 0 |
+      | `[Empower]` (827) | 0 | 0 |
+
+      C'est la **première** fois qu'une seconde forme de `play:` apparaît dans les `alternatives`
+      d'une partie réelle, donc la première fois qu'un plateau pré-monté n'est plus nécessaire pour
+      *voir* le geste — il l'est encore pour le **faire**, aucune politique ne déclarant. Une des 41
+      porte par ailleurs une forme que le navigateur n'a jamais rencontrée : `play:{instance}:repeat`
+      **sans destination**, la 820 ne réservant rien aux unités (`.agent/routing.md`).
+
+      Les deux gestes sont éprouvés au moteur, en unitaire côté JS, et de bout en bout sur le chemin
+      HTTP depuis un plateau monté à la main.
 
       **Ce qui a changé pour les trois : un scénario peut enfin NOMMER la politique de son siège
       CPU** (`seats[i].behaviour`, optionnel, task-69 T3) — le format ne portait que le contrôleur,
       donc tout plateau pré-monté jouait le défaut du plugin et rien ne pouvait en demander un
       autre.
+
+      **⚠️ LE MENU CONTEXTUEL N'AFFICHE PAS `gestures.repeat`, et c'est une remontée et non un
+      oubli** (task-82, **zéro ligne de JS écrite** — le périmètre l'interdisait). `context-menu.js`
+      lit `gesture.accelerate` par un **littéral**, en deux endroits : la composition de
+      l'identifiant (`#avec-accelerate`) et le suffixe affiché. Le serveur sert désormais une
+      seconde clef, `repeat`, qu'aucun des deux ne regarde — donc la seconde entrée composerait
+      l'identifiant de la **forme nue** et porterait le **même libellé** qu'elle. Deux entrées
+      identiques dont l'une envoie un geste que le joueur n'a pas demandé : c'est pire qu'une
+      absence, et ce module refuse déjà la légalité dérivée pour cette raison exacte.
+
+      Ce qu'une spécification doit trancher, et c'est le `#deux-formes-un-menu` de la task-42 rouvert
+      avec un occupant réel : **le suffixe est une décision d'écran** (` avec [Accelerate]` est
+      écrit à la main, entre crochets parce que la carte l'imprime ainsi), donc chaque coût
+      additionnel en demande un — et le serveur ne sert **aucun libellé**, seulement l'identifiant du
+      coût. Trois questions : d'où vient le mot affiché, ce que l'entrée dit du **montant** (que le
+      payload ne sert pas non plus), et comment l'écran énumère une clef de coût sans en tenir une
+      liste — le moteur en a deux aujourd'hui et l'ajout d'un troisième ne doit pas demander une
+      ligne de JS.

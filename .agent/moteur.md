@@ -447,6 +447,37 @@ demandent `unit` **d'abord** et `gear` ensuite — l'ordre du règlement, pas un
 `in_array` inversé. Elle est refusée aujourd'hui par son texte, et un test daté vérifie
 qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chain Item.
 
+<a id="executer-n-fois"></a>
+**EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle** (task-82).
+Deux mécaniques portent ce mot et rien d'autre ne les rapproche que le titre — ce qui les sépare est
+**qui décide de N** :
+
+| Ce qui répète | Règle | N | Comment |
+|---|---|---|---|
+| un nœud `repeat` de grammaire | 135.2.b | écrit sur la **carte** | « *Play four Recruit tokens* » est QUATRE instructions, et le compilateur écrit N copies du pas enveloppé |
+| le mot-clef **`[Repeat]`** | 820.1.d | **payé** (0 ou 1) | un Optional Additional Cost déclaré à l'annonce (820.1.c.1) ; le `CompiledEffect` d'un item qui l'a déclaré est `steps ++ steps` |
+
+**N copies plutôt qu'un montant, et la raison est la même des deux côtés** : trois mécanismes du
+moteur sont clefés par le RANG du pas — la table des cibles, les modes, les arrêts de résolution —,
+donc dédoubler les rangs rend la salve de choix de la 820.2.a **gratuite** (« *Choices … do not have
+to be the same* ») sans une ligne dans `RiftboundTargetChoice`. Un compteur sur un pas unique aurait
+demandé de ranger deux jeux de choix sous une seule clef.
+
+**`[Repeat]` est le SECOND coût additionnel écrit, et l'écart avec `[Accelerate]` est QUI ÉCRIT LE
+MONTANT** : la 805.1.a écrit `[1][C]` dans la règle, la 820.1.c le laisse à la carte — donc il
+traverse en **argument**, le chemin de la Deflect Value (`AdditionalCost` `#qui-ecrit-le-montant`).
+Deux bornes de la 805 sont devenues des règles du **coût** et non de la famille : la 820 ne réserve
+rien aux unités, donc `play:{instance}:repeat` existe **sans** Location.
+
+**Aucun schéma ne monte** : la déclaration vit dans `ChainItem::$choices`, opaque par contrat, et
+une compilation reste une fonction pure de (`cardId`, choix).
+
+**Ce qui reste refusé porte son nom**, mesuré carte par carte : `repeat:times:for_each` (un N lu au
+plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
+`additional_cost:repeat:discard` (un coût non standard, 357.2) et `additional_cost:repeat:instances`
+(820.3, une offre en combinaisons) côté mot-clef. **Une carte chacun.** Sommes closes et remesures :
+[task-82](../docs/tasks/task-82-executer-n-fois.md#mesures).
+
 Écarté nommément, avec ce qui le débloquerait :
 
 - **une destination LIÉE reste refusée, et par famille** (task-73 T2). Une destination *choisie*
@@ -480,8 +511,15 @@ qu'elle tombe bien à la couche du **texte** et non à celle de la sorte de Chai
   de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
 - **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
   standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
-  pour une carte jouée). Ce qu'il faudrait pour les passives « *as an additional cost* » est un
-  lecteur de **montant** écrit sur la carte — sans lui, un coût serait offert et impayable ;
+  pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82
+  (`#executer-n-fois`) ; ce qui reste est la **conséquence** — « *If you do, draw 1* » (356.4.f.1)
+  ajoute une instruction que rien ne pose, là où un `[Repeat]` répète ce que la carte fait déjà ;
+- **une destination de token que la règle laisse CHOISIR** (439.2.b.1, `create_token:destination:
+  choice`, **8 cartes**). L'arrêt `Location` de la 449.1 ne s'y prête pas : il dérive ses cases d'un
+  **objet du Board** (`destinationsForStep()`) et son geste est un Move, or un token n'existe pas
+  encore et la règle énumère « *any location … they can be played to* ». Il faudrait un second
+  énumérateur et un second geste — et forcer la Base offrirait **moins** que la carte, qui dit
+  « *to your base or to battlefields you control* » ;
 - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas » :
   vraies par vacuité côté permanents, aucune unité jouable n'ayant de texte à exécuter. La 359.3.d,
   son équivalent pour les sorts, est écrite.

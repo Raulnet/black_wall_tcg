@@ -228,8 +228,8 @@ exemple.
 **`legalActions` N'EST PLUS SERVI** — la clef est **absente**, ni `null` ni `[]`
 ([ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md)). Le front **compose** l'identifiant
 canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305), `add:exhaust:` /
-`add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:accelerate]` (353,
-355.2.a, 805), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b),
+`add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:{coût additionnel}]` (353,
+355.2.a, 805, **820**), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b),
 `showdown:pass_focus` (347.2), `move:{instance}:{location}` (144.4),
 `activate:{instance}:{index}` (377), puis `target:`, `choice:`, `mode:`, `order:`, `basecost:`,
 `predict:{stepIndex}:keep` (436.1.a), `location:{stepIndex}:{id}` (449.1) et
@@ -266,7 +266,7 @@ promis ; il ne concerne aucun siège CPU.
 | `battlefields[].units[]` et `seats[i].base[]` | les deux | décrites par le **même** décrivant que `chain.items[].card`, avec `controller`, `exhausted`, `damage` (143.1), `might` **courante** (142.4.b, servie par le `LayersResolver` et **jamais** recalculée par l'écran), `buffed`, `empowered`, `stunned` (423.1.a) et `attachments[]`. **`stunned` ne fait PAS descendre `might`** — la 423.1.c garde la valeur « *full* » pour mourir, et ce que le statut retire est la contribution à la somme de la 465.2.a/b, que ce payload ne sert pas. `damage` et `might` valent `null` sur la carte du **LIEU** — `damage: 0` sur un lieu affirmerait qu'il peut être blessé, alors que `0` sur une unité est un **fait** |
 | `…units[].attachments[]` | les deux (434.1.b) | l'attaché est **retiré** de `units` et niché ici (719.3) — sans ce démêlage l'écran dessinerait un gear en garnison. Il porte son `mightBonus` (137), déjà compté dans la `might` du porteur et servi pour dire d'où vient l'écart ; son `controller` et son `exhausted` sont **les SIENS** (718.5.e, 718.5.f, 719.4). Clef TOUJOURS présente, `[]` compris |
 | `gestures` sur les cartes du **Trash** | **le spectateur** | la même clef que partout, et **aucune ligne de projection n'a été écrite pour elle** : `pose()` la met sur tout nœud à `instanceId`, donc l'offre a suffi. Un sort à `[Flow]` (829) y porte un `kind: play` ; toute autre carte du Trash porte `[]`, qui est une réponse. **Aucun `unplayable`** ne s'y pose — il n'existe de verdicts que pour la main, le Chosen Champion et une activation restreinte, et une carte du Trash n'a pas de question |
-| `gestures` sur chaque carte décrite | **le spectateur** — la seule clef dépendante du siège | ce que CE siège peut faire de CETTE carte : `kind`, `rule`, de quoi composer l'identifiant (`destination`, `abilityIndex`, `stepIndex`, `accelerate`) et `unavailable` — la forme **exacte** d'`unplayable`, parce que c'est le **même producteur**. Clef TOUJOURS présente, `[]` compris : `gestures` est un fait sur le spectateur, et « rien » est une réponse |
+| `gestures` sur chaque carte décrite | **le spectateur** — la seule clef dépendante du siège | ce que CE siège peut faire de CETTE carte : `kind`, `rule`, de quoi composer l'identifiant (`destination`, `abilityIndex`, `stepIndex`, et une clef par **coût additionnel déclarable** — `accelerate`, `repeat`) et `unavailable` — la forme **exacte** d'`unplayable`, parce que c'est le **même producteur**. Clef TOUJOURS présente, `[]` compris : `gestures` est un fait sur le spectateur, et « rien » est une réponse |
 
 **Trois invariants gouvernent tout ce payload**, et chacun a été payé au moins une fois :
 
@@ -290,10 +290,18 @@ préparant une rune, `no_legal_choice` dès qu'une unité arrive, `not_now` au p
 `restricted` quand l'**état de la source** change — jamais de lui-même.
 
 **UNE CARTE PEUT DONNER DEUX ENTRÉES POUR LE MÊME `kind` ET LA MÊME `destination`** — la forme nue
-et la forme **déclarée** d'un coût additionnel optionnel (805). La clef qui les sépare est celle du
-**COÛT** (`AdditionalCost`) et non un littéral, elle est servie par **présence**, et la seconde
-entrée n'existe **que si le pool peut payer le total** (805.1.a.1) : une forme impayable n'est pas
-grisée, elle est **absente** — ce n'est pas un verdict, c'est un coup qui n'existe pas.
+et la forme **déclarée** d'un coût additionnel optionnel (805, **820**). La clef qui les sépare est
+celle du **COÛT** (`AdditionalCost`, `accelerate` ou `repeat`) et non un littéral, elle est servie
+par **présence**, et la seconde entrée n'existe **que si le pool peut payer le total** : une forme
+impayable n'est pas grisée, elle est **absente** — ce n'est pas un verdict, c'est un coup qui
+n'existe pas.
+
+**Et la seconde entrée peut n'avoir AUCUNE `destination`** depuis la task-82 : la 805.1 réserve
+`[Accelerate]` aux unités, qui ont toutes une Location (355.2), mais la 820 ne réserve rien — la
+plupart des `[Repeat]` du corpus sont des **sorts**, qui n'entrent nulle part (359.3.d). Le
+navigateur compose donc `play:{instance}:repeat` à deux segments, et `POST /action` le relit tel
+quel. **Aucun geste servi ne change de forme** : `gestures.repeat` est un booléen à côté de
+`gestures.accelerate`, posé par le même code.
 
 **`awaiting.detail` ne porte PAS `gestures`**, et `choice` (422.1.a) ne figure jamais dans
 `gestures` : le premier est une projection délibérément minimale pour UNE question — une candidate
