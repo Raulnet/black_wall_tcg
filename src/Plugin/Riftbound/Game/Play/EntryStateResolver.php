@@ -6,6 +6,9 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
@@ -43,8 +46,14 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  */
 final readonly class EntryStateResolver
 {
-    public function __construct(private PrintedCharacteristics $printed)
-    {
+    public function __construct(
+        private PrintedCharacteristics $printed,
+        // 390.4 — la TROISIÈME source, et la seule qui ne se lise sur aucune carte du Board : une
+        // FENÊTRE (`#la-fenetre`). Injectée à côté de `$printed` plutôt que dedans, parce que la
+        // rejouer demande le compilateur — voir {@see DelayedAbilityReader}
+        // `#pourquoi-pas-printedcharacteristics`.
+        private DelayedAbilityReader $delayed,
+    ) {
     }
 
     /**
@@ -63,7 +72,8 @@ final readonly class EntryStateResolver
     public function writtenFor(Boardgame $game, int $seatIndex, CardInstance $card, bool $isToken): ?bool
     {
         $written = $this->ownEntryState($game, $seatIndex, $card);
-        $granted = $this->grantedEntryState($game, $seatIndex, $card, $isToken);
+        $granted = $this->grantedEntryState($game, $seatIndex, $card, $isToken)
+            ?? $this->windowEntryState($game, $seatIndex, $card);
 
         if ($written !== null && $granted !== null && $written !== $granted) {
             throw new \LogicException(sprintf(
@@ -138,6 +148,87 @@ final readonly class EntryStateResolver
         }
 
         return $granted;
+    }
+
+    /**
+     * <a id="la-fenetre"></a>
+     * **390.4 — ce qu'une FENÊTRE dit de l'entrée de cet objet**, ou `null`.
+     *
+     * ```
+     * 390.4. Delayed Passive Abilities are Passive Abilities that are applicable only during a
+     *        specified window of time.
+     * ```
+     *
+     * « *Units you play this turn enter ready* » (`Confront`) n'est écrite sur **aucune carte du
+     * Board** : le sort qui l'a posée a fini de résoudre et sa carte est au Trash. C'est la seule
+     * des trois sources de l'état d'entrée qu'aucun balayage de plateau ne trouverait, et c'est
+     * pourquoi le plateau la porte ({@see DelayedAbility} `#pourquoi-stocke`).
+     *
+     * **Le contrôleur est celui de l'ENTRÉE et non de sa source disparue** : « *units **you** play*
+     * » désigne le joueur dont la résolution a inscrit la fenêtre (740.1.a), recopié à la pose.
+     *
+     * **Une entrée `first` est CONSOMMÉE ici**, et c'est le seul endroit qui puisse le faire : «
+     * *The **next** unit you play this turn enters ready* » ne s'applique qu'une fois, et le seul
+     * moment où l'on sache qu'elle vient de s'appliquer est celui-ci. Le retrait est silencieux si
+     * l'identifiant a déjà disparu (`Boardgame::removeDelayedAbility()`), donc deux lecteurs peuvent
+     * consommer dans le même pas sans qu'un ordre d'appel devienne une règle de jeu.
+     *
+     * **Deux fenêtres qui se contredisent LÈVENT**, comme deux passives amies : ce serait la 370.2
+     * et l'ordre de la 476. Zéro occupant au corpus.
+     */
+    private function windowEntryState(Boardgame $game, int $seatIndex, CardInstance $card): ?bool
+    {
+        $granted = null;
+        $spent = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            if ($entry->controllerIndex !== $seatIndex) {
+                continue;
+            }
+
+            $instruction = $this->delayed->read($entry);
+
+            if ($instruction?->entersReady === null || !$this->admits($instruction->applies, $card)) {
+                continue;
+            }
+
+            if ($granted !== null && $granted !== $instruction->entersReady) {
+                throw new \LogicException(sprintf(
+                    'Rule 370.2: two delayed windows disagree on how "%s" enters the Board.',
+                    $card->cardId,
+                ));
+            }
+
+            $granted = $instruction->entersReady;
+
+            if ($entry->quantifier === DelayedQuantifier::First) {
+                $spent[] = $entry->id;
+            }
+        }
+
+        foreach ($spent as $id) {
+            $game->removeDelayedAbility($id);
+        }
+
+        return $granted;
+    }
+
+    /**
+     * **355.9.b — cette carte est-elle celle que la fenêtre décrit ?**
+     *
+     * Le contrôleur a déjà été comparé par l'appelant (la fenêtre appartient à un siège), donc il ne
+     * reste que la classification — lue par `cardTypesOf()`, la lecture de `CostResolver::admits()`
+     * et jamais une seconde définition de « ce qu'est une unité ».
+     */
+    private function admits(TargetRequirement $requirement, CardInstance $card): bool
+    {
+        foreach ($this->printed->cardTypesOf($card) as $type) {
+            if ($requirement->admitsType($type)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

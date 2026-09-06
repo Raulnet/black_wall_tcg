@@ -34,6 +34,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -1011,7 +1012,7 @@ final class PlayCardTest extends TestCase
                 new StandardMove($this->cleanup(), new KeywordsResolver(new DeclaredCharacteristics())),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
-                new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
+                new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
@@ -1027,7 +1028,7 @@ final class PlayCardTest extends TestCase
             // 356 (task-59) — l'étape 3 en entier. Rien n'est DÉCLARÉ ici, donc le résolveur ne
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
-            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects()),
+            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities()),
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
@@ -1052,7 +1053,7 @@ final class PlayCardTest extends TestCase
                         excludesSource: true,
                     )],
                 ],
-            )),
+            ), new NoDelayedAbilities()),
         );
     }
 

@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
@@ -1030,7 +1031,7 @@ final class EffectExecutorTest extends TestCase
             ),
             // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
             // ce constructeur à ne déplacer aucune carte.
-            new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
+            new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
             // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
             // (`DeclaredAffectedObjects` `#le-meme-aveu`).
             $affected ?? new DeclaredAffectedObjects(),

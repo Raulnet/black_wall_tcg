@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
@@ -49,7 +50,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
 
         self::assertSame(1, $game->player(1)->base->count(), 'rule 359.2.d : il entre à la Base');
         self::assertSame(0, $game->player(0)->base->count(), 'l’autre siège ne reçoit rien');
@@ -69,7 +70,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false));
 
         self::assertSame(1, $token->ownerIndex(), 'rule 183');
         self::assertSame(1, $token->controllerIndex(), 'rule 182');
@@ -87,7 +88,7 @@ final class CreateTokenTest extends TestCase
     public function test_the_entry_state_is_the_one_the_effect_wrote(): void
     {
         $game = $this->board();
-        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics()));
+        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()));
 
         $exhausted = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
         $ready = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: true));
@@ -106,7 +107,7 @@ final class CreateTokenTest extends TestCase
     public function test_two_tokens_of_the_same_card_are_two_objects(): void
     {
         $game = $this->board();
-        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics()));
+        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()));
 
         $first = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
         $second = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
@@ -130,7 +131,7 @@ final class CreateTokenTest extends TestCase
     public function test_a_killed_token_leaves_nothing_behind(): void
     {
         $game = $this->board();
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false));
 
         (new Kill(new ZoneTransfer()))->toTrash($game, $token);
 
@@ -182,7 +183,7 @@ final class CreateTokenTest extends TestCase
                     excludesSource: false,
                 )],
             ],
-        )));
+        ), new NoDelayedAbilities()));
 
         $before = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
         self::assertTrue($before->isExhausted(), 'rule 184.1 : sans la passive, l’effet décide');

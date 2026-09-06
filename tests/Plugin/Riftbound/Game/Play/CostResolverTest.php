@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -246,6 +247,7 @@ final class CostResolverTest extends TestCase
         $resolver = new CostResolver(
             new DeclaredCharacteristics(costModifiersByCardId: [self::SPELL => [$own]]),
             new DeclaredAffectedObjects($counted),
+            new NoDelayedAbilities(),
         );
 
         self::assertSame(3, $resolver->totalFor($game, 0, new CardCost(5, 0), $played)->energy);
@@ -253,6 +255,7 @@ final class CostResolverTest extends TestCase
         $empty = new CostResolver(
             new DeclaredCharacteristics(costModifiersByCardId: [self::SPELL => [$own]]),
             new DeclaredAffectedObjects(),
+            new NoDelayedAbilities(),
         );
 
         self::assertSame(
@@ -361,6 +364,7 @@ final class CostResolverTest extends TestCase
                 ],
             ),
             new DeclaredAffectedObjects(),
+            new NoDelayedAbilities(),
         );
     }
 

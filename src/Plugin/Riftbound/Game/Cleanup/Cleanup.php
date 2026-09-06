@@ -687,6 +687,14 @@ final class Cleanup
     {
         $game->expireActiveEffects(EffectDuration::ThisTurn);
 
+        // 390 / 317.2.c — la TROISIÈME chose que ce pas fait tomber, et la seule qui ne soit posée
+        // sur aucun objet : une capacité RETARDÉE à fenêtre « *this turn* »
+        // ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#pourquoi-stocke`). Elle
+        // est ici pour la raison qui y met déjà le Stun — le règlement met les trois gestes au même
+        // pas (`#le-3d-a-deux-regles`) —, et elle reste une mécanique DISTINCTE : ce que la fenêtre
+        // borne est une capacité, jamais une couche de la 473-480.
+        $game->expireDelayedAbilities();
+
         // 423.1.a.2 — voir `#le-3d-a-deux-regles`. Aucun événement n'accompagne le retrait : la 423
         // n'en nomme que pour la pose (`CardInstance::clearStun()`).
         foreach ($this->onBoard($game) as $card) {

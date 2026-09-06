@@ -7,6 +7,9 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
@@ -61,6 +64,9 @@ final readonly class CostResolver
     public function __construct(
         private PrintedCharacteristics $printed,
         private AffectedObjects $affected,
+        // 390.4 — la TROISIÈME source de la 356.4, et la seule qui ne se lise sur aucune carte du
+        // Board : une FENÊTRE (`#la-remise-dune-fenetre`).
+        private DelayedAbilityReader $delayed,
     ) {
     }
 
@@ -262,6 +268,21 @@ final readonly class CostResolver
             }
         }
 
+        // <a id="la-remise-dune-fenetre"></a>
+        // 356.4.a, « *any other card or **effect*** » — et une capacité RETARDÉE est exactement cet
+        // « effet » : « *the next spell you play this turn costs [5] less* » n'est écrite sur aucune
+        // carte du Board (le sort qui l'a posée est au Trash), donc les deux balayages ci-dessous ne
+        // la trouveraient jamais. Le plateau la porte ({@see DelayedAbility} `#pourquoi-stocke`) et
+        // sa valeur se **relit** ici, la stance de `CostModifier` `#derive-jamais-stocke`.
+        //
+        // **Rien n'est consommé ICI** : `totalFor()` a trois lecteurs dont l'OFFRE, qui chiffre sans
+        // jouer — dépenser une fenêtre `first` en affichant un prix la ferait disparaître pour une
+        // carte qu'on n'a pas jouée. La consommation vit dans `consumeDelayedDiscounts()`, appelée
+        // par le seul chemin qui paie vraiment.
+        foreach ($this->delayedDiscounts($game, $seatIndex, $played) as $entry) {
+            $reaching[] = [$entry[1], 1];
+        }
+
         // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards.
         foreach ($this->boardObjects($game) as $source) {
             foreach ($this->printed->costModifiers($source) as $modifier) {
@@ -278,6 +299,63 @@ final readonly class CostResolver
         }
 
         return $reaching;
+    }
+
+    /**
+     * **390.4 — les fenêtres qui remisent CETTE carte**, avec leur entrée pour qui doit la
+     * consommer.
+     *
+     * Le filtre est lu sur l'instruction (`$applies`, 355.9.b) et le contrôleur sur l'**entrée** :
+     * une fenêtre n'a pas de source dont on lirait un `controllerIndex()`, donc « *you* » est le
+     * siège recopié à la pose (740.1.a). C'est la seule différence avec `reaches()`, et elle est
+     * assez petite pour ne pas justifier une seconde définition de « la carte jouée correspond ».
+     *
+     * @return list<array{0: DelayedAbility, 1: CostModifier}>
+     */
+    private function delayedDiscounts(Boardgame $game, int $seatIndex, CardInstance $played): array
+    {
+        $found = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            $instruction = $this->delayed->read($entry);
+            $modifier = $instruction?->costModifier;
+
+            if ($modifier === null || $modifier->isNeutral() || $entry->controllerIndex !== $seatIndex) {
+                continue;
+            }
+
+            foreach ($this->printed->cardTypesOf($played) as $type) {
+                if ($instruction->applies->admitsType($type)) {
+                    $found[] = [$entry, $modifier];
+
+                    break;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * <a id="consommer-une-fenetre"></a>
+     * **390 — la fenêtre a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
+     *
+     * Appelée par le seul chemin qui PAIE réellement ({@see PlayCard}`::complete()`), jamais par
+     * l'offre : « *the **next** spell you play this turn* » se dépense en jouant une carte, pas en
+     * en regardant le prix. La séparer de `totalFor()` est ce qui garde ce site sans effet de bord —
+     * trois lecteurs demandent le même nombre, un seul le paie.
+     */
+    public function consumeDelayedDiscounts(Boardgame $game, int $seatIndex, ?CardInstance $played): void
+    {
+        if ($played === null) {
+            return;
+        }
+
+        foreach ($this->delayedDiscounts($game, $seatIndex, $played) as [$entry, $modifier]) {
+            if ($entry->quantifier === DelayedQuantifier::First) {
+                $game->removeDelayedAbility($entry->id);
+            }
+        }
     }
 
     /**

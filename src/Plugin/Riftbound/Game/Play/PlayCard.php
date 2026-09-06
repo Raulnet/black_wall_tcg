@@ -496,6 +496,14 @@ final readonly class PlayCard
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
         $this->assertXpPayable($game, $seatIndex, $xpCost);
         $this->pay($game, $seatIndex, $total);
+        // 390 — la fenêtre qui a remisé ce coût a servi (`CostResolver` `#consommer-une-fenetre`).
+        // Ici et pas dans `totalFor()` : l'offre chiffre sans jouer, et une fenêtre `first` dépensée
+        // en affichant un prix disparaîtrait pour une carte que personne n'a posée.
+        $this->costs->consumeDelayedDiscounts(
+            $game,
+            $seatIndex,
+            $game->chain()->zone->find($item->instanceId),
+        );
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
         // 730.2 — la dépense elle-même, APRÈS que les trois familles ont été vérifiées : `#avant`
