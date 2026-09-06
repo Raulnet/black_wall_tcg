@@ -118,6 +118,12 @@ final readonly class ActiveEffect implements \JsonSerializable
      *                                      807.1.b.3
      * @param GrantableKeyword|null $keyword 477.2 — le mot-clef **accordé**, et `null` pour les deux
      *                                      opérations d'Arithmetic. Voir `#coherence`
+     * @param RestrictedPermission|null $permission 144 — le droit **retiré** ({@see
+     *                                      RestrictedPermission}), et `null` partout ailleurs.
+     *                                      C'est la TROISIÈME sorte d'effet actif, et la seule qui
+     *                                      n'entre dans aucune somme : ni `signedAmount()` ni la
+     *                                      807.2 ne la lisent — son unique lecteur est la liste du
+     *                                      Standard Move (`#la-troisieme-sorte`)
      */
     public function __construct(
         public ?string $sourceInstanceId,
@@ -127,6 +133,7 @@ final readonly class ActiveEffect implements \JsonSerializable
         public int $amount,
         public EffectDuration $duration,
         public ?GrantableKeyword $keyword = null,
+        public ?RestrictedPermission $permission = null,
     ) {
         $this->assertCoherent();
 
@@ -171,6 +178,26 @@ final readonly class ActiveEffect implements \JsonSerializable
                 $this->operation->value,
                 $this->operation->layer()->value,
                 $this->layer->value,
+            ));
+        }
+
+        if (($this->operation === ModifierOperation::RestrictPermission)
+            !== ($this->permission instanceof RestrictedPermission)
+        ) {
+            throw new \LogicException(sprintf(
+                'Rule 144: operation "%s" and permission "%s" do not describe the same effect.',
+                $this->operation->value,
+                $this->permission instanceof RestrictedPermission ? $this->permission->value : 'none',
+            ));
+        }
+
+        // 144 — une restriction n'a aucune grandeur, exactement comme un mot-clef redondant
+        // (810.2) : `0` le dit, et toute autre valeur serait un X qu'un lecteur pourrait sommer.
+        if ($this->permission instanceof RestrictedPermission && $this->amount !== 0) {
+            throw new \LogicException(sprintf(
+                'Rule 144: "%s" is a permission and carries no amount, but this effect holds %d.',
+                $this->permission->value,
+                $this->amount,
             ));
         }
 
@@ -226,6 +253,9 @@ final readonly class ActiveEffect implements \JsonSerializable
             // 477.2 — `null` sur un effet d'Arithmetic, ce qui est ce que **tout** effet écrit
             // avant le schéma 1.18 était : voir `Boardgame::SCHEMA_VERSION`.
             'keyword' => $this->keyword?->value,
+            // 144 — `null` partout sauf sur la troisième sorte, ce que **tout** effet écrit avant
+            // le schéma 1.36 était : rien ne pouvait poser une restriction.
+            'permission' => $this->permission?->value,
         ];
     }
 
@@ -245,6 +275,11 @@ final readonly class ActiveEffect implements \JsonSerializable
             // l'arithmétique » — la lecture EXACTE : le compilateur refusait la couche Ability
             // sous `modifier:layer:ability`, donc rien ne pouvait poser un mot-clef accordé.
             isset($data['keyword']) ? GrantableKeywords::from((string) $data['keyword']) : null,
+            // Un payload 1.35 n'a pas cette clef, et son absence se lit « aucune unité n'est
+            // interdite de Move » — la lecture EXACTE : le compilateur refusait
+            // `modifier:operation:restrict_permission`, donc rien ne pouvait en poser une. La
+            // relecture **LÈVE** sur une valeur inconnue, la stance de `GrantableKeywords::from()`.
+            isset($data['permission']) ? RestrictedPermission::from((string) $data['permission']) : null,
         );
     }
 }

@@ -64,6 +64,22 @@ enum ModifierOperation: string
      */
     case GrantKeyword = 'grant_keyword';
 
+    /**
+     * <a id="restreindre"></a>
+     * **La TROISIÈME sorte d'effet actif, et la seule qui RETIRE un droit** — « *They can't move it
+     * this turn* » (144, {@see RestrictedPermission} `#le-miroir-du-ganking`).
+     *
+     * Elle vit sur la couche **Ability** avec `grant_keyword`, et pour la raison que la 477.2.b
+     * donne : ce que la carte change n'est pas un nombre mais ce que l'objet **peut faire**. La
+     * différence avec sa voisine est le sens — l'une accorde une permission, l'autre en retire une
+     * — et c'est pourquoi `ActiveEffect` `#coherence` refuse un `keyword` et une `permission` sur
+     * le même effet : ils décriraient deux choses sous une seule.
+     *
+     * **Elle n'a AUCUN montant** : une permission n'est pas une grandeur, donc son `amount` vaut
+     * `0` comme celui d'un mot-clef redondant (810.2), et pour la même raison exactement.
+     */
+    case RestrictPermission = 'restrict_permission';
+
     /** La sous-couche de la 477.3.e qui la porte, ou la couche elle-même quand il n'y en a pas. */
     public function rule(): string
     {
@@ -71,6 +87,10 @@ enum ModifierOperation: string
             self::Increase => '477.3.e.1',
             self::Decrease => '477.3.e.2',
             self::GrantKeyword => '477.2',
+            // 144 — ce que la restriction retire est la liste du Standard Move, pas une couche de
+            // la 477 : elle est portée par un `ActiveEffect` pour sa DURÉE (317.2.c), et lue là où
+            // la liste se construit.
+            self::RestrictPermission => '144',
         };
     }
 
@@ -79,7 +99,7 @@ enum ModifierOperation: string
     {
         return match ($this) {
             self::Increase, self::Decrease => EffectLayer::Arithmetic,
-            self::GrantKeyword => EffectLayer::Ability,
+            self::GrantKeyword, self::RestrictPermission => EffectLayer::Ability,
         };
     }
 
@@ -94,8 +114,8 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase => $amount,
             self::Decrease => -$amount,
-            self::GrantKeyword => throw new \LogicException(
-                'Rule 477.2: granting a keyword is not arithmetic — it has no signed amount.',
+            self::GrantKeyword, self::RestrictPermission => throw new \LogicException(
+                'Rule 477.2: granting or restricting is not arithmetic — it has no signed amount.',
             ),
         };
     }

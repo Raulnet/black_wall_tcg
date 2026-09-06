@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 
 /**
  * **« Une unité gagne +2 [M] ce tour »** — l'instruction qui pose un effet de couche, par
@@ -67,6 +68,8 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public ModifierOperation $operation,
         public EffectDuration $duration,
         public ?GrantableKeyword $keyword = null,
+        /** 144 — le droit RETIRÉ, `null` partout ailleurs ({@see RestrictedPermission}). */
+        public ?RestrictedPermission $permission = null,
     ) {
     }
 

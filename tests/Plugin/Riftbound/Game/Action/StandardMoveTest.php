@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -326,6 +327,174 @@ final class StandardMoveTest extends TestCase
         self::assertSame(
             [PlayLocation::base()->id(), PlayLocation::battlefield(1)->id()],
             array_map(static fn (PlayLocation $l): string => $l->id(), $move->destinations($game, 0, $unit)),
+        );
+    }
+
+    /**
+     * <a id="le-miroir"></a>
+     * **144 — « *They can't move it this turn* » referme la liste ENTIÈRE** (`Vex, Apathetic`).
+     *
+     * C'est le miroir exact du test au-dessus : le même `ActiveEffect`, la même unité, le même
+     * lecteur — et l'inverse. La 810.1.c.1 dit que `[Ganking]` « *does not restrict or remove
+     * options from the Unit's Standard Move* », donc les deux parlent de la même liste, et c'est ce
+     * que ces deux tests tiennent ensemble.
+     *
+     * **La liste est vide et pas raccourcie** : ce n'est pas une destination qui disparaît mais le
+     * droit de faire le geste (420.2.a).
+     */
+    public function test_a_move_restriction_empties_the_whole_list(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0, 0);
+        $move = $this->move();
+
+        self::assertNotSame([], $move->destinations($game, 0, $unit));
+
+        $game->addActiveEffect($this->moveRestriction($unit->instanceId));
+
+        self::assertSame([], $move->destinations($game, 0, $unit), 'rule 144');
+    }
+
+    /** La même chose depuis la Base — la restriction ne dépend d'aucune origine. */
+    public function test_a_move_restriction_also_empties_a_move_from_the_base(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBase($game, 0);
+
+        self::assertNotSame([], $this->move()->destinations($game, 0, $unit));
+
+        $game->addActiveEffect($this->moveRestriction($unit->instanceId));
+
+        self::assertSame([], $this->move()->destinations($game, 0, $unit), 'rule 144.4.a');
+    }
+
+    /**
+     * **Elle porte sur UNE instance**, ce que la 355.8 impose à toute cible : la voisine bouge
+     * encore, et un effet qui aurait figé le plateau entier passerait les deux tests ci-dessus.
+     */
+    public function test_a_move_restriction_binds_only_the_unit_it_names(): void
+    {
+        $game = $this->board();
+        $restricted = $this->unitAtBase($game, 0);
+        $free = $this->unitAtBase($game, 0, copy: 1);
+
+        $game->addActiveEffect($this->moveRestriction($restricted->instanceId));
+
+        self::assertSame([], $this->move()->destinations($game, 0, $restricted));
+        self::assertNotSame([], $this->move()->destinations($game, 0, $free));
+    }
+
+    /**
+     * **317.2.c et JAMAIS le 3d de la 423.1.a.2**, et c'est la seule chose que ce test existe pour
+     * dire.
+     *
+     * La carte qui pose cette restriction pose aussi un **Stun**, et les deux durent le tour — mais
+     * ce sont deux règles. Un effet « *this turn* » expire par `expireActiveEffects()`, comme
+     * n'importe quel `+1 [M]` : le faire tomber avec le Stun ferait disparaître l'un avec l'autre
+     * le jour où une carte n'écrirait que l'un des deux (ADR 0049).
+     */
+    public function test_a_move_restriction_expires_with_the_other_this_turn_effects(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBase($game, 0);
+        $game->addActiveEffect($this->moveRestriction($unit->instanceId));
+
+        self::assertSame([], $this->move()->destinations($game, 0, $unit));
+
+        $game->expireActiveEffects(EffectDuration::ThisTurn);
+
+        self::assertNotSame([], $this->move()->destinations($game, 0, $unit), 'rule 317.2.c');
+    }
+
+    /**
+     * **Une restriction n'entre dans AUCUNE somme** — elle ne touche ni la Might ni un mot-clef.
+     *
+     * Les deux boucles du résolveur comparent un `keyword` non nul, donc un effet dont le `keyword`
+     * est `null` n'y correspond jamais : la propriété tient **par construction** et pas par une
+     * garde, et ce test est là pour qu'elle cesse d'être une lecture de code.
+     */
+    public function test_a_move_restriction_changes_neither_might_nor_a_keyword(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0, 0);
+        $layers = new LayersResolver(new DeclaredCharacteristics(['a-unit' => 3]));
+
+        $game->addActiveEffect($this->moveRestriction($unit->instanceId));
+
+        self::assertSame(3, $layers->of($game, $unit), 'rule 477.3 — rien à sommer');
+        self::assertFalse(
+            (new KeywordsResolver(new DeclaredCharacteristics(['a-unit' => 3])))
+                ->has($game, $unit, MoveKeyword::Ganking),
+            'rule 477.2 — aucun mot-clef accordé',
+        );
+    }
+
+    /**
+     * **`ActiveEffect` `#coherence` refuse les combinaisons illisibles**, et les deux qui comptent
+     * ici sont celles qu'un appelant distrait écrirait.
+     */
+    public function test_an_incoherent_restriction_cannot_be_built(): void
+    {
+        // Une permission avec un montant : une grandeur qu'un lecteur pourrait sommer.
+        $this->expectException(\LogicException::class);
+
+        new ActiveEffect(
+            null,
+            'p0:a',
+            EffectLayer::Ability,
+            ModifierOperation::RestrictPermission,
+            1,
+            EffectDuration::ThisTurn,
+            permission: RestrictedPermission::Move,
+        );
+    }
+
+    /** Une opération de restriction SANS permission ne décrit rien — elle lève aussi. */
+    public function test_a_restriction_without_a_permission_cannot_be_built(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new ActiveEffect(
+            null,
+            'p0:a',
+            EffectLayer::Ability,
+            ModifierOperation::RestrictPermission,
+            0,
+            EffectDuration::ThisTurn,
+        );
+    }
+
+    /**
+     * **Le payload traverse un snapshot dans les deux sens**, ce qu'un schéma qui monte doit tenir.
+     *
+     * Et l'autre bord : une clef `permission` **absente** se relit `null`, c'est-à-dire « aucune
+     * unité n'est interdite de Move » — la lecture exacte d'un payload 1.35 (ADR 0049).
+     */
+    public function test_a_restriction_survives_a_round_trip_and_an_absent_key_reads_as_none(): void
+    {
+        $effect = $this->moveRestriction('p0:a');
+        $payload = $effect->jsonSerialize();
+
+        self::assertSame('move', $payload['permission']);
+        self::assertSame(RestrictedPermission::Move, ActiveEffect::fromArray($payload)->permission);
+
+        unset($payload['permission'], $payload['operation']);
+        $payload['operation'] = ModifierOperation::Increase->value;
+        $payload['layer'] = EffectLayer::Arithmetic->value;
+
+        self::assertNull(ActiveEffect::fromArray($payload)->permission, 'un payload 1.35');
+    }
+
+    private function moveRestriction(string $instanceId): ActiveEffect
+    {
+        return new ActiveEffect(
+            null,
+            $instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::RestrictPermission,
+            0,
+            EffectDuration::ThisTurn,
+            permission: RestrictedPermission::Move,
         );
     }
 

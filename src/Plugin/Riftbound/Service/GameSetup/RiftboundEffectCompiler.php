@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
@@ -4430,6 +4431,73 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="restreindre"></a>
+     * **144 / 810.1.c.1** — « *[Stun] it. **They can't move it this turn.*** » (`Vex, Apathetic`).
+     *
+     * C'est la TROISIÈME sorte d'{@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect}, et la
+     * seule qui **retire** un droit. Ce qui la rend lisible sans nouvelle machinerie est qu'elle est
+     * le miroir exact d'une permission déjà écrite : `[Ganking]` ajoute des destinations au Standard
+     * Move et la 810.1.c.1 précise « *It does not restrict or remove options* » — les deux parlent
+     * de la liste de la **144**, que `StandardMove::destinations()` construit en un seul endroit.
+     *
+     * **La `permissionId` est BORNÉE par {@see \App\Plugin\Riftbound\Game\Layers\RestrictedPermission},
+     * pas par une liste locale** — la discipline de `#grant-keyword` : la même énumération dit au
+     * lecteur ce qu'il applique et dit ici ce qu'on peut retirer, donc les deux ne peuvent pas
+     * diverger. Les **six autres** `permissionId` du corpus (`play_cards`, `play_spells`,
+     * `be_countered`, `activate_this_ability` ×2, `chosen_by_enemy_spells`) restent refusées **par
+     * leur nom**, chacune demandant un lecteur que rien n'a écrit.
+     *
+     * **Aucun montant, aucun attribut, aucun mot-clef** : une permission n'est pas une grandeur, et
+     * un nœud qui porterait l'un des trois décrirait deux choses sous une seule.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
+     *
+     * @throws EffectNotCompilable
+     */
+    private function restrictionModifier(
+        array $node,
+        array $bindings,
+        ModifierOperation $operation,
+    ): EffectStep {
+        $named = is_string($node['permissionId'] ?? null) ? $node['permissionId'] : 'none';
+        $permission = RestrictedPermission::tryFrom($named)
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:permission:' . $named,
+            );
+
+        foreach (['attribute', 'grantedKeywordId', 'amount'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'restrict_permission:' . $field,
+                );
+            }
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Ability,
+            $operation,
+            $this->modifierDuration($node),
+            permission: $permission,
+        );
+
+        // `permissionId` quitte la liste des champs NON représentés — c'est précisément celui que
+        // cette branche lit. Le retirer ici plutôt que de la constante garde le refus entier pour
+        // les deux autres branches, qui n'en font toujours rien (`#tout-ou-rien`).
+        $this->assertModifierIsRepresentable($node, array_values(array_filter(
+            self::MODIFIER_UNREPRESENTED_FIELDS,
+            static fn (string $field): bool => $field !== 'permissionId',
+        )));
+
+        // Le montant est `0` et non `null` : une restriction n'a pas de grandeur, et
+        // `ActiveEffect` `#coherence` refuse toute autre valeur — la stance d'un mot-clef
+        // redondant (810.2), pour la même raison.
+        return $this->modifierOn($node, $bindings, $instruction, 0, 'restrict_permission');
+    }
+
+    /**
      * **477.2** — « *give a unit [Assault 2] this turn* » (`#deux-couches`).
      *
      * <a id="grant-keyword"></a>
@@ -4458,6 +4526,10 @@ final readonly class RiftboundEffectCompiler
     private function abilityModifier(array $node, array $bindings = []): EffectStep
     {
         $operation = $this->modifierOperation($node);
+
+        if ($operation === ModifierOperation::RestrictPermission) {
+            return $this->restrictionModifier($node, $bindings, $operation);
+        }
 
         if ($operation !== ModifierOperation::GrantKeyword) {
             throw new EffectNotCompilable(

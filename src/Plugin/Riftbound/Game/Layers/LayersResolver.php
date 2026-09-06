@@ -762,11 +762,11 @@ final readonly class LayersResolver implements UnitMight
                 ModifierOperation::Increase => $bonus >= 0,
                 ModifierOperation::Decrease => $bonus < 0,
                 // 137.1 — un Might Bonus est « *an operator plus an integer* », donc un NOMBRE :
-                // il n'accorde jamais de mot-clef, et il n'est pas non plus lu par la couche
-                // Ability. Un `match` exhaustif plutôt qu'un `default` pour la raison
-                // d'`arithmetic()` : le jour où `ModifierOperation` gagne un quatrième `case`,
-                // c'est ici que l'analyse statique le dira.
-                ModifierOperation::GrantKeyword => false,
+                // il n'accorde jamais de mot-clef et ne retire aucune permission, et il n'est pas
+                // non plus lu par la couche Ability. Un `match` exhaustif plutôt qu'un `default`
+                // pour la raison d'`arithmetic()` : le jour où `ModifierOperation` gagne un `case`,
+                // c'est ici que l'analyse statique le dit — et elle l'a fait, à la task-76.
+                ModifierOperation::GrantKeyword, ModifierOperation::RestrictPermission => false,
             };
 
             if ($applies) {

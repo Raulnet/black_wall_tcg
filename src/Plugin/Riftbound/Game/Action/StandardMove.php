@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -168,6 +169,21 @@ final class StandardMove
         }
 
         if ($unit->isExhausted() || $unit->controllerIndex() !== $seatIndex) {
+            return [];
+        }
+
+        // <a id="la-restriction"></a>
+        // 144 — « *They can't move it this turn* » (`Vex, Apathetic`). C'est le MIROIR de
+        // `gankingDestinations()` plus bas, et la 810.1.c.1 dit pourquoi les deux se lisent ici et
+        // nulle part ailleurs : « *It does not restrict or remove options from the Unit's Standard
+        // Move* » — les deux parlent de CETTE liste. Un Move par EFFET (449) n'est pas concerné, la
+        // carte disant « ***they*** can't move it » : `destinationsByInstruction()` ne lit donc pas
+        // cette restriction, et `#pas-la-144-4` porte déjà le reste du raisonnement.
+        //
+        // La liste rendue VIDE est ce qui retire le geste de l'offre : une unité interdite de Move
+        // n'a aucun `move:`, absent et jamais grisé — « *un geste sans verdict est absent* »
+        // (`.agent/routing.md`), la stance de l'épuisement une ligne plus haut.
+        if ($this->isForbiddenToMove($game, $unit)) {
             return [];
         }
 
@@ -415,6 +431,33 @@ final class StandardMove
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
         return [$unit->instanceId];
+    }
+
+    /**
+     * <a id="interdite-de-move"></a>
+     * **144** — un effet retire-t-il à cette unité le droit de faire un Standard Move ?
+     *
+     * Le lecteur UNIQUE de {@see RestrictedPermission}, et il est ici pour la raison que la
+     * 810.1.c.1 donne en toutes lettres — « *It does not restrict or remove options from the Unit's
+     * Standard Move* » : une permission et une restriction parlent de la **même** liste, donc elles
+     * se lisent au même endroit. Les poser à deux endroits aurait fait deux réponses à tenir
+     * d'accord, dont l'une deviendrait fausse en silence.
+     *
+     * **Un `ActiveEffect` et non un champ de `CardInstance`**, et ce n'est pas un rangement : ce que
+     * la carte pose a une **durée** (« *this turn* »), donc il expire à la 317.2.c avec les autres
+     * effets du tour. Le Stun qui l'accompagne, lui, tombe au **3d** de la 423.1.a.2 : deux durées
+     * qui coïncident aujourd'hui et que deux règles distinctes gouvernent — les confondre ferait
+     * tomber l'une avec l'autre le jour où une carte n'écrirait que l'une des deux.
+     */
+    private function isForbiddenToMove(Boardgame $game, CardInstance $unit): bool
+    {
+        foreach ($game->activeEffectsOn($unit->instanceId) as $effect) {
+            if ($effect->permission === RestrictedPermission::Move) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -606,8 +606,29 @@ final class Boardgame implements \JsonSerializable
      * **La relecture LÈVE sur un événement inconnu** (`EmittedEvent::fromArray()` appelle
      * `GameEvent::from()`), la stance de `SuspensionStage::from()` : un fait qu'un moteur plus
      * récent sait crier ne doit pas disparaître en silence d'un compte de la 383.1.
+     *
+     * La **1.36** (task-76 T2, 2026-09-06) ajoute une clef à `activeEffects` — `permission`, le
+     * droit qu'un effet **RETIRE** ({@see \App\Plugin\Riftbound\Game\Layers\RestrictedPermission}).
+     * Un payload 1.35 se lit donc « *aucune unité n'est interdite de Move* », ce qui est la lecture
+     * **EXACTE** et non un défaut : le compilateur refusait
+     * `modifier:operation:restrict_permission` par son nom, donc rien ne pouvait en poser une.
+     *
+     * **C'est une TROISIÈME sorte d'effet actif**, à côté de l'arithmétique (477.3) et du mot-clef
+     * accordé (477.2), et la seule qui n'entre dans **aucune somme** : ni `signedAmount()` ni la
+     * 807.2 ne la lisent, son unique lecteur étant la liste du Standard Move
+     * (`StandardMove` `#interdite-de-move`). Elle monte la version comme une clef de plus, ce
+     * qu'une valeur de plus dans un champ existant fait déjà (ADR 0023, 0027, 0029, 0033).
+     *
+     * **Elle expire à la 317.2.c et JAMAIS au 3d de la 423.1.a.2**, alors que la carte qui la pose
+     * pose aussi un Stun : deux durées qui coïncident aujourd'hui et que deux règles distinctes
+     * gouvernent. Les confondre ferait tomber l'une avec l'autre le jour où une carte n'écrirait
+     * que l'une des deux — d'où un `ActiveEffect` à durée plutôt qu'un champ de `CardInstance`.
+     *
+     * **La relecture LÈVE sur une valeur inconnue** (`RestrictedPermission::from()`), la stance des
+     * 1.30, 1.31 et 1.34 : un droit qu'un moteur plus récent sait retirer ne doit pas se relire
+     * comme aucun droit retiré.
      */
-    public const SCHEMA_VERSION = '1.35';
+    public const SCHEMA_VERSION = '1.36';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

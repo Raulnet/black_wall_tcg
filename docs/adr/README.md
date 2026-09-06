@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**49 ADR.**
+**50 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -55,3 +55,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0046](0046-schema-1-34-location-en-resolution.md) | 2026-09-05 | acceptée | Schéma Boardgame 1.34 — `suspended.stage` gagne `location`, l'arrêt de la 449.1 |
 | [0047](0047-la-definition-lemporte-sur-la-forme.md) | 2026-09-05 | acceptée | La définition l'emporte sur la forme : un texte qui égale la définition d'un mot-clef EST ce mot-clef |
 | [0048](0048-schema-1-35-le-registre-du-tour.md) | 2026-09-06 | acceptée | Schéma Boardgame 1.35 — `turnLedger`, le registre des faits du tour (383.1.b) |
+| [0049](0049-schema-1-36-la-permission-retiree.md) | 2026-09-06 | acceptée | Schéma Boardgame 1.36 — `permission`, le droit qu'un effet RETIRE (144) |

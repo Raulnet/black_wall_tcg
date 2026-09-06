@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -2958,6 +2959,118 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('grant-cost', [$this->spellEffect($node)]);
 
         $this->assertRefused('grant-cost', EffectCompilationRefusal::UnsupportedNode, 'modifier:grantedCost');
+    }
+
+    /**
+     * <a id="restreindre"></a>
+     * **144 — « *They can't move it this turn* » COMPILE**, et pose la troisième sorte d'effet
+     * actif (`Vex, Apathetic`, unl-150-219).
+     *
+     * Ce que le test tient : la permission est LUE, aucun montant n'est fabriqué, et la durée est
+     * celle que la carte écrit. Un `amount` non nul serait refusé par `ActiveEffect` `#coherence` —
+     * une permission n'est pas une grandeur.
+     */
+    public function test_a_move_restriction_compiles_into_the_third_sort_of_effect(): void
+    {
+        $this->artifact('restrict', [$this->spellEffect($this->restrictPermission('move'))]);
+
+        $compilation = $this->compiler()->compile('restrict');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame(EffectLayer::Ability, $step->effect->layer);
+        self::assertSame(ModifierOperation::RestrictPermission, $step->effect->operation);
+        self::assertSame(RestrictedPermission::Move, $step->effect->permission);
+        self::assertNull($step->effect->keyword, 'une permission n’accorde aucun mot-clef');
+        self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
+        self::assertSame(0, $step->amount, 'une permission n’a pas de grandeur');
+    }
+
+    /**
+     * **Les SIX autres `permissionId` du corpus restent refusées PAR LEUR NOM**, mesurées sur les
+     * artefacts — c'est le mouvement que la task-40 a fait pour `filter:namedConditions` et la
+     * task-29 pour `unsupported_ability: activated`, appliqué à `restrict_permission`.
+     *
+     * Le refus disait `modifier:operation:restrict_permission` pour les sept nœuds à la fois, sans
+     * jamais dire lequel rouvrirait quelle carte.
+     *
+     * @param non-empty-string $permissionId
+     */
+    #[DataProvider('unreadablePermissions')]
+    public function test_the_other_permissions_are_refused_by_their_own_name(string $permissionId): void
+    {
+        $this->artifact('other', [$this->spellEffect($this->restrictPermission($permissionId))]);
+
+        $this->assertRefused(
+            'other',
+            EffectCompilationRefusal::UnsupportedNode,
+            'modifier:permission:' . $permissionId,
+        );
+    }
+
+    /**
+     * Les six autres, relevées une par une sur les 1 180 artefacts.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function unreadablePermissions(): iterable
+    {
+        yield 'play cards' => ['play_cards'];          // `Brynhir Thundersong` (ogn-026-298)
+        yield 'play spells' => ['play_spells'];        // `Lilting Lullaby` (unl-190-219)
+        yield 'be countered' => ['be_countered'];      // `Decree of Rage` (ven-015-166)
+        yield 'activate' => ['activate_this_ability']; // `Hungry Wolf`, `Xerath, Freed`
+        yield 'be chosen' => ['chosen_by_enemy_spells']; // `Twilight Shroud` (ven-031-166)
+        yield 'unknown' => ['none'];                   // un identifiant qu'aucune carte n’écrit
+    }
+
+    /**
+     * **Une restriction ne porte NI montant NI mot-clef NI attribut**, et chacun est refusé à part.
+     *
+     * Un nœud qui porterait l'un des trois décrirait deux choses sous une seule — la stance de
+     * `grant_keyword:attribute:` une branche plus loin.
+     *
+     * @param non-empty-string $field
+     */
+    #[DataProvider('fieldsARestrictionCannotCarry')]
+    public function test_a_restriction_carrying_another_field_is_refused(string $field, mixed $value): void
+    {
+        $node = $this->restrictPermission('move');
+        $node[$field] = $value;
+        $this->artifact('loaded', [$this->spellEffect($node)]);
+
+        $this->assertRefused('loaded', EffectCompilationRefusal::UnsupportedNode, 'restrict_permission:' . $field);
+    }
+
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function fieldsARestrictionCannotCarry(): iterable
+    {
+        yield 'an amount' => ['amount', ['kind' => 'constant', 'amount' => 2]];
+        yield 'a keyword' => ['grantedKeywordId', 'assault'];
+        yield 'an attribute' => ['attribute', 'might'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function restrictPermission(string $permissionId): array
+    {
+        return [
+            'kind' => 'modifier',
+            'layer' => 'ability',
+            'operation' => 'restrict_permission',
+            'attribute' => null,
+            'amount' => null,
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+            'grantedKeywordId' => null,
+            'permissionId' => $permissionId,
+            'target' => $this->targetNode(),
+        ];
     }
 
     /**

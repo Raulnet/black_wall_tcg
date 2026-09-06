@@ -584,6 +584,9 @@ final readonly class EffectExecutor
             // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
             // refuse une combinaison que le résolveur ne saurait pas lire.
             $instruction->keyword,
+            // 144 — la troisième sorte, recopiée comme les deux autres : l'exécuteur ne décide
+            // rien, et `ActiveEffect` `#coherence` refuse une combinaison illisible.
+            $instruction->permission,
         ));
     }
 
