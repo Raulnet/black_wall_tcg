@@ -153,3 +153,183 @@ JS, à dire avant de la faire).
 - **un dixième `AwaitingKind`** (⚖️ n°1 B — la remontée de la 52 reste ouverte au design) ;
 - « *you may discard 1 **and exhaust me** to …* » (Deceiver) — un `cost_gated` composite, la 81 ;
 - tout JS/CSS.
+
+## Livrée — 2026-09-06
+
+Deux tranches, deux commits, plus la mesure. **⚖️ n°1 tenu** (option A, Raulnet du 2026-09-06) :
+aucun dixième `AwaitingKind`, la source `choice` de la task-81 sert les **deux** formes, `cost`
+ABSENTE quand rien n'est dû, `rescost:pay:` renommé `rescost:accept:`, `declines_optional_costs`
+répond aux deux. **Aucun schéma ne monte.**
+
+### ⚠️ Le ⚖️ n°2 du dossier est ÉCARTÉ PAR LA RÈGLE — le seul écart au cadrage
+
+Le dossier tranchait « accepter D'ABORD, désigner ENSUITE ». La **355.12** dit l'inverse, en toutes
+lettres, et le dossier ne la citait pas :
+
+```
+355.12. If a spell specifies that a player *may* perform a Game Action on some number of Game
+        Objects, then all choices are considered targeted and chosen independently of the
+        decision to perform the Game Action.
+```
+
+Les cibles d'un « *you may kill a gear* » sont donc choisies **à la finalisation** avec toutes les
+autres (355.5, 355.8), et seul le oui/non se déplace en résolution (383.3.a.3). Le pas garde son
+RANG — donc sa cible, sa liaison (359.3.e.14) et son entrée dans `targetRequirements()` —, ce qui
+est aussi ce qui rend la tranche **sans schéma** : l'ordre du dossier aurait demandé un arrêt
+`Target` en pleine RÉSOLUTION, c'est-à-dire une neuvième valeur de `SuspensionStage`
+(`onAPendingItem()` répond depuis le `stage` seul et ne peut pas dire deux choses), donc un schéma
+1.39 que la task n'attendait pas.
+
+**Conséquence assumée, écrite dans `.agent/moteur.md`** : une carte dont l'unique « you may » n'a
+aucune cible légale reste **injouable** (355.8). Le moteur offre moins que la règle, jamais plus —
+la direction sûre, et celle que la 355.8 écrit littéralement.
+
+### Ce que la T2 a livré de la réserve de la task-73
+
+Deux des quatre familles de destination dérivée, et **seulement** celles que le moteur peut lire
+sans donnée neuve : « *to here* » (359.3.f.1, la Location de la SOURCE, relue à l'exécution) et
+« *to base* » sur une cible **amie** (740.1.a, une seule lecture de « base »). Les quatre autres
+gardent leur refus par leur nom — `ref:target_binding`, `ref:location_of_binding`,
+`ref:location_of_event_param`, `ref:event_param`, `ref:self_before_move`, et le filtre
+`is_different_location`.
+
+<a id="mesures"></a>
+## Mesures
+
+### Couverture — avant, après T1, après T2
+
+`make effects-coverage`, corpus entier (1 180 cartes) :
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`a5651e58`) | 53 | 301 | 826 |
+| après **T1** | 54 | 305 | 821 |
+| après **T2** | **54** | **308** | **818** |
+
+**HUIT cartes entrent**, somme close et nommée :
+
+| carte | ce qui la retenait | tranche |
+|---|---|---|
+| `Salvage` (ogn-224-298) — *jouable avec effet* | `optional:kill` | T1 |
+| `Disarming Rake` (sfd-032-221) | `optional:kill` | T1 |
+| `Buhru Captain` (sfd-091-221) | `optional:draw` | T1 |
+| `Grim Apothecary` (unl-021-219) | `optional:return` | T1 |
+| `Amateur Recital` (unl-207-219) | `optional:move` | T1 |
+| `The Syren` (ogn-184-298) | `move:to:base:owner:controller` — **aucun « you may »** | T2 |
+| `Blitzcrank, Impassive` (ogn-067-298) | `optional:move` puis `move:to:battlefield:ref:self` | T2 |
+| `Reaver's Row` (ogn-285-298) | les DEUX mécaniques à la fois | T2 |
+
+La dernière quitte `DESIGNATION_HERE_LISTENERS` (les écoutantes de désignation **refusées**) pour
+entrer dans celles qui **compilent** — 18 auditeurs au lieu de 17.
+
+### La somme close des `optional:*` — 51 → 44, et la clef porte la FAMILLE
+
+`unsupported_node: optional:*` comptait **51** cartes sous une seule famille. Il en compte **44**,
+réparties sur **dix-huit** lignes dont la clef est désormais `{famille}:{détail}` : un `play` sans
+handler est un `unsupported_effect`, une enveloppe que sa FORME refuse un `unsupported_node`.
+
+| ligne | cartes |
+|---|---|
+| `unsupported_effect:optional:play` | 12 |
+| `unsupported_effect:optional:move` | 4 |
+| `unsupported_field:optional:reveal` | 4 |
+| `targeting_effect:optional:move` | 3 |
+| `unsupported_node:optional:discard:suspends` | **3** |
+| `targeting_effect:optional:choose` / `:deal_damage` / `:ready` / `:return` | 2 chacune |
+| `unsupported_effect:optional:banish` | 2 |
+| `unsupported_effect:optional:return` / `:sequence` | 1 chacune |
+| `unsupported_field:optional:attach` / `:channel` / `:return` | 1 chacune |
+| `targeting_effect:optional:kill` / `:sequence` | 1 chacune |
+| `unsupported_node:optional:move:suspends` | **1** |
+
+**DEUX lignes refusent l'ENVELOPPE elle-même** (`:sequence` et `:suspends`, 4 cartes), et toutes
+deux pour une raison de **structure** et non de règle : une suspension porte UN rang (schéma 1.15),
+donc un « you may » qui produirait plusieurs pas ne saurait pas combien en sauter, et un « you may »
+dont le pas s'arrête déjà pour sa propre question (une main 422.1.a, une case 449.1) n'a nulle part
+où écrire le second arrêt.
+
+<a id="cpu-83"></a>
+### Les remesures CPU contre CPU
+
+**Paire de référence `Lux Proving Grounds / Garen Proving Grounds`** — 30 parties, graines 1..30 :
+**RIGOUREUSEMENT IDENTIQUE**, graine par graine, à la mesure de la task-86.
+
+| | task-86 (référence courante) | après task-83 |
+|---|---|---|
+| Victoires | 21 / 9 | **21 / 9** |
+| Demi-tours | 17 / 29 / 23.0 / σ 3.6 | **idem** |
+| Pas au total | 14 919 | **14 919** |
+| Cartes jouées | 767 | **767** |
+| Résolutions | 438 | **438** |
+
+Par graine : `22,27,28,28,20,21,26,25,20,17,21,19,25,25,27,19,21,29,19,24,23,19,28,28,26,19,24,23,19,19`
+— le même vecteur des deux côtés. Aucune des deux listes ne porte l'une des huit entrantes, et
+c'est ce que ce zéro dit.
+
+**Seconde paire, choisie pour PORTER les entrantes** — `Best Of Ivern Rqutrecht` (1 `Disarming
+Rake` + 2 en réserve, 1 `Blitzcrank, Impassive`) contre `Vex Champion Deck` (1 `Amateur
+Recital`) :
+
+| | avant (`a5651e58`) | après |
+|---|---|---|
+| Victoires | 14 / 16 | **15 / 15** |
+| Demi-tours | 17 / 43 / 21.2 / σ 4.9 | 17 / 43 / **20.8** / σ 4.9 |
+| Pas au total | 8 738 | **8 758** |
+| Cartes jouées | 303 | **317** |
+| Résolutions | 130 | **131** |
+| `stun` | 5 | **2** |
+| `gain_xp` | 84 | **79** |
+| `kill` / `return` | — | **5 / 5** |
+
+Par graine, avant :
+`23,17,20,21,22,17,18,27,17,17,19,18,22,22,20,19,17,22,27,21,43,17,21,24,22,19,22,24,21,17`
+après :
+`23,19,20,21,22,17,18,21,17,17,19,18,17,22,20,19,17,22,27,21,43,17,21,18,22,19,22,26,21,17`
+— **six graines changent** (2, 8, 13, 14, 24, 28) et une partie change de camp.
+
+<a id="premier-occupant"></a>
+### L'arrêt de la 383.3.a.3 a son PREMIER occupant en partie réelle
+
+`session_decisions` porte **5 lignes `rescost:decline:`**, toutes `declines_optional_costs`, et
+**zéro `rescost:accept:`**. C'est la première fois : la task-81 écrivait « *AUCUNE CARTE DU CORPUS
+N'ATTEINT CET ARRÊT* », et le « you may » nu l'ouvre. Ce que l'aveu coûte reste mesurable dans la
+même table — l'offre porte les deux réponses, donc « il n'avait pas le choix » et « il a choisi de
+ne pas » se distinguent après coup.
+
+**⚠️ ET LE `kill: 5` DE LA COLONNE « effet résolu » N'EST PAS CINQ GEARS MORTS.**
+`RiftboundPlayCardAction::resolve()` écrit dans `detail.steps` les labels de **tous** les pas
+compilés de l'item, pas de ceux qui se sont exécutés — l'imprécision existait déjà pour les
+branches d'un `conditional` et pour une défausse suspendue, et cette task est la première à la
+rendre **visible** : les cinq `kill` sont les cinq `rescost:decline` ci-dessus, donc rien n'est
+mort. Ce n'est **pas** corrigé ici (hors périmètre) et c'est nommé plutôt que tu.
+
+### Les gardes rejoués
+
+`make test` **2 786 tests, 53 270 assertions** (2 775 avant — 11 tests neufs), `make
+test-suites-check` (2 786 = 1 910 + 255 + 499 + 122), `make stan` **0 erreur, baseline
+inchangée**, `make cs-check` **0 fichier**, `make rules-check` **95 tests OK**,
+`make deck-remeasure` **429 valeurs, 0 écart**, `make js` **234 tests**, `make js-e2e`
+**68 parcours** — aucun ne bouge, et **zéro ligne de JS/CSS écrite**.
+
+`docs/rules-citations.md` régénéré : **25 565 → 25 641** citations, **1 340 → 1 341** règles
+distinctes, et les citations vers un numéro **inexistant** restent à **115** — aucune neuve.
+
+### Ce qui reste hors périmètre, inchangé
+
+`play` en résolution (419.3, `optional:play` 12 cartes), `banish` (2), un dixième `AwaitingKind`
+(⚖️ n°1 option B, la remontée de la task-52 reste ouverte au design), le `cost_gated` composite de
+`Deceiver`, les quatre familles de destination LIÉE et le filtre `is_different_location`, le compteur
+`detail.steps` ci-dessus, et tout JS/CSS.
+
+## Journal des .agent
+
+- `.agent/moteur.md` — `#le-cout-en-resolution` réécrit au présent : une question, deux formes, la
+  clef `cost` qui les sépare, `accept`/`decline`, la 355.12 et la conséquence assumée de la 355.8,
+  et les refus nommés. La section perd sa phrase « aucune carte du corpus n'atteint cet arrêt »,
+  qui a cessé d'être vraie.
+- `.agent/routing.md` — la ligne `choice (383.3.a.3)` du tableau `awaiting.detail` (forme servie,
+  `cost` absente pour un « you may » nu), la liste des identifiants composés, et le paragraphe des
+  quatre entrées d'offre sans `instanceId`.
+- `docs/tasks/task-52-les-you-may.md` et `docs/tasks/task-81-les-couts-en-resolution.md` — deux
+  notes datées : la remontée du dixième `kind` est servie sans dixième `kind`, et les identifiants
+  de la 81 sont renommés.

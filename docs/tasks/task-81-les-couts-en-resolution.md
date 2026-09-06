@@ -170,6 +170,15 @@ Trois tranches, trois commits, dans l'ordre du dossier. **Aucun ⚖️ rouvert**
 (`kill:self` seul), n°2 option A (un huitième arrêt), n°3 option A (le paiement depuis les sources),
 le « séquence et non coût » des `:mand` tranché par la 135.2.b.
 
+> **⚠️ RENOMMÉ ET REJOINT LE 2026-09-06 — task-83.** Les deux gestes de cette task sont désormais
+> `rescost:accept:{instance}` et `rescost:decline:{instance}` : le « you may » **NU** (383.3.a.3
+> sans coût) est servi par le MÊME arrêt, le même genre et la même politique, avec la clef `cost`
+> **absente** — donc « payer » aurait été un nom faux pour la moitié des occupants (⚖️ n°1 de la
+> task-83, décision Raulnet, option A). **Et l'arrêt a son PREMIER occupant en partie réelle** : la
+> phrase « *aucune carte du corpus n'atteint cet arrêt* » ci-dessous a cessé d'être vraie, cinq
+> lignes `rescost:decline:` étant consignées sur une paire de mesure —
+> `docs/tasks/task-83-you-may-en-resolution.md#premier-occupant`.
+
 <a id="mesures"></a>
 ## Mesures
 

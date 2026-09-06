@@ -298,6 +298,15 @@ n'entre, après `activated` (task-29), `conditional` (task-35), son `existence`,
 <a id="remontee-dixieme-kind"></a>
 ## REMONTÉE AU DESIGN — le dixième `AwaitingKind` : une confirmation OUI/NON
 
+> **⚠️ SERVIE LE 2026-09-06 SANS DIXIÈME `kind` — task-83, ⚖️ n°1, décision Raulnet (option A).**
+> Le oui/non nu est servi par la source `choice` de la 383.3.a.3 que la task-81 a écrite, avec la
+> clef `cost` **ABSENTE** : ce n'est pas le `{energy: 0, power: []}` que cette section refusait, et
+> l'absence est le vocabulaire de ce dépôt pour « la question ne se pose pas ». Les deux gestes sont
+> `rescost:accept:{instance}` et `rescost:decline:{instance}` — `pay` renommé `accept`, un pas
+> gratuit ne se payant pas. **La décision de cette section tient donc**, et ce qui a changé est ce
+> que la 81 a rendu disponible entre-temps. La remontée reste ouverte au design pour l'option B.
+> Détail et mesures : `docs/tasks/task-83-you-may-en-resolution.md#mesures`.
+
 **Elle est rédigée ici et ne s'implémente pas** (⚖️ n°1 du cadrage : le vocabulaire de §12.12 est
 fermé côté design, et un dixième `kind` est un **amendement de la spécification**, pas une invention
 en passant).
