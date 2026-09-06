@@ -154,3 +154,106 @@ mechanics-backlog` (les trois lignes `burn` bougent, `place_in_zone` ne bouge pa
 - **le look-back de `Forgotten Relic`** ;
 - `Endless Riches` (« *banish your hand and trash* », `banish` sans handler) ;
 - tout JS/CSS.
+
+## Mesures
+
+<a id="mesures"></a>
+**Livrée le 2026-09-06** (branche `worktree-agent-a2ea830f546a08f0b`, trois commits), sur `main`
+à `bb1b9296` (task-76 mergée). Toutes les valeurs ci-dessous ont été **rejouées** dans le
+conteneur ; les chiffres d'entrée que le cadrage annonçait (`46 / 228 / 906`) dataient de la
+task-78, et l'écart est publié tel quel.
+
+### Couverture des effets (`make effects-coverage`)
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| annoncé par le cadrage (après la 78) | 46 | 228 | 906 |
+| **mesuré à l'entrée** (après la 76) | **46** | **238** | **896** |
+| après T1 (le handler) | 46 | **240** | **894** |
+| après T2 (l'événement) | 46 | 240 | 894 |
+
+**T2 ne déplace AUCUN chiffre**, et c'est le résultat de la tranche : `burn` était un `NoProducer`
+qui ne neutralisait **aucune** capacité — les « déclencheurs neutralisés » valent **1**
+(`card_seen_while_looking`) avant comme après. Sa seule écoutante du corpus, `Forgotten Relic`
+(ven-108-166), est une capacité **retardée** que rien ne compile.
+
+<a id="somme-close-6"></a>
+### La somme close des 6 cartes qui butaient sur `unsupported_effect: burn`
+
+| carte | où elle tombe après T1 |
+|---|---|
+| `Minefield` (sfd-212-221) | **n'est plus refusée** — elle compile son `burn 2` |
+| `Shadow Temple` (ven-165-166) | **n'est plus refusée** — elle compile son `burn 3` |
+| `Kennen, Storm of Shuriken` (ven-113-166) | `unsupported_keyword:grant_keyword:flow` |
+| `Kennen, Storm of Shuriken` (ven-113a-166) | `unsupported_keyword:grant_keyword:flow` |
+| `Death Mark` (ven-144-166) | `unsupported_node:create_token:no_corpus_card:Shadow Clone` |
+| `Forgotten Relic` (ven-108-166) | `unsupported_node:delayed_ability` |
+
+**6 = 2 + 2 + 2**, et les colonnes le confirment : `unsupported_effect` 46 → 40 (−6),
+`unsupported_keyword` 25 → 27 (+2), `unsupported_node` 267 → 269 (+2), refusées 896 → 894 (−2).
+
+**`Forgotten Relic` ne se ferme PAS avec la task-80**, et le cadrage demandait de le dire : son
+« *when you burn a unit **this way*** » est une capacité **retardée** (aucun handler, le premier
+refus), qui porte **ensuite** un `filters: matches_filter` sur `event_param: card` (la famille de
+la 80), et **enfin** un look-back sur la Might de la carte brûlée (359.3.e.13). Trois travaux,
+dans cet ordre, et le premier n'est pas celui de la 80.
+
+### Backlog des mécaniques (`make mechanics-backlog GAME=riftbound`)
+
+| ligne | avant | après |
+|---|---|---|
+| `unsupported_effect:burn` | 6 cartes / 4 première / 2 seule | **la ligne a disparu** |
+| `effect:burn` | 9 nœuds au corpus, 6 / 4 / 2 | **la ligne a disparu** |
+| `event:burn` | `no_producer`, règle 440 | **la ligne a disparu** |
+| `effect:burn_out` | 0 nœud, 0 / 0 / 0 | inchangée (0 nœud, elle reste) |
+| `unsupported_node:cost_gated:optional:burn` | 1 / 1 / 0 | inchangée — c'est la task-81 |
+| `unsupported_effect:place_in_zone` | 2 / 2 / 3 | **inchangée**, comme le cadrage le demandait |
+
+<a id="cpu-79"></a>
+### Remesure CPU contre CPU (`riftbound:game:measure`, 30 parties, graines 1..30)
+
+**Paire de référence — `Lux Proving Grounds / Garen Proving Grounds`, IDENTIQUE graine par
+graine** : 24-6, 12 645 pas, 23,7 demi-tours (σ 4,9), 30/30 terminées, mêmes effets résolus
+(`deal_damage` 96, `draw` 185, `kill` 51, `modifier:might:increase:this_turn` 19), et la même suite
+de 30 longueurs. Aucune des deux listes ne porte de Burn.
+
+**Paire qui BRÛLE — `Zed Champion Deck / Endless Jinx`** (la première porte `Shadow Temple` en
+Battlefield, la seconde `Minefield`) :
+
+| | avant | après |
+|---|---|---|
+| Victoires | 16 / 14 | **17 / 13** |
+| Pas au total | 11 603 | 11 650 |
+| Demi-tours (min/max/moy/σ) | 17 / 48 / 24,2 / σ 6,7 | 17 / 46 / **23,7** / σ 6,6 |
+| Résolutions | 465 | **501** |
+| `burn` résolus | — | **30** |
+| Terminées | 30/30 | 30/30 |
+
+**Les trente Burn sont trente `Shadow Temple`** (« *When you hold here, [Burn 3]* », 469.2 émettant
+`held`), et **aucun `Minefield`** : mesuré sur les snapshots, les 30 transferts deck → trash sont
+tous de taille **3**. **90 cartes brûlées** en 30 parties, soit 3 par partie — le deck de 40 perd
+donc 7,5 % de sa hauteur sur une partie de ~24 demi-tours, ce qui n'est pas assez pour le vider.
+
+**UN Burn Out déclenché par un Burn sur 30 parties** (session 109, rang 616), et il ne finit rien :
+il porte le siège adverse à **7** points, un de moins que le Victory Score, et la partie est ensuite
+**gagnée par le siège qui brûlait**. **Aucune partie ne se termine par la 431.3.c.1 sur un Burn** ;
+les 30 se concluent par les points de la 469, et le compteur « Burn Out » de la commande reste à
+**0** — il ne compte que ceux d'une **pioche** (`detail.burnOuts`), ce qu'il faut lire avant d'en
+conclure qu'aucun n'a eu lieu.
+
+**Écart nommé** : « combien de Burn Out un Burn a déclenchés » n'est **pas** lisible dans le journal
+d'une partie — le `detail` d'une résolution porte les identifiants d'effet exécutés, jamais ce que
+chacun a produit —, donc le chiffre ci-dessus a été dérivé des **snapshots** (un pas où le deck
+grandit, le trash se vide et l'adversaire gagne un point). Ce qui le rendrait direct est un champ de
+plus dans `detail`, c'est-à-dire une seconde structure à tenir d'accord : non écrit.
+
+## Journal des .agent
+
+- **`.agent/moteur.md`** — § « Ce que l'OFFRE porte » gagne `#le-burn` (la 440 écrite, la 440.4 et
+  son Burn Out, la borne naturelle de la boucle, le cri par acte, « qui brûle ») ; le paragraphe des
+  **déclencheurs neutralisés** est réécrit : **deux** handlers ont laissé le compteur à 1, et `burn`
+  est le premier `NoProducer` levé **sans qu'un seul chiffre de la couverture bouge**.
+- **`EffectDictionary.json`** — la description de `burn` cite désormais la **440.4** et son renvoi à
+  la 431, ce qu'elle ne faisait pas.
+- **Aucun schéma ne monte** : rien n'est stocké, les cartes changent de zone et la zone était déjà
+  sérialisée. `Boardgame::SCHEMA_VERSION` reste **1.36**.

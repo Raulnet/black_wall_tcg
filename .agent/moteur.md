@@ -334,6 +334,27 @@ cartes qu'aucune main ne tient : un Battlefield, une Legend (107.4.d), un **toke
 jamais passer par une main — le montage les a posés —, donc le garde n'est pas
 `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
 
+<a id="le-burn"></a>
+**LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT** (task-79) : les N cartes du dessus du
+Main Deck vont au Trash de leur propriétaire (440.1, 127.1) et la 440.4 est la 431.1.b — brûler ce
+qu'on peut, `BurnOut::forPlayer()` (431.2.b recycle le Trash **entier**, y compris ce qu'on vient
+d'y mettre ; 431.2.c donne un point), puis achever depuis le deck reconstitué. Un « *Burn 3* » sur
+un deck de deux laisse donc **une** carte au Trash, et c'est le règlement qui le veut.
+
+**Sa boucle est bornée par `amount`, et cette borne est NATURELLE** — un Burn Out ne s'obtient qu'en
+devant une carte —, là où `TurnDraw` n'a aucune borne de ce genre et se donne le Victory Score plus
+un en **levant** au-delà. Un deck **et** un trash vides (431.3) atteignent simplement la borne, et
+« *as many as possible* » vaut alors zéro.
+
+**Le fait est crié UNE fois par ACTE** (440.1.a, `GameEvent::Burn` — le vingt-cinquième émetteur),
+source `null` et cartes brûlées en participants, la forme du Reveal : la 440.2 décrit **une** action
+qui déplace X cartes. Un Burn Out au milieu ne coupe pas l'acte en deux. **`burn_out` n'a toujours
+aucun `case`** — aucune carte du corpus ne l'écoute.
+
+**QUI brûle est le contrôleur de la résolution** (411). « *Choose a player. **They** [Burn 1]* »
+(`Blade Twirler`, ven-002-166) demanderait une désignation de **joueur**, qu'aucun effet de ce
+moteur ne sait poser : la carte reste refusée au-dessus.
+
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
 `TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **deux** valeurs,
@@ -503,9 +524,12 @@ moteur qui le porte** : le jour où un émetteur ou un handler naît, ces cartes
 et la liste jouable raccourcit. **C'est le seul chiffre de ce dossier dont une remontée soit une
 bonne nouvelle.**
 
-**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et le handler `reveal` (424) l'a laissé
-**là où il était** — l'inverse exact du `stun` ci-dessous : ses deux écoutantes butent ailleurs (une
-`replacement`, et une qui écoute depuis le Main Deck), donc elles ne le faisaient pas monter. Sa
+**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et **deux** handlers l'ont laissé **là où il
+était** — `reveal` (424) et `burn` (440), l'inverse exact du `stun` ci-dessous. Le premier a deux
+écoutantes qui butent ailleurs (une `replacement`, et une qui écoute depuis le Main Deck) ; le
+second n'en neutralisait **aucune**, sa seule écoutante du corpus (`Forgotten Relic`, ven-108-166)
+étant une capacité **retardée** que rien ne compile. Un `NoProducer` peut donc être levé sans qu'un
+seul chiffre de la couverture bouge, et c'est ce que la task-79 a mesuré. Sa
 descente de **7 à 1** est la
 démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (423) fait exister le
 fait, donc `unit_stunned` a quitté `UnemittedEvent` et les **six** capacités qu'il neutralisait ont

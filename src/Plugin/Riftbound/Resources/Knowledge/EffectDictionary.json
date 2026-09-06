@@ -975,7 +975,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move X cards from the top of a player's Main Deck to their trash. Distinct from Burn Out. See 440. Burn."
+            "description": "Move X cards from the top of a player's Main Deck to their trash. Distinct from Burn Out. If instructed to burn more cards than the deck holds, the player burns that many, burns out, and then burns the rest (440.4, see 431. Burn Out). See 440. Burn."
         },
         {
             "id": "gain_control",
