@@ -184,6 +184,9 @@ final readonly class EffectStep
      * @param bool $optional 383.3.a.3 — le pas est enveloppé d'un « *you may* » écrit plus loin dans
      *                       l'effet, donc son exécution se DÉCIDE à la résolution — voir
      *                       `#le-you-may-est-un-drapeau`
+     * @param bool $movesToSourceLocation 359.3.f.1 — sur un `move` seulement : la destination est
+     *                                    « *ici* », c'est-à-dire la Location de la SOURCE, relue à
+     *                                    l'exécution — voir `#la-destination-se-derive`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -199,8 +202,30 @@ final readonly class EffectStep
         public bool $attachesChosen = false,
         public bool $choosesLocation = false,
         public bool $optional = false,
+        public bool $movesToSourceLocation = false,
     ) {
         $this->assertCoherent();
+    }
+
+    /**
+     * <a id="la-destination-se-derive"></a>
+     * **359.3.f.1 — la destination d'un « *move … to here* » se RELIT, elle ne voyage pas.**
+     *
+     * ```
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
+     * ```
+     *
+     * C'est le régime de `moveToBase()` appliqué à la seconde destination dérivée : ce qui est
+     * stocké est **qu'**il faut la relire, jamais laquelle — la source peut avoir bougé entre la
+     * finalisation et la résolution, et c'est son lieu du **moment de l'exécution** que la règle
+     * nomme. Une source qui n'est à aucune Location du Board (446.1) fait donc laisser tomber
+     * l'instruction (359.3.e.5), comme partout ici.
+     *
+     * **Ce n'est PAS `$choosesLocation`** : personne ne demande rien, la carte a écrit où.
+     */
+    public function derivesDestinationFromSource(): bool
+    {
+        return $this->movesToSourceLocation;
     }
 
     /**

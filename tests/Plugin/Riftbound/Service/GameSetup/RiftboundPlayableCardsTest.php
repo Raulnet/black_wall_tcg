@@ -193,6 +193,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // déjà, seul le handler manquait.
         'ogn-238-298',
         'ogn-238a-298',
+        // 383.3.a.3 / 740.1.a (task-83) — `Reaver's Row` : « *When you defend here, you may move a
+        // friendly unit here to base* ». Son « you may » compile en pas MARQUÉ et sa destination se
+        // dérive de la cible AMIE, donc la carte cesse d'être refusée et son écoute de la
+        // désignation ENTRE. Elle quitte du même coup `DESIGNATION_HERE_LISTENERS`.
+        'ogn-285-298',
         'sfd-016-221',
         // 355.10.d — `Draven, Vanquisher` ×2 : « *when I attack or defend, you may pay [Fury]. If
         // you do, give **me** +2 [M] this turn* ». Son « you may » est le coût en ressources de la
@@ -235,7 +240,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Task-58 : son `choose` COMPILE désormais (355.5), donc elle est refusée PLUS PROFOND —
         // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
-        'ogn-285-298' => 'unsupported_effect:optional:move',  // Reaver's Row — « you may move a friendly unit »
         // Task-72 T2 : son `reveal` COMPILE désormais (424), donc elle est refusée PLUS PROFOND —
         // sur le `conditional` qui lit ce que la révélation a montré. Le motif change, le camp non.
         'sfd-215-221' => 'unsupported_node:conditional:matches_filter', // Ravenbloom Conservatory
@@ -658,7 +662,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-088-298', 'ogn-091-298', 'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
         'ogn-114-298', 'ogn-117-298', 'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298',
         'ogn-131-298',
-        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298',
+        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
+        // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
+        // siège, donc « base » n'a qu'une lecture et la destination se dérive.
+        'ogn-184-298',
+        'ogn-185-298',
         'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-006-024',
         'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221',
         'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221', 'sfd-063-221', 'sfd-064-221',
@@ -777,7 +786,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298', 'ogn-117-298',
         'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298', 'ogn-135-298',
         'ogn-139-298',
-        'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298', 'ogn-191-298',
+        'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-184-298', 'ogn-185-298', 'ogn-191-298',
         'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-022-024', 'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
@@ -1674,7 +1683,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * L'enveloppe compile désormais en **pas MARQUÉ** dont l'exécution se décide en résolution, donc
      * ce que ce tableau compte a changé de nature : ce ne sont plus des « you may » refusés, ce sont
      * des `optional` dont le CONTENU (ou, pour deux lignes, la FORME) reste hors du moteur. Le
-     * compte tombe de **51 à 46**, et les cinq cartes qui sortent ENTRENT.
+     * compte tombe de **51 à 44** sur les deux tranches, et les sept cartes qui sortent ENTRENT.
      *
      * **La clef porte la FAMILLE** : un `play` sans handler est un `unsupported_effect`, une
      * enveloppe qui produirait deux arrêts un `unsupported_node`. Ne compter qu'une famille en
@@ -1731,7 +1740,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:return' => 2,
             'targeting_effect:optional:sequence' => 1,
             'unsupported_effect:optional:banish' => 2,
-            'unsupported_effect:optional:move' => 6,
+            // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
+            // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
+            // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
+            // `Reaver's Row` cessent de buter là.
+            'unsupported_effect:optional:move' => 4,
             // `play` en résolution (419.3) — le chantier voisin, nommé hors périmètre par la 83.
             'unsupported_effect:optional:play' => 12,
             'unsupported_effect:optional:return' => 1,
@@ -1752,7 +1765,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
         // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
         // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
-        self::assertSame(46, $counted, 'la somme est CLOSE : 51 cartes avant la task-83, 46 après');
+        self::assertSame(44, $counted, 'la somme est CLOSE : 51 cartes avant la task-83, 44 après ses deux tranches');
     }
 
     /**

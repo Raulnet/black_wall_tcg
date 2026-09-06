@@ -44,6 +44,18 @@ final readonly class MoveZoneShape
         public bool $choosesLocation = false,
         public bool $fromBattlefield = false,
         public bool $fromSourceLocation = false,
+        /**
+         * **359.3.f.1 — la DESTINATION est « ici », c'est-à-dire la Location de la source**
+         * (task-83 T2), et c'est le seul des quatre champs qui décrive où l'objet VA plutôt que
+         * d'où il vient ou s'il faut demander.
+         *
+         * Le pendant exact de `$fromSourceLocation` lu dans l'autre sens, et la même règle le
+         * définit : « *here* » désigne la Location de la source de l'effet. Il n'atterrit donc pas
+         * sur la cible mais sur le pas ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+         * `#la-destination-se-derive`), parce que ce n'est pas une restriction — c'est où l'unité
+         * finit.
+         */
+        public bool $toSourceLocation = false,
     ) {
     }
 

@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **340.1 / 359.3.d** — exécuter les effets de jeu d'un Chain Item qui résout. Le no-op que
@@ -547,11 +548,20 @@ final readonly class EffectExecutor
             // 449 — la forme DÉRIVÉE seulement : `execute()` s'arrête avant ce pas quand la carte
             // ne dit pas où (`#suspendre`), et c'est `moveToChosenLocation()` que la réponse
             // appelle. Le refus est bruyant plutôt que muet, la stance du `Predict` ci-dessus.
-            ExecutableEffect::Move => $step->choosesLocation
-                ? throw new \LogicException(
+            ExecutableEffect::Move => match (true) {
+                $step->choosesLocation => throw new \LogicException(
                     'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
-                )
-                : $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+                ),
+                // 359.3.f.1 — « *to here* » : la seconde destination DÉRIVÉE, relue sur la source
+                // au moment de l'exécution (`#ici-est-la-destination`).
+                $step->derivesDestinationFromSource() => $this->moveToSourceLocation(
+                    $game,
+                    $step,
+                    $chosen,
+                    $sourceInstanceId,
+                ),
+                default => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+            },
 
             // 439 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
             // ici que le geste : `$step->token` ne peut pas être nul, `EffectStep::assertCoherent()`
@@ -1018,6 +1028,50 @@ final readonly class EffectExecutor
         if ($card !== null) {
             $this->standardMove->byInstruction($game, $card, PlayLocation::base());
         }
+    }
+
+    /**
+     * <a id="ici-est-la-destination"></a>
+     * **359.3.f.1 — « *move an enemy unit **to here*** » : la destination est la Location de la
+     * SOURCE**, relue au moment de l'exécution (task-83 T2).
+     *
+     * ```
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
+     * ```
+     *
+     * Le troisième jumeau de `moveToBase()`, et il passe par le **même** `byInstruction()` :
+     * Contested (450), le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont
+     * gratuits pour les trois (`StandardMove` `#la-meme-machinerie`). Ce qui change est d'où vient
+     * la `PlayLocation` — la Base de l'objet déplacé là-bas, une case NOMMÉE dans la 449.1, la
+     * Location de la source ici.
+     *
+     * **Elle se relit et ne voyage pas** : la source peut avoir bougé entre la finalisation et la
+     * résolution, et c'est son lieu de MAINTENANT que la règle nomme
+     * ({@see EffectStep} `#la-destination-se-derive`).
+     *
+     * **Une source qui n'est à aucun Battlefield fait laisser tomber l'instruction** (359.3.e.5),
+     * et c'est la seule lecture sûre : `PlayLocation` ne sait nommer que « la Base » sans dire
+     * DE QUI (355.2.a), donc une source à une Base rendrait « la Base de l'objet déplacé » — un
+     * lieu que la carte n'a pas écrit. Aucune des quatre cartes du corpus n'y tombe : les trois
+     * qui compilent déclenchent sur un fait de Battlefield.
+     */
+    private function moveToSourceLocation(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+        $here = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
+
+        if ($card === null
+            || $here === null
+            || !str_starts_with($here, ZoneId::Battlefield->value . ':')
+        ) {
+            return;
+        }
+
+        $this->standardMove->byInstruction($game, $card, PlayLocation::fromId($here));
     }
 
     /**

@@ -4334,6 +4334,7 @@ final readonly class RiftboundEffectCompiler
             $step->attachesChosen,
             $step->choosesLocation,
             true,
+            $step->movesToSourceLocation,
         );
     }
 
@@ -6031,6 +6032,9 @@ final readonly class RiftboundEffectCompiler
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
             choosesLocation: $zones->choosesLocation,
+            // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
+            // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
+            movesToSourceLocation: $zones->toSourceLocation,
         );
     }
 
@@ -6482,6 +6486,19 @@ final readonly class RiftboundEffectCompiler
         $zoneId = is_string($to['zoneId'] ?? null) ? $to['zoneId'] : 'malformed';
         $expected = $effect === ExecutableEffect::Return ? 'hand' : 'base';
 
+        // 359.3.f.1 — « *move an enemy unit **to here*** » : la destination est la Location de la
+        // SOURCE, lue à l'exécution (`#ici-est-une-destination`). C'est la même règle que
+        // `fromSourceLocation` dans l'autre sens, et un `return` n'y a pas droit — une main n'est
+        // pas une case du Board (124.1).
+        if ($effect === ExecutableEffect::Move && $zoneId === self::BATTLEFIELD_ZONE && $this->toHere($to)) {
+            return new MoveZoneShape(
+                false,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                toSourceLocation: true,
+            );
+        }
+
         if ($zoneId !== $expected) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
@@ -6495,7 +6512,18 @@ final readonly class RiftboundEffectCompiler
 
         // 141.1.a.1 — quand l'instruction nomme sa propre source, « son contrôleur » et « le
         // contrôleur de la capacité » sont le MÊME siège, donc `role: controller` y est exact.
-        if ($onSource && $role === 'controller') {
+        //
+        // <a id="a-base-est-la-sienne"></a>
+        // **740.1.a — et c'est vrai une seconde fois quand la cible est AMIE** (task-83 T2) :
+        // « *move a friendly unit here **to base*** » ne nomme aucun possesseur, et le contrôleur
+        // de l'unité déplacée EST celui de la capacité. Les deux lectures de « base » coïncident
+        // donc, et l'exécution passe par le même `PlayLocation::base()` que la forme liée — qui
+        // dépose l'objet à la Base de SON contrôleur, jamais à celle d'un autre.
+        //
+        // Un `role: controller` sur une cible **ennemie** resterait faux (« *to their base* »
+        // s'écrit `controller_of_binding`, que le corpus emploie), donc la garde lit le filtre au
+        // lieu de croire le rôle.
+        if (($onSource || $this->movesAFriendlyTarget($node)) && $role === 'controller') {
             return new MoveZoneShape(false, $origin->fromBattlefield, $origin->fromSourceLocation);
         }
 
@@ -6524,6 +6552,66 @@ final readonly class RiftboundEffectCompiler
      * Un `fromZone` absent ne restreint rien, ce qui est le cas de tous les nœuds hors des quatre
      * `move` mesurés. Un `return` n'en porte aucun au corpus, et n'en portera pas : la 124.1 renvoie
      * dans une main, d'où l'objet vient rarement.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    /**
+     * <a id="ici-est-une-destination"></a>
+     * **359.3.f.1 — le `toZone` dit-il « *here* » ?** (task-83 T2)
+     *
+     * ```
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
+     * ```
+     *
+     * La forme lue est **exactement** celle que `assertOriginShape()` lit dans l'autre sens :
+     * `location.reference.role: self`, sans liaison et sans filtre. Les deux autres formes que le
+     * corpus écrit à cette place — `location_of_event_param`, `event_param`, `target_binding` —
+     * gardent leur refus par leur nom (`#la-destination-liee`) : elles nomment un lieu que la
+     * source ne détermine pas.
+     *
+     * **Un `bindingId` ou un `filter` REFUSENT**, et l'ordre compte : un `location` qui porte l'un
+     * des deux décrit une case **choisie** (449.1) ou **restreinte**, pas la Location de la source
+     * — l'accepter ici enverrait l'unité ailleurs que là où la carte le dit.
+     *
+     * @param array<string, mixed> $to
+     */
+    private function toHere(array $to): bool
+    {
+        $location = $to['location'] ?? null;
+
+        if (!is_array($location)
+            || ($location['bindingId'] ?? null) !== null
+            || ($location['filter'] ?? []) !== []
+        ) {
+            return false;
+        }
+
+        $reference = $location['reference'] ?? null;
+
+        return is_array($reference) && ($reference['role'] ?? null) === 'self';
+    }
+
+    /**
+     * **740.1.a — l'objet déplacé est-il DÉCRIT comme ami ?** (task-83 T2, `#a-base-est-la-sienne`)
+     *
+     * Lu sur le **filtre de la cible** et jamais sur le rôle du possesseur : c'est le filtre qui
+     * dit que le contrôleur de l'unité et celui de la capacité sont le même siège, donc que « base »
+     * n'a qu'une lecture.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function movesAFriendlyTarget(array $node): bool
+    {
+        $target = $node['target'] ?? null;
+        $filter = is_array($target) ? ($target['filter'] ?? null) : null;
+
+        return is_array($filter) && ($filter['controller'] ?? null) === 'friendly';
+    }
+
+    /**
+     * **355.10.b / 359.3.f.1 — ce que le `fromZone` RESTREINT** (`#fromzone-restreint-la-cible`).
      *
      * @param array<string, mixed> $node
      *

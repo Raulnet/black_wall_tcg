@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
@@ -1095,6 +1096,67 @@ final class EffectExecutorTest extends TestCase
             $affected ?? new DeclaredAffectedObjects(),
             new Ready(),
         );
+    }
+
+    /**
+     * **359.3.f.1 — « *move an enemy unit to here* » envoie l'unité à la Location de la SOURCE**
+     * (task-83 T2), lue au moment de l'exécution.
+     */
+    public function test_a_move_to_here_sends_the_unit_to_the_source_location(): void
+    {
+        $game = $this->board();
+
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'ogn-266-298', 0, 0, ZoneId::BattlefieldZone)),
+            new Battlefield(new CardInstance('bf:1', 'ogn-266-298', 1, 1, ZoneId::BattlefieldZone)),
+        ]);
+
+        $source = new CardInstance('p0:src', 'ogn-067-298', 0, 0, ZoneId::Battlefield);
+        $game->battlefields()[1]->units->add($source);
+
+        $moved = $this->onBoard($game, 1);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::Move,
+                targetInstanceId: $moved->instanceId,
+                movesToSourceLocation: true,
+            )]),
+            [],
+            0,
+            $source->instanceId,
+        );
+
+        self::assertSame('battlefield:1', $game->locationOf($moved->instanceId), '359.3.f.1 — « ici »');
+    }
+
+    /**
+     * **359.3.e.5 — une source qui n'est à aucun Battlefield fait laisser tomber l'instruction**,
+     * `PlayLocation` ne sachant nommer que « la Base » sans dire de qui (355.2.a).
+     */
+    public function test_a_move_to_here_is_ignored_when_the_source_is_at_no_battlefield(): void
+    {
+        $game = $this->board();
+
+        $source = $this->onBoard($game, 0);
+        $moved = $this->onBoard($game, 1);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::Move,
+                targetInstanceId: $moved->instanceId,
+                movesToSourceLocation: true,
+            )]),
+            [],
+            0,
+            $source->instanceId,
+        );
+
+        self::assertSame('base:1', $game->locationOf($moved->instanceId), '359.3.e.5 — rien n’a bougé');
     }
 
     private function board(): Boardgame

@@ -4148,6 +4148,69 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **359.3.f.1 — « *move an enemy unit to here* » : la destination est la Location de la
+     * SOURCE** (task-83 T2), et le pas dit qu'il faudra la relire.
+     */
+    public function test_a_move_to_here_derives_its_destination_from_the_source(): void
+    {
+        $move = $this->action('move', null);
+        $move['target'] = self::filteredTarget();
+        $move['toZone'] = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'self'],
+            ],
+        ];
+
+        $this->artifact('movehere', [$this->spellEffect($move)]);
+
+        $effect = $this->compiler()->compile('movehere')->effect;
+
+        self::assertNotNull($effect);
+        self::assertTrue($effect->steps[0]->derivesDestinationFromSource(), '359.3.f.1 — « ici »');
+        self::assertFalse($effect->steps[0]->choosesLocation, '449.1 — personne n’est interrogé');
+    }
+
+    /**
+     * **740.1.a — « *move a friendly unit … to base* » se dérive**, le contrôleur de l'unité amie
+     * et celui de la capacité étant le même siège (task-83 T2, `#a-base-est-la-sienne`).
+     *
+     * **Et une cible qui n'est PAS amie garde son refus** : « base » y aurait deux lectures, et le
+     * corpus écrit `controller_of_binding` quand il veut nommer celle de l'objet déplacé.
+     */
+    public function test_a_move_to_base_derives_only_when_the_moved_unit_is_friendly(): void
+    {
+        $friendly = $this->action('move', null);
+        $friendly['target'] = self::filteredTarget();
+        $friendly['target']['filter'] = ['cardTypeIds' => ['unit'], 'controller' => 'friendly'];
+        $friendly['toZone'] = ['zoneId' => 'base', 'owner' => ['role' => 'controller']];
+
+        $this->artifact('movebase', [$this->spellEffect($friendly)]);
+
+        $effect = $this->compiler()->compile('movebase')->effect;
+
+        self::assertNotNull($effect, '740.1.a — une seule lecture de « base »');
+        self::assertFalse($effect->steps[0]->derivesDestinationFromSource());
+
+        $enemy = $friendly;
+        $enemy['target']['filter'] = ['cardTypeIds' => ['unit'], 'controller' => 'enemy'];
+
+        $this->artifact('movebaseenemy', [$this->spellEffect($enemy)]);
+
+        $this->assertRefused(
+            'movebaseenemy',
+            EffectCompilationRefusal::UnsupportedEffect,
+            'move:to:base:owner:controller',
+        );
+    }
+
+    /**
      * **383.3.a.3 — un « *you may* » NU compile en pas MARQUÉ** (task-83), au rang qu'il occupe.
      *
      * Ce que le test tient est la **structure** : un rang, pas deux, et le drapeau posé sur lui.
