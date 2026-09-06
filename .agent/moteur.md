@@ -376,10 +376,11 @@ préfixe. Les trois voisins du vocabulaire — `is_buffed` (704), `is_empowered`
 (179) — ont d'autres lecteurs déjà écrits, n'occupent aucun filtre de cible, et restent refusés
 **par leur nom**.
 
-**Le SUJET d'un déclenchement ne le lit pas**, et le motif n'est pas un manque de code : la 124.1
-fait tomber `stunned` au changement de zone, donc une unité tuée arrive au Trash **sans** son
-statut et le *look-back* de la 808.1.d.3 n'a rien à lire. Son unique occupant (`Solari Shrine`)
-bute de toute façon plus haut, sur `unsupported_trigger:filter.controller`.
+**Le SUJET d'un déclenchement les lit AUSSI depuis la task-80** ({@see SubjectCondition}, qui
+délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : la 124.1 fait tomber
+`stunned` au changement de zone, donc une unité tuée arrive au Trash **sans** son statut et la
+808.1.d.3 n'a rien à lire. Le refus le dit par son nom (`#le-sujet-est-un-objet`), et l'unique
+occupant du corpus (`Solari Shrine`) n'écoute que `permanent_killed`.
 
 <a id="la-permission-retiree"></a>
 **UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect`** (schéma 1.36,
@@ -559,6 +560,48 @@ rapports. Le récit et sa mesure : [task-04](../docs/tasks/task-04-effets-et-tri
 quatre champs y reste, et reste tarifé dans `report-gaps`
 (`TriggerClauseParser::subjectRestriction`). Consommer sans représenter est pire que laisser
 visible, et la task-71 a ajouté des champs sans jamais retirer cette porte.
+
+<a id="le-sujet-est-un-objet"></a>
+**LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI** (task-80). « *When a friendly
+unit dies* » ne nomme aucun joueur : ce qui déclenche est un **objet**, et « friendly » se lit
+relativement à la **source** (740.1.a) et non au siège dont l'action a produit le fait — une unité
+amie peut mourir de l'action d'un adversaire. Quatre lectures entrent, toutes par le prédicat d'une
+**cible** (`#jamais-deux-listes`) :
+
+| Ce que le sujet porte | Lu par | Refusé quand |
+|---|---|---|
+| **aucun rôle** (`reference` redit le sujet) | `MATCHABLE_ROLES` gagne `none` **nommément** | la référence dit **plus** que le sujet (`role:none:reference_differs`) ; une enveloppe nichée qui restreint est `role:nested` |
+| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate`, `any_player` et `each_player` restent dehors, ils demandent QUI est allié) |
+| `filter.controller` | `TargetController::admits()`, relativement à la source | une troisième valeur, par son nom |
+| `filter.excludes` | le participant ≠ la source (« *another* ») | toute forme autre que `{role: self}` |
+| `filters[]: matches_filter` | **comme un filtre de sujet** — c'est la même phrase écrite par une grammaire d'avant la 71 | un `of.role` autre qu'`event_param`, un `eventParam` hors `card`/`unit`, ou un filtre qui **contredit** le sujet |
+
+**`filter.namedConditions` — ce que le COUPLE (prédicat, événement) décide.** `SubjectCondition`
+porte les quatre prédicats lisibles et **délègue** à `TargetState` les deux que la task-76 a écrits,
+plutôt que d'élargir le vocabulaire d'une cible. Mais un état que le **changement de zone** fait
+tomber n'est pas lisible au *look-back* : `CardInstance::moveTo()` remet `buffed` (705) et `stunned`
+(124.1) à zéro, et le détecteur regarde **après** le Cleanup, donc sur un `permanent_killed` le
+prédicat répondrait `false` par construction et la capacité ne partirait **jamais** — ce que
+`#grain-action` interdit. Le refus porte son nom (`:looks_back`), et ce qui le débloquerait est un
+**instantané des attributs dans `EmittedEvent`**, c'est-à-dire une montée de schéma. Le contrôleur,
+lui, **survit** (189), et c'est ce qui rend `filter.controller` lisible là où aucun état binaire ne
+l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, le second doublant
+`location`.
+
+**UN ÉVÉNEMENT À PLUSIEURS OBJETS FAIT PARTIR LA CAPACITÉ UNE FOIS PAR OBJET** qui satisfait le
+filtre (383.1, ⚖️ n°1 de la task-80) — trois morts sont trois faits. La population lue est celle
+qu'`EmittedEvent::concerns()` interroge déjà, source **et** participants (`#participants`), donc
+`self` et `filtered` ne répondent pas sur deux plateaux. **Zéro occupant au corpus**, mesuré : aucun
+sujet filtré n'écoute un événement à participants, et un `permanent_killed` est crié **par unité**.
+
+<a id="le-plafond-dordre"></a>
+**⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT** : `Ravenbloom Student` devenant exécutable,
+`Lux Proving Grounds` en pose **trois** exemplaires et produit **quatre** déclenchements simultanés
+d'un même siège. `RiftboundOrderTriggersActions::MAX_ORDERED` passe de 3 à **4** — la 383.3.d reste
+vraie, le joueur reçoit tous les ordres. Un cinquième ne fera **pas** monter ce chiffre : 5! vaut
+120 entrées, et ce qu'il demandera est le geste **incrémental** que ce docblock nomme depuis la
+task-40. Récit, somme close des 49 cartes et remesures CPU :
+[task-80](../docs/tasks/task-80-le-sujet-est-un-objet-filtre.md#mesures).
 
 **LE REFUS EST NOMMÉ PAR FAMILLE.** `unsupported_trigger_restriction` porte le **genre** en détail,
 donc « N cartes au sujet inconnu » est devenu autant de chantiers cadrables — et chaque genre nomme

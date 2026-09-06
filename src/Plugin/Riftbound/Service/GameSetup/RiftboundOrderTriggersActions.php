@@ -37,13 +37,27 @@ use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
  * <a id="une-seule-action"></a>
  * ## L'offre énumère les ORDRES et non les capacités, et elle est bornée
  *
- * Une liste de N capacités a N! ordres. Le corpus n'en produit aujourd'hui que **deux au plus** par
- * siège (`RiftboundTriggerDetector` `#ordre` : la liste des écoutantes exécutables tient en dix-huit
- * cartes, dont aucune n'en porte trois qui partent ensemble), donc l'offre en compte deux — et le
- * plafond est écrit plutôt que subi : au-delà de {@see self::MAX_ORDERED}, la permutation cesse
- * d'être énumérable et il faudrait offrir un geste **incrémental** (« celle-ci d'abord, puis… »).
- * Ce jour-là, c'est l'offre qui change de forme et pas la règle ; le refus levé ici le dit avec son
- * chiffre plutôt que de produire une liste que personne ne peut lire.
+ * Une liste de N capacités a N! ordres, et le plafond est écrit plutôt que subi : au-delà de
+ * {@see self::MAX_ORDERED}, la permutation cesse d'être énumérable et il faudrait offrir un geste
+ * **incrémental** (« celle-ci d'abord, puis… »). Ce jour-là, c'est l'offre qui change de forme et
+ * pas la règle ; le refus levé ici le dit avec son chiffre plutôt que de produire une liste que
+ * personne ne peut lire.
+ *
+ * <a id="le-plafond-a-gagne-un-occupant"></a>
+ * **⚠️ ET CE PLAFOND A GAGNÉ UN OCCUPANT LE 2026-09-06 (task-80), sans qu'on le cherche.** Il valait
+ * **3** parce que « *le corpus n'en produit que deux au plus par siège* », ce qui était vrai d'un
+ * corpus dont `Ravenbloom Student` (ogn-103-298) était refusée : sa capacité écoute `card_played`,
+ * `Lux Proving Grounds` en joue **trois** exemplaires, et la task-80 l'a rendue exécutable — donc
+ * **quatre** déclenchements simultanés d'un même siège, mesurés sur la paire de référence dès les
+ * dix premières graines. Le plafond monte à **4**, la 383.3.d restant vraie : le joueur reçoit
+ * **tous** les ordres, ce qui est ce que la règle lui accorde.
+ *
+ * **Le prochain occupant ne doit PAS faire monter ce chiffre**, et c'est la borne à retenir : 4!
+ * vaut 24 entrées, 5! en vaut 120. Ce qu'un cinquième demandera est le geste **incrémental** que ce
+ * docblock nomme depuis la task-40, pas une ligne de plus ici. La lisibilité de ces 24 entrées est
+ * une question de FRONT, et elle rejoint la remontée ouverte du panneau d'ordonnancement
+ * (`.agent/plateau.md#ordonner-des-declenchements`) — un siège CPU, lui, ne lit que la première
+ * (`OfferOrderPolicy` `#aveu`).
  *
  * <a id="l-ordre-de-l-offre-est-l-aveu"></a>
  * ## Le premier ordre offert est celui que le moteur prenait SEUL
@@ -64,11 +78,11 @@ final readonly class RiftboundOrderTriggersActions
     /**
      * Au-delà de ce compte, une offre énumérée cesse d'être lisible — voir `#une-seule-action`.
      *
-     * **Six ordres pour trois capacités**, ce que le corpus ne produit pas aujourd'hui : c'est un
-     * plafond de FORME et non un seuil de jeu, donc il ne décide d'aucun coup et n'a pas à être
-     * mesuré. Le franchir lève, plutôt que de rendre une liste de 24 entrées à un menu.
+     * **Vingt-quatre ordres pour quatre capacités**, ce que le corpus produit depuis la task-80
+     * (`#le-plafond-a-gagne-un-occupant`) : c'est un plafond de FORME et non un seuil de jeu, donc
+     * il ne décide d'aucun coup. Le franchir lève, plutôt que de rendre 120 entrées à un écran.
      */
-    public const MAX_ORDERED = 3;
+    public const MAX_ORDERED = 4;
 
     /**
      * Les ordres offerts au siège que la 383.3.d interroge.

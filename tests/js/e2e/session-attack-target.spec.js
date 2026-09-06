@@ -19,20 +19,30 @@
  * ## Il ne joue AUCUNE mise en place
  *
  * L'état dont ce geste a besoin coûte une partie de vingt tours : un Mulligan, un `Crackshot
- * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec DEUX unités, un Showdown
+ * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec TROIS unités, un Showdown
  * qui devient un Combat (323.14), et le Cleanup qui désigne l'Attacker (464.2.c.3). `make db-e2e`
- * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 158 pas), et
+ * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 369 pas), et
  * chaque test d'ici le **reprend** par `resumeStaged()`.
  *
- * **Le scénario a été RE-DÉRIVÉ le 2026-09-02 (task-56)**, et il a changé de graine : les deux
- * listes portent une entrante des `determiner` (`Lux, Illuminated` et `Decisive Strike`), donc la
- * graine 14 ne pose plus aucune cible de capacité au siège 0. La dérivation est celle de la
- * task-40 mot pour mot — trente parties CPU vs CPU, `session_decisions` interrogée pour le seul
- * choix de cible d'une capacité du siège 0 —, et elle rend la graine **15**, la plus courte des
- * cinq qui la posent. **HUIT décisions du relevé CPU ne sont PAS rejouables par un humain** et
- * ont été retirées : ce sont des `chain:pass_priority` et des `showdown:pass_focus` que le Smart
- * Pass (338.1 / 347.2) accomplit pour un siège humain sans rien lui demander — un siège CPU les
- * consigne, un joueur ne les voit jamais.
+ * **Le scénario a été RE-DÉRIVÉ deux fois, et la seconde le dit mieux que la première.** La
+ * recette ne change pas — celle de la task-40 mot pour mot : trente parties CPU vs CPU,
+ * `session_decisions` interrogée pour le seul choix de cible d'une **capacité** du siège 0, et la
+ * graine retenue est la plus courte des cinq qui la posent. Ce qui change est ce qui l'a périmé :
+ *
+ * | Date | Ce qui l'a périmé | Graine |
+ * |---|---|---|
+ * | 2026-09-02 (task-56) | les deux listes gagnent une entrante des `determiner` | 14 → **15** |
+ * | 2026-09-06 (task-80) | `Lux Proving Grounds` joue TROIS `Ravenbloom Student`, que le SUJET d'un déclenchement rend exécutables — le siège CPU joue donc une autre partie dès le troisième tour, et n'amène plus aucune unité au Battlefield du Corsair | 15 → **4** |
+ *
+ * **Un scénario est un REJEU de gestes, donc un moteur qui change ce que le CPU fait le périme** —
+ * c'est la contrepartie de `StagedScenario` `#rien-nest-fabrique`, et elle se paie en re-dérivant
+ * plutôt qu'en fabriquant un plateau. Les sept autres scénarios du dossier ont passé la task-80
+ * sans bouger : seul celui-ci dépend de ce que l'adversaire garnit.
+ *
+ * **DIX-NEUF décisions du relevé CPU ne sont PAS rejouables par un humain** et ont été retirées
+ * (huit à la dérivation précédente) : ce sont des `chain:pass_priority` et des
+ * `showdown:pass_focus` que le Smart Pass (338.1 / 347.2) accomplit pour un siège humain sans rien
+ * lui demander — un siège CPU les consigne, un joueur ne les voit jamais.
  *
  * Comme partout dans ce dossier, **rien n'est compté en dur** : un plateau pré-monté sert plusieurs
  * passages, donc chaque test relit la question servie plutôt que de la supposer.
@@ -46,7 +56,7 @@
  *  - **la source est une CAPACITÉ**, donc la surimpression de la Chain la nomme par la carte qui la
  *    porte (`chain.items[].source`, 2026-08-25) et non par un item-carte ;
  *  - **« *here* » borne les candidates à la Location de la source** (359.3.f.1, 141.1.a.1) : les
- *    deux marquées sont au Battlefield du Corsair, et une unité adverse ailleurs ne l'est pas ;
+ *    trois marquées sont au Battlefield du Corsair, et une unité adverse ailleurs ne l'est pas ;
  *  - **le clic vise**, et le journal le prouve — l'écran seul ne distingue pas « refusé » de
  *    « jamais parti » (§14.2).
  */
